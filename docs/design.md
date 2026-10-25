@@ -98,7 +98,23 @@ Chosen where the spec was open. All numbers are in `config/balance.ts`.
 - **UI**: top bar = round, time, castle HP, both team coins, pause, x1/x2, new game (+ seat switcher and per-team bot for testing). Team panel = [뽑기 5원], [자동 합성] toggle, 3 upgrades, current/next wave with matchup icons per own category (▲▲ +60%, ▲ +25%, – 0, ▼ -20%, ▼▼ -40%). The barracks row sits under each zone.
 - **Controls**: drag a unit to a cell (move/swap) or to an empty barracks slot (store). Click selects and pulses all identical units; clicking the selected unit again merges when there are 3. Right-click or long-press (0.55 s) sells immediately.
 - **Auto-merge** is a team setting inside the sim (`autoMerge` command, so it stays deterministic): every 10 ticks one triple is merged, lowest tier first, ancients never.
-- **Difficulty**: single difficulty (Step 3). `BALANCE.enemies.hpMult` is tuned by `npm run tune` to a ~5% greedy-bot clear rate, the old "hell" level (2000 games per check; result x1.495 → 5.3%).
+- **Difficulty**: single difficulty (Step 3). `BALANCE.enemies.hpMult` is tuned by `npm run tune` to a ~5% greedy-bot clear rate, the old "hell" level (2000 games per check; result x1.495 → 5.3% on map v1, x1.164 → 4.4% on map v2 with the center corridor).
 - **Headless simulator**: `npm run sim -- --games 2000` (worker threads). Greedy bot: merge first, place best units (melee next to road, ranged inner), swap out weaker field units, upgrade the strongest group once 20 units are on the field, draw, sell the weakest barracks unit when stuck. Step-2 results in `docs/sim-report-step2.txt`.
 - **Hosting**: Cloudflare Pages static (`npm run deploy`), see `docs/network.md` for the multiplayer plan and free-tier budget.
 - **Art**: soldiers are 48 px pixel sprites from `art/sprites/soldiers/<category>_<tier>.png` (pipeline in `docs/art.md`); generals stay placeholder circles until their art batch.
+
+## Map v2 (Step 5): center corridor
+
+```
+ [ loop A ]  c | c  [ loop B ]     loops: road ring around a 7x5 grid per team
+ [ 7 x 5  ]  c | c  [ 7 x 5  ]     top row between the loops = bridge
+ [ cells  ]  c | c  [ cells  ]     '|' = center corridor, 'c' = shared center cells (2 x 8)
+  barracks   c | c   barracks
+               castle              castle at the bottom of the corridor
+```
+- Enemy path: A-end enemies do one lap of A (they start at A's outer middle, walk the full loop and on along the top to the bridge), cross the bridge, one full lap of B, then walk the bridge back to the corridor top and down the corridor to the castle. B-end enemies mirror this (B, then A). Both paths are 82 tiles. Castle damage by tier unchanged (1/2/4/8/25), castle HP 100.
+- Every path segment has an area: loop A, loop B, bridge, corridor. Zone A units shoot only loop-A enemies, zone B units only loop-B enemies, center units only corridor enemies (splash too). Nobody can hit enemies on the 4-tile bridge.
+- Center cells are shared by both teams (a cell held by one team cannot be taken by the other), at most `center.maxUnitsPerTeam` = 3 units per team; any category may stand there.
+- Moving a unit from the zone/barracks into the center locks it for `center.lockSeconds` = 60 s: it cannot be moved back, stored, merged (also not as an ingredient) or sold. Moving between center cells is allowed and does not reset the lock.
+- UI: purple center cells, "중앙 n/3" per team panel and under the corridor, a team letter + lock countdown on each center unit.
+- Greedy bot: once its zone has 15 units, it moves its strongest zone units into its own center column (bottom first) up to 3.

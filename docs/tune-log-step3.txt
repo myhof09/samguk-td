@@ -33,3 +33,7 @@ Node.js v24.22.1
   hp x1.207 -> 32.5%
   hp x1.368 -> 11.6%
   hp x1.495 -> 5.3%  (final)
+
+--- map v2 (center corridor), target 5% +-2% ---
+  hp x1.495 -> 0.1%
+  hp x1.164 -> 4.4%  (final)

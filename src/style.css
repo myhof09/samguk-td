@@ -52,8 +52,8 @@ button.on {
 }
 #game {
   width: 100%;
-  max-width: 1096px;
-  aspect-ratio: 1096 / 504;
+  max-width: 1208px;
+  aspect-ratio: 1208 / 592;
 }
 #game canvas {
   display: block;
@@ -63,7 +63,7 @@ button.on {
   grid-template-columns: 260px 1fr 260px;
   gap: 10px;
   margin-top: 6px;
-  max-width: 1096px;
+  max-width: 1208px;
 }
 .team {
   background: #1a2226;

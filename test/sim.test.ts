@@ -210,7 +210,7 @@ describe('castle damage', () => {
     let id = 1000;
     const mk = (tier: 'normal' | 'rare' | 'elite' | 'legend' | 'boss') => ({
       id: id++, side: 0 as const, tier, category: 'sword' as const, faction: 0,
-      hp: 1, maxHp: 1, dist: GEO.paths[0].length - 0.001, x: 0, y: 0, slowTicks: 0, slow: 0,
+      hp: 1, maxHp: 1, dist: GEO.paths[0].length - 0.001, x: 0, y: 0, area: 3 as const, slowTicks: 0, slow: 0,
     });
     s.phase = 'running';
     s.round = 1;

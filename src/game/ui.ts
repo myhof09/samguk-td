@@ -3,6 +3,9 @@
 import { BALANCE, CATEGORIES, type Category } from '../../config/balance';
 import {
   barracksOf,
+  centerCount,
+  isCenterCell,
+  isLocked,
   cooldownTicks,
   counterIndex,
   getDef,
@@ -131,7 +134,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const help = el(
     'div',
     'help',
-    '드래그: 유닛 이동/배치 (병영 칸에 놓으면 보관) · 클릭: 선택 (같은 유닛이 빛남) → 3개 이상이면 한 번 더 클릭하면 합성 · 우클릭/길게 누르기: 판매 · 키: 1-4 좌석, D 뽑기, M 합성, S 판매, B 병영으로, Space 일시정지',
+    '드래그: 유닛 이동/배치 (병영 칸에 놓으면 보관, 가운데 보라색 칸 = 중앙: 팀당 3명, 들어가면 60초 고정, 통로 적만 공격) · 클릭: 선택 (같은 유닛이 빛남) → 3개 이상이면 한 번 더 클릭하면 합성 · 우클릭/길게 누르기: 판매 · 키: 1-4 좌석, D 뽑기, M 합성, S 판매, B 병영으로, Space 일시정지',
   );
   const cmdUnit = (t: 'merge' | 'sell' | 'store') => {
     if (client.selected !== null) client.send({ t, seat: client.seat, unit: client.selected });
@@ -219,8 +222,9 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const active = client.team === team;
       C.col.classList.toggle('active', active);
       const bar = barracksOf(s, team).filter(Boolean).length;
-      const field = s.units.filter((u) => u.team === team && u.cell >= 0).length;
-      C.stats.innerHTML = `코인 <b class="coin">${T.coins}원</b> · 처치 ${s.kills[team]} · 필드 ${field} · 병영 ${bar}/${BALANCE.team.barracksSlots}`;
+      const field = s.units.filter((u) => u.team === team && u.cell >= 0 && !isCenterCell(u.cell)).length;
+      const center = centerCount(s, team);
+      C.stats.innerHTML = `코인 <b class="coin">${T.coins}원</b> · 처치 ${s.kills[team]} · 필드 ${field} · 병영 ${bar}/${BALANCE.team.barracksSlots}<br>중앙 <b class="${center >= BALANCE.center.maxUnitsPerTeam ? 'warn' : ''}">${center}/${BALANCE.center.maxUnitsPerTeam}</b>`;
       C.draw.textContent = `뽑기 ${BALANCE.draw.cost}원 [D]`;
       C.draw.disabled = !active || T.coins < BALANCE.draw.cost || bar >= BALANCE.team.barracksSlots;
       C.auto.textContent = `자동 합성 ${T.autoMerge ? 'ON' : 'OFF'}`;
@@ -239,18 +243,21 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const d = getDef(u.def);
       const n = mergeCandidates(s, u).length;
       const mine = u.team === client.team;
+      const locked = isLocked(s, u);
+      const lockLeft = locked ? Math.ceil(((u.lockUntil ?? 0) - s.tick) / TPS) : 0;
       const atk = Math.round(unitAttack(s, u, d));
       const cdSec = (cooldownTicks(d) / TPS).toFixed(2);
       selText.innerHTML =
         `<b class="tier-${d.tier}">${TIER_KO[d.tier]} ${d.name}</b> ${catSpan(d.category)} · ${u.team === 0 ? 'A' : 'B'}팀 · 같은 유닛 ${n}개<br>` +
         `공격력 ${atk} · 사거리 ${unitRange(d)} · 공격 간격 ${cdSec}s${BALANCE.units.byCategory[d.category].melee ? ' · 근접 (길 옆만)' : ''}` +
         (d.trait ? `<br>특성 「${d.trait.name}」: ${TRAIT_KO[d.trait.kind](d.trait.value)}` : '') +
-        (mine && n >= BALANCE.merge.count ? '<br><span class="good">한 번 더 클릭하면 합성!</span>' : '');
+        (isCenterCell(u.cell) ? `<br><span class="cat-strategist">중앙 배치: 통로의 적만 공격</span>${locked ? ` · <b class="warn">이동/합성/판매 불가 ${lockLeft}초</b>` : ''}` : '') +
+        (mine && !locked && n >= BALANCE.merge.count ? '<br><span class="good">한 번 더 클릭하면 합성!</span>' : '');
       mergeBtn.textContent = `합성 ${Math.min(n, BALANCE.merge.count)}/${BALANCE.merge.count} (M)`;
-      mergeBtn.disabled = !mine || n < BALANCE.merge.count;
+      mergeBtn.disabled = !mine || locked || n < BALANCE.merge.count;
       sellBtn.textContent = `판매 +${BALANCE.units.sellRefundByTier[d.tier]}원 (S)`;
-      sellBtn.disabled = !mine;
-      storeBtn.disabled = !mine || u.cell < 0;
+      sellBtn.disabled = !mine || locked;
+      storeBtn.disabled = !mine || locked || u.cell < 0;
       selRow.style.visibility = 'visible';
     } else {
       selText.innerHTML =

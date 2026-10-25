@@ -35,12 +35,18 @@ export const BALANCE = {
   map: {
     gridW: 7,
     gridH: 5,
-    zoneGap: 1, // empty tiles between the two road loops (castle sits here)
+    zoneGap: 3, // columns between the loops: center cells | corridor | center cells
+    corridorExtraRows: 3, // the corridor continues this many rows below the loops; castle in the last row
   },
 
   castle: {
     hp: 100,
     damageByEnemyTier: { normal: 1, rare: 2, elite: 4, legend: 8, boss: 25 } as Record<EnemyTier, number>,
+  },
+
+  center: {
+    maxUnitsPerTeam: 3, // shared center cells along the corridor
+    lockSeconds: 60, // after moving in, the unit cannot be moved out, merged or sold
   },
 
   team: {
@@ -117,7 +123,7 @@ export const BALANCE = {
     // hp = baseHp * (1 + linear*(r-1) + quad*(r-1)^2) * tierHp * hpMult
     baseHp: 30,
     // single difficulty: overall enemy HP multiplier, set by `npm run tune` (greedy bot clear rate ~5%, hell level)
-    hpMult: 1.495,
+    hpMult: 1.164,
     hpLinear: 0.3,
     hpQuad: 0.065,
     tierHp: { normal: 1, rare: 3, elite: 7, legend: 16, boss: 60 } as Record<EnemyTier, number>,
@@ -127,6 +133,7 @@ export const BALANCE = {
 
   bot: {
     upgradeFromFieldUnits: 20, // greedy bot upgrades once this many units are on the field
+    centerFromFieldUnits: 15, // greedy bot fills the center line once its zone has this many units
   },
 
   factions: ['황건적', '동탁군', '원소군', '남만', '오환'] as const,

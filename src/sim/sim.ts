@@ -4,7 +4,7 @@
 
 import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, TIERS, type Category, type EnemyTier } from '../../config/balance';
 import { counterIndex, GENERALS_BY_TIER, getDef, soldierKey, type UnitDef } from './defs';
-import { buildMap, cellNextToRoad, cellPos, pointAt, type MapGeo } from './map';
+import { AREA_CORRIDOR, buildMap, cellNextToRoad, cellPos, isCenterCell, isValidCell, pointAt, type Area, type MapGeo } from './map';
 import { pickWeighted, rand, randInt } from './rng';
 
 export const TPS = BALANCE.ticksPerSecond;
@@ -20,9 +20,10 @@ export interface Unit {
   id: number;
   team: TeamId;
   def: string;
-  cell: number; // -1 when in barracks
+  cell: number; // -1 when in barracks; >= CENTER_BASE = shared center cell
   slot: number; // barracks slot, -1 when on the field
   cooldown: number; // ticks until next attack
+  lockUntil?: number; // tick until which a unit moved into the center is locked
 }
 
 export interface Enemy {
@@ -36,6 +37,7 @@ export interface Enemy {
   dist: number;
   x: number; // cached path position (tiles), updated when the enemy moves
   y: number;
+  area: Area; // loop A / loop B / bridge / corridor (units only shoot their own area)
   slowTicks: number;
   slow: number;
 }
@@ -134,8 +136,9 @@ export function barracksOf(s: SimState, team: TeamId): (Unit | undefined)[] {
   return slots;
 }
 
+/** Unit on a cell: zone cells are per team, center cells are shared by both teams. */
 export function unitAtCell(s: SimState, team: TeamId, cell: number): Unit | undefined {
-  return s.units.find((u) => u.team === team && u.cell === cell);
+  return s.units.find((u) => u.cell === cell && (u.team === team || isCenterCell(cell)));
 }
 
 function freeSlot(s: SimState, team: TeamId): number {
@@ -171,8 +174,22 @@ export function enemyPos(e: Enemy) {
   return { x: e.x, y: e.y };
 }
 
+/** Enemy area a placed unit can shoot: its own loop, or the corridor for center units. */
+export function unitArea(u: Unit): Area {
+  return isCenterCell(u.cell) ? AREA_CORRIDOR : u.team;
+}
+
+export function isLocked(s: SimState, u: Unit): boolean {
+  return (u.lockUntil ?? 0) > s.tick;
+}
+
+export function centerCount(s: SimState, team: TeamId): number {
+  return s.units.filter((u) => u.team === team && isCenterCell(u.cell)).length;
+}
+
+/** Identical units of the same team that may be merged (locked center units cannot). */
 export function mergeCandidates(s: SimState, u: Unit): Unit[] {
-  return s.units.filter((o) => o.team === u.team && o.def === u.def);
+  return s.units.filter((o) => o.team === u.team && o.def === u.def && !isLocked(s, o));
 }
 
 export function enemyMaxHp(round: number, tier: EnemyTier): number {
@@ -236,22 +253,34 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
     case 'place': {
       const u = ownUnit(s, c.seat, c.unit);
       if (!u) return reject(ev, c.seat, '유닛 없음');
-      if (!Number.isInteger(c.cell) || c.cell < 0 || c.cell >= GEO.cellCount) return reject(ev, c.seat, '잘못된 칸');
+      if (!isValidCell(GEO, c.cell)) return reject(ev, c.seat, '잘못된 칸');
       if (u.cell === c.cell) return;
       if (!canStandOn(unitDef(u), c.cell)) return reject(ev, c.seat, '근접 병종은 길 옆에만');
+      const toCenter = isCenterCell(c.cell);
+      const fromCenter = isCenterCell(u.cell);
+      if (fromCenter && !toCenter && isLocked(s, u)) return reject(ev, c.seat, '중앙 배치 대기 중');
       const other = unitAtCell(s, team, c.cell);
+      if (other && other.team !== team) return reject(ev, c.seat, '다른 팀 자리');
       if (other) {
         if (u.cell >= 0 && !canStandOn(unitDef(other), u.cell)) return reject(ev, c.seat, '맞교환 불가 (근접)');
+        if (toCenter && !fromCenter && isLocked(s, other)) return reject(ev, c.seat, '중앙 배치 대기 중');
+      } else if (toCenter && !fromCenter && centerCount(s, team) >= BALANCE.center.maxUnitsPerTeam) {
+        return reject(ev, c.seat, `중앙은 팀당 ${BALANCE.center.maxUnitsPerTeam}명까지`);
+      }
+      if (other) {
         other.cell = u.cell;
         other.slot = u.slot;
+        if (fromCenter && !toCenter) other.lockUntil = s.tick + Math.round(BALANCE.center.lockSeconds * TPS);
       }
       u.cell = c.cell;
       u.slot = -1;
+      if (toCenter && !fromCenter) u.lockUntil = s.tick + Math.round(BALANCE.center.lockSeconds * TPS);
       return;
     }
     case 'store': {
       const u = ownUnit(s, c.seat, c.unit);
       if (!u || u.slot >= 0) return;
+      if (isLocked(s, u)) return reject(ev, c.seat, '중앙 배치 대기 중');
       const slot = freeSlot(s, team);
       if (slot < 0) return reject(ev, c.seat, '병영이 가득 참');
       u.cell = -1;
@@ -261,6 +290,7 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
     case 'merge': {
       const u = ownUnit(s, c.seat, c.unit);
       if (!u) return reject(ev, c.seat, '유닛 없음');
+      if (isLocked(s, u)) return reject(ev, c.seat, '중앙 배치 대기 중');
       if (!doMerge(s, u, ev)) return reject(ev, c.seat, `같은 유닛 ${BALANCE.merge.count}개 필요`);
       return;
     }
@@ -271,6 +301,7 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
     case 'sell': {
       const u = ownUnit(s, c.seat, c.unit);
       if (!u) return reject(ev, c.seat, '유닛 없음');
+      if (isLocked(s, u)) return reject(ev, c.seat, '중앙 배치 대기 중');
       T.coins += BALANCE.units.sellRefundByTier[unitDef(u).tier];
       s.units = s.units.filter((x) => x !== u);
       return;
@@ -291,6 +322,7 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
 /** Merge u with identical units of its team. Returns false when there are not enough. */
 export function doMerge(s: SimState, u: Unit, ev: SimEvent[]): boolean {
   const team = u.team;
+  if (isLocked(s, u)) return false;
   const others = mergeCandidates(s, u)
     .filter((o) => o.id !== u.id)
     .slice(0, BALANCE.merge.count - 1);
@@ -329,7 +361,7 @@ function autoMerge(s: SimState, ev: SimEvent[]) {
     for (const u of s.units) {
       if (u.team !== team) continue;
       const tier = unitDef(u).tier;
-      if (tier >= MAX_TIER || tier >= bestTier) continue;
+      if (tier >= MAX_TIER || tier >= bestTier || isLocked(s, u)) continue;
       if (mergeCandidates(s, u).length >= BALANCE.merge.count) {
         best = u;
         bestTier = tier;
@@ -395,6 +427,7 @@ function spawn(s: SimState) {
       dist: 0,
       x: start.x,
       y: start.y,
+      area: GEO.paths[side].areas[0],
       slowTicks: 0,
       slow: 0,
     });
@@ -404,16 +437,14 @@ function spawn(s: SimState) {
 // ---------------------------------------------------------------- combat
 
 function auraBonus(s: SimState, u: Unit): number {
-  const gx = u.cell % GEO.gridW;
-  const gy = Math.floor(u.cell / GEO.gridW);
+  const p = cellPos(GEO, u.team, u.cell);
   let best = 0;
   for (const o of s.units) {
     if (o === u || o.team !== u.team || o.cell < 0) continue;
     const t = unitDef(o).trait;
     if (t?.kind !== 'aura') continue;
-    const ox = o.cell % GEO.gridW;
-    const oy = Math.floor(o.cell / GEO.gridW);
-    if (Math.abs(ox - gx) <= 1 && Math.abs(oy - gy) <= 1) best = Math.max(best, t.value);
+    const q = cellPos(GEO, o.team, o.cell);
+    if (Math.abs(q.x - p.x) <= 1 && Math.abs(q.y - p.y) <= 1) best = Math.max(best, t.value);
   }
   return best;
 }
@@ -457,10 +488,12 @@ function unitsAct(s: SimState, ev: SimEvent[]) {
     const def = unitDef(u);
     const pos = cellPos(GEO, u.team, u.cell);
     const range = unitRange(def);
+    // zone units shoot only their own loop, center units only the corridor
+    const area = unitArea(u);
     let target: Enemy | undefined;
     let bestD = Infinity;
     for (const e of s.enemies) {
-      if (e.hp <= 0) continue;
+      if (e.hp <= 0 || e.area !== area) continue;
       const p = enemyPos(e);
       const dx = p.x - pos.x;
       const dy = p.y - pos.y;
@@ -478,13 +511,13 @@ function unitsAct(s: SimState, ev: SimEvent[]) {
     const victims: [Enemy, number][] = [[target, 1]];
     if (def.category === 'strategist') {
       for (const e of s.enemies) {
-        if (e !== target && e.hp > 0 && within(e, tp.x, tp.y, BALANCE.units.strategistSplashRadius)) victims.push([e, 1]);
+        if (e !== target && e.hp > 0 && e.area === area && within(e, tp.x, tp.y, BALANCE.units.strategistSplashRadius)) victims.push([e, 1]);
       }
     }
     if (def.trait?.kind === 'splash') {
       const r = def.trait.value;
       for (const e of s.enemies) {
-        if (e.hp > 0 && !victims.some((v) => v[0] === e) && within(e, tp.x, tp.y, r)) {
+        if (e.hp > 0 && e.area === area && !victims.some((v) => v[0] === e) && within(e, tp.x, tp.y, r)) {
           victims.push([e, BALANCE.units.traitSplashDamage]);
         }
       }
@@ -514,6 +547,7 @@ function moveEnemies(s: SimState, ev: SimEvent[]) {
     e.dist += speed;
     const p = pointAt(GEO.paths[e.side], e.dist);
     e.x = p.x;
+    e.area = p.area;
     e.y = p.y;
     if (e.dist >= GEO.paths[e.side].length) {
       const damage = BALANCE.castle.damageByEnemyTier[e.tier];
