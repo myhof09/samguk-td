@@ -1,0 +1,94 @@
+# 삼국 랜덤 디펜스 (samguk-td) — Design
+
+A 4-player co-op Three Kingdoms random tower defense web game.
+
+## Roadmap
+
+- **Step 1 (this)**: project setup + the core game running in ONE browser with placeholder shapes (no art, no multiplayer).
+- Later: art (possibly from the shared local ComfyUI, see `D:\ai-game\_tools\ComfyUI\README_ko.md`), 4-player co-op networking (likely lockstep with commands).
+
+## Tech
+
+- Vite + TypeScript + Phaser 3.
+- ALL game rules live in a pure TypeScript "sim" module (`src/sim`, no Phaser, no DOM) that runs the same in the browser and in Node: fixed tick (20 ticks/s), seeded RNG, deterministic.
+- Rendering and UI only read sim state and send commands.
+- All numbers live in ONE config file (`config/balance.ts`).
+
+## Game rules (v0)
+
+### Map
+- Two zones side by side, A and B. Each zone = a square road loop around a grid of placement cells (default 7x5).
+- Enemies spawn at BOTH ends at the same time: A-side enemies walk one lap of zone A, then one lap of zone B, then hit the castle; B-side enemies do B then A then the castle (figure-8).
+- Castle HP 100; reaching it costs HP by enemy tier: normal 1, rare 2, elite 4, legend 8, boss 25. HP 0 = game over for all.
+
+### Teams
+- Team A (2 players) can only place/act in zone A, team B only in zone B.
+- Inside a team, coins, units, barracks (9 slots) and upgrades are SHARED and both players can do everything.
+- For now one browser controls all 4 seats with a seat switcher (1-4) for testing.
+
+### Draw (cost 5 coins)
+normal soldier 50%, skilled soldier 30%, elite soldier 10%, rare general 8%, legend general 1.5%, ancient general 0.5%.
+
+### Categories (allies AND enemies)
+- sword, spear, cavalry, bow, strategist.
+- Cycle order: sword -> spear -> cavalry -> bow -> strategist -> sword.
+- Damage multiplier by cycle distance from attacker to target: next = +60% (strong counter), two ahead = +25%, same = 0, two behind = -20%, directly behind = -40%.
+
+### Soldiers (one per category per tier)
+| tier | sword | spear | cavalry | bow | strategist |
+|---|---|---|---|---|---|
+| normal | 도부수 | 창병 | 경기병 | 궁병 | 서생 |
+| skilled | 쌍검병 | 장창병 | 철기병 | 연노병 | 책사 |
+| elite | 단양병 | 함진영 | 호표기 | 선등사 | 모사 |
+
+### Generals (each has a category and one unique trait; placeholder traits OK)
+- ancient: 조조, 제갈량, 관우, 여포, 사마의
+- legend: 유비, 손책, 주유, 장비, 조운, 마초, 장료, 육손
+- rare: 하후돈, 하후연, 허저, 전위, 서황, 장합, 황충, 위연, 감녕, 태사자, 여몽, 안량
+
+### Merge
+- Merge 3 identical units: same tier 20%, +1 tier 70%, +2 tiers 9%, +3 tiers 1% (cap at ancient).
+- Default: the result stays in the SAME category (config switch to make it fully random).
+- When the result is a general, pick a random general of that tier (prefer same category).
+
+### Combat
+- Melee (sword, spear) only on cells next to the road; bow/strategist/cavalry anywhere.
+- Units attack the nearest enemy in range; strategist = small area + slow; cavalry = fast attacks.
+
+### Economy
+- Coins per kill, per-round allowance equal for both teams, sell refund.
+- Tier-group upgrades (normal-skilled-elite / rare-legend / ancient) raise attack for the whole team.
+
+### Rounds
+- 60 rounds, 40 s each, boss every 10 rounds.
+- Each wave shows its main enemy category in advance ("next wave: spear").
+
+## Placeholder look
+- Units = colored circles by category (sword orange, spear green, cavalry red, bow blue, strategist purple) with a tier ring and a 1-2 letter label.
+- Enemies = squares in faction colors.
+- Floating damage numbers colored by matchup.
+
+## Step 1 "done"
+- The repo builds and runs with `npm run dev`.
+- The sim has Node unit tests (determinism with a fixed seed, draw odds, merge odds, counter multipliers, figure-8 path, castle damage).
+- A few rounds were played in the browser and checked.
+- Changes are committed.
+
+## v0 implementation defaults (Step 1)
+
+Chosen where the spec was open. All numbers are in `config/balance.ts`.
+
+- **Map**: tiles; zone ring 9x7 around the 7x5 grid, 1 empty column between zones holding the castle. Spawn portals at the far left (A) and far right (B).
+  A-end path: full clockwise lap of A from its outer middle, then over the top to A's inner gate, across the connector, full lap of B, then into the castle (B-end mirrors). Both paths are 75 tiles. (Because a lap has to start/end at the gate, the first zone is walked ~1.5x.)
+- **Melee cells**: the 20 grid cells touching the road ring (8-neighbour); the inner 5x3 is ranged-only.
+- **Barracks**: drawn units go to the team barracks (9 slots); full barracks = cannot draw. Units in the barracks do not attack. Place/move by clicking; Shift+click on an occupied cell swaps.
+- **Merge**: needs 3 units with the same identity (same soldier type, or the same named general) anywhere in the team (field or barracks); the result takes the clicked unit's spot.
+- **Units**: attack by tier 10/24/55/120/280/700; cooldown sword 1.0s, spear 1.15s, cavalry 0.5s, bow 1.0s, strategist 1.5s; range (tiles) 1.5/1.8/2.2/3.5/3.0. Strategist hits everything within 0.9 tiles of the target and slows 30% for 1.5s.
+- **General traits** (placeholder): atk %, attack speed %, +range, crit chance (x2), splash, slow, +coins per kill, adjacent-ally attack aura.
+- **Economy**: start 25 coins/team; allowance 8 + 1 per round, same for both teams at each round start; kill coins normal 1 / rare 3 / elite 6 / legend 15 / boss 40 go to the killer's team; sell refund 2/5/10/20/50/120 by tier.
+- **Upgrades**: 3 tier groups, +10% attack per level, cost 20+10·lvl / 40+20·lvl / 80+40·lvl, max lv 20.
+- **Waves**: 5 s prep, then 40 s rounds (next round starts on the timer even if enemies remain). Each round spawns the same wave at both ends, 1 enemy/s, 10 + round/4 enemies; 75% are the announced main category. Rare/elite/legend enemies appear from rounds 3/12/25 with growing odds. Every 10th round is one boss per end. Win = round 60 cleared; lose = castle HP 0.
+- **Enemy HP**: 30 · (1 + 0.3·(r-1) + 0.065·(r-1)²) · tier mult (1/3/7/16/60). Tuned so the simple test bot sometimes wins, sometimes loses around rounds 30-40.
+- **Factions** (enemy square color): 황건적, 동탁군, 원소군, 남만, 오환, cycling per round. The enemy's category letter is drawn on the square.
+- **Determinism**: sim state is plain JSON; RNG is mulberry32 stored in the state; only + - * / sqrt floor round are used, no Date/Math.random. Commands are applied at the start of a tick in list order. `hashState()` gives an FNV-1a hash for desync checks. The browser drives the sim from a timer (not the render loop) so it keeps ticking when frames are throttled.
+- **Testing aids**: seat switcher 1-4, speed x1/x2/x4, pause, per-team "자동" bot, `?seed=N` URL param, `window.td` debug handle.

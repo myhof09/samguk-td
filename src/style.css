@@ -1,0 +1,145 @@
+:root {
+  color-scheme: dark;
+  font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  padding: 8px 12px;
+  background: #0e1214;
+  color: #e0e6e9;
+  font-size: 14px;
+}
+#hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+#hud .controls {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.sep {
+  width: 10px;
+}
+button {
+  background: #263238;
+  color: #e0e6e9;
+  border: 1px solid #455a64;
+  border-radius: 4px;
+  padding: 4px 9px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+button:hover:not(:disabled) {
+  background: #37474f;
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+button.on {
+  background: #f9a825;
+  color: #111;
+  border-color: #f9a825;
+}
+#game {
+  width: 100%;
+  max-width: 1096px;
+  aspect-ratio: 1096 / 504;
+}
+#game canvas {
+  display: block;
+}
+#panel {
+  display: grid;
+  grid-template-columns: 260px 1fr 260px;
+  gap: 10px;
+  margin-top: 6px;
+  max-width: 1096px;
+}
+.team {
+  background: #1a2226;
+  border: 1px solid #2f3d44;
+  border-radius: 6px;
+  padding: 8px;
+  opacity: 0.6;
+}
+.team.active {
+  opacity: 1;
+  border-color: #fdd835;
+}
+.team h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.team .big {
+  width: 100%;
+  margin: 6px 0;
+  padding: 8px;
+  font-size: 15px;
+}
+.row {
+  display: flex;
+  gap: 4px;
+}
+.row button {
+  flex: 1;
+  font-size: 12px;
+}
+.sel {
+  background: #1a2226;
+  border: 1px solid #2f3d44;
+  border-radius: 6px;
+  padding: 8px;
+  line-height: 1.5;
+}
+.sel .row {
+  margin-top: 6px;
+}
+.log {
+  grid-column: 1 / 4;
+  font-size: 13px;
+  min-height: 60px;
+}
+.help {
+  grid-column: 1 / 4;
+  font-size: 12px;
+  color: #90a4ae;
+}
+.coin {
+  color: #ffd54f;
+}
+.dim {
+  color: #90a4ae;
+}
+.good {
+  color: #9ccc65;
+}
+.bad {
+  color: #ef5350;
+}
+.warn {
+  color: #ffb74d;
+}
+.round {
+  color: #81d4fa;
+}
+.cat {
+  font-weight: bold;
+}
+.cat-sword { color: #f08c2e; }
+.cat-spear { color: #3fae4a; }
+.cat-cavalry { color: #e85a54; }
+.cat-bow { color: #5b97f0; }
+.cat-strategist { color: #b47ae6; }
+.tier-3 { color: #ffd34d; }
+.tier-4 { color: #ff7a3d; }
+.tier-5 { color: #ff3df0; }

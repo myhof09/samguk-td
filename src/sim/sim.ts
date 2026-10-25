@@ -1,0 +1,541 @@
+// Pure, deterministic game simulation. No Phaser, no DOM, no Date/Math.random.
+// Only + - * / sqrt floor round are used on numbers so results are bit-identical
+// across JS engines (needed for lockstep co-op later).
+
+import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, TIERS, type Category, type EnemyTier } from '../../config/balance';
+import { counterIndex, GENERALS_BY_TIER, getDef, soldierKey, type UnitDef } from './defs';
+import { buildMap, cellNextToRoad, cellPos, pointAt, type MapGeo } from './map';
+import { pickWeighted, rand, randInt } from './rng';
+
+export const TPS = BALANCE.ticksPerSecond;
+const MAX_TIER = TIERS.length - 1;
+
+export type TeamId = 0 | 1; // 0 = team A (seats 1,2), 1 = team B (seats 3,4)
+export type Seat = 1 | 2 | 3 | 4;
+export const seatTeam = (seat: Seat): TeamId => (seat <= 2 ? 0 : 1);
+
+export type Phase = 'prep' | 'running' | 'lost' | 'won';
+
+export interface Unit {
+  id: number;
+  team: TeamId;
+  def: string;
+  cell: number; // -1 when in barracks
+  slot: number; // barracks slot, -1 when on the field
+  cooldown: number; // ticks until next attack
+}
+
+export interface Enemy {
+  id: number;
+  side: 0 | 1; // spawn end, also the path index
+  tier: EnemyTier;
+  category: Category;
+  faction: number;
+  hp: number;
+  maxHp: number;
+  dist: number;
+  slowTicks: number;
+  slow: number;
+}
+
+export interface Team {
+  coins: number;
+  upgrades: [number, number, number];
+}
+
+export interface Spawn {
+  tier: EnemyTier;
+  category: Category;
+}
+
+export interface SimState {
+  tick: number;
+  rng: number;
+  phase: Phase;
+  round: number; // 0 during prep
+  roundTick: number;
+  castleHp: number;
+  teams: [Team, Team];
+  units: Unit[];
+  enemies: Enemy[];
+  nextId: number;
+  wave: Spawn[]; // current wave composition (spawned identically at both ends)
+  waveSpawned: number;
+  waveCategory: Category;
+  nextCategory: Category;
+  faction: number;
+  kills: [number, number];
+  leaks: number;
+}
+
+export type Command =
+  | { t: 'draw'; seat: Seat }
+  | { t: 'place'; seat: Seat; unit: number; cell: number }
+  | { t: 'store'; seat: Seat; unit: number }
+  | { t: 'merge'; seat: Seat; unit: number }
+  | { t: 'sell'; seat: Seat; unit: number }
+  | { t: 'upgrade'; seat: Seat; group: number };
+
+export type SimEvent =
+  | { e: 'shot'; unit: number; enemy: number; x0: number; y0: number; x1: number; y1: number; category: Category }
+  | { e: 'dmg'; x: number; y: number; amount: number; counter: number; crit: boolean }
+  | { e: 'kill'; x: number; y: number; coins: number; team: TeamId }
+  | { e: 'leak'; damage: number }
+  | { e: 'merge'; team: TeamId; from: string; to: string }
+  | { e: 'draw'; team: TeamId; def: string }
+  | { e: 'reject'; seat: Seat; reason: string }
+  | { e: 'round'; round: number };
+
+export const GEO: MapGeo = buildMap();
+
+// ---------------------------------------------------------------- setup
+
+export function createSim(seed: number): SimState {
+  const s: SimState = {
+    tick: 0,
+    rng: seed >>> 0,
+    phase: 'prep',
+    round: 0,
+    roundTick: 0,
+    castleHp: BALANCE.castle.hp,
+    teams: [newTeam(), newTeam()],
+    units: [],
+    enemies: [],
+    nextId: 1,
+    wave: [],
+    waveSpawned: 0,
+    waveCategory: 'sword',
+    nextCategory: 'sword',
+    faction: 0,
+    kills: [0, 0],
+    leaks: 0,
+  };
+  s.nextCategory = CATEGORIES[randInt(s, CATEGORIES.length)];
+  return s;
+}
+
+function newTeam(): Team {
+  return { coins: BALANCE.team.startCoins, upgrades: [0, 0, 0] };
+}
+
+// ---------------------------------------------------------------- queries
+
+export function unitDef(u: Unit): UnitDef {
+  return getDef(u.def);
+}
+
+export function barracksOf(s: SimState, team: TeamId): (Unit | undefined)[] {
+  const slots: (Unit | undefined)[] = new Array(BALANCE.team.barracksSlots).fill(undefined);
+  for (const u of s.units) if (u.team === team && u.slot >= 0) slots[u.slot] = u;
+  return slots;
+}
+
+export function unitAtCell(s: SimState, team: TeamId, cell: number): Unit | undefined {
+  return s.units.find((u) => u.team === team && u.cell === cell);
+}
+
+function freeSlot(s: SimState, team: TeamId): number {
+  return barracksOf(s, team).findIndex((u) => !u);
+}
+
+export function canStandOn(def: UnitDef, cell: number): boolean {
+  return !BALANCE.units.byCategory[def.category].melee || cellNextToRoad(GEO, cell);
+}
+
+export function upgradeCost(s: SimState, team: TeamId, group: number): number {
+  const lvl = s.teams[team].upgrades[group];
+  return BALANCE.upgrades.baseCost[group] + BALANCE.upgrades.costPerLevel[group] * lvl;
+}
+
+export function unitRange(def: UnitDef): number {
+  return BALANCE.units.byCategory[def.category].range + (def.trait?.kind === 'range' ? def.trait.value : 0);
+}
+
+export function unitAttack(s: SimState, u: Unit, def = unitDef(u)): number {
+  const group = BALANCE.upgrades.groupOfTier[def.tier];
+  const upg = 1 + BALANCE.upgrades.atkPerLevel[group] * s.teams[u.team].upgrades[group];
+  const trait = def.trait?.kind === 'atk' ? 1 + def.trait.value : 1;
+  return BALANCE.units.attackByTier[def.tier] * upg * trait;
+}
+
+export function cooldownTicks(def: UnitDef): number {
+  const speed = def.trait?.kind === 'speed' ? 1 + def.trait.value : 1;
+  return Math.max(1, Math.round((BALANCE.units.byCategory[def.category].cooldown * TPS) / speed));
+}
+
+export function enemyPos(e: Enemy) {
+  return pointAt(GEO.paths[e.side], e.dist);
+}
+
+export function mergeCandidates(s: SimState, u: Unit): Unit[] {
+  return s.units.filter((o) => o.team === u.team && o.def === u.def);
+}
+
+export function enemyMaxHp(round: number, tier: EnemyTier): number {
+  const r = round - 1;
+  const b = BALANCE.enemies;
+  return Math.round(b.baseHp * (1 + b.hpLinear * r + b.hpQuad * r * r) * b.tierHp[tier]);
+}
+
+export function roundAllowance(round: number): number {
+  return BALANCE.rounds.allowanceBase + BALANCE.rounds.allowancePerRound * (round - 1);
+}
+
+export const isBossRound = (round: number) => round % BALANCE.rounds.bossEvery === 0;
+
+// ---------------------------------------------------------------- random rolls (exported for tests)
+
+export function rollDrawDef(s: SimState): string {
+  const tier = pickWeighted(s, BALANCE.draw.tierWeights);
+  if (tier < FIRST_GENERAL_TIER) return soldierKey(CATEGORIES[randInt(s, CATEGORIES.length)], tier);
+  const pool = GENERALS_BY_TIER[tier];
+  return pool[randInt(s, pool.length)].key;
+}
+
+export function rollMergeDef(s: SimState, from: UnitDef): string {
+  const gain = pickWeighted(s, BALANCE.merge.tierGainWeights);
+  const tier = Math.min(MAX_TIER, from.tier + gain);
+  const category = BALANCE.merge.keepCategory ? from.category : CATEGORIES[randInt(s, CATEGORIES.length)];
+  if (tier < FIRST_GENERAL_TIER) return soldierKey(category, tier);
+  const pool = GENERALS_BY_TIER[tier];
+  const same = pool.filter((g) => g.category === category);
+  const pick = same.length > 0 ? same : pool;
+  return pick[randInt(s, pick.length)].key;
+}
+
+// ---------------------------------------------------------------- commands
+
+function reject(events: SimEvent[], seat: Seat, reason: string) {
+  events.push({ e: 'reject', seat, reason });
+}
+
+function ownUnit(s: SimState, seat: Seat, id: number): Unit | undefined {
+  const u = s.units.find((x) => x.id === id);
+  return u && u.team === seatTeam(seat) ? u : undefined;
+}
+
+function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
+  if (s.phase === 'lost' || s.phase === 'won') return;
+  const team = seatTeam(c.seat);
+  const T = s.teams[team];
+  switch (c.t) {
+    case 'draw': {
+      if (T.coins < BALANCE.draw.cost) return reject(ev, c.seat, '코인 부족');
+      const slot = freeSlot(s, team);
+      if (slot < 0) return reject(ev, c.seat, '병영이 가득 참');
+      T.coins -= BALANCE.draw.cost;
+      const def = rollDrawDef(s);
+      s.units.push({ id: s.nextId++, team, def, cell: -1, slot, cooldown: 0 });
+      ev.push({ e: 'draw', team, def });
+      return;
+    }
+    case 'place': {
+      const u = ownUnit(s, c.seat, c.unit);
+      if (!u) return reject(ev, c.seat, '유닛 없음');
+      if (!Number.isInteger(c.cell) || c.cell < 0 || c.cell >= GEO.cellCount) return reject(ev, c.seat, '잘못된 칸');
+      if (u.cell === c.cell) return;
+      if (!canStandOn(unitDef(u), c.cell)) return reject(ev, c.seat, '근접 병종은 길 옆에만');
+      const other = unitAtCell(s, team, c.cell);
+      if (other) {
+        if (u.cell >= 0 && !canStandOn(unitDef(other), u.cell)) return reject(ev, c.seat, '맞교환 불가 (근접)');
+        other.cell = u.cell;
+        other.slot = u.slot;
+      }
+      u.cell = c.cell;
+      u.slot = -1;
+      return;
+    }
+    case 'store': {
+      const u = ownUnit(s, c.seat, c.unit);
+      if (!u || u.slot >= 0) return;
+      const slot = freeSlot(s, team);
+      if (slot < 0) return reject(ev, c.seat, '병영이 가득 참');
+      u.cell = -1;
+      u.slot = slot;
+      return;
+    }
+    case 'merge': {
+      const u = ownUnit(s, c.seat, c.unit);
+      if (!u) return reject(ev, c.seat, '유닛 없음');
+      const others = mergeCandidates(s, u)
+        .filter((o) => o.id !== u.id)
+        .slice(0, BALANCE.merge.count - 1);
+      if (others.length < BALANCE.merge.count - 1) return reject(ev, c.seat, `같은 유닛 ${BALANCE.merge.count}개 필요`);
+      const fromDef = unitDef(u);
+      const newDef = rollMergeDef(s, fromDef);
+      const freed = others.map((o) => ({ cell: o.cell, slot: o.slot }));
+      s.units = s.units.filter((x) => !others.includes(x));
+      u.def = newDef;
+      u.cooldown = 0;
+      if (u.cell >= 0 && !canStandOn(getDef(newDef), u.cell)) {
+        // Only reachable with merge.keepCategory = false: move somewhere legal.
+        const spot = freed.find((f) => f.slot >= 0) ?? freed.find((f) => f.cell >= 0 && canStandOn(getDef(newDef), f.cell));
+        if (spot) {
+          u.cell = spot.cell;
+          u.slot = spot.slot;
+        } else {
+          const slot = freeSlot(s, team);
+          if (slot >= 0) {
+            u.cell = -1;
+            u.slot = slot;
+          }
+        }
+      }
+      ev.push({ e: 'merge', team, from: fromDef.key, to: newDef });
+      return;
+    }
+    case 'sell': {
+      const u = ownUnit(s, c.seat, c.unit);
+      if (!u) return reject(ev, c.seat, '유닛 없음');
+      T.coins += BALANCE.units.sellRefundByTier[unitDef(u).tier];
+      s.units = s.units.filter((x) => x !== u);
+      return;
+    }
+    case 'upgrade': {
+      const g = c.group;
+      if (g !== 0 && g !== 1 && g !== 2) return;
+      if (T.upgrades[g] >= BALANCE.upgrades.maxLevel) return reject(ev, c.seat, '최대 레벨');
+      const cost = upgradeCost(s, team, g);
+      if (T.coins < cost) return reject(ev, c.seat, '코인 부족');
+      T.coins -= cost;
+      T.upgrades[g]++;
+      return;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- rounds & spawning
+
+function startRound(s: SimState, ev: SimEvent[]) {
+  s.round++;
+  s.roundTick = 0;
+  s.waveCategory = s.nextCategory;
+  s.nextCategory = CATEGORIES[randInt(s, CATEGORIES.length)];
+  s.faction = (s.round - 1) % BALANCE.factions.length;
+  for (const T of s.teams) T.coins += roundAllowance(s.round);
+  s.wave = buildWave(s, s.round, s.waveCategory);
+  s.waveSpawned = 0;
+  ev.push({ e: 'round', round: s.round });
+}
+
+function buildWave(s: SimState, round: number, main: Category): Spawn[] {
+  if (isBossRound(round)) return [{ tier: 'boss', category: main }];
+  const R = BALANCE.rounds;
+  const n = R.enemiesBase + Math.floor(R.enemiesPerRound * (round - 1));
+  const wave: Spawn[] = [];
+  for (let i = 0; i < n; i++) {
+    const category = rand(s) < R.mainCategoryShare ? main : CATEGORIES[randInt(s, CATEGORIES.length)];
+    let tier: EnemyTier = 'normal';
+    const r = rand(s);
+    let acc = 0;
+    for (const t of ['legend', 'elite', 'rare'] as const) {
+      const c = R.tierChance[t];
+      if (round < c.fromRound) continue;
+      acc += c.base + c.perRound * (round - c.fromRound);
+      if (r < acc) {
+        tier = t;
+        break;
+      }
+    }
+    wave.push({ tier, category });
+  }
+  return wave;
+}
+
+function spawn(s: SimState) {
+  const interval = Math.round(BALANCE.rounds.spawnIntervalSeconds * TPS);
+  if (s.waveSpawned >= s.wave.length || s.roundTick % interval !== 0) return;
+  const w = s.wave[s.waveSpawned++];
+  for (const side of [0, 1] as const) {
+    const hp = enemyMaxHp(s.round, w.tier);
+    s.enemies.push({
+      id: s.nextId++,
+      side,
+      tier: w.tier,
+      category: w.category,
+      faction: s.faction,
+      hp,
+      maxHp: hp,
+      dist: 0,
+      slowTicks: 0,
+      slow: 0,
+    });
+  }
+}
+
+// ---------------------------------------------------------------- combat
+
+function auraBonus(s: SimState, u: Unit): number {
+  const gx = u.cell % GEO.gridW;
+  const gy = Math.floor(u.cell / GEO.gridW);
+  let best = 0;
+  for (const o of s.units) {
+    if (o === u || o.team !== u.team || o.cell < 0) continue;
+    const t = unitDef(o).trait;
+    if (t?.kind !== 'aura') continue;
+    const ox = o.cell % GEO.gridW;
+    const oy = Math.floor(o.cell / GEO.gridW);
+    if (Math.abs(ox - gx) <= 1 && Math.abs(oy - gy) <= 1) best = Math.max(best, t.value);
+  }
+  return best;
+}
+
+function hit(s: SimState, def: UnitDef, base: number, e: Enemy, scale: number, ev: SimEvent[]) {
+  const ci = counterIndex(def.category, e.category);
+  let crit = false;
+  let dmg = base * BALANCE.counter[ci] * scale;
+  if (def.trait?.kind === 'crit' && rand(s) < def.trait.value) {
+    crit = true;
+    dmg *= BALANCE.units.critMult;
+  }
+  dmg = Math.max(1, Math.round(dmg));
+  e.hp -= dmg;
+  const p = enemyPos(e);
+  ev.push({ e: 'dmg', x: p.x, y: p.y, amount: dmg, counter: ci, crit });
+  const slow = def.category === 'strategist' ? BALANCE.units.strategistSlow : 0;
+  const traitSlow = def.trait?.kind === 'slow' ? def.trait.value : 0;
+  if (slow > 0 || traitSlow > 0) {
+    const amount = Math.max(slow, traitSlow);
+    const ticks = traitSlow > 0 ? BALANCE.units.traitSlowTicks : BALANCE.units.strategistSlowTicks;
+    if (amount >= e.slow || e.slowTicks <= 0) {
+      e.slow = amount;
+      e.slowTicks = Math.max(e.slowTicks, ticks);
+    }
+  }
+}
+
+function within(e: Enemy, x: number, y: number, r: number): boolean {
+  const p = enemyPos(e);
+  const dx = p.x - x;
+  const dy = p.y - y;
+  return dx * dx + dy * dy <= r * r;
+}
+
+function unitsAct(s: SimState, ev: SimEvent[]) {
+  for (const u of s.units) {
+    if (u.cell < 0) continue;
+    if (u.cooldown > 0) u.cooldown--;
+    if (u.cooldown > 0) continue;
+    const def = unitDef(u);
+    const pos = cellPos(GEO, u.team, u.cell);
+    const range = unitRange(def);
+    let target: Enemy | undefined;
+    let bestD = Infinity;
+    for (const e of s.enemies) {
+      if (e.hp <= 0) continue;
+      const p = enemyPos(e);
+      const dx = p.x - pos.x;
+      const dy = p.y - pos.y;
+      const d = dx * dx + dy * dy;
+      if (d <= range * range && d < bestD) {
+        bestD = d;
+        target = e;
+      }
+    }
+    if (!target) continue;
+    u.cooldown = cooldownTicks(def);
+    const base = unitAttack(s, u, def) * (1 + auraBonus(s, u));
+    const tp = enemyPos(target);
+    ev.push({ e: 'shot', unit: u.id, enemy: target.id, x0: pos.x, y0: pos.y, x1: tp.x, y1: tp.y, category: def.category });
+    const victims: [Enemy, number][] = [[target, 1]];
+    if (def.category === 'strategist') {
+      for (const e of s.enemies) {
+        if (e !== target && e.hp > 0 && within(e, tp.x, tp.y, BALANCE.units.strategistSplashRadius)) victims.push([e, 1]);
+      }
+    }
+    if (def.trait?.kind === 'splash') {
+      const r = def.trait.value;
+      for (const e of s.enemies) {
+        if (e.hp > 0 && !victims.some((v) => v[0] === e) && within(e, tp.x, tp.y, r)) {
+          victims.push([e, BALANCE.units.traitSplashDamage]);
+        }
+      }
+    }
+    for (const [e, scale] of victims) {
+      hit(s, def, base, e, scale, ev);
+      if (e.hp <= 0) {
+        const coins = BALANCE.enemies.killCoins[e.tier] + (def.trait?.kind === 'gold' ? def.trait.value : 0);
+        s.teams[u.team].coins += coins;
+        s.kills[u.team]++;
+        const p = enemyPos(e);
+        ev.push({ e: 'kill', x: p.x, y: p.y, coins, team: u.team });
+      }
+    }
+  }
+  s.enemies = s.enemies.filter((e) => e.hp > 0);
+}
+
+function moveEnemies(s: SimState, ev: SimEvent[]) {
+  const keep: Enemy[] = [];
+  for (const e of s.enemies) {
+    let speed = BALANCE.enemies.speed[e.tier] / TPS;
+    if (e.slowTicks > 0) {
+      speed *= 1 - e.slow;
+      e.slowTicks--;
+    }
+    e.dist += speed;
+    if (e.dist >= GEO.paths[e.side].length) {
+      const damage = BALANCE.castle.damageByEnemyTier[e.tier];
+      s.castleHp = Math.max(0, s.castleHp - damage);
+      s.leaks++;
+      ev.push({ e: 'leak', damage });
+    } else keep.push(e);
+  }
+  s.enemies = keep;
+  if (s.castleHp <= 0) s.phase = 'lost';
+}
+
+// ---------------------------------------------------------------- step
+
+/**
+ * Advance one tick. Commands are applied first, in the given order
+ * (a lockstep layer must deliver them in the same order on every peer).
+ */
+export function step(s: SimState, commands: readonly Command[] = []): SimEvent[] {
+  const ev: SimEvent[] = [];
+  if (s.phase === 'lost' || s.phase === 'won') return ev;
+  for (const c of commands) applyCommand(s, c, ev);
+
+  if (s.phase === 'prep') {
+    if (s.tick >= BALANCE.rounds.prepSeconds * TPS) {
+      s.phase = 'running';
+      startRound(s, ev);
+    }
+  } else if (s.roundTick >= BALANCE.rounds.seconds * TPS && s.round < BALANCE.rounds.total) {
+    startRound(s, ev);
+  }
+
+  if (s.phase === 'running') {
+    spawn(s);
+    moveEnemies(s, ev);
+    if (s.phase === 'running') unitsAct(s, ev);
+    s.roundTick++;
+    if (
+      s.phase === 'running' &&
+      s.round === BALANCE.rounds.total &&
+      s.waveSpawned >= s.wave.length &&
+      s.enemies.length === 0
+    ) {
+      s.phase = 'won';
+    }
+  }
+  s.tick++;
+  return ev;
+}
+
+/** Ticks left in the current round (or prep). */
+export function ticksLeft(s: SimState): number {
+  if (s.phase === 'prep') return BALANCE.rounds.prepSeconds * TPS - s.tick;
+  return Math.max(0, BALANCE.rounds.seconds * TPS - s.roundTick);
+}
+
+/** FNV-1a hash of the full state, for determinism checks / desync detection. */
+export function hashState(s: SimState): string {
+  const str = JSON.stringify(s);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
