@@ -46,3 +46,9 @@ Reference: a vivid island TD map (sandy rounded road, fenced bright field, dense
 - South (zone B): cool fresh grading, dense lush round trees and bamboo clumps, pale bamboo fence around the field, fireflies, a vivid blue river with a turquoise shallow band, double foam line and rocks with foam rings.
 - Trees/bushes/rocks are painted at half resolution and scaled up (chunky pixels), only in the scenery margins (never on roads, cells, the pass or barracks); the whole ground layer gets a saturation/contrast pass.
 - Screenshot: `docs/map_v4.png`.
+
+## Unit readability
+- Every unit is fitted by its sprite's bounding box into a tier footprint (fraction of the 48 px cell: normal .78, skilled .82, elite .86, rare .90, legend .93, ancient .96), feet on a common baseline; wide cavalry gets the same footprint as standing infantry. Nothing is drawn outside the unit's cell.
+- Tier: oval base under the feet (grey, green, blue, purple, gold, purple-red) + ★ / ★★ / ★★★ for soldiers or a crown for generals (top-left); elite+ get a faint outline glow (3 px reserved inside the footprint), legend/ancient floating light particles (ancient stronger).
+- Category: small icon top-right (sword, spear, horse head, bow, fan) in the category color; the big colored circle is gone. Generals without art yet are a small dark token with their name.
+- Merge-ready: 3 identical own units get a soft pulsing outline.

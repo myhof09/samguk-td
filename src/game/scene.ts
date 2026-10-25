@@ -42,6 +42,63 @@ export const CANVAS_H = MY + (GEO.height + MARGIN.bottom) * T;
 const CENTER_ZONE = 2; // spotAt(): zone id for the shared center cells
 const LONG_PRESS_MS = 550;
 const MAX_FLOATS = 40; // floating damage numbers on screen at once
+// unit footprint as a fraction of the cell by tier (normal .. ancient); the largest still fits
+const TIER_SCALE = [0.78, 0.82, 0.86, 0.9, 0.93, 0.96];
+// tier base colors: grey, green, blue, purple, gold, purple-red
+const TIER_COLOR = [0x9e9e9e, 0x66bb6a, 0x42a5f5, 0xab47bc, 0xffca28, 0xd81b60];
+const GLOW_PAD = 3; // px kept free around elite+ sprites for their glow
+
+/** Small crown (generals' tier mark). */
+function crown(g: Phaser.GameObjects.Graphics, x: number, y: number, color: number) {
+  const pts = [x, y + 6, x, y + 1, x + 2.5, y + 3.5, x + 4.5, y, x + 6.5, y + 3.5, x + 9, y + 1, x + 9, y + 6];
+  g.fillStyle(0x000000, 0.7);
+  g.fillRect(x - 1, y + 5, 11, 3);
+  g.fillStyle(color, 1);
+  g.beginPath();
+  g.moveTo(pts[0], pts[1]);
+  for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]);
+  g.closePath();
+  g.fillPath();
+  g.lineStyle(1, 0x000000, 0.8);
+  g.strokePath();
+}
+
+/** Category icon (sword, spear, horse head, bow, fan) centered at x,y, ~11 px. */
+function categoryIcon(g: Phaser.GameObjects.Graphics, cat: Category, x: number, y: number, color: number) {
+  g.fillStyle(0x000000, 0.55);
+  g.fillCircle(x, y, 6.5);
+  g.lineStyle(1.6, color, 1);
+  g.fillStyle(color, 1);
+  switch (cat) {
+    case 'sword':
+      g.lineBetween(x - 3.5, y + 3.5, x + 3.5, y - 3.5);
+      g.lineBetween(x - 3.5, y + 0.5, x - 0.5, y + 3.5); // guard
+      break;
+    case 'spear':
+      g.lineBetween(x - 4, y + 4, x + 2, y - 2);
+      g.fillTriangle(x + 4.5, y - 4.5, x + 0.5, y - 2.5, x + 2.5, y - 0.5);
+      break;
+    case 'cavalry':
+      // horse head: neck + head + ear
+      g.fillTriangle(x - 3, y + 4.5, x + 1, y - 3.5, x + 1.5, y + 4.5);
+      g.fillTriangle(x + 0.5, y - 3.5, x + 4.5, y - 0.5, x + 1.5, y + 0.5);
+      g.fillTriangle(x + 0.5, y - 3.5, x + 0.5, y - 5.5, x + 2, y - 3);
+      break;
+    case 'bow':
+      g.beginPath();
+      g.arc(x - 1.5, y, 4.5, -Math.PI / 2.4, Math.PI / 2.4, false);
+      g.strokePath();
+      g.lineStyle(1, color, 0.9);
+      g.lineBetween(x + 0.4, y - 4.1, x + 0.4, y + 4.1); // string
+      break;
+    case 'strategist':
+      g.slice(x, y + 3.5, 6, Phaser.Math.DegToRad(-150), Phaser.Math.DegToRad(-30), false);
+      g.fillPath();
+      g.lineStyle(1, 0x000000, 0.6);
+      g.lineBetween(x, y + 3.5, x, y - 2);
+      break;
+  }
+}
 const DRAG_PX = 8;
 
 const px = (tx: number) => MX + tx * T;
@@ -82,6 +139,8 @@ export class GameScene extends Phaser.Scene {
   private alpha = 0;
   private press: Press | null = null;
   private hasSprite = new Set<string>();
+  private starText = new Map<number, Phaser.GameObjects.Text>();
+  private marks!: Phaser.GameObjects.Graphics;
   private badgeText = new Map<number, Phaser.GameObjects.Text>();
   private badgeSeen = new Set<number>();
   private centerText!: Phaser.GameObjects.Text;
@@ -113,6 +172,7 @@ export class GameScene extends Phaser.Scene {
     this.drawBarracks();
     this.g = this.add.graphics();
     this.over = this.add.graphics().setDepth(30);
+    this.marks = this.add.graphics().setDepth(11);
     // castle HP panel to the right of the castle, center counters to its left (never over the art)
     const cb = this.art.castleBounds() ?? new Phaser.Geom.Rectangle(px(GEO.castle.x - 1.5), py(GEO.castle.y - 0.5), 3 * T, T);
     const midY = cb.y + cb.height * 0.55;
@@ -382,19 +442,29 @@ export class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: t, y: y - 26, alpha: 0, duration: 650, onComplete: () => t.destroy() });
   }
 
+  /** ★ / ★★ / ★★★ for soldier tiers, top-left inside the cell. */
+  private starMark(id: number, x: number, y: number, tier: number, color: number) {
+    let t = this.starText.get(id);
+    if (!t) {
+      t = this.add.text(0, 0, '', { fontSize: '8px', stroke: '#000', strokeThickness: 2 }).setDepth(12);
+      this.starText.set(id, t);
+    }
+    t.setText('★'.repeat(tier + 1)).setColor(hex(color)).setPosition(x, y).setVisible(true);
+  }
+
   /** Center units: team letter, and the lock countdown while they cannot leave. */
-  private centerBadge(u: Unit, x: number, y: number, r: number) {
+  private centerBadge(u: Unit, x: number, y: number) {
     const s = this.client.sim;
     const left = isLocked(s, u) ? Math.ceil(((u.lockUntil ?? 0) - s.tick) / BALANCE.ticksPerSecond) : 0;
     const label = `${u.team === 0 ? 'A' : 'B'}${left ? ` ${left}s` : ''}`;
     let t = this.badgeText.get(u.id);
     if (!t) {
-      t = this.add.text(0, 0, '', { fontSize: '11px', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(12);
+      t = this.add.text(0, 0, '', { fontSize: '9px', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(12);
       this.badgeText.set(u.id, t);
     }
     t.setText(label)
       .setColor(left ? '#ffcc80' : u.team === 0 ? '#ffe082' : '#81d4fa')
-      .setPosition(x, y + r - 2);
+      .setPosition(x, y);
     this.badgeSeen.add(u.id);
   }
 
@@ -456,60 +526,122 @@ export class GameScene extends Phaser.Scene {
     hud.fillRect(hp.x + 8, hp.bottom - 12, (hp.width - 16) * hpFrac, 6);
     this.castleText.setText(`성 HP ${s.castleHp}/${BALANCE.castle.hp}`);
 
-    // units
+    // units: each one fits inside its own cell (sprite, tier base, marks, glow, particles)
     const twins = sel ? sel.def : null;
     const pulse = 0.5 + 0.5 * Math.sin(now / 150);
+    const slow = 0.5 + 0.5 * Math.sin(now / 420);
     const seenU = new Set<number>();
+    const marks = this.marks;
+    marks.clear();
     for (const u of s.units) {
       const def = getDef(u.def);
       let { x, y } = this.unitScreenPos(u);
-      if (u === dragging) {
+      const isDrag = u === dragging;
+      if (isDrag) {
         const ptr = this.input.activePointer;
         x = ptr.x;
         y = ptr.y;
       }
-      const r = T * (def.tier >= 3 ? 0.38 : 0.36);
       if (u === sel && u.cell >= 0) {
         g.lineStyle(1, 0xffffff, 0.5);
         g.fillStyle(0xffffff, 0.06);
         g.fillCircle(x, y, unitRange(def) * T);
         g.strokeCircle(x, y, unitRange(def) * T);
       }
-      const gr = u === dragging ? this.over : g;
-      const sprite = this.hasSprite.has(def.key);
-      // category color ring (sprites keep a translucent disc + ring, generals a solid circle)
-      gr.fillStyle(LOOK.categoryColor[def.category], sprite ? 0.28 : 1);
-      gr.fillCircle(x, y, r);
-      gr.lineStyle(def.tier >= 3 ? 4 : 3, sprite ? LOOK.categoryColor[def.category] : LOOK.tierRingColor[def.tier], 1);
-      gr.strokeCircle(x, y, r);
+      const tier = def.tier;
+      const box = TIER_SCALE[tier] * T; // footprint, always inside the cell
+      const pad = tier >= 2 ? GLOW_PAD : 0; // room for the glow inside the footprint
+      const left = x - T / 2 + 1;
+      const top = y - T / 2 + 1;
+      const feet = y + box / 2 - 4; // common baseline for every unit
+      const tc = TIER_COLOR[tier];
+      const gr = isDrag ? this.over : g;
+      // tier base: oval under the feet
+      const ow = box * 0.72;
+      const oh = Math.max(5, box * 0.2);
+      gr.fillStyle(0x000000, 0.35);
+      gr.fillEllipse(x + 1, feet + 1, ow, oh);
+      gr.fillStyle(tc, 0.7);
+      gr.fillEllipse(x, feet, ow, oh);
+      gr.lineStyle(1, 0x000000, 0.55);
+      gr.strokeEllipse(x, feet, ow, oh);
+      // highlights: merge-ready (3 identical) pulses softly, selection / same-kind outline
+      const inset = (d: number) => [left + d, top + d, T - 2 - 2 * d, T - 2 - 2 * d] as const;
+      if (!isDrag && u.team === c.team && !isLocked(s, u) && mergeCandidates(s, u).length >= BALANCE.merge.count) {
+        gr.lineStyle(2, 0xfff59d, 0.25 + 0.45 * slow);
+        gr.strokeRoundedRect(...inset(2), 6);
+      }
       if (twins && u.def === twins && u.team === sel!.team) {
         gr.lineStyle(2, 0xffffff, u === sel ? 1 : 0.4 + 0.5 * pulse);
-        gr.strokeCircle(x, y, r + 5);
+        gr.strokeRoundedRect(...inset(1), 6);
       }
-      if (isCenterCell(u.cell)) this.centerBadge(u, x, y, r);
+      if (isCenterCell(u.cell)) this.centerBadge(u, x, y + T / 2 - 12);
       seenU.add(u.id);
+      const sprite = this.hasSprite.has(def.key);
       if (sprite) {
         let img = this.unitSprite.get(u.id);
         if (!img || img.texture.key !== spriteKey(def.key)) {
           img?.destroy();
-          img = this.add.image(0, 0, spriteKey(def.key)).setOrigin(0.5, 0.62);
+          img = this.add.image(0, 0, spriteKey(def.key)).setOrigin(0.5, 1);
+          if (tier >= 2 && img.preFX) img.preFX.addGlow(tc, 2, 0, false, 0.1, GLOW_PAD); // elite+: faint outline glow
           this.unitSprite.set(u.id, img);
         }
-        img.setPosition(Math.round(x), Math.round(y)).setDepth(u === dragging ? 31 : 6);
+        // normalize by bounding box: wide cavalry and tall infantry get the same visual footprint
+        const fw = img.frame.realWidth;
+        const fh = img.frame.realHeight;
+        const k = Math.min((box - 2 * pad) / fw, (box - 2 * pad - 2) / fh);
+        img.setScale(k).setPosition(Math.round(x), Math.round(feet + 2)).setDepth(isDrag ? 31 : 6);
         this.unitText.get(u.id)?.destroy();
         this.unitText.delete(u.id);
       } else {
+        // generals without art yet: a small token in the footprint
         this.unitSprite.get(u.id)?.destroy();
         this.unitSprite.delete(u.id);
+        const rad = (box - 2 * pad) * 0.34;
+        const cy = feet - rad - 1;
+        if (tier >= 2) {
+          for (let i = 3; i >= 1; i--) {
+            gr.fillStyle(tc, 0.08 * i);
+            gr.fillCircle(x, cy, rad + i * 1.2);
+          }
+        }
+        gr.fillStyle(0x1f2a30, 1);
+        gr.fillCircle(x, cy, rad);
+        gr.lineStyle(2, tc, 1);
+        gr.strokeCircle(x, cy, rad);
         let t = this.unitText.get(u.id);
         if (!t) {
-          t = this.add.text(0, 0, '', { fontSize: '14px', color: '#fff', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5);
+          t = this.add.text(0, 0, '', { fontSize: '12px', color: '#fff', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5);
           this.unitText.set(u.id, t);
         }
-        t.setText(def.short).setPosition(x, y).setFontSize(def.short.length > 1 ? 12 : 15).setDepth(u === dragging ? 32 : 10);
+        t.setText(def.short).setPosition(x, cy).setFontSize(def.short.length > 1 ? 10 : 13).setDepth(isDrag ? 32 : 10);
       }
+      if (isDrag) {
+        this.starText.get(u.id)?.setVisible(false);
+        continue;
+      }
+      // legend / ancient: a few floating light particles, kept inside the cell
+      if (tier >= 4) {
+        const n = tier === 5 ? 6 : 3;
+        for (let i = 0; i < n; i++) {
+          const t = (now / (tier === 5 ? 900 : 1300) + i / n) % 1;
+          const pxx = x + Math.sin(now / 600 + i * 2.3) * (box / 2 - 5);
+          const pyy = feet - 2 - t * (box - 10);
+          marks.fillStyle(tier === 5 ? 0xff80c0 : 0xfff2a8, (tier === 5 ? 0.9 : 0.7) * Math.sin(t * Math.PI));
+          marks.fillRect(pxx - 1, pyy - 1, tier === 5 ? 3 : 2, tier === 5 ? 3 : 2);
+        }
+      }
+      // tier mark (top-left): stars for soldiers, a crown for generals
+      if (tier < 3) this.starMark(u.id, left + 2, top + 1, tier, tc);
+      else {
+        this.starText.get(u.id)?.setVisible(false);
+        crown(marks, left + 3, top + 3, tc);
+      }
+      // category icon (top-right)
+      categoryIcon(marks, def.category, left + T - 2 - 7, top + 7, LOOK.categoryColor[def.category]);
     }
     for (const [id, t] of this.unitText) if (!seenU.has(id)) (t.destroy(), this.unitText.delete(id));
+    for (const [id, t] of this.starText) if (!seenU.has(id)) (t.destroy(), this.starText.delete(id));
     for (const [id, t] of this.badgeText) if (!seenU.has(id) || !this.badgeSeen.has(id)) (t.destroy(), this.badgeText.delete(id));
     this.badgeSeen.clear();
     this.centerText.setText(`중앙 배치\nA ${centerCount(s, 0)}/${BALANCE.center.maxUnitsPerTeam} · B ${centerCount(s, 1)}/${BALANCE.center.maxUnitsPerTeam}`);
