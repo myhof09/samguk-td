@@ -2,15 +2,18 @@
 // it keeps the lobby, seals ticks on a clock, orders and relays commands (lockstep),
 // compares state hashes and brokers snapshots. Memory only during a game; one storage
 // write (the result line) at the end.
+// Lobby: one Durable Object holding the public room list; rooms tell it about changes
+// (created / joined / left / started / ended / closed) and it pushes the list to browsers.
 //
 // Free-plan budget per game: see docs/network.md.
 
 import { DurableObject } from 'cloudflare:workers';
-import { NET, type ClientMsg, type LobbyPlayer, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
+import { NET, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type RoomUpdate, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import type { Command } from '../../src/sim';
 
 interface Env {
   ROOM: DurableObjectNamespace<Room>;
+  LOBBY: DurableObjectNamespace<Lobby>;
 }
 
 const TPS = 20;
@@ -22,16 +25,25 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     const m = url.pathname.match(/^\/room\/([A-Z]{4})$/);
-    if (!m) return new Response('samguk-td room server', { status: 404 });
+    const lobby = url.pathname === '/lobby';
+    if (!m && !lobby) return new Response('samguk-td room server', { status: 404 });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
     const origin = req.headers.get('Origin');
     if (origin && !ORIGINS.some((r) => r.test(origin))) return new Response('forbidden', { status: 403 });
-    return env.ROOM.get(env.ROOM.idFromName(m[1])).fetch(req);
+    if (lobby) return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch(req);
+    return env.ROOM.get(env.ROOM.idFromName(m![1])).fetch(req);
   },
 };
 
+interface RoomMeta {
+  title: string;
+  pw: string; // sha-256 hex of "<code>:<password>", '' = open room
+}
+
 interface Att {
   code: string;
+  meta: RoomMeta; // copied to every socket so it survives hibernation in the lobby phase
+  authed: boolean; // false until the password was given (locked rooms)
   pid: string;
   nick: string;
   seat: number;
@@ -67,6 +79,7 @@ export class Room extends DurableObject<Env> {
   private hashes = new Map<number, Map<string, string>>();
   private resyncing = false;
   private emptySince = 0;
+  private lastNotice = '';
 
   // ---------------------------------------------------------------- connect
 
@@ -102,8 +115,12 @@ export class Room extends DurableObject<Env> {
         w.close(4001, 'replaced');
       }
     }
+    const meta = others.map((w) => this.att(w)?.meta).find(Boolean) ?? { title: `${nick}의 방`, pw: '' };
+    const authed = create || !meta.pw || !!known || !!prev;
     const att: Att = {
       code: this.code,
+      meta,
+      authed,
       pid,
       nick: known?.nick ?? nick,
       seat: known?.seat ?? prev?.seat ?? 0,
@@ -113,12 +130,17 @@ export class Room extends DurableObject<Env> {
     };
     server.serializeAttachment(att);
     this.send(server, { t: 'hello', pid, code: this.code });
+    if (!authed) {
+      this.send(server, { t: 'need_pw' });
+      return new Response(null, { status: 101, webSocket: client });
+    }
     if (this.started) {
       // reconnect: latest snapshot + every sealed command since then
       this.send(server, { t: 'resume', seed: this.seed, upTo: this.upTo, snap: this.snap, cmds: this.log });
       this.sendStatus();
     }
     this.sendLobby();
+    if (!create) this.notifyLobby();
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -135,7 +157,37 @@ export class Room extends DurableObject<Env> {
     const a = this.att(ws);
     if (!a) return;
     this.code ||= a.code; // after waking from hibernation (lobby)
+    if (!a.authed) {
+      if (m.t !== 'auth') return;
+      if ((await this.hashPw(String(m.pw))) !== a.meta.pw) {
+        this.send(ws, { t: 'err', code: 'badpw', msg: '비밀번호가 틀렸습니다' });
+        ws.close(4003, 'badpw');
+        return;
+      }
+      this.update(ws, { authed: true });
+      if (this.started) {
+        this.send(ws, { t: 'resume', seed: this.seed, upTo: this.upTo, snap: this.snap, cmds: this.log });
+        this.sendStatus();
+      }
+      this.sendLobby();
+      this.notifyLobby();
+      return;
+    }
     switch (m.t) {
+      case 'setup': {
+        // creator names the room (and may lock it); the room appears in the public list now
+        if (this.started || a.pid !== this.hostPid()) return;
+        const title = String(m.title || '').replace(/[<>&"]/g, '').trim().slice(0, 24) || `${a.nick}의 방`;
+        const pw = m.pw ? await this.hashPw(String(m.pw).slice(0, 32)) : '';
+        for (const w of this.ctx.getWebSockets()) {
+          const wa = this.att(w);
+          if (wa) w.serializeAttachment({ ...wa, meta: { title, pw } });
+        }
+        this.notifyLobby();
+        return;
+      }
+      case 'auth':
+        return;
       case 'seat': {
         if (this.started) return;
         const seat = m.seat | 0;
@@ -219,6 +271,33 @@ export class Room extends DurableObject<Env> {
     }
     this.recomputeSpeed();
     this.sendLobby(ws);
+    this.notifyLobby(ws);
+  }
+
+  // ---------------------------------------------------------------- public room list
+
+  /** Tell the Lobby DO about a change (deduplicated; never periodic). */
+  private notifyLobby(except?: WebSocket, closed = false) {
+    const on = this.online(except);
+    const meta = this.ctx.getWebSockets().map((w) => this.att(w)?.meta).find(Boolean);
+    if (!meta || !this.code) return;
+    // a waiting room that empties is gone for good (nobody can rejoin it): close it now;
+    // a game in progress stays listed until its clock stops (empty for emptyGraceMs)
+    const gone = closed || this.ended || (!this.started && on.length === 0);
+    const info: RoomUpdate = { code: this.code, title: meta.title, locked: !!meta.pw, players: on.length, playing: this.started, closed: gone };
+    const key = JSON.stringify(info);
+    if (key === this.lastNotice) return;
+    this.lastNotice = key;
+    this.env.LOBBY.get(this.env.LOBBY.idFromName('main'))
+      .update(info)
+      .catch(() => {
+        this.lastNotice = '';
+      });
+  }
+
+  private async hashPw(pw: string): Promise<string> {
+    const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${this.code}:${pw}`));
+    return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
   }
 
   // ---------------------------------------------------------------- game clock
@@ -232,6 +311,7 @@ export class Room extends DurableObject<Env> {
     this.last = Date.now();
     this.broadcast({ t: 'start', seed: this.seed });
     this.sendLobby();
+    this.notifyLobby();
     this.timer = setInterval(() => this.turn(), NET.turnMs);
   }
 
@@ -258,7 +338,10 @@ export class Room extends DurableObject<Env> {
     }
     if (this.online().length === 0) {
       if (!this.emptySince) this.emptySince = now;
-      else if (now - this.emptySince > NET.emptyGraceMs) this.stopClock();
+      else if (now - this.emptySince > NET.emptyGraceMs) {
+        this.stopClock();
+        this.notifyLobby(undefined, true);
+      }
     } else this.emptySince = 0;
   }
 
@@ -271,6 +354,7 @@ export class Room extends DurableObject<Env> {
     this.ended = true;
     this.stopClock();
     this.broadcast({ t: 'ended', won, round });
+    this.notifyLobby(undefined, true);
     // the only storage write of a game: one result row
     await this.ctx.storage.put(`result:${Date.now()}`, {
       code: this.code,
@@ -327,7 +411,7 @@ export class Room extends DurableObject<Env> {
     return this.sockets()
       .filter((w) => w !== except)
       .map((w) => this.att(w))
-      .filter((a): a is Att => !!a);
+      .filter((a): a is Att => !!a && a.authed !== false);
   }
 
   private update(ws: WebSocket, patch: Partial<Att>) {
@@ -352,7 +436,7 @@ export class Room extends DurableObject<Env> {
   private broadcast(msg: ServerMsg, except?: WebSocket) {
     const s = JSON.stringify(msg);
     for (const w of this.sockets()) {
-      if (w === except) continue;
+      if (w === except || this.att(w)?.authed === false) continue;
       try {
         w.send(s);
       } catch {
@@ -380,5 +464,89 @@ export class Room extends DurableObject<Env> {
       }
     }
     this.broadcast({ t: 'lobby', code: this.code, host: this.hostPid(except), started: this.started, players }, except);
+  }
+}
+
+// ==================================================================== lobby
+
+/**
+ * Public room list. Browsers on the lobby screen hold one hibernating WebSocket each and
+ * get the full list pushed only when a room reports a change. The list lives in memory;
+ * because a hibernating object loses its memory, it is mirrored in one storage key
+ * (1 row written per change, 1 row read when the object wakes up).
+ */
+export class Lobby extends DurableObject<Env> {
+  private rooms: Map<string, RoomInfo> | null = null;
+
+  private async load(): Promise<Map<string, RoomInfo>> {
+    if (!this.rooms) {
+      const saved = (await this.ctx.storage.get<RoomInfo[]>('rooms')) ?? [];
+      this.rooms = new Map(saved.map((r) => [r.code, r]));
+    }
+    return this.rooms;
+  }
+
+  /** Drop rooms nobody has been connected to for emptyRoomMs. Returns true if changed. */
+  private prune(rooms: Map<string, RoomInfo>): boolean {
+    const now = Date.now();
+    let changed = false;
+    for (const [code, r] of rooms) {
+      if (r.emptySince && now - r.emptySince > NET.emptyRoomMs) {
+        rooms.delete(code);
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  private async save(rooms: Map<string, RoomInfo>) {
+    await this.ctx.storage.put('rooms', [...rooms.values()]);
+  }
+
+  private list(rooms: Map<string, RoomInfo>): string {
+    const msg: LobbyMsg = { t: 'rooms', rooms: [...rooms.values()].sort((a, b) => Number(a.playing) - Number(b.playing) || a.code.localeCompare(b.code)) };
+    return JSON.stringify(msg);
+  }
+
+  async fetch(): Promise<Response> {
+    const pair = new WebSocketPair();
+    this.ctx.acceptWebSocket(pair[1]);
+    const rooms = await this.load();
+    if (this.prune(rooms)) await this.save(rooms);
+    pair[1].send(this.list(rooms));
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+
+  /** Called by Room objects (RPC) on created / joined / left / started / ended / closed. */
+  async update(u: RoomUpdate): Promise<void> {
+    const rooms = await this.load();
+    const old = rooms.get(u.code);
+    if (u.closed) rooms.delete(u.code);
+    else {
+      const emptySince = u.players > 0 ? 0 : old?.emptySince || Date.now();
+      rooms.set(u.code, { code: u.code, title: u.title, locked: u.locked, players: u.players, playing: u.playing, emptySince });
+    }
+    this.prune(rooms);
+    await this.save(rooms);
+    const msg = this.list(rooms);
+    for (const w of this.ctx.getWebSockets()) {
+      try {
+        w.send(msg);
+      } catch {
+        /* closed */
+      }
+    }
+  }
+
+  async webSocketMessage() {
+    // browsers never need to send anything; the list is push-only
+  }
+
+  async webSocketClose(ws: WebSocket) {
+    try {
+      ws.close(1000, 'bye');
+    } catch {
+      /* already closed */
+    }
   }
 }

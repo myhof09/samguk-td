@@ -255,3 +255,50 @@ select {
 #lobby button {
   white-space: nowrap;
 }
+
+#lobby .card {
+  max-width: 560px;
+}
+#lobby .listhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+#lobby .roomlist {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid #2f3d44;
+  border-radius: 6px;
+  padding: 6px;
+  background: #11181b;
+}
+#lobby .roomrow {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto auto;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+#lobby .roomrow.playing {
+  opacity: 0.6;
+}
+#lobby .rtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#lobby .rcode {
+  color: #ffd54f;
+  letter-spacing: 1px;
+}
+#lobby .create {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid #2f3d44;
+  padding-top: 8px;
+}

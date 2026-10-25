@@ -12,6 +12,7 @@ export interface SessionHooks {
   onError?: (code: string, msg: string) => void;
   onLog?: (text: string, cls: string) => void;
   onConnection?: (online: boolean) => void;
+  askPassword?: () => string | null; // locked room joined by code without a password
 }
 
 export interface SessionOptions {
@@ -19,12 +20,15 @@ export interface SessionOptions {
   nick: string;
   pid: string;
   code?: string; // join this room; omit to create a new one
+  title?: string; // create: room title in the public list
+  pw?: string; // create: optional password; join: password of a locked room
 }
 
 export class Session {
   link: RoomLink;
   private retries = 0;
   private gaveUp = false;
+  private setupSent = false;
 
   constructor(private client: Client, private opt: SessionOptions, private hooks: SessionHooks = {}) {
     this.link = this.makeLink(opt.code ?? randomCode(), !opt.code);
@@ -56,10 +60,28 @@ export class Session {
       case 'hello':
         this.retries = 0;
         this.hooks.onConnection?.(true);
+        if (!this.opt.code && !this.setupSent) {
+          // creator: name the room (and lock it) -> it shows up in the public room list
+          this.setupSent = true;
+          this.link.send({ t: 'setup', title: this.opt.title ?? '', pw: this.opt.pw ?? '' });
+        }
         return;
+      case 'need_pw': {
+        const pw = this.opt.pw ?? this.hooks.askPassword?.() ?? null;
+        if (pw === null) {
+          this.gaveUp = true;
+          this.link.close();
+          this.hooks.onError?.('badpw', '비밀번호가 필요합니다');
+          return;
+        }
+        this.opt.pw = pw;
+        this.link.send({ t: 'auth', pw });
+        return;
+      }
       case 'err':
         if (m.code === 'exists') {
           // random code collided: try another one
+          this.setupSent = false;
           const link = this.makeLink(randomCode(), true);
           this.link = link;
           c.attach(link);

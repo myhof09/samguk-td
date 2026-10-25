@@ -12,6 +12,8 @@ export const NET = {
   pauseMaxMs: 60_000,
   emptyGraceMs: 120_000, // a started room with nobody online stops after this
   maxPlayers: 8, // sockets per room (4 seats + spectators waiting in the lobby)
+  lobbyIdleMs: 5 * 60_000, // the lobby-list socket closes after this long without user input
+  emptyRoomMs: 2 * 60_000, // listed rooms with nobody connected disappear after this
 };
 
 export const SEAT_NAMES = ['', 'A1', 'A2', 'B1', 'B2'];
@@ -25,7 +27,24 @@ export interface LobbyPlayer {
   x2: boolean;
 }
 
+/** One entry of the public room list (Lobby DO). */
+export interface RoomInfo {
+  code: string;
+  title: string;
+  locked: boolean; // password
+  players: number; // connected players (seats: 4)
+  playing: boolean; // 게임 중
+  emptySince: number; // ms timestamp, 0 = somebody is connected
+}
+
+/** Room DO -> Lobby DO, only when something changed. */
+export type RoomUpdate = Omit<RoomInfo, 'emptySince'> & { closed: boolean };
+
+export type LobbyMsg = { t: 'rooms'; rooms: RoomInfo[] };
+
 export type ClientMsg =
+  | { t: 'setup'; title: string; pw: string } // creator only: room title and optional password
+  | { t: 'auth'; pw: string } // answer to need_pw
   | { t: 'seat'; seat: number }
   | { t: 'ready'; on: boolean }
   | { t: 'start' }
@@ -39,7 +58,8 @@ export type ClientMsg =
 export type TurnCmd = [tick: number, cmd: Command];
 
 export type ServerMsg =
-  | { t: 'err'; code: 'exists' | 'notfound' | 'full' | 'started' | 'bad'; msg: string }
+  | { t: 'err'; code: 'exists' | 'notfound' | 'full' | 'started' | 'bad' | 'badpw'; msg: string }
+  | { t: 'need_pw' }
   | { t: 'hello'; pid: string; code: string }
   | { t: 'lobby'; code: string; host: string; started: boolean; players: LobbyPlayer[] }
   | { t: 'start'; seed: number }
