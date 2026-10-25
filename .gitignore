@@ -9,3 +9,4 @@ art/raw/**/bench_*
 .wrangler/
 .wrangler/
 worker/.wrangler/
+art/map/_build/

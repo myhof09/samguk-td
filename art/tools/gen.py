@@ -46,7 +46,7 @@ def prompt_for(sid):
 
 
 def workflow(text, seed, prefix, unet="flux1-schnell-Q4_K_S.gguf", steps=4, batch=1, guidance=3.5,
-             lora=None, cache=False, init_image=None, denoise=1.0):
+             lora=None, cache=False, init_image=None, denoise=1.0, width=None, height=None):
     g = {
         "1": {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": unet}},
         "2": {"class_type": "DualCLIPLoader", "inputs": {"clip_name1": "clip_l.safetensors",
@@ -55,7 +55,7 @@ def workflow(text, seed, prefix, unet="flux1-schnell-Q4_K_S.gguf", steps=4, batc
         "4": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["2", 0], "text": text}},
         "5": {"class_type": "FluxGuidance", "inputs": {"conditioning": ["4", 0], "guidance": guidance}},
         "6": {"class_type": "ConditioningZeroOut", "inputs": {"conditioning": ["4", 0]}},
-        "7": {"class_type": "EmptySD3LatentImage", "inputs": {"width": SIZE, "height": SIZE, "batch_size": batch}},
+        "7": {"class_type": "EmptySD3LatentImage", "inputs": {"width": width or SIZE, "height": height or SIZE, "batch_size": batch}},
         "9": {"class_type": "VAEDecode", "inputs": {"samples": ["8", 0], "vae": ["3", 0]}},
         "13": {"class_type": "SaveImage", "inputs": {"images": ["9", 0], "filename_prefix": prefix}},
     }
@@ -79,8 +79,9 @@ def workflow(text, seed, prefix, unet="flux1-schnell-Q4_K_S.gguf", steps=4, batc
     return g
 
 
-def run_all(jobs):
+def run_all(jobs, out_dir=None):
     """jobs: list of (name, workflow). Queue all at once, then wait; returns {name: (files, seconds)}."""
+    out_dir = out_dir or RAW
     ids = {}
     t_queue = time.time()
     for name, g in jobs:
@@ -102,8 +103,8 @@ def run_all(jobs):
             for o in h[pid]["outputs"].values():
                 for i in o.get("images", []):
                     src = os.path.join(COMFY_OUT, i["subfolder"], i["filename"])
-                    os.makedirs(RAW, exist_ok=True)
-                    dst = os.path.join(RAW, i["filename"])
+                    os.makedirs(out_dir, exist_ok=True)
+                    dst = os.path.join(out_dir, i["filename"])
                     with open(src, "rb") as f, open(dst, "wb") as w:
                         w.write(f.read())
                     files.append(dst)

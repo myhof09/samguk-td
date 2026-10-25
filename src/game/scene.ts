@@ -23,6 +23,7 @@ import {
   type Unit,
 } from '../sim';
 import type { Client } from './client';
+import { MapArt } from './mapart';
 
 export const CATEGORY_KO: Record<Category, string> = { sword: '검', spear: '창', cavalry: '기병', bow: '궁', strategist: '책략' };
 const ENEMY_LETTER: Record<Category, string> = { sword: '검', spear: '창', cavalry: '기', bow: '궁', strategist: '책' };
@@ -31,12 +32,13 @@ const ENEMY_LETTER: Record<Category, string> = { sword: '검', spear: '창', cav
 const SPRITE_URLS = import.meta.glob('../../art/sprites/soldiers/*_[0-9].png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const spriteKey = (def: string) => 'spr_' + def.replace(/:/g, '_');
 
-const T = LOOK.tilePx;
-const MX = 16;
-const MY = 16;
+const T = 48; // map art tile size (art batch 2); unit sprites are 48 px tall too
+const MARGIN = { left: 2, right: 2, top: 2, bottom: 3 }; // tiles of scenery around the play area
+const MX = MARGIN.left * T;
+const MY = MARGIN.top * T;
 const BAR_Y = MY + (GEO.gridH + 2) * T + 14; // barracks row top (under each loop)
-export const CANVAS_W = MX * 2 + GEO.width * T;
-export const CANVAS_H = MY * 2 + GEO.height * T;
+export const CANVAS_W = MX + (GEO.width + MARGIN.right) * T;
+export const CANVAS_H = MY + (GEO.height + MARGIN.bottom) * T;
 const CENTER_ZONE = 2; // spotAt(): zone id for the shared center cells
 const LONG_PRESS_MS = 550;
 const DRAG_PX = 8;
@@ -82,6 +84,7 @@ export class GameScene extends Phaser.Scene {
   private badgeText = new Map<number, Phaser.GameObjects.Text>();
   private badgeSeen = new Set<number>();
   private centerText!: Phaser.GameObjects.Text;
+  private art!: MapArt;
 
   constructor(private client: Client) {
     super('game');
@@ -95,15 +98,18 @@ export class GameScene extends Phaser.Scene {
       this.load.image(spriteKey(def), url);
       this.hasSprite.add(def);
     }
+    MapArt.preload(this);
   }
 
   create() {
     for (const def of this.hasSprite) this.textures.get(spriteKey(def)).setFilter(Phaser.Textures.FilterMode.NEAREST);
-    this.drawStatic();
+    this.art = new MapArt(this, { T, px, py, barY: BAR_Y, margin: MARGIN });
+    if (!this.art.draw()) this.drawShapes(); // no atlas: placeholder shapes
+    this.drawBarracks();
     this.g = this.add.graphics();
     this.over = this.add.graphics().setDepth(30);
     this.castleText = this.add
-      .text(px(GEO.castle.x), py(GEO.castle.y) - 4, '', { fontSize: '13px', color: '#fff', fontStyle: 'bold' })
+      .text(px(GEO.castle.x), py(GEO.castle.y - 0.5) - 22, '', { fontSize: '13px', color: '#fff', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 })
       .setOrigin(0.5)
       .setDepth(5);
     this.centerText = this.add
@@ -118,7 +124,7 @@ export class GameScene extends Phaser.Scene {
     this.client.onEvents((ev) => this.onSimEvents(ev));
   }
 
-  private drawStatic() {
+  private drawShapes() {
     const s = this.add.graphics();
     for (const zone of [0, 1]) {
       const ox = GEO.zoneOffsetX[zone];
@@ -134,10 +140,6 @@ export class GameScene extends Phaser.Scene {
       for (let y = 1; y <= GEO.gridH; y++) {
         for (const x of [0, GEO.gridW + 1]) s.fillRect(px(ox + x), py(y), T, T);
       }
-      this.add.text(px(ox) + 4, BAR_Y + T + 4, zone === 0 ? 'A팀 병영 (좌석 1·2)' : 'B팀 병영 (좌석 3·4)', {
-        fontSize: '13px',
-        color: '#cfd8dc',
-      });
     }
     // bridge between the loops (top row of the gap) and the center corridor down to the castle
     s.fillStyle(0x7a6146, 1);
@@ -151,7 +153,6 @@ export class GameScene extends Phaser.Scene {
       s.lineStyle(1, 0xb39ddb, 0.6);
       s.strokeRect(px(c.x - 0.5) + 1, py(c.y - 0.5) + 1, T - 2, T - 2);
     }
-    this.add.text(px(GEO.corridorX + 0.5), py(GEO.corridorTop) + 4, '중앙', { fontSize: '12px', color: '#d1c4e9' }).setOrigin(0.5, 0);
     // castle at the bottom of the corridor
     const cx0 = px(GEO.castle.x - 0.5);
     const cy0 = py(GEO.castle.y - 0.5);
@@ -165,10 +166,26 @@ export class GameScene extends Phaser.Scene {
       const dir = side === 0 ? 1 : -1;
       s.fillTriangle(px(p0.x) - 10 * dir, py(p0.y) - 12, px(p0.x) - 10 * dir, py(p0.y) + 12, px(p0.x) + 12 * dir, py(p0.y));
     }
+  }
+
+  /** Barracks slots and labels (drawn over the map art or the placeholder shapes). */
+  private drawBarracks() {
+    const s = this.add.graphics();
+    this.add
+      .text(px(GEO.corridorX + 0.5), py(GEO.corridorTop) + 4, '중앙', { fontSize: '12px', color: '#d1c4e9', stroke: '#000', strokeThickness: 3 })
+      .setOrigin(0.5, 0);
+    for (const zone of [0, 1]) {
+      this.add.text(px(GEO.zoneOffsetX[zone]) + 4, BAR_Y + T + 2, zone === 0 ? 'A팀 병영 (좌석 1·2)' : 'B팀 병영 (좌석 3·4)', {
+        fontSize: '13px',
+        color: '#eceff1',
+        stroke: '#000',
+        strokeThickness: 3,
+      });
+    }
     for (const zone of [0, 1]) {
       for (let i = 0; i < BALANCE.team.barracksSlots; i++) {
         s.lineStyle(1, 0x607d8b, 1);
-        s.fillStyle(0x1c262b, 1);
+        s.fillStyle(0x1c262b, 0.85);
         s.fillRect(px(GEO.zoneOffsetX[zone] + i) + 2, BAR_Y + 2, T - 4, T - 4);
         s.strokeRect(px(GEO.zoneOffsetX[zone] + i) + 2, BAR_Y + 2, T - 4, T - 4);
       }
@@ -301,6 +318,8 @@ export class GameScene extends Phaser.Scene {
         this.shots.push({ x0: px(e.x0), y0: py(e.y0), x1: px(e.x1), y1: py(e.y1), color: LOOK.categoryColor[e.category], until: now + 90 });
       } else if (e.e === 'dmg') {
         this.floatText(px(e.x) + (Math.random() - 0.5) * 16, py(e.y) - 14, e.crit ? `${e.amount}!` : `${e.amount}`, LOOK.damageColor[e.counter], e.crit ? 16 : 12);
+      } else if (e.e === 'leak') {
+        this.art.hit(now);
       } else if (e.e === 'kill') {
         this.floatText(px(e.x), py(e.y) + 4, `+${e.coins}`, '#ffd54f', 11);
       }
@@ -337,6 +356,7 @@ export class GameScene extends Phaser.Scene {
 
   update() {
     this.alpha = this.client.alpha();
+    this.art.update(this.time.now, this.client.sim.castleHp, this.client.sim.faction);
     this.render();
   }
 
@@ -375,11 +395,12 @@ export class GameScene extends Phaser.Scene {
     const hpFrac = s.castleHp / BALANCE.castle.hp;
     const cx = px(GEO.castle.x);
     const cy = py(GEO.castle.y);
+    const barY = cy - T / 2 - 12;
     g.fillStyle(0x000000, 0.6);
-    g.fillRect(cx - 24, cy + 30, 48, 6);
+    g.fillRect(cx - 32, barY, 64, 6);
     g.fillStyle(hpFrac > 0.5 ? 0x66bb6a : hpFrac > 0.25 ? 0xffca28 : 0xef5350, 1);
-    g.fillRect(cx - 24, cy + 30, 48 * hpFrac, 6);
-    this.castleText.setText(`성\n${s.castleHp}`);
+    g.fillRect(cx - 32, barY, 64 * hpFrac, 6);
+    this.castleText.setText(`성 ${s.castleHp}`);
 
     // units
     const twins = sel ? sel.def : null;

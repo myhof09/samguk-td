@@ -1,0 +1,132 @@
+{
+  "_style": "pixel art game asset, Three Kingdoms era ancient China military camp, top-down 3/4 view, clean dark outlines, limited muted earthy palette, no text, no letters, no Chinese characters, no symbols, no logo, no watermark",
+  "_texture": "seamless top-down orthographic pixel art ground texture, flat even lighting, no shadows, no objects, no border, the pattern fills the whole frame edge to edge",
+  "_object": "single object centered, full object visible, plain flat light grey background",
+  "grass_a": {
+    "kind": "texture",
+    "prompt": "dry yellowed steppe grass, short sparse straw and olive grass blades with tiny dirt specks, uniform pattern"
+  },
+  "road_a": {
+    "kind": "texture",
+    "prompt": "dry packed light brown dirt with faint parallel wheel ruts and tiny pebbles, uniform pattern"
+  },
+  "grass_b": {
+    "kind": "texture",
+    "prompt": "green meadow grass with tiny clover and small grass tufts, uniform pattern"
+  },
+  "road_b": {
+    "kind": "texture",
+    "prompt": "grey beige gravel made of small round river pebbles, uniform pattern"
+  },
+  "paving": {
+    "kind": "texture",
+    "prompt": "old grey stone paving slabs, irregular rectangular flagstones with thin dark gaps, muted grey"
+  },
+  "water": {
+    "kind": "texture",
+    "prompt": "calm river water surface, muted teal blue with subtle small light ripples, uniform pattern"
+  },
+  "planks": {
+    "kind": "texture",
+    "prompt": "weathered wooden bridge planks running horizontally, muted brown wood with dark gaps and iron nails"
+  },
+  "tent": {
+    "kind": "object",
+    "h": 64,
+    "prompt": "ancient Chinese army tent, beige canvas tent with wooden poles and ropes, small open entrance"
+  },
+  "palisade": {
+    "kind": "object",
+    "h": 48,
+    "w": 768,
+    "hh": 384,
+    "prompt": "wooden palisade fence segment, row of sharpened vertical logs tied with rope, side view"
+  },
+  "banner": {
+    "kind": "object",
+    "h": 48,
+    "prompt": "plain blank white cloth war banner on a tall wooden pole, the cloth is completely plain with no characters and no symbols"
+  },
+  "torch": {
+    "kind": "object",
+    "h": 40,
+    "prompt": "standing wooden torch stand with an iron fire basket, unlit, no fire"
+  },
+  "rack": {
+    "kind": "object",
+    "h": 40,
+    "prompt": "wooden weapon rack holding spears and halberds"
+  },
+  "cart": {
+    "kind": "object",
+    "h": 44,
+    "prompt": "small wooden two-wheeled grain cart loaded with burlap grain sacks"
+  },
+  "reeds": {
+    "kind": "object",
+    "h": 40,
+    "prompt": "clump of tall green river reeds and cattails"
+  },
+  "dock": {
+    "kind": "object",
+    "h": 72,
+    "w": 768,
+    "hh": 512,
+    "prompt": "small wooden river dock with a moored small wooden boat, seen from above at an angle"
+  },
+  "bamboo": {
+    "kind": "object",
+    "h": 40,
+    "w": 768,
+    "hh": 384,
+    "prompt": "bamboo fence segment, green bamboo poles tied together, side view"
+  },
+  "gate": {
+    "kind": "object",
+    "h": 96,
+    "prompt": "wooden military camp gate, two wooden towers joined by a beam with an open gateway, rough logs"
+  },
+  "brazier": {
+    "kind": "object",
+    "h": 30,
+    "prompt": "iron fire brazier bowl on three legs, unlit, empty, no fire"
+  },
+  "watchtower": {
+    "kind": "object",
+    "h": 96,
+    "prompt": "small wooden watchtower on stilts with a tiled roof lookout platform, ancient Chinese style"
+  },
+  "arch": {
+    "kind": "object",
+    "h": 72,
+    "w": 768,
+    "hh": 512,
+    "prompt": "stone fortress pass gate arch with battlements on top and a tiled roof, open archway in the middle, ancient Chinese Hulao Pass, front view"
+  },
+  "wall": {
+    "kind": "object",
+    "h": 48,
+    "w": 768,
+    "hh": 384,
+    "prompt": "grey stone fortress wall segment with crenellated battlements on top, side view"
+  },
+  "pine": {
+    "kind": "object",
+    "h": 64,
+    "prompt": "single dark green pine tree"
+  },
+  "castle": {
+    "kind": "object",
+    "h": 128,
+    "w": 768,
+    "hh": 512,
+    "prompt": "classic ancient Chinese city gate fortress, long grey brick city wall with a big red wooden gate in the middle, a two-story gate tower on top with dark tiled roofs and upturned eaves, plain red flags on the tower, front view"
+  },
+  "mountains": {
+    "kind": "backdrop",
+    "w": 1024,
+    "hh": 512,
+    "prompt": "pixel art landscape panorama, distant layered misty mountain silhouettes in muted blue grey, pine forest at the bottom, soft mist bands, ancient China, no buildings, no people"
+  },
+  "_texture_style": "pixel art seamless ground texture for a strategy game, top-down orthographic view, flat even lighting, muted desaturated colors, no buildings, no houses, no objects, no people, no text, no letters"
+}

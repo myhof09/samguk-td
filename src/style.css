@@ -53,7 +53,7 @@ button.on {
 #game {
   width: 100%;
   max-width: 1208px;
-  aspect-ratio: 1208 / 592;
+  aspect-ratio: 1200 / 720;
 }
 #game canvas {
   display: block;
