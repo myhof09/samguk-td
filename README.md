@@ -20,3 +20,7 @@ npm run build
 
 Controls: drag units to move/store, click a unit then click it again to merge 3 identical, right-click or long-press to sell.
 Keys: 1-4 seat, D draw, M merge, S sell, B to barracks, Space pause. URL `?seed=N` for a fixed seed.
+
+Multiplayer (Step 4): lobby → "방 만들기" (4-letter code) / "참가", seats A1 A2 B1 B2, 준비, host starts.
+Room server: `worker/` (Cloudflare Worker + Durable Object, lockstep relay). `npm run dev:room`, `npm run deploy:room`,
+`npm run mptest -- --server ws://127.0.0.1:8787 --seconds 60` (4 headless clients, desync + reconnect test). Details: `docs/network.md`.

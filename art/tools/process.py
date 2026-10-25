@@ -3,7 +3,8 @@
     python art/tools/process.py
 Input:  art/raw/soldiers/final_<id>_00001_.png
 Output: art/sprites/soldiers/<id>.png (48 px tall, 24 colors) and art/sprites/soldiers/_sheet.png
-Per-sprite options in prompts/soldiers.json: "cleanup" (extra pixel_cleanup flags), "lines" (hand-drawn 1-px fixes).
+Per-sprite options in prompts/soldiers.json: "cleanup" (extra pixel_cleanup flags), "lines" (hand-drawn 1-px fixes),
+"erase" (pixel rectangles to clear).
 Run with ComfyUI's embedded python (has numpy/Pillow/scipy).
 """
 import glob, json, os, subprocess, sys
@@ -41,6 +42,16 @@ def draw_line(path, x0, y0, x1, y1, color, mode="over"):
     im.save(path)
 
 
+def erase_rect(path, x0, y0, x1, y1):
+    """Hand fix: make a pixel rectangle (inclusive) transparent."""
+    im = Image.open(path).convert("RGBA")
+    px = im.load()
+    for y in range(y0, min(y1, im.height - 1) + 1):
+        for x in range(x0, min(x1, im.width - 1) + 1):
+            px[x, y] = (0, 0, 0, 0)
+    im.save(path)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     done = []
@@ -53,6 +64,8 @@ def main():
         subprocess.run([sys.executable, CLEANUP, finals[-1], dst, "--height", "48", "--colors", "24", *SOLDIERS[sid].get("cleanup", [])], check=True)
         for line in SOLDIERS[sid].get("lines", []):
             draw_line(dst, *line)
+        for rect in SOLDIERS[sid].get("erase", []):
+            erase_rect(dst, *rect)
         done.append(sid)
 
     font = ImageFont.truetype(r"C:\Windows\Fonts\malgun.ttf", 16)

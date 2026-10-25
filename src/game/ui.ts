@@ -17,6 +17,7 @@ import {
   type SimEvent,
   type TeamId,
 } from '../sim';
+import { SEAT_NAMES } from '../net/protocol';
 import type { Client } from './client';
 import { CATEGORY_KO } from './scene';
 
@@ -52,7 +53,7 @@ function matchupHtml(enemy: Category): string {
   }).join(' ');
 }
 
-export function mountUi(client: Client, newGame: () => void) {
+export function mountUi(client: Client, newGame: () => void, leaveRoom: () => void) {
   const hud = document.getElementById('hud')!;
   const panel = document.getElementById('panel')!;
 
@@ -71,10 +72,15 @@ export function mountUi(client: Client, newGame: () => void) {
     return b;
   });
   const pauseBtn = el('button', '', '일시정지');
-  pauseBtn.onclick = () => (client.paused = !client.paused);
+  const togglePause = () => {
+    if (client.net) client.net.send({ t: 'pause', on: !client.net.paused });
+    else client.paused = !client.paused;
+  };
+  pauseBtn.onclick = togglePause;
   const speedBtns = [1, 2].map((sp) => {
     const b = el('button', 'speed', `x${sp}`);
-    b.onclick = () => (client.speed = sp);
+    // net: speed is a vote; x2 only when every seated player votes for it
+    b.onclick = () => (client.net ? client.net.send({ t: 'speed', x2: sp === 2 }) : (client.speed = sp));
     return b;
   });
   const newBtn = el('button', '', '새 게임');
@@ -85,7 +91,9 @@ export function mountUi(client: Client, newGame: () => void) {
     b.onclick = () => (client.auto[team] = !client.auto[team]);
     return b;
   });
-  controls.append(...seatBtns, el('span', 'sep'), pauseBtn, ...speedBtns, el('span', 'sep'), newBtn, el('span', 'sep'), ...botBtns);
+  const leaveBtn = el('button', '', '방 나가기');
+  leaveBtn.onclick = leaveRoom;
+  controls.append(...seatBtns, el('span', 'sep'), pauseBtn, ...speedBtns, el('span', 'sep'), newBtn, leaveBtn, el('span', 'sep'), ...botBtns);
 
   // ---------------- team panels + selection
   const cols = ([0, 1] as TeamId[]).map((team) => {
@@ -136,7 +144,7 @@ export function mountUi(client: Client, newGame: () => void) {
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
     const k = e.key.toLowerCase();
-    if (k >= '1' && k <= '4') {
+    if (k >= '1' && k <= '4' && !client.net) {
       client.seat = Number(k) as Seat;
       client.selected = null;
     } else if (k === 'd') client.send({ t: 'draw', seat: client.seat });
@@ -145,7 +153,7 @@ export function mountUi(client: Client, newGame: () => void) {
     else if (k === 'b') cmdUnit('store');
     else if (k === 'escape') client.selected = null;
     else if (k === ' ') {
-      client.paused = !client.paused;
+      togglePause();
       e.preventDefault();
     }
   });
@@ -171,10 +179,32 @@ export function mountUi(client: Client, newGame: () => void) {
       `<b>라운드 ${s.round}/${BALANCE.rounds.total}</b> · ⏱ ${phase} · 성 HP <b class="${s.castleHp <= 30 ? 'bad' : ''}">${s.castleHp}</b>/${BALANCE.castle.hp}` +
       ` · A팀 <b class="coin">${s.teams[0].coins}원</b> · B팀 <b class="coin">${s.teams[1].coins}원</b>` +
       ` · 적 ${s.enemies.length} · seed ${client.seed}`;
+    const net = client.net;
+    for (const b of [...seatBtns, ...botBtns, newBtn]) b.style.display = net ? 'none' : '';
+    leaveBtn.style.display = net ? '' : 'none';
     seatBtns.forEach((b, i) => b.classList.toggle('on', client.seat === i + 1));
-    speedBtns.forEach((b, i) => b.classList.toggle('on', client.speed === [1, 2][i]));
     botBtns.forEach((b, i) => b.classList.toggle('on', client.auto[i]));
-    pauseBtn.classList.toggle('on', client.paused);
+    if (net) {
+      const seated = net.players.filter((p) => p.seat > 0 && p.online);
+      const votes = seated.filter((p) => p.x2).length;
+      speedBtns[0].classList.toggle('on', net.speed === 1);
+      speedBtns[1].classList.toggle('on', net.speed === 2);
+      speedBtns[1].textContent = `x2 투표 ${votes}/${seated.length}${net.me?.x2 ? ' ✓' : ''}`;
+      pauseBtn.classList.toggle('on', net.paused);
+      pauseBtn.textContent = net.paused ? `재개 (${net.pausedBy})` : '일시정지';
+      const who = [1, 2, 3, 4]
+        .map((seat) => {
+          const p = net.players.find((x) => x.seat === seat);
+          return `${SEAT_NAMES[seat]} ${p ? `${p.nick}${p.online ? '' : '(끊김)'}` : '-'}`;
+        })
+        .join(' · ');
+      info.innerHTML += `<br><span class="dim">방 <b>${net.code}</b> · 나: ${SEAT_NAMES[client.seat]}${net.isHost ? ' (방장)' : ''} · ${net.open ? '연결됨' : '<b class="bad">재접속 중</b>'} · ${who}${client.desyncs ? ` · 동기화 복구 ${client.desyncs}회` : ''}</span>`;
+    } else {
+      speedBtns[1].textContent = 'x2';
+      speedBtns.forEach((b, i) => b.classList.toggle('on', client.speed === [1, 2][i]));
+      pauseBtn.classList.toggle('on', client.paused);
+      pauseBtn.textContent = '일시정지';
+    }
 
     const nextBoss = isBossRound(s.round + 1);
     const waveHtml =

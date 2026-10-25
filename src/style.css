@@ -178,3 +178,80 @@ select {
   flex-direction: column;
   gap: 8px;
 }
+
+#lobby {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 14, 16, 0.92);
+  padding: 16px;
+}
+#lobby .card {
+  background: #1a2226;
+  border: 1px solid #2f3d44;
+  border-radius: 10px;
+  padding: 20px;
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#lobby h1 {
+  margin: 0;
+  font-size: 22px;
+}
+#lobby .code {
+  color: #ffd54f;
+  letter-spacing: 4px;
+}
+#lobby input {
+  background: #0e1214;
+  color: #e0e6e9;
+  border: 1px solid #455a64;
+  border-radius: 4px;
+  padding: 6px 8px;
+  font: inherit;
+  width: 100%;
+}
+#lobby label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  white-space: nowrap;
+}
+#lobby .row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+#lobby .big {
+  padding: 10px;
+  font-size: 15px;
+}
+#lobby .seats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#lobby .seatcard {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  text-align: left;
+}
+#lobby .seatcard.teamA { border-left: 4px solid #f9a825; }
+#lobby .seatcard.teamB { border-left: 4px solid #4fc3f7; }
+#lobby .seatcard.mine { background: #33464f; }
+#lobby .seatcard em {
+  font-style: normal;
+  font-size: 12px;
+  color: #9ccc65;
+}
+#lobby button {
+  white-space: nowrap;
+}

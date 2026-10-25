@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Client } from './game/client';
+import { mountLobby } from './game/lobby';
 import { CANVAS_H, CANVAS_W, GameScene } from './game/scene';
 import { mountUi } from './game/ui';
 
@@ -18,8 +19,12 @@ new Phaser.Game({
   scene: new GameScene(client),
 });
 
-mountUi(client, () => client.reset(randomSeed()));
-client.start();
+// lobby first: create/join a room (lockstep) or practice solo
+const lobby = mountLobby(client, () => {
+  client.reset(seedParam !== null ? Number(seedParam) : randomSeed());
+  client.start();
+});
+mountUi(client, () => client.reset(randomSeed()), () => lobby.leave());
 
 // debug handle for testing in the console
 (window as unknown as { td: Client }).td = client;

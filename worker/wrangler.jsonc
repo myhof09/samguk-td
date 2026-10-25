@@ -1,0 +1,12 @@
+{
+  // Room server for samguk-td (static game stays on Cloudflare Pages).
+  "name": "samguk-td-room",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "durable_objects": {
+    "bindings": [{ "name": "ROOM", "class_name": "Room" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "workers_dev": true,
+  "observability": { "enabled": false }
+}

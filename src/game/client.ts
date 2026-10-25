@@ -1,10 +1,17 @@
-// Local client: owns the sim, the command queue and view-only state.
-// A future lockstep layer would replace `flush()` with "send + wait for the tick's
-// merged command list" — the sim itself does not change.
+// Client: owns the sim, feeds it commands and holds view-only state.
+// Solo: commands go to a local queue and run on the next tick.
+// Net (lockstep): commands go to the room tagged with (tick + inputDelay); the room seals
+// ticks and broadcasts the ordered commands; every client runs the same sim on them and may
+// only simulate ticks the room has sealed (<= upTo).
 
-import { botCommand, createSim, seatTeam, step, TPS, type Command, type Seat, type SimEvent, type SimState } from '../sim';
+import { NET, type TurnCmd } from '../net/protocol';
+import type { RoomLink } from '../net/link';
+import { botCommand, createSim, hashState, seatTeam, step, TPS, type Command, type Seat, type SimEvent, type SimState } from '../sim';
 
 export const TICK_MS = 1000 / TPS;
+const CATCH_UP_AT = 6; // ticks behind the sealed tick before running faster than real time
+const MAX_STEPS = 400; // per update call
+const QUIET_BEHIND = 20; // no visual events while this far behind (fast-forward)
 
 export interface LogLine {
   text: string;
@@ -22,8 +29,16 @@ export class Client {
   auto: [boolean, boolean] = [false, false];
   acc = 0;
   log: LogLine[] = [];
+  // net mode
+  net: RoomLink | null = null;
+  netStarted = false;
+  upTo = -1;
+  desyncs = 0;
+  private cmdLog = new Map<number, Command[]>();
+  private endSent = false;
   private queue: Command[] = [];
   private listeners: ((ev: SimEvent[]) => void)[] = [];
+  private timer: ReturnType<typeof setInterval> | null = null;
 
   constructor(seed: number) {
     this.reset(seed);
@@ -36,14 +51,22 @@ export class Client {
     this.selected = null;
     this.acc = 0;
     this.log = [];
+    this.cmdLog.clear();
+    this.upTo = -1;
+    this.endSent = false;
   }
 
   get team() {
     return seatTeam(this.seat);
   }
 
+  get isNet() {
+    return this.net !== null;
+  }
+
   send(cmd: Command) {
-    this.queue.push(cmd);
+    if (this.net) this.net.sendCmd(cmd, this.sim.tick + NET.inputDelay);
+    else this.queue.push(cmd);
   }
 
   onEvents(fn: (ev: SimEvent[]) => void) {
@@ -57,25 +80,33 @@ export class Client {
 
   /** Fraction of the next tick already elapsed (for render interpolation). */
   alpha(): number {
-    return this.paused ? 0 : this.acc / TICK_MS;
+    if (this.paused || (this.net && (this.net.paused || this.sim.tick > this.upTo))) return 0;
+    return Math.min(1, this.acc / TICK_MS);
   }
 
   /**
    * Drive the sim from a timer, not from the render loop, so it keeps ticking
-   * when frames are throttled (background tab) — required for lockstep later.
+   * when frames are throttled (background tab).
    */
   start() {
+    if (this.timer) return;
     let last = performance.now();
-    setInterval(() => {
+    this.timer = setInterval(() => {
       const now = performance.now();
       this.update(now - last);
       last = now;
     }, TICK_MS / 2);
   }
 
-  /** Advance by real elapsed ms. Returns the fraction of the next tick already elapsed (for interpolation). */
-  update(deltaMs: number): number {
-    if (this.paused) return 0;
+  stop() {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+  }
+
+  /** Advance by real elapsed ms. */
+  update(deltaMs: number) {
+    if (this.net) return this.updateNet(deltaMs);
+    if (this.paused) return;
     this.acc += Math.min(deltaMs, 1000) * this.speed;
     let steps = 0;
     while (this.acc >= TICK_MS && steps < 100) {
@@ -90,10 +121,86 @@ export class Client {
           if (c) cmds.push(c);
         }
       }
-      const ev = step(this.sim, cmds);
-      if (ev.length) for (const fn of this.listeners) fn(ev);
+      this.emit(step(this.sim, cmds));
     }
     if (steps >= 100) this.acc = 0;
-    return this.acc / TICK_MS;
+  }
+
+  private emit(ev: SimEvent[]) {
+    if (ev.length) for (const fn of this.listeners) fn(ev);
+  }
+
+  // ---------------------------------------------------------------- lockstep
+
+  attach(link: RoomLink) {
+    this.net = link;
+    this.paused = false;
+    this.speed = 1;
+  }
+
+  /** Room started the game: everyone builds the same sim from the shared seed. */
+  netStart(seed: number) {
+    this.reset(seed);
+    this.netStarted = true;
+  }
+
+  netTurn(upTo: number, cmds: TurnCmd[]) {
+    for (const [tick, cmd] of cmds) this.pushCmd(tick, cmd);
+    this.upTo = Math.max(this.upTo, upTo);
+  }
+
+  /** Load an authoritative state (desync repair or reconnect) and the commands after it. */
+  netLoad(state: SimState | null, seed: number, cmds: TurnCmd[], upTo?: number) {
+    this.sim = state ?? createSim(seed);
+    this.seed = seed;
+    const from = this.sim.tick;
+    for (const t of [...this.cmdLog.keys()]) if (t >= from) this.cmdLog.delete(t);
+    for (const [tick, cmd] of cmds) if (tick >= from) this.pushCmd(tick, cmd);
+    if (upTo !== undefined) this.upTo = Math.max(this.upTo, upTo);
+    this.netStarted = true;
+    this.selected = null;
+  }
+
+  private pushCmd(tick: number, cmd: Command) {
+    let list = this.cmdLog.get(tick);
+    if (!list) this.cmdLog.set(tick, (list = []));
+    list.push(cmd);
+  }
+
+  private updateNet(deltaMs: number) {
+    const net = this.net!;
+    if (!this.netStarted) return;
+    if (!net.paused) this.acc += Math.min(deltaMs, 1000) * net.speed;
+    let steps = 0;
+    while (this.sim.tick <= this.upTo && steps < MAX_STEPS) {
+      const behind = this.upTo - this.sim.tick;
+      if (this.acc >= TICK_MS) this.acc -= TICK_MS;
+      else if (behind < CATCH_UP_AT && !net.paused) break; // paused: finish the already sealed ticks
+      steps++;
+      const tick = this.sim.tick;
+      const cmds = this.cmdLog.get(tick) ?? [];
+      const ev = step(this.sim, cmds);
+      if (behind < QUIET_BEHIND) this.emit(ev);
+      else this.emit(ev.filter((e) => e.e !== 'shot' && e.e !== 'dmg' && e.e !== 'kill'));
+      this.afterTick();
+    }
+    // waiting for the room: do not bank time (it would make a burst later)
+    if (this.sim.tick > this.upTo) this.acc = Math.min(this.acc, TICK_MS);
+  }
+
+  private afterTick() {
+    const net = this.net!;
+    const t = this.sim.tick;
+    if (t % NET.hashEvery === 0) net.send({ t: 'hash', tick: t, h: hashState(this.sim) });
+    if (net.isHost && t % NET.snapEvery === 0) net.send({ t: 'snap', tick: t, state: JSON.stringify(this.sim) });
+    if (net.isHost && !this.endSent && (this.sim.phase === 'won' || this.sim.phase === 'lost')) {
+      this.endSent = true;
+      net.send({ t: 'end', won: this.sim.phase === 'won', round: this.sim.round, castleHp: this.sim.castleHp });
+    }
+  }
+
+  /** Host answers a snapshot request with its current state. */
+  sendSnapshot() {
+    this.net?.send({ t: 'snap', tick: this.sim.tick, state: JSON.stringify(this.sim) });
   }
 }

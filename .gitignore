@@ -7,3 +7,5 @@ dist/
 art/raw/**/draft_*
 art/raw/**/bench_*
 .wrangler/
+.wrangler/
+worker/.wrangler/

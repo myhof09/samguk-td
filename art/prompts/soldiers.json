@@ -70,6 +70,14 @@
   },
   "strategist_2": {
     "name": "모사",
-    "prompt": "purple accents, senior advisor with a long grey beard in a dark purple embroidered robe, holding a tall wooden staff, tall official hat, no weapon, elite rank, rich detail"
+    "prompt": "purple accents, senior advisor with a long grey beard in a dark purple embroidered robe, holding a tall wooden staff, tall official hat, no weapon, elite rank, rich detail",
+    "erase": [
+      [
+        0,
+        45,
+        6,
+        47
+      ]
+    ]
   }
 }
