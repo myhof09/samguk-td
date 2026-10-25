@@ -552,13 +552,56 @@ export class MapArt {
     const free = (x: number, y: number, rad: number) =>
       !blocked(x, y) && !blocked(x, y - rad * 2) && campSpots.every((s) => Math.hypot(s.x - x, s.y - y) > 44 + rad);
     const isSouth = (x: number) => r() < season(x);
-    // top edge: a continuous top-down forest border (rows back to front)
-    for (let row = 0; row < 5; row++) {
-      for (let x = -6 + (row % 2) * 9; x < W + 8; x += 17 + Math.floor(r() * 5)) {
-        const y = 14 + row * 17 + r() * 6;
-        if (y > py(0) - 3) continue;
-        tree(x, y, 8 + Math.floor(r() * 4), isSouth(x));
+    // top edge: pixel mountain range (3 ridges, lit from the top-left, snow on the high peaks,
+    // foothills in the season's grass shades) filling the whole band, so there is no sky
+    const bandBottom = py(0) - 4;
+    const ridge = (x: number, base: number, amp: number, seed: number) =>
+      base -
+      amp *
+        (0.55 * Math.abs(Math.sin(x / 61 + seed)) +
+          0.3 * Math.abs(Math.sin(x / 23 + seed * 2.1)) +
+          0.15 * vnoise(x, 0, 4096, 16, seed));
+    const layers = [
+      { base: 46, amp: 52, seed: 1.3, lit: 'c8c4ba', mid: '9a978f', dark: '74726c', snow: 14 },
+      { base: 70, amp: 44, seed: 4.7, lit: '9a978f', mid: '74726c', dark: '4f4d49', snow: 6 },
+      { base: bandBottom, amp: 26, seed: 8.2, lit: '', mid: '', dark: '', snow: 0 }, // foothills
+    ];
+    // the farthest range: pale rock, dithered, behind everything (no sky)
+    for (let y = 0; y <= bandBottom; y++) {
+      for (let x = 0; x < W; x++) {
+        ctx.fillStyle = C[(x + y) % 2 === 0 && hash(x >> 4, y >> 3, 41) < 0.5 ? '9a978f' : 'c8c4ba'];
+        ctx.fillRect(x, y, 1, 1);
       }
+    }
+    for (const L of layers) {
+      for (let x = 0; x < W; x++) {
+        const y0 = Math.round(ridge(x, L.base, L.amp, L.seed));
+        const slope = ridge(x + 1, L.base, L.amp, L.seed) - ridge(x - 1, L.base, L.amp, L.seed);
+        const foot = L.lit === '';
+        const sw = season(x);
+        for (let y = Math.max(0, y0); y <= bandBottom; y++) {
+          let col: string;
+          if (foot) {
+            const g = sw > bayer(x, y) ? GREEN.grass : AUTUMN.grass;
+            col = y - y0 < 2 ? g[0] : (x + y) % 2 === 0 && y - y0 < 6 ? g[1] : g[2];
+          } else {
+            const depth = y - y0;
+            const litFace = slope > 0; // ridge falls to the right: that face looks up-left
+            if (L.snow && depth < L.snow - (y0 - 4) / 8 && y0 < L.base - L.amp * 0.55) col = depth < 2 ? 'eef5f0' : litFace ? 'eef5f0' : 'c8c4ba';
+            else if (depth < 1) col = '1e1a16';
+            else col = litFace ? (depth < 10 ? L.lit : L.mid) : (x + y) % 2 === 0 && depth > 12 ? L.dark : L.mid;
+            // rock strata
+            if (!litFace && hash(x >> 3, y >> 2, 31) < 0.08) col = L.dark;
+          }
+          ctx.fillStyle = C[col];
+          ctx.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+    // a few trees on the foothills (front), so the range sits on the land
+    for (let x = 8; x < W; x += 26 + Math.floor(r() * 22)) {
+      const y = bandBottom - 2 - r() * 10;
+      tree(x, y, 6 + Math.floor(r() * 3), isSouth(x));
     }
     // groves in the margins (never on roads, cells, barracks, pass, castle, water or camps)
     const spots: Pt[] = [];
