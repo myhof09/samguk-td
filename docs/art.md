@@ -39,3 +39,10 @@ Pipeline: `python art/tools/genmap.py draft` (schnell, 4 steps, batch 4, all que
 - Props stand on contact shadows; fences are lower (62%) so the mountains (faded into the camps) show.
 - UI: castle HP panel right of the castle, center counters left of it, barracks labels above the barracks; damage numbers on the same spot within 0.2 s are summed, max 40 on screen, kept inside the map.
 - Screenshot: `docs/map_v3.png`.
+
+## Reference pass (v4): two moods
+Reference: a vivid island TD map (sandy rounded road, fenced bright field, dense tree clusters, blue sea with foam and rocks).
+- North (zone A): warm golden grading, sparse autumn trees (orange/brown), dead trees, sandstone boulders, dark wooden stake fence around the field, drifting dust.
+- South (zone B): cool fresh grading, dense lush round trees and bamboo clumps, pale bamboo fence around the field, fireflies, a vivid blue river with a turquoise shallow band, double foam line and rocks with foam rings.
+- Trees/bushes/rocks are painted at half resolution and scaled up (chunky pixels), only in the scenery margins (never on roads, cells, the pass or barracks); the whole ground layer gets a saturation/contrast pass.
+- Screenshot: `docs/map_v4.png`.

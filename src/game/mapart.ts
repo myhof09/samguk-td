@@ -104,6 +104,9 @@ export class MapArt {
   private castleFx?: Phaser.GameObjects.Graphics;
   private castleFlames: Phaser.GameObjects.Image[] = [];
   private shadows!: Phaser.GameObjects.Graphics;
+  private ambient?: Phaser.GameObjects.Graphics;
+  private motes: { x: number; y: number; south: boolean; ph: number }[] = [];
+  private northEdge = 0; // screen x where the northern camp ends (dust stays west of it)
   /** Screen-space rectangle of the playable map (damage numbers are clamped into it). */
   playArea = new Phaser.Geom.Rectangle();
 
@@ -172,7 +175,14 @@ export class MapArt {
    * Paint `fill` (pattern/color) through a soft-edged mask: the shape is drawn blurred into a
    * mask, then the fill is kept only where the mask is (smooth, irregular transitions).
    */
-  private soft(ctx: CanvasRenderingContext2D, shape: (g: CanvasRenderingContext2D) => void, fill: string | CanvasPattern, blur: number, alpha = 1) {
+  private soft(
+    ctx: CanvasRenderingContext2D,
+    shape: (g: CanvasRenderingContext2D) => void,
+    fill: string | CanvasPattern,
+    blur: number,
+    alpha = 1,
+    op: GlobalCompositeOperation = 'source-over',
+  ) {
     const { width, height } = ctx.canvas;
     const m = document.createElement('canvas');
     m.width = width;
@@ -187,7 +197,9 @@ export class MapArt {
     g.fillStyle = fill;
     g.fillRect(0, 0, width, height);
     ctx.globalAlpha = alpha;
+    ctx.globalCompositeOperation = op;
     ctx.drawImage(m, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
   }
 
@@ -354,24 +366,58 @@ export class MapArt {
     const shore = roughen(shoreBase, 16, 7, r, true);
     const shorePath = new Path2D();
     smoothPath(shorePath, shore, true);
-    // sand bank, mud line, water, foam
-    this.soft(ctx, (g) => ((g.lineWidth = 22), g.stroke(shorePath), g.fill(shorePath)), '#b9a77d', 4);
-    this.soft(ctx, (g) => ((g.lineWidth = 8), g.stroke(shorePath), g.fill(shorePath)), '#6f5f45', 3, 0.8);
+    // sand bank, wet sand, deep blue water with a turquoise shallow band, double foam line
+    this.soft(ctx, (g) => ((g.lineWidth = 26), g.stroke(shorePath), g.fill(shorePath)), '#e2cf98', 4);
+    this.soft(ctx, (g) => ((g.lineWidth = 10), g.stroke(shorePath), g.fill(shorePath)), '#a68f5e', 3, 0.7);
     ctx.save();
     ctx.clip(shorePath);
+    ctx.fillStyle = '#1f62ad';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 0.45;
     ctx.fillStyle = pat('water');
     ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 1;
+    this.soft(ctx, (g) => ((g.lineWidth = 46), g.stroke(shorePath)), '#4fc3d9', 10, 0.85);
+    this.soft(ctx, (g) => ((g.lineWidth = 18), g.stroke(shorePath)), '#8fe3ea', 5, 0.6);
     const deep = ctx.createLinearGradient(0, py(GEO.height - 0.5), 0, H);
-    deep.addColorStop(0, 'rgba(10,40,60,0)');
-    deep.addColorStop(1, 'rgba(10,40,60,0.35)');
+    deep.addColorStop(0, 'rgba(8,30,80,0)');
+    deep.addColorStop(1, 'rgba(8,30,80,0.35)');
     ctx.fillStyle = deep;
     ctx.fillRect(0, 0, W, H);
     ctx.restore();
-    ctx.strokeStyle = 'rgba(235,245,240,0.55)';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([7, 5, 3, 6]);
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 2.5;
     ctx.stroke(shorePath);
+    ctx.save();
+    ctx.clip(shorePath);
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 7, 4, 8]);
+    ctx.lineWidth = 9;
+    ctx.globalAlpha = 0.35;
+    ctx.stroke(shorePath);
+    ctx.restore();
     ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    // rocks in the water with foam rings
+    for (let i = 0; i < 26; i++) {
+      const x = px(bx) + r() * (W - px(bx));
+      const y = py(GEO.gridH + 1.5) + r() * (H - py(GEO.gridH + 1.5));
+      if (!ctx.isPointInPath(shorePath, x, y) || ctx.isPointInPath(shorePath, x, y - 40) === false) continue;
+      const rw = 4 + r() * 7;
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + rw * 0.35, rw + 4, rw * 0.55 + 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#5d6670';
+      ctx.beginPath();
+      ctx.ellipse(x, y, rw, rw * 0.72, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#8c96a0';
+      ctx.beginPath();
+      ctx.ellipse(x - rw * 0.25, y - rw * 0.25, rw * 0.55, rw * 0.35, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     for (let i = 0; i < 40; i++) {
       const x = px(bx) + r() * (W - px(bx));
       const y = py(GEO.gridH + 1) + r() * (H - py(GEO.gridH + 1));
@@ -420,7 +466,8 @@ export class MapArt {
       const tx = (x - px(0)) / T;
       const ty = (y - py(0)) / T;
       if (tx > -0.1 && tx < GEO.width + 0.1 && ty > -0.1 && ty < GEO.gridH + 2.1) return true; // loops, cells, pass
-      if (ty > GEO.gridH + 2 && ty < GEO.gridH + 3.6 && ((tx > -0.1 && tx < ringW) || (tx > bx - 0.1 && tx < GEO.width))) return true; // barracks
+      if (ty > GEO.gridH + 2 && ty < GEO.gridH + 4.0 && ((tx > -0.1 && tx < ringW) || (tx > bx - 0.1 && tx < GEO.width))) return true; // barracks
+      if (tx > cx - 1.4 && tx < cx + 2.4 && ty > -0.2) return true; // the pass and its walls
       if (tx > cx - 2.6 && tx < cx + 3.6 && ty > GEO.height - 1.4) return true; // castle
       if (ctx.isPointInPath(shorePath, x, y)) return true;
       return Math.abs(ty - midRow - 0.5) < 0.55 && (tx < 0 || tx > GEO.width - 0.5); // spawn lanes
@@ -481,6 +528,157 @@ export class MapArt {
       ctx.fill();
     }
 
+    // ---------------------------------------------------------------- fences around the two fields
+    // north: dark wooden stakes; south: pale green bamboo
+    for (const [ox, south] of [[0, false], [bx, true]] as const) {
+      const x0 = px(ox + 1) + 1;
+      const x1 = px(ox + ringW - 1) - 1;
+      const y0 = py(1) + 1;
+      const y1 = py(GEO.gridH + 1) - 1;
+      const rail = south ? '#9bbf5a' : '#6b4a2b';
+      const post = south ? '#6e9440' : '#4a2f19';
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x0 + 1, y0 + 2, x1 - x0, y1 - y0);
+      ctx.strokeStyle = rail;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+      ctx.fillStyle = post;
+      const step = south ? 9 : 12;
+      for (let x = x0; x <= x1; x += step) {
+        ctx.fillRect(x - 1, y0 - 3, 3, 6);
+        ctx.fillRect(x - 1, y1 - 3, 3, 6);
+      }
+      for (let y = y0; y <= y1; y += step) {
+        ctx.fillRect(x0 - 3, y - 1, 6, 3);
+        ctx.fillRect(x1 - 3, y - 1, 6, 3);
+      }
+    }
+
+    // ---------------------------------------------------------------- trees, bamboo, bushes, boulders (half-res pixels)
+    const lo = document.createElement('canvas');
+    lo.width = W / 2;
+    lo.height = H / 2;
+    const lg = lo.getContext('2d')!;
+    // keep clear of props placed below (tents, gates, banners, torches, camp items, dock)
+    const avoid = [
+      [-1.0, 0.8], [-1.0, GEO.gridH + 1.1], [-1.6, midRow - 0.8], [-0.35, midRow - 0.8], [-0.35, midRow + 1.3],
+      [0.5, GEO.height + 0.7], [1.9, GEO.height + 0.9], [3.5, GEO.height + 1.1], [5.3, GEO.height + 1.0], [6.4, GEO.height + 0.6],
+      [GEO.width + 1.0, 0.8], [GEO.width + 0.35, midRow - 0.8], [GEO.width + 0.35, midRow + 1.3], [bx + 6.4, GEO.height + 1.2],
+      [-1.5, midRow + 0.2], [GEO.width + 1.5, midRow + 0.2], [-1.6, -0.6], [-0.7, -0.8], [GEO.width + 1.3, -0.7], [GEO.width + 0.4, -0.5],
+      [-1.4, GEO.height + 2.2],
+    ].map(([tx, ty]) => ({ x: px(tx), y: py(ty) }));
+    const free = (x: number, y: number, rad: number) =>
+      !blocked(x, y) && !blocked(x, y - rad) && x > 4 && x < W - 4 && avoid.every((a) => Math.hypot(a.x - x, a.y - y) > T * 0.95 + rad);
+    const AUTUMN = { dark: '#5a2e12', mid: ['#c9781f', '#b35a1c', '#d99a2b'], light: '#f2c45a', trunk: '#4a2c16' };
+    const LUSH = { dark: '#16451f', mid: ['#2f8f3a', '#3aa845', '#268032'], light: '#7fdb5e', trunk: '#4b3420' };
+    const blob = (x: number, y: number, rr: number, c: string) => {
+      lg.fillStyle = c;
+      lg.beginPath();
+      lg.arc(x, y, rr, 0, Math.PI * 2);
+      lg.fill();
+    };
+    const tree = (x: number, y: number, size: number, pal: typeof LUSH) => {
+      const X = x / 2;
+      const Y = y / 2;
+      const S = size / 2;
+      lg.fillStyle = 'rgba(20,14,6,0.35)';
+      lg.beginPath();
+      lg.ellipse(X + 1, Y, S * 0.85, S * 0.32, 0, 0, Math.PI * 2);
+      lg.fill();
+      lg.fillStyle = pal.trunk;
+      lg.fillRect(Math.round(X - 1), Math.round(Y - S * 0.75), 2, Math.round(S * 0.75));
+      const parts = [[0, -1.2, 0.62], [-0.42, -0.9, 0.5], [0.42, -0.9, 0.5], [0, -0.78, 0.55]];
+      const mid = pal.mid[Math.floor(r() * pal.mid.length)];
+      for (const [dx, dy, rr] of parts) blob(X + dx * S, Y + dy * S, rr * S + 1, pal.dark);
+      for (const [dx, dy, rr] of parts) blob(X + dx * S, Y + dy * S, rr * S, mid);
+      for (const [dx, dy, rr] of parts.slice(0, 3)) blob(X + dx * S - rr * S * 0.3, Y + dy * S - rr * S * 0.3, rr * S * 0.38, pal.light);
+    };
+    const deadTree = (x: number, y: number, size: number) => {
+      const X = x / 2;
+      const Y = y / 2;
+      const S = size / 2;
+      lg.strokeStyle = '#4a3220';
+      lg.lineWidth = 2;
+      lg.beginPath();
+      lg.moveTo(X, Y);
+      lg.lineTo(X, Y - S);
+      lg.moveTo(X, Y - S * 0.55);
+      lg.lineTo(X - S * 0.4, Y - S * 0.95);
+      lg.moveTo(X, Y - S * 0.7);
+      lg.lineTo(X + S * 0.45, Y - S * 1.1);
+      lg.stroke();
+      lg.lineWidth = 1;
+      lg.beginPath();
+      lg.moveTo(X - S * 0.25, Y - S * 0.8);
+      lg.lineTo(X - S * 0.5, Y - S * 0.85);
+      lg.stroke();
+    };
+    const bamboo = (x: number, y: number) => {
+      const X = x / 2;
+      const Y = y / 2;
+      for (let k = 0; k < 5; k++) {
+        const bxk = X + (k - 2) * 2.2 + (r() - 0.5);
+        const h = 12 + r() * 9;
+        lg.fillStyle = k % 2 ? '#5f9e34' : '#79b843';
+        lg.fillRect(Math.round(bxk), Math.round(Y - h), 1.5, Math.round(h));
+        lg.fillStyle = '#3d6b22';
+        for (let j = 4; j < h; j += 5) lg.fillRect(Math.round(bxk), Math.round(Y - j), 2, 1);
+        lg.fillStyle = '#8fd65a';
+        lg.fillRect(Math.round(bxk + 1), Math.round(Y - h), 3, 1);
+      }
+    };
+    const boulder = (x: number, y: number, size: number) => {
+      const X = x / 2;
+      const Y = y / 2;
+      const S = size / 2;
+      lg.fillStyle = 'rgba(30,20,8,0.3)';
+      lg.beginPath();
+      lg.ellipse(X + 1, Y + 1, S, S * 0.4, 0, 0, Math.PI * 2);
+      lg.fill();
+      lg.fillStyle = '#5e4632';
+      lg.beginPath();
+      lg.ellipse(X, Y - S * 0.35, S + 0.8, S * 0.7 + 0.8, 0, 0, Math.PI * 2);
+      lg.fill();
+      lg.fillStyle = '#b08752';
+      lg.beginPath();
+      lg.ellipse(X, Y - S * 0.35, S, S * 0.7, 0, 0, Math.PI * 2);
+      lg.fill();
+      lg.fillStyle = '#d6b07a';
+      lg.beginPath();
+      lg.ellipse(X - S * 0.3, Y - S * 0.55, S * 0.45, S * 0.25, 0, 0, Math.PI * 2);
+      lg.fill();
+    };
+    // candidate spots: the scenery margins, sorted top to bottom so lower things overlap upper ones
+    const spots: { x: number; y: number; south: boolean; k: number }[] = [];
+    for (let i = 0; i < 1400; i++) {
+      const x = r() * W;
+      const y = py(-0.75) + r() * (H - py(-0.75));
+      spots.push({ x, y, south: x > px(cx + 0.5), k: r() });
+    }
+    spots.sort((a, b) => a.y - b.y);
+    const placed: Pt[] = [];
+    for (const sp of spots) {
+      // the south is dense and lush, the north sparse and dry
+      const density = sp.south ? 0.62 : 0.3;
+      if (sp.k > density) continue;
+      const size = sp.south ? 18 + r() * 14 : 14 + r() * 12;
+      if (!free(sp.x, sp.y, size * 0.6) || placed.some((p) => Math.hypot(p.x - sp.x, p.y - sp.y) < size * 0.55)) continue;
+      placed.push(sp);
+      const v = r();
+      if (sp.south) {
+        if (v < 0.62) tree(sp.x, sp.y, size, LUSH);
+        else if (v < 0.9) bamboo(sp.x, sp.y);
+        else tree(sp.x, sp.y, size * 0.55, LUSH);
+      } else {
+        if (v < 0.45) tree(sp.x, sp.y, size, AUTUMN);
+        else if (v < 0.7) deadTree(sp.x, sp.y, size);
+        else boulder(sp.x, sp.y, 6 + r() * 6);
+      }
+    }
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(lo, 0, 0, W, H);
+
     // ---------------------------------------------------------------- distant mountains + mist (top band)
     const mt = this.frameCanvas('mountains');
     const bandH = margin.top * T * 1.05;
@@ -511,8 +709,19 @@ export class MapArt {
     ctx.fillStyle = light;
     ctx.fillRect(0, 0, W, H);
 
+    // two moods: the north warm, dusty and golden; the south fresh, green and cool
+    this.soft(ctx, (g) => (g.beginPath(), smoothPath(g, aEdge, true), g.fill()), 'rgba(255,150,40,1)', 30, 0.2, 'soft-light');
+    this.soft(ctx, (g) => (g.beginPath(), smoothPath(g, aEdge, true), g.fill()), 'rgba(120,70,20,1)', 30, 0.08, 'multiply');
+    this.soft(ctx, (g) => (g.rect(0, 0, W, H), g.fill(), (g.globalCompositeOperation = 'destination-out'), g.beginPath(), smoothPath(g, aEdge, true), g.fill()), 'rgba(40,190,170,1)', 30, 0.16, 'soft-light');
+    const graded = document.createElement('canvas');
+    graded.width = W;
+    graded.height = H;
+    const gctx = graded.getContext('2d')!;
+    gctx.filter = 'saturate(1.35) contrast(1.06)';
+    gctx.drawImage(canvas, 0, 0);
+
     if (this.scene.textures.exists(GROUND)) this.scene.textures.remove(GROUND);
-    this.scene.textures.addCanvas(GROUND, canvas);
+    this.scene.textures.addCanvas(GROUND, graded);
     this.scene.add.image(0, 0, GROUND).setOrigin(0, 0).setDepth(D.ground);
     this.shadows = this.scene.add.graphics().setDepth(D.decorShadow);
 
@@ -596,6 +805,12 @@ export class MapArt {
     }
 
     this.shimmer = this.scene.add.graphics().setDepth(D.ground + 1);
+    this.ambient = this.scene.add.graphics().setDepth(D.decor + 3);
+    this.northEdge = px(cx);
+    for (let i = 0; i < 46; i++) {
+      const south = i % 2 === 1;
+      this.motes.push({ x: south ? px(cx + 1) + r() * (W - px(cx + 1)) : r() * px(cx), y: r() * H, south, ph: r() * 10 });
+    }
     // debug: native-resolution snapshot of the whole map (WebP data URL), for docs/screenshots
     (window as unknown as { __mapShot: () => Promise<string> }).__mapShot = () =>
       new Promise((res) => this.scene.game.renderer.snapshot((img) => res((img as HTMLImageElement).src), 'image/webp', 0.92));
@@ -657,6 +872,23 @@ export class MapArt {
       this.faction = faction;
       const c = LOOK.factionColor[faction % LOOK.factionColor.length];
       for (const b of this.gateBanners) b.setTint(c);
+    }
+    // ambient: dust blowing across the northern camp, fireflies over the southern trees
+    const am = this.ambient;
+    if (am) {
+      am.clear();
+      for (const m of this.motes) {
+        if (m.south) {
+          const a = 0.25 + 0.35 * Math.sin(now / 500 + m.ph);
+          am.fillStyle(0xeaff9a, Math.max(0, a));
+          am.fillRect(m.x + Math.sin(now / 1300 + m.ph) * 10, m.y + Math.cos(now / 1700 + m.ph) * 6, 2, 2);
+        } else {
+          const t = (now / 9000 + m.ph) % 1;
+          const x = (m.x + t * 260) % this.northEdge;
+          am.fillStyle(0xe8c98a, 0.35 * Math.sin(t * Math.PI));
+          am.fillRect(x, m.y + Math.sin(t * 12 + m.ph) * 5, 2, 1);
+        }
+      }
     }
     // river shimmer: short light dashes drifting on the water
     const sh = this.shimmer;
