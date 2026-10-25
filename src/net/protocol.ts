@@ -14,6 +14,9 @@ export const NET = {
   maxPlayers: 8, // sockets per room (4 seats + spectators waiting in the lobby)
   lobbyIdleMs: 5 * 60_000, // the lobby-list socket closes after this long without user input
   emptyRoomMs: 2 * 60_000, // listed rooms with nobody connected disappear after this
+  chatMax: 200, // characters per chat message
+  chatKeep: 50, // messages a room keeps in memory for (re)connecting players
+  chatEveryMs: 1000, // rate limit per player
 };
 
 /**
@@ -63,7 +66,17 @@ export interface ReserveResult {
   gamesLeft: number;
 }
 
+/** team: -1 = everyone in the room, 0/1 = team A/B only. */
+export interface ChatLine {
+  nick: string;
+  seat: number;
+  team: number;
+  text: string;
+  at: number;
+}
+
 export type ClientMsg =
+  | { t: 'chat'; text: string; team: boolean } // team: only my team (needs a seat)
   | { t: 'setup'; title: string; pw: string } // creator only: room title and optional password
   | { t: 'auth'; pw: string } // answer to need_pw
   | { t: 'seat'; seat: number }
@@ -81,6 +94,8 @@ export type TurnCmd = [tick: number, cmd: Command];
 export type ServerMsg =
   | { t: 'err'; code: 'exists' | 'notfound' | 'full' | 'started' | 'bad' | 'badpw'; msg: string }
   | { t: 'need_pw' }
+  | { t: 'chat'; line: ChatLine }
+  | { t: 'chat_log'; lines: ChatLine[] }
   | { t: 'hello'; pid: string; code: string }
   | { t: 'lobby'; code: string; host: string; started: boolean; players: LobbyPlayer[] }
   | { t: 'start'; seed: number }

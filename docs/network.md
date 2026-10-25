@@ -80,3 +80,18 @@ Free plan: 13,000 GB-s of Durable Object duration per day for the whole account 
 | Lobby viewers | 0 extra (the number rides on list pushes) |
 
 Limits of the estimate: it assumes 128 MB billing while awake; long pauses (60 s each, repeatable) can make a game run longer than its reservation (the measured time is booked at the end); x2 games use about half.
+
+## Room chat (Step 8)
+- One chat per room, in the room screen and in game, relayed by the room DO over the existing room WebSocket: `{t:'chat', text, team}` → `{t:'chat', line}`. "전체" or "A팀/B팀" only (team-only needs a seat; it is delivered only to seated players of that team).
+- Max 200 characters, 1 message per second per player (`reject` otherwise). The room keeps the last 50 lines in memory and sends them (filtered by the player's team) on connect, reconnect and after the password. No storage.
+- The panel lives in the side panel under the unit info (in game) or in the room card (waiting), never over the map.
+
+### Cost
+| Item | Count |
+|---|---|
+| Worker requests | 0 (existing room socket) |
+| DO requests | 1 per 20 chat messages (e.g. 100 messages in a game ≈ +5) |
+| Rows read / written | 0 |
+| DO duration | in game 0 extra (the room is awake anyway); in a waiting room a message may wake the hibernated room for ~10 s ≈ ≤1.3 GB-s (inside the 300 GB-s misc reserve) |
+
+Updated per-game estimate (4 players, full game, ~100 chat lines): DO requests ≈ 210 (lockstep) + 5 (chat) + 8 (room list 6 + budget 2) ≈ 225.

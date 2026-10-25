@@ -21,6 +21,7 @@ import {
   type TeamId,
 } from '../sim';
 import { SEAT_NAMES } from '../net/protocol';
+import type { ChatPanel } from './chat';
 import type { Client } from './client';
 import { CATEGORY_KO } from './scene';
 
@@ -56,7 +57,7 @@ function matchupHtml(enemy: Category): string {
   }).join(' ');
 }
 
-export function mountUi(client: Client, newGame: () => void, leaveRoom: () => void) {
+export function mountUi(client: Client, newGame: () => void, leaveRoom: () => void, chat: ChatPanel) {
   const hud = document.getElementById('hud')!;
   const panel = document.getElementById('panel')!;
 
@@ -183,6 +184,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       ` · A팀 <b class="coin">${s.teams[0].coins}원</b> · B팀 <b class="coin">${s.teams[1].coins}원</b>` +
       ` · 적 ${s.enemies.length} · seed ${client.seed}`;
     const net = client.net;
+    // in game the chat sits in the side panel under the unit info (never over the map)
+    if (net && client.netStarted && chat.el.parentElement !== center) chat.mount(center);
     for (const b of [...seatBtns, ...botBtns, newBtn]) b.style.display = net ? 'none' : '';
     leaveBtn.style.display = net ? '' : 'none';
     seatBtns.forEach((b, i) => b.classList.toggle('on', client.seat === i + 1));

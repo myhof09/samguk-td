@@ -306,3 +306,36 @@ select {
 .small {
   font-size: 12px;
 }
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: #11181b;
+  border: 1px solid #2f3d44;
+  border-radius: 6px;
+  padding: 6px;
+  font-size: 12px;
+}
+.chatlist {
+  height: 96px;
+  overflow-y: auto;
+  line-height: 1.4;
+  word-break: break-all;
+}
+.chatrow {
+  display: flex;
+  gap: 4px;
+}
+.chatrow .chatin {
+  flex: 1;
+  min-width: 0;
+  background: #0e1214;
+  color: #e0e6e9;
+  border: 1px solid #455a64;
+  border-radius: 4px;
+  padding: 3px 6px;
+  font: inherit;
+}
+.chat .teamA { color: #ffd54f; }
+.chat .teamB { color: #4fc3f7; }

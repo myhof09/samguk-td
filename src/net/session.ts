@@ -4,7 +4,7 @@
 import type { Client } from '../game/client';
 import type { SimState } from '../sim';
 import { RoomLink, randomCode } from './link';
-import type { ServerMsg } from './protocol';
+import { NET, type ServerMsg } from './protocol';
 
 export interface SessionHooks {
   onLobby?: () => void;
@@ -13,6 +13,7 @@ export interface SessionHooks {
   onLog?: (text: string, cls: string) => void;
   onConnection?: (online: boolean) => void;
   askPassword?: () => string | null; // locked room joined by code without a password
+  onChat?: () => void;
 }
 
 export interface SessionOptions {
@@ -109,6 +110,15 @@ export class Session {
         return;
       case 'turn':
         c.netTurn(m.upTo, m.cmds);
+        return;
+      case 'chat_log':
+        c.chat = m.lines.slice(-NET.chatKeep);
+        this.hooks.onChat?.();
+        return;
+      case 'chat':
+        c.chat.push(m.line);
+        if (c.chat.length > NET.chatKeep) c.chat.shift();
+        this.hooks.onChat?.();
         return;
       case 'snap_req':
         c.sendSnapshot();

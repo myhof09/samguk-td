@@ -6,6 +6,7 @@ import { ROOM_ALPHABET } from '../net/link';
 import { LobbyFeed } from '../net/lobbyfeed';
 import { NET, SEAT_NAMES } from '../net/protocol';
 import { Session } from '../net/session';
+import { ChatPanel } from './chat';
 import type { Client } from './client';
 
 const ROOM_SERVER: string =
@@ -42,8 +43,9 @@ function myPid(): string {
   return pid;
 }
 
-export function mountLobby(client: Client, onSolo: () => void): { session: () => Session | null; leave: () => void } {
+export function mountLobby(client: Client, onSolo: () => void): { session: () => Session | null; leave: () => void; chat: ChatPanel } {
   const root = document.getElementById('lobby')!;
+  const chat = new ChatPanel(client);
   let session: Session | null = null;
   let error = '';
   let menuMounted = false;
@@ -88,6 +90,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
       { server: ROOM_SERVER, nick, pid: myPid(), code, title, pw: newPw },
       {
         askPassword: () => window.prompt('비밀번호를 입력하세요'),
+        onChat: () => chat.render(),
         onLog: (text, cls) => {
           // e.g. the server refused to start today (duration budget): show it on the room screen
           if (cls === 'warn' && session && !session.link.started) {
@@ -239,6 +242,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
           <button id="leave">나가기</button>
         </div>
         <p class="dim">빈 자리가 있어도 시작할 수 있습니다 (같은 팀이 함께 조작).</p>
+        <div id="roomchat"></div>
         <p class="bad">${error}</p>
       </div>`;
     root.querySelectorAll<HTMLButtonElement>('.seatcard').forEach((b) => {
@@ -248,6 +252,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
     const sb = root.querySelector<HTMLButtonElement>('#startgame');
     if (sb) sb.onclick = () => link.send({ t: 'start' });
     root.querySelector<HTMLButtonElement>('#leave')!.onclick = leave;
+    chat.mount(root.querySelector<HTMLDivElement>('#roomchat')!);
   }
 
   // reload during a game: rejoin the same room with the same pid
@@ -258,6 +263,6 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
     openFeed();
     render();
   }
-  return { session: () => session, leave };
+  return { session: () => session, leave, chat };
 }
 

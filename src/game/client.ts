@@ -4,7 +4,7 @@
 // ticks and broadcasts the ordered commands; every client runs the same sim on them and may
 // only simulate ticks the room has sealed (<= upTo).
 
-import { NET, type TurnCmd } from '../net/protocol';
+import { NET, type ChatLine, type TurnCmd } from '../net/protocol';
 import type { RoomLink } from '../net/link';
 import { botCommand, createSim, hashState, seatTeam, step, TPS, type Command, type Seat, type SimEvent, type SimState } from '../sim';
 
@@ -34,6 +34,7 @@ export class Client {
   netStarted = false;
   upTo = -1;
   desyncs = 0;
+  chat: ChatLine[] = []; // room chat (last NET.chatKeep lines)
   private cmdLog = new Map<number, Command[]>();
   private endSent = false;
   private queue: Command[] = [];

@@ -9,7 +9,7 @@
 
 import { DurableObject } from 'cloudflare:workers';
 import { BALANCE } from '../../config/balance';
-import { BUDGET, NET, type ClientMsg, type LobbyMsg, type LobbyPlayer, type ReserveResult, type RoomInfo, type RoomUpdate, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
+import { BUDGET, NET, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type ReserveResult, type RoomInfo, type RoomUpdate, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import type { Command } from '../../src/sim';
 
 interface Env {
@@ -89,6 +89,8 @@ export class Room extends DurableObject<Env> {
   private emptySince = 0;
   private lastNotice = '';
   private starting = false;
+  private chat: ChatLine[] = []; // last NET.chatKeep lines, memory only
+  private lastChat = new Map<string, number>(); // pid -> time of the last message (rate limit)
   private startedAt = 0;
   private released = true;
 
@@ -145,6 +147,7 @@ export class Room extends DurableObject<Env> {
       this.send(server, { t: 'need_pw' });
       return new Response(null, { status: 101, webSocket: client });
     }
+    this.sendChatLog(server, att);
     if (this.started) {
       // reconnect: latest snapshot + every sealed command since then
       this.send(server, { t: 'resume', seed: this.seed, upTo: this.upTo, snap: this.snap, cmds: this.log });
@@ -176,6 +179,7 @@ export class Room extends DurableObject<Env> {
         return;
       }
       this.update(ws, { authed: true });
+      this.sendChatLog(ws, a);
       if (this.started) {
         this.send(ws, { t: 'resume', seed: this.seed, upTo: this.upTo, snap: this.snap, cmds: this.log });
         this.sendStatus();
@@ -199,6 +203,27 @@ export class Room extends DurableObject<Env> {
       }
       case 'auth':
         return;
+      case 'chat': {
+        const text = String(m.text ?? '').replace(/\s+/g, ' ').trim().slice(0, NET.chatMax);
+        if (!text) return;
+        const now = Date.now();
+        if (now - (this.lastChat.get(a.pid) ?? 0) < NET.chatEveryMs) return this.send(ws, { t: 'reject', reason: '채팅은 1초에 한 번만 보낼 수 있어요' });
+        this.lastChat.set(a.pid, now);
+        const line: ChatLine = { nick: a.nick, seat: a.seat, team: m.team && a.seat ? teamOf(a.seat) : -1, text, at: now };
+        this.chat.push(line);
+        if (this.chat.length > NET.chatKeep) this.chat.shift();
+        const msg = JSON.stringify({ t: 'chat', line } satisfies ServerMsg);
+        for (const w of this.sockets()) {
+          const wa = this.att(w);
+          if (!wa || wa.authed === false || !this.canRead(wa, line)) continue;
+          try {
+            w.send(msg);
+          } catch {
+            /* closed */
+          }
+        }
+        return;
+      }
       case 'seat': {
         if (this.started) return;
         const seat = m.seat | 0;
@@ -389,6 +414,15 @@ export class Room extends DurableObject<Env> {
       .catch(() => {
         /* the reservation expires on its own (staleReservationMs) */
       });
+  }
+
+  /** Team-only lines go to seated players of that team; everything else to everyone. */
+  private canRead(a: Att, line: ChatLine): boolean {
+    return line.team < 0 || (a.seat > 0 && teamOf(a.seat) === line.team);
+  }
+
+  private sendChatLog(ws: WebSocket, a: Att) {
+    this.send(ws, { t: 'chat_log', lines: this.chat.filter((l) => this.canRead(a, l)) });
   }
 
   private lobby() {

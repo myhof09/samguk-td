@@ -24,7 +24,7 @@ const lobby = mountLobby(client, () => {
   client.reset(seedParam !== null ? Number(seedParam) : randomSeed());
   client.start();
 });
-mountUi(client, () => client.reset(randomSeed()), () => lobby.leave());
+mountUi(client, () => client.reset(randomSeed()), () => lobby.leave(), lobby.chat);
 
 // debug handle for testing in the console
 (window as unknown as { td: Client }).td = client;
