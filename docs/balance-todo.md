@@ -9,7 +9,10 @@ cavalry 1.108, bow 0.561, strategist 1.695; enemy hpMult 1.345).
 2. **Role DPS order** (same tier, single target): **sword > spear > cavalry > bow > strategist**. Spear's pierce and the strategist's area/slow/armor-down come on top of that order, not instead of it.
 3. **Slows do not stack**: only the strongest slow applies (no stacking of several slows on one enemy, also not with general skills); bosses still take 30% of it.
 4. **Counters**: a ▲▲ (+60%) matchup clears a wave **at least 35% faster** than a neutral one (time-to-clear, matchup table in `npm run balance-report`).
-5. **Economy and ancient targets**: as specified by the user for the final pass (coins per round / per kill, how often players reach legend and ancient generals per game). The exact numbers were not part of this session — fill them in before tuning.
+5. **Economy and ancient targets** (per team):
+   - first rare general around round 5-8, first legend around round 15-20, first ancient around round 30-40;
+   - 1-2 ancients per team at game end. The old rules already created 11.8 ancients per game (both teams), far too many, and the new merge rules make ancients ~2x faster (expected draws to the first ancient 106 → 50), so the final pass must lower the ancient draw rate and/or the +2 / +3 merge jump chances;
+   - report coins per team per round (allowance + kills + sells) so the draw counts can be checked against these targets.
 6. **Final difficulty**: greedy-bot clear rate **5% ±2%** (`npm run tune`), after everything above.
 
 ## Tools
@@ -24,3 +27,13 @@ cavalry 1.108, bow 0.561, strategist 1.695; enemy hpMult 1.345).
   - draws to the first general (old → new rules): rare 11.0 → 11.0, legend 42.4 → 25.7, ancient 106.1 → 49.9.
   - tier reach per game before the change (2000 games, both teams): normal 368.8, skilled 291.7, elite 145.8, rare 99.2, legend 33.7, ancient 11.8 units created; ancient reached in 95.7% of games.
 - An interrupted tuning run with the new rules and the current numbers showed the mixed greedy bot clearing **0%** (was 4.5% with the old merge rules) and mono spread ~20%. Expect the final pass to lower enemy HP noticeably. The bot only does lossless merges (same category and tier); human players can also use mixed-tier merges.
+
+## Findings for the final balance pass
+Measured with the greedy bots on the OLD merge rules (identical units only) and the numbers of commit 3080893 (category multipliers as now, enemy hpMult 1.345), 400 games, no changes made:
+- **Losses come from boss rounds.** Castle damage happens only right after boss rounds (rounds 11, 21-22, 31-32, 41-42, 51-52; average castle HP lost there: R11 19.9, R21 16.6, R22 21.5, R31 5.0, R32 36.2, R41 2.3, R42 33.4, R51 1.4, R52 20.6). Normal waves cause practically no castle damage.
+- A leaked boss costs 25 castle HP and every boss round has **two bosses** (one per end), so one failed boss round costs **50 HP**; two failed boss rounds end the game. Games ended at R21-22 (132 of 400), R31-32 (133), R41-42 (98), R51-52 (20).
+- Boss waves are a huge HP spike against the same team damage: team damage per round (field DPS x 40 s) over the HP to remove (both sides' wave) is ~7.7 at R9 but 1.7 at R10 (boss), ~6.7 at R11; R20 1.3, R30 1.1, R40 1.0. A boss is one target, so only the units in range of it deal damage.
+- **Ancients are not the problem.** Created: 11.5 per game (both teams); first ancient per team at round ~15 (median 15, 87% of teams), first legend ~8, first rare ~2 — all far earlier than the targets above. Ancients alive on the field per team at round start: R10 0.24, R20 1.0, R30 3.4, R40 8.4, R50 17.2. None sat in the barracks, ~2% stood where they could not reach any enemy of their area, none were used as merge material and none were sold.
+- Late game (R45+) even normal waves get close to the team's total damage (ratio ~0.8-1.0).
+- Coins per team per round (allowance + kills): R1 18, R5 24, R10 20 (boss round: few kills), R15 40, R20 28, R25 61, R30 39, R35 83, R40 54, R45 114, R50 74, R55 143.
+- A temporary 10% difficulty tune with the NEW merge rules (stopped, not kept) gave: enemy hpMult 1.345 → 0.0%, 1.047 → 0.4%, 0.937 → 4.3%, 0.895 → 7.2%, 0.816 → 21.9% bot clear rate.
