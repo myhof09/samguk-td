@@ -4,7 +4,7 @@
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
-import { BALANCE, TIERS } from '../config/balance';
+import { BALANCE, CATEGORIES, TIERS, type Category } from '../config/balance';
 import { botCommand, createSim, getDef, step, unitAttack, cooldownTicks, TPS, type Command } from '../src/sim';
 
 export interface GameResult {
@@ -16,27 +16,43 @@ export interface GameResult {
   tierDps: number[]; // summed attack/s at the end, per tier
   midGenerals: string[]; // distinct generals owned at the snapshot round
   midTierCount: number[];
+  dmgByCat: number[]; // damage actually dealt (no overkill), index = CATEGORIES
+  fieldByCat: number[]; // placed units per category at game end
+}
+
+export interface GameOptions {
+  only?: Category; // mono test: both bots keep only this category
+}
+
+/** Overrides applied inside the workers (tuning). */
+export interface Overrides {
+  hpMult?: number;
+  categoryMult?: Partial<Record<Category, number>>;
 }
 
 export const SNAPSHOT_ROUND = 20; // generals/tiers are also sampled when this round ends
 
-export function playGame(seed: number): GameResult {
+export function playGame(seed: number, opt: GameOptions = {}): GameResult {
   const s = createSim(seed);
   const damageByRound = new Array(BALANCE.rounds.total + 1).fill(0);
   const midGenerals = new Set<string>();
   const midTierCount = new Array(TIERS.length).fill(0);
+  const dmgByCat = new Array(CATEGORIES.length).fill(0);
   let snap = false;
   const maxTicks = (BALANCE.rounds.prepSeconds + BALANCE.rounds.total * BALANCE.rounds.seconds + 600) * TPS;
   while ((s.phase === 'prep' || s.phase === 'running') && s.tick < maxTicks) {
     const cmds: Command[] = [];
     if (s.tick % 5 === 0) {
       for (const team of [0, 1] as const) {
-        const c = botCommand(s, team);
+        const c = botCommand(s, team, team === 0 ? 1 : 3, opt.only);
         if (c) cmds.push(c);
       }
     }
     const ev = step(s, cmds);
-    for (const e of ev) if (e.e === 'leak') damageByRound[s.round] += e.damage;
+    for (const e of ev) {
+      if (e.e === 'leak') damageByRound[s.round] += e.damage;
+      else if (e.e === 'dmg') dmgByCat[CATEGORIES.indexOf(e.category)] += e.dealt;
+    }
     if (!snap && s.round === SNAPSHOT_ROUND + 1) {
       snap = true;
       for (const u of s.units) {
@@ -48,9 +64,11 @@ export function playGame(seed: number): GameResult {
   }
   const tierCount = new Array(TIERS.length).fill(0);
   const tierDps = new Array(TIERS.length).fill(0);
+  const fieldByCat = new Array(CATEGORIES.length).fill(0);
   for (const u of s.units) {
     const d = getDef(u.def);
     tierCount[d.tier]++;
+    if (u.cell >= 0) fieldByCat[CATEGORIES.indexOf(d.category)]++;
     if (u.cell >= 0) tierDps[d.tier] += unitAttack(s, u, d) / (cooldownTicks(d) / TPS);
   }
   return {
@@ -62,13 +80,15 @@ export function playGame(seed: number): GameResult {
     tierDps,
     midGenerals: [...midGenerals],
     midTierCount,
+    dmgByCat,
+    fieldByCat,
   };
 }
 
 export const defaultWorkers = () => Math.max(1, availableParallelism() - 2);
 
-/** Play `games` games (seeds seed..seed+games-1). hpMult overrides BALANCE.enemies.hpMult. */
-export function runGames(games: number, seed = 1, workers = defaultWorkers(), hpMult?: number): Promise<GameResult[]> {
+/** Play `games` games (seeds seed..seed+games-1) on worker threads. */
+export function runGames(games: number, seed = 1, workers = defaultWorkers(), hpMult?: number, opt: GameOptions = {}, over: Overrides = {}): Promise<GameResult[]> {
   const nw = Math.min(workers, games);
   const self = fileURLToPath(import.meta.url);
   return Promise.all(
@@ -76,7 +96,7 @@ export function runGames(games: number, seed = 1, workers = defaultWorkers(), hp
       const seeds: number[] = [];
       for (let i = w; i < games; i += nw) seeds.push(seed + i);
       return new Promise<GameResult[]>((resolve, reject) => {
-        const worker = new Worker(self, { workerData: { simlib: true, seeds, hpMult }, execArgv: process.execArgv });
+        const worker = new Worker(self, { workerData: { simlib: true, seeds, opt, over: { ...over, hpMult: hpMult ?? over.hpMult } }, execArgv: process.execArgv });
         worker.once('message', resolve);
         worker.once('error', reject);
       });
@@ -85,7 +105,8 @@ export function runGames(games: number, seed = 1, workers = defaultWorkers(), hp
 }
 
 if (!isMainThread && (workerData as { simlib?: boolean })?.simlib) {
-  const { seeds, hpMult } = workerData as { seeds: number[]; hpMult?: number };
-  if (hpMult !== undefined) BALANCE.enemies.hpMult = hpMult;
-  parentPort!.postMessage(seeds.map((sd) => playGame(sd)));
+  const { seeds, opt, over } = workerData as { seeds: number[]; opt: GameOptions; over: Overrides };
+  if (over.hpMult !== undefined) BALANCE.enemies.hpMult = over.hpMult;
+  Object.assign(BALANCE.units.categoryMult, over.categoryMult ?? {});
+  parentPort!.postMessage(seeds.map((sd) => playGame(sd, opt)));
 }

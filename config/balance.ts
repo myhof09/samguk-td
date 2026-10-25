@@ -72,19 +72,25 @@ export const BALANCE = {
   counter: [1.0, 1.6, 1.25, 0.8, 0.6],
 
   units: {
+    // single-target DPS of a ratio-1.0 unit (bow) per tier; damage per hit =
+    // attackByTier * dpsRatio * cooldown * categoryMult (then upgrades, traits, counters)
     attackByTier: [10, 24, 55, 120, 280, 700],
     sellRefundByTier: [2, 5, 10, 20, 50, 120],
+    // Roles (cooldown s, range tiles). melee = road-side cells only.
     byCategory: {
-      // cooldown in seconds, range in tiles
-      sword: { cooldown: 1.0, range: 1.5, melee: true },
-      spear: { cooldown: 1.15, range: 1.8, melee: true },
-      cavalry: { cooldown: 0.5, range: 2.2, melee: false },
-      bow: { cooldown: 1.0, range: 3.5, melee: false },
-      strategist: { cooldown: 1.5, range: 3.0, melee: false },
-    } as Record<Category, { cooldown: number; range: number; melee: boolean }>,
-    strategistSplashRadius: 0.9, // tiles
-    strategistSlow: 0.3, // fraction of speed removed
+      sword: { cooldown: 0.6, range: 1.5, melee: true, dpsRatio: 1.5 }, // fast hits, top single-target DPS
+      spear: { cooldown: 1.2, range: 1.8, melee: true, dpsRatio: 1.35, pierce: 2 }, // slow hits that pierce 2 enemies
+      cavalry: { cooldown: 0.4, range: 2.5, melee: false, dpsRatio: 1.2 }, // medium range, very fast attacks
+      bow: { cooldown: 1.0, range: 3.8, melee: false, dpsRatio: 1.0 }, // longest range, medium DPS
+      strategist: { cooldown: 1.5, range: 3.0, melee: false, dpsRatio: 0.6, splash: 0.9, slow: 0.3 }, // area + slow (+armor down)
+    } as Record<Category, { cooldown: number; range: number; melee: boolean; dpsRatio: number; pierce?: number; splash?: number; slow?: number }>,
+    // Per-category damage multiplier, set by `npm run tune-categories` (balance tests in the simulator).
+    categoryMult: { sword: 1.189, spear: 0.797, cavalry: 1.108, bow: 0.561, strategist: 1.695 } as Record<Category, number>,
+    pierceGap: 1.2, // spear: extra targets must be within this many tiles of the main target
     strategistSlowTicks: 30,
+    // strategist hits make the enemy take more damage for a while, from elite tier up
+    armorDownByTier: [0, 0, 0.1, 0.15, 0.2, 0.25],
+    armorDownTicks: 60,
     traitSlowTicks: 40,
     critMult: 2.0,
     traitSplashDamage: 0.5,
@@ -123,7 +129,7 @@ export const BALANCE = {
     // hp = baseHp * (1 + linear*(r-1) + quad*(r-1)^2) * tierHp * hpMult
     baseHp: 30,
     // single difficulty: overall enemy HP multiplier, set by `npm run tune` (greedy bot clear rate ~5%, hell level)
-    hpMult: 1.164,
+    hpMult: 1.345,
     hpLinear: 0.3,
     hpQuad: 0.065,
     tierHp: { normal: 1, rare: 3, elite: 7, legend: 16, boss: 60 } as Record<EnemyTier, number>,

@@ -40,6 +40,8 @@ export interface Enemy {
   area: Area; // loop A / loop B / bridge / corridor (units only shoot their own area)
   slowTicks: number;
   slow: number;
+  armorDown?: number; // extra damage taken (strategist), while armorDownTicks > 0
+  armorDownTicks?: number;
 }
 
 export interface Team {
@@ -84,7 +86,7 @@ export type Command =
 
 export type SimEvent =
   | { e: 'shot'; unit: number; enemy: number; x0: number; y0: number; x1: number; y1: number; category: Category }
-  | { e: 'dmg'; x: number; y: number; amount: number; counter: number; crit: boolean }
+  | { e: 'dmg'; x: number; y: number; amount: number; dealt: number; counter: number; crit: boolean; category: Category }
   | { e: 'kill'; x: number; y: number; coins: number; team: TeamId }
   | { e: 'leak'; damage: number }
   | { e: 'merge'; team: TeamId; from: string; to: string }
@@ -162,7 +164,10 @@ export function unitAttack(s: SimState, u: Unit, def = unitDef(u)): number {
   const group = BALANCE.upgrades.groupOfTier[def.tier];
   const upg = 1 + BALANCE.upgrades.atkPerLevel[group] * s.teams[u.team].upgrades[group];
   const trait = def.trait?.kind === 'atk' ? 1 + def.trait.value : 1;
-  return BALANCE.units.attackByTier[def.tier] * upg * trait;
+  const c = BALANCE.units.byCategory[def.category];
+  // damage per hit: tier DPS * role ratio * seconds per hit * tuned category multiplier
+  const perHit = BALANCE.units.attackByTier[def.tier] * c.dpsRatio * c.cooldown * BALANCE.units.categoryMult[def.category];
+  return perHit * upg * trait;
 }
 
 export function cooldownTicks(def: UnitDef): number {
@@ -453,15 +458,22 @@ function hit(s: SimState, def: UnitDef, base: number, e: Enemy, scale: number, e
   const ci = counterIndex(def.category, e.category);
   let crit = false;
   let dmg = base * BALANCE.counter[ci] * scale;
+  if ((e.armorDownTicks ?? 0) > 0) dmg *= 1 + (e.armorDown ?? 0);
   if (def.trait?.kind === 'crit' && rand(s) < def.trait.value) {
     crit = true;
     dmg *= BALANCE.units.critMult;
   }
   dmg = Math.max(1, Math.round(dmg));
+  const dealt = Math.min(dmg, Math.max(0, e.hp));
   e.hp -= dmg;
   const p = enemyPos(e);
-  ev.push({ e: 'dmg', x: p.x, y: p.y, amount: dmg, counter: ci, crit });
-  const slow = def.category === 'strategist' ? BALANCE.units.strategistSlow : 0;
+  ev.push({ e: 'dmg', x: p.x, y: p.y, amount: dmg, dealt, counter: ci, crit, category: def.category });
+  const armor = def.category === 'strategist' ? BALANCE.units.armorDownByTier[def.tier] : 0;
+  if (armor > 0 && armor >= (e.armorDown ?? 0)) {
+    e.armorDown = armor;
+    e.armorDownTicks = BALANCE.units.armorDownTicks;
+  }
+  const slow = BALANCE.units.byCategory[def.category].slow ?? 0;
   const traitSlow = def.trait?.kind === 'slow' ? def.trait.value : 0;
   if (slow > 0 || traitSlow > 0) {
     const amount = Math.max(slow, traitSlow);
@@ -509,10 +521,24 @@ function unitsAct(s: SimState, ev: SimEvent[]) {
     const tp = enemyPos(target);
     ev.push({ e: 'shot', unit: u.id, enemy: target.id, x0: pos.x, y0: pos.y, x1: tp.x, y1: tp.y, category: def.category });
     const victims: [Enemy, number][] = [[target, 1]];
-    if (def.category === 'strategist') {
+    const role = BALANCE.units.byCategory[def.category];
+    if (role.splash) {
+      // strategist: everything around the target
       for (const e of s.enemies) {
-        if (e !== target && e.hp > 0 && e.area === area && within(e, tp.x, tp.y, BALANCE.units.strategistSplashRadius)) victims.push([e, 1]);
+        if (e !== target && e.hp > 0 && e.area === area && within(e, tp.x, tp.y, role.splash)) victims.push([e, 1]);
       }
+    }
+    if (role.pierce && role.pierce > 1) {
+      // spear: the hit goes through to the nearest enemies behind/around the target
+      const extra = s.enemies
+        .filter((e) => e !== target && e.hp > 0 && e.area === area && within(e, tp.x, tp.y, BALANCE.units.pierceGap))
+        .sort((a, b) => {
+          const da = (a.x - tp.x) * (a.x - tp.x) + (a.y - tp.y) * (a.y - tp.y);
+          const db = (b.x - tp.x) * (b.x - tp.x) + (b.y - tp.y) * (b.y - tp.y);
+          return da - db || a.id - b.id;
+        })
+        .slice(0, role.pierce - 1);
+      for (const e of extra) victims.push([e, 1]);
     }
     if (def.trait?.kind === 'splash') {
       const r = def.trait.value;
@@ -544,6 +570,7 @@ function moveEnemies(s: SimState, ev: SimEvent[]) {
       speed *= 1 - e.slow;
       e.slowTicks--;
     }
+    if (e.armorDownTicks && e.armorDownTicks > 0 && --e.armorDownTicks === 0) e.armorDown = 0;
     e.dist += speed;
     const p = pointAt(GEO.paths[e.side], e.dist);
     e.x = p.x;

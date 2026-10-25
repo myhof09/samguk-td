@@ -12,7 +12,9 @@
     "tune": "tsx scripts/tune.ts",
     "dev:room": "wrangler dev --config worker/wrangler.jsonc --port 8787 --ip 127.0.0.1",
     "deploy:room": "wrangler deploy --config worker/wrangler.jsonc",
-    "mptest": "tsx scripts/mptest.ts"
+    "mptest": "tsx scripts/mptest.ts",
+    "balance-report": "tsx scripts/categories.ts",
+    "tune-categories": "tsx scripts/categories.ts --tune"
   },
   "author": "",
   "license": "ISC",

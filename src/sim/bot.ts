@@ -1,7 +1,7 @@
 // Greedy deterministic auto-player: used by the headless simulator, tests and the "봇" toggle.
 // Returns at most one command per call; call it every few ticks.
 
-import { BALANCE } from '../../config/balance';
+import { BALANCE, type Category } from '../../config/balance';
 import { cellNextToRoad, CENTER_BASE, isCenterCell } from './map';
 import {
   barracksOf,
@@ -22,11 +22,17 @@ import {
 
 const MAX_TIER = 5;
 
-export function botCommand(s: SimState, team: TeamId, seat: Seat = team === 0 ? 1 : 3): Command | undefined {
+/** `only`: balance tests — the bot keeps a single category and sells everything else. */
+export function botCommand(s: SimState, team: TeamId, seat: Seat = team === 0 ? 1 : 3, only?: Category): Command | undefined {
   if (s.phase === 'lost' || s.phase === 'won') return;
   const T = s.teams[team];
   const mine = s.units.filter((u) => u.team === team);
   const tierOf = (u: Unit) => unitDef(u).tier;
+
+  if (only) {
+    const off = mine.find((u) => unitDef(u).category !== only && !isLocked(s, u));
+    if (off) return { t: 'sell', seat, unit: off.id };
+  }
 
   // 1. merge (lowest tier first, never ancients, never locked center units)
   let merge: Unit | undefined;

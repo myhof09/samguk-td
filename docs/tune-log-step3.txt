@@ -37,3 +37,10 @@ Node.js v24.22.1
 --- map v2 (center corridor), target 5% +-2% ---
   hp x1.495 -> 0.1%
   hp x1.164 -> 4.4%  (final)
+
+--- step 9 (category roles), target 5% +-2% ---
+  hp x1.164 -> 20.0%
+  hp x1.495 -> 1.1%
+  hp x1.419 -> 2.1%
+  hp x1.374 -> 2.8%
+  hp x1.345 -> 4.6%  (final)
