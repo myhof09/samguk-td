@@ -13,6 +13,9 @@ const URLS = import.meta.glob('../../art/map/atlas.{webp,json}', { eager: true, 
 const ATLAS = 'mapart';
 const ATLAS_Q = 'mapart_pal'; // atlas snapped to the shared palette
 const GROUND = 'mapground';
+const CASTLE = 'mapcastle'; // pixel gate tower, frames castle_0..2 (intact / damaged / burning)
+const CASTLE_W = 176;
+const CASTLE_H = 128;
 const SHIMMER = ['mapwater0', 'mapwater1'];
 export const PX_OVAL = 'pxoval'; // hard-edged oval for unit bases and shadows
 const atlasUrl = (ext: string) => Object.entries(URLS).find(([p]) => p.endsWith(ext))?.[1];
@@ -167,6 +170,172 @@ const matTile = () => pixelTile(8, 8, (x, y) => ((Math.floor(x / 2) + Math.floor
 
 const AUTUMN = { grass: ['8c6a30', 'a37d3a', 'b9934a', 'd0ac5c'] as [string, string, string, string], leaf: ['a95420', 'd0782a', 'eaa646'], outline: '3a2e24' };
 const GREEN = { grass: ['2a4a24', '3f6e2e', '5a8f3a', '7fb24e'] as [string, string, string, string], leaf: ['2a4a24', '3f6e2e', '7fb24e'], outline: '1e1a16' };
+
+/**
+ * The castle: a gate tower in the style of a Korean/Chinese city gate (stone podium with an
+ * arched gate and a red door, stairs on both sides, a two-storey pavilion with red pillars,
+ * dancheong bands and two dark tiled roofs with upturned eaves). Stops at the stairs: no city
+ * wall to the sides. Light from the top-left. state 1 = cracks and missing tiles, 2 = scorched.
+ */
+function drawCastle(g: CanvasRenderingContext2D, ox: number, state: number) {
+  const R = (x: number, y: number, w: number, h: number, col: string) => {
+    g.fillStyle = C[col];
+    g.fillRect(ox + Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  };
+  const P = (x: number, y: number, col: string) => R(x, y, 1, 1, col);
+  const W = CASTLE_W;
+  const cx = W / 2;
+  const groundY = 124;
+
+  // ---- stairs on both sides (8 steps down and outwards), side wall under the steps
+  for (const dir of [-1, 1]) {
+    const inner = cx + dir * 50; // podium edge
+    for (let i = 0; i < 8; i++) {
+      const topY = 72 + i * 6.5;
+      const x0 = dir < 0 ? inner - (i + 1) * 5 : inner + i * 5;
+      // side wall below this step
+      R(x0, topY + 3, 5, groundY - topY - 3, dir < 0 ? '9a978f' : '74726c');
+      R(x0, topY, 5, 3, 'c8c4ba'); // tread (lit)
+      R(x0, topY + 3, 5, 1, '4f4d49'); // riser shadow line
+    }
+    // stone balustrade along the outer edge of the stair
+    for (let i = 0; i < 8; i++) {
+      const x = dir < 0 ? inner - (i + 1) * 5 : inner + i * 5 + 4;
+      R(x, 68 + i * 6.5, 1, 4, '4f4d49');
+    }
+    R(dir < 0 ? inner - 40 : inner + 39, groundY - 1, 1, 1, '1e1a16');
+  }
+
+  // ---- podium: stone blocks, light top-left, arched gate with a red door
+  const px0 = cx - 50;
+  const pw = 100;
+  const top = 66;
+  R(px0, top, pw, groundY - top, '9a978f');
+  for (let y = top + 4; y < groundY; y += 7) {
+    R(px0, y, pw, 1, '74726c');
+    for (let x = px0 + ((y / 7) % 2 ? 4 : 10); x < px0 + pw; x += 12) R(x, y - 6, 1, 6, '74726c');
+  }
+  R(px0, top, pw, 2, 'c8c4ba');
+  R(px0, top, 2, groundY - top, 'c8c4ba');
+  R(px0 + pw - 2, top, 2, groundY - top, '74726c');
+  R(px0, groundY - 2, pw, 2, '4f4d49');
+  // parapet with crenels
+  for (let x = px0; x < px0 + pw; x += 8) {
+    R(x, top - 6, 6, 6, 'c8c4ba');
+    R(x + 5, top - 6, 1, 6, '74726c');
+  }
+  R(px0, top - 1, pw, 1, '74726c');
+  // arch: dark opening, red door with gold studs, stone voussoirs
+  const aw = 26;
+  const ah = 34;
+  const ax = cx - aw / 2;
+  const ay = groundY - ah;
+  for (let y = 0; y < ah; y++) {
+    for (let x = 0; x < aw; x++) {
+      const dx = x + 0.5 - aw / 2;
+      const dy = y - aw / 2;
+      if (y < aw / 2 && dx * dx + dy * dy > (aw / 2) * (aw / 2)) continue;
+      const door = y > 9;
+      let col = door ? (x < aw / 2 ? 'c4452f' : '8a2a22') : '1e1a16';
+      if (door && (x === Math.floor(aw / 2) || x === Math.floor(aw / 2) - 1)) col = '3a2e24';
+      if (door && y % 6 === 3 && x % 5 === 2) col = 'e8c050';
+      P(ax + x, ay + y, col);
+    }
+  }
+  for (let a = 0; a <= 20; a++) {
+    const t = Math.PI + (a / 20) * Math.PI;
+    P(cx + Math.cos(t) * (aw / 2 + 1.5) - 0.5, ay + aw / 2 + Math.sin(t) * (aw / 2 + 1.5), a % 3 ? 'c8c4ba' : '74726c');
+  }
+
+  // ---- lower storey: red pillars, lattice windows, dancheong beam
+  const lx0 = cx - 40;
+  const lw = 80;
+  R(lx0, 44, lw, 16, '7a5a3a');
+  for (let x = lx0 + 4; x < lx0 + lw - 2; x += 4) R(x, 46, 1, 12, '3a2e24');
+  for (let x = lx0; x <= lx0 + lw - 4; x += 13) {
+    R(x, 42, 4, 18, 'c4452f');
+    R(x + 3, 42, 1, 18, '8a2a22');
+  }
+  R(lx0 - 2, 40, lw + 4, 4, '5a8f3a'); // dancheong beam
+  for (let x = lx0; x < lx0 + lw; x += 6) {
+    R(x, 41, 2, 2, 'c4452f');
+    R(x + 3, 41, 1, 1, 'e8c050');
+  }
+
+  // ---- roofs: dark tiles with lighter tile lines, white ridges, upturned eaves
+  const roof = (yTop: number, yEave: number, xL: number, xR: number, ridgeL: number, ridgeR: number) => {
+    for (let y = yTop; y <= yEave; y++) {
+      const t = (y - yTop) / (yEave - yTop);
+      const l = ridgeL + (xL - ridgeL) * t;
+      const r = ridgeR + (xR - ridgeR) * t;
+      R(l, y, r - l, 1, y === yTop ? 'c8c4ba' : '3a3f52');
+      for (let x = Math.ceil(l) + 1; x < r - 1; x += 3) P(x, y, (x + y) % 2 ? '74726c' : '3a3f52');
+    }
+    // eave edge with upturned tips
+    R(xL - 2, yEave + 1, xR - xL + 4, 2, '1e1a16');
+    R(xL - 2, yEave + 1, xR - xL + 4, 1, '4f4d49');
+    for (const [x, d] of [[xL - 3, -1], [xR + 2, 1]] as const) {
+      R(x, yEave - 2, 2, 3, '1e1a16');
+      R(x + d * 2, yEave - 4, 2, 2, '1e1a16');
+      R(x + d * 2, yEave - 5, 1, 1, 'c8c4ba');
+    }
+    // ridge line and end ornaments
+    R(ridgeL - 1, yTop - 2, ridgeR - ridgeL + 2, 2, 'c8c4ba');
+    R(ridgeL - 2, yTop - 4, 3, 3, '1e1a16');
+    R(ridgeR - 1, yTop - 4, 3, 3, '1e1a16');
+    // hip ridges (lit left, dark right)
+    for (let y = yTop; y <= yEave; y++) {
+      const t = (y - yTop) / (yEave - yTop);
+      P(ridgeL + (xL - ridgeL) * t, y, 'c8c4ba');
+      P(ridgeR + (xR - ridgeR) * t - 1, y, '1e1a16');
+    }
+  };
+  roof(30, 39, cx - 54, cx + 54, cx - 32, cx + 32); // lower roof (wide)
+  // upper storey body
+  R(cx - 30, 22, 60, 9, '8a2a22');
+  R(cx - 30, 21, 60, 3, '5a8f3a');
+  for (let x = cx - 28; x < cx + 28; x += 7) {
+    R(x, 22, 2, 1, 'e8c050');
+    R(x, 25, 3, 5, '7a5a3a');
+    R(x + 1, 26, 1, 3, 'e2cf98');
+  }
+  for (const x of [cx - 30, cx - 10, cx + 9, cx + 28]) R(x, 24, 2, 7, 'c4452f');
+  roof(6, 19, cx - 42, cx + 42, cx - 18, cx + 18); // upper roof
+
+  // ---- damage
+  if (state >= 1) {
+    const crack = (x: number, y: number, n: number) => {
+      for (let i = 0; i < n; i++) {
+        P(x + (i % 3 === 0 ? 1 : 0) + Math.floor(i / 3), y + i, '1e1a16');
+      }
+    };
+    crack(cx - 36, 72, 14);
+    crack(cx + 24, 84, 12);
+    crack(cx - 22, 96, 10);
+    crack(cx + 40, 70, 9);
+    // missing roof tiles
+    for (const [x, y] of [[cx - 30, 34], [cx + 20, 35], [cx - 8, 12], [cx + 12, 15], [cx - 44, 37]]) {
+      R(x, y, 4, 2, '7a5a3a');
+      P(x + 1, y, '1e1a16');
+    }
+    // fallen stones at the foot
+    for (const [x, y] of [[cx - 46, 121], [cx + 44, 122], [cx - 20, 122]]) {
+      R(x, y, 3, 2, '74726c');
+      P(x, y, 'c8c4ba');
+    }
+  }
+  if (state >= 2) {
+    // scorched roofs and soot above the windows
+    for (let i = 0; i < 70; i++) {
+      const x = cx - 50 + hash(i, 1, 51) * 100;
+      const y = 6 + hash(i, 2, 52) * 34;
+      if (hash(i, 3, 53) < 0.5) P(x, y, '1e1a16');
+      else P(x, y, 'a95420');
+    }
+    R(cx - 40, 44, 80, 2, '1e1a16');
+    R(cx - 28, 22, 56, 1, '1e1a16');
+  }
+}
 
 export interface MapLayout {
   T: number;
@@ -652,7 +821,7 @@ export class MapArt {
     }
 
     // castle and brazier contact shadows (bottom-right)
-    oval(px(GEO.castle.x) + 8, py(GEO.castle.y - 0.5) + 120, 200, 18, 0.35);
+    oval(px(GEO.castle.x) + 8, py(GEO.castle.y - 0.5) + 114, 170, 16, 0.35);
     for (const wx of [passL, passR]) for (const row of [2.6, 6.2]) oval(wx, py(row) - 1, 26, 7);
 
     // ---------------------------------------------------------------- one palette for everything
@@ -686,9 +855,13 @@ export class MapArt {
         this.flame(wx, py(row) - 20, row * 3 + wx);
       }
     }
-    this.castle = this.img(px(GEO.castle.x), py(GEO.castle.y - 0.5) - 6, 'castle_0', D.castle, 0.5, 0);
+    this.makeCastleTexture();
+    this.castle = this.scene.add
+      .image(Math.round(px(GEO.castle.x)), Math.round(py(GEO.castle.y - 0.5) - 8), CASTLE, 'castle_0')
+      .setOrigin(0.5, 0)
+      .setDepth(D.castle);
     this.castleFx = this.scene.add.graphics().setDepth(D.castle + 2);
-    for (const [dx, dy, ph] of [[-22, 22, 0], [18, 30, 1.7], [-4, 4, 2.9], [30, 64, 0.8]]) {
+    for (const [dx, dy, ph] of [[-34, 38, 0], [30, 38, 1.7], [-10, 16, 2.9], [14, 18, 0.8]]) {
       const f = this.img(this.castle.x + dx, this.castle.y + dy, 'flame_0', D.castle + 1, 0.5, 1).setVisible(false);
       this.castleFlames.push(f);
       this.anims.push({ img: f, prefix: 'flame_', period: 100, phase: ph });
@@ -715,6 +888,19 @@ export class MapArt {
     (window as unknown as { __mapShot: () => Promise<string> }).__mapShot = () =>
       new Promise((res) => this.scene.game.renderer.snapshot((img) => res((img as HTMLImageElement).src), 'image/webp', 0.92));
     return true;
+  }
+
+  private makeCastleTexture() {
+    if (this.scene.textures.exists(CASTLE)) return;
+    const c = document.createElement('canvas');
+    c.width = CASTLE_W * 3;
+    c.height = CASTLE_H;
+    const g = c.getContext('2d')!;
+    for (let st = 0; st < 3; st++) drawCastle(g, st * CASTLE_W, st);
+    snapToPalette(c);
+    const t = this.scene.textures.addCanvas(CASTLE, c)!;
+    for (let st = 0; st < 3; st++) t.add(`castle_${st}`, 0, st * CASTLE_W, 0, CASTLE_W, CASTLE_H);
+    t.setFilter(Phaser.Textures.FilterMode.NEAREST);
   }
 
   /** Hard-edged white oval (unit bases and shadows are this, tinted). */
