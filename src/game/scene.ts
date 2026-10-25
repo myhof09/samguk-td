@@ -41,6 +41,7 @@ export const CANVAS_W = MX + (GEO.width + MARGIN.right) * T;
 export const CANVAS_H = MY + (GEO.height + MARGIN.bottom) * T;
 const CENTER_ZONE = 2; // spotAt(): zone id for the shared center cells
 const LONG_PRESS_MS = 550;
+const MAX_FLOATS = 40; // floating damage numbers on screen at once
 const DRAG_PX = 8;
 
 const px = (tx: number) => MX + tx * T;
@@ -85,6 +86,10 @@ export class GameScene extends Phaser.Scene {
   private badgeSeen = new Set<number>();
   private centerText!: Phaser.GameObjects.Text;
   private art!: MapArt;
+  private hud!: Phaser.GameObjects.Graphics;
+  private hpPanel = new Phaser.Geom.Rectangle();
+  private centerPanel = new Phaser.Geom.Rectangle();
+  private floats: { t: Phaser.GameObjects.Text; x: number; y: number; born: number; total: number; crit: boolean }[] = [];
 
   constructor(private client: Client) {
     super('game');
@@ -108,13 +113,19 @@ export class GameScene extends Phaser.Scene {
     this.drawBarracks();
     this.g = this.add.graphics();
     this.over = this.add.graphics().setDepth(30);
+    // castle HP panel to the right of the castle, center counters to its left (never over the art)
+    const cb = this.art.castleBounds() ?? new Phaser.Geom.Rectangle(px(GEO.castle.x - 1.5), py(GEO.castle.y - 0.5), 3 * T, T);
+    const midY = cb.y + cb.height * 0.55;
+    this.hpPanel.setTo(cb.right + 8, midY - 18, 112, 36);
+    this.centerPanel.setTo(cb.x - 8 - 88, midY - 18, 88, 36);
+    this.hud = this.add.graphics().setDepth(4);
     this.castleText = this.add
-      .text(px(GEO.castle.x), py(GEO.castle.y - 0.5) - 22, '', { fontSize: '13px', color: '#fff', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 })
+      .text(this.hpPanel.centerX, this.hpPanel.y + 11, '', { fontSize: '12px', color: '#fff', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 })
       .setOrigin(0.5)
       .setDepth(5);
     this.centerText = this.add
-      .text(px(GEO.corridorX + 0.5), py(GEO.corridorBottom + 1) - 2, '', { fontSize: '11px', color: '#d1c4e9', stroke: '#000', strokeThickness: 3 })
-      .setOrigin(0.5, 1)
+      .text(this.centerPanel.centerX, this.centerPanel.centerY, '', { fontSize: '11px', color: '#d1c4e9', align: 'center', stroke: '#000', strokeThickness: 3 })
+      .setOrigin(0.5)
       .setDepth(5);
     this.input.mouse?.disableContextMenu();
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onDown(p));
@@ -171,12 +182,9 @@ export class GameScene extends Phaser.Scene {
   /** Barracks slots and labels (drawn over the map art or the placeholder shapes). */
   private drawBarracks() {
     const s = this.add.graphics();
-    this.add
-      .text(px(GEO.corridorX + 0.5), py(GEO.corridorTop) + 4, '중앙', { fontSize: '12px', color: '#d1c4e9', stroke: '#000', strokeThickness: 3 })
-      .setOrigin(0.5, 0);
     for (const zone of [0, 1]) {
-      this.add.text(px(GEO.zoneOffsetX[zone]) + 4, BAR_Y + T + 2, zone === 0 ? 'A팀 병영 (좌석 1·2)' : 'B팀 병영 (좌석 3·4)', {
-        fontSize: '13px',
+      this.add.text(px(GEO.zoneOffsetX[zone]) + 4, BAR_Y - 13, zone === 0 ? 'A팀 병영 (좌석 1·2)' : 'B팀 병영 (좌석 3·4)', {
+        fontSize: '11px',
         color: '#eceff1',
         stroke: '#000',
         strokeThickness: 3,
@@ -317,7 +325,7 @@ export class GameScene extends Phaser.Scene {
       if (e.e === 'shot') {
         this.shots.push({ x0: px(e.x0), y0: py(e.y0), x1: px(e.x1), y1: py(e.y1), color: LOOK.categoryColor[e.category], until: now + 90 });
       } else if (e.e === 'dmg') {
-        this.floatText(px(e.x) + (Math.random() - 0.5) * 16, py(e.y) - 14, e.crit ? `${e.amount}!` : `${e.amount}`, LOOK.damageColor[e.counter], e.crit ? 16 : 12);
+        this.floatDamage(px(e.x), py(e.y) - 14, e.amount, LOOK.damageColor[e.counter], e.crit);
       } else if (e.e === 'leak') {
         this.art.hit(now);
       } else if (e.e === 'kill') {
@@ -327,8 +335,46 @@ export class GameScene extends Phaser.Scene {
     if (this.shots.length > 300) this.shots.splice(0, this.shots.length - 300);
   }
 
-  private floatText(x: number, y: number, text: string, color: string, size: number) {
-    if (this.children.length > 900) return;
+  /** Keep floating numbers inside the play area (not piled at the spawn gates on the screen edge). */
+  private clampToMap(x: number, y: number) {
+    const a = this.art.playArea.width ? this.art.playArea : new Phaser.Geom.Rectangle(px(0), py(0), GEO.width * T, GEO.height * T);
+    return { x: Phaser.Math.Clamp(x, a.x + 14, a.right - 14), y: Phaser.Math.Clamp(y, a.y + 10, a.bottom - 10) };
+  }
+
+  /** Hits on the same spot within 0.2 s add up into one number; at most MAX_FLOATS on screen. */
+  private floatDamage(x0: number, y0: number, amount: number, color: string, crit: boolean) {
+    const now = this.time.now;
+    const { x, y } = this.clampToMap(x0, y0);
+    const same = this.floats.find((f) => now - f.born < 200 && Math.abs(f.x - x) < 16 && Math.abs(f.y - y) < 16);
+    if (same) {
+      same.total += amount;
+      same.crit ||= crit;
+      same.t.setText(same.crit ? `${same.total}!` : `${same.total}`);
+      if (crit) same.t.setFontSize(16);
+      return;
+    }
+    if (this.floats.length >= MAX_FLOATS) return;
+    const t = this.add
+      .text(x + (Math.random() - 0.5) * 10, y, crit ? `${amount}!` : `${amount}`, { fontSize: `${crit ? 16 : 12}px`, color, fontStyle: 'bold', stroke: '#000', strokeThickness: 3 })
+      .setOrigin(0.5)
+      .setDepth(34);
+    const f = { t, x, y, born: now, total: amount, crit };
+    this.floats.push(f);
+    this.tweens.add({
+      targets: t,
+      y: y - 26,
+      alpha: 0,
+      duration: 650,
+      onComplete: () => {
+        t.destroy();
+        this.floats.splice(this.floats.indexOf(f), 1);
+      },
+    });
+  }
+
+  private floatText(x0: number, y0: number, text: string, color: string, size: number) {
+    if (this.children.length > 900 || this.floats.length >= MAX_FLOATS) return;
+    const { x, y } = this.clampToMap(x0, y0);
     const t = this.add
       .text(x, y, text, { fontSize: `${size}px`, color, fontStyle: 'bold', stroke: '#000', strokeThickness: 3 })
       .setOrigin(0.5)
@@ -389,18 +435,26 @@ export class GameScene extends Phaser.Scene {
     }
     const ox = GEO.zoneOffsetX[c.team];
     g.lineStyle(3, 0xffeb3b, 0.6);
-    g.strokeRect(px(ox), py(0), (GEO.gridW + 2) * T, GEO.height * T);
+    g.strokeRect(px(ox), py(0), (GEO.gridW + 2) * T, BAR_Y + T + 4 - py(0));
 
-    // castle
+    // castle HP panel (right of the castle) and center counters (left of it)
     const hpFrac = s.castleHp / BALANCE.castle.hp;
-    const cx = px(GEO.castle.x);
-    const cy = py(GEO.castle.y);
-    const barY = cy - T / 2 - 12;
-    g.fillStyle(0x000000, 0.6);
-    g.fillRect(cx - 32, barY, 64, 6);
-    g.fillStyle(hpFrac > 0.5 ? 0x66bb6a : hpFrac > 0.25 ? 0xffca28 : 0xef5350, 1);
-    g.fillRect(cx - 32, barY, 64 * hpFrac, 6);
-    this.castleText.setText(`성 ${s.castleHp}`);
+    const hp = this.hpPanel;
+    const cp = this.centerPanel;
+    const hud = this.hud;
+    hud.clear();
+    hud.fillStyle(0x10161a, 0.78);
+    hud.fillRoundedRect(hp.x, hp.y, hp.width, hp.height, 6);
+    hud.fillRoundedRect(cp.x, cp.y, cp.width, cp.height, 6);
+    hud.lineStyle(1, 0xffe082, 0.5);
+    hud.strokeRoundedRect(hp.x, hp.y, hp.width, hp.height, 6);
+    hud.lineStyle(1, 0xb39ddb, 0.6);
+    hud.strokeRoundedRect(cp.x, cp.y, cp.width, cp.height, 6);
+    hud.fillStyle(0x000000, 0.7);
+    hud.fillRect(hp.x + 8, hp.bottom - 12, hp.width - 16, 6);
+    hud.fillStyle(hpFrac > 0.5 ? 0x66bb6a : hpFrac > 0.25 ? 0xffca28 : 0xef5350, 1);
+    hud.fillRect(hp.x + 8, hp.bottom - 12, (hp.width - 16) * hpFrac, 6);
+    this.castleText.setText(`성 HP ${s.castleHp}/${BALANCE.castle.hp}`);
 
     // units
     const twins = sel ? sel.def : null;
@@ -458,7 +512,7 @@ export class GameScene extends Phaser.Scene {
     for (const [id, t] of this.unitText) if (!seenU.has(id)) (t.destroy(), this.unitText.delete(id));
     for (const [id, t] of this.badgeText) if (!seenU.has(id) || !this.badgeSeen.has(id)) (t.destroy(), this.badgeText.delete(id));
     this.badgeSeen.clear();
-    this.centerText.setText(`A ${centerCount(s, 0)}/${BALANCE.center.maxUnitsPerTeam} · B ${centerCount(s, 1)}/${BALANCE.center.maxUnitsPerTeam}`);
+    this.centerText.setText(`중앙 배치\nA ${centerCount(s, 0)}/${BALANCE.center.maxUnitsPerTeam} · B ${centerCount(s, 1)}/${BALANCE.center.maxUnitsPerTeam}`);
     for (const [id, t] of this.unitSprite) if (!seenU.has(id)) (t.destroy(), this.unitSprite.delete(id));
 
     // drop target while dragging

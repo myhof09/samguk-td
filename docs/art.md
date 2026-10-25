@@ -31,3 +31,11 @@ Pipeline: `python art/tools/genmap.py draft` (schnell, 4 steps, batch 4, all que
 - Code: `src/game/mapart.ts` draws the map (48 px tiles, 2-tile scenery margins, 3 tiles under the castle), stone walls with battlements and braziers along the pass, raised center platforms with a purple edge, melee cells with a warm border, castle state by HP (smoke and flames added in code), hit flash on leaks, flames (4 procedural frames), waving banners (4 frames), river shimmer, enemy-faction tint on the spawn-gate banners.
 - Picks: grass_a 8, road_a 7, grass_b 5, road_b 8, water 5, paving 1, planks 1, banner 4, cart 2, palisade 3, rack 4, reeds 4, tent 2, torch 4, arch 2, bamboo 2, brazier 3, dock 2, gate 1 (gate 2 had a sign with text), watchtower 2, castle 1, mountains 2, pine 2.
 - Time: about 35 minutes (drafts ~13 min incl. ComfyUI start, texture re-draft 2 min, finals ~8.5 min at ~22 s/image, castle variants 1.5 min, build/code the rest).
+
+## Map polish (v3)
+- The ground is painted once at load into one canvas texture (no tile grid): soft-blurred masks blend the two camps, roads are curved strokes with roughened edges and a darker worn shoulder, wheel ruts on the northern road, ~500 scattered details (grass tufts, stones with shadows, flowers/seed heads, puddles), big soft light/shade blotches against visible repeats, a warm top-left light.
+- River: smooth irregular shoreline (roughened + quadratic curves) with a sand bank, mud line, foam dashes, pebbles and reeds along it; shimmer only on open water.
+- Pass: darker worn road down the middle; center cells are raised stone platforms (drop shadow, side face, lit edge, purple border). The entrance arch sits below the bridge row, so the wooden bridge is fully visible.
+- Props stand on contact shadows; fences are lower (62%) so the mountains (faded into the camps) show.
+- UI: castle HP panel right of the castle, center counters left of it, barracks labels above the barracks; damage numbers on the same spot within 0.2 s are summed, max 40 on screen, kept inside the map.
+- Screenshot: `docs/map_v3.png`.
