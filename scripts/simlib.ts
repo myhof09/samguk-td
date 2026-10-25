@@ -16,6 +16,8 @@ export interface GameResult {
   tierDps: number[]; // summed attack/s at the end, per tier
   midGenerals: string[]; // distinct generals owned at the snapshot round
   midTierCount: number[];
+  tierMade: number[]; // units created per tier (draws + merge results)
+  maxTier: number; // highest tier the game reached
   dmgByCat: number[]; // damage actually dealt (no overkill), index = CATEGORIES
   fieldByCat: number[]; // placed units per category at game end
 }
@@ -38,6 +40,7 @@ export function playGame(seed: number, opt: GameOptions = {}): GameResult {
   const midGenerals = new Set<string>();
   const midTierCount = new Array(TIERS.length).fill(0);
   const dmgByCat = new Array(CATEGORIES.length).fill(0);
+  const tierMade = new Array(TIERS.length).fill(0);
   let snap = false;
   const maxTicks = (BALANCE.rounds.prepSeconds + BALANCE.rounds.total * BALANCE.rounds.seconds + 600) * TPS;
   while ((s.phase === 'prep' || s.phase === 'running') && s.tick < maxTicks) {
@@ -52,6 +55,8 @@ export function playGame(seed: number, opt: GameOptions = {}): GameResult {
     for (const e of ev) {
       if (e.e === 'leak') damageByRound[s.round] += e.damage;
       else if (e.e === 'dmg') dmgByCat[CATEGORIES.indexOf(e.category)] += e.dealt;
+      else if (e.e === 'draw') tierMade[getDef(e.def).tier]++;
+      else if (e.e === 'merge') tierMade[getDef(e.to).tier]++;
     }
     if (!snap && s.round === SNAPSHOT_ROUND + 1) {
       snap = true;
@@ -80,6 +85,8 @@ export function playGame(seed: number, opt: GameOptions = {}): GameResult {
     tierDps,
     midGenerals: [...midGenerals],
     midTierCount,
+    tierMade,
+    maxTier: tierMade.reduce((m, n, t) => (n > 0 ? t : m), 0),
     dmgByCat,
     fieldByCat,
   };

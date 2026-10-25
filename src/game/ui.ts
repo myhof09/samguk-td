@@ -11,6 +11,7 @@ import {
   getDef,
   isBossRound,
   mergeCandidates,
+  mergeTwins,
   ticksLeft,
   TPS,
   unitAttack,
@@ -20,9 +21,10 @@ import {
   type SimEvent,
   type TeamId,
 } from '../sim';
-import { SEAT_NAMES } from '../net/protocol';
+import { NET, SEAT_NAMES } from '../net/protocol';
 import type { ChatPanel } from './chat';
 import type { Client } from './client';
+import { requestMerge } from './merge';
 import { CATEGORY_KO } from './scene';
 
 const TIER_KO = ['일반', '숙련', '정예', '희귀', '전설', '고대'];
@@ -127,20 +129,30 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const mergeBtn = el('button', '');
   const sellBtn = el('button', '');
   const storeBtn = el('button', '', '병영으로 (B)');
+  const keepBtn = el('button', '', '잠금 (L)');
+  keepBtn.title = '잠긴 유닛은 합성 재료로 쓰이지 않아요 (수동·자동 모두)';
   const selRow = el('div', 'row');
-  selRow.append(mergeBtn, sellBtn, storeBtn);
+  selRow.append(mergeBtn, keepBtn, sellBtn, storeBtn);
   selBox.append(selText, selRow);
   const logBox = el('div', 'log');
   center.append(selBox, logBox);
   const help = el(
     'div',
     'help',
-    '드래그: 유닛 이동/배치 (병영 칸에 놓으면 보관, 가운데 보라색 칸 = 중앙: 팀당 3명, 들어가면 60초 고정, 통로 적만 공격) · 클릭: 선택 (같은 유닛이 빛남) → 3개 이상이면 한 번 더 클릭하면 합성 · 우클릭/길게 누르기: 판매 · 키: 1-4 좌석, D 뽑기, M 합성, S 판매, B 병영으로, Space 일시정지',
+    '드래그: 유닛 이동/배치 (병영 칸에 놓으면 보관, 가운데 보라색 칸 = 중앙: 팀당 3명, 들어가면 60초 고정, 통로 적만 공격) · 클릭: 선택 (합성 가능한 유닛이 빛남: 같은 병종 병사 / 같은 등급 무장, 흰색 = 같은 등급) → 한 번 더 클릭하면 합성 · L: 잠금(합성 재료로 안 씀) · 우클릭/길게 누르기: 판매 · 키: 1-4 좌석, D 뽑기, M 합성, S 판매, B 병영으로, Space 일시정지',
   );
-  const cmdUnit = (t: 'merge' | 'sell' | 'store') => {
-    if (client.selected !== null) client.send({ t, seat: client.seat, unit: client.selected });
+  const cmdUnit = (t: 'merge' | 'sell' | 'store' | 'keep') => {
+    if (client.selected === null) return;
+    if (t === 'merge') return void requestMerge(client, client.selected);
+    if (t === 'keep') {
+      const u = client.sim.units.find((x) => x.id === client.selected);
+      if (u) client.send({ t: 'keep', seat: client.seat, unit: u.id, on: !u.keep });
+      return;
+    }
+    client.send({ t, seat: client.seat, unit: client.selected });
   };
   mergeBtn.onclick = () => cmdUnit('merge');
+  keepBtn.onclick = () => cmdUnit('keep');
   sellBtn.onclick = () => cmdUnit('sell');
   storeBtn.onclick = () => cmdUnit('store');
   panel.append(cols[0].col, center, cols[1].col, help);
@@ -155,6 +167,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     else if (k === 'm') cmdUnit('merge');
     else if (k === 's') cmdUnit('sell');
     else if (k === 'b') cmdUnit('store');
+    else if (k === 'l') cmdUnit('keep');
     else if (k === 'escape') client.selected = null;
     else if (k === ' ') {
       togglePause();
@@ -197,7 +210,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       speedBtns[1].classList.toggle('on', net.speed === 2);
       speedBtns[1].textContent = `x2 투표 ${votes}/${seated.length}${net.me?.x2 ? ' ✓' : ''}`;
       pauseBtn.classList.toggle('on', net.paused);
-      pauseBtn.textContent = net.paused ? `재개 (${net.pausedBy})` : '일시정지';
+      const left = net.me?.pausesLeft ?? NET.pausesPerGame;
+      const canResume = net.pausedByPid === net.pid || net.isHost;
+      pauseBtn.textContent = net.paused ? `재개 (${net.pausedBy})` : `일시정지 (${left}회 남음)`;
+      pauseBtn.disabled = net.paused ? !canResume : left <= 0;
       const who = [1, 2, 3, 4]
         .map((seat) => {
           const p = net.players.find((x) => x.seat === seat);
@@ -210,6 +226,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       speedBtns.forEach((b, i) => b.classList.toggle('on', client.speed === [1, 2][i]));
       pauseBtn.classList.toggle('on', client.paused);
       pauseBtn.textContent = '일시정지';
+      pauseBtn.disabled = false;
     }
 
     const nextBoss = isBossRound(s.round + 1);
@@ -245,19 +262,24 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     if (u) {
       const d = getDef(u.def);
       const n = mergeCandidates(s, u).length;
+      const nSame = mergeTwins(s, u).length;
       const mine = u.team === client.team;
       const locked = isLocked(s, u);
       const lockLeft = locked ? Math.ceil(((u.lockUntil ?? 0) - s.tick) / TPS) : 0;
       const atk = Math.round(unitAttack(s, u, d));
       const cdSec = (cooldownTicks(d) / TPS).toFixed(2);
       selText.innerHTML =
-        `<b class="tier-${d.tier}">${TIER_KO[d.tier]} ${d.name}</b> ${catSpan(d.category)} · ${u.team === 0 ? 'A' : 'B'}팀 · 같은 유닛 ${n}개<br>` +
+        `<b class="tier-${d.tier}">${TIER_KO[d.tier]} ${d.name}</b> ${catSpan(d.category)} · ${u.team === 0 ? 'A' : 'B'}팀 · 합성 가능 ${n}명 (같은 등급 ${nSame}명)${u.keep ? ' · 🔒 잠김' : ''}<br>` +
         `공격력 ${atk} · 사거리 ${unitRange(d)} · 공격 간격 ${cdSec}s${BALANCE.units.byCategory[d.category].melee ? ' · 근접 (길 옆만)' : ''}` +
         (d.trait ? `<br>특성 「${d.trait.name}」: ${TRAIT_KO[d.trait.kind](d.trait.value)}` : '') +
         (isCenterCell(u.cell) ? `<br><span class="cat-strategist">중앙 배치: 통로의 적만 공격</span>${locked ? ` · <b class="warn">이동/합성/판매 불가 ${lockLeft}초</b>` : ''}` : '') +
-        (mine && !locked && n >= BALANCE.merge.count ? '<br><span class="good">한 번 더 클릭하면 합성!</span>' : '');
+        (mine && !locked && !u.keep && n >= BALANCE.merge.count
+          ? `<br><span class="good">한 번 더 클릭하면 합성!</span>${nSame < BALANCE.merge.count ? ' <span class="warn">(등급이 섞여요)</span>' : ''}`
+          : '');
       mergeBtn.textContent = `합성 ${Math.min(n, BALANCE.merge.count)}/${BALANCE.merge.count} (M)`;
-      mergeBtn.disabled = !mine || locked || n < BALANCE.merge.count;
+      mergeBtn.disabled = !mine || locked || !!u.keep || n < BALANCE.merge.count;
+      keepBtn.textContent = u.keep ? '잠금 해제 (L)' : '잠금 (L)';
+      keepBtn.disabled = !mine;
       sellBtn.textContent = `판매 +${BALANCE.units.sellRefundByTier[d.tier]}원 (S)`;
       sellBtn.disabled = !mine || locked;
       storeBtn.disabled = !mine || locked || u.cell < 0;

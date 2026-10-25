@@ -10,6 +10,7 @@ export const NET = {
   hashEvery: 200, // every client sends a state hash at ticks divisible by this
   snapEvery: 1200, // the host uploads a full snapshot this often (for reconnects)
   pauseMaxMs: 60_000,
+  pausesPerGame: 3, // per player; the host can always unpause
   emptyGraceMs: 120_000, // a started room with nobody online stops after this
   maxPlayers: 8, // sockets per room (4 seats + spectators waiting in the lobby)
   lobbyIdleMs: 5 * 60_000, // the lobby-list socket closes after this long without user input
@@ -43,6 +44,7 @@ export interface LobbyPlayer {
   ready: boolean;
   online: boolean;
   x2: boolean;
+  pausesLeft?: number; // in game
 }
 
 /** One entry of the public room list (Lobby DO). */
@@ -100,7 +102,7 @@ export type ServerMsg =
   | { t: 'lobby'; code: string; host: string; started: boolean; players: LobbyPlayer[] }
   | { t: 'start'; seed: number }
   | { t: 'turn'; upTo: number; cmds: TurnCmd[] }
-  | { t: 'status'; speed: number; paused: boolean; pausedBy: string; pauseLeftMs: number }
+  | { t: 'status'; speed: number; paused: boolean; pausedBy: string; pausedByPid: string; pauseLeftMs: number }
   | { t: 'snap_req' }
   | { t: 'load'; tick: number; state: string; cmds: TurnCmd[] }
   | { t: 'resume'; seed: number; upTo: number; snap: { tick: number; state: string } | null; cmds: TurnCmd[] }

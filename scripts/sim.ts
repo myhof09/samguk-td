@@ -43,6 +43,12 @@ function report(results: GameResult[], secs: number) {
     .slice(0, 8);
   console.log(`rounds with the most castle damage (avg HP lost per game): ${top.map(([i, d]) => `R${i} ${d.toFixed(2)}`).join(', ') || 'none'}`);
 
+  console.log('tier reach per game (units created per game by draws + merges | share of games that reached the tier):');
+  for (let t = 0; t < TIERS.length; t++) {
+    const made = results.reduce((a, r) => a + r.tierMade[t], 0) / n;
+    const reached = results.filter((r) => r.maxTier >= t).length / n;
+    console.log(`  ${TIERS[t].padEnd(8)} ${made.toFixed(2).padStart(7)} per game | ${(reached * 100).toFixed(1).padStart(5)}% of games`);
+  }
   console.log(`average power per tier (units owned after R${SNAPSHOT_ROUND} | at game end, field attack/s at game end):`);
   for (let t = 0; t < TIERS.length; t++) {
     const m = results.reduce((a, r) => a + r.midTierCount[t], 0) / n;

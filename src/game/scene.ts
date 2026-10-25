@@ -16,6 +16,7 @@ import {
   GEO,
   getDef,
   mergeCandidates,
+  mergeTwins,
   pointAt,
   unitAtCell,
   unitRange,
@@ -24,6 +25,7 @@ import {
 } from '../sim';
 import type { Client } from './client';
 import { MapArt } from './mapart';
+import { requestMerge } from './merge';
 
 export const CATEGORY_KO: Record<Category, string> = { sword: '검', spear: '창', cavalry: '기병', bow: '궁', strategist: '책략' };
 const ENEMY_LETTER: Record<Category, string> = { sword: '검', spear: '창', cavalry: '기', bow: '궁', strategist: '책' };
@@ -47,6 +49,20 @@ const TIER_SCALE = [0.78, 0.82, 0.86, 0.9, 0.93, 0.96];
 // tier base colors: grey, green, blue, purple, gold, purple-red
 const TIER_COLOR = [0x9e9e9e, 0x66bb6a, 0x42a5f5, 0xab47bc, 0xffca28, 0xd81b60];
 const GLOW_PAD = 3; // px kept free around elite+ sprites for their glow
+
+/** Padlock: the unit is never used as merge material. */
+function padlock(g: Phaser.GameObjects.Graphics, x: number, y: number) {
+  g.fillStyle(0x000000, 0.6);
+  g.fillRoundedRect(x - 1, y - 1, 11, 12, 2);
+  g.lineStyle(1.5, 0xffe082, 1);
+  g.beginPath();
+  g.arc(x + 4.5, y + 4, 2.6, Math.PI, 0, false);
+  g.strokePath();
+  g.fillStyle(0xffe082, 1);
+  g.fillRect(x + 1, y + 4, 7, 5);
+  g.fillStyle(0x5d4037, 1);
+  g.fillRect(x + 4, y + 5.5, 1.5, 2);
+}
 
 /** Small crown (generals' tier mark). */
 function crown(g: Phaser.GameObjects.Graphics, x: number, y: number, color: number) {
@@ -140,6 +156,7 @@ export class GameScene extends Phaser.Scene {
   private press: Press | null = null;
   private hasSprite = new Set<string>();
   private starText = new Map<number, Phaser.GameObjects.Text>();
+  private resistShown = new Map<number, number>(); // boss id -> time the next "보스 저항" may show
   private marks!: Phaser.GameObjects.Graphics;
   private badgeText = new Map<number, Phaser.GameObjects.Text>();
   private badgeSeen = new Set<number>();
@@ -361,10 +378,9 @@ export class GameScene extends Phaser.Scene {
     const sel = c.selected !== null ? s.units.find((u) => u.id === c.selected && u.team === c.team) : undefined;
 
     if (there && press && press.unit === there.id) {
-      // click on a unit: second click on the selected one merges when 3 identical exist
+      // click on a unit: second click on the selected one merges (confirm if the tiers are mixed)
       if (sel === there && mergeCandidates(s, there).length >= BALANCE.merge.count) {
-        c.send({ t: 'merge', seat: c.seat, unit: there.id });
-        c.selected = null;
+        if (requestMerge(c, there.id)) c.selected = null;
       } else if (sel === there) c.selected = null;
       else c.selected = there.id;
       return;
@@ -386,6 +402,11 @@ export class GameScene extends Phaser.Scene {
         this.shots.push({ x0: px(e.x0), y0: py(e.y0), x1: px(e.x1), y1: py(e.y1), color: LOOK.categoryColor[e.category], until: now + 90 });
       } else if (e.e === 'dmg') {
         this.floatDamage(px(e.x), py(e.y) - 14, e.amount, LOOK.damageColor[e.counter], e.crit);
+      } else if (e.e === 'resist') {
+        if ((this.resistShown.get(e.enemy) ?? 0) < now) {
+          this.resistShown.set(e.enemy, now + 1500);
+          this.floatText(px(e.x), py(e.y) - 30, '보스 저항', '#80deea', 11);
+        }
       } else if (e.e === 'leak') {
         this.art.hit(now);
       } else if (e.e === 'kill') {
@@ -527,7 +548,9 @@ export class GameScene extends Phaser.Scene {
     this.castleText.setText(`성 HP ${s.castleHp}/${BALANCE.castle.hp}`);
 
     // units: each one fits inside its own cell (sprite, tier base, marks, glow, particles)
-    const twins = sel ? sel.def : null;
+    // valid merge partners of the selected unit (lossless ones = same tier, brighter)
+    const partners = new Set(sel ? mergeCandidates(s, sel).map((o) => o.id) : []);
+    const lossless = new Set(sel ? mergeTwins(s, sel).map((o) => o.id) : []);
     const pulse = 0.5 + 0.5 * Math.sin(now / 150);
     const slow = 0.5 + 0.5 * Math.sin(now / 420);
     const seenU = new Set<number>();
@@ -567,12 +590,13 @@ export class GameScene extends Phaser.Scene {
       gr.strokeEllipse(x, feet, ow, oh);
       // highlights: merge-ready (3 identical) pulses softly, selection / same-kind outline
       const inset = (d: number) => [left + d, top + d, T - 2 - 2 * d, T - 2 - 2 * d] as const;
-      if (!isDrag && u.team === c.team && !isLocked(s, u) && mergeCandidates(s, u).length >= BALANCE.merge.count) {
+      if (!isDrag && u.team === c.team && mergeTwins(s, u).length >= BALANCE.merge.count) {
         gr.lineStyle(2, 0xfff59d, 0.25 + 0.45 * slow);
         gr.strokeRoundedRect(...inset(2), 6);
       }
-      if (twins && u.def === twins && u.team === sel!.team) {
-        gr.lineStyle(2, 0xffffff, u === sel ? 1 : 0.4 + 0.5 * pulse);
+      if (u === sel || partners.has(u.id)) {
+        const strong = u === sel || lossless.has(u.id);
+        gr.lineStyle(2, strong ? 0xffffff : 0xffcc80, u === sel ? 1 : (strong ? 0.45 : 0.25) + 0.45 * pulse);
         gr.strokeRoundedRect(...inset(1), 6);
       }
       if (isCenterCell(u.cell)) this.centerBadge(u, x, y + T / 2 - 12);
@@ -637,6 +661,7 @@ export class GameScene extends Phaser.Scene {
         this.starText.get(u.id)?.setVisible(false);
         crown(marks, left + 3, top + 3, tc);
       }
+      if (u.keep) padlock(marks, left + 3, top + T - 2 - 12);
       // category icon (top-right)
       categoryIcon(marks, def.category, left + T - 2 - 7, top + 7, LOOK.categoryColor[def.category]);
     }

@@ -24,6 +24,7 @@ export interface Unit {
   slot: number; // barracks slot, -1 when on the field
   cooldown: number; // ticks until next attack
   lockUntil?: number; // tick until which a unit moved into the center is locked
+  keep?: boolean; // padlock: never used as merge material (manual or auto)
 }
 
 export interface Enemy {
@@ -79,7 +80,8 @@ export type Command =
   | { t: 'draw'; seat: Seat }
   | { t: 'place'; seat: Seat; unit: number; cell: number }
   | { t: 'store'; seat: Seat; unit: number }
-  | { t: 'merge'; seat: Seat; unit: number }
+  | { t: 'merge'; seat: Seat; unit: number; with?: number[] } // with: the 2 partners (else chosen by the sim)
+  | { t: 'keep'; seat: Seat; unit: number; on: boolean }
   | { t: 'sell'; seat: Seat; unit: number }
   | { t: 'upgrade'; seat: Seat; group: number }
   | { t: 'autoMerge'; seat: Seat; on: boolean };
@@ -89,6 +91,7 @@ export type SimEvent =
   | { e: 'dmg'; x: number; y: number; amount: number; dealt: number; counter: number; crit: boolean; category: Category }
   | { e: 'kill'; x: number; y: number; coins: number; team: TeamId }
   | { e: 'leak'; damage: number }
+  | { e: 'resist'; enemy: number; x: number; y: number } // a boss shrugged off part of a control effect
   | { e: 'merge'; team: TeamId; from: string; to: string }
   | { e: 'draw'; team: TeamId; def: string }
   | { e: 'reject'; seat: Seat; reason: string }
@@ -192,9 +195,44 @@ export function centerCount(s: SimState, team: TeamId): number {
   return s.units.filter((u) => u.team === team && isCenterCell(u.cell)).length;
 }
 
-/** Identical units of the same team that may be merged (locked center units cannot). */
+/** Usable as merge material: not padlocked by the players and not locked in the center. */
+export function canMerge(s: SimState, u: Unit): boolean {
+  return !u.keep && !isLocked(s, u);
+}
+
+/**
+ * Units of the same team that can merge with u (u included): soldiers of the same category
+ * (any soldier tier), or generals of the same tier.
+ */
 export function mergeCandidates(s: SimState, u: Unit): Unit[] {
-  return s.units.filter((o) => o.team === u.team && o.def === u.def && !isLocked(s, o));
+  if (!canMerge(s, u)) return [];
+  const d = unitDef(u);
+  const general = d.tier >= FIRST_GENERAL_TIER;
+  return s.units.filter((o) => {
+    if (o.team !== u.team || !canMerge(s, o)) return false;
+    const od = unitDef(o);
+    return general ? od.tier === d.tier : od.tier < FIRST_GENERAL_TIER && od.category === d.category;
+  });
+}
+
+/** Lossless partners: same soldier type / same general tier (what auto-merge and the hint use). */
+export function mergeTwins(s: SimState, u: Unit): Unit[] {
+  const d = unitDef(u);
+  return mergeCandidates(s, u).filter((o) => unitDef(o).tier === d.tier && (d.tier >= FIRST_GENERAL_TIER || o.def === u.def));
+}
+
+/** The 2 partners the sim picks for u: closest tier first (same tier = no loss), then lowest id. */
+export function mergePartners(s: SimState, u: Unit): Unit[] {
+  const t = unitDef(u).tier;
+  return mergeCandidates(s, u)
+    .filter((o) => o !== u)
+    .sort((a, b) => Math.abs(unitDef(a).tier - t) - Math.abs(unitDef(b).tier - t) || unitDef(a).tier - unitDef(b).tier || a.id - b.id)
+    .slice(0, BALANCE.merge.count - 1);
+}
+
+/** Execute effects (future skills) must check this: bosses are immune. */
+export function canExecute(e: Enemy): boolean {
+  return !(e.tier === 'boss' && BALANCE.boss.executeImmune);
 }
 
 export function enemyMaxHp(round: number, tier: EnemyTier): number {
@@ -296,7 +334,20 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
       const u = ownUnit(s, c.seat, c.unit);
       if (!u) return reject(ev, c.seat, '유닛 없음');
       if (isLocked(s, u)) return reject(ev, c.seat, '중앙 배치 대기 중');
-      if (!doMerge(s, u, ev)) return reject(ev, c.seat, `같은 유닛 ${BALANCE.merge.count}개 필요`);
+      if (u.keep) return reject(ev, c.seat, '잠긴 유닛');
+      let partners: Unit[] | undefined;
+      if (c.with) {
+        const ok = mergeCandidates(s, u);
+        partners = c.with.map((id) => ok.find((o) => o.id === id && o !== u)).filter((o): o is Unit => !!o);
+        if (new Set(partners).size !== BALANCE.merge.count - 1) return reject(ev, c.seat, '합성할 수 없는 조합');
+      }
+      if (!doMerge(s, u, ev, partners)) return reject(ev, c.seat, `같은 병종 병사 또는 같은 등급 무장 ${BALANCE.merge.count}명 필요`);
+      return;
+    }
+    case 'keep': {
+      const u = ownUnit(s, c.seat, c.unit);
+      if (!u) return;
+      u.keep = !!c.on;
       return;
     }
     case 'autoMerge': {
@@ -324,22 +375,38 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
   }
 }
 
-/** Merge u with identical units of its team. Returns false when there are not enough. */
-export function doMerge(s: SimState, u: Unit, ev: SimEvent[]): boolean {
+/**
+ * Merge u with 2 partners (given, or chosen by mergePartners). The tier roll starts from the
+ * LOWEST tier among the 3. Soldiers keep their category (a general of that category past
+ * elite, if one exists at that tier); generals become a random general of the rolled tier,
+ * preferring the category that appears most among the 3. Returns false when not enough.
+ */
+export function doMerge(s: SimState, u: Unit, ev: SimEvent[], partners?: Unit[]): boolean {
   const team = u.team;
-  if (isLocked(s, u)) return false;
-  const others = mergeCandidates(s, u)
-    .filter((o) => o.id !== u.id)
-    .slice(0, BALANCE.merge.count - 1);
+  if (!canMerge(s, u)) return false;
+  const others = partners ?? mergePartners(s, u);
   if (others.length < BALANCE.merge.count - 1) return false;
   const fromDef = unitDef(u);
-  const newDef = rollMergeDef(s, fromDef);
+  const group = [u, ...others].map(unitDef);
+  const minTier = Math.min(...group.map((d) => d.tier));
+  let category = fromDef.category;
+  if (fromDef.tier >= FIRST_GENERAL_TIER) {
+    let best = 0;
+    for (const c of CATEGORIES) {
+      const n = group.filter((d) => d.category === c).length;
+      if (n > best || (n === best && c === fromDef.category)) {
+        best = n;
+        category = c;
+      }
+    }
+  }
+  const newDef = rollMergeDef(s, { ...fromDef, tier: minTier, category });
   const freed = others.map((o) => ({ cell: o.cell, slot: o.slot }));
   s.units = s.units.filter((x) => !others.includes(x));
   u.def = newDef;
   u.cooldown = 0;
   if (u.cell >= 0 && !canStandOn(getDef(newDef), u.cell)) {
-    // Only reachable with merge.keepCategory = false: move somewhere legal.
+    // e.g. a bow merged into a spear general: move somewhere legal
     const spot = freed.find((f) => f.slot >= 0) ?? freed.find((f) => f.cell >= 0 && canStandOn(getDef(newDef), f.cell));
     if (spot) {
       u.cell = spot.cell;
@@ -356,23 +423,30 @@ export function doMerge(s: SimState, u: Unit, ev: SimEvent[]): boolean {
   return true;
 }
 
-/** Teams with auto-merge on merge one triple (lowest tier first, ancients excluded). */
+/** Same category AND same tier triples only (no loss), lowest tier first, ancients excluded. */
+export function autoMergeGroup(s: SimState, team: TeamId): Unit[] | undefined {
+  let best: Unit[] | undefined;
+  let bestTier = 99;
+  for (const u of s.units) {
+    if (u.team !== team || !canMerge(s, u)) continue;
+    const d = unitDef(u);
+    if (d.tier >= MAX_TIER || d.tier >= bestTier) continue;
+    const same = mergeTwins(s, u).filter((o) => o !== u && unitDef(o).category === d.category);
+    if (same.length >= BALANCE.merge.count - 1) {
+      best = [u, ...same.slice(0, BALANCE.merge.count - 1)];
+      bestTier = d.tier;
+    }
+  }
+  return best;
+}
+
+/** Teams with auto-merge on merge one triple per check. */
 function autoMerge(s: SimState, ev: SimEvent[]) {
   if (s.tick % BALANCE.merge.autoEveryTicks !== 0) return;
   for (const team of [0, 1] as const) {
     if (!s.teams[team].autoMerge) continue;
-    let best: Unit | undefined;
-    let bestTier = 99;
-    for (const u of s.units) {
-      if (u.team !== team) continue;
-      const tier = unitDef(u).tier;
-      if (tier >= MAX_TIER || tier >= bestTier || isLocked(s, u)) continue;
-      if (mergeCandidates(s, u).length >= BALANCE.merge.count) {
-        best = u;
-        bestTier = tier;
-      }
-    }
-    if (best) doMerge(s, best, ev);
+    const g = autoMergeGroup(s, team);
+    if (g) doMerge(s, g[0], ev, g.slice(1));
   }
 }
 
@@ -478,10 +552,23 @@ function hit(s: SimState, def: UnitDef, base: number, e: Enemy, scale: number, e
   if (slow > 0 || traitSlow > 0) {
     const amount = Math.max(slow, traitSlow);
     const ticks = traitSlow > 0 ? BALANCE.units.traitSlowTicks : BALANCE.units.strategistSlowTicks;
-    if (amount >= e.slow || e.slowTicks <= 0) {
-      e.slow = amount;
-      e.slowTicks = Math.max(e.slowTicks, ticks);
-    }
+    applyControl(e, amount, ticks, ev);
+  }
+}
+
+/**
+ * Every control effect (slow now; stop / freeze / stun later) goes through here:
+ * bosses take only BALANCE.boss.controlFactor of both strength and duration.
+ */
+export function applyControl(e: Enemy, strength: number, ticks: number, ev: SimEvent[]) {
+  if (e.tier === 'boss') {
+    strength *= BALANCE.boss.controlFactor;
+    ticks = Math.max(1, Math.round(ticks * BALANCE.boss.controlFactor));
+    ev.push({ e: 'resist', enemy: e.id, x: e.x, y: e.y });
+  }
+  if (strength >= e.slow || e.slowTicks <= 0) {
+    e.slow = strength;
+    e.slowTicks = Math.max(e.slowTicks, ticks);
   }
 }
 

@@ -4,6 +4,7 @@
 import { BALANCE, type Category } from '../../config/balance';
 import { cellNextToRoad, CENTER_BASE, isCenterCell } from './map';
 import {
+  autoMergeGroup,
   barracksOf,
   canStandOn,
   centerCount,
@@ -20,8 +21,6 @@ import {
   type Unit,
 } from './sim';
 
-const MAX_TIER = 5;
-
 /** `only`: balance tests — the bot keeps a single category and sells everything else. */
 export function botCommand(s: SimState, team: TeamId, seat: Seat = team === 0 ? 1 : 3, only?: Category): Command | undefined {
   if (s.phase === 'lost' || s.phase === 'won') return;
@@ -34,13 +33,9 @@ export function botCommand(s: SimState, team: TeamId, seat: Seat = team === 0 ? 
     if (off) return { t: 'sell', seat, unit: off.id };
   }
 
-  // 1. merge (lowest tier first, never ancients, never locked center units)
-  let merge: Unit | undefined;
-  for (const u of mine) {
-    if (tierOf(u) >= MAX_TIER || isLocked(s, u) || (merge && tierOf(merge) <= tierOf(u))) continue;
-    if (mergeCandidates(s, u).length >= BALANCE.merge.count) merge = u;
-  }
-  if (merge) return { t: 'merge', seat, unit: merge.id };
+  // 1. merge lossless triples (same category and tier), lowest tier first, never ancients
+  const group = autoMergeGroup(s, team);
+  if (group) return { t: 'merge', seat, unit: group[0].id, with: group.slice(1).map((u) => u.id) };
 
   // 2. place barracks units in the zone; melee next to the road, ranged prefer inner cells
   const bar = barracksOf(s, team).filter((u): u is Unit => u !== undefined);

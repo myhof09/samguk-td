@@ -46,10 +46,21 @@ normal soldier 50%, skilled soldier 30%, elite soldier 10%, rare general 8%, leg
 - legend: 유비, 손책, 주유, 장비, 조운, 마초, 장료, 육손
 - rare: 하후돈, 하후연, 허저, 전위, 서황, 장합, 황충, 위연, 감녕, 태사자, 여몽, 안량
 
-### Merge
-- Merge 3 identical units: same tier 20%, +1 tier 70%, +2 tiers 9%, +3 tiers 1% (cap at ancient).
-- Default: the result stays in the SAME category (config switch to make it fully random).
-- When the result is a general, pick a random general of that tier (prefer same category).
+### Merge (v2, step 10: by category / tier)
+- Roll for the result tier: same 20%, +1 70%, +2 9%, +3 1% (cap at ancient).
+- Soldiers: ANY 3 soldiers of the SAME CATEGORY merge. The roll starts from the LOWEST tier among the 3. The result stays in that category; past elite it becomes a general of that category if one exists at that tier, else a random general of that tier. (config `merge.keepCategory = false` makes the category random.)
+- Generals: ANY 3 generals of the SAME TIER merge; result tier by the same roll from that tier; the general is random, preferring the category that appears most among the 3.
+- UI: selecting a unit highlights its valid partners (white = same tier, no loss; orange = other tiers). Clicking it again (or M / the button) merges with the sim's choice of partners (closest tier first); if the 3 have mixed tiers a confirm asks first: "높은 등급이 손해를 볼 수 있어요".
+- Auto-merge only combines units of the same category AND the same tier, lowest tier first (never ancients).
+- Padlock (🔒, key L): a kept unit is never used as merge material, manual or auto.
+- (v1 merged only 3 IDENTICAL units; a specific rare general is 0.5% of a draw, so general merges almost never happened.)
+
+### Boss resistance
+- Bosses take only 30% of any stop / freeze / stun / slow, both duration and strength (`BALANCE.boss.controlFactor`); all control goes through `applyControl()` in the sim. A small "보스 저항" text shows when it happens.
+- Bosses are immune to execute effects (`canExecute()`); every future skill must use these.
+
+### Pause (multiplayer)
+- Each player can pause at most 3 times per game, 60 s max each (remaining count on the pause button). The player who paused or the host can unpause.
 
 ### Combat
 - Melee (sword, spear) only on cells next to the road; bow/strategist/cavalry anywhere.

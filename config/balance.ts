@@ -44,6 +44,12 @@ export const BALANCE = {
     damageByEnemyTier: { normal: 1, rare: 2, elite: 4, legend: 8, boss: 25 } as Record<EnemyTier, number>,
   },
 
+  // Bosses resist control and cannot be executed (applies to every current and future effect).
+  boss: {
+    controlFactor: 0.3, // stop / freeze / stun / slow: duration AND strength x0.3
+    executeImmune: true,
+  },
+
   center: {
     maxUnitsPerTeam: 3, // shared center cells along the corridor
     lockSeconds: 60, // after moving in, the unit cannot be moved out, merged or sold
@@ -66,6 +72,8 @@ export const BALANCE = {
     tierGainWeights: [20, 70, 9, 1],
     keepCategory: true, // false = result category fully random
     autoEveryTicks: 10, // auto-merge (team toggle) checks every N ticks
+    // soldiers: any 3 of the SAME CATEGORY (roll starts from the lowest tier among them);
+    // generals: any 3 of the SAME TIER (result: prefers the most common category among them)
   },
 
   // Counter multiplier by cycle distance (target index - attacker index) mod 5.

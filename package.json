@@ -14,7 +14,8 @@
     "deploy:room": "wrangler deploy --config worker/wrangler.jsonc",
     "mptest": "tsx scripts/mptest.ts",
     "balance-report": "tsx scripts/categories.ts",
-    "tune-categories": "tsx scripts/categories.ts --tune"
+    "tune-categories": "tsx scripts/categories.ts --tune",
+    "draws": "tsx scripts/draws.ts"
   },
   "author": "",
   "license": "ISC",

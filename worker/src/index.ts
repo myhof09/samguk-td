@@ -71,13 +71,14 @@ export class Room extends DurableObject<Env> {
   private started = false;
   private ended = false;
   private seed = 0;
-  private players = new Map<string, { nick: string; seat: number }>(); // fixed at start
+  private players = new Map<string, { nick: string; seat: number; pauses: number }>(); // fixed at start
   private tickF = 0;
   private upTo = -1;
   private last = 0;
   private speed = 1;
   private paused = false;
   private pausedBy = '';
+  private pausedByPid = '';
   private pauseUntil = 0;
   private timer: ReturnType<typeof setInterval> | null = null;
   private pending: Pending[] = [];
@@ -292,13 +293,22 @@ export class Room extends DurableObject<Env> {
       case 'pause':
         if (!this.started) return;
         if (m.on && !this.paused) {
+          // each player may pause NET.pausesPerGame times per game (max pauseMaxMs each)
+          const p = this.players.get(a.pid);
+          if (!p) return;
+          if (p.pauses >= NET.pausesPerGame) return this.send(ws, { t: 'reject', reason: `일시정지는 한 게임에 ${NET.pausesPerGame}번까지예요` });
+          p.pauses++;
           this.paused = true;
           this.pausedBy = a.nick;
+          this.pausedByPid = a.pid;
           this.pauseUntil = Date.now() + NET.pauseMaxMs;
         } else if (!m.on && this.paused) {
+          // the player who paused, or the host, can unpause
+          if (a.pid !== this.pausedByPid && a.pid !== this.hostPid()) return this.send(ws, { t: 'reject', reason: '일시정지한 사람이나 방장만 해제할 수 있어요' });
           this.paused = false;
           this.last = Date.now();
         }
+        this.sendLobby();
         return this.sendStatus();
       case 'end':
         if (!this.started || this.ended || a.pid !== this.hostPid()) return;
@@ -358,7 +368,7 @@ export class Room extends DurableObject<Env> {
     this.startedAt = Date.now();
     this.released = false;
     this.seed = crypto.getRandomValues(new Uint32Array(1))[0];
-    for (const p of on) this.players.set(p.pid, { nick: p.nick, seat: p.seat });
+    for (const p of on) this.players.set(p.pid, { nick: p.nick, seat: p.seat, pauses: 0 });
     this.tickF = 0;
     this.upTo = -1;
     this.last = Date.now();
@@ -530,16 +540,18 @@ export class Room extends DurableObject<Env> {
       speed: this.speed,
       paused: this.paused,
       pausedBy: this.pausedBy,
+      pausedByPid: this.pausedByPid,
       pauseLeftMs: this.paused ? Math.max(0, this.pauseUntil - Date.now()) : 0,
     });
   }
 
   private sendLobby(except?: WebSocket) {
     const on = this.online(except);
-    const players: LobbyPlayer[] = on.map((a) => ({ pid: a.pid, nick: a.nick, seat: a.seat, ready: a.ready, online: true, x2: a.x2 }));
+    const left = (pid: string) => (this.started ? NET.pausesPerGame - (this.players.get(pid)?.pauses ?? 0) : undefined);
+    const players: LobbyPlayer[] = on.map((a) => ({ pid: a.pid, nick: a.nick, seat: a.seat, ready: a.ready, online: true, x2: a.x2, pausesLeft: left(a.pid) }));
     if (this.started) {
       for (const [pid, p] of this.players) {
-        if (!on.some((a) => a.pid === pid)) players.push({ pid, nick: p.nick, seat: p.seat, ready: true, online: false, x2: false });
+        if (!on.some((a) => a.pid === pid)) players.push({ pid, nick: p.nick, seat: p.seat, ready: true, online: false, x2: false, pausesLeft: left(pid) });
       }
     }
     this.broadcast({ t: 'lobby', code: this.code, host: this.hostPid(except), started: this.started, players }, except);

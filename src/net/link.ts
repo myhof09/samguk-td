@@ -29,6 +29,7 @@ export class RoomLink {
   speed = 1;
   paused = false;
   pausedBy = '';
+  pausedByPid = '';
   pauseLeftMs = 0;
   closed = false;
   onMessage: (m: ServerMsg) => void = () => {};
@@ -54,6 +55,7 @@ export class RoomLink {
         this.speed = m.speed;
         this.paused = m.paused;
         this.pausedBy = m.pausedBy;
+        this.pausedByPid = m.pausedByPid;
         this.pauseLeftMs = m.pauseLeftMs;
       } else if (m.t === 'start') this.started = true;
       this.onMessage(m);

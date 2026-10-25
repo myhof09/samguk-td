@@ -6,6 +6,12 @@ Numbers are starting values; balance them later in config/balance.ts.
 
 VFX rule: each skill gets 1-3 effect illustrations made with FLUX (512x512, black background, "2D game skill effect, glowing, no text, no character"), background removed by luminance (black -> transparent), used with additive blending and animated in code (scale, rotate, fade, move) plus particles. Keep the colors of each general's effect distinct.
 
+## Boss resistance (applies to ALL current and future skills and effects)
+
+- Bosses take only **30%** of any stop / freeze / stun / slow — both the duration and the strength (`BALANCE.boss.controlFactor = 0.3`). In the sim every control effect must go through `applyControl()`; it applies the factor and emits a `resist` event, shown as a small "보스 저항" text.
+- Bosses are **immune to execute** effects (instant kill below an HP threshold, "처형"): check `canExecute(enemy)` first.
+- Examples: 제갈량's 팔진도 freezes a boss for 0.75 s instead of 2.5 s; 장비's roar stuns a boss for 0.45 s; slows on a boss are 30% as strong and last 30% as long.
+
 ## Ancient (purple-red ring)
 
 | id | General | Cat | Skill | Effect (what you see) |
