@@ -16,3 +16,9 @@ Batch 1 (soldiers) timing on the RTX 4060 8 GB, 512x512:
 
 Chosen drafts: sword_0:4 spear_0:1 cavalry_0:1 bow_0:1 strategist_0:1 sword_1:1 spear_1:2 cavalry_1:2 bow_1:1 strategist_1:1 sword_2:4 spear_2:2 cavalry_2:2 bow_2:1 strategist_2:1.
 Known issues: 연노병 (bow_1) crossbow reads like a rifle; 호표기 (cavalry_2) has no tiger motif; 함진영 (spear_2) shield looks Western (cross emblem).
+
+## Step 3 fixes
+- Re-rendered (schnell drafts seeds 1000/2000 → dev img2img 0.5 + EasyCache): bow_0:5, bow_1:9, bow_2:10, spear_0:7, spear_1:5, spear_2:6, sword_1:5.
+  Prompts now force the main clothing color (spear = green tunic/scarf, bow = blue tunic/headband), a Zhuge repeating crossbow with "no gun, no firearm, no rifle, no barrel" for bow_1/bow_2, and "one sword in each hand" for sword_1.
+- pixel_cleanup: color is averaged over foreground pixels only; thin lines (far from the body, long components) are kept as unbroken 1-px lines and are not darkened by the outline; stray specks < 4 px are dropped.
+- Hand fix: bow_0 bowstring drawn as a 1-px line from the top tip to the bottom tip (`lines` in soldiers.json, applied by process.py).

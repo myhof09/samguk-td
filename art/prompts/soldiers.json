@@ -5,7 +5,7 @@
   },
   "spear_0": {
     "name": "창병",
-    "prompt": "green accents, basic foot soldier holding one simple spear upright, simple cloth uniform and conical hat, normal rank"
+    "prompt": "green tunic and green scarf as the main clothing color, basic foot soldier holding one simple wooden spear, conical hat, normal rank"
   },
   "cavalry_0": {
     "name": "경기병",
@@ -13,7 +13,17 @@
   },
   "bow_0": {
     "name": "궁병",
-    "prompt": "blue accents, basic archer holding a wooden bow with a quiver on the back, simple cloth uniform, normal rank"
+    "prompt": "blue tunic and blue headband as the main clothing color, basic archer holding a wooden longbow with a thick clearly visible bowstring from tip to tip, quiver on the back, normal rank",
+    "lines": [
+      [
+        24,
+        9,
+        27,
+        37,
+        "#d9cfbf",
+        "under"
+      ]
+    ]
   },
   "strategist_0": {
     "name": "서생",
@@ -21,11 +31,11 @@
   },
   "sword_1": {
     "name": "쌍검병",
-    "prompt": "orange accents, skilled swordsman holding two swords, one in each hand, leather armor with orange sash, skilled rank"
+    "prompt": "orange accents, skilled swordsman holding two swords, one sword in each hand, arms spread apart so both blades are clearly visible, leather armor with orange sash, skilled rank"
   },
   "spear_1": {
     "name": "장창병",
-    "prompt": "green accents, skilled pikeman holding one very long pike, leather and light metal armor with green trim, skilled rank"
+    "prompt": "green tunic and green scarf as the main clothing color, skilled pikeman holding one very long pike, light leather armor over the green tunic, skilled rank"
   },
   "cavalry_1": {
     "name": "철기병",
@@ -33,7 +43,7 @@
   },
   "bow_1": {
     "name": "연노병",
-    "prompt": "blue accents, skilled soldier holding a repeating crossbow (chu-ko-nu) with a box magazine on top, leather armor with blue trim, skilled rank"
+    "prompt": "blue tunic and blue headband as the main clothing color, skilled soldier holding a Three Kingdoms Zhuge repeating crossbow: wooden crossbow with short horizontal bow arms at the front, a rectangular wooden box magazine of bolts on top and a cocking lever, no gun, no firearm, no rifle, no barrel, leather armor with blue trim, skilled rank"
   },
   "strategist_1": {
     "name": "책사",
@@ -48,7 +58,7 @@
   },
   "spear_2": {
     "name": "함진영",
-    "prompt": "green accents, elite heavy spearman in thick lamellar armor and a full helmet, holding a long spear and a tall shield, green cape, elite rank, rich detail"
+    "prompt": "green tunic and green scarf as the main clothing color, elite heavy spearman in lamellar armor over a green tunic, green cape, full helmet, holding a long spear and a round Chinese shield, elite rank, rich detail"
   },
   "cavalry_2": {
     "name": "호표기",
@@ -56,7 +66,7 @@
   },
   "bow_2": {
     "name": "선등사",
-    "prompt": "blue accents, elite crossbowman in ornate scale armor and a helmet with a blue plume, aiming a large crossbow, elite rank, rich detail"
+    "prompt": "blue tunic and blue headband as the main clothing color, elite crossbowman in ornate scale armor and a helmet with a blue plume, aiming a Three Kingdoms Zhuge repeating crossbow: wooden crossbow with short horizontal bow arms at the front, a rectangular wooden box magazine of bolts on top and a cocking lever, no gun, no firearm, no rifle, no barrel, elite rank, rich detail"
   },
   "strategist_2": {
     "name": "모사",

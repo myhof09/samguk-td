@@ -3,6 +3,7 @@
     python art/tools/process.py
 Input:  art/raw/soldiers/final_<id>_00001_.png
 Output: art/sprites/soldiers/<id>.png (48 px tall, 24 colors) and art/sprites/soldiers/_sheet.png
+Per-sprite options in prompts/soldiers.json: "cleanup" (extra pixel_cleanup flags), "lines" (hand-drawn 1-px fixes).
 Run with ComfyUI's embedded python (has numpy/Pillow/scipy).
 """
 import glob, json, os, subprocess, sys
@@ -17,6 +18,29 @@ SCALE = 4
 COLS = 5
 
 
+def draw_line(path, x0, y0, x1, y1, color, mode="over"):
+    """Hand fix on the final sprite: a 1-px line (Bresenham). mode "under" only fills empty pixels."""
+    im = Image.open(path).convert("RGBA")
+    px = im.load()
+    rgb = tuple(int(color[i:i + 2], 16) for i in (1, 3, 5))
+    dx, dy = abs(x1 - x0), -abs(y1 - y0)
+    sx, sy = (1 if x0 < x1 else -1), (1 if y0 < y1 else -1)
+    err = dx + dy
+    while True:
+        if 0 <= x0 < im.width and 0 <= y0 < im.height and (mode == "over" or px[x0, y0][3] == 0):
+            px[x0, y0] = rgb + (255,)
+        if x0 == x1 and y0 == y1:
+            break
+        e2 = 2 * err
+        if e2 >= dy:
+            err += dy
+            x0 += sx
+        if e2 <= dx:
+            err += dx
+            y0 += sy
+    im.save(path)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     done = []
@@ -27,6 +51,8 @@ def main():
             continue
         dst = os.path.join(OUT, f"{sid}.png")
         subprocess.run([sys.executable, CLEANUP, finals[-1], dst, "--height", "48", "--colors", "24", *SOLDIERS[sid].get("cleanup", [])], check=True)
+        for line in SOLDIERS[sid].get("lines", []):
+            draw_line(dst, *line)
         done.append(sid)
 
     font = ImageFont.truetype(r"C:\Windows\Fonts\malgun.ttf", 16)

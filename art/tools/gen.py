@@ -15,7 +15,7 @@ RAW = os.path.join(ROOT, "raw", "soldiers")
 STYLE = open(os.path.join(ROOT, "prompts", "style_base.txt"), encoding="utf-8").read().strip()
 SOLDIERS = json.load(open(os.path.join(ROOT, "prompts", "soldiers.json"), encoding="utf-8"))
 
-DRAFT_SEED = 1000
+DRAFT_SEED = int(os.environ.get("DRAFT_SEED", "1000"))
 SIZE = 512
 
 

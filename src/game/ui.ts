@@ -1,6 +1,6 @@
 // DOM HUD / team panels. Reads sim state, sends commands through the client.
 
-import { BALANCE, CATEGORIES, DIFFICULTIES, type Category, type Difficulty } from '../../config/balance';
+import { BALANCE, CATEGORIES, type Category } from '../../config/balance';
 import {
   barracksOf,
   cooldownTicks,
@@ -22,7 +22,6 @@ import { CATEGORY_KO } from './scene';
 
 const TIER_KO = ['일반', '숙련', '정예', '희귀', '전설', '고대'];
 const GROUP_KO = ['일반~정예', '희귀~전설', '고대'];
-const DIFF_KO: Record<Difficulty, string> = { easy: '쉬움', normal: '보통', hard: '어려움', hell: '지옥' };
 // attacker -> target counter index (BALANCE.counter order) shown as icons
 const MATCH_ICON = ['–', '▲▲', '▲', '▼', '▼▼'];
 const MATCH_CLS = ['even', 'up2', 'up1', 'down1', 'down2'];
@@ -53,7 +52,7 @@ function matchupHtml(enemy: Category): string {
   }).join(' ');
 }
 
-export function mountUi(client: Client, newGame: (d: Difficulty) => void) {
+export function mountUi(client: Client, newGame: () => void) {
   const hud = document.getElementById('hud')!;
   const panel = document.getElementById('panel')!;
 
@@ -78,22 +77,15 @@ export function mountUi(client: Client, newGame: (d: Difficulty) => void) {
     b.onclick = () => (client.speed = sp);
     return b;
   });
-  const diffSel = el('select');
-  for (const d of DIFFICULTIES) {
-    const o = el('option', '', DIFF_KO[d]);
-    o.value = d;
-    diffSel.append(o);
-  }
-  diffSel.value = client.sim.difficulty;
   const newBtn = el('button', '', '새 게임');
-  newBtn.onclick = () => newGame(diffSel.value as Difficulty);
+  newBtn.onclick = newGame;
   const botBtns = ([0, 1] as TeamId[]).map((team) => {
     const b = el('button', 'auto', `${team === 0 ? 'A' : 'B'} 봇`);
     b.title = '봇이 이 팀을 대신 플레이 (테스트용)';
     b.onclick = () => (client.auto[team] = !client.auto[team]);
     return b;
   });
-  controls.append(...seatBtns, el('span', 'sep'), pauseBtn, ...speedBtns, el('span', 'sep'), diffSel, newBtn, el('span', 'sep'), ...botBtns);
+  controls.append(...seatBtns, el('span', 'sep'), pauseBtn, ...speedBtns, el('span', 'sep'), newBtn, el('span', 'sep'), ...botBtns);
 
   // ---------------- team panels + selection
   const cols = ([0, 1] as TeamId[]).map((team) => {
@@ -178,7 +170,7 @@ export function mountUi(client: Client, newGame: (d: Difficulty) => void) {
     info.innerHTML =
       `<b>라운드 ${s.round}/${BALANCE.rounds.total}</b> · ⏱ ${phase} · 성 HP <b class="${s.castleHp <= 30 ? 'bad' : ''}">${s.castleHp}</b>/${BALANCE.castle.hp}` +
       ` · A팀 <b class="coin">${s.teams[0].coins}원</b> · B팀 <b class="coin">${s.teams[1].coins}원</b>` +
-      ` · 적 ${s.enemies.length} · ${DIFF_KO[s.difficulty]} · seed ${client.seed}`;
+      ` · 적 ${s.enemies.length} · seed ${client.seed}`;
     seatBtns.forEach((b, i) => b.classList.toggle('on', client.seat === i + 1));
     speedBtns.forEach((b, i) => b.classList.toggle('on', client.speed === [1, 2][i]));
     botBtns.forEach((b, i) => b.classList.toggle('on', client.auto[i]));

@@ -2,7 +2,7 @@
 // Only + - * / sqrt floor round are used on numbers so results are bit-identical
 // across JS engines (needed for lockstep co-op later).
 
-import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, TIERS, type Category, type Difficulty, type EnemyTier } from '../../config/balance';
+import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, TIERS, type Category, type EnemyTier } from '../../config/balance';
 import { counterIndex, GENERALS_BY_TIER, getDef, soldierKey, type UnitDef } from './defs';
 import { buildMap, cellNextToRoad, cellPos, pointAt, type MapGeo } from './map';
 import { pickWeighted, rand, randInt } from './rng';
@@ -52,7 +52,6 @@ export interface Spawn {
 }
 
 export interface SimState {
-  difficulty: Difficulty;
   tick: number;
   rng: number;
   phase: Phase;
@@ -95,9 +94,8 @@ export const GEO: MapGeo = buildMap();
 
 // ---------------------------------------------------------------- setup
 
-export function createSim(seed: number, difficulty: Difficulty = 'normal'): SimState {
+export function createSim(seed: number): SimState {
   const s: SimState = {
-    difficulty,
     tick: 0,
     rng: seed >>> 0,
     phase: 'prep',
@@ -177,11 +175,10 @@ export function mergeCandidates(s: SimState, u: Unit): Unit[] {
   return s.units.filter((o) => o.team === u.team && o.def === u.def);
 }
 
-export function enemyMaxHp(round: number, tier: EnemyTier, difficulty: Difficulty = 'normal'): number {
+export function enemyMaxHp(round: number, tier: EnemyTier): number {
   const r = round - 1;
   const b = BALANCE.enemies;
-  const d = BALANCE.difficulty[difficulty].enemyHp;
-  return Math.round(b.baseHp * (1 + b.hpLinear * r + b.hpQuad * r * r) * b.tierHp[tier] * d);
+  return Math.round(b.baseHp * (1 + b.hpLinear * r + b.hpQuad * r * r) * b.tierHp[tier] * b.hpMult);
 }
 
 export function roundAllowance(round: number): number {
@@ -385,7 +382,7 @@ function spawn(s: SimState) {
   if (s.waveSpawned >= s.wave.length || s.roundTick % interval !== 0) return;
   const w = s.wave[s.waveSpawned++];
   for (const side of [0, 1] as const) {
-    const hp = enemyMaxHp(s.round, w.tier, s.difficulty);
+    const hp = enemyMaxHp(s.round, w.tier);
     const start = GEO.paths[side].points[0];
     s.enemies.push({
       id: s.nextId++,

@@ -1,0 +1,29 @@
+tuning easy (target 90% ±5%, 2000 games per check)
+  easy hp x0.750 -> clear 98.9%  (141s)
+  easy hp x0.963 -> clear 81.9%  (137s)
+  easy hp x0.855 -> clear 96.5%  (142s)
+  easy hp x0.901 -> clear 91.5%  (144s)
+tuning normal (target 60% ±5%, 2000 games per check)
+  normal hp x1.000 -> clear 76.2%  (131s)
+  normal hp x1.284 -> clear 20.9%  (80s)
+  normal hp x1.076 -> clear 60.6%  (111s)
+tuning hard (target 30% ±5%, 2000 games per check)
+  hard hp x1.300 -> clear 18.0%  (74s)
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+Error: The service was stopped
+    at D:\ai-game\samguk-td\node_modules\esbuild\lib\main.js:1001:38
+    at responseCallbacks.<computed> (D:\ai-game\samguk-td\node_modules\esbuild\lib\main.js:886:9)
+    at Socket.afterClose (D:\ai-game\samguk-td\node_modules\esbuild\lib\main.js:877:28)
+    at Socket.emit (node:events:526:24)
+    at endReadableNT (node:internal/streams/readable:1783:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  name: 'TransformError'
+}
+
+Node.js v24.22.1
+
+--- switched to a single difficulty (target 60% +-5%) ---
+  hp x1.076 -> clear 61.0%  (2000 games)

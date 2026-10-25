@@ -8,7 +8,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "sim": "tsx scripts/sim.ts",
-    "deploy": "npm run build && wrangler pages deploy dist --project-name samguk-td --branch main --commit-dirty=true"
+    "deploy": "npm run build && wrangler pages deploy dist --project-name samguk-td --branch main --commit-dirty=true",
+    "tune": "tsx scripts/tune.ts"
   },
   "author": "",
   "license": "ISC",

@@ -7,7 +7,6 @@ import {
   cellNextToRoad,
   counterMultiplier,
   createSim,
-  enemyMaxHp,
   GEO,
   getDef,
   hashState,
@@ -117,7 +116,7 @@ describe('merge odds', () => {
   });
 });
 
-describe('auto merge + difficulty', () => {
+describe('auto merge', () => {
   it('auto-merge toggle merges triples by itself, only for that team', () => {
     const s = createSim(4);
     for (const team of [0, 1] as const)
@@ -128,10 +127,6 @@ describe('auto merge + difficulty', () => {
     expect(s.units.filter((u) => u.team === 0).length).toBe(3);
   });
 
-  it('difficulty scales enemy hp', () => {
-    expect(enemyMaxHp(10, 'normal', 'hard')).toBeGreaterThan(enemyMaxHp(10, 'normal', 'normal'));
-    expect(enemyMaxHp(10, 'normal', 'easy')).toBeLessThan(enemyMaxHp(10, 'normal', 'normal'));
-  });
 });
 
 describe('counter multipliers', () => {

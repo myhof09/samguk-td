@@ -95,10 +95,10 @@ Chosen where the spec was open. All numbers are in `config/balance.ts`.
 
 ## Step 2 defaults
 
-- **UI**: top bar = round, time, castle HP, both team coins, pause, x1/x2, difficulty, new game (+ seat switcher and per-team bot for testing). Team panel = [뽑기 5원], [자동 합성] toggle, 3 upgrades, current/next wave with matchup icons per own category (▲▲ +60%, ▲ +25%, – 0, ▼ -20%, ▼▼ -40%). The barracks row sits under each zone.
+- **UI**: top bar = round, time, castle HP, both team coins, pause, x1/x2, new game (+ seat switcher and per-team bot for testing). Team panel = [뽑기 5원], [자동 합성] toggle, 3 upgrades, current/next wave with matchup icons per own category (▲▲ +60%, ▲ +25%, – 0, ▼ -20%, ▼▼ -40%). The barracks row sits under each zone.
 - **Controls**: drag a unit to a cell (move/swap) or to an empty barracks slot (store). Click selects and pulses all identical units; clicking the selected unit again merges when there are 3. Right-click or long-press (0.55 s) sells immediately.
 - **Auto-merge** is a team setting inside the sim (`autoMerge` command, so it stays deterministic): every 10 ticks one triple is merged, lowest tier first, ancients never.
-- **Difficulty** (sim state, `?difficulty=` URL or the selector): enemy HP x0.75 / x1.0 / x1.3 / x1.7.
-- **Headless simulator**: `npm run sim -- --games 2000 --difficulty normal` (worker threads). Greedy bot: merge first, place best units (melee next to road, ranged inner), swap out weaker field units, upgrade the strongest group once 20 units are on the field, draw, sell the weakest barracks unit when stuck. Step-2 results in `docs/sim-report-step2.txt`.
+- **Difficulty**: single difficulty (Step 3). `BALANCE.enemies.hpMult` is tuned by `npm run tune` to a 60% ±5% greedy-bot clear rate (2000 games per check).
+- **Headless simulator**: `npm run sim -- --games 2000` (worker threads). Greedy bot: merge first, place best units (melee next to road, ranged inner), swap out weaker field units, upgrade the strongest group once 20 units are on the field, draw, sell the weakest barracks unit when stuck. Step-2 results in `docs/sim-report-step2.txt`.
 - **Hosting**: Cloudflare Pages static (`npm run deploy`), see `docs/network.md` for the multiplayer plan and free-tier budget.
 - **Art**: soldiers are 48 px pixel sprites from `art/sprites/soldiers/<category>_<tier>.png` (pipeline in `docs/art.md`); generals stay placeholder circles until their art batch.

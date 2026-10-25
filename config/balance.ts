@@ -9,9 +9,6 @@ export const TIERS = ['normal', 'skilled', 'elite', 'rare', 'legend', 'ancient']
 export type Tier = (typeof TIERS)[number];
 export const FIRST_GENERAL_TIER = 3; // rare
 
-export const DIFFICULTIES = ['easy', 'normal', 'hard', 'hell'] as const;
-export type Difficulty = (typeof DIFFICULTIES)[number];
-
 export const ENEMY_TIERS = ['normal', 'rare', 'elite', 'legend', 'boss'] as const;
 export type EnemyTier = (typeof ENEMY_TIERS)[number];
 
@@ -117,22 +114,16 @@ export const BALANCE = {
   },
 
   enemies: {
-    // hp = baseHp * (1 + linear*(r-1) + quad*(r-1)^2) * tierHp
+    // hp = baseHp * (1 + linear*(r-1) + quad*(r-1)^2) * tierHp * hpMult
     baseHp: 30,
+    // single difficulty: overall enemy HP multiplier, set by `npm run tune` (greedy bot clear rate 60% ±5%)
+    hpMult: 1.076,
     hpLinear: 0.3,
     hpQuad: 0.065,
     tierHp: { normal: 1, rare: 3, elite: 7, legend: 16, boss: 60 } as Record<EnemyTier, number>,
     speed: { normal: 2.0, rare: 1.9, elite: 1.8, legend: 1.7, boss: 1.3 } as Record<EnemyTier, number>, // tiles/s
     killCoins: { normal: 1, rare: 3, elite: 6, legend: 15, boss: 40 } as Record<EnemyTier, number>,
   },
-
-  // Targets for the greedy bot (npm run sim): easy 90%, normal 60%, hard 30%, hell 5% clear rate.
-  difficulty: {
-    easy: { enemyHp: 0.75 },
-    normal: { enemyHp: 1.0 },
-    hard: { enemyHp: 1.3 },
-    hell: { enemyHp: 1.7 },
-  } as Record<Difficulty, { enemyHp: number }>,
 
   bot: {
     upgradeFromFieldUnits: 20, // greedy bot upgrades once this many units are on the field

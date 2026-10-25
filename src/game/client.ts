@@ -2,7 +2,6 @@
 // A future lockstep layer would replace `flush()` with "send + wait for the tick's
 // merged command list" — the sim itself does not change.
 
-import type { Difficulty } from '../../config/balance';
 import { botCommand, createSim, seatTeam, step, TPS, type Command, type Seat, type SimEvent, type SimState } from '../sim';
 
 export const TICK_MS = 1000 / TPS;
@@ -26,13 +25,13 @@ export class Client {
   private queue: Command[] = [];
   private listeners: ((ev: SimEvent[]) => void)[] = [];
 
-  constructor(seed: number, difficulty: Difficulty = 'normal') {
-    this.reset(seed, difficulty);
+  constructor(seed: number) {
+    this.reset(seed);
   }
 
-  reset(seed: number, difficulty: Difficulty = 'normal') {
+  reset(seed: number) {
     this.seed = seed >>> 0;
-    this.sim = createSim(this.seed, difficulty);
+    this.sim = createSim(this.seed);
     this.queue = [];
     this.selected = null;
     this.acc = 0;

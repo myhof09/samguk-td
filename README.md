@@ -6,7 +6,8 @@
 npm install
 npm run dev      # http://localhost:5173
 npm test         # sim unit tests (Node)
-npm run sim -- --games 2000 --difficulty normal   # headless greedy-bot simulator
+npm run sim -- --games 2000   # headless greedy-bot simulator
+npm run tune     # tune enemy HP to a 60% bot clear rate, writes config/balance.ts
 npm run deploy   # build + Cloudflare Pages (static) -> https://samguk-td.pages.dev
 npm run build
 ```
