@@ -16,6 +16,21 @@ export const NET = {
   emptyRoomMs: 2 * 60_000, // listed rooms with nobody connected disappear after this
 };
 
+/**
+ * Daily Durable Object duration guard (free plan: 13,000 GB-s per day, shared by every
+ * project on the account). A game only starts if one more full game still fits under
+ * maxShare of the limit, so a running game is never cut off. Resets at 00:00 UTC (09:00 KST).
+ */
+export const BUDGET = {
+  dailyLimitGBs: 13_000,
+  maxShare: 0.8, // never plan beyond 80% of the daily limit
+  pingpongReserveGBs: 1_000, // the pingpong lobby DO on the same account
+  miscReserveGBs: 300, // Lobby DO, rooms in their lobby phase, mistakes in the estimate
+  memoryGB: 0.128, // a Durable Object is billed as 128 MB while awake
+  graceSeconds: 120, // room stays awake this long after everyone left (NET.emptyGraceMs)
+  staleReservationMs: 3 * 60 * 60_000, // a reservation never released is dropped after this
+};
+
 export const SEAT_NAMES = ['', 'A1', 'A2', 'B1', 'B2'];
 
 export interface LobbyPlayer {
@@ -40,7 +55,13 @@ export interface RoomInfo {
 /** Room DO -> Lobby DO, only when something changed. */
 export type RoomUpdate = Omit<RoomInfo, 'emptySince'> & { closed: boolean };
 
-export type LobbyMsg = { t: 'rooms'; rooms: RoomInfo[] };
+export type LobbyMsg = { t: 'rooms'; rooms: RoomInfo[]; gamesLeft: number };
+
+/** Lobby DO answer to a room asking to start a game. */
+export interface ReserveResult {
+  ok: boolean;
+  gamesLeft: number;
+}
 
 export type ClientMsg =
   | { t: 'setup'; title: string; pw: string } // creator only: room title and optional password

@@ -58,3 +58,25 @@ Rules for any new server feature: no polling, count it in this table first.
 | Rows read | Lobby: 0–6 (only when it wakes up between updates) |
 | Rows written | Lobby: ≈ 6 (one per update) + Room: 1 result row |
 | DO duration | Lobby: ≈ 6 × ≤1.3 GB-s ≈ 8 GB-s. Room: lobby phase hibernates (cheap); the game clock keeps it awake ≈ 307 GB-s per 40-minute game (still the daily bottleneck: ≈ 40 full games/day on 13,000 GB-s) |
+
+## Daily duration guard (Step 7)
+Free plan: 13,000 GB-s of Durable Object duration per day for the whole account (pingpong too). A running game must never be cut off, so games are admitted, not stopped.
+- The `Lobby` DO keeps `budget = {day, usedGBs, res: {code: {gbs, at}}}` in memory + one storage row (`budget`), next to the room list.
+- Start: the room asks `Lobby.reserve(code, fullGame)` with fullGame = 0.128 GB × (2,405 s game at x1 + 120 s empty-room grace) ≈ 323 GB-s. Refused when `used + reserved + pingpong 1,000 + misc 300 + fullGame > 80% × 13,000` → every player in the room sees "오늘은 서버 사용량이 많아요. 오전 9시 이후에 다시 시작해 주세요."; the room stays open (seats/ready still work). If the Lobby cannot be reached the start is refused too (safe side).
+- End / abandoned (game over, or the clock stops 2 minutes after everyone left): the room calls `Lobby.release(code, measured awake GB-s)`; the reservation is replaced by the measured time. A reservation that is never released (room killed by a redeploy) expires after 3 hours.
+- New UTC day (00:00 UTC = 09:00 KST): `usedGBs` restarts at 0 on the first call of the day; games in progress keep their reservations.
+- Lobby screen shows "오늘 가능한 판 수: N판" (rides on the existing push-only list message).
+- Config: `BUDGET` in `src/net/protocol.ts` (limit, 80% share, pingpong reserve 1,000 GB-s, misc reserve 300 GB-s).
+- With today's numbers: (10,400 − 1,300) / 323 ≈ **28 full games per day**.
+
+### Cost of the guard itself (per game)
+| Item | Count |
+|---|---|
+| Worker requests | 0 |
+| DO requests | +2 (reserve at start, release at end; RPC room → Lobby) |
+| Rows written | +2 (`budget` row at reserve and at release) |
+| Rows read | 0–2 (the Lobby reads `rooms` + `budget` only when it wakes up cold) |
+| DO duration | ≈ 0–3 GB-s (the Lobby is woken at start/end anyway for the room list) |
+| Lobby viewers | 0 extra (the number rides on list pushes) |
+
+Limits of the estimate: it assumes 128 MB billing while awake; long pauses (60 s each, repeatable) can make a game run longer than its reservation (the measured time is booked at the end); x2 games use about half.

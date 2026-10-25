@@ -88,6 +88,13 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
       { server: ROOM_SERVER, nick, pid: myPid(), code, title, pw: newPw },
       {
         askPassword: () => window.prompt('비밀번호를 입력하세요'),
+        onLog: (text, cls) => {
+          // e.g. the server refused to start today (duration budget): show it on the room screen
+          if (cls === 'warn' && session && !session.link.started) {
+            error = text;
+            render();
+          }
+        },
         onLobby: render,
         onStart: () => {
           store.set('samguk-room', session!.link.code, sessionStorage);
@@ -134,6 +141,8 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
     const box = root.querySelector<HTMLDivElement>('#roomlist');
     const status = root.querySelector<HTMLSpanElement>('#feedstatus');
     if (!box || !status) return;
+    const left = root.querySelector<HTMLSpanElement>('#gamesleft');
+    if (left) left.textContent = feed.gamesLeft >= 0 ? `오늘 가능한 판 수: ${feed.gamesLeft}판 (매일 오전 9시 초기화)` : '';
     status.innerHTML = feed.open
       ? '<span class="good">● 실시간</span>'
       : idleStopped
@@ -184,6 +193,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
             <button id="create" class="big">방 만들기</button>
           </div>
           <button id="solo">혼자 연습 (한 화면에서 4좌석)</button>
+          <span class="dim small" id="gamesleft"></span>
           <p class="bad" id="lobbyerr">${esc(error)}</p>
         </div>`;
       root.querySelector<HTMLButtonElement>('#create')!.onclick = () => start();

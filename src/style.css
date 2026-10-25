@@ -302,3 +302,7 @@ select {
   border-top: 1px solid #2f3d44;
   padding-top: 8px;
 }
+
+.small {
+  font-size: 12px;
+}

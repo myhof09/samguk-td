@@ -8,7 +8,8 @@
 // Free-plan budget per game: see docs/network.md.
 
 import { DurableObject } from 'cloudflare:workers';
-import { NET, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type RoomUpdate, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
+import { BALANCE } from '../../config/balance';
+import { BUDGET, NET, type ClientMsg, type LobbyMsg, type LobbyPlayer, type ReserveResult, type RoomInfo, type RoomUpdate, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import type { Command } from '../../src/sim';
 
 interface Env {
@@ -20,6 +21,13 @@ const TPS = 20;
 const CMD_TYPES = new Set(['draw', 'place', 'store', 'merge', 'sell', 'upgrade', 'autoMerge']);
 const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?samguk-td\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const teamOf = (seat: number) => (seat <= 2 ? 0 : 1);
+const BUSY_MSG = '오늘은 서버 사용량이 많아요. 오전 9시 이후에 다시 시작해 주세요.';
+
+/** GB-s one full 60-round game keeps a room awake at the given speed (+ the empty-room grace). */
+function fullGameGBs(speed: number): number {
+  const seconds = BALANCE.rounds.prepSeconds + BALANCE.rounds.total * BALANCE.rounds.seconds;
+  return BUDGET.memoryGB * (seconds / speed + BUDGET.graceSeconds);
+}
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -80,6 +88,9 @@ export class Room extends DurableObject<Env> {
   private resyncing = false;
   private emptySince = 0;
   private lastNotice = '';
+  private starting = false;
+  private startedAt = 0;
+  private released = true;
 
   // ---------------------------------------------------------------- connect
 
@@ -206,7 +217,22 @@ export class Room extends DurableObject<Env> {
         if (!on.length || on.some((o) => !o.seat || !o.ready)) {
           return this.send(ws, { t: 'reject', reason: '모두 자리에 앉고 준비해야 시작' });
         }
-        return this.startGame(on);
+        if (this.starting) return;
+        // daily duration guard: reserve one full game before starting (games start at x1)
+        this.starting = true;
+        let res: ReserveResult;
+        try {
+          res = await this.lobby().reserve(this.code, fullGameGBs(1));
+        } catch {
+          res = { ok: false, gamesLeft: -1 }; // cannot check -> do not risk it
+        } finally {
+          this.starting = false;
+        }
+        if (!res.ok) {
+          return this.broadcast({ t: 'reject', reason: res.gamesLeft < 0 ? '서버 확인에 실패했어요. 잠시 후 다시 시작해 주세요.' : BUSY_MSG });
+        }
+        if (this.started) return;
+        return this.startGame(this.online());
       }
       case 'cmd': {
         if (!this.started || this.ended || !a.seat) return;
@@ -288,7 +314,7 @@ export class Room extends DurableObject<Env> {
     const key = JSON.stringify(info);
     if (key === this.lastNotice) return;
     this.lastNotice = key;
-    this.env.LOBBY.get(this.env.LOBBY.idFromName('main'))
+    this.lobby()
       .update(info)
       .catch(() => {
         this.lastNotice = '';
@@ -304,6 +330,8 @@ export class Room extends DurableObject<Env> {
 
   private startGame(on: Att[]) {
     this.started = true;
+    this.startedAt = Date.now();
+    this.released = false;
     this.seed = crypto.getRandomValues(new Uint32Array(1))[0];
     for (const p of on) this.players.set(p.pid, { nick: p.nick, seat: p.seat });
     this.tickF = 0;
@@ -348,6 +376,23 @@ export class Room extends DurableObject<Env> {
   private stopClock() {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    this.releaseBudget();
+  }
+
+  /** Game over or abandoned: replace the reservation by the measured awake time. */
+  private releaseBudget() {
+    if (this.released || !this.startedAt) return;
+    this.released = true;
+    const gbs = (BUDGET.memoryGB * (Date.now() - this.startedAt)) / 1000;
+    this.lobby()
+      .release(this.code, gbs)
+      .catch(() => {
+        /* the reservation expires on its own (staleReservationMs) */
+      });
+  }
+
+  private lobby() {
+    return this.env.LOBBY.get(this.env.LOBBY.idFromName('main'));
   }
 
   private async endGame(won: boolean, round: number, castleHp: number) {
@@ -475,15 +520,78 @@ export class Room extends DurableObject<Env> {
  * because a hibernating object loses its memory, it is mirrored in one storage key
  * (1 row written per change, 1 row read when the object wakes up).
  */
+interface Budget {
+  day: string; // UTC date the usage belongs to
+  usedGBs: number; // measured awake time of finished games today
+  res: Record<string, { gbs: number; at: number }>; // games in progress
+}
+
 export class Lobby extends DurableObject<Env> {
   private rooms: Map<string, RoomInfo> | null = null;
+  private budget: Budget = { day: '', usedGBs: 0, res: {} };
 
   private async load(): Promise<Map<string, RoomInfo>> {
     if (!this.rooms) {
-      const saved = (await this.ctx.storage.get<RoomInfo[]>('rooms')) ?? [];
-      this.rooms = new Map(saved.map((r) => [r.code, r]));
+      const saved = await this.ctx.storage.get<unknown>(['rooms', 'budget']);
+      this.rooms = new Map(((saved.get('rooms') as RoomInfo[] | undefined) ?? []).map((r) => [r.code, r]));
+      this.budget = (saved.get('budget') as Budget | undefined) ?? this.budget;
     }
     return this.rooms;
+  }
+
+  // ---------------------------------------------------------------- daily duration budget
+
+  /** New UTC day: usage starts from 0 (games in progress keep their reservations). */
+  private rollDay() {
+    const today = new Date().toISOString().slice(0, 10);
+    const b = this.budget;
+    if (b.day !== today) {
+      b.day = today;
+      b.usedGBs = 0;
+    }
+    for (const [code, r] of Object.entries(b.res)) if (Date.now() - r.at > BUDGET.staleReservationMs) delete b.res[code];
+  }
+
+  /** GB-s still plannable today (under maxShare of the limit, minus fixed reserves). */
+  private headroom(): number {
+    this.rollDay();
+    const b = this.budget;
+    const reserved = Object.values(b.res).reduce((sum, r) => sum + r.gbs, 0);
+    return BUDGET.dailyLimitGBs * BUDGET.maxShare - BUDGET.pingpongReserveGBs - BUDGET.miscReserveGBs - b.usedGBs - reserved;
+  }
+
+  private gamesLeft(): number {
+    return Math.max(0, Math.floor(this.headroom() / fullGameGBs(1)));
+  }
+
+  /** Room asks before starting a game; the reservation is atomic (one object, one thread). */
+  async reserve(code: string, gbs: number): Promise<ReserveResult> {
+    await this.load();
+    if (this.headroom() < gbs) return { ok: false, gamesLeft: this.gamesLeft() };
+    this.budget.res[code] = { gbs, at: Date.now() };
+    await this.ctx.storage.put('budget', this.budget);
+    return { ok: true, gamesLeft: this.gamesLeft() };
+  }
+
+  /** Room finished (or was abandoned): book the measured awake time, drop the reservation. */
+  async release(code: string, gbs: number): Promise<void> {
+    const rooms = await this.load();
+    this.rollDay();
+    delete this.budget.res[code];
+    this.budget.usedGBs += Math.max(0, gbs);
+    await this.ctx.storage.put('budget', this.budget);
+    this.push(rooms);
+  }
+
+  private push(rooms: Map<string, RoomInfo>) {
+    const msg = this.list(rooms);
+    for (const w of this.ctx.getWebSockets()) {
+      try {
+        w.send(msg);
+      } catch {
+        /* closed */
+      }
+    }
   }
 
   /** Drop rooms nobody has been connected to for emptyRoomMs. Returns true if changed. */
@@ -504,7 +612,11 @@ export class Lobby extends DurableObject<Env> {
   }
 
   private list(rooms: Map<string, RoomInfo>): string {
-    const msg: LobbyMsg = { t: 'rooms', rooms: [...rooms.values()].sort((a, b) => Number(a.playing) - Number(b.playing) || a.code.localeCompare(b.code)) };
+    const msg: LobbyMsg = {
+      t: 'rooms',
+      rooms: [...rooms.values()].sort((a, b) => Number(a.playing) - Number(b.playing) || a.code.localeCompare(b.code)),
+      gamesLeft: this.gamesLeft(),
+    };
     return JSON.stringify(msg);
   }
 
@@ -528,14 +640,7 @@ export class Lobby extends DurableObject<Env> {
     }
     this.prune(rooms);
     await this.save(rooms);
-    const msg = this.list(rooms);
-    for (const w of this.ctx.getWebSockets()) {
-      try {
-        w.send(msg);
-      } catch {
-        /* closed */
-      }
-    }
+    this.push(rooms);
   }
 
   async webSocketMessage() {

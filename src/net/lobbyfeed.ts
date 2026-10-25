@@ -5,6 +5,7 @@ import type { LobbyMsg, RoomInfo } from './protocol';
 
 export class LobbyFeed {
   rooms: RoomInfo[] = [];
+  gamesLeft = -1; // today's remaining full games (server duration budget), -1 = unknown
   open = false;
   private ws: WebSocket | null = null;
   onChange: () => void = () => {};
@@ -23,6 +24,7 @@ export class LobbyFeed {
       const m = JSON.parse(String(e.data)) as LobbyMsg;
       if (m.t === 'rooms') {
         this.rooms = m.rooms;
+        this.gamesLeft = m.gamesLeft;
         this.onChange();
       }
     };
