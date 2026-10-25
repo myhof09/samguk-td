@@ -116,8 +116,8 @@ export const BALANCE = {
   enemies: {
     // hp = baseHp * (1 + linear*(r-1) + quad*(r-1)^2) * tierHp * hpMult
     baseHp: 30,
-    // single difficulty: overall enemy HP multiplier, set by `npm run tune` (greedy bot clear rate 60% ±5%)
-    hpMult: 1.076,
+    // single difficulty: overall enemy HP multiplier, set by `npm run tune` (greedy bot clear rate ~5%, hell level)
+    hpMult: 1.495,
     hpLinear: 0.3,
     hpQuad: 0.065,
     tierHp: { normal: 1, rare: 3, elite: 7, legend: 16, boss: 60 } as Record<EnemyTier, number>,

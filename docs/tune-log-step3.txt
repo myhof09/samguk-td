@@ -27,3 +27,9 @@ Node.js v24.22.1
 
 --- switched to a single difficulty (target 60% +-5%) ---
   hp x1.076 -> clear 61.0%  (2000 games)
+
+--- retarget: single difficulty at hell level (target 5%, stop within +-2%) ---
+  hp x1.550 -> 2.3%
+  hp x1.207 -> 32.5%
+  hp x1.368 -> 11.6%
+  hp x1.495 -> 5.3%  (final)

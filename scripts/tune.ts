@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { BALANCE } from '../config/balance';
 import { runGames } from './simlib';
 
-const TARGET = 0.6;
-const TOL = 0.05;
+const TARGET = 0.05; // single difficulty = old "hell" level
+const TOL = 0.02; // user band is 0-10%; stop only near 5%
 const MAX_CHECKS = 12;
 
 const a = process.argv.slice(2);
