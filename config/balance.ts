@@ -9,6 +9,9 @@ export const TIERS = ['normal', 'skilled', 'elite', 'rare', 'legend', 'ancient']
 export type Tier = (typeof TIERS)[number];
 export const FIRST_GENERAL_TIER = 3; // rare
 
+export const DIFFICULTIES = ['easy', 'normal', 'hard', 'hell'] as const;
+export type Difficulty = (typeof DIFFICULTIES)[number];
+
 export const ENEMY_TIERS = ['normal', 'rare', 'elite', 'legend', 'boss'] as const;
 export type EnemyTier = (typeof ENEMY_TIERS)[number];
 
@@ -59,6 +62,7 @@ export const BALANCE = {
     // weights for tier gain 0, +1, +2, +3, in percent
     tierGainWeights: [20, 70, 9, 1],
     keepCategory: true, // false = result category fully random
+    autoEveryTicks: 10, // auto-merge (team toggle) checks every N ticks
   },
 
   // Counter multiplier by cycle distance (target index - attacker index) mod 5.
@@ -120,6 +124,18 @@ export const BALANCE = {
     tierHp: { normal: 1, rare: 3, elite: 7, legend: 16, boss: 60 } as Record<EnemyTier, number>,
     speed: { normal: 2.0, rare: 1.9, elite: 1.8, legend: 1.7, boss: 1.3 } as Record<EnemyTier, number>, // tiles/s
     killCoins: { normal: 1, rare: 3, elite: 6, legend: 15, boss: 40 } as Record<EnemyTier, number>,
+  },
+
+  // Targets for the greedy bot (npm run sim): easy 90%, normal 60%, hard 30%, hell 5% clear rate.
+  difficulty: {
+    easy: { enemyHp: 0.75 },
+    normal: { enemyHp: 1.0 },
+    hard: { enemyHp: 1.3 },
+    hell: { enemyHp: 1.7 },
+  } as Record<Difficulty, { enemyHp: number }>,
+
+  bot: {
+    upgradeFromFieldUnits: 20, // greedy bot upgrades once this many units are on the field
   },
 
   factions: ['황건적', '동탁군', '원소군', '남만', '오환'] as const,

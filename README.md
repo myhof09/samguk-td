@@ -6,14 +6,16 @@
 npm install
 npm run dev      # http://localhost:5173
 npm test         # sim unit tests (Node)
-npm run simulate # bots play full games, prints results
+npm run sim -- --games 2000 --difficulty normal   # headless greedy-bot simulator
+npm run deploy   # build + Cloudflare Pages (static) -> https://samguk-td.pages.dev
 npm run build
 ```
 
 - `config/balance.ts` — every number (and the unit roster)
 - `src/sim/` — pure deterministic simulation (no Phaser/DOM), runs in Node and the browser
 - `src/game/` — Phaser renderer, DOM HUD, local client (command queue)
-- `docs/design.md` — spec + chosen defaults
+- `docs/design.md` — spec + chosen defaults · `docs/network.md` — hosting / multiplayer budget · `docs/art.md` — art pipeline
+- `art/` — prompts, generation scripts, raw finals and 48 px sprites
 
-Controls: click a unit → click a cell to place/move (Shift: swap), right-click to deselect.
+Controls: drag units to move/store, click a unit then click it again to merge 3 identical, right-click or long-press to sell.
 Keys: 1-4 seat, D draw, M merge, S sell, B to barracks, Space pause. URL `?seed=N` for a fixed seed.

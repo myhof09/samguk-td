@@ -1,9 +1,10 @@
-// DOM HUD / side panel. Reads sim state, sends commands through the client.
+// DOM HUD / team panels. Reads sim state, sends commands through the client.
 
-import { BALANCE, type Category } from '../../config/balance';
+import { BALANCE, CATEGORIES, DIFFICULTIES, type Category, type Difficulty } from '../../config/balance';
 import {
   barracksOf,
   cooldownTicks,
+  counterIndex,
   getDef,
   isBossRound,
   mergeCandidates,
@@ -21,6 +22,10 @@ import { CATEGORY_KO } from './scene';
 
 const TIER_KO = ['일반', '숙련', '정예', '희귀', '전설', '고대'];
 const GROUP_KO = ['일반~정예', '희귀~전설', '고대'];
+const DIFF_KO: Record<Difficulty, string> = { easy: '쉬움', normal: '보통', hard: '어려움', hell: '지옥' };
+// attacker -> target counter index (BALANCE.counter order) shown as icons
+const MATCH_ICON = ['–', '▲▲', '▲', '▼', '▼▼'];
+const MATCH_CLS = ['even', 'up2', 'up1', 'down1', 'down2'];
 const TRAIT_KO: Record<string, (v: number) => string> = {
   atk: (v) => `공격력 +${Math.round(v * 100)}%`,
   speed: (v) => `공격 속도 +${Math.round(v * 100)}%`,
@@ -40,17 +45,26 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''):
   return e;
 }
 
-export function mountUi(client: Client, newGame: () => void) {
+/** "검 ▲▲ · 창 – · ..." : how each of our categories fares against an enemy category. */
+function matchupHtml(enemy: Category): string {
+  return CATEGORIES.map((c) => {
+    const i = counterIndex(c, enemy);
+    return `<span class="mu">${catSpan(c)}<b class="${MATCH_CLS[i]}">${MATCH_ICON[i]}</b></span>`;
+  }).join(' ');
+}
+
+export function mountUi(client: Client, newGame: (d: Difficulty) => void) {
   const hud = document.getElementById('hud')!;
   const panel = document.getElementById('panel')!;
 
-  // ---------------- HUD
+  // ---------------- top bar
   const info = el('div', 'info');
   const controls = el('div', 'controls');
   hud.append(info, controls);
 
   const seatBtns = ([1, 2, 3, 4] as Seat[]).map((seat) => {
     const b = el('button', 'seat', `좌석 ${seat} (${seat <= 2 ? 'A' : 'B'})`);
+    b.title = '테스트용: 한 브라우저에서 4좌석을 전환';
     b.onclick = () => {
       client.seat = seat;
       client.selected = null;
@@ -59,28 +73,39 @@ export function mountUi(client: Client, newGame: () => void) {
   });
   const pauseBtn = el('button', '', '일시정지');
   pauseBtn.onclick = () => (client.paused = !client.paused);
-  const speedBtns = [1, 2, 4].map((sp) => {
+  const speedBtns = [1, 2].map((sp) => {
     const b = el('button', 'speed', `x${sp}`);
     b.onclick = () => (client.speed = sp);
     return b;
   });
-  const autoBtns = ([0, 1] as TeamId[]).map((team) => {
-    const b = el('button', 'auto', `${team === 0 ? 'A' : 'B'} 자동`);
+  const diffSel = el('select');
+  for (const d of DIFFICULTIES) {
+    const o = el('option', '', DIFF_KO[d]);
+    o.value = d;
+    diffSel.append(o);
+  }
+  diffSel.value = client.sim.difficulty;
+  const newBtn = el('button', '', '새 게임');
+  newBtn.onclick = () => newGame(diffSel.value as Difficulty);
+  const botBtns = ([0, 1] as TeamId[]).map((team) => {
+    const b = el('button', 'auto', `${team === 0 ? 'A' : 'B'} 봇`);
     b.title = '봇이 이 팀을 대신 플레이 (테스트용)';
     b.onclick = () => (client.auto[team] = !client.auto[team]);
     return b;
   });
-  const newBtn = el('button', '', '새 게임');
-  newBtn.onclick = newGame;
-  controls.append(...seatBtns, el('span', 'sep'), pauseBtn, ...speedBtns, el('span', 'sep'), ...autoBtns, newBtn);
+  controls.append(...seatBtns, el('span', 'sep'), pauseBtn, ...speedBtns, el('span', 'sep'), diffSel, newBtn, el('span', 'sep'), ...botBtns);
 
-  // ---------------- panel: two team columns + selection + log
+  // ---------------- team panels + selection
   const cols = ([0, 1] as TeamId[]).map((team) => {
     const col = el('div', 'team');
     const title = el('h3', '', team === 0 ? 'A팀 (좌석 1·2)' : 'B팀 (좌석 3·4)');
     const stats = el('div', 'stats');
+    const row1 = el('div', 'row');
     const draw = el('button', 'big');
     draw.onclick = () => client.send({ t: 'draw', seat: client.seat });
+    const auto = el('button', 'big toggle');
+    auto.onclick = () => client.send({ t: 'autoMerge', seat: client.seat, on: !client.sim.teams[team].autoMerge });
+    row1.append(draw, auto);
     const ups = [0, 1, 2].map((group) => {
       const b = el('button', 'up');
       b.onclick = () => client.send({ t: 'upgrade', seat: client.seat, group });
@@ -88,9 +113,11 @@ export function mountUi(client: Client, newGame: () => void) {
     });
     const upRow = el('div', 'row');
     upRow.append(...ups);
-    col.append(title, stats, draw, upRow);
-    return { col, stats, draw, ups };
+    const wave = el('div', 'wave');
+    col.append(title, stats, row1, upRow, wave);
+    return { col, stats, draw, auto, ups, wave };
   });
+  const center = el('div', 'center');
   const selBox = el('div', 'sel');
   const selText = el('div');
   const mergeBtn = el('button', '');
@@ -100,10 +127,11 @@ export function mountUi(client: Client, newGame: () => void) {
   selRow.append(mergeBtn, sellBtn, storeBtn);
   selBox.append(selText, selRow);
   const logBox = el('div', 'log');
+  center.append(selBox, logBox);
   const help = el(
     'div',
     'help',
-    '클릭: 유닛 선택 → 빈 칸 클릭: 배치/이동 (Shift+클릭: 맞교환) · 우클릭: 선택 해제 · 키: 1-4 좌석, D 뽑기, M 합성, S 판매, B 병영으로, Space 일시정지',
+    '드래그: 유닛 이동/배치 (병영 칸에 놓으면 보관) · 클릭: 선택 (같은 유닛이 빛남) → 3개 이상이면 한 번 더 클릭하면 합성 · 우클릭/길게 누르기: 판매 · 키: 1-4 좌석, D 뽑기, M 합성, S 판매, B 병영으로, Space 일시정지',
   );
   const cmdUnit = (t: 'merge' | 'sell' | 'store') => {
     if (client.selected !== null) client.send({ t, seat: client.seat, unit: client.selected });
@@ -111,10 +139,10 @@ export function mountUi(client: Client, newGame: () => void) {
   mergeBtn.onclick = () => cmdUnit('merge');
   sellBtn.onclick = () => cmdUnit('sell');
   storeBtn.onclick = () => cmdUnit('store');
-  panel.append(cols[0].col, selBox, cols[1].col, logBox, help);
+  panel.append(cols[0].col, center, cols[1].col, help);
 
   window.addEventListener('keydown', (e) => {
-    if (e.target instanceof HTMLInputElement) return;
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
     const k = e.key.toLowerCase();
     if (k >= '1' && k <= '4') {
       client.seat = Number(k) as Seat;
@@ -146,14 +174,22 @@ export function mountUi(client: Client, newGame: () => void) {
     const s = client.sim;
     const secs = Math.ceil(ticksLeft(s) / TPS);
     const phase =
-      s.phase === 'prep' ? `준비 ${secs}s` : s.phase === 'lost' ? '<b class="bad">패배 — 성 함락</b>' : s.phase === 'won' ? '<b class="good">승리!</b>' : `남은 시간 ${secs}s`;
-    const next = s.round < BALANCE.rounds.total ? `다음 웨이브: ${catSpan(s.nextCategory)}${isBossRound(s.round + 1) ? ' (보스)' : ''}` : '마지막 라운드';
-    const cur = s.round > 0 ? `이번 웨이브: ${catSpan(s.waveCategory)} · ${BALANCE.factions[s.faction]}${isBossRound(s.round) ? ' (보스)' : ''}` : '';
-    info.innerHTML = `<b>라운드 ${s.round}/${BALANCE.rounds.total}</b> · ${phase} · ${cur} · ${next} · 성 HP <b>${s.castleHp}</b>/${BALANCE.castle.hp} · 적 ${s.enemies.length} · seed ${client.seed}`;
+      s.phase === 'prep' ? `준비 ${secs}초` : s.phase === 'lost' ? '<b class="bad">패배 — 성 함락</b>' : s.phase === 'won' ? '<b class="good">승리!</b>' : `${secs}초`;
+    info.innerHTML =
+      `<b>라운드 ${s.round}/${BALANCE.rounds.total}</b> · ⏱ ${phase} · 성 HP <b class="${s.castleHp <= 30 ? 'bad' : ''}">${s.castleHp}</b>/${BALANCE.castle.hp}` +
+      ` · A팀 <b class="coin">${s.teams[0].coins}원</b> · B팀 <b class="coin">${s.teams[1].coins}원</b>` +
+      ` · 적 ${s.enemies.length} · ${DIFF_KO[s.difficulty]} · seed ${client.seed}`;
     seatBtns.forEach((b, i) => b.classList.toggle('on', client.seat === i + 1));
-    speedBtns.forEach((b, i) => b.classList.toggle('on', client.speed === [1, 2, 4][i]));
-    autoBtns.forEach((b, i) => b.classList.toggle('on', client.auto[i]));
+    speedBtns.forEach((b, i) => b.classList.toggle('on', client.speed === [1, 2][i]));
+    botBtns.forEach((b, i) => b.classList.toggle('on', client.auto[i]));
     pauseBtn.classList.toggle('on', client.paused);
+
+    const nextBoss = isBossRound(s.round + 1);
+    const waveHtml =
+      (s.round > 0 ? `<div>이번 웨이브: ${catSpan(s.waveCategory)}${isBossRound(s.round) ? ' <b class="bad">보스</b>' : ''} · ${BALANCE.factions[s.faction]}</div>` : '') +
+      (s.round < BALANCE.rounds.total
+        ? `<div>다음 웨이브: ${catSpan(s.nextCategory)}${nextBoss ? ' <b class="bad">보스</b>' : ''}</div><div class="mus">${matchupHtml(s.nextCategory)}</div>`
+        : '<div>마지막 라운드</div>');
 
     for (const team of [0, 1] as TeamId[]) {
       const C = cols[team];
@@ -162,14 +198,18 @@ export function mountUi(client: Client, newGame: () => void) {
       C.col.classList.toggle('active', active);
       const bar = barracksOf(s, team).filter(Boolean).length;
       const field = s.units.filter((u) => u.team === team && u.cell >= 0).length;
-      C.stats.innerHTML = `코인 <b class="coin">${T.coins}</b> · 처치 ${s.kills[team]} · 필드 ${field} · 병영 ${bar}/${BALANCE.team.barracksSlots}`;
-      C.draw.textContent = `뽑기 (${BALANCE.draw.cost}코인) [D]`;
+      C.stats.innerHTML = `코인 <b class="coin">${T.coins}원</b> · 처치 ${s.kills[team]} · 필드 ${field} · 병영 ${bar}/${BALANCE.team.barracksSlots}`;
+      C.draw.textContent = `뽑기 ${BALANCE.draw.cost}원 [D]`;
       C.draw.disabled = !active || T.coins < BALANCE.draw.cost || bar >= BALANCE.team.barracksSlots;
+      C.auto.textContent = `자동 합성 ${T.autoMerge ? 'ON' : 'OFF'}`;
+      C.auto.classList.toggle('on', T.autoMerge);
+      C.auto.disabled = !active;
       C.ups.forEach((b, g) => {
         const cost = upgradeCost(s, team, g);
-        b.innerHTML = `${GROUP_KO[g]} 강화<br>Lv${T.upgrades[g]} · ${cost}코인`;
+        b.innerHTML = `${GROUP_KO[g]} 강화<br>Lv${T.upgrades[g]} · ${cost}원`;
         b.disabled = !active || T.coins < cost || T.upgrades[g] >= BALANCE.upgrades.maxLevel;
       });
+      C.wave.innerHTML = waveHtml;
     }
 
     const u = client.selected !== null ? s.units.find((x) => x.id === client.selected) : undefined;
@@ -180,17 +220,19 @@ export function mountUi(client: Client, newGame: () => void) {
       const atk = Math.round(unitAttack(s, u, d));
       const cdSec = (cooldownTicks(d) / TPS).toFixed(2);
       selText.innerHTML =
-        `<b class="tier-${d.tier}">${TIER_KO[d.tier]} ${d.name}</b> ${catSpan(d.category)} · ${u.team === 0 ? 'A' : 'B'}팀<br>` +
-        `공격력 ${atk} · 사거리 ${unitRange(d)} · 공격 간격 ${cdSec}s${BALANCE.units.byCategory[d.category].melee ? ' · 근접' : ''}` +
-        (d.trait ? `<br>특성 「${d.trait.name}」: ${TRAIT_KO[d.trait.kind](d.trait.value)}` : '');
+        `<b class="tier-${d.tier}">${TIER_KO[d.tier]} ${d.name}</b> ${catSpan(d.category)} · ${u.team === 0 ? 'A' : 'B'}팀 · 같은 유닛 ${n}개<br>` +
+        `공격력 ${atk} · 사거리 ${unitRange(d)} · 공격 간격 ${cdSec}s${BALANCE.units.byCategory[d.category].melee ? ' · 근접 (길 옆만)' : ''}` +
+        (d.trait ? `<br>특성 「${d.trait.name}」: ${TRAIT_KO[d.trait.kind](d.trait.value)}` : '') +
+        (mine && n >= BALANCE.merge.count ? '<br><span class="good">한 번 더 클릭하면 합성!</span>' : '');
       mergeBtn.textContent = `합성 ${Math.min(n, BALANCE.merge.count)}/${BALANCE.merge.count} (M)`;
       mergeBtn.disabled = !mine || n < BALANCE.merge.count;
-      sellBtn.textContent = `판매 +${BALANCE.units.sellRefundByTier[d.tier]} (S)`;
+      sellBtn.textContent = `판매 +${BALANCE.units.sellRefundByTier[d.tier]}원 (S)`;
       sellBtn.disabled = !mine;
       storeBtn.disabled = !mine || u.cell < 0;
       selRow.style.visibility = 'visible';
     } else {
-      selText.innerHTML = '<span class="dim">유닛을 클릭해 선택하세요.<br>상성: 검 → 창 → 기병 → 궁 → 책략 → 검 (화살표 방향으로 +60%)</span>';
+      selText.innerHTML =
+        '<span class="dim">유닛을 클릭해 선택하세요.<br>상성: 검 → 창 → 기병 → 궁 → 책략 → 검<br>▲▲ +60% · ▲ +25% · – 0 · ▼ -20% · ▼▼ -40%</span>';
       selRow.style.visibility = 'hidden';
     }
 
@@ -203,4 +245,3 @@ export function mountUi(client: Client, newGame: () => void) {
   setInterval(refresh, 100);
   refresh();
 }
-

@@ -1,0 +1,65 @@
+{
+  "sword_0": {
+    "name": "도부수",
+    "prompt": "orange accents, basic foot soldier holding a broad sword (dao) and a round wooden shield, simple cloth uniform and headband, normal rank"
+  },
+  "spear_0": {
+    "name": "창병",
+    "prompt": "green accents, basic foot soldier holding one simple spear upright, simple cloth uniform and conical hat, normal rank"
+  },
+  "cavalry_0": {
+    "name": "경기병",
+    "prompt": "red accents, light horseman riding a brown horse, rider holds a short spear, light cloth uniform, normal rank, the whole horse and rider visible"
+  },
+  "bow_0": {
+    "name": "궁병",
+    "prompt": "blue accents, basic archer holding a wooden bow with a quiver on the back, simple cloth uniform, normal rank"
+  },
+  "strategist_0": {
+    "name": "서생",
+    "prompt": "purple accents, young scholar in a light purple robe holding a rolled paper scroll, scholar hat, no weapon, normal rank"
+  },
+  "sword_1": {
+    "name": "쌍검병",
+    "prompt": "orange accents, skilled swordsman holding two swords, one in each hand, leather armor with orange sash, skilled rank"
+  },
+  "spear_1": {
+    "name": "장창병",
+    "prompt": "green accents, skilled pikeman holding one very long pike, leather and light metal armor with green trim, skilled rank"
+  },
+  "cavalry_1": {
+    "name": "철기병",
+    "prompt": "red accents, armored horseman riding an armored horse, rider in iron armor holding a lance, red cloth trim, skilled rank, the whole horse and rider visible"
+  },
+  "bow_1": {
+    "name": "연노병",
+    "prompt": "blue accents, skilled soldier holding a repeating crossbow (chu-ko-nu) with a box magazine on top, leather armor with blue trim, skilled rank"
+  },
+  "strategist_1": {
+    "name": "책사",
+    "prompt": "purple accents, strategist in a purple robe holding a white feather fan, scholar hat, calm smile, no weapon, skilled rank",
+    "cleanup": [
+      "--keep-pockets"
+    ]
+  },
+  "sword_2": {
+    "name": "단양병",
+    "prompt": "orange accents, elite heavy sword infantry in full ornate steel lamellar armor and helmet with an orange plume, holding a large broad sword, elite rank, rich detail"
+  },
+  "spear_2": {
+    "name": "함진영",
+    "prompt": "green accents, elite heavy spearman in thick lamellar armor and a full helmet, holding a long spear and a tall shield, green cape, elite rank, rich detail"
+  },
+  "cavalry_2": {
+    "name": "호표기",
+    "prompt": "red accents, elite heavy cavalryman on an armored warhorse, tiger-pattern helmet and tiger-striped cape, holding a halberd, elite rank, rich detail, the whole horse and rider visible"
+  },
+  "bow_2": {
+    "name": "선등사",
+    "prompt": "blue accents, elite crossbowman in ornate scale armor and a helmet with a blue plume, aiming a large crossbow, elite rank, rich detail"
+  },
+  "strategist_2": {
+    "name": "모사",
+    "prompt": "purple accents, senior advisor with a long grey beard in a dark purple embroidered robe, holding a tall wooden staff, tall official hat, no weapon, elite rank, rich detail"
+  }
+}

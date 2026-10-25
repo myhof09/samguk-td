@@ -11,6 +11,7 @@ import {
   enemyPos,
   GEO,
   getDef,
+  mergeCandidates,
   pointAt,
   unitAtCell,
   unitRange,
@@ -22,12 +23,18 @@ import type { Client } from './client';
 export const CATEGORY_KO: Record<Category, string> = { sword: '검', spear: '창', cavalry: '기병', bow: '궁', strategist: '책략' };
 const ENEMY_LETTER: Record<Category, string> = { sword: '검', spear: '창', cavalry: '기', bow: '궁', strategist: '책' };
 
+// Soldier sprites: art/sprites/soldiers/<category>_<tier>.png -> unit def "s:<category>:<tier>"
+const SPRITE_URLS = import.meta.glob('../../art/sprites/soldiers/*_[0-9].png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const spriteKey = (def: string) => 'spr_' + def.replace(/:/g, '_');
+
 const T = LOOK.tilePx;
 const MX = 16;
 const MY = 16;
 const BAR_Y = MY + GEO.height * T + 14; // barracks row top
 export const CANVAS_W = MX * 2 + GEO.width * T;
 export const CANVAS_H = BAR_Y + T + 26;
+const LONG_PRESS_MS = 550;
+const DRAG_PX = 8;
 
 const px = (tx: number) => MX + tx * T;
 const py = (ty: number) => MY + ty * T;
@@ -42,42 +49,72 @@ interface Shot {
   until: number;
 }
 
+interface Press {
+  unit: number;
+  x: number;
+  y: number;
+  dragging: boolean;
+  timer: Phaser.Time.TimerEvent;
+}
+
+interface Spot {
+  zone: number;
+  cell: number;
+  slot: number;
+}
+
 export class GameScene extends Phaser.Scene {
   private g!: Phaser.GameObjects.Graphics;
+  private over!: Phaser.GameObjects.Graphics;
   private unitText = new Map<number, Phaser.GameObjects.Text>();
+  private unitSprite = new Map<number, Phaser.GameObjects.Image>();
   private enemyText = new Map<number, Phaser.GameObjects.Text>();
   private shots: Shot[] = [];
   private castleText!: Phaser.GameObjects.Text;
   private alpha = 0;
+  private press: Press | null = null;
+  private hasSprite = new Set<string>();
 
   constructor(private client: Client) {
     super('game');
   }
 
+  preload() {
+    for (const [path, url] of Object.entries(SPRITE_URLS)) {
+      const m = path.match(/([a-z]+)_(\d)\.png$/);
+      if (!m) continue;
+      const def = `s:${m[1]}:${m[2]}`;
+      this.load.image(spriteKey(def), url);
+      this.hasSprite.add(def);
+    }
+  }
+
   create() {
+    for (const def of this.hasSprite) this.textures.get(spriteKey(def)).setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.drawStatic();
     this.g = this.add.graphics();
+    this.over = this.add.graphics().setDepth(30);
     this.castleText = this.add
       .text(px(GEO.castle.x), py(GEO.castle.y) + 2, '', { fontSize: '13px', color: '#fff', fontStyle: 'bold' })
       .setOrigin(0.5)
       .setDepth(5);
     this.input.mouse?.disableContextMenu();
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onClick(p));
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onDown(p));
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onMove(p));
+    this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.onUp(p));
+    this.input.on('gameout', () => this.cancelPress());
     this.client.onEvents((ev) => this.onSimEvents(ev));
   }
 
   private drawStatic() {
     const s = this.add.graphics();
-    // zone backgrounds, cells
     for (const zone of [0, 1]) {
       const ox = GEO.zoneOffsetX[zone];
       for (let c = 0; c < GEO.cellCount; c++) {
         const p = cellPos(GEO, zone, c);
-        const road = cellNextToRoad(GEO, c);
-        s.fillStyle(road ? 0x35553a : 0x2b4430, 1);
+        s.fillStyle(cellNextToRoad(GEO, c) ? 0x35553a : 0x2b4430, 1);
         s.fillRect(px(p.x - 0.5) + 1, py(p.y - 0.5) + 1, T - 2, T - 2);
       }
-      // road ring
       s.fillStyle(0x7a6146, 1);
       for (let x = 0; x < GEO.gridW + 2; x++) {
         for (const y of [0, GEO.gridH + 1]) s.fillRect(px(ox + x), py(y), T, T);
@@ -85,13 +122,11 @@ export class GameScene extends Phaser.Scene {
       for (let y = 1; y <= GEO.gridH; y++) {
         for (const x of [0, GEO.gridW + 1]) s.fillRect(px(ox + x), py(y), T, T);
       }
-      this.add
-        .text(px(ox) + 4, BAR_Y + T + 4, zone === 0 ? 'A팀 병영 (좌석 1·2)' : 'B팀 병영 (좌석 3·4)', {
-          fontSize: '13px',
-          color: '#cfd8dc',
-        });
+      this.add.text(px(ox) + 4, BAR_Y + T + 4, zone === 0 ? 'A팀 병영 (좌석 1·2)' : 'B팀 병영 (좌석 3·4)', {
+        fontSize: '13px',
+        color: '#cfd8dc',
+      });
     }
-    // connector + castle
     s.fillStyle(0x7a6146, 1);
     const gapX = GEO.castle.x - 0.5;
     s.fillRect(px(gapX), py(GEO.connectorY - 0.5), T, T);
@@ -100,13 +135,12 @@ export class GameScene extends Phaser.Scene {
     s.fillRect(px(gapX) + 4, py(GEO.castle.y - 0.5) + 4, T - 8, T * 1.5 - 8);
     s.lineStyle(2, 0xffe082, 1);
     s.strokeRect(px(gapX) + 4, py(GEO.castle.y - 0.5) + 4, T - 8, T * 1.5 - 8);
-    // spawn markers
     for (const side of [0, 1] as const) {
       const p0 = GEO.paths[side].points[0];
       s.fillStyle(0xb71c1c, 1);
-      s.fillTriangle(px(p0.x) - 10, py(p0.y) - 12, px(p0.x) - 10, py(p0.y) + 12, px(p0.x) + 12, py(p0.y));
+      const dir = side === 0 ? 1 : -1;
+      s.fillTriangle(px(p0.x) - 10 * dir, py(p0.y) - 12, px(p0.x) - 10 * dir, py(p0.y) + 12, px(p0.x) + 12 * dir, py(p0.y));
     }
-    // barracks slots
     for (const zone of [0, 1]) {
       for (let i = 0; i < BALANCE.team.barracksSlots; i++) {
         s.lineStyle(1, 0x607d8b, 1);
@@ -131,56 +165,104 @@ export class GameScene extends Phaser.Scene {
 
   // ------------------------------------------------------------ input
 
-  private onClick(p: Phaser.Input.Pointer) {
+  private spotAt(x: number, y: number): Spot | null {
+    const tx = (x - MX) / T;
+    const ty = (y - MY) / T;
+    for (const zone of [0, 1]) {
+      const cell = cellAt(GEO, zone, tx, ty);
+      if (cell >= 0) return { zone, cell, slot: -1 };
+      const sx = Math.floor(tx) - GEO.zoneOffsetX[zone];
+      if (y >= BAR_Y && y < BAR_Y + T && sx >= 0 && sx < BALANCE.team.barracksSlots) return { zone, cell: -1, slot: sx };
+    }
+    return null;
+  }
+
+  private unitAtSpot(sp: Spot): Unit | undefined {
+    const s = this.client.sim;
+    return sp.cell >= 0 ? unitAtCell(s, sp.zone as 0 | 1, sp.cell) : barracksOf(s, sp.zone as 0 | 1)[sp.slot];
+  }
+
+  private cancelPress() {
+    this.press?.timer.remove();
+    this.press = null;
+  }
+
+  private onDown(p: Phaser.Input.Pointer) {
+    const c = this.client;
+    const sp = this.spotAt(p.x, p.y);
+    const there = sp ? this.unitAtSpot(sp) : undefined;
+    if (p.rightButtonDown()) {
+      // right-click: sell own unit, otherwise deselect
+      if (there && there.team === c.team) c.send({ t: 'sell', seat: c.seat, unit: there.id });
+      c.selected = null;
+      return;
+    }
+    if (!sp) {
+      c.selected = null;
+      return;
+    }
+    if (sp.zone !== c.team) {
+      if (there) c.selected = there.id; // inspect only
+      else c.addLog(`좌석 ${c.seat}은(는) ${sp.zone === 0 ? 'A' : 'B'}구역을 조작할 수 없습니다`, 'warn');
+      return;
+    }
+    if (there) {
+      const id = there.id;
+      const timer = this.time.delayedCall(LONG_PRESS_MS, () => {
+        if (this.press && !this.press.dragging && this.press.unit === id) {
+          c.send({ t: 'sell', seat: c.seat, unit: id });
+          c.selected = null;
+          this.press = null;
+        }
+      });
+      this.press = { unit: id, x: p.x, y: p.y, dragging: false, timer };
+    }
+  }
+
+  private onMove(p: Phaser.Input.Pointer) {
+    if (!this.press || !p.isDown) return;
+    if (!this.press.dragging && Math.hypot(p.x - this.press.x, p.y - this.press.y) > DRAG_PX) {
+      this.press.dragging = true;
+      this.press.timer.remove();
+      this.client.selected = this.press.unit;
+    }
+  }
+
+  private onUp(p: Phaser.Input.Pointer) {
     const c = this.client;
     const s = c.sim;
-    if (p.rightButtonDown()) {
+    if (p.rightButtonReleased()) return;
+    const press = this.press;
+    this.cancelPress();
+    const sp = this.spotAt(p.x, p.y);
+
+    if (press?.dragging) {
+      if (sp && sp.zone === c.team) {
+        if (sp.cell >= 0) c.send({ t: 'place', seat: c.seat, unit: press.unit, cell: sp.cell });
+        else if (!this.unitAtSpot(sp)) c.send({ t: 'store', seat: c.seat, unit: press.unit });
+      }
       c.selected = null;
       return;
     }
-    const tx = (p.x - MX) / T;
-    const ty = (p.y - MY) / T;
-    let zone = -1;
-    let cell = -1;
-    let slot = -1;
-    for (const z of [0, 1]) {
-      const cc = cellAt(GEO, z, tx, ty);
-      if (cc >= 0) {
-        zone = z;
-        cell = cc;
-      }
-      const sx = Math.floor(tx) - GEO.zoneOffsetX[z];
-      if (p.y >= BAR_Y && p.y < BAR_Y + T && sx >= 0 && sx < BALANCE.team.barracksSlots) {
-        zone = z;
-        slot = sx;
-      }
-    }
-    if (zone < 0) {
-      c.selected = null;
-      return;
-    }
-    if (zone !== c.team) {
-      c.addLog(`좌석 ${c.seat}은(는) ${zone === 0 ? 'A' : 'B'}구역을 조작할 수 없습니다`, 'warn');
-      return;
-    }
-    const there = cell >= 0 ? unitAtCell(s, zone, cell) : barracksOf(s, zone)[slot];
+    if (!sp || sp.zone !== c.team) return;
+    const there = this.unitAtSpot(sp);
     const sel = c.selected !== null ? s.units.find((u) => u.id === c.selected && u.team === c.team) : undefined;
 
-    if (sel && cell >= 0) {
-      if (there === sel) c.selected = null;
-      else if (there && sel.cell >= 0 && !p.event.shiftKey) c.selected = there.id; // field -> field click: reselect
-      else {
-        c.send({ t: 'place', seat: c.seat, unit: sel.id, cell });
+    if (there && press && press.unit === there.id) {
+      // click on a unit: second click on the selected one merges when 3 identical exist
+      if (sel === there && mergeCandidates(s, there).length >= BALANCE.merge.count) {
+        c.send({ t: 'merge', seat: c.seat, unit: there.id });
         c.selected = null;
-      }
+      } else if (sel === there) c.selected = null;
+      else c.selected = there.id;
       return;
     }
-    if (sel && slot >= 0 && !there && sel.cell >= 0) {
-      c.send({ t: 'store', seat: c.seat, unit: sel.id });
-      c.selected = null;
-      return;
+    // click on an empty spot with a selection: move there
+    if (sel && !there) {
+      if (sp.cell >= 0) c.send({ t: 'place', seat: c.seat, unit: sel.id, cell: sp.cell });
+      else if (sel.cell >= 0) c.send({ t: 'store', seat: c.seat, unit: sel.id });
     }
-    c.selected = there ? (there.id === c.selected ? null : there.id) : null;
+    c.selected = null;
   }
 
   // ------------------------------------------------------------ events
@@ -204,7 +286,7 @@ export class GameScene extends Phaser.Scene {
     const t = this.add
       .text(x, y, text, { fontSize: `${size}px`, color, fontStyle: 'bold', stroke: '#000', strokeThickness: 3 })
       .setOrigin(0.5)
-      .setDepth(20);
+      .setDepth(34);
     this.tweens.add({ targets: t, y: y - 26, alpha: 0, duration: 650, onComplete: () => t.destroy() });
   }
 
@@ -221,20 +303,22 @@ export class GameScene extends Phaser.Scene {
     const g = this.g;
     const now = this.time.now;
     g.clear();
+    this.over.clear();
 
     const sel = c.selected !== null ? s.units.find((u) => u.id === c.selected) : undefined;
     if (c.selected !== null && !sel) c.selected = null;
+    const dragging = this.press?.dragging ? s.units.find((u) => u.id === this.press!.unit) : undefined;
+    const focus = dragging ?? sel;
 
-    // valid cells for the selected unit
-    if (sel && sel.team === c.team) {
-      const def = getDef(sel.def);
+    // valid cells for the selected / dragged unit
+    if (focus && focus.team === c.team) {
+      const def = getDef(focus.def);
       for (let cell = 0; cell < GEO.cellCount; cell++) {
-        const p = cellPos(GEO, sel.team, cell);
+        const p = cellPos(GEO, focus.team, cell);
         g.fillStyle(canStandOn(def, cell) ? 0x81c784 : 0xe57373, 0.14);
         g.fillRect(px(p.x - 0.5) + 1, py(p.y - 0.5) + 1, T - 2, T - 2);
       }
     }
-    // active team zone outline
     const ox = GEO.zoneOffsetX[c.team];
     g.lineStyle(3, 0xffeb3b, 0.6);
     g.strokeRect(px(ox), py(0), (GEO.gridW + 2) * T, GEO.height * T);
@@ -250,34 +334,73 @@ export class GameScene extends Phaser.Scene {
     this.castleText.setText(`성\n${s.castleHp}`);
 
     // units
+    const twins = sel ? sel.def : null;
+    const pulse = 0.5 + 0.5 * Math.sin(now / 150);
     const seenU = new Set<number>();
     for (const u of s.units) {
       const def = getDef(u.def);
-      const { x, y } = this.unitScreenPos(u);
-      const r = T * (def.tier >= 3 ? 0.38 : 0.33);
+      let { x, y } = this.unitScreenPos(u);
+      if (u === dragging) {
+        const ptr = this.input.activePointer;
+        x = ptr.x;
+        y = ptr.y;
+      }
+      const r = T * (def.tier >= 3 ? 0.38 : 0.36);
       if (u === sel && u.cell >= 0) {
         g.lineStyle(1, 0xffffff, 0.5);
         g.fillStyle(0xffffff, 0.06);
         g.fillCircle(x, y, unitRange(def) * T);
         g.strokeCircle(x, y, unitRange(def) * T);
       }
-      g.fillStyle(LOOK.categoryColor[def.category], 1);
-      g.fillCircle(x, y, r);
-      g.lineStyle(def.tier >= 3 ? 4 : 3, LOOK.tierRingColor[def.tier], 1);
-      g.strokeCircle(x, y, r);
-      if (u === sel) {
-        g.lineStyle(2, 0xffffff, 1);
-        g.strokeCircle(x, y, r + 5);
+      const gr = u === dragging ? this.over : g;
+      const sprite = this.hasSprite.has(def.key);
+      // category color ring (sprites keep a translucent disc + ring, generals a solid circle)
+      gr.fillStyle(LOOK.categoryColor[def.category], sprite ? 0.28 : 1);
+      gr.fillCircle(x, y, r);
+      gr.lineStyle(def.tier >= 3 ? 4 : 3, sprite ? LOOK.categoryColor[def.category] : LOOK.tierRingColor[def.tier], 1);
+      gr.strokeCircle(x, y, r);
+      if (twins && u.def === twins && u.team === sel!.team) {
+        gr.lineStyle(2, 0xffffff, u === sel ? 1 : 0.4 + 0.5 * pulse);
+        gr.strokeCircle(x, y, r + 5);
       }
       seenU.add(u.id);
-      let t = this.unitText.get(u.id);
-      if (!t) {
-        t = this.add.text(0, 0, '', { fontSize: '14px', color: '#fff', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(10);
-        this.unitText.set(u.id, t);
+      if (sprite) {
+        let img = this.unitSprite.get(u.id);
+        if (!img || img.texture.key !== spriteKey(def.key)) {
+          img?.destroy();
+          img = this.add.image(0, 0, spriteKey(def.key)).setOrigin(0.5, 0.62);
+          this.unitSprite.set(u.id, img);
+        }
+        img.setPosition(Math.round(x), Math.round(y)).setDepth(u === dragging ? 31 : 6);
+        this.unitText.get(u.id)?.destroy();
+        this.unitText.delete(u.id);
+      } else {
+        this.unitSprite.get(u.id)?.destroy();
+        this.unitSprite.delete(u.id);
+        let t = this.unitText.get(u.id);
+        if (!t) {
+          t = this.add.text(0, 0, '', { fontSize: '14px', color: '#fff', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5);
+          this.unitText.set(u.id, t);
+        }
+        t.setText(def.short).setPosition(x, y).setFontSize(def.short.length > 1 ? 12 : 15).setDepth(u === dragging ? 32 : 10);
       }
-      t.setText(def.short).setPosition(x, y).setFontSize(def.short.length > 1 ? 12 : 15);
     }
     for (const [id, t] of this.unitText) if (!seenU.has(id)) (t.destroy(), this.unitText.delete(id));
+    for (const [id, t] of this.unitSprite) if (!seenU.has(id)) (t.destroy(), this.unitSprite.delete(id));
+
+    // drop target while dragging
+    if (dragging) {
+      const ptr = this.input.activePointer;
+      const sp = this.spotAt(ptr.x, ptr.y);
+      if (sp && sp.zone === c.team) {
+        const ok = sp.cell >= 0 ? canStandOn(getDef(dragging.def), sp.cell) : true;
+        const pos = sp.cell >= 0 ? cellPos(GEO, sp.zone, sp.cell) : null;
+        const rx = pos ? px(pos.x - 0.5) : px(GEO.zoneOffsetX[sp.zone] + sp.slot);
+        const ry = pos ? py(pos.y - 0.5) : BAR_Y;
+        this.over.lineStyle(3, ok ? 0x81c784 : 0xe57373, 1);
+        this.over.strokeRect(rx + 2, ry + 2, T - 4, T - 4);
+      }
+    }
 
     // shots
     this.shots = this.shots.filter((sh) => sh.until > now);
@@ -286,7 +409,8 @@ export class GameScene extends Phaser.Scene {
       g.lineBetween(sh.x0, sh.y0, sh.x1, sh.y1);
     }
 
-    // enemies (interpolated along the path)
+    // enemies (interpolated along the path), drawn above the unit sprites
+    const eg = this.over;
     const seenE = new Set<number>();
     for (const e of s.enemies) {
       let spd = BALANCE.enemies.speed[e.tier] / BALANCE.ticksPerSecond;
@@ -295,25 +419,25 @@ export class GameScene extends Phaser.Scene {
       const x = px(p.x);
       const y = py(p.y);
       const half = e.tier === 'boss' ? T * 0.42 : e.tier === 'normal' ? T * 0.22 : T * 0.28;
-      g.fillStyle(LOOK.factionColor[e.faction % LOOK.factionColor.length], 1);
-      g.fillRect(x - half, y - half, half * 2, half * 2);
-      g.lineStyle(e.tier === 'normal' ? 2 : 3, e.tier === 'normal' ? LOOK.categoryColor[e.category] : 0xffffff, 1);
-      g.strokeRect(x - half, y - half, half * 2, half * 2);
+      eg.fillStyle(LOOK.factionColor[e.faction % LOOK.factionColor.length], 1);
+      eg.fillRect(x - half, y - half, half * 2, half * 2);
+      eg.lineStyle(e.tier === 'normal' ? 2 : 3, e.tier === 'normal' ? LOOK.categoryColor[e.category] : 0xffffff, 1);
+      eg.strokeRect(x - half, y - half, half * 2, half * 2);
       if (e.slowTicks > 0) {
-        g.lineStyle(2, 0x80deea, 1);
-        g.strokeRect(x - half - 3, y - half - 3, half * 2 + 6, half * 2 + 6);
+        eg.lineStyle(2, 0x80deea, 1);
+        eg.strokeRect(x - half - 3, y - half - 3, half * 2 + 6, half * 2 + 6);
       }
-      g.fillStyle(0x000000, 0.7);
-      g.fillRect(x - half, y - half - 6, half * 2, 4);
-      g.fillStyle(0xef5350, 1);
-      g.fillRect(x - half, y - half - 6, half * 2 * Math.max(0, e.hp / e.maxHp), 4);
+      eg.fillStyle(0x000000, 0.7);
+      eg.fillRect(x - half, y - half - 6, half * 2, 4);
+      eg.fillStyle(0xef5350, 1);
+      eg.fillRect(x - half, y - half - 6, half * 2 * Math.max(0, e.hp / e.maxHp), 4);
       seenE.add(e.id);
       let t = this.enemyText.get(e.id);
       if (!t) {
         t = this.add
           .text(0, 0, ENEMY_LETTER[e.category], { fontSize: e.tier === 'boss' ? '18px' : '11px', color: hex(LOOK.categoryColor[e.category]), fontStyle: 'bold', stroke: '#000', strokeThickness: 3 })
           .setOrigin(0.5)
-          .setDepth(9);
+          .setDepth(33);
         this.enemyText.set(e.id, t);
       }
       t.setPosition(x, y);

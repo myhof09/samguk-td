@@ -2,7 +2,7 @@
 // Only + - * / sqrt floor round are used on numbers so results are bit-identical
 // across JS engines (needed for lockstep co-op later).
 
-import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, TIERS, type Category, type EnemyTier } from '../../config/balance';
+import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, TIERS, type Category, type Difficulty, type EnemyTier } from '../../config/balance';
 import { counterIndex, GENERALS_BY_TIER, getDef, soldierKey, type UnitDef } from './defs';
 import { buildMap, cellNextToRoad, cellPos, pointAt, type MapGeo } from './map';
 import { pickWeighted, rand, randInt } from './rng';
@@ -34,6 +34,8 @@ export interface Enemy {
   hp: number;
   maxHp: number;
   dist: number;
+  x: number; // cached path position (tiles), updated when the enemy moves
+  y: number;
   slowTicks: number;
   slow: number;
 }
@@ -41,6 +43,7 @@ export interface Enemy {
 export interface Team {
   coins: number;
   upgrades: [number, number, number];
+  autoMerge: boolean;
 }
 
 export interface Spawn {
@@ -49,6 +52,7 @@ export interface Spawn {
 }
 
 export interface SimState {
+  difficulty: Difficulty;
   tick: number;
   rng: number;
   phase: Phase;
@@ -74,7 +78,8 @@ export type Command =
   | { t: 'store'; seat: Seat; unit: number }
   | { t: 'merge'; seat: Seat; unit: number }
   | { t: 'sell'; seat: Seat; unit: number }
-  | { t: 'upgrade'; seat: Seat; group: number };
+  | { t: 'upgrade'; seat: Seat; group: number }
+  | { t: 'autoMerge'; seat: Seat; on: boolean };
 
 export type SimEvent =
   | { e: 'shot'; unit: number; enemy: number; x0: number; y0: number; x1: number; y1: number; category: Category }
@@ -90,8 +95,9 @@ export const GEO: MapGeo = buildMap();
 
 // ---------------------------------------------------------------- setup
 
-export function createSim(seed: number): SimState {
+export function createSim(seed: number, difficulty: Difficulty = 'normal'): SimState {
   const s: SimState = {
+    difficulty,
     tick: 0,
     rng: seed >>> 0,
     phase: 'prep',
@@ -115,7 +121,7 @@ export function createSim(seed: number): SimState {
 }
 
 function newTeam(): Team {
-  return { coins: BALANCE.team.startCoins, upgrades: [0, 0, 0] };
+  return { coins: BALANCE.team.startCoins, upgrades: [0, 0, 0], autoMerge: false };
 }
 
 // ---------------------------------------------------------------- queries
@@ -164,17 +170,18 @@ export function cooldownTicks(def: UnitDef): number {
 }
 
 export function enemyPos(e: Enemy) {
-  return pointAt(GEO.paths[e.side], e.dist);
+  return { x: e.x, y: e.y };
 }
 
 export function mergeCandidates(s: SimState, u: Unit): Unit[] {
   return s.units.filter((o) => o.team === u.team && o.def === u.def);
 }
 
-export function enemyMaxHp(round: number, tier: EnemyTier): number {
+export function enemyMaxHp(round: number, tier: EnemyTier, difficulty: Difficulty = 'normal'): number {
   const r = round - 1;
   const b = BALANCE.enemies;
-  return Math.round(b.baseHp * (1 + b.hpLinear * r + b.hpQuad * r * r) * b.tierHp[tier]);
+  const d = BALANCE.difficulty[difficulty].enemyHp;
+  return Math.round(b.baseHp * (1 + b.hpLinear * r + b.hpQuad * r * r) * b.tierHp[tier] * d);
 }
 
 export function roundAllowance(round: number): number {
@@ -257,31 +264,11 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
     case 'merge': {
       const u = ownUnit(s, c.seat, c.unit);
       if (!u) return reject(ev, c.seat, '유닛 없음');
-      const others = mergeCandidates(s, u)
-        .filter((o) => o.id !== u.id)
-        .slice(0, BALANCE.merge.count - 1);
-      if (others.length < BALANCE.merge.count - 1) return reject(ev, c.seat, `같은 유닛 ${BALANCE.merge.count}개 필요`);
-      const fromDef = unitDef(u);
-      const newDef = rollMergeDef(s, fromDef);
-      const freed = others.map((o) => ({ cell: o.cell, slot: o.slot }));
-      s.units = s.units.filter((x) => !others.includes(x));
-      u.def = newDef;
-      u.cooldown = 0;
-      if (u.cell >= 0 && !canStandOn(getDef(newDef), u.cell)) {
-        // Only reachable with merge.keepCategory = false: move somewhere legal.
-        const spot = freed.find((f) => f.slot >= 0) ?? freed.find((f) => f.cell >= 0 && canStandOn(getDef(newDef), f.cell));
-        if (spot) {
-          u.cell = spot.cell;
-          u.slot = spot.slot;
-        } else {
-          const slot = freeSlot(s, team);
-          if (slot >= 0) {
-            u.cell = -1;
-            u.slot = slot;
-          }
-        }
-      }
-      ev.push({ e: 'merge', team, from: fromDef.key, to: newDef });
+      if (!doMerge(s, u, ev)) return reject(ev, c.seat, `같은 유닛 ${BALANCE.merge.count}개 필요`);
+      return;
+    }
+    case 'autoMerge': {
+      T.autoMerge = !!c.on;
       return;
     }
     case 'sell': {
@@ -301,6 +288,57 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
       T.upgrades[g]++;
       return;
     }
+  }
+}
+
+/** Merge u with identical units of its team. Returns false when there are not enough. */
+export function doMerge(s: SimState, u: Unit, ev: SimEvent[]): boolean {
+  const team = u.team;
+  const others = mergeCandidates(s, u)
+    .filter((o) => o.id !== u.id)
+    .slice(0, BALANCE.merge.count - 1);
+  if (others.length < BALANCE.merge.count - 1) return false;
+  const fromDef = unitDef(u);
+  const newDef = rollMergeDef(s, fromDef);
+  const freed = others.map((o) => ({ cell: o.cell, slot: o.slot }));
+  s.units = s.units.filter((x) => !others.includes(x));
+  u.def = newDef;
+  u.cooldown = 0;
+  if (u.cell >= 0 && !canStandOn(getDef(newDef), u.cell)) {
+    // Only reachable with merge.keepCategory = false: move somewhere legal.
+    const spot = freed.find((f) => f.slot >= 0) ?? freed.find((f) => f.cell >= 0 && canStandOn(getDef(newDef), f.cell));
+    if (spot) {
+      u.cell = spot.cell;
+      u.slot = spot.slot;
+    } else {
+      const slot = freeSlot(s, team);
+      if (slot >= 0) {
+        u.cell = -1;
+        u.slot = slot;
+      }
+    }
+  }
+  ev.push({ e: 'merge', team, from: fromDef.key, to: newDef });
+  return true;
+}
+
+/** Teams with auto-merge on merge one triple (lowest tier first, ancients excluded). */
+function autoMerge(s: SimState, ev: SimEvent[]) {
+  if (s.tick % BALANCE.merge.autoEveryTicks !== 0) return;
+  for (const team of [0, 1] as const) {
+    if (!s.teams[team].autoMerge) continue;
+    let best: Unit | undefined;
+    let bestTier = 99;
+    for (const u of s.units) {
+      if (u.team !== team) continue;
+      const tier = unitDef(u).tier;
+      if (tier >= MAX_TIER || tier >= bestTier) continue;
+      if (mergeCandidates(s, u).length >= BALANCE.merge.count) {
+        best = u;
+        bestTier = tier;
+      }
+    }
+    if (best) doMerge(s, best, ev);
   }
 }
 
@@ -347,7 +385,8 @@ function spawn(s: SimState) {
   if (s.waveSpawned >= s.wave.length || s.roundTick % interval !== 0) return;
   const w = s.wave[s.waveSpawned++];
   for (const side of [0, 1] as const) {
-    const hp = enemyMaxHp(s.round, w.tier);
+    const hp = enemyMaxHp(s.round, w.tier, s.difficulty);
+    const start = GEO.paths[side].points[0];
     s.enemies.push({
       id: s.nextId++,
       side,
@@ -357,6 +396,8 @@ function spawn(s: SimState) {
       hp,
       maxHp: hp,
       dist: 0,
+      x: start.x,
+      y: start.y,
       slowTicks: 0,
       slow: 0,
     });
@@ -474,6 +515,9 @@ function moveEnemies(s: SimState, ev: SimEvent[]) {
       e.slowTicks--;
     }
     e.dist += speed;
+    const p = pointAt(GEO.paths[e.side], e.dist);
+    e.x = p.x;
+    e.y = p.y;
     if (e.dist >= GEO.paths[e.side].length) {
       const damage = BALANCE.castle.damageByEnemyTier[e.tier];
       s.castleHp = Math.max(0, s.castleHp - damage);
@@ -495,6 +539,7 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
   const ev: SimEvent[] = [];
   if (s.phase === 'lost' || s.phase === 'won') return ev;
   for (const c of commands) applyCommand(s, c, ev);
+  autoMerge(s, ev);
 
   if (s.phase === 'prep') {
     if (s.tick >= BALANCE.rounds.prepSeconds * TPS) {

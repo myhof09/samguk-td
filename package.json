@@ -7,7 +7,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "simulate": "vitest run test/botrun.test.ts"
+    "sim": "tsx scripts/sim.ts",
+    "deploy": "npm run build && wrangler pages deploy dist --project-name samguk-td --branch main --commit-dirty=true"
   },
   "author": "",
   "license": "ISC",
@@ -16,9 +17,12 @@
     "phaser": "^3.90.0"
   },
   "devDependencies": {
+    "@types/node": "^26.6.5",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.3.5",
-    "vitest": "^5.0.5"
+    "vitest": "^5.0.5",
+    "wrangler": "^4.152.0"
   },
   "private": true
 }

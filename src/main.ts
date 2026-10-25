@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { DIFFICULTIES, type Difficulty } from '../config/balance';
 import { Client } from './game/client';
 import { CANVAS_H, CANVAS_W, GameScene } from './game/scene';
 import { mountUi } from './game/ui';
@@ -6,7 +7,8 @@ import { mountUi } from './game/ui';
 const params = new URLSearchParams(location.search);
 const seedParam = params.get('seed');
 const randomSeed = () => (Math.random() * 0xffffffff) >>> 0;
-const client = new Client(seedParam !== null ? Number(seedParam) : randomSeed());
+const diffParam = params.get('difficulty') as Difficulty | null;
+const client = new Client(seedParam !== null ? Number(seedParam) : randomSeed(), diffParam && DIFFICULTIES.includes(diffParam) ? diffParam : 'normal');
 
 new Phaser.Game({
   type: Phaser.AUTO,
@@ -18,7 +20,7 @@ new Phaser.Game({
   scene: new GameScene(client),
 });
 
-mountUi(client, () => client.reset(randomSeed()));
+mountUi(client, (d) => client.reset(randomSeed(), d));
 client.start();
 
 // debug handle for testing in the console

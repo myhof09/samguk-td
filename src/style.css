@@ -105,7 +105,6 @@ button.on {
   margin-top: 6px;
 }
 .log {
-  grid-column: 1 / 4;
   font-size: 13px;
   min-height: 60px;
 }
@@ -143,3 +142,39 @@ button.on {
 .tier-3 { color: #ffd34d; }
 .tier-4 { color: #ff7a3d; }
 .tier-5 { color: #ff3df0; }
+
+select {
+  background: #263238;
+  color: #e0e6e9;
+  border: 1px solid #455a64;
+  border-radius: 4px;
+  padding: 4px;
+  font: inherit;
+  font-size: 13px;
+}
+.team .row .big {
+  flex: 1;
+  font-size: 14px;
+}
+.team .row {
+  margin-bottom: 4px;
+}
+.wave {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.mus .mu {
+  margin-right: 6px;
+  white-space: nowrap;
+}
+.up2 { color: #ff5252; }
+.up1 { color: #ffab40; }
+.even { color: #b0bec5; }
+.down1 { color: #82b1ff; }
+.down2 { color: #5c6bc0; }
+.center {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

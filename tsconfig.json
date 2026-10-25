@@ -10,7 +10,7 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "noEmit": true,
-    "types": []
+    "types": ["node", "vite/client"]
   },
-  "include": ["src", "config", "test", "vite.config.ts"]
+  "include": ["src", "config", "test", "scripts", "vite.config.ts"]
 }

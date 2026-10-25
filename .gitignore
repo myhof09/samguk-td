@@ -3,3 +3,7 @@ dist/
 .env
 .env.*
 *.log
+# large AI drafts/benchmarks stay local; chosen finals are committed
+art/raw/**/draft_*
+art/raw/**/bench_*
+.wrangler/

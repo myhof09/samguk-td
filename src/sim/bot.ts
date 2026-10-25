@@ -1,8 +1,7 @@
-// Simple deterministic auto-player, used by tests/balance runs and the "auto" toggle.
+// Greedy deterministic auto-player: used by the headless simulator, tests and the "자동" toggle.
 // Returns at most one command per call; call it every few ticks.
 
 import { BALANCE } from '../../config/balance';
-import { getDef } from './defs';
 import { cellNextToRoad } from './map';
 import {
   barracksOf,
@@ -16,46 +15,74 @@ import {
   type Seat,
   type SimState,
   type TeamId,
+  type Unit,
 } from './sim';
+
+const MAX_TIER = 5;
 
 export function botCommand(s: SimState, team: TeamId, seat: Seat = team === 0 ? 1 : 3): Command | undefined {
   if (s.phase === 'lost' || s.phase === 'won') return;
   const T = s.teams[team];
   const mine = s.units.filter((u) => u.team === team);
+  const tierOf = (u: Unit) => unitDef(u).tier;
 
-  // 1. merge whenever possible (lowest tier first)
-  const mergeable = mine
-    .filter((u) => mergeCandidates(s, u).length >= BALANCE.merge.count && unitDef(u).tier < 5)
-    .sort((a, b) => unitDef(a).tier - unitDef(b).tier || a.id - b.id);
-  if (mergeable.length) return { t: 'merge', seat, unit: mergeable[0].id };
+  // 1. merge (lowest tier first, never ancients)
+  let merge: Unit | undefined;
+  for (const u of mine) {
+    if (tierOf(u) >= MAX_TIER || (merge && tierOf(merge) <= tierOf(u))) continue;
+    if (mergeCandidates(s, u).length >= BALANCE.merge.count) merge = u;
+  }
+  if (merge) return { t: 'merge', seat, unit: merge.id };
 
-  // 2. place barracks units on the field
-  const bar = barracksOf(s, team).filter((u) => u !== undefined);
-  for (const u of bar) {
+  // 2. place barracks units; melee next to the road, ranged prefer inner cells
+  const bar = barracksOf(s, team).filter((u): u is Unit => u !== undefined);
+  const field = mine.filter((u) => u.cell >= 0);
+  for (const u of [...bar].sort((a, b) => tierOf(b) - tierOf(a) || a.id - b.id)) {
     const def = unitDef(u);
+    const melee = BALANCE.units.byCategory[def.category].melee;
     let best = -1;
     for (let c = 0; c < GEO.cellCount; c++) {
       if (unitAtCell(s, team, c) || !canStandOn(def, c)) continue;
-      // ranged units prefer inner cells to leave road-side cells to melee
-      if (best < 0 || (!BALANCE.units.byCategory[def.category].melee && !cellNextToRoad(GEO, c) && cellNextToRoad(GEO, best))) best = c;
+      if (best < 0 || (!melee && !cellNextToRoad(GEO, c) && cellNextToRoad(GEO, best))) best = c;
     }
     if (best >= 0) return { t: 'place', seat, unit: u.id, cell: best };
+    // field full: swap out the weakest field unit this one can replace
+    let weakest: Unit | undefined;
+    for (const f of field) {
+      if (tierOf(f) >= def.tier || !canStandOn(def, f.cell)) continue;
+      if (!weakest || tierOf(f) < tierOf(weakest)) weakest = f;
+    }
+    if (weakest) return { t: 'place', seat, unit: u.id, cell: weakest.cell };
   }
 
-  // 3. upgrade the group we have most attack in, when rich
+  // 3. upgrade once the field is mostly built
   const groups = [0, 0, 0];
-  for (const u of mine) groups[BALANCE.upgrades.groupOfTier[unitDef(u).tier]] += BALANCE.units.attackByTier[unitDef(u).tier];
+  for (const u of field) groups[BALANCE.upgrades.groupOfTier[tierOf(u)]] += BALANCE.units.attackByTier[tierOf(u)];
   const g = groups.indexOf(Math.max(...groups));
-  if (groups[g] > 0 && T.coins >= upgradeCost(s, team, g) + BALANCE.draw.cost * 2) return { t: 'upgrade', seat, group: g };
+  if (
+    field.length >= BALANCE.bot.upgradeFromFieldUnits &&
+    T.upgrades[g] < BALANCE.upgrades.maxLevel &&
+    T.coins >= upgradeCost(s, team, g)
+  ) {
+    return { t: 'upgrade', seat, group: g };
+  }
 
   // 4. draw
   const free = bar.length < BALANCE.team.barracksSlots;
   if (T.coins >= BALANCE.draw.cost && free) return { t: 'draw', seat };
 
-  // 5. barracks full and nothing placeable: sell the weakest barracks unit
+  // 5. barracks full and nothing placeable: sell the weakest unit with the fewest copies
   if (!free) {
-    const weakest = [...bar].sort((a, b) => getDef(a.def).tier - getDef(b.def).tier || a.id - b.id)[0];
-    if (weakest) return { t: 'sell', seat, unit: weakest.id };
+    let sell: Unit | undefined;
+    let key = Infinity;
+    for (const u of bar) {
+      const k = tierOf(u) * 10 + mergeCandidates(s, u).length;
+      if (k < key) {
+        key = k;
+        sell = u;
+      }
+    }
+    if (sell) return { t: 'sell', seat, unit: sell.id };
   }
   return;
 }

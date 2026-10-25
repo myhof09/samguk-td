@@ -7,6 +7,7 @@ import {
   cellNextToRoad,
   counterMultiplier,
   createSim,
+  enemyMaxHp,
   GEO,
   getDef,
   hashState,
@@ -116,6 +117,23 @@ describe('merge odds', () => {
   });
 });
 
+describe('auto merge + difficulty', () => {
+  it('auto-merge toggle merges triples by itself, only for that team', () => {
+    const s = createSim(4);
+    for (const team of [0, 1] as const)
+      for (let i = 0; i < 3; i++) s.units.push({ id: s.nextId++, team, def: soldierKey('sword', 0), cell: -1, slot: i, cooldown: 0 });
+    step(s, [{ t: 'autoMerge', seat: 4, on: true }]);
+    for (let i = 0; i < BALANCE.merge.autoEveryTicks; i++) step(s);
+    expect(s.units.filter((u) => u.team === 1).length).toBe(1);
+    expect(s.units.filter((u) => u.team === 0).length).toBe(3);
+  });
+
+  it('difficulty scales enemy hp', () => {
+    expect(enemyMaxHp(10, 'normal', 'hard')).toBeGreaterThan(enemyMaxHp(10, 'normal', 'normal'));
+    expect(enemyMaxHp(10, 'normal', 'easy')).toBeLessThan(enemyMaxHp(10, 'normal', 'normal'));
+  });
+});
+
 describe('counter multipliers', () => {
   it('follows the sword > spear > cavalry > bow > strategist > sword cycle', () => {
     expect(counterMultiplier('sword', 'spear')).toBe(1.6);
@@ -197,7 +215,7 @@ describe('castle damage', () => {
     let id = 1000;
     const mk = (tier: 'normal' | 'rare' | 'elite' | 'legend' | 'boss') => ({
       id: id++, side: 0 as const, tier, category: 'sword' as const, faction: 0,
-      hp: 1, maxHp: 1, dist: GEO.paths[0].length - 0.001, slowTicks: 0, slow: 0,
+      hp: 1, maxHp: 1, dist: GEO.paths[0].length - 0.001, x: 0, y: 0, slowTicks: 0, slow: 0,
     });
     s.phase = 'running';
     s.round = 1;

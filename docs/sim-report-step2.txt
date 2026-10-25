@@ -1,0 +1,156 @@
+
+=== 2000 games, difficulty easy, 148.1s ===
+clear rate: 98.9% (1978/2000)
+average round reached: 59.9   average castle HP left (wins): 97.0
+most common losing rounds: R52 (8), R51 (7), R42 (4), R41 (1), R31 (1)
+rounds with the most castle damage (avg HP lost per game): R41 0.80, R42 0.69, R11 0.59, R21 0.53, R31 0.51, R52 0.48, R51 0.30, R32 0.16
+average power per tier (units owned after R20 | at game end, field attack/s at game end):
+  normal   units  10.7 |   0.6   atk/s       0
+  skilled  units  10.8 |   0.9   atk/s       1
+  elite    units  10.7 |   1.4   atk/s      12
+  rare     units  22.7 |  12.0   atk/s     564
+  legend   units   8.4 |  16.4   atk/s    5071
+  ancient  units   2.2 |  55.3   atk/s   72576
+generals owned after R20 (share of winning games | clear rate when owned):
+  여몽　　  94.5% |  98.8% (1891 games)
+  안량　　  91.1% |  98.8% (1823 games)
+  장합　　  91.0% |  99.0% (1818 games)
+  서황　　  90.4% |  98.9% (1807 games)
+  감녕　　  89.4% |  98.9% (1787 games)
+  태사자　  88.5% |  98.9% (1770 games)
+  황충　　  88.2% |  99.0% (1763 games)
+  전위　　  87.7% |  99.0% (1752 games)
+  하후연　  87.5% |  98.9% (1750 games)
+  위연　　  86.8% |  98.8% (1737 games)
+  허저　　  86.3% |  98.8% (1727 games)
+  하후돈　  85.3% |  98.8% (1707 games)
+  유비　　  78.8% |  98.9% (1576 games)
+  주유　　  78.7% |  99.0% (1572 games)
+  육손　　  63.9% |  99.4% (1272 games)
+  장료　　  63.8% |  99.2% (1272 games)
+  장비　　  63.2% |  99.1% (1261 games)
+  손책　　  62.9% |  99.4% (1252 games)
+  조운　　  62.7% |  98.9% (1254 games)
+  마초　　  62.0% |  99.0% (1238 games)
+  조조　　  38.5% |  99.5% (765 games)
+  여포　　  36.8% |  99.7% (730 games)
+  사마의　  36.6% |  99.9% (725 games)
+  관우　　  35.4% |  99.3% (706 games)
+  제갈량　  34.0% |  99.7% (674 games)
+
+=== 2000 games, difficulty normal, 136.5s ===
+clear rate: 76.2% (1524/2000)
+average round reached: 55.6   average castle HP left (wins): 76.9
+most common losing rounds: R42 (128), R52 (115), R31 (64), R41 (52), R32 (37)
+rounds with the most castle damage (avg HP lost per game): R42 8.44, R21 6.34, R31 6.22, R52 5.34, R11 4.38, R32 4.06, R41 3.88, R51 1.29
+average power per tier (units owned after R20 | at game end, field attack/s at game end):
+  normal   units  10.7 |   1.8   atk/s       6
+  skilled  units  10.7 |   2.5   atk/s      30
+  elite    units  10.8 |   3.3   atk/s     117
+  rare     units  22.7 |  13.9   atk/s    1249
+  legend   units   8.2 |  16.2   atk/s    5163
+  ancient  units   2.1 |  47.2   atk/s   61455
+generals owned after R20 (share of winning games | clear rate when owned):
+  여몽　　  92.7% |  76.0% (1859 games)
+  안량　　  90.6% |  75.7% (1824 games)
+  감녕　　  90.5% |  76.4% (1805 games)
+  장합　　  90.3% |  75.9% (1813 games)
+  서황　　  90.1% |  76.4% (1798 games)
+  황충　　  89.6% |  76.9% (1774 games)
+  하후연　  89.6% |  76.0% (1797 games)
+  태사자　  88.3% |  76.1% (1769 games)
+  하후돈　  87.7% |  76.1% (1758 games)
+  허저　　  87.2% |  75.9% (1750 games)
+  전위　　  86.7% |  76.5% (1728 games)
+  위연　　  85.8% |  76.5% (1709 games)
+  주유　　  80.1% |  76.6% (1593 games)
+  유비　　  78.0% |  75.8% (1567 games)
+  손책　　  66.5% |  79.8% (1271 games)
+  마초　　  64.8% |  78.7% (1256 games)
+  장비　　  64.4% |  79.4% (1237 games)
+  육손　　  64.2% |  78.6% (1246 games)
+  장료　　  63.5% |  77.6% (1246 games)
+  조운　　  62.0% |  76.8% (1231 games)
+  조조　　  40.9% |  82.3% (758 games)
+  사마의　  40.0% |  88.6% (687 games)
+  관우　　  39.5% |  83.1% (724 games)
+  여포　　  38.3% |  86.4% (676 games)
+  제갈량　  37.6% |  85.8% (668 games)
+
+=== 2000 games, difficulty hard, 84.4s ===
+clear rate: 18.0% (360/2000)
+average round reached: 40.7   average castle HP left (wins): 54.8
+most common losing rounds: R42 (386), R32 (285), R31 (270), R21 (202), R52 (182)
+rounds with the most castle damage (avg HP lost per game): R21 19.46, R11 14.56, R42 13.58, R32 13.31, R31 12.39, R52 5.44, R41 4.72, R22 4.01
+average power per tier (units owned after R20 | at game end, field attack/s at game end):
+  normal   units  10.7 |   5.8   atk/s      29
+  skilled  units  10.7 |   7.5   atk/s     129
+  elite    units  10.7 |   8.4   atk/s     422
+  rare     units  22.6 |  21.3   atk/s    3102
+  legend   units   8.1 |  15.0   atk/s    5710
+  ancient  units   2.1 |  22.0   atk/s   25585
+generals owned after R20 (share of winning games | clear rate when owned):
+  여몽　　  96.1% |  18.4% (1880 games)
+  서황　　  92.8% |  18.2% (1832 games)
+  장합　　  92.2% |  18.2% (1822 games)
+  안량　　  91.7% |  18.1% (1819 games)
+  감녕　　  89.4% |  17.8% (1804 games)
+  황충　　  89.4% |  18.2% (1774 games)
+  태사자　  89.2% |  18.0% (1780 games)
+  허저　　  88.3% |  18.4% (1727 games)
+  하후연　  88.3% |  18.3% (1736 games)
+  위연　　  86.1% |  17.8% (1739 games)
+  하후돈　  85.8% |  17.8% (1732 games)
+  전위　　  85.8% |  17.8% (1737 games)
+  주유　　  82.8% |  18.8% (1583 games)
+  유비　　  78.6% |  18.3% (1549 games)
+  손책　　  70.3% |  20.1% (1259 games)
+  마초　　  69.7% |  20.1% (1249 games)
+  육손　　  67.5% |  19.6% (1237 games)
+  장비　　  67.2% |  19.6% (1232 games)
+  조운　　  64.4% |  18.5% (1252 games)
+  장료　　  63.3% |  18.8% (1216 games)
+  사마의　  58.9% |  30.5% (694 games)
+  제갈량　  50.3% |  26.5% (684 games)
+  조조　　  47.5% |  24.0% (712 games)
+  관우　　  43.6% |  22.6% (695 games)
+  여포　　  42.5% |  23.0% (666 games)
+
+=== 2000 games, difficulty hell, 43.0s ===
+clear rate: 0.7% (14/2000)
+average round reached: 28.9   average castle HP left (wins): 32.1
+most common losing rounds: R21 (647), R32 (410), R31 (348), R22 (250), R42 (172)
+rounds with the most castle damage (avg HP lost per game): R21 31.86, R11 28.81, R32 11.20, R31 10.03, R22 9.56, R42 4.42, R41 1.49, R52 0.54
+average power per tier (units owned after R20 | at game end, field attack/s at game end):
+  normal   units  10.6 |   8.9   atk/s      61
+  skilled  units  10.8 |  10.2   atk/s     223
+  elite    units  10.7 |  10.5   atk/s     607
+  rare     units  22.5 |  23.8   atk/s    3671
+  legend   units   8.1 |  12.4   atk/s    4925
+  ancient  units   2.1 |   7.5   atk/s    7251
+generals owned after R20 (share of winning games | clear rate when owned):
+  하후연　 100.0% |   0.8% (1754 games)
+  여몽　　 100.0% |   0.7% (1887 games)
+  위연　　  92.9% |   0.8% (1718 games)
+  태사자　  92.9% |   0.7% (1771 games)
+  감녕　　  92.9% |   0.7% (1807 games)
+  전위　　  92.9% |   0.8% (1731 games)
+  하후돈　  92.9% |   0.8% (1729 games)
+  장합　　  92.9% |   0.7% (1817 games)
+  유비　　  92.9% |   0.8% (1531 games)
+  서황　　  85.7% |   0.7% (1805 games)
+  허저　　  85.7% |   0.7% (1749 games)
+  장료　　  85.7% |   0.9% (1267 games)
+  주유　　  78.6% |   0.7% (1532 games)
+  안량　　  78.6% |   0.6% (1789 games)
+  황충　　  78.6% |   0.6% (1735 games)
+  마초　　  78.6% |   0.9% (1225 games)
+  사마의　  78.6% |   1.6% (670 games)
+  여포　　  78.6% |   1.6% (691 games)
+  조운　　  71.4% |   0.8% (1212 games)
+  장비　　  71.4% |   0.8% (1207 games)
+  손책　　  64.3% |   0.7% (1272 games)
+  육손　　  64.3% |   0.7% (1231 games)
+  관우　　  64.3% |   1.3% (678 games)
+  제갈량　  57.1% |   1.2% (667 games)
+  조조　　  42.9% |   0.9% (691 games)
