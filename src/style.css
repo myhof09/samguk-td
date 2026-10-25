@@ -339,3 +339,33 @@ select {
 }
 .chat .teamA { color: #ffd54f; }
 .chat .teamB { color: #4fc3f7; }
+
+#hud .info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+#hud .chip {
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+  background: #172024;
+  border: 1px solid #2f3d44;
+  border-radius: 6px;
+  padding: 2px 9px;
+  white-space: nowrap;
+}
+#hud .chip i {
+  font-style: normal;
+  font-size: 12px;
+  color: #90a4ae;
+}
+#hud .chip b {
+  font-variant-numeric: tabular-nums;
+  min-width: 2ch;
+}
+#hud .chip.wide {
+  flex-basis: 100%;
+  white-space: normal;
+}

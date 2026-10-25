@@ -52,3 +52,12 @@ Reference: a vivid island TD map (sandy rounded road, fenced bright field, dense
 - Tier: oval base under the feet (grey, green, blue, purple, gold, purple-red) + ★ / ★★ / ★★★ for soldiers or a crown for generals (top-left); elite+ get a faint outline glow (3 px reserved inside the footprint), legend/ancient floating light particles (ancient stronger).
 - Category: small icon top-right (sword, spear, horse head, bow, fan) in the category color; the big colored circle is gone. Generals without art yet are a small dark token with their name.
 - Merge-ready: 3 identical own units get a soft pulsing outline.
+
+## Map v5: one pixel-art scene
+- The ground is painted at load from small procedural pixel tiles (grass with half-tone patches, packed-dirt road, stone blocks, planks, sand, water) and pixel-drawn trees, then every pixel is snapped to ONE shared palette (34 colors, `HEX` in `src/game/mapart.ts`). Props from the atlas (castle, tents, gates, braziers, dock, banners, flames) are snapped to the same palette and drawn 1:1, so the whole map has the unit sprites' pixel size. No hi-res textures, sky band or floating pines are left.
+- Top edge: a continuous top-down forest border. Seasons: autumn grass dithered into green across the bridge and the pass (Bayer dither + noise), mixed orange/green trees, fallen leaves thinning out to the south.
+- Both fields use the same flat grass cells with a 1px border (warm border = melee cells), only the season differs. The enemy road (loops, lanes, bridge approach, pass) is a darker packed-dirt road with a light 2px edge line.
+- Light from the top-left: every tree, tent, gate, brazier, the castle and every unit has a pixel shadow to the bottom-right; unit tier bases are hard-edged pixel ovals.
+- Decorations: an enemy camp at each spawn gate (gate, 2 tent variants, faction banners, campfire); the random props (weapon rack, cart, watchtower, fences, extra tents/torches) are gone. Water: tiled pixel water with a 2-frame shimmer. Barracks slots are woven mats.
+- HUD: one chip per value (round, time, castle HP, coins A/B, enemies); kill coins merge into one "+N" per team per 0.5 s and fade fast; damage numbers merge within 0.3 s and move up instead of overlapping.
+- Before / after (same moment: seed 5, tick 4500, both bots): `docs/map_v5_before.png`, `docs/map_v5.png`.

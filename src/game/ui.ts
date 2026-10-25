@@ -192,10 +192,16 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const secs = Math.ceil(ticksLeft(s) / TPS);
     const phase =
       s.phase === 'prep' ? `준비 ${secs}초` : s.phase === 'lost' ? '<b class="bad">패배 — 성 함락</b>' : s.phase === 'won' ? '<b class="good">승리!</b>' : `${secs}초`;
+    // one chip per value, with spacing, so numbers never run into each other
+    const chip = (label: string, value: string, cls = '') => `<span class="chip"><i>${label}</i><b class="${cls}">${value}</b></span>`;
     info.innerHTML =
-      `<b>라운드 ${s.round}/${BALANCE.rounds.total}</b> · ⏱ ${phase} · 성 HP <b class="${s.castleHp <= 30 ? 'bad' : ''}">${s.castleHp}</b>/${BALANCE.castle.hp}` +
-      ` · A팀 <b class="coin">${s.teams[0].coins}원</b> · B팀 <b class="coin">${s.teams[1].coins}원</b>` +
-      ` · 적 ${s.enemies.length} · seed ${client.seed}`;
+      chip('라운드', `${s.round}/${BALANCE.rounds.total}`) +
+      chip('시간', phase) +
+      chip('성 HP', `${s.castleHp}/${BALANCE.castle.hp}`, s.castleHp <= 30 ? 'bad' : '') +
+      chip('A팀', `${s.teams[0].coins}원`, 'coin') +
+      chip('B팀', `${s.teams[1].coins}원`, 'coin') +
+      chip('적', `${s.enemies.length}`) +
+      `<span class="chip dim small">seed ${client.seed}</span>`;
     const net = client.net;
     // in game the chat sits in the side panel under the unit info (never over the map)
     if (net && client.netStarted && chat.el.parentElement !== center) chat.mount(center);
@@ -220,7 +226,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
           return `${SEAT_NAMES[seat]} ${p ? `${p.nick}${p.online ? '' : '(끊김)'}` : '-'}`;
         })
         .join(' · ');
-      info.innerHTML += `<br><span class="dim">방 <b>${net.code}</b> · 나: ${SEAT_NAMES[client.seat]}${net.isHost ? ' (방장)' : ''} · ${net.open ? '연결됨' : '<b class="bad">재접속 중</b>'} · ${who}${client.desyncs ? ` · 동기화 복구 ${client.desyncs}회` : ''}</span>`;
+      info.innerHTML += `<span class="chip wide dim">방 <b>${net.code}</b> · 나: ${SEAT_NAMES[client.seat]}${net.isHost ? ' (방장)' : ''} · ${net.open ? '연결됨' : '<b class="bad">재접속 중</b>'} · ${who}${client.desyncs ? ` · 동기화 복구 ${client.desyncs}회` : ''}</span>`;
     } else {
       speedBtns[1].textContent = 'x2';
       speedBtns.forEach((b, i) => b.classList.toggle('on', client.speed === [1, 2][i]));

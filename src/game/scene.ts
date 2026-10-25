@@ -24,7 +24,7 @@ import {
   type Unit,
 } from '../sim';
 import type { Client } from './client';
-import { MapArt } from './mapart';
+import { MapArt, PX_OVAL } from './mapart';
 import { requestMerge } from './merge';
 
 export const CATEGORY_KO: Record<Category, string> = { sword: '검', spear: '창', cavalry: '기병', bow: '궁', strategist: '책략' };
@@ -157,6 +157,8 @@ export class GameScene extends Phaser.Scene {
   private hasSprite = new Set<string>();
   private starText = new Map<number, Phaser.GameObjects.Text>();
   private resistShown = new Map<number, number>(); // boss id -> time the next "보스 저항" may show
+  private unitOvals = new Map<number, [Phaser.GameObjects.Image, Phaser.GameObjects.Image]>(); // shadow, tier base
+  private coinFloat: ({ t: Phaser.GameObjects.Text; sum: number; born: number } | null)[] = [null, null];
   private marks!: Phaser.GameObjects.Graphics;
   private badgeText = new Map<number, Phaser.GameObjects.Text>();
   private badgeSeen = new Set<number>();
@@ -269,6 +271,7 @@ export class GameScene extends Phaser.Scene {
     }
     for (const zone of [0, 1]) {
       for (let i = 0; i < BALANCE.team.barracksSlots; i++) {
+        if (this.art.ready) continue; // the map art paints woven mats there
         s.lineStyle(1, 0x607d8b, 1);
         s.fillStyle(0x1c262b, 0.85);
         s.fillRect(px(GEO.zoneOffsetX[zone] + i) + 2, BAR_Y + 2, T - 4, T - 4);
@@ -410,7 +413,7 @@ export class GameScene extends Phaser.Scene {
       } else if (e.e === 'leak') {
         this.art.hit(now);
       } else if (e.e === 'kill') {
-        this.floatText(px(e.x), py(e.y) + 4, `+${e.coins}`, '#ffd54f', 11);
+        this.floatCoins(e.team, px(e.x), py(e.y) + 4, e.coins);
       }
     }
     if (this.shots.length > 300) this.shots.splice(0, this.shots.length - 300);
@@ -426,7 +429,7 @@ export class GameScene extends Phaser.Scene {
   private floatDamage(x0: number, y0: number, amount: number, color: string, crit: boolean) {
     const now = this.time.now;
     const { x, y } = this.clampToMap(x0, y0);
-    const same = this.floats.find((f) => now - f.born < 200 && Math.abs(f.x - x) < 16 && Math.abs(f.y - y) < 16);
+    const same = this.floats.find((f) => now - f.born < 300 && Math.abs(f.x - x) < 24 && Math.abs(f.y - y) < 18);
     if (same) {
       same.total += amount;
       same.crit ||= crit;
@@ -435,15 +438,17 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (this.floats.length >= MAX_FLOATS) return;
+    let yy = y;
+    for (let k = 0; k < 4 && this.floats.some((f) => Math.abs(f.t.x - x) < 30 && Math.abs(f.t.y - yy) < 13); k++) yy -= 13;
     const t = this.add
-      .text(x + (Math.random() - 0.5) * 10, y, crit ? `${amount}!` : `${amount}`, { fontSize: `${crit ? 16 : 12}px`, color, fontStyle: 'bold', stroke: '#000', strokeThickness: 3 })
+      .text(x + (Math.random() - 0.5) * 6, yy, crit ? `${amount}!` : `${amount}`, { fontSize: `${crit ? 16 : 12}px`, color, fontStyle: 'bold', stroke: '#000', strokeThickness: 3 })
       .setOrigin(0.5)
       .setDepth(34);
     const f = { t, x, y, born: now, total: amount, crit };
     this.floats.push(f);
     this.tweens.add({
       targets: t,
-      y: y - 26,
+      y: yy - 22,
       alpha: 0,
       duration: 650,
       onComplete: () => {
@@ -471,6 +476,36 @@ export class GameScene extends Phaser.Scene {
       this.starText.set(id, t);
     }
     t.setText('★'.repeat(tier + 1)).setColor(hex(color)).setPosition(x, y).setVisible(true);
+  }
+
+  private ovals(id: number): [Phaser.GameObjects.Image, Phaser.GameObjects.Image] {
+    let o = this.unitOvals.get(id);
+    if (!o) {
+      o = [
+        this.add.image(0, 0, PX_OVAL).setTint(0x000000).setAlpha(0.35),
+        this.add.image(0, 0, PX_OVAL).setAlpha(0.8),
+      ];
+      this.unitOvals.set(id, o);
+    }
+    return o;
+  }
+
+  /** Coins: all kills of a team within 0.5 s become one "+N" that fades fast. */
+  private floatCoins(team: number, x0: number, y0: number, coins: number) {
+    const now = this.time.now;
+    const cur = this.coinFloat[team];
+    if (cur && now - cur.born < 500) {
+      cur.sum += coins;
+      cur.t.setText(`+${cur.sum}`);
+      return;
+    }
+    const { x, y } = this.clampToMap(x0, y0);
+    const t = this.add
+      .text(x, y, `+${coins}`, { fontSize: '11px', color: '#ffd54f', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 })
+      .setOrigin(0.5)
+      .setDepth(34);
+    this.coinFloat[team] = { t, sum: coins, born: now };
+    this.tweens.add({ targets: t, y: y - 14, alpha: 0, delay: 350, duration: 400, onComplete: () => t.destroy() });
   }
 
   /** Center units: team letter, and the lock countdown while they cannot leave. */
@@ -579,15 +614,19 @@ export class GameScene extends Phaser.Scene {
       const feet = y + box / 2 - 4; // common baseline for every unit
       const tc = TIER_COLOR[tier];
       const gr = isDrag ? this.over : g;
-      // tier base: oval under the feet
-      const ow = box * 0.72;
-      const oh = Math.max(5, box * 0.2);
-      gr.fillStyle(0x000000, 0.35);
-      gr.fillEllipse(x + 1, feet + 1, ow, oh);
-      gr.fillStyle(tc, 0.7);
-      gr.fillEllipse(x, feet, ow, oh);
-      gr.lineStyle(1, 0x000000, 0.55);
-      gr.strokeEllipse(x, feet, ow, oh);
+      // tier base: hard-edged pixel oval under the feet, shadow offset to the bottom-right
+      const ow = Math.round(box * 0.72);
+      const oh = Math.max(5, Math.round(box * 0.2));
+      if (this.textures.exists(PX_OVAL)) {
+        const [shadow, base] = this.ovals(u.id);
+        shadow.setPosition(Math.round(x) + 3, Math.round(feet) + 2).setDisplaySize(ow, oh).setDepth(isDrag ? 30 : 1);
+        base.setPosition(Math.round(x), Math.round(feet)).setDisplaySize(ow, oh).setTint(tc).setDepth(isDrag ? 30 : 2);
+      } else {
+        gr.fillStyle(0x000000, 0.35);
+        gr.fillEllipse(x + 1, feet + 1, ow, oh);
+        gr.fillStyle(tc, 0.7);
+        gr.fillEllipse(x, feet, ow, oh);
+      }
       // highlights: merge-ready (3 identical) pulses softly, selection / same-kind outline
       const inset = (d: number) => [left + d, top + d, T - 2 - 2 * d, T - 2 - 2 * d] as const;
       if (!isDrag && u.team === c.team && mergeTwins(s, u).length >= BALANCE.merge.count) {
@@ -671,6 +710,7 @@ export class GameScene extends Phaser.Scene {
     this.badgeSeen.clear();
     this.centerText.setText(`중앙 배치\nA ${centerCount(s, 0)}/${BALANCE.center.maxUnitsPerTeam} · B ${centerCount(s, 1)}/${BALANCE.center.maxUnitsPerTeam}`);
     for (const [id, t] of this.unitSprite) if (!seenU.has(id)) (t.destroy(), this.unitSprite.delete(id));
+    for (const [id, o] of this.unitOvals) if (!seenU.has(id)) (o.forEach((i) => i.destroy()), this.unitOvals.delete(id));
 
     // drop target while dragging
     if (dragging) {
