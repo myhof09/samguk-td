@@ -1,6 +1,6 @@
 // Team damage meter (sim) and personal records (10-round rule, one write per player, hall of fame).
 import { describe, expect, it } from 'vitest';
-import { addGame, eligible, emptyHof, emptyProfile, updateHof, gameRecords, HOF_KEY, nemesisRound, profileKey, recordGames, bestMate, type EndPlayer, type GameSummary, type KV } from '../src/net/records';
+import { addGame, agreedSummary, eligible, emptyHof, emptyProfile, updateHof, gameRecords, HOF_KEY, nemesisRound, profileKey, recordGames, bestMate, type EndPlayer, type GameSummary, type KV } from '../src/net/records';
 import { botCommand, createSim, step, type Command, type SimState } from '../src/sim';
 import { BALANCE } from '../config/balance';
 
@@ -91,5 +91,15 @@ describe('records', () => {
     updateHof(h, pr('a', { games: 3, dmgSum: 600, bestRound: 31, bestRoundAt: 900, clears: 1 })); // one row per player
     expect(h.avg.filter((r) => r.pub === 'a').length).toBe(1);
     expect(h.round[0].pub).toBe('a');
+  });
+
+  it('anti-cheat: 2 seated clients must report the same summary; a lone seated client counts', () => {
+    const a = summary(s);
+    const forged = { ...a, dmg: { ...a.dmg, total: [a.dmg.total[0] * 10, a.dmg.total[1]] as [number, number] } };
+    expect(agreedSummary([a], 1)).toBe(a);
+    expect(agreedSummary([a], 2)).toBeNull(); // only one of two answered
+    expect(agreedSummary([forged, a], 2)).toBeNull(); // they disagree
+    expect(agreedSummary([forged, a, structuredClone(a)], 3)).toEqual(a);
+    expect(agreedSummary([{ ...a, won: true }, a], 2)).not.toBeNull(); // won / round are the room's, not compared
   });
 });

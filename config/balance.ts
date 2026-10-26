@@ -61,9 +61,9 @@ export const BALANCE = {
     // weights for tier gain 0, +1, +2, +3, in percent
     tierGainWeights: [20, 70, 9, 1],
     keepCategory: true, // false = result category fully random
-    autoEveryTicks: 10, // auto-merge (team toggle) checks every N ticks
-    // soldiers: any 3 of the SAME CATEGORY (roll starts from the lowest tier among them);
-    // generals: any 3 of the SAME TIER (result: prefers the most common category among them)
+    // manual merge (pick a unit, click a partner): soldiers any 3 of the SAME CATEGORY (roll starts from the
+    // lowest tier among them); generals any 3 of the SAME TIER (result: the most common category among them).
+    // 합성 panel row: every set of one tier at once; soldiers same category AND tier, generals same tier.
   },
 
   // Counter multiplier by cycle distance (target index - attacker index) mod 5.

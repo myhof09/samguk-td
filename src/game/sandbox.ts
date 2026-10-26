@@ -2,7 +2,7 @@
 // spawn enemies or a boss into loop A and watch the skills. Natural waves are off, the castle never falls.
 
 import { BALANCE, CATEGORIES, type EnemyTier } from '../../config/balance';
-import { allDefs, botGame, enemyMaxHp, GEO, isValidCell, pointAt, unitAtCell, type Enemy } from '../sim';
+import { allDefs, botGame, createSim, enemyMaxHp, GEO, hashState, isValidCell, pointAt, step, unitAtCell, type Enemy } from '../sim';
 import type Phaser from 'phaser';
 import type { Client } from './client';
 import { audio } from './audio';
@@ -139,7 +139,7 @@ export function mountSandbox(client: Client) {
   };
 
   // clips with sound (audio.monitor) and custom spawns from the console
-  Object.assign(window, { __audio: audio, __geo: GEO, __pointAt: pointAt });
+  Object.assign(window, { __audio: audio, __geo: GEO, __pointAt: pointAt, __sim: { createSim, step, hashState } });
 
   // no natural waves, the castle never falls, plenty of coins
   setInterval(() => {

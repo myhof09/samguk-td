@@ -91,9 +91,16 @@ export class Session {
       case 'snap_req':
         c.sendSnapshot();
         return;
-      case 'sum_req':
-        this.link.send({ t: 'summary', sum: c.summary() });
+      case 'sum_req': {
+        // answer once every sealed tick is simulated (then every client reports the same final state)
+        const t0 = Date.now();
+        const reply = () => {
+          if (c.sim.tick <= c.upTo && Date.now() - t0 < 2500) return void setTimeout(reply, 50);
+          this.link.send({ t: 'summary', sum: c.summary() });
+        };
+        reply();
         return;
+      }
       case 'load':
         c.netLoad(JSON.parse(m.state) as SimState, c.seed, m.cmds);
         this.log(`동기화 복구 (틱 ${m.tick})`, 'warn');

@@ -4,7 +4,7 @@
 import { BALANCE, type Category } from '../../config/balance';
 import { cellNextToRoad, CENTER_BASE, isCenterCell } from './map';
 import {
-  autoMergeGroup,
+  mergeSets,
   barracksOf,
   canStandOn,
   centerCount,
@@ -33,9 +33,9 @@ export function botCommand(s: SimState, team: TeamId, seat: Seat = team === 0 ? 
     if (off) return { t: 'sell', seat, unit: off.id };
   }
 
-  // 1. merge lossless triples (same category and tier), lowest tier first, never ancients
-  const group = autoMergeGroup(s, team);
-  if (group) return { t: 'merge', seat, unit: group[0].id, with: group.slice(1).map((u) => u.id) };
+  // 1. 합성 row of the lowest tier that has sets (never ancients)
+  const tiers = [...mergeSets(s, team).keys()];
+  if (tiers.length) return { t: 'mergeTier', seat, tier: Math.min(...tiers) };
 
   // 2. place barracks units in the zone; melee next to the road, ranged prefer inner cells
   const bar = barracksOf(s, team).filter((u): u is Unit => u !== undefined);

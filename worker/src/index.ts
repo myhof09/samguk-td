@@ -32,7 +32,7 @@ import {
 } from '../../src/net/seats';
 import { NET, ROOM_CODE, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID } from '../../src/net/version';
-import { emptyHof, gameRecords, HOF_KEY, profileKey, type Hof, pubId, recordGames, type EndPlayer, type GameSummary, type PlayerGame } from '../../src/net/records';
+import { agreedSummary, emptyHof, gameRecords, HOF_KEY, profileKey, type Hof, pubId, recordGames, type EndPlayer, type GameSummary, type PlayerGame } from '../../src/net/records';
 import type { Command } from '../../src/sim';
 
 interface Env {
@@ -41,7 +41,7 @@ interface Env {
 }
 
 const TPS = 20;
-const CMD_TYPES = new Set(['draw', 'place', 'store', 'merge', 'keep', 'sell', 'upgrade', 'autoMerge']);
+const CMD_TYPES = new Set(['draw', 'place', 'store', 'merge', 'keep', 'sell', 'upgrade', 'mergeTier']);
 const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?samguk-td\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const teamOf = (seat: number) => (seat <= 2 ? 0 : 1);
 
@@ -114,8 +114,8 @@ export class Room extends DurableObject<Env> {
   private lastCmd = new Map<string, number>(); // pid -> sealed tick of the player's last command (AFK)
   private afkUntil = new Map<string, number>(); // pid -> AFK warning deadline
   private surrender = new Set<string>(); // pids voting to surrender
-  private summary: GameSummary | null = null; // the host's end-of-game summary (records)
-  private sumWait: ((s: GameSummary | null) => void) | null = null;
+  private reports = new Map<string, GameSummary>(); // end-of-game summaries by pid (records; 2 must agree)
+  private sumWait: (() => void) | null = null;
 
   private get started() {
     return this.book.started;
@@ -350,11 +350,18 @@ export class Room extends DurableObject<Env> {
         return this.sendStatus();
       case 'end':
         if (!this.started || a.pid !== hostOf(this.book)) return;
-        this.summary = validSummary(m.sum, roundAtTick(this.upTo));
+        {
+          const sum = validSummary(m.sum, roundAtTick(this.upTo));
+          if (sum) this.reports.set(a.pid, sum);
+        }
         return this.endGame(!!m.won, m.round | 0, m.castleHp | 0);
-      case 'summary':
-        if (this.sumWait && seatOf(this.book, a.pid)) this.sumWait(validSummary(m.sum, -1)); // a player of the ending game
+      case 'summary': {
+        // a player of the ending game (still in the book until the reset)
+        const sum = this.sumWait && seatOf(this.book, a.pid) ? validSummary(m.sum, -1) : null;
+        if (sum) this.reports.set(a.pid, sum);
+        this.sumWait?.();
         return;
+      }
       default:
         return;
     }
@@ -517,24 +524,30 @@ export class Room extends DurableObject<Env> {
       joinRound: s.joinRound ?? 0,
       playMs: now - Math.max(s.seatedAt, this.startedAt),
     }));
-    // records: the summary came with the host's 'end'; else (surrender, timeout, ...) ask a player for it
-    let summary = this.summary;
-    this.summary = null;
-    if (!summary && atEnd.some((p) => round - p.joinRound >= 10)) {
-      const asked = this.book.seats.find((s) => !s.goneAt && this.socketOf(s.pid));
-      if (asked) {
-        this.send(this.socketOf(asked.pid)!, { t: 'sum_req' });
-        summary = await new Promise<GameSummary | null>((res) => {
-          const t = setTimeout(() => res(null), 3000);
-          this.sumWait = (s) => {
-            clearTimeout(t);
-            res(s);
+    // records (anti-cheat): every seated client reports its summary of the final state (the host's came with
+    // 'end'); with 2+ seated clients at least 2 must agree, a lone seated client counts by itself
+    let summary: GameSummary | null = null;
+    const seatedOnline = this.book.seats.filter((s) => !s.goneAt && this.socketOf(s.pid));
+    if (atEnd.some((p) => round - p.joinRound >= 10)) {
+      const ask = seatedOnline.filter((s) => !this.reports.has(s.pid));
+      for (const s of ask) this.send(this.socketOf(s.pid)!, { t: 'sum_req' });
+      if (ask.length) {
+        await new Promise<void>((res) => {
+          const t = setTimeout(res, 3000);
+          this.sumWait = () => {
+            if (seatedOnline.every((s) => this.reports.has(s.pid))) {
+              clearTimeout(t);
+              res();
+            }
           };
         });
-        this.sumWait = null;
-        if (summary) summary = { ...summary, round, won: false };
       }
+      this.sumWait = null;
+      const agreed = agreedSummary([...this.reports.values()], seatedOnline.length);
+      if (agreed) summary = { ...agreed, round, won };
+      else console.log(`records skipped: ${this.reports.size} summaries from ${seatedOnline.length} seated clients did not agree`);
     }
+    this.reports.clear();
     // every seat frees; this game's players may sit first for RULES.priorityMs
     endGame(this.book, Date.now());
     this.ending = false;

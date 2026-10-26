@@ -61,7 +61,7 @@ const bots = setInterval(() => {
     if (cmd) c.send(cmd);
   }
 }, 200);
-setTimeout(() => clients[1].send({ t: 'autoMerge', seat: 2, on: true }), 3000);
+setTimeout(() => clients[1].send({ t: 'mergeTier', seat: 2, tier: 0 }), 3000);
 // a hostile command: seat 4 (team B) tries a team A seat -> the room rejects it
 setTimeout(() => sessions[3].link.sendCmd({ t: 'draw', seat: 1 }, clients[3].sim.tick + 3), 4000);
 

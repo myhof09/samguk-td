@@ -83,6 +83,27 @@ export const emptyHof = (): Hof => ({ avg: [], round: [], clears: [] });
 
 export const teamOfSeat = (seat: number): 0 | 1 => (seat <= 2 ? 0 : 1);
 
+/** What must match between clients for a record to count: the deterministic part of the summary. */
+export function summaryKey(s: GameSummary): string {
+  return JSON.stringify({ kills: s.kills, dmg: s.dmg, stats: s.stats });
+}
+
+/**
+ * Anti-cheat: the summary to record, or null. With 2+ seated clients at the end, at least 2 of them must report
+ * the same summary; a lone seated client (solo) counts by itself.
+ */
+export function agreedSummary(reports: GameSummary[], seatedOnline: number): GameSummary | null {
+  if (seatedOnline <= 1) return reports[0] ?? null;
+  const count = new Map<string, number>();
+  for (const r of reports) {
+    const k = summaryKey(r);
+    const n = (count.get(k) ?? 0) + 1;
+    count.set(k, n);
+    if (n >= 2) return r;
+  }
+  return null;
+}
+
 /** Rounds a player was seated: from the round they sat down to the round reached. */
 export function roundsPlayed(p: EndPlayer, round: number): number {
   return round - p.joinRound;

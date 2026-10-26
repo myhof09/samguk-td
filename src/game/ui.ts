@@ -14,7 +14,7 @@ import {
   getDef,
   isBossRound,
   mergeCandidates,
-  mergeGroups,
+  mergeSets,
   mergeTwins,
   ticksLeft,
   TPS,
@@ -101,9 +101,12 @@ function helpHtml(): string {
     <p class="legend"><b class="up2">▲▲ ${pct(C[1])}</b> · <b class="up1">▲ ${pct(C[2])}</b> · <b class="even">– 0%</b> · <b class="down1">▼ ${pct(C[3])}</b> · <b class="down2">▼▼ ${pct(C[4])}</b></p>
     <table class="mutable"><tr><th>공격＼적</th>${head}</tr>${rows}</table>
     <h2>합성</h2>
-    <p>같은 병종 병사 ${BALANCE.merge.count}명 또는 같은 등급 무장 ${BALANCE.merge.count}명을 모으면 한 단계 위로 합성돼요.
-    유닛을 클릭하면 합성 가능한 유닛이 빛나고(흰색 = 같은 등급), 한 번 더 클릭하면 합성. 자동 합성을 켜면 알아서 합쳐요.
-    잠금(L)한 유닛은 재료로 쓰이지 않아요.</p>
+    <p><b>합성 버튼</b>(아래 바, 숫자 = 합칠 수 있는 묶음 수): 등급별 줄을 누르면 그 등급의 묶음을 <b>한 번에 모두</b> 합칩니다.
+    묶음 = ${BALANCE.merge.count}명: 병사는 <b>같은 병종·같은 등급</b>, 무장은 <b>같은 등급</b>(병종 상관없음). 필드 왼쪽 위부터 오른쪽 아래, 그다음 병영 순서로 묶고,
+    남는 유닛은 그대로 둡니다. 결과는 묶음의 첫 유닛 자리에 나타나요. 잠금(L)한 유닛은 빠집니다. 고대는 합성하지 않아요.</p>
+    <p><b>직접 합성</b>: 유닛을 클릭하면 짝이 될 수 있는 유닛이 빛나고(흰색 = 같은 등급), 한 번 더 클릭하면 합성. 병사는 같은 병종이면 등급이 달라도 되고(가장 낮은 등급 기준, 확인 창), 무장은 같은 등급끼리.</p>
+    <p>결과 등급(묶음의 가장 낮은 등급 기준): 그대로 ${BALANCE.merge.tierGainWeights[0]}% · +1 ${BALANCE.merge.tierGainWeights[1]}% · +2 ${BALANCE.merge.tierGainWeights[2]}% · +3 ${BALANCE.merge.tierGainWeights[3]}% (최대 고대).
+    병사는 병종이 유지되고, 무장은 묶음에서 가장 많은 병종이 됩니다.</p>
     <h2>등급</h2>
     <p>${tiers}</p>
     <h2>조작</h2>
@@ -144,12 +147,9 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   left.append(barHead, coins, stats);
   const draw = el('button', 'wbtn draw');
   draw.onclick = () => client.send({ t: 'draw', seat: client.seat });
-  const auto = el('button', 'wbtn toggle');
-  auto.title = '자동 합성: 같은 종류 3명이 모이면 알아서 합쳐요';
-  auto.onclick = () => client.send({ t: 'autoMerge', seat: client.seat, on: !client.sim.teams[client.team].autoMerge });
   // 합성: one button with the number of mergeable sets; a pop-up lists them by tier, a row merges one set
   const mergeAll = el('button', 'wbtn draw mergebtn');
-  mergeAll.title = '합성할 수 있는 묶음 보기 (M: 선택한 유닛 합성)';
+  mergeAll.title = '합성할 수 있는 묶음 보기 (유닛을 골라 짝을 눌러 합성할 수도 있어요)';
   const mergePop = el('div', 'mergepop hanji');
   mergePop.style.display = 'none';
   mergeAll.onclick = () => {
@@ -159,7 +159,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   let mergeKey = '';
   const mid = el('div', 'col mid');
   const midRow = el('div', 'rowx midrow');
-  midRow.append(mergeAll, auto);
+  midRow.append(mergeAll);
   mid.append(draw, midRow);
   const ups = [0, 1, 2].map((group) => {
     const b = el('button', 'wbtn up');
@@ -490,10 +490,19 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
 
   // ---------------- sim events -> log
   client.onEvents((ev: SimEvent[]) => {
+    // a 합성 row reports one summary line; its single merges are not listed again
+    const batched = new Set(ev.filter((e) => e.e === 'mergeBatch').map((e) => (e.e === 'mergeBatch' ? e.team : -1)));
     for (const e of ev) {
+      if (e.e === 'merge' && batched.has(e.team)) continue;
       if (e.e === 'round') client.addLog(`라운드 ${e.round} 시작${isBossRound(e.round) ? ' — 보스!' : ''}`, 'round');
       else if (e.e === 'draw' && getDef(e.def).tier >= 3) client.addLog(`${e.team === 0 ? 'A' : 'B'}팀 뽑기: ${TIER_KO[getDef(e.def).tier]} ${getDef(e.def).name}!`, 'good');
-      else if (e.e === 'merge') client.addLog(`${e.team === 0 ? 'A' : 'B'}팀 합성: ${getDef(e.from).name} → ${TIER_KO[getDef(e.to).tier]} ${getDef(e.to).name}`, 'good');
+      else if (e.e === 'mergeBatch' && e.team === client.team) {
+        // "일반 합성: 3쌍 → 숙련 2, 정예 1"
+        const n = new Map<number, number>();
+        for (const d of e.results) n.set(getDef(d).tier, (n.get(getDef(d).tier) ?? 0) + 1);
+        const out = [...n].sort((a, b) => a[0] - b[0]).map(([t, k]) => `${TIER_KO[t]} ${k}`).join(', ');
+        client.addLog(`${TIER_KO[e.tier]} 합성: ${e.results.length}쌍 → ${out}`, 'good');
+      } else if (e.e === 'merge') client.addLog(`${e.team === 0 ? 'A' : 'B'}팀 합성: ${getDef(e.from).name} → ${TIER_KO[getDef(e.to).tier]} ${getDef(e.to).name}`, 'good');
       else if (e.e === 'reject') client.addLog(`좌석 ${e.seat}: ${e.reason}`, 'warn');
       else if (e.e === 'leak') client.addLog(`성 피해 -${e.damage}`, 'bad');
     }
@@ -550,9 +559,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     stats.innerHTML = `중앙 <b class="${center >= BALANCE.center.maxUnitsPerTeam ? 'warn' : ''}">${center}/${BALANCE.center.maxUnitsPerTeam}</b> · 병영 ${barN}/${BALANCE.team.barracksSlots}<br>처치 ${s.kills[team]} · 필드 ${field}`;
     draw.innerHTML = `뽑기 <small>${BALANCE.draw.cost}원</small><kbd>D</kbd>`;
     draw.disabled = T.coins < BALANCE.draw.cost || barN >= BALANCE.team.barracksSlots;
-    auto.textContent = `자동 ${T.autoMerge ? 'ON' : 'OFF'}`;
     // 합성 button: total sets (badge hidden at 0); pop-up rows per tier with sets (never ancient)
-    const groups = spectating ? new Map<number, unknown[][]>() : mergeGroups(s, team);
+    const groups = spectating ? new Map<number, unknown[][]>() : mergeSets(s, team);
     const total = [...groups.values()].reduce((n, g) => n + g.length, 0);
     mergeAll.innerHTML = `합성${total ? `<b class="badge">${total}</b>` : ''}`;
     mergeAll.disabled = total === 0;
@@ -564,21 +572,18 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       for (const [tier, sets] of [...groups].sort((a, b) => a[0] - b[0])) {
         const row = el('button', 'wbtn mprow');
         row.innerHTML = `<span class="tier-${tier}">${TIER_KO[tier]} 합성</span><b>${sets.length}쌍</b>`;
-        row.onclick = () => {
-          const g = mergeGroups(client.sim, client.team).get(tier)?.[0];
-          if (g) client.send({ t: 'merge', seat: client.seat, unit: g[0].id, with: g.slice(1).map((x) => x.id) });
-        };
+        row.title = `${TIER_KO[tier]} 묶음을 모두 합성 (한 번에)`;
+        row.onclick = () => client.send({ t: 'mergeTier', seat: client.seat, tier });
         mergePop.append(row);
       }
     }
-    auto.classList.toggle('on', T.autoMerge);
     ups.forEach((b, g) => {
       const cost = upgradeCost(s, team, g);
       const max = T.upgrades[g] >= BALANCE.upgrades.maxLevel;
       b.innerHTML = `<span>${GROUP_KO[g]} 강화</span><small>Lv${T.upgrades[g]}${max ? ' 최대' : ` · ${cost}원`}</small>`;
       b.disabled = T.coins < cost || max;
     });
-    upInfo.innerHTML = ups.map((_, g) => `<div>${GROUP_KO[g]} Lv${T.upgrades[g]}</div>`).join('') + `<div>자동 합성 ${T.autoMerge ? 'ON' : 'OFF'}</div>`;
+    upInfo.innerHTML = ups.map((_, g) => `<div>${GROUP_KO[g]} Lv${T.upgrades[g]}</div>`).join('');
     viewBtns.forEach((b, i) => b.classList.toggle('on', team === i));
     const free = net && spectating ? net.freeSeats() : [];
     const seatKey = free.join(',');

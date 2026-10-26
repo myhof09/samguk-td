@@ -74,7 +74,6 @@ export interface Fire {
 export interface Team {
   coins: number;
   upgrades: [number, number, number];
-  autoMerge: boolean;
 }
 
 export interface Spawn {
@@ -135,7 +134,7 @@ export type Command =
   | { t: 'keep'; seat: Seat; unit: number; on: boolean }
   | { t: 'sell'; seat: Seat; unit: number }
   | { t: 'upgrade'; seat: Seat; group: number }
-  | { t: 'autoMerge'; seat: Seat; on: boolean };
+  | { t: 'mergeTier'; seat: Seat; tier: number }; // 합성 panel row: every set of that tier at once
 
 export type SimEvent =
   | { e: 'shot'; unit: number; enemy: number; x0: number; y0: number; x1: number; y1: number; category: Category }
@@ -144,6 +143,7 @@ export type SimEvent =
   | { e: 'leak'; damage: number; side: 0 | 1; tier: EnemyTier } // side: the path it came along (0 = A, 1 = B)
   | { e: 'resist'; enemy: number; x: number; y: number } // a boss shrugged off part of a control effect
   | { e: 'merge'; team: TeamId; from: string; to: string }
+  | { e: 'mergeBatch'; team: TeamId; tier: number; results: string[] } // a 합성 row: the result of every set
   | { e: 'draw'; team: TeamId; def: string }
   | { e: 'reject'; seat: Seat; reason: string }
   | { e: 'round'; round: number }
@@ -185,7 +185,7 @@ export function createSim(seed: number): SimState {
 }
 
 function newTeam(): Team {
-  return { coins: BALANCE.team.startCoins, upgrades: [0, 0, 0], autoMerge: false };
+  return { coins: BALANCE.team.startCoins, upgrades: [0, 0, 0] };
 }
 
 // ---------------------------------------------------------------- queries
@@ -412,8 +412,13 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
       u.keep = !!c.on;
       return;
     }
-    case 'autoMerge': {
-      T.autoMerge = !!c.on;
+    case 'mergeTier': {
+      const tier = c.tier | 0;
+      const sets = tierSets(s, team, tier);
+      if (!sets.length) return reject(ev, c.seat, '합성할 묶음이 없어요');
+      const results: string[] = [];
+      for (const set of sets) if (doMerge(s, set[0], ev, set.slice(1))) results.push(set[0].def);
+      ev.push({ e: 'mergeBatch', team, tier, results });
       return;
     }
     case 'sell': {
@@ -491,55 +496,53 @@ export function doMerge(s: SimState, u: Unit, ev: SimEvent[], partners?: Unit[])
   return true;
 }
 
-/** Same category AND same tier triples only (no loss), lowest tier first, ancients excluded. */
-export function autoMergeGroup(s: SimState, team: TeamId): Unit[] | undefined {
-  let best: Unit[] | undefined;
-  let bestTier = 99;
-  for (const u of s.units) {
-    if (u.team !== team || !canMerge(s, u)) continue;
-    const d = unitDef(u);
-    if (d.tier >= MAX_TIER || d.tier >= bestTier) continue;
-    const same = mergeTwins(s, u).filter((o) => o !== u && unitDef(o).category === d.category);
-    if (same.length >= BALANCE.merge.count - 1) {
-      best = [u, ...same.slice(0, BALANCE.merge.count - 1)];
-      bestTier = d.tier;
-    }
-  }
-  return best;
+/**
+ * Merge order: field cells top-left to bottom-right (zone A, then zone B, then the center cells), then the
+ * barracks by slot. Deterministic: the same on every client.
+ */
+function mergeOrder(s: SimState, team: TeamId): Unit[] {
+  const key = (u: Unit) => {
+    if (u.cell < 0) return [1, 0, u.slot] as const;
+    const p = cellPos(GEO, team, u.cell);
+    return [0, p.y, p.x] as const;
+  };
+  return s.units
+    .filter((u) => u.team === team)
+    .map((u) => ({ u, k: key(u) }))
+    .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2] || a.u.id - b.u.id)
+    .map((x) => x.u);
 }
 
 /**
- * Mergeable sets of a team by tier (query only, for the 합성 button): lossless groups as auto-merge forms them
- * (same soldier type, or generals of the same tier and category), BALANCE.merge.count units each, lowest ids
- * first. Ancient units never merge.
+ * The sets a 합성 row merges: units of `tier` in merge order, padlocked / center-locked ones left out; soldiers
+ * group by category (same tier), generals by tier only (any category). Every BALANCE.merge.count units of a group
+ * form a set (the first one keeps its place and becomes the result); leftovers stay. Ancients never merge.
  */
-export function mergeGroups(s: SimState, team: TeamId): Map<number, Unit[][]> {
-  const byKey = new Map<string, Unit[]>();
-  for (const u of [...s.units].sort((a, b) => a.id - b.id)) {
-    if (u.team !== team || !canMerge(s, u)) continue;
+export function tierSets(s: SimState, team: TeamId, tier: number): Unit[][] {
+  if (tier < 0 || tier >= MAX_TIER) return [];
+  const open = new Map<string, Unit[]>();
+  const sets: Unit[][] = [];
+  for (const u of mergeOrder(s, team)) {
     const d = unitDef(u);
-    if (d.tier >= MAX_TIER) continue;
-    const key = d.tier >= FIRST_GENERAL_TIER ? `g${d.tier}:${d.category}` : u.def;
-    byKey.set(key, [...(byKey.get(key) ?? []), u]);
+    if (d.tier !== tier || !canMerge(s, u)) continue;
+    const k = tier >= FIRST_GENERAL_TIER ? 'g' : d.category;
+    const g = [...(open.get(k) ?? []), u];
+    if (g.length === BALANCE.merge.count) {
+      sets.push(g);
+      open.set(k, []);
+    } else open.set(k, g);
   }
-  const out = new Map<number, Unit[][]>();
-  for (const units of byKey.values()) {
-    const tier = unitDef(units[0]).tier;
-    for (let i = 0; i + BALANCE.merge.count <= units.length; i += BALANCE.merge.count) {
-      out.set(tier, [...(out.get(tier) ?? []), units.slice(i, i + BALANCE.merge.count)]);
-    }
-  }
-  return out;
+  return sets;
 }
 
-/** Teams with auto-merge on merge one triple per check. */
-function autoMerge(s: SimState, ev: SimEvent[]) {
-  if (s.tick % BALANCE.merge.autoEveryTicks !== 0) return;
-  for (const team of [0, 1] as const) {
-    if (!s.teams[team].autoMerge) continue;
-    const g = autoMergeGroup(s, team);
-    if (g) doMerge(s, g[0], ev, g.slice(1));
+/** 합성 button: sets per tier for a team (only tiers that have any). */
+export function mergeSets(s: SimState, team: TeamId): Map<number, Unit[][]> {
+  const out = new Map<number, Unit[][]>();
+  for (let t = 0; t < MAX_TIER; t++) {
+    const sets = tierSets(s, team, t);
+    if (sets.length) out.set(t, sets);
   }
+  return out;
 }
 
 // ---------------------------------------------------------------- rounds & spawning
@@ -1143,7 +1146,6 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
   const ev: SimEvent[] = [];
   if (s.phase === 'lost' || s.phase === 'won') return ev;
   for (const c of commands) applyCommand(s, c, ev);
-  autoMerge(s, ev);
 
   if (s.phase === 'prep') {
     if (s.tick >= BALANCE.rounds.prepSeconds * TPS) {
