@@ -254,7 +254,7 @@ export class MapArt {
       ctx.putImageData(img, 0, 0);
     };
     /** Lower the contrast of an area toward its local average (calm ground under the units). */
-    const calm = (x: number, y: number, w: number, h: number, keep: number) => {
+    const calm = (x: number, y: number, w: number, h: number, keep: number, lift = 1, add = 0) => {
       const blur = document.createElement('canvas');
       blur.width = w + 40;
       blur.height = h + 40;
@@ -264,7 +264,7 @@ export class MapArt {
       const avg = bg.getImageData(20, 20, w, h).data;
       const img = ctx.getImageData(x, y, w, h);
       for (let i = 0; i < img.data.length; i += 4) {
-        for (let c = 0; c < 3; c++) img.data[i + c] = Math.round(avg[i + c] + (img.data[i + c] - avg[i + c]) * keep);
+        for (let c = 0; c < 3; c++) img.data[i + c] = Math.round((avg[i + c] + (img.data[i + c] - avg[i + c]) * keep) * lift + add);
       }
       ctx.putImageData(img, x, y);
     };
@@ -315,7 +315,9 @@ export class MapArt {
     paintPath((g) => (g.moveTo(px(cx + 0.5), tc(0, 0).y), g.lineTo(px(cx + 0.5), castleTop + 30)), T - 8, 'stone', 23, 3);
 
     // ---------------------------------------------------------------- placement cells: the calmest ground, thin worn edge
-    for (const zone of [0, 1]) calm(px(GEO.zoneOffsetX[zone] + 1), py(1), GEO.gridW * T, GEO.gridH * T, 0.35);
+    // zone A (autumn) a bit lighter and cleaner: its dark ochre grass made units hard to read
+    calm(px(GEO.zoneOffsetX[0] + 1), py(1), GEO.gridW * T, GEO.gridH * T, 0.22, 1.1, 8);
+    calm(px(GEO.zoneOffsetX[1] + 1), py(1), GEO.gridW * T, GEO.gridH * T, 0.35);
     for (const c of GEO.centerCells) calm(px(c.x - 0.5), py(c.y - 0.5), T, T, 0.35);
     const border = (x: number, y: number, s: number, col: string) => {
       ctx.fillStyle = col;

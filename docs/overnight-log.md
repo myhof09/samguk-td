@@ -32,3 +32,43 @@
 - "마의 라운드" = 가장 많이 진 라운드(보스 라운드면 보스 이름). "주 병종 비중" = 팀 피해량의 병종별 비율(개인별 피해는 따로 세지 않기 때문). "자주 쓴 장수" = 각 판 팀 피해량 상위 3명 장수의 판 수와 클리어율.
 - 명예의 전당: 최고 피해량(한 판, 팀) 10명, 평균 피해량(5판 이상) 10명. 이름을 누르면 그 사람의 기록.
 - 시험: 단위 시험(피해량 합 = 피해 이벤트 합, 10라운드 규칙, 플레이어당 쓰기 1번) + 로컬 방에서 실제로 11라운드까지 둔 뒤 항복 → 두 사람 기록과 명예의 전당 확인(`scripts/rectest.ts`).
+
+### M) 음악 (배포됨, 3e312e2)
+곡 교체 = `art/audio/build_music.py`의 PICKS 한 줄(파일) + PLAYLISTS 한 줄, 그 곡만 다시 빌드: `python build_music.py <id>`.
+같은 곡의 사본(`_0`, mp3/ogg 쌍, 무손실/미리듣기)은 소리 모양 비교로 확인했고, 곡마다 파일 하나만 씁니다(무손실 > ogg > mp3).
+
+**로비** (사용자 선택 5곡, 기본 셔플, 바로 반복 없음; 로비 아래 작은 플레이어: 곡명·작가, 이전/다음, 곡 고르기, 셔플)
+AsianOriental1 (Tozan, CC0) · Liyan (elerya, CC-BY) · Orien (Tozan, CC0; orien_1/_2는 같은 곡) · Orient Peace Valley (Tozan, CC0) · RPG - Misty Mountains (Hitctrl, CC-BY)
+
+**1~10라운드 (block1)**: 행군 ACE 1·2, AsianOriental2 (CC0), Kingdom of a Million Elephants (CC0), RPG Orient 17 (CC0), Sunrise in the Dynasty (CC-BY; 중간 6초 무음은 1초로 줄임), Views From Atop the Jade King's Throne (CC-BY)
+**11~20 (block2)**: 질주 ACE 1·2, Drums of Dawn (CC-BY), Light Battle Theme (CC-BY 4.0), Ritual (CC-BY), Samurai Nights Demo (CC-BY; 악기별 파트 파일은 제외)
+**21~30 (block3)**: 전면전 ACE 2 (ACE 1은 무음 구간이 길어 제외), Massive Battle (CC0, 31초짜리라 3번 반복해 94초), Revenge (CC-BY 4.0), Samurai (TAD, CC-BY 4.0, wav), Taiko Drums 전곡 (CC-BY; 30초 미리듣기 제외). Blackmoor Ninjas는 최종 보스 곡과 같은 시리즈라 제외.
+**31~40 (block4)**: 고조 ACE 1·2, Determined Pursuit (CC0, loop wav; preview mp3 제외), Invasion of Chaos (CC-BY), Never-ceasing Militarism (CC-BY), War Theme ver 2 (CC0; "war theme"과 "ver 2"는 같은 곡의 다른 믹스라 더 크고 꼬리 무음이 없는 ver 2 하나만)
+**41~50 (block5)**: 위기 ACE 1 (ACE 2는 무음이 길어 제외), Battle March (PlayOnLoop, CC-BY; 11초 루프를 8번 반복해 90초), Cinematic Percussion Loop 2 (CC0; 12초 루프 반복 96초; 3초짜리 sample은 제외), Fantasy Armies (CC-BY), The Fallen Samurai (CC0; 중간 9초 무음을 1초로 줄임)
+**51~59 (block6)** (사용자 선택 5곡): 대전 ACE 2, Epic Endgame Cinematic (CC0), It's Our Battle (CC-BY), Lament of the War (CC0, 무손실 FLAC), Rise of Spirit (CC-BY)
+- 블록 재생: 무작위 시작, 바로 반복 없는 셔플, 곡은 끝까지 재생, 2.5초 크로스페이드, 다음 곡은 끝나기 약 30초 전에 받기 시작.
+
+**보스** (라운드마다 한 곡, 끊김 없는 루프)
+10R 장각: 보스10 = ACE boss_1 (꼬리 무음 자르고 2초 크로스페이드 루프)
+20R 화웅: 보스20 = Boss Koto (G_P, CC0) — 두 파일이 같은 mp3라 그대로 사용
+30R 동탁: 보스30 = Dramatic Boss Encounter (cynicmusic, CC0) — wav 사용
+40R 원소: 보스40 = Little War March or To Death with a Smile (Alexandr Zhelanov, CC-BY 4.0)
+50R 맹획: 보스50 = Epic Boss Battle [Seamlessly Looping].wav (Juhani Junkala, CC0) — 원래 루프라 길이 그대로
+60R 추악: Blackmoor Colossus Loop.wav (보컬 있는 루프, Matthew Pablo, CC-BY 3.0) — 길이 그대로
+- `boss/list.md` 아래에 이름을 바꾼 폴더(보스10~50)와 원래 줄의 대응표를 추가했습니다.
+- 다음 보스 곡은 그 블록의 마지막 2라운드(8·9라운드째)에 미리 받고, 보스 라운드 동안 다음 블록의 첫 곡을 미리 받습니다.
+
+**짧은 연주** (남은 후보가 여럿이라 제가 고름)
+- 보스 격파(11·21·31·41·51라운드 시작): victory = ACE victory_2 (10초, 끝까지 소리가 있음). 대안: 10 Fanfares 중 첫 팡파르(CC0), Victory1 (cynicmusic CC0, 57초라 김)
+- 패배: Death of a Ninja (Game Over) (Joth, CC0, 16초, 동양풍 게임오버용). 대안: ACE defeat_1
+- 60라운드 클리어: final_win = ACE final_win_2 (8초 남짓 소리, 더 큼). 대안: final_win_1
+- 짧은 연주는 음악을 잠시 줄이고 위에 한 번 재생하며, 끝나야 다음 음악(예: 로비)이 시작됩니다. 효과음의 승리/패배 소리는 이 연주로 대체했습니다.
+
+**처리**: 앞뒤 조용한 부분 자르기, 곡 안의 3초 넘는 무음은 1초로 줄임, 음량 맞춤(활성 구간 RMS -17 dBFS + 부드러운 리미터), Opus 48 kbps ogg + MP3 64 kbps(ogg를 못 여는 브라우저용).
+**크기**: ogg 37.9 MB / mp3 45.3 MB (총 49파일, 약 108분). 처음엔 로비 곡 하나(약 0.5~1 MB)만 받고, 이후 지금 곡과 다음 곡만 받습니다.
+관전자는 자기가 보고 있는 라운드의 음악을 듣습니다(같은 시뮬 상태로 고름). 따라잡기 중에는 음악도 쉬어요.
+CC-BY 작가는 `docs/credits.md`의 Music 표에 모두 넣었고, 크레딧 창에 자동으로 나옵니다.
+
+### C) 성 피해 2단계 + A구역 바닥
+- 성 2단계(체력 낮음): 1단계 그림(붉은 기둥 있음)에서 img2img(SDXL+픽셀 LoRA, denoise 0.66)로 "벽 금·떨어진 기와·붉은 기둥 유지"를 그렸습니다(`castle_crack_00008`). 예전 2단계(불탄 회색 성)에서 불을 지우고 기둥을 되살리는 시도는 불과 회색 기둥이 남아 버렸습니다. **아침 확인**: 금 간 정도가 약하다고 느껴지면 말씀해 주세요(더 세게 하면 기둥 색이 바뀝니다).
+- A구역(가을) 칸 바닥: 원래 그림의 결을 22%만 남기고(B는 35%) 10% 밝게 해 더 밝고 깨끗하게 했습니다. B구역은 그대로입니다.
