@@ -1,0 +1,8 @@
+defeat_1: seed 111, 60 bpm, A minor, 10s, lyrics [Instrumental]
+  tags: short sad defeat ending, solo erhu, slow, low gong, sorrowful, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+defeat_1: seed 111, 60 bpm, A minor, 10s, lyrics [Instrumental]
+  tags: short sad defeat ending, solo erhu, slow, low gong, sorrowful, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+defeat_2: seed 112, 60 bpm, A minor, 10s, lyrics [Instrumental]
+  tags: short sad defeat ending, solo erhu, slow, low gong, sorrowful, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+defeat_2: seed 112, 60 bpm, A minor, 10s, lyrics [Instrumental]
+  tags: short sad defeat ending, solo erhu, slow, low gong, sorrowful, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental

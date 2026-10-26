@@ -1,0 +1,8 @@
+block6_1: seed 71, 150 bpm, E minor, 120s, lyrics [Instrumental]
+  tags: grand epic war, huge war drums, brass and horns, guzheng and erhu melody, male choir, heroic, urgent, climactic, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+block6_1: seed 71, 150 bpm, E minor, 120s, lyrics [Instrumental]
+  tags: grand epic war, huge war drums, brass and horns, guzheng and erhu melody, male choir, heroic, urgent, climactic, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+block6_2: seed 72, 150 bpm, E minor, 120s, lyrics [Instrumental]
+  tags: grand epic war, huge war drums, brass and horns, guzheng and erhu melody, male choir, heroic, urgent, climactic, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+block6_2: seed 72, 150 bpm, E minor, 120s, lyrics [Instrumental]
+  tags: grand epic war, huge war drums, brass and horns, guzheng and erhu melody, male choir, heroic, urgent, climactic, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental

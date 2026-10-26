@@ -1,0 +1,4 @@
+block3_1: seed 41, 140 bpm, D minor, 120s, lyrics [Instrumental]
+  tags: full battle, epic orchestra, big taiko war drums, erhu lead, brass, intense, heroic, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+block3_2: seed 42, 140 bpm, D minor, 120s, lyrics [Instrumental]
+  tags: full battle, epic orchestra, big taiko war drums, erhu lead, brass, intense, heroic, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental

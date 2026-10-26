@@ -56,6 +56,7 @@ def graph(tags, bpm, key, seconds, lyrics, seed, prefix):
 
 
 def run(g, dest):
+    """Queue one graph, wait, copy the audio to dest. Raises when ComfyUI fails (the loop in gen_music.sh restarts it)."""
     t0 = time.time()
     pid = post("/prompt", {"prompt": g})["prompt_id"]
     while True:
@@ -64,6 +65,8 @@ def run(g, dest):
         if pid in h:
             break
     st = h[pid].get("status", {}).get("status_str")
+    if st != "success":
+        raise RuntimeError(f"{os.path.basename(dest)}: {st}")
     for o in h[pid]["outputs"].values():
         for a in o.get("audio", []):
             shutil.copy(os.path.join(OUT, a["subfolder"], a["filename"]), dest)
@@ -79,9 +82,21 @@ def list_rows(track, d):
     for f in sorted(os.listdir(d)):
         if not f.endswith(".flac"):
             continue
-        n = len(load(os.path.join(d, f), 8000)) / 8000
+        a = load(os.path.join(d, f), 8000)
+        n = len(a) / 8000
+        # silent stretches (1 s windows under -40 dB) of 3 s or more: worth knowing before picking a loop
+        quiet = [i for i in range(int(n)) if (a[i * 8000:(i + 1) * 8000] ** 2).mean() ** 0.5 < 0.01]
+        gaps, start = [], None
+        for i in range(int(n) + 1):
+            if i in quiet and start is None:
+                start = i
+            elif i not in quiet and start is not None:
+                if i - start >= 3:
+                    gaps.append(f"{start}-{i}s")
+                start = None
+        note = f"; silence {', '.join(gaps)}" if gaps else ""
         meta = next((l.split(": ", 1)[1] for l in prompts if l.startswith(f[:-5] + ":")), "")
-        rows.append(f"| {f[:-5]} (ACE-Step) | generated locally | art/audio/gen_music.py ({meta}) | own output of ACE-Step 1.5 (MIT; no attribution needed) | acestep/{f} ({int(n // 60)}:{int(n % 60):02d}) |")
+        rows.append(f"| {f[:-5]} (ACE-Step) | generated locally | art/audio/gen_music.py ({meta}) | own output of ACE-Step 1.5 (MIT; no attribution needed) | acestep/{f} ({int(n // 60)}:{int(n % 60):02d}{note}) |")
     return rows
 
 
@@ -103,6 +118,8 @@ def main():
         for tags, bpm, key, secs, lyrics, seeds in SPECS[track]:
             for seed in seeds:
                 n += 1
+                if os.path.exists(os.path.join(d, f"{track}_{n}.flac")):  # resume after a crash
+                    continue
                 run(graph(tags, bpm, key, secs, lyrics, seed, f"music/{track}_{n}"), os.path.join(d, f"{track}_{n}.flac"))
                 with open(os.path.join(d, "prompts.txt"), "a", encoding="utf-8") as w:
                     w.write(f"{track}_{n}: seed {seed}, {bpm} bpm, {key}, {secs}s, lyrics {lyrics.splitlines()[0]}\n  tags: {tags}\n")

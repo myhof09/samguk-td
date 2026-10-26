@@ -1,0 +1,10 @@
+block4_1: seed 51, 120 bpm, C minor, 120s, lyrics [Instrumental]
+  tags: rising tension, ostinato strings, low pounding drums, erhu, suspense, building up, dark, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+block4_1: seed 51, 120 bpm, C minor, 120s, lyrics [Instrumental]
+  tags: rising tension, ostinato strings, low pounding drums, erhu, suspense, building up, dark, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+block4_1: seed 51, 120 bpm, C minor, 120s, lyrics [Instrumental]
+  tags: rising tension, ostinato strings, low pounding drums, erhu, suspense, building up, dark, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+block4_2: seed 52, 120 bpm, C minor, 120s, lyrics [Instrumental]
+  tags: rising tension, ostinato strings, low pounding drums, erhu, suspense, building up, dark, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+block4_2: seed 52, 120 bpm, C minor, 120s, lyrics [Instrumental]
+  tags: rising tension, ostinato strings, low pounding drums, erhu, suspense, building up, dark, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental

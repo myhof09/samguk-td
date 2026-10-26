@@ -1,0 +1,4 @@
+block2_1: seed 31, 132 bpm, A minor, 120s, lyrics [Instrumental]
+  tags: fast battle music, erhu lead, pipa tremolo, war drums, strings, energetic, driving, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+block2_2: seed 32, 132 bpm, A minor, 120s, lyrics [Instrumental]
+  tags: fast battle music, erhu lead, pipa tremolo, war drums, strings, energetic, driving, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental

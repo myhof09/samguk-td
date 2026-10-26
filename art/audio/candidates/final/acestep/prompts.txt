@@ -1,0 +1,12 @@
+final_1: seed 91, 92 bpm, D minor, 150s, lyrics [Instrumental]
+  tags: final boss, majestic and solemn, slow heavy opening with deep war drums and a low horn, building into a massive epic battle, brass and horns, erhu and guzheng melody, suona calls, dizi, male choir chanting, rising to a climax, overwhelming, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+final_1: seed 91, 92 bpm, D minor, 150s, lyrics [Instrumental]
+  tags: final boss, majestic and solemn, slow heavy opening with deep war drums and a low horn, building into a massive epic battle, brass and horns, erhu and guzheng melody, suona calls, dizi, male choir chanting, rising to a climax, overwhelming, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+final_2: seed 92, 92 bpm, D minor, 150s, lyrics [Instrumental]
+  tags: final boss, majestic and solemn, slow heavy opening with deep war drums and a low horn, building into a massive epic battle, brass and horns, erhu and guzheng melody, suona calls, dizi, male choir chanting, rising to a climax, overwhelming, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+final_2: seed 92, 92 bpm, D minor, 150s, lyrics [Instrumental]
+  tags: final boss, majestic and solemn, slow heavy opening with deep war drums and a low horn, building into a massive epic battle, brass and horns, erhu and guzheng melody, suona calls, dizi, male choir chanting, rising to a climax, overwhelming, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+final_3: seed 93, 96 bpm, C minor, 150s, lyrics [Intro]
+  tags: final boss, majestic and solemn, deep war drums, low horn, massive epic battle, brass, erhu, guzheng, suona, male choir chanting, climax, overwhelming, orchestral, ancient chinese, three kingdoms, cinematic game soundtrack
+final_3: seed 93, 96 bpm, C minor, 150s, lyrics [Intro]
+  tags: final boss, majestic and solemn, deep war drums, low horn, massive epic battle, brass, erhu, guzheng, suona, male choir chanting, climax, overwhelming, orchestral, ancient chinese, three kingdoms, cinematic game soundtrack

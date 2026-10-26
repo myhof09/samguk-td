@@ -1,0 +1,4 @@
+victory_1: seed 101, 110 bpm, C major, 10s, lyrics [Instrumental]
+  tags: short triumphant victory fanfare, suona, gongs, drums, brass, celebration, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+victory_2: seed 102, 110 bpm, C major, 10s, lyrics [Instrumental]
+  tags: short triumphant victory fanfare, suona, gongs, drums, brass, celebration, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental

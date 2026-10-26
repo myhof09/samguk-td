@@ -1,0 +1,8 @@
+final_win_1: seed 95, 90 bpm, D major, 14s, lyrics [Instrumental]
+  tags: triumphant majestic victory ending, gong, brass fanfare, war drums, male choir, suona, short stinger, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+final_win_1: seed 95, 90 bpm, D major, 14s, lyrics [Instrumental]
+  tags: triumphant majestic victory ending, gong, brass fanfare, war drums, male choir, suona, short stinger, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+final_win_2: seed 96, 90 bpm, D major, 14s, lyrics [Instrumental]
+  tags: triumphant majestic victory ending, gong, brass fanfare, war drums, male choir, suona, short stinger, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+final_win_2: seed 96, 90 bpm, D major, 14s, lyrics [Instrumental]
+  tags: triumphant majestic victory ending, gong, brass fanfare, war drums, male choir, suona, short stinger, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental

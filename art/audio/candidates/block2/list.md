@@ -8,3 +8,5 @@ Downloaded from the author's OpenGameArt page. Folder = page slug.
 | Light battle theme | Alexandr Zhelanov | https://opengameart.org/content/light-battle-theme | CC-BY 4.0 | Light battle_1.ogg (1:44) |
 | Drums of Dawn | Magnesus | https://opengameart.org/content/drums-of-dawn | CC-BY 3.0 | magorynet-tkucza-drumsofdawn.mp3 (1:01) |
 | Ritual | brainiac256 | https://opengameart.org/content/ritual | CC-BY 3.0, CC-BY-SA 3.0, LGPL 2.1, LGPL 3.0 | ritual-norm_0.ogg (2:45) |
+| block2_1 (ACE-Step) | generated locally | art/audio/gen_music.py (seed 31, 132 bpm, A minor, 120s, lyrics [Instrumental]) | own output of ACE-Step 1.5 (MIT; no attribution needed) | acestep/block2_1.flac (2:00; silence 115-120s) |
+| block2_2 (ACE-Step) | generated locally | art/audio/gen_music.py (seed 32, 132 bpm, A minor, 120s, lyrics [Instrumental]) | own output of ACE-Step 1.5 (MIT; no attribution needed) | acestep/block2_2.flac (2:00; silence 0-6s, 116-120s) |

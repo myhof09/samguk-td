@@ -1,0 +1,8 @@
+boss_1: seed 81, 150 bpm, B minor, 120s, lyrics [Instrumental]
+  tags: boss battle, menacing, heavy war drums, low brass, erhu, dark and intense, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+boss_1: seed 81, 150 bpm, B minor, 120s, lyrics [Instrumental]
+  tags: boss battle, menacing, heavy war drums, low brass, erhu, dark and intense, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+boss_2: seed 82, 150 bpm, B minor, 120s, lyrics [Instrumental]
+  tags: boss battle, menacing, heavy war drums, low brass, erhu, dark and intense, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+boss_2: seed 82, 150 bpm, B minor, 120s, lyrics [Instrumental]
+  tags: boss battle, menacing, heavy war drums, low brass, erhu, dark and intense, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental

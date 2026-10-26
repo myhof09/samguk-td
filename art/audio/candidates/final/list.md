@@ -1,10 +1,5 @@
-# final candidates
-
-Downloaded from the author's OpenGameArt page. Folder = page slug.
-
-| Name | Author | Source | License | Files (length) |
-|---|---|---|---|---|
-| Colossal Boss Battle Theme | Matthew Pablo | https://opengameart.org/content/colossal-boss-battle-theme | CC-BY 3.0 | Blackmoor Colossus (No Vocals).mp3 (2:05); Blackmoor Colossus Loop (No Vocals).wav (1:57); Blackmoor Colossus Loop.wav (1:57); Blackmoor Colossus.mp3 (2:05) |
-| Blackmoor Ninjas (Battle Theme) | Matthew Pablo | https://opengameart.org/content/blackmoor-ninjas-battle-theme | CC-BY 3.0 | Blackmoor Ninjas (No Vocals).mp3 (2:11); Blackmoor Ninjas.mp3 (2:11) |
-| Boss Battle Music | SubspaceAudio | https://opengameart.org/content/boss-battle-music | CC0 | Juhani Junkala - Epic Boss Battle Preview.mp3 (2:03); Juhani Junkala - Epic Boss Battle [Seamlessly Looping].wav (2:03) |
+ent/boss-battle-music | CC0 | Juhani Junkala - Epic Boss Battle Preview.mp3 (2:03); Juhani Junkala - Epic Boss Battle [Seamlessly Looping].wav (2:03) |
 | Epic Endgame Cinematic | cynicmusic | https://opengameart.org/content/epic-endgame-cinematic | CC0 | ChoirChordsBassMaster.mp3 (1:31); ChoirChordsBassMaster.wav (1:31) |
+| final_1 (ACE-Step) | generated locally | art/audio/gen_music.py (seed 91, 92 bpm, D minor, 150s, lyrics [Instrumental]) | own output of ACE-Step 1.5 (MIT; no attribution needed) | acestep/final_1.flac (2:30; silence 5-10s, 16-21s, 141-150s) |
+| final_2 (ACE-Step) | generated locally | art/audio/gen_music.py (seed 92, 92 bpm, D minor, 150s, lyrics [Instrumental]) | own output of ACE-Step 1.5 (MIT; no attribution needed) | acestep/final_2.flac (2:30; silence 0-4s, 99-104s, 142-150s) |
+| final_3 (ACE-Step) | generated locally | art/audio/gen_music.py (seed 93, 96 bpm, C minor, 150s, lyrics [Intro]) | own output of ACE-Step 1.5 (MIT; no attribution needed) | acestep/final_3.flac (2:30; silence 140-150s) |

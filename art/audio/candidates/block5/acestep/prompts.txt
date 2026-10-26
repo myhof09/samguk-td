@@ -1,0 +1,6 @@
+block5_1: seed 61, 146 bpm, F minor, 120s, lyrics [Instrumental]
+  tags: crisis, heavy war drums, dark epic orchestra, brass stabs, erhu, urgent, desperate, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+block5_2: seed 62, 146 bpm, F minor, 120s, lyrics [Instrumental]
+  tags: crisis, heavy war drums, dark epic orchestra, brass stabs, erhu, urgent, desperate, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+block5_2: seed 62, 146 bpm, F minor, 120s, lyrics [Instrumental]
+  tags: crisis, heavy war drums, dark epic orchestra, brass stabs, erhu, urgent, desperate, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental

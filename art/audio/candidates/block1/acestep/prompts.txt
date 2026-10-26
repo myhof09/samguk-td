@@ -1,0 +1,4 @@
+block1_1: seed 21, 104 bpm, G major, 120s, lyrics [Instrumental]
+  tags: light military march, snare and small war drums, dizi, guzheng, pipa, steady marching rhythm, bright, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+block1_2: seed 22, 104 bpm, G major, 120s, lyrics [Instrumental]
+  tags: light military march, snare and small war drums, dizi, guzheng, pipa, steady marching rhythm, bright, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
