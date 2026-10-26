@@ -6,7 +6,8 @@ import { getDef, isBossRound, type SimEvent } from '../sim';
 import sfxIndex from '../assets/audio/sfx.json';
 import { audio, type SfxName } from './audio';
 import type { Client } from './client';
-import { musicFor } from './musicplan';
+import { music } from './music';
+import { musicFor, upcoming } from './musicplan';
 
 const ATTACK: Record<Category, SfxName> = { sword: 'atk_sword_a', spear: 'atk_spear', cavalry: 'atk_cavalry', bow: 'atk_bow', strategist: 'atk_magic' };
 const GENERAL_CAT = new Map(Object.values(GENERALS).flatMap((list) => list.map((g) => [g.id, g.category] as const)));
@@ -70,6 +71,7 @@ export class SoundDirector {
       }
       case 'round':
         audio.play(e.round === 60 ? 'boss_final' : isBossRound(e.round) ? 'boss' : 'round');
+        if (e.round > 1 && isBossRound(e.round - 1)) void music.stinger('victory'); // a boss beaten
         return;
     }
   }
@@ -79,15 +81,11 @@ export class SoundDirector {
     const s = this.client.sim;
     const phase = inLobby ? 'lobby' : s.phase;
     if (phase !== this.phase) {
-      if (!this.quiet && this.phase && (phase === 'won' || phase === 'lost')) audio.play(phase === 'won' ? 'victory' : 'defeat');
+      if (!this.quiet && this.phase && (phase === 'won' || phase === 'lost')) void music.stinger(phase === 'won' ? 'final_win' : 'defeat');
       this.phase = phase;
     }
-    const track = musicFor(s, inLobby);
-    audio.music(track, track !== 'victory' && track !== 'defeat');
-    const m = track.match(/^block(\d)$/);
-    if (m) {
-      audio.preload(`block${Math.min(6, Number(m[1]) + 1)}`);
-      audio.preload('boss');
-    }
+    music.setScene(this.quiet ? '' : musicFor(s, inLobby));
+    const next = upcoming(s, inLobby);
+    if (next) music.preload(music.peekNext(next));
   }
 }

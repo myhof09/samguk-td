@@ -1,0 +1,269 @@
+// Personal records without sign-up (pure; used by the room / lobby Durable Objects, tested in Node).
+// At a game's end the host's client sends a summary of the deterministic state (team damage, kills, draws,
+// first ancient). Every player seated at the end who played RECORDS.minRounds+ rounds gets one row; the
+// Lobby DO folds it into that player's profile (one storage key per player, one write per game) and into the
+// small hall-of-fame key. Nothing is written during a game.
+
+import { BOSS_ROUNDS } from '../../config/bosses';
+import { getDef, type TeamDamage, type TeamStats } from '../sim';
+
+export const RECORDS = {
+  minRounds: 10, // rounds played (seated) for a game to count
+  last: 10, // games kept in a profile
+  mates: 10, // teammates kept in a profile
+  hof: 10, // hall-of-fame rows
+  hofAvgMinGames: 5, // 평균 피해량 list: profiles with this many games
+};
+
+/** What the host's client reports at the end (deterministic state, same on every client). */
+export interface GameSummary {
+  round: number;
+  won: boolean;
+  kills: [number, number];
+  dmg: TeamDamage;
+  stats: TeamStats;
+}
+
+/** A player seated at the end, as the room knows them. */
+export interface EndPlayer {
+  pub: string; // public profile id (hash of the browser's secret id)
+  nick: string;
+  seat: number;
+  joinRound: number; // round when they sat down (0 = from the start)
+  playMs: number; // time seated in this game
+}
+
+export interface GameRow {
+  at: number; // ms
+  round: number; // round reached
+  won: boolean;
+  dmg: number; // team damage
+  team: 0 | 1; // 0 = 홍군 (A), 1 = 청군 (B)
+  top: string; // team's top general (def key, '' = none)
+}
+
+export interface Profile {
+  pub: string;
+  nick: string;
+  games: number;
+  clears: number;
+  bestRound: number;
+  bestDmg: number;
+  dmgSum: number;
+  roundSum: number;
+  playMs: number;
+  kills: number; // team kills while seated
+  draws: number; // team draws while seated
+  ancSum: number; // first-ancient rounds (games that had one)
+  ancN: number;
+  side: [number, number]; // games as 홍군 / 청군
+  cat: Record<string, number>; // team damage by category
+  gens: Record<string, [number, number]>; // team's top-3 generals: games, clears
+  lossAt: Record<string, number>; // losses by round reached
+  boss: Record<string, [number, number]>; // boss round: reached, passed
+  mates: Record<string, [string, number, number]>; // teammate pub: nick, games, clears together
+  last: GameRow[];
+}
+
+export interface HofRow {
+  pub: string;
+  nick: string;
+  v: number; // best team damage, or average per game
+  n: number; // games (average list) / round (best list)
+}
+
+export interface Hof {
+  best: HofRow[];
+  avg: HofRow[];
+}
+
+export const teamOfSeat = (seat: number): 0 | 1 => (seat <= 2 ? 0 : 1);
+
+/** Rounds a player was seated: from the round they sat down to the round reached. */
+export function roundsPlayed(p: EndPlayer, round: number): number {
+  return round - p.joinRound;
+}
+
+export function eligible(p: EndPlayer, round: number): boolean {
+  return roundsPlayed(p, round) >= RECORDS.minRounds;
+}
+
+/** Generals of a team by damage, highest first. */
+export function topGenerals(byDef: Record<string, number>, n: number): string[] {
+  return Object.entries(byDef)
+    .filter(([k]) => k.startsWith('g:'))
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, n)
+    .map(([k]) => k);
+}
+
+/** One recorded game of one player: the row plus what folds into the profile. */
+export interface PlayerGame {
+  p: EndPlayer;
+  row: GameRow;
+  cat: Record<string, number>;
+  top3: string[];
+  kills: number;
+  draws: number;
+  firstAncient: number; // 0 = none
+  bosses: [number, boolean][]; // boss rounds seated through: round, passed
+  mates: { pub: string; nick: string }[];
+}
+
+/** The rows to record for a finished game (eligible players only). */
+export function gameRecords(sum: GameSummary, players: EndPlayer[], at: number): PlayerGame[] {
+  const out: PlayerGame[] = [];
+  for (const p of players) {
+    if (!eligible(p, sum.round)) continue;
+    const t = teamOfSeat(p.seat);
+    const byDef = sum.dmg.byDef[t];
+    const cat: Record<string, number> = {};
+    for (const [k, v] of Object.entries(byDef)) {
+      const c = getDef(k)?.category;
+      if (c) cat[c] = (cat[c] ?? 0) + v;
+    }
+    const at0 = (arr: number[]) => arr[p.joinRound] ?? 0;
+    out.push({
+      p,
+      row: { at, round: sum.round, won: sum.won, dmg: sum.dmg.total[t], team: t, top: topGenerals(byDef, 1)[0] ?? '' },
+      cat,
+      top3: topGenerals(byDef, 3),
+      kills: Math.max(0, sum.kills[t] - at0(sum.stats.killsAt[t])),
+      draws: Math.max(0, sum.stats.draws[t] - at0(sum.stats.drawsAt[t])),
+      firstAncient: sum.stats.firstAncient[t],
+      bosses: BOSS_ROUNDS.filter((r) => r > p.joinRound && r <= sum.round).map((r) => [r, r < sum.round || sum.won] as [number, boolean]),
+      mates: players.filter((o) => o !== p && teamOfSeat(o.seat) === t).map((o) => ({ pub: o.pub, nick: o.nick })),
+    });
+  }
+  return out;
+}
+
+export function emptyProfile(pub: string, nick: string): Profile {
+  return {
+    pub,
+    nick,
+    games: 0,
+    clears: 0,
+    bestRound: 0,
+    bestDmg: 0,
+    dmgSum: 0,
+    roundSum: 0,
+    playMs: 0,
+    kills: 0,
+    draws: 0,
+    ancSum: 0,
+    ancN: 0,
+    side: [0, 0],
+    cat: {},
+    gens: {},
+    lossAt: {},
+    boss: {},
+    mates: {},
+    last: [],
+  };
+}
+
+/** Fold one game into a profile (returns the same object). */
+export function addGame(pr: Profile, g: PlayerGame): Profile {
+  const r = g.row;
+  pr.nick = g.p.nick;
+  pr.games++;
+  if (r.won) pr.clears++;
+  pr.bestRound = Math.max(pr.bestRound, r.round);
+  pr.bestDmg = Math.max(pr.bestDmg, r.dmg);
+  pr.dmgSum += r.dmg;
+  pr.roundSum += r.round;
+  pr.playMs += g.p.playMs;
+  pr.kills += g.kills;
+  pr.draws += g.draws;
+  if (g.firstAncient) {
+    pr.ancSum += g.firstAncient;
+    pr.ancN++;
+  }
+  pr.side[r.team]++;
+  for (const [c, v] of Object.entries(g.cat)) pr.cat[c] = (pr.cat[c] ?? 0) + v;
+  for (const k of g.top3) {
+    const v = (pr.gens[k] ??= [0, 0]);
+    v[0]++;
+    if (r.won) v[1]++;
+  }
+  if (!r.won) pr.lossAt[r.round] = (pr.lossAt[r.round] ?? 0) + 1;
+  for (const [round, passed] of g.bosses) {
+    const v = (pr.boss[round] ??= [0, 0]);
+    v[0]++;
+    if (passed) v[1]++;
+  }
+  for (const m of g.mates) {
+    const v = (pr.mates[m.pub] ??= [m.nick, 0, 0]);
+    v[0] = m.nick;
+    v[1]++;
+    if (r.won) v[2]++;
+  }
+  const mates = Object.entries(pr.mates);
+  if (mates.length > RECORDS.mates) {
+    mates.sort((a, b) => b[1][1] - a[1][1]);
+    pr.mates = Object.fromEntries(mates.slice(0, RECORDS.mates));
+  }
+  pr.last = [r, ...pr.last].slice(0, RECORDS.last);
+  return pr;
+}
+
+/** Hall of fame after a profile changed: best team damage (one row per player) and average (5+ games). */
+export function updateHof(h: Hof, pr: Profile): Hof {
+  const put = (list: HofRow[], row: HofRow | null) => {
+    const rest = list.filter((x) => x.pub !== pr.pub);
+    if (row) rest.push(row);
+    return rest.sort((a, b) => b.v - a.v).slice(0, RECORDS.hof);
+  };
+  const bestGame = pr.last.reduce((m, r) => (r.dmg > m.dmg ? r : m), { dmg: 0, round: 0 } as GameRow);
+  h.best = put(h.best, pr.bestDmg > 0 ? { pub: pr.pub, nick: pr.nick, v: pr.bestDmg, n: bestGame.dmg === pr.bestDmg ? bestGame.round : pr.bestRound } : null);
+  h.avg = put(h.avg, pr.games >= RECORDS.hofAvgMinGames ? { pub: pr.pub, nick: pr.nick, v: Math.round(pr.dmgSum / pr.games), n: pr.games } : null);
+  return h;
+}
+
+/** 마의 라운드: the round reached most often in a loss ('' when never lost). */
+export function nemesisRound(pr: Profile): number {
+  return Number(Object.entries(pr.lossAt).sort((a, b) => b[1] - a[1] || Number(a[0]) - Number(b[0]))[0]?.[0] ?? 0);
+}
+
+/** 최고의 짝꿍: most games together (then clears). */
+export function bestMate(pr: Profile): { pub: string; nick: string; games: number; clears: number } | null {
+  const m = Object.entries(pr.mates).sort((a, b) => b[1][1] - a[1][1] || b[1][2] - a[1][2])[0];
+  return m ? { pub: m[0], nick: m[1][0], games: m[1][1], clears: m[1][2] } : null;
+}
+
+/** Public profile id from the browser's secret id (the secret never leaves the room DO). */
+export async function pubId(uid: string): Promise<string> {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`samguk:${uid}`));
+  return [...new Uint8Array(d)]
+    .slice(0, 8)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+/** Minimal key-value store (Durable Object storage, or a Map in tests). */
+export interface KV {
+  get<T>(key: string): Promise<T | undefined>;
+  put<T>(key: string, value: T): Promise<void>;
+}
+
+export const profileKey = (pub: string) => `p:${pub}`;
+export const HOF_KEY = 'hof';
+
+/**
+ * Fold a finished game into the store: per recorded player one read + exactly one write of their profile,
+ * then one read + one write of the hall of fame (only when someone was recorded). Returns the writes.
+ */
+export async function recordGames(kv: KV, games: PlayerGame[]): Promise<number> {
+  if (!games.length) return 0;
+  let writes = 0;
+  const hof = (await kv.get<Hof>(HOF_KEY)) ?? { best: [], avg: [] };
+  for (const g of games) {
+    const pr = addGame((await kv.get<Profile>(profileKey(g.p.pub))) ?? emptyProfile(g.p.pub, g.p.nick), g);
+    await kv.put(profileKey(g.p.pub), pr);
+    writes++;
+    updateHof(hof, pr);
+  }
+  await kv.put(HOF_KEY, hof);
+  return writes + 1;
+}

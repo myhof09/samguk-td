@@ -3,6 +3,7 @@
 // Single-room mode: there is exactly one game room ('MAIN'); 4 seats, up to 30 spectators.
 
 import type { Command } from '../sim';
+import type { GameSummary } from './records';
 
 export const ROOM_CODE = 'MAIN';
 
@@ -35,6 +36,7 @@ export interface LobbyPlayer {
   x2: boolean;
   pausesLeft?: number; // in game
   readyBy: number; // before a game: press 출진 준비 before this (ms; 0 = no deadline)
+  pub: string; // public profile id (click the name: profile)
 }
 
 /** Room status pushed to the lobby screen (Lobby DO). */
@@ -69,7 +71,8 @@ export type ClientMsg =
   | { t: 'snap'; tick: number; state: string }
   | { t: 'speed'; x2: boolean }
   | { t: 'pause'; on: boolean }
-  | { t: 'end'; won: boolean; round: number; castleHp: number };
+  | { t: 'end'; won: boolean; round: number; castleHp: number; sum?: GameSummary } // host: the castle result (+ summary for the records)
+  | { t: 'summary'; sum: GameSummary }; // answer to sum_req (a game ended by surrender / timeout)
 
 export type TurnCmd = [tick: number, cmd: Command];
 
@@ -93,6 +96,7 @@ export type ServerMsg =
   | { t: 'turn'; upTo: number; cmds: TurnCmd[] }
   | { t: 'status'; speed: number; paused: boolean; pausedBy: string; pausedByPid: string; pauseLeftMs: number }
   | { t: 'snap_req' }
+  | { t: 'sum_req' } // the game ended without a castle result: send the summary for the records
   | { t: 'load'; tick: number; state: string; cmds: TurnCmd[] }
   // late join / reconnect: the seed and every sealed command of the game (no snapshot needed)
   | { t: 'resume'; seed: number; upTo: number; cmds: TurnCmd[] }

@@ -1146,3 +1146,218 @@ ul.credits li {
     grid-template-columns: 1fr;
   }
 }
+
+#lobby .lseat.can {
+  cursor: pointer;
+}
+#lobby .lseat:not(.can) {
+  cursor: default;
+}
+#lobby .lseat .lname {
+  cursor: pointer;
+}
+#lobby .lrec {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  align-items: center;
+  font-size: 12px;
+  color: #cdb187;
+}
+#lobby .lrec .linkbtn {
+  color: #ffd56b;
+  font-weight: bold;
+  padding: 0;
+}
+
+/* records windows */
+.recmodal .pnick {
+  font-size: 20px;
+}
+.recmodal .pstats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 8px 0;
+}
+.recmodal .pstats div {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 8px;
+  border: 1px solid #b59a72;
+  border-radius: 3px;
+  background: rgba(255, 250, 235, 0.45);
+}
+.recmodal .pstats i {
+  font-style: normal;
+  font-size: 11px;
+  color: #6d5a45;
+}
+.recmodal .pstats b {
+  font-size: 16px;
+}
+.recmodal .pstats small {
+  font-size: 11px;
+  color: #6d5a45;
+}
+.recmodal .rgraph {
+  display: block;
+  max-width: 100%;
+}
+.recmodal .plast {
+  margin: 4px 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+}
+.recmodal .pcats {
+  display: flex;
+  gap: 2px;
+  font-size: 12px;
+  font-weight: bold;
+}
+.recmodal .pcats span {
+  min-width: 52px;
+  padding: 2px 6px;
+  background: rgba(255, 250, 235, 0.6);
+  border: 1px solid #b59a72;
+  white-space: nowrap;
+}
+.recmodal .pboss {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  font-size: 12.5px;
+}
+.recmodal ol.hof {
+  margin: 4px 0;
+  padding-left: 22px;
+  line-height: 1.6;
+}
+@media (max-width: 560px) {
+  .recmodal .pstats,
+  .recmodal .pboss {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* team damage meter (top right, under the top bar) */
+.meter {
+  position: absolute;
+  right: 8px;
+  top: 42px;
+  width: 236px;
+  padding: 4px 8px 6px;
+  font-size: 12px;
+}
+.meter.closed {
+  width: auto;
+  padding-bottom: 4px;
+}
+.meter .mhead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.meter .mtabs {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+.meter .mtabs i {
+  font-style: normal;
+  padding: 0 5px;
+  border-radius: 2px;
+  color: #e3c99e;
+}
+.meter .mtabs i.on {
+  background: #f2c14e;
+  color: #2a1800;
+  text-shadow: none;
+}
+.meter .mtog {
+  margin-left: 2px;
+}
+.meter.closed .mtog {
+  margin-left: 6px;
+}
+.meter .mrow {
+  display: grid;
+  grid-template-columns: 30px 1fr 46px 50px;
+  gap: 5px;
+  align-items: center;
+  margin-top: 4px;
+}
+.meter .mbar {
+  height: 8px;
+  background: rgba(20, 10, 4, 0.6);
+  border: 1px solid #000;
+}
+.meter .mbar span {
+  display: block;
+  height: 100%;
+}
+.meter .t0 .mbar span { background: #d23a2a; }
+.meter .t1 .mbar span { background: #3a78d2; }
+.meter .t0 .mname { color: #ff8a7a; font-weight: bold; }
+.meter .t1 .mname { color: #8ab8ff; font-weight: bold; }
+.meter .mrow b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.meter .mrow small {
+  text-align: right;
+  color: #e3c99e;
+  font-variant-numeric: tabular-nums;
+}
+.meter .mtop {
+  font-size: 11px;
+  color: #ffd56b;
+  padding-left: 35px;
+}
+
+/* lobby music player */
+#lobby .lmusic {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  background: rgba(20, 10, 4, 0.55);
+  border: 1px solid #6b4a2a;
+  border-radius: 4px;
+  font-size: 12px;
+}
+#lobby .lmusic .mnote {
+  color: #ffd56b;
+  font-size: 15px;
+}
+#lobby .lmusic .mtitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#lobby .lmusic .mtitle small {
+  color: #cdb187;
+  margin-left: 4px;
+}
+#lobby .lmusic button,
+#lobby .lmusic select {
+  background: #eadfc6 url('../art/ui/hanji.webp');
+  background-size: 128px;
+  color: #2b1b0e;
+  border: 1px solid #2a170a;
+  border-radius: 3px;
+  padding: 1px 6px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: bold;
+  text-shadow: none;
+}
+#lobby .lmusic select {
+  max-width: 150px;
+}
+#lobby .lmusic button.on {
+  background: #f2c14e;
+}

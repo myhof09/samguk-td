@@ -1,34 +1,52 @@
-// Music plan: blocks of 10 rounds, boss tracks on boss rounds, the next block right after a boss round.
+// Music plan: blocks of 10 rounds, one track per boss round, the final boss at 60, preloading the next one.
 import { describe, expect, it } from 'vitest';
 import { createSim } from '../src/sim';
-import { musicFor } from '../src/game/musicplan';
+import { musicFor, upcoming } from '../src/game/musicplan';
+import meta from '../src/assets/music/music.json';
 
-const at = (round: number, phase: 'prep' | 'running' | 'won' | 'lost' = 'running') => {
+const st = (round: number, phase: 'prep' | 'running' | 'won' | 'lost' = 'running') => {
   const s = createSim(1);
   s.round = round;
   s.phase = phase;
-  return musicFor(s, false);
+  return s;
 };
+const at = (round: number, phase?: 'prep' | 'running' | 'won' | 'lost') => musicFor(st(round, phase), false);
 
 describe('music plan', () => {
-  it('lobby, blocks and bosses', () => {
+  it('lobby, blocks, one track per boss, the final boss', () => {
     expect(musicFor(createSim(1), true)).toBe('lobby');
     expect(at(0, 'prep')).toBe('block1');
     expect(at(1)).toBe('block1');
     expect(at(9)).toBe('block1');
-    expect(at(10)).toBe('boss');
+    expect(at(10)).toBe('boss10');
     expect(at(11)).toBe('block2');
+    expect(at(30)).toBe('boss30');
     expect(at(35)).toBe('block4');
-    expect(at(50)).toBe('boss');
+    expect(at(50)).toBe('boss50');
     expect(at(59)).toBe('block6');
     expect(at(60)).toBe('final');
+    expect(at(60, 'won')).toBe('');
+    expect(at(23, 'lost')).toBe('');
   });
-  it('after a boss round (prep before the next round): the next block', () => {
-    expect(at(10, 'prep')).toBe('block2');
-    expect(at(50, 'prep')).toBe('block6');
+
+  it('fetch ahead: the boss in the last two rounds of a block, the next block during a boss round', () => {
+    expect(upcoming(st(7), false)).toBe('');
+    expect(upcoming(st(8), false)).toBe('boss10');
+    expect(upcoming(st(19), false)).toBe('boss20');
+    expect(upcoming(st(10), false)).toBe('block2');
+    expect(upcoming(st(58), false)).toBe('final');
+    expect(upcoming(st(60), false)).toBe('');
   });
-  it('stingers', () => {
-    expect(at(60, 'won')).toBe('victory');
-    expect(at(23, 'lost')).toBe('defeat');
+
+  it('every playlist the plan names exists, and no playlist lists a song twice', () => {
+    const names = ['lobby', 'block1', 'block2', 'block3', 'block4', 'block5', 'block6', 'boss10', 'boss20', 'boss30', 'boss40', 'boss50', 'final', 'victory', 'defeat', 'final_win'];
+    const lists = meta.playlists as Record<string, string[]>;
+    for (const n of names) {
+      expect(lists[n]?.length, n).toBeGreaterThan(0);
+      expect(new Set(lists[n]).size, n).toBe(lists[n].length);
+      for (const id of lists[n]) expect((meta.tracks as Record<string, unknown>)[id], id).toBeTruthy();
+    }
+    const all = Object.values(lists).flat();
+    expect(new Set(all).size).toBe(all.length); // each song in one playlist only
   });
 });

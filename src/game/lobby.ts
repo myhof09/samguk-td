@@ -6,6 +6,10 @@
 
 import { audio } from './audio';
 import { showCredits } from './credits';
+import { MusicBox } from './musicbox';
+import { fmtDmg, myUid, showHallOfFame, showProfile, myPub } from './records-ui';
+import { topGenerals } from '../net/records';
+import { getDef } from '../sim';
 import lanternUrl from '../../art/ui/lantern.webp';
 import { LobbyFeed } from '../net/lobbyfeed';
 import { NET, SEAT_NAMES } from '../net/protocol';
@@ -50,6 +54,7 @@ function myPid(): string {
 export function mountLobby(client: Client, onSolo: () => void): { session: () => Session | null; leave: () => void; chat: ChatPanel; showRoom: () => void } {
   const root = document.getElementById('lobby')!;
   const chat = new ChatPanel(client);
+  const musicBox = new MusicBox();
   let session: Session | null = null;
   let error = '';
   let note = ''; // e.g. the last game's result on the room screen
@@ -97,7 +102,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
     menuMounted = false;
     session = new Session(
       client,
-      { server: ROOM_SERVER, nick, pid: myPid() },
+      { server: ROOM_SERVER, nick, pid: myPid(), uid: myUid() },
       {
         onChat: () => chat.render(),
         onLog: (text, cls) => {
@@ -114,7 +119,11 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
         },
         onEnded: (won, round, reason) => {
           const why: Record<string, string> = { abandoned: '플레이어가 모두 나가 종료', surrender: `항복 (라운드 ${round})`, timeout: '70분 초과로 종료', stuck: '서버 문제로 종료' };
-          note = `지난 판: ${reason ? why[reason] : won ? '승리!' : `패배 (라운드 ${round})`}`;
+          // both teams' damage and top generals, from the local (deterministic) state
+          const d = client.sim.dmg;
+          const top = (t: 0 | 1) => topGenerals(d.byDef[t], 1)[0];
+          const tops = ([0, 1] as const).map((t) => `${t ? '청군' : '홍군'} ${fmtDmg(d.total[t])}${top(t) ? ` (${getDef(top(t))?.name ?? ''})` : ''}`).join(' · ');
+          note = `지난 판: ${reason ? why[reason] : won ? '승리!' : `패배 (라운드 ${round})`} · 피해량 ${tops}`;
           show(true);
           render();
         },
@@ -187,13 +196,14 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
     else if (host) state = '방장 · 등불 켜짐';
     else state = p.ready ? '준비 완료' : '입장 완료 · 등불 켜짐';
     const left = mine && p.readyBy ? Math.max(0, Math.ceil((p.readyBy - now) / 1000)) : 0;
-    return `<button class="lseat ${p ? 'lit' : 'dark'} ${mine ? 'mine' : ''} ${p?.ready || host ? 'ready' : ''}" data-seat="${seat}" ${p ? (mine ? '' : 'disabled') : free ? '' : 'disabled'}
-        title="${p ? (mine ? '다시 누르면 자리에서 일어나요' : '') : '이 자리에 앉기'}">
+    const can = p ? mine : free;
+    return `<div role="button" tabindex="0" class="lseat ${p ? 'lit' : 'dark'} ${mine ? 'mine' : ''} ${can ? 'can' : ''} ${p?.ready || host ? 'ready' : ''}" data-seat="${seat}" data-pub="${p?.pub ?? ''}"
+        title="${p ? (mine ? '다시 누르면 자리에서 일어나요 · 이름을 누르면 기록' : '이름을 누르면 기록') : free ? '이 자리에 앉기' : ''}">
         <span class="lantern"><img src="${lanternUrl}" alt=""></span>
         <span class="lname">${host ? '<i class="crown">♛</i> ' : ''}${p ? esc(p.nick) : '빈 자리'}<small>${SEAT_NAMES[seat]}</small></span>
         <span class="lstate">${state}</span>
         ${left ? `<span class="lcount">출진 준비를 눌러 주세요 · <b>${left}초</b></span>` : ''}
-      </button>`;
+      </div>`;
   }
 
   function teamHtml(link: Session['link'], team: 0 | 1, now: number): string {
@@ -238,20 +248,28 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
         ${note ? `<p class="lnote">${esc(note)}</p>` : ''}
         <div class="lteams">${teamHtml(link, 0, now)}${teamHtml(link, 1, now)}</div>
         <div class="lactions">${action}<button id="leave" class="lleave">나가기</button></div>
+        <div class="lrec"><button id="myrec" class="linkbtn">내 기록</button><button id="hof" class="linkbtn">명예의 전당</button><span>기록은 이 브라우저에 연결됩니다</span></div>
         <p class="lsmall">${hint}</p>
         <p class="lsmall">관전 ${link.spectators}/${NET.maxSpectators}명 · 게임 중에도 빈 자리를 누르면 바로 합류해요 · 3라운드 동안 명령이 없으면 자리가 비워져요</p>
         <div id="roomchat"></div>
+        <div id="lmusic"></div>
         <p class="bad">${esc(error)}</p>
       </div>`;
-    root.querySelectorAll<HTMLButtonElement>('.lseat').forEach((b) => {
-      b.onclick = () => link.send({ t: 'seat', seat: me?.seat === Number(b.dataset.seat) ? 0 : Number(b.dataset.seat) });
+    root.querySelectorAll<HTMLDivElement>('.lseat').forEach((b) => {
+      b.onclick = (e) => {
+        if ((e.target as HTMLElement).closest('.lname') && b.dataset.pub) return void showProfile(ROOM_SERVER, b.dataset.pub);
+        if (b.classList.contains('can')) link.send({ t: 'seat', seat: me?.seat === Number(b.dataset.seat) ? 0 : Number(b.dataset.seat) });
+      };
     });
+    root.querySelector<HTMLButtonElement>('#myrec')!.onclick = async () => showProfile(ROOM_SERVER, await myPub());
+    root.querySelector<HTMLButtonElement>('#hof')!.onclick = () => showHallOfFame(ROOM_SERVER);
     const go = root.querySelector<HTMLButtonElement>('#go');
     if (go) go.onclick = () => link.send({ t: 'start' });
     const rb = root.querySelector<HTMLButtonElement>('#ready');
     if (rb) rb.onclick = () => link.send({ t: 'ready', on: !me?.ready });
     root.querySelector<HTMLButtonElement>('#leave')!.onclick = leave;
     chat.mount(root.querySelector<HTMLDivElement>('#roomchat')!);
+    musicBox.mount(root.querySelector<HTMLDivElement>('#lmusic'));
     // 3 s left on my 출진 준비 countdown: a warning sound (once)
     if (me?.readyBy && me.readyBy - now <= 3000 && warned !== me.readyBy) {
       warned = me.readyBy;
@@ -277,13 +295,17 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
           <div id="roomstatus" class="roomlist"></div>
           <button id="enter" class="lgo">입장</button>
           <button id="solo" class="lleave">혼자 연습 (한 화면에서 4좌석)</button>
-          <button id="credits" class="linkbtn">크레딧</button>
+          <div class="lrec"><button id="myrec" class="linkbtn">내 기록</button><button id="hof" class="linkbtn">명예의 전당</button><button id="credits" class="linkbtn">크레딧</button><span>기록은 이 브라우저에 연결됩니다</span></div>
           <p class="bad" id="lobbyerr">${esc(error)}</p>
           <div id="reloadbox" style="display:none"><button id="reload" class="big">새로고침</button></div>
+          <div id="lmusic"></div>
         </div>`;
       root.querySelector<HTMLButtonElement>('#reload')!.onclick = () => location.reload();
+      musicBox.mount(root.querySelector<HTMLDivElement>('#lmusic'));
       root.querySelector<HTMLButtonElement>('#enter')!.onclick = enter;
       root.querySelector<HTMLButtonElement>('#credits')!.onclick = showCredits;
+      root.querySelector<HTMLButtonElement>('#myrec')!.onclick = async () => showProfile(ROOM_SERVER, await myPub());
+      root.querySelector<HTMLButtonElement>('#hof')!.onclick = () => showHallOfFame(ROOM_SERVER);
       root.querySelector<HTMLButtonElement>('#solo')!.onclick = () => {
         feed.close();
         show(false);

@@ -2,6 +2,7 @@
 
 import Phaser from 'phaser';
 import { BALANCE, LOOK, type Category } from '../../config/balance';
+import { BOSS_NAME } from '../../config/bosses';
 import {
   barracksOf,
   canStandOn,
@@ -40,7 +41,7 @@ const ENEMY_LETTER: Record<Category, string> = { sword: '검', spear: '창', cav
 const ENEMY_URLS = import.meta.glob('../../art/enemies_atlas.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const ENEMY_ATLAS = 'enemies';
 const FACTION_IDS = ['yellow', 'dong', 'yuan', 'nanman', 'wuhuan']; // BALANCE.factions order
-const BOSS_NAME: Record<number, string> = { 10: '장각', 20: '화웅', 30: '동탁', 40: '원소', 50: '맹획', 60: '추악' };
+
 // on-screen scale of the 48 px enemy sprites (bosses: 96 px) by tier: a bit smaller than our units; bosses ~1.9x
 const ENEMY_SCALE: Record<string, number> = { normal: 0.78, rare: 0.82, elite: 0.86, legend: 0.94, boss: 0.74 };
 // enemy base ring: red family = enemy; tier by shade (legend gold, boss crimson)

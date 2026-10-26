@@ -4,6 +4,7 @@
 // ticks and broadcasts the ordered commands; every client runs the same sim on them and may
 // only simulate ticks the room has sealed (<= upTo).
 
+import type { GameSummary } from '../net/records';
 import { NET, type ChatLine, type TurnCmd } from '../net/protocol';
 import type { RoomLink } from '../net/link';
 import { botCommand, createSim, hashState, seatTeam, step, TPS, type Command, type Seat, type SimEvent, type SimState } from '../sim';
@@ -56,6 +57,12 @@ export class Client {
     this.cmdLog.clear();
     this.upTo = -1;
     this.endSent = false;
+  }
+
+  /** End-of-game summary for the records (deterministic state: the same on every client). */
+  summary(): GameSummary {
+    const s = this.sim;
+    return { round: s.round, won: s.phase === 'won', kills: s.kills, dmg: s.dmg, stats: s.stats };
   }
 
   get team() {
@@ -209,7 +216,7 @@ export class Client {
     if (t % NET.hashEvery === 0) net.send({ t: 'hash', tick: t, h: hashState(this.sim) });
     if (net.isHost && !this.endSent && (this.sim.phase === 'won' || this.sim.phase === 'lost')) {
       this.endSent = true;
-      net.send({ t: 'end', won: this.sim.phase === 'won', round: this.sim.round, castleHp: this.sim.castleHp });
+      net.send({ t: 'end', won: this.sim.phase === 'won', round: this.sim.round, castleHp: this.sim.castleHp, sum: this.summary() });
     }
   }
 

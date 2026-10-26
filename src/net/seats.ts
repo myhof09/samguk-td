@@ -18,6 +18,8 @@ export interface Seated {
   goneAt: number; // 0 = online; else the connection dropped at this time (seat held)
   pauses: number; // pauses used in the current game
   inGame: boolean; // seated while the current game runs (mid-game joiners too)
+  pub?: string; // public profile id (records)
+  joinRound?: number; // round when they sat down in the running game (0 = from the start)
 }
 
 export interface SeatBook {

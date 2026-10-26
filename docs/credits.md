@@ -77,3 +77,49 @@ packs stay local (`art/audio/kenney/`, `art/audio/oga/`, gitignored). CC0 = publ
 Not downloaded: the 1.7B / 4B language models for audio codes (3.7 / 8.4 GB; ComfyUI's blueprint uses the 4B,
 which would bring the set over 10 GB).
 Music candidates (not in the game yet): `art/audio/candidates/<track>/list.md`.
+
+## Music
+
+Built by `art/audio/build_music.py` from the picked candidates (trimmed, loudness-normalised, re-encoded; boss
+tracks made into seamless loops). Downloaded from the authors' OpenGameArt pages. Tracks marked ACE-Step are our
+own output of ACE-Step 1.5 (no attribution needed) and are not listed. CC-BY: attribution required (shown in the
+game's 크레딧 window).
+
+| Work | Author | Source | License | Used for |
+|---|---|---|---|---|
+| AsianOriental1 | Tozan | opengameart.org/content/asianoriental1 | CC0 | lobby |
+| Liyan | elerya | opengameart.org/content/liyan | CC-BY 3.0 | lobby |
+| Orien | Tozan | opengameart.org/content/orien | CC0 | lobby |
+| Orient Peace Valley | Tozan | opengameart.org/content/orient-peace-valley | CC0 | lobby |
+| RPG - Misty Mountains | Hitctrl | opengameart.org/content/rpg-misty-mountains | CC-BY 3.0 | lobby |
+| AsianOriental2 | Tozan | opengameart.org/content/asianoriental2 | CC0 | block1 |
+| Kingdom of a Million Elephants under a White Parasol | Spring Spring | opengameart.org/content/kingdom-of-a-million-elephants-under-a-white-parasol | CC0 | block1 |
+| RPG Orient 17 | Tozan | opengameart.org/content/rpg-orient-17 | CC0 | block1 |
+| Sunrise in the Dynasty | Yottabyte1024 | opengameart.org/content/sunrise-in-the-dynasty | CC-BY 3.0 | block1 |
+| Views From Atop the Jade King's Throne | Hitctrl | opengameart.org/content/views-from-atop-the-jade-kings-throne | CC-BY 3.0 | block1 |
+| Drums of Dawn | Magnesus | opengameart.org/content/drums-of-dawn | CC-BY 3.0 | block2 |
+| Light Battle Theme | Alexandr Zhelanov | opengameart.org/content/light-battle-theme | CC-BY 4.0 | block2 |
+| Ritual | brainiac256 | opengameart.org/content/ritual | CC-BY 3.0 | block2 |
+| Samurai Nights | Majadroid | opengameart.org/content/samurai-nights | CC-BY 3.0 | block2 |
+| Massive Battle | Eldritch Grim | opengameart.org/content/massive-battle | CC0 | block3 |
+| Revenge | TAD | opengameart.org/content/revenge | CC-BY 4.0 | block3 |
+| Samurai | TAD | opengameart.org/content/samurai | CC-BY 4.0 | block3 |
+| Taiko Drums (seamless loop) | congusbongus (from jobro) | opengameart.org/content/taiko-drums-seamless-loop | CC-BY 3.0 | block3 |
+| Determined Pursuit | Emma_MA | opengameart.org/content/determined-pursuit-epic-orchestra-loop | CC0 | block4 |
+| Invasion of Chaos | Alexandr Zhelanov | opengameart.org/content/invasion-of-chaos | CC-BY 3.0 | block4 |
+| Never-ceasing Militarism | Spring Spring | opengameart.org/content/never-ceasing-militarism | CC-BY 3.0 | block4 |
+| War Theme (ver 2) | Spring Spring | opengameart.org/content/war-theme | CC0 | block4 |
+| Battle March (loop) | PlayOnLoop.com | opengameart.org/content/battle-march-epic-orchestral-music-loop | CC-BY 3.0 | block5 |
+| Cinematic Percussion Loop 2 | Marwan Antonios | opengameart.org/content/cinematic-percussion-loop | CC0 | block5 |
+| Fantasy Armies | Alexandr Zhelanov | opengameart.org/content/fantasy-armies | CC-BY 3.0 | block5 |
+| The Fallen Samurai | Pro Sensory | opengameart.org/content/the-last-samurai | CC0 | block5 |
+| Epic Endgame Cinematic | cynicmusic | opengameart.org/content/epic-endgame-cinematic | CC0 | block6 |
+| It's Our Battle | Alexandr Zhelanov | opengameart.org/content/its-our-battle | CC-BY 3.0 | block6 |
+| Lament of the War | Cethiel | opengameart.org/content/laments-of-the-war | CC0 | block6 |
+| Rise of Spirit | Alexandr Zhelanov | opengameart.org/content/rise-of-spirit | CC-BY 3.0 | block6 |
+| Boss Koto | G_P | opengameart.org/content/bosskoto | CC0 | boss20 |
+| Dramatic Boss Encounter | cynicmusic | opengameart.org/content/dramatic-boss-encounter | CC0 | boss30 |
+| Little War March or To Death with a Smile | Alexandr Zhelanov | opengameart.org/content/little-war-march-or-to-death-with-a-smile | CC-BY 4.0 | boss40 |
+| Epic Boss Battle | Juhani Junkala (SubspaceAudio) | opengameart.org/content/boss-battle-music | CC0 | boss50 |
+| Blackmoor Colossus (loop, vocals) | Matthew Pablo | opengameart.org/content/colossal-boss-battle-theme | CC-BY 3.0 | final |
+| Death of a Ninja (Game Over) | Joth | opengameart.org/content/death-of-a-ninja-game-over | CC0 | defeat |

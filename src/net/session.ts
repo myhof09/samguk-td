@@ -21,6 +21,7 @@ export interface SessionOptions {
   server: string;
   nick: string;
   pid: string;
+  uid?: string;
 }
 
 export class Session {
@@ -29,7 +30,7 @@ export class Session {
   private gaveUp = false;
 
   constructor(private client: Client, opt: SessionOptions, private hooks: SessionHooks = {}) {
-    this.link = new RoomLink({ server: opt.server, nick: opt.nick, pid: opt.pid });
+    this.link = new RoomLink({ server: opt.server, nick: opt.nick, pid: opt.pid, uid: opt.uid });
     this.link.onMessage = (m) => this.onMessage(m);
     this.link.onClose = (reason) => this.onClose(reason);
     client.attach(this.link);
@@ -89,6 +90,9 @@ export class Session {
         return;
       case 'snap_req':
         c.sendSnapshot();
+        return;
+      case 'sum_req':
+        this.link.send({ t: 'summary', sum: c.summary() });
         return;
       case 'load':
         c.netLoad(JSON.parse(m.state) as SimState, c.seed, m.cmds);

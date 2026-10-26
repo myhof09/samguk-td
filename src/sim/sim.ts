@@ -106,6 +106,25 @@ export interface SimState {
   faction: number;
   kills: [number, number];
   leaks: number;
+  // team damage meter: HP actually removed by each team's units (basic hits, skills, burning), per game and
+  // per round, and per unit type (top general at the end). Integers: part of the deterministic state.
+  dmg: TeamDamage;
+  // per team, for the players' records: draws, the round of the first ancient unit (0 = none yet), and team
+  // kills / draws at the start of each round (index = round), so a mid-game joiner is credited from its round
+  stats: TeamStats;
+}
+
+export interface TeamStats {
+  draws: [number, number];
+  firstAncient: [number, number];
+  killsAt: [number[], number[]];
+  drawsAt: [number[], number[]];
+}
+
+export interface TeamDamage {
+  total: [number, number];
+  round: [number, number];
+  byDef: [Record<string, number>, Record<string, number>];
 }
 
 export type Command =
@@ -157,6 +176,8 @@ export function createSim(seed: number): SimState {
     faction: 0,
     kills: [0, 0],
     leaks: 0,
+    dmg: { total: [0, 0], round: [0, 0], byDef: [{}, {}] },
+    stats: { draws: [0, 0], firstAncient: [0, 0], killsAt: [[0], [0]], drawsAt: [[0], [0]] },
   };
   s.nextCategory = CATEGORIES[randInt(s, CATEGORIES.length)];
   s.nextWave = buildWave(s, 1, s.nextCategory);
@@ -330,6 +351,8 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
       const def = rollDrawDef(s);
       s.units.push({ id: s.nextId++, team, def, cell: -1, slot, cooldown: 0, born: s.round });
       ev.push({ e: 'draw', team, def });
+      s.stats.draws[team]++;
+      noteAncient(s, team, def);
       return;
     }
     case 'place': {
@@ -464,6 +487,7 @@ export function doMerge(s: SimState, u: Unit, ev: SimEvent[], partners?: Unit[])
     }
   }
   ev.push({ e: 'merge', team, from: fromDef.key, to: newDef });
+  noteAncient(s, team, newDef);
   return true;
 }
 
@@ -499,6 +523,11 @@ function autoMerge(s: SimState, ev: SimEvent[]) {
 function startRound(s: SimState, ev: SimEvent[]) {
   s.round++;
   s.roundTick = 0;
+  s.dmg.round = [0, 0];
+  for (const t of [0, 1] as const) {
+    s.stats.killsAt[t][s.round] = s.kills[t];
+    s.stats.drawsAt[t][s.round] = s.stats.draws[t];
+  }
   s.waveCategory = s.nextCategory;
   s.wave = s.nextWave;
   s.nextCategory = CATEGORIES[randInt(s, CATEGORIES.length)];
@@ -671,6 +700,19 @@ function versus(u: Unit, def: UnitDef, e: Enemy): number {
   }
 }
 
+/** First ancient unit of a team (draw or merge): its round, for the records. */
+function noteAncient(s: SimState, team: TeamId, def: string) {
+  if (!s.stats.firstAncient[team] && getDef(def).tier === 5) s.stats.firstAncient[team] = Math.max(1, s.round);
+}
+
+/** Team damage meter: `dealt` = HP actually removed (never more than the enemy had left). */
+function credit(s: SimState, team: TeamId, def: string, dealt: number) {
+  if (dealt <= 0) return;
+  s.dmg.total[team] += dealt;
+  s.dmg.round[team] += dealt;
+  s.dmg.byDef[team][def] = (s.dmg.byDef[team][def] ?? 0) + dealt;
+}
+
 function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent[]) {
   const coins = (e.coins ?? BALANCE.enemies.killCoins[e.tier]) + bonus;
   s.teams[team].coins += coins;
@@ -689,6 +731,7 @@ function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: 
   dmg = Math.max(1, Math.round(dmg));
   const dealt = Math.min(dmg, Math.max(0, e.hp));
   e.hp -= dmg;
+  credit(s, u.team, u.def, dealt);
   ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: dmg, dealt, counter: ci, crit, category: def.category });
   const armor = def.category === 'strategist' ? BALANCE.units.armorDownByTier[def.tier] : 0;
   if (armor > 0 && armor >= (e.armorDown ?? 0)) {
@@ -700,17 +743,19 @@ function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: 
   if (e.hp > 0 && def.skill === 'xiahoudun' && e.hp < e.maxHp * SK.xiahoudun.below && canExecute(e)) {
     ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: e.hp, dealt: e.hp, counter: ci, crit: true, category: def.category });
     ev.push({ e: 'skill', unit: u.id, id: 'xiahoudun', x: e.x, y: e.y });
+    credit(s, u.team, u.def, e.hp);
     e.hp = 0;
   }
   if (e.hp <= 0) killed(s, u.team, e, def.skill === 'sunjian' ? SK.sunjian.coins : 0, ev);
 }
 
-/** Damage over time (burning, burning ground): no counters, credited to the team. */
-function burn(s: SimState, e: Enemy, amount: number, team: TeamId, ev: SimEvent[]) {
+/** Damage over time (burning, burning ground): no counters, credited to the team (and `def` on the meter). */
+function burn(s: SimState, e: Enemy, amount: number, team: TeamId, def: string, ev: SimEvent[]) {
   if (e.hp <= 0) return;
   const dmg = Math.max(1, Math.round(amount));
   const dealt = Math.min(dmg, e.hp);
   e.hp -= dmg;
+  credit(s, team, def, dealt);
   ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: dmg, dealt, counter: 0, crit: false, category: 'bow' });
   if (e.hp <= 0) killed(s, team, e, 0, ev);
 }
@@ -995,13 +1040,13 @@ function burnTick(s: SimState, ev: SimEvent[]) {
   for (const e of s.enemies) {
     if (!e.burnTicks) continue;
     e.burnTicks--;
-    if (pulse && e.hp > 0) burn(s, e, (e.burnDps ?? 0) * k, e.burnTeam ?? 0, ev);
+    if (pulse && e.hp > 0) burn(s, e, (e.burnDps ?? 0) * k, e.burnTeam ?? 0, 'g:육손', ev); // only 육손 sets enemies burning
     if (!e.burnTicks) delete e.burnDps;
   }
   for (const f of s.fires) {
     f.ticks--;
     if (!pulse) continue;
-    for (const e of enemiesNear(s, f.area, f.x, f.y, f.r)) burn(s, e, f.dps * k, f.team, ev);
+    for (const e of enemiesNear(s, f.area, f.x, f.y, f.r)) burn(s, e, f.dps * k, f.team, 'g:주유', ev); // only 주유 leaves burning ground
   }
   s.fires = s.fires.filter((f) => f.ticks > 0);
 }

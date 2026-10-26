@@ -1,0 +1,273 @@
+"""Game music from the picked candidates (art/audio/candidates, the user's picks; see docs/overnight-log.md):
+trim quiet heads / tails, shorten long silent gaps inside a track, make boss / final loops seamless, repeat very
+short loops to a playable length, normalise loudness, then encode src/assets/music/<id>.ogg (Opus) + .mp3 and
+src/assets/music/music.json (tracks with title / author / license, playlists per game state).
+    python build_music.py            (ComfyUI's embedded python: PyAV + numpy)
+Swapping a song = editing one line of PICKS / PLAYLISTS.
+"""
+import json, os, sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from audiolib import encode, load  # noqa: E402
+
+SR = 48000
+C = os.path.join(HERE, "candidates")
+OUT = os.path.join(HERE, "..", "..", "src", "assets", "music")
+TARGET_DB = -17.0  # gated RMS of every track (dBFS)
+LIMIT = 0.89  # soft limiter threshold
+
+# id: (file under candidates/, title, author, license, kind)  kind: track (plays to the end), loop (seamless),
+# loop! (the file is already a seamless loop: keep its exact length), sting (plays once), rep (short loop: repeat)
+PICKS = {
+    # lobby (the user's five)
+    "lobby_asianoriental1": ("lobby/asianoriental1/asianoriental1.ogg", "AsianOriental1", "Tozan", "CC0", "track"),
+    "lobby_liyan": ("lobby/liyan/liyan.mp3", "Liyan", "elerya", "CC-BY 3.0", "track"),
+    "lobby_orien": ("lobby/orien/orien_1.ogg", "Orien", "Tozan", "CC0", "track"),
+    "lobby_peace_valley": ("lobby/orient-peace-valley/orien1.ogg", "Orient Peace Valley", "Tozan", "CC0", "track"),
+    "lobby_misty_mountains": ("lobby/rpg-misty-mountains/RPG_-_Misty_Mountains.ogg", "RPG - Misty Mountains", "Hitctrl", "CC-BY 3.0", "track"),
+    # rounds 1-10
+    "b1_ace1": ("block1/acestep/block1_1.flac", "행군 (ACE-Step)", "ACE-Step 1.5 (local)", "own", "track"),
+    "b1_ace2": ("block1/acestep/block1_2.flac", "행군 II (ACE-Step)", "ACE-Step 1.5 (local)", "own", "track"),
+    "b1_asianoriental2": ("block1/asianoriental2/asianoriental2.ogg", "AsianOriental2", "Tozan", "CC0", "track"),
+    "b1_elephants": ("block1/kingdom-of-a-million-elephants-under-a-white-parasol/kingdom of a million elephants under a white parasol_3.ogg", "Kingdom of a Million Elephants under a White Parasol", "Spring Spring", "CC0", "track"),
+    "b1_orient17": ("block1/rpg-orient-17/rpgorient17_0.ogg", "RPG Orient 17", "Tozan", "CC0", "track"),
+    "b1_sunrise": ("block1/sunrise-in-the-dynasty/Sunrise_in_the_Dynasty.mp3", "Sunrise in the Dynasty", "Yottabyte1024", "CC-BY 3.0", "track"),
+    "b1_jade_throne": ("block1/views-from-atop-the-jade-kings-throne/Views From Atop the Jade Kings Throne.ogg", "Views From Atop the Jade King's Throne", "Hitctrl", "CC-BY 3.0", "track"),
+    # 11-20
+    "b2_ace1": ("block2/acestep/block2_1.flac", "질주 (ACE-Step)", "ACE-Step 1.5 (local)", "own", "track"),
+    "b2_ace2": ("block2/acestep/block2_2.flac", "질주 II (ACE-Step)", "ACE-Step 1.5 (local)", "own", "track"),
+    "b2_drums_of_dawn": ("block2/drums-of-dawn/magorynet-tkucza-drumsofdawn.mp3", "Drums of Dawn", "Magnesus", "CC-BY 3.0", "track"),
+    "b2_light_battle": ("block2/light-battle-theme/Light battle_1.ogg", "Light Battle Theme", "Alexandr Zhelanov", "CC-BY 4.0", "track"),
+    "b2_ritual": ("block2/ritual/ritual-norm_0.ogg", "Ritual", "brainiac256", "CC-BY 3.0", "track"),
+    "b2_samurai_nights": ("block2/samurai-nights/Samurai-Nights-Demo.mp3", "Samurai Nights", "Majadroid", "CC-BY 3.0", "track"),
+    # 21-30
+    "b3_ace2": ("block3/acestep/block3_2.flac", "전면전 (ACE-Step)", "ACE-Step 1.5 (local)", "own", "track"),
+    "b3_massive": ("block3/massive-battle/massive_hunt.wav", "Massive Battle", "Eldritch Grim", "CC0", "rep"),
+    "b3_revenge": ("block3/revenge/Revenge.mp3", "Revenge", "TAD", "CC-BY 4.0", "track"),
+    "b3_samurai": ("block3/samurai/Samurai.wav", "Samurai", "TAD", "CC-BY 4.0", "track"),
+    "b3_taiko": ("block3/taiko-drums-seamless-loop/taiko-drums_0.ogg", "Taiko Drums (seamless loop)", "congusbongus (from jobro)", "CC-BY 3.0", "track"),
+    # 31-40
+    "b4_ace1": ("block4/acestep/block4_1.flac", "고조 (ACE-Step)", "ACE-Step 1.5 (local)", "own", "track"),
+    "b4_ace2": ("block4/acestep/block4_2.flac", "고조 II (ACE-Step)", "ACE-Step 1.5 (local)", "own", "track"),
+    "b4_pursuit": ("block4/determined-pursuit-epic-orchestra-loop/determined_pursuit_loop.wav", "Determined Pursuit", "Emma_MA", "CC0", "track"),
+    "b4_chaos": ("block4/invasion-of-chaos/Invasion of Chaos.ogg", "Invasion of Chaos", "Alexandr Zhelanov", "CC-BY 3.0", "track"),
+    "b4_militarism": ("block4/never-ceasing-militarism/never-ceasing militarism.ogg", "Never-ceasing Militarism", "Spring Spring", "CC-BY 3.0", "track"),
+    "b4_war_theme": ("block4/war-theme/war theme ver 2.ogg", "War Theme (ver 2)", "Spring Spring", "CC0", "track"),
+    # 41-50
+    "b5_ace1": ("block5/acestep/block5_1.flac", "위기 (ACE-Step)", "ACE-Step 1.5 (local)", "own", "track"),
+    "b5_battle_march": ("block5/battle-march-epic-orchestral-music-loop/POL-battle-march-short_0.wav", "Battle March (loop)", "PlayOnLoop.com", "CC-BY 3.0", "rep"),
+    "b5_percussion": ("block5/cinematic-percussion-loop/Cinematic percussion loop 2.wav", "Cinematic Percussion Loop 2", "Marwan Antonios", "CC0", "rep"),
+    "b5_fantasy_armies": ("block5/fantasy-armies/Fantasy Armies.ogg", "Fantasy Armies", "Alexandr Zhelanov", "CC-BY 3.0", "track"),
+    "b5_fallen_samurai": ("block5/the-last-samurai/The fallen Samurai.wav", "The Fallen Samurai", "Pro Sensory", "CC0", "track"),
+    # 51-59 (the user's five)
+    "b6_ace2": ("block6/acestep/block6_2.flac", "대전 (ACE-Step)", "ACE-Step 1.5 (local)", "own", "track"),
+    "b6_endgame": ("block6/epic-endgame-cinematic/ChoirChordsBassMaster.wav", "Epic Endgame Cinematic", "cynicmusic", "CC0", "track"),
+    "b6_our_battle": ("block6/its-our-battle/It's our battle.ogg", "It's Our Battle", "Alexandr Zhelanov", "CC-BY 3.0", "track"),
+    "b6_lament": ("block6/laments-of-the-war/Lament of the War - Lossless FLAC.flac", "Lament of the War", "Cethiel", "CC0", "track"),
+    "b6_rise_of_spirit": ("block6/rise-of-spirit/Rise of spirit.ogg", "Rise of Spirit", "Alexandr Zhelanov", "CC-BY 3.0", "track"),
+    # bosses: one track per boss round (the user's picks, folders 보스10..보스50)
+    "boss10": ("boss/보스10/boss_1.flac", "장각 (ACE-Step)", "ACE-Step 1.5 (local)", "own", "loop"),
+    "boss20": ("boss/보스20/boss_koto.mp3", "Boss Koto", "G_P", "CC0", "loop"),
+    "boss30": ("boss/보스30/Heavy Concept A Bass Master.wav", "Dramatic Boss Encounter", "cynicmusic", "CC0", "loop"),
+    "boss40": ("boss/보스40/little_war_march_or_to_death_with_a_smile.ogg", "Little War March or To Death with a Smile", "Alexandr Zhelanov", "CC-BY 4.0", "loop"),
+    "boss50": ("boss/보스50/Juhani Junkala - Epic Boss Battle [Seamlessly Looping].wav", "Epic Boss Battle", "Juhani Junkala (SubspaceAudio)", "CC0", "loop!"),
+    # round 60: 추악
+    "final": ("final/colossal-boss-battle-theme/Blackmoor Colossus Loop.wav", "Blackmoor Colossus (loop, vocals)", "Matthew Pablo", "CC-BY 3.0", "loop!"),
+    # stingers
+    "victory": ("victory/acestep/victory_2.flac", "승전 (ACE-Step)", "ACE-Step 1.5 (local)", "own", "sting"),
+    "defeat": ("defeat/death-of-a-ninja-game-over/Death of a Ninja (Game Over).mp3", "Death of a Ninja (Game Over)", "Joth", "CC0", "sting"),
+    "final_win": ("final_win/acestep/final_win_2.flac", "천하통일 (ACE-Step)", "ACE-Step 1.5 (local)", "own", "sting"),
+}
+SOURCES = {  # OpenGameArt pages (credits)
+    "lobby_asianoriental1": "opengameart.org/content/asianoriental1",
+    "lobby_liyan": "opengameart.org/content/liyan",
+    "lobby_orien": "opengameart.org/content/orien",
+    "lobby_peace_valley": "opengameart.org/content/orient-peace-valley",
+    "lobby_misty_mountains": "opengameart.org/content/rpg-misty-mountains",
+    "b1_asianoriental2": "opengameart.org/content/asianoriental2",
+    "b1_elephants": "opengameart.org/content/kingdom-of-a-million-elephants-under-a-white-parasol",
+    "b1_orient17": "opengameart.org/content/rpg-orient-17",
+    "b1_sunrise": "opengameart.org/content/sunrise-in-the-dynasty",
+    "b1_jade_throne": "opengameart.org/content/views-from-atop-the-jade-kings-throne",
+    "b2_drums_of_dawn": "opengameart.org/content/drums-of-dawn",
+    "b2_light_battle": "opengameart.org/content/light-battle-theme",
+    "b2_ritual": "opengameart.org/content/ritual",
+    "b2_samurai_nights": "opengameart.org/content/samurai-nights",
+    "b3_massive": "opengameart.org/content/massive-battle",
+    "b3_revenge": "opengameart.org/content/revenge",
+    "b3_samurai": "opengameart.org/content/samurai",
+    "b3_taiko": "opengameart.org/content/taiko-drums-seamless-loop",
+    "b4_pursuit": "opengameart.org/content/determined-pursuit-epic-orchestra-loop",
+    "b4_chaos": "opengameart.org/content/invasion-of-chaos",
+    "b4_militarism": "opengameart.org/content/never-ceasing-militarism",
+    "b4_war_theme": "opengameart.org/content/war-theme",
+    "b5_battle_march": "opengameart.org/content/battle-march-epic-orchestral-music-loop",
+    "b5_percussion": "opengameart.org/content/cinematic-percussion-loop",
+    "b5_fantasy_armies": "opengameart.org/content/fantasy-armies",
+    "b5_fallen_samurai": "opengameart.org/content/the-last-samurai",
+    "b6_endgame": "opengameart.org/content/epic-endgame-cinematic",
+    "b6_our_battle": "opengameart.org/content/its-our-battle",
+    "b6_lament": "opengameart.org/content/laments-of-the-war",
+    "b6_rise_of_spirit": "opengameart.org/content/rise-of-spirit",
+    "boss20": "opengameart.org/content/bosskoto",
+    "boss30": "opengameart.org/content/dramatic-boss-encounter",
+    "boss40": "opengameart.org/content/little-war-march-or-to-death-with-a-smile",
+    "boss50": "opengameart.org/content/boss-battle-music",
+    "final": "opengameart.org/content/colossal-boss-battle-theme",
+    "defeat": "opengameart.org/content/death-of-a-ninja-game-over",
+}
+PLAYLISTS = {
+    "lobby": ["lobby_asianoriental1", "lobby_liyan", "lobby_orien", "lobby_peace_valley", "lobby_misty_mountains"],
+    "block1": ["b1_ace1", "b1_ace2", "b1_asianoriental2", "b1_elephants", "b1_orient17", "b1_sunrise", "b1_jade_throne"],
+    "block2": ["b2_ace1", "b2_ace2", "b2_drums_of_dawn", "b2_light_battle", "b2_ritual", "b2_samurai_nights"],
+    "block3": ["b3_ace2", "b3_massive", "b3_revenge", "b3_samurai", "b3_taiko"],
+    "block4": ["b4_ace1", "b4_ace2", "b4_pursuit", "b4_chaos", "b4_militarism", "b4_war_theme"],
+    "block5": ["b5_ace1", "b5_battle_march", "b5_percussion", "b5_fantasy_armies", "b5_fallen_samurai"],
+    "block6": ["b6_ace2", "b6_endgame", "b6_our_battle", "b6_lament", "b6_rise_of_spirit"],
+    "boss10": ["boss10"],
+    "boss20": ["boss20"],
+    "boss30": ["boss30"],
+    "boss40": ["boss40"],
+    "boss50": ["boss50"],
+    "final": ["final"],
+    "victory": ["victory"],
+    "defeat": ["defeat"],
+    "final_win": ["final_win"],
+}
+
+
+def load_stereo(path):
+    import av
+
+    c = av.open(path)
+    rs = av.AudioResampler(format="fltp", layout="stereo", rate=SR)
+    out = []
+    for fr in c.decode(audio=0):
+        for f in rs.resample(fr):
+            out.append(f.to_ndarray())
+    for f in rs.resample(None):
+        out.append(f.to_ndarray())
+    c.close()
+    return np.concatenate(out, axis=1).astype(np.float32)
+
+
+def frames_db(a, w):
+    n = a.shape[1] // w
+    m = (a[:, : n * w] ** 2).mean(axis=0).reshape(n, w).mean(axis=1)
+    return 10 * np.log10(m + 1e-12)
+
+
+def trim(a, thr=-50.0):
+    """Cut quiet head / tail (keep 50 ms)."""
+    w = SR // 50
+    db = frames_db(a, w)
+    loud = np.nonzero(db > thr)[0]
+    if not len(loud):
+        return a
+    s = max(0, loud[0] * w - SR // 20)
+    e = min(a.shape[1], (loud[-1] + 1) * w + SR // 20)
+    return a[:, s:e]
+
+
+def squeeze_gaps(a, thr=-45.0, longest=3.0, keep=1.0):
+    """Silent stretches longer than `longest` s inside a track are shortened to `keep` s (with short fades)."""
+    w = SR // 10
+    db = frames_db(a, w)
+    quiet = db < thr
+    out, pos, i = [], 0, 0
+    n = len(quiet)
+    while i < n:
+        if quiet[i]:
+            j = i
+            while j < n and quiet[j]:
+                j += 1
+            if (j - i) * w / SR > longest and i > 0 and j < n:
+                cut0 = i * w + int(keep / 2 * SR)
+                cut1 = j * w - int(keep / 2 * SR)
+                out.append(a[:, pos:cut0])
+                pos = cut1
+            i = j
+        else:
+            i += 1
+    out.append(a[:, pos:])
+    if len(out) == 1:
+        return a
+    f = SR // 20
+    for k in range(len(out) - 1):  # tiny fades at the joins
+        out[k][:, -f:] *= np.linspace(1, 0, f)
+        out[k + 1][:, :f] *= np.linspace(0, 1, f)
+    return np.concatenate(out, axis=1)
+
+
+def loopify(a, xf=2.0):
+    """Seamless loop: the last `xf` s cross-fade (equal power) into the first `xf` s; playing the result looped
+    has no jump."""
+    n = int(xf * SR)
+    if a.shape[1] < 4 * n:
+        n = a.shape[1] // 4
+    t = np.linspace(0, np.pi / 2, n)
+    head = a[:, :n] * np.sin(t) + a[:, -n:] * np.cos(t)
+    return np.concatenate([head, a[:, n:-n]], axis=1)
+
+
+def repeat_to(a, seconds, xf=0.03):
+    """A short loop repeated to at least `seconds` (tiny cross-fades at the seams), ending with a 2 s fade."""
+    reps = max(1, int(np.ceil(seconds * SR / a.shape[1])))
+    out = np.concatenate([a] * reps, axis=1)
+    f = 2 * SR
+    out[:, -f:] *= np.linspace(1, 0, f)
+    return out
+
+
+def normalise(a):
+    w = SR // 10
+    db = frames_db(a, w)
+    act = db[db > -40]
+    rms = 10 * np.log10(np.mean(10 ** (act / 10))) if len(act) else -40
+    a = a * (10 ** ((TARGET_DB - rms) / 20))
+    x = np.abs(a)
+    over = x > LIMIT
+    a[over] = np.sign(a[over]) * (LIMIT + (1 - LIMIT) * np.tanh((x[over] - LIMIT) / (1 - LIMIT)))
+    return a, rms
+
+
+def build(tid):
+    rel, title, author, lic, kind = PICKS[tid]
+    a = load_stereo(os.path.join(C, rel))
+    if kind != "loop!":
+        a = trim(a)
+        a = squeeze_gaps(a)
+    if kind == "loop":
+        a = loopify(a)
+    elif kind == "rep":
+        a = repeat_to(a, 90)
+    elif kind in ("track", "sting"):
+        f = int((0.6 if kind == "sting" else 1.0) * SR)
+        a[:, -f:] *= np.linspace(1, 0, f) ** 2
+    a, rms = normalise(a)
+    encode(a, os.path.join(OUT, f"{tid}.ogg"), "libopus", 48000, channels=2)
+    encode(a, os.path.join(OUT, f"{tid}.mp3"), "libmp3lame", 64000, channels=2)
+    dur = a.shape[1] / SR
+    print(f"{tid:22s} {kind:6s} {dur:6.1f}s  in {rms:6.1f} dB  ogg {os.path.getsize(os.path.join(OUT, f'{tid}.ogg')) // 1024:5d} KB")
+    return {"title": title, "author": author, "license": lic, "source": SOURCES.get(tid, ""), "dur": round(dur, 2), "loop": kind.startswith("loop")}
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    only = sys.argv[1:]
+    meta_path = os.path.join(OUT, "music.json")
+    old = json.load(open(meta_path, encoding="utf-8"))["tracks"] if os.path.exists(meta_path) else {}
+    tracks = {}
+    for tid in PICKS:
+        tracks[tid] = build(tid) if (not only or tid in only or tid not in old) else old[tid]
+    json.dump({"tracks": tracks, "playlists": PLAYLISTS}, open(meta_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    tot = sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT) if f.endswith(".ogg"))
+    tot3 = sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT) if f.endswith(".mp3"))
+    print(f"total ogg {tot / 1e6:.1f} MB, mp3 {tot3 / 1e6:.1f} MB")
+
+
+if __name__ == "__main__":
+    main()

@@ -32,6 +32,7 @@ import {
 } from '../../src/net/seats';
 import { NET, ROOM_CODE, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID } from '../../src/net/version';
+import { gameRecords, HOF_KEY, profileKey, pubId, recordGames, type EndPlayer, type GameSummary, type PlayerGame } from '../../src/net/records';
 import type { Command } from '../../src/sim';
 
 interface Env {
@@ -49,6 +50,14 @@ export default {
     const url = new URL(req.url);
     const room = url.pathname === '/room';
     const lobby = url.pathname === '/lobby';
+    // records: one profile or the hall of fame (GET, one storage read each)
+    if (url.pathname === '/profile' || url.pathname === '/hof') {
+      const origin = req.headers.get('Origin') ?? '';
+      const cors: Record<string, string> = ORIGINS.some((r) => r.test(origin)) ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {};
+      if (req.method !== 'GET') return new Response(null, { status: 405, headers: cors });
+      const res = await env.LOBBY.get(env.LOBBY.idFromName('main')).fetch(req);
+      return new Response(res.body, { status: res.status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors } });
+    }
     if (!room && !lobby) return new Response('samguk-td room server', { status: 404 });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
     const origin = req.headers.get('Origin');
@@ -69,6 +78,7 @@ interface Att {
   seat: number;
   seatedAt: number;
   ready: boolean;
+  pub: string; // public profile id (hash of the browser's secret id)
 }
 
 interface Pending {
@@ -104,6 +114,8 @@ export class Room extends DurableObject<Env> {
   private lastCmd = new Map<string, number>(); // pid -> sealed tick of the player's last command (AFK)
   private afkUntil = new Map<string, number>(); // pid -> AFK warning deadline
   private surrender = new Set<string>(); // pids voting to surrender
+  private summary: GameSummary | null = null; // the host's end-of-game summary (records)
+  private sumWait: ((s: GameSummary | null) => void) | null = null;
 
   private get started() {
     return this.book.started;
@@ -115,7 +127,7 @@ export class Room extends DurableObject<Env> {
     this.loaded = true;
     this.book = newBook();
     for (const a of this.online())
-      if (a.seat) this.book.seats.push({ pid: a.pid, nick: a.nick, seat: a.seat, seatedAt: a.seatedAt, ready: a.ready, goneAt: 0, pauses: 0, inGame: false });
+      if (a.seat) this.book.seats.push({ pid: a.pid, nick: a.nick, seat: a.seat, seatedAt: a.seatedAt, ready: a.ready, goneAt: 0, pauses: 0, inGame: false, pub: a.pub, joinRound: 0 });
   }
 
   /** Mirror the book into the socket attachments (hibernation) and re-arm the deadline timer. */
@@ -155,6 +167,7 @@ export class Room extends DurableObject<Env> {
     const url = new URL(req.url);
     const pid = (url.searchParams.get('pid') || crypto.randomUUID()).slice(0, 40);
     const nick = (url.searchParams.get('nick') || '').replace(/[<>&"]/g, '').trim().slice(0, 12) || '무명';
+    const pub = await pubId((url.searchParams.get('u') || '').slice(0, 64) || pid);
     const pair = new WebSocketPair();
     const [client, server] = [pair[0], pair[1]];
     this.ctx.acceptWebSocket(server);
@@ -194,6 +207,7 @@ export class Room extends DurableObject<Env> {
       seat: holder?.seat ?? 0,
       seatedAt: holder?.seatedAt ?? 0,
       ready: holder?.ready ?? false,
+      pub: holder?.pub ?? pub,
     };
     server.serializeAttachment(att);
     this.send(server, { t: 'hello', pid, code: ROOM_CODE });
@@ -257,6 +271,9 @@ export class Room extends DurableObject<Env> {
         // first click wins: messages are handled one at a time, the second click finds the seat taken
         const why = sit(this.book, a.pid, a.nick, seat, now);
         if (why) return this.send(ws, { t: 'reject', reason: why });
+        const s = seatOf(this.book, a.pid)!;
+        s.pub = a.pub;
+        if (!me) s.joinRound = this.started ? roundAtTick(this.upTo) : 0;
         if (this.started && !me) {
           // mid-game: joins the running game; its sim is already in step (it was spectating)
           this.lastCmd.set(a.pid, this.upTo);
@@ -333,7 +350,11 @@ export class Room extends DurableObject<Env> {
         return this.sendStatus();
       case 'end':
         if (!this.started || a.pid !== hostOf(this.book)) return;
+        this.summary = validSummary(m.sum, roundAtTick(this.upTo));
         return this.endGame(!!m.won, m.round | 0, m.castleHp | 0);
+      case 'summary':
+        if (this.sumWait && seatOf(this.book, a.pid)) this.sumWait(validSummary(m.sum, -1)); // a player of the ending game
+        return;
       default:
         return;
     }
@@ -478,15 +499,45 @@ export class Room extends DurableObject<Env> {
     }
   }
 
+  private ending = false;
+
   private async endGame(won: boolean, round: number, castleHp: number, reason?: EndReason) {
-    if (!this.started) return;
+    if (!this.started || this.ending) return;
+    this.ending = true;
     if (reason) console.log(`room: game ended (${reason}) at round ${round}, tick ${this.upTo}`);
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
     const players = this.book.seats.map((p) => `${p.seat}:${p.nick}`).join(',');
     const ticks = this.upTo + 1;
+    const now = Date.now();
+    const atEnd: EndPlayer[] = this.book.seats.map((s) => ({
+      pub: s.pub ?? '',
+      nick: s.nick,
+      seat: s.seat,
+      joinRound: s.joinRound ?? 0,
+      playMs: now - Math.max(s.seatedAt, this.startedAt),
+    }));
+    // records: the summary came with the host's 'end'; else (surrender, timeout, ...) ask a player for it
+    let summary = this.summary;
+    this.summary = null;
+    if (!summary && atEnd.some((p) => round - p.joinRound >= 10)) {
+      const asked = this.book.seats.find((s) => !s.goneAt && this.socketOf(s.pid));
+      if (asked) {
+        this.send(this.socketOf(asked.pid)!, { t: 'sum_req' });
+        summary = await new Promise<GameSummary | null>((res) => {
+          const t = setTimeout(() => res(null), 3000);
+          this.sumWait = (s) => {
+            clearTimeout(t);
+            res(s);
+          };
+        });
+        this.sumWait = null;
+        if (summary) summary = { ...summary, round, won: false };
+      }
+    }
     // every seat frees; this game's players may sit first for RULES.priorityMs
     endGame(this.book, Date.now());
+    this.ending = false;
     this.log = [];
     this.pending = [];
     this.hashes.clear();
@@ -500,8 +551,12 @@ export class Room extends DurableObject<Env> {
     this.broadcast({ t: 'ended', won, round, reason });
     this.sync();
     this.changed();
-    // the only storage write of a game: one result row
+    // one result row here; the players' records (one write each + the hall of fame) in the Lobby DO
     await this.ctx.storage.put(`result:${Date.now()}`, { won, round, castleHp, ticks, players, reason: reason ?? '' });
+    if (summary) {
+      const games = gameRecords(summary, atEnd.filter((p) => p.pub), now);
+      if (games.length) await this.env.LOBBY.get(this.env.LOBBY.idFromName('main')).record(games).catch((e) => console.log('records failed', String(e)));
+    }
   }
 
   private recomputeSpeed(except?: WebSocket) {
@@ -619,6 +674,7 @@ export class Room extends DurableObject<Env> {
         x2: !!o?.x2,
         pausesLeft: this.started ? NET.pausesPerGame - s.pauses : undefined,
         readyBy: readyBy(b, s),
+        pub: s.pub ?? '',
       };
     });
     const spectators = on.filter((a) => !seatOf(b, a.pid)).length;
@@ -640,6 +696,16 @@ export class Room extends DurableObject<Env> {
   }
 }
 
+/** A summary from a client: plausible numbers only (it decides nothing in the game, it only feeds the records). */
+function validSummary(x: unknown, round: number): GameSummary | null {
+  const s = x as GameSummary | undefined;
+  const pair = (v: unknown) => Array.isArray(v) && v.length === 2 && v.every((n) => Number.isFinite(n) && n >= 0);
+  if (!s || typeof s !== 'object' || !pair(s.kills) || !s.dmg || !pair(s.dmg.total) || !s.stats || !pair(s.stats.draws)) return null;
+  if (round >= 0 && Math.abs((s.round | 0) - round) > 1) return null;
+  if (JSON.stringify(s).length > 20_000) return null;
+  return s;
+}
+
 // ==================================================================== lobby
 
 /**
@@ -659,11 +725,22 @@ export class Lobby extends DurableObject<Env> {
     return JSON.stringify({ t: 'room', room } satisfies LobbyMsg);
   }
 
-  async fetch(): Promise<Response> {
+  async fetch(req: Request): Promise<Response> {
+    const url = new URL(req.url);
+    if (url.pathname === '/profile') {
+      const p = (url.searchParams.get('p') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16);
+      return Response.json((p && (await this.ctx.storage.get(profileKey(p)))) ?? null);
+    }
+    if (url.pathname === '/hof') return Response.json((await this.ctx.storage.get(HOF_KEY)) ?? { best: [], avg: [] });
     const pair = new WebSocketPair();
     this.ctx.acceptWebSocket(pair[1]);
     pair[1].send(this.msg(await this.load()));
     return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+
+  /** Called by the room (RPC) at a game's end: one profile write per recorded player + the hall of fame. */
+  async record(games: PlayerGame[]): Promise<number> {
+    return recordGames(this.ctx.storage, games);
   }
 
   /** Called by the room (RPC) when its status changes. */

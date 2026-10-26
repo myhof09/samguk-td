@@ -8,6 +8,7 @@ export interface LinkOptions {
   server: string; // ws(s)://host
   nick: string;
   pid: string;
+  uid?: string; // secret browser id (records); the room only publishes a hash of it
 }
 
 export class RoomLink {
@@ -36,7 +37,7 @@ export class RoomLink {
   }
 
   connect() {
-    const q = new URLSearchParams({ pid: this.pid, nick: this.opt.nick, v: BUILD_ID });
+    const q = new URLSearchParams({ pid: this.pid, nick: this.opt.nick, v: BUILD_ID, u: this.opt.uid ?? '' });
     const ws = new WebSocket(`${this.opt.server}/room?${q}`);
     this.ws = ws;
     ws.onmessage = (e) => {

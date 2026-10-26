@@ -1,0 +1,214 @@
+// Background music: playlists per game state (src/assets/music/music.json, built by art/audio/build_music.py).
+// Blocks (and the lobby, when shuffled) start at a random track, shuffle without immediate repeats and play each
+// track to its end with a 2.5 s crossfade into the next. Boss rounds and round 60 loop one track seamlessly.
+// Stingers (victory, defeat, final win) play once over the ducked music. Lazy: only the current track is
+// fetched; the next one ~30 s before it is needed (and the next boss / block track during the round before).
+// Client-only; spectators hear the round they watch. Lobby: a small player (previous / next / pick / shuffle,
+// per viewer in localStorage).
+
+import meta from '../assets/music/music.json';
+import { audio } from './audio';
+import { prefs, savePrefs } from './prefs';
+
+const URLS = import.meta.glob('../assets/music/*.{ogg,mp3}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const FADE = 2.5; // s, every change
+const PRELOAD_BEFORE = 30; // s before a track ends: fetch the next one
+
+export interface TrackInfo {
+  title: string;
+  author: string;
+  license: string;
+  source: string;
+  dur: number;
+  loop: boolean;
+}
+const TRACKS = meta.tracks as Record<string, TrackInfo>;
+const LISTS = meta.playlists as Record<string, string[]>;
+
+function url(id: string): string {
+  const ogg = Object.entries(URLS).find(([p]) => p.endsWith(`/${id}.ogg`))?.[1] ?? '';
+  const mp3 = Object.entries(URLS).find(([p]) => p.endsWith(`/${id}.mp3`))?.[1] ?? '';
+  return audio.pick(ogg, mp3);
+}
+
+interface Playing {
+  id: string;
+  scene: string;
+  src: AudioBufferSourceNode;
+  gain: GainNode;
+  timers: ReturnType<typeof setTimeout>[];
+}
+
+class Music {
+  private buffers = new Map<string, Promise<AudioBuffer | null>>();
+  private scene = ''; // playlist wanted now ('' = silence)
+  private current: Playing | null = null;
+  private order = new Map<string, { last: string; next: string }>(); // per playlist: last played, chosen next
+  private stingUntil = 0; // ctx time: a stinger plays, new scenes wait
+  private duck: GainNode | null = null;
+  private listeners: (() => void)[] = [];
+
+  constructor() {
+    audio.onUnlock(() => {
+      this.duck = audio.ctx!.createGain();
+      this.duck.connect(audio.musicOut);
+      const s = this.scene;
+      this.scene = '';
+      if (s) this.setScene(s);
+    });
+  }
+
+  onChange(f: () => void) {
+    this.listeners.push(f);
+  }
+
+  private changed() {
+    for (const f of this.listeners) f();
+  }
+
+  get nowPlaying(): (TrackInfo & { id: string }) | null {
+    return this.current ? { id: this.current.id, ...TRACKS[this.current.id] } : null;
+  }
+
+  playlist(name: string): string[] {
+    return LISTS[name] ?? [];
+  }
+
+  info(id: string): TrackInfo | undefined {
+    return TRACKS[id];
+  }
+
+  private load(id: string) {
+    if (!audio.ctx || !TRACKS[id]) return Promise.resolve(null);
+    if (!this.buffers.has(id)) this.buffers.set(id, audio.decode(url(id)));
+    return this.buffers.get(id)!;
+  }
+
+  /** Fetch a track before it is needed (no-op before the first user gesture). */
+  preload(id: string) {
+    if (id) void this.load(id);
+  }
+
+  /** The next track of a playlist: shuffled without an immediate repeat (lobby: in order unless shuffle is on). */
+  peekNext(scene: string): string {
+    const list = LISTS[scene] ?? [];
+    const o = this.order.get(scene) ?? { last: '', next: '' };
+    if (!o.next) {
+      const shuffle = scene !== 'lobby' || prefs.lobbyShuffle;
+      if (list.length <= 1) o.next = list[0] ?? '';
+      else if (shuffle) {
+        const pool = list.filter((id) => id !== o.last);
+        o.next = pool[Math.floor(Math.random() * pool.length)];
+      } else o.next = list[(list.indexOf(o.last) + 1) % list.length];
+    }
+    this.order.set(scene, o);
+    return o.next;
+  }
+
+  /** The playlist for the current game state ('' = silence). Same scene: nothing changes. */
+  setScene(scene: string) {
+    if (scene === this.scene) return;
+    this.scene = scene;
+    if (!audio.ctx) return;
+    if (!scene) return this.fadeOut();
+    void this.start(this.peekNext(scene), scene);
+  }
+
+  private fadeOut() {
+    const ctx = audio.ctx!;
+    const old = this.current;
+    this.current = null;
+    if (!old) return;
+    old.timers.forEach(clearTimeout);
+    const t = ctx.currentTime;
+    old.gain.gain.cancelScheduledValues(t);
+    old.gain.gain.setValueAtTime(old.gain.gain.value, t);
+    old.gain.gain.linearRampToValueAtTime(0, t + FADE);
+    old.src.stop(t + FADE + 0.1);
+    this.changed();
+  }
+
+  /** Crossfade to a track of `scene`. */
+  private async start(id: string, scene: string) {
+    const o = this.order.get(scene);
+    if (o) {
+      o.last = id;
+      o.next = '';
+    }
+    const buf = await this.load(id);
+    if (!buf || this.scene !== scene || !this.duck) return;
+    const ctx = audio.ctx!;
+    this.fadeOut();
+    const info = TRACKS[id];
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = info.loop;
+    const gain = ctx.createGain();
+    // a stinger plays: the new music starts when it is over
+    const t = Math.max(ctx.currentTime, this.stingUntil);
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(1, t + FADE);
+    src.connect(gain).connect(this.duck);
+    src.start(t);
+    const p: Playing = { id, scene, src, gain, timers: [] };
+    this.current = p;
+    if (!info.loop) {
+      const left = buf.duration + (t - ctx.currentTime);
+      const next = this.peekNext(scene);
+      p.timers.push(setTimeout(() => this.preload(next), Math.max(0, left - PRELOAD_BEFORE) * 1000));
+      p.timers.push(
+        setTimeout(() => {
+          if (this.current === p && this.scene === scene) void this.start(this.peekNext(scene), scene);
+        }, Math.max(0, left - FADE) * 1000),
+      );
+    }
+    this.changed();
+  }
+
+  /** Victory / defeat / final win: once, over the ducked music; a scene change waits until it ends. */
+  async stinger(id: string) {
+    const buf = await this.load(id);
+    if (!buf || !this.duck) return;
+    const ctx = audio.ctx!;
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(audio.musicOut);
+    src.start(t);
+    this.stingUntil = t + buf.duration;
+    this.duck.gain.cancelScheduledValues(t);
+    this.duck.gain.setValueAtTime(this.duck.gain.value, t);
+    this.duck.gain.linearRampToValueAtTime(0.15, t + 0.3);
+    this.duck.gain.setValueAtTime(0.15, t + buf.duration - 0.3);
+    this.duck.gain.linearRampToValueAtTime(1, t + buf.duration + 1);
+  }
+
+  // ---------------------------------------------------------------- lobby player (per viewer)
+
+  lobbyNext() {
+    if (this.scene !== 'lobby') return;
+    void this.start(this.peekNext('lobby'), 'lobby');
+  }
+
+  lobbyPrev() {
+    if (this.scene !== 'lobby') return;
+    const list = LISTS.lobby;
+    const cur = this.current?.id ?? list[0];
+    void this.start(list[(list.indexOf(cur) - 1 + list.length) % list.length], 'lobby');
+  }
+
+  lobbyPick(id: string) {
+    if (this.scene !== 'lobby' || !LISTS.lobby.includes(id)) return;
+    void this.start(id, 'lobby');
+  }
+
+  setLobbyShuffle(on: boolean) {
+    prefs.lobbyShuffle = on;
+    savePrefs();
+    const o = this.order.get('lobby');
+    if (o) o.next = '';
+    this.changed();
+  }
+}
+
+export const music = new Music();

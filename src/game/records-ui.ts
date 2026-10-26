@@ -1,0 +1,158 @@
+// "내 기록" / a player's profile and "명예의 전당" (lobby). One GET each from the room server (one storage read),
+// no automatic refresh. Identity: a random id kept in this browser (no sign-up); only its hash is public.
+
+import { BOSS_NAME, BOSS_ROUNDS } from '../../config/bosses';
+import { CATEGORIES } from '../../config/balance';
+import { bestMate, nemesisRound, pubId, type Hof, type Profile } from '../net/records';
+import { getDef } from '../sim';
+import { CATEGORY_KO } from './scene';
+
+const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+
+/** 12,345 -> 1.2만, 123,456,789 -> 1.2억 */
+export function fmtDmg(n: number): string {
+  if (n >= 1e8) return `${(n / 1e8).toFixed(1)}억`;
+  if (n >= 1e4) return `${(n / 1e4).toFixed(1)}만`;
+  return String(Math.round(n));
+}
+
+const genName = (k: string) => (k ? (getDef(k)?.name ?? k.replace(/^g:/, '')) : '-');
+const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '-');
+
+/** The browser's secret id (localStorage; blocked storage = a new id per visit, records still work for it). */
+export function myUid(): string {
+  let id = '';
+  try {
+    id = localStorage.getItem('samguk-uid') ?? '';
+    if (!id) {
+      id = crypto.getRandomValues(new Uint32Array(4)).reduce((s, n) => s + n.toString(36), '');
+      localStorage.setItem('samguk-uid', id);
+    }
+  } catch {
+    id ||= crypto.getRandomValues(new Uint32Array(4)).reduce((s, n) => s + n.toString(36), '');
+  }
+  return id;
+}
+
+let myPubCache = '';
+export async function myPub(): Promise<string> {
+  return (myPubCache ||= await pubId(myUid()));
+}
+
+function modal(title: string, body: string): HTMLDivElement {
+  const m = document.createElement('div');
+  m.className = 'modal creditsmodal recmodal';
+  m.innerHTML = `<div class="win hanji"><div class="winhead wood"><b>${title}</b><button class="icon">✕</button></div><div class="winbody">${body}</div></div>`;
+  const close = () => m.remove();
+  m.querySelector('button')!.onclick = close;
+  m.onclick = (e) => e.target === m && close();
+  document.body.append(m);
+  return m;
+}
+
+const httpBase = (ws: string) => ws.replace(/^ws/, 'http');
+
+/** Rounds reached in the last games (oldest left), red = defeat, gold = clear. */
+function roundsGraph(last: Profile['last']): string {
+  const games = [...last].reverse();
+  const w = 26;
+  const bars = games
+    .map((g, i) => {
+      const h = Math.max(2, Math.round((g.round / 60) * 70));
+      return `<rect x="${i * w + 4}" y="${80 - h}" width="${w - 8}" height="${h}" fill="${g.won ? '#c98a1b' : '#a3170f'}"><title>${g.round}라운드 ${g.won ? '클리어' : '패배'}</title></rect>
+        <text x="${i * w + w / 2}" y="${76 - h}" text-anchor="middle" font-size="9" fill="#4a2c16">${g.round}</text>`;
+    })
+    .join('');
+  return `<svg class="rgraph" viewBox="0 0 ${Math.max(1, games.length) * w} 84" width="${Math.max(1, games.length) * w}" height="84" role="img" aria-label="최근 게임 도달 라운드">
+    <line x1="0" y1="80" x2="${games.length * w}" y2="80" stroke="#8a6a46"/>${bars}</svg>`;
+}
+
+function profileHtml(pr: Profile, mine: boolean): string {
+  const avgDmg = pr.games ? pr.dmgSum / pr.games : 0;
+  const catTotal = Object.values(pr.cat).reduce((a, b) => a + b, 0);
+  const cats = CATEGORIES.map((c) => [c, pr.cat[c] ?? 0] as const)
+    .filter(([, v]) => v > 0)
+    .sort((a, b) => b[1] - a[1]);
+  const gens = Object.entries(pr.gens)
+    .sort((a, b) => b[1][0] - a[1][0] || b[1][1] - a[1][1])
+    .slice(0, 3);
+  const nem = nemesisRound(pr);
+  const mate = bestMate(pr);
+  const mins = Math.round(pr.playMs / 60000);
+  const side = pr.side[0] >= pr.side[1] ? `홍군 (A팀) ${pr.side[0]}판` : `청군 (B팀) ${pr.side[1]}판`;
+  return `
+    <div class="ptop"><b class="pnick">${esc(pr.nick)}</b>${mine ? ' <span class="dim small">(나)</span>' : ''}</div>
+    <div class="pstats">
+      <div><i>게임</i><b>${pr.games}</b></div>
+      <div><i>클리어</i><b>${pr.clears}</b><small>${pct(pr.clears, pr.games)}</small></div>
+      <div><i>최고 라운드</i><b>${pr.bestRound}</b></div>
+      <div><i>평균 라운드</i><b>${pr.games ? (pr.roundSum / pr.games).toFixed(1) : '-'}</b></div>
+      <div><i>최고 팀 피해량</i><b>${fmtDmg(pr.bestDmg)}</b></div>
+      <div><i>게임당 평균 피해량</i><b>${fmtDmg(avgDmg)}</b></div>
+      <div><i>총 플레이 시간</i><b>${mins >= 60 ? `${Math.floor(mins / 60)}시간 ${mins % 60}분` : `${mins}분`}</b></div>
+      <div><i>팀 처치 (앉아 있던 동안)</i><b>${pr.kills.toLocaleString()}</b></div>
+      <div><i>뽑기</i><b>${pr.draws.toLocaleString()}</b></div>
+      <div><i>첫 고대 장수 (평균)</i><b>${pr.ancN ? `${(pr.ancSum / pr.ancN).toFixed(1)}R` : '-'}</b></div>
+      <div><i>주 진영</i><b>${pr.games ? side : '-'}</b></div>
+      <div><i>마의 라운드</i><b>${nem ? `${nem}R${BOSS_NAME[nem] ? ` (${BOSS_NAME[nem]})` : ''}` : '-'}</b></div>
+    </div>
+    <h2>최근 ${pr.last.length}게임 (도달 라운드)</h2>
+    ${pr.last.length ? roundsGraph(pr.last) : '<p class="dim">아직 기록이 없어요</p>'}
+    <ul class="plast">${pr.last
+      .map((g) => `<li><span class="${g.won ? 'good' : 'bad'}">${g.won ? '클리어' : '패배'}</span> ${g.round}R · ${g.team ? '청군' : '홍군'} · 팀 피해량 ${fmtDmg(g.dmg)} · ${esc(genName(g.top))} · <span class="dim">${new Date(g.at).toLocaleDateString('ko-KR')}</span></li>`)
+      .join('')}</ul>
+    <h2>병종 비중 (팀 피해량)</h2>
+    <div class="pcats">${cats.map(([c, v]) => `<span class="cat cat-${c}" style="flex:${v}">${CATEGORY_KO[c]} ${pct(v, catTotal)}</span>`).join('') || '<span class="dim">-</span>'}</div>
+    <h2>자주 쓴 장수 (팀 상위 3명)</h2>
+    <p>${gens.map(([k, [g, c]]) => `<b>${esc(genName(k))}</b> ${g}판 · 클리어율 ${pct(c, g)}`).join('<br>') || '-'}</p>
+    <h2>보스별 돌파율</h2>
+    <p class="pboss">${BOSS_ROUNDS.map((r) => {
+      const [n, ok] = pr.boss[r] ?? [0, 0];
+      return `<span>${r}R ${BOSS_NAME[r]} <b>${n ? pct(ok, n) : '-'}</b>${n ? ` <small>(${ok}/${n})</small>` : ''}</span>`;
+    }).join('')}</p>
+    <h2>최고의 짝꿍</h2>
+    <p>${mate ? `<a href="#" data-pub="${mate.pub}">${esc(mate.nick)}</a> · 함께 ${mate.games}판 · 클리어율 ${pct(mate.clears, mate.games)}` : '-'}</p>
+    <p class="dim small">기록은 이 브라우저에 연결됩니다 · 10라운드 이상 앉아 있던 게임만 기록돼요</p>`;
+}
+
+export async function showProfile(server: string, pub: string) {
+  const mine = pub === (await myPub());
+  const m = modal(mine ? '내 기록' : '기록', '<p class="dim">불러오는 중…</p>');
+  const body = m.querySelector<HTMLDivElement>('.winbody')!;
+  try {
+    const pr = (await (await fetch(`${httpBase(server)}/profile?p=${encodeURIComponent(pub)}`)).json()) as Profile | null;
+    body.innerHTML = pr ? profileHtml(pr, mine) : `<p>아직 기록이 없어요.</p><p class="dim small">10라운드 이상 앉아서 끝까지 플레이한 게임이 기록됩니다. 기록은 이 브라우저에 연결됩니다.</p>`;
+    body.querySelectorAll<HTMLAnchorElement>('a[data-pub]').forEach((a) => {
+      a.onclick = (e) => {
+        e.preventDefault();
+        m.remove();
+        void showProfile(server, a.dataset.pub!);
+      };
+    });
+  } catch {
+    body.innerHTML = '<p class="bad">기록을 불러오지 못했어요</p>';
+  }
+}
+
+export async function showHallOfFame(server: string) {
+  const m = modal('명예의 전당', '<p class="dim">불러오는 중…</p>');
+  const body = m.querySelector<HTMLDivElement>('.winbody')!;
+  try {
+    const h = (await (await fetch(`${httpBase(server)}/hof`)).json()) as Hof;
+    const list = (rows: Hof['best'], what: (r: Hof['best'][number]) => string) =>
+      rows.length ? `<ol class="hof">${rows.map((r) => `<li><a href="#" data-pub="${r.pub}">${esc(r.nick)}</a> · <b>${fmtDmg(r.v)}</b> <span class="dim small">${what(r)}</span></li>`).join('')}</ol>` : '<p class="dim">아직 없어요</p>';
+    body.innerHTML = `
+      <h2>최고 피해량 (한 게임, 팀)</h2>${list(h.best, (r) => `${r.n}R`)}
+      <h2>평균 피해량 (5게임 이상)</h2>${list(h.avg, (r) => `${r.n}게임`)}
+      <p class="dim small">게임이 끝날 때 갱신됩니다</p>`;
+    body.querySelectorAll<HTMLAnchorElement>('a[data-pub]').forEach((a) => {
+      a.onclick = (e) => {
+        e.preventDefault();
+        m.remove();
+        void showProfile(server, a.dataset.pub!);
+      };
+    });
+  } catch {
+    body.innerHTML = '<p class="bad">불러오지 못했어요</p>';
+  }
+}

@@ -33,6 +33,8 @@ import { prefs, savePrefs } from './prefs';
 import { CATEGORY_KO, TIER_KO } from './scene';
 import { toggleFullscreen } from './stage';
 import { showCredits } from './credits';
+import { fmtDmg } from './records-ui';
+import { topGenerals } from '../net/records';
 import { audio } from './audio';
 
 const GROUP_KO = ['일반~정예', '희귀~전설', '고대'];
@@ -200,6 +202,53 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     seenChat = client.chat.length;
   };
   let seenChat = 0;
+
+  // ---------------- team damage meter (top right, under the top bar): 홍군 / 청군, no per-player credit
+  const meter = el('div', 'meter wood');
+  const meterHead = el('div', 'mhead');
+  const meterBody = el('div', 'mbody');
+  meter.append(meterHead, meterBody);
+  meterHead.onclick = (e) => {
+    const tab = (e.target as HTMLElement).dataset.tab;
+    if (tab) prefs.meterAll = tab === 'all';
+    else prefs.meterOpen = !prefs.meterOpen;
+    savePrefs();
+    meterKey = '';
+  };
+  let meterKey = '';
+  let meterAt = 0;
+  const hist: { tick: number; d: [number, number] }[] = []; // totals over the last 10 s (DPS)
+  function renderMeter() {
+    const s = client.sim;
+    const now = performance.now();
+    if (now - meterAt < 250) return; // at most 4 updates a second
+    meterAt = now;
+    if (hist.length && hist[hist.length - 1].tick > s.tick) hist.length = 0; // new game
+    hist.push({ tick: s.tick, d: [s.dmg.total[0], s.dmg.total[1]] });
+    while (hist.length > 2 && s.tick - hist[1].tick >= 10 * TPS) hist.shift();
+    const old = hist[0];
+    const secs = Math.max(1, (s.tick - old.tick) / TPS);
+    const dps = [0, 1].map((t) => (s.dmg.total[t] - old.d[t]) / secs);
+    const val = prefs.meterAll ? s.dmg.total : s.dmg.round;
+    const max = Math.max(1, val[0], val[1]);
+    const head = `<b>피해량</b>${prefs.meterOpen ? `<span class="mtabs"><i data-tab="round" class="${prefs.meterAll ? '' : 'on'}">이번 라운드</i><i data-tab="all" class="${prefs.meterAll ? 'on' : ''}">전체</i></span>` : ''}<span class="mtog">${prefs.meterOpen ? '▾' : '▴'}</span>`;
+    const body = prefs.meterOpen
+      ? ([0, 1] as const)
+          .map((t) => {
+            const top = topGenerals(s.dmg.byDef[t], 1)[0];
+            return `<div class="mrow t${t}"><span class="mname">${t ? '청군' : '홍군'}</span><span class="mbar"><span style="width:${(val[t] / max) * 100}%"></span></span><b>${fmtDmg(val[t])}</b><small>${fmtDmg(dps[t])}/s</small></div>${
+              s.phase === 'won' || s.phase === 'lost' ? `<div class="mtop">${t ? '청군' : '홍군'} 최고: ${top ? getDef(top).name : '-'}</div>` : ''
+            }`;
+          })
+          .join('')
+      : '';
+    const key = head + body;
+    if (key === meterKey) return;
+    meterKey = key;
+    meterHead.innerHTML = head;
+    meterBody.innerHTML = body;
+    meter.classList.toggle('closed', !prefs.meterOpen);
+  }
 
   // ---------------- overlays: AFK / seat offer banner, catch-up
   const banner = el('div', 'catchup banner hanji');
@@ -382,7 +431,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const seedChip = el('span', 'dim');
   devBox.append(...seatBtns, ...botBtns, newBtn, ...testSpeed, seedChip);
 
-  hud.append(top, card, bar, other, chatDock, modal);
+  hud.append(top, meter, card, bar, other, chatDock, modal);
   if (dev) hud.append(devBox);
   game.append(banner, catchUp);
 
@@ -592,6 +641,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     catchUp.style.display = behind > 40 ? '' : 'none';
     if (behind > 40) catchUp.textContent = `따라잡는 중... (${Math.round((client.sim.tick / Math.max(1, client.upTo)) * 100)}%)`;
 
+    renderMeter();
     if (openWin === 'settings') refreshSettings();
     if (dev) {
       for (const b of [...seatBtns, ...botBtns, newBtn, ...testSpeed]) b.style.display = net ? 'none' : '';

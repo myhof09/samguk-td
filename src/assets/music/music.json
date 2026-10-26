@@ -1,0 +1,470 @@
+{
+ "tracks": {
+  "lobby_asianoriental1": {
+   "title": "AsianOriental1",
+   "author": "Tozan",
+   "license": "CC0",
+   "source": "opengameart.org/content/asianoriental1",
+   "dur": 103.33,
+   "loop": false
+  },
+  "lobby_liyan": {
+   "title": "Liyan",
+   "author": "elerya",
+   "license": "CC-BY 3.0",
+   "source": "opengameart.org/content/liyan",
+   "dur": 59.19,
+   "loop": false
+  },
+  "lobby_orien": {
+   "title": "Orien",
+   "author": "Tozan",
+   "license": "CC0",
+   "source": "opengameart.org/content/orien",
+   "dur": 141.58,
+   "loop": false
+  },
+  "lobby_peace_valley": {
+   "title": "Orient Peace Valley",
+   "author": "Tozan",
+   "license": "CC0",
+   "source": "opengameart.org/content/orient-peace-valley",
+   "dur": 136.22,
+   "loop": false
+  },
+  "lobby_misty_mountains": {
+   "title": "RPG - Misty Mountains",
+   "author": "Hitctrl",
+   "license": "CC-BY 3.0",
+   "source": "opengameart.org/content/rpg-misty-mountains",
+   "dur": 251.65,
+   "loop": false
+  },
+  "b1_ace1": {
+   "title": "행군 (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 112.51,
+   "loop": false
+  },
+  "b1_ace2": {
+   "title": "행군 II (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 113.25,
+   "loop": false
+  },
+  "b1_asianoriental2": {
+   "title": "AsianOriental2",
+   "author": "Tozan",
+   "license": "CC0",
+   "source": "opengameart.org/content/asianoriental2",
+   "dur": 192.05,
+   "loop": false
+  },
+  "b1_elephants": {
+   "title": "Kingdom of a Million Elephants under a White Parasol",
+   "author": "Spring Spring",
+   "license": "CC0",
+   "source": "opengameart.org/content/kingdom-of-a-million-elephants-under-a-white-parasol",
+   "dur": 92.57,
+   "loop": false
+  },
+  "b1_orient17": {
+   "title": "RPG Orient 17",
+   "author": "Tozan",
+   "license": "CC0",
+   "source": "opengameart.org/content/rpg-orient-17",
+   "dur": 89.0,
+   "loop": false
+  },
+  "b1_sunrise": {
+   "title": "Sunrise in the Dynasty",
+   "author": "Yottabyte1024",
+   "license": "CC-BY 3.0",
+   "source": "opengameart.org/content/sunrise-in-the-dynasty",
+   "dur": 188.17,
+   "loop": false
+  },
+  "b1_jade_throne": {
+   "title": "Views From Atop the Jade King's Throne",
+   "author": "Hitctrl",
+   "license": "CC-BY 3.0",
+   "source": "opengameart.org/content/views-from-atop-the-jade-kings-throne",
+   "dur": 236.17,
+   "loop": false
+  },
+  "b2_ace1": {
+   "title": "질주 (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 114.48,
+   "loop": false
+  },
+  "b2_ace2": {
+   "title": "질주 II (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 109.8,
+   "loop": false
+  },
+  "b2_drums_of_dawn": {
+   "title": "Drums of Dawn",
+   "author": "Magnesus",
+   "license": "CC-BY 3.0",
+   "source": "opengameart.org/content/drums-of-dawn",
+   "dur": 61.29,
+   "loop": false
+  },
+  "b2_light_battle": {
+   "title": "Light Battle Theme",
+   "author": "Alexandr Zhelanov",
+   "license": "CC-BY 4.0",
+   "source": "opengameart.org/content/light-battle-theme",
+   "dur": 104.76,
+   "loop": false
+  },
+  "b2_ritual": {
+   "title": "Ritual",
+   "author": "brainiac256",
+   "license": "CC-BY 3.0",
+   "source": "opengameart.org/content/ritual",
+   "dur": 165.26,
+   "loop": false
+  },
+  "b2_samurai_nights": {
+   "title": "Samurai Nights",
+   "author": "Majadroid",
+   "license": "CC-BY 3.0",
+   "source": "opengameart.org/content/samurai-nights",
+   "dur": 68.61,
+   "loop": false
+  },
+  "b3_ace2": {
+   "title": "전면전 (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 111.85,
+   "loop": false
+  },
+  "b3_massive": {
+   "title": "Massive Battle",
+   "author": "Eldritch Grim",
+   "license": "CC0",
+   "source": "opengameart.org/content/massive-battle",
+   "dur": 94.35,
+   "loop": false
+  },
+  "b3_revenge": {
+   "title": "Revenge",
+   "author": "TAD",
+   "license": "CC-BY 4.0",
+   "source": "opengameart.org/content/revenge",
+   "dur": 174.13,
+   "loop": false
+  },
+  "b3_samurai": {
+   "title": "Samurai",
+   "author": "TAD",
+   "license": "CC-BY 4.0",
+   "source": "opengameart.org/content/samurai",
+   "dur": 70.73,
+   "loop": false
+  },
+  "b3_taiko": {
+   "title": "Taiko Drums (seamless loop)",
+   "author": "congusbongus (from jobro)",
+   "license": "CC-BY 3.0",
+   "source": "opengameart.org/content/taiko-drums-seamless-loop",
+   "dur": 219.45,
+   "loop": false
+  },
+  "b4_ace1": {
+   "title": "고조 (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 111.26,
+   "loop": false
+  },
+  "b4_ace2": {
+   "title": "고조 II (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 113.82,
+   "loop": false
+  },
+  "b4_pursuit": {
+   "title": "Determined Pursuit",
+   "author": "Emma_MA",
+   "license": "CC0",
+   "source": "opengameart.org/content/determined-pursuit-epic-orchestra-loop",
+   "dur": 108.0,
+   "loop": false
+  },
+  "b4_chaos": {
+   "title": "Invasion of Chaos",
+   "author": "Alexandr Zhelanov",
+   "license": "CC-BY 3.0",
+   "source": "opengameart.org/content/invasion-of-chaos",
+   "dur": 148.17,
+   "loop": false
+  },
+  "b4_militarism": {
+   "title": "Never-ceasing Militarism",
+   "author": "Spring Spring",
+   "license": "CC-BY 3.0",
+   "source": "opengameart.org/content/never-ceasing-militarism",
+   "dur": 136.49,
+   "loop": false
+  },
+  "b4_war_theme": {
+   "title": "War Theme (ver 2)",
+   "author": "Spring Spring",
+   "license": "CC0",
+   "source": "opengameart.org/content/war-theme",
+   "dur": 283.59,
+   "loop": false
+  },
+  "b5_ace1": {
+   "title": "위기 (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 112.26,
+   "loop": false
+  },
+  "b5_battle_march": {
+   "title": "Battle March (loop)",
+   "author": "PlayOnLoop.com",
+   "license": "CC-BY 3.0",
+   "source": "opengameart.org/content/battle-march-epic-orchestral-music-loop",
+   "dur": 90.35,
+   "loop": false
+  },
+  "b5_percussion": {
+   "title": "Cinematic Percussion Loop 2",
+   "author": "Marwan Antonios",
+   "license": "CC0",
+   "source": "opengameart.org/content/cinematic-percussion-loop",
+   "dur": 96.0,
+   "loop": false
+  },
+  "b5_fantasy_armies": {
+   "title": "Fantasy Armies",
+   "author": "Alexandr Zhelanov",
+   "license": "CC-BY 3.0",
+   "source": "opengameart.org/content/fantasy-armies",
+   "dur": 67.21,
+   "loop": false
+  },
+  "b5_fallen_samurai": {
+   "title": "The Fallen Samurai",
+   "author": "Pro Sensory",
+   "license": "CC0",
+   "source": "opengameart.org/content/the-last-samurai",
+   "dur": 253.74,
+   "loop": false
+  },
+  "b6_ace2": {
+   "title": "대전 (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 109.54,
+   "loop": false
+  },
+  "b6_endgame": {
+   "title": "Epic Endgame Cinematic",
+   "author": "cynicmusic",
+   "license": "CC0",
+   "source": "opengameart.org/content/epic-endgame-cinematic",
+   "dur": 89.67,
+   "loop": false
+  },
+  "b6_our_battle": {
+   "title": "It's Our Battle",
+   "author": "Alexandr Zhelanov",
+   "license": "CC-BY 3.0",
+   "source": "opengameart.org/content/its-our-battle",
+   "dur": 50.96,
+   "loop": false
+  },
+  "b6_lament": {
+   "title": "Lament of the War",
+   "author": "Cethiel",
+   "license": "CC0",
+   "source": "opengameart.org/content/laments-of-the-war",
+   "dur": 228.0,
+   "loop": false
+  },
+  "b6_rise_of_spirit": {
+   "title": "Rise of Spirit",
+   "author": "Alexandr Zhelanov",
+   "license": "CC-BY 3.0",
+   "source": "opengameart.org/content/rise-of-spirit",
+   "dur": 80.38,
+   "loop": false
+  },
+  "boss10": {
+   "title": "장각 (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 110.67,
+   "loop": true
+  },
+  "boss20": {
+   "title": "Boss Koto",
+   "author": "G_P",
+   "license": "CC0",
+   "source": "opengameart.org/content/bosskoto",
+   "dur": 95.97,
+   "loop": true
+  },
+  "boss30": {
+   "title": "Dramatic Boss Encounter",
+   "author": "cynicmusic",
+   "license": "CC0",
+   "source": "opengameart.org/content/dramatic-boss-encounter",
+   "dur": 36.29,
+   "loop": true
+  },
+  "boss40": {
+   "title": "Little War March or To Death with a Smile",
+   "author": "Alexandr Zhelanov",
+   "license": "CC-BY 4.0",
+   "source": "opengameart.org/content/little-war-march-or-to-death-with-a-smile",
+   "dur": 56.69,
+   "loop": true
+  },
+  "boss50": {
+   "title": "Epic Boss Battle",
+   "author": "Juhani Junkala (SubspaceAudio)",
+   "license": "CC0",
+   "source": "opengameart.org/content/boss-battle-music",
+   "dur": 123.43,
+   "loop": true
+  },
+  "final": {
+   "title": "Blackmoor Colossus (loop, vocals)",
+   "author": "Matthew Pablo",
+   "license": "CC-BY 3.0",
+   "source": "opengameart.org/content/colossal-boss-battle-theme",
+   "dur": 117.65,
+   "loop": true
+  },
+  "victory": {
+   "title": "승전 (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 8.45,
+   "loop": false
+  },
+  "defeat": {
+   "title": "Death of a Ninja (Game Over)",
+   "author": "Joth",
+   "license": "CC0",
+   "source": "opengameart.org/content/death-of-a-ninja-game-over",
+   "dur": 16.07,
+   "loop": false
+  },
+  "final_win": {
+   "title": "천하통일 (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 8.51,
+   "loop": false
+  }
+ },
+ "playlists": {
+  "lobby": [
+   "lobby_asianoriental1",
+   "lobby_liyan",
+   "lobby_orien",
+   "lobby_peace_valley",
+   "lobby_misty_mountains"
+  ],
+  "block1": [
+   "b1_ace1",
+   "b1_ace2",
+   "b1_asianoriental2",
+   "b1_elephants",
+   "b1_orient17",
+   "b1_sunrise",
+   "b1_jade_throne"
+  ],
+  "block2": [
+   "b2_ace1",
+   "b2_ace2",
+   "b2_drums_of_dawn",
+   "b2_light_battle",
+   "b2_ritual",
+   "b2_samurai_nights"
+  ],
+  "block3": [
+   "b3_ace2",
+   "b3_massive",
+   "b3_revenge",
+   "b3_samurai",
+   "b3_taiko"
+  ],
+  "block4": [
+   "b4_ace1",
+   "b4_ace2",
+   "b4_pursuit",
+   "b4_chaos",
+   "b4_militarism",
+   "b4_war_theme"
+  ],
+  "block5": [
+   "b5_ace1",
+   "b5_battle_march",
+   "b5_percussion",
+   "b5_fantasy_armies",
+   "b5_fallen_samurai"
+  ],
+  "block6": [
+   "b6_ace2",
+   "b6_endgame",
+   "b6_our_battle",
+   "b6_lament",
+   "b6_rise_of_spirit"
+  ],
+  "boss10": [
+   "boss10"
+  ],
+  "boss20": [
+   "boss20"
+  ],
+  "boss30": [
+   "boss30"
+  ],
+  "boss40": [
+   "boss40"
+  ],
+  "boss50": [
+   "boss50"
+  ],
+  "final": [
+   "final"
+  ],
+  "victory": [
+   "victory"
+  ],
+  "defeat": [
+   "defeat"
+  ],
+  "final_win": [
+   "final_win"
+  ]
+ }
+}

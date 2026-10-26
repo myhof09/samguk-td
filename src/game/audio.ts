@@ -1,5 +1,5 @@
-// Sound: SFX from one audio sprite (art/audio/build_sfx.py -> src/assets/audio/sfx.*) and background music with
-// crossfades. Web Audio; starts on the first user click (browser autoplay rules). Client-only: never touches the sim.
+// Sound: SFX from one audio sprite (art/audio/build_sfx.py -> src/assets/audio/sfx.*); the music player
+// (src/game/music.ts) plays through musicOut. Web Audio; starts on the first user click (browser autoplay rules). Client-only: never touches the sim.
 // Dense waves: every sound has a cap on simultaneous instances and a minimum gap, with a little random pitch /
 // volume so repeats do not sound mechanical; basic attacks sit well under skills in the mix.
 
@@ -30,7 +30,6 @@ function groupOf(name: SfxName): Group {
   return 'event';
 }
 
-const MUSIC_FADE_S = 2.5;
 
 class Audio {
   ctx: AudioContext | null = null;
@@ -39,11 +38,7 @@ class Audio {
   private sprite: AudioBuffer | null = null;
   private playing = new Map<SfxName, { until: number }[]>();
   private lastStart = new Map<SfxName, number>();
-  // music
-  private tracks: Record<string, string> = {}; // track name -> url (empty until tracks are picked)
-  private buffers = new Map<string, Promise<AudioBuffer | null>>();
-  private current: { name: string; src: AudioBufferSourceNode; gain: GainNode } | null = null;
-  private wanted = '';
+  private unlockHooks: (() => void)[] = [];
 
   /** Create the context on the first user gesture (autoplay rules), then load the SFX sprite. */
   unlock() {
@@ -60,15 +55,26 @@ class Audio {
     this.musicGain.connect(this.ctx.destination);
     this.applyVolumes();
     void this.decode(this.pick(sfxOgg, sfxMp3)).then((b) => (this.sprite = b));
-    if (this.wanted) this.music(this.wanted);
+    for (const f of this.unlockHooks) f();
   }
 
-  private pick(ogg: string, mp3: string) {
+  pick(ogg: string, mp3: string) {
     const a = document.createElement('audio');
     return a.canPlayType('audio/ogg; codecs=opus') ? ogg : mp3;
   }
 
-  private async decode(url: string): Promise<AudioBuffer | null> {
+  /** Run once the audio context exists (first user gesture). */
+  onUnlock(f: () => void) {
+    if (this.ctx) f();
+    else this.unlockHooks.push(f);
+  }
+
+  /** Where the music player connects (volume / mute applied here). */
+  get musicOut(): GainNode {
+    return this.musicGain;
+  }
+
+  async decode(url: string): Promise<AudioBuffer | null> {
     try {
       const data = await (await fetch(url)).arrayBuffer();
       return await this.ctx!.decodeAudioData(data);
@@ -113,55 +119,6 @@ class Audio {
     this.sfxGain.connect(dest);
     this.musicGain.connect(dest);
     return dest.stream;
-  }
-
-  // ---------------------------------------------------------------- music
-
-  /** Register the picked tracks (name -> url). */
-  setTracks(t: Record<string, string>) {
-    this.tracks = t;
-  }
-
-  private load(name: string) {
-    const url = this.tracks[name];
-    if (!url || !this.ctx) return Promise.resolve(null);
-    if (!this.buffers.has(name)) this.buffers.set(name, this.decode(url));
-    return this.buffers.get(name)!;
-  }
-
-  /** Preload a track (the next block's) without playing it. */
-  preload(name: string) {
-    void this.load(name);
-  }
-
-  /** Crossfade to `name` (looped); '' fades out. Stingers: loop = false. */
-  music(name: string, loop = true) {
-    this.wanted = name;
-    const ctx = this.ctx;
-    if (!ctx) return;
-    if (this.current?.name === name) return;
-    const old = this.current;
-    this.current = null;
-    if (old) {
-      const t = ctx.currentTime;
-      old.gain.gain.setValueAtTime(old.gain.gain.value, t);
-      old.gain.gain.linearRampToValueAtTime(0, t + MUSIC_FADE_S);
-      old.src.stop(t + MUSIC_FADE_S + 0.1);
-    }
-    if (!name) return;
-    void this.load(name).then((buf) => {
-      if (!buf || this.wanted !== name || this.current?.name === name) return;
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.loop = loop;
-      const gain = ctx.createGain();
-      const t = ctx.currentTime;
-      gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(1, t + MUSIC_FADE_S);
-      src.connect(gain).connect(this.musicGain);
-      src.start(t);
-      this.current = { name, src, gain };
-    });
   }
 }
 
