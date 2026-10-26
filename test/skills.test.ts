@@ -51,7 +51,7 @@ function distsNear(x: number, y: number, lo: number, hi: number): number[] {
   return out;
 }
 
-function foe(s: SimState, dist: number, tier: EnemyTier = 'normal', hp = 1e7, side: 0 | 1 = 0): Enemy {
+function foe(s: SimState, dist: number, tier: EnemyTier = 'normal', hp = 1e9, side: 0 | 1 = 0): Enemy {
   const p = pointAt(GEO.paths[side], dist);
   const e: Enemy = { id: s.nextId++, side, tier, category: 'sword', faction: 0, hp, maxHp: hp, dist, x: p.x, y: p.y, area: p.area, slowTicks: 0, slow: 0 };
   s.enemies.push(e);
@@ -175,7 +175,7 @@ describe('generals: legend', () => {
     const s = sim();
     put(s, g('장비'), 0).cooldown = 999;
     const a = foe(s, distsNear(P0.x, P0.y, 0.3, 1.5)[0]);
-    const other = foe(s, 1, 'normal', 1e7, 1); // loop B
+    const other = foe(s, 1, 'normal', 1e9, 1); // loop B
     run(s, 1);
     expect(a.stunTicks).toBe(SK.zhangfei.seconds * TPS - 0);
     expect(other.stunTicks).toBeUndefined();
@@ -258,12 +258,12 @@ describe('generals: legend', () => {
 });
 
 describe('generals: rare', () => {
-  it('하후돈 발시담목: executes below 15% HP, never a boss', () => {
+  it('하후돈 발시담목: executes below BALANCE.skills.xiahoudun.below of max HP, never a boss', () => {
     for (const tier of ['normal', 'boss'] as EnemyTier[]) {
       const s = sim();
       put(s, g('하후돈'), 0);
-      const e = foe(s, distsNear(P0.x, P0.y, 0.4, 1.0)[0], tier, 1e7);
-      e.hp = e.maxHp * 0.14;
+      const e = foe(s, distsNear(P0.x, P0.y, 0.4, 1.0)[0], tier, 1e9);
+      e.hp = e.maxHp * (BALANCE.skills.xiahoudun.below - 0.01);
       run(s, 1);
       if (tier === 'boss') expect(e.hp).toBeGreaterThan(0);
       else expect(s.enemies.includes(e)).toBe(false);
@@ -287,7 +287,7 @@ describe('generals: rare', () => {
     put(s, g('위연'), 0);
     const d = distsNear(P0.x, P0.y, 0.4, 1.4);
     const low = foe(s, d[0], 'normal', 100);
-    const high = foe(s, d[6], 'rare', 1e7);
+    const high = foe(s, d[6], 'rare', 1e9);
     [low, high].forEach(hold);
     const ev = run(s, 1);
     const shot = ev.find((e) => e.e === 'shot') as Extract<SimEvent, { e: 'shot' }>;

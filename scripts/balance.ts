@@ -4,7 +4,7 @@
 //   npx tsx scripts/balance.ts --games 100 --seed0 0 [--bot smart|naive] [--only sword]
 
 import { CATEGORIES, type Category } from '../config/balance';
-import { botCommand, createSim, getDef, SMART, smartBotCommand, step, type Command, type Seat, type SimState, type TeamId } from '../src/sim';
+import { botCommand, createSim, getDef, GENERALS_BY_TIER, SMART, smartBotCommand, soldierKey, step, type Command, type Seat, type SimState, type TeamId } from '../src/sim';
 
 export interface Raw {
   games: number;
@@ -29,6 +29,8 @@ export interface Raw {
   income: Record<number, { sum: number; n: number }>; // kill + bonus coins per team in a round
   gen: Record<string, { games: number; share: number }>; // generals on the field: share of team damage
   maxTeamDmg: number;
+  byMainCat: Record<string, { sum: number; n: number }>; // teams by main damage category: rounds reached
+  genOn: Record<string, { sum: number; n: number }>; // generals ever placed on a team's field: that game's rounds reached
   refunds: number; // refund commands that went through (sum over games)
   refundCoins: number;
   reached: Record<number, number>; // games that reached a round
@@ -60,6 +62,8 @@ export function emptyRaw(): Raw {
     income: {},
     gen: {},
     maxTeamDmg: 0,
+    byMainCat: {},
+    genOn: {},
     refunds: 0,
     refundCoins: 0,
     reached: {},
@@ -67,7 +71,12 @@ export function emptyRaw(): Raw {
 }
 
 /** immortal: the castle never falls (progression / economy over full 60-round games). */
-export function playGame(seed: number, raw: Raw, bot: 'smart' | 'naive', only?: Category, immortal = false) {
+export interface Extra {
+  convert?: Category; // test-only: every unit of both teams becomes this category ("pick a category first")
+  give?: { def: string; round: number }; // test-only: each team gets this general in its barracks at that round
+}
+
+export function playGame(seed: number, raw: Raw, bot: 'smart' | 'naive', only?: Category, immortal = false, extra: Extra = {}) {
   const s: SimState = createSim(seed);
   const seats: [TeamId, Seat][] = [
     [0, 1],
@@ -82,6 +91,7 @@ export function playGame(seed: number, raw: Raw, bot: 'smart' | 'naive', only?: 
   let anyLeg = 0;
   let lastLeak = '';
   let normalLate = false;
+  const placed: Set<string>[] = [new Set(), new Set()]; // generals that stood on the field
   while (s.phase !== 'won' && s.phase !== 'lost') {
     const cmds: Command[] = [];
     // each seat acts every 5 ticks (offset so the two seats of a team alternate)
@@ -92,6 +102,25 @@ export function playGame(seed: number, raw: Raw, bot: 'smart' | 'naive', only?: 
     }
     const before = [s.teams[0].coins, s.teams[1].coins]; // unspent coins before a round's allowance
     const evs = step(s, cmds);
+    if (extra.convert) {
+      for (const u of s.units) {
+        const d = getDef(u.def);
+        if (d.category === extra.convert) continue;
+        if (d.tier < 3) u.def = soldierKey(extra.convert, d.tier);
+        else {
+          const pool = GENERALS_BY_TIER[d.tier].filter((g) => g.category === extra.convert);
+          if (pool.length) u.def = pool[u.id % pool.length].key;
+        }
+      }
+    }
+    if (extra.give && s.round === extra.give.round && s.roundTick === 1) {
+      for (const t of [0, 1] as const) {
+        const used = new Set(s.units.filter((u) => u.team === t && u.slot >= 0).map((u) => u.slot));
+        const slot = [...Array(9).keys()].find((i) => !used.has(i));
+        if (slot !== undefined) s.units.push({ id: s.nextId++, team: t, def: extra.give.def, cell: -1, slot, cooldown: 0, born: s.round });
+      }
+    }
+    if (s.tick % 20 === 0) for (const u of s.units) if (u.cell >= 0 && u.def.startsWith('g:')) placed[u.team].add(u.def);
     if (immortal) {
       s.castleHp = 100_000;
       if ((s.phase as string) === 'lost') s.phase = 'running';
@@ -161,6 +190,19 @@ export function playGame(seed: number, raw: Raw, bot: 'smart' | 'naive', only?: 
     }
     raw.ancientsAtEnd += s.units.filter((u) => u.team === t && getDef(u.def).tier === 5).length;
     raw.maxTeamDmg = Math.max(raw.maxTeamDmg, s.dmg.total[t]);
+    const cat: Record<string, number> = {};
+    for (const [def, d] of Object.entries(s.dmg.byDef[t])) cat[getDef(def).category] = (cat[getDef(def).category] ?? 0) + d;
+    const main = Object.entries(cat).sort((a, b) => b[1] - a[1])[0]?.[0];
+    if (main) {
+      const m = (raw.byMainCat[main] ??= { sum: 0, n: 0 });
+      m.sum += s.round;
+      m.n++;
+    }
+    for (const g of placed[t]) {
+      const v = (raw.genOn[g] ??= { sum: 0, n: 0 });
+      v.sum += s.round;
+      v.n++;
+    }
     const total = s.dmg.total[t] || 1;
     for (const [def, d] of Object.entries(s.dmg.byDef[t])) {
       if (!def.startsWith('g:')) continue;
@@ -196,6 +238,12 @@ export function mergeRaw(a: Raw, b: Raw): Raw {
     x.sum += v.sum;
     x.n += v.n;
   }
+  for (const key of ['byMainCat', 'genOn'] as const)
+    for (const [k, v] of Object.entries(b[key])) {
+      const x = (a[key][k] ??= { sum: 0, n: 0 });
+      x.sum += v.sum;
+      x.n += v.n;
+    }
   for (const [g, v] of Object.entries(b.gen)) {
     const x = (a.gen[g] ??= { games: 0, share: 0 });
     x.games += v.games;
@@ -214,12 +262,14 @@ if (isMain) {
   const bot = arg('bot', 'smart') as 'smart' | 'naive';
   const only = arg('only', '') as Category | '';
   const immortal = a.includes('--immortal');
+  const convert = arg('convert', '') as Category | '';
+  const give = arg('give', '');
   for (const kv of arg('smart', '').split(',').filter(Boolean)) {
     const [k, v] = kv.split('=');
     (SMART as Record<string, number>)[k] = Number(v);
   }
   if (only && !CATEGORIES.includes(only)) throw new Error(`--only: ${only}`);
   const raw = emptyRaw();
-  for (let g = 0; g < games; g++) playGame(100_003 + (seed0 + g) * 7919, raw, bot, only || undefined, immortal);
+  for (let g = 0; g < games; g++) playGame(100_003 + (seed0 + g) * 7919, raw, bot, only || undefined, immortal, { convert: convert || undefined, give: give ? { def: give.split('@')[0], round: Number(give.split('@')[1]) } : undefined });
   process.stdout.write(JSON.stringify(raw));
 }

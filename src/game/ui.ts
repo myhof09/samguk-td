@@ -651,7 +651,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const cdSec = (cooldownTicks(d) / TPS).toFixed(2);
       html =
         `<b class="tier-${d.tier}">${TIER_KO[d.tier]} ${d.name}</b> ${catSpan(d.category)} · ${u.team === 0 ? 'A' : 'B'}팀 · 합성 가능 ${n}명 (같은 등급 ${nSame}명)${u.keep ? ' · 🔒 잠김' : ''}<br>` +
-        `공격력 ${atk} · 사거리 ${unitRange(d)} · 공격 간격 ${cdSec}s${BALANCE.units.byCategory[d.category].melee ? ' · 근접 (길 옆만)' : ''}` +
+        `공격력 ${fmtDmg(atk)} · 사거리 ${unitRange(d)} · 공격 간격 ${cdSec}s${BALANCE.units.byCategory[d.category].melee ? ' · 근접 (길 옆만)' : ''}` +
         (d.skill && GENERAL_INFO[d.name] ? `<br>스킬: ${GENERAL_INFO[d.name].skill}` : '') +
         (isCenterCell(u.cell) ? `<br><span class="cat-strategist">중앙 배치: 통로의 적만 공격</span>${locked ? ` · <b class="warn">이동/합성/판매 불가 ${lockLeft}초</b>` : ''}` : '') +
         (mine && !locked && !u.keep && n >= BALANCE.merge.count

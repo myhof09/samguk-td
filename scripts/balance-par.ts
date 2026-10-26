@@ -18,7 +18,7 @@ const t0 = Date.now();
 
 function run(seed0: number, n: number): Promise<Raw> {
   return new Promise((res, rej) => {
-    const args = ['tsx', 'scripts/balance.ts', '--games', String(n), '--seed0', String(seed0), '--bot', bot, ...(only ? ['--only', only] : []), ...(a.includes('--immortal') ? ['--immortal'] : []), ...(arg('smart', '') ? ['--smart', arg('smart', '')] : [])];
+    const args = ['tsx', 'scripts/balance.ts', '--games', String(n), '--seed0', String(seed0), '--bot', bot, ...(only ? ['--only', only] : []), ...(a.includes('--immortal') ? ['--immortal'] : []), ...(arg('smart', '') ? ['--smart', arg('smart', '')] : []), ...(arg('convert', '') ? ['--convert', arg('convert', '')] : []), ...(arg('give', '') ? ['--give', arg('give', '')] : [])];
     const p = spawn('npx', args, { shell: process.platform === 'win32' });
     let o = '';
     let e = '';
@@ -44,6 +44,7 @@ const report = {
   games: r.games,
   seconds: Math.round((Date.now() - t0) / 1000),
   clearRate: pct(r.clears, r.games),
+  avgRound: +(Object.values(r.reached).reduce((x, y) => x + y, 0) / r.games).toFixed(1), // rounds reached (60 = cleared or lost in 60)
   survival: Object.fromEntries([10, 20, 30, 40, 50, 60].map((x) => [x, pct(r.reached[x] ?? 0, r.games)])),
   // alive after each round (reached the next one, or cleared after 60) and the share of survivors lost in it
   curve: Object.fromEntries(
@@ -93,6 +94,17 @@ const report = {
   coinsAtRoundStart: Object.fromEntries([10, 20, 30, 40, 50, 59].map((x) => [x, r.coinsAt[x] ? `avg ${(r.coinsAt[x].sum / r.coinsAt[x].n).toFixed(1)}, >10: ${pct(r.coinsAt[x].over10, r.coinsAt[x].n)}%` : '-'])),
   incomePerTeam: Object.fromEntries([1, 10, 11, 20, 21, 30, 40, 50, 59].map((x) => [x, r.income[x] ? +(r.income[x].sum / Math.max(1, r.income[x].n)).toFixed(1) : 0])),
   maxTeamDamage: r.maxTeamDmg,
+  byMainCategory: Object.fromEntries(Object.entries(r.byMainCat).sort().map(([k, v]) => [k, `${(v.sum / v.n).toFixed(1)} (${v.n})`])),
+  // rounds reached by games where a general stood on the team's field vs the team-games where it did not
+  generalOnField: Object.fromEntries(
+    Object.entries(r.genOn)
+      .filter(([, v]) => v.n >= 10)
+      .map(([k, v]) => {
+        const allSum = Object.values(r.reached).reduce((x, y) => x + y, 0) * 2; // team-games x rounds
+        const off = (allSum - v.sum) / Math.max(1, r.teams - v.n);
+        return [getDef(k).name, `${(v.sum / v.n - off).toFixed(1)} (on ${v.n})`];
+      }),
+  ),
   refundsPerGame: `${(r.refunds / r.games).toFixed(2)} (${(r.refundCoins / r.games).toFixed(1)} coins)`,
   generals: Object.fromEntries(
     Object.entries(byTier).map(([t, list]) => {

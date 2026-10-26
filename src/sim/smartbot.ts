@@ -11,7 +11,7 @@
 
 import { BALANCE, type Category } from '../../config/balance';
 import { counterIndex } from './defs';
-import { cellNextToRoad, CENTER_BASE, isCenterCell } from './map';
+import { cellNextToRoad, cellPos, CENTER_BASE, isCenterCell, pointAt } from './map';
 import {
   barracksOf,
   canStandOn,
@@ -22,6 +22,7 @@ import {
   roundAllowance,
   unitAtCell,
   unitDef,
+  unitRange,
   upgradeCost,
   type Command,
   type Seat,
@@ -32,10 +33,44 @@ import {
 
 /** Habits of the smart bot (the balance harness may change them for A/B runs). */
 export const SMART = {
-  builtField: 8, // zone units before the bot starts buying upgrades
+  builtField: 12, // zone units before the bot starts buying upgrades
   saveRounds: 4, // saves for the main upgrade when it is this many rounds of allowance away
-  refundFromRound: 40, // refunds idle upgrade lines (no units of that group on the field) from this round
+  refundFromRound: 40,
+  holdMerges: 1, // 1: merge soldiers only when space is short
+  mergeWhenFreeCells: 2, // "short": this many free zone cells or fewer // refunds idle upgrade lines (no units of that group on the field) from this round
 };
+
+/** Road length (tiles, own zone's part of the path) a unit with `range` covers from a zone cell. Cached. */
+const coverCache = new Map<string, number>();
+function coverage(team: TeamId, cell: number, range: number): number {
+  const key = `${team}:${cell}:${range}`;
+  let v = coverCache.get(key);
+  if (v === undefined) {
+    const path = GEO.paths[team];
+    const c = cellPos(GEO, team, cell);
+    v = 0;
+    for (let d = 0; d < path.length; d += 0.25) {
+      const p = pointAt(path, d);
+      if (p.area === team && Math.hypot(p.x - c.x, p.y - c.y) <= range) v += 0.25;
+    }
+    coverCache.set(key, v);
+  }
+  return v;
+}
+
+/**
+ * Expected power of a merge result over its 3 inputs for a tier (tier-gain odds of BALANCE.merge, capped at
+ * ancient; base attack x the team's upgrade bonus of the result's group).
+ */
+export function mergeValue(s: SimState, team: TeamId, tier: number): number {
+  const U = BALANCE.upgrades;
+  const power = (t: number) => BALANCE.units.attackByTier[t] * (1 + U.atkPerLevel[U.groupOfTier[t]] * s.teams[team].upgrades[U.groupOfTier[t]]);
+  const w = BALANCE.merge.tierGainWeights;
+  const total = w.reduce((a, b) => a + b, 0);
+  let exp = 0;
+  w.forEach((p, g) => (exp += (p / total) * power(Math.min(BALANCE.units.attackByTier.length - 1, tier + g))));
+  return exp / (BALANCE.merge.count * power(tier));
+}
 
 /** Power of a unit against the coming wave: tier attack x role x tuned category x counter vs the next category. */
 export function unitPower(s: SimState, u: Unit): number {
@@ -52,29 +87,36 @@ export function smartBotCommand(s: SimState, team: TeamId, seat: Seat, only?: Ca
   if (s.phase === 'lost' || s.phase === 'won') return;
   const T = s.teams[team];
   const mine = s.units.filter((u) => u.team === team);
-  if (only) {
-    const off = mine.find((u) => unitDef(u).category !== only && !isLocked(s, u));
-    if (off) return { t: 'sell', seat, unit: off.id };
-  }
+  // mono-category play (balance checks): only `only` goes on the field (off-category field units are sold);
+  // other draws wait in the barracks as merge material and are sold first when it is full
+  const offField = only ? mine.find((u) => u.cell >= 0 && unitDef(u).category !== only && !isLocked(s, u)) : undefined;
+  if (offField) return { t: 'sell', seat, unit: offField.id };
   const tierOf = (u: Unit) => unitDef(u).tier;
   const bar = barracksOf(s, team).filter((u): u is Unit => u !== undefined);
   const field = mine.filter((u) => u.cell >= 0 && !isCenterCell(u.cell));
 
-  // 1. merge: every set of the lowest tier that has any
+  // 1. merge every tier whose expected result beats its 3 inputs (base power x upgrades; generals keep skills)
   const sets = mergeSets(s, team);
-  if (sets.size) return { t: 'mergeTier', seat, tier: Math.min(...sets.keys()) };
+  const mergeable = [...sets.keys()].filter((t) => mergeValue(s, team, t) > 1);
+  if (mergeable.length) return { t: 'mergeTier', seat, tier: Math.min(...mergeable) };
 
   // 2. place the best barracks unit (power vs the next wave); free cell, else swap out a clearly weaker one
-  const byPower = [...bar].sort((a, b) => unitPower(s, b) - unitPower(s, a) || a.id - b.id);
+  const byPower = [...bar].filter((u) => !only || unitDef(u).category === only).sort((a, b) => unitPower(s, b) - unitPower(s, a) || a.id - b.id);
   for (const u of byPower) {
     const def = unitDef(u);
     const melee = BALANCE.units.byCategory[def.category].melee;
+    // the free cell covering the most road at this unit's range; ranged units leave road-side cells to melee
+    // when an inner cell covers as much
     let best = -1;
+    let bestV = -1;
+    const range = unitRange(def);
     for (let c = 0; c < GEO.cellCount; c++) {
       if (unitAtCell(s, team, c) || !canStandOn(def, c)) continue;
-      const road = cellNextToRoad(GEO, c);
-      // ranged units prefer inner cells (road-side ones are for melee)
-      if (best < 0 || (!melee && !road && cellNextToRoad(GEO, best))) best = c;
+      const v = coverage(team, c, range) + (!melee && !cellNextToRoad(GEO, c) ? 0.5 : 0);
+      if (v > bestV) {
+        best = c;
+        bestV = v;
+      }
     }
     if (best >= 0) return { t: 'place', seat, unit: u.id, cell: best };
     const p = unitPower(s, u);
@@ -131,6 +173,8 @@ export function smartBotCommand(s: SimState, team: TeamId, seat: Seat, only?: Ca
     const counts = new Map<string, number>();
     for (const u of mine) if (!isLocked(s, u)) counts.set(kind(u), (counts.get(kind(u)) ?? 0) + 1);
     // generals are kept (they merge with any general of their tier later); only soldiers are sold
+    const offCat = only ? bar.filter((u) => unitDef(u).category !== only).sort((a, b) => tierOf(a) - tierOf(b) || a.id - b.id)[0] : undefined;
+    if (offCat) return { t: 'sell', seat, unit: offCat.id };
     const soldiers = bar.filter((u) => tierOf(u) < 3);
     const lone = soldiers.filter((u) => (counts.get(kind(u)) ?? 0) < 2).sort((a, b) => unitPower(s, a) - unitPower(s, b) || a.id - b.id)[0];
     const sell = lone ?? [...soldiers].sort((a, b) => unitPower(s, a) - unitPower(s, b) || a.id - b.id)[0];

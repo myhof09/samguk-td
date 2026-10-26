@@ -31,7 +31,7 @@ export const BALANCE = {
 
   castle: {
     hp: 100,
-    damageByEnemyTier: { normal: 1, rare: 2, elite: 4, legend: 8, boss: 12 } as Record<EnemyTier, number>,
+    damageByEnemyTier: { normal: 2, rare: 3, elite: 5, legend: 8, boss: 10 } as Record<EnemyTier, number>,
   },
 
   // Bosses resist control and cannot be executed (applies to every current and future effect).
@@ -72,8 +72,8 @@ export const BALANCE = {
   units: {
     // single-target DPS of a ratio-1.0 unit (bow) per tier; damage per hit =
     // attackByTier * dpsRatio * cooldown * categoryMult (then upgrades, skills, counters)
-    attackByTier: [10, 24, 55, 120, 280, 700],
-    sellRefundByTier: [2, 5, 10, 20, 50, 120],
+    attackByTier: [1000, 3000, 9000, 27000, 81000, 324000],
+    sellRefundByTier: [1, 2, 3, 8, 20, 50],
     // Roles (cooldown s, range tiles). melee = road-side cells only.
     byCategory: {
       sword: { cooldown: 0.6, range: 1.5, melee: true, dpsRatio: 1.5 }, // fast hits, top single-target DPS
@@ -83,7 +83,7 @@ export const BALANCE = {
       strategist: { cooldown: 1.5, range: 3.0, melee: false, dpsRatio: 0.6, splash: 0.9, slow: 0.3 }, // area + slow (+armor down)
     } as Record<Category, { cooldown: number; range: number; melee: boolean; dpsRatio: number; pierce?: number; splash?: number; slow?: number }>,
     // Per-category damage multiplier, set by `npm run tune-categories` (balance tests in the simulator).
-    categoryMult: { sword: 1.189, spear: 0.797, cavalry: 1.108, bow: 0.561, strategist: 1.695 } as Record<Category, number>,
+    categoryMult: { sword: 1.9, spear: 0.8, cavalry: 0.72, bow: 1.4, strategist: 0.6 } as Record<Category, number>,
     pierceGap: 1.2, // spear: extra targets must be within this many tiles of the main target
     strategistSlowTicks: 30,
     // strategist hits make the enemy take more damage for a while, from elite tier up
@@ -95,43 +95,43 @@ export const BALANCE = {
   // Unspecified in the doc (my starting values): 장료 slow, 육손 chance/burn, 허저 numbers, 서황 chance,
   // 하후연 speed, 태사자 split damage, 공손찬 damage/reach, 노숙 coins, 여포 charge damage/reach, 주유 damage/burn.
   skills: {
-    caocao: { cooldown: 12, haste: 0.3, seconds: 5 }, // allies in his zone attack 30% faster
-    guanyu: { every: 3, mult: 2.5, reach: 0.5 }, // every 3rd hit: 90-degree cone, range + reach
-    lubu: { targets: 3, cooldown: 10, chargeMult: 4, chargeRange: 3.5 },
-    zhouyu: { cooldown: 15, mult: 1.5, radius: 0.9, step: 1.0, burnSeconds: 4, burnDps: 0.5 }, // 3 bursts along the road
+    caocao: { cooldown: 12, haste: 0.42, seconds: 5 }, // allies in his zone attack 30% faster
+    guanyu: { every: 3, mult: 1.6, reach: 0.5 }, // every 3rd hit: 90-degree cone, range + reach
+    lubu: { targets: 3, cooldown: 10, chargeMult: 6, chargeRange: 3.5 },
+    zhouyu: { cooldown: 15, mult: 2.3, radius: 0.9, step: 1.0, burnSeconds: 4, burnDps: 0.5 }, // 3 bursts along the road
     zhugeliang: { cooldown: 14, radius: 2.5, seconds: 2.5 }, // freeze
     liubei: { allyDamage: 0.2 }, // 8 neighbours
-    zhangliao: { seconds: 5, mult: 2, slow: 0.3, slowSeconds: 1.5 }, // first seconds of each round
+    zhangliao: { seconds: 5, mult: 1.5, slow: 0.3, slowSeconds: 1.5 }, // first seconds of each round
     zhangfei: { cooldown: 12, seconds: 1.5 }, // stun in his attack range
-    sunce: { chance: 0.25, mult: 3 },
-    zhaoyun: { width: 0.6 }, // pierce: everything within this distance of the line through the target
-    machao: { mult: 1.5 }, // vs elite, legend, boss
+    sunce: { chance: 0.45, mult: 3.5 },
+    zhaoyun: { width: 0.45 }, // pierce: everything within this distance of the line through the target
+    machao: { mult: 2.2 }, // vs elite, legend, boss
     simayi: { cooldown: 10, radius: 1.8, vuln: 0.25, seconds: 6 },
     luxun: { chance: 0.25, chain: 4, jump: 1.5, burnSeconds: 3, burnDps: 0.4 },
-    xiahoudun: { below: 0.15 }, // execute (not bosses)
-    xuchu: { cooldownMult: 2, mult: 2.5, knockback: 0.3 },
-    weiyan: { mult: 1.3 }, // targets the highest HP, x mult vs rare and above
-    ganning: { chance: 0.15, seconds: 0.5 }, // stun
+    xiahoudun: { below: 0.09 }, // execute (not bosses)
+    xuchu: { cooldownMult: 2, mult: 1.9, knockback: 0.3 },
+    weiyan: { mult: 1.05 }, // targets the highest HP, x mult vs rare and above
+    ganning: { chance: 0.1, seconds: 0.5 }, // stun
     dianwei: { hits: 2 },
-    zhanghe: { perStack: 0.08, maxStacks: 5 },
-    xuhuang: { chance: 0.25, vuln: 0.15, seconds: 4 },
-    xiahouyuan: { speed: 0.8 },
-    huangzhong: { chance: 0.3, mult: 3, range: 1.5 },
-    taishici: { extra: 2, mult: 0.6 },
-    yanliang: { mult: 2 }, // first hit on each enemy
-    gongsunzan: { cooldown: 15, mult: 3, range: 4 },
-    sunjian: { coins: 1 }, // per kill
-    lumeng: { perRound: 0.02, max: 0.6 },
-    lusu: { coins: 4 }, // per round end while on the field
-    guojia: { slow: 0.15 }, // aura in his range; next-wave preview with exact counts
+    zhanghe: { perStack: 0.05, maxStacks: 5 },
+    xuhuang: { chance: 0.25, vuln: 0.1, seconds: 4 },
+    xiahouyuan: { speed: 1.2 },
+    huangzhong: { chance: 0.4, mult: 5, range: 1.5 },
+    taishici: { extra: 2, mult: 0.85 },
+    yanliang: { mult: 6 }, // first hit on each enemy
+    gongsunzan: { cooldown: 7, mult: 5, range: 4 },
+    sunjian: { coins: 2 }, // per kill
+    lumeng: { perRound: 0.03, max: 0.9 },
+    lusu: { coins: 2 }, // per round end while on the field
+    guojia: { slow: 0.25 }, // aura in his range; next-wave preview with exact counts
   },
 
   upgrades: {
     // tier groups: 0 = normal/skilled/elite, 1 = rare/legend, 2 = ancient
     groupOfTier: [0, 0, 0, 1, 1, 2],
-    baseCost: [5, 10, 20],
-    costPerLevel: [3, 6, 12],
-    atkPerLevel: [0.5, 0.5, 0.5],
+    baseCost: [10, 20, 40],
+    costPerLevel: [6, 12, 24],
+    atkPerLevel: [0.4, 0.4, 0.4],
     maxLevel: 20,
     refundRate: 0.8, // refund of the highest level: this share of what it cost, rounded down
   },
@@ -163,12 +163,15 @@ export const BALANCE = {
 
   enemies: {
     // hp = baseHp * (1 + linear*(r-1) + quad*(r-1)^2) * tierHp * hpMult
-    baseHp: 100,
+    baseHp: 10000,
     // single difficulty: overall enemy HP multiplier, set by `npm run tune` (greedy bot clear rate ~5%, hell level)
-    hpMult: 1.01,
-    hpLinear: 1.0,
-    hpQuad: -0.008,
-    tierHp: { normal: 1, rare: 3, elite: 7, legend: 16, boss: 22 } as Record<EnemyTier, number>,
+    hpMult: 1.9,
+    hpLinear: 1.8,
+    hpQuad: -0.016,
+    // per-round HP shaping on top of the formula: [round, multiplier] points, linear in between (balance pass:
+    // keeps the share of games lost per round even)
+    hpCurve: [[1, 1], [5, 1], [6, 3.0], [8, 2.6], [9, 1.4], [10, 0.34], [11, 0.8], [13, 0.93], [15, 0.9], [19, 0.86], [20, 0.52], [21, 0.74], [25, 0.76], [29, 0.75], [30, 0.78], [31, 0.74], [39, 0.83], [40, 1.25], [41, 0.96], [49, 1.12], [50, 1.6], [51, 1.45], [59, 1.6], [60, 2.0]] as [number, number][],
+    tierHp: { normal: 1, rare: 3, elite: 7, legend: 16, boss: 11 } as Record<EnemyTier, number>,
     speed: { normal: 2.0, rare: 1.9, elite: 1.8, legend: 1.7, boss: 1.3 } as Record<EnemyTier, number>, // tiles/s
     killCoins: { normal: 0, rare: 1, elite: 1, legend: 2, boss: 5 } as Record<EnemyTier, number>,
   },

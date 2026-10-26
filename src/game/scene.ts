@@ -32,6 +32,7 @@ import { requestMerge } from './merge';
 import { prefs } from './prefs';
 import { SkillFx } from './skillfx';
 import { SoundDirector } from './sound';
+import { fmtDmg } from './fmt';
 import { Vfx } from './vfx';
 
 export const CATEGORY_KO: Record<Category, string> = { sword: '검', spear: '창', cavalry: '기병', bow: '궁', strategist: '책략' };
@@ -663,7 +664,7 @@ export class GameScene extends Phaser.Scene {
     if (same) {
       same.total += amount;
       same.crit ||= crit;
-      same.t.setText(same.crit ? `${same.total}!` : `${same.total}`);
+      same.t.setText(same.crit ? `${fmtDmg(same.total)}!` : fmtDmg(same.total));
       if (crit) same.t.setFontSize(16);
       return;
     }
@@ -671,7 +672,7 @@ export class GameScene extends Phaser.Scene {
     let yy = y;
     for (let k = 0; k < 4 && this.floats.some((f) => Math.abs(f.t.x - x) < 30 && Math.abs(f.t.y - yy) < 13); k++) yy -= 13;
     const t = this.add
-      .text(x + (Math.random() - 0.5) * 6, yy, crit ? `${amount}!` : `${amount}`, { fontSize: `${crit ? 16 : amount >= 1000 ? 14 : 12}px`, color: crit ? '#ffd54f' : color, fontStyle: 'bold', stroke: '#000', strokeThickness: 3 })
+      .text(x + (Math.random() - 0.5) * 6, yy, crit ? `${fmtDmg(amount)}!` : fmtDmg(amount), { fontSize: `${crit ? 16 : amount >= 100_000 ? 14 : 12}px`, color: crit ? '#ffd54f' : color, fontStyle: 'bold', stroke: '#000', strokeThickness: 3 })
       .setOrigin(0.5)
       .setDepth(34);
     const f = { t, x, y, born: now, total: amount, crit };

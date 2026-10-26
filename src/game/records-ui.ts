@@ -9,12 +9,8 @@ import { CATEGORY_KO } from './scene';
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
-/** 12,345 -> 1.2만, 123,456,789 -> 1.2억 */
-export function fmtDmg(n: number): string {
-  if (n >= 1e8) return `${(n / 1e8).toFixed(1)}억`;
-  if (n >= 1e4) return `${(n / 1e4).toFixed(1)}만`;
-  return String(Math.round(n));
-}
+export { fmtDmg } from './fmt';
+import { fmtDmg } from './fmt';
 
 const genName = (k: string) => (k ? (getDef(k)?.name ?? k.replace(/^g:/, '')) : '-');
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '-');

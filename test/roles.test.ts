@@ -11,7 +11,7 @@ function scene(att: string): SimState {
   return s;
 }
 
-function enemy(s: SimState, dist: number, hp = 1e6): Enemy {
+function enemy(s: SimState, dist: number, hp = 1e8): Enemy {
   const p = pointAt(GEO.paths[0], dist);
   const e: Enemy = { id: s.nextId++, side: 0, tier: 'normal', category: 'sword', faction: 0, hp, maxHp: hp, dist, x: p.x, y: p.y, area: p.area, slowTicks: 0, slow: 0 };
   s.enemies.push(e);
@@ -48,7 +48,7 @@ describe('category roles', () => {
       const r = BALANCE.units.byCategory[c];
       // enemy is a sword: counter multiplier vs sword applies
       const counter = c === 'sword' ? 1 : BALANCE.counter[2];
-      expect(hit?.amount).toBe(Math.max(1, Math.round(10 * r.dpsRatio * r.cooldown * BALANCE.units.categoryMult[c] * counter)));
+      expect(hit?.amount).toBe(Math.max(1, Math.round(BALANCE.units.attackByTier[0] * r.dpsRatio * r.cooldown * BALANCE.units.categoryMult[c] * counter)));
       expect(e.hp).toBeLessThan(e.maxHp);
     }
   });
