@@ -603,7 +603,7 @@ export class Lobby extends DurableObject<Env> {
     this.rollDay();
     const b = this.budget;
     const reserved = Object.values(b.res).reduce((sum, r) => sum + r.gbs, 0);
-    return BUDGET.dailyLimitGBs * BUDGET.maxShare - BUDGET.pingpongReserveGBs - BUDGET.miscReserveGBs - b.usedGBs - reserved;
+    return BUDGET.dailyLimitGBs * BUDGET.maxShare - BUDGET.miscReserveGBs - b.usedGBs - reserved;
   }
 
   private gamesLeft(): number {

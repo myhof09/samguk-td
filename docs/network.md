@@ -62,12 +62,12 @@ Rules for any new server feature: no polling, count it in this table first.
 ## Daily duration guard (Step 7)
 Free plan: 13,000 GB-s of Durable Object duration per day for the whole account (pingpong too). A running game must never be cut off, so games are admitted, not stopped.
 - The `Lobby` DO keeps `budget = {day, usedGBs, res: {code: {gbs, at}}}` in memory + one storage row (`budget`), next to the room list.
-- Start: the room asks `Lobby.reserve(code, fullGame)` with fullGame = 0.128 GB × (2,405 s game at x1 + 120 s empty-room grace) ≈ 323 GB-s. Refused when `used + reserved + pingpong 1,000 + misc 300 + fullGame > 80% × 13,000` → every player in the room sees "오늘은 서버 사용량이 많아요. 오전 9시 이후에 다시 시작해 주세요."; the room stays open (seats/ready still work). If the Lobby cannot be reached the start is refused too (safe side).
+- Start: the room asks `Lobby.reserve(code, fullGame)` with fullGame = 0.128 GB × (2,405 s game at x1 + 120 s empty-room grace) ≈ 323 GB-s. Refused when `used + reserved + misc 300 + fullGame > 80% × 13,000` (samguk-td has its own Cloudflare account; no ping-pong share any more) → every player in the room sees "오늘은 서버 사용량이 많아요. 오전 9시 이후에 다시 시작해 주세요."; the room stays open (seats/ready still work). If the Lobby cannot be reached the start is refused too (safe side).
 - End / abandoned (game over, or the clock stops 2 minutes after everyone left): the room calls `Lobby.release(code, measured awake GB-s)`; the reservation is replaced by the measured time. A reservation that is never released (room killed by a redeploy) expires after 3 hours.
 - New UTC day (00:00 UTC = 09:00 KST): `usedGBs` restarts at 0 on the first call of the day; games in progress keep their reservations.
 - Lobby screen shows "오늘 가능한 판 수: N판" (rides on the existing push-only list message).
-- Config: `BUDGET` in `src/net/protocol.ts` (limit, 80% share, pingpong reserve 1,000 GB-s, misc reserve 300 GB-s).
-- With today's numbers: (10,400 − 1,300) / 323 ≈ **28 full games per day**.
+- Config: `BUDGET` in `src/net/protocol.ts` (limit, 80% share, misc reserve 300 GB-s).
+- With today's numbers: (10,400 − 300) / 323 ≈ **31 full games per day** (was 28 while the ping-pong lobby shared the account).
 
 ### Cost of the guard itself (per game)
 | Item | Count |

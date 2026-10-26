@@ -28,7 +28,6 @@ export const NET = {
 export const BUDGET = {
   dailyLimitGBs: 13_000,
   maxShare: 0.8, // never plan beyond 80% of the daily limit
-  pingpongReserveGBs: 1_000, // the pingpong lobby DO on the same account
   miscReserveGBs: 300, // Lobby DO, rooms in their lobby phase, mistakes in the estimate
   memoryGB: 0.128, // a Durable Object is billed as 128 MB while awake
   graceSeconds: 120, // room stays awake this long after everyone left (NET.emptyGraceMs)
