@@ -48,7 +48,7 @@ await until('p2 seated', () => p2.s.link.me?.seat === 3);
 p1.s.link.send({ t: 'ready', on: true });
 p2.s.link.send({ t: 'ready', on: true });
 await until('ready', () => p1.s.link.players.filter((p) => p.seat).every((p) => p.ready));
-p1.s.link.send({ t: 'start' });
+// 2 seated + all ready = ready vote passes: the game starts by itself
 await until('started', () => [p1, p2, s1].every((p) => p.c.netStarted));
 for (const p of [p1, p2, s1]) p.c.start();
 console.log(`started; spectators: ${p1.s.link.spectators}`);
@@ -89,9 +89,19 @@ const queue = p1.s.link.queue.map((q) => q.nick).join(',');
 const specChat = p1.c.chat.filter((l) => l.spec && l.at >= stamp).map((l) => l.text);
 console.log(`queue: ${queue}; spectator chat seen by P1: ${JSON.stringify(specChat)}`);
 
-// end the game (host): the queue gets the seats (offers), first come first served
+// end the game by surrender vote (2 of 2 connected players): the queue gets the seats (offers)
+let endReason = '';
+p1.s.link.onMessage = ((orig) => (m) => {
+  if (m.t === 'ended') endReason = m.reason ?? '';
+  orig(m);
+})(p1.s.link.onMessage);
 p1.s.link.send({ t: 'pause', on: false });
-p1.s.link.send({ t: 'end', won: false, round: p1.c.sim.round, castleHp: p1.c.sim.castleHp });
+p1.s.link.send({ t: 'surrender', on: true });
+await sleep(800);
+if (!p1.c.netStarted) throw new Error('one vote of two must not end the game');
+p2.s.link.send({ t: 'surrender', on: true });
+await until('surrendered', () => endReason === 'surrender');
+console.log('surrender vote passed (2/2) -> game over, room reset');
 await until('offers', () => s1.s.link.myQueue?.offerUntil! > 0 && s2.s.link.myQueue?.offerUntil! > 0);
 s2.s.link.send({ t: 'accept', on: true });
 s1.s.link.send({ t: 'accept', on: true });

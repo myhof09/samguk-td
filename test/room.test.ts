@@ -70,3 +70,51 @@ describe('spectator late join', () => {
     expect(spec.spectating).toBe(true);
   });
 });
+
+describe('single room: start, AFK, surrender, watchdog', () => {
+  it('start: ready vote needs 2+ seated players, all ready', async () => {
+    const { readyVotePasses } = await import('../src/net/seats');
+    expect(readyVotePasses([{ ready: true }])).toBe(false);
+    expect(readyVotePasses([{ ready: true }, { ready: false }])).toBe(false);
+    expect(readyVotePasses([{ ready: true }, { ready: true }])).toBe(true);
+    expect(readyVotePasses([{ ready: true }, { ready: true }, { ready: true }])).toBe(true);
+  });
+
+  it('AFK: warning after 3 full rounds without a command; rounds counted from the sealed tick', async () => {
+    const { isAfk, roundAtTick, RULES } = await import('../src/net/seats');
+    expect(roundAtTick(0)).toBe(0);
+    expect(roundAtTick(RULES.prepTicks)).toBe(1);
+    expect(roundAtTick(RULES.prepTicks + RULES.roundTicks)).toBe(2);
+    const last = RULES.prepTicks + 37;
+    expect(isAfk(last, last + 3 * RULES.roundTicks - 1)).toBe(false);
+    expect(isAfk(last, last + 3 * RULES.roundTicks)).toBe(true);
+  });
+
+  it('a seat freed mid-game is offered at a round start, never a seat held by a dropped player', () => {
+    // seats: 1 online, 2 held (dropped, reconnect window), 3 and 4 free after AFK -> 2 offers
+    const ms = [m('p1', { seat: 1 }), m('s1', { queuedAt: 1 }), m('s2', { queuedAt: 2 }), m('s3', { queuedAt: 3 })];
+    refreshOffers(ms, 0, [2]);
+    expect(ms.filter((x) => x.offerUntil).map((x) => x.pid)).toEqual(['s1', 's2']);
+    answerOffer(ms, ms[1], true, 1, [2]);
+    expect(ms[1].seat).toBe(3); // seat 2 stays with the dropped player
+  });
+
+  it('surrender: strict majority of the connected players', async () => {
+    const { surrenderPasses } = await import('../src/net/seats');
+    expect(surrenderPasses(1, 2)).toBe(false);
+    expect(surrenderPasses(2, 2)).toBe(true);
+    expect(surrenderPasses(2, 3)).toBe(true);
+    expect(surrenderPasses(2, 4)).toBe(false);
+    expect(surrenderPasses(3, 4)).toBe(true);
+    expect(surrenderPasses(0, 0)).toBe(false);
+  });
+
+  it('watchdog: over 70 minutes, or no tick progress for 2 minutes while not paused', async () => {
+    const { watchdogReason, RULES } = await import('../src/net/seats');
+    const t0 = 1_000_000;
+    expect(watchdogReason(t0 + 60_000, t0, t0 + 50_000, false)).toBe('');
+    expect(watchdogReason(t0 + RULES.maxGameMs + 1, t0, t0 + RULES.maxGameMs, false)).toBe('timeout');
+    expect(watchdogReason(t0 + RULES.stuckMs + 1, t0, t0, false)).toBe('stuck');
+    expect(watchdogReason(t0 + RULES.stuckMs + 1, t0, t0, true)).toBe(''); // paused is not stuck
+  });
+});

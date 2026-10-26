@@ -15,6 +15,9 @@ export class RoomLink {
   pid: string;
   spectators = 0;
   queue: QueueEntry[] = [];
+  autoStartAt = 0; // all 4 seats filled: the game starts at this time
+  surrender: string[] = []; // pids voting to surrender
+  afkUntil = 0; // AFK warning: act before this or lose the seat
   host = '';
   started = false;
   players: LobbyPlayer[] = [];
@@ -43,6 +46,9 @@ export class RoomLink {
         this.players = m.players;
         this.spectators = m.spectators;
         this.queue = m.queue;
+        this.autoStartAt = m.autoStartAt;
+        this.surrender = m.surrender;
+        if (!this.seated) this.afkUntil = 0;
       } else if (m.t === 'status') {
         this.speed = m.speed;
         this.paused = m.paused;
@@ -50,6 +56,8 @@ export class RoomLink {
         this.pausedByPid = m.pausedByPid;
         this.pauseLeftMs = m.pauseLeftMs;
       } else if (m.t === 'start') this.started = true;
+      else if (m.t === 'afk') this.afkUntil = m.until;
+      else if (m.t === 'ended') this.afkUntil = 0;
       this.onMessage(m);
     };
     ws.onclose = (e) => {
@@ -88,6 +96,7 @@ export class RoomLink {
   }
 
   sendCmd(cmd: Command, tick: number) {
+    this.afkUntil = 0; // any game command answers an AFK warning
     this.send({ t: 'cmd', tick, cmd });
   }
 }

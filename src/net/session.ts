@@ -10,7 +10,7 @@ import { NET, type ServerMsg } from './protocol';
 export interface SessionHooks {
   onLobby?: () => void;
   onStart?: () => void;
-  onEnded?: (won: boolean, round: number, abandoned: boolean) => void;
+  onEnded?: (won: boolean, round: number, reason: string) => void;
   onError?: (code: string, msg: string) => void;
   onLog?: (text: string, cls: string) => void;
   onConnection?: (online: boolean) => void;
@@ -104,10 +104,20 @@ export class Session {
       case 'status':
         if (m.paused) this.log(`${m.pausedBy} 님이 일시정지 (최대 ${Math.round(m.pauseLeftMs / 1000)}초)`, 'warn');
         return;
-      case 'ended':
+      case 'ended': {
         c.netStarted = false;
-        this.log(m.abandoned ? '플레이어가 모두 나가 게임이 끝났습니다' : m.won ? '승리!' : `패배 (라운드 ${m.round})`, m.won ? 'good' : 'bad');
-        this.hooks.onEnded?.(m.won, m.round, !!m.abandoned);
+        const why: Record<string, string> = {
+          abandoned: '플레이어가 모두 나가 게임이 끝났습니다',
+          surrender: `항복 (라운드 ${m.round})`,
+          timeout: '게임 시간이 70분을 넘어 종료되었습니다',
+          stuck: '서버 진행이 멈춰 게임을 종료했습니다',
+        };
+        this.log(m.reason ? why[m.reason] : m.won ? '승리!' : `패배 (라운드 ${m.round})`, m.won ? 'good' : 'bad');
+        this.hooks.onEnded?.(m.won, m.round, m.reason ?? '');
+        return;
+      }
+      case 'afk':
+        this.log('자리 비움 경고: 15초 안에 행동하지 않으면 자리가 비워져요', 'warn');
         return;
     }
   }

@@ -71,7 +71,9 @@ export type ClientMsg =
   | { t: 'ready'; on: boolean }
   | { t: 'start' }
   | { t: 'queue'; on: boolean } // spectator: "다음 판 참가" (first come, first served)
-  | { t: 'accept'; on: boolean } // answer to a seat offer
+  | { t: 'accept'; on: boolean } // answer to a seat offer (between games, or at a round start mid-game)
+  | { t: 'surrender'; on: boolean } // vote; passes with a majority of the connected players
+  | { t: 'afk_ok' } // "여기 있어요" after an AFK warning
   | { t: 'cmd'; tick: number; cmd: Command }
   | { t: 'hash'; tick: number; h: string }
   | { t: 'snap'; tick: number; state: string }
@@ -94,6 +96,8 @@ export type ServerMsg =
       players: LobbyPlayer[]; // seated players (and, before a game, everyone in the room)
       spectators: number;
       queue: QueueEntry[];
+      autoStartAt: number; // all 4 seats filled: the game starts at this time (0 = no countdown)
+      surrender: string[]; // pids that voted to surrender
     }
   | { t: 'start'; seed: number }
   | { t: 'turn'; upTo: number; cmds: TurnCmd[] }
@@ -104,4 +108,8 @@ export type ServerMsg =
   | { t: 'resume'; seed: number; upTo: number; cmds: TurnCmd[] }
   | { t: 'reject'; reason: string }
   | { t: 'desync'; tick: number }
-  | { t: 'ended'; won: boolean; round: number; abandoned?: boolean };
+  | { t: 'afk'; until: number } // you sent no command for 3 rounds: act before `until` or lose the seat
+  | { t: 'ended'; won: boolean; round: number; reason?: EndReason };
+
+/** Why a game ended without a castle result. */
+export type EndReason = 'abandoned' | 'surrender' | 'timeout' | 'stuck';

@@ -132,6 +132,12 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     };
     return b;
   });
+  const surrenderBtn = el('button', 'toggle', '항복 투표');
+  surrenderBtn.title = '접속한 플레이어 과반수가 찬성하면 패배로 끝나요';
+  surrenderBtn.onclick = () => client.net?.send({ t: 'surrender', on: !client.net.surrender.includes(client.net.pid) });
+  // banners over the board: AFK warning (player), seat offer at a round start (spectator)
+  const banner = el('div', 'catchup banner');
+  document.getElementById('game')!.append(banner);
   const queueBtn = el('button', 'toggle', '다음 판 참가');
   queueBtn.onclick = () => client.net?.send({ t: 'queue', on: !client.net.myQueue });
   const specBadge = el('span', 'chip specbadge');
@@ -139,7 +145,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   document.getElementById('game')!.append(catchUp);
   const leaveBtn = el('button', '', '방 나가기');
   leaveBtn.onclick = leaveRoom;
-  controls.append(...seatBtns, el('span', 'sep'), pauseBtn, ...speedBtns, el('span', 'sep'), newBtn, leaveBtn, el('span', 'sep'), ...botBtns, ...viewBtns, queueBtn, el('span', 'sep'), namesBtn, fxBtn);
+  controls.append(...seatBtns, el('span', 'sep'), pauseBtn, ...speedBtns, el('span', 'sep'), newBtn, leaveBtn, el('span', 'sep'), ...botBtns, ...viewBtns, queueBtn, surrenderBtn, el('span', 'sep'), namesBtn, fxBtn);
 
   // ---------------- team panels + selection
   const cols = ([0, 1] as TeamId[]).map((team) => {
@@ -254,6 +260,35 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     queueBtn.classList.toggle('on', !!net?.myQueue);
     queueBtn.textContent = net?.myQueue ? `다음 판 대기 ${net.queue.indexOf(net.myQueue) + 1}번째` : '다음 판 참가';
     for (const b of [pauseBtn, ...speedBtns]) b.style.display = spectating ? 'none' : '';
+    const playing = !!net && client.netStarted && !spectating;
+    surrenderBtn.style.display = playing ? '' : 'none';
+    if (net && playing) {
+      const connected = net.players.filter((p) => p.online).length;
+      const votes = net.surrender.length;
+      const mine = net.surrender.includes(net.pid);
+      surrenderBtn.classList.toggle('on', mine);
+      surrenderBtn.textContent = `항복 투표 ${votes}/${Math.floor(connected / 2) + 1}${mine ? ' ✓' : ''}`;
+    }
+    const nowMs = Date.now();
+    const afkLeft = net && playing && net.afkUntil > nowMs ? Math.ceil((net.afkUntil - nowMs) / 1000) : 0;
+    const offerLeft = net && spectating && net.myQueue && net.myQueue.offerUntil > nowMs ? Math.ceil((net.myQueue.offerUntil - nowMs) / 1000) : 0;
+    const bannerKey = afkLeft ? `afk${afkLeft}` : offerLeft ? `offer${offerLeft}` : '';
+    if (banner.dataset.key !== bannerKey) {
+      banner.dataset.key = bannerKey;
+      banner.style.display = bannerKey ? '' : 'none';
+      if (afkLeft) {
+        banner.innerHTML = `자리 비움 경고: ${afkLeft}초 안에 행동하지 않으면 자리가 비워져요 <button class="big">여기 있어요</button>`;
+        banner.querySelector('button')!.onclick = () => {
+          net!.afkUntil = 0;
+          net!.send({ t: 'afk_ok' });
+        };
+      } else if (offerLeft) {
+        banner.innerHTML = `빈 자리가 났어요! ${offerLeft}초 안에 수락하면 바로 참가 <button class="big">수락</button> <button>거절</button>`;
+        const [ok, no] = banner.querySelectorAll('button');
+        ok.onclick = () => net!.send({ t: 'accept', on: true });
+        no.onclick = () => net!.send({ t: 'accept', on: false });
+      }
+    }
     const behind = client.behind;
     catchUp.style.display = behind > 40 ? '' : 'none';
     if (behind > 40) catchUp.textContent = `따라잡는 중... (${Math.round((client.sim.tick / Math.max(1, client.upTo)) * 100)}%)`;

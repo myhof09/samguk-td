@@ -398,3 +398,5 @@ body.spectating #panel .chat input { pointer-events: auto; opacity: 1; }
 }
 .chat .spec { color: #c9a6ff; }
 .offer { padding: 8px; border: 1px solid #ffe082; border-radius: 6px; margin: 6px 0; background: #2b2a1a; }
+.catchup.banner { top: 12%; display: flex; gap: 8px; align-items: center; pointer-events: auto; }
+body.spectating .catchup.banner button { pointer-events: auto; opacity: 1; }

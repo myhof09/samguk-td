@@ -68,7 +68,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
   }, 10_000);
   // countdown of a pending seat offer (local timer only, nothing is sent)
   setInterval(() => {
-    if (session?.link.myQueue?.offerUntil) render();
+    if (session && !client.netStarted && (session.link.myQueue?.offerUntil || session.link.autoStartAt)) render();
   }, 1000);
   const openFeed = () => {
     idleStopped = false;
@@ -106,8 +106,9 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
           client.start();
           show(false);
         },
-        onEnded: (won, round, abandoned) => {
-          note = abandoned ? '지난 판: 플레이어가 모두 나가 종료' : won ? '지난 판: 승리!' : `지난 판: 패배 (라운드 ${round})`;
+        onEnded: (won, round, reason) => {
+          const why: Record<string, string> = { abandoned: '플레이어가 모두 나가 종료', surrender: `항복 (라운드 ${round})`, timeout: '70분 초과로 종료', stuck: '서버 문제로 종료' };
+          note = `지난 판: ${reason ? why[reason] : won ? '승리!' : `패배 (라운드 ${round})`}`;
           show(true);
           render();
         },
@@ -213,7 +214,8 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
       .join('');
     const waiting = link.players.filter((p) => !p.seat);
     const seated = link.players.filter((p) => p.seat > 0);
-    const allReady = seated.length > 0 && seated.every((p) => p.ready);
+    const readyN = seated.filter((p) => p.ready).length;
+    const autoLeft = link.autoStartAt ? Math.max(0, Math.ceil((link.autoStartAt - now) / 1000)) : 0;
     const queueHtml = link.queue.length
       ? `<p class="dim">다음 판 대기열: ${link.queue.map((q, i) => `${i + 1}. ${esc(q.nick)}${q.offerUntil > now ? ' (자리 제안 중)' : ''}`).join(' · ')}</p>`
       : '';
@@ -232,11 +234,12 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
         ${queueHtml}
         <div class="row">
           <button id="ready" ${me?.seat ? '' : 'disabled'} class="${me?.ready ? 'on' : ''}">${me?.ready ? '준비 취소' : '준비'}</button>
-          ${link.isHost ? `<button id="startgame" class="big" ${allReady ? '' : 'disabled'}>시작 (방장)</button>` : '<span class="dim">자리에 앉은 첫 사람이 방장으로 시작합니다</span>'}
+          <span class="dim">준비 ${readyN}/${seated.length}${autoLeft ? ` · <b class="good">${autoLeft}초 후 자동 시작</b>` : ''}</span>
           ${!me?.seat ? `<button id="queue" class="${link.myQueue ? 'on' : ''}">${link.myQueue ? '대기열 나가기' : '다음 판 참가'}</button>` : ''}
           <button id="leave">나가기</button>
         </div>
-        <p class="dim">빈 자리가 있어도 시작할 수 있습니다 (같은 팀이 함께 조작). 자리 없이 기다리면 게임이 시작될 때 관전합니다.</p>
+        <p class="dim">시작 규칙: 2명 이상 앉아 모두 준비하면 바로 시작 · 4자리가 다 차면 10초 후 자동 시작. 자리 없이 기다리면 관전합니다.<br>
+        게임 중: 3라운드 동안 아무 명령도 없으면 경고 후 자리가 비워져요 · 항복은 접속한 플레이어 과반수 찬성.</p>
         <div id="roomchat"></div>
         <p class="bad">${esc(error)}</p>
       </div>`;
@@ -244,8 +247,6 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
       b.onclick = () => link.send({ t: 'seat', seat: me?.seat === Number(b.dataset.seat) ? 0 : Number(b.dataset.seat) });
     });
     root.querySelector<HTMLButtonElement>('#ready')!.onclick = () => link.send({ t: 'ready', on: !me?.ready });
-    const sb = root.querySelector<HTMLButtonElement>('#startgame');
-    if (sb) sb.onclick = () => link.send({ t: 'start' });
     const qb = root.querySelector<HTMLButtonElement>('#queue');
     if (qb) qb.onclick = () => link.send({ t: 'queue', on: !link.myQueue });
     const ab = root.querySelector<HTMLButtonElement>('#accept');

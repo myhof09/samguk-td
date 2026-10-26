@@ -134,3 +134,11 @@ DO requests (billed: 1 per WebSocket connect / RPC, incoming WebSocket messages 
 | Player chat at the limit (4 × 1 line / s, all day) | ≤ 17,300 |
 | **Total, worst case** | **≈ 71,000** (free: 100,000) |
 Realistic (chat a few hundred lines per game): ≈ 12,000–15,000 requests/day. Nothing polls: the room clock runs only during a game, the start screen and room screen are push-only.
+
+### Room safety rules (single room)
+- Start: 2+ seated players who are all ready start the game at once (ready vote); with all 4 seats filled it starts 10 s later, ready or not. No host start button.
+- AFK: a player with no game command for 3 full rounds gets a warning (15 s, "여기 있어요" or any command clears it), then the seat is freed (the player spectates, the game goes on, units stay). Free seats mid-game (AFK or a dropped player after 60 s) are offered to the queue at the next round start; the newcomer is already in step (they spectated).
+- Surrender: players vote; a strict majority of the connected players ends the game as a defeat and resets the room.
+- Watchdog: a game over 70 minutes, or with no tick progress for 2 minutes (not paused), is ended and the room reset; reason logged (`console.log`, result row, `ended.reason`). A storage alarm every minute during a game also catches a game lost with the object's memory (sockets survive hibernation/restart) and resets the room.
+- Rules in `src/net/seats.ts` (`RULES`, tested in `test/room.test.ts`); live checks: `scripts/spectest.ts` (spectators, late join, queue, surrender), `scripts/afktest.ts` (auto start, AFK, mid-game offer).
+- Cost: alarms add 1 storage write per game minute (≤ ~1,500/day, free 100,000).
