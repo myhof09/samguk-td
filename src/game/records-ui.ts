@@ -139,12 +139,17 @@ export async function showHallOfFame(server: string) {
   const body = m.querySelector<HTMLDivElement>('.winbody')!;
   try {
     const h = (await (await fetch(`${httpBase(server)}/hof`)).json()) as Hof;
-    const list = (rows: Hof['best'], what: (r: Hof['best'][number]) => string) =>
-      rows.length ? `<ol class="hof">${rows.map((r) => `<li><a href="#" data-pub="${r.pub}">${esc(r.nick)}</a> · <b>${fmtDmg(r.v)}</b> <span class="dim small">${what(r)}</span></li>`).join('')}</ol>` : '<p class="dim">아직 없어요</p>';
+    const list = (rows: Hof['avg'] | undefined, value: (r: Hof['avg'][number]) => string, extra: (r: Hof['avg'][number]) => string) =>
+      rows?.length
+        ? `<ol class="hof">${rows.map((r) => `<li><a href="#" data-pub="${r.pub}">${esc(r.nick)}</a> · <b>${value(r)}</b> <span class="dim small">${extra(r)}</span></li>`).join('')}</ol>`
+        : '<p class="dim">아직 없어요</p>';
     body.innerHTML = `
-      <h2>최고 피해량 (한 게임, 팀)</h2>${list(h.best, (r) => `${r.n}R`)}
-      <h2>평균 피해량 (5게임 이상)</h2>${list(h.avg, (r) => `${r.n}게임`)}
-      <p class="dim small">게임이 끝날 때 갱신됩니다</p>`;
+      <div class="hofcols">
+        <div><h2>평균 피해량</h2>${list(h.avg, (r) => fmtDmg(r.v), (r) => `${r.n}게임`)}</div>
+        <div><h2>최고 도달 라운드</h2>${list(h.round, (r) => `${r.v}R`, (r) => (r.n < 9e15 ? new Date(r.n).toLocaleDateString('ko-KR') : ''))}</div>
+        <div><h2>클리어 횟수</h2>${list(h.clears, (r) => `${r.v}회`, (r) => `클리어율 ${pct(r.v, r.n)} · ${r.n}게임`)}</div>
+      </div>
+      <p class="dim small">팀 피해량 기준 · 10라운드 이상 앉아 있던 게임만 · 게임이 끝날 때 갱신 · 이름을 누르면 기록</p>`;
     body.querySelectorAll<HTMLAnchorElement>('a[data-pub]').forEach((a) => {
       a.onclick = (e) => {
         e.preventDefault();

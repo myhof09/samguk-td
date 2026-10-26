@@ -508,6 +508,30 @@ export function autoMergeGroup(s: SimState, team: TeamId): Unit[] | undefined {
   return best;
 }
 
+/**
+ * Mergeable sets of a team by tier (query only, for the 합성 button): lossless groups as auto-merge forms them
+ * (same soldier type, or generals of the same tier and category), BALANCE.merge.count units each, lowest ids
+ * first. Ancient units never merge.
+ */
+export function mergeGroups(s: SimState, team: TeamId): Map<number, Unit[][]> {
+  const byKey = new Map<string, Unit[]>();
+  for (const u of [...s.units].sort((a, b) => a.id - b.id)) {
+    if (u.team !== team || !canMerge(s, u)) continue;
+    const d = unitDef(u);
+    if (d.tier >= MAX_TIER) continue;
+    const key = d.tier >= FIRST_GENERAL_TIER ? `g${d.tier}:${d.category}` : u.def;
+    byKey.set(key, [...(byKey.get(key) ?? []), u]);
+  }
+  const out = new Map<number, Unit[][]>();
+  for (const units of byKey.values()) {
+    const tier = unitDef(units[0]).tier;
+    for (let i = 0; i + BALANCE.merge.count <= units.length; i += BALANCE.merge.count) {
+      out.set(tier, [...(out.get(tier) ?? []), units.slice(i, i + BALANCE.merge.count)]);
+    }
+  }
+  return out;
+}
+
 /** Teams with auto-merge on merge one triple per check. */
 function autoMerge(s: SimState, ev: SimEvent[]) {
   if (s.tick % BALANCE.merge.autoEveryTicks !== 0) return;

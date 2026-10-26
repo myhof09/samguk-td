@@ -32,7 +32,7 @@ import {
 } from '../../src/net/seats';
 import { NET, ROOM_CODE, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID } from '../../src/net/version';
-import { gameRecords, HOF_KEY, profileKey, pubId, recordGames, type EndPlayer, type GameSummary, type PlayerGame } from '../../src/net/records';
+import { emptyHof, gameRecords, HOF_KEY, profileKey, type Hof, pubId, recordGames, type EndPlayer, type GameSummary, type PlayerGame } from '../../src/net/records';
 import type { Command } from '../../src/sim';
 
 interface Env {
@@ -731,7 +731,7 @@ export class Lobby extends DurableObject<Env> {
       const p = (url.searchParams.get('p') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16);
       return Response.json((p && (await this.ctx.storage.get(profileKey(p)))) ?? null);
     }
-    if (url.pathname === '/hof') return Response.json((await this.ctx.storage.get(HOF_KEY)) ?? { best: [], avg: [] });
+    if (url.pathname === '/hof') return Response.json({ ...emptyHof(), ...((await this.ctx.storage.get<Hof>(HOF_KEY)) ?? {}) });
     const pair = new WebSocketPair();
     this.ctx.acceptWebSocket(pair[1]);
     pair[1].send(this.msg(await this.load()));

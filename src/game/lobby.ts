@@ -58,6 +58,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
   let session: Session | null = null;
   let error = '';
   let note = ''; // e.g. the last game's result on the room screen
+  let lastPlayers: { pub: string; nick: string; seat: number }[] = []; // the last game's players (names open profiles)
   let outdated = false; // the room runs a newer build: reload
   let menuMounted = false;
   // room status: one push-only socket while the start screen is shown, closed when idle
@@ -118,6 +119,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
           show(false);
         },
         onEnded: (won, round, reason) => {
+          lastPlayers = (session?.link.players ?? []).filter((p) => p.pub).map((p) => ({ pub: p.pub, nick: p.nick, seat: p.seat }));
           const why: Record<string, string> = { abandoned: '플레이어가 모두 나가 종료', surrender: `항복 (라운드 ${round})`, timeout: '70분 초과로 종료', stuck: '서버 문제로 종료' };
           // both teams' damage and top generals, from the local (deterministic) state
           const d = client.sim.dmg;
@@ -246,6 +248,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
         <div class="lhint">A팀 2명 · B팀 2명 — 빈 자리를 누르면 등불이 켜집니다</div>
         <div class="lpill">방 001 · 전장: 적벽 · ${seated}/${NET.seats}명 입장${prio ? ` · 지난 판 플레이어 우선 ${prio}초` : ''}${link.open ? '' : ' · 연결 중…'}</div>
         ${note ? `<p class="lnote">${esc(note)}</p>` : ''}
+        ${note && lastPlayers.length ? `<p class="lsmall">지난 판: ${lastPlayers.map((p) => `<a href="#" class="plink" data-pub="${p.pub}">${esc(p.nick)}</a> <span class="${p.seat <= 2 ? 'teamA' : 'teamB'}">(${p.seat <= 2 ? '홍군' : '청군'})</span>`).join(' · ')}</p>` : ''}
         <div class="lteams">${teamHtml(link, 0, now)}${teamHtml(link, 1, now)}</div>
         <div class="lactions">${action}<button id="leave" class="lleave">나가기</button></div>
         <div class="lrec"><button id="myrec" class="linkbtn">내 기록</button><button id="hof" class="linkbtn">명예의 전당</button><span>기록은 이 브라우저에 연결됩니다</span></div>
@@ -263,6 +266,12 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
     });
     root.querySelector<HTMLButtonElement>('#myrec')!.onclick = async () => showProfile(ROOM_SERVER, await myPub());
     root.querySelector<HTMLButtonElement>('#hof')!.onclick = () => showHallOfFame(ROOM_SERVER);
+    root.querySelectorAll<HTMLAnchorElement>('.plink').forEach((a) => {
+      a.onclick = (e) => {
+        e.preventDefault();
+        void showProfile(ROOM_SERVER, a.dataset.pub!);
+      };
+    });
     const go = root.querySelector<HTMLButtonElement>('#go');
     if (go) go.onclick = () => link.send({ t: 'start' });
     const rb = root.querySelector<HTMLButtonElement>('#ready');

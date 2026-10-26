@@ -1,6 +1,6 @@
 // Team damage meter (sim) and personal records (10-round rule, one write per player, hall of fame).
 import { describe, expect, it } from 'vitest';
-import { addGame, eligible, emptyProfile, gameRecords, HOF_KEY, nemesisRound, profileKey, recordGames, bestMate, type EndPlayer, type GameSummary, type KV } from '../src/net/records';
+import { addGame, eligible, emptyHof, emptyProfile, updateHof, gameRecords, HOF_KEY, nemesisRound, profileKey, recordGames, bestMate, type EndPlayer, type GameSummary, type KV } from '../src/net/records';
 import { botCommand, createSim, step, type Command, type SimState } from '../src/sim';
 import { BALANCE } from '../config/balance';
 
@@ -63,7 +63,8 @@ describe('records', () => {
     expect(await recordGames(kv, games)).toBe(4);
     expect(puts).toBe(4); // a, c, d + hof (e played 6 rounds)
     expect(map.has(profileKey('e'))).toBe(false);
-    expect((map.get(HOF_KEY) as { best: unknown[] }).best.length).toBe(3);
+    const hof = map.get(HOF_KEY) as { avg: unknown[]; round: unknown[]; clears: unknown[] };
+    expect([hof.avg.length, hof.round.length, hof.clears.length]).toEqual([3, 3, 3]);
     expect(await recordGames(kv, [])).toBe(0);
   });
 
@@ -76,5 +77,19 @@ describe('records', () => {
     expect(nemesisRound(pr)).toBe(14);
     expect(bestMate(pr)).toEqual({ pub: 'c', nick: 'C', games: 2, clears: 0 });
     expect(pr.boss[10]).toEqual([2, 2]);
+  });
+
+  it('rankings: average damage with games, best round (ties: reached first), clears (ties: higher clear rate)', () => {
+    const h = emptyHof();
+    const pr = (pub: string, o: Partial<ReturnType<typeof emptyProfile>>) => Object.assign(emptyProfile(pub, pub), o);
+    updateHof(h, pr('a', { games: 2, dmgSum: 200, bestRound: 30, bestRoundAt: 500, clears: 1 }));
+    updateHof(h, pr('b', { games: 1, dmgSum: 150, bestRound: 30, bestRoundAt: 100, clears: 1 }));
+    updateHof(h, pr('c', { games: 4, dmgSum: 120, bestRound: 12, bestRoundAt: 50, clears: 2 }));
+    expect(h.avg.map((r) => [r.pub, r.v, r.n])).toEqual([['b', 150, 1], ['a', 100, 2], ['c', 30, 4]]);
+    expect(h.round.map((r) => r.pub)).toEqual(['b', 'a', 'c']); // b reached round 30 first
+    expect(h.clears.map((r) => r.pub)).toEqual(['c', 'b', 'a']); // b and a: 1 clear, b has the higher rate
+    updateHof(h, pr('a', { games: 3, dmgSum: 600, bestRound: 31, bestRoundAt: 900, clears: 1 })); // one row per player
+    expect(h.avg.filter((r) => r.pub === 'a').length).toBe(1);
+    expect(h.round[0].pub).toBe('a');
   });
 });

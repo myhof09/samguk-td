@@ -14,6 +14,7 @@ import {
   getDef,
   isBossRound,
   mergeCandidates,
+  mergeGroups,
   mergeTwins,
   ticksLeft,
   TPS,
@@ -144,9 +145,22 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const draw = el('button', 'wbtn draw');
   draw.onclick = () => client.send({ t: 'draw', seat: client.seat });
   const auto = el('button', 'wbtn toggle');
+  auto.title = '자동 합성: 같은 종류 3명이 모이면 알아서 합쳐요';
   auto.onclick = () => client.send({ t: 'autoMerge', seat: client.seat, on: !client.sim.teams[client.team].autoMerge });
+  // 합성: one button with the number of mergeable sets; a pop-up lists them by tier, a row merges one set
+  const mergeAll = el('button', 'wbtn draw mergebtn');
+  mergeAll.title = '합성할 수 있는 묶음 보기 (M: 선택한 유닛 합성)';
+  const mergePop = el('div', 'mergepop hanji');
+  mergePop.style.display = 'none';
+  mergeAll.onclick = () => {
+    mergePop.style.display = mergePop.style.display === 'none' ? '' : 'none';
+    mergeKey = '';
+  };
+  let mergeKey = '';
   const mid = el('div', 'col mid');
-  mid.append(draw, auto);
+  const midRow = el('div', 'rowx midrow');
+  midRow.append(mergeAll, auto);
+  mid.append(draw, midRow);
   const ups = [0, 1, 2].map((group) => {
     const b = el('button', 'wbtn up');
     b.onclick = () => client.send({ t: 'upgrade', seat: client.seat, group });
@@ -431,7 +445,11 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const seedChip = el('span', 'dim');
   devBox.append(...seatBtns, ...botBtns, newBtn, ...testSpeed, seedChip);
 
-  hud.append(top, meter, card, bar, other, chatDock, modal);
+  hud.append(top, meter, card, bar, mergePop, other, chatDock, modal);
+  document.addEventListener('pointerdown', (e) => {
+    const t = e.target as HTMLElement;
+    if (mergePop.style.display !== 'none' && !mergePop.contains(t) && !mergeAll.contains(t)) mergePop.style.display = 'none';
+  });
   if (dev) hud.append(devBox);
   game.append(banner, catchUp);
 
@@ -532,7 +550,27 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     stats.innerHTML = `중앙 <b class="${center >= BALANCE.center.maxUnitsPerTeam ? 'warn' : ''}">${center}/${BALANCE.center.maxUnitsPerTeam}</b> · 병영 ${barN}/${BALANCE.team.barracksSlots}<br>처치 ${s.kills[team]} · 필드 ${field}`;
     draw.innerHTML = `뽑기 <small>${BALANCE.draw.cost}원</small><kbd>D</kbd>`;
     draw.disabled = T.coins < BALANCE.draw.cost || barN >= BALANCE.team.barracksSlots;
-    auto.textContent = `자동 합성 ${T.autoMerge ? 'ON' : 'OFF'}`;
+    auto.textContent = `자동 ${T.autoMerge ? 'ON' : 'OFF'}`;
+    // 합성 button: total sets (badge hidden at 0); pop-up rows per tier with sets (never ancient)
+    const groups = spectating ? new Map<number, unknown[][]>() : mergeGroups(s, team);
+    const total = [...groups.values()].reduce((n, g) => n + g.length, 0);
+    mergeAll.innerHTML = `합성${total ? `<b class="badge">${total}</b>` : ''}`;
+    mergeAll.disabled = total === 0;
+    if (!total) mergePop.style.display = 'none';
+    const key = [...groups].map(([t, g]) => `${t}:${g.length}`).join(',') + mergePop.style.display;
+    if (key !== mergeKey && mergePop.style.display !== 'none') {
+      mergeKey = key;
+      mergePop.innerHTML = '<div class="mphead">합성</div>';
+      for (const [tier, sets] of [...groups].sort((a, b) => a[0] - b[0])) {
+        const row = el('button', 'wbtn mprow');
+        row.innerHTML = `<span class="tier-${tier}">${TIER_KO[tier]} 합성</span><b>${sets.length}쌍</b>`;
+        row.onclick = () => {
+          const g = mergeGroups(client.sim, client.team).get(tier)?.[0];
+          if (g) client.send({ t: 'merge', seat: client.seat, unit: g[0].id, with: g.slice(1).map((x) => x.id) });
+        };
+        mergePop.append(row);
+      }
+    }
     auto.classList.toggle('on', T.autoMerge);
     ups.forEach((b, g) => {
       const cost = upgradeCost(s, team, g);

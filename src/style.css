@@ -1361,3 +1361,73 @@ ul.credits li {
 #lobby .lmusic button.on {
   background: #f2c14e;
 }
+
+.recmodal .hofcols {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+}
+.recmodal .hofcols ol.hof {
+  font-size: 12.5px;
+}
+@media (max-width: 640px) {
+  .recmodal .hofcols {
+    grid-template-columns: 1fr;
+  }
+}
+
+#lobby .plink {
+  color: #ffd56b;
+  font-weight: bold;
+}
+
+/* 합성 button (badge) + pop-up above it */
+.mybar .midrow {
+  display: flex;
+  gap: 4px;
+}
+.mybar .midrow .wbtn {
+  flex: 1;
+  padding: 3px 2px;
+  font-size: 12px;
+  position: relative;
+}
+.mybar .mergebtn .badge {
+  position: absolute;
+  top: -7px;
+  right: -5px;
+  min-width: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: #ffd56b;
+  color: #3a0500;
+  font-size: 11px;
+  line-height: 15px;
+  text-shadow: none;
+  border: 1px solid #3a0500;
+}
+.mergepop {
+  position: absolute;
+  left: 140px;
+  bottom: 112px;
+  width: 180px;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 6;
+}
+#hud.teamB .mergepop {
+  left: auto;
+  right: 330px;
+}
+.mergepop .mphead {
+  font-weight: bold;
+  font-size: 12px;
+  padding: 0 2px;
+}
+.mergepop .mprow {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}

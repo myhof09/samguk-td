@@ -65,8 +65,8 @@ const prof = async (uid: string) => (await (await fetch(`${http}/profile?p=${awa
 const [r1, r2] = [await prof(p1.uid), await prof(p2.uid)];
 const hof = (await (await fetch(`${http}/hof`)).json()) as Hof;
 console.log(JSON.stringify({ p1: r1 && { games: r1.games, bestRound: r1.bestRound, bestDmg: r1.bestDmg, side: r1.side, last: r1.last[0] }, p2: r2 && { games: r2.games, side: r2.side, dmg: r2.last[0]?.dmg } }));
-console.log(`hof best: ${hof.best.map((h) => `${h.nick} ${h.v}`).join(', ')}`);
-const ok = !!r1 && !!r2 && r1.games === 1 && r1.last[0].dmg === final[0] && r2.last[0].dmg === final[1] && r2.side[1] === 1 && hof.best.some((h) => h.nick === '기록A');
+console.log(`hof avg: ${hof.avg.map((h) => `${h.nick} ${h.v}`).join(', ')}`);
+const ok = !!r1 && !!r2 && r1.games === 1 && r1.last[0].dmg === final[0] && r2.last[0].dmg === final[1] && r2.side[1] === 1 && hof.avg.some((h) => h.nick === '기록A');
 console.log(ok ? 'OK: records written once per player, hall of fame updated' : 'FAIL');
 p1.s.leave();
 p2.s.leave();

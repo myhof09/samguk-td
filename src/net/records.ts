@@ -11,8 +11,7 @@ export const RECORDS = {
   minRounds: 10, // rounds played (seated) for a game to count
   last: 10, // games kept in a profile
   mates: 10, // teammates kept in a profile
-  hof: 10, // hall-of-fame rows
-  hofAvgMinGames: 5, // 평균 피해량 list: profiles with this many games
+  hof: 10, // rows per ranking
 };
 
 /** What the host's client reports at the end (deterministic state, same on every client). */
@@ -48,6 +47,7 @@ export interface Profile {
   games: number;
   clears: number;
   bestRound: number;
+  bestRoundAt: number; // ms when the best round was first reached (ranking ties: earlier first)
   bestDmg: number;
   dmgSum: number;
   roundSum: number;
@@ -68,14 +68,18 @@ export interface Profile {
 export interface HofRow {
   pub: string;
   nick: string;
-  v: number; // best team damage, or average per game
-  n: number; // games (average list) / round (best list)
+  v: number; // average team damage / best round / clears
+  n: number; // games played (avg, clears) / when the round was reached (round)
 }
 
+/** 명예의 전당: three top-10 rankings in one key. */
 export interface Hof {
-  best: HofRow[];
-  avg: HofRow[];
+  avg: HofRow[]; // 평균 피해량 (1+ recorded game)
+  round: HofRow[]; // 최고 도달 라운드 (ties: reached first)
+  clears: HofRow[]; // 클리어 횟수 (ties: higher clear rate)
 }
+
+export const emptyHof = (): Hof => ({ avg: [], round: [], clears: [] });
 
 export const teamOfSeat = (seat: number): 0 | 1 => (seat <= 2 ? 0 : 1);
 
@@ -145,6 +149,7 @@ export function emptyProfile(pub: string, nick: string): Profile {
     games: 0,
     clears: 0,
     bestRound: 0,
+    bestRoundAt: 0,
     bestDmg: 0,
     dmgSum: 0,
     roundSum: 0,
@@ -169,7 +174,10 @@ export function addGame(pr: Profile, g: PlayerGame): Profile {
   pr.nick = g.p.nick;
   pr.games++;
   if (r.won) pr.clears++;
-  pr.bestRound = Math.max(pr.bestRound, r.round);
+  if (r.round > pr.bestRound) {
+    pr.bestRound = r.round;
+    pr.bestRoundAt = r.at;
+  }
   pr.bestDmg = Math.max(pr.bestDmg, r.dmg);
   pr.dmgSum += r.dmg;
   pr.roundSum += r.round;
@@ -208,16 +216,14 @@ export function addGame(pr: Profile, g: PlayerGame): Profile {
   return pr;
 }
 
-/** Hall of fame after a profile changed: best team damage (one row per player) and average (5+ games). */
+/** Rankings after a profile changed (one row per player per ranking, top RECORDS.hof each). */
 export function updateHof(h: Hof, pr: Profile): Hof {
-  const put = (list: HofRow[], row: HofRow | null) => {
-    const rest = list.filter((x) => x.pub !== pr.pub);
-    if (row) rest.push(row);
-    return rest.sort((a, b) => b.v - a.v).slice(0, RECORDS.hof);
-  };
-  const bestGame = pr.last.reduce((m, r) => (r.dmg > m.dmg ? r : m), { dmg: 0, round: 0 } as GameRow);
-  h.best = put(h.best, pr.bestDmg > 0 ? { pub: pr.pub, nick: pr.nick, v: pr.bestDmg, n: bestGame.dmg === pr.bestDmg ? bestGame.round : pr.bestRound } : null);
-  h.avg = put(h.avg, pr.games >= RECORDS.hofAvgMinGames ? { pub: pr.pub, nick: pr.nick, v: Math.round(pr.dmgSum / pr.games), n: pr.games } : null);
+  const put = (list: HofRow[] | undefined, row: HofRow, order: (a: HofRow, b: HofRow) => number) =>
+    [...(list ?? []).filter((x) => x.pub !== row.pub), row].sort(order).slice(0, RECORDS.hof);
+  const base = { pub: pr.pub, nick: pr.nick };
+  h.avg = put(h.avg, { ...base, v: Math.round(pr.dmgSum / Math.max(1, pr.games)), n: pr.games }, (a, b) => b.v - a.v);
+  h.round = put(h.round, { ...base, v: pr.bestRound, n: pr.bestRoundAt || Number.MAX_SAFE_INTEGER }, (a, b) => b.v - a.v || a.n - b.n);
+  h.clears = put(h.clears, { ...base, v: pr.clears, n: pr.games }, (a, b) => b.v - a.v || b.v / Math.max(1, b.n) - a.v / Math.max(1, a.n));
   return h;
 }
 
@@ -257,7 +263,7 @@ export const HOF_KEY = 'hof';
 export async function recordGames(kv: KV, games: PlayerGame[]): Promise<number> {
   if (!games.length) return 0;
   let writes = 0;
-  const hof = (await kv.get<Hof>(HOF_KEY)) ?? { best: [], avg: [] };
+  const hof = { ...emptyHof(), ...((await kv.get<Hof>(HOF_KEY)) ?? {}) };
   for (const g of games) {
     const pr = addGame((await kv.get<Profile>(profileKey(g.p.pub))) ?? emptyProfile(g.p.pub, g.p.nick), g);
     await kv.put(profileKey(g.p.pub), pr);
