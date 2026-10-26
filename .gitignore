@@ -37,3 +37,9 @@ art/ui/raw/
 art/audio/kenney/
 art/audio/oga/
 art/audio/candidates/**/raw/
+art/audio/candidates/**/*.ogg
+art/audio/candidates/**/*.mp3
+art/audio/candidates/**/*.wav
+art/audio/candidates/**/*.flac
+art/audio/candidates/**/*.zip
+art/audio/__pycache__/

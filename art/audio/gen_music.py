@@ -1,0 +1,87 @@
+"""Music candidates generated locally with ACE-Step 1.5 (turbo, MIT / Apache-2.0) in the shared ComfyUI, after
+ComfyUI's own "Text to Audio (ACE-Step 1.5)" blueprint (8 steps, euler, AuraFlow shift 3), with only the 0.6B text
+encoder (it also writes the audio codes; the 1.7B / 4B LMs are not downloaded).
+    python gen_music.py [track ...]     -> candidates/<track>/acestep/<track>_<n>.flac
+"""
+import json, os, shutil, sys, time, urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+URL = "http://127.0.0.1:8188"
+OUT = r"D:\ai-game\_tools\ComfyUI\ComfyUI_windows_portable\ComfyUI\output"
+INSTR = "[Instrumental]"
+CHOIR = "[Intro]\n\n[Verse]\nOh oh oh, ah ah ah\nHo ha, ho ha\n\n[Chorus]\nOh oh oh, ah ah ah\n\n[Outro]"
+BASE = "ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental"
+
+# track: [(tags, bpm, key, seconds, lyrics, seeds)]
+SPECS = {
+    "lobby": [("calm peaceful, guzheng, dizi bamboo flute, soft erhu, slow, gentle, ambient, waiting room, " + BASE, 72, "D major", 120, INSTR, [11, 12])],
+    "block1": [("light military march, snare and small war drums, dizi, guzheng, pipa, steady marching rhythm, bright, " + BASE, 104, "G major", 120, INSTR, [21, 22])],
+    "block2": [("fast battle music, erhu lead, pipa tremolo, war drums, strings, energetic, driving, " + BASE, 132, "A minor", 120, INSTR, [31, 32])],
+    "block3": [("full battle, epic orchestra, big taiko war drums, erhu lead, brass, intense, heroic, " + BASE, 140, "D minor", 120, INSTR, [41, 42])],
+    "block4": [("rising tension, ostinato strings, low pounding drums, erhu, suspense, building up, dark, " + BASE, 120, "C minor", 120, INSTR, [51, 52])],
+    "block5": [("crisis, heavy war drums, dark epic orchestra, brass stabs, erhu, urgent, desperate, " + BASE, 146, "F minor", 120, INSTR, [61, 62])],
+    "block6": [("grand epic war, huge war drums, brass and horns, guzheng and erhu melody, male choir, heroic, urgent, climactic, " + BASE, 150, "E minor", 120, INSTR, [71, 72])],
+    "boss": [("boss battle, menacing, heavy war drums, low brass, erhu, dark and intense, " + BASE, 150, "B minor", 120, INSTR, [81, 82])],
+    "final": [
+        ("final boss, majestic and solemn, slow heavy opening with deep war drums and a low horn, building into a massive epic battle, brass and horns, erhu and guzheng melody, suona calls, dizi, male choir chanting, rising to a climax, overwhelming, " + BASE, 92, "D minor", 150, INSTR, [91, 92]),
+        ("final boss, majestic and solemn, deep war drums, low horn, massive epic battle, brass, erhu, guzheng, suona, male choir chanting, climax, overwhelming, orchestral, ancient chinese, three kingdoms, cinematic game soundtrack", 96, "C minor", 150, CHOIR, [93]),
+    ],
+    "final_win": [("triumphant majestic victory ending, gong, brass fanfare, war drums, male choir, suona, short stinger, " + BASE, 90, "D major", 14, INSTR, [95, 96])],
+    "victory": [("short triumphant victory fanfare, suona, gongs, drums, brass, celebration, " + BASE, 110, "C major", 10, INSTR, [101, 102])],
+    "defeat": [("short sad defeat ending, solo erhu, slow, low gong, sorrowful, " + BASE, 60, "A minor", 10, INSTR, [111, 112])],
+}
+
+
+def post(path, body):
+    return json.load(urllib.request.urlopen(urllib.request.Request(URL + path, json.dumps(body).encode(), {"Content-Type": "application/json"})))
+
+
+def graph(tags, bpm, key, seconds, lyrics, seed, prefix):
+    return {
+        "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "acestep_v1.5_turbo.safetensors", "weight_dtype": "default"}},
+        "2": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["1", 0], "shift": 3.0}},
+        "3": {"class_type": "CLIPLoader", "inputs": {"clip_name": "qwen_0.6b_ace15.safetensors", "type": "ace", "device": "default"}},
+        "4": {"class_type": "VAELoader", "inputs": {"vae_name": "ace_1.5_vae.safetensors"}},
+        "5": {"class_type": "TextEncodeAceStepAudio1.5", "inputs": {
+            "clip": ["3", 0], "tags": tags, "lyrics": lyrics, "seed": seed, "bpm": bpm, "duration": float(seconds),
+            "timesignature": "4", "language": "en", "keyscale": key, "generate_audio_codes": False, "cfg_scale": 2.0,
+            "temperature": 0.85, "top_p": 0.9, "top_k": 0, "min_p": 0.0}},
+        "6": {"class_type": "ConditioningZeroOut", "inputs": {"conditioning": ["5", 0]}},
+        "7": {"class_type": "EmptyAceStep1.5LatentAudio", "inputs": {"seconds": float(seconds), "batch_size": 1}},
+        "8": {"class_type": "KSampler", "inputs": {"model": ["2", 0], "positive": ["5", 0], "negative": ["6", 0], "latent_image": ["7", 0],
+                                                   "seed": seed, "steps": 8, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "denoise": 1.0}},
+        "9": {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["8", 0], "vae": ["4", 0]}},
+        "10": {"class_type": "SaveAudio", "inputs": {"audio": ["9", 0], "filename_prefix": prefix}},
+    }
+
+
+def run(g, dest):
+    t0 = time.time()
+    pid = post("/prompt", {"prompt": g})["prompt_id"]
+    while True:
+        time.sleep(2)
+        h = json.load(urllib.request.urlopen(f"{URL}/history/{pid}"))
+        if pid in h:
+            break
+    st = h[pid].get("status", {}).get("status_str")
+    for o in h[pid]["outputs"].values():
+        for a in o.get("audio", []):
+            shutil.copy(os.path.join(OUT, a["subfolder"], a["filename"]), dest)
+    print(os.path.basename(dest), st, f"{time.time() - t0:.0f}s", flush=True)
+
+
+def main():
+    for track in sys.argv[1:] or SPECS:
+        d = os.path.join(HERE, "candidates", track, "acestep")
+        os.makedirs(d, exist_ok=True)
+        n = 0
+        for tags, bpm, key, secs, lyrics, seeds in SPECS[track]:
+            for seed in seeds:
+                n += 1
+                run(graph(tags, bpm, key, secs, lyrics, seed, f"music/{track}_{n}"), os.path.join(d, f"{track}_{n}.flac"))
+                with open(os.path.join(d, "prompts.txt"), "a", encoding="utf-8") as w:
+                    w.write(f"{track}_{n}: seed {seed}, {bpm} bpm, {key}, {secs}s, lyrics {lyrics.splitlines()[0]}\n  tags: {tags}\n")
+
+
+if __name__ == "__main__":
+    main()

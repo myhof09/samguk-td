@@ -65,3 +65,15 @@ packs stay local (`art/audio/kenney/`, `art/audio/oga/`, gitignored). CC0 = publ
 | opengameart.org/content/catching-fire | themightyglider | CC0 | flame (sk_zhouyu) |
 | opengameart.org/content/fire-crackling | Antum Deluge | CC0 | fire-1 (sk_zhouyu, sk_luxun) |
 | opengameart.org/content/classic-fanfare-lick | fvcalderan | CC0 | fanfare_3 (victory) |
+
+## Music tools
+
+| What | Source | License | Size |
+|---|---|---|---|
+| ACE-Step 1.5 turbo (`acestep_v1.5_turbo.safetensors`), ComfyUI repack | huggingface.co/Comfy-Org/ACE-Step-1.5 (original: huggingface.co/ACE-Step/Ace-Step1.5, MIT) | Apache-2.0 (repack card) / MIT (original) | 4.79 GB |
+| ACE-Step 1.5 text encoder Qwen3 0.6B (`qwen_0.6b_ace15.safetensors`) | same repo | same | 1.19 GB |
+| ACE-Step 1.5 VAE (`ace_1.5_vae.safetensors`) | same repo | same | 0.34 GB |
+
+Not downloaded: the 1.7B / 4B language models for audio codes (3.7 / 8.4 GB; ComfyUI's blueprint uses the 4B,
+which would bring the set over 10 GB).
+Music candidates (not in the game yet): `art/audio/candidates/<track>/list.md`.
