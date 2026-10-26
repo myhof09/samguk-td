@@ -7,26 +7,10 @@
 }
 body {
   margin: 0;
-  padding: 8px 12px;
+  overflow: hidden;
   background: #0e1214;
   color: #e0e6e9;
   font-size: 14px;
-}
-#hud {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  align-items: center;
-  margin-bottom: 6px;
-}
-#hud .controls {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.sep {
-  width: 10px;
 }
 button {
   background: #263238;
@@ -50,42 +34,6 @@ button.on {
   color: #111;
   border-color: #f9a825;
 }
-#game {
-  width: 100%;
-  max-width: 1208px;
-  aspect-ratio: 1200 / 720;
-}
-#game canvas {
-  display: block;
-}
-#panel {
-  display: grid;
-  grid-template-columns: 260px 1fr 260px;
-  gap: 10px;
-  margin-top: 6px;
-  max-width: 1208px;
-}
-.team {
-  background: #1a2226;
-  border: 1px solid #2f3d44;
-  border-radius: 6px;
-  padding: 8px;
-  opacity: 0.6;
-}
-.team.active {
-  opacity: 1;
-  border-color: #fdd835;
-}
-.team h3 {
-  margin: 0 0 4px;
-  font-size: 15px;
-}
-.team .big {
-  width: 100%;
-  margin: 6px 0;
-  padding: 8px;
-  font-size: 15px;
-}
 .row {
   display: flex;
   gap: 4px;
@@ -93,25 +41,6 @@ button.on {
 .row button {
   flex: 1;
   font-size: 12px;
-}
-.sel {
-  background: #1a2226;
-  border: 1px solid #2f3d44;
-  border-radius: 6px;
-  padding: 8px;
-  line-height: 1.5;
-}
-.sel .row {
-  margin-top: 6px;
-}
-.log {
-  font-size: 13px;
-  min-height: 60px;
-}
-.help {
-  grid-column: 1 / 4;
-  font-size: 12px;
-  color: #90a4ae;
 }
 .coin {
   color: #ffd54f;
@@ -152,18 +81,6 @@ select {
   font: inherit;
   font-size: 13px;
 }
-.team .row .big {
-  flex: 1;
-  font-size: 14px;
-}
-.team .row {
-  margin-bottom: 4px;
-}
-.wave {
-  margin-top: 6px;
-  font-size: 13px;
-  line-height: 1.6;
-}
 .mus .mu {
   margin-right: 6px;
   white-space: nowrap;
@@ -173,11 +90,6 @@ select {
 .even { color: #b0bec5; }
 .down1 { color: #82b1ff; }
 .down2 { color: #5c6bc0; }
-.center {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
 
 #lobby {
   position: fixed;
@@ -340,35 +252,6 @@ select {
 .chat .teamA { color: #ffd54f; }
 .chat .teamB { color: #4fc3f7; }
 
-#hud .info {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
-#hud .chip {
-  display: inline-flex;
-  gap: 6px;
-  align-items: baseline;
-  background: #172024;
-  border: 1px solid #2f3d44;
-  border-radius: 6px;
-  padding: 2px 9px;
-  white-space: nowrap;
-}
-#hud .chip i {
-  font-style: normal;
-  font-size: 12px;
-  color: #90a4ae;
-}
-#hud .chip b {
-  font-variant-numeric: tabular-nums;
-  min-width: 2ch;
-}
-#hud .chip.wide {
-  flex-basis: 100%;
-  white-space: normal;
-}
 
 #sandbox {
   display: flex;
@@ -384,19 +267,546 @@ select {
   width: 10px;
 }
 
-/* single room: spectators */
-.specbadge { background: #3a2d55; color: #e1d5ff; }
-body.spectating #panel button,
-body.spectating #panel .up { pointer-events: none; opacity: 0.45; }
-body.spectating #panel .chat button,
-body.spectating #panel .chat input { pointer-events: auto; opacity: 1; }
-#game { position: relative; }
-.catchup {
-  position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%);
-  padding: 10px 18px; background: rgba(16, 22, 26, 0.88); color: #fff;
-  border: 1px solid #ffe082; border-radius: 8px; font-weight: bold; z-index: 5;
+/* ------------------------------------------------------------------ stage: map + HUD, scaled as one box */
+#stage {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 1200px;
+  height: 720px;
+  transform-origin: 0 0;
+}
+#game {
+  position: absolute;
+  inset: 0;
+}
+#game canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+#hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none; /* the map stays clickable between the panels */
+  font-size: 13px;
+  line-height: 1.35;
+}
+#hud > * {
+  pointer-events: auto;
+}
+body.in-lobby #hud {
+  display: none;
+}
+
+/* art panels: wood frame (map v6 tile pipeline: art/ui) with light text, hanji paper with dark ink */
+.wood {
+  background: #3b2414 url('../art/ui/wood.webp') repeat;
+  background-size: 96px;
+  image-rendering: pixelated;
+  color: #f7ead0;
+  text-shadow: 0 1px 0 #1a0d05;
+  border: 2px solid #1e1006;
+  box-shadow: inset 0 0 0 1px #9b6a3c, inset 0 2px 0 1px #b88450, 0 3px 0 rgba(0, 0, 0, 0.45);
+  border-radius: 4px;
+}
+.hanji {
+  background: #e9dfc8 url('../art/ui/hanji.webp') repeat;
+  background-size: 128px;
+  color: #2b1b0e;
+  border: 2px solid #4a2c16;
+  box-shadow: inset 0 0 0 1px #fff7e2, 0 3px 0 rgba(0, 0, 0, 0.4);
+  border-radius: 3px;
+}
+.hanji .dim { color: #6d5a45; }
+.hanji .good { color: #2e7d32; }
+.hanji .bad { color: #c62828; }
+.hanji .warn { color: #b25e00; }
+.hanji .round { color: #1565c0; }
+.hanji .tier-3 { color: #7b1fa2; }
+.hanji .tier-4 { color: #a85c00; }
+.hanji .tier-5 { color: #ad1457; }
+.hanji .cat-sword { color: #b35a00; }
+.hanji .cat-spear { color: #1f7a2a; }
+.hanji .cat-cavalry { color: #c2261f; }
+.hanji .cat-bow { color: #1e5bc6; }
+.hanji .cat-strategist { color: #7a3fb0; }
+.hanji .up2 { color: #c62828; }
+.hanji .up1 { color: #d84315; }
+.hanji .even { color: #6d5a45; }
+.hanji .down1 { color: #1e5bc6; }
+.hanji .down2 { color: #303f9f; }
+
+/* buttons: hanji face, dark wood edge, pressed look; gold when on */
+.wbtn,
+#hud button.icon {
+  background: #eadfc6 url('../art/ui/hanji.webp');
+  background-size: 128px;
+  color: #2b1b0e;
+  text-shadow: none;
+  border: 2px solid #2a170a;
+  border-radius: 3px;
+  box-shadow: inset 0 -3px 0 rgba(90, 55, 25, 0.35), inset 0 1px 0 #fffaf0;
+  padding: 3px 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.wbtn:hover:not(:disabled),
+#hud button.icon:hover {
+  filter: brightness(1.08);
+}
+.wbtn:active:not(:disabled) {
+  box-shadow: inset 0 2px 0 rgba(90, 55, 25, 0.4);
+  transform: translateY(1px);
+}
+.wbtn:disabled {
+  filter: grayscale(0.8) brightness(0.75);
+  opacity: 0.7;
+  cursor: default;
+}
+.wbtn.on {
+  background: #f2c14e;
+  border-color: #5a3a00;
+  color: #2a1800;
+}
+.wbtn.draw {
+  background: linear-gradient(rgba(168, 30, 22, 0.82), rgba(120, 16, 10, 0.9)), url('../art/ui/wood.webp');
+  background-size: auto, 96px;
+  color: #fff3d6;
+  text-shadow: 0 1px 0 #3a0500;
+  border-color: #2a0602;
+  box-shadow: inset 0 0 0 1px #e8a060, inset 0 -3px 0 rgba(0, 0, 0, 0.3);
+}
+#hud kbd {
+  font: inherit;
+  font-size: 11px;
+  padding: 0 4px;
+  margin-left: 6px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  opacity: 0.85;
+}
+
+/* top bar */
+.topbar {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 4px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+  gap: 8px;
+}
+.topbar .chips {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  overflow: hidden;
+}
+.topbar .chip {
+  display: inline-flex;
+  gap: 5px;
+  align-items: baseline;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: rgba(20, 10, 4, 0.45);
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.4);
+  white-space: nowrap;
+  font-weight: bold;
+}
+.topbar .chip i {
+  font-style: normal;
+  font-weight: normal;
+  font-size: 12px;
+  color: #e3c99e;
+}
+.topbar .chip b {
+  font-variant-numeric: tabular-nums;
+}
+.topbar .chip.hp {
+  align-items: center;
+}
+.hpbar {
+  display: inline-block;
+  width: 90px;
+  height: 9px;
+  background: #1a0d05;
+  border: 1px solid #000;
+  box-shadow: 0 0 0 1px #9b6a3c;
+}
+.hpbar span {
+  display: block;
+  height: 100%;
+}
+.hpok { background: #66bb6a; }
+.hpmid { background: #ffca28; }
+.hplow { background: #ef5350; }
+.topbar .warnchip { background: rgba(160, 40, 20, 0.75); }
+.topbar .specchip { background: rgba(80, 50, 130, 0.8); }
+.topbar .icons {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+#hud button.icon {
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* my team's bar under my board (team B: right side) */
+.mybar {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  width: 456px;
+  height: 100px;
+  padding: 6px 8px;
+  display: flex;
+  gap: 8px;
+}
+#hud.teamB .mybar,
+#hud.teamB .infocard {
+  left: auto;
+  right: 8px;
+}
+.mybar .col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.mybar .col:first-child {
+  width: 118px;
+  flex: none;
+}
+.mybar .barhead {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mybar .coins b {
+  font-size: 22px;
+  line-height: 1;
+}
+.mybar .coins i {
+  font-style: normal;
+  margin-left: 2px;
+}
+.mybar .stats {
+  font-size: 12px;
+  line-height: 1.3;
+}
+.mybar .mid {
+  width: 124px;
+  flex: none;
+}
+.mybar .mid .draw {
+  flex: 1;
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.mybar .mid .draw small {
+  font-size: 12px;
+}
+.mybar .ups {
+  flex: 1;
+}
+.mybar .up {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+  font-size: 12px;
+}
+.mybar .up small {
+  font-weight: normal;
+  font-size: 12px;
+}
+.mybar .upinfo {
+  font-size: 12px;
+  justify-content: center;
+}
+.mybar .spec .rowx {
+  display: flex;
+  gap: 4px;
+}
+.mybar .spec .rowx .wbtn {
+  flex: 1;
+  padding: 3px 4px;
+}
+.mybar .spec > .wbtn {
+  flex: 1;
+}
+.mybar .spec,
+.mybar .upinfo,
+body.spectating .mybar .mid:not(.spec),
+body.spectating .mybar .ups:not(.upinfo) {
+  display: none;
+}
+body.spectating .mybar .spec,
+body.spectating .mybar .upinfo {
+  display: flex;
+}
+.teamA { color: #ffd54f; }
+.teamB { color: #4fc3f7; }
+.hanji .teamA { color: #a86b00; }
+.hanji .teamB { color: #0277bd; }
+.mybar .coin,
+.otherbox .coin { color: #ffd54f; }
+
+/* info card above my bar: selection, else next wave + recent events */
+.infocard {
+  position: absolute;
+  left: 8px;
+  bottom: 116px;
+  width: 456px;
+  max-height: 150px;
+  overflow: hidden;
+  padding: 6px 9px;
+  font-size: 12.5px;
+}
+.infocard .selrow {
+  display: flex;
+  gap: 4px;
+  margin-top: 5px;
+}
+.infocard .selrow .wbtn {
+  flex: 1;
+  padding: 2px 4px;
+  font-size: 12px;
+}
+.infocard .mu {
+  margin-right: 5px;
+  white-space: nowrap;
+}
+.infocard .logline {
+  font-size: 12px;
+}
+
+/* other team: compact box in the opposite corner, chat above it */
+.otherbox {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 5px 10px;
+  white-space: nowrap;
+  font-size: 12.5px;
+}
+.otherbox i {
+  font-style: normal;
+  color: #e3c99e;
+}
+#hud.teamB .otherbox,
+#hud.teamB .chatdock {
+  right: auto;
+  left: 8px;
+}
+.chatdock {
+  position: absolute;
+  right: 8px;
+  bottom: 46px;
+  width: 300px;
+  padding: 3px;
+  display: flex;
+  flex-direction: column;
+}
+.chatdock .chathead {
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: bold;
+  text-align: left;
+  padding: 1px 5px 3px;
+  cursor: pointer;
+}
+.chatdock .unread {
+  background: #c62828;
+  color: #fff;
+  border-radius: 8px;
+  padding: 0 6px;
+  font-size: 11px;
+}
+.chatdock.closed {
+  width: auto;
+}
+.chatdock.closed .chatbody {
+  display: none;
+}
+.chatdock .chat {
+  background: rgba(20, 10, 4, 0.55);
+  border: 0;
+  border-radius: 3px;
+  padding: 4px;
+  font-size: 12px;
+  color: #f7ead0;
+}
+.chatdock .chatlist {
+  height: 78px;
+}
+.chatdock .chat button {
+  background: #eadfc6 url('../art/ui/hanji.webp');
+  background-size: 128px;
+  color: #2b1b0e;
+  border: 1px solid #2a170a;
+  border-radius: 3px;
+  padding: 1px 6px;
+  font-size: 12px;
+  font-weight: bold;
+  text-shadow: none;
+}
+.chatdock .chat button.on {
+  background: #f2c14e;
+}
+.chatdock .chat .dim { color: #d8c3a0; }
+.chatdock .chatrow .chatin {
+  background: #f3ead6;
+  color: #2b1b0e;
+  border: 1px solid #2a170a;
 }
 .chat .spec { color: #c9a6ff; }
-.offer { padding: 8px; border: 1px solid #ffe082; border-radius: 6px; margin: 6px 0; background: #2b2a1a; }
-.catchup.banner { top: 12%; display: flex; gap: 8px; align-items: center; pointer-events: auto; }
-body.spectating .catchup.banner button { pointer-events: auto; opacity: 1; }
+
+/* overlays on the board */
+.catchup {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  padding: 10px 18px;
+  font-weight: bold;
+  font-size: 15px;
+  z-index: 5;
+}
+.catchup.banner {
+  top: 16%;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  white-space: nowrap;
+}
+
+/* settings / help windows */
+.modal {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 6, 2, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+}
+.win {
+  width: 560px;
+  max-height: 640px;
+  display: flex;
+  flex-direction: column;
+}
+.winhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 8px 5px 12px;
+  font-size: 15px;
+  border-radius: 0;
+  box-shadow: inset 0 0 0 1px #9b6a3c;
+}
+.winbody {
+  padding: 8px 16px 14px;
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.winbody h2 {
+  font-size: 15px;
+  margin: 10px 0 4px;
+  border-bottom: 1px solid #b59a72;
+}
+.winbody p {
+  margin: 4px 0;
+}
+.setrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px dashed #b59a72;
+}
+.setrow > span {
+  flex: 1;
+  font-weight: bold;
+}
+.setrow input[type='range'] {
+  width: 180px;
+  accent-color: #8a4b1c;
+}
+.mutable {
+  border-collapse: collapse;
+  margin: 6px 0;
+  font-size: 12.5px;
+}
+.mutable th,
+.mutable td {
+  border: 1px solid #b59a72;
+  padding: 2px 8px;
+  text-align: center;
+  white-space: nowrap;
+}
+.mutable td {
+  font-weight: bold;
+}
+.tierchip {
+  display: inline-block;
+  padding: 1px 8px;
+  margin: 2px;
+  border-radius: 3px;
+  border: 2px solid var(--c);
+  background: color-mix(in srgb, var(--c) 22%, transparent);
+  font-weight: bold;
+}
+
+/* developer strip (?dev=1 only) */
+.devstrip {
+  position: absolute;
+  left: 8px;
+  top: 40px;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  padding: 3px;
+  background: rgba(14, 18, 20, 0.85);
+  border: 1px dashed #f9a825;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.devstrip button {
+  padding: 1px 6px;
+  font-size: 12px;
+}
+
+/* sandbox (dev) tool bar: above the stage */
+#sandbox {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 30;
+}
+.mybar .mid.spec {
+  width: 172px;
+}

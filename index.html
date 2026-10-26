@@ -8,9 +8,11 @@
 </head>
 <body>
   <div id="lobby"></div>
-  <div id="hud"></div>
-  <div id="game"></div>
-  <div id="panel"></div>
+  <!-- the stage: map canvas + in-game HUD in one 1200x720 box, scaled to the window (src/game/stage.ts) -->
+  <div id="stage">
+    <div id="game"></div>
+    <div id="hud"></div>
+  </div>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

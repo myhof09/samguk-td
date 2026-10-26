@@ -182,7 +182,6 @@ export class GameScene extends Phaser.Scene {
   private shots: Shot[] = [];
   private attackAt = new Map<number, number>(); // unit id -> time of its last attack (pulse restarts, never stacks)
   private spriteBox = new Map<string, Phaser.Geom.Rectangle>(); // texture key -> opaque bounds in the 64 px sprite
-  private castleText!: Phaser.GameObjects.Text;
   private alpha = 0;
   private press: Press | null = null;
   private hasSprite = new Set<string>();
@@ -195,11 +194,7 @@ export class GameScene extends Phaser.Scene {
   private marks!: Phaser.GameObjects.Graphics;
   private badgeText = new Map<number, Phaser.GameObjects.Text>();
   private badgeSeen = new Set<number>();
-  private centerText!: Phaser.GameObjects.Text;
   private art!: MapArt;
-  private hud!: Phaser.GameObjects.Graphics;
-  private hpPanel = new Phaser.Geom.Rectangle();
-  private centerPanel = new Phaser.Geom.Rectangle();
   private vfx!: Vfx;
   private skillFx!: SkillFx;
   private hitFlash = new Map<number, number>(); // enemy id -> flash white until (ms)
@@ -239,20 +234,7 @@ export class GameScene extends Phaser.Scene {
     this.g = this.add.graphics();
     this.over = this.add.graphics().setDepth(30);
     this.marks = this.add.graphics().setDepth(11);
-    // castle HP panel to the right of the castle, center counters to its left (never over the art)
-    const cb = this.art.castleBounds() ?? new Phaser.Geom.Rectangle(px(GEO.castle.x - 1.5), py(GEO.castle.y - 0.5), 3 * T, T);
-    const midY = cb.y + cb.height * 0.55;
-    this.hpPanel.setTo(cb.right + 8, midY - 18, 112, 36);
-    this.centerPanel.setTo(cb.x - 8 - 88, midY - 18, 88, 36);
-    this.hud = this.add.graphics().setDepth(4);
-    this.castleText = this.add
-      .text(this.hpPanel.centerX, this.hpPanel.y + 11, '', { fontSize: '12px', color: '#fff', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 })
-      .setOrigin(0.5)
-      .setDepth(5);
-    this.centerText = this.add
-      .text(this.centerPanel.centerX, this.centerPanel.centerY, '', { fontSize: '11px', color: '#d1c4e9', align: 'center', stroke: '#000', strokeThickness: 3 })
-      .setOrigin(0.5)
-      .setDepth(5);
+    // castle HP and the center counters live in the HUD top / bottom bars (src/game/ui.ts)
     this.input.mouse?.disableContextMenu();
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onDown(p));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onMove(p));
@@ -816,25 +798,6 @@ export class GameScene extends Phaser.Scene {
     g.lineStyle(3, 0xffeb3b, 0.6);
     g.strokeRect(px(ox), py(0), (GEO.gridW + 2) * T, BAR_Y + T + 4 - py(0));
 
-    // castle HP panel (right of the castle) and center counters (left of it)
-    const hpFrac = s.castleHp / BALANCE.castle.hp;
-    const hp = this.hpPanel;
-    const cp = this.centerPanel;
-    const hud = this.hud;
-    hud.clear();
-    hud.fillStyle(0x10161a, 0.78);
-    hud.fillRoundedRect(hp.x, hp.y, hp.width, hp.height, 6);
-    hud.fillRoundedRect(cp.x, cp.y, cp.width, cp.height, 6);
-    hud.lineStyle(1, 0xffe082, 0.5);
-    hud.strokeRoundedRect(hp.x, hp.y, hp.width, hp.height, 6);
-    hud.lineStyle(1, 0xb39ddb, 0.6);
-    hud.strokeRoundedRect(cp.x, cp.y, cp.width, cp.height, 6);
-    hud.fillStyle(0x000000, 0.7);
-    hud.fillRect(hp.x + 8, hp.bottom - 12, hp.width - 16, 6);
-    hud.fillStyle(hpFrac > 0.5 ? 0x66bb6a : hpFrac > 0.25 ? 0xffca28 : 0xef5350, 1);
-    hud.fillRect(hp.x + 8, hp.bottom - 12, (hp.width - 16) * hpFrac, 6);
-    this.castleText.setText(`성 HP ${s.castleHp}/${BALANCE.castle.hp}`);
-
     // units: each one fits inside its own cell (sprite, tier base, marks, glow, particles)
     // valid merge partners of the selected unit (lossless ones = same tier, brighter)
     const partners = new Set(sel ? mergeCandidates(s, sel).map((o) => o.id) : []);
@@ -980,7 +943,6 @@ export class GameScene extends Phaser.Scene {
     this.hoverTip(dragging);
     for (const [id, t] of this.badgeText) if (!seenU.has(id) || !this.badgeSeen.has(id)) (t.destroy(), this.badgeText.delete(id));
     this.badgeSeen.clear();
-    this.centerText.setText(`중앙 배치\nA ${centerCount(s, 0)}/${BALANCE.center.maxUnitsPerTeam} · B ${centerCount(s, 1)}/${BALANCE.center.maxUnitsPerTeam}`);
     for (const [id, t] of this.unitSprite) if (!seenU.has(id)) (t.destroy(), this.unitSprite.delete(id));
     for (const [id, o] of this.unitOvals) if (!seenU.has(id)) (o.forEach((i) => i.destroy()), this.unitOvals.delete(id));
 

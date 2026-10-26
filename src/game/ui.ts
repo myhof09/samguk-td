@@ -1,4 +1,7 @@
-// DOM HUD / team panels. Reads sim state, sends commands through the client.
+// In-game HUD inside the stage (wood / hanji panels over the map's scenery, never over the boards):
+// top bar (round, timer, castle HP, enemies, spectators, menu icons), my team's bar under my board, an info
+// card above it (selection / next wave), a compact box for the other team, collapsible chat, settings and
+// help windows. Developer controls only with ?dev=1. Reads sim state, sends commands through the client.
 
 import { BALANCE, CATEGORIES, type Category } from '../../config/balance';
 import {
@@ -28,12 +31,15 @@ import { GENERAL_INFO } from './generalInfo';
 import { requestMerge } from './merge';
 import { prefs, savePrefs } from './prefs';
 import { CATEGORY_KO, TIER_KO } from './scene';
+import { toggleFullscreen } from './stage';
 
 const GROUP_KO = ['일반~정예', '희귀~전설', '고대'];
 // attacker -> target counter index (BALANCE.counter order) shown as icons
 const MATCH_ICON = ['–', '▲▲', '▲', '▼', '▼▼'];
 const MATCH_CLS = ['even', 'up2', 'up1', 'down1', 'down2'];
+const TIER_CSS = ['#9e9e9e', '#66bb6a', '#42a5f5', '#ab47bc', '#ffca28', '#d81b60']; // scene TIER_COLOR
 const catSpan = (c: Category) => `<span class="cat cat-${c}">${CATEGORY_KO[c]}</span>`;
+const pct = (m: number) => `${m > 1 ? '+' : ''}${Math.round((m - 1) * 100)}%`;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -67,126 +73,284 @@ function guojiaPreview(s: Client['sim'], team: TeamId): string {
   );
 }
 
-export function mountUi(client: Client, newGame: () => void, leaveRoom: () => void, chat: ChatPanel) {
+/** Help window: counters, merging, tiers, controls. */
+function helpHtml(): string {
+  const order: Category[] = ['sword', 'spear', 'cavalry', 'bow', 'strategist'];
+  const cycle = [...order, order[0]].map(catSpan).join(' <b>→</b> ');
+  const C = BALANCE.counter;
+  const head = CATEGORIES.map((c) => `<th>${catSpan(c)}</th>`).join('');
+  const rows = CATEGORIES.map(
+    (a) =>
+      `<tr><th>${catSpan(a)}</th>${CATEGORIES.map((d) => {
+        const i = counterIndex(a, d);
+        return `<td class="${MATCH_CLS[i]}">${MATCH_ICON[i]} ${pct(C[i])}</td>`;
+      }).join('')}</tr>`,
+  ).join('');
+  const tiers = TIER_KO.map((t, i) => `<span class="tierchip" style="--c:${TIER_CSS[i]}">${t}</span>`).join(' ');
+  return `
+    <h2>상성</h2>
+    <p>${cycle}<br>화살표 방향으로 강해요: 앞의 병종이 다음 병종을 잘 잡아요.</p>
+    <p class="legend"><b class="up2">▲▲ ${pct(C[1])}</b> · <b class="up1">▲ ${pct(C[2])}</b> · <b class="even">– 0%</b> · <b class="down1">▼ ${pct(C[3])}</b> · <b class="down2">▼▼ ${pct(C[4])}</b></p>
+    <table class="mutable"><tr><th>공격＼적</th>${head}</tr>${rows}</table>
+    <h2>합성</h2>
+    <p>같은 병종 병사 ${BALANCE.merge.count}명 또는 같은 등급 무장 ${BALANCE.merge.count}명을 모으면 한 단계 위로 합성돼요.
+    유닛을 클릭하면 합성 가능한 유닛이 빛나고(흰색 = 같은 등급), 한 번 더 클릭하면 합성. 자동 합성을 켜면 알아서 합쳐요.
+    잠금(L)한 유닛은 재료로 쓰이지 않아요.</p>
+    <h2>등급</h2>
+    <p>${tiers}</p>
+    <h2>조작</h2>
+    <p>드래그: 이동 / 배치 (병영 칸 = 보관, 가운데 보라색 칸 = 중앙: 팀당 ${BALANCE.center.maxUnitsPerTeam}명, 들어가면 60초 고정, 통로 적만 공격)<br>
+    우클릭 / 길게 누르기: 판매 · 마우스를 올리면 유닛 정보<br>
+    키: D 뽑기 · M 합성 · S 판매 · B 병영으로 · L 잠금 · Esc 선택 해제 · Space 일시정지</p>`;
+}
+
+export function mountUi(client: Client, newGame: () => void, leaveRoom: () => void, chat: ChatPanel, dev = false) {
   const hud = document.getElementById('hud')!;
-  const panel = document.getElementById('panel')!;
+  const game = document.getElementById('game')!;
+  if (dev) document.body.classList.add('dev');
 
   // ---------------- top bar
-  const info = el('div', 'info');
-  const controls = el('div', 'controls');
-  hud.append(info, controls);
+  const top = el('div', 'topbar wood');
+  const chips = el('div', 'chips');
+  const icons = el('div', 'icons');
+  const iconBtn = (glyph: string, title: string) => {
+    const b = el('button', 'icon', glyph);
+    b.title = title;
+    return b;
+  };
+  const gearBtn = iconBtn('⚙', '설정');
+  const helpBtn = iconBtn('?', '도움말: 상성 · 합성 · 등급');
+  const fullBtn = iconBtn('⛶', '전체 화면');
+  fullBtn.onclick = toggleFullscreen;
+  const leaveBtn = el('button', 'wbtn', '나가기');
+  leaveBtn.onclick = leaveRoom;
+  icons.append(gearBtn, helpBtn, fullBtn, leaveBtn);
+  top.append(chips, icons);
 
-  const seatBtns = ([1, 2, 3, 4] as Seat[]).map((seat) => {
-    const b = el('button', 'seat', `좌석 ${seat} (${seat <= 2 ? 'A' : 'B'})`);
-    b.title = '테스트용: 한 브라우저에서 4좌석을 전환';
-    b.onclick = () => {
-      client.seat = seat;
-      client.selected = null;
-    };
+  // ---------------- my team's bar (under my board), info card above it
+  const bar = el('div', 'mybar wood');
+  const barHead = el('div', 'barhead');
+  const coins = el('div', 'coins');
+  const stats = el('div', 'stats');
+  const left = el('div', 'col');
+  left.append(barHead, coins, stats);
+  const draw = el('button', 'wbtn draw');
+  draw.onclick = () => client.send({ t: 'draw', seat: client.seat });
+  const auto = el('button', 'wbtn toggle');
+  auto.onclick = () => client.send({ t: 'autoMerge', seat: client.seat, on: !client.sim.teams[client.team].autoMerge });
+  const mid = el('div', 'col mid');
+  mid.append(draw, auto);
+  const ups = [0, 1, 2].map((group) => {
+    const b = el('button', 'wbtn up');
+    b.onclick = () => client.send({ t: 'upgrade', seat: client.seat, group });
     return b;
   });
-  const pauseBtn = el('button', '', '일시정지');
-  const togglePause = () => {
-    if (client.net) client.net.send({ t: 'pause', on: !client.net.paused });
-    else client.paused = !client.paused;
-  };
-  pauseBtn.onclick = togglePause;
-  const speedBtns = [1, 2].map((sp) => {
-    const b = el('button', 'speed', `x${sp}`);
-    // net: speed is a vote; x2 only when every seated player votes for it
-    b.onclick = () => (client.net ? client.net.send({ t: 'speed', x2: sp === 2 }) : (client.speed = sp));
-    return b;
-  });
-  const newBtn = el('button', '', '새 게임');
-  newBtn.onclick = newGame;
-  const botBtns = ([0, 1] as TeamId[]).map((team) => {
-    const b = el('button', 'auto', `${team === 0 ? 'A' : 'B'} 봇`);
-    b.title = '봇이 이 팀을 대신 플레이 (테스트용)';
-    b.onclick = () => (client.auto[team] = !client.auto[team]);
-    return b;
-  });
-  const namesBtn = el('button', 'toggle', '장수 이름 표시');
-  namesBtn.title = '장수 칸 아래에 이름 표시 (이 브라우저에만 저장)';
-  const syncNames = () => namesBtn.classList.toggle('on', prefs.generalNames);
-  namesBtn.onclick = () => {
-    prefs.generalNames = !prefs.generalNames;
-    savePrefs();
-    syncNames();
-  };
-  syncNames();
-  const fxBtn = el('button', 'toggle', '효과 줄이기');
-  fxBtn.title = '파티클 절반, 화면 흔들림·번쩍임 없음 (이 브라우저에만 저장)';
-  const syncFx = () => fxBtn.classList.toggle('on', prefs.reduceFx);
-  fxBtn.onclick = () => {
-    prefs.reduceFx = !prefs.reduceFx;
-    savePrefs();
-    syncFx();
-  };
-  syncFx();
-  // spectators: which team's board to follow, and the queue for the next game
+  const right = el('div', 'col ups');
+  right.append(...ups);
+  // spectators: which team to follow, and the queue for the next game (instead of the action buttons)
   const viewBtns = ([0, 1] as TeamId[]).map((team) => {
-    const b = el('button', 'seat', `${team === 0 ? 'A' : 'B'}팀 보기`);
+    const b = el('button', 'wbtn', `${team === 0 ? 'A' : 'B'}팀 보기`);
     b.onclick = () => {
       client.seat = team === 0 ? 1 : 3;
       client.selected = null;
     };
     return b;
   });
-  const surrenderBtn = el('button', 'toggle', '항복 투표');
-  surrenderBtn.title = '접속한 플레이어 과반수가 찬성하면 패배로 끝나요';
-  surrenderBtn.onclick = () => client.net?.send({ t: 'surrender', on: !client.net.surrender.includes(client.net.pid) });
-  // banners over the board: AFK warning (player), seat offer at a round start (spectator)
-  const banner = el('div', 'catchup banner');
-  document.getElementById('game')!.append(banner);
-  const queueBtn = el('button', 'toggle', '다음 판 참가');
+  const queueBtn = el('button', 'wbtn toggle');
   queueBtn.onclick = () => client.net?.send({ t: 'queue', on: !client.net.myQueue });
-  const specBadge = el('span', 'chip specbadge');
-  const catchUp = el('div', 'catchup', '따라잡는 중...');
-  document.getElementById('game')!.append(catchUp);
-  const leaveBtn = el('button', '', '방 나가기');
-  leaveBtn.onclick = leaveRoom;
-  controls.append(...seatBtns, el('span', 'sep'), pauseBtn, ...speedBtns, el('span', 'sep'), newBtn, leaveBtn, el('span', 'sep'), ...botBtns, ...viewBtns, queueBtn, surrenderBtn, el('span', 'sep'), namesBtn, fxBtn);
+  const specCol = el('div', 'col mid spec');
+  const viewRow = el('div', 'rowx');
+  viewRow.append(...viewBtns);
+  specCol.append(viewRow, queueBtn);
+  const upInfo = el('div', 'col ups upinfo'); // spectators: upgrade levels as text
+  bar.append(left, mid, specCol, right, upInfo);
 
-  // ---------------- team panels + selection
-  const cols = ([0, 1] as TeamId[]).map((team) => {
-    const col = el('div', 'team');
-    const title = el('h3', '', team === 0 ? 'A팀 (좌석 1·2)' : 'B팀 (좌석 3·4)');
-    const stats = el('div', 'stats');
-    const row1 = el('div', 'row');
-    const draw = el('button', 'big');
-    draw.onclick = () => client.send({ t: 'draw', seat: client.seat });
-    const auto = el('button', 'big toggle');
-    auto.onclick = () => client.send({ t: 'autoMerge', seat: client.seat, on: !client.sim.teams[team].autoMerge });
-    row1.append(draw, auto);
-    const ups = [0, 1, 2].map((group) => {
-      const b = el('button', 'up');
-      b.onclick = () => client.send({ t: 'upgrade', seat: client.seat, group });
-      return b;
-    });
-    const upRow = el('div', 'row');
-    upRow.append(...ups);
-    const wave = el('div', 'wave');
-    col.append(title, stats, row1, upRow, wave);
-    return { col, stats, draw, auto, ups, wave };
-  });
-  const center = el('div', 'center');
-  const selBox = el('div', 'sel');
-  const selText = el('div');
-  const mergeBtn = el('button', '');
-  const sellBtn = el('button', '');
-  const storeBtn = el('button', '', '병영으로 (B)');
-  const keepBtn = el('button', '', '잠금 (L)');
+  const card = el('div', 'infocard hanji');
+  const cardText = el('div', 'cardtext');
+  const selRow = el('div', 'rowx selrow');
+  const mergeBtn = el('button', 'wbtn');
+  const keepBtn = el('button', 'wbtn', '잠금 (L)');
   keepBtn.title = '잠긴 유닛은 합성 재료로 쓰이지 않아요 (수동·자동 모두)';
-  const selRow = el('div', 'row');
+  const sellBtn = el('button', 'wbtn');
+  const storeBtn = el('button', 'wbtn', '병영으로 (B)');
   selRow.append(mergeBtn, keepBtn, sellBtn, storeBtn);
-  selBox.append(selText, selRow);
-  const logBox = el('div', 'log');
-  center.append(selBox, logBox);
-  const help = el(
-    'div',
-    'help',
-    '드래그: 유닛 이동/배치 (병영 칸에 놓으면 보관, 가운데 보라색 칸 = 중앙: 팀당 3명, 들어가면 60초 고정, 통로 적만 공격) · 클릭: 선택 (합성 가능한 유닛이 빛남: 같은 병종 병사 / 같은 등급 무장, 흰색 = 같은 등급) → 한 번 더 클릭하면 합성 · L: 잠금(합성 재료로 안 씀) · 우클릭/길게 누르기: 판매 · 키: 1-4 좌석, D 뽑기, M 합성, S 판매, B 병영으로, Space 일시정지',
-  );
+  card.append(cardText, selRow);
+
+  // ---------------- other team: compact box; chat above it
+  const other = el('div', 'otherbox wood');
+  const chatDock = el('div', 'chatdock wood');
+  const chatHead = el('button', 'chathead');
+  const chatBody = el('div', 'chatbody');
+  chatDock.append(chatHead, chatBody);
+  chatHead.onclick = () => {
+    prefs.chatOpen = !prefs.chatOpen;
+    savePrefs();
+    seenChat = client.chat.length;
+  };
+  let seenChat = 0;
+
+  // ---------------- overlays: AFK / seat offer banner, catch-up
+  const banner = el('div', 'catchup banner hanji');
+  const catchUp = el('div', 'catchup hanji', '따라잡는 중...');
+
+  // ---------------- settings / help windows
+  const modal = el('div', 'modal');
+  const win = el('div', 'win hanji');
+  const winHead = el('div', 'winhead wood');
+  const winTitle = el('b');
+  const winClose = el('button', 'icon', '✕');
+  winHead.append(winTitle, winClose);
+  const winBody = el('div', 'winbody');
+  win.append(winHead, winBody);
+  modal.append(win);
+  let openWin: '' | 'settings' | 'help' = '';
+  const show = (w: typeof openWin) => {
+    openWin = openWin === w ? '' : w;
+    modal.style.display = openWin ? '' : 'none';
+    if (openWin === 'help') {
+      winTitle.textContent = '도움말';
+      winBody.innerHTML = helpHtml();
+    } else if (openWin === 'settings') {
+      winTitle.textContent = '설정';
+      buildSettings();
+    }
+  };
+  winClose.onclick = () => show('');
+  modal.onclick = (e) => e.target === modal && show('');
+  gearBtn.onclick = () => show('settings');
+  helpBtn.onclick = () => show('help');
+  modal.style.display = 'none';
+
+  const togglePause = () => {
+    if (client.net) client.net.send({ t: 'pause', on: !client.net.paused });
+    else client.paused = !client.paused;
+  };
+  // settings: display toggles, volume (for later), and game speed / pause / surrender where this viewer may
+  const setRow = (label: string, ...ctl: HTMLElement[]) => {
+    const r = el('div', 'setrow');
+    r.append(el('span', '', label), ...ctl);
+    winBody.append(r);
+  };
+  const prefToggle = (key: 'generalNames' | 'reduceFx', title: string) => {
+    const b = el('button', 'wbtn toggle');
+    const sync = () => {
+      b.classList.toggle('on', prefs[key]);
+      b.textContent = prefs[key] ? '켜짐' : '꺼짐';
+    };
+    b.title = title;
+    b.onclick = () => {
+      prefs[key] = !prefs[key];
+      savePrefs();
+      sync();
+    };
+    sync();
+    return b;
+  };
+  const slider = (key: 'sfx' | 'music') => {
+    const i = el('input');
+    i.type = 'range';
+    i.min = '0';
+    i.max = '100';
+    i.value = String(prefs[key]);
+    i.oninput = () => {
+      prefs[key] = Number(i.value);
+      savePrefs();
+    };
+    return i;
+  };
+  let speedBtns: HTMLButtonElement[] = [];
+  let pauseBtn: HTMLButtonElement | null = null;
+  let surrenderBtn: HTMLButtonElement | null = null;
+  function buildSettings() {
+    winBody.innerHTML = '';
+    setRow('장수 이름 표시', prefToggle('generalNames', '장수 칸 아래에 이름 표시 (이 브라우저에만 저장)'));
+    setRow('효과 줄이기', prefToggle('reduceFx', '파티클 절반, 화면 흔들림·번쩍임 없음 (이 브라우저에만 저장)'));
+    setRow('효과음 (준비 중)', slider('sfx'));
+    setRow('배경음 (준비 중)', slider('music'));
+    speedBtns = [];
+    pauseBtn = surrenderBtn = null;
+    const net = client.net;
+    const player = !net || !client.spectating;
+    if (player) {
+      speedBtns = [1, 2].map((sp) => {
+        const b = el('button', 'wbtn', `x${sp}`);
+        // net: speed is a vote; x2 only when every seated player votes for it
+        b.onclick = () => (client.net ? client.net.send({ t: 'speed', x2: sp === 2 }) : (client.speed = sp));
+        return b;
+      });
+      setRow(net ? '게임 속도 (투표)' : '게임 속도', ...speedBtns);
+      pauseBtn = el('button', 'wbtn');
+      pauseBtn.onclick = togglePause;
+      setRow('일시정지 (Space)', pauseBtn);
+    }
+    if (net && client.netStarted && player) {
+      surrenderBtn = el('button', 'wbtn toggle');
+      surrenderBtn.title = '접속한 플레이어 과반수가 찬성하면 패배로 끝나요';
+      surrenderBtn.onclick = () => client.net?.send({ t: 'surrender', on: !client.net.surrender.includes(client.net.pid) });
+      setRow('항복', surrenderBtn);
+    }
+    refreshSettings();
+  }
+  function refreshSettings() {
+    const net = client.net;
+    if (net) {
+      const seated = net.players.filter((p) => p.seat > 0 && p.online);
+      const votes = seated.filter((p) => p.x2).length;
+      speedBtns[0]?.classList.toggle('on', net.speed === 1);
+      speedBtns[1]?.classList.toggle('on', net.speed === 2);
+      if (speedBtns[1]) speedBtns[1].textContent = `x2 투표 ${votes}/${seated.length}${net.me?.x2 ? ' ✓' : ''}`;
+      if (pauseBtn) {
+        const left = net.me?.pausesLeft ?? NET.pausesPerGame;
+        const canResume = net.pausedByPid === net.pid || net.isHost;
+        pauseBtn.classList.toggle('on', net.paused);
+        pauseBtn.textContent = net.paused ? `재개 (${net.pausedBy})` : `일시정지 (${left}회 남음)`;
+        pauseBtn.disabled = net.paused ? !canResume : left <= 0;
+      }
+      if (surrenderBtn) {
+        const connected = net.players.filter((p) => p.online).length;
+        const mine = net.surrender.includes(net.pid);
+        surrenderBtn.classList.toggle('on', mine);
+        surrenderBtn.textContent = `항복 투표 ${net.surrender.length}/${Math.floor(connected / 2) + 1}${mine ? ' ✓' : ''}`;
+      }
+    } else {
+      speedBtns.forEach((b, i) => b.classList.toggle('on', client.speed === [1, 2][i]));
+      if (pauseBtn) {
+        pauseBtn.classList.toggle('on', client.paused);
+        pauseBtn.textContent = client.paused ? '재개' : '일시정지';
+        pauseBtn.disabled = false;
+      }
+    }
+  }
+
+  // ---------------- developer strip (?dev=1): seat switch, bots, new game, seed, test speed
+  const devBox = el('div', 'devstrip');
+  const seatBtns = ([1, 2, 3, 4] as Seat[]).map((seat) => {
+    const b = el('button', '', `좌석${seat}`);
+    b.onclick = () => {
+      client.seat = seat;
+      client.selected = null;
+    };
+    return b;
+  });
+  const botBtns = ([0, 1] as TeamId[]).map((team) => {
+    const b = el('button', '', `${team === 0 ? 'A' : 'B'}봇`);
+    b.onclick = () => (client.auto[team] = !client.auto[team]);
+    return b;
+  });
+  const newBtn = el('button', '', '새 게임');
+  newBtn.onclick = newGame;
+  const testSpeed = [1, 2, 4].map((sp) => {
+    const b = el('button', '', `x${sp}`);
+    b.onclick = () => (client.speed = sp);
+    return b;
+  });
+  const seedChip = el('span', 'dim');
+  devBox.append(...seatBtns, ...botBtns, newBtn, ...testSpeed, seedChip);
+
+  hud.append(top, card, bar, other, chatDock, modal);
+  if (dev) hud.append(devBox);
+  game.append(banner, catchUp);
+
   const cmdUnit = (t: 'merge' | 'sell' | 'store' | 'keep') => {
     if (client.selected === null) return;
     if (t === 'merge') return void requestMerge(client, client.selected);
@@ -201,12 +365,11 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   keepBtn.onclick = () => cmdUnit('keep');
   sellBtn.onclick = () => cmdUnit('sell');
   storeBtn.onclick = () => cmdUnit('store');
-  panel.append(cols[0].col, center, cols[1].col, help);
 
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
     const k = e.key.toLowerCase();
-    if (k >= '1' && k <= '4' && !client.net) {
+    if (dev && k >= '1' && k <= '4' && !client.net) {
       client.seat = Number(k) as Seat;
       client.selected = null;
     } else if (k === 'd') client.send({ t: 'draw', seat: client.seat });
@@ -214,8 +377,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     else if (k === 's') cmdUnit('sell');
     else if (k === 'b') cmdUnit('store');
     else if (k === 'l') cmdUnit('keep');
-    else if (k === 'escape') client.selected = null;
-    else if (k === ' ') {
+    else if (k === 'escape') {
+      if (openWin) show('');
+      else client.selected = null;
+    } else if (k === ' ') {
       togglePause();
       e.preventDefault();
     }
@@ -233,135 +398,97 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   });
 
   // ---------------- refresh
+  const chip = (label: string, value: string, cls = '') => `<span class="chip"><i>${label}</i><b class="${cls}">${value}</b></span>`;
+  let lastCard = '';
   function refresh() {
     const s = client.sim;
+    const net = client.net;
+    const spectating = client.spectating && client.netStarted;
+    const playing = !!net && client.netStarted && !spectating;
+    const team = client.team;
+    const T = s.teams[team];
+    document.body.classList.toggle('spectating', spectating);
+    hud.classList.toggle('teamB', team === 1); // my bar under my board: A left, B right
+    leaveBtn.style.display = net ? '' : 'none';
+
+    // top bar
     const secs = Math.ceil(ticksLeft(s) / TPS);
     const phase =
-      s.phase === 'prep' ? `준비 ${secs}초` : s.phase === 'lost' ? '<b class="bad">패배 — 성 함락</b>' : s.phase === 'won' ? '<b class="good">승리!</b>' : `${secs}초`;
-    // one chip per value, with spacing, so numbers never run into each other
-    const chip = (label: string, value: string, cls = '') => `<span class="chip"><i>${label}</i><b class="${cls}">${value}</b></span>`;
-    info.innerHTML =
+      s.phase === 'prep' ? `준비 ${secs}초` : s.phase === 'lost' ? '<span class="bad">패배</span>' : s.phase === 'won' ? '<span class="good">승리!</span>' : `${secs}초`;
+    const hpFrac = s.castleHp / BALANCE.castle.hp;
+    const hpCls = hpFrac > 0.5 ? 'hpok' : hpFrac > 0.25 ? 'hpmid' : 'hplow';
+    const paused = net ? net.paused : client.paused;
+    const speed = net ? net.speed : client.speed;
+    chips.innerHTML =
       chip('라운드', `${s.round}/${BALANCE.rounds.total}`) +
-      chip('시간', phase) +
-      chip('성 HP', `${s.castleHp}/${BALANCE.castle.hp}`, s.castleHp <= 30 ? 'bad' : '') +
-      chip('A팀', `${s.teams[0].coins}원`, 'coin') +
-      chip('B팀', `${s.teams[1].coins}원`, 'coin') +
-      chip('적', `${s.enemies.length}`) +
-      `<span class="chip dim small">seed ${client.seed}</span>`;
-    const net = client.net;
-    // in game the chat sits in the side panel under the unit info (never over the map)
-    if (net && client.netStarted && chat.el.parentElement !== center) chat.mount(center);
-    for (const b of [...seatBtns, ...botBtns, newBtn]) b.style.display = net ? 'none' : '';
-    leaveBtn.style.display = net ? '' : 'none';
-    const spectating = client.spectating && client.netStarted;
-    document.body.classList.toggle('spectating', spectating);
-    for (const b of [...viewBtns, queueBtn]) b.style.display = spectating ? '' : 'none';
-    viewBtns.forEach((b, i) => b.classList.toggle('on', client.team === i));
+      chip(isBossRound(s.round) && s.phase === 'running' ? '보스' : '시간', phase) +
+      `<span class="chip hp"><i>성</i><span class="hpbar"><span class="${hpCls}" style="width:${Math.max(0, hpFrac) * 100}%"></span></span><b>${s.castleHp}/${BALANCE.castle.hp}</b></span>` +
+      chip('남은 적', `${s.enemies.length}`) +
+      (s.round < BALANCE.rounds.total ? `<span class="chip"><i>다음</i>${catSpan(s.nextCategory)}${isBossRound(s.round + 1) ? '<b class="bad">보스</b>' : ''}</span>` : '') +
+      (net ? chip('관전', `${net.spectators}명`) : '') +
+      (paused ? '<span class="chip warnchip">일시정지</span>' : '') +
+      (speed !== 1 ? `<span class="chip">x${speed}</span>` : '') +
+      (net && !net.open ? '<span class="chip warnchip">재접속 중</span>' : '') +
+      (spectating ? `<span class="chip specchip">관전 중 · ${team === 0 ? 'A' : 'B'}팀</span>` : '');
+
+    // my (or the watched) team's bar
+    const barN = barracksOf(s, team).filter(Boolean).length;
+    const field = s.units.filter((u) => u.team === team && u.cell >= 0 && !isCenterCell(u.cell)).length;
+    const center = centerCount(s, team);
+    const who = net
+      ? [1, 2, 3, 4]
+          .filter((seat) => (seat <= 2 ? 0 : 1) === team)
+          .map((seat) => net.players.find((x) => x.seat === seat))
+          .filter(Boolean)
+          .map((p) => `${p!.nick}${p!.online ? '' : '(끊김)'}`)
+          .join(' · ')
+      : '';
+    barHead.innerHTML = `<b class="team${team === 0 ? 'A' : 'B'}">${team === 0 ? 'A' : 'B'}팀</b> <span class="dim">${who || (spectating ? '' : '내 팀')}</span>`;
+    coins.innerHTML = `<b class="coin">${T.coins}</b><i>원</i>`;
+    stats.innerHTML = `중앙 <b class="${center >= BALANCE.center.maxUnitsPerTeam ? 'warn' : ''}">${center}/${BALANCE.center.maxUnitsPerTeam}</b> · 병영 ${barN}/${BALANCE.team.barracksSlots}<br>처치 ${s.kills[team]} · 필드 ${field}`;
+    draw.innerHTML = `뽑기 <small>${BALANCE.draw.cost}원</small><kbd>D</kbd>`;
+    draw.disabled = T.coins < BALANCE.draw.cost || barN >= BALANCE.team.barracksSlots;
+    auto.textContent = `자동 합성 ${T.autoMerge ? 'ON' : 'OFF'}`;
+    auto.classList.toggle('on', T.autoMerge);
+    ups.forEach((b, g) => {
+      const cost = upgradeCost(s, team, g);
+      const max = T.upgrades[g] >= BALANCE.upgrades.maxLevel;
+      b.innerHTML = `<span>${GROUP_KO[g]} 강화</span><small>Lv${T.upgrades[g]}${max ? ' 최대' : ` · ${cost}원`}</small>`;
+      b.disabled = T.coins < cost || max;
+    });
+    upInfo.innerHTML = ups.map((_, g) => `<div>${GROUP_KO[g]} Lv${T.upgrades[g]}</div>`).join('') + `<div>자동 합성 ${T.autoMerge ? 'ON' : 'OFF'}</div>`;
+    viewBtns.forEach((b, i) => b.classList.toggle('on', team === i));
     queueBtn.classList.toggle('on', !!net?.myQueue);
     queueBtn.textContent = net?.myQueue ? `다음 판 대기 ${net.queue.indexOf(net.myQueue) + 1}번째` : '다음 판 참가';
-    for (const b of [pauseBtn, ...speedBtns]) b.style.display = spectating ? 'none' : '';
-    const playing = !!net && client.netStarted && !spectating;
-    surrenderBtn.style.display = playing ? '' : 'none';
-    if (net && playing) {
-      const connected = net.players.filter((p) => p.online).length;
-      const votes = net.surrender.length;
-      const mine = net.surrender.includes(net.pid);
-      surrenderBtn.classList.toggle('on', mine);
-      surrenderBtn.textContent = `항복 투표 ${votes}/${Math.floor(connected / 2) + 1}${mine ? ' ✓' : ''}`;
-    }
-    const nowMs = Date.now();
-    const afkLeft = net && playing && net.afkUntil > nowMs ? Math.ceil((net.afkUntil - nowMs) / 1000) : 0;
-    const offerLeft = net && spectating && net.myQueue && net.myQueue.offerUntil > nowMs ? Math.ceil((net.myQueue.offerUntil - nowMs) / 1000) : 0;
-    const bannerKey = afkLeft ? `afk${afkLeft}` : offerLeft ? `offer${offerLeft}` : '';
-    if (banner.dataset.key !== bannerKey) {
-      banner.dataset.key = bannerKey;
-      banner.style.display = bannerKey ? '' : 'none';
-      if (afkLeft) {
-        banner.innerHTML = `자리 비움 경고: ${afkLeft}초 안에 행동하지 않으면 자리가 비워져요 <button class="big">여기 있어요</button>`;
-        banner.querySelector('button')!.onclick = () => {
-          net!.afkUntil = 0;
-          net!.send({ t: 'afk_ok' });
-        };
-      } else if (offerLeft) {
-        banner.innerHTML = `빈 자리가 났어요! ${offerLeft}초 안에 수락하면 바로 참가 <button class="big">수락</button> <button>거절</button>`;
-        const [ok, no] = banner.querySelectorAll('button');
-        ok.onclick = () => net!.send({ t: 'accept', on: true });
-        no.onclick = () => net!.send({ t: 'accept', on: false });
-      }
-    }
-    const behind = client.behind;
-    catchUp.style.display = behind > 40 ? '' : 'none';
-    if (behind > 40) catchUp.textContent = `따라잡는 중... (${Math.round((client.sim.tick / Math.max(1, client.upTo)) * 100)}%)`;
-    seatBtns.forEach((b, i) => b.classList.toggle('on', client.seat === i + 1));
-    botBtns.forEach((b, i) => b.classList.toggle('on', client.auto[i]));
+
+    // other team: coins, kills, field only
+    const ot = (1 - team) as TeamId;
+    const oField = s.units.filter((u) => u.team === ot && u.cell >= 0).length;
+    other.innerHTML = `<b class="team${ot === 0 ? 'A' : 'B'}">${ot === 0 ? 'A' : 'B'}팀</b><span><i>코인</i> <b class="coin">${s.teams[ot].coins}</b></span><span><i>처치</i> ${s.kills[ot]}</span><span><i>필드</i> ${oField}</span>`;
+
+    // chat (net only), collapsible
+    chatDock.style.display = net ? '' : 'none';
     if (net) {
-      const seated = net.players.filter((p) => p.seat > 0 && p.online);
-      const votes = seated.filter((p) => p.x2).length;
-      speedBtns[0].classList.toggle('on', net.speed === 1);
-      speedBtns[1].classList.toggle('on', net.speed === 2);
-      speedBtns[1].textContent = `x2 투표 ${votes}/${seated.length}${net.me?.x2 ? ' ✓' : ''}`;
-      pauseBtn.classList.toggle('on', net.paused);
-      const left = net.me?.pausesLeft ?? NET.pausesPerGame;
-      const canResume = net.pausedByPid === net.pid || net.isHost;
-      pauseBtn.textContent = net.paused ? `재개 (${net.pausedBy})` : `일시정지 (${left}회 남음)`;
-      pauseBtn.disabled = net.paused ? !canResume : left <= 0;
-      const who = [1, 2, 3, 4]
-        .map((seat) => {
-          const p = net.players.find((x) => x.seat === seat);
-          return `${SEAT_NAMES[seat]} ${p ? `${p.nick}${p.online ? '' : '(끊김)'}` : '-'}`;
-        })
-        .join(' · ');
-      specBadge.textContent = spectating ? `관전 중 (${net.spectators}/${NET.maxSpectators})` : `관전 ${net.spectators}명`;
-      info.append(specBadge);
-      info.innerHTML += `<span class="chip wide dim">${spectating ? `관전: ${SEAT_NAMES[client.seat][0]}팀 보기` : `나: ${SEAT_NAMES[client.seat]}${net.isHost ? ' (방장)' : ''}`} · ${net.open ? '연결됨' : '<b class="bad">재접속 중</b>'} · ${who}${client.desyncs ? ` · 동기화 복구 ${client.desyncs}회` : ''}</span>`;
-    } else {
-      speedBtns[1].textContent = 'x2';
-      speedBtns.forEach((b, i) => b.classList.toggle('on', client.speed === [1, 2][i]));
-      pauseBtn.classList.toggle('on', client.paused);
-      pauseBtn.textContent = '일시정지';
-      pauseBtn.disabled = false;
+      if (chat.el.parentElement !== chatBody) chat.mount(chatBody);
+      if (prefs.chatOpen) seenChat = client.chat.length;
+      const unread = client.chat.length - seenChat;
+      chatHead.innerHTML = `채팅 ${prefs.chatOpen ? '▾' : '▴'}${!prefs.chatOpen && unread > 0 ? ` <b class="unread">${unread}</b>` : ''}`;
+      chatDock.classList.toggle('closed', !prefs.chatOpen);
     }
 
-    const nextBoss = isBossRound(s.round + 1);
-    const waveHtml =
-      (s.round > 0 ? `<div>이번 웨이브: ${catSpan(s.waveCategory)}${isBossRound(s.round) ? ' <b class="bad">보스</b>' : ''} · ${BALANCE.factions[s.faction]}</div>` : '') +
-      (s.round < BALANCE.rounds.total
-        ? `<div>다음 웨이브: ${catSpan(s.nextCategory)}${nextBoss ? ' <b class="bad">보스</b>' : ''}</div><div class="mus">${matchupHtml(s.nextCategory)}</div>`
-        : '<div>마지막 라운드</div>');
-
-    for (const team of [0, 1] as TeamId[]) {
-      const C = cols[team];
-      const T = s.teams[team];
-      const active = client.team === team;
-      C.col.classList.toggle('active', active);
-      const bar = barracksOf(s, team).filter(Boolean).length;
-      const field = s.units.filter((u) => u.team === team && u.cell >= 0 && !isCenterCell(u.cell)).length;
-      const center = centerCount(s, team);
-      C.stats.innerHTML = `코인 <b class="coin">${T.coins}원</b> · 처치 ${s.kills[team]} · 필드 ${field} · 병영 ${bar}/${BALANCE.team.barracksSlots}<br>중앙 <b class="${center >= BALANCE.center.maxUnitsPerTeam ? 'warn' : ''}">${center}/${BALANCE.center.maxUnitsPerTeam}</b>`;
-      C.draw.textContent = `뽑기 ${BALANCE.draw.cost}원 [D]`;
-      C.draw.disabled = !active || T.coins < BALANCE.draw.cost || bar >= BALANCE.team.barracksSlots;
-      C.auto.textContent = `자동 합성 ${T.autoMerge ? 'ON' : 'OFF'}`;
-      C.auto.classList.toggle('on', T.autoMerge);
-      C.auto.disabled = !active;
-      C.ups.forEach((b, g) => {
-        const cost = upgradeCost(s, team, g);
-        b.innerHTML = `${GROUP_KO[g]} 강화<br>Lv${T.upgrades[g]} · ${cost}원`;
-        b.disabled = !active || T.coins < cost || T.upgrades[g] >= BALANCE.upgrades.maxLevel;
-      });
-      C.wave.innerHTML = waveHtml + guojiaPreview(s, team);
-    }
-
+    // info card: selected unit, else next wave + recent events
     const u = client.selected !== null ? s.units.find((x) => x.id === client.selected) : undefined;
+    let html: string;
     if (u) {
       const d = getDef(u.def);
       const n = mergeCandidates(s, u).length;
       const nSame = mergeTwins(s, u).length;
-      const mine = u.team === client.team;
+      const mine = u.team === client.team && !spectating;
       const locked = isLocked(s, u);
       const lockLeft = locked ? Math.ceil(((u.lockUntil ?? 0) - s.tick) / TPS) : 0;
       const atk = Math.round(unitAttack(s, u, d));
       const cdSec = (cooldownTicks(d) / TPS).toFixed(2);
-      selText.innerHTML =
+      html =
         `<b class="tier-${d.tier}">${TIER_KO[d.tier]} ${d.name}</b> ${catSpan(d.category)} · ${u.team === 0 ? 'A' : 'B'}팀 · 합성 가능 ${n}명 (같은 등급 ${nSame}명)${u.keep ? ' · 🔒 잠김' : ''}<br>` +
         `공격력 ${atk} · 사거리 ${unitRange(d)} · 공격 간격 ${cdSec}s${BALANCE.units.byCategory[d.category].melee ? ' · 근접 (길 옆만)' : ''}` +
         (d.skill && GENERAL_INFO[d.name] ? `<br>스킬: ${GENERAL_INFO[d.name].skill}` : '') +
@@ -376,18 +503,57 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       sellBtn.textContent = `판매 +${BALANCE.units.sellRefundByTier[d.tier]}원 (S)`;
       sellBtn.disabled = !mine || locked;
       storeBtn.disabled = !mine || locked || u.cell < 0;
-      selRow.style.visibility = 'visible';
+      selRow.style.display = mine ? '' : 'none';
     } else {
-      selText.innerHTML =
-        '<span class="dim">유닛을 클릭해 선택하세요.<br>상성: 검 → 창 → 기병 → 궁 → 책략 → 검<br>▲▲ +60% · ▲ +25% · – 0 · ▼ -20% · ▼▼ -40%</span>';
-      selRow.style.visibility = 'hidden';
+      const nextBoss = isBossRound(s.round + 1);
+      html =
+        (s.round > 0 ? `<div>이번 웨이브 ${catSpan(s.waveCategory)}${isBossRound(s.round) ? ' <b class="bad">보스</b>' : ''} · ${BALANCE.factions[s.faction]}</div>` : '') +
+        (s.round < BALANCE.rounds.total
+          ? `<div>다음 웨이브 ${catSpan(s.nextCategory)}${nextBoss ? ' <b class="bad">보스</b>' : ''} · ${matchupHtml(s.nextCategory)}</div>`
+          : '<div>마지막 라운드</div>') +
+        guojiaPreview(s, team) +
+        client.log
+          .slice(-3)
+          .reverse()
+          .map((l) => `<div class="${l.cls} logline">${l.text}</div>`)
+          .join('');
+      selRow.style.display = 'none';
     }
+    if (html !== lastCard) cardText.innerHTML = lastCard = html;
 
-    logBox.innerHTML = client.log
-      .slice()
-      .reverse()
-      .map((l) => `<div class="${l.cls}">${l.text}</div>`)
-      .join('');
+    // banners over the board: AFK warning (player), seat offer at a round start (spectator)
+    const nowMs = Date.now();
+    const afkLeft = net && playing && net.afkUntil > nowMs ? Math.ceil((net.afkUntil - nowMs) / 1000) : 0;
+    const offerLeft = net && spectating && net.myQueue && net.myQueue.offerUntil > nowMs ? Math.ceil((net.myQueue.offerUntil - nowMs) / 1000) : 0;
+    const bannerKey = afkLeft ? `afk${afkLeft}` : offerLeft ? `offer${offerLeft}` : '';
+    if (banner.dataset.key !== bannerKey) {
+      banner.dataset.key = bannerKey;
+      banner.style.display = bannerKey ? '' : 'none';
+      if (afkLeft) {
+        banner.innerHTML = `자리 비움 경고: ${afkLeft}초 안에 행동하지 않으면 자리가 비워져요 <button class="wbtn draw">여기 있어요</button>`;
+        banner.querySelector('button')!.onclick = () => {
+          net!.afkUntil = 0;
+          net!.send({ t: 'afk_ok' });
+        };
+      } else if (offerLeft) {
+        banner.innerHTML = `빈 자리가 났어요! ${offerLeft}초 안에 수락하면 바로 참가 <button class="wbtn draw">수락</button> <button class="wbtn">거절</button>`;
+        const [ok, no] = banner.querySelectorAll('button');
+        ok.onclick = () => net!.send({ t: 'accept', on: true });
+        no.onclick = () => net!.send({ t: 'accept', on: false });
+      }
+    }
+    const behind = client.behind;
+    catchUp.style.display = behind > 40 ? '' : 'none';
+    if (behind > 40) catchUp.textContent = `따라잡는 중... (${Math.round((client.sim.tick / Math.max(1, client.upTo)) * 100)}%)`;
+
+    if (openWin === 'settings') refreshSettings();
+    if (dev) {
+      for (const b of [...seatBtns, ...botBtns, newBtn, ...testSpeed]) b.style.display = net ? 'none' : '';
+      seatBtns.forEach((b, i) => b.classList.toggle('on', client.seat === i + 1));
+      botBtns.forEach((b, i) => b.classList.toggle('on', client.auto[i]));
+      testSpeed.forEach((b, i) => b.classList.toggle('on', client.speed === [1, 2, 4][i]));
+      seedChip.textContent = `seed ${client.seed}${net ? ` · ${SEAT_NAMES[client.seat]}${net.isHost ? ' (방장)' : ''}${client.desyncs ? ` · 동기화 복구 ${client.desyncs}회` : ''}` : ''}`;
+    }
   }
   setInterval(refresh, 100);
   refresh();
