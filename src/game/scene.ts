@@ -21,6 +21,7 @@ import {
   unitAtCell,
   unitRange,
   type SimEvent,
+  type Enemy,
   type Unit,
 } from '../sim';
 import type { Client } from './client';
@@ -34,6 +35,15 @@ import { Vfx } from './vfx';
 export const CATEGORY_KO: Record<Category, string> = { sword: '검', spear: '창', cavalry: '기병', bow: '궁', strategist: '책략' };
 export const TIER_KO = ['일반', '숙련', '정예', '희귀', '전설', '고대'];
 const ENEMY_LETTER: Record<Category, string> = { sword: '검', spear: '창', cavalry: '기', bow: '궁', strategist: '책' };
+// Enemy sprites (art/enemies): <faction>_<category>_<s|a> (s: normal / rare, a: armored elite / legend), boss_<round>
+const ENEMY_URLS = import.meta.glob('../../art/enemies_atlas.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const ENEMY_ATLAS = 'enemies';
+const FACTION_IDS = ['yellow', 'dong', 'yuan', 'nanman', 'wuhuan']; // BALANCE.factions order
+const BOSS_NAME: Record<number, string> = { 10: '장각', 20: '화웅', 30: '동탁', 40: '원소', 50: '맹획', 60: '대군주' };
+// on-screen scale of the 48 px enemy sprites (bosses: 96 px) by tier: a bit smaller than our units; bosses ~1.9x
+const ENEMY_SCALE: Record<string, number> = { normal: 0.78, rare: 0.82, elite: 0.86, legend: 0.94, boss: 0.74 };
+// enemy base ring: red family = enemy; tier by shade (legend gold, boss crimson)
+const ENEMY_RING: Record<string, number> = { normal: 0xd32f2f, rare: 0xff8f00, elite: 0xab47bc, legend: 0xffd54f, boss: 0xb71c1c };
 
 // Soldier sprites: art/sprites/soldiers/<category>_<tier>.png -> unit def "s:<category>:<tier>"
 const SPRITE_URLS = import.meta.glob('../../art/sprites/soldiers/*_[0-9].png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -165,6 +175,7 @@ export class GameScene extends Phaser.Scene {
   private unitText = new Map<number, Phaser.GameObjects.Text>();
   private unitSprite = new Map<number, Phaser.GameObjects.Image>();
   private enemyText = new Map<number, Phaser.GameObjects.Text>();
+  private enemyImg = new Map<number, { img: Phaser.GameObjects.Image; base: Phaser.GameObjects.Image; x: number; flip: boolean; round: number; name?: Phaser.GameObjects.Text }>();
   private shots: Shot[] = [];
   private attackAt = new Map<number, number>(); // unit id -> time of its last attack (pulse restarts, never stacks)
   private spriteBox = new Map<string, Phaser.Geom.Rectangle>(); // texture key -> opaque bounds in the 64 px sprite
@@ -212,6 +223,9 @@ export class GameScene extends Phaser.Scene {
     }
     MapArt.preload(this);
     Vfx.preload(this);
+    const ei = Object.entries(ENEMY_URLS).find(([p]) => p.endsWith('.webp'))?.[1];
+    const ej = Object.entries(ENEMY_URLS).find(([p]) => p.endsWith('.json'))?.[1];
+    if (ei && ej) this.load.atlas(ENEMY_ATLAS, ei, ej);
   }
 
   create() {
@@ -454,6 +468,74 @@ export class GameScene extends Phaser.Scene {
       else if (sel.cell >= 0) c.send({ t: 'store', seat: c.seat, unit: sel.id });
     }
     c.selected = null;
+  }
+
+  /**
+   * One enemy: its sprite (faction, category, tier), a red enemy base, a 2-frame walk bob, facing its direction
+   * along the road, white hit flash, status tints, HP bar (boss: wide, with its name) and a small category letter.
+   */
+  private drawEnemy(e: Enemy, x: number, y: number, now: number) {
+    const s = this.client.sim;
+    let o = this.enemyImg.get(e.id);
+    if (!o) {
+      const base = this.add.image(0, 0, PX_OVAL).setDepth(19);
+      const img = this.add.image(0, 0, ENEMY_ATLAS).setOrigin(0.5, 1).setDepth(20);
+      o = { img, base, x, flip: false, round: s.round };
+      this.enemyImg.set(e.id, o);
+    }
+    const boss = e.tier === 'boss';
+    const fac = FACTION_IDS[e.faction % FACTION_IDS.length];
+    const armored = e.tier === 'elite' || e.tier === 'legend';
+    const bossRound = Math.min(60, Math.max(10, Math.round(o.round / 10) * 10));
+    const frame = boss ? `boss_${bossRound}` : `${fac}_${e.category}_${armored ? 'a' : 's'}`;
+    if (o.img.frame.name !== frame && this.textures.get(ENEMY_ATLAS).has(frame)) o.img.setFrame(frame);
+    // facing: sprites look right; flip while moving left (keep the last facing on vertical legs)
+    if (Math.abs(x - o.x) > 0.2) o.flip = x < o.x;
+    o.x = x;
+    const moving = !e.stunTicks && !this.client.paused;
+    const step = moving ? Math.floor(now / 170 + e.id * 0.37) % 2 : 0; // 2-frame walk: up / down
+    const k = ENEMY_SCALE[e.tier] ?? 0.8;
+    const feet = Math.round(y + (boss ? 16 : 10));
+    o.img
+      .setPosition(Math.round(x), feet - step)
+      .setScale(k * (o.flip ? -1 : 1), k * (step ? 0.97 : 1))
+      .setDepth(20 + y / 1000);
+    const hit = (this.hitFlash.get(e.id) ?? 0) > now;
+    if (hit) o.img.setTintFill(0xffffff);
+    else if (e.stunTicks) o.img.setTint(0x9fe8ff);
+    else if (e.burnTicks) o.img.setTint(Math.sin(now / 60 + e.id) > 0 ? 0xffb080 : 0xffd0a0);
+    else o.img.clearTint();
+    const bw = boss ? 40 : 20;
+    o.base.setPosition(Math.round(x), feet + 1).setDisplaySize(bw, boss ? 9 : 6).setTint(ENEMY_RING[e.tier] ?? 0xd32f2f).setAlpha(0.9);
+    const top = feet - o.img.frame.realHeight * k;
+    const eg = this.over;
+    if (e.tier === 'legend') {
+      eg.lineStyle(1, 0xffd54f, 0.5 + 0.3 * Math.sin(now / 200 + e.id));
+      eg.strokeEllipse(x, feet + 1, bw + 6, 9);
+    }
+    // HP bar (+ category letter on its left); boss: wide bar with the name above
+    const hw = boss ? 56 : 22;
+    const hy = Math.round(top - (boss ? 6 : 3));
+    eg.fillStyle(0x000000, 0.75);
+    eg.fillRect(x - hw / 2 - 1, hy - 1, hw + 2, boss ? 6 : 4);
+    eg.fillStyle(boss ? 0xff5252 : 0xef5350, 1);
+    eg.fillRect(x - hw / 2, hy, hw * Math.max(0, e.hp / e.maxHp), boss ? 4 : 2);
+    eg.fillStyle(LOOK.categoryColor[e.category], 1);
+    eg.fillRect(x - hw / 2 - 5, hy - 1, 3, boss ? 6 : 4); // category color tick
+    if (boss) {
+      if (!o.name) o.name = this.add.text(0, 0, BOSS_NAME[bossRound] ?? '보스', { fontSize: '11px', fontStyle: 'bold', color: '#ffcdd2', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(33);
+      o.name.setPosition(Math.round(x), hy - 2);
+    }
+    if (e.markTicks) {
+      eg.fillStyle(0xc04dff, 0.9);
+      eg.fillTriangle(x, hy - 12, x - 4, hy - 7, x + 4, hy - 7);
+      eg.fillTriangle(x, hy - 2, x - 4, hy - 7, x + 4, hy - 7);
+    }
+    if (e.breakTicks) {
+      eg.lineStyle(1, 0xffffff, 0.9);
+      eg.lineBetween(x + hw / 2 + 2, hy - 2, x + hw / 2 + 6, hy + 2);
+      eg.lineBetween(x + hw / 2 + 6, hy - 2, x + hw / 2 + 2, hy + 2);
+    }
   }
 
   /** Attack pulse factor: 1 -> PULSE_PEAK in PULSE_UP ms, back to 1 in PULSE_DOWN ms, both ease-out. */
@@ -913,43 +995,18 @@ export class GameScene extends Phaser.Scene {
       const p = c.paused ? enemyPos(e) : pointAt(GEO.paths[e.side], e.dist + spd * this.alpha);
       const x = px(p.x);
       const y = py(p.y);
+      seenE.add(e.id);
+      if (this.textures.exists(ENEMY_ATLAS)) {
+        this.drawEnemy(e, x, y, now);
+        continue;
+      }
       const half = e.tier === 'boss' ? T * 0.42 : e.tier === 'normal' ? T * 0.22 : T * 0.28;
       eg.fillStyle((this.hitFlash.get(e.id) ?? 0) > now ? 0xffffff : LOOK.factionColor[e.faction % LOOK.factionColor.length], 1);
       eg.fillRect(x - half, y - half, half * 2, half * 2);
-      eg.lineStyle(e.tier === 'normal' ? 2 : 3, e.tier === 'normal' ? LOOK.categoryColor[e.category] : 0xffffff, 1);
-      eg.strokeRect(x - half, y - half, half * 2, half * 2);
-      // status looks: frozen / stunned (ice), marked (violet eye), burning, armor broken
-      if (e.stunTicks) {
-        eg.fillStyle(0x7fe3ff, 0.45);
-        eg.fillRect(x - half, y - half, half * 2, half * 2);
-        eg.lineStyle(1, 0xe0faff, 1);
-        eg.strokeRect(x - half + 2, y - half + 2, half * 2 - 4, half * 2 - 4);
-      }
-      if (e.markTicks) {
-        eg.fillStyle(0xc04dff, 0.9);
-        eg.fillTriangle(x, y - half - 15, x - 4, y - half - 10, x + 4, y - half - 10);
-        eg.fillTriangle(x, y - half - 5, x - 4, y - half - 10, x + 4, y - half - 10);
-        eg.fillStyle(0xffffff, 1);
-        eg.fillRect(x - 1, y - half - 11, 2, 2);
-      }
-      if (e.burnTicks) {
-        eg.fillStyle(0xff7a1a, 0.35 + 0.25 * Math.sin(now / 60 + e.id));
-        eg.fillRect(x - half, y - half, half * 2, half * 2);
-      }
-      if (e.breakTicks) {
-        eg.lineStyle(1, 0xffffff, 0.9);
-        eg.lineBetween(x - half + 2, y - half + 2, x + half - 2, y + half - 2);
-        eg.lineBetween(x + half - 2, y - half + 2, x - half + 2, y + half - 2);
-      }
-      if (e.slowTicks > 0) {
-        eg.lineStyle(2, 0x80deea, 1);
-        eg.strokeRect(x - half - 3, y - half - 3, half * 2 + 6, half * 2 + 6);
-      }
       eg.fillStyle(0x000000, 0.7);
       eg.fillRect(x - half, y - half - 6, half * 2, 4);
       eg.fillStyle(0xef5350, 1);
       eg.fillRect(x - half, y - half - 6, half * 2 * Math.max(0, e.hp / e.maxHp), 4);
-      seenE.add(e.id);
       let t = this.enemyText.get(e.id);
       if (!t) {
         t = this.add
@@ -960,6 +1017,7 @@ export class GameScene extends Phaser.Scene {
       }
       t.setPosition(x, y);
     }
+    for (const [id, o] of this.enemyImg) if (!seenE.has(id)) (o.img.destroy(), o.base.destroy(), o.name?.destroy(), this.enemyImg.delete(id));
     for (const [id, t] of this.enemyText) if (!seenE.has(id)) (t.destroy(), this.enemyText.delete(id));
   }
 }

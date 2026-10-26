@@ -29,3 +29,6 @@ art/units/todo.txt
 art/vfx/raw/
 art/vfx/*.log
 art/vfx/grid.png
+art/enemies/raw/
+art/enemies/*.log
+art/enemies/grid.png
