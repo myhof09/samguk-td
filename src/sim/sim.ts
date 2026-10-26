@@ -134,7 +134,8 @@ export type Command =
   | { t: 'keep'; seat: Seat; unit: number; on: boolean }
   | { t: 'sell'; seat: Seat; unit: number }
   | { t: 'upgrade'; seat: Seat; group: number }
-  | { t: 'mergeTier'; seat: Seat; tier: number }; // 합성 panel row: every set of that tier at once
+  | { t: 'mergeTier'; seat: Seat; tier: number } // 합성 panel row: every set of that tier at once
+  | { t: 'refund'; seat: Seat; group: number }; // undo the highest level of an upgrade line (for refundRate of its cost)
 
 export type SimEvent =
   | { e: 'shot'; unit: number; enemy: number; x0: number; y0: number; x1: number; y1: number; category: Category }
@@ -143,6 +144,7 @@ export type SimEvent =
   | { e: 'leak'; damage: number; side: 0 | 1; tier: EnemyTier } // side: the path it came along (0 = A, 1 = B)
   | { e: 'resist'; enemy: number; x: number; y: number } // a boss shrugged off part of a control effect
   | { e: 'merge'; team: TeamId; from: string; to: string }
+  | { e: 'refund'; team: TeamId; seat: Seat; group: number; coins: number; level: number } // level: after the refund
   | { e: 'mergeBatch'; team: TeamId; tier: number; results: string[] } // a 합성 row: the result of every set
   | { e: 'draw'; team: TeamId; def: string }
   | { e: 'reject'; seat: Seat; reason: string }
@@ -216,6 +218,14 @@ export function canStandOn(def: UnitDef, cell: number): boolean {
 export function upgradeCost(s: SimState, team: TeamId, group: number): number {
   const lvl = s.teams[team].upgrades[group];
   return BALANCE.upgrades.baseCost[group] + BALANCE.upgrades.costPerLevel[group] * lvl;
+}
+
+/** Coins back for refunding the highest level of an upgrade line (0 at level 0): refundRate of what it cost. */
+export function refundValue(s: SimState, team: TeamId, group: number): number {
+  const lvl = s.teams[team].upgrades[group];
+  if (!lvl) return 0;
+  const paid = BALANCE.upgrades.baseCost[group] + BALANCE.upgrades.costPerLevel[group] * (lvl - 1);
+  return Math.floor(paid * BALANCE.upgrades.refundRate);
 }
 
 export function unitRange(def: UnitDef): number {
@@ -437,6 +447,16 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
       if (T.coins < cost) return reject(ev, c.seat, '코인 부족');
       T.coins -= cost;
       T.upgrades[g]++;
+      return;
+    }
+    case 'refund': {
+      const g = c.group;
+      if (g !== 0 && g !== 1 && g !== 2) return;
+      const coins = refundValue(s, team, g);
+      if (!T.upgrades[g]) return reject(ev, c.seat, '되돌릴 강화가 없어요');
+      T.upgrades[g]--;
+      T.coins += coins;
+      ev.push({ e: 'refund', team, seat: c.seat, group: g, coins, level: T.upgrades[g] });
       return;
     }
   }

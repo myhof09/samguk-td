@@ -205,7 +205,7 @@ describe('castle damage', () => {
     step(s);
     expect(s.castleHp).toBe(100 - (dmg.normal + dmg.rare + dmg.elite + dmg.legend + dmg.boss));
     expect(s.phase).toBe('running');
-    for (let i = 0; i < 3; i++) s.enemies.push(mk('boss'));
+    for (let i = 0; i < Math.ceil(s.castleHp / dmg.boss); i++) s.enemies.push(mk('boss'));
     step(s);
     expect(s.castleHp).toBe(0);
     expect(s.phase).toBe('lost');

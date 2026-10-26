@@ -21,6 +21,7 @@ import {
   unitAttack,
   unitRange,
   upgradeCost,
+  refundValue,
   type Seat,
   type SimEvent,
   type TeamId,
@@ -107,6 +108,8 @@ function helpHtml(): string {
     <p><b>직접 합성</b>: 유닛을 클릭하면 짝이 될 수 있는 유닛이 빛나고(흰색 = 같은 등급), 한 번 더 클릭하면 합성. 병사는 같은 병종이면 등급이 달라도 되고(가장 낮은 등급 기준, 확인 창), 무장은 같은 등급끼리.</p>
     <p>결과 등급(묶음의 가장 낮은 등급 기준): 그대로 ${BALANCE.merge.tierGainWeights[0]}% · +1 ${BALANCE.merge.tierGainWeights[1]}% · +2 ${BALANCE.merge.tierGainWeights[2]}% · +3 ${BALANCE.merge.tierGainWeights[3]}% (최대 고대).
     병사는 병종이 유지되고, 무장은 묶음에서 가장 많은 병종이 됩니다.</p>
+    <h2>강화 되돌리기</h2>
+    <p>강화 버튼 옆 ↩: 그 줄의 가장 높은 단계를 1단계 되돌리고, 그 단계에 쓴 코인의 ${Math.round(BALANCE.upgrades.refundRate * 100)}%(내림)를 돌려받습니다. 팀 전체 유닛이 약해지니 꼭 필요할 때만(예: 후반에 중요한 뽑기를 위해). 팀원 누구나 할 수 있어요.</p>
     <h2>등급</h2>
     <p>${tiers}</p>
     <h2>조작</h2>
@@ -166,8 +169,23 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     b.onclick = () => client.send({ t: 'upgrade', seat: client.seat, group });
     return b;
   });
+  // ↩: refund the highest level of a line (shown above level 0; confirm first)
+  const refunds = [0, 1, 2].map((group) => {
+    const b = el('button', 'wbtn refund', '↩');
+    b.onclick = () => {
+      const n = refundValue(client.sim, client.team, group);
+      if (n > 0 && window.confirm(`강화를 1단계 되돌리고 ${n}원을 돌려받습니다. 팀 전체 유닛이 약해집니다.`)) client.send({ t: 'refund', seat: client.seat, group });
+    };
+    return b;
+  });
   const right = el('div', 'col ups');
-  right.append(...ups);
+  right.append(
+    ...ups.map((b, g) => {
+      const row = el('div', 'uprow');
+      row.append(b, refunds[g]);
+      return row;
+    }),
+  );
   // spectators: which team to follow, and the empty seats to join (instead of the action buttons)
   const viewBtns = ([0, 1] as TeamId[]).map((team) => {
     const b = el('button', 'wbtn', `${team === 0 ? 'A' : 'B'}팀 보기`);
@@ -496,7 +514,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       if (e.e === 'merge' && batched.has(e.team)) continue;
       if (e.e === 'round') client.addLog(`라운드 ${e.round} 시작${isBossRound(e.round) ? ' — 보스!' : ''}`, 'round');
       else if (e.e === 'draw' && getDef(e.def).tier >= 3) client.addLog(`${e.team === 0 ? 'A' : 'B'}팀 뽑기: ${TIER_KO[getDef(e.def).tier]} ${getDef(e.def).name}!`, 'good');
-      else if (e.e === 'mergeBatch' && e.team === client.team) {
+      else if (e.e === 'refund' && e.team === client.team) {
+        const who = client.net?.players.find((p) => p.seat === e.seat)?.nick ?? SEAT_NAMES[e.seat];
+        client.addLog(`${who}: ${GROUP_KO[e.group]} 강화 되돌림 Lv${e.level + 1}→${e.level} (+${e.coins}원)`, 'warn');
+      } else if (e.e === 'mergeBatch' && e.team === client.team) {
         // "일반 합성: 3쌍 → 숙련 2, 정예 1"
         const n = new Map<number, number>();
         for (const d of e.results) n.set(getDef(d).tier, (n.get(getDef(d).tier) ?? 0) + 1);
@@ -582,6 +603,9 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const max = T.upgrades[g] >= BALANCE.upgrades.maxLevel;
       b.innerHTML = `<span>${GROUP_KO[g]} 강화</span><small>Lv${T.upgrades[g]}${max ? ' 최대' : ` · ${cost}원`}</small>`;
       b.disabled = T.coins < cost || max;
+      const back = refundValue(s, team, g);
+      refunds[g].style.display = back > 0 && !spectating ? '' : 'none';
+      refunds[g].title = `강화 1단계 되돌리기 (+${back}원)`;
     });
     upInfo.innerHTML = ups.map((_, g) => `<div>${GROUP_KO[g]} Lv${T.upgrades[g]}</div>`).join('');
     viewBtns.forEach((b, i) => b.classList.toggle('on', team === i));

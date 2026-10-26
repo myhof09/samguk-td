@@ -1431,3 +1431,18 @@ ul.credits li {
   justify-content: space-between;
   font-size: 13px;
 }
+
+/* upgrade refund (↩) beside each upgrade button */
+.mybar .uprow {
+  display: flex;
+  gap: 3px;
+  flex: 1;
+}
+.mybar .uprow .up {
+  flex: 1;
+}
+.mybar .uprow .refund {
+  width: 22px;
+  padding: 0;
+  font-size: 13px;
+}

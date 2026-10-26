@@ -31,7 +31,7 @@ export const BALANCE = {
 
   castle: {
     hp: 100,
-    damageByEnemyTier: { normal: 1, rare: 2, elite: 4, legend: 8, boss: 25 } as Record<EnemyTier, number>,
+    damageByEnemyTier: { normal: 1, rare: 2, elite: 4, legend: 8, boss: 12 } as Record<EnemyTier, number>,
   },
 
   // Bosses resist control and cannot be executed (applies to every current and future effect).
@@ -53,7 +53,7 @@ export const BALANCE = {
   draw: {
     cost: 5,
     // weights per unit tier (normal, skilled, elite, rare, legend, ancient), in percent
-    tierWeights: [50, 30, 10, 8, 1.5, 0.5],
+    tierWeights: [40, 30, 20, 8, 1.5, 0.5],
   },
 
   merge: {
@@ -129,10 +129,11 @@ export const BALANCE = {
   upgrades: {
     // tier groups: 0 = normal/skilled/elite, 1 = rare/legend, 2 = ancient
     groupOfTier: [0, 0, 0, 1, 1, 2],
-    baseCost: [20, 40, 80],
-    costPerLevel: [10, 20, 40],
-    atkPerLevel: [0.1, 0.1, 0.1],
+    baseCost: [5, 10, 20],
+    costPerLevel: [3, 6, 12],
+    atkPerLevel: [0.5, 0.5, 0.5],
     maxLevel: 20,
+    refundRate: 0.8, // refund of the highest level: this share of what it cost, rounded down
   },
 
   rounds: {
@@ -140,8 +141,8 @@ export const BALANCE = {
     seconds: 40,
     prepSeconds: 5, // before round 1
     bossEvery: 10,
-    allowanceBase: 8,
-    allowancePerRound: 1,
+    allowanceBase: 5,
+    allowancePerRound: 0,
     // enemies per side per normal round = base + perRound * (round - 1)
     enemiesBase: 10,
     enemiesPerRound: 0.25,
@@ -155,21 +156,21 @@ export const BALANCE = {
     // per-enemy chance of rarer tier: base + perRound * (round - 1)
     tierChance: {
       rare: { base: 0.03, perRound: 0.006, fromRound: 3 },
-      elite: { base: 0.02, perRound: 0.003, fromRound: 12 },
-      legend: { base: 0.01, perRound: 0.002, fromRound: 25 },
+      elite: { base: 0.02, perRound: 0.005, fromRound: 12 },
+      legend: { base: 0.01, perRound: 0.003, fromRound: 25 },
     },
   },
 
   enemies: {
     // hp = baseHp * (1 + linear*(r-1) + quad*(r-1)^2) * tierHp * hpMult
-    baseHp: 30,
+    baseHp: 100,
     // single difficulty: overall enemy HP multiplier, set by `npm run tune` (greedy bot clear rate ~5%, hell level)
-    hpMult: 1.345,
-    hpLinear: 0.3,
-    hpQuad: 0.065,
-    tierHp: { normal: 1, rare: 3, elite: 7, legend: 16, boss: 60 } as Record<EnemyTier, number>,
+    hpMult: 1.01,
+    hpLinear: 1.0,
+    hpQuad: -0.008,
+    tierHp: { normal: 1, rare: 3, elite: 7, legend: 16, boss: 22 } as Record<EnemyTier, number>,
     speed: { normal: 2.0, rare: 1.9, elite: 1.8, legend: 1.7, boss: 1.3 } as Record<EnemyTier, number>, // tiles/s
-    killCoins: { normal: 1, rare: 3, elite: 6, legend: 15, boss: 40 } as Record<EnemyTier, number>,
+    killCoins: { normal: 0, rare: 1, elite: 1, legend: 2, boss: 5 } as Record<EnemyTier, number>,
   },
 
   bot: {
