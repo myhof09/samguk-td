@@ -167,3 +167,14 @@ Rules in `src/net/seats.ts` (pure, tested in `test/room.test.ts`), applied by th
 - AFK unchanged (3 rounds without a command -> 15 s warning -> seat freed).
 - After a game every seat frees and its players have 5 s to sit first; then everyone.
 - Everything is pushed in the existing `lobby` message (players with `readyBy`, `priorityUntil`); no polling.
+
+## Records (since 2026-10-27)
+
+- Identity: a random secret id in the browser's localStorage, sent as `u=` when connecting to `/room`; the room
+  publishes only `pub` = the first 8 bytes of SHA-256("samguk:" + id), hex. Profiles are keyed by `pub`.
+- At a game's end the host's client sends a summary of the deterministic state with `end` (team damage, kills, draws,
+  first ancient). A game that ends without it (surrender, timeout) makes the room ask one seated player (`sum_req`,
+  answer `summary`, 3 s timeout). The room only checks plausibility.
+- Every player seated at the end with 10+ rounds seated is recorded: the room calls `Lobby.record(games)`, which reads
+  and writes each profile key `p:<pub>` once and the rankings key `hof` once (`src/net/records.ts`). No writes during play.
+- `GET /profile?p=<pub>` and `GET /hof` on the room Worker: one storage read each, CORS for the game's origins.
