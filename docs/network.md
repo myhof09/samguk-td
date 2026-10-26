@@ -95,3 +95,19 @@ Limits of the estimate: it assumes 128 MB billing while awake; long pauses (60 s
 | DO duration | in game 0 extra (the room is awake anyway); in a waiting room a message may wake the hibernated room for ~10 s ≈ ≤1.3 GB-s (inside the 300 GB-s misc reserve) |
 
 Updated per-game estimate (4 players, full game, ~100 chat lines): DO requests ≈ 210 (lockstep) + 5 (chat) + 8 (room list 6 + budget 2) ≈ 225.
+
+## If we ever allow multiple rooms (DO duration, measured 2026-10-26, not implemented)
+Not needed in single-room mode: one room DO awake 24 h is ~0.128 GB × 86,400 s ≈ 11,000 GB-s, under the free 13,000 GB-s/day.
+
+Findings:
+- The room DO already uses the WebSocket Hibernation API (`ctx.acceptWebSocket` + `webSocketMessage`). It still never hibernates during a game because the turn clock (`setInterval(turn, NET.turnMs = 150)`) keeps it in memory: 128 MB × (2,405 s game at x1 + 120 s empty-room grace) ≈ **323 GB-s per game** → (10,400 − 300 misc) / 323 ≈ **31 games/day**.
+- The state hash (every 200 ticks), chat and command messages do not add awake time (the DO is awake anyway); they only add requests (~210 per game, far under 100k/day).
+- Measured on the new account (one 3-round test game): Room ≈ 28 GB-s, Lobby ≈ 0.08 GB-s.
+
+Options (GB-s per game → daily cap):
+1. Command-driven sealing instead of the timer (seal turns when a command or a client heartbeat arrives; let the DO hibernate between them): ≈ 25–60 GB-s in theory (170–400 games); realistically ~100–150 GB-s with clients sending something every ~0.5–0.75 s → **~65–100 games/day**.
+2. State hash every 600 or 1200 ticks: no change in GB-s (still 31/day); requests ~210 → ~170 per game.
+3. Batching / limiting client messages: no change in GB-s; fewer requests only.
+4. 30-minute games: ≈ 246 GB-s → 41 games/day.
+
+Recommendation: **option 1 + state hash every 600 ticks** (≈ 80 games/day), keeping lockstep: the room seals ticks only up to the slowest client heartbeat, clients keep simulating only sealed ticks, a 0.5 s heartbeat carries "I am at tick N" when there is no input; desync detection stays (hash every 30 s).
