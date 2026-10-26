@@ -26,3 +26,6 @@ art/units/raw/
 art/units/*.log
 art/units/grid.png
 art/units/todo.txt
+art/vfx/raw/
+art/vfx/*.log
+art/vfx/grid.png

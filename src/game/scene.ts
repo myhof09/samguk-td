@@ -28,6 +28,8 @@ import { MapArt, PX_OVAL } from './mapart';
 import { GENERAL_INFO } from './generalInfo';
 import { requestMerge } from './merge';
 import { prefs } from './prefs';
+import { SkillFx } from './skillfx';
+import { Vfx } from './vfx';
 
 export const CATEGORY_KO: Record<Category, string> = { sword: '검', spear: '창', cavalry: '기병', bow: '궁', strategist: '책략' };
 export const TIER_KO = ['일반', '숙련', '정예', '희귀', '전설', '고대'];
@@ -184,6 +186,9 @@ export class GameScene extends Phaser.Scene {
   private hud!: Phaser.GameObjects.Graphics;
   private hpPanel = new Phaser.Geom.Rectangle();
   private centerPanel = new Phaser.Geom.Rectangle();
+  private vfx!: Vfx;
+  private skillFx!: SkillFx;
+  private hitFlash = new Map<number, number>(); // enemy id -> flash white until (ms)
   private floats: { t: Phaser.GameObjects.Text; x: number; y: number; born: number; total: number; crit: boolean }[] = [];
 
   constructor(private client: Client) {
@@ -206,6 +211,7 @@ export class GameScene extends Phaser.Scene {
       this.hasSprite.add(`g:${name}`);
     }
     MapArt.preload(this);
+    Vfx.preload(this);
   }
 
   create() {
@@ -235,6 +241,8 @@ export class GameScene extends Phaser.Scene {
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onMove(p));
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.onUp(p));
     this.input.on('gameout', () => this.cancelPress());
+    this.vfx = new Vfx(this);
+    this.skillFx = new SkillFx(this.vfx, { px, py, unit: (id) => this.unitFx(id) });
     this.client.onEvents((ev) => this.onSimEvents(ev));
   }
 
@@ -453,7 +461,7 @@ export class GameScene extends Phaser.Scene {
     const t0 = this.attackAt.get(id);
     if (t0 === undefined) return 1;
     const t = now - t0;
-    if (t >= PULSE_UP + PULSE_DOWN) {
+    if (t < 0 || t >= PULSE_UP + PULSE_DOWN) {
       this.attackAt.delete(id);
       return 1;
     }
@@ -496,10 +504,12 @@ export class GameScene extends Phaser.Scene {
   private onSimEvents(ev: SimEvent[]) {
     const now = this.time.now;
     for (const e of ev) {
+      this.skillFx.handle(e);
       if (e.e === 'shot') {
-        this.shots.push({ x0: px(e.x0), y0: py(e.y0), x1: px(e.x1), y1: py(e.y1), color: LOOK.categoryColor[e.category], until: now + 90 });
+        if (!this.vfx.ready) this.shots.push({ x0: px(e.x0), y0: py(e.y0), x1: px(e.x1), y1: py(e.y1), color: LOOK.categoryColor[e.category], until: now + 90 });
         this.attackAt.set(e.unit, now);
       } else if (e.e === 'dmg') {
+        this.hitFlash.set(e.enemy, now + 34); // white for ~1-2 frames
         this.floatDamage(px(e.x), py(e.y) - 14, e.amount, LOOK.damageColor[e.counter], e.crit);
       } else if (e.e === 'resist') {
         if ((this.resistShown.get(e.enemy) ?? 0) < now) {
@@ -513,6 +523,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
     if (this.shots.length > 300) this.shots.splice(0, this.shots.length - 300);
+    if (this.hitFlash.size > 400) for (const [id, t] of this.hitFlash) if (t < now) this.hitFlash.delete(id);
   }
 
   /** Keep floating numbers inside the play area (not piled at the spawn gates on the screen edge). */
@@ -537,7 +548,7 @@ export class GameScene extends Phaser.Scene {
     let yy = y;
     for (let k = 0; k < 4 && this.floats.some((f) => Math.abs(f.t.x - x) < 30 && Math.abs(f.t.y - yy) < 13); k++) yy -= 13;
     const t = this.add
-      .text(x + (Math.random() - 0.5) * 6, yy, crit ? `${amount}!` : `${amount}`, { fontSize: `${crit ? 16 : 12}px`, color, fontStyle: 'bold', stroke: '#000', strokeThickness: 3 })
+      .text(x + (Math.random() - 0.5) * 6, yy, crit ? `${amount}!` : `${amount}`, { fontSize: `${crit ? 16 : amount >= 1000 ? 14 : 12}px`, color: crit ? '#ffd54f' : color, fontStyle: 'bold', stroke: '#000', strokeThickness: 3 })
       .setOrigin(0.5)
       .setDepth(34);
     const f = { t, x, y, born: now, total: amount, crit };
@@ -622,10 +633,20 @@ export class GameScene extends Phaser.Scene {
 
   // ------------------------------------------------------------ frame
 
+  /** Screen position and def of a unit (for effects). */
+  private unitFx(id: number) {
+    const u = this.client.sim.units.find((o) => o.id === id);
+    if (!u || u.cell < 0) return undefined;
+    const p = this.unitScreenPos(u);
+    return { x: p.x, y: p.y, def: getDef(u.def) };
+  }
+
   update() {
     this.alpha = this.client.alpha();
     this.art.update(this.time.now, this.client.sim.castleHp, this.client.sim.faction);
     this.render();
+    this.vfx.update(this.time.now);
+    this.skillFx.ambient(this.time.now, this.client.sim, (id) => this.unitFx(id));
   }
 
   private render() {
@@ -859,14 +880,38 @@ export class GameScene extends Phaser.Scene {
     for (const e of s.enemies) {
       let spd = BALANCE.enemies.speed[e.tier] / BALANCE.ticksPerSecond;
       if (e.slowTicks > 0) spd *= 1 - e.slow;
+      if (e.stunTicks) spd = 0;
       const p = c.paused ? enemyPos(e) : pointAt(GEO.paths[e.side], e.dist + spd * this.alpha);
       const x = px(p.x);
       const y = py(p.y);
       const half = e.tier === 'boss' ? T * 0.42 : e.tier === 'normal' ? T * 0.22 : T * 0.28;
-      eg.fillStyle(LOOK.factionColor[e.faction % LOOK.factionColor.length], 1);
+      eg.fillStyle((this.hitFlash.get(e.id) ?? 0) > now ? 0xffffff : LOOK.factionColor[e.faction % LOOK.factionColor.length], 1);
       eg.fillRect(x - half, y - half, half * 2, half * 2);
       eg.lineStyle(e.tier === 'normal' ? 2 : 3, e.tier === 'normal' ? LOOK.categoryColor[e.category] : 0xffffff, 1);
       eg.strokeRect(x - half, y - half, half * 2, half * 2);
+      // status looks: frozen / stunned (ice), marked (violet eye), burning, armor broken
+      if (e.stunTicks) {
+        eg.fillStyle(0x7fe3ff, 0.45);
+        eg.fillRect(x - half, y - half, half * 2, half * 2);
+        eg.lineStyle(1, 0xe0faff, 1);
+        eg.strokeRect(x - half + 2, y - half + 2, half * 2 - 4, half * 2 - 4);
+      }
+      if (e.markTicks) {
+        eg.fillStyle(0xc04dff, 0.9);
+        eg.fillTriangle(x, y - half - 15, x - 4, y - half - 10, x + 4, y - half - 10);
+        eg.fillTriangle(x, y - half - 5, x - 4, y - half - 10, x + 4, y - half - 10);
+        eg.fillStyle(0xffffff, 1);
+        eg.fillRect(x - 1, y - half - 11, 2, 2);
+      }
+      if (e.burnTicks) {
+        eg.fillStyle(0xff7a1a, 0.35 + 0.25 * Math.sin(now / 60 + e.id));
+        eg.fillRect(x - half, y - half, half * 2, half * 2);
+      }
+      if (e.breakTicks) {
+        eg.lineStyle(1, 0xffffff, 0.9);
+        eg.lineBetween(x - half + 2, y - half + 2, x + half - 2, y + half - 2);
+        eg.lineBetween(x + half - 2, y - half + 2, x - half + 2, y + half - 2);
+      }
       if (e.slowTicks > 0) {
         eg.lineStyle(2, 0x80deea, 1);
         eg.strokeRect(x - half - 3, y - half - 3, half * 2 + 6, half * 2 + 6);

@@ -2,12 +2,17 @@
 
 const KEY = 'samguk-prefs';
 
-function load(): { generalNames: boolean } {
+interface Prefs {
+  generalNames: boolean; // name labels under generals
+  reduceFx: boolean; // 효과 줄이기: half particles, no screen shake / flash
+}
+
+function load(): Prefs {
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as { generalNames?: boolean };
-    return { generalNames: v.generalNames ?? true };
+    const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Prefs>;
+    return { generalNames: v.generalNames ?? true, reduceFx: v.reduceFx ?? false };
   } catch {
-    return { generalNames: true };
+    return { generalNames: true, reduceFx: false };
   }
 }
 

@@ -114,7 +114,7 @@ export type Command =
 
 export type SimEvent =
   | { e: 'shot'; unit: number; enemy: number; x0: number; y0: number; x1: number; y1: number; category: Category }
-  | { e: 'dmg'; x: number; y: number; amount: number; dealt: number; counter: number; crit: boolean; category: Category }
+  | { e: 'dmg'; enemy: number; x: number; y: number; amount: number; dealt: number; counter: number; crit: boolean; category: Category }
   | { e: 'kill'; x: number; y: number; coins: number; team: TeamId }
   | { e: 'leak'; damage: number }
   | { e: 'resist'; enemy: number; x: number; y: number } // a boss shrugged off part of a control effect
@@ -641,7 +641,7 @@ function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: 
   dmg = Math.max(1, Math.round(dmg));
   const dealt = Math.min(dmg, Math.max(0, e.hp));
   e.hp -= dmg;
-  ev.push({ e: 'dmg', x: e.x, y: e.y, amount: dmg, dealt, counter: ci, crit, category: def.category });
+  ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: dmg, dealt, counter: ci, crit, category: def.category });
   const armor = def.category === 'strategist' ? BALANCE.units.armorDownByTier[def.tier] : 0;
   if (armor > 0 && armor >= (e.armorDown ?? 0)) {
     e.armorDown = armor;
@@ -650,7 +650,7 @@ function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: 
   const slow = BALANCE.units.byCategory[def.category].slow ?? 0;
   if (slow > 0 && e.hp > 0) applyControl(e, slow, BALANCE.units.strategistSlowTicks, ev);
   if (e.hp > 0 && def.skill === 'xiahoudun' && e.hp < e.maxHp * SK.xiahoudun.below && canExecute(e)) {
-    ev.push({ e: 'dmg', x: e.x, y: e.y, amount: e.hp, dealt: e.hp, counter: ci, crit: true, category: def.category });
+    ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: e.hp, dealt: e.hp, counter: ci, crit: true, category: def.category });
     ev.push({ e: 'skill', unit: u.id, id: 'xiahoudun', x: e.x, y: e.y });
     e.hp = 0;
   }
@@ -663,7 +663,7 @@ function burn(s: SimState, e: Enemy, amount: number, team: TeamId, ev: SimEvent[
   const dmg = Math.max(1, Math.round(amount));
   const dealt = Math.min(dmg, e.hp);
   e.hp -= dmg;
-  ev.push({ e: 'dmg', x: e.x, y: e.y, amount: dmg, dealt, counter: 0, crit: false, category: 'bow' });
+  ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: dmg, dealt, counter: 0, crit: false, category: 'bow' });
   if (e.hp <= 0) killed(s, team, e, 0, ev);
 }
 

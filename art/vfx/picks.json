@@ -1,0 +1,167 @@
+{
+ "flash": {
+  "file": "flash_00003_.png",
+  "rot": 0
+ },
+ "ring": {
+  "file": "ring_00001_.png",
+  "rot": 0
+ },
+ "spark": {
+  "file": "spark_00001_.png",
+  "rot": 0
+ },
+ "burst": {
+  "file": "burst_00001_.png",
+  "rot": 0
+ },
+ "caocao": {
+  "file": "caocao_00001_.png",
+  "rot": 0
+ },
+ "coin": {
+  "file": "coin_00001_.png",
+  "rot": 0
+ },
+ "ganning": {
+  "file": "ganning_00001_.png",
+  "rot": 0
+ },
+ "gongsunzan": {
+  "file": "gongsunzan_00001_.png",
+  "rot": 0
+ },
+ "guanyu": {
+  "file": "guanyu_00001_.png",
+  "rot": 0
+ },
+ "guojia": {
+  "file": "guojia_00001_.png",
+  "rot": 0
+ },
+ "liubei": {
+  "file": "liubei_00001_.png",
+  "rot": 0
+ },
+ "lubu": {
+  "file": "lubu_00001_.png",
+  "rot": 0
+ },
+ "lubu_charge": {
+  "file": "lubu_charge_00001_.png",
+  "rot": 0
+ },
+ "lumeng": {
+  "file": "lumeng_00001_.png",
+  "rot": 0
+ },
+ "lusu": {
+  "file": "lusu_00001_.png",
+  "rot": 0
+ },
+ "luxun": {
+  "file": "luxun_00001_.png",
+  "rot": 0
+ },
+ "machao": {
+  "file": "machao_00001_.png",
+  "rot": 0
+ },
+ "simayi": {
+  "file": "simayi_00001_.png",
+  "rot": 0
+ },
+ "yanliang": {
+  "file": "yanliang_00001_.png",
+  "rot": 0
+ },
+ "zhangfei": {
+  "file": "zhangfei_00001_.png",
+  "rot": 0
+ },
+ "zhanghe": {
+  "file": "zhanghe_00001_.png",
+  "rot": 0
+ },
+ "zhangliao": {
+  "file": "zhangliao_00001_.png",
+  "rot": 0
+ },
+ "zhouyu": {
+  "file": "zhouyu_00001_.png",
+  "rot": 0
+ },
+ "zhugeliang": {
+  "file": "zhugeliang_00001_.png",
+  "rot": 0
+ },
+ "xuchu": {
+  "file": "xuchu_00001_.png",
+  "rot": 0,
+  "thr": 95
+ },
+ "arrow": {
+  "file": "arrow_00001_.png",
+  "rot": 90
+ },
+ "slash": {
+  "file": "slash_00003_.png",
+  "rot": 0
+ },
+ "thrust": {
+  "file": "thrust_00004_.png",
+  "rot": -90
+ },
+ "streak": {
+  "file": "thrust_00003_.png",
+  "rot": -90
+ },
+ "smoke": {
+  "file": "smoke_00003_.png",
+  "rot": 0
+ },
+ "dianwei": {
+  "file": "dianwei_00005_.png",
+  "rot": 0
+ },
+ "fire": {
+  "file": "fire_00005_.png",
+  "rot": 0
+ },
+ "huangzhong": {
+  "file": "huangzhong_00001_.png",
+  "rot": -90
+ },
+ "sunce": {
+  "file": "sunce_00001_.png",
+  "rot": 90
+ },
+ "sunjian": {
+  "file": "sunjian_00001_.png",
+  "rot": 0
+ },
+ "taishici": {
+  "file": "taishici_00001_.png",
+  "rot": -90
+ },
+ "weiyan": {
+  "file": "weiyan_00003_.png",
+  "rot": 0
+ },
+ "xiahoudun": {
+  "file": "xiahoudun_00003_.png",
+  "rot": 0
+ },
+ "xiahouyuan": {
+  "file": "xiahouyuan_00001_.png",
+  "rot": -45
+ },
+ "xuhuang": {
+  "file": "xuhuang_00003_.png",
+  "rot": 0
+ },
+ "zhaoyun": {
+  "file": "zhaoyun_00003_.png",
+  "rot": -90
+ }
+}

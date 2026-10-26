@@ -1,0 +1,294 @@
+// Which effect each sim event plays: soldier attacks by category (bigger / brighter per tier), every general's
+// own signature effect, line / road skills as a chain of bursts, plus ambient effects (fires, auras).
+
+import type { Category } from '../../config/balance';
+import type { SimEvent, SimState, UnitDef } from '../sim';
+import { prefs } from './prefs';
+import type { Vfx } from './vfx';
+
+/** Every general's effect color (all different). */
+export const FX_COLOR: Record<string, number> = {
+  caocao: 0xffc83a,
+  guanyu: 0x37e070,
+  lubu: 0xff2e2e,
+  zhouyu: 0xff7a1a,
+  zhugeliang: 0x3cd2ff,
+  liubei: 0xffa8cc,
+  zhangliao: 0x3d7dff,
+  zhangfei: 0x9a5cff,
+  sunce: 0xffb02e,
+  zhaoyun: 0xe8f4ff,
+  machao: 0xffe36a,
+  simayi: 0xc04dff,
+  luxun: 0xff4a20,
+  xiahoudun: 0xff2050,
+  xuchu: 0xd98a3a,
+  weiyan: 0xc01828,
+  ganning: 0xffd84a,
+  dianwei: 0xff8a1a,
+  zhanghe: 0x40ff80,
+  xuhuang: 0xdde6ff,
+  xiahouyuan: 0x4aa8ff,
+  huangzhong: 0xfff0a0,
+  taishici: 0xc884ff,
+  yanliang: 0xffa040,
+  gongsunzan: 0xffffff,
+  sunjian: 0xff8020,
+  lumeng: 0xfff2b0,
+  lusu: 0xffd040,
+  guojia: 0x80ffb0,
+};
+
+/** Soldiers' basic attack colors: sword orange, spear green, cavalry red, bow blue, strategist purple. */
+export const CAT_FX: Record<Category, number> = {
+  sword: 0xff9a2e,
+  spear: 0x4adf5a,
+  cavalry: 0xff4040,
+  bow: 0x4a90ff,
+  strategist: 0xb060ff,
+};
+
+export interface FxView {
+  px: (tx: number) => number;
+  py: (ty: number) => number;
+  unit: (id: number) => { x: number; y: number; def: UnitDef } | undefined;
+}
+
+type Ev<K extends SimEvent['e']> = Extract<SimEvent, { e: K }>;
+
+export class SkillFx {
+  private nextAmbient = new Map<string, number>();
+
+  constructor(private v: Vfx, private view: FxView) {}
+
+  handle(e: SimEvent) {
+    if (!this.v.ready) return;
+    if (e.e === 'shot') this.shot(e);
+    else if (e.e === 'skill') this.skill(e);
+    else if (e.e === 'kill') this.v.sparks(this.view.px(e.x), this.view.py(e.y), 0xffffff, 5, 60, 260);
+    else if (e.e === 'bonus') this.bonus(e);
+  }
+
+  // ---------------------------------------------------------------- basic attacks
+
+  private shot(e: Ev<'shot'>) {
+    const u = this.view.unit(e.unit);
+    if (!u) return;
+    const ax = this.view.px(e.x0);
+    const ay = this.view.py(e.y0);
+    const bx = this.view.px(e.x1);
+    const by = this.view.py(e.y1);
+    const d = u.def;
+    if (!d.skill) return this.soldier(d.category, [0.75, 0.9, 1.05][d.tier] ?? 1, CAT_FX[d.category], ax, ay, bx, by);
+    const c = FX_COLOR[d.skill] ?? CAT_FX[d.category];
+    const v = this.v;
+    switch (d.skill) {
+      case 'dianwei':
+        return v.fx('dianwei', bx, by, { dur: 260, s0: 0.35, s1: 0.5 }), v.sparks(bx, by, c, 6, 90);
+      case 'xuchu':
+        return v.fx('xuchu', bx, by + 6, { dur: 420, s0: 0.4, s1: 0.55, a1: 0 }), v.burst(bx, by, c, 1.1), v.shake(60, 0.002);
+      case 'weiyan':
+        return v.fx('weiyan', bx, by, { dur: 260, s0: 0.4, s1: 0.55 }), v.sparks(bx, by, c, 5, 80);
+      case 'machao':
+        return this.soldier('cavalry', 1.1, c, ax, ay, bx, by), v.fx('machao', bx, by - 6, { dur: 320, s0: 0.25, s1: 0.4, a0: 0.9 });
+      case 'zhanghe':
+        return this.soldier('spear', 1.1, c, ax, ay, bx, by), v.fx('zhanghe', bx, by - 16, { dur: 500, s0: 0.6, s1: 0.8, vy: -18 });
+      case 'yanliang':
+        return this.soldier('cavalry', 1.1, c, ax, ay, bx, by), v.fx('yanliang', bx, by, { dur: 300, s0: 0.3, s1: 0.5, a0: 0.8 });
+      case 'sunjian':
+        return this.soldier('cavalry', 1.1, c, ax, ay, bx, by), v.fx('sunjian', bx, by, { dur: 280, s0: 0.35, s1: 0.45 });
+      case 'xiahouyuan':
+        return v.projectile('xiahouyuan', ax, ay, bx, by, 90, { s0: 0.45, tint: undefined }, c, () => v.burst(bx, by, c, 0.6));
+      case 'taishici': {
+        const rot = Math.atan2(by - ay, bx - ax);
+        for (const da of [-0.28, 0, 0.28]) {
+          const L = Math.hypot(bx - ax, by - ay);
+          const tx = ax + Math.cos(rot + da) * L;
+          const ty = ay + Math.sin(rot + da) * L;
+          v.projectile('arrow', ax, ay, tx, ty, 140, { s0: 0.8, tint: c }, c, () => v.burst(tx, ty, c, 0.6));
+        }
+        return v.fx('taishici', ax, ay, { dur: 240, s0: 0.35, s1: 0.5, rot });
+      }
+      default:
+        return this.soldier(d.category, 1.15, c, ax, ay, bx, by);
+    }
+  }
+
+  /** Soldier-style attack by category: sword arc, spear line, cavalry streak, bow arrow, strategist burst. */
+  private soldier(cat: Category, k: number, c: number, ax: number, ay: number, bx: number, by: number) {
+    const v = this.v;
+    const rot = Math.atan2(by - ay, bx - ax);
+    const L = Math.hypot(bx - ax, by - ay);
+    switch (cat) {
+      case 'sword':
+        v.fx('slash', bx, by, { dur: 170, rot, s0: 0.45 * k, s1: 0.65 * k, tint: c });
+        v.sparks(bx, by, c, Math.round(3 * k), 70);
+        break;
+      case 'spear':
+        v.fx('thrust', (ax + bx) / 2, (ay + by) / 2, { dur: 150, rot, s0: 0.5 * k, sx: L / (64 * 0.5 * k), tint: c, a0: 0.9 });
+        v.fx('flash', bx, by, { dur: 60, s0: 0.35 * k, tint: c });
+        break;
+      case 'cavalry':
+        v.fx('streak', bx, by, { dur: 140, rot, s0: 0.45 * k, s1: 0.6 * k, tint: c });
+        v.sparks(bx, by, c, Math.round(2 * k), 60);
+        break;
+      case 'bow':
+        v.projectile('arrow', ax, ay, bx, by, Math.min(180, L * 1.4), { s0: 0.7 * k, tint: c }, c, () => v.burst(bx, by, c, 0.45 * k));
+        break;
+      case 'strategist':
+        v.fx('burst', bx, by, { dur: 260, s0: 0.25 * k, s1: 0.5 * k, tint: c });
+        v.fx('ring', bx, by, { dur: 260, s0: 0.1 * k, s1: 0.35 * k, tint: c, a0: 0.7 });
+        v.sparks(bx, by, c, Math.round(3 * k), 60);
+        break;
+    }
+  }
+
+  // ---------------------------------------------------------------- skills
+
+  private skill(e: Ev<'skill'>) {
+    const v = this.v;
+    const P = this.view.px;
+    const Q = this.view.py;
+    const x = P(e.x);
+    const y = Q(e.y);
+    const pts: { x: number; y: number }[] = [];
+    for (let i = 0; i + 1 < (e.pts?.length ?? 0); i += 2) pts.push({ x: P(e.pts![i]), y: Q(e.pts![i + 1]) });
+    const r = (e.r ?? 1) * (P(1) - P(0)); // tiles -> px
+    const c = FX_COLOR[e.id.replace('_charge', '')] ?? 0xffffff;
+    switch (e.id) {
+      case 'caocao':
+        v.fx('caocao', x, y - 18, { dur: 800, s0: 0.25, s1: 0.5, vy: -14, a0: 1, a1: 0 });
+        v.fx('ring', x, y, { dur: 700, s0: 0.3, s1: 2.6, tint: c, a0: 0.8 });
+        v.fx('ring', x, y, { dur: 700, delay: 160, s0: 0.3, s1: 2.2, tint: c, a0: 0.6 });
+        for (const p of pts) v.fx('ring', p.x, p.y, { dur: 450, delay: 120, s0: 0.15, s1: 0.45, tint: c });
+        break;
+      case 'guanyu': {
+        const t = pts[0] ?? { x, y };
+        const rot = Math.atan2(t.y - y, t.x - x);
+        v.fx('guanyu', (x + t.x) / 2, (y + t.y) / 2, { dur: 380, rot, s0: 0.45, s1: 0.95, a0: 1 });
+        v.burst(t.x, t.y, c, 1.3);
+        break;
+      }
+      case 'lubu_charge': {
+        pts.forEach((p, i) => v.fx('lubu', p.x, p.y, { dur: 360, delay: i * 70, s0: 0.45, s1: 0.55, a0: 0.85 })); // red horse afterimages
+        v.chain(pts, c, 'lubu_charge', 70, 1.1);
+        v.shake(160, 0.005);
+        break;
+      }
+      case 'zhouyu':
+        pts.forEach((p, i) =>
+          this.v.later(i * 90, () =>
+            v.projectile('zhouyu', p.x - 40, p.y - 70, p.x, p.y, 160, { s0: 0.7 }, c, () => {
+              v.burst(p.x, p.y, c, 1.2);
+              v.fx('fire', p.x, p.y, { dur: 420, s0: 0.6, s1: 0.9, vy: -12 });
+            }),
+          ),
+        );
+        break;
+      case 'zhugeliang':
+        v.fx('zhugeliang', x, y, { dur: 800, s0: 0.2, s1: (r * 2) / 128, spin: 1.6, a0: 0.95, a1: 0 });
+        v.fx('ring', x, y, { dur: 500, s0: 0.2, s1: (r * 2) / 96, tint: c, a0: 0.9 });
+        if (!prefs.reduceFx) v.fx('flash', x, y, { dur: 70, s0: 1.4, tint: 0xffffff });
+        for (const p of pts) v.fx('flash', p.x, p.y, { dur: 120, s0: 0.5, tint: c });
+        break;
+      case 'zhangfei':
+        v.fx('zhangfei', x, y, { dur: 520, s0: 0.2, s1: (r * 2) / 128, a0: 0.95 });
+        v.fx('ring', x, y, { dur: 420, delay: 80, s0: 0.2, s1: (r * 2) / 96, tint: c, a0: 0.7 });
+        v.sparks(x, y, 0xb0a080, 14, 140, 420, 2, 120); // dust
+        v.shake(180, 0.006);
+        break;
+      case 'zhaoyun': {
+        const t = pts[0] ?? { x, y };
+        const rot = Math.atan2(t.y - y, t.x - x);
+        v.fx('zhaoyun', x + Math.cos(rot) * r * 0.5, y + Math.sin(rot) * r * 0.5, { dur: 220, rot, s0: 0.5, sx: r / 48, a0: 1 });
+        v.sparks(t.x, t.y, c, 6, 100);
+        break;
+      }
+      case 'sunce':
+        v.fx('sunce', x, y, { dur: 320, s0: 0.45, s1: 0.65 });
+        v.burst(x, y, c, 1.3);
+        break;
+      case 'huangzhong':
+        if (!prefs.reduceFx) v.fx('flash', x, y, { dur: 80, s0: 1.6 });
+        v.fx('huangzhong', x, y, { dur: 360, s0: 0.5, s1: 0.75 });
+        v.burst(x, y, c, 1.4);
+        break;
+      case 'simayi':
+        v.fx('ring', x, y, { dur: 500, s0: 0.2, s1: (r * 2) / 96, tint: c, a0: 0.8 });
+        for (const p of pts) v.fx('simayi', p.x, p.y - 20, { dur: 800, s0: 0.5, s1: 0.6, vy: -8, a0: 1 });
+        break;
+      case 'luxun':
+        for (let i = 0; i + 1 < pts.length; i++) {
+          const a = pts[i];
+          const b = pts[i + 1];
+          this.v.later(i * 70, () => v.projectile('luxun', a.x, a.y, b.x, b.y, 90, { s0: 0.6 }, c, () => v.burst(b.x, b.y, c, 0.7)));
+        }
+        if (pts[0]) v.burst(pts[0].x, pts[0].y, c, 0.8);
+        break;
+      case 'xiahoudun':
+        if (!prefs.reduceFx) v.fx('flash', x, y, { dur: 60, s0: 1.2 });
+        v.fx('xiahoudun', x, y, { dur: 420, s0: 0.45, s1: 0.7, a0: 1 });
+        v.burst(x, y, c, 1.4);
+        break;
+      case 'ganning':
+        v.fx('ganning', x, y - 8, { dur: 480, s0: 0.4, s1: 0.55 });
+        v.fx('ring', x, y, { dur: 420, s0: 0.15, s1: 0.6, tint: c });
+        break;
+      case 'xuhuang':
+        v.fx('xuhuang', x, y, { dur: 380, s0: 0.4, s1: 0.6 });
+        v.sparks(x, y, c, 8, 120, 360, 2, 160);
+        break;
+      case 'gongsunzan':
+        pts.forEach((p, i) => v.fx('gongsunzan', p.x, p.y, { dur: 420, delay: i * 80, s0: 0.45, s1: 0.5, vx: 60, a0: 0.9 }));
+        v.chain(pts, c, 'burst', 80, 0.9);
+        break;
+    }
+  }
+
+  private bonus(e: Ev<'bonus'>) {
+    const x = this.view.px(e.x);
+    const y = this.view.py(e.y);
+    this.v.fx('lusu', x, y - 10, { dur: 800, s0: 0.5, s1: 0.6, vy: -16, a0: 1 });
+    for (let i = 0; i < (prefs.reduceFx ? 3 : 6); i++) {
+      this.v.fx('coin', x + (i - 2.5) * 6, y - 14, { dur: 700, delay: i * 50, s0: 0.6, vy: -40 - i * 4, vx: (i - 2.5) * 10 });
+    }
+  }
+
+  // ---------------------------------------------------------------- ambient (state driven)
+
+  ambient(now: number, s: SimState, unitPos: (id: number) => { x: number; y: number; def: UnitDef } | undefined) {
+    if (!this.v.ready) return;
+    const v = this.v;
+    const every = (key: string, ms: number) => {
+      const t = this.nextAmbient.get(key) ?? 0;
+      if (now < t) return false;
+      this.nextAmbient.set(key, now + ms * (prefs.reduceFx ? 2 : 1));
+      return true;
+    };
+    for (const u of s.units) {
+      if (u.cell < 0) continue;
+      const p = unitPos(u.id);
+      if (!p?.def.skill) continue;
+      switch (p.def.skill) {
+        case 'liubei':
+          if (every('lb' + u.id, 380)) v.fx('liubei', p.x + (Math.random() - 0.5) * 40, p.y - 22, { dur: 1400, s0: 0.5, vx: 8, vy: 14, spin: 2, a0: 0.9, a1: 0 });
+          break;
+        case 'guojia':
+          if (every('gj' + u.id, 600)) v.fx('guojia', p.x, p.y - 6, { dur: 1200, s0: 0.35, s1: 0.6, spin: 2.2, a0: 0.4, a1: 0 });
+          break;
+        case 'lumeng':
+          if (every('lm' + u.id, 1000)) {
+            const k = Math.min(1, Math.max(0, s.round - (u.born ?? s.round)) / 30);
+            v.fx('lumeng', p.x + 12, p.y - 26, { dur: 1000, s0: 0.45, s1: 0.5, vy: -6, a0: 0.35 + 0.65 * k, a1: 0 });
+          }
+          break;
+      }
+    }
+    s.fires.forEach((f, i) => {
+      if (!every('fire' + i + ':' + f.x + ',' + f.y, 150)) return;
+      const R = f.r * (this.view.px(1) - this.view.px(0));
+      v.fx('fire', this.view.px(f.x) + (Math.random() - 0.5) * R, this.view.py(f.y) + (Math.random() - 0.5) * R * 0.6, { dur: 420, s0: 0.45, s1: 0.7, vy: -14, a0: 0.9 });
+    });
+    if (this.nextAmbient.size > 400) this.nextAmbient.clear();
+  }
+}

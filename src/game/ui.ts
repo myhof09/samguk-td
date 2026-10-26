@@ -114,9 +114,18 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     syncNames();
   };
   syncNames();
+  const fxBtn = el('button', 'toggle', '효과 줄이기');
+  fxBtn.title = '파티클 절반, 화면 흔들림·번쩍임 없음 (이 브라우저에만 저장)';
+  const syncFx = () => fxBtn.classList.toggle('on', prefs.reduceFx);
+  fxBtn.onclick = () => {
+    prefs.reduceFx = !prefs.reduceFx;
+    savePrefs();
+    syncFx();
+  };
+  syncFx();
   const leaveBtn = el('button', '', '방 나가기');
   leaveBtn.onclick = leaveRoom;
-  controls.append(...seatBtns, el('span', 'sep'), pauseBtn, ...speedBtns, el('span', 'sep'), newBtn, leaveBtn, el('span', 'sep'), ...botBtns, el('span', 'sep'), namesBtn);
+  controls.append(...seatBtns, el('span', 'sep'), pauseBtn, ...speedBtns, el('span', 'sep'), newBtn, leaveBtn, el('span', 'sep'), ...botBtns, el('span', 'sep'), namesBtn, fxBtn);
 
   // ---------------- team panels + selection
   const cols = ([0, 1] as TeamId[]).map((team) => {

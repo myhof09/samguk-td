@@ -1,0 +1,167 @@
+{
+  "_note": "Effect sprites: SDXL base + Pixel Art XL LoRA on black, luminance-keyed (black = transparent), additive in game. size = frame px.",
+  "flash": {
+    "size": 48,
+    "p": "a single bright white four-pointed star flash with a hot white core, on plain solid black, no other stars"
+  },
+  "ring": {
+    "size": 96,
+    "p": "a thin glowing white circular ring, shockwave circle outline, thin line, empty center"
+  },
+  "spark": {
+    "size": 24,
+    "p": "a single small bright white spark particle, glowing dot"
+  },
+  "slash": {
+    "size": 64,
+    "p": "a crescent shaped arc of glowing white light, curved energy trail, no sword, no weapon"
+  },
+  "thrust": {
+    "size": 64,
+    "p": "a long thin horizontal beam of white light tapering to a sharp point, energy lance, no weapon"
+  },
+  "streak": {
+    "size": 64,
+    "p": "three horizontal white speed lines of light, motion blur streaks"
+  },
+  "arrow": {
+    "size": 32,
+    "p": "a single glowing white arrow flying horizontally to the right, thin shaft, small arrowhead"
+  },
+  "burst": {
+    "size": 64,
+    "p": "a small round magic burst of white light, glowing orb explosion with rays"
+  },
+  "smoke": {
+    "size": 48,
+    "p": "a soft round grey smoke puff cloud floating in the dark"
+  },
+  "caocao": {
+    "size": 96,
+    "p": "a black and gold dragon war banner unfurling, golden dragon emblem on a black flag, glowing gold edges"
+  },
+  "guanyu": {
+    "size": 96,
+    "p": "a large green crescent moon slash shaped like a flying chinese dragon, emerald green glowing energy blade"
+  },
+  "lubu": {
+    "size": 96,
+    "p": "a glowing red galloping horse silhouette afterimage, crimson energy horse running to the right"
+  },
+  "lubu_charge": {
+    "size": 96,
+    "p": "a crimson red shockwave explosion, red energy impact burst with cracks"
+  },
+  "zhouyu": {
+    "size": 64,
+    "p": "a single flaming fire arrow falling diagonally, orange flame trail"
+  },
+  "fire": {
+    "size": 48,
+    "p": "a single small orange and yellow flame tongue, on plain solid black, no frame, no ground"
+  },
+  "zhugeliang": {
+    "size": 128,
+    "p": "a glowing blue octagonal bagua diagram, taoist eight trigrams circle seen from above, cyan magic circle"
+  },
+  "liubei": {
+    "size": 32,
+    "p": "a single pink peach blossom petal with soft gold green glow"
+  },
+  "zhangliao": {
+    "size": 96,
+    "p": "a storm of many blue sword slashes, crossing electric blue blade arcs"
+  },
+  "zhangfei": {
+    "size": 128,
+    "p": "a dark purple shockwave ring with dust, roaring sonic blast circle"
+  },
+  "sunce": {
+    "size": 64,
+    "p": "a golden red glowing arrow with a burning trail, bright gold impact burst"
+  },
+  "zhaoyun": {
+    "size": 96,
+    "p": "a long horizontal silver white light beam with sparkles, speed dash, no weapon"
+  },
+  "machao": {
+    "size": 96,
+    "p": "a roaring golden lion head phantom, glowing spirit lion face, gold and white"
+  },
+  "simayi": {
+    "size": 48,
+    "p": "a glowing purple wolf eye glyph symbol, single slit eye rune, violet magic"
+  },
+  "luxun": {
+    "size": 48,
+    "p": "a small red and orange spirit fireball with a tail, chain fire wisp"
+  },
+  "xiahoudun": {
+    "size": 96,
+    "p": "two crossing glowing crimson red energy arcs forming a big X mark, no sword, no weapon"
+  },
+  "xuchu": {
+    "size": 96,
+    "p": "a glowing orange ground crack fissure radiating from a center point, lava light in the cracks, small rock bits, on plain solid black"
+  },
+  "weiyan": {
+    "size": 96,
+    "p": "a single diagonal glowing dark red energy arc with black smoke wisps, no sword, no weapon"
+  },
+  "ganning": {
+    "size": 64,
+    "p": "a golden bell with glowing gold ripple rings around it"
+  },
+  "dianwei": {
+    "size": 96,
+    "p": "two crossing glowing orange energy arcs forming a big X, on plain solid black, no frame"
+  },
+  "zhanghe": {
+    "size": 32,
+    "p": "a small glowing green spearhead mark emblem, emerald arrow rune"
+  },
+  "xuhuang": {
+    "size": 96,
+    "p": "white crack lines radiating from a center with flying white shards, impact fracture, no axe, no weapon"
+  },
+  "xiahouyuan": {
+    "size": 64,
+    "p": "three thin fast blue arrow light streaks flying horizontally"
+  },
+  "huangzhong": {
+    "size": 96,
+    "p": "a golden piercing arrow with a very bright white gold flash star"
+  },
+  "taishici": {
+    "size": 64,
+    "p": "one arrow splitting into three glowing violet arrows, fan of three arrows"
+  },
+  "yanliang": {
+    "size": 64,
+    "p": "an orange dust burst explosion cloud"
+  },
+  "gongsunzan": {
+    "size": 96,
+    "p": "a glowing white horse silhouette galloping to the right with a rider, ghostly white light"
+  },
+  "sunjian": {
+    "size": 64,
+    "p": "three parallel glowing orange claw scratch marks, diagonal slashes of light, no hand, no paw"
+  },
+  "lumeng": {
+    "size": 48,
+    "p": "a glowing open book page with golden light, small floating scroll page"
+  },
+  "lusu": {
+    "size": 48,
+    "p": "a small burlap grain sack with gold coins bursting out"
+  },
+  "coin": {
+    "size": 24,
+    "p": "a single shiny gold coin"
+  },
+  "guojia": {
+    "size": 96,
+    "p": "a ghostly green wind swirl, spiral of pale green wind gusts"
+  }
+}

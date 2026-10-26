@@ -11,7 +11,7 @@ const seedParam = params.get('seed');
 const randomSeed = () => (Math.random() * 0xffffffff) >>> 0;
 const client = new Client(seedParam !== null ? Number(seedParam) : randomSeed());
 
-new Phaser.Game({
+const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   width: CANVAS_W,
@@ -28,6 +28,7 @@ if (params.has('sandbox')) {
   mountUi(client, () => client.reset(randomSeed()), () => location.reload(), new ChatPanel(client));
   client.start();
   mountSandbox(client);
+  (window as unknown as { __game: Phaser.Game }).__game = game; // sandbox only: frame stepping for captures / timing
 } else {
   const lobby = mountLobby(client, () => {
     client.reset(seedParam !== null ? Number(seedParam) : randomSeed());
