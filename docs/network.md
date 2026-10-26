@@ -142,3 +142,14 @@ Realistic (chat a few hundred lines per game): ≈ 12,000–15,000 requests/day.
 - Watchdog: a game over 70 minutes, or with no tick progress for 2 minutes (not paused), is ended and the room reset; reason logged (`console.log`, result row, `ended.reason`). A storage alarm every minute during a game also catches a game lost with the object's memory (sockets survive hibernation/restart) and resets the room.
 - Rules in `src/net/seats.ts` (`RULES`, tested in `test/room.test.ts`); live checks: `scripts/spectest.ts` (spectators, late join, queue, surrender), `scripts/afktest.ts` (auto start, AFK, mid-game offer).
 - Cost: alarms add 1 storage write per game minute (≤ ~1,500/day, free 100,000).
+
+## Version guard
+
+- `npm run deploy` (scripts/deploy-all.mjs) builds Pages and deploys the room Worker with one build id
+  (`<git hash>-<UTC yyyymmddhhmm>`): Vite define for the client, a wrangler define for the Worker. Locally both are `dev`.
+- The client sends `v=<build id>` when it connects to `/room` (only then: no polling). Another build gets
+  `err code 'version'` ("새 버전이 있습니다. 새로고침해 주세요") and the start screen shows a 새로고침 button.
+  Exception: a pid seated in the running game may reconnect with its old build and keep playing that game.
+- A Worker deploy restarts the room DO, which ends a running game, so the deploy script refuses while a game is
+  playing (room status from `/lobby`) unless `--force`. Pages-only changes still need the shared id: always deploy both.
+- Test scripts against the live room: `BUILD_ID=<deployed id> npx tsx scripts/spectest.ts --server wss://...`.
