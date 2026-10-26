@@ -810,3 +810,39 @@ body.spectating .mybar .upinfo {
 .mybar .mid.spec {
   width: 172px;
 }
+
+/* info card: max 4 lines, old events fade, collapsible to a tab */
+.infocard {
+  max-height: none;
+  padding-right: 30px;
+}
+.infocard .logline {
+  transition: opacity 1.5s;
+}
+.infocard .logline.old {
+  opacity: 0.35;
+}
+.infocard .cardtoggle {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  background: none;
+  border: 0;
+  color: #4a2c16;
+  font: inherit;
+  font-weight: bold;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0 4px;
+}
+.infocard.collapsed {
+  width: auto;
+  padding: 2px 6px;
+}
+.infocard.collapsed .cardtext,
+.infocard.collapsed .selrow {
+  display: none;
+}
+.infocard.collapsed .cardtoggle {
+  position: static;
+}

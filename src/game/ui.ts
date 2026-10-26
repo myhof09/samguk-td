@@ -34,6 +34,9 @@ import { CATEGORY_KO, TIER_KO } from './scene';
 import { toggleFullscreen } from './stage';
 
 const GROUP_KO = ['일반~정예', '희귀~전설', '고대'];
+const CARD_LINES = 4; // info card: wave lines + newest events
+const LOG_FADE_MS = 6000;
+const LOG_KEEP_MS = 9000;
 // attacker -> target counter index (BALANCE.counter order) shown as icons
 const MATCH_ICON = ['–', '▲▲', '▲', '▼', '▼▼'];
 const MATCH_CLS = ['even', 'up2', 'up1', 'down1', 'down2'];
@@ -174,7 +177,14 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const sellBtn = el('button', 'wbtn');
   const storeBtn = el('button', 'wbtn', '병영으로 (B)');
   selRow.append(mergeBtn, keepBtn, sellBtn, storeBtn);
-  card.append(cardText, selRow);
+  // collapsible (the wave / event lines): a small tab stays; a selected unit always shows
+  const cardToggle = el('button', 'cardtoggle');
+  cardToggle.title = '정보 접기 / 펼치기';
+  cardToggle.onclick = () => {
+    prefs.infoOpen = !prefs.infoOpen;
+    savePrefs();
+  };
+  card.append(cardToggle, cardText, selRow);
 
   // ---------------- other team: compact box; chat above it
   const other = el('div', 'otherbox wood');
@@ -506,20 +516,27 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       selRow.style.display = mine ? '' : 'none';
     } else {
       const nextBoss = isBossRound(s.round + 1);
-      html =
-        (s.round > 0 ? `<div>이번 웨이브 ${catSpan(s.waveCategory)}${isBossRound(s.round) ? ' <b class="bad">보스</b>' : ''} · ${BALANCE.factions[s.faction]}</div>` : '') +
-        (s.round < BALANCE.rounds.total
+      // at most CARD_LINES lines: wave info first, then the newest events (fade after LOG_FADE_MS, gone after LOG_KEEP_MS)
+      const lines = [
+        s.round > 0 ? `<div>이번 웨이브 ${catSpan(s.waveCategory)}${isBossRound(s.round) ? ' <b class="bad">보스</b>' : ''} · ${BALANCE.factions[s.faction]}</div>` : '',
+        s.round < BALANCE.rounds.total
           ? `<div>다음 웨이브 ${catSpan(s.nextCategory)}${nextBoss ? ' <b class="bad">보스</b>' : ''} · ${matchupHtml(s.nextCategory)}</div>`
-          : '<div>마지막 라운드</div>') +
-        guojiaPreview(s, team) +
-        client.log
-          .slice(-3)
-          .reverse()
-          .map((l) => `<div class="${l.cls} logline">${l.text}</div>`)
-          .join('');
+          : '<div>마지막 라운드</div>',
+        guojiaPreview(s, team),
+      ].filter(Boolean);
+      const now = performance.now();
+      const events = client.log
+        .filter((l) => now - l.at < LOG_KEEP_MS)
+        .slice(-Math.max(0, CARD_LINES - lines.length))
+        .reverse()
+        .map((l) => `<div class="${l.cls} logline${now - l.at > LOG_FADE_MS ? ' old' : ''}">${l.text}</div>`);
+      html = [...lines, ...events].join('');
       selRow.style.display = 'none';
     }
     if (html !== lastCard) cardText.innerHTML = lastCard = html;
+    const collapsed = !prefs.infoOpen && !u;
+    card.classList.toggle('collapsed', collapsed);
+    cardToggle.textContent = collapsed ? '정보 ▴' : '▾';
 
     // banners over the board: AFK warning (player), seat offer at a round start (spectator)
     const nowMs = Date.now();
