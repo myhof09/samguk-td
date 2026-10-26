@@ -63,7 +63,7 @@ export function playGame(seed: number, opt: GameOptions = {}): GameResult {
       for (const u of s.units) {
         const d = getDef(u.def);
         midTierCount[d.tier]++;
-        if (d.trait) midGenerals.add(d.name);
+        if (d.skill) midGenerals.add(d.name);
       }
     }
   }

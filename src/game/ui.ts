@@ -24,6 +24,7 @@ import {
 import { NET, SEAT_NAMES } from '../net/protocol';
 import type { ChatPanel } from './chat';
 import type { Client } from './client';
+import { GENERAL_INFO } from './generalInfo';
 import { requestMerge } from './merge';
 import { prefs, savePrefs } from './prefs';
 import { CATEGORY_KO, TIER_KO } from './scene';
@@ -32,16 +33,6 @@ const GROUP_KO = ['일반~정예', '희귀~전설', '고대'];
 // attacker -> target counter index (BALANCE.counter order) shown as icons
 const MATCH_ICON = ['–', '▲▲', '▲', '▼', '▼▼'];
 const MATCH_CLS = ['even', 'up2', 'up1', 'down1', 'down2'];
-const TRAIT_KO: Record<string, (v: number) => string> = {
-  atk: (v) => `공격력 +${Math.round(v * 100)}%`,
-  speed: (v) => `공격 속도 +${Math.round(v * 100)}%`,
-  range: (v) => `사거리 +${v}`,
-  crit: (v) => `${Math.round(v * 100)}% 확률 치명타 x${BALANCE.units.critMult}`,
-  splash: (v) => `반경 ${v} 범위 피해 ${BALANCE.units.traitSplashDamage * 100}%`,
-  slow: (v) => `적중 시 ${Math.round(v * 100)}% 감속`,
-  gold: (v) => `처치 시 코인 +${v}`,
-  aura: (v) => `주변 아군 공격력 +${Math.round(v * 100)}%`,
-};
 const catSpan = (c: Category) => `<span class="cat cat-${c}">${CATEGORY_KO[c]}</span>`;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
@@ -57,6 +48,23 @@ function matchupHtml(enemy: Category): string {
     const i = counterIndex(c, enemy);
     return `<span class="mu">${catSpan(c)}<b class="${MATCH_CLS[i]}">${MATCH_ICON[i]}</b></span>`;
   }).join(' ');
+}
+
+const ENEMY_TIER_KO: Record<string, string> = { normal: '일반', rare: '희귀', elite: '정예', legend: '전설', boss: '보스' };
+
+/** 곽가 on the team's field: exact composition of the next wave (per spawn gate), from the sim's prebuilt wave. */
+function guojiaPreview(s: Client['sim'], team: TeamId): string {
+  if (!s.nextWave.length || !s.units.some((u) => u.team === team && u.cell >= 0 && getDef(u.def).skill === 'guojia')) return '';
+  const cats = CATEGORIES.map((c) => [c, s.nextWave.filter((w) => w.category === c).length] as const).filter(([, n]) => n > 0);
+  const tiers = Object.keys(ENEMY_TIER_KO)
+    .map((t) => [t, s.nextWave.filter((w) => w.tier === t).length] as const)
+    .filter(([t, n]) => n > 0 && t !== 'normal');
+  return (
+    `<div class="good">곽가 십승십패: 입구마다 ${s.nextWave.length}명 · ` +
+    cats.map(([c, n]) => `${catSpan(c)}${n}`).join(' ') +
+    (tiers.length ? ' · ' + tiers.map(([t, n]) => `${ENEMY_TIER_KO[t]} ${n}`).join(' ') : '') +
+    '</div>'
+  );
 }
 
 export function mountUi(client: Client, newGame: () => void, leaveRoom: () => void, chat: ChatPanel) {
@@ -270,7 +278,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
         b.innerHTML = `${GROUP_KO[g]} 강화<br>Lv${T.upgrades[g]} · ${cost}원`;
         b.disabled = !active || T.coins < cost || T.upgrades[g] >= BALANCE.upgrades.maxLevel;
       });
-      C.wave.innerHTML = waveHtml;
+      C.wave.innerHTML = waveHtml + guojiaPreview(s, team);
     }
 
     const u = client.selected !== null ? s.units.find((x) => x.id === client.selected) : undefined;
@@ -286,7 +294,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       selText.innerHTML =
         `<b class="tier-${d.tier}">${TIER_KO[d.tier]} ${d.name}</b> ${catSpan(d.category)} · ${u.team === 0 ? 'A' : 'B'}팀 · 합성 가능 ${n}명 (같은 등급 ${nSame}명)${u.keep ? ' · 🔒 잠김' : ''}<br>` +
         `공격력 ${atk} · 사거리 ${unitRange(d)} · 공격 간격 ${cdSec}s${BALANCE.units.byCategory[d.category].melee ? ' · 근접 (길 옆만)' : ''}` +
-        (d.trait ? `<br>특성 「${d.trait.name}」: ${TRAIT_KO[d.trait.kind](d.trait.value)}` : '') +
+        (d.skill && GENERAL_INFO[d.name] ? `<br>스킬: ${GENERAL_INFO[d.name].skill}` : '') +
         (isCenterCell(u.cell) ? `<br><span class="cat-strategist">중앙 배치: 통로의 적만 공격</span>${locked ? ` · <b class="warn">이동/합성/판매 불가 ${lockLeft}초</b>` : ''}` : '') +
         (mine && !locked && !u.keep && n >= BALANCE.merge.count
           ? `<br><span class="good">한 번 더 클릭하면 합성!</span>${nSame < BALANCE.merge.count ? ' <span class="warn">(등급이 섞여요)</span>' : ''}`

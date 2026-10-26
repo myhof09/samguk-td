@@ -7,7 +7,6 @@ import {
   SOLDIER_SHORT,
   TIERS,
   type Category,
-  type GeneralDef,
 } from '../../config/balance';
 
 export interface UnitDef {
@@ -16,7 +15,7 @@ export interface UnitDef {
   short: string;
   category: Category;
   tier: number; // index into TIERS
-  trait?: GeneralDef['trait'];
+  skill?: string; // generals: id into BALANCE.skills (docs/generals.md)
 }
 
 const DEFS = new Map<string, UnitDef>();
@@ -31,7 +30,7 @@ for (const category of CATEGORIES) {
 export const GENERALS_BY_TIER: UnitDef[][] = [[], [], [], [], [], []];
 for (let tier = FIRST_GENERAL_TIER; tier < TIERS.length; tier++) {
   for (const g of GENERALS[TIERS[tier] as 'rare' | 'legend' | 'ancient']) {
-    const def: UnitDef = { key: `g:${g.name}`, name: g.name, short: g.short, category: g.category, tier, trait: g.trait };
+    const def: UnitDef = { key: `g:${g.name}`, name: g.name, short: g.short, category: g.category, tier, skill: g.id };
     DEFS.set(def.key, def);
     GENERALS_BY_TIER[tier].push(def);
   }

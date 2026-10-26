@@ -12,21 +12,11 @@ export const FIRST_GENERAL_TIER = 3; // rare
 export const ENEMY_TIERS = ['normal', 'rare', 'elite', 'legend', 'boss'] as const;
 export type EnemyTier = (typeof ENEMY_TIERS)[number];
 
-export type TraitKind =
-  | 'atk' // +value attack (fraction)
-  | 'speed' // +value attack speed (fraction)
-  | 'range' // +value range (tiles)
-  | 'crit' // value chance to deal critMult damage
-  | 'splash' // hits also land in value-tile radius (50% damage)
-  | 'slow' // hits slow target by value for traitSlowTicks
-  | 'gold' // +value coins per kill made by this unit
-  | 'aura'; // adjacent allies (8-neighbour) +value attack (fraction)
-
 export interface GeneralDef {
+  id: string; // docs/generals.md id = key into BALANCE.skills and the sprite file name
   name: string;
   short: string; // 1-2 letter label
   category: Category;
-  trait: { name: string; kind: TraitKind; value: number };
 }
 
 export const BALANCE = {
@@ -81,7 +71,7 @@ export const BALANCE = {
 
   units: {
     // single-target DPS of a ratio-1.0 unit (bow) per tier; damage per hit =
-    // attackByTier * dpsRatio * cooldown * categoryMult (then upgrades, traits, counters)
+    // attackByTier * dpsRatio * cooldown * categoryMult (then upgrades, skills, counters)
     attackByTier: [10, 24, 55, 120, 280, 700],
     sellRefundByTier: [2, 5, 10, 20, 50, 120],
     // Roles (cooldown s, range tiles). melee = road-side cells only.
@@ -99,9 +89,41 @@ export const BALANCE = {
     // strategist hits make the enemy take more damage for a while, from elite tier up
     armorDownByTier: [0, 0, 0.1, 0.15, 0.2, 0.25],
     armorDownTicks: 60,
-    traitSlowTicks: 40,
-    critMult: 2.0,
-    traitSplashDamage: 0.5,
+  },
+
+  // Generals' skills (docs/generals.md). Starting values, not tuned. Seconds / tiles; chance = per hit.
+  // Unspecified in the doc (my starting values): 장료 slow, 육손 chance/burn, 허저 numbers, 서황 chance,
+  // 하후연 speed, 태사자 split damage, 공손찬 damage/reach, 노숙 coins, 여포 charge damage/reach, 주유 damage/burn.
+  skills: {
+    caocao: { cooldown: 12, haste: 0.3, seconds: 5 }, // allies in his zone attack 30% faster
+    guanyu: { every: 3, mult: 2.5, reach: 0.5 }, // every 3rd hit: 90-degree cone, range + reach
+    lubu: { targets: 3, cooldown: 10, chargeMult: 4, chargeRange: 3.5 },
+    zhouyu: { cooldown: 15, mult: 1.5, radius: 0.9, step: 1.0, burnSeconds: 4, burnDps: 0.5 }, // 3 bursts along the road
+    zhugeliang: { cooldown: 14, radius: 2.5, seconds: 2.5 }, // freeze
+    liubei: { allyDamage: 0.2 }, // 8 neighbours
+    zhangliao: { seconds: 5, mult: 2, slow: 0.3, slowSeconds: 1.5 }, // first seconds of each round
+    zhangfei: { cooldown: 12, seconds: 1.5 }, // stun in his attack range
+    sunce: { chance: 0.25, mult: 3 },
+    zhaoyun: { width: 0.6 }, // pierce: everything within this distance of the line through the target
+    machao: { mult: 1.5 }, // vs elite, legend, boss
+    simayi: { cooldown: 10, radius: 1.8, vuln: 0.25, seconds: 6 },
+    luxun: { chance: 0.25, chain: 4, jump: 1.5, burnSeconds: 3, burnDps: 0.4 },
+    xiahoudun: { below: 0.15 }, // execute (not bosses)
+    xuchu: { cooldownMult: 2, mult: 2.5, knockback: 0.3 },
+    weiyan: { mult: 1.3 }, // targets the highest HP, x mult vs rare and above
+    ganning: { chance: 0.15, seconds: 0.5 }, // stun
+    dianwei: { hits: 2 },
+    zhanghe: { perStack: 0.08, maxStacks: 5 },
+    xuhuang: { chance: 0.25, vuln: 0.15, seconds: 4 },
+    xiahouyuan: { speed: 0.8 },
+    huangzhong: { chance: 0.3, mult: 3, range: 1.5 },
+    taishici: { extra: 2, mult: 0.6 },
+    yanliang: { mult: 2 }, // first hit on each enemy
+    gongsunzan: { cooldown: 15, mult: 3, range: 4 },
+    sunjian: { coins: 1 }, // per kill
+    lumeng: { perRound: 0.02, max: 0.6 },
+    lusu: { coins: 4 }, // per round end while on the field
+    guojia: { slow: 0.15 }, // aura in his range; next-wave preview with exact counts
   },
 
   upgrades: {
@@ -168,42 +190,42 @@ export const SOLDIER_SHORT: Record<Category, [string, string, string]> = {
   strategist: ['서', '책', '모'],
 };
 
-// Roster, tiers and categories as in docs/generals.md. Traits are placeholders until the real skills land.
+// Roster, tiers and categories as in docs/generals.md; each general's skill is BALANCE.skills[id].
 export const GENERALS: Record<'rare' | 'legend' | 'ancient', GeneralDef[]> = {
   ancient: [
-    { name: '조조', short: '조조', category: 'sword', trait: { name: '난세의 간웅', kind: 'aura', value: 0.25 } },
-    { name: '관우', short: '관우', category: 'spear', trait: { name: '무성', kind: 'crit', value: 0.35 } },
-    { name: '여포', short: '여포', category: 'cavalry', trait: { name: '비장', kind: 'atk', value: 0.5 } },
-    { name: '주유', short: '주유', category: 'bow', trait: { name: '화공', kind: 'splash', value: 1.2 } },
-    { name: '제갈량', short: '제갈', category: 'strategist', trait: { name: '팔진도', kind: 'slow', value: 0.5 } },
+    { id: 'caocao', name: '조조', short: '조조', category: 'sword' },
+    { id: 'guanyu', name: '관우', short: '관우', category: 'spear' },
+    { id: 'lubu', name: '여포', short: '여포', category: 'cavalry' },
+    { id: 'zhouyu', name: '주유', short: '주유', category: 'bow' },
+    { id: 'zhugeliang', name: '제갈량', short: '제갈', category: 'strategist' },
   ],
   legend: [
-    { name: '유비', short: '유비', category: 'sword', trait: { name: '인덕', kind: 'gold', value: 1 } },
-    { name: '장료', short: '장료', category: 'sword', trait: { name: '합비 돌격', kind: 'atk', value: 0.35 } },
-    { name: '장비', short: '장비', category: 'spear', trait: { name: '장판교', kind: 'slow', value: 0.4 } },
-    { name: '손책', short: '손책', category: 'bow', trait: { name: '소패왕', kind: 'speed', value: 0.35 } },
-    { name: '조운', short: '조운', category: 'cavalry', trait: { name: '일신시담', kind: 'crit', value: 0.25 } },
-    { name: '마초', short: '마초', category: 'cavalry', trait: { name: '금마초', kind: 'speed', value: 0.3 } },
-    { name: '사마의', short: '사마', category: 'strategist', trait: { name: '응시낭고', kind: 'range', value: 1.5 } },
-    { name: '육손', short: '육손', category: 'strategist', trait: { name: '이릉 화계', kind: 'splash', value: 1.0 } },
+    { id: 'liubei', name: '유비', short: '유비', category: 'sword' },
+    { id: 'zhangliao', name: '장료', short: '장료', category: 'sword' },
+    { id: 'zhangfei', name: '장비', short: '장비', category: 'spear' },
+    { id: 'sunce', name: '손책', short: '손책', category: 'bow' },
+    { id: 'zhaoyun', name: '조운', short: '조운', category: 'cavalry' },
+    { id: 'machao', name: '마초', short: '마초', category: 'cavalry' },
+    { id: 'simayi', name: '사마의', short: '사마', category: 'strategist' },
+    { id: 'luxun', name: '육손', short: '육손', category: 'strategist' },
   ],
   rare: [
-    { name: '하후돈', short: '돈', category: 'sword', trait: { name: '발시담정', kind: 'atk', value: 0.25 } },
-    { name: '허저', short: '허', category: 'sword', trait: { name: '호치', kind: 'crit', value: 0.2 } },
-    { name: '위연', short: '위', category: 'sword', trait: { name: '반골', kind: 'atk', value: 0.3 } },
-    { name: '감녕', short: '감', category: 'sword', trait: { name: '금범적', kind: 'gold', value: 1 } },
-    { name: '전위', short: '전', category: 'spear', trait: { name: '고대지신', kind: 'aura', value: 0.15 } },
-    { name: '장합', short: '합', category: 'spear', trait: { name: '교변', kind: 'speed', value: 0.2 } },
-    { name: '서황', short: '서', category: 'spear', trait: { name: '단량', kind: 'slow', value: 0.25 } },
-    { name: '하후연', short: '연', category: 'bow', trait: { name: '신속', kind: 'speed', value: 0.25 } },
-    { name: '황충', short: '황', category: 'bow', trait: { name: '노익장', kind: 'range', value: 1.0 } },
-    { name: '태사자', short: '태', category: 'bow', trait: { name: '신사', kind: 'crit', value: 0.2 } },
-    { name: '안량', short: '안', category: 'cavalry', trait: { name: '선봉', kind: 'atk', value: 0.25 } },
-    { name: '공손찬', short: '공', category: 'cavalry', trait: { name: '백마의종', kind: 'atk', value: 0.25 } },
-    { name: '손견', short: '견', category: 'cavalry', trait: { name: '강동의 호랑이', kind: 'gold', value: 1 } },
-    { name: '여몽', short: '몽', category: 'strategist', trait: { name: '백의도강', kind: 'splash', value: 0.8 } },
-    { name: '노숙', short: '노', category: 'strategist', trait: { name: '군량 지원', kind: 'gold', value: 1 } },
-    { name: '곽가', short: '곽', category: 'strategist', trait: { name: '십승십패', kind: 'slow', value: 0.25 } },
+    { id: 'xiahoudun', name: '하후돈', short: '돈', category: 'sword' },
+    { id: 'xuchu', name: '허저', short: '허', category: 'sword' },
+    { id: 'weiyan', name: '위연', short: '위', category: 'sword' },
+    { id: 'ganning', name: '감녕', short: '감', category: 'sword' },
+    { id: 'dianwei', name: '전위', short: '전', category: 'spear' },
+    { id: 'zhanghe', name: '장합', short: '합', category: 'spear' },
+    { id: 'xuhuang', name: '서황', short: '서', category: 'spear' },
+    { id: 'xiahouyuan', name: '하후연', short: '연', category: 'bow' },
+    { id: 'huangzhong', name: '황충', short: '황', category: 'bow' },
+    { id: 'taishici', name: '태사자', short: '태', category: 'bow' },
+    { id: 'yanliang', name: '안량', short: '안', category: 'cavalry' },
+    { id: 'gongsunzan', name: '공손찬', short: '공', category: 'cavalry' },
+    { id: 'sunjian', name: '손견', short: '견', category: 'cavalry' },
+    { id: 'lumeng', name: '여몽', short: '몽', category: 'strategist' },
+    { id: 'lusu', name: '노숙', short: '노', category: 'strategist' },
+    { id: 'guojia', name: '곽가', short: '곽', category: 'strategist' },
   ],
 };
 

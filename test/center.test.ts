@@ -117,8 +117,8 @@ describe('center line rules', () => {
     s.phase = 'running';
     s.round = 1;
     // long-range units on both sides; each enemy is within range of both
-    const zoneUnit = withUnit(s, 0, 6, 'g:사마의'); // ancient bow, long range
-    const centerUnit = withUnit(s, 0, CENTER_BASE + 3, 'g:사마의');
+    const zoneUnit = withUnit(s, 0, 6, 'g:주유'); // ancient bow, long range
+    const centerUnit = withUnit(s, 0, CENTER_BASE + 3, 'g:주유');
     const mk = (dist: number): Enemy => {
       const p = pointAt(GEO.paths[0], dist);
       return { id: 9000 + Math.round(dist), side: 0, tier: 'normal', category: 'sword', faction: 0, hp: 1e9, maxHp: 1e9, dist, x: p.x, y: p.y, area: p.area, slowTicks: 0, slow: 0 };

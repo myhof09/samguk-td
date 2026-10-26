@@ -63,3 +63,12 @@ sword = short orange slash arc; spear = green thrust line; cavalry = red dash st
 - Every effect readable at game zoom, max ~0.8 s, never hides enemies for long.
 - Cap simultaneous effects; a "효과 줄이기" setting halves particles and disables screen shake.
 - Effects are client-only visuals; the sim decides damage. No network messages for effects.
+
+## Implementation notes (sim, v1)
+- All 29 skills live in `src/sim/sim.ts` (combat section); numbers in `BALANCE.skills` (config/balance.ts), not tuned yet.
+- Deterministic: integer ticks, the seeded RNG for every proc (one roll per attack, fixed order), fixed target order (nearest, then spawn order), no trigonometry (cones / lines use dot and cross products). Full-game check: `npx tsx scripts/hashgame.ts 12345` (Node) and the "결정성 검사" button on `?sandbox=1` (browser) give the same hash.
+- Control: stun / freeze use their own timer (`stunTicks`); a boss gets 30% of the duration (still a full stop) and 30% of slows (strength and duration), plus a "보스 저항" event. 허저's knockback counts as control (boss 30%). Execute (하후돈) never hits a boss.
+- Zone rule: every skill uses only enemies in the caster's area (own loop, or the corridor for center units); the bridge is never targeted. 조조's 호령 buffs allies of his own kind of cell (zone or center).
+- Not in the doc, chosen as starting values: 장료 slow 30% for 1.5 s; 육손 25% chance, burn 3 s at 40% attack/s, jumps up to 1.5 tiles; 허저 cooldown x2, damage x2.5, knockback 0.3 tiles; 서황 25% chance; 하후연 +80% attack speed; 황충 +1.5 range; 태사자 split arrows 60% damage; 공손찬 x3 damage within 4 tiles; 노숙 +4 coins per round; 여포 charge x4 within 3.5 tiles; 주유 volley x1.5 at 3 points 1 tile apart, burning ground 50% attack/s; 관우 cone 90 degrees, range +0.5; 사마의 mark radius 1.8; 제갈량 freeze radius 2.5.
+- 곽가: the next wave is built one round ahead (`nextWave`), so the preview shows the real composition; it appears in his team's panel while he is on the field.
+- 여몽 counts rounds since the unit was drawn or last merged (`born`).
