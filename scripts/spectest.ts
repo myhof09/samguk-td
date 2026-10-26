@@ -102,7 +102,10 @@ if (!p1.c.netStarted) throw new Error('one vote of two must not end the game');
 p2.s.link.send({ t: 'surrender', on: true });
 await until('surrendered', () => endReason === 'surrender');
 console.log('surrender vote passed (2/2) -> game over, room reset');
-await until('offers', () => s1.s.link.myQueue?.offerUntil! > 0 && s2.s.link.myQueue?.offerUntil! > 0);
+await until('offers', () => s1.s.link.myQueue?.offerUntil! > 0 && s2.s.link.myQueue?.offerUntil! > 0).catch((e) => {
+  console.log(JSON.stringify({ queue: s1.s.link.queue, players: s1.s.link.players, started: s1.s.link.started, spectators: s1.s.link.spectators }));
+  throw e;
+});
 s2.s.link.send({ t: 'accept', on: true });
 s1.s.link.send({ t: 'accept', on: true });
 await until('seated after accept', () => (s1.s.link.me?.seat ?? 0) > 0 && (s2.s.link.me?.seat ?? 0) > 0);
