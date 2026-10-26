@@ -1,5 +1,6 @@
 """HUD textures from the picked drafts: area downscale + seamless offset blend (map v6 build_atlas.tile)
--> wood.webp, hanji.webp (CSS backgrounds in src/style.css)."""
+-> wood.webp, hanji.webp (CSS backgrounds in src/style.css); props (BiRefNet cutout, area downscale, map v6
+build_atlas.prop; ComfyUI must run): lantern.webp (lobby seats; unlit = the same sprite dimmed in CSS)."""
 import os, sys
 import numpy as np
 from PIL import Image
@@ -16,3 +17,10 @@ for name, (file, size, _) in PICKS.items():
         a = a * np.array([1.06, 1.02, 0.92]) + 8
     Image.fromarray(a.clip(0, 255).astype(np.uint8)).save(os.path.join(HERE, f"{name}.webp"), lossless=True)
     print(name, size)
+
+PROP_PICKS = {"lantern": ("lantern_draft_00006_.png", 72)}
+for name, (file, h) in PROP_PICKS.items():
+    B.A[name] = {"target_h": h}
+    a = B.prop(name, file, {"erode": 2})
+    Image.fromarray(a, "RGBA").save(os.path.join(HERE, f"{name}.webp"), lossless=True)
+    print(name, a.shape)

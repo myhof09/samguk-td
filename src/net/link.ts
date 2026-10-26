@@ -2,7 +2,7 @@
 
 import type { Command } from '../sim';
 import { BUILD_ID } from './version';
-import { ROOM_CODE, type ClientMsg, type LobbyPlayer, type QueueEntry, type ServerMsg } from './protocol';
+import { NET, ROOM_CODE, type ClientMsg, type LobbyPlayer, type ServerMsg } from './protocol';
 
 export interface LinkOptions {
   server: string; // ws(s)://host
@@ -15,8 +15,8 @@ export class RoomLink {
   code = ROOM_CODE;
   pid: string;
   spectators = 0;
-  queue: QueueEntry[] = [];
-  autoStartAt = 0; // all 4 seats filled: the game starts at this time
+  priorityUntil = 0; // after a game: until then only its players may sit
+  priority: string[] = []; // those players' pids
   surrender: string[] = []; // pids voting to surrender
   afkUntil = 0; // AFK warning: act before this or lose the seat
   host = '';
@@ -46,8 +46,8 @@ export class RoomLink {
         this.started = m.started;
         this.players = m.players;
         this.spectators = m.spectators;
-        this.queue = m.queue;
-        this.autoStartAt = m.autoStartAt;
+        this.priorityUntil = m.priorityUntil;
+        this.priority = m.priority;
         this.surrender = m.surrender;
         if (!this.seated) this.afkUntil = 0;
       } else if (m.t === 'status') {
@@ -84,8 +84,10 @@ export class RoomLink {
     return (this.me?.seat ?? 0) > 0;
   }
 
-  get myQueue(): QueueEntry | undefined {
-    return this.queue.find((q) => q.pid === this.pid);
+  /** Empty seats I may click now (first click wins; the room has the last word). */
+  freeSeats(now = Date.now()): number[] {
+    if (now < this.priorityUntil && !this.priority.includes(this.pid)) return [];
+    return [1, 2, 3, 4].slice(0, NET.seats).filter((s) => !this.players.some((p) => p.seat === s));
   }
 
   get open() {

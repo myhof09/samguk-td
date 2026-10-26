@@ -46,7 +46,7 @@ packs stay local (`art/audio/kenney/`, `art/audio/oga/`, gitignored). CC0 = publ
 | Source (official page) | Author | License | Used for (sprite names) |
 |---|---|---|---|
 | kenney.nl/assets/impact-sounds | Kenney | CC0 | impactPunch / Soft / Plank / Wood / Metal / Plate: atk_spear, atk_cavalry, atk_xbow, hit_arrow, sk_guanyu, sk_lubu, sk_sunce, sk_machao, sk_rare_*, sk_xiahoudun, castle_hit |
-| kenney.nl/assets/interface-sounds | Kenney | CC0 | pluck_001/002 (atk_bow, sk_rare_bow), confirmation_002 (merge) |
+| kenney.nl/assets/interface-sounds | Kenney | CC0 | pluck_001/002 (atk_bow, sk_rare_bow), confirmation_002 (merge), error_004 (warn: 출진 준비 countdown) |
 | kenney.nl/assets/rpg-audio | Kenney | CC0 | metalClick (atk_xbow) |
 | kenney.nl/assets/casino-audio | Kenney | CC0 | cards-pack-take-out-1, card-slide-3 (draw) |
 | kenney.nl/assets/music-jingles | Kenney | CC0 | jingles_PIZZI04 (tierup), jingles_HIT11 (tierup_ancient), jingles_SAX07 (defeat) |

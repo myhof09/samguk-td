@@ -15,8 +15,6 @@ export const NET = {
   pausesPerGame: 3, // per player; the host can always unpause
   seats: 4,
   maxSpectators: 30, // sockets without a seat
-  seatHoldMs: 60_000, // a player who drops mid-game keeps the seat this long
-  offerMs: 20_000, // after a game: a queued spectator has this long to accept a seat
   emptyGraceMs: 120_000, // a game with nobody online stops after this
   lobbyIdleMs: 5 * 60_000, // the lobby-status socket closes after this long without user input
   chatMax: 200, // characters per player chat message
@@ -36,21 +34,15 @@ export interface LobbyPlayer {
   online: boolean;
   x2: boolean;
   pausesLeft?: number; // in game
-}
-
-export interface QueueEntry {
-  pid: string;
-  nick: string;
-  offerUntil: number; // ms timestamp of a pending seat offer, 0 = waiting in line
+  readyBy: number; // before a game: press 출진 준비 before this (ms; 0 = no deadline)
 }
 
 /** Room status pushed to the lobby screen (Lobby DO). */
 export interface RoomInfo {
   playing: boolean;
   seated: number; // players in seats (online or holding)
-  freeSeats: number; // takeable right now (seats minus seated minus pending offers)
+  freeSeats: number; // empty seats (anyone may click one, also during a game)
   spectators: number;
-  queue: number;
 }
 
 export type LobbyMsg = { t: 'room'; room: RoomInfo };
@@ -67,11 +59,9 @@ export interface ChatLine {
 
 export type ClientMsg =
   | { t: 'chat'; text: string; team: boolean } // team: only my team (needs a seat)
-  | { t: 'seat'; seat: number }
-  | { t: 'ready'; on: boolean }
-  | { t: 'start' }
-  | { t: 'queue'; on: boolean } // spectator: "다음 판 참가" (first come, first served)
-  | { t: 'accept'; on: boolean } // answer to a seat offer (between games, or at a round start mid-game)
+  | { t: 'seat'; seat: number } // click an empty seat (first click wins), 0 = leave the seat
+  | { t: 'ready'; on: boolean } // 출진 준비 (seated non-hosts, before a game)
+  | { t: 'start' } // host: 출진하기 (all seated non-hosts ready)
   | { t: 'surrender'; on: boolean } // vote; passes with a majority of the connected players
   | { t: 'afk_ok' } // "여기 있어요" after an AFK warning
   | { t: 'cmd'; tick: number; cmd: Command }
@@ -93,10 +83,10 @@ export type ServerMsg =
       code: string;
       host: string;
       started: boolean;
-      players: LobbyPlayer[]; // seated players (and, before a game, everyone in the room)
+      players: LobbyPlayer[]; // seated players (online or holding the seat)
       spectators: number;
-      queue: QueueEntry[];
-      autoStartAt: number; // all 4 seats filled: the game starts at this time (0 = no countdown)
+      priorityUntil: number; // after a game: until then only its players may sit (ms, 0 = none)
+      priority: string[]; // those players' pids
       surrender: string[]; // pids that voted to surrender
     }
   | { t: 'start'; seed: number }

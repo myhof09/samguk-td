@@ -1,27 +1,34 @@
 // Room server, single-room mode: exactly one game room (Durable Object 'MAIN'). It never runs the
-// sim: it keeps the seats, seals ticks on a clock, orders and relays commands (lockstep), compares
-// the players' state hashes and keeps the game's full command log in memory, so a spectator who
-// joins mid-game gets seed + log and fast-forwards locally. 4 seats, up to 30 spectators; a queue
-// for the next game with seat offers. One storage write (the result line) per game.
+// sim: it keeps the seats (src/net/seats.ts: first click wins, host, 출진 준비, holds), seals ticks on a
+// clock, orders and relays commands (lockstep), compares the players' state hashes and keeps the game's
+// full command log in memory, so anyone who joins mid-game (spectator or new player) gets seed + log and
+// fast-forwards locally. 4 seats, up to 30 spectators. One storage write (the result line) per game.
 // Lobby: one Durable Object pushing the room status to browsers on the start screen.
 //
 // Free-plan numbers: see docs/network.md (one room cannot exceed the daily DO duration).
 
 import { DurableObject } from 'cloudflare:workers';
 import {
-  answerOffer,
-  freeSeats,
+  back,
+  canStart,
+  drop,
+  endGame,
+  expired,
   hostOf,
   isAfk,
-  queueOf,
-  readyVotePasses,
-  refreshOffers,
+  newBook,
+  nextDeadline,
+  readyBy,
   roundAtTick,
   RULES,
+  seatOf,
+  setReady,
+  sit,
+  stand,
+  startGame,
   surrenderPasses,
-  takeSeat,
   watchdogReason,
-  type Member,
+  type SeatBook,
 } from '../../src/net/seats';
 import { NET, ROOM_CODE, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID } from '../../src/net/version';
@@ -51,19 +58,17 @@ export default {
   },
 };
 
-/** Per-socket state (survives hibernation between games). */
-interface Att extends Member {
-  ready: boolean;
+/** Per-socket state (survives hibernation; the seat fields rebuild the seat book after a wake-up). */
+interface Att {
+  pid: string;
+  nick: string;
+  joined: number;
   x2: boolean;
   lastChat: number;
   inGame?: boolean; // connected while a game ran (watchdog: a game lost with the object's memory)
-}
-
-interface Player {
-  nick: string;
   seat: number;
-  pauses: number;
-  goneAt: number; // 0 = online; else when the socket dropped (seat held for NET.seatHoldMs)
+  seatedAt: number;
+  ready: boolean;
 }
 
 interface Pending {
@@ -73,9 +78,9 @@ interface Pending {
 }
 
 export class Room extends DurableObject<Env> {
-  private started = false;
+  private book: SeatBook = newBook();
+  private loaded = false; // book rebuilt from the sockets after a wake-up
   private seed = 0;
-  private players = new Map<string, Player>(); // fixed at start (seat holders)
   private tickF = 0;
   private upTo = -1;
   private last = 0;
@@ -85,7 +90,7 @@ export class Room extends DurableObject<Env> {
   private pausedByPid = '';
   private pauseUntil = 0;
   private timer: ReturnType<typeof setInterval> | null = null;
-  private offerTimer: ReturnType<typeof setTimeout> | null = null;
+  private deadlineTimer: ReturnType<typeof setTimeout> | null = null;
   private pending: Pending[] = [];
   private seq = 0;
   private log: TurnCmd[] = []; // every sealed command of the current game (late join, reconnect)
@@ -94,19 +99,59 @@ export class Room extends DurableObject<Env> {
   private emptySince = 0;
   private lastNotice = '';
   private chat: ChatLine[] = [];
-  private autoStartAt = 0;
-  private autoStartTimer: ReturnType<typeof setTimeout> | null = null;
   private startedAt = 0;
   private lastProgressAt = 0;
-  private lastRound = 0;
   private lastCmd = new Map<string, number>(); // pid -> sealed tick of the player's last command (AFK)
   private afkUntil = new Map<string, number>(); // pid -> AFK warning deadline
   private surrender = new Set<string>(); // pids voting to surrender
-  private freed = new Set<number>(); // seats freed during the game (AFK / dropped): offered at round starts
+
+  private get started() {
+    return this.book.started;
+  }
+
+  /** The seat book lives in memory; after a hibernation wake-up it is rebuilt from the sockets (between games). */
+  private load() {
+    if (this.loaded) return;
+    this.loaded = true;
+    this.book = newBook();
+    for (const a of this.online())
+      if (a.seat) this.book.seats.push({ pid: a.pid, nick: a.nick, seat: a.seat, seatedAt: a.seatedAt, ready: a.ready, goneAt: 0, pauses: 0, inGame: false });
+  }
+
+  /** Mirror the book into the socket attachments (hibernation) and re-arm the deadline timer. */
+  private sync() {
+    for (const w of this.sockets()) {
+      const a = this.att(w);
+      if (!a?.pid) continue;
+      const s = seatOf(this.book, a.pid);
+      if ((s?.seat ?? 0) !== a.seat || (s?.ready ?? false) !== a.ready) this.update(w, { seat: s?.seat ?? 0, seatedAt: s?.seatedAt ?? 0, ready: s?.ready ?? false });
+    }
+    if (this.deadlineTimer) clearTimeout(this.deadlineTimer);
+    this.deadlineTimer = null;
+    const next = nextDeadline(this.book, Date.now());
+    if (next) this.deadlineTimer = setTimeout(() => this.sweep(), Math.max(0, next - Date.now()) + 30);
+  }
+
+  /** Ready deadlines (-> spectator), holds of dropped players, the end of the post-game priority. */
+  private sweep() {
+    this.load();
+    for (const { pid, why } of expired(this.book, Date.now())) {
+      stand(this.book, pid);
+      this.lastCmd.delete(pid);
+      this.afkUntil.delete(pid);
+      this.surrender.delete(pid);
+      const w = this.socketOf(pid);
+      if (w && why === 'ready') this.send(w, { t: 'reject', reason: '출진 준비를 누르지 않아 관전으로 바뀌었어요' });
+    }
+    this.sync();
+    this.recomputeSpeed();
+    this.changed();
+  }
 
   // ---------------------------------------------------------------- connect
 
   async fetch(req: Request): Promise<Response> {
+    this.load();
     const url = new URL(req.url);
     const pid = (url.searchParams.get('pid') || crypto.randomUUID()).slice(0, 40);
     const nick = (url.searchParams.get('nick') || '').replace(/[<>&"]/g, '').trim().slice(0, 12) || '무명';
@@ -125,39 +170,39 @@ export class Room extends DurableObject<Env> {
         w.close(4001, 'replaced');
       }
     }
-    const holder = this.players.get(pid);
+    const holder = seatOf(this.book, pid);
     // another build: refuse (protocol / sim must match), except a player of the running game (keeps playing it)
     const v = url.searchParams.get('v') ?? '';
-    if (v !== BUILD_ID && !holder) {
+    if (v !== BUILD_ID && !(holder && this.started)) {
       this.send(server, { t: 'err', code: 'version', msg: '새 버전이 있습니다. 새로고침해 주세요' });
       server.close(4004, 'version');
       return new Response(null, { status: 101, webSocket: client });
     }
-    const att: Att = {
-      pid,
-      nick: holder?.nick ?? prev?.nick ?? nick,
-      seat: holder ? holder.seat : this.started ? 0 : (prev?.seat ?? 0),
-      joined: prev?.joined ?? Date.now(),
-      queuedAt: prev?.queuedAt ?? 0,
-      offerUntil: prev?.offerUntil ?? 0,
-      ready: prev?.ready ?? false,
-      x2: false,
-      lastChat: 0,
-      inGame: this.started,
-    };
-    if (!att.seat && this.spectatorCount(server) >= NET.maxSpectators) {
+    if (!holder && this.spectatorCount(server) >= NET.maxSpectators) {
       this.send(server, { t: 'err', code: 'full', msg: `관전자는 ${NET.maxSpectators}명까지예요` });
       server.close(4000, 'full');
       return new Response(null, { status: 101, webSocket: client });
     }
+    if (holder) back(this.book, pid);
+    const att: Att = {
+      pid,
+      nick: holder?.nick ?? prev?.nick ?? nick,
+      joined: prev?.joined ?? Date.now(),
+      x2: false,
+      lastChat: 0,
+      inGame: this.started,
+      seat: holder?.seat ?? 0,
+      seatedAt: holder?.seatedAt ?? 0,
+      ready: holder?.ready ?? false,
+    };
     server.serializeAttachment(att);
-    if (holder) holder.goneAt = 0;
     this.send(server, { t: 'hello', pid, code: ROOM_CODE });
     this.sendChatLog(server, att);
     if (this.started) {
       this.send(server, { t: 'resume', seed: this.seed, upTo: this.upTo, cmds: this.log });
       this.sendStatus();
     }
+    this.sync();
     this.changed();
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -174,10 +219,12 @@ export class Room extends DurableObject<Env> {
     }
     const a = this.att(ws);
     if (!a?.pid) return;
+    this.load();
     const now = Date.now();
+    const me = seatOf(this.book, a.pid);
     switch (m.t) {
       case 'chat': {
-        const spec = !a.seat;
+        const spec = !me;
         const text = String(m.text ?? '')
           .replace(/\s+/g, ' ')
           .trim()
@@ -186,13 +233,13 @@ export class Room extends DurableObject<Env> {
         const every = spec ? NET.specChatEveryMs : NET.chatEveryMs;
         if (now - a.lastChat < every) return this.send(ws, { t: 'reject', reason: `채팅은 ${every / 1000}초에 한 번만 보낼 수 있어요` });
         this.update(ws, { lastChat: now });
-        const line: ChatLine = { nick: a.nick, seat: a.seat, team: m.team && a.seat ? teamOf(a.seat) : -1, spec, text, at: now };
+        const line: ChatLine = { nick: a.nick, seat: me?.seat ?? 0, team: m.team && me ? teamOf(me.seat) : -1, spec, text, at: now };
         this.chat.push(line);
         if (this.chat.length > NET.chatKeep) this.chat.shift();
         const msg = JSON.stringify({ t: 'chat', line } satisfies ServerMsg);
         for (const w of this.sockets()) {
           const wa = this.att(w);
-          if (!wa?.pid || !this.canRead(wa, line)) continue;
+          if (!wa?.pid || !this.canRead(wa.pid, line)) continue;
           try {
             w.send(msg);
           } catch {
@@ -202,64 +249,49 @@ export class Room extends DurableObject<Env> {
         return;
       }
       case 'seat': {
-        if (this.started) return;
-        const ms = this.members();
-        const me = ms.find((x) => x.pid === a.pid)!;
-        if (!takeSeat(ms, me, m.seat | 0, now)) return this.send(ws, { t: 'reject', reason: '그 자리는 앉을 수 없어요 (다음 판 대기열 우선)' });
-        this.update(ws, { seat: me.seat, ready: false, queuedAt: me.queuedAt, offerUntil: me.offerUntil });
-        this.maybeStart();
+        const seat = m.seat | 0;
+        if (seat === 0) {
+          if (me) this.leaveSeat(a.pid);
+          return;
+        }
+        // first click wins: messages are handled one at a time, the second click finds the seat taken
+        const why = sit(this.book, a.pid, a.nick, seat, now);
+        if (why) return this.send(ws, { t: 'reject', reason: why });
+        if (this.started && !me) {
+          // mid-game: joins the running game; its sim is already in step (it was spectating)
+          this.lastCmd.set(a.pid, this.upTo);
+        }
+        this.sync();
+        this.recomputeSpeed();
         return this.changed();
       }
       case 'ready':
-        if (this.started) return;
-        this.update(ws, { ready: !!m.on && a.seat > 0 });
-        this.maybeStart();
+        if (!setReady(this.book, a.pid, !!m.on)) return;
+        this.sync();
         return this.changed();
-      case 'queue': {
-        if (a.seat) return;
-        this.update(ws, { queuedAt: m.on ? a.queuedAt || now : 0, offerUntil: m.on ? a.offerUntil : 0 });
-        if (!this.started) this.offerSeats();
-        return this.changed();
-      }
-      case 'accept': {
-        const ms = this.members();
-        const me = ms.find((x) => x.pid === a.pid)!;
-        if (!answerOffer(ms, me, !!m.on, now, this.started ? this.blockedSeats() : this.heldSeats())) return;
-        this.update(ws, { seat: me.seat, ready: false, queuedAt: me.queuedAt, offerUntil: me.offerUntil });
-        if (this.started && me.seat) {
-          // mid-game: joins the running game (its sim is already in step: it spectated)
-          this.players.set(me.pid, { nick: me.nick, seat: me.seat, pauses: 0, goneAt: 0 });
-          this.lastCmd.set(me.pid, this.upTo);
-          this.freed.delete(me.seat);
-        }
-        if (!this.started) {
-          this.offerSeats();
-          this.maybeStart();
-        }
-        return this.changed();
-      }
       case 'start':
-        return; // games start by ready vote (2+ players) or 10 s after all 4 seats are filled
+        if (!canStart(this.book, a.pid)) return this.send(ws, { t: 'reject', reason: '모두 출진 준비를 해야 시작할 수 있어요' });
+        return this.startGame();
       case 'surrender': {
-        if (!this.started || !this.players.has(a.pid)) return;
+        if (!this.started || !me) return;
         if (m.on) this.surrender.add(a.pid);
         else this.surrender.delete(a.pid);
-        const connected = this.online().filter((o) => this.players.has(o.pid)).map((o) => o.pid);
+        const connected = this.book.seats.filter((s) => !s.goneAt).map((s) => s.pid);
         const votes = connected.filter((pid) => this.surrender.has(pid)).length;
         if (surrenderPasses(votes, connected.length)) return this.endGame(false, roundAtTick(this.upTo), 0, 'surrender');
         return this.changed();
       }
       case 'afk_ok':
-        if (!this.players.has(a.pid)) return;
+        if (!me) return;
         this.lastCmd.set(a.pid, this.upTo);
         this.afkUntil.delete(a.pid);
         return;
       case 'cmd': {
-        if (!this.started || !a.seat || !this.players.has(a.pid)) return;
+        if (!this.started || !me) return;
         const cmd = m.cmd as Command & { seat?: number };
         if (!cmd || !CMD_TYPES.has(cmd.t)) return;
-        if (cmd.seat && teamOf(cmd.seat) !== teamOf(a.seat)) return this.send(ws, { t: 'reject', reason: '다른 팀 명령' });
-        cmd.seat = a.seat as 1 | 2 | 3 | 4; // the room decides who sent it
+        if (cmd.seat && teamOf(cmd.seat) !== teamOf(me.seat)) return this.send(ws, { t: 'reject', reason: '다른 팀 명령' });
+        cmd.seat = me.seat as 1 | 2 | 3 | 4; // the room decides who sent it
         this.lastCmd.set(a.pid, this.upTo);
         this.afkUntil.delete(a.pid);
         const want = Number.isInteger(m.tick) ? m.tick : 0;
@@ -268,9 +300,9 @@ export class Room extends DurableObject<Env> {
         return;
       }
       case 'hash':
-        return this.onHash(a, m.tick | 0, String(m.h).slice(0, 16));
+        return this.onHash(a.pid, m.tick | 0, String(m.h).slice(0, 16));
       case 'snap': {
-        if (!this.started || a.pid !== this.hostPid() || typeof m.state !== 'string' || !this.resyncing) return;
+        if (!this.started || a.pid !== hostOf(this.book) || typeof m.state !== 'string' || !this.resyncing) return;
         this.resyncing = false;
         const tick = m.tick | 0;
         const cmds = this.log.filter(([t]) => t >= tick);
@@ -278,118 +310,79 @@ export class Room extends DurableObject<Env> {
         return;
       }
       case 'speed':
-        if (!a.seat) return;
+        if (!me) return;
         this.update(ws, { x2: !!m.x2 });
         this.recomputeSpeed();
         return this.changed();
       case 'pause':
         if (!this.started) return;
         if (m.on && !this.paused) {
-          const p = this.players.get(a.pid);
-          if (!p) return;
-          if (p.pauses >= NET.pausesPerGame) return this.send(ws, { t: 'reject', reason: `일시정지는 한 게임에 ${NET.pausesPerGame}번까지예요` });
-          p.pauses++;
+          if (!me) return;
+          if (me.pauses >= NET.pausesPerGame) return this.send(ws, { t: 'reject', reason: `일시정지는 한 게임에 ${NET.pausesPerGame}번까지예요` });
+          me.pauses++;
           this.paused = true;
           this.pausedBy = a.nick;
           this.pausedByPid = a.pid;
           this.pauseUntil = now + NET.pauseMaxMs;
         } else if (!m.on && this.paused) {
-          if (a.pid !== this.pausedByPid && a.pid !== this.hostPid()) return this.send(ws, { t: 'reject', reason: '일시정지한 사람이나 방장만 해제할 수 있어요' });
+          if (a.pid !== this.pausedByPid && a.pid !== hostOf(this.book)) return this.send(ws, { t: 'reject', reason: '일시정지한 사람이나 방장만 해제할 수 있어요' });
           this.paused = false;
           this.last = now;
         }
         this.changed();
         return this.sendStatus();
       case 'end':
-        if (!this.started || a.pid !== this.hostPid()) return;
+        if (!this.started || a.pid !== hostOf(this.book)) return;
         return this.endGame(!!m.won, m.round | 0, m.castleHp | 0);
       default:
         return;
     }
   }
 
-  async webSocketClose(ws: WebSocket) {
-    this.onLeave(ws);
+  async webSocketClose(ws: WebSocket, code: number, reason: string) {
+    this.onLeave(ws, code === 1000 && reason === 'leave');
   }
 
   async webSocketError(ws: WebSocket) {
-    this.onLeave(ws);
+    this.onLeave(ws, false);
   }
 
-  private onLeave(ws: WebSocket) {
+  /** 나가기 frees the seat at once; a dropped connection keeps it RULES.holdMs. */
+  private onLeave(ws: WebSocket, left: boolean) {
     const a = this.att(ws);
     try {
       ws.close(1000, 'bye');
     } catch {
       /* already closed */
     }
-    if (a?.pid && this.started) {
-      const p = this.players.get(a.pid);
-      if (p && !this.online(ws).some((o) => o.pid === a.pid)) p.goneAt = Date.now(); // seat held for seatHoldMs
+    this.load();
+    if (a?.pid && seatOf(this.book, a.pid) && !this.online(ws).some((o) => o.pid === a.pid)) {
+      if (left) this.leaveSeat(a.pid, ws);
+      else drop(this.book, a.pid, Date.now());
     }
-    if (!this.started) {
-      this.offerSeats(ws);
-      this.maybeStart(ws);
-    }
+    this.sync();
     this.recomputeSpeed(ws);
     this.changed(ws);
   }
 
+  private leaveSeat(pid: string, except?: WebSocket) {
+    stand(this.book, pid);
+    this.lastCmd.delete(pid);
+    this.afkUntil.delete(pid);
+    this.surrender.delete(pid);
+    this.sync();
+    this.recomputeSpeed(except);
+    this.changed(except);
+  }
+
   // ---------------------------------------------------------------- game clock
 
-  /** Ready vote (2+ seated, all ready) starts now; 4 seats filled starts after RULES.autoStartMs. */
-  private maybeStart(except?: WebSocket) {
-    if (this.started) return;
-    const seated = this.online(except).filter((o) => o.seat > 0);
-    if (readyVotePasses(seated)) return this.startGame(seated);
-    if (seated.length === NET.seats) {
-      if (this.autoStartTimer) return;
-      this.autoStartAt = Date.now() + RULES.autoStartMs;
-      this.autoStartTimer = setTimeout(() => {
-        this.autoStartTimer = null;
-        this.autoStartAt = 0;
-        const full = this.online().filter((o) => o.seat > 0);
-        if (!this.started && full.length === NET.seats) this.startGame(full);
-        else this.changed();
-      }, RULES.autoStartMs);
-    } else this.cancelAutoStart();
-  }
-
-  private cancelAutoStart() {
-    if (this.autoStartTimer) clearTimeout(this.autoStartTimer);
-    this.autoStartTimer = null;
-    this.autoStartAt = 0;
-  }
-
-  /** Seats of players who dropped mid-game (held for NET.seatHoldMs). */
-  private heldSeats(): number[] {
-    const on = new Set(this.online().map((o) => o.pid));
-    return [...this.players].filter(([pid]) => !on.has(pid)).map(([, p]) => p.seat);
-  }
-
-  /** Mid-game: every seat except the ones freed during this game counts as taken. */
-  private blockedSeats(): number[] {
-    const on = new Set(this.online().filter((o) => o.seat > 0).map((o) => o.seat));
-    return [1, 2, 3, 4].filter((seat) => !this.freed.has(seat) && !on.has(seat));
-  }
-
-  private startGame(seated: Att[]) {
-    this.cancelAutoStart();
-    this.freed.clear();
-    this.started = true;
+  private startGame() {
+    startGame(this.book);
     this.seed = crypto.getRandomValues(new Uint32Array(1))[0];
-    this.players.clear();
-    for (const p of seated) this.players.set(p.pid, { nick: p.nick, seat: p.seat, pauses: 0, goneAt: 0 });
-    // everyone else spectates; queued spectators keep their place for the next game
-    for (const w of this.sockets()) {
-      const a = this.att(w);
-      if (a?.pid && !this.players.has(a.pid) && a.seat) this.update(w, { seat: 0, ready: false });
-      if (a?.offerUntil) this.update(w, { offerUntil: 0 });
-      if (a?.pid) this.update(w, { inGame: true });
-    }
+    for (const w of this.sockets()) if (this.att(w)?.pid) this.update(w, { inGame: true });
     this.startedAt = this.lastProgressAt = Date.now();
-    this.lastRound = 0;
-    this.lastCmd = new Map(seated.map((p) => [p.pid, 0]));
+    this.lastCmd = new Map(this.book.seats.map((s) => [s.pid, 0]));
     this.afkUntil.clear();
     this.surrender.clear();
     // watchdog alarm: also catches a game lost with the object's memory (the sockets survive)
@@ -402,6 +395,7 @@ export class Room extends DurableObject<Env> {
     this.last = Date.now();
     this.emptySince = 0;
     this.broadcast({ t: 'start', seed: this.seed });
+    this.sync();
     this.changed();
     this.timer = setInterval(() => this.turn(), NET.turnMs);
   }
@@ -428,72 +422,39 @@ export class Room extends DurableObject<Env> {
         this.log.push(...cmds);
         this.broadcast({ t: 'turn', upTo: sealed, cmds }); // one message per turn to players and spectators
         this.lastProgressAt = now;
-        const round = roundAtTick(sealed);
-        if (round > this.lastRound) {
-          this.lastRound = round;
-          this.onRoundStart();
-        }
       }
     }
     // AFK: no command for RULES.afkRounds rounds -> warning, then the seat is freed
-    const on = new Set(this.online().map((o) => o.pid));
-    for (const [pid] of this.players) {
-      if (!on.has(pid)) continue;
-      const until = this.afkUntil.get(pid);
+    for (const s of this.book.seats) {
+      if (s.goneAt) continue;
+      const until = this.afkUntil.get(s.pid);
       if (until && now > until) {
-        this.freeSeat(pid, '자리 비움: 자리가 비워져 관전으로 바뀌었어요');
-      } else if (!until && isAfk(this.lastCmd.get(pid) ?? 0, this.upTo)) {
+        this.freeSeat(s.pid, '자리 비움: 자리가 비워져 관전으로 바뀌었어요');
+        break; // the list changed; the rest next turn
+      } else if (!until && isAfk(this.lastCmd.get(s.pid) ?? 0, this.upTo)) {
         const u = now + RULES.afkWarnMs;
-        this.afkUntil.set(pid, u);
-        const w = this.sockets().find((x) => this.att(x)?.pid === pid);
+        this.afkUntil.set(s.pid, u);
+        const w = this.socketOf(s.pid);
         if (w) this.send(w, { t: 'afk', until: u });
       }
     }
     const why = watchdogReason(now, this.startedAt, this.lastProgressAt, this.paused);
     if (why) return this.endGame(false, roundAtTick(this.upTo), 0, why);
-    // dropped players: seat held for seatHoldMs, then the game goes on without them
-    let released = false;
-    for (const [pid, p] of this.players) {
-      if (p.goneAt && now - p.goneAt > NET.seatHoldMs) {
-        this.players.delete(pid);
-        this.freed.add(p.seat);
-        released = true;
-      }
-    }
-    if (released) this.changed();
-    if (this.players.size === 0) return this.endGame(false, roundAtTick(this.upTo), 0, 'abandoned'); // every player left
+    if (this.book.seats.length === 0) return this.endGame(false, roundAtTick(this.upTo), 0, 'abandoned'); // every player left
     if (this.online().length === 0) {
       if (!this.emptySince) this.emptySince = now;
       else if (now - this.emptySince > NET.emptyGraceMs) return this.endGame(false, roundAtTick(this.upTo), 0, 'abandoned');
     } else this.emptySince = 0;
   }
 
-  /** A seat freed mid-game (AFK, dropped) goes to the next in the queue at a round start. */
-  private onRoundStart() {
-    const now = Date.now();
-    const ms = this.members();
-    const changed = refreshOffers(ms, now, this.blockedSeats());
-    for (const m of changed) {
-      const w = this.sockets().find((x) => this.att(x)?.pid === m.pid);
-      if (w) this.update(w, { offerUntil: m.offerUntil, queuedAt: m.queuedAt });
-    }
-    if (changed.length) this.changed();
-  }
-
-  /** AFK: the player becomes a spectator; the game goes on (their units stay). */
+  /** AFK: the player becomes a spectator; the game goes on (their units stay), the seat is open to anyone. */
   private freeSeat(pid: string, reason: string) {
-    const seat = this.players.get(pid)?.seat;
-    if (seat) this.freed.add(seat);
-    this.players.delete(pid);
-    this.afkUntil.delete(pid);
-    this.surrender.delete(pid);
-    const w = this.sockets().find((x) => this.att(x)?.pid === pid);
+    const w = this.socketOf(pid);
     if (w) {
-      this.update(w, { seat: 0, ready: false, x2: false });
+      this.update(w, { x2: false });
       this.send(w, { t: 'reject', reason });
     }
-    this.recomputeSpeed();
-    this.changed();
+    this.leaveSeat(pid);
   }
 
   /** Watchdog alarm (every minute during a game). */
@@ -508,8 +469,11 @@ export class Room extends DurableObject<Env> {
     // the object restarted mid-game (memory lost, sockets kept): reset the room
     if (this.sockets().some((w) => this.att(w)?.inGame)) {
       console.log('room watchdog: game lost (object restarted) -> reset');
-      for (const w of this.sockets()) if (this.att(w)?.pid) this.update(w, { seat: 0, ready: false, x2: false, inGame: false });
+      this.load();
+      endGame(this.book, now);
+      for (const w of this.sockets()) if (this.att(w)?.pid) this.update(w, { x2: false, inGame: false });
       this.broadcast({ t: 'ended', won: false, round: 0, reason: 'stuck' });
+      this.sync();
       this.changed();
     }
   }
@@ -519,11 +483,10 @@ export class Room extends DurableObject<Env> {
     if (reason) console.log(`room: game ended (${reason}) at round ${round}, tick ${this.upTo}`);
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
-    const players = [...this.players.values()].map((p) => `${p.seat}:${p.nick}`).join(',');
+    const players = this.book.seats.map((p) => `${p.seat}:${p.nick}`).join(',');
     const ticks = this.upTo + 1;
-    // reset: seats free, queue first (offers), then anyone
-    this.started = false;
-    this.players.clear();
+    // every seat frees; this game's players may sit first for RULES.priorityMs
+    endGame(this.book, Date.now());
     this.log = [];
     this.pending = [];
     this.hashes.clear();
@@ -533,37 +496,16 @@ export class Room extends DurableObject<Env> {
     this.afkUntil.clear();
     this.surrender.clear();
     void this.ctx.storage.deleteAlarm();
-    for (const w of this.sockets()) if (this.att(w)?.pid) this.update(w, { seat: 0, ready: false, x2: false, inGame: false });
+    for (const w of this.sockets()) if (this.att(w)?.pid) this.update(w, { x2: false, inGame: false });
     this.broadcast({ t: 'ended', won, round, reason });
-    this.offerSeats();
+    this.sync();
     this.changed();
     // the only storage write of a game: one result row
     await this.ctx.storage.put(`result:${Date.now()}`, { won, round, castleHp, ticks, players, reason: reason ?? '' });
   }
 
-  /** Offer free seats to the queue; re-check when the earliest offer expires. */
-  private offerSeats(except?: WebSocket) {
-    if (this.started) return;
-    const now = Date.now();
-    const ms = this.members(except);
-    const changed = refreshOffers(ms, now);
-    for (const m of changed) {
-      const w = this.sockets().find((x) => x !== except && this.att(x)?.pid === m.pid);
-      if (w) this.update(w, { offerUntil: m.offerUntil, queuedAt: m.queuedAt });
-    }
-    const next = Math.min(...ms.filter((m) => m.offerUntil > now).map((m) => m.offerUntil));
-    if (this.offerTimer) clearTimeout(this.offerTimer);
-    this.offerTimer = null;
-    if (Number.isFinite(next)) {
-      this.offerTimer = setTimeout(() => {
-        this.offerSeats();
-        this.changed();
-      }, next - now + 50);
-    }
-  }
-
   private recomputeSpeed(except?: WebSocket) {
-    const seated = this.online(except).filter((o) => o.seat > 0);
+    const seated = this.online(except).filter((o) => seatOf(this.book, o.pid));
     const want = seated.length > 0 && seated.every((o) => o.x2) ? 2 : 1;
     if (want !== this.speed) {
       if (this.started && !this.paused) this.tickF += ((Date.now() - this.last) * TPS * this.speed) / 1000;
@@ -575,19 +517,19 @@ export class Room extends DurableObject<Env> {
 
   // ---------------------------------------------------------------- desync check (players only)
 
-  private onHash(a: Att, tick: number, h: string) {
-    if (!this.started || !a.seat || !this.players.has(a.pid)) return;
+  private onHash(pid: string, tick: number, h: string) {
+    if (!this.started || !seatOf(this.book, pid)) return;
     let row = this.hashes.get(tick);
     if (!row) this.hashes.set(tick, (row = new Map()));
-    row.set(a.pid, h);
-    const seated = this.online().filter((o) => o.seat > 0);
+    row.set(pid, h);
+    const seated = this.book.seats.filter((s) => !s.goneAt);
     if (row.size < seated.length) return;
     this.hashes.delete(tick);
     for (const t of this.hashes.keys()) if (t < tick - NET.hashEvery * 5) this.hashes.delete(t);
     if (new Set(row.values()).size > 1 && !this.resyncing) {
       this.resyncing = true;
       this.broadcast({ t: 'desync', tick });
-      const host = this.sockets().find((w) => this.att(w)?.pid === this.hostPid());
+      const host = this.socketOf(hostOf(this.book));
       if (host) this.send(host, { t: 'snap_req' });
       else this.resyncing = false;
     }
@@ -597,6 +539,10 @@ export class Room extends DurableObject<Env> {
 
   private sockets(): WebSocket[] {
     return this.ctx.getWebSockets().filter((w) => w.readyState === WebSocket.OPEN);
+  }
+
+  private socketOf(pid: string): WebSocket | undefined {
+    return pid ? this.sockets().find((x) => this.att(x)?.pid === pid) : undefined;
   }
 
   private att(ws: WebSocket): Att | undefined {
@@ -610,29 +556,21 @@ export class Room extends DurableObject<Env> {
       .filter((a): a is Att => !!a?.pid);
   }
 
-  /** Copies of the online members (for the pure seat rules). */
-  private members(except?: WebSocket): Member[] {
-    return this.online(except).map((a) => ({ pid: a.pid, nick: a.nick, seat: a.seat, joined: a.joined, queuedAt: a.queuedAt, offerUntil: a.offerUntil }));
-  }
-
   private spectatorCount(except?: WebSocket): number {
-    return this.online(except).filter((a) => !a.seat).length;
+    return this.online(except).filter((a) => !seatOf(this.book, a.pid)).length;
   }
 
   private update(ws: WebSocket, patch: Partial<Att>) {
     ws.serializeAttachment({ ...this.att(ws), ...patch });
   }
 
-  private hostPid(except?: WebSocket): string {
-    return hostOf(this.members(except));
-  }
-
-  private canRead(a: Att, line: ChatLine): boolean {
-    return line.team < 0 || (a.seat > 0 && teamOf(a.seat) === line.team);
+  private canRead(pid: string, line: ChatLine): boolean {
+    const s = seatOf(this.book, pid);
+    return line.team < 0 || (!!s && teamOf(s.seat) === line.team);
   }
 
   private sendChatLog(ws: WebSocket, a: Att) {
-    this.send(ws, { t: 'chat_log', lines: this.chat.filter((l) => this.canRead(a, l)) });
+    this.send(ws, { t: 'chat_log', lines: this.chat.filter((l) => this.canRead(a.pid, l)) });
   }
 
   private send(ws: WebSocket, msg: ServerMsg) {
@@ -666,32 +604,31 @@ export class Room extends DurableObject<Env> {
     });
   }
 
-  /** Something changed: tell the room (seats, queue, counts) and the start screen (Lobby DO). */
+  /** Something changed: tell the room (seats, host, ready deadlines) and the start screen (Lobby DO). */
   private changed(except?: WebSocket) {
     const on = this.online(except);
-    const now = Date.now();
-    const left = (pid: string) => (this.started ? NET.pausesPerGame - (this.players.get(pid)?.pauses ?? 0) : undefined);
-    let players: LobbyPlayer[];
-    if (this.started) {
-      players = [...this.players].map(([pid, p]) => {
-        const o = on.find((a) => a.pid === pid);
-        return { pid, nick: p.nick, seat: p.seat, ready: true, online: !!o, x2: !!o?.x2, pausesLeft: left(pid) };
-      });
-    } else {
-      players = on.map((a) => ({ pid: a.pid, nick: a.nick, seat: a.seat, ready: a.ready, online: true, x2: a.x2 }));
-    }
-    const ms = this.members(except);
-    const spectators = on.filter((a) => !a.seat || (this.started && !this.players.has(a.pid))).length;
-    const queue = queueOf(ms).map((m) => ({ pid: m.pid, nick: m.nick, offerUntil: m.offerUntil > now ? m.offerUntil : 0 }));
+    const b = this.book;
+    const players: LobbyPlayer[] = b.seats.map((s) => {
+      const o = on.find((a) => a.pid === s.pid);
+      return {
+        pid: s.pid,
+        nick: s.nick,
+        seat: s.seat,
+        ready: s.ready,
+        online: !s.goneAt && !!o,
+        x2: !!o?.x2,
+        pausesLeft: this.started ? NET.pausesPerGame - s.pauses : undefined,
+        readyBy: readyBy(b, s),
+      };
+    });
+    const spectators = on.filter((a) => !seatOf(b, a.pid)).length;
     const surrender = [...this.surrender];
-    this.broadcast({ t: 'lobby', code: ROOM_CODE, host: this.hostPid(except), started: this.started, players, spectators, queue, autoStartAt: this.autoStartAt, surrender }, except);
-    const info: RoomInfo = {
-      playing: this.started,
-      seated: this.started ? this.players.size : on.filter((a) => a.seat).length,
-      freeSeats: this.started ? 0 : freeSeats(ms, now, this.heldSeats()),
-      spectators,
-      queue: queue.length,
-    };
+    const priorityUntil = b.priorityUntil > Date.now() ? b.priorityUntil : 0;
+    this.broadcast(
+      { t: 'lobby', code: ROOM_CODE, host: hostOf(b), started: this.started, players, spectators, priorityUntil, priority: priorityUntil ? b.priorityPids : [], surrender },
+      except,
+    );
+    const info: RoomInfo = { playing: this.started, seated: b.seats.length, freeSeats: NET.seats - b.seats.length, spectators };
     const key = JSON.stringify(info);
     if (key === this.lastNotice) return;
     this.lastNotice = key;
@@ -714,7 +651,7 @@ export class Lobby extends DurableObject<Env> {
   private room: RoomInfo | null = null;
 
   private async load(): Promise<RoomInfo> {
-    this.room ??= (await this.ctx.storage.get<RoomInfo>('room')) ?? { playing: false, seated: 0, freeSeats: NET.seats, spectators: 0, queue: 0 };
+    this.room ??= (await this.ctx.storage.get<RoomInfo>('room')) ?? { playing: false, seated: 0, freeSeats: NET.seats, spectators: 0 };
     return this.room;
   }
 

@@ -112,6 +112,7 @@ SOUNDS = {
     "victory": lambda: mix(layer("oga/fanfare/fanfare_3.ogg"), fade=0.4),
     "defeat": lambda: mix(layer(K + "music-jingles/**/jingles_SAX07.ogg"), fade=0.3),
     "click": lambda: mix(layer(K + "ui-audio/**/click1.ogg"), peak=0.6),
+    "warn": lambda: mix(layer(UI + "error_004.ogg"), layer(UI + "error_004.ogg", delay=0.16), peak=0.8),
 }
 
 

@@ -1,101 +1,36 @@
 // Seat rules of the single room, pure (used by the room Durable Object, tested in Node).
-// Members: everyone connected. A member with a seat plays; without one they wait (before a game)
-// or spectate (during a game). Spectators may queue for the next game; when a game ends the
-// first in line get seat offers (accept within NET.offerMs, else the next in line).
+// Four seats. Anyone clicks an empty seat at any time (also during a game); the room applies the clicks in
+// order, so the first click wins. Host = the seated player who sat down first; when the host leaves, the
+// earliest remaining seated player takes over. Before a game every seated non-host must press "출진 준비"
+// within RULES.readyMs of sitting down or goes back to spectating; the host starts when all are ready
+// (1-4 players). Leaving frees a seat at once; a dropped connection keeps it RULES.holdMs. After a game its
+// players have RULES.priorityMs to sit down again before the seats open to everyone.
 
 import { BALANCE } from '../../config/balance';
 import { NET } from './protocol';
 
-export interface Member {
+export interface Seated {
   pid: string;
   nick: string;
-  seat: number; // 0 = none
-  joined: number; // ms, host order
-  queuedAt: number; // 0 = not in the queue
-  offerUntil: number; // 0 = no pending offer
+  seat: number; // 1..4
+  seatedAt: number; // ms; host order
+  ready: boolean;
+  goneAt: number; // 0 = online; else the connection dropped at this time (seat held)
+  pauses: number; // pauses used in the current game
+  inGame: boolean; // seated while the current game runs (mid-game joiners too)
 }
 
-/** Queue in order: first come, first served. */
-export function queueOf(ms: Member[]): Member[] {
-  return ms.filter((m) => m.queuedAt > 0 && m.seat === 0).sort((a, b) => a.queuedAt - b.queuedAt || a.pid.localeCompare(b.pid));
+export interface SeatBook {
+  seats: Seated[]; // taken seats (online or held)
+  started: boolean;
+  priorityPids: string[]; // the last game's players
+  priorityUntil: number; // ms; until then only they may sit
 }
-
-/** held: seats of players who dropped mid-game (not online, but the seat is theirs). */
-export function seatedCount(ms: Member[], held: number[] = []): number {
-  return ms.filter((m) => m.seat > 0).length + held.length;
-}
-
-export function pendingOffers(ms: Member[], now: number): Member[] {
-  return ms.filter((m) => m.offerUntil > now);
-}
-
-/** Seats anyone without an offer may take right now. */
-export function freeSeats(ms: Member[], now: number, held: number[] = []): number {
-  return Math.max(0, NET.seats - seatedCount(ms, held) - pendingOffers(ms, now).length);
-}
-
-/**
- * Expire old offers (that member leaves the queue) and offer the free seats to the next in
- * line. Returns the members whose state changed.
- */
-export function refreshOffers(ms: Member[], now: number, held: number[] = []): Member[] {
-  const changed: Member[] = [];
-  for (const m of ms) {
-    if (m.offerUntil && m.offerUntil <= now) {
-      m.offerUntil = 0;
-      m.queuedAt = 0;
-      changed.push(m);
-    }
-  }
-  let open = NET.seats - seatedCount(ms, held) - pendingOffers(ms, now).length;
-  for (const m of queueOf(ms)) {
-    if (open <= 0) break;
-    if (m.offerUntil > now) continue;
-    m.offerUntil = now + NET.offerMs;
-    changed.push(m);
-    open--;
-  }
-  return changed;
-}
-
-/** A member takes a specific seat (or 0 = stand up). False when not allowed. */
-export function takeSeat(ms: Member[], m: Member, seat: number, now: number, held: number[] = []): boolean {
-  if (seat < 0 || seat > NET.seats) return false;
-  if (seat === 0) {
-    m.seat = 0;
-    return true;
-  }
-  if (held.includes(seat) || ms.some((o) => o !== m && o.seat === seat)) return false;
-  const hasOffer = m.offerUntil > now;
-  if (m.seat === 0 && !hasOffer && freeSeats(ms, now, held) <= 0) return false; // the free seats are promised to the queue
-  m.seat = seat;
-  m.offerUntil = 0;
-  m.queuedAt = 0;
-  return true;
-}
-
-/** Accept an offer: the first free seat. Decline: leave the queue. */
-export function answerOffer(ms: Member[], m: Member, accept: boolean, now: number, held: number[] = []): boolean {
-  if (!(m.offerUntil > now)) return false;
-  if (!accept) {
-    m.offerUntil = 0;
-    m.queuedAt = 0;
-    return true;
-  }
-  for (let s = 1; s <= NET.seats; s++) if (takeSeat(ms, m, s, now, held)) return true;
-  return false;
-}
-
-/** Host: the seated member who joined first. */
-export function hostOf(ms: Member[]): string {
-  return [...ms].filter((m) => m.seat > 0).sort((a, b) => a.joined - b.joined)[0]?.pid ?? '';
-}
-
-// ---------------------------------------------------------------- game rules (single room)
 
 export const RULES = {
-  minPlayers: 2, // a game starts by ready vote with at least this many seated players
-  autoStartMs: 10_000, // all 4 seats filled: the game starts after this, ready or not
+  readyMs: 10_000, // a seated non-host must press 출진 준비 within this (before a game)
+  holdMs: 30_000, // a dropped player keeps the seat this long
+  priorityMs: 5_000, // after a game its players may sit first
   afkRounds: 3, // no game command for this many full rounds -> warning
   afkWarnMs: 15_000, // then the seat is freed after this (unless the player acts)
   maxGameMs: 70 * 60_000, // watchdog: a game never runs longer
@@ -104,9 +39,114 @@ export const RULES = {
   prepTicks: BALANCE.rounds.prepSeconds * BALANCE.ticksPerSecond,
 };
 
-/** Seated players all ready and at least minPlayers of them: start now. */
-export function readyVotePasses(seated: { ready: boolean }[]): boolean {
-  return seated.length >= RULES.minPlayers && seated.every((p) => p.ready);
+export function newBook(): SeatBook {
+  return { seats: [], started: false, priorityPids: [], priorityUntil: 0 };
+}
+
+export const seatOf = (b: SeatBook, pid: string) => b.seats.find((s) => s.pid === pid);
+export const atSeat = (b: SeatBook, seat: number) => b.seats.find((s) => s.seat === seat);
+
+/** Host: the online seated player who sat down first ('' = none). */
+export function hostOf(b: SeatBook): string {
+  return [...b.seats].filter((s) => !s.goneAt).sort((x, y) => x.seatedAt - y.seatedAt || x.pid.localeCompare(y.pid))[0]?.pid ?? '';
+}
+
+/**
+ * Click on a seat. Allowed when the seat is empty (not taken, not held) and, during the post-game priority,
+ * only for the last game's players. A seated player may move to another empty seat (keeps host order).
+ * Returns '' or the reason it was refused.
+ */
+export function sit(b: SeatBook, pid: string, nick: string, seat: number, now: number): string {
+  if (!(seat >= 1 && seat <= NET.seats)) return '없는 자리예요';
+  const other = atSeat(b, seat);
+  if (other) return other.pid === pid ? '' : other.goneAt ? '잠시 나간 플레이어의 자리예요 (30초 보관)' : '이미 누가 앉았어요';
+  if (now < b.priorityUntil && !b.priorityPids.includes(pid)) return `지난 판 플레이어가 먼저 앉을 수 있어요 (${Math.ceil((b.priorityUntil - now) / 1000)}초)`;
+  const mine = seatOf(b, pid);
+  if (mine) {
+    if (b.started) return '게임 중에는 자리를 옮길 수 없어요';
+    mine.seat = seat;
+    return '';
+  }
+  b.seats.push({ pid, nick, seat, seatedAt: now, ready: false, goneAt: 0, pauses: 0, inGame: b.started });
+  return '';
+}
+
+/** Leave the seat (나가기, AFK, ready timeout): free at once. */
+export function stand(b: SeatBook, pid: string): Seated | undefined {
+  const s = seatOf(b, pid);
+  if (s) b.seats = b.seats.filter((x) => x !== s);
+  return s;
+}
+
+export function setReady(b: SeatBook, pid: string, on: boolean): boolean {
+  const s = seatOf(b, pid);
+  if (!s || b.started) return false;
+  s.ready = on;
+  return true;
+}
+
+/** Connection dropped: the seat is held RULES.holdMs. */
+export function drop(b: SeatBook, pid: string, now: number) {
+  const s = seatOf(b, pid);
+  if (s && !s.goneAt) s.goneAt = now;
+}
+
+/** Back within the hold: the seat is theirs again. */
+export function back(b: SeatBook, pid: string): Seated | undefined {
+  const s = seatOf(b, pid);
+  if (s) s.goneAt = 0;
+  return s;
+}
+
+/** Ready deadline of a seated player before a game (0 = none: the host, ready, held, or in a game). */
+export function readyBy(b: SeatBook, s: Seated): number {
+  if (b.started || s.ready || s.goneAt || s.pid === hostOf(b)) return 0;
+  return s.seatedAt + RULES.readyMs;
+}
+
+/** Seats to free now: ready deadline passed (-> spectator) or the hold of a dropped player ran out. */
+export function expired(b: SeatBook, now: number): { pid: string; why: 'ready' | 'gone' }[] {
+  const out: { pid: string; why: 'ready' | 'gone' }[] = [];
+  for (const s of b.seats) {
+    if (s.goneAt && now - s.goneAt >= RULES.holdMs) out.push({ pid: s.pid, why: 'gone' });
+    else {
+      const by = readyBy(b, s);
+      if (by && now >= by) out.push({ pid: s.pid, why: 'ready' });
+    }
+  }
+  return out;
+}
+
+/** Next time something in the book changes by itself (ready deadline, hold, priority end); 0 = none. */
+export function nextDeadline(b: SeatBook, now: number): number {
+  const ts = b.seats.flatMap((s) => [readyBy(b, s), s.goneAt ? s.goneAt + RULES.holdMs : 0]);
+  if (b.priorityUntil > now) ts.push(b.priorityUntil);
+  const next = Math.min(...ts.filter((t) => t > 0));
+  return Number.isFinite(next) ? next : 0;
+}
+
+/** The host may start: 1-4 seated, all online, every non-host ready. */
+export function canStart(b: SeatBook, pid: string): boolean {
+  const host = hostOf(b);
+  return !b.started && !!host && pid === host && b.seats.length > 0 && b.seats.every((s) => !s.goneAt && (s.pid === host || s.ready));
+}
+
+export function startGame(b: SeatBook) {
+  b.started = true;
+  b.priorityPids = [];
+  b.priorityUntil = 0;
+  for (const s of b.seats) {
+    s.inGame = true;
+    s.pauses = 0;
+  }
+}
+
+/** Game over: every seat frees; the players get RULES.priorityMs to sit down again first. */
+export function endGame(b: SeatBook, now: number) {
+  b.priorityPids = b.seats.map((s) => s.pid);
+  b.priorityUntil = now + RULES.priorityMs;
+  b.seats = [];
+  b.started = false;
 }
 
 /** Round number at a sealed tick (rounds have a fixed length). */

@@ -886,3 +886,263 @@ ul.credits li {
   text-decoration: underline;
   align-self: center;
 }
+
+/* ------------------------------------------------------------------ lobby: 4인 협동전 (lantern seats) */
+#lobby .lobbybox {
+  width: 100%;
+  max-width: 720px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 22px;
+  background: #3b2414 url('../art/ui/wood.webp') repeat;
+  background-size: 96px;
+  image-rendering: pixelated;
+  border: 3px solid #1e1006;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px #9b6a3c, inset 0 0 40px rgba(0, 0, 0, 0.55), 0 8px 30px rgba(0, 0, 0, 0.6);
+  color: #f7ead0;
+  text-shadow: 0 1px 0 #1a0d05;
+}
+#lobby .ltitle {
+  margin: 0;
+  text-align: center;
+  font-family: 'Noto Serif KR', 'Batang', 'Times New Roman', serif;
+  font-size: 46px;
+  font-weight: 900;
+  letter-spacing: 10px;
+  color: #ffd56b;
+  text-shadow: 0 2px 0 #6b1d0b, 0 0 18px rgba(255, 170, 60, 0.45);
+}
+#lobby .lsub {
+  text-align: center;
+  font-size: 18px;
+  font-weight: bold;
+  color: #f2d9a8;
+}
+#lobby .lhint,
+#lobby .lsmall {
+  text-align: center;
+  margin: 0;
+  color: #e3c99e;
+  font-size: 13px;
+}
+#lobby .lsmall {
+  font-size: 12px;
+  color: #cdb187;
+}
+#lobby .lpill {
+  align-self: center;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(20, 10, 4, 0.6);
+  border: 1px solid #b88450;
+  font-size: 13px;
+  font-weight: bold;
+}
+#lobby .lnote {
+  text-align: center;
+  margin: 0;
+  color: #9ccc65;
+}
+#lobby .lteams {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+#lobby .tcard {
+  background: #e9dfc8 url('../art/ui/hanji.webp');
+  background-size: 128px;
+  color: #2b1b0e;
+  text-shadow: none;
+  border: 3px solid;
+  border-radius: 4px;
+  padding: 8px;
+  box-shadow: inset 0 0 0 1px #fff7e2;
+}
+#lobby .tcard.red { border-color: #b3261e; }
+#lobby .tcard.blue { border-color: #1e5bb3; }
+#lobby .thead {
+  display: flex;
+  justify-content: space-between;
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+#lobby .tcard.red .thead b { color: #a3170f; }
+#lobby .tcard.blue .thead b { color: #154a99; }
+#lobby .tseats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#lobby .lseat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 10px 4px 8px;
+  min-height: 150px;
+  background: rgba(60, 35, 15, 0.12);
+  border: 2px solid #8a6a46;
+  border-radius: 4px;
+  color: #2b1b0e;
+  font: inherit;
+  cursor: pointer;
+  white-space: normal;
+}
+#lobby .lseat:disabled {
+  cursor: default;
+  opacity: 1;
+}
+#lobby .lseat.dark:not(:disabled):hover {
+  background: rgba(255, 190, 90, 0.18);
+}
+#lobby .lseat.mine {
+  border-color: #c98a1b;
+  box-shadow: 0 0 0 2px #f2c14e;
+}
+#lobby .lantern {
+  position: relative;
+  height: 76px;
+  display: flex;
+  align-items: flex-end;
+}
+#lobby .lantern img {
+  height: 72px;
+  image-rendering: pixelated;
+  position: relative;
+}
+#lobby .lseat.dark .lantern img {
+  filter: brightness(0.38) saturate(0.35);
+}
+#lobby .lseat.lit .lantern::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  width: 110px;
+  height: 110px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(255, 190, 80, 0.75) 0%, rgba(255, 140, 40, 0.3) 40%, rgba(255, 120, 20, 0) 70%);
+  animation: lflicker 2.3s infinite;
+  pointer-events: none;
+}
+#lobby .lseat.lit .lantern img {
+  animation: lflickerimg 2.3s infinite;
+}
+@keyframes lflicker {
+  0%, 100% { opacity: 0.95; }
+  18% { opacity: 0.75; }
+  31% { opacity: 1; }
+  52% { opacity: 0.82; }
+  70% { opacity: 0.97; }
+  84% { opacity: 0.8; }
+}
+@keyframes lflickerimg {
+  0%, 100% { filter: brightness(1.08); }
+  18% { filter: brightness(0.97); }
+  52% { filter: brightness(1.02); }
+  84% { filter: brightness(0.95); }
+}
+#lobby .lname {
+  font-weight: bold;
+  font-size: 15px;
+  display: flex;
+  gap: 4px;
+  align-items: baseline;
+}
+#lobby .lname small {
+  font-size: 11px;
+  color: #7a6045;
+}
+#lobby .crown {
+  font-style: normal;
+  color: #c98a1b;
+  font-size: 17px;
+}
+#lobby .lstate {
+  font-size: 12px;
+  color: #6d5a45;
+}
+#lobby .lseat.ready .lstate {
+  color: #2e7d32;
+  font-weight: bold;
+}
+#lobby .lcount {
+  position: absolute;
+  inset: 4px 4px auto;
+  padding: 4px;
+  background: rgba(150, 25, 15, 0.92);
+  color: #fff3d6;
+  border-radius: 3px;
+  font-size: 12px;
+  line-height: 1.25;
+}
+#lobby .lcount b {
+  font-size: 20px;
+}
+#lobby .lactions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+#lobby .lgo {
+  min-width: 260px;
+  padding: 12px 20px;
+  font-size: 19px;
+  font-weight: bold;
+  background: linear-gradient(rgba(168, 30, 22, 0.85), rgba(120, 16, 10, 0.92)), url('../art/ui/wood.webp');
+  background-size: auto, 96px;
+  color: #fff3d6;
+  border: 2px solid #2a0602;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #e8a060, 0 3px 0 rgba(0, 0, 0, 0.45);
+  text-shadow: 0 1px 0 #3a0500;
+}
+#lobby .lgo.on {
+  background: #f2c14e;
+  color: #2a1800;
+  text-shadow: none;
+}
+#lobby .lgo:disabled {
+  filter: grayscale(0.7) brightness(0.7);
+}
+#lobby .lleave {
+  padding: 10px 16px;
+  background: #eadfc6 url('../art/ui/hanji.webp');
+  background-size: 128px;
+  color: #2b1b0e;
+  border: 2px solid #2a170a;
+  border-radius: 4px;
+  font-weight: bold;
+  text-shadow: none;
+}
+#lobby .lobbybox label {
+  color: #f2d9a8;
+}
+#lobby .lobbybox .roomlist {
+  background: rgba(20, 10, 4, 0.55);
+  border-color: #6b4a2a;
+}
+#lobby .lobbybox .chat {
+  background: rgba(20, 10, 4, 0.55);
+  border-color: #6b4a2a;
+}
+.mybar .seatrow {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.mybar .seatrow .wbtn {
+  flex: 1;
+  padding: 3px 4px;
+  font-size: 12px;
+}
+@media (max-width: 560px) {
+  #lobby .lteams {
+    grid-template-columns: 1fr;
+  }
+}

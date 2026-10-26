@@ -152,7 +152,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   });
   const right = el('div', 'col ups');
   right.append(...ups);
-  // spectators: which team to follow, and the queue for the next game (instead of the action buttons)
+  // spectators: which team to follow, and the empty seats to join (instead of the action buttons)
   const viewBtns = ([0, 1] as TeamId[]).map((team) => {
     const b = el('button', 'wbtn', `${team === 0 ? 'A' : 'B'}팀 보기`);
     b.onclick = () => {
@@ -161,12 +161,12 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     };
     return b;
   });
-  const queueBtn = el('button', 'wbtn toggle');
-  queueBtn.onclick = () => client.net?.send({ t: 'queue', on: !client.net.myQueue });
+  // empty seats: click to join the running game (first click wins; catch-up is already done: spectators are in step)
+  const seatRow = el('div', 'rowx seatrow');
   const specCol = el('div', 'col mid spec');
   const viewRow = el('div', 'rowx');
   viewRow.append(...viewBtns);
-  specCol.append(viewRow, queueBtn);
+  specCol.append(viewRow, seatRow);
   const upInfo = el('div', 'col ups upinfo'); // spectators: upgrade levels as text
   bar.append(left, mid, specCol, right, upInfo);
 
@@ -493,8 +493,18 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     });
     upInfo.innerHTML = ups.map((_, g) => `<div>${GROUP_KO[g]} Lv${T.upgrades[g]}</div>`).join('') + `<div>자동 합성 ${T.autoMerge ? 'ON' : 'OFF'}</div>`;
     viewBtns.forEach((b, i) => b.classList.toggle('on', team === i));
-    queueBtn.classList.toggle('on', !!net?.myQueue);
-    queueBtn.textContent = net?.myQueue ? `다음 판 대기 ${net.queue.indexOf(net.myQueue) + 1}번째` : '다음 판 참가';
+    const free = net && spectating ? net.freeSeats() : [];
+    const seatKey = free.join(',');
+    if (seatRow.dataset.key !== seatKey) {
+      seatRow.dataset.key = seatKey;
+      seatRow.innerHTML = free.length ? '' : '<span class="dim small">빈 자리 없음</span>';
+      for (const seat of free) {
+        const b = el('button', 'wbtn draw', `${SEAT_NAMES[seat]} 앉기`);
+        b.title = '빈 자리에 앉아 바로 합류 (먼저 누른 사람)';
+        b.onclick = () => net!.send({ t: 'seat', seat });
+        seatRow.append(b);
+      }
+    }
 
     // other team: coins, kills, field only
     const ot = (1 - team) as TeamId;
@@ -504,7 +514,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     // chat (net only), collapsible
     chatDock.style.display = net ? '' : 'none';
     if (net) {
-      if (chat.el.parentElement !== chatBody) chat.mount(chatBody);
+      if (client.netStarted && chat.el.parentElement !== chatBody) chat.mount(chatBody); // before a game the lobby shows it
       if (prefs.chatOpen) seenChat = client.chat.length;
       const unread = client.chat.length - seenChat;
       chatHead.innerHTML = `채팅 ${prefs.chatOpen ? '▾' : '▴'}${!prefs.chatOpen && unread > 0 ? ` <b class="unread">${unread}</b>` : ''}`;
@@ -563,11 +573,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     card.classList.toggle('collapsed', collapsed);
     cardToggle.textContent = collapsed ? '정보 ▴' : '▾';
 
-    // banners over the board: AFK warning (player), seat offer at a round start (spectator)
+    // banner over the board: AFK warning (player)
     const nowMs = Date.now();
     const afkLeft = net && playing && net.afkUntil > nowMs ? Math.ceil((net.afkUntil - nowMs) / 1000) : 0;
-    const offerLeft = net && spectating && net.myQueue && net.myQueue.offerUntil > nowMs ? Math.ceil((net.myQueue.offerUntil - nowMs) / 1000) : 0;
-    const bannerKey = afkLeft ? `afk${afkLeft}` : offerLeft ? `offer${offerLeft}` : '';
+    const bannerKey = afkLeft ? `afk${afkLeft}` : '';
     if (banner.dataset.key !== bannerKey) {
       banner.dataset.key = bannerKey;
       banner.style.display = bannerKey ? '' : 'none';
@@ -577,11 +586,6 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
           net!.afkUntil = 0;
           net!.send({ t: 'afk_ok' });
         };
-      } else if (offerLeft) {
-        banner.innerHTML = `빈 자리가 났어요! ${offerLeft}초 안에 수락하면 바로 참가 <button class="wbtn draw">수락</button> <button class="wbtn">거절</button>`;
-        const [ok, no] = banner.querySelectorAll('button');
-        ok.onclick = () => net!.send({ t: 'accept', on: true });
-        no.onclick = () => net!.send({ t: 'accept', on: false });
       }
     }
     const behind = client.behind;

@@ -26,7 +26,7 @@ function groupOf(name: SfxName): Group {
   if (name.startsWith('hit_') || name === 'coin') return 'hit';
   if (name.startsWith('sk_')) return 'skill';
   if (name === 'click') return 'ui';
-  if (['boss', 'boss_final', 'victory', 'defeat', 'tierup_ancient', 'round'].includes(name)) return 'big';
+  if (['boss', 'boss_final', 'victory', 'defeat', 'tierup_ancient', 'round', 'warn'].includes(name)) return 'big';
   return 'event';
 }
 

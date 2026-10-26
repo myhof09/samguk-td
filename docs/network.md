@@ -153,3 +153,17 @@ Realistic (chat a few hundred lines per game): ≈ 12,000–15,000 requests/day.
 - A Worker deploy restarts the room DO, which ends a running game, so the deploy script refuses while a game is
   playing (room status from `/lobby`) unless `--force`. Pages-only changes still need the shared id: always deploy both.
 - Test scripts against the live room: `BUILD_ID=<deployed id> npx tsx scripts/spectest.ts --server wss://...`.
+
+## Seats (since 2026-10-27; replaces the queue / offers / ready vote)
+
+Rules in `src/net/seats.ts` (pure, tested in `test/room.test.ts`), applied by the room DO:
+- Anyone clicks an empty seat at any time, also during a game and on seats nobody used yet. The DO handles
+  messages one at a time, so the first click wins; the second gets a `reject`.
+- Host = the online seated player who sat first (crown). The host leaving (or dropping) passes the crown on.
+- Before a game, every seated non-host presses 출진 준비 within 10 s of sitting or goes back to spectating.
+  The host's 출진하기 works when all seated non-hosts are ready (1-4 players). No auto start.
+- Mid-game joiners need no ready: they were spectating, so their sim is already in step; they share the team coins.
+- 나가기 (socket closed with code 1000 'leave') frees the seat at once; a dropped connection keeps it 30 s.
+- AFK unchanged (3 rounds without a command -> 15 s warning -> seat freed).
+- After a game every seat frees and its players have 5 s to sit first; then everyone.
+- Everything is pushed in the existing `lobby` message (players with `readyBy`, `priorityUntil`); no polling.
