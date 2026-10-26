@@ -168,38 +168,42 @@ export const SOLDIER_SHORT: Record<Category, [string, string, string]> = {
   strategist: ['서', '책', '모'],
 };
 
-// Placeholder traits.
+// Roster, tiers and categories as in docs/generals.md. Traits are placeholders until the real skills land.
 export const GENERALS: Record<'rare' | 'legend' | 'ancient', GeneralDef[]> = {
   ancient: [
     { name: '조조', short: '조조', category: 'sword', trait: { name: '난세의 간웅', kind: 'aura', value: 0.25 } },
-    { name: '제갈량', short: '제갈', category: 'strategist', trait: { name: '팔진도', kind: 'slow', value: 0.5 } },
     { name: '관우', short: '관우', category: 'spear', trait: { name: '무성', kind: 'crit', value: 0.35 } },
     { name: '여포', short: '여포', category: 'cavalry', trait: { name: '비장', kind: 'atk', value: 0.5 } },
-    { name: '사마의', short: '사마', category: 'bow', trait: { name: '응시낭고', kind: 'range', value: 1.5 } },
+    { name: '주유', short: '주유', category: 'bow', trait: { name: '화공', kind: 'splash', value: 1.2 } },
+    { name: '제갈량', short: '제갈', category: 'strategist', trait: { name: '팔진도', kind: 'slow', value: 0.5 } },
   ],
   legend: [
     { name: '유비', short: '유비', category: 'sword', trait: { name: '인덕', kind: 'gold', value: 1 } },
-    { name: '손책', short: '손책', category: 'bow', trait: { name: '소패왕', kind: 'speed', value: 0.35 } },
-    { name: '주유', short: '주유', category: 'strategist', trait: { name: '화공', kind: 'splash', value: 1.2 } },
+    { name: '장료', short: '장료', category: 'sword', trait: { name: '합비 돌격', kind: 'atk', value: 0.35 } },
     { name: '장비', short: '장비', category: 'spear', trait: { name: '장판교', kind: 'slow', value: 0.4 } },
-    { name: '조운', short: '조운', category: 'spear', trait: { name: '일신시담', kind: 'crit', value: 0.25 } },
+    { name: '손책', short: '손책', category: 'bow', trait: { name: '소패왕', kind: 'speed', value: 0.35 } },
+    { name: '조운', short: '조운', category: 'cavalry', trait: { name: '일신시담', kind: 'crit', value: 0.25 } },
     { name: '마초', short: '마초', category: 'cavalry', trait: { name: '금마초', kind: 'speed', value: 0.3 } },
-    { name: '장료', short: '장료', category: 'cavalry', trait: { name: '합비 돌격', kind: 'atk', value: 0.35 } },
-    { name: '육손', short: '육손', category: 'bow', trait: { name: '이릉 화계', kind: 'splash', value: 1.0 } },
+    { name: '사마의', short: '사마', category: 'strategist', trait: { name: '응시낭고', kind: 'range', value: 1.5 } },
+    { name: '육손', short: '육손', category: 'strategist', trait: { name: '이릉 화계', kind: 'splash', value: 1.0 } },
   ],
   rare: [
     { name: '하후돈', short: '돈', category: 'sword', trait: { name: '발시담정', kind: 'atk', value: 0.25 } },
-    { name: '하후연', short: '연', category: 'bow', trait: { name: '신속', kind: 'speed', value: 0.25 } },
     { name: '허저', short: '허', category: 'sword', trait: { name: '호치', kind: 'crit', value: 0.2 } },
-    { name: '전위', short: '전', category: 'sword', trait: { name: '고대지신', kind: 'aura', value: 0.15 } },
-    { name: '서황', short: '서', category: 'spear', trait: { name: '단량', kind: 'slow', value: 0.25 } },
-    { name: '장합', short: '합', category: 'spear', trait: { name: '교변', kind: 'speed', value: 0.2 } },
-    { name: '황충', short: '황', category: 'bow', trait: { name: '노익장', kind: 'range', value: 1.0 } },
     { name: '위연', short: '위', category: 'sword', trait: { name: '반골', kind: 'atk', value: 0.3 } },
-    { name: '감녕', short: '감', category: 'cavalry', trait: { name: '금범적', kind: 'gold', value: 1 } },
+    { name: '감녕', short: '감', category: 'sword', trait: { name: '금범적', kind: 'gold', value: 1 } },
+    { name: '전위', short: '전', category: 'spear', trait: { name: '고대지신', kind: 'aura', value: 0.15 } },
+    { name: '장합', short: '합', category: 'spear', trait: { name: '교변', kind: 'speed', value: 0.2 } },
+    { name: '서황', short: '서', category: 'spear', trait: { name: '단량', kind: 'slow', value: 0.25 } },
+    { name: '하후연', short: '연', category: 'bow', trait: { name: '신속', kind: 'speed', value: 0.25 } },
+    { name: '황충', short: '황', category: 'bow', trait: { name: '노익장', kind: 'range', value: 1.0 } },
     { name: '태사자', short: '태', category: 'bow', trait: { name: '신사', kind: 'crit', value: 0.2 } },
-    { name: '여몽', short: '몽', category: 'strategist', trait: { name: '백의도강', kind: 'splash', value: 0.8 } },
     { name: '안량', short: '안', category: 'cavalry', trait: { name: '선봉', kind: 'atk', value: 0.25 } },
+    { name: '공손찬', short: '공', category: 'cavalry', trait: { name: '백마의종', kind: 'atk', value: 0.25 } },
+    { name: '손견', short: '견', category: 'cavalry', trait: { name: '강동의 호랑이', kind: 'gold', value: 1 } },
+    { name: '여몽', short: '몽', category: 'strategist', trait: { name: '백의도강', kind: 'splash', value: 0.8 } },
+    { name: '노숙', short: '노', category: 'strategist', trait: { name: '군량 지원', kind: 'gold', value: 1 } },
+    { name: '곽가', short: '곽', category: 'strategist', trait: { name: '십승십패', kind: 'slow', value: 0.25 } },
   ],
 };
 

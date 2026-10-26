@@ -25,9 +25,9 @@ import { NET, SEAT_NAMES } from '../net/protocol';
 import type { ChatPanel } from './chat';
 import type { Client } from './client';
 import { requestMerge } from './merge';
-import { CATEGORY_KO } from './scene';
+import { prefs, savePrefs } from './prefs';
+import { CATEGORY_KO, TIER_KO } from './scene';
 
-const TIER_KO = ['일반', '숙련', '정예', '희귀', '전설', '고대'];
 const GROUP_KO = ['일반~정예', '희귀~전설', '고대'];
 // attacker -> target counter index (BALANCE.counter order) shown as icons
 const MATCH_ICON = ['–', '▲▲', '▲', '▼', '▼▼'];
@@ -97,9 +97,18 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     b.onclick = () => (client.auto[team] = !client.auto[team]);
     return b;
   });
+  const namesBtn = el('button', 'toggle', '장수 이름 표시');
+  namesBtn.title = '장수 칸 아래에 이름 표시 (이 브라우저에만 저장)';
+  const syncNames = () => namesBtn.classList.toggle('on', prefs.generalNames);
+  namesBtn.onclick = () => {
+    prefs.generalNames = !prefs.generalNames;
+    savePrefs();
+    syncNames();
+  };
+  syncNames();
   const leaveBtn = el('button', '', '방 나가기');
   leaveBtn.onclick = leaveRoom;
-  controls.append(...seatBtns, el('span', 'sep'), pauseBtn, ...speedBtns, el('span', 'sep'), newBtn, leaveBtn, el('span', 'sep'), ...botBtns);
+  controls.append(...seatBtns, el('span', 'sep'), pauseBtn, ...speedBtns, el('span', 'sep'), newBtn, leaveBtn, el('span', 'sep'), ...botBtns, el('span', 'sep'), namesBtn);
 
   // ---------------- team panels + selection
   const cols = ([0, 1] as TeamId[]).map((team) => {

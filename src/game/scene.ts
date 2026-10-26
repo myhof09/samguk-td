@@ -25,13 +25,18 @@ import {
 } from '../sim';
 import type { Client } from './client';
 import { MapArt, PX_OVAL } from './mapart';
+import { GENERAL_INFO } from './generalInfo';
 import { requestMerge } from './merge';
+import { prefs } from './prefs';
 
 export const CATEGORY_KO: Record<Category, string> = { sword: '검', spear: '창', cavalry: '기병', bow: '궁', strategist: '책략' };
+export const TIER_KO = ['일반', '숙련', '정예', '희귀', '전설', '고대'];
 const ENEMY_LETTER: Record<Category, string> = { sword: '검', spear: '창', cavalry: '기', bow: '궁', strategist: '책' };
 
 // Soldier sprites: art/sprites/soldiers/<category>_<tier>.png -> unit def "s:<category>:<tier>"
 const SPRITE_URLS = import.meta.glob('../../art/sprites/soldiers/*_[0-9].png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+// General sprites: art/sprites/generals/<id>.png (ids as in docs/generals.md) -> unit def "g:<name>"
+const GENERAL_URLS = import.meta.glob('../../art/sprites/generals/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const spriteKey = (def: string) => 'spr_' + def.replace(/:/g, '_');
 
 const T = 48; // map art tile size (art batch 2); unit sprites are 48 px tall too
@@ -44,11 +49,19 @@ export const CANVAS_H = MY + (GEO.height + MARGIN.bottom) * T;
 const CENTER_ZONE = 2; // spotAt(): zone id for the shared center cells
 const LONG_PRESS_MS = 550;
 const MAX_FLOATS = 40; // floating damage numbers on screen at once
-// unit footprint as a fraction of the cell by tier (normal .. ancient); the largest still fits
-const TIER_SCALE = [0.78, 0.82, 0.86, 0.9, 0.93, 0.96];
+// unit sprites (64 px canvas, figure 50-52 px) are drawn so the figure fills ~85% of the cell height
+const UNIT_FILL = 0.85;
+const FIGURE_PX = 52; // head top -> feet in the 64 px sprite
+const PULSE_UP = 60; // attack pulse: 1.0 -> 1.10 in 60 ms, back in 120 ms (ease-out), anchored bottom-center
+const PULSE_DOWN = 120;
+const PULSE_PEAK = 1.1;
 // tier base colors: grey, green, blue, purple, gold, purple-red
 const TIER_COLOR = [0x9e9e9e, 0x66bb6a, 0x42a5f5, 0xab47bc, 0xffca28, 0xd81b60];
 const GLOW_PAD = 3; // px kept free around elite+ sprites for their glow
+// outline glow strength by tier, stepped and soft so it never hides the sprite (normal / skilled: ground ring only)
+const GLOW_STRENGTH = [0, 0, 0.2, 0.35, 0.35, 0.55];
+// general name labels by tier (rare purple, legend gold, ancient purple-red), light enough to read on any ground
+const NAME_COLOR = ['', '', '', '#d79bf0', '#ffd54f', '#ff6fa8'];
 
 /** Padlock: the unit is never used as merge material. */
 function padlock(g: Phaser.GameObjects.Graphics, x: number, y: number) {
@@ -151,11 +164,15 @@ export class GameScene extends Phaser.Scene {
   private unitSprite = new Map<number, Phaser.GameObjects.Image>();
   private enemyText = new Map<number, Phaser.GameObjects.Text>();
   private shots: Shot[] = [];
+  private attackAt = new Map<number, number>(); // unit id -> time of its last attack (pulse restarts, never stacks)
+  private spriteBox = new Map<string, Phaser.Geom.Rectangle>(); // texture key -> opaque bounds in the 64 px sprite
   private castleText!: Phaser.GameObjects.Text;
   private alpha = 0;
   private press: Press | null = null;
   private hasSprite = new Set<string>();
   private starText = new Map<number, Phaser.GameObjects.Text>();
+  private nameText = new Map<number, Phaser.GameObjects.Text>(); // generals' name labels
+  private tip?: Phaser.GameObjects.Container; // hover tooltip for generals
   private resistShown = new Map<number, number>(); // boss id -> time the next "보스 저항" may show
   private unitOvals = new Map<number, [Phaser.GameObjects.Image, Phaser.GameObjects.Image]>(); // shadow, tier base
   private coinFloat: ({ t: Phaser.GameObjects.Text; sum: number; born: number } | null)[] = [null, null];
@@ -180,6 +197,13 @@ export class GameScene extends Phaser.Scene {
       const def = `s:${m[1]}:${m[2]}`;
       this.load.image(spriteKey(def), url);
       this.hasSprite.add(def);
+    }
+    const byId = new Map(Object.entries(GENERAL_INFO).map(([name, g]) => [g.id, name]));
+    for (const [path, url] of Object.entries(GENERAL_URLS)) {
+      const name = byId.get(path.match(/([a-z]+)\.png$/)?.[1] ?? '');
+      if (!name) continue;
+      this.load.image(spriteKey(`g:${name}`), url);
+      this.hasSprite.add(`g:${name}`);
     }
     MapArt.preload(this);
   }
@@ -292,6 +316,34 @@ export class GameScene extends Phaser.Scene {
     return this.slotPos(u.team, u.slot);
   }
 
+  /** Hover tooltip for a general on the board or in the barracks: name, tier, category, skill line. */
+  private hoverTip(dragging: unknown) {
+    const ptr = this.input.activePointer;
+    const sp = dragging || ptr.isDown ? null : this.spotAt(ptr.x, ptr.y);
+    const u = sp ? this.unitAtSpot(sp) : undefined;
+    const def = u ? getDef(u.def) : undefined;
+    const info = def && def.tier >= 3 ? GENERAL_INFO[def.name] : undefined;
+    if (!def || !info) {
+      this.tip?.setVisible(false);
+      return;
+    }
+    if (!this.tip) {
+      const bg = this.add.graphics();
+      const head = this.add.text(8, 6, '', { fontSize: '12px', fontStyle: 'bold', color: '#fff', resolution: 2 });
+      const body = this.add.text(8, 24, '', { fontSize: '11px', color: '#e0e0e0', wordWrap: { width: 230 }, resolution: 2 });
+      this.tip = this.add.container(0, 0, [bg, head, body]).setDepth(50);
+    }
+    const [bg, head, body] = this.tip.list as [Phaser.GameObjects.Graphics, Phaser.GameObjects.Text, Phaser.GameObjects.Text];
+    head.setText(`${def.name} · ${TIER_KO[def.tier]} · ${CATEGORY_KO[def.category]}`).setColor(NAME_COLOR[def.tier]);
+    body.setText(info.skill);
+    const w = Math.max(head.width, body.width) + 16;
+    const h = 24 + body.height + 8;
+    bg.clear().fillStyle(0x10161a, 0.92).fillRoundedRect(0, 0, w, h, 6).lineStyle(1, TIER_COLOR[def.tier], 0.9).strokeRoundedRect(0, 0, w, h, 6);
+    const x = Phaser.Math.Clamp(ptr.x + 14, 4, CANVAS_W - w - 4);
+    const y = ptr.y + 18 + h > CANVAS_H - 4 ? ptr.y - h - 10 : ptr.y + 18;
+    this.tip.setPosition(Math.round(x), Math.round(y)).setVisible(true);
+  }
+
   // ------------------------------------------------------------ input
 
   private spotAt(x: number, y: number): Spot | null {
@@ -396,6 +448,49 @@ export class GameScene extends Phaser.Scene {
     c.selected = null;
   }
 
+  /** Attack pulse factor: 1 -> PULSE_PEAK in PULSE_UP ms, back to 1 in PULSE_DOWN ms, both ease-out. */
+  private pulse(id: number, now: number) {
+    const t0 = this.attackAt.get(id);
+    if (t0 === undefined) return 1;
+    const t = now - t0;
+    if (t >= PULSE_UP + PULSE_DOWN) {
+      this.attackAt.delete(id);
+      return 1;
+    }
+    const easeOut = (v: number) => 1 - (1 - v) * (1 - v);
+    const up = t < PULSE_UP ? easeOut(t / PULSE_UP) : 1 - easeOut((t - PULSE_UP) / PULSE_DOWN);
+    return 1 + (PULSE_PEAK - 1) * up;
+  }
+
+  /** Opaque bounds of a unit sprite (read once per texture). */
+  private opaqueBox(key: string) {
+    let r = this.spriteBox.get(key);
+    if (r) return r;
+    const src = this.textures.get(key).getSourceImage() as HTMLImageElement;
+    const c = document.createElement('canvas');
+    c.width = src.width;
+    c.height = src.height;
+    const g = c.getContext('2d')!;
+    g.drawImage(src, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let x0 = c.width;
+    let y0 = c.height;
+    let x1 = -1;
+    let y1 = -1;
+    for (let y = 0; y < c.height; y++) {
+      for (let x = 0; x < c.width; x++) {
+        if (d[(y * c.width + x) * 4 + 3] < 16) continue;
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x);
+        y0 = Math.min(y0, y);
+        y1 = Math.max(y1, y);
+      }
+    }
+    r = x1 < 0 ? new Phaser.Geom.Rectangle(0, 0, c.width, c.height) : new Phaser.Geom.Rectangle(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+    this.spriteBox.set(key, r);
+    return r;
+  }
+
   // ------------------------------------------------------------ events
 
   private onSimEvents(ev: SimEvent[]) {
@@ -403,6 +498,7 @@ export class GameScene extends Phaser.Scene {
     for (const e of ev) {
       if (e.e === 'shot') {
         this.shots.push({ x0: px(e.x0), y0: py(e.y0), x1: px(e.x1), y1: py(e.y1), color: LOOK.categoryColor[e.category], until: now + 90 });
+        this.attackAt.set(e.unit, now);
       } else if (e.e === 'dmg') {
         this.floatDamage(px(e.x), py(e.y) - 14, e.amount, LOOK.damageColor[e.counter], e.crit);
       } else if (e.e === 'resist') {
@@ -607,7 +703,7 @@ export class GameScene extends Phaser.Scene {
         g.strokeCircle(x, y, unitRange(def) * T);
       }
       const tier = def.tier;
-      const box = TIER_SCALE[tier] * T; // footprint, always inside the cell
+      const box = UNIT_FILL * T; // footprint, always inside the cell
       const pad = tier >= 2 ? GLOW_PAD : 0; // room for the glow inside the footprint
       const left = x - T / 2 + 1;
       const top = y - T / 2 + 1;
@@ -646,14 +742,18 @@ export class GameScene extends Phaser.Scene {
         if (!img || img.texture.key !== spriteKey(def.key)) {
           img?.destroy();
           img = this.add.image(0, 0, spriteKey(def.key)).setOrigin(0.5, 1);
-          if (tier >= 2 && img.preFX) img.preFX.addGlow(tc, 2, 0, false, 0.1, GLOW_PAD); // elite+: faint outline glow
+          if (GLOW_STRENGTH[tier] && img.preFX) img.preFX.addGlow(tc, GLOW_STRENGTH[tier], 0, false, 0.1, GLOW_PAD);
           this.unitSprite.set(u.id, img);
         }
-        // normalize by bounding box: wide cavalry and tall infantry get the same visual footprint
-        const fw = img.frame.realWidth;
-        const fh = img.frame.realHeight;
-        const k = Math.min((box - 2 * pad) / fw, (box - 2 * pad - 2) / fh);
-        img.setScale(k).setPosition(Math.round(x), Math.round(feet + 2)).setDepth(isDrag ? 31 : 6);
+        // one scale for every unit (faces match): the figure fills ~85% of the cell; only a sprite whose drawing
+        // would leave the cell at the attack-pulse peak (wide weapons, horses) is scaled down to fit
+        const bb = this.opaqueBox(img.texture.key);
+        const inner = T - 4;
+        const k = Math.min((UNIT_FILL * T) / FIGURE_PX, inner / (bb.width * PULSE_PEAK), (inner - 2) / ((img.frame.realHeight - bb.y) * PULSE_PEAK));
+        const p = this.pulse(u.id, now);
+        // anchor: the feet (sprite bottom) under the drawing's center, so the bounds stay centered in the cell
+        const ox = (bb.centerX - img.frame.realWidth / 2) * k;
+        img.setScale(k * p).setPosition(Math.round(x - ox * p), Math.round(y + T / 2 - 4)).setDepth(isDrag ? 31 : 6);
         this.unitText.get(u.id)?.destroy();
         this.unitText.delete(u.id);
       } else {
@@ -681,8 +781,21 @@ export class GameScene extends Phaser.Scene {
       }
       if (isDrag) {
         this.starText.get(u.id)?.setVisible(false);
+        this.nameText.get(u.id)?.setVisible(false);
         continue;
       }
+      // generals: name at the bottom of the cell (over the feet, below the face), tier colored, 1 px dark outline
+      if (tier >= 3 && prefs.generalNames) {
+        let t = this.nameText.get(u.id);
+        if (!t) {
+          t = this.add
+            .text(0, 0, def.name, { fontSize: '10px', fontStyle: 'bold', color: NAME_COLOR[tier], stroke: '#000', strokeThickness: 2, resolution: 2 })
+            .setOrigin(0.5, 1)
+            .setDepth(8);
+          this.nameText.set(u.id, t);
+        }
+        t.setVisible(true).setPosition(Math.round(x), Math.round(top + T - 2));
+      } else this.nameText.get(u.id)?.setVisible(false);
       // legend / ancient: a few floating light particles, kept inside the cell
       if (tier >= 4) {
         const n = tier === 5 ? 6 : 3;
@@ -706,6 +819,8 @@ export class GameScene extends Phaser.Scene {
     }
     for (const [id, t] of this.unitText) if (!seenU.has(id)) (t.destroy(), this.unitText.delete(id));
     for (const [id, t] of this.starText) if (!seenU.has(id)) (t.destroy(), this.starText.delete(id));
+    for (const [id, t] of this.nameText) if (!seenU.has(id)) (t.destroy(), this.nameText.delete(id));
+    this.hoverTip(dragging);
     for (const [id, t] of this.badgeText) if (!seenU.has(id) || !this.badgeSeen.has(id)) (t.destroy(), this.badgeText.delete(id));
     this.badgeSeen.clear();
     this.centerText.setText(`중앙 배치\nA ${centerCount(s, 0)}/${BALANCE.center.maxUnitsPerTeam} · B ${centerCount(s, 1)}/${BALANCE.center.maxUnitsPerTeam}`);

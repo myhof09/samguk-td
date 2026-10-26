@@ -19,3 +19,10 @@ art/map6/after.png
 art/ref/old/
 art/ref/v1/
 art/ref/v4/
+art/units/raw/
+
+# secrets
+.cf_token.txt
+art/units/*.log
+art/units/grid.png
+art/units/todo.txt

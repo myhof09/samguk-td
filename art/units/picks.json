@@ -1,0 +1,128 @@
+{
+ "sword_1": {
+  "file": "sword_1_k_00004_.png"
+ },
+ "cavalry_2": {
+  "file": "cavalry_2_k_00002_.png"
+ },
+ "guanyu": {
+  "file": "guanyu_k_00002_.png",
+  "sk": 1.1
+ },
+ "sword_2": {
+  "file": "sword_2_k_00004_.png"
+ },
+ "spear_1": {
+  "file": "spear_1_k_00002_.png"
+ },
+ "spear_2": {
+  "file": "spear_2_k_00008_.png"
+ },
+ "cavalry_1": {
+  "file": "cavalry_1_k_00004_.png"
+ },
+ "bow_2": {
+  "file": "bow_2_k_00002_.png"
+ },
+ "bow_1": {
+  "file": "bow_1_k_00007_.png"
+ },
+ "strategist_1": {
+  "file": "strategist_1_k_00002_.png"
+ },
+ "strategist_2": {
+  "file": "strategist_2_k_00002_.png"
+ },
+ "caocao": {
+  "file": "caocao_k_00003_.png",
+  "sk": 1.06
+ },
+ "zhouyu": {
+  "file": "zhouyu_k_00002_.png"
+ },
+ "zhugeliang": {
+  "file": "zhugeliang_k_00004_.png"
+ },
+ "liubei": {
+  "file": "liubei_k_00004_.png"
+ },
+ "zhangliao": {
+  "file": "zhangliao_k_00003_.png"
+ },
+ "sunce": {
+  "file": "sunce_k_00004_.png"
+ },
+ "zhaoyun": {
+  "file": "zhaoyun_k_00002_.png"
+ },
+ "machao": {
+  "file": "machao_k_00001_.png"
+ },
+ "simayi": {
+  "file": "simayi_k_00002_.png"
+ },
+ "luxun": {
+  "file": "luxun_k_00004_.png"
+ },
+ "xiahoudun": {
+  "file": "xiahoudun_k_00007_.png"
+ },
+ "xuchu": {
+  "file": "xuchu_k_00008_.png"
+ },
+ "weiyan": {
+  "file": "weiyan_k_00008_.png"
+ },
+ "zhangfei": {
+  "file": "zhangfei_k_00009_.png",
+  "sk": 1.18
+ },
+ "lubu": {
+  "file": "lubu_k_00008_.png"
+ },
+ "ganning": {
+  "file": "ganning_k_00007_.png"
+ },
+ "dianwei": {
+  "file": "dianwei_k_00006_.png",
+  "sk": 1.25
+ },
+ "zhanghe": {
+  "file": "zhanghe_k_00002_.png",
+  "sk": 1.06
+ },
+ "xuhuang": {
+  "file": "xuhuang_k_00001_.png",
+  "sk": 1.08
+ },
+ "xiahouyuan": {
+  "file": "xiahouyuan_k_00004_.png"
+ },
+ "huangzhong": {
+  "file": "huangzhong_k_00004_.png"
+ },
+ "taishici": {
+  "file": "taishici_k_00004_.png"
+ },
+ "yanliang": {
+  "file": "yanliang_k_00004_.png"
+ },
+ "gongsunzan": {
+  "file": "gongsunzan_k_00004_.png"
+ },
+ "sunjian": {
+  "file": "sunjian_k_00002_.png"
+ },
+ "lumeng": {
+  "file": "lumeng_k_00004_.png"
+ },
+ "lusu": {
+  "file": "lusu_k_00004_.png"
+ },
+ "guojia": {
+  "file": "guojia_k_00004_.png"
+ },
+ "spear_0": {
+  "file": "spear_0_k_00002_.png"
+ }
+}

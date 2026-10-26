@@ -1,0 +1,232 @@
+{
+  "_note": "Units in the approved soldier style. cat = drawing category (approved reference = art/ref/approved/src). concept = the user's own design (identity only). look = identity line for the prompt.",
+  "sword_1": {
+    "cat": "sword",
+    "name": "쌍검병",
+    "look": "a skilled swordsman soldier: same topknot and headband as image 1, a leather armor vest over the tunic, leather arm guards, holding two short swords, one in each hand"
+  },
+  "sword_2": {
+    "cat": "sword",
+    "name": "단양병",
+    "look": "an elite swordsman soldier: small round iron helmet, lamellar armor over the tunic, shoulder guards, a short cape, holding a sword and a round wooden shield"
+  },
+  "spear_1": {
+    "cat": "spear",
+    "name": "장창병",
+    "look": "a skilled spearman soldier: the same conical straw hat, a scarf, a leather armor vest with shoulder pads, holding a long spear upright"
+  },
+  "spear_2": {
+    "cat": "spear",
+    "name": "함진영",
+    "look": "an elite heavy spearman soldier: a round iron helmet with a brim and a small red tassel on top (not a pointed hat), cheek guards, heavy lamellar armor, a short cape, a plain rectangular wooden shield without emblem, holding a spear upright"
+  },
+  "cavalry_1": {
+    "cat": "cavalry",
+    "name": "철기병",
+    "look": "a skilled armored cavalryman: iron helmet, iron lamellar armor, holding a spear, riding the same kind of brown horse with a light leather horse armor"
+  },
+  "cavalry_2": {
+    "cat": "cavalry",
+    "name": "호표기",
+    "look": "an elite tiger cavalryman: iron helmet with a plume, heavy armor, a tiger-striped fur cape over the shoulders, holding a spear, riding a brown horse with horse armor"
+  },
+  "bow_1": {
+    "cat": "bow",
+    "name": "연노병",
+    "look": "a skilled crossbowman soldier: helmet, a leather armor vest, a bolt case on the hip, holding a wooden crossbow horizontally in both hands at waist height: a wooden stock with a short horizontal bow arm across its front and a string (a crossbow, not a longbow, not a gun)"
+  },
+  "bow_2": {
+    "cat": "bow",
+    "name": "선등사",
+    "look": "an elite archer soldier: iron helmet with a plume, lamellar armor, a short cape, arm guards, a quiver on the back, holding a large recurve bow"
+  },
+  "strategist_1": {
+    "cat": "strategist",
+    "name": "책사",
+    "look": "a skilled strategist: scholar hat, a long layered robe with a trimmed collar and wide sleeves, a sash, holding a feather fan and a bamboo scroll"
+  },
+  "strategist_2": {
+    "cat": "strategist",
+    "name": "모사",
+    "look": "an elite strategist: tall official hat, a long layered robe with an embroidered border, a short cape over the shoulders, a jade pendant, holding a white feather fan"
+  },
+  "caocao": {
+    "cat": "sword",
+    "name": "조조",
+    "concept": "조조-공격.png",
+    "look": "Cao Cao: black hair in a topknot with a small gold crown, black mustache and short beard, black robe with gold trim and a black cape, holding a straight sword"
+  },
+  "guanyu": {
+    "cat": "spear",
+    "name": "관우",
+    "concept": "관우-공격.png",
+    "look": "Guan Yu: deep red face, very long black beard down to the chest, green headscarf and green robe over armor, holding a crescent-bladed guandao glaive with a dragon head"
+  },
+  "lubu": {
+    "cat": "cavalry",
+    "name": "여포",
+    "concept": "여포-공격.png",
+    "look": "Lu Bu: golden helmet with two long red pheasant tail feathers, red and gold armor, red cape, holding a crescent halberd (fangtian ji), riding a red-brown horse"
+  },
+  "zhouyu": {
+    "cat": "bow",
+    "name": "주유",
+    "concept": "주유-공격.png",
+    "look": "Zhou Yu: young handsome man, black hair with a small black hat, white robe with red trim and red sleeves, holding a bow"
+  },
+  "zhugeliang": {
+    "cat": "strategist",
+    "name": "제갈량",
+    "concept": "제갈량-공격-새모자.png",
+    "look": "Zhuge Liang: tall dark green scholar hat with a gold band, long black hair, black beard, white robe with blue trim, holding a feather fan"
+  },
+  "liubei": {
+    "cat": "sword",
+    "name": "유비",
+    "concept": "유비-공격.png",
+    "look": "Liu Bei: black hair in a topknot, short black beard, long earlobes, light green robe over a white tunic, holding a straight sword"
+  },
+  "zhangliao": {
+    "cat": "sword",
+    "name": "장료",
+    "concept": "장료-공격.png",
+    "look": "Zhang Liao: red and black helmet with a purple plume, dark red armor, purple scarf, black beard, holding a sword"
+  },
+  "zhangfei": {
+    "cat": "spear",
+    "name": "장비",
+    "concept": "장비-공격.png",
+    "look": "Zhang Fei: normal skin color, thick bushy black beard and big round eyes, black headband, dark green and black armor, holding a long snake spear (zhangba sheamao): its long steel spearhead is wavy and zig-zag like a slithering snake, a metal blade, not a live snake"
+  },
+  "sunce": {
+    "cat": "bow",
+    "name": "손책",
+    "concept": "손책-공격 (1).png",
+    "look": "Sun Ce: young man, black hair in a topknot with a red ribbon, red and gold armor, red cape, holding a bow"
+  },
+  "zhaoyun": {
+    "cat": "cavalry",
+    "name": "조운",
+    "concept": "조운-공격.png",
+    "look": "Zhao Yun: silver-white helmet and silver-white armor, blue cape, holding a spear, riding a brown horse"
+  },
+  "machao": {
+    "cat": "cavalry",
+    "name": "마초",
+    "concept": "마초-공격.png",
+    "look": "Ma Chao: gold lion helmet with a yellow plume, white and silver armor, green scarf, holding a spear, riding a brown horse"
+  },
+  "simayi": {
+    "cat": "strategist",
+    "name": "사마의",
+    "concept": "사마의-공격.png",
+    "look": "Sima Yi: tall black official hat, grey beard, black robe with gold patterns, holding a black feather fan"
+  },
+  "luxun": {
+    "cat": "strategist",
+    "name": "육손",
+    "concept": "육손-공격.png",
+    "look": "Lu Xun: young man, black hair in a topknot with a green ribbon, white robe with light green trim, holding a white feather fan"
+  },
+  "xiahoudun": {
+    "cat": "sword",
+    "name": "하후돈",
+    "concept": "하후돈-공격.png",
+    "look": "Xiahou Dun: a black eyepatch over one eye, short black beard, bright royal-blue armor plates, a bright blue cape and a blue scarf (blue is his signature color), holding a sword"
+  },
+  "xuchu": {
+    "cat": "sword",
+    "name": "허저",
+    "concept": "허저-공격.png",
+    "look": "Xu Chu: a very bulky, broad, big-bellied strongman, bare muscular arms, green headband, a sleeveless green vest armor, green trousers (green is his signature color), short beard, holding a huge broad sword"
+  },
+  "weiyan": {
+    "cat": "sword",
+    "name": "위연",
+    "concept": "위연-공격.png",
+    "look": "Wei Yan: dark crimson red helmet with a red plume, dark crimson red armor and a dark red cape (dark red is his signature color), black beard, holding a sword"
+  },
+  "ganning": {
+    "cat": "sword",
+    "name": "감녕",
+    "concept": "감녕-공격.png",
+    "look": "Gan Ning: a bright red headband, white feathers in his black topknot, small golden bells hanging from his belt, a red sash, black armor with gold trim, holding a broad sword"
+  },
+  "dianwei": {
+    "cat": "spear",
+    "name": "전위",
+    "concept": "전위-공격.png",
+    "look": "Dian Wei: a big man with a black topknot and black beard, brown leather armor, brown headband and brown trousers (brown is his signature color), holding two short halberds (twin ji), one in each hand"
+  },
+  "zhanghe": {
+    "cat": "spear",
+    "name": "장합",
+    "concept": "장합-공격.png",
+    "look": "Zhang He: silver helmet with a white plume, blue and silver armor, blue cape, holding a spear"
+  },
+  "xuhuang": {
+    "cat": "spear",
+    "name": "서황",
+    "concept": "서황-공격.png",
+    "look": "Xu Huang: purple head wrap, purple cape, brown and purple armor, beard, holding a long-handled great axe"
+  },
+  "xiahouyuan": {
+    "cat": "bow",
+    "name": "하후연",
+    "concept": "하후연-공격.png",
+    "look": "Xiahou Yuan: dark blue helmet with a white plume, dark blue armor, black beard, holding a bow"
+  },
+  "huangzhong": {
+    "cat": "bow",
+    "name": "황충",
+    "concept": "황충-공격.png",
+    "look": "Huang Zhong: old general with a long white beard and white eyebrows, golden helmet with a white plume, golden-brown armor, holding a bow"
+  },
+  "taishici": {
+    "cat": "bow",
+    "name": "태사자",
+    "concept": "태사자-공격.png",
+    "look": "Taishi Ci: red helmet with a long purple plume tail, red and gold armor, holding a bow"
+  },
+  "yanliang": {
+    "cat": "cavalry",
+    "name": "안량",
+    "concept": "안량-공격.png",
+    "look": "Yan Liang: bronze helmet with a green plume, dark bronze armor, black beard, holding a spear, riding a brown horse"
+  },
+  "gongsunzan": {
+    "cat": "cavalry",
+    "name": "공손찬",
+    "concept": "공손찬-공격.png",
+    "look": "Gongsun Zan: blue headband, white and blue armor, holding a spear, riding a white horse"
+  },
+  "sunjian": {
+    "cat": "cavalry",
+    "name": "손견",
+    "concept": "손견-공격.png",
+    "look": "Sun Jian: white hair and white beard, red headwrap with white feathers, red armor, holding a sword, riding a brown horse"
+  },
+  "lumeng": {
+    "cat": "strategist",
+    "name": "여몽",
+    "concept": "여몽-공격.png",
+    "look": "Lu Meng: bronze helmet with a red plume, light blue robe over armor, holding a white feather fan"
+  },
+  "lusu": {
+    "cat": "strategist",
+    "name": "노숙",
+    "concept": "노숙-공격.png",
+    "look": "Lu Su: black topknot, blue headband, light blue robe with a dark blue sash, holding a horsetail fly whisk"
+  },
+  "guojia": {
+    "cat": "strategist",
+    "name": "곽가",
+    "concept": "곽가-공격.png",
+    "look": "Guo Jia: young man, black hair with a blue ribbon, white robe with blue cloud patterns, holding a white feather fan"
+  },
+  "spear_0": {
+    "cat": "spear",
+    "name": "창병",
+    "look": "the approved spearman"
+  }
+}
