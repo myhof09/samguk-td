@@ -32,6 +32,7 @@ import { requestMerge } from './merge';
 import { prefs, savePrefs } from './prefs';
 import { CATEGORY_KO, TIER_KO } from './scene';
 import { toggleFullscreen } from './stage';
+import { audio } from './audio';
 
 const GROUP_KO = ['일반~정예', '희귀~전설', '고대'];
 const CARD_LINES = 4; // info card: wave lines + newest events
@@ -265,8 +266,25 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     i.oninput = () => {
       prefs[key] = Number(i.value);
       savePrefs();
+      audio.applyVolumes();
     };
+    i.onchange = () => key === 'sfx' && audio.play('coin');
     return i;
+  };
+  const muteBtn = (key: 'sfxMute' | 'musicMute') => {
+    const b = el('button', 'wbtn toggle');
+    const sync = () => {
+      b.classList.toggle('on', prefs[key]);
+      b.textContent = prefs[key] ? '음소거' : '소리 켬';
+    };
+    b.onclick = () => {
+      prefs[key] = !prefs[key];
+      savePrefs();
+      audio.applyVolumes();
+      sync();
+    };
+    sync();
+    return b;
   };
   let speedBtns: HTMLButtonElement[] = [];
   let pauseBtn: HTMLButtonElement | null = null;
@@ -275,8 +293,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     winBody.innerHTML = '';
     setRow('장수 이름 표시', prefToggle('generalNames', '장수 칸 아래에 이름 표시 (이 브라우저에만 저장)'));
     setRow('효과 줄이기', prefToggle('reduceFx', '파티클 절반, 화면 흔들림·번쩍임 없음 (이 브라우저에만 저장)'));
-    setRow('효과음 (준비 중)', slider('sfx'));
-    setRow('배경음 (준비 중)', slider('music'));
+    setRow('효과음', slider('sfx'), muteBtn('sfxMute'));
+    setRow('배경음', slider('music'), muteBtn('musicMute'));
     speedBtns = [];
     pauseBtn = surrenderBtn = null;
     const net = client.net;

@@ -23,6 +23,7 @@ const game = new Phaser.Game({
   // the whole stage (canvas + HUD) is scaled by src/game/stage.ts; crisp pixels: nearest textures + whole pixels
   scale: { mode: Phaser.Scale.NONE },
   roundPixels: true,
+  audio: { noAudio: true }, // sound: src/game/audio.ts (own Web Audio context)
   scene: new GameScene(client),
 });
 

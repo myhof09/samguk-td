@@ -34,3 +34,6 @@ art/enemies/*.log
 art/enemies/grid.png
 worker/wrangler.deploy.jsonc
 art/ui/raw/
+art/audio/kenney/
+art/audio/oga/
+art/audio/candidates/**/raw/

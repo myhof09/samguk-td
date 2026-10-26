@@ -5,6 +5,7 @@ import { BALANCE, CATEGORIES, type EnemyTier } from '../../config/balance';
 import { allDefs, botGame, enemyMaxHp, GEO, isValidCell, pointAt, unitAtCell, type Enemy } from '../sim';
 import type Phaser from 'phaser';
 import type { Client } from './client';
+import { audio } from './audio';
 
 interface CapOpts {
   cells?: number[];
@@ -136,6 +137,9 @@ export function mountSandbox(client: Client) {
     }
     return out;
   };
+
+  // clips with sound (audio.monitor) and custom spawns from the console
+  Object.assign(window, { __audio: audio, __geo: GEO, __pointAt: pointAt });
 
   // no natural waves, the castle never falls, plenty of coins
   setInterval(() => {

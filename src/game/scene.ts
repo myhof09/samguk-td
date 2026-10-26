@@ -30,6 +30,7 @@ import { GENERAL_INFO } from './generalInfo';
 import { requestMerge } from './merge';
 import { prefs } from './prefs';
 import { SkillFx } from './skillfx';
+import { SoundDirector } from './sound';
 import { Vfx } from './vfx';
 
 export const CATEGORY_KO: Record<Category, string> = { sword: '검', spear: '창', cavalry: '기병', bow: '궁', strategist: '책략' };
@@ -197,6 +198,7 @@ export class GameScene extends Phaser.Scene {
   private art!: MapArt;
   private vfx!: Vfx;
   private skillFx!: SkillFx;
+  private sounds!: SoundDirector;
   private hitFlash = new Map<number, number>(); // enemy id -> flash white until (ms)
   private floats: { t: Phaser.GameObjects.Text; x: number; y: number; born: number; total: number; crit: boolean }[] = [];
 
@@ -241,6 +243,7 @@ export class GameScene extends Phaser.Scene {
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.onUp(p));
     this.input.on('gameout', () => this.cancelPress());
     this.vfx = new Vfx(this);
+    this.sounds = new SoundDirector(this.client);
     this.skillFx = new SkillFx(this.vfx, { px, py, unit: (id) => this.unitFx(id) });
     this.client.onEvents((ev) => this.onSimEvents(ev));
   }
@@ -595,6 +598,7 @@ export class GameScene extends Phaser.Scene {
       if (e.e === 'shot') {
         if (!this.vfx.ready) this.shots.push({ x0: px(e.x0), y0: py(e.y0), x1: px(e.x1), y1: py(e.y1), color: LOOK.categoryColor[e.category], until: now + 90 });
         this.attackAt.set(e.unit, now);
+        this.sounds.shot(e);
         // the rest of this attack: events up to the next shot (procs of the same unit, hits on its targets)
         let j = i + 1;
         while (j < ev.length && ev[j].e !== 'shot') j++;
@@ -627,6 +631,7 @@ export class GameScene extends Phaser.Scene {
 
   private applyEvent(e: SimEvent) {
     const now = this.time.now;
+    this.sounds.event(e);
     this.skillFx.handle(e);
     if (e.e === 'dmg') {
       this.hitFlash.set(e.enemy, now + 34); // white for ~1-2 frames
@@ -763,6 +768,7 @@ export class GameScene extends Phaser.Scene {
     this.alpha = this.client.alpha();
     this.art.update(this.time.now, this.client.sim.castleHp, this.client.sim.faction);
     this.render();
+    this.sounds.update(document.body.classList.contains('in-lobby'));
     if (this.time.now >= this.hitStopUntil) this.vfx.update(this.time.now); // hit-stop: effects hold for a moment
     this.skillFx.ambient(this.time.now, this.client.sim, (id) => this.unitFx(id));
   }

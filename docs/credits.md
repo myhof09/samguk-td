@@ -35,3 +35,33 @@ huggingface.co/Laxhar/noobai-XL-1.1) adds these terms to the Fair AI Public Lice
 
 Section II alone would allow a free game, but section III would require open-sourcing a product based on the model
 and publishing its prompts and workflows. That does not fit this private project, so NoobAI-XL is not used.
+
+## Sound effects (CC0)
+
+All game SFX are built by `art/audio/build_sfx.py` from the CC0 files below (trimmed, layered, pitched, normalised)
+into one sprite, `src/assets/audio/sfx.ogg` (Opus) / `sfx.mp3`. Downloaded only from the official pages; the raw
+packs stay local (`art/audio/kenney/`, `art/audio/oga/`, gitignored). CC0 = public domain dedication
+(creativecommons.org/publicdomain/zero/1.0): no attribution required; credited here anyway.
+
+| Source (official page) | Author | License | Used for (sprite names) |
+|---|---|---|---|
+| kenney.nl/assets/impact-sounds | Kenney | CC0 | impactPunch / Soft / Plank / Wood / Metal / Plate: atk_spear, atk_cavalry, atk_xbow, hit_arrow, sk_guanyu, sk_lubu, sk_sunce, sk_machao, sk_rare_*, sk_xiahoudun, castle_hit |
+| kenney.nl/assets/interface-sounds | Kenney | CC0 | pluck_001/002 (atk_bow, sk_rare_bow), confirmation_002 (merge) |
+| kenney.nl/assets/rpg-audio | Kenney | CC0 | metalClick (atk_xbow) |
+| kenney.nl/assets/casino-audio | Kenney | CC0 | cards-pack-take-out-1, card-slide-3 (draw) |
+| kenney.nl/assets/music-jingles | Kenney | CC0 | jingles_PIZZI04 (tierup), jingles_HIT11 (tierup_ancient), jingles_SAX07 (defeat) |
+| kenney.nl/assets/ui-audio | Kenney | CC0 | click1 (click) |
+| opengameart.org/content/20-sword-sound-effects-attacks-and-clashes | StarNinjas | CC0 | sword.1/3/5/7 (atk_sword_a/b, sk_guanyu, sk_lubu), sword_clash.4 (sk_zhangliao) |
+| opengameart.org/content/air-whoosh | pyranostudios | CC0 | whoosh2 (atk_spear, sk_guanyu, sk_zhangliao, sk_zhaoyun, sk_rare_spear) |
+| opengameart.org/content/fantasy-weapons-and-apparel-sfx-library | vehicle | CC0 | arrow-feathers-01 (atk_bow) |
+| opengameart.org/content/horse-trotting | ezduzziteh | CC0 | Trot (atk_cavalry, sk_lubu_charge, sk_machao, sk_rare_cavalry) |
+| opengameart.org/content/horde-war-drums-loop | William Hector | CC0 | one hit / bar (round, sk_caocao) |
+| opengameart.org/content/80-cc0-rpg-sfx | rubberduck | CC0 | spell_01/02, spell_fire_06, blade_01-03, creature_roar_02/03, creature_misc_05, item_gem_01, item_coins_01 |
+| opengameart.org/content/100-cc0-sfx | rubberduck | CC0 | gong_01/02 (boss, boss_final, sk_caocao, tierup_ancient) |
+| opengameart.org/content/25-cc0-bang-firework-sfx | rubberduck | CC0 | cannon_03, bang_02, shot_01 (sk_lubu_charge, sk_zhouyu, sk_sunce) |
+| opengameart.org/content/freeze-spell-0 | artisticdude | CC0 | freeze (sk_zhugeliang) |
+| opengameart.org/content/rain-long-thunder | wuxiascrub | CC0 | rain-thunder (sk_zhugeliang, boss_final) |
+| opengameart.org/content/earthquake-and-open-sesame | mieki256 | CC0 | shake (sk_zhangfei) |
+| opengameart.org/content/catching-fire | themightyglider | CC0 | flame (sk_zhouyu) |
+| opengameart.org/content/fire-crackling | Antum Deluge | CC0 | fire-1 (sk_zhouyu, sk_luxun) |
+| opengameart.org/content/classic-fanfare-lick | fvcalderan | CC0 | fanfare_3 (victory) |
