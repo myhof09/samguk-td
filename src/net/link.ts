@@ -1,28 +1,20 @@
 // WebSocket link to a room (DOM-free: runs in the browser and in Node for tests).
 
 import type { Command } from '../sim';
-import type { ClientMsg, LobbyPlayer, ServerMsg } from './protocol';
-
-export const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I/O (look like 1/0)
-
-export function randomCode(): string {
-  let s = '';
-  for (let i = 0; i < 4; i++) s += ROOM_ALPHABET[Math.floor(Math.random() * ROOM_ALPHABET.length)];
-  return s;
-}
+import { ROOM_CODE, type ClientMsg, type LobbyPlayer, type QueueEntry, type ServerMsg } from './protocol';
 
 export interface LinkOptions {
   server: string; // ws(s)://host
-  code: string;
   nick: string;
   pid: string;
-  create: boolean;
 }
 
 export class RoomLink {
   ws: WebSocket | null = null;
-  code: string;
+  code = ROOM_CODE;
   pid: string;
+  spectators = 0;
+  queue: QueueEntry[] = [];
   host = '';
   started = false;
   players: LobbyPlayer[] = [];
@@ -36,14 +28,12 @@ export class RoomLink {
   onClose: (reason: string) => void = () => {};
 
   constructor(private opt: LinkOptions) {
-    this.code = opt.code;
     this.pid = opt.pid;
   }
 
-  connect(create = this.opt.create) {
+  connect() {
     const q = new URLSearchParams({ pid: this.pid, nick: this.opt.nick });
-    if (create) q.set('create', '1');
-    const ws = new WebSocket(`${this.opt.server}/room/${this.code}?${q}`);
+    const ws = new WebSocket(`${this.opt.server}/room?${q}`);
     this.ws = ws;
     ws.onmessage = (e) => {
       const m = JSON.parse(String(e.data)) as ServerMsg;
@@ -51,6 +41,8 @@ export class RoomLink {
         this.host = m.host;
         this.started = m.started;
         this.players = m.players;
+        this.spectators = m.spectators;
+        this.queue = m.queue;
       } else if (m.t === 'status') {
         this.speed = m.speed;
         this.paused = m.paused;
@@ -76,6 +68,15 @@ export class RoomLink {
 
   get me(): LobbyPlayer | undefined {
     return this.players.find((p) => p.pid === this.pid);
+  }
+
+  /** Seated in the current game / room (else: waiting or spectating). */
+  get seated(): boolean {
+    return (this.me?.seat ?? 0) > 0;
+  }
+
+  get myQueue(): QueueEntry | undefined {
+    return this.queue.find((q) => q.pid === this.pid);
   }
 
   get open() {

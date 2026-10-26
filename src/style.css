@@ -383,3 +383,18 @@ select {
 #sandbox .sep {
   width: 10px;
 }
+
+/* single room: spectators */
+.specbadge { background: #3a2d55; color: #e1d5ff; }
+body.spectating #panel button,
+body.spectating #panel .up { pointer-events: none; opacity: 0.45; }
+body.spectating #panel .chat button,
+body.spectating #panel .chat input { pointer-events: auto; opacity: 1; }
+#game { position: relative; }
+.catchup {
+  position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%);
+  padding: 10px 18px; background: rgba(16, 22, 26, 0.88); color: #fff;
+  border: 1px solid #ffe082; border-radius: 8px; font-weight: bold; z-index: 5;
+}
+.chat .spec { color: #c9a6ff; }
+.offer { padding: 8px; border: 1px solid #ffe082; border-radius: 6px; margin: 6px 0; background: #2b2a1a; }

@@ -123,9 +123,23 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     syncFx();
   };
   syncFx();
+  // spectators: which team's board to follow, and the queue for the next game
+  const viewBtns = ([0, 1] as TeamId[]).map((team) => {
+    const b = el('button', 'seat', `${team === 0 ? 'A' : 'B'}팀 보기`);
+    b.onclick = () => {
+      client.seat = team === 0 ? 1 : 3;
+      client.selected = null;
+    };
+    return b;
+  });
+  const queueBtn = el('button', 'toggle', '다음 판 참가');
+  queueBtn.onclick = () => client.net?.send({ t: 'queue', on: !client.net.myQueue });
+  const specBadge = el('span', 'chip specbadge');
+  const catchUp = el('div', 'catchup', '따라잡는 중...');
+  document.getElementById('game')!.append(catchUp);
   const leaveBtn = el('button', '', '방 나가기');
   leaveBtn.onclick = leaveRoom;
-  controls.append(...seatBtns, el('span', 'sep'), pauseBtn, ...speedBtns, el('span', 'sep'), newBtn, leaveBtn, el('span', 'sep'), ...botBtns, el('span', 'sep'), namesBtn, fxBtn);
+  controls.append(...seatBtns, el('span', 'sep'), pauseBtn, ...speedBtns, el('span', 'sep'), newBtn, leaveBtn, el('span', 'sep'), ...botBtns, ...viewBtns, queueBtn, el('span', 'sep'), namesBtn, fxBtn);
 
   // ---------------- team panels + selection
   const cols = ([0, 1] as TeamId[]).map((team) => {
@@ -233,6 +247,16 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     if (net && client.netStarted && chat.el.parentElement !== center) chat.mount(center);
     for (const b of [...seatBtns, ...botBtns, newBtn]) b.style.display = net ? 'none' : '';
     leaveBtn.style.display = net ? '' : 'none';
+    const spectating = client.spectating && client.netStarted;
+    document.body.classList.toggle('spectating', spectating);
+    for (const b of [...viewBtns, queueBtn]) b.style.display = spectating ? '' : 'none';
+    viewBtns.forEach((b, i) => b.classList.toggle('on', client.team === i));
+    queueBtn.classList.toggle('on', !!net?.myQueue);
+    queueBtn.textContent = net?.myQueue ? `다음 판 대기 ${net.queue.indexOf(net.myQueue) + 1}번째` : '다음 판 참가';
+    for (const b of [pauseBtn, ...speedBtns]) b.style.display = spectating ? 'none' : '';
+    const behind = client.behind;
+    catchUp.style.display = behind > 40 ? '' : 'none';
+    if (behind > 40) catchUp.textContent = `따라잡는 중... (${Math.round((client.sim.tick / Math.max(1, client.upTo)) * 100)}%)`;
     seatBtns.forEach((b, i) => b.classList.toggle('on', client.seat === i + 1));
     botBtns.forEach((b, i) => b.classList.toggle('on', client.auto[i]));
     if (net) {
@@ -252,7 +276,9 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
           return `${SEAT_NAMES[seat]} ${p ? `${p.nick}${p.online ? '' : '(끊김)'}` : '-'}`;
         })
         .join(' · ');
-      info.innerHTML += `<span class="chip wide dim">방 <b>${net.code}</b> · 나: ${SEAT_NAMES[client.seat]}${net.isHost ? ' (방장)' : ''} · ${net.open ? '연결됨' : '<b class="bad">재접속 중</b>'} · ${who}${client.desyncs ? ` · 동기화 복구 ${client.desyncs}회` : ''}</span>`;
+      specBadge.textContent = spectating ? `관전 중 (${net.spectators}/${NET.maxSpectators})` : `관전 ${net.spectators}명`;
+      info.append(specBadge);
+      info.innerHTML += `<span class="chip wide dim">${spectating ? `관전: ${SEAT_NAMES[client.seat][0]}팀 보기` : `나: ${SEAT_NAMES[client.seat]}${net.isHost ? ' (방장)' : ''}`} · ${net.open ? '연결됨' : '<b class="bad">재접속 중</b>'} · ${who}${client.desyncs ? ` · 동기화 복구 ${client.desyncs}회` : ''}</span>`;
     } else {
       speedBtns[1].textContent = 'x2';
       speedBtns.forEach((b, i) => b.classList.toggle('on', client.speed === [1, 2][i]));

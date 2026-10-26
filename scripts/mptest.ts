@@ -26,9 +26,9 @@ const sessions: Session[] = [];
 let started = 0;
 const msgCount = { sent: 0 };
 
-function join(i: number, code?: string) {
+function join(i: number) {
   const c = new Client(0);
-  const s = new Session(c, { server, nick: `P${i + 1}`, pid: `pid-${i + 1}-${Date.now()}`, code }, {
+  const s = new Session(c, { server, nick: `P${i + 1}`, pid: `pid-${i + 1}-${Date.now()}` }, {
     onStart: () => started++,
     onError: (code, msg) => console.log(`P${i + 1} error ${code} ${msg}`),
   });
@@ -41,11 +41,7 @@ function join(i: number, code?: string) {
   sessions[i] = s;
 }
 
-join(0);
-await until(() => sessions[0].link.open && !!sessions[0].link.host);
-const code = sessions[0].link.code;
-console.log(`room ${code}`);
-for (let i = 1; i < 4; i++) join(i, code);
+for (let i = 0; i < 4; i++) join(i);
 await until(() => sessions.every((s) => s.link.open) && sessions[0].link.players.length === 4);
 sessions.forEach((s, i) => s.link.send({ t: 'seat', seat: i + 1 }));
 await until(() => sessions[0].link.players.every((p) => p.seat > 0));

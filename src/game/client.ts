@@ -10,7 +10,8 @@ import { botCommand, createSim, hashState, seatTeam, step, TPS, type Command, ty
 
 export const TICK_MS = 1000 / TPS;
 const CATCH_UP_AT = 6; // ticks behind the sealed tick before running faster than real time
-const MAX_STEPS = 400; // per update call
+const MAX_STEPS = 4000; // per update call (catching up: also limited to CATCH_UP_MS)
+const CATCH_UP_MS = 30; // replaying a late join / reconnect: at most this long per update call
 const QUIET_BEHIND = 20; // no visual events while this far behind (fast-forward)
 
 export interface LogLine {
@@ -65,7 +66,18 @@ export class Client {
     return this.net !== null;
   }
 
+  /** In a room without a seat: watching only (no commands, no hashes). */
+  get spectating() {
+    return !!this.net && !this.net.seated;
+  }
+
+  /** Ticks still to replay before the view is live (late join / reconnect). */
+  get behind() {
+    return this.net && this.netStarted ? Math.max(0, this.upTo - this.sim.tick) : 0;
+  }
+
   send(cmd: Command) {
+    if (this.spectating) return;
     if (this.net) this.net.sendCmd(cmd, this.sim.tick + NET.inputDelay);
     else this.queue.push(cmd);
   }
@@ -150,7 +162,7 @@ export class Client {
     this.upTo = Math.max(this.upTo, upTo);
   }
 
-  /** Load an authoritative state (desync repair or reconnect) and the commands after it. */
+  /** Load an authoritative state (desync repair) or replay from the seed (null: late join / reconnect). */
   netLoad(state: SimState | null, seed: number, cmds: TurnCmd[], upTo?: number) {
     this.sim = state ?? createSim(seed);
     this.seed = seed;
@@ -173,7 +185,8 @@ export class Client {
     if (!this.netStarted) return;
     if (!net.paused) this.acc += Math.min(deltaMs, 1000) * net.speed;
     let steps = 0;
-    while (this.sim.tick <= this.upTo && steps < MAX_STEPS) {
+    const t0 = performance.now();
+    while (this.sim.tick <= this.upTo && steps < MAX_STEPS && (steps < 50 || performance.now() - t0 < CATCH_UP_MS)) {
       const behind = this.upTo - this.sim.tick;
       if (this.acc >= TICK_MS) this.acc -= TICK_MS;
       else if (behind < CATCH_UP_AT && !net.paused) break; // paused: finish the already sealed ticks
@@ -182,7 +195,7 @@ export class Client {
       const cmds = this.cmdLog.get(tick) ?? [];
       const ev = step(this.sim, cmds);
       if (behind < QUIET_BEHIND) this.emit(ev);
-      else this.emit(ev.filter((e) => e.e !== 'shot' && e.e !== 'dmg' && e.e !== 'kill'));
+      else this.emit(ev.filter((e) => e.e === 'round')); // fast-forward: no effects
       this.afterTick();
     }
     // waiting for the room: do not bank time (it would make a burst later)
@@ -192,8 +205,8 @@ export class Client {
   private afterTick() {
     const net = this.net!;
     const t = this.sim.tick;
+    if (!net.seated) return; // spectators only watch
     if (t % NET.hashEvery === 0) net.send({ t: 'hash', tick: t, h: hashState(this.sim) });
-    if (net.isHost && t % NET.snapEvery === 0) net.send({ t: 'snap', tick: t, state: JSON.stringify(this.sim) });
     if (net.isHost && !this.endSent && (this.sim.phase === 'won' || this.sim.phase === 'lost')) {
       this.endSent = true;
       net.send({ t: 'end', won: this.sim.phase === 'won', round: this.sim.round, castleHp: this.sim.castleHp });

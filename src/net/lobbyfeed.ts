@@ -1,11 +1,10 @@
-// Public room list: one WebSocket to the Lobby DO, push-only (the server sends the full
-// list when a room changes). DOM-free.
+// Room status for the start screen: one WebSocket to the Lobby DO, push-only (the server sends the
+// status when the single room changes). DOM-free.
 
 import type { LobbyMsg, RoomInfo } from './protocol';
 
 export class LobbyFeed {
-  rooms: RoomInfo[] = [];
-  gamesLeft = -1; // today's remaining full games (server duration budget), -1 = unknown
+  room: RoomInfo | null = null;
   open = false;
   private ws: WebSocket | null = null;
   onChange: () => void = () => {};
@@ -22,9 +21,8 @@ export class LobbyFeed {
     };
     ws.onmessage = (e) => {
       const m = JSON.parse(String(e.data)) as LobbyMsg;
-      if (m.t === 'rooms') {
-        this.rooms = m.rooms;
-        this.gamesLeft = m.gamesLeft;
+      if (m.t === 'room') {
+        this.room = m.room;
         this.onChange();
       }
     };

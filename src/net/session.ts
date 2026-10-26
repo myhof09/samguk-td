@@ -1,18 +1,19 @@
-// Glue between a RoomLink and a Client: applies server messages to the lockstep client
-// and reconnects on drops (resume = latest snapshot + commands since). DOM-free.
+// Glue between a RoomLink and a Client: applies server messages to the lockstep client and
+// reconnects on drops (resume = seed + every sealed command of the game, fast-forwarded locally).
+// Single room: everyone joins the same room; without a seat you wait or spectate. DOM-free.
 
 import type { Client } from '../game/client';
 import type { SimState } from '../sim';
-import { RoomLink, randomCode } from './link';
+import { RoomLink } from './link';
 import { NET, type ServerMsg } from './protocol';
 
 export interface SessionHooks {
   onLobby?: () => void;
   onStart?: () => void;
+  onEnded?: (won: boolean, round: number, abandoned: boolean) => void;
   onError?: (code: string, msg: string) => void;
   onLog?: (text: string, cls: string) => void;
   onConnection?: (online: boolean) => void;
-  askPassword?: () => string | null; // locked room joined by code without a password
   onChat?: () => void;
 }
 
@@ -20,28 +21,19 @@ export interface SessionOptions {
   server: string;
   nick: string;
   pid: string;
-  code?: string; // join this room; omit to create a new one
-  title?: string; // create: room title in the public list
-  pw?: string; // create: optional password; join: password of a locked room
 }
 
 export class Session {
   link: RoomLink;
   private retries = 0;
   private gaveUp = false;
-  private setupSent = false;
 
-  constructor(private client: Client, private opt: SessionOptions, private hooks: SessionHooks = {}) {
-    this.link = this.makeLink(opt.code ?? randomCode(), !opt.code);
+  constructor(private client: Client, opt: SessionOptions, private hooks: SessionHooks = {}) {
+    this.link = new RoomLink({ server: opt.server, nick: opt.nick, pid: opt.pid });
+    this.link.onMessage = (m) => this.onMessage(m);
+    this.link.onClose = (reason) => this.onClose(reason);
     client.attach(this.link);
     this.link.connect();
-  }
-
-  private makeLink(code: string, create: boolean): RoomLink {
-    const link = new RoomLink({ server: this.opt.server, code, nick: this.opt.nick, pid: this.opt.pid, create });
-    link.onMessage = (m) => this.onMessage(m);
-    link.onClose = (reason) => this.onClose(reason);
-    return link;
   }
 
   leave() {
@@ -61,34 +53,8 @@ export class Session {
       case 'hello':
         this.retries = 0;
         this.hooks.onConnection?.(true);
-        if (!this.opt.code && !this.setupSent) {
-          // creator: name the room (and lock it) -> it shows up in the public room list
-          this.setupSent = true;
-          this.link.send({ t: 'setup', title: this.opt.title ?? '', pw: this.opt.pw ?? '' });
-        }
         return;
-      case 'need_pw': {
-        const pw = this.opt.pw ?? this.hooks.askPassword?.() ?? null;
-        if (pw === null) {
-          this.gaveUp = true;
-          this.link.close();
-          this.hooks.onError?.('badpw', '비밀번호가 필요합니다');
-          return;
-        }
-        this.opt.pw = pw;
-        this.link.send({ t: 'auth', pw });
-        return;
-      }
       case 'err':
-        if (m.code === 'exists') {
-          // random code collided: try another one
-          this.setupSent = false;
-          const link = this.makeLink(randomCode(), true);
-          this.link = link;
-          c.attach(link);
-          link.connect();
-          return;
-        }
         this.gaveUp = true;
         this.hooks.onError?.(m.code, m.msg);
         return;
@@ -101,12 +67,13 @@ export class Session {
       case 'start':
         c.netStart(m.seed);
         this.hooks.onStart?.();
-        this.log('게임 시작!', 'round');
+        this.log(this.link.seated ? '게임 시작!' : '게임 시작 — 관전 중', 'round');
         return;
       case 'resume':
-        c.netLoad(m.snap ? (JSON.parse(m.snap.state) as SimState) : null, m.seed, m.cmds, m.upTo);
+        // late join (spectator) or reconnect: replay the whole game locally from the seed
+        c.netLoad(null, m.seed, m.cmds, m.upTo);
         this.hooks.onStart?.();
-        this.log('재접속: 게임 상태를 받았습니다', 'good');
+        this.log(this.link.seated ? '재접속: 게임을 따라잡는 중' : '관전 입장: 게임을 따라잡는 중', 'good');
         return;
       case 'turn':
         c.netTurn(m.upTo, m.cmds);
@@ -138,7 +105,9 @@ export class Session {
         if (m.paused) this.log(`${m.pausedBy} 님이 일시정지 (최대 ${Math.round(m.pauseLeftMs / 1000)}초)`, 'warn');
         return;
       case 'ended':
-        this.log(m.won ? '승리! 기록이 저장되었습니다' : `패배 (라운드 ${m.round}) — 기록이 저장되었습니다`, m.won ? 'good' : 'bad');
+        c.netStarted = false;
+        this.log(m.abandoned ? '플레이어가 모두 나가 게임이 끝났습니다' : m.won ? '승리!' : `패배 (라운드 ${m.round})`, m.won ? 'good' : 'bad');
+        this.hooks.onEnded?.(m.won, m.round, !!m.abandoned);
         return;
     }
   }
@@ -153,7 +122,7 @@ export class Session {
     const wait = Math.min(8000, 500 * 2 ** this.retries++);
     this.log(`연결 끊김 (${reason}) — ${(wait / 1000).toFixed(1)}초 후 재접속`, 'warn');
     setTimeout(() => {
-      if (!this.gaveUp) this.link.connect(false);
+      if (!this.gaveUp) this.link.connect();
     }, wait);
   }
 }

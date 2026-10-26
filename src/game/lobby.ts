@@ -1,8 +1,8 @@
-// Lobby screen (DOM): nickname, public room list (live, push-only), create a room with a
-// title and optional password, join from the list or by 4-letter code, pick a seat, ready
-// check, host starts. Also "혼자 연습" (solo, one browser controls all seats).
+// Start screen and room screen (DOM). Single room: the start screen shows its live status
+// (waiting with free seats / playing, spectators, queue; push-only). "입장" joins it: before a
+// game you pick a seat (or wait); during a game you spectate. Room screen: seats, ready, host
+// starts, seat offers for the queue after a game. Also "혼자 연습" (solo, one browser, 4 seats).
 
-import { ROOM_ALPHABET } from '../net/link';
 import { LobbyFeed } from '../net/lobbyfeed';
 import { NET, SEAT_NAMES } from '../net/protocol';
 import { Session } from '../net/session';
@@ -34,7 +34,7 @@ const store = {
 };
 
 function myPid(): string {
-  // per tab, survives reload (reconnect) but differs between tabs (testing 4 seats in one browser)
+  // per tab, survives reload (reconnect) but differs between tabs (testing several people in one browser)
   let pid = store.get('samguk-pid', sessionStorage);
   if (!pid) {
     pid = Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -43,17 +43,18 @@ function myPid(): string {
   return pid;
 }
 
-export function mountLobby(client: Client, onSolo: () => void): { session: () => Session | null; leave: () => void; chat: ChatPanel } {
+export function mountLobby(client: Client, onSolo: () => void): { session: () => Session | null; leave: () => void; chat: ChatPanel; showRoom: () => void } {
   const root = document.getElementById('lobby')!;
   const chat = new ChatPanel(client);
   let session: Session | null = null;
   let error = '';
+  let note = ''; // e.g. the last game's result on the room screen
   let menuMounted = false;
-  // public room list: one push-only socket while the menu is shown, closed when idle
+  // room status: one push-only socket while the start screen is shown, closed when idle
   const feed = new LobbyFeed(ROOM_SERVER);
   let lastInput = Date.now();
   let idleStopped = false;
-  feed.onChange = () => renderList();
+  feed.onChange = () => renderStatus();
   const touch = () => {
     lastInput = Date.now();
   };
@@ -65,6 +66,10 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
       feed.close();
     }
   }, 10_000);
+  // countdown of a pending seat offer (local timer only, nothing is sent)
+  setInterval(() => {
+    if (session?.link.myQueue?.offerUntil) render();
+  }, 1000);
   const openFeed = () => {
     idleStopped = false;
     lastInput = Date.now();
@@ -76,33 +81,35 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
     document.body.classList.toggle('in-lobby', on);
   };
 
-  function start(code?: string, pw?: string) {
+  function enter() {
     const nick = (root.querySelector<HTMLInputElement>('#nick')?.value || store.get('samguk-nick') || '').trim().slice(0, 12) || '무명';
     store.set('samguk-nick', nick);
-    const title = code ? undefined : (root.querySelector<HTMLInputElement>('#title')?.value || '').trim().slice(0, 24) || `${nick}의 방`;
-    const newPw = code ? pw : (root.querySelector<HTMLInputElement>('#pw')?.value || '').slice(0, 32) || undefined;
     error = '';
+    note = '';
     session?.leave();
-    feed.close(); // entering a room: the list socket is not needed any more
+    feed.close(); // in the room: the status socket is not needed any more
     menuMounted = false;
     session = new Session(
       client,
-      { server: ROOM_SERVER, nick, pid: myPid(), code, title, pw: newPw },
+      { server: ROOM_SERVER, nick, pid: myPid() },
       {
-        askPassword: () => window.prompt('비밀번호를 입력하세요'),
         onChat: () => chat.render(),
         onLog: (text, cls) => {
-          // e.g. the server refused to start today (duration budget): show it on the room screen
-          if (cls === 'warn' && session && !session.link.started) {
+          if (cls === 'warn' && session && !client.netStarted) {
             error = text;
             render();
           }
         },
         onLobby: render,
         onStart: () => {
-          store.set('samguk-room', session!.link.code, sessionStorage);
+          note = '';
           client.start();
           show(false);
+        },
+        onEnded: (won, round, abandoned) => {
+          note = abandoned ? '지난 판: 플레이어가 모두 나가 종료' : won ? '지난 판: 승리!' : `지난 판: 패배 (라운드 ${round})`;
+          show(true);
+          render();
         },
         onError: (_c, msg) => {
           error = msg;
@@ -115,7 +122,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
         onConnection: () => render(),
       },
     );
-    store.set('samguk-room', code ?? null, sessionStorage);
+    store.set('samguk-room', '1', sessionStorage);
     render();
   }
 
@@ -130,120 +137,108 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
     render();
   }
 
-  function joinListed(code: string, locked: boolean) {
-    let pw: string | undefined;
-    if (locked) {
-      const answer = window.prompt('🔒 비밀번호를 입력하세요');
-      if (answer === null) return;
-      pw = answer;
-    }
-    start(code, pw);
-  }
-
-  function renderList() {
-    const box = root.querySelector<HTMLDivElement>('#roomlist');
+  function renderStatus() {
+    const box = root.querySelector<HTMLDivElement>('#roomstatus');
     const status = root.querySelector<HTMLSpanElement>('#feedstatus');
-    if (!box || !status) return;
-    const left = root.querySelector<HTMLSpanElement>('#gamesleft');
-    if (left) left.textContent = feed.gamesLeft >= 0 ? `오늘 가능한 판 수: ${feed.gamesLeft}판 (매일 오전 9시 초기화)` : '';
+    const btn = root.querySelector<HTMLButtonElement>('#enter');
+    if (!box || !status || !btn) return;
     status.innerHTML = feed.open
       ? '<span class="good">● 실시간</span>'
       : idleStopped
         ? '갱신 멈춤 (5분 동안 조작 없음) <button id="refeed">다시 연결</button>'
-        : '<button id="refeed">목록 연결</button>';
+        : '<button id="refeed">상태 보기</button>';
     const re = status.querySelector<HTMLButtonElement>('#refeed');
     if (re) re.onclick = openFeed;
-    const rooms = feed.rooms;
-    if (!rooms.length) {
-      box.innerHTML = '<p class="dim">열린 방이 없습니다. 방을 만들어 보세요.</p>';
+    const r = feed.room;
+    if (!r) {
+      box.innerHTML = '<p class="dim">방 상태를 불러오는 중…</p>';
+      btn.textContent = '입장';
       return;
     }
-    box.innerHTML = rooms
-      .map((r) => {
-        const full = r.players >= 4;
-        const can = !r.playing && !full && feed.open;
-        return `<div class="roomrow ${r.playing ? 'playing' : ''}">
-          <span class="rtitle">${r.locked ? '🔒 ' : ''}${esc(r.title)}</span>
-          <span class="rcode">${r.code}</span>
-          <span class="rplayers">${r.players}/4</span>
-          <span class="rstatus ${r.playing ? 'warn' : 'good'}">${r.playing ? '게임 중' : '대기 중'}</span>
-          <button data-code="${r.code}" data-locked="${r.locked ? 1 : 0}" ${can ? '' : 'disabled'}>${r.locked ? '🔒 참가' : '참가'}</button>
-        </div>`;
-      })
-      .join('');
-    box.querySelectorAll<HTMLButtonElement>('button[data-code]').forEach((b) => {
-      b.onclick = () => joinListed(b.dataset.code!, b.dataset.locked === '1');
-    });
+    const specFull = r.spectators >= NET.maxSpectators;
+    box.innerHTML = `
+      <div class="roomrow ${r.playing ? 'playing' : ''}">
+        <span class="rtitle">삼국 대전 방</span>
+        <span class="rstatus ${r.playing ? 'warn' : 'good'}">${r.playing ? '게임 중' : '대기 중'}</span>
+        <span class="rplayers">플레이어 ${r.seated}/${NET.seats}</span>
+        <span class="rplayers">관전 ${r.spectators}/${NET.maxSpectators}</span>
+        ${r.queue ? `<span class="rplayers">다음 판 대기 ${r.queue}명</span>` : ''}
+      </div>`;
+    btn.textContent = r.playing ? '관전하기' : r.freeSeats > 0 ? `참가하기 (빈 자리 ${r.freeSeats})` : '입장 (관전 / 다음 판 대기)';
+    btn.disabled = specFull && (r.playing || r.freeSeats === 0);
   }
 
   function render() {
     if (!session) {
       if (menuMounted) {
         root.querySelector('#lobbyerr')!.textContent = error;
-        return renderList();
+        return renderStatus();
       }
       menuMounted = true;
       root.innerHTML = `
         <div class="card">
           <h1>삼국 랜덤 디펜스</h1>
-          <p class="dim">4인 협동 · A팀(A1, A2) / B팀(B1, B2)</p>
+          <p class="dim">4인 협동 · A팀(A1, A2) / B팀(B1, B2) · 방은 하나, 관전 최대 ${NET.maxSpectators}명</p>
           <label>닉네임 <input id="nick" maxlength="12" value="${esc(store.get('samguk-nick') || '')}" placeholder="닉네임"></label>
-          <div class="listhead"><b>방 목록</b><span id="feedstatus"></span></div>
-          <div id="roomlist" class="roomlist"></div>
-          <div class="row"><input id="code" maxlength="4" placeholder="방 코드 (4글자)"><button id="join">코드로 참가</button></div>
-          <div class="create">
-            <div class="row"><input id="title" maxlength="24" placeholder="방 제목 (기본: 닉네임의 방)"><input id="pw" type="password" maxlength="32" placeholder="비밀번호 (선택)" autocomplete="new-password"></div>
-            <button id="create" class="big">방 만들기</button>
-          </div>
+          <div class="listhead"><b>방 상태</b><span id="feedstatus"></span></div>
+          <div id="roomstatus" class="roomlist"></div>
+          <button id="enter" class="big">입장</button>
           <button id="solo">혼자 연습 (한 화면에서 4좌석)</button>
-          <span class="dim small" id="gamesleft"></span>
           <p class="bad" id="lobbyerr">${esc(error)}</p>
         </div>`;
-      root.querySelector<HTMLButtonElement>('#create')!.onclick = () => start();
-      const codeIn = root.querySelector<HTMLInputElement>('#code')!;
-      codeIn.oninput = () => (codeIn.value = codeIn.value.toUpperCase().replace(/[^A-Z]/g, ''));
-      root.querySelector<HTMLButtonElement>('#join')!.onclick = () => {
-        const code = codeIn.value.toUpperCase();
-        if (code.length !== 4 || [...code].some((ch) => !ROOM_ALPHABET.includes(ch))) {
-          error = '방 코드는 영문 4글자';
-          return render();
-        }
-        start(code);
-      };
+      root.querySelector<HTMLButtonElement>('#enter')!.onclick = enter;
       root.querySelector<HTMLButtonElement>('#solo')!.onclick = () => {
         feed.close();
         show(false);
         onSolo();
       };
-      renderList();
+      renderStatus();
       return;
     }
     const link = session.link;
+    if (client.netStarted) return; // in game: the side panel shows the room
     const me = link.me;
+    const now = Date.now();
+    const offerLeft = link.myQueue?.offerUntil ? Math.max(0, Math.ceil((link.myQueue.offerUntil - now) / 1000)) : 0;
+    const offers = link.queue.filter((q) => q.offerUntil > now).length;
+    const free = NET.seats - link.players.filter((p) => p.seat > 0).length - offers;
     const seats = [1, 2, 3, 4]
       .map((seat) => {
         const p = link.players.find((x) => x.seat === seat);
         const mine = p?.pid === link.pid;
-        return `<button class="seatcard team${seat <= 2 ? 'A' : 'B'} ${mine ? 'mine' : ''}" data-seat="${seat}" ${p && !mine ? 'disabled' : ''}>
-          <b>${SEAT_NAMES[seat]}</b><span>${p ? p.nick : '빈 자리'}</span><em>${p ? (p.ready ? '준비 완료' : '대기') : ''}</em></button>`;
+        const can = mine || (!p && (free > 0 || offerLeft > 0));
+        return `<button class="seatcard team${seat <= 2 ? 'A' : 'B'} ${mine ? 'mine' : ''}" data-seat="${seat}" ${can ? '' : 'disabled'}>
+          <b>${SEAT_NAMES[seat]}</b><span>${p ? esc(p.nick) : '빈 자리'}</span><em>${p ? (p.ready ? '준비 완료' : '대기') : ''}</em></button>`;
       })
       .join('');
-    const waiting = link.players.filter((p) => !p.seat).map((p) => p.nick);
-    const allReady = link.players.length > 0 && link.players.every((p) => p.seat > 0 && p.ready);
+    const waiting = link.players.filter((p) => !p.seat);
+    const seated = link.players.filter((p) => p.seat > 0);
+    const allReady = seated.length > 0 && seated.every((p) => p.ready);
+    const queueHtml = link.queue.length
+      ? `<p class="dim">다음 판 대기열: ${link.queue.map((q, i) => `${i + 1}. ${esc(q.nick)}${q.offerUntil > now ? ' (자리 제안 중)' : ''}`).join(' · ')}</p>`
+      : '';
     root.innerHTML = `
       <div class="card">
-        <h1>방 코드 <span class="code">${link.code}</span></h1>
-        <p class="dim">${link.open ? '친구에게 방 코드를 알려 주세요.' : '서버에 연결 중…'}</p>
+        <h1>삼국 대전 방</h1>
+        <p class="dim">${link.open ? `관전·대기 ${link.spectators}/${NET.maxSpectators}명` : '서버에 연결 중…'}</p>
+        ${note ? `<p class="good">${esc(note)}</p>` : ''}
+        ${
+          offerLeft
+            ? `<div class="offer"><b>자리가 났어요!</b> ${offerLeft}초 안에 수락하세요 <button id="accept" class="big">수락</button> <button id="decline">거절</button></div>`
+            : ''
+        }
         <div class="seats">${seats}</div>
-        ${waiting.length ? `<p class="dim">자리 선택 중: ${waiting.join(', ')}</p>` : ''}
+        ${waiting.length ? `<p class="dim">자리 없음: ${waiting.map((p) => esc(p.nick)).join(', ')}</p>` : ''}
+        ${queueHtml}
         <div class="row">
           <button id="ready" ${me?.seat ? '' : 'disabled'} class="${me?.ready ? 'on' : ''}">${me?.ready ? '준비 취소' : '준비'}</button>
-          ${link.isHost ? `<button id="startgame" class="big" ${allReady ? '' : 'disabled'}>시작 (방장)</button>` : '<span class="dim">방장이 시작합니다</span>'}
+          ${link.isHost ? `<button id="startgame" class="big" ${allReady ? '' : 'disabled'}>시작 (방장)</button>` : '<span class="dim">자리에 앉은 첫 사람이 방장으로 시작합니다</span>'}
+          ${!me?.seat ? `<button id="queue" class="${link.myQueue ? 'on' : ''}">${link.myQueue ? '대기열 나가기' : '다음 판 참가'}</button>` : ''}
           <button id="leave">나가기</button>
         </div>
-        <p class="dim">빈 자리가 있어도 시작할 수 있습니다 (같은 팀이 함께 조작).</p>
+        <p class="dim">빈 자리가 있어도 시작할 수 있습니다 (같은 팀이 함께 조작). 자리 없이 기다리면 게임이 시작될 때 관전합니다.</p>
         <div id="roomchat"></div>
-        <p class="bad">${error}</p>
+        <p class="bad">${esc(error)}</p>
       </div>`;
     root.querySelectorAll<HTMLButtonElement>('.seatcard').forEach((b) => {
       b.onclick = () => link.send({ t: 'seat', seat: me?.seat === Number(b.dataset.seat) ? 0 : Number(b.dataset.seat) });
@@ -251,18 +246,31 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
     root.querySelector<HTMLButtonElement>('#ready')!.onclick = () => link.send({ t: 'ready', on: !me?.ready });
     const sb = root.querySelector<HTMLButtonElement>('#startgame');
     if (sb) sb.onclick = () => link.send({ t: 'start' });
+    const qb = root.querySelector<HTMLButtonElement>('#queue');
+    if (qb) qb.onclick = () => link.send({ t: 'queue', on: !link.myQueue });
+    const ab = root.querySelector<HTMLButtonElement>('#accept');
+    if (ab) ab.onclick = () => link.send({ t: 'accept', on: true });
+    const db = root.querySelector<HTMLButtonElement>('#decline');
+    if (db) db.onclick = () => link.send({ t: 'accept', on: false });
     root.querySelector<HTMLButtonElement>('#leave')!.onclick = leave;
     chat.mount(root.querySelector<HTMLDivElement>('#roomchat')!);
   }
 
-  // reload during a game: rejoin the same room with the same pid
+  // reload during a game: rejoin with the same pid (seat held for NET.seatHoldMs)
   const again = store.get('samguk-room', sessionStorage);
   show(true);
-  if (again) start(again);
+  if (again) enter();
   else {
     openFeed();
     render();
   }
-  return { session: () => session, leave, chat };
+  return {
+    session: () => session,
+    leave,
+    chat,
+    showRoom: () => {
+      show(true);
+      render();
+    },
+  };
 }
-

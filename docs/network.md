@@ -62,7 +62,7 @@ Rules for any new server feature: no polling, count it in this table first.
 ## Daily duration guard (Step 7)
 Free plan: 13,000 GB-s of Durable Object duration per day for the whole account (pingpong too). A running game must never be cut off, so games are admitted, not stopped.
 - The `Lobby` DO keeps `budget = {day, usedGBs, res: {code: {gbs, at}}}` in memory + one storage row (`budget`), next to the room list.
-- Start: the room asks `Lobby.reserve(code, fullGame)` with fullGame = 0.128 GB × (2,405 s game at x1 + 120 s empty-room grace) ≈ 323 GB-s. Refused when `used + reserved + misc 300 + fullGame > 80% × 13,000` (samguk-td has its own Cloudflare account; no ping-pong share any more) → every player in the room sees "오늘은 서버 사용량이 많아요. 오전 9시 이후에 다시 시작해 주세요."; the room stays open (seats/ready still work). If the Lobby cannot be reached the start is refused too (safe side).
+- Start: the room asks `Lobby.reserve(code, fullGame)` with fullGame = 0.128 GB × (2,405 s game at x1 + 120 s empty-room grace) ≈ 323 GB-s. (removed in single-room mode) Refused when `used + reserved + misc 300 + fullGame > 80% × 13,000` (samguk-td has its own Cloudflare account; no ping-pong share any more) → every player in the room sees "오늘은 서버 사용량이 많아요. 오전 9시 이후에 다시 시작해 주세요."; the room stays open (seats/ready still work). If the Lobby cannot be reached the start is refused too (safe side).
 - End / abandoned (game over, or the clock stops 2 minutes after everyone left): the room calls `Lobby.release(code, measured awake GB-s)`; the reservation is replaced by the measured time. A reservation that is never released (room killed by a redeploy) expires after 3 hours.
 - New UTC day (00:00 UTC = 09:00 KST): `usedGBs` restarts at 0 on the first call of the day; games in progress keep their reservations.
 - Lobby screen shows "오늘 가능한 판 수: N판" (rides on the existing push-only list message).
@@ -111,3 +111,26 @@ Options (GB-s per game → daily cap):
 4. 30-minute games: ≈ 246 GB-s → 41 games/day.
 
 Recommendation: **option 1 + state hash every 600 ticks** (≈ 80 games/day), keeping lockstep: the room seals ticks only up to the slowest client heartbeat, clients keep simulating only sealed ticks, a 0.5 s heartbeat carries "I am at tick N" when there is no input; desync detection stays (hash every 30 s).
+
+
+## Single-room mode (current)
+- One game room (Durable Object `MAIN`, path `/room`), 4 seats (A1 A2 B1 B2), up to 30 spectators. The start screen (Lobby DO, `/lobby`, push-only) shows its status: waiting with free seats, or playing; spectators; queue.
+- Anyone without a seat waits (before a game) or spectates (during a game). Spectators get the same `turn` stream as the players and run the sim locally; they send nothing but chat (1 line / 3 s, 60 chars, shown as [관전]; players can hide it), "다음 판 참가" (queue) and offer answers. No hashes, no heartbeats.
+- Late join / reconnect: the room keeps every sealed command of the current game in memory; a newcomer gets `resume` = seed + all commands and fast-forwards locally ("따라잡는 중...", no effects while replaying, ≤ 30 ms of sim per update). No host snapshot needed (snapshots are only requested to repair a desync).
+- Queue: first come, first served. When a game ends every seat is freed; the first in line get seat offers (20 s to accept, then the next in line); seats not promised to the queue are open to anyone. Seat rules: `src/net/seats.ts` (tested in `test/room.test.ts`).
+- A player who drops keeps the seat for 60 s (reconnect = replay). After that the game goes on without them (their units stay; the teammate controls the team). When no player is left, the game ends (abandoned).
+- The daily game cap (duration reservation) is removed.
+
+### Free-plan numbers with one room
+DO duration: one room awake 24 h = 0.128 GB × 86,400 s = **11,059 GB-s** (85% of the free 13,000). The Lobby DO only wakes for a status push (measured ≈ 0.08 GB-s for a test day). Spectators and players do not add duration (one object). → no guard needed: even a room that never sleeps stays under the limit.
+
+DO requests (billed: 1 per WebSocket connect / RPC, incoming WebSocket messages at 20:1; outgoing messages are free), 24 h of back-to-back games at x1 (≈ 2,500 s per game incl. offers and seat picking → ~35 games):
+| What | Per day |
+|---|---|
+| Player messages (commands ~3,000 + hashes 960 + votes/pauses per game) ≈ 4,030 × 35 / 20 | ≈ 7,100 |
+| Connects: 30 spectators re-joining every game (worst) + 4 players | ≈ 1,200 |
+| Start-screen status sockets (guess) + room → lobby RPCs (~10 per game) | ≈ 2,400 |
+| Spectator chat at the limit (30 people × 1 line / 3 s, all day) | ≤ 43,200 |
+| Player chat at the limit (4 × 1 line / s, all day) | ≤ 17,300 |
+| **Total, worst case** | **≈ 71,000** (free: 100,000) |
+Realistic (chat a few hundred lines per game): ≈ 12,000–15,000 requests/day. Nothing polls: the room clock runs only during a game, the start screen and room screen are push-only.
