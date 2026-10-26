@@ -3,6 +3,7 @@
 // game you pick a seat (or wait); during a game you spectate. Room screen: seats, ready, host
 // starts, seat offers for the queue after a game. Also "혼자 연습" (solo, one browser, 4 seats).
 
+import { showCredits } from './credits';
 import { LobbyFeed } from '../net/lobbyfeed';
 import { NET, SEAT_NAMES } from '../net/protocol';
 import { Session } from '../net/session';
@@ -188,11 +189,13 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
           <div id="roomstatus" class="roomlist"></div>
           <button id="enter" class="big">입장</button>
           <button id="solo">혼자 연습 (한 화면에서 4좌석)</button>
+          <button id="credits" class="linkbtn">크레딧</button>
           <p class="bad" id="lobbyerr">${esc(error)}</p>
           <div id="reloadbox" style="display:none"><button id="reload" class="big">새로고침</button></div>
         </div>`;
       root.querySelector<HTMLButtonElement>('#reload')!.onclick = () => location.reload();
       root.querySelector<HTMLButtonElement>('#enter')!.onclick = enter;
+      root.querySelector<HTMLButtonElement>('#credits')!.onclick = showCredits;
       root.querySelector<HTMLButtonElement>('#solo')!.onclick = () => {
         feed.close();
         show(false);

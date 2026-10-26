@@ -32,6 +32,7 @@ import { requestMerge } from './merge';
 import { prefs, savePrefs } from './prefs';
 import { CATEGORY_KO, TIER_KO } from './scene';
 import { toggleFullscreen } from './stage';
+import { showCredits } from './credits';
 import { audio } from './audio';
 
 const GROUP_KO = ['일반~정예', '희귀~전설', '고대'];
@@ -295,6 +296,12 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     setRow('효과 줄이기', prefToggle('reduceFx', '파티클 절반, 화면 흔들림·번쩍임 없음 (이 브라우저에만 저장)'));
     setRow('효과음', slider('sfx'), muteBtn('sfxMute'));
     setRow('배경음', slider('music'), muteBtn('musicMute'));
+    const creditsBtn = el('button', 'wbtn', '보기');
+    creditsBtn.onclick = () => {
+      show('');
+      showCredits();
+    };
+    setRow('크레딧 (사용한 소리·음악)', creditsBtn);
     speedBtns = [];
     pauseBtn = surrenderBtn = null;
     const net = client.net;

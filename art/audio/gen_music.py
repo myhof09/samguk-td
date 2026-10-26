@@ -1,7 +1,7 @@
 """Music candidates generated locally with ACE-Step 1.5 (turbo, MIT / Apache-2.0) in the shared ComfyUI, after
-ComfyUI's own "Text to Audio (ACE-Step 1.5)" blueprint (8 steps, euler, AuraFlow shift 3), with only the 0.6B text
-encoder (it also writes the audio codes; the 1.7B / 4B LMs are not downloaded).
-    python gen_music.py [track ...]     -> candidates/<track>/acestep/<track>_<n>.flac
+ComfyUI's own "Text to Audio (ACE-Step 1.5)" blueprint (8 steps, euler, AuraFlow shift 3), with the 0.6B text
+encoder + the 1.7B language model for the audio codes (the blueprint's 4B LM is not downloaded).
+    python gen_music.py [track ...]     -> candidates/<track>/acestep/<track>_<n>.flac (+ rows in candidates/<track>/list.md)
 """
 import json, os, shutil, sys, time, urllib.request
 
@@ -40,11 +40,11 @@ def graph(tags, bpm, key, seconds, lyrics, seed, prefix):
     return {
         "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "acestep_v1.5_turbo.safetensors", "weight_dtype": "default"}},
         "2": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["1", 0], "shift": 3.0}},
-        "3": {"class_type": "CLIPLoader", "inputs": {"clip_name": "qwen_0.6b_ace15.safetensors", "type": "ace", "device": "default"}},
+        "3": {"class_type": "DualCLIPLoader", "inputs": {"clip_name1": "qwen_0.6b_ace15.safetensors", "clip_name2": "qwen_1.7b_ace15.safetensors", "type": "ace", "device": "default"}},
         "4": {"class_type": "VAELoader", "inputs": {"vae_name": "ace_1.5_vae.safetensors"}},
         "5": {"class_type": "TextEncodeAceStepAudio1.5", "inputs": {
             "clip": ["3", 0], "tags": tags, "lyrics": lyrics, "seed": seed, "bpm": bpm, "duration": float(seconds),
-            "timesignature": "4", "language": "en", "keyscale": key, "generate_audio_codes": False, "cfg_scale": 2.0,
+            "timesignature": "4", "language": "en", "keyscale": key, "generate_audio_codes": True, "cfg_scale": 2.0,
             "temperature": 0.85, "top_p": 0.9, "top_k": 0, "min_p": 0.0}},
         "6": {"class_type": "ConditioningZeroOut", "inputs": {"conditioning": ["5", 0]}},
         "7": {"class_type": "EmptyAceStep1.5LatentAudio", "inputs": {"seconds": float(seconds), "batch_size": 1}},
@@ -70,6 +70,31 @@ def run(g, dest):
     print(os.path.basename(dest), st, f"{time.time() - t0:.0f}s", flush=True)
 
 
+def list_rows(track, d):
+    """Rows in the candidates' list.md format for the generated files of a track."""
+    sys.path.insert(0, HERE)
+    from audiolib import load  # noqa: E402
+    prompts = open(os.path.join(d, "prompts.txt"), encoding="utf-8").read().splitlines() if os.path.exists(os.path.join(d, "prompts.txt")) else []
+    rows = []
+    for f in sorted(os.listdir(d)):
+        if not f.endswith(".flac"):
+            continue
+        n = len(load(os.path.join(d, f), 8000)) / 8000
+        meta = next((l.split(": ", 1)[1] for l in prompts if l.startswith(f[:-5] + ":")), "")
+        rows.append(f"| {f[:-5]} (ACE-Step) | generated locally | art/audio/gen_music.py ({meta}) | own output of ACE-Step 1.5 (MIT; no attribution needed) | acestep/{f} ({int(n // 60)}:{int(n % 60):02d}) |")
+    return rows
+
+
+def update_list(track):
+    d = os.path.join(HERE, "candidates", track, "acestep")
+    lp = os.path.join(HERE, "candidates", track, "list.md")
+    old = open(lp, encoding="utf-8").read().splitlines() if os.path.exists(lp) else [
+        f"# {track} candidates", "", "Generated locally with ACE-Step 1.5 (art/audio/gen_music.py).", "",
+        "| Name | Author | Source | License | Files (length) |", "|---|---|---|---|---|"]
+    keep = [l for l in old if "(ACE-Step)" not in l]
+    open(lp, "w", encoding="utf-8").write("\n".join(keep + list_rows(track, d)) + "\n")
+
+
 def main():
     for track in sys.argv[1:] or SPECS:
         d = os.path.join(HERE, "candidates", track, "acestep")
@@ -81,6 +106,7 @@ def main():
                 run(graph(tags, bpm, key, secs, lyrics, seed, f"music/{track}_{n}"), os.path.join(d, f"{track}_{n}.flac"))
                 with open(os.path.join(d, "prompts.txt"), "a", encoding="utf-8") as w:
                     w.write(f"{track}_{n}: seed {seed}, {bpm} bpm, {key}, {secs}s, lyrics {lyrics.splitlines()[0]}\n  tags: {tags}\n")
+        update_list(track)
 
 
 if __name__ == "__main__":

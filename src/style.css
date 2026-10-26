@@ -846,3 +846,43 @@ body.spectating .mybar .upinfo {
 .infocard.collapsed .cardtoggle {
   position: static;
 }
+
+/* credits window: over everything (lobby or game), outside the scaled stage */
+.creditsmodal {
+  position: fixed;
+  z-index: 50;
+  font-size: 14px;
+}
+.creditsmodal .win {
+  width: min(640px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+}
+.creditsmodal button.icon {
+  color: #2b1b0e;
+  font-size: 15px;
+  background: #eadfc6;
+  border: 2px solid #2a170a;
+  border-radius: 3px;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  cursor: pointer;
+}
+.creditsmodal a {
+  color: #6b3a12;
+}
+ul.credits {
+  margin: 4px 0;
+  padding-left: 18px;
+  line-height: 1.45;
+}
+ul.credits li {
+  margin-bottom: 4px;
+}
+#lobby .linkbtn {
+  background: none;
+  border: 0;
+  color: #90a4ae;
+  text-decoration: underline;
+  align-self: center;
+}
