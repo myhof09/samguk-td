@@ -32,3 +32,4 @@ art/vfx/grid.png
 art/enemies/raw/
 art/enemies/*.log
 art/enemies/grid.png
+worker/wrangler.deploy.jsonc

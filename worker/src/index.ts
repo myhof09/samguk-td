@@ -24,6 +24,7 @@ import {
   type Member,
 } from '../../src/net/seats';
 import { NET, ROOM_CODE, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
+import { BUILD_ID } from '../../src/net/version';
 import type { Command } from '../../src/sim';
 
 interface Env {
@@ -125,6 +126,13 @@ export class Room extends DurableObject<Env> {
       }
     }
     const holder = this.players.get(pid);
+    // another build: refuse (protocol / sim must match), except a player of the running game (keeps playing it)
+    const v = url.searchParams.get('v') ?? '';
+    if (v !== BUILD_ID && !holder) {
+      this.send(server, { t: 'err', code: 'version', msg: '새 버전이 있습니다. 새로고침해 주세요' });
+      server.close(4004, 'version');
+      return new Response(null, { status: 101, webSocket: client });
+    }
     const att: Att = {
       pid,
       nick: holder?.nick ?? prev?.nick ?? nick,

@@ -49,6 +49,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
   let session: Session | null = null;
   let error = '';
   let note = ''; // e.g. the last game's result on the room screen
+  let outdated = false; // the room runs a newer build: reload
   let menuMounted = false;
   // room status: one push-only socket while the start screen is shown, closed when idle
   const feed = new LobbyFeed(ROOM_SERVER);
@@ -112,8 +113,9 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
           show(true);
           render();
         },
-        onError: (_c, msg) => {
+        onError: (code, msg) => {
           error = msg;
+          outdated = code === 'version';
           store.set('samguk-room', null, sessionStorage);
           session = null;
           client.net = null;
@@ -173,6 +175,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
     if (!session) {
       if (menuMounted) {
         root.querySelector('#lobbyerr')!.textContent = error;
+        root.querySelector<HTMLDivElement>('#reloadbox')!.style.display = outdated ? '' : 'none';
         return renderStatus();
       }
       menuMounted = true;
@@ -186,7 +189,9 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
           <button id="enter" class="big">입장</button>
           <button id="solo">혼자 연습 (한 화면에서 4좌석)</button>
           <p class="bad" id="lobbyerr">${esc(error)}</p>
+          <div id="reloadbox" style="display:none"><button id="reload" class="big">새로고침</button></div>
         </div>`;
+      root.querySelector<HTMLButtonElement>('#reload')!.onclick = () => location.reload();
       root.querySelector<HTMLButtonElement>('#enter')!.onclick = enter;
       root.querySelector<HTMLButtonElement>('#solo')!.onclick = () => {
         feed.close();

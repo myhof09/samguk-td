@@ -84,7 +84,7 @@ export type ClientMsg =
 export type TurnCmd = [tick: number, cmd: Command];
 
 export type ServerMsg =
-  | { t: 'err'; code: 'full' | 'bad'; msg: string }
+  | { t: 'err'; code: 'full' | 'bad' | 'version'; msg: string } // version: this client is an older / newer build
   | { t: 'chat'; line: ChatLine }
   | { t: 'chat_log'; lines: ChatLine[] }
   | { t: 'hello'; pid: string; code: string }

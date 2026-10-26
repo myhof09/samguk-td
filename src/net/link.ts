@@ -1,6 +1,7 @@
 // WebSocket link to a room (DOM-free: runs in the browser and in Node for tests).
 
 import type { Command } from '../sim';
+import { BUILD_ID } from './version';
 import { ROOM_CODE, type ClientMsg, type LobbyPlayer, type QueueEntry, type ServerMsg } from './protocol';
 
 export interface LinkOptions {
@@ -35,7 +36,7 @@ export class RoomLink {
   }
 
   connect() {
-    const q = new URLSearchParams({ pid: this.pid, nick: this.opt.nick });
+    const q = new URLSearchParams({ pid: this.pid, nick: this.opt.nick, v: BUILD_ID });
     const ws = new WebSocket(`${this.opt.server}/room?${q}`);
     this.ws = ws;
     ws.onmessage = (e) => {
