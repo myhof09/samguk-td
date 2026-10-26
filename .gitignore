@@ -10,3 +10,12 @@ art/raw/**/bench_*
 .wrangler/
 worker/.wrangler/
 art/map/_build/
+_drafts_cancelled/
+art/map6/raw/
+art/map6/*.log
+art/map6/grid.png
+art/map6/before*.png
+art/map6/after.png
+art/ref/old/
+art/ref/v1/
+art/ref/v4/

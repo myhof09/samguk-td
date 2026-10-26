@@ -1,0 +1,189 @@
+{
+  "_note": "Map v6 assets. kind=prop: Animagine draft -> SDXL pixel LoRA img2img -> BiRefNet cutout. kind=tile: SDXL + pixel LoRA texture -> seamless. target = on-screen size in px (unit ~44 px tall at the 85% render scale).",
+  "tree_green_a": {
+    "kind": "prop",
+    "target_h": 96,
+    "tags": "no humans, tree, single tree, round lush green canopy, short brown trunk, chibi tree, game asset, three-quarter top-down view"
+  },
+  "tree_green_b": {
+    "kind": "prop",
+    "target_h": 80,
+    "tags": "no humans, tree, single small tree, bushy green canopy with two lobes, chibi tree, game asset, three-quarter top-down view"
+  },
+  "tree_green_c": {
+    "kind": "prop",
+    "target_h": 104,
+    "tags": "no humans, pine tree, single conifer tree, dark green layered canopy, chibi tree, game asset, three-quarter top-down view"
+  },
+  "tree_autumn_a": {
+    "kind": "prop",
+    "target_h": 96,
+    "tags": "no humans, tree, single tree, round orange autumn canopy, red and orange leaves, short brown trunk, chibi tree, game asset, three-quarter top-down view"
+  },
+  "tree_autumn_b": {
+    "kind": "prop",
+    "target_h": 80,
+    "tags": "no humans, tree, single small maple tree, red autumn leaves, chibi tree, game asset, three-quarter top-down view"
+  },
+  "tree_autumn_c": {
+    "kind": "prop",
+    "target_h": 104,
+    "tags": "no humans, tree, single ginkgo tree, golden yellow autumn leaves, chibi tree, game asset, three-quarter top-down view"
+  },
+  "tent_a": {
+    "kind": "prop",
+    "target_h": 56,
+    "tags": "no humans, military tent, ancient chinese army tent, canvas tent, beige cloth, wooden poles, game asset, three-quarter top-down view"
+  },
+  "tent_b": {
+    "kind": "prop",
+    "target_h": 66,
+    "tags": "no humans, round yurt tent, dark red cloth tent, ancient army camp tent, game asset, three-quarter top-down view"
+  },
+  "banner": {
+    "kind": "prop",
+    "target_h": 72,
+    "tags": "no humans, war banner, tall vertical flag on a wooden pole, plain yellow cloth flag, no text, no symbols, game asset"
+  },
+  "campfire": {
+    "kind": "prop",
+    "target_h": 34,
+    "tags": "no humans, campfire, burning logs, ring of stones, small fire, game asset, three-quarter top-down view"
+  },
+  "palisade": {
+    "kind": "prop",
+    "target_h": 40,
+    "tags": "no humans, wooden palisade wall, row of vertical upright logs with sharpened pointed tops, standing stakes fence, short straight section, front view, game asset"
+  },
+  "gate_tower": {
+    "kind": "prop",
+    "tags": "no humans, wooden watch gate of an army camp, two wooden towers with a gate between them, ancient china, game asset, three-quarter top-down view",
+    "target_w": 128
+  },
+  "house_a": {
+    "kind": "prop",
+    "target_h": 84,
+    "tags": "no humans, small ancient chinese farmhouse, thatched roof, wooden walls, game asset, three-quarter top-down view"
+  },
+  "house_b": {
+    "kind": "prop",
+    "target_h": 84,
+    "tags": "no humans, small ancient chinese village house, grey tiled roof, white walls, game asset, three-quarter top-down view"
+  },
+  "fish_hut": {
+    "kind": "prop",
+    "target_h": 76,
+    "tags": "no humans, small fishing hut on stilts, wooden hut, fishing nets hanging, game asset, three-quarter top-down view"
+  },
+  "haystack": {
+    "kind": "prop",
+    "target_h": 36,
+    "tags": "no humans, haystack, round pile of hay, game asset, three-quarter top-down view"
+  },
+  "dock": {
+    "kind": "prop",
+    "target_w": 64,
+    "tags": "small wooden fishing pier, plank walkway on wooden posts, three-quarter top-down view, isolated on white"
+  },
+  "boat": {
+    "kind": "prop",
+    "target_w": 76,
+    "tags": "no humans, small wooden fishing boat, rowboat, seen from above at an angle, game asset, three-quarter top-down view"
+  },
+  "bridge": {
+    "kind": "prop",
+    "target_w": 168,
+    "tags": "small arched wooden footbridge with railings, crossing a narrow stream, three-quarter view, isolated on white"
+  },
+  "castle": {
+    "kind": "prop",
+    "target_w": 184,
+    "tags": "no humans, dongdaemun, korean city gate, small building in the center of the image with wide white margin, entire building visible, stone wall base with one arched gateway, one large two-story wooden pavilion on top with dark tiled roofs and upturned eaves, red pillars, front view, game asset"
+  },
+  "rocks": {
+    "kind": "prop",
+    "target_h": 26,
+    "tags": "no humans, small grey rocks, pile of stones, game asset, three-quarter top-down view"
+  },
+  "flowers": {
+    "kind": "prop",
+    "target_h": 20,
+    "tags": "no humans, small tuft of short green grass with a few tiny yellow and white wildflowers, game asset, three-quarter top-down view"
+  },
+  "grass_green": {
+    "kind": "tile",
+    "prompt": "short green grass with tiny clover and small flowers"
+  },
+  "grass_autumn": {
+    "kind": "tile",
+    "prompt": "short dry autumn grass, golden and ochre, with a few fallen orange leaves"
+  },
+  "earth": {
+    "kind": "tile",
+    "prompt": "flat bare light brown dirt ground, soft speckles and tiny pebbles, a few sparse grass tufts",
+    "neg": "bricks, cobblestones, paving stones, tiles, wall, rows of blocks"
+  },
+  "road": {
+    "kind": "tile",
+    "prompt": "packed brown dirt road, soft worn wheel ruts, scattered small pebbles, gentle variation",
+    "neg": "bricks, cobblestones, paving stones, tiles, wall, rows of blocks, grass, high contrast"
+  },
+  "stone": {
+    "kind": "tile",
+    "prompt": "old grey stone road paving, irregular flagstones with soft dark joints, gentle variation, a little moss"
+  },
+  "water": {
+    "kind": "tile",
+    "prompt": "calm blue lake water with small light ripples",
+    "tile": 128
+  },
+  "farmland": {
+    "kind": "tile",
+    "prompt": "farm field with rows of green crops and brown soil furrows"
+  },
+  "forest_green": {
+    "kind": "tile",
+    "prompt": "dense green forest canopy seen from above, many round tree tops",
+    "tile": 288
+  },
+  "forest_autumn": {
+    "kind": "tile",
+    "prompt": "dense autumn forest canopy seen from above, many round orange and red tree tops",
+    "tile": 288
+  },
+  "leaves": {
+    "kind": "prop",
+    "target_h": 18,
+    "tags": "no humans, small scattered pile of fallen autumn leaves, orange and red leaves on the ground, game asset, top-down view"
+  },
+  "sand": {
+    "kind": "tile",
+    "prompt": "flat fine pale yellow sand, tiny speckles",
+    "neg": "bricks, cobblestones, paving stones, tiles, wall, rows of blocks"
+  },
+  "tuft": {
+    "kind": "prop",
+    "target_h": 14,
+    "tags": "small tuft of green grass blades, single grass clump, isolated on white"
+  },
+  "tuft_dry": {
+    "kind": "prop",
+    "target_h": 14,
+    "tags": "small tuft of dry golden autumn grass blades, single grass clump, isolated on white"
+  },
+  "mat": {
+    "kind": "prop",
+    "target_w": 40,
+    "tags": "square woven straw sleeping mat lying flat on the ground, seen from directly above, top-down view, isolated on white"
+  },
+  "grass_green_calm": {
+    "kind": "tile",
+    "prompt": "simple flat green grass ground, large soft patches of slightly different green, very low detail, minimal texture",
+    "neg": "flowers, clover, leaves, high contrast, busy pattern, noise, speckles, dots"
+  },
+  "grass_autumn_calm": {
+    "kind": "tile",
+    "prompt": "simple flat dry golden-ochre grass ground, large soft patches, very low detail, minimal texture",
+    "neg": "flowers, leaves, high contrast, busy pattern, noise, speckles, dots, red"
+  }
+}

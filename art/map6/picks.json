@@ -1,0 +1,149 @@
+{
+ "tree_green_a": {
+  "file": "tree_green_a_px_00002_.png"
+ },
+ "tree_green_b": {
+  "file": "tree_green_b_px_00001_.png"
+ },
+ "tree_green_c": {
+  "file": "tree_green_c_px_00002_.png"
+ },
+ "tree_autumn_a": {
+  "file": "tree_autumn_a_px_00001_.png"
+ },
+ "tree_autumn_b": {
+  "file": "tree_autumn_b_px_00002_.png"
+ },
+ "tree_autumn_c": {
+  "file": "tree_autumn_c_px_00001_.png"
+ },
+ "leaves": {
+  "file": "leaves_px_00001_.png"
+ },
+ "tent_a": {
+  "file": "tent_a_px_00001_.png"
+ },
+ "tent_b": {
+  "file": "tent_b_px_00002_.png"
+ },
+ "banner": {
+  "file": "banner_px_00002_.png"
+ },
+ "castle_0": {
+  "file": "castle_px_00002_.png",
+  "asset": "castle"
+ },
+ "palisade": {
+  "file": "palisade_px_00001_.png",
+  "cut": [
+   70,
+   600,
+   950,
+   1010
+  ]
+ },
+ "flowers": {
+  "file": "flowers_px_00001_.png"
+ },
+ "bridge": {
+  "file": "bridge_draft_00009_.png",
+  "cut": [
+   20,
+   60,
+   990,
+   440
+  ]
+ },
+ "dock": {
+  "file": "dock_draft_00015_.png",
+  "erode": 6,
+  "cut": [
+   0,
+   0,
+   1024,
+   900
+  ]
+ },
+ "grass_green": {
+  "file": "grass_green_draft_00002_.png"
+ },
+ "grass_autumn": {
+  "file": "grass_autumn_draft_00003_.png"
+ },
+ "earth": {
+  "file": "earth_draft_00008_.png"
+ },
+ "road": {
+  "file": "road_draft_00010_.png"
+ },
+ "sand": {
+  "file": "sand_draft_00007_.png"
+ },
+ "stone": {
+  "file": "stone_draft_00008_.png"
+ },
+ "water": {
+  "file": "water_draft_00002_.png"
+ },
+ "farmland": {
+  "file": "farmland_draft_00003_.png"
+ },
+ "forest_green": {
+  "file": "forest_green_draft_00004_.png"
+ },
+ "forest_autumn": {
+  "file": "forest_autumn_draft_00001_.png"
+ },
+ "castle_1": {
+  "file": "castle_dmg_00004_.png",
+  "asset": "castle"
+ },
+ "castle_2": {
+  "file": "castle_burn_00003_.png",
+  "asset": "castle"
+ },
+ "campfire": {
+  "file": "campfire_px_00001_.png"
+ },
+ "gate_tower": {
+  "file": "gate_tower_px_00001_.png"
+ },
+ "house_a": {
+  "file": "house_a_px_00001_.png"
+ },
+ "house_b": {
+  "file": "house_b_px_00001_.png"
+ },
+ "fish_hut": {
+  "file": "fish_hut_px_00001_.png"
+ },
+ "haystack": {
+  "file": "haystack_px_00001_.png"
+ },
+ "boat": {
+  "file": "boat_px_00001_.png"
+ },
+ "rocks": {
+  "file": "rocks_px_00001_.png"
+ },
+ "tuft": {
+  "file": "tuft_draft_00002_.png"
+ },
+ "tuft_dry": {
+  "file": "tuft_dry_draft_00004_.png"
+ },
+ "mat": {
+  "file": "mat_draft_00002_.png"
+ },
+ "grass_green_calm": {
+  "file": "grass_green_calm_draft_00003_.png"
+ },
+ "grass_autumn_calm": {
+  "file": "grass_green_calm_draft_00003_.png",
+  "hue": [
+   26,
+   1.1,
+   1.4
+  ]
+ }
+}
