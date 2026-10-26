@@ -163,5 +163,13 @@
   "guojia": {
     "size": 96,
     "p": "a ghostly green wind swirl, spiral of pale green wind gusts"
+  },
+  "proj_arrow": {
+    "size": 16,
+    "p": "a single wooden arrow lying horizontally pointing right, steel arrowhead on the right, white feather fletching on the left, thin brown shaft, large, centered"
+  },
+  "proj_bolt": {
+    "size": 12,
+    "p": "a single short thick crossbow bolt lying horizontally pointing right, iron head on the right, short stiff vanes on the left, thick wooden shaft, large, centered"
   }
 }

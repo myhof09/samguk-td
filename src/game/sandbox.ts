@@ -3,7 +3,22 @@
 
 import { BALANCE, CATEGORIES, type EnemyTier } from '../../config/balance';
 import { allDefs, botGame, enemyMaxHp, GEO, isValidCell, pointAt, unitAtCell, type Enemy } from '../sim';
+import type Phaser from 'phaser';
 import type { Client } from './client';
+
+interface CapOpts {
+  cells?: number[];
+  allies?: [string, number][];
+  roundTick?: number;
+  tier?: EnemyTier;
+  n?: number;
+  d0?: number;
+  gap?: number;
+  hpMul?: number;
+  ticksPerFrame?: number;
+  crop?: [number, number, number, number];
+  scale?: number;
+}
 
 export function mountSandbox(client: Client) {
   const box = document.createElement('div');
@@ -78,6 +93,48 @@ export function mountSandbox(client: Client) {
       const r = botGame(12345);
       out.textContent = `seed 12345 · ${r.round}라운드 · hash ${r.hash} · ${Math.round(performance.now() - t0)} ms`;
     }, 30);
+  };
+
+  // capture helper for docs (GIFs / clips): pauses the clock, places `def`, spawns enemies, then steps the sim
+  // and the renderer by hand and returns cropped frames as data URLs (window.__cap in the console)
+  (window as unknown as { __cap: unknown }).__cap = async (def: string, frames = 16, o: CapOpts = {}) => {
+    const g = (window as unknown as { __game: Phaser.Game }).__game;
+    const sc = g.scene.getScene('game');
+    const s = client.sim;
+    client.stop();
+    s.units = [];
+    s.enemies = [];
+    s.fires = [];
+    if (o.roundTick !== undefined) s.roundTick = o.roundTick;
+    for (const cell of o.cells ?? [14]) s.units.push({ id: s.nextId++, team: 0, def, cell, slot: -1, cooldown: 0, born: s.round });
+    for (const [d, cell] of o.allies ?? []) s.units.push({ id: s.nextId++, team: 0, def: d, cell, slot: -1, cooldown: 0, born: s.round });
+    const tier = o.tier ?? 'normal';
+    for (let i = 0; i < (o.n ?? 8); i++) {
+      const dist = (o.d0 ?? 0) + i * (o.gap ?? 0.7);
+      const p = pointAt(GEO.paths[0], dist);
+      const hp = enemyMaxHp(Math.max(1, s.round), tier) * (o.hpMul ?? 30);
+      s.enemies.push({ id: s.nextId++, side: 0, tier, category: CATEGORIES[i % 5], faction: 0, hp, maxHp: hp, dist, x: p.x, y: p.y, area: p.area, slowTicks: 0, slow: 0 });
+    }
+    const out: string[] = [];
+    let t = Math.max(g.loop.now, sc.time.now) + 50;
+    const crop = o.crop ?? [80, 80, 470, 370];
+    for (let f = 0; f < frames; f++) {
+      for (let k = 0; k < (o.ticksPerFrame ?? 1); k++) client.update(50);
+      t += 50;
+      const img = await new Promise<HTMLImageElement>((res) => {
+        g.renderer.snapshotArea(crop[0], crop[1], crop[2], crop[3], (im) => res(im as HTMLImageElement));
+        g.step(t, 50);
+      });
+      const cv = document.createElement('canvas');
+      const k2 = o.scale ?? 0.6;
+      cv.width = Math.round(crop[2] * k2);
+      cv.height = Math.round(crop[3] * k2);
+      const cx = cv.getContext('2d')!;
+      cx.imageSmoothingEnabled = false;
+      cx.drawImage(img, 0, 0, cv.width, cv.height);
+      out.push(cv.toDataURL('image/webp', 0.85));
+    }
+    return out;
   };
 
   // no natural waves, the castle never falls, plenty of coins

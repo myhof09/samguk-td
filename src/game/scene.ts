@@ -501,29 +501,58 @@ export class GameScene extends Phaser.Scene {
 
   // ------------------------------------------------------------ events
 
+  /**
+   * Sim events -> visuals. A bow attack's arrow is in the air for a moment: the hit flash, damage numbers,
+   * kill effects and proc impacts of that attack wait until it lands (the sim already decided them).
+   */
   private onSimEvents(ev: SimEvent[]) {
     const now = this.time.now;
-    for (const e of ev) {
-      this.skillFx.handle(e);
+    let cur: { unit: number; enemy: number; delay: number; any: boolean } | null = null;
+    let lastDelayed = false;
+    for (let i = 0; i < ev.length; i++) {
+      const e = ev[i];
       if (e.e === 'shot') {
         if (!this.vfx.ready) this.shots.push({ x0: px(e.x0), y0: py(e.y0), x1: px(e.x1), y1: py(e.y1), color: LOOK.categoryColor[e.category], until: now + 90 });
         this.attackAt.set(e.unit, now);
-      } else if (e.e === 'dmg') {
-        this.hitFlash.set(e.enemy, now + 34); // white for ~1-2 frames
-        this.floatDamage(px(e.x), py(e.y) - 14, e.amount, LOOK.damageColor[e.counter], e.crit);
-      } else if (e.e === 'resist') {
-        if ((this.resistShown.get(e.enemy) ?? 0) < now) {
-          this.resistShown.set(e.enemy, now + 1500);
-          this.floatText(px(e.x), py(e.y) - 30, '보스 저항', '#80deea', 11);
-        }
-      } else if (e.e === 'leak') {
-        this.art.hit(now);
-      } else if (e.e === 'kill') {
-        this.floatCoins(e.team, px(e.x), py(e.y) + 4, e.coins);
+        // the rest of this attack: events up to the next shot (procs of the same unit, hits on its targets)
+        let j = i + 1;
+        while (j < ev.length && ev[j].e !== 'shot') j++;
+        const group = ev.slice(i + 1, j);
+        const special = group.find((g) => g.e === 'skill' && g.unit === e.unit && (g.id === 'sunce' || g.id === 'huangzhong'));
+        const extra = group.filter((g): g is Extract<SimEvent, { e: 'dmg' }> => g.e === 'dmg' && g.enemy !== e.enemy);
+        const delay = this.skillFx.shot(e, { special: special?.e === 'skill' ? special.id : undefined, extra: extra.map((g) => ({ x: g.x, y: g.y, enemy: g.enemy })) });
+        cur = delay > 0 ? { unit: e.unit, enemy: e.enemy, delay, any: extra.length > 0 } : null;
+        lastDelayed = false;
+        continue;
       }
+      const delayed: boolean =
+        !!cur &&
+        ((e.e === 'dmg' && (e.enemy === cur.enemy || cur.any)) || (e.e === 'kill' && lastDelayed) || (e.e === 'skill' && e.unit === cur.unit));
+      if (e.e === 'skill' && cur && e.unit !== cur.unit) cur = null; // another unit's skill: this attack's events are over
+      lastDelayed = delayed;
+      if (delayed) this.time.delayedCall(cur!.delay, () => this.applyEvent(e));
+      else this.applyEvent(e);
     }
     if (this.shots.length > 300) this.shots.splice(0, this.shots.length - 300);
     if (this.hitFlash.size > 400) for (const [id, t] of this.hitFlash) if (t < now) this.hitFlash.delete(id);
+  }
+
+  private applyEvent(e: SimEvent) {
+    const now = this.time.now;
+    this.skillFx.handle(e);
+    if (e.e === 'dmg') {
+      this.hitFlash.set(e.enemy, now + 34); // white for ~1-2 frames
+      this.floatDamage(px(e.x), py(e.y) - 14, e.amount, LOOK.damageColor[e.counter], e.crit);
+    } else if (e.e === 'resist') {
+      if ((this.resistShown.get(e.enemy) ?? 0) < now) {
+        this.resistShown.set(e.enemy, now + 1500);
+        this.floatText(px(e.x), py(e.y) - 30, '보스 저항', '#80deea', 11);
+      }
+    } else if (e.e === 'leak') {
+      this.art.hit(now);
+    } else if (e.e === 'kill') {
+      this.floatCoins(e.team, px(e.x), py(e.y) + 4, e.coins);
+    }
   }
 
   /** Keep floating numbers inside the play area (not piled at the spawn gates on the screen edge). */
@@ -601,7 +630,7 @@ export class GameScene extends Phaser.Scene {
   private floatCoins(team: number, x0: number, y0: number, coins: number) {
     const now = this.time.now;
     const cur = this.coinFloat[team];
-    if (cur && now - cur.born < 500) {
+    if (cur && cur.t.active && now - cur.born < 500) {
       cur.sum += coins;
       cur.t.setText(`+${cur.sum}`);
       return;

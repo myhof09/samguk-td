@@ -6,6 +6,7 @@ Outputs: ../vfx/atlas.webp + atlas.json (Phaser JSON hash), ../../docs/vfx_sheet
 import glob, json, os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+from scipy import ndimage
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RAW = os.path.join(HERE, "raw")
@@ -18,13 +19,13 @@ NAMES = {
     "dianwei": "전위", "zhanghe": "장합", "xuhuang": "서황", "xiahouyuan": "하후연", "huangzhong": "황충", "taishici": "태사자",
     "yanliang": "안량", "gongsunzan": "공손찬", "sunjian": "손견", "lumeng": "여몽", "lusu": "노숙", "coin": "코인", "guojia": "곽가",
     "flash": "섬광", "ring": "충격파", "spark": "불꽃", "slash": "검 (주황)", "thrust": "창 (초록)", "streak": "기병 (빨강)",
-    "arrow": "화살 (파랑)", "burst": "책략 (보라)", "smoke": "연기",
+    "arrow": "화살 빛 (파랑)", "proj_arrow": "화살 (손 배치)", "proj_bolt": "노 볼트 (손 배치)", "burst": "책략 (보라)", "smoke": "연기",
 }
 TINT = {"slash": (255, 154, 46), "thrust": (74, 223, 90), "streak": (255, 64, 64), "arrow": (74, 144, 255), "burst": (176, 96, 255),
         "ring": (255, 255, 255)}
 
 
-def key(path, size, rot=0, thr=24):
+def key(path, size, rot=0, thr=24, blobs=0):
     """Alpha = difference from the background color (median of the border), so black, white or grey backgrounds all
     key out; the color is kept (additive in game). rot: degrees (counter-clockwise) so line effects point right."""
     a = np.asarray(Image.open(path).convert("RGB")).astype(np.float32)
@@ -38,15 +39,25 @@ def key(path, size, rot=0, thr=24):
     im = Image.fromarray(rgba, "RGBA")
     if rot:
         im = im.rotate(rot, resample=Image.NEAREST, expand=True)
-    al = np.asarray(im)[..., 3]
+    al = np.asarray(im)[..., 3].astype(np.float32)
+    if blobs:  # keep only the biggest connected glow (drops leftover background specks)
+        lab, n = ndimage.label(al > 40)
+        if n > 1:
+            sizes = ndimage.sum(np.ones_like(al), lab, range(1, n + 1))
+            keep = np.isin(lab, np.nonzero(sizes >= sizes.max() * blobs)[0] + 1)
+            keep = ndimage.binary_dilation(keep, iterations=6)
+            arr = np.asarray(im).copy()
+            arr[..., 3] = np.where(keep, arr[..., 3], 0)
+            im = Image.fromarray(arr, "RGBA")
+            al = arr[..., 3].astype(np.float32)
     ys, xs = np.where(al > 15)
     if len(xs) == 0:
         return np.zeros((size, size, 4), np.uint8)
-    pad = 8
-    y0, y1 = max(0, ys.min() - pad), min(al.shape[0], ys.max() + pad)
-    x0, x1 = max(0, xs.min() - pad), min(al.shape[1], xs.max() + pad)
-    s = max(y1 - y0, x1 - x0)
-    cy, cx = (y0 + y1) // 2, (x0 + x1) // 2
+    # centered on the glow's weighted center (not the bounding box), square big enough for 99% of it
+    w = al * al
+    cy, cx = int(round((w.sum(axis=1) * np.arange(al.shape[0])).sum() / w.sum())), int(round((w.sum(axis=0) * np.arange(al.shape[1])).sum() / w.sum()))
+    r = np.sqrt((ys - cy) ** 2 + (xs - cx) ** 2)
+    s = int(np.percentile(np.maximum(np.abs(ys - cy), np.abs(xs - cx)), 99.5) * 2 + 16)
     sq = Image.new("RGBA", (s, s), (0, 0, 0, 0))
     sq.paste(im.crop((cx - s // 2, cy - s // 2, cx - s // 2 + s, cy - s // 2 + s)), (0, 0))
     return np.asarray(sq.resize((size, size), Image.BOX))
@@ -76,11 +87,14 @@ def main():
     for uid, cfg in FX.items():
         if uid.startswith("_"):
             continue
+        if uid.startswith("proj_") and os.path.exists(os.path.join(HERE, "hand", uid + ".png")):
+            frames[uid] = np.asarray(Image.open(os.path.join(HERE, "hand", uid + ".png")).convert("RGBA"))  # hand-placed (see handpixel.py)
+            continue
         pk = picks.get(uid) or {"file": os.path.basename((sorted(glob.glob(os.path.join(RAW, f"{uid}_0*.png"))) or [""])[0])}
         if not pk["file"]:
             print("missing", uid)
             continue
-        frames[uid] = key(os.path.join(RAW, pk["file"]), cfg["size"], pk.get("rot", 0), pk.get("thr", 24))
+        frames[uid] = key(os.path.join(RAW, pk["file"]), cfg["size"], pk.get("rot", 0), pk.get("thr", 24), pk.get("blobs", 0))
     sheet, pos = pack(frames)
     out = os.path.join(HERE, "atlas.webp")
     sheet.save(out, "WEBP", lossless=True, method=6)

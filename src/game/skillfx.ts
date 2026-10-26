@@ -58,31 +58,41 @@ type Ev<K extends SimEvent['e']> = Extract<SimEvent, { e: K }>;
 
 export class SkillFx {
   private nextAmbient = new Map<string, number>();
+  private shots = new Map<number, number>(); // unit id -> attacks so far (하후연's every-3rd streak)
 
   constructor(private v: Vfx, private view: FxView) {}
 
   handle(e: SimEvent) {
     if (!this.v.ready) return;
-    if (e.e === 'shot') this.shot(e);
-    else if (e.e === 'skill') this.skill(e);
+    if (e.e === 'skill') this.skill(e);
     else if (e.e === 'kill') this.v.sparks(this.view.px(e.x), this.view.py(e.y), 0xffffff, 5, 60, 260);
     else if (e.e === 'bonus') this.bonus(e);
   }
 
   // ---------------------------------------------------------------- basic attacks
 
-  private shot(e: Ev<'shot'>) {
+  /**
+   * A basic attack. Returns the ms until it lands (arrows / bolts), 0 = instant. ctx: the proc of this attack
+   * (손책 / 황충 crit arrow) and the other targets it hits (태사자's split arrows).
+   */
+  shot(e: Ev<'shot'>, ctx: { special?: string; extra: { x: number; y: number }[] } = { extra: [] }): number {
     const u = this.view.unit(e.unit);
-    if (!u) return;
+    if (!u || !this.v.ready) return 0;
     const ax = this.view.px(e.x0);
     const ay = this.view.py(e.y0);
     const bx = this.view.px(e.x1);
     const by = this.view.py(e.y1);
     const d = u.def;
-    if (!d.skill) return this.soldier(d.category, [0.75, 0.9, 1.05][d.tier] ?? 1, CAT_FX[d.category], ax, ay, bx, by);
-    const c = FX_COLOR[d.skill] ?? CAT_FX[d.category];
+    if (d.category === 'bow') return this.bowShot(e.unit, d, ax, ay, bx, by, ctx);
+    if (!d.skill) return this.soldier(d.category, [0.75, 0.9, 1.05][d.tier] ?? 1, CAT_FX[d.category], ax, ay, bx, by), 0;
+    this.generalShot(d.skill!, d.category, ax, ay, bx, by);
+    return 0;
+  }
+
+  private generalShot(skill: string, cat: Category, ax: number, ay: number, bx: number, by: number) {
+    const c = FX_COLOR[skill] ?? CAT_FX[cat];
     const v = this.v;
-    switch (d.skill) {
+    switch (skill) {
       case 'dianwei':
         return v.fx('dianwei', bx, by, { dur: 260, s0: 0.35, s1: 0.5 }), v.sparks(bx, by, c, 6, 90);
       case 'xuchu':
@@ -97,21 +107,59 @@ export class SkillFx {
         return this.soldier('cavalry', 1.1, c, ax, ay, bx, by), v.fx('yanliang', bx, by, { dur: 300, s0: 0.3, s1: 0.5, a0: 0.8 });
       case 'sunjian':
         return this.soldier('cavalry', 1.1, c, ax, ay, bx, by), v.fx('sunjian', bx, by, { dur: 280, s0: 0.35, s1: 0.45 });
-      case 'xiahouyuan':
-        return v.projectile('xiahouyuan', ax, ay, bx, by, 90, { s0: 0.45, tint: undefined }, c, () => v.burst(bx, by, c, 0.6));
-      case 'taishici': {
-        const rot = Math.atan2(by - ay, bx - ax);
-        for (const da of [-0.28, 0, 0.28]) {
-          const L = Math.hypot(bx - ax, by - ay);
-          const tx = ax + Math.cos(rot + da) * L;
-          const ty = ay + Math.sin(rot + da) * L;
-          v.projectile('arrow', ax, ay, tx, ty, 140, { s0: 0.8, tint: c }, c, () => v.burst(tx, ty, c, 0.6));
-        }
-        return v.fx('taishici', ax, ay, { dur: 240, s0: 0.35, s1: 0.5, rot });
-      }
       default:
-        return this.soldier(d.category, 1.15, c, ax, ay, bx, by);
+        return this.soldier(cat, 1.15, c, ax, ay, bx, by);
     }
+  }
+
+  /**
+   * Every bow-category basic attack is a visible projectile: a 16 px arrow on a slight arc (궁병 and the bow
+   * generals), or the shorter, thicker 12 px bolt of the crossbow soldiers (연노병, 선등사), faster and flatter.
+   * Skill arrows only when the skill fires: 손책 / 황충 crit arrows, 태사자's split, 하후연's blue streaks.
+   */
+  private bowShot(unit: number, d: UnitDef, ax: number, ay: number, bx: number, by: number, ctx: { special?: string; extra: { x: number; y: number }[] }): number {
+    const v = this.v;
+    const L = Math.hypot(bx - ax, by - ay);
+    const general = !!d.skill;
+    const bolt = !general && d.tier >= 1;
+    let ms = Math.max(150, Math.min(250, 120 + L * 0.9));
+    let arc = 4 + L * 0.1;
+    if (bolt) {
+      ms *= 0.72;
+      arc *= 0.3;
+    }
+    const c = general ? FX_COLOR[d.skill!] : CAT_FX.bow;
+    const trail = general ? c : [0x2f6fd0, 0x4a90ff, 0x8cc0ff][d.tier]; // higher tiers: brighter trail
+    const impact = (x: number, y: number, k: number) => v.tap(x, y, c, k * 1.6);
+    if (ctx.special === 'sunce' || ctx.special === 'huangzhong') {
+      // the crit arrow itself (its impact is the skill event, which lands with it)
+      v.arrow(ctx.special, ax, ay, bx, by, ms * 0.85, arc * 0.6, c, 0.42);
+      return ms * 0.85;
+    }
+    v.arrow(bolt ? 'proj_bolt' : 'proj_arrow', ax, ay, bx, by, ms, arc, trail, 1, () => impact(bx, by, bolt ? 0.55 : 0.5 + 0.1 * d.tier));
+    if (d.skill === 'taishici' && ctx.extra.length) {
+      // the arrow splits: violet arrows fan out to the other targets from a third of the way
+      const sx = ax + (bx - ax) * 0.33;
+      const sy = ay + (by - ay) * 0.33 - arc * 0.9;
+      v.later(ms * 0.33, () => {
+        v.fx('taishici', sx, sy, { dur: 220, s0: 0.3, s1: 0.45, rot: Math.atan2(by - ay, bx - ax) });
+        const seen = new Set<string>();
+        for (const t of ctx.extra) {
+          const k = `${t.x},${t.y}`;
+          if (seen.has(k)) continue;
+          seen.add(k);
+          const tx = this.view.px(t.x);
+          const ty = this.view.py(t.y);
+          v.arrow('proj_arrow', sx, sy, tx, ty, ms * 0.67, arc * 0.5, c, 1, () => impact(tx, ty, 0.45));
+        }
+      });
+    }
+    if (d.skill === 'xiahouyuan') {
+      const n = (this.shots.get(unit) ?? 0) + 1;
+      this.shots.set(unit, n);
+      if (n % 3 === 0) v.arrow('xiahouyuan', ax, ay, bx, by, ms * 0.6, 0, c, 0.3); // rapid-fire streak, not every shot
+    }
+    return ms;
   }
 
   /** Soldier-style attack by category: sword arc, spear line, cavalry streak, bow arrow, strategist burst. */
@@ -131,9 +179,6 @@ export class SkillFx {
       case 'cavalry':
         v.fx('streak', bx, by, { dur: 140, rot, s0: 0.45 * k, s1: 0.6 * k, tint: c });
         v.sparks(bx, by, c, Math.round(2 * k), 60);
-        break;
-      case 'bow':
-        v.projectile('arrow', ax, ay, bx, by, Math.min(180, L * 1.4), { s0: 0.7 * k, tint: c }, c, () => v.burst(bx, by, c, 0.45 * k));
         break;
       case 'strategist':
         v.fx('burst', bx, by, { dur: 260, s0: 0.25 * k, s1: 0.5 * k, tint: c });
@@ -205,13 +250,13 @@ export class SkillFx {
         break;
       }
       case 'sunce':
-        v.fx('sunce', x, y, { dur: 320, s0: 0.45, s1: 0.65 });
         v.burst(x, y, c, 1.3);
+        v.fx('ring', x, y, { dur: 300, s0: 0.2, s1: 0.8, tint: c });
         break;
       case 'huangzhong':
         if (!prefs.reduceFx) v.fx('flash', x, y, { dur: 80, s0: 1.6 });
-        v.fx('huangzhong', x, y, { dur: 360, s0: 0.5, s1: 0.75 });
         v.burst(x, y, c, 1.4);
+        v.fx('ring', x, y, { dur: 320, s0: 0.2, s1: 0.9, tint: c });
         break;
       case 'simayi':
         v.fx('ring', x, y, { dur: 500, s0: 0.2, s1: (r * 2) / 96, tint: c, a0: 0.8 });

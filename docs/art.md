@@ -84,3 +84,9 @@ Reference: a vivid island TD map (sandy rounded road, fenced bright field, dense
 - "효과 줄이기" button (localStorage): half particles, no screen shake, no flash. Effects are client-only; no network messages.
 - Timing (this PC: 12 threads, RTX 4060 laptop, hidden browser pane, frames stepped by hand): 76 units on both teams, up to 53 enemies and ~590 effects/particles, sim at x3 or more: frame 6.6 ms average, 8 ms p95 (one 85 ms spike at the start).
 - Demo: `docs/skills_ancient_legend.gif` (13 ancient + legend skills, made in `?sandbox=1`).
+
+## Bow projectiles (visual only)
+- Every bow-category basic attack flies: a 16 x 5 arrow (궁병 and the bow generals) or a 12 x 4 crossbow bolt (연노병, 선등사; faster, flatter). The AI renders of such small projectiles turned to mush when downscaled, so these two are hand-placed pixels (`art/vfx/handpixel.py`), the one allowed exception to the no-code-drawn-art rule. Preview 1x / 8x: `docs/projectiles.png`.
+- Flight: slight arc, 0.15-0.25 s, rotated along the path, short glow trail (higher tiers brighter; shorter with 효과 줄이기), pooled, max 90 in the air. The hit flash, damage numbers, kills and procs of that attack wait until it lands (at the target's position when it was shot). Skill arrows only when the skill fires: 주유 fire arrows, 손책 / 황충 crit arrows, 하후연 blue streak (every 3rd shot), 태사자 split arrows.
+- Timing (70 units incl. 19 하후연, x3): 6.1 ms average, 8.2 ms p95 per frame (효과 줄이기: 5.5 / 7.3). Clip: `docs/bow_projectiles.gif`.
+- VFX fixes: 장료 / 허저 sprites keep only the main glow (background specks removed), flash sprites centered on the glow's weighted center.

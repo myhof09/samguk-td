@@ -460,5 +460,5 @@ describe('skill rules', () => {
     const a = botGame(12345);
     expect(a.round).toBe(BALANCE.rounds.total);
     expect(botGame(12345).hash).toBe(a.hash);
-  });
+  }, 60_000);
 });

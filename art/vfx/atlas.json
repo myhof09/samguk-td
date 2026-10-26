@@ -819,6 +819,46 @@
     "w": 24,
     "h": 24
    }
+  },
+  "proj_arrow": {
+   "frame": {
+    "x": 83,
+    "y": 291,
+    "w": 16,
+    "h": 5
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 5
+   },
+   "sourceSize": {
+    "w": 16,
+    "h": 5
+   }
+  },
+  "proj_bolt": {
+   "frame": {
+    "x": 100,
+    "y": 291,
+    "w": 12,
+    "h": 4
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 4
+   },
+   "sourceSize": {
+    "w": 12,
+    "h": 4
+   }
   }
  },
  "meta": {

@@ -9,6 +9,7 @@ const URLS = import.meta.glob('../../art/vfx/atlas.{webp,json}', { eager: true, 
 const url = (ext: string) => Object.entries(URLS).find(([p]) => p.endsWith(ext))?.[1];
 export const VFX = 'vfx';
 const MAX_FX = 160;
+const MAX_FLIGHTS = 90; // arrows in the air (the oldest lands at once)
 const MAX_PARTS = 700;
 const DEPTH = 32;
 
@@ -38,6 +39,20 @@ interface Fx {
   y: number;
 }
 
+interface Flight {
+  img: Phaser.GameObjects.Image;
+  ax: number;
+  ay: number;
+  bx: number;
+  by: number;
+  t0: number;
+  ms: number;
+  arc: number; // px the path rises at its middle
+  trail: number; // trail particle color (-1 = none)
+  trailLife: number;
+  hit?: () => void;
+}
+
 interface Part {
   x: number;
   y: number;
@@ -56,6 +71,7 @@ export class Vfx {
   private live: Fx[] = [];
   private free: Phaser.GameObjects.Image[] = [];
   private parts: Part[] = [];
+  private flights: Flight[] = [];
   private pg: Phaser.GameObjects.Graphics;
 
   constructor(private scene: Phaser.Scene) {
@@ -142,6 +158,12 @@ export class Vfx {
     }
   }
 
+  /** Light hit for basic arrows: a small core flash and two sparks (many arrows can land per frame). */
+  tap(x: number, y: number, color: number, k = 1) {
+    this.fx('flash', x, y, { dur: 70, s0: 0.35 * k, s1: 0.45 * k, tint: color, a0: 0.9 });
+    this.sparks(x, y, color, 2, 50, 220);
+  }
+
   /**
    * The standard hit: white-hot core flash (1-2 frames) -> colored glow -> thin shockwave ring -> sparks.
    * k = size factor (1 = normal hit).
@@ -175,6 +197,35 @@ export class Vfx {
     if (hit) this.scene.time.delayedCall(ms, hit);
   }
 
+  /**
+   * A pixel projectile (arrow / bolt) on a slight arc, rotated along its flight, with a short glow trail;
+   * calls hit when it lands. Normal blend: the arrow is opaque pixel art, only the trail glows.
+   */
+  arrow(frame: string, ax: number, ay: number, bx: number, by: number, ms: number, arc: number, trail: number, scale = 1, hit?: () => void) {
+    if (!this.has(frame)) {
+      hit?.();
+      return;
+    }
+    if (this.flights.length >= MAX_FLIGHTS) {
+      const old = this.flights.shift()!;
+      old.hit?.();
+      this.kill({ img: old.img } as Fx);
+    }
+    const img = (this.free.pop() ?? this.scene.add.image(0, 0, VFX, frame)).setFrame(frame).setVisible(true);
+    img.clearTint().setBlendMode(Phaser.BlendModes.NORMAL).setDepth(DEPTH).setScale(scale).setAlpha(1);
+    const f: Flight = { img, ax, ay, bx, by, t0: this.scene.time.now, ms, arc, trail, trailLife: prefs.reduceFx ? 70 : 150, hit };
+    this.flights.push(f);
+    this.flyTo(f, 0);
+  }
+
+  private flyTo(f: Flight, t: number) {
+    const x = f.ax + (f.bx - f.ax) * t;
+    const y = f.ay + (f.by - f.ay) * t - f.arc * 4 * t * (1 - t);
+    const dy = f.by - f.ay - f.arc * 4 * (1 - 2 * t); // derivative: the arrow points along its path
+    f.img.setPosition(Math.round(x), Math.round(y)).setRotation(Math.atan2(dy, f.bx - f.ax));
+    return { x, y };
+  }
+
   later(ms: number, fn: () => void) {
     this.scene.time.delayedCall(ms, fn);
   }
@@ -195,6 +246,20 @@ export class Vfx {
       }
       this.place(f, t);
     }
+    for (let i = this.flights.length - 1; i >= 0; i--) {
+      const f = this.flights[i];
+      const t = (now - f.t0) / f.ms;
+      if (t >= 1) {
+        this.flights.splice(i, 1);
+        this.kill({ img: f.img } as Fx);
+        f.hit?.();
+        continue;
+      }
+      const p = this.flyTo(f, t);
+      if (f.trail >= 0 && this.parts.length < MAX_PARTS && ((now / 16) | 0) % 2 === 0) {
+        this.parts.push({ x: p.x, y: p.y, vx: 0, vy: 0, t0: now, life: f.trailLife, color: f.trail, size: 2, g: 0 });
+      }
+    }
     const g = this.pg;
     g.clear();
     this.parts = this.parts.filter((p) => now - p.t0 < p.life);
@@ -207,7 +272,7 @@ export class Vfx {
   }
 
   get count() {
-    return this.live.length + this.parts.length;
+    return this.live.length + this.parts.length + this.flights.length;
   }
 
   private place(f: Fx, t: number) {
