@@ -1,7 +1,7 @@
 # Hosting & multiplayer
 
 - Static game: Cloudflare Pages `samguk-td` → https://samguk-td.pages.dev (`npm run deploy`). Static assets only, 0 Worker requests.
-- Room server: Worker `samguk-td-room` + Durable Object `Room` (SQLite-backed, free plan) → `wss://samguk-td-room.myhof09-deb.workers.dev/room/<CODE>` (`npm run deploy:room`, local: `npm run dev:room` on :8787).
+- Room server: Worker `samguk-td-room` + Durable Object `Room` (SQLite-backed, free plan) → `wss://samguk-td-room.samguk-td.workers.dev/room/<CODE>` on samguk-td's own Cloudflare account (token in the gitignored `.cf_token.txt`, passed by `scripts/cf.mjs`; `npm run deploy:room`, local: `npm run dev:room` on :8787).
   The client picks the server from `VITE_ROOM_URL`, else localhost → `ws://127.0.0.1:8787`, else the workers.dev URL.
 
 ## Lobby

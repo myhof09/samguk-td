@@ -1,6 +1,7 @@
 {
   // Room server for samguk-td (static game stays on Cloudflare Pages).
   "name": "samguk-td-room",
+  "account_id": "8861674856cba7606e97446feb13ec36", // samguk-td's own account (token: .cf_token.txt via scripts/cf.mjs)
   "main": "src/index.ts",
   "compatibility_date": "2026-10-01",
   "durable_objects": {

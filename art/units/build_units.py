@@ -208,6 +208,11 @@ def build(uid, c):
     a = fit_height(stray(downscale(rgb, m, s, top, left)), target, c.get("neck", 0.5 if cav else 0.42))
     if "tier" in u or uid[-2] == "_":
         a = tier_color(a, int(uid[-1]))
+    for x0, y0, x1, y1 in c.get("gear", []):  # straw / leather gear in these sprite boxes -> tier color too
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                if a[y, x, 3] and 10 <= hls(a[y, x, :3])[0] <= 60 and hls(a[y, x, :3])[2] > 0.15:
+                    a[y, x, :3] = tint(a[y, x, :3], int(uid[-1]), 40)
     a = dark_eyes(a)
     fb = face_box(a)
     print(f"{uid:12s} s={s:6.2f} face_w={fb[2] - fb[0] + 1 if fb else '-'} rows={np.where(a[..., 3].any(axis=1))[0][[0, -1]]}")

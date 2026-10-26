@@ -789,7 +789,7 @@ export class GameScene extends Phaser.Scene {
         let t = this.nameText.get(u.id);
         if (!t) {
           t = this.add
-            .text(0, 0, def.name, { fontSize: '10px', fontStyle: 'bold', color: NAME_COLOR[tier], stroke: '#000', strokeThickness: 2, resolution: 2 })
+            .text(0, 0, def.name, { fontSize: '9px', fontStyle: 'bold', color: NAME_COLOR[tier], stroke: '#000', strokeThickness: 2, resolution: 2 })
             .setOrigin(0.5, 1)
             .setDepth(8);
           this.nameText.set(u.id, t);
