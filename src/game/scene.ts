@@ -39,7 +39,7 @@ const ENEMY_LETTER: Record<Category, string> = { sword: '검', spear: '창', cav
 const ENEMY_URLS = import.meta.glob('../../art/enemies_atlas.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const ENEMY_ATLAS = 'enemies';
 const FACTION_IDS = ['yellow', 'dong', 'yuan', 'nanman', 'wuhuan']; // BALANCE.factions order
-const BOSS_NAME: Record<number, string> = { 10: '장각', 20: '화웅', 30: '동탁', 40: '원소', 50: '맹획', 60: '대군주' };
+const BOSS_NAME: Record<number, string> = { 10: '장각', 20: '화웅', 30: '동탁', 40: '원소', 50: '맹획', 60: '추악' };
 // on-screen scale of the 48 px enemy sprites (bosses: 96 px) by tier: a bit smaller than our units; bosses ~1.9x
 const ENEMY_SCALE: Record<string, number> = { normal: 0.78, rare: 0.82, elite: 0.86, legend: 0.94, boss: 0.74 };
 // enemy base ring: red family = enemy; tier by shade (legend gold, boss crimson)
@@ -175,7 +175,10 @@ export class GameScene extends Phaser.Scene {
   private unitText = new Map<number, Phaser.GameObjects.Text>();
   private unitSprite = new Map<number, Phaser.GameObjects.Image>();
   private enemyText = new Map<number, Phaser.GameObjects.Text>();
-  private enemyImg = new Map<number, { img: Phaser.GameObjects.Image; base: Phaser.GameObjects.Image; x: number; flip: boolean; round: number; name?: Phaser.GameObjects.Text }>();
+  private enemyPool: { img: Phaser.GameObjects.Image; base: Phaser.GameObjects.Image }[] = []; // reused enemy sprites
+  private hitStopUntil = 0; // big AoE kill: effects freeze for a moment
+  private flashRect?: Phaser.GameObjects.Rectangle;
+  private enemyImg = new Map<number, { img: Phaser.GameObjects.Image; base: Phaser.GameObjects.Image; x: number; y: number; nx: number; ny: number; flip: boolean; round: number; name?: Phaser.GameObjects.Text }>();
   private shots: Shot[] = [];
   private attackAt = new Map<number, number>(); // unit id -> time of its last attack (pulse restarts, never stacks)
   private spriteBox = new Map<string, Phaser.Geom.Rectangle>(); // texture key -> opaque bounds in the 64 px sprite
@@ -478,11 +481,24 @@ export class GameScene extends Phaser.Scene {
     const s = this.client.sim;
     let o = this.enemyImg.get(e.id);
     if (!o) {
-      const base = this.add.image(0, 0, PX_OVAL).setDepth(19);
-      const img = this.add.image(0, 0, ENEMY_ATLAS).setOrigin(0.5, 1).setDepth(20);
-      o = { img, base, x, flip: false, round: s.round };
+      const pooled = this.enemyPool.pop();
+      const base = (pooled?.base ?? this.add.image(0, 0, PX_OVAL).setDepth(19)).setVisible(true);
+      const img = (pooled?.img ?? this.add.image(0, 0, ENEMY_ATLAS).setOrigin(0.5, 1).setDepth(20)).setVisible(true).clearTint();
+      o = { img, base, x, y, flip: false, round: s.round, nx: 0, ny: 1 };
       this.enemyImg.set(e.id, o);
     }
+    // a little spread across the road width (visual only, stable per enemy) so clumps do not stack into one blob
+    const mx = x - o.x;
+    const my = y - o.y;
+    const len = Math.hypot(mx, my);
+    if (len > 0.2) {
+      o.nx = -my / len;
+      o.ny = mx / len;
+    }
+    o.y = y;
+    const lane = ((((e.id * 2654435761) >>> 0) % 1000) / 1000 - 0.5) * 14;
+    x += o.nx * lane;
+    y += o.ny * lane;
     const boss = e.tier === 'boss';
     const fac = FACTION_IDS[e.faction % FACTION_IDS.length];
     const armored = e.tier === 'elite' || e.tier === 'legend';
@@ -490,11 +506,12 @@ export class GameScene extends Phaser.Scene {
     const frame = boss ? `boss_${bossRound}` : `${fac}_${e.category}_${armored ? 'a' : 's'}`;
     if (o.img.frame.name !== frame && this.textures.get(ENEMY_ATLAS).has(frame)) o.img.setFrame(frame);
     // facing: sprites look right; flip while moving left (keep the last facing on vertical legs)
-    if (Math.abs(x - o.x) > 0.2) o.flip = x < o.x;
-    o.x = x;
+    if (Math.abs(mx) > 0.2) o.flip = mx < 0;
+    o.x = x - o.nx * lane;
     const moving = !e.stunTicks && !this.client.paused;
     const step = moving ? Math.floor(now / 170 + e.id * 0.37) % 2 : 0; // 2-frame walk: up / down
-    const k = ENEMY_SCALE[e.tier] ?? 0.8;
+    // bosses: the elephant (50R) and the final boss 추악 (60R) are drawn larger
+    const k = (ENEMY_SCALE[e.tier] ?? 0.8) * (boss ? ({ 50: 1.12, 60: 1.2 } as Record<number, number>)[bossRound] ?? 1 : 1);
     const feet = Math.round(y + (boss ? 16 : 10));
     o.img
       .setPosition(Math.round(x), feet - step)
@@ -615,6 +632,13 @@ export class GameScene extends Phaser.Scene {
       if (delayed) this.time.delayedCall(cur!.delay, () => this.applyEvent(e));
       else this.applyEvent(e);
     }
+    // big AoE kill (5+ enemies in one go): a short hit-stop and a faint white flash (off with 효과 줄이기)
+    if (!prefs.reduceFx && ev.filter((e) => e.e === 'kill').length >= 5 && now > this.hitStopUntil + 400) {
+      this.hitStopUntil = now + 70;
+      this.flashRect ??= this.add.rectangle(0, 0, CANVAS_W, CANVAS_H, 0xffffff, 1).setOrigin(0, 0).setDepth(60);
+      this.flashRect.setAlpha(0.22).setVisible(true);
+      this.tweens.add({ targets: this.flashRect, alpha: 0, duration: 140, onComplete: () => this.flashRect?.setVisible(false) });
+    }
     if (this.shots.length > 300) this.shots.splice(0, this.shots.length - 300);
     if (this.hitFlash.size > 400) for (const [id, t] of this.hitFlash) if (t < now) this.hitFlash.delete(id);
   }
@@ -710,6 +734,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Coins: all kills of a team within 0.5 s become one "+N" that fades fast. */
   private floatCoins(team: number, x0: number, y0: number, coins: number) {
+    if (coins <= 0) return; // split rewards: most small enemies give 0, the clump's coins pop once
     const now = this.time.now;
     const cur = this.coinFloat[team];
     if (cur && cur.t.active && now - cur.born < 500) {
@@ -756,7 +781,7 @@ export class GameScene extends Phaser.Scene {
     this.alpha = this.client.alpha();
     this.art.update(this.time.now, this.client.sim.castleHp, this.client.sim.faction);
     this.render();
-    this.vfx.update(this.time.now);
+    if (this.time.now >= this.hitStopUntil) this.vfx.update(this.time.now); // hit-stop: effects hold for a moment
     this.skillFx.ambient(this.time.now, this.client.sim, (id) => this.unitFx(id));
   }
 
@@ -1017,7 +1042,14 @@ export class GameScene extends Phaser.Scene {
       }
       t.setPosition(x, y);
     }
-    for (const [id, o] of this.enemyImg) if (!seenE.has(id)) (o.img.destroy(), o.base.destroy(), o.name?.destroy(), this.enemyImg.delete(id));
+    for (const [id, o] of this.enemyImg) {
+      if (seenE.has(id)) continue;
+      o.name?.destroy();
+      o.img.setVisible(false);
+      o.base.setVisible(false);
+      this.enemyPool.push({ img: o.img, base: o.base });
+      this.enemyImg.delete(id);
+    }
     for (const [id, t] of this.enemyText) if (!seenE.has(id)) (t.destroy(), this.enemyText.delete(id));
   }
 }

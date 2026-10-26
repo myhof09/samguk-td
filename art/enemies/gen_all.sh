@@ -3,7 +3,7 @@
 cd "$(dirname "$0")"
 PY=/d/ai-game/_tools/ComfyUI/ComfyUI_windows_portable/python_embeded/python.exe
 for attempt in 1 2 3 4 5 6; do
-  todo=$(for i in $($PY gen_enemies.py list); do [ -f raw/${i}_k_00001_.png ] || echo $i; done | tr '\n' ' ')
+  todo=$(for i in $($PY gen_enemies.py list); do ls raw/${i}_k_*.png >/dev/null 2>&1 || echo $i; done | tr '\n' ' ')
   [ -z "$todo" ] && { echo "all done"; exit 0; }
   echo "attempt $attempt: $(echo $todo | wc -w) left"
   if ! curl -s -m 3 127.0.0.1:8188/system_stats >/dev/null; then

@@ -56,6 +56,8 @@ export interface Enemy {
   burnDps?: number;
   burnTeam?: TeamId;
   hitBy?: number[]; // 안량: unit ids that already landed their first hit
+  coins?: number; // kill reward (dense waves split it); default BALANCE.enemies.killCoins[tier]
+  leak?: number; // castle damage when it gets through; default BALANCE.castle.damageByEnemyTier[tier]
 }
 
 /** Burning ground (주유). */
@@ -78,6 +80,10 @@ export interface Team {
 export interface Spawn {
   tier: EnemyTier;
   category: Category;
+  at: number; // round tick it spawns at (both ends)
+  hp: number; // this enemy's share of its base enemy's HP / coins / leak damage (integers)
+  coins: number;
+  leak: number;
 }
 
 export interface SimState {
@@ -512,11 +518,30 @@ function startRound(s: SimState, ev: SimEvent[]) {
   ev.push({ e: 'round', round: s.round });
 }
 
+/** Enemies per base enemy in this round (config table, last value holds). */
+export function waveDensity(round: number): number {
+  const d = BALANCE.rounds.waveDensity;
+  return d[Math.min(d.length, Math.max(1, round)) - 1];
+}
+
+/** total split into n integer shares (deterministic: the first `total % n` get one more). */
+export function splitInt(total: number, n: number, i: number): number {
+  return Math.floor(total / n) + (i < total % n ? 1 : 0);
+}
+
 function buildWave(s: SimState, round: number, main: Category): Spawn[] {
-  if (isBossRound(round)) return [{ tier: 'boss', category: main }];
+  const one = (tier: EnemyTier, category: Category, at: number): Spawn => ({
+    tier,
+    category,
+    at,
+    hp: enemyMaxHp(round, tier),
+    coins: BALANCE.enemies.killCoins[tier],
+    leak: BALANCE.castle.damageByEnemyTier[tier],
+  });
+  if (isBossRound(round)) return [one('boss', main, 0)];
   const R = BALANCE.rounds;
   const n = R.enemiesBase + Math.floor(R.enemiesPerRound * (round - 1));
-  const wave: Spawn[] = [];
+  const base: { tier: EnemyTier; category: Category }[] = [];
   for (let i = 0; i < n; i++) {
     const category = rand(s) < R.mainCategoryShare ? main : CATEGORIES[randInt(s, CATEGORIES.length)];
     let tier: EnemyTier = 'normal';
@@ -531,17 +556,38 @@ function buildWave(s: SimState, round: number, main: Category): Spawn[] {
         break;
       }
     }
-    wave.push({ tier, category });
+    base.push({ tier, category });
   }
+  // dense waves: base enemy i becomes a clump of sizes[i] (the wave totals n * density, rounded),
+  // spawned at the base enemy's time, R.clumpGapTicks apart; HP, coins and leak damage split exactly
+  const total = Math.max(n, Math.round(n * waveDensity(round)));
+  const interval = Math.round(R.spawnIntervalSeconds * TPS);
+  const wave: Spawn[] = [];
+  base.forEach((b, i) => {
+    const size = Math.floor(((i + 1) * total) / n) - Math.floor((i * total) / n);
+    const gap = Math.max(1, Math.min(R.clumpGapTicks, Math.floor(interval / size)));
+    const full = one(b.tier, b.category, 0);
+    for (let j = 0; j < size; j++) {
+      wave.push({
+        tier: b.tier,
+        category: b.category,
+        at: i * interval + j * gap,
+        hp: Math.max(1, splitInt(full.hp, size, j)),
+        coins: splitInt(full.coins, size, j),
+        leak: splitInt(full.leak, size, j),
+      });
+    }
+  });
   return wave;
 }
 
 function spawn(s: SimState) {
-  const interval = Math.round(BALANCE.rounds.spawnIntervalSeconds * TPS);
-  if (s.waveSpawned >= s.wave.length || s.roundTick % interval !== 0) return;
-  const w = s.wave[s.waveSpawned++];
+  while (s.waveSpawned < s.wave.length && s.wave[s.waveSpawned].at <= s.roundTick) spawnOne(s, s.wave[s.waveSpawned++]);
+}
+
+function spawnOne(s: SimState, w: Spawn) {
   for (const side of [0, 1] as const) {
-    const hp = enemyMaxHp(s.round, w.tier);
+    const hp = w.hp;
     const start = GEO.paths[side].points[0];
     s.enemies.push({
       id: s.nextId++,
@@ -557,6 +603,8 @@ function spawn(s: SimState) {
       area: GEO.paths[side].areas[0],
       slowTicks: 0,
       slow: 0,
+      coins: w.coins,
+      leak: w.leak,
     });
   }
 }
@@ -624,7 +672,7 @@ function versus(u: Unit, def: UnitDef, e: Enemy): number {
 }
 
 function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent[]) {
-  const coins = BALANCE.enemies.killCoins[e.tier] + bonus;
+  const coins = (e.coins ?? BALANCE.enemies.killCoins[e.tier]) + bonus;
   s.teams[team].coins += coins;
   s.kills[team]++;
   ev.push({ e: 'kill', x: e.x, y: e.y, coins, team });
@@ -1006,7 +1054,7 @@ function moveEnemies(s: SimState, ev: SimEvent[]) {
     e.area = p.area;
     e.y = p.y;
     if (e.dist >= GEO.paths[e.side].length) {
-      const damage = BALANCE.castle.damageByEnemyTier[e.tier];
+      const damage = e.leak ?? BALANCE.castle.damageByEnemyTier[e.tier];
       s.castleHp = Math.max(0, s.castleHp - damage);
       s.leaks++;
       ev.push({ e: 'leak', damage });

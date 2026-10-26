@@ -65,7 +65,13 @@ export class SkillFx {
   handle(e: SimEvent) {
     if (!this.v.ready) return;
     if (e.e === 'skill') this.skill(e);
-    else if (e.e === 'kill') this.v.sparks(this.view.px(e.x), this.view.py(e.y), 0xffffff, 5, 60, 260);
+    else if (e.e === 'kill') {
+      // small pixel death poof: grey puff + a few sparks
+      const x = this.view.px(e.x);
+      const y = this.view.py(e.y);
+      this.v.fx('smoke', x, y - 4, { dur: 320, s0: 0.22, s1: 0.42, a0: 0.75, vy: -14, normal: true });
+      this.v.sparks(x, y - 4, 0xfff3d0, 3, 50, 220);
+    }
     else if (e.e === 'bonus') this.bonus(e);
   }
 

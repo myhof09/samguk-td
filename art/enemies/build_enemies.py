@@ -20,7 +20,7 @@ N, FEET = 48, 45  # enemy canvas, baseline row
 BN, BFEET = 96, 92  # boss canvas
 FAC_KO = {"yellow": "황건적", "dong": "동탁군", "yuan": "원소군", "nanman": "남만", "wuhuan": "오환"}
 CAT_KO = {"sword": "검", "spear": "창", "cavalry": "기병", "bow": "궁", "strategist": "책략"}
-BOSS_KO = {10: "장각", 20: "화웅", 30: "동탁", 40: "원소", 50: "맹획", 60: "대군주"}
+BOSS_KO = {10: "장각", 20: "화웅", 30: "동탁", 40: "원소", 50: "맹획", 60: "추악"}
 
 
 def build(uid, pick):

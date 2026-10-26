@@ -145,7 +145,12 @@ export const BALANCE = {
     // enemies per side per normal round = base + perRound * (round - 1)
     enemiesBase: 10,
     enemiesPerRound: 0.25,
-    spawnIntervalSeconds: 1.0,
+    spawnIntervalSeconds: 1.0, // one clump per interval
+    // WAVE_DENSITY: enemies per base enemy, by round (index 0 = round 1; the last value holds for later rounds).
+    // A base enemy becomes a clump of this many (rounded over the wave); its HP, kill coins and castle leak
+    // damage are split between them, so a wave's totals do not change. Boss rounds: one boss per zone.
+    waveDensity: [1, 1, 1, 1, 3, 3.4, 3.8, 4.2, 4.6, 5],
+    clumpGapTicks: 2, // ticks between the enemies of one clump
     mainCategoryShare: 0.75, // rest of the wave is random category
     // per-enemy chance of rarer tier: base + perRound * (round - 1)
     tierChance: {

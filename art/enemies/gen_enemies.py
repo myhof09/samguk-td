@@ -14,15 +14,15 @@ FACTIONS = {  # index = BALANCE.factions (황건적, 동탁군, 원소군, 남�
     "yellow": ("Yellow Turban rebel", "ragged brown and beige peasant clothes, a bright yellow headband (yellow turban), straw sandals"),
     "dong": ("soldier of Dong Zhuo's army", "black and dark crimson clothes, a red head scarf, a brutal scowl"),
     "yuan": ("soldier of Yuan Shao's army", "olive green and gold-trimmed clothes, a gold-trimmed cap"),
-    "nanman": ("Nanman tribal warrior", "dark tanned skin with white tribal face paint, a feather headdress, leopard-skin loincloth and bare chest"),
-    "wuhuan": ("Wuhuan steppe nomad", "a tall fur hat, a fur-trimmed brown leather coat, felt boots"),
+    "nanman": ("Nanman jungle tribal warrior", "very dark skin with white tribal face paint, a tall headdress of bright red and teal feathers, a striped animal-hide loincloth, bone necklace and colorful bead ornaments, bare chest, barefoot"),
+    "wuhuan": ("Wuhuan steppe nomad", "pale skin, a big round grey-white fur hat, a long grey and white fur coat, grey wolf-fur collar, light grey felt boots, cold northern steppe look"),
 }
 ARMOR = {
     "yellow": "a rusty iron helmet with a yellow headband, patched leather armor with yellow cloth",
     "dong": "a black iron helmet with a red plume, heavy black lamellar armor with crimson trim",
     "yuan": "a bronze helmet, heavy bronze-gold lamellar armor over olive green",
-    "nanman": "a woven rattan armor and rattan shield, a horned skull helmet with feathers",
-    "wuhuan": "an iron helmet with fur trim, heavy leather and iron scale armor with fur",
+    "nanman": "a woven rattan armor with red and teal paint, a round rattan shield, a horned animal-skull helmet with a big red and teal feather crest, bone ornaments",
+    "wuhuan": "a pointed iron helmet with white fur trim, grey iron scale armor over a white wolf-fur coat",
 }
 WEAPON = {
     "sword": "holding a curved saber",
@@ -41,9 +41,9 @@ BOSSES = {  # boss rounds 10..60: one enemy general each (name shown above the H
     10: ("strategist", "Zhang Jiao, leader of the Yellow Turbans: an old Taoist sorcerer with a long grey beard, yellow robes and a tall yellow hat, holding a glowing staff"),
     20: ("sword", "Hua Xiong: a big brutal warrior in heavy black and crimson armor with a horned helmet, holding a huge broadsword"),
     30: ("sword", "Dong Zhuo: a huge fat tyrant in rich black and gold armor with a red cape and a black beard, holding a big sword"),
-    40: ("spear", "Yuan Shao: a noble general in shining gold armor with a red cape and a gold crested helmet, holding a tall war banner"),
-    50: ("cavalry", "Meng Huo, king of the Nanman: a tribal king with dark tanned skin, a golden horned crown and a lion-skin cape, riding a war elephant"),
-    60: ("cavalry", "the enemy warlord: a menacing warlord in black and gold armor with a long red cape, riding a two-wheeled war chariot pulled by a black horse"),
+    40: ("spear", "Yuan Shao: a grand noble general with a big strong build, ornate gold-and-crimson armor with dragon engravings, a huge flowing crimson cape, a tall gold crested helmet, holding a large crimson war banner on a long spear"),
+    50: ("cavalry", "Meng Huo, king of the Nanman: a tribal king with dark skin, a golden horned crown and a lion-skin cape, sitting on top of a huge grey war elephant that is much bigger than a horse, the elephant has long white tusks, a long trunk and big ears, a red saddle blanket"),
+    60: ("cavalry", "Chu Ak, the final boss: a huge dark warlord with a massive build, black spiked armor with crimson trim, a long tattered crimson cape, a horned black helmet, glowing red eyes, a dark aura, standing in a big black iron war chariot with spiked wheels pulled by a black horse with red eyes, the strongest and most menacing enemy")
 }
 CATS = ["sword", "spear", "cavalry", "bow", "strategist"]
 

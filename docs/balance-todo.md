@@ -37,3 +37,9 @@ Measured with the greedy bots on the OLD merge rules (identical units only) and 
 - Late game (R45+) even normal waves get close to the team's total damage (ratio ~0.8-1.0).
 - Coins per team per round (allowance + kills): R1 18, R5 24, R10 20 (boss round: few kills), R15 40, R20 28, R25 61, R30 39, R35 83, R40 54, R45 114, R50 74, R55 143.
 - A temporary 10% difficulty tune with the NEW merge rules (stopped, not kept) gave: enemy hpMult 1.345 → 0.0%, 1.047 → 0.4%, 0.937 → 4.3%, 0.895 → 7.2%, 0.816 → 21.9% bot clear rate.
+
+## Dense waves (2026-10-27, feel change, not tuned)
+Rounds 5+ have 3-5x more enemies (`BALANCE.rounds.waveDensity`), each wave's total HP, kill coins and leak damage split between them (integers). Re-check in the final balance:
+- 손견 (+1 coin per kill) now earns 3-5x more per wave; 감녕/공손찬-style per-hit effects scale with the count too.
+- AoE generals (주유, 제갈량, 장비, 관우 sweep, 육손 chains, strategists, spears) vs single-target ones (위연, 황충, 하후연, 안량 first hit): many small enemies favour AoE a lot; also 하후돈's execute and 안량's x2 first hit per enemy.
+- Leak damage: split leaks are 0 or 1 per enemy now; check castle loss pacing and the boss leak (unchanged, 25).
