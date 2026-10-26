@@ -141,7 +141,7 @@ export type SimEvent =
   | { e: 'shot'; unit: number; enemy: number; x0: number; y0: number; x1: number; y1: number; category: Category }
   | { e: 'dmg'; enemy: number; x: number; y: number; amount: number; dealt: number; counter: number; crit: boolean; category: Category }
   | { e: 'kill'; x: number; y: number; coins: number; team: TeamId }
-  | { e: 'leak'; damage: number }
+  | { e: 'leak'; damage: number; side: 0 | 1; tier: EnemyTier } // side: the path it came along (0 = A, 1 = B)
   | { e: 'resist'; enemy: number; x: number; y: number } // a boss shrugged off part of a control effect
   | { e: 'merge'; team: TeamId; from: string; to: string }
   | { e: 'draw'; team: TeamId; def: string }
@@ -1126,7 +1126,7 @@ function moveEnemies(s: SimState, ev: SimEvent[]) {
       const damage = e.leak ?? BALANCE.castle.damageByEnemyTier[e.tier];
       s.castleHp = Math.max(0, s.castleHp - damage);
       s.leaks++;
-      ev.push({ e: 'leak', damage });
+      ev.push({ e: 'leak', damage, side: e.side, tier: e.tier });
     } else keep.push(e);
   }
   s.enemies = keep;

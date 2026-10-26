@@ -43,3 +43,58 @@ Rounds 5+ have 3-5x more enemies (`BALANCE.rounds.waveDensity`), each wave's tot
 - 손견 (+1 coin per kill) now earns 3-5x more per wave; 감녕/공손찬-style per-hit effects scale with the count too.
 - AoE generals (주유, 제갈량, 장비, 관우 sweep, 육손 chains, strategists, spears) vs single-target ones (위연, 황충, 하후연, 안량 first hit): many small enemies favour AoE a lot; also 하후돈's execute and 안량's x2 first hit per enemy.
 - Leak damage: split leaks are 0 or 1 per enemy now; check castle loss pacing and the boss leak (unchanged, 25).
+
+## Balance diagnosis, 2026-10-27 (no changes made)
+
+`npx tsx scripts/balance.ts 300` — 300 headless games, both teams played by the bot (`src/sim/bot.ts`), current
+rules: dense waves (x5 from round 10), real skills, 합성 rules unchanged. 160 s on this PC. The bot is a weak,
+greedy player; real teams should do better, but where it fails shows where the game is hard.
+
+**Clear rate: 0.3% (1 of 300).** Survival: round 10 100%, round 20 100%, round 30 40%, round 40 10%, round 50 1.3%,
+round 60 0.3%.
+
+**Where and why games are lost.** Every loss is a boss reaching the castle; normal / rare / elite / legend enemies
+never leaked in 300 games (castle damage: 100% bosses, A path 49% / B path 51%).
+A boss leak costs 25 of 100 castle HP and each boss round sends one boss down each path, so two boss rounds
+with both bosses through end the game. Bosses are slow and arrive in the round after their own:
+
+| Lost in round | Games | Boss (round) | Path A / B |
+|---|---|---|---|
+| 21 | 179 (60%) | 화웅 (20) | 78 / 101 |
+| 31 | 92 (31%) | 동탁 (30) | 33 / 59 |
+| 41 | 25 (8%) | 원소 (40) | 16 / 9 |
+| 51 | 3 (1%) | 맹획 (50) | 3 / 0 |
+
+장각 (10) never got through. So the difficulty is a cliff at the 20R and 30R bosses, while the regular waves in
+between are not a threat at all (for the bot). Ideas for later (not done): a smaller castle hit per boss, or boss
+HP that ramps more gently from 10 to 20/30; regular waves could be a bit stronger in exchange.
+
+**Coins per team per round** (kill + 노숙 coins, average over games still running; plus the round allowance):
+
+| Round | 1 | 5 | 10 (boss) | 11 | 20 (boss) | 21 | 30 (boss) | 31 | 40 (boss) | 41 | 50 (boss) | 51 | 59 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| A team | 10 | 13 | 3 | 26 | 2 | 28 | 1 | 37 | 2 | 52 | 0 | 59 | 113 |
+| B team | 10 | 13 | 2 | 27 | 1 | 30 | 2 | 37 | 1 | 56 | 5 | 63 | 113 |
+| Allowance | 8 | 12 | 17 | 18 | 27 | 28 | 37 | 38 | 47 | 48 | 57 | 58 | 66 |
+
+Boss rounds give almost no kill coins (one enemy per path), so income dips every 10 rounds; teams are even.
+
+**First rare / legend / ancient** (per team, average round): rare 2.1 (all teams), legend 6.4 (all teams),
+ancient 13.2 (87% of teams got one).
+
+**Generals by damage share** (share of their team's damage in games where they were on the field; 5%+ of games):
+
+| Strongest | Tier | Share | Damage / game | Games | | Weakest | Tier | Share | Damage / game | Games |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 여포 | 고대 | 12.4% | 184,588 | 303 | | 손견 | 희귀 | 1.3% | 6,544 | 368 |
+| 제갈량 | 고대 | 10.3% | 177,115 | 279 | | 하후돈 | 희귀 | 1.6% | 7,930 | 384 |
+| 관우 | 고대 | 9.4% | 148,073 | 262 | | 허저 | 희귀 | 1.6% | 8,529 | 398 |
+| 주유 | 고대 | 7.6% | 100,114 | 254 | | 감녕 | 희귀 | 1.6% | 7,616 | 377 |
+| 육손 | 전설 | 6.8% | 47,981 | 367 | | 태사자 | 희귀 | 1.9% | 10,181 | 427 |
+| 사마의 | 전설 | 6.2% | 48,942 | 373 | | 위연 | 희귀 | 2.0% | 8,890 | 402 |
+| 장비 | 전설 | 5.9% | 40,778 | 506 | | 공손찬 | 희귀 | 2.0% | 10,258 | 453 |
+| 조조 | 고대 | 5.7% | 68,708 | 299 | | 하후연 | 희귀 | 2.2% | 10,619 | 452 |
+
+조조 is the weakest ancient by his own damage, but his skill is a haste buff for allies (not counted as his
+damage). Damage share favours generals that stay on the field long; rares are merged away early, which lowers
+theirs. Weakest legend not shown (all legends above 2.2%).
