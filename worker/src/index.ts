@@ -101,6 +101,7 @@ export class Room extends DurableObject<Env> {
   private lastCmd = new Map<string, number>(); // pid -> sealed tick of the player's last command (AFK)
   private afkUntil = new Map<string, number>(); // pid -> AFK warning deadline
   private surrender = new Set<string>(); // pids voting to surrender
+  private freed = new Set<number>(); // seats freed during the game (AFK / dropped): offered at round starts
 
   // ---------------------------------------------------------------- connect
 
@@ -215,12 +216,13 @@ export class Room extends DurableObject<Env> {
       case 'accept': {
         const ms = this.members();
         const me = ms.find((x) => x.pid === a.pid)!;
-        if (!answerOffer(ms, me, !!m.on, now, this.heldSeats())) return;
+        if (!answerOffer(ms, me, !!m.on, now, this.started ? this.blockedSeats() : this.heldSeats())) return;
         this.update(ws, { seat: me.seat, ready: false, queuedAt: me.queuedAt, offerUntil: me.offerUntil });
         if (this.started && me.seat) {
           // mid-game: joins the running game (its sim is already in step: it spectated)
           this.players.set(me.pid, { nick: me.nick, seat: me.seat, pauses: 0, goneAt: 0 });
           this.lastCmd.set(me.pid, this.upTo);
+          this.freed.delete(me.seat);
         }
         if (!this.started) {
           this.offerSeats();
@@ -357,8 +359,15 @@ export class Room extends DurableObject<Env> {
     return [...this.players].filter(([pid]) => !on.has(pid)).map(([, p]) => p.seat);
   }
 
+  /** Mid-game: every seat except the ones freed during this game counts as taken. */
+  private blockedSeats(): number[] {
+    const on = new Set(this.online().filter((o) => o.seat > 0).map((o) => o.seat));
+    return [1, 2, 3, 4].filter((seat) => !this.freed.has(seat) && !on.has(seat));
+  }
+
   private startGame(seated: Att[]) {
     this.cancelAutoStart();
+    this.freed.clear();
     this.started = true;
     this.seed = crypto.getRandomValues(new Uint32Array(1))[0];
     this.players.clear();
@@ -439,6 +448,7 @@ export class Room extends DurableObject<Env> {
     for (const [pid, p] of this.players) {
       if (p.goneAt && now - p.goneAt > NET.seatHoldMs) {
         this.players.delete(pid);
+        this.freed.add(p.seat);
         released = true;
       }
     }
@@ -454,7 +464,7 @@ export class Room extends DurableObject<Env> {
   private onRoundStart() {
     const now = Date.now();
     const ms = this.members();
-    const changed = refreshOffers(ms, now, this.heldSeats());
+    const changed = refreshOffers(ms, now, this.blockedSeats());
     for (const m of changed) {
       const w = this.sockets().find((x) => this.att(x)?.pid === m.pid);
       if (w) this.update(w, { offerUntil: m.offerUntil, queuedAt: m.queuedAt });
@@ -464,6 +474,8 @@ export class Room extends DurableObject<Env> {
 
   /** AFK: the player becomes a spectator; the game goes on (their units stay). */
   private freeSeat(pid: string, reason: string) {
+    const seat = this.players.get(pid)?.seat;
+    if (seat) this.freed.add(seat);
     this.players.delete(pid);
     this.afkUntil.delete(pid);
     this.surrender.delete(pid);
