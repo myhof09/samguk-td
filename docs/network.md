@@ -13,7 +13,7 @@
 - The DO never runs the sim. On start it picks one seed and broadcasts it; every client builds the same sim.
 - Client → room: `{t:'cmd', tick: myTick + 3, cmd}` (draw, place/move, store, merge, sell, upgrade, autoMerge).
   The room overwrites `cmd.seat` with the sender's seat, rejects a command naming the other team's seat, clamps the tick to `[upTo+1, upTo+40]`, and keeps arrival order.
-- The room clock seals ticks every 150 ms (`20 tps × speed`) and broadcasts ONE `turn` message per seal: `{upTo, cmds:[[tick, cmd]...]}`. Clients only simulate ticks ≤ upTo (catching up faster when behind). The sim itself still rejects acting on another team's units.
+- The room has no clock (since 2026-10-27): during a game it seals ticks whenever a message arrives (`20 tps × speed` × elapsed time) and broadcasts ONE `turn` message per seal: `{upTo, cmds:[[tick, cmd]...]}`. Seated players send a heartbeat (`hb`) every 0.5 s, spectators every 1 s only while no seated player is online (from a Web Worker timer, so background tabs are not throttled). Clients only simulate ticks ≤ upTo (catching up faster when behind). The sim itself still rejects acting on another team's units.
 - Desync check: at every tick divisible by 200 each client sends `hashState()`; when all seated online players reported and the hashes differ, the room asks the host for a snapshot and sends it with the commands since then to the others (`load`).
 - Reconnect: the host uploads a full snapshot every 1200 ticks (kept in DO memory). A returning pid gets `resume` = latest snapshot (or the seed) + all sealed commands since, and fast-forwards. A player who leaves keeps their seat; the teammate plays on (team state is shared).
 - Speed x2 only when every seated online player voted x2. Pause by any player, auto-resume after 60 s (any player can resume earlier).
@@ -96,25 +96,46 @@ Limits of the estimate: it assumes 128 MB billing while awake; long pauses (60 s
 
 Updated per-game estimate (4 players, full game, ~100 chat lines): DO requests ≈ 210 (lockstep) + 5 (chat) + 8 (room list 6 + budget 2) ≈ 225.
 
-## If we ever allow multiple rooms (DO duration, measured 2026-10-26, not implemented)
-Not needed in single-room mode: one room DO awake 24 h is ~0.128 GB × 86,400 s ≈ 11,000 GB-s, under the free 13,000 GB-s/day.
+## Two rooms (since 2026-10-27): no room clock + daily budget guard
+Before: the turn clock (`setInterval(turn, 150 ms)`) kept the room DO in memory for the whole game:
+128 MB × (≈2,405 s game + 120 s grace) ≈ **323 GB-s per game** (measured live: 23.77 GB-s for a 183 s bot game).
+One room awake 24 h ≈ 11,000 GB-s/day; two would pass the free 13,000.
 
-Findings:
-- The room DO already uses the WebSocket Hibernation API (`ctx.acceptWebSocket` + `webSocketMessage`). It still never hibernates during a game because the turn clock (`setInterval(turn, NET.turnMs = 150)`) keeps it in memory: 128 MB × (2,405 s game at x1 + 120 s empty-room grace) ≈ **323 GB-s per game** → (10,400 − 300 misc) / 323 ≈ **31 games/day**.
-- The state hash (every 200 ticks), chat and command messages do not add awake time (the DO is awake anyway); they only add requests (~210 per game, far under 100k/day).
-- Measured on the new account (one 3-round test game): Room ≈ 28 GB-s, Lobby ≈ 0.08 GB-s.
+Now:
+- No interval during a game. Turns are sealed when commands or heartbeats arrive; between messages the DO is idle
+  and may hibernate (WebSocket Hibernation API: `ctx.acceptWebSocket`, `webSocketMessage`, socket attachments).
+  The room state lives in memory and in the sockets' attachments; a 60 s storage alarm is the watchdog.
+- `keepAwake` (1 s interval) runs only while a game has no source of heartbeats (no seated player online and no
+  spectator), until the 30 s reconnect hold / abandon rule ends it.
+- State hash every 600 ticks (was 200).
+- Two rooms: Room DO `MAIN` (방 1) and `MAIN-2` (방 2), chosen by `?room=`. Same rules per room (seats, AFK,
+  reconnect, late join, spectators, version guard). Records and rankings stay global.
+- Daily budget guard (`src/net/budget.ts`, `test/budget.test.ts`): each room estimates its game's GB-s at the game
+  end (`messages × secondsPerMessage + kept-awake seconds`) × 0.128 GB and the Lobby DO adds it to `gbs:YYYY-MM-DD`
+  (one write per game end, nothing polls). When today's total + 300 GB-s headroom reaches 80% of 13,000, room 2
+  refuses new games (running games finish) and the start screen shows "오늘은 방 1개만 열려 있습니다".
+  Room 1 is never limited.
 
-Options (GB-s per game → daily cap):
-1. Command-driven sealing instead of the timer (seal turns when a command or a client heartbeat arrives; let the DO hibernate between them): ≈ 25–60 GB-s in theory (170–400 games); realistically ~100–150 GB-s with clients sending something every ~0.5–0.75 s → **~65–100 games/day**.
-2. State hash every 600 or 1200 ticks: no change in GB-s (still 31/day); requests ~210 → ~170 per game.
-3. Batching / limiting client messages: no change in GB-s; fewer requests only.
-4. 30-minute games: ≈ 246 GB-s → 41 games/day.
+Measured on live (2026-10-27, Cloudflare GraphQL `durableObjectsPeriodicGroups`, `scripts/gbsgame.ts 180` +
+`scripts/dousage.mjs`): the same 183 s two-bot game (round 5, tick ~3,600)
+| | Room GB-s | active s | requests (analytics) |
+|---|---|---|---|
+| before (150 ms clock, build 5f95160) | 23.77 | 185.7 | 100 |
+| after (no clock, build 65d51fa) | **0.78** | 6.1 | 821 (heartbeats) |
+→ a full game (~2,405 s) ≈ 10 GB-s instead of ≈ 323 GB-s (≈ 30× less). Per handled message ≈ 0.0075 s active;
+`BUDGET.secondsPerMessage = 0.01` stays on the safe side.
 
-Recommendation: **option 1 + state hash every 600 ticks** (≈ 80 games/day), keeping lockstep: the room seals ticks only up to the slowest client heartbeat, clients keep simulating only sealed ticks, a 0.5 s heartbeat carries "I am at tick N" when there is no input; desync detection stays (hash every 30 s).
+Worst case per day, both rooms playing back to back for 24 h with 2 players: 2 × 86,400 s × 0.0043 GB-s/s ≈
+**740 GB-s/day** (6% of 13,000). With 30 spectators per room (more outgoing fan-out per turn) maybe 2–3× that,
+still under ~2,500. The guard (10,100 GB-s) is a safety net, not expected to close room 2.
 
+Requests (incoming WebSocket messages bill 20:1): heartbeats 2 players × 2/s = 345,600 messages per busy room-day
+≈ 17,300 billed; + commands ≈ 7,000; + connects / lobby ≈ 3,600 → ≈ 28,000 per busy room, **≈ 55,000/day for both
+rooms busy all day** (free 100,000). Only chat at the rate limit all day in both rooms (spectators 30 × 1 line / 3 s,
+players 1 line / s) would pass 100k (≈ +104,000).
 
-## Single-room mode (current)
-- One game room (Durable Object `MAIN`, path `/room`), 4 seats (A1 A2 B1 B2), up to 30 spectators. The start screen (Lobby DO, `/lobby`, push-only) shows its status: waiting with free seats, or playing; spectators; queue.
+## Room rules (per room; originally single-room mode)
+- Each game room (Durable Object `MAIN` / `MAIN-2`, path `/room?room=1|2`) has 2 seats (홍군, 청군), up to 30 spectators. The start screen (Lobby DO, `/lobby`, push-only) shows its status: waiting with free seats, or playing; spectators; queue.
 - Anyone without a seat waits (before a game) or spectates (during a game). Spectators get the same `turn` stream as the players and run the sim locally; they send nothing but chat (1 line / 3 s, 60 chars, shown as [관전]; players can hide it), "다음 판 참가" (queue) and offer answers. No hashes, no heartbeats.
 - Late join / reconnect: the room keeps every sealed command of the current game in memory; a newcomer gets `resume` = seed + all commands and fast-forwards locally ("따라잡는 중...", no effects while replaying, ≤ 30 ms of sim per update). No host snapshot needed (snapshots are only requested to repair a desync).
 - Queue: first come, first served. When a game ends every seat is freed; the first in line get seat offers (20 s to accept, then the next in line); seats not promised to the queue are open to anyone. Seat rules: `src/net/seats.ts` (tested in `test/room.test.ts`).
@@ -161,7 +182,7 @@ Rules in `src/net/seats.ts` (pure, tested in `test/room.test.ts`), applied by th
   messages one at a time, so the first click wins; the second gets a `reject`.
 - Host = the online seated player who sat first (crown). The host leaving (or dropping) passes the crown on.
 - Before a game, every seated non-host presses 출진 준비 within 10 s of sitting or goes back to spectating.
-  The host's 출진하기 works when all seated non-hosts are ready (1-4 players). No auto start.
+  The host's 출진하기 works when all seated non-hosts are ready (1-2 players). No auto start.
 - Mid-game joiners need no ready: they were spectating, so their sim is already in step; they share the team coins.
 - 나가기 (socket closed with code 1000 'leave') frees the seat at once; a dropped connection keeps it 30 s.
 - AFK unchanged (3 rounds without a command -> 15 s warning -> seat freed).
