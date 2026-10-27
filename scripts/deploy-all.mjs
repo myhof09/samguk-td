@@ -29,7 +29,24 @@ function roomStatus() {
   });
 }
 
-const room = await roomStatus();
+/** Each room's own word (authoritative): is a game running? */
+async function roomsDirect() {
+  const out = [];
+  for (const n of [1, 2]) {
+    try {
+      const r = await fetch(`https://samguk-td-room.samguk-td.workers.dev/room?where=1&room=${n}`);
+      const j = await r.json();
+      if (typeof j.started === 'boolean') out.push({ room: n, playing: j.started, seated: j.seated ?? 0, spectators: Math.max(0, (j.sockets ?? 0) - (j.seated ?? 0)) });
+    } catch {
+      /* older build or offline: the feed decides */
+    }
+  }
+  return out;
+}
+
+let room = await roomStatus();
+const direct = (await roomsDirect()).filter((r) => r.playing);
+if (direct.length && !room?.playing) room = { playing: true, seated: direct.reduce((a, r) => a + r.seated, 0), spectators: direct.reduce((a, r) => a + r.spectators, 0) };
 if (room?.playing && !force) {
   console.error(`a game is playing (${room.seated} players, ${room.spectators} spectators): deploying the room would end it. Retry later or use --force.`);
   process.exit(2);

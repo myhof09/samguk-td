@@ -132,7 +132,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
         },
         onEnded: (won, round, reason) => {
           lastPlayers = (session?.link.players ?? []).filter((p) => p.pub).map((p) => ({ pub: p.pub, nick: p.nick, seat: p.seat }));
-          const why: Record<string, string> = { abandoned: '플레이어가 모두 나가 종료', surrender: `항복 (라운드 ${round})`, timeout: '70분 초과로 종료', stuck: '서버 문제로 종료' };
+          const why: Record<string, string> = { abandoned: '플레이어가 모두 나가 종료', surrender: `항복 (라운드 ${round})`, timeout: '70분 초과로 종료', stuck: '서버 문제로 종료', restart: '서버 재시작으로 종료' };
           // both teams' damage and top generals, from the local (deterministic) state
           const d = client.sim.dmg;
           const top = (t: 0 | 1) => topGenerals(d.byDef[t], 1)[0];
@@ -166,6 +166,13 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
           store.set('samguk-room', null, sessionStorage);
           session = null;
           client.net = null;
+          // the room is gone (lost connection, refused): leave the game view, or it stays frozen without turns
+          if (client.netStarted) {
+            client.stop();
+            client.netStarted = false;
+            closeResult();
+          }
+          show(true);
           openFeed();
           render();
         },

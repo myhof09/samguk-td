@@ -14,7 +14,7 @@ export const NET = {
   // beat source per room); another seated player only if the host is silent for backupHeartbeatMs; spectators only
   // while no player is online.
   heartbeatMs: 150,
-  backupHeartbeatMs: 1000,
+  backupHeartbeatMs: 300, // host silent (suspended tab): another seated player keeps the turns coming
   specHeartbeatMs: 500,
   inputDelay: 3, // commands are tagged for (client tick + inputDelay)
   maxAhead: 40, // a command tick further ahead than this is clamped

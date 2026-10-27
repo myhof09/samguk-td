@@ -29,6 +29,7 @@ const WHY: Record<string, string> = {
   surrender: '항복했습니다',
   timeout: '게임 시간이 70분을 넘어 끝났습니다',
   stuck: '서버 진행이 멈춰 게임을 끝냈습니다',
+  restart: '서버가 다시 시작되어 게임이 끝났습니다 (기록되지 않습니다)',
 };
 
 let open: HTMLDivElement | null = null;

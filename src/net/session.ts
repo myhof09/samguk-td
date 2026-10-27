@@ -99,6 +99,14 @@ export class Session {
       case 'lobby': {
         const me = this.link.me;
         if (me && me.seat > 0) c.seat = me.seat as 1 | 2;
+        // back after a drop, but the room has no game any more (it restarted: a deploy): the game is over, or the
+        // view would wait for turns forever
+        if (c.netStarted && !m.started && !this.held) {
+          c.netStarted = false;
+          this.log('서버가 다시 시작되어 게임이 끝났습니다', 'warn');
+          this.hooks.onEnded?.(false, c.sim.round, 'restart');
+          return;
+        }
         this.hooks.onLobby?.();
         return;
       }

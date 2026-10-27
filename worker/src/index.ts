@@ -75,8 +75,8 @@ export default {
         const b = (await req.json().catch(() => ({}))) as { on?: boolean; msg?: string };
         const msg = b.on ? String(b.msg || '서버 패치 중입니다. 잠시 후 다시 접속해 주세요').slice(0, 120) : '';
         await lobbyOf(env).setMaintenance(msg);
-        // players in a game get the notice now (their game ends with the deploy)
-        if (msg) for (const n of [1, 2]) await roomOf(env, n).notice(msg).catch(() => {});
+        // players in a game get a notice: their game goes on (no new game starts until the patch is over)
+        if (msg) for (const n of [1, 2]) await roomOf(env, n).notice('곧 서버 패치가 있습니다. 지금 게임은 계속할 수 있어요 (새 게임은 패치 뒤에)').catch(() => {});
         return Response.json({ maintenance: msg || null });
       }
       if (url.pathname === '/admin/export' && req.method === 'GET') return Response.json(await lobbyOf(env).exportAll(), { headers: { 'Cache-Control': 'no-store' } });
@@ -230,7 +230,8 @@ export class Room extends DurableObject<Env> {
     if (url.searchParams.get('where') === '1') {
       const trace = await (await fetch('https://www.cloudflare.com/cdn-cgi/trace')).text();
       const colo = /colo=(\w+)/.exec(trace)?.[1] ?? '?';
-      return Response.json({ room: colo, edge: (req as Request & { cf?: { colo?: string } }).cf?.colo ?? '?' });
+      this.load();
+      return Response.json({ room: colo, edge: (req as Request & { cf?: { colo?: string } }).cf?.colo ?? '?', started: this.started, seated: this.book.seats.length, sockets: this.sockets().length });
     }
     this.load();
     const pid = (url.searchParams.get('pid') || crypto.randomUUID()).slice(0, 40);
@@ -261,9 +262,10 @@ export class Room extends DurableObject<Env> {
       }
     }
     const holder = seatOf(this.book, pid);
-    // 서버 패치 중: nobody new comes in (a player of the running game may reconnect until the deploy ends it)
+    // 서버 패치 중: nobody comes into an idle room (no new games); a running game keeps its players and spectators
+    // (they may reconnect) until it ends or a deploy ends it
     const maint = await this.lobby().maintenance().catch(() => '');
-    if (maint && !(holder && this.started)) {
+    if (maint && !this.started) {
       this.send(server, { t: 'err', code: 'maintenance', msg: maint });
       server.close(4005, 'maintenance');
       return new Response(null, { status: 101, webSocket: client });
