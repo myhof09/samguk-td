@@ -630,6 +630,8 @@ function startRound(s: SimState, ev: SimEvent[]) {
   if (isBossRound(s.round + 1)) s.nextCategory = s.bossCategory[s.round + 1] ?? s.nextCategory; // rolled at game start
   s.nextWave = s.round < BALANCE.rounds.total ? buildWave(s, s.round + 1, s.nextCategory) : [];
   s.faction = (s.round - 1) % BALANCE.factions.length;
+  // early rounds: the round's income at its start (later rounds pay it with the kills, see buildWave)
+  if (s.round <= BALANCE.rounds.flatAllowanceRounds) for (const t of [0, 1] as const) addGold(s, t, roundAllowance(s.round) * 100);
   if (s.round > 1) {
     // 노숙: bonus coins at the end of every round he spent on the field
     for (const u of s.units) {
@@ -665,7 +667,7 @@ function buildWave(s: SimState, round: number, main: Category): Spawn[] {
     share: 0,
   });
   // the round's income (hundredths) spread over its spawns: every spawn is one enemy per side
-  const income = roundAllowance(round) * 100;
+  const income = round > BALANCE.rounds.flatAllowanceRounds ? roundAllowance(round) * 100 : 0;
   const withShares = (w: Spawn[]) => w.map((x, k) => ({ ...x, share: splitInt(income, w.length, k) }));
   if (isBossRound(round)) return withShares([one('boss', main, 0)]);
   const R = BALANCE.rounds;

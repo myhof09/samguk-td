@@ -25,21 +25,36 @@ describe('gold from kills', () => {
     expect(s.teams[0].coinFrac).toBe(31);
   });
 
-  it('every spawn of the next wave carries its share; the wave sums to the round income', () => {
+  const toRound = (s: SimState, r: number) => {
+    while (s.round < r) {
+      step(s, []);
+      s.castleHp = BALANCE.castle.hp; // nobody defends: keep the castle up
+    }
+  };
+
+  it('rounds 1-5 pay the round income at their start; later waves carry it as shares summing to it exactly', () => {
     const s = createSim(5);
-    for (const w of [s.nextWave]) expect(w.reduce((a, x) => a + x.share, 0)).toBe(income);
+    expect(s.nextWave.reduce((a, x) => a + x.share, 0)).toBe(0); // round 1
+    const c0 = s.teams[0].coins * 100 + s.teams[0].coinFrac;
+    toRound(s, 1);
+    expect(s.teams[0].coins * 100 + s.teams[0].coinFrac - c0).toBe(income); // flat at round 1's start
+    toRound(s, BALANCE.rounds.flatAllowanceRounds);
+    expect(s.nextWave.reduce((a, x) => a + x.share, 0)).toBe(income); // round 6: with the kills
   });
 
   it('a whole round killed = the round income per team (+ tier coins); a leaked enemy pays nothing', () => {
     const s: SimState = createSim(9);
     // run to round 2 with nobody on the field: every enemy of round 1 leaks
     const c0 = s.teams.map((T) => T.coins * 100 + T.coinFrac);
+    const R = BALANCE.rounds.flatAllowanceRounds + 2; // round 7 (rounds 1-5 pay flat; round 6's enemies leak)
     let old = new Set<number>();
-    while (s.round < 2) {
-      old = new Set(s.enemies.map((e) => e.id)); // round 1's enemies (some still walking when round 2 starts)
+    while (s.round < R) {
+      old = new Set(s.enemies.map((e) => e.id)); // the last round's enemies (some still walking when R starts)
       step(s, []);
+      s.castleHp = BALANCE.castle.hp;
     }
-    expect(s.teams.map((T) => T.coins * 100 + T.coinFrac)).toEqual(c0);
+    // only the flat payments of rounds 1-5 came in: every leaked enemy of round 6 paid nothing
+    expect(s.teams.map((T) => T.coins * 100 + T.coinFrac)).toEqual(c0.map((c) => c + BALANCE.rounds.flatAllowanceRounds * income));
     // kill every enemy as it spawns (as if a unit of that side's team hit it): the round pays its income
     const before = s.teams.map((T) => T.coins * 100 + T.coinFrac);
     const tierCoins = [0, 0];
