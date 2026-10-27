@@ -1,0 +1,20 @@
+{
+ "_note": "FLUX.2 klein renders for everything: FLUX.1 dev (raw/*_d_*) made busier, more saturated textures (orange spotted paving, chunky slate) that matched the units less; its water was nearly flat. The generated bridges were isometric (diagonal): the bridge is drawn in code from walk + wall.",
+ "_castle_grade": [0.85, 0.95, 4],
+ "pave_red": {"file": "pave_red_k_00001_.png", "value": 0.9},
+ "pave_slate": {"file": "pave_slate_k_00001_.png"},
+ "walk": {"file": "walk_k_00001_.png"},
+ "water": {"file": "water_k_00004_.png"},
+ "planks": {"file": "planks_k_00002_.png"},
+ "wall": {"file": "wall_k_00002_.png"},
+ "banner_red": {"file": "banner_red_k_00003_.png"},
+ "banner_blue": {"file": "banner_blue_k_00003_.png"},
+ "brazier": {"file": "brazier_k_00001_.png"},
+ "lantern": {"file": "lantern_k_00001_.png"},
+ "pine": {"file": "pine_k_00001_.png"},
+ "willow": {"file": "willow_k_00002_.png"},
+ "rocks": {"file": "rocks_k_00002_.png"},
+ "reeds": {"file": "reeds_k_00001_.png"},
+ "gate": {"file": "gate_k_00003_.png"},
+ "rack": {"file": "rack_k_00001_.png"}
+}

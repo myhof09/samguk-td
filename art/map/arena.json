@@ -1,0 +1,412 @@
+{
+ "frames": {
+  "pave_red": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "pave_slate": {
+   "frame": {
+    "x": 193,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "water": {
+   "frame": {
+    "x": 386,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "water_b": {
+   "frame": {
+    "x": 579,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "walk": {
+   "frame": {
+    "x": 772,
+    "y": 0,
+    "w": 144,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 144
+   }
+  },
+  "castle_2": {
+   "frame": {
+    "x": 0,
+    "y": 193,
+    "w": 184,
+    "h": 121
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 121
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 121
+   }
+  },
+  "gate": {
+   "frame": {
+    "x": 185,
+    "y": 193,
+    "w": 115,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 115,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 115,
+    "h": 120
+   }
+  },
+  "castle_1": {
+   "frame": {
+    "x": 301,
+    "y": 193,
+    "w": 184,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 116
+   }
+  },
+  "castle_0": {
+   "frame": {
+    "x": 486,
+    "y": 193,
+    "w": 184,
+    "h": 115
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 184,
+    "h": 115
+   },
+   "sourceSize": {
+    "w": 184,
+    "h": 115
+   }
+  },
+  "pine": {
+   "frame": {
+    "x": 671,
+    "y": 193,
+    "w": 73,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 73,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 73,
+    "h": 104
+   }
+  },
+  "planks": {
+   "frame": {
+    "x": 745,
+    "y": 193,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "wall": {
+   "frame": {
+    "x": 842,
+    "y": 193,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "willow": {
+   "frame": {
+    "x": 0,
+    "y": 315,
+    "w": 93,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 93,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 93,
+    "h": 96
+   }
+  },
+  "banner_red": {
+   "frame": {
+    "x": 94,
+    "y": 315,
+    "w": 39,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 39,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 39,
+    "h": 92
+   }
+  },
+  "banner_blue": {
+   "frame": {
+    "x": 134,
+    "y": 315,
+    "w": 36,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 36,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 36,
+    "h": 92
+   }
+  },
+  "lantern": {
+   "frame": {
+    "x": 171,
+    "y": 315,
+    "w": 30,
+    "h": 50
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 30,
+    "h": 50
+   },
+   "sourceSize": {
+    "w": 30,
+    "h": 50
+   }
+  },
+  "brazier": {
+   "frame": {
+    "x": 202,
+    "y": 315,
+    "w": 32,
+    "h": 46
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 46
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 46
+   }
+  },
+  "rack": {
+   "frame": {
+    "x": 235,
+    "y": 315,
+    "w": 29,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 29,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 29,
+    "h": 44
+   }
+  },
+  "rocks": {
+   "frame": {
+    "x": 265,
+    "y": 315,
+    "w": 50,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 50,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 50,
+    "h": 34
+   }
+  },
+  "reeds": {
+   "frame": {
+    "x": 316,
+    "y": 315,
+    "w": 27,
+    "h": 30
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 27,
+    "h": 30
+   },
+   "sourceSize": {
+    "w": 27,
+    "h": 30
+   }
+  }
+ },
+ "meta": {
+  "image": "arena.webp",
+  "size": {
+   "w": 1024,
+   "h": 411
+  },
+  "scale": "1"
+ }
+}

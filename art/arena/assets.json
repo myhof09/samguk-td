@@ -1,0 +1,88 @@
+{
+  "_note": "Arena map assets (JOB 2). kind=tile: seamless ground textures, made at 1024 and downscaled to `px` (one texture pixel = one canvas pixel, like the unit sprites' pixel size). kind=prop: cut out with BiRefNet and downscaled to `target_h` canvas px tall. Light from the top-left everywhere.",
+  "pave_red": {
+    "kind": "tile",
+    "px": 192,
+    "what": "warm red-brown sandstone paving: large square flagstones about a quarter of the image wide, thin darker mortar lines, very subtle wear and color variation, calm and low contrast"
+  },
+  "pave_slate": {
+    "kind": "tile",
+    "px": 192,
+    "what": "cool blue-grey slate paving: large square flagstones about a quarter of the image wide, thin darker mortar lines, very subtle wear and color variation, calm and low contrast"
+  },
+  "walk": {
+    "kind": "tile",
+    "px": 144,
+    "what": "a worn grey stone walkway: small irregular flagstones and cobbles packed together, mid grey with a hint of warm brown, clearly rougher than polished paving"
+  },
+  "water": {
+    "kind": "tile",
+    "px": 192,
+    "what": "calm deep dark water seen from above: dark teal blue, a few soft horizontal ripples and faint light glints, no waves, no foam, no objects"
+  },
+  "planks": {
+    "kind": "tile",
+    "px": 96,
+    "what": "a dark brown wooden deck: horizontal planks with thin gaps and small nail heads, weathered wood"
+  },
+  "wall": {
+    "kind": "tile",
+    "px": 96,
+    "what": "a cut stone retaining wall seen straight from the front: rows of rectangular grey granite blocks with mortar, slightly mossy at the bottom"
+  },
+  "banner_red": {
+    "kind": "prop",
+    "target_h": 92,
+    "what": "one tall red war banner on a dark wooden pole with a small bronze spear-tip finial, a long vertical red cloth flag with a gold border, Three Kingdoms China, standing upright"
+  },
+  "banner_blue": {
+    "kind": "prop",
+    "target_h": 92,
+    "what": "one tall blue war banner on a dark wooden pole with a small bronze spear-tip finial, a long vertical blue cloth flag with a silver border, Three Kingdoms China, standing upright"
+  },
+  "brazier": {
+    "kind": "prop",
+    "target_h": 46,
+    "what": "one bronze tripod brazier (ancient Chinese ding cauldron on three legs) with a small orange fire burning in it"
+  },
+  "lantern": {
+    "kind": "prop",
+    "target_h": 50,
+    "what": "one traditional East Asian stone lantern of grey granite: square base, slim pillar, a fire box with a small warm glow, a curved pointed stone roof"
+  },
+  "pine": {
+    "kind": "prop",
+    "target_h": 104,
+    "what": "one dark green pine tree with a few layered rounded branch clusters and a short brown trunk, seen from a three-quarter top-down view"
+  },
+  "willow": {
+    "kind": "prop",
+    "target_h": 96,
+    "what": "one small weeping willow tree with drooping dark green branches and a short trunk, seen from a three-quarter top-down view"
+  },
+  "rocks": {
+    "kind": "prop",
+    "target_h": 34,
+    "what": "a small cluster of three mossy grey rocks"
+  },
+  "reeds": {
+    "kind": "prop",
+    "target_h": 30,
+    "what": "a small clump of green water reeds and grass"
+  },
+  "bridge": {
+    "kind": "prop",
+    "target_w": 190,
+    "what": "one short flat stone bridge seen from a three-quarter top-down view, running from left to right: grey stone deck with low carved stone railings on the near and far side, three small arches underneath"
+  },
+  "gate": {
+    "kind": "prop",
+    "target_h": 120,
+    "what": "one simple stone gateway: two square grey stone pillars and a dark tiled roof beam on top (a plain paifang gate), front view, the opening in the middle"
+  },
+  "rack": {
+    "kind": "prop",
+    "target_h": 44,
+    "what": "one small wooden weapon rack holding three spears and a halberd upright"
+  }
+}

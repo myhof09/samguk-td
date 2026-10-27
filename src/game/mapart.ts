@@ -1,15 +1,16 @@
-// Map v6: AI-made pixel tiles and props (art/map6, same pipeline as the approved unit sprites), composed in code on
-// the unchanged layout. Tiles repeat seamlessly; props are separate cut-out sprites placed by hand-picked spots.
-// Rendering only: reads GEO for the layout and the sim state for castle HP / faction.
+// Arena map: two clean raised boards (홍군 sandstone, 청군 slate) on stone walkway platforms over calm dark water, a
+// stone causeway down the middle to the castle, a stone bridge on the top row. AI-made pixel tiles and props
+// (art/arena, FLUX.2 klein with the approved unit renders as the style reference), composed in code on the unchanged
+// layout. Rendering only: reads GEO for the layout and the sim state for castle HP / faction.
 
 import Phaser from 'phaser';
 import { LOOK } from '../../config/balance';
 import { cellPos, GEO } from '../sim';
 
-const URLS = import.meta.glob('../../art/map/atlas6.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const ATLAS = 'map6';
-const GROUND = 'map6ground';
-const WATER = ['map6water0', 'map6water1'];
+const URLS = import.meta.glob('../../art/map/arena.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const ATLAS = 'arena';
+const GROUND = 'arenaground';
+const WATER = ['arenawater0', 'arenawater1'];
 export const PX_OVAL = 'pxoval'; // hard-edged oval for unit bases and shadows
 const atlasUrl = (ext: string) => Object.entries(URLS).find(([p]) => p.endsWith(ext))?.[1];
 
@@ -21,22 +22,9 @@ export interface MapLayout {
   margin: { left: number; right: number; top: number; bottom: number }; // in tiles
 }
 
-interface Pt {
-  x: number;
-  y: number;
-}
-
-const D = { ground: -30, water: -29, decor: -20, castle: -15 };
-
-function rng(seed: number) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(s ^ (s >>> 15), s | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const D = { water: -31, ground: -30, decor: -20, castle: -15 };
+// team trims: thin line inside each board's carved border
+const TRIM = ['#b8322a', '#3d6fb8'];
 
 function hash(x: number, y: number, s = 0): number {
   let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(s | 0, 2147483647);
@@ -59,40 +47,18 @@ function vnoise(x: number, y: number, cell: number, s = 0): number {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 
-function smoothPath(ctx: CanvasRenderingContext2D | Path2D, pts: Pt[], closed: boolean) {
-  const n = pts.length;
-  const mid = (a: Pt, b: Pt) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-  if (closed) {
-    const m0 = mid(pts[n - 1], pts[0]);
-    ctx.moveTo(m0.x, m0.y);
-    for (let i = 0; i < n; i++) {
-      const m = mid(pts[i], pts[(i + 1) % n]);
-      ctx.quadraticCurveTo(pts[i].x, pts[i].y, m.x, m.y);
-    }
-    ctx.closePath();
-  } else {
-    ctx.moveTo(pts[0].x, pts[0].y);
-    for (let i = 1; i < n - 1; i++) {
-      const m = mid(pts[i], pts[i + 1]);
-      ctx.quadraticCurveTo(pts[i].x, pts[i].y, m.x, m.y);
-    }
-    ctx.lineTo(pts[n - 1].x, pts[n - 1].y);
-  }
-}
-
 interface Prop {
   frame: string;
   x: number; // bottom-center
   y: number;
   flip?: boolean;
-  tint?: number;
   shadow?: number; // shadow width factor (0 = none)
-  free?: boolean; // part of the layout itself (bridge, camp gates): skips the keep-clear check
 }
 
 export class MapArt {
   private castle?: Phaser.GameObjects.Image;
-  private gateBanners: Phaser.GameObjects.Image[] = [];
+  private banners: Phaser.GameObjects.Image[] = [];
+  private gates: Phaser.GameObjects.Image[] = [];
   private water: Phaser.GameObjects.Image[] = [];
   private fires: Phaser.GameObjects.Image[] = [];
   private flashUntil = 0;
@@ -137,9 +103,8 @@ export class MapArt {
     const H = (GEO.height + margin.top + margin.bottom) * T;
     const cx = GEO.corridorX;
     const midRow = Math.floor((GEO.gridH + 1) / 2);
-    const bx = GEO.zoneOffsetX[1];
     const ringW = GEO.gridW + 2;
-    const r = rng(20261027);
+    const ringH = GEO.gridH + 2;
     this.playArea.setTo(px(0), py(0), GEO.width * T, (GEO.height - 0.2) * T);
 
     const canvas = document.createElement('canvas');
@@ -147,434 +112,304 @@ export class MapArt {
     canvas.height = H;
     const ctx = canvas.getContext('2d')!;
     ctx.imageSmoothingEnabled = false;
-    const pat = (name: string) => ctx.createPattern(this.frameCanvas(name), 'repeat')!;
-    const tc = (tx: number, ty: number) => ({ x: px(tx + 0.5), y: py(ty + 0.5) });
+    const pat = (name: string, dx = 0, dy = 0) => {
+      const p = ctx.createPattern(this.frameCanvas(name), 'repeat')!;
+      p.setTransform(new DOMMatrix().translate(dx, dy));
+      return p;
+    };
+    const R = (x: number, y: number, w: number, h: number) => ({ x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) });
+    type Box = ReturnType<typeof R>;
 
-    // season: 0 = autumn (west), 1 = green (east); a wide, noisy blend across the middle
-    const season = (x: number, y: number) => {
-      const t = (x - px(cx - 4)) / (px(cx + 5) - px(cx - 4)) + (vnoise(x, y, 70, 3) - 0.5) * 0.5;
-      return Math.min(1, Math.max(0, t));
-    };
-    /** Clumpy threshold (patches of a few px, not salt-and-pepper) for blending two textures. */
-    const clump = (x: number, y: number, s: number) => 0.65 * vnoise(x, y, 7, s) + 0.35 * vnoise(x, y, 19, s + 1);
-    const tiled = (name: string) => {
-      const c = document.createElement('canvas');
-      c.width = W;
-      c.height = H;
-      const g = c.getContext('2d')!;
-      g.fillStyle = g.createPattern(this.frameCanvas(name), 'repeat')!;
-      g.fillRect(0, 0, W, H);
-      return c;
-    };
-    /** Paint a layer of two tiles blended by the season in clumps (no straight line). */
-    const seasonal = (autumn: string, green: string, clip: (g: CanvasRenderingContext2D) => void) => {
-      const a = tiled(autumn);
-      const g = tiled(green);
-      const gg = g.getContext('2d')!;
-      const img = gg.getImageData(0, 0, W, H);
-      for (let y = 0; y < H; y++) {
-        for (let x = 0; x < W; x++) {
-          if (clump(x, y, 7) >= season(x, y)) img.data[(y * W + x) * 4 + 3] = 0;
-        }
-      }
-      gg.putImageData(img, 0, 0);
-      a.getContext('2d')!.drawImage(g, 0, 0);
-      ctx.save();
-      ctx.beginPath();
-      clip(ctx);
-      ctx.clip();
-      ctx.drawImage(a, 0, 0);
-      ctx.restore();
-    };
-    /** Alpha of a shape drawn in white (stroked at `width`, or filled when width is 0). */
-    const mask = (shape: (g: CanvasRenderingContext2D) => void, width: number) => {
-      const c = document.createElement('canvas');
-      c.width = W;
-      c.height = H;
-      const g = c.getContext('2d')!;
-      g.strokeStyle = g.fillStyle = '#fff';
-      g.lineJoin = 'round';
-      g.lineCap = 'butt';
-      g.lineWidth = Math.max(1, width);
-      g.beginPath();
-      shape(g);
-      if (width > 0) g.stroke();
-      else g.fill();
-      return g.getImageData(0, 0, W, H).data;
-    };
-    /** Filled shape grown / shrunk by `d` px (stroke of the outline added or cut). */
-    const maskFill = (shape: (g: CanvasRenderingContext2D) => void, d: number) => {
-      const c = document.createElement('canvas');
-      c.width = W;
-      c.height = H;
-      const g = c.getContext('2d')!;
-      g.fillStyle = g.strokeStyle = '#fff';
-      g.lineJoin = 'round';
-      g.beginPath();
-      shape(g);
-      g.fill();
-      if (d !== 0) {
-        g.globalCompositeOperation = d > 0 ? 'source-over' : 'destination-out';
-        g.lineWidth = Math.abs(d) * 2;
-        g.stroke();
-      }
-      return g.getImageData(0, 0, W, H).data;
-    };
-    const edgePts: Pt[] = []; // just outside the paths: grass tufts go here
-    /**
-     * Textured path: the tile inside the shape, a ragged pixel edge (clumpy noise either side of the outline)
-     * and a soft darker worn rim. width = stroke width, or 0 for a filled shape. grow = how far the edge wanders.
-     */
-    const paintPath = (shape: (g: CanvasRenderingContext2D) => void, width: number, frame: string, seed: number, grow = 5) => {
-      const m = (d: number) => (width > 0 ? mask(shape, Math.max(1, width + d * 2)) : maskFill(shape, d));
-      const outer = m(grow);
-      const core = m(0);
-      const inner = m(-grow);
-      const inner2 = m(-grow - 5);
-      const tex = tiled(frame).getContext('2d')!.getImageData(0, 0, W, H).data;
-      const img = ctx.getImageData(0, 0, W, H);
-      const d = img.data;
-      for (let y = 0; y < H; y++) {
-        for (let x = 0; x < W; x++) {
-          const k = y * W + x;
-          const i = k * 4 + 3;
-          if (outer[i] < 128) continue;
-          const n = clump(x, y, seed);
-          const on = inner[i] > 128 || (core[i] > 128 ? n > 0.3 : n > 0.68); // nibbles in, bumps out
-          if (!on) {
-            if (hash(x, y, seed) < 0.01) edgePts.push({ x, y });
-            continue;
-          }
-          const rim = inner2[i] > 128 ? 1 : inner[i] > 128 ? 0.9 : 0.8; // darker toward the edge, two soft steps
-          d[k * 4] = tex[k * 4] * rim;
-          d[k * 4 + 1] = tex[k * 4 + 1] * rim;
-          d[k * 4 + 2] = tex[k * 4 + 2] * rim;
-        }
-      }
-      ctx.putImageData(img, 0, 0);
-    };
-    /** Lower the contrast of an area toward its local average (calm ground under the units). */
-    const calm = (x: number, y: number, w: number, h: number, keep: number, lift = 1, add = 0) => {
-      const blur = document.createElement('canvas');
-      blur.width = w + 40;
-      blur.height = h + 40;
-      const bg = blur.getContext('2d')!;
-      bg.filter = 'blur(10px)';
-      bg.drawImage(canvas, x - 20, y - 20, w + 40, h + 40, 0, 0, w + 40, h + 40);
-      const avg = bg.getImageData(20, 20, w, h).data;
-      const img = ctx.getImageData(x, y, w, h);
-      for (let i = 0; i < img.data.length; i += 4) {
-        for (let c = 0; c < 3; c++) img.data[i + c] = Math.round((avg[i + c] + (img.data[i + c] - avg[i + c]) * keep) * lift + add);
-      }
-      ctx.putImageData(img, x, y);
-    };
-    const grassA = this.has('grass_autumn_calm') ? 'grass_autumn_calm' : 'grass_autumn';
-    const grassG = this.has('grass_green_calm') ? 'grass_green_calm' : 'grass_green';
+    // ---------------------------------------------------------------- layout boxes (canvas px)
+    const ring = (zone: 0 | 1) => R(px(GEO.zoneOffsetX[zone]), py(0), ringW * T, ringH * T);
+    const board = (zone: 0 | 1) => R(px(GEO.zoneOffsetX[zone] + 1), py(1), GEO.gridW * T, GEO.gridH * T);
+    const deck = (zone: 0 | 1) => R(px(GEO.zoneOffsetX[zone]), barY - 18, ringW * T, T + 26); // barracks strip + label
+    const castleF = this.has('castle_0') ? this.scene.textures.getFrame(ATLAS, 'castle_0') : null;
+    const castleBottom = Math.round(py(GEO.castle.y + 2.55));
+    const causeway = R(px(cx - 1), py(1), 3 * T, castleBottom - (castleF ? castleF.cutHeight * 0.45 : T) - py(1));
+    const laneY = py(midRow);
+    const lanes = [R(0, laneY, px(0), T), R(px(GEO.width), laneY, W - px(GEO.width), T)];
+    const bridge = R(px(ringW), py(0), (GEO.width - 2 * ringW) * T, T);
+    const plaza = castleF ? R(px(GEO.castle.x) - castleF.cutWidth / 2 - 10, castleBottom - castleF.cutHeight * 0.45, castleF.cutWidth + 20, castleF.cutHeight * 0.45 + 8) : null;
 
-    // ---------------------------------------------------------------- grass everywhere
-    seasonal(grassA, grassG, (g) => g.rect(0, 0, W, H));
-
-    // ---------------------------------------------------------------- top: forest edge (top-down canopy, no sky)
-    const forestEdge = (x: number) => py(0) - 14 - vnoise(x, 0, 38, 11) * 22;
-    seasonal('forest_autumn', 'forest_green', (g) => {
-      g.moveTo(0, 0);
-      for (let x = 0; x <= W; x += 4) g.lineTo(x, forestEdge(x));
-      g.lineTo(W, 0);
-      g.closePath();
-    });
-    // soft shadow along the forest edge (light from the top-left)
-    for (let x = 0; x < W; x += 2) {
-      const y = forestEdge(x);
-      const grd = ctx.createLinearGradient(0, y, 0, y + 12);
-      grd.addColorStop(0, 'rgba(0,0,0,0.28)');
-      grd.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = grd;
-      ctx.fillRect(x, y, 2, 12);
+    // the stone terrace: both rings with their barracks decks, the causeway, the lanes and the castle plaza
+    const terrace: Box[] = [ring(0), ring(1), causeway, ...lanes];
+    for (const z of [0, 1] as const) {
+      const r = ring(z);
+      const d = deck(z);
+      terrace.push(R(r.x, r.y + r.h - 4, r.w, d.y + d.h - (r.y + r.h) + 4));
     }
+    if (plaza) terrace.push(plaza);
 
-    // ---------------------------------------------------------------- enemy road: textured packed dirt, ragged worn edge
-    const RW = Math.round(T * 0.9);
-    const laneY = tc(0, midRow).y;
-    const roads = (g: CanvasRenderingContext2D) => {
-      for (const ox of [0, bx]) {
-        const a = tc(ox, 0);
-        const b = tc(ox + ringW - 1, GEO.gridH + 1);
-        g.roundRect(a.x, a.y, b.x - a.x, b.y - a.y, 18);
-      }
-      g.moveTo(-10, laneY);
-      g.lineTo(tc(0, midRow).x, laneY);
-      g.moveTo(tc(GEO.width - 1, midRow).x, laneY);
-      g.lineTo(W + 10, laneY);
-      g.moveTo(px(ringW) - 10, tc(0, 0).y); // bridge approach
-      g.lineTo(px(bx) + 10, tc(0, 0).y);
-    };
-    paintPath(roads, RW, 'road', 21);
+    // ---------------------------------------------------------------- shadows on the water (light from the top-left)
+    ctx.save();
+    ctx.filter = 'blur(6px)';
+    ctx.fillStyle = 'rgba(0,8,14,0.55)';
+    for (const b of [...terrace, bridge]) ctx.fillRect(b.x + 7, b.y + 9, b.w, b.h);
+    ctx.restore();
 
-    // ---------------------------------------------------------------- the pass: stone road down to the castle, same ragged edge
-    const castleTop = py(GEO.castle.y - 0.6);
-    paintPath((g) => (g.moveTo(px(cx + 0.5), tc(0, 0).y), g.lineTo(px(cx + 0.5), castleTop + 30)), T - 8, 'stone', 23, 3);
+    // ---------------------------------------------------------------- terrace: front wall (stone face) under every edge, then the walkway
+    const WALL = 12; // visible height of the platform's front face
+    for (const b of terrace) {
+      ctx.fillStyle = pat('wall', 0, b.y + b.h);
+      ctx.fillRect(b.x, b.y + b.h, b.w, WALL);
+      const g = ctx.createLinearGradient(0, b.y + b.h, 0, b.y + b.h + WALL);
+      g.addColorStop(0, 'rgba(0,0,0,0.15)');
+      g.addColorStop(1, 'rgba(0,0,0,0.5)');
+      ctx.fillStyle = g;
+      ctx.fillRect(b.x, b.y + b.h, b.w, WALL);
+    }
+    for (const b of terrace) {
+      ctx.fillStyle = pat('walk');
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      // calmer and a step darker than the boards: the walkway frames them instead of competing
+      ctx.fillStyle = 'rgba(52,50,50,0.42)';
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+    }
+    // the walkway's own edge: a lighter lip at the top / left, a dark line at the bottom / right
+    for (const b of terrace) {
+      ctx.fillStyle = 'rgba(255,240,220,0.18)';
+      ctx.fillRect(b.x, b.y, b.w, 2);
+      ctx.fillRect(b.x, b.y, 2, b.h);
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fillRect(b.x, b.y + b.h - 2, b.w, 2);
+      ctx.fillRect(b.x + b.w - 2, b.y, 2, b.h);
+    }
+    // the road the enemies walk: a soft darker worn band along the ring centre lines, the lanes and the pass
+    ctx.save();
+    ctx.strokeStyle = 'rgba(30,20,12,0.16)';
+    ctx.lineWidth = T * 0.62;
+    ctx.lineJoin = 'round';
+    ctx.filter = 'blur(5px)';
+    for (const z of [0, 1] as const) {
+      const r = ring(z);
+      ctx.strokeRect(r.x + T / 2, r.y + T / 2, r.w - T, r.h - T);
+    }
+    ctx.beginPath();
+    ctx.moveTo(0, laneY + T / 2);
+    ctx.lineTo(px(0) + T / 2, laneY + T / 2);
+    ctx.moveTo(px(GEO.width) - T / 2, laneY + T / 2);
+    ctx.lineTo(W, laneY + T / 2);
+    ctx.moveTo(px(cx + 0.5), py(0.5));
+    ctx.lineTo(px(cx + 0.5), causeway.y + causeway.h);
+    ctx.stroke();
+    ctx.restore();
 
-    // ---------------------------------------------------------------- placement cells: the calmest ground, thin worn edge
-    // zone A (autumn) a bit lighter and cleaner: its dark ochre grass made units hard to read
-    calm(px(GEO.zoneOffsetX[0] + 1), py(1), GEO.gridW * T, GEO.gridH * T, 0.22, 1.1, 8);
-    calm(px(GEO.zoneOffsetX[1] + 1), py(1), GEO.gridW * T, GEO.gridH * T, 0.35);
-    for (const c of GEO.centerCells) calm(px(c.x - 0.5), py(c.y - 0.5), T, T, 0.35);
-    const border = (x: number, y: number, s: number, col: string) => {
-      ctx.fillStyle = col;
-      ctx.fillRect(x, y, s, 1);
-      ctx.fillRect(x, y + s - 1, s, 1);
-      ctx.fillRect(x, y, 1, s);
-      ctx.fillRect(x + s - 1, y, 1, s);
-    };
+    // ---------------------------------------------------------------- boards: raised paving, carved border, team trim, faint cell grid
+    const pave = ['pave_red', 'pave_slate'];
+    const BORDER = 5;
+    for (const z of [0, 1] as const) {
+      const b = board(z);
+      // the board's side face on the walkway below it, and its soft shadow to the bottom-right
+      ctx.save();
+      ctx.filter = 'blur(3px)';
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fillRect(b.x + 4, b.y + 6, b.w + BORDER, b.h + BORDER + 3);
+      ctx.restore();
+      ctx.fillStyle = pat('wall', 0, b.y + b.h + BORDER);
+      ctx.fillRect(b.x - BORDER, b.y + b.h + BORDER, b.w + 2 * BORDER, 5);
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.fillRect(b.x - BORDER, b.y + b.h + BORDER, b.w + 2 * BORDER, 5);
+      // carved stone border
+      ctx.fillStyle = pat('wall', b.x, b.y);
+      ctx.fillRect(b.x - BORDER, b.y - BORDER, b.w + 2 * BORDER, b.h + 2 * BORDER);
+      ctx.fillStyle = 'rgba(255,245,230,0.22)';
+      ctx.fillRect(b.x - BORDER, b.y - BORDER, b.w + 2 * BORDER, 1);
+      ctx.fillRect(b.x - BORDER, b.y - BORDER, 1, b.h + 2 * BORDER);
+      // paving
+      ctx.fillStyle = pat(pave[z], b.x, b.y);
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      // trim inside the border
+      ctx.fillStyle = TRIM[z];
+      ctx.fillRect(b.x - 1, b.y - 1, b.w + 2, 1);
+      ctx.fillRect(b.x - 1, b.y + b.h, b.w + 2, 1);
+      ctx.fillRect(b.x - 1, b.y - 1, 1, b.h + 2);
+      ctx.fillRect(b.x + b.w, b.y - 1, 1, b.h + 2);
+      // inner shade under the top / left border (the paving sits a step below the border)
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      ctx.fillRect(b.x, b.y, b.w, 2);
+      ctx.fillRect(b.x, b.y, 2, b.h);
+    }
+    // centre cells: neutral slate paving, each side with its team trim
+    for (const c of GEO.centerCells) {
+      const x = px(c.x - 0.5);
+      const y = py(c.y - 0.5);
+      ctx.fillStyle = pat('pave_slate', x, y);
+      ctx.fillRect(x + 2, y + 2, T - 4, T - 4);
+      ctx.fillStyle = 'rgba(220,225,230,0.12)';
+      ctx.fillRect(x + 2, y + 2, T - 4, T - 4);
+      ctx.fillStyle = TRIM[c.x < cx + 0.5 ? 0 : 1];
+      ctx.globalAlpha = 0.75;
+      ctx.fillRect(x + 2, y + 2, T - 4, 1);
+      ctx.fillRect(x + 2, y + T - 3, T - 4, 1);
+      ctx.fillRect(x + 2, y + 2, 1, T - 4);
+      ctx.fillRect(x + T - 3, y + 2, 1, T - 4);
+      ctx.globalAlpha = 1;
+    }
+    // faint cell grid on the boards
     for (const zone of [0, 1]) {
       for (let c = 0; c < GEO.cellCount; c++) {
         const p = cellPos(GEO, zone, c);
-        border(px(p.x - 0.5) + 1, py(p.y - 0.5) + 1, T - 2, 'rgba(30,22,10,0.3)');
+        const x = px(p.x - 0.5);
+        const y = py(p.y - 0.5);
+        ctx.fillStyle = 'rgba(20,12,6,0.22)';
+        ctx.fillRect(x, y, T, 1);
+        ctx.fillRect(x, y, 1, T);
+        ctx.fillStyle = 'rgba(255,240,220,0.07)';
+        ctx.fillRect(x + 1, y + 1, T - 1, 1);
+        ctx.fillRect(x + 1, y + 1, 1, T - 1);
       }
     }
-    for (const c of GEO.centerCells) border(px(c.x - 0.5) + 1, py(c.y - 0.5) + 1, T - 2, 'rgba(30,22,10,0.3)');
 
-    // ---------------------------------------------------------------- barracks: trampled ground with woven mats
-    for (const zone of [0, 1]) {
-      const x0 = px(GEO.zoneOffsetX[zone]);
-      paintPath((g) => g.roundRect(x0 + 4, barY + 4, 9 * T - 8, T - 8, 10), 0, 'earth', 31 + zone, 3);
-      if (!this.has('mat')) continue;
-      const f = this.frameCanvas('mat');
+    // ---------------------------------------------------------------- barracks: a wooden deck with nine slot frames (a weapon rack strip)
+    for (const z of [0, 1] as const) {
+      const x0 = px(GEO.zoneOffsetX[z]);
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.fillRect(x0 + 3, barY + 5, 9 * T, T);
+      ctx.fillStyle = pat('planks', x0, barY);
+      ctx.fillRect(x0, barY, 9 * T, T);
+      ctx.fillStyle = 'rgba(255,230,200,0.16)';
+      ctx.fillRect(x0, barY, 9 * T, 1);
       for (let i = 0; i < 9; i++) {
-        ctx.drawImage(f, Math.round(px(GEO.zoneOffsetX[zone] + i + 0.5) - f.width / 2), Math.round(barY + T / 2 - f.height / 2));
+        const x = px(GEO.zoneOffsetX[z] + i);
+        ctx.fillStyle = 'rgba(25,14,6,0.55)';
+        ctx.fillRect(x + 3, barY + 3, T - 6, 2);
+        ctx.fillRect(x + 3, barY + T - 5, T - 6, 2);
+        ctx.fillRect(x + 3, barY + 3, 2, T - 6);
+        ctx.fillRect(x + T - 5, barY + 3, 2, T - 6);
+        ctx.fillStyle = TRIM[z];
+        ctx.globalAlpha = 0.5;
+        ctx.fillRect(x + 5, barY + 5, T - 10, 1);
+        ctx.globalAlpha = 1;
       }
     }
 
-    // ---------------------------------------------------------------- water: stream from the forest, under the bridge, a stone channel
-    // along the pass, then out into the lake (bottom right); shared 2-frame shimmer with the lake
-    const streamX = px(cx + 0.5);
-    const chanX = px(cx + 1) - 8;
-    const stream = new Path2D();
-    for (let y = 0; y <= py(0.9); y += 4) stream.lineTo(streamX - 20 + Math.sin(y / 17) * 4, y);
-    stream.lineTo(chanX - 5, py(1.15));
-    stream.lineTo(chanX + 5, py(1.15));
-    for (let y = py(0.9); y >= 0; y -= 4) stream.lineTo(streamX + 20 + Math.sin(y / 17) * 4, y);
-    stream.closePath();
-    const chanBend = castleTop - 14;
-    const channel: Pt[] = [
-      { x: chanX, y: py(1) },
-      { x: chanX, y: chanBend - 14 },
-      { x: chanX + 14, y: chanBend },
-      { x: px(bx + 0.4), y: chanBend + 2 },
-      { x: px(bx + 0.9), y: py(GEO.height + 0.9) },
-    ];
-    const chanPath = new Path2D();
-    smoothPath(chanPath, channel, false);
-    ctx.save();
-    ctx.strokeStyle = pat('sand');
-    ctx.lineWidth = 8;
-    ctx.stroke(stream);
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = 14;
-    ctx.strokeStyle = pat('stone');
-    ctx.stroke(chanPath);
-    ctx.strokeStyle = 'rgba(0,0,0,0.3)';
-    ctx.stroke(chanPath);
-    ctx.restore();
+    // ---------------------------------------------------------------- stone bridge on the top row between the rings: walkway deck, a
+    // carved parapet with posts on its far side, the deck edge darker where it meets the rings
+    {
+      const b = bridge;
+      ctx.fillStyle = pat('walk', b.x, b.y);
+      ctx.fillRect(b.x - 4, b.y, b.w + 8, b.h);
+      ctx.fillStyle = 'rgba(0,0,0,0.12)';
+      ctx.fillRect(b.x - 4, b.y, b.w + 8, b.h);
+      ctx.fillStyle = pat('wall', b.x, b.y - 9);
+      ctx.fillRect(b.x - 6, b.y - 9, b.w + 12, 9);
+      ctx.fillStyle = 'rgba(255,245,230,0.25)';
+      ctx.fillRect(b.x - 6, b.y - 9, b.w + 12, 1);
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fillRect(b.x - 6, b.y - 1, b.w + 12, 1);
+      for (let x = b.x - 6; x <= b.x + b.w + 2; x += Math.round(b.w / 4)) {
+        ctx.fillStyle = pat('wall', x, b.y - 14);
+        ctx.fillRect(x, b.y - 14, 6, 14);
+        ctx.fillStyle = 'rgba(255,245,230,0.3)';
+        ctx.fillRect(x, b.y - 14, 6, 1);
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.fillRect(x + 5, b.y - 13, 1, 13);
+      }
+    }
 
-    // ---------------------------------------------------------------- lake (bottom right): sand shore, tiled water, 2-frame shimmer
-    const shore: Pt[] = [
-      { x: px(bx + 0.6), y: H + 20 },
-      { x: px(bx + 0.9), y: py(GEO.height + 0.55) },
-      { x: px(bx + 3.2), y: py(GEO.height + 0.2) },
-      { x: px(bx + 6.5), y: py(GEO.height + 0.45) },
-      { x: px(GEO.width - 0.6), y: py(GEO.height + 0.05) },
-      { x: px(GEO.width + 0.5), y: py(GEO.gridH + 3.4) },
-      { x: px(GEO.width + 1.0), y: py(GEO.gridH + 2.4) },
-      { x: W + 20, y: py(GEO.gridH + 2.1) },
-      { x: W + 20, y: H + 20 },
-    ];
-    const shorePath = new Path2D();
-    smoothPath(shorePath, shore, true);
-    ctx.save();
-    ctx.lineWidth = 16;
-    ctx.strokeStyle = pat('sand');
-    ctx.stroke(shorePath);
-    ctx.restore();
+    if (this.scene.textures.exists(GROUND)) this.scene.textures.remove(GROUND);
+    this.scene.textures.addCanvas(GROUND, canvas)!.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    this.scene.add.image(0, 0, GROUND).setOrigin(0, 0).setDepth(D.ground);
+
+    // ---------------------------------------------------------------- water: dark tiled water, a stream from the top edge under the
+    // bridge, soft mist and darker edges, two frames (shimmer)
+    const mist = document.createElement('canvas');
+    mist.width = W;
+    mist.height = H;
+    const mg = mist.getContext('2d')!;
+    const mimg = mg.createImageData(W, H);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const n = 0.6 * vnoise(x, y, 90, 41) + 0.4 * vnoise(x, y, 33, 42);
+        const edge = Math.min(x, W - 1 - x, y, H - 1 - y) / 120; // 0 at the canvas edge
+        const k = (y * W + x) * 4;
+        const fog = Math.max(0, n - 0.45) * 0.55;
+        const dark = Math.max(0, 1 - edge) * 0.35;
+        // mist: light blue-grey veils; edges: darker
+        mimg.data[k] = 190 * fog / (fog + dark + 1e-6);
+        mimg.data[k + 1] = 205 * fog / (fog + dark + 1e-6);
+        mimg.data[k + 2] = 215 * fog / (fog + dark + 1e-6);
+        mimg.data[k + 3] = Math.round(255 * Math.min(0.6, fog + dark));
+      }
+    }
+    mg.putImageData(mimg, 0, 0);
     WATER.forEach((key, f) => {
       const c = document.createElement('canvas');
       c.width = W;
       c.height = H;
       const g = c.getContext('2d')!;
+      g.imageSmoothingEnabled = false;
       g.fillStyle = g.createPattern(this.frameCanvas(f ? 'water_b' : 'water'), 'repeat')!;
-      g.strokeStyle = g.fillStyle;
-      g.fill(shorePath);
-      g.fill(stream);
-      g.lineJoin = 'round';
-      g.lineWidth = 8;
-      g.stroke(chanPath);
+      g.fillRect(0, 0, W, H);
+      g.fillStyle = 'rgba(4,14,22,0.28)'; // calmer, darker than the boards
+      g.fillRect(0, 0, W, H);
+      g.drawImage(mist, 0, 0);
       if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
       this.scene.textures.addCanvas(key, c)!.setFilter(Phaser.Textures.FilterMode.NEAREST);
       this.water.push(this.scene.add.image(0, 0, key).setOrigin(0, 0).setDepth(D.water).setVisible(f === 0));
     });
 
-    // ---------------------------------------------------------------- farm fields (bottom left)
-    const fields = [
-      [16, py(GEO.height + 0.35), 190, 92],
-      [220, py(GEO.height + 0.1), 170, 70],
-      [220, py(GEO.height + 1.75), 150, 64],
-    ];
-    for (const [x, y, w, h] of fields) {
-      ctx.fillStyle = 'rgba(0,0,0,0.22)';
-      ctx.fillRect(x + 3, y + 3, w, h);
-      ctx.fillStyle = pat('sand');
-      ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
-      ctx.fillStyle = pat('farmland');
-      ctx.fillRect(x, y, w, h);
-    }
-
     // ---------------------------------------------------------------- props
-    // nothing may cover cells, barracks (and their label), the pass, the road or the UI panels beside the castle
-    const R = (x: number, y: number, w: number, h: number) => new Phaser.Geom.Rectangle(x, y, w, h);
-    const castleF = this.has('castle_0') ? this.scene.textures.getFrame(ATLAS, 'castle_0') : null;
-    const blocked: Phaser.Geom.Rectangle[] = [
-      ...[0, bx].map((ox) => R(px(ox), py(0), ringW * T, (GEO.gridH + 2) * T)), // loops + cells
-      ...[0, bx].map((ox) => R(px(ox), barY - 16, 9 * T, T + 16)), // barracks + label
-      R(px(cx - 1), py(0), 3 * T, py(GEO.height) - py(0)), // pass + center cells
-    ];
-    if (castleF) {
-      // same placement as the HP / center panels in the scene (castle bounds, panels at 55% height)
-      const cw = castleF.cutWidth;
-      const ch = castleF.cutHeight;
-      const cb = R(Math.round(px(GEO.castle.x)) - cw / 2, Math.round(py(GEO.castle.y + 2.55)) - ch, cw, ch);
-      const midY = cb.y + ch * 0.55;
-      blocked.push(R(cb.right + 4, midY - 22, 120, 44), R(cb.x - 100, midY - 22, 96, 44));
-    }
     const props: Prop[] = [];
     const add = (frame: string, x: number, y: number, o: Partial<Prop> = {}) => {
-      if (!this.has(frame)) return;
-      const f = this.scene.textures.getFrame(ATLAS, frame);
-      const box = R(x - f.cutWidth / 2, y - f.cutHeight, f.cutWidth, f.cutHeight);
-      if (!o.free && blocked.some((b) => Phaser.Geom.Intersects.RectangleToRectangle(b, box))) return;
-      props.push({ frame, x: Math.round(x), y: Math.round(y), shadow: 1, ...o });
+      if (this.has(frame)) props.push({ frame, x: Math.round(x), y: Math.round(y), shadow: 1, ...o });
     };
-    // bridge over the stream
-    add('bridge', streamX, py(1) + 4, { shadow: 0, free: true });
-    // enemy camps at the spawn gates, fully inside the margins: gate tower on the lane, tents, banners, fire, palisade
-    const campXs = [px(-margin.left + 1), px(GEO.width + margin.right - 1)];
-    campXs.forEach((gx, side) => {
-      const flip = side === 1;
-      add('gate_tower', gx, laneY + 22, { flip, free: true });
-      add('tent_a', gx - (flip ? -6 : 6), py(1.1), { flip });
-      add('tent_b', gx + (flip ? -4 : 4), py(GEO.gridH + 2.0), { flip: !flip });
-      add('campfire', gx + (flip ? 18 : -18), laneY + 66, { shadow: 0.6 });
-      add('palisade', gx, py(-0.1), { flip });
-      add('banner', gx + (flip ? -30 : 30), py(midRow - 0.8), { shadow: 0.4 });
-      add('banner', gx + (flip ? -30 : 30), py(midRow + 2.2), { shadow: 0.4 });
-    });
-    // village with farms (bottom left)
-    add('house_a', 70, py(GEO.height + 2.95));
-    add('house_b', 300, py(GEO.height + 0.05));
-    add('house_a', 440, py(GEO.height + 2.95), { flip: true });
-    add('haystack', 186, py(GEO.height + 2.6));
-    add('haystack', 395, py(GEO.height + 1.55));
-    // fishing village at the lake
-    add('fish_hut', px(bx + 3.4), py(GEO.height + 0.45));
-    add('house_b', px(bx + 7.6), py(GEO.height + 0.1), { flip: true });
-    add('dock', px(bx + 5.4), py(GEO.height + 1.9), { shadow: 0 });
-    add('boat', px(bx + 7.3), py(GEO.height + 2.45), { shadow: 0 });
-    // trees: season-sized groves on fixed spots (west autumn, east green, mixed in the middle), never identical neighbours
-    const spots: Pt[] = [
-      // under the forest edge (both corners), left / right margins between the camps, around the farms and the lake
-      { x: 30, y: py(-0.25) }, { x: 1170, y: py(-0.25) },
-      { x: 26, y: py(GEO.gridH + 3.55) }, { x: 44, y: py(GEO.height - 0.3) },
-      { x: 470, y: py(GEO.height + 0.5) }, { x: 120, y: H - 6 }, { x: 330, y: H - 2 },
-      { x: 500, y: H - 4 }, { x: 405, y: py(GEO.height + 2.0) },
-      { x: px(bx + 1.6), y: py(GEO.height + 0.35) }, { x: px(GEO.width + 1.5), y: py(GEO.gridH + 2.55) },
-      { x: px(GEO.width + 0.6), y: py(GEO.gridH + 2.3) },
-    ];
-    let prev = '';
-    for (const s of spots) {
-      const autumn = hash(s.x, s.y, 5) >= season(s.x, s.y);
-      const opts = (autumn ? ['tree_autumn_a', 'tree_autumn_b', 'tree_autumn_c'] : ['tree_green_a', 'tree_green_b', 'tree_green_c']).filter((n) => n !== prev);
-      const frame = opts[Math.floor(r() * opts.length)];
-      prev = frame;
-      const tint = 0xffffff - Math.floor(r() * 3) * 0x080808; // slight shade variation
-      add(frame, s.x, s.y, { flip: r() < 0.5, tint });
-    }
-    // small decor: rocks and flowers by the paths, fallen leaves fading out across the middle
-    for (let i = 0; i < 40; i++) {
-      const x = r() * W;
-      const y = py(-0.2) + r() * (H - py(-0.2));
-      if (!this.freeSpot(x, y, shorePath, ctx, barY)) continue;
-      const autumn = hash(x, y, 9) >= season(x, y);
-      add(autumn && r() < 0.4 ? 'leaves' : r() < 0.5 ? 'rocks' : 'flowers', x, y, { shadow: 0, flip: r() < 0.5 });
-    }
-    // grass tufts along the outside of the roads (ground level, never on a cell or a barracks slot)
-    const cells: Phaser.Geom.Rectangle[] = [
-      ...[0, bx].map((ox) => R(px(ox + 1), py(1), GEO.gridW * T, GEO.gridH * T)),
-      ...[0, bx].map((ox) => R(px(ox), barY - 16, 9 * T, T + 16)),
-      R(px(cx - 1), py(1), 3 * T, (GEO.corridorBottom - GEO.corridorTop + 1) * T),
-    ];
-    const placed: Pt[] = [];
-    edgePts.sort((a, b) => hash(a.x, a.y, 3) - hash(b.x, b.y, 3)); // spread over the whole map, not scan order
-    for (const e of edgePts) {
-      const frame = hash(e.x, e.y, 13) >= season(e.x, e.y) ? 'tuft_dry' : 'tuft';
-      if (!this.has(frame) || placed.length > 140) break;
-      const f = this.frameCanvas(frame);
-      const box = R(e.x - f.width / 2, e.y - f.height + 3, f.width, f.height);
-      if (cells.some((b) => Phaser.Geom.Intersects.RectangleToRectangle(b, box))) continue;
-      if (placed.some((q) => Math.abs(q.x - e.x) < 22 && Math.abs(q.y - e.y) < 16)) continue;
-      placed.push(e);
-      ctx.drawImage(f, Math.round(box.x), Math.round(box.y));
-    }
+    // spawn gates on the lanes at the map edges
+    add('gate', px(-margin.left + 0.75), laneY + T + 4, { shadow: 0.7 });
+    add('gate', px(GEO.width + margin.right - 0.75), laneY + T + 4, { shadow: 0.7, flip: true });
+    // board corners: 홍군 red banners + bronze braziers, 청군 blue banners + stone lanterns, on small stone plinths over the water
+    const corner = (z: 0 | 1) => {
+      const r = ring(z);
+      const outer = z === 0 ? r.x : r.x + r.w;
+      const dir = z === 0 ? -1 : 1;
+      const banner = z === 0 ? 'banner_red' : 'banner_blue';
+      const light = z === 0 ? 'brazier' : 'lantern';
+      add(banner, outer + dir * 18, r.y + T * 1.6, { shadow: 0.4 });
+      add(banner, outer + dir * 18, r.y + r.h + 10, { shadow: 0.4 });
+      add(light, outer + dir * 20, laneY - 18, { shadow: 0.5 });
+      add(light, outer + dir * 20, laneY + T + 40, { shadow: 0.5 });
+    };
+    corner(0);
+    corner(1);
+    // weapon racks at the outer ends of the barracks decks
+    add('rack', px(-0.4), barY + T - 2, { shadow: 0.5 });
+    add('rack', px(GEO.width + 0.4), barY + T - 2, { shadow: 0.5, flip: true });
+    // a few trees, rocks and reeds at the edges of the water (outside the HUD corners)
+    add('pine', px(-1.3), py(-0.1));
+    add('willow', px(GEO.width + 1.2), py(-0.15), { flip: true });
+    add('pine', px(GEO.width + 1.4), py(GEO.gridH + 3.6));
+    add('willow', px(cx - 3.2), H - 4);
+    add('pine', px(cx + 5.6), H - 2, { flip: true });
+    add('rocks', px(-1.2), py(GEO.gridH + 2.2));
+    add('rocks', px(cx + 3.2), py(GEO.height + 1.9), { flip: true });
+    add('reeds', px(cx - 2.2), py(GEO.height + 1.2));
+    add('reeds', px(GEO.width + 0.9), py(GEO.gridH + 2.4), { flip: true });
+    add('reeds', px(-0.9), py(0.2), { flip: true });
 
-    // soft shadows (bottom-right of each prop: light from the top-left), into the ground
+    // soft shadows (bottom-right of each prop) on a layer just above the ground
+    const sh = this.scene.add.graphics().setDepth(D.ground + 0.5);
     for (const p of props) {
       if (!p.shadow) continue;
       const f = this.scene.textures.getFrame(ATLAS, p.frame);
       const w = f.cutWidth * 0.8 * p.shadow;
-      const grd = ctx.createRadialGradient(p.x + 6, p.y - 2, 1, p.x + 6, p.y - 2, w / 2);
-      grd.addColorStop(0, 'rgba(0,0,0,0.38)');
-      grd.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = grd;
-      ctx.save();
-      ctx.translate(p.x + 6, p.y - 2);
-      ctx.scale(1, 0.35);
-      ctx.translate(-(p.x + 6), -(p.y - 2));
-      ctx.beginPath();
-      ctx.arc(p.x + 6, p.y - 2, w / 2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      sh.fillStyle(0x000000, 0.28);
+      sh.fillEllipse(p.x + 6, p.y - 2, w, w * 0.32);
     }
-    if (this.scene.textures.exists(GROUND)) this.scene.textures.remove(GROUND);
-    this.scene.textures.addCanvas(GROUND, canvas)!.setFilter(Phaser.Textures.FilterMode.NEAREST);
-    this.scene.add.image(0, 0, GROUND).setOrigin(0, 0).setDepth(D.ground);
-
     for (const p of props) {
       const img = this.scene.add.image(p.x, p.y, ATLAS, p.frame).setOrigin(0.5, 1).setDepth(D.decor + p.y / 1000).setFlipX(!!p.flip);
-      if (p.tint) img.setTint(p.tint);
-      if (p.frame === 'banner') this.gateBanners.push(img);
-      if (p.frame === 'campfire') this.fires.push(img);
+      if (p.frame === 'brazier') this.fires.push(img);
+      if (p.frame === 'gate') this.gates.push(img);
+      if (p.frame.startsWith('banner')) this.banners.push(img);
     }
 
-    // castle: three states (intact / damaged / burning), at the end of the pass
+    // castle: three states (intact / damaged / burning), at the end of the causeway
     const castleFrame = this.has('castle_0') ? 'castle_0' : 'castle';
-    this.castle = this.scene.add
-      .image(Math.round(px(GEO.castle.x)), Math.round(py(GEO.castle.y + 2.55)), ATLAS, castleFrame)
-      .setOrigin(0.5, 1)
-      .setDepth(D.castle);
+    this.castle = this.scene.add.image(Math.round(px(GEO.castle.x)), castleBottom, ATLAS, castleFrame).setOrigin(0.5, 1).setDepth(D.castle);
 
     // debug: native-resolution snapshot of the whole map (WebP data URL), for docs/screenshots
     (window as unknown as { __mapShot: () => Promise<string> }).__mapShot = () =>
       new Promise((res) => this.scene.game.renderer.snapshot((img) => res((img as HTMLImageElement).src), 'image/webp', 0.92));
-    return true;
-  }
-
-  /** Free ground for small decor: not on roads, cells, the pass, barracks, water or the castle. */
-  private freeSpot(x: number, y: number, shorePath: Path2D, ctx: CanvasRenderingContext2D, barY: number) {
-    const { T, px, py } = this.L;
-    const tx = (x - px(0)) / T;
-    const ty = (y - py(0)) / T;
-    if (tx > -0.5 && tx < GEO.width + 0.5 && ty > -0.4 && ty < GEO.gridH + 2.4) return false;
-    if (y > barY - 6 && y < barY + T + 6) return false;
-    if (tx > GEO.corridorX - 2 && tx < GEO.corridorX + 3) return false;
-    if (ctx.isPointInPath(shorePath, x, y)) return false;
     return true;
   }
 
@@ -615,14 +450,17 @@ export class MapArt {
       if (now < this.flashUntil) this.castle.setTintFill(0xffffff);
       else this.castle.clearTint();
     }
-    // campfires flicker
-    for (const [i, f] of this.fires.entries()) f.setScale(1, 1 + 0.06 * Math.sin(now / 90 + i * 2));
+    // braziers flicker, banners sway a little
+    for (const [i, f] of this.fires.entries()) f.setScale(1, 1 + 0.05 * Math.sin(now / 90 + i * 2));
+    for (const [i, b] of this.banners.entries()) b.setScale(1 + 0.02 * Math.sin(now / 700 + i), 1);
+    // spawn gates take the colour of this round's enemy faction (a faint tint)
     if (faction !== this.faction) {
       this.faction = faction;
-      const c = LOOK.factionColor[faction % LOOK.factionColor.length];
-      for (const b of this.gateBanners) b.setTint(c);
+      const c = Phaser.Display.Color.IntegerToColor(LOOK.factionColor[faction % LOOK.factionColor.length]);
+      const t = Phaser.Display.Color.GetColor(Math.round(200 + c.red * 0.22), Math.round(200 + c.green * 0.22), Math.round(200 + c.blue * 0.22));
+      for (const g of this.gates) g.setTint(t);
     }
-    const frame = Math.floor(now / 600) % 2;
+    const frame = Math.floor(now / 700) % 2;
     this.water.forEach((w, i) => w.setVisible(i === frame));
   }
 }

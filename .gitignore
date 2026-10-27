@@ -43,3 +43,5 @@ art/audio/candidates/**/*.wav
 art/audio/candidates/**/*.flac
 art/audio/candidates/**/*.zip
 art/audio/__pycache__/
+art/arena/raw/
+art/arena/*.log
