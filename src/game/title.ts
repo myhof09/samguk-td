@@ -165,6 +165,7 @@ export function mountTitle(server: string, onEnter: () => void) {
           <button class="tbtn" id="thelp">게임 방법</button>
           <button class="tbtn" id="tcred">크레딧</button>
           <button class="tbtn" id="tset">설정</button>
+          <button class="tbtn wide" id="tmap4">4인 협동 맵 (미리보기)</button>
         </div>
       </div>`;
     root.querySelector<HTMLButtonElement>('#tgo')!.onclick = () => {
@@ -177,6 +178,8 @@ export function mountTitle(server: string, onEnter: () => void) {
     root.querySelector<HTMLButtonElement>('#thelp')!.onclick = showManual;
     root.querySelector<HTMLButtonElement>('#tcred')!.onclick = showCredits;
     root.querySelector<HTMLButtonElement>('#tset')!.onclick = showSettings;
+    // the 4-player co-op map: a preview page (map only, no game yet)
+    root.querySelector<HTMLButtonElement>('#tmap4')!.onclick = () => (location.href = `${location.pathname}?map4`);
   };
   render();
 }

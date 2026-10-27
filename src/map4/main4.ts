@@ -125,11 +125,12 @@ export function startMap4() {
   // controls: my zone, 전체 보기, the numbers
   const bar = document.createElement('div');
   bar.className = 'm4bar';
-  bar.innerHTML = `<b>4인 협동 맵 (시제품)</b>
+  bar.innerHTML = `<b>4인 협동 맵 (미리보기 · 아직 플레이 불가)</b>
     <span class="m4zones">${TEAM4.map((t, i) => `<button data-z="${i + 1}" style="--c:${t.css}">${i + 1} ${t.name}</button>`).join('')}</span>
     <button data-z="0" class="m4all">전체 보기</button>
     <button data-s="1" class="m4speed">x1</button><button data-s="4" class="m4speed">x4</button>
-    <button class="m4info">수치</button>`;
+    <button class="m4info">수치</button>
+    <button class="m4back">돌아가기</button>`;
   document.body.append(bar);
   const info = document.createElement('div');
   info.className = 'm4panel';
@@ -182,6 +183,7 @@ export function startMap4() {
       scene()?.setSpeed(Number(b.dataset.s));
       bar.querySelectorAll('.m4speed').forEach((x) => x.classList.toggle('on', x === b));
     } else if (b.classList.contains('m4info')) info.hidden = !info.hidden;
+    else if (b.classList.contains('m4back')) location.href = location.pathname; // back to the game's title
   });
   const params = new URLSearchParams(location.search);
   const startZone = Number(params.get('zone') ?? 1);
