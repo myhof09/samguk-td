@@ -50,6 +50,7 @@ export interface Layout4 {
   px: (x: number) => number;
   py: (y: number) => number;
   barY?: (zone: number) => number; // the game: each player's barracks deck under its zone (px, top)
+  sea?: number; // the game: plain water this far (px) past the map on every side (a panned or zoomed-out camera never shows black)
 }
 
 /** The preview page's layout: the map with M tiles of water around it. */
@@ -91,7 +92,7 @@ export function drawMap4(scene: Phaser.Scene, m: Map4, L: Layout4): Drawn4 {
       const edge = Math.min(x, W - 1 - x, y, H - 1 - y) / 120;
       const k = (y * W + x) * 4;
       const fog = Math.max(0, n - 0.45) * 0.55;
-      const dark = Math.max(0, 1 - edge) * 0.35;
+      const dark = L.sea ? 0 : Math.max(0, 1 - edge) * 0.35; // no dark rim when the water goes on past the map
       mi.data[k] = (190 * fog) / (fog + dark + 1e-6);
       mi.data[k + 1] = (205 * fog) / (fog + dark + 1e-6);
       mi.data[k + 2] = (215 * fog) / (fog + dark + 1e-6);
@@ -114,6 +115,18 @@ export function drawMap4(scene: Phaser.Scene, m: Map4, L: Layout4): Drawn4 {
     scene.textures.addCanvas(k, c)!.setFilter(Phaser.Textures.FilterMode.NEAREST);
     water.push(scene.add.image(0, 0, k).setOrigin(0, 0).setDepth(-31).setVisible(f === 0));
   });
+  if (L.sea) {
+    const sea = L.sea;
+    ['m4sea0', 'm4sea1'].forEach((k, f) => {
+      if (scene.textures.exists(k)) scene.textures.remove(k);
+      const t = fc(f ? 'water_b' : 'water');
+      scene.textures.addCanvas(k, t)!.setFilter(Phaser.Textures.FilterMode.NEAREST);
+      const ts = scene.add.tileSprite(-sea, -sea, W + 2 * sea, H + 2 * sea, k).setOrigin(0, 0).setDepth(-33).setVisible(f === 0);
+      ts.setTilePosition((((-sea) % t.width) + t.width) % t.width, (((-sea) % t.height) + t.height) % t.height);
+      water.push(ts as unknown as Phaser.GameObjects.Image);
+    });
+    scene.add.rectangle(-sea, -sea, W + 2 * sea, H + 2 * sea, 0x040e16, 0.28).setOrigin(0, 0).setDepth(-32);
+  }
   scene.time.addEvent({ delay: 700, loop: true, callback: () => water.forEach((w) => w.setVisible(!w.visible)) });
 
   // ---------------------------------------------------------------- the stone platform: rings, lanes, shared roads and cells, plaza

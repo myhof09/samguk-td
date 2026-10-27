@@ -298,10 +298,11 @@ export class GameScene extends Phaser.Scene {
     this.castleBar = undefined;
     this.flashRect = undefined;
     this.camView = '';
+    this.pan = null;
     this.cameras.main.setZoom(1).setScroll(0, 0).removeBounds();
     for (const def of this.hasSprite) this.textures.get(spriteKey(def)).setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.art = MODE4
-      ? new MapArt4(this, MAP4, { T, M: MARGIN.left, W: WORLD_W, H: WORLD_H, px, py, barY })
+      ? new MapArt4(this, MAP4, { T, M: MARGIN.left, W: WORLD_W, H: WORLD_H, px, py, barY, sea: 40 * T })
       : new MapArt(this, { T, px, py, barY: BAR_Y, margin: MARGIN });
     if (MODE4) this.frameCamera();
     if (!this.art.draw()) this.drawShapes(); // no atlas: placeholder shapes
@@ -458,6 +459,8 @@ export class GameScene extends Phaser.Scene {
 
   private onDown(p: Phaser.Input.Pointer) {
     const c = this.client;
+    // 4-player map: a drag that does not start on one of my units pans the camera (players and spectators)
+    if (MODE4) this.pan = { x: p.x, y: p.y, sx: this.cameras.main.scrollX, sy: this.cameras.main.scrollY, on: false };
     const sp = this.spotAt(p.worldX, p.worldY);
     const there = sp ? this.unitAtSpot(sp) : undefined;
     if (p.rightButtonDown()) {
@@ -471,13 +474,30 @@ export class GameScene extends Phaser.Scene {
     }
     if ((sp.zone !== c.team && sp.zone !== CENTER_ZONE) || (there && there.team !== c.team)) {
       if (there) c.selected = there.id; // inspect only
-      else c.addLog(`좌석 ${c.seat}은(는) ${sp.zone === 0 ? 'A' : 'B'}구역을 조작할 수 없습니다`, 'warn');
+      else if (!MODE4) c.addLog(`좌석 ${c.seat}은(는) ${sp.zone === 0 ? 'A' : 'B'}구역을 조작할 수 없습니다`, 'warn');
       return;
     }
     if (there) this.press = { unit: there.id, x: p.x, y: p.y, dragging: false };
   }
 
   private onMove(p: Phaser.Input.Pointer) {
+    const pan = this.pan;
+    if (pan && !this.press && p.isDown) {
+      if (!pan.on && Math.hypot(p.x - pan.x, p.y - pan.y) > DRAG_PX) {
+        pan.on = true;
+        this.input.setDefaultCursor('grabbing');
+      }
+      if (pan.on) {
+        // keep the view's center over the map
+        const cam = this.cameras.main;
+        const hw = cam.width / 2 / cam.zoom;
+        const hh = cam.height / 2 / cam.zoom;
+        const cx = Math.max(0, Math.min(WORLD_W, pan.sx + hw - (p.x - pan.x) / cam.zoom));
+        const cy = Math.max(0, Math.min(WORLD_H, pan.sy + hh - (p.y - pan.y) / cam.zoom));
+        cam.setScroll(cx - hw, cy - hh);
+      }
+      return;
+    }
     if (!this.press || !p.isDown) return;
     if (!this.press.dragging && Math.hypot(p.x - this.press.x, p.y - this.press.y) > DRAG_PX) {
       this.press.dragging = true;
@@ -488,6 +508,12 @@ export class GameScene extends Phaser.Scene {
   private onUp(p: Phaser.Input.Pointer) {
     const c = this.client;
     const s = c.sim;
+    const panned = this.pan?.on;
+    this.pan = null;
+    if (panned) {
+      this.input.setDefaultCursor('default');
+      return; // the end of a camera drag is not a click
+    }
     if (p.rightButtonReleased()) return;
     const press = this.press;
     this.cancelPress();
@@ -914,6 +940,7 @@ export class GameScene extends Phaser.Scene {
 
   /** 4-player map: the camera on my zone (its board, barracks and exit road), or the whole map (전체 보기). */
   private camView = '';
+  private pan: { x: number; y: number; sx: number; sy: number; on: boolean } | null = null; // camera drag (4-player map)
   private listening = false;
   frameCamera() {
     if (!MODE4) return;
@@ -924,7 +951,8 @@ export class GameScene extends Phaser.Scene {
     const cam = this.cameras.main;
     cam.removeBounds();
     let box: { x: number; y: number; w: number; h: number };
-    if (c.view4All) box = { x: 0, y: 0, w: WORLD_W, h: WORLD_H };
+    // 전체 보기: the map itself (zones, gate houses at the lanes' ends, the castle), without the water around it
+    if (c.view4All) box = { x: px(-2.6), y: py(-1.3), w: (G.width + 5.2) * T, h: (G.height + 2.9) * T };
     else {
       const z = c.team;
       const ox = G.zoneOffsetX[z];
@@ -934,8 +962,9 @@ export class GameScene extends Phaser.Scene {
       const x1 = left ? G.corridorX + 2 : ox + G.gridW + 3;
       box = { x: px(x0), y: py(oy - 0.5), w: (x1 - x0) * T, h: barY(z) + T + 8 - py(oy - 0.5) };
     }
-    // fit into the space the 2-player map uses on the canvas (the HUD panels sit around it)
-    const room = { x: MX, y: MY, w: GEO.width * T, h: BAR_Y + T - MY };
+    // fit into the space the 2-player map uses on the canvas (the HUD panels sit around it); 전체 보기 takes all of
+    // the free space: under the top bar, left of the right-hand panels, above the bottom-left panels
+    const room = c.view4All ? { x: 8, y: 40, w: 944, h: 494 } : { x: MX, y: MY, w: GEO.width * T, h: BAR_Y + T - MY };
     const zoom = Math.min(room.w / box.w, room.h / box.h);
     cam.setZoom(zoom);
     cam.centerOn(box.x + box.w / 2 + (CANVAS_W / 2 - (room.x + room.w / 2)) / zoom, box.y + box.h / 2 + (CANVAS_H / 2 - (room.y + room.h / 2)) / zoom);
