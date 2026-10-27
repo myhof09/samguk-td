@@ -70,11 +70,15 @@ function matchupHtml(enemy: Category): string {
 }
 
 /** The coming boss (round before it) or the live one: name, category and the categories that counter it. */
+const BOSS_WARN_ROUNDS = 3; // the boss line and the counter highlight start this many rounds before a boss
+/** "3라운드 뒤 보스", "2라운드 뒤 보스", "다음 보스", "보스" (alive). */
+const bossLabel = (inRounds: number) => (inRounds === 0 ? '보스' : inRounds === 1 ? '다음 보스' : `${inRounds}라운드 뒤 보스`);
+
 function bossLine(s: Client['sim']): string {
-  const b = bossAhead(s);
+  const b = bossAhead(s, BOSS_WARN_ROUNDS);
   if (!b) return '';
   const good = countersOf(b.category).map((c) => `${catSpan(c)} <b class="up2">+${Math.round((counterMultiplier(c, b.category, true) - 1) * 100)}%</b>`);
-  return `<div class="bossline">${b.round === s.round ? '보스' : '다음 보스'}: <b>${BOSS_NAME[b.round] ?? ''}</b> (${catSpan(b.category)}) — 유리: ${good.join(', ')}</div>`;
+  return `<div class="bossline">${bossLabel(b.inRounds)}: <b>${BOSS_NAME[b.round] ?? ''}</b> (${catSpan(b.category)}) — 유리: ${good.join(', ')}</div>`;
 }
 
 const ENEMY_TIER_KO: Record<string, string> = { normal: '일반', rare: '희귀', elite: '정예', legend: '전설', boss: '보스' };
@@ -568,11 +572,11 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       chip(isBossRound(s.round) && s.phase === 'running' ? '보스' : '시간', phase) +
       `<span class="chip hp"><i>성</i><span class="hpbar"><span class="${hpCls}" style="width:${Math.max(0, hpFrac) * 100}%"></span></span><b>${s.castleHp}/${BALANCE.castle.hp}</b></span>` +
       chip('남은 적', `${s.enemies.length}`) +
-      (s.round < BALANCE.rounds.total
-        ? isBossRound(s.round + 1)
-          ? `<span class="chip bosschip"><i>다음 보스</i>${BOSS_NAME[s.round + 1] ?? ''} ${catSpan(s.nextCategory)}<i>유리</i>${countersOf(s.nextCategory).map(catSpan).join(' ')}</span>`
-          : `<span class="chip"><i>다음</i>${catSpan(s.nextCategory)}</span>`
-        : '') +
+      (s.round < BALANCE.rounds.total && !isBossRound(s.round + 1) ? `<span class="chip"><i>다음</i>${catSpan(s.nextCategory)}</span>` : '') +
+      ((b) =>
+        b && b.inRounds > 0
+          ? `<span class="chip bosschip"><i>${bossLabel(b.inRounds)}</i>${BOSS_NAME[b.round] ?? ''} ${catSpan(b.category)}<i>유리</i>${countersOf(b.category).map(catSpan).join(' ')}</span>`
+          : '')(bossAhead(s, BOSS_WARN_ROUNDS)) +
       (net ? chip('관전', `${net.spectators}명`) : '') +
       (paused ? '<span class="chip warnchip">일시정지</span>' : '') +
       (speed !== 1 ? `<span class="chip">x${speed}</span>` : '') +

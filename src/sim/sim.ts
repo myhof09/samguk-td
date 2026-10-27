@@ -102,6 +102,7 @@ export interface SimState {
   waveSpawned: number;
   waveCategory: Category;
   nextCategory: Category;
+  bossCategory: Record<number, Category>; // every boss round's category, rolled at game start (shown 3 rounds ahead)
   faction: number;
   kills: [number, number];
   leaks: number;
@@ -175,12 +176,14 @@ export function createSim(seed: number): SimState {
     waveSpawned: 0,
     waveCategory: 'sword',
     nextCategory: 'sword',
+    bossCategory: {},
     faction: 0,
     kills: [0, 0],
     leaks: 0,
     dmg: { total: [0, 0], round: [0, 0], byDef: [{}, {}] },
     stats: { draws: [0, 0], firstAncient: [0, 0], killsAt: [[0], [0]], drawsAt: [[0], [0]] },
   };
+  for (let r = BALANCE.rounds.bossEvery; r <= BALANCE.rounds.total; r += BALANCE.rounds.bossEvery) s.bossCategory[r] = CATEGORIES[randInt(s, CATEGORIES.length)];
   s.nextCategory = CATEGORIES[randInt(s, CATEGORIES.length)];
   s.nextWave = buildWave(s, 1, s.nextCategory);
   return s;
@@ -331,10 +334,16 @@ export function roundAllowance(round: number): number {
 
 export const isBossRound = (round: number) => round % BALANCE.rounds.bossEvery === 0;
 
-/** The boss to prepare for: next round's (shown during the round before it), or this round's while it lives. */
-export function bossAhead(s: SimState): { round: number; category: Category } | undefined {
-  if (isBossRound(s.round) && s.round > 0 && (s.waveSpawned < s.wave.length || s.enemies.some((e) => e.tier === 'boss'))) return { round: s.round, category: s.waveCategory };
-  if (s.round < BALANCE.rounds.total && isBossRound(s.round + 1)) return { round: s.round + 1, category: s.nextCategory };
+/**
+ * The coming boss within `within` rounds (inRounds = 1 .. within), or this round's while it lives (inRounds = 0).
+ * The HUD looks 3 rounds ahead; the smart bot prepares from the round before.
+ */
+export function bossAhead(s: SimState, within = 1): { round: number; category: Category; inRounds: number } | undefined {
+  if (isBossRound(s.round) && s.round > 0 && (s.waveSpawned < s.wave.length || s.enemies.some((e) => e.tier === 'boss'))) return { round: s.round, category: s.waveCategory, inRounds: 0 };
+  for (let k = 1; k <= within; k++) {
+    const r = s.round + k;
+    if (r <= BALANCE.rounds.total && isBossRound(r) && s.bossCategory[r]) return { round: r, category: s.bossCategory[r], inRounds: k };
+  }
   return undefined;
 }
 
@@ -599,6 +608,7 @@ function startRound(s: SimState, ev: SimEvent[]) {
   s.waveCategory = s.nextCategory;
   s.wave = s.nextWave;
   s.nextCategory = CATEGORIES[randInt(s, CATEGORIES.length)];
+  if (isBossRound(s.round + 1)) s.nextCategory = s.bossCategory[s.round + 1] ?? s.nextCategory; // rolled at game start
   s.nextWave = s.round < BALANCE.rounds.total ? buildWave(s, s.round + 1, s.nextCategory) : [];
   s.faction = (s.round - 1) % BALANCE.factions.length;
   for (const T of s.teams) T.coins += roundAllowance(s.round);

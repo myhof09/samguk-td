@@ -848,7 +848,7 @@ export class GameScene extends Phaser.Scene {
     const lossless = new Set(sel ? mergeTwins(s, sel).map((o) => o.id) : []);
     const pulse = 0.5 + 0.5 * Math.sin(now / 150);
     const slow = 0.5 + 0.5 * Math.sin(now / 420);
-    const boss = bossAhead(s); // my units that counter the coming / live boss get a red-gold frame
+    const boss = bossAhead(s, 3); // my units that counter a boss within 3 rounds (or the live one) get a red-gold frame
     const seenU = new Set<number>();
     const marks = this.marks;
     marks.clear();

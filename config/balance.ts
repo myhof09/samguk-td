@@ -174,7 +174,7 @@ export const BALANCE = {
     hpQuad: -0.016,
     // per-round HP shaping on top of the formula: [round, multiplier] points, linear in between (balance pass:
     // keeps the share of games lost per round even)
-    hpCurve: [[1, 1], [2, 1.3], [3, 2.0], [4, 2.4], [5, 2.4], [6, 2.15], [7, 1.9], [8, 1.75], [9, 1.6], [10, 0.42], [11, 0.86], [13, 0.99], [15, 0.96], [19, 0.93], [20, 0.6], [21, 0.8], [25, 0.82], [29, 0.81], [30, 0.82], [31, 0.79], [39, 0.87], [40, 1.35], [41, 0.98], [49, 1.08], [50, 1.95], [51, 1.36], [59, 1.48], [60, 2.6]] as [number, number][],
+    hpCurve: [[1, 1], [2, 1.3], [3, 2.0], [4, 2.4], [5, 2.4], [6, 2.15], [7, 1.9], [8, 1.75], [9, 1.6], [10, 0.42], [11, 0.86], [13, 0.99], [15, 0.96], [19, 0.93], [20, 0.6], [21, 0.8], [25, 0.82], [29, 0.81], [30, 0.92], [31, 0.85], [39, 0.94], [40, 1.45], [41, 1.06], [49, 1.17], [50, 2.25], [51, 1.47], [59, 1.6], [60, 3.1]] as [number, number][],
     tierHp: { normal: 1, rare: 3, elite: 7, legend: 16, boss: 11 } as Record<EnemyTier, number>,
     speed: { normal: 2.0, rare: 1.9, elite: 1.8, legend: 1.7, boss: 1.3 } as Record<EnemyTier, number>, // tiles/s
     killCoins: { normal: 0, rare: 1, elite: 1, legend: 2, boss: 5 } as Record<EnemyTier, number>,
