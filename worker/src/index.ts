@@ -382,6 +382,8 @@ export class Room extends DurableObject<Env> {
         return this.changed();
       case 'start':
         if (!canStart(this.book, a.pid)) return this.send(ws, { t: 'reject', reason: '모두 출진 준비를 해야 시작할 수 있어요' });
+        // 서버 패치 중: nobody starts a new game (players already connected included)
+        if (await this.lobby().maintenance().catch(() => '')) return this.send(ws, { t: 'reject', reason: '서버 패치 중이라 게임을 시작할 수 없어요' });
         if (this.roomNo === 2 && !(await this.lobby().roomOpen(2).catch(() => true))) return this.send(ws, { t: 'reject', reason: '오늘은 방 1개만 열려 있습니다 (방 1을 이용해 주세요)' });
         return this.startGame();
       case 'surrender':
