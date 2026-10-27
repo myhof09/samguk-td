@@ -77,3 +77,23 @@ describe('dense waves', () => {
     expect(spawned.length).toBeGreaterThan(2);
   });
 });
+
+describe('late enemy HP', () => {
+  // the ramp from round 40 multiplies everything else (curve, 51+ x1.10, 55-60 factors); rounds 1-39 untouched
+  const b = BALANCE.enemies as { hpRampStep: number };
+  const without = (round: number, tier: 'normal' | 'boss') => {
+    const step = b.hpRampStep;
+    b.hpRampStep = 0;
+    try {
+      return enemyMaxHp(round, tier);
+    } finally {
+      b.hpRampStep = step;
+    }
+  };
+  it('x(1 + 0.03 x (round - 39)) from round 40 (bosses too), nothing before', () => {
+    for (const round of [1, 20, 39]) expect(enemyMaxHp(round, 'normal')).toBe(without(round, 'normal'));
+    for (const [round, k] of [[40, 1.03], [41, 1.06], [42, 1.09], [50, 1.33], [55, 1.48], [60, 1.63]] as const) {
+      for (const tier of ['normal', 'boss'] as const) expect(enemyMaxHp(round, tier) / without(round, tier)).toBeCloseTo(k, 4);
+    }
+  });
+});

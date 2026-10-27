@@ -80,9 +80,9 @@ export const BALANCE = {
     attackByTier: [1000, 3000, 9000, 27000, 81000, 324000],
     sellRefundByTier: [1, 2, 3, 8, 20, 50],
     // 2026-10-27: tiers 일반..전설 attack 1.14x faster and DPS x1.30 (each hit's damage corrects the cooldown's
-    // rounding to whole ticks, so DPS is exactly x1.30); 고대: hits x0.80, speed unchanged
+    // rounding to whole ticks, so DPS is exactly x1.30); 고대: hits x0.80, speed unchanged; then 고대 hits x1.10 (0.88)
     tierSpeed: [1.14, 1.14, 1.14, 1.14, 1.14, 1],
-    tierDps: [1.3, 1.3, 1.3, 1.3, 1.3, 0.8],
+    tierDps: [1.3, 1.3, 1.3, 1.3, 1.3, 0.88],
     // Roles (cooldown s, range tiles). melee = road-side cells only.
     byCategory: {
       sword: { cooldown: 0.6, range: 1.5, melee: true, dpsRatio: 1.5 }, // fast hits, top single-target DPS
@@ -196,6 +196,9 @@ export const BALANCE = {
     // and from round 51 on (bosses and 추악 included): x1.10 on top of everything else
     hpLateFrom: 51,
     hpLateMult: 1.1,
+    // and from round 40 on: x(1 + hpRampStep x (round - 39)), 40: x1.03 ... 60: x1.63 (bosses and 추악 included)
+    hpRampFrom: 40,
+    hpRampStep: 0.03,
     tierHp: { normal: 1, rare: 3, elite: 7, legend: 16, boss: 11 } as Record<EnemyTier, number>,
     speed: { normal: 2.0, rare: 1.9, elite: 1.8, legend: 1.7, boss: 1.3 } as Record<EnemyTier, number>, // tiles/s
     killCoins: { normal: 0, rare: 1, elite: 1, legend: 2, boss: 5 } as Record<EnemyTier, number>,

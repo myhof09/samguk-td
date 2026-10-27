@@ -33,7 +33,7 @@ export const YISUNSIN_SCENARIO = `
   for (let i = 0; i < 900; i++) {
     if (i % 15 === 0) {
       const p = sim.pointAt(sim.GEO.paths[0], 0);
-      s.enemies.push({ id: s.nextId++, side: 0, tier: 'normal', category: cats[i % 5], faction: 0, hp: 9e4, maxHp: 9e4, dist: 0, x: p.x, y: p.y, area: p.area, slowTicks: 0, slow: 0 });
+      s.enemies.push({ id: s.nextId++, side: 0, tier: 'normal', category: cats[i % 5], faction: 0, hp: 5e8, maxHp: 5e8, dist: 0, x: p.x, y: p.y, area: p.area, slowTicks: 0, slow: 0 });
     }
     sim.step(s);
   }
