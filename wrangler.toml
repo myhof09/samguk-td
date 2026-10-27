@@ -1,0 +1,9 @@
+# Pages project (samguk-td): `wrangler pages deploy dist` reads this for the Functions' bindings.
+# The room Worker has its own config: worker/wrangler.jsonc.
+name = "samguk-td"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-10-01"
+
+[[services]]
+binding = "ROOM_WORKER"
+service = "samguk-td-room"

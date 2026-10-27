@@ -47,6 +47,14 @@ const CMD_TYPES = new Set(['draw', 'place', 'store', 'merge', 'keep', 'sell', 'u
 const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?samguk-td\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const teamOf = (seat: number) => (seat === 1 ? 0 : 1);
 
+// Objects live in Asia-Pacific (players are in Korea): a location hint only applies when an object is first created,
+// so they have new names. The old Lobby ('main', SJC) keeps its data as a backup; the new one copies it on first start.
+const APAC = { locationHint: 'apac' } as const;
+const LOBBY_NAME = 'main-apac';
+const OLD_LOBBY_NAME = 'main';
+const lobbyOf = (env: Env) => env.LOBBY.get(env.LOBBY.idFromName(LOBBY_NAME), APAC);
+const roomOf = (env: Env, no: number) => env.ROOM.get(env.ROOM.idFromName(no === 2 ? `${ROOM_CODE}-2-apac` : `${ROOM_CODE}-apac`), APAC);
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
@@ -63,7 +71,7 @@ export default {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
       if (req.method !== (post ? 'POST' : 'GET')) return new Response(null, { status: 405, headers: cors });
       if (post && origin && !cors['Access-Control-Allow-Origin']) return new Response('forbidden', { status: 403 });
-      const res = await env.LOBBY.get(env.LOBBY.idFromName('main')).fetch(req);
+      const res = await lobbyOf(env).fetch(req);
       return new Response(res.body, { status: res.status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors } });
     }
     if (!room && !lobby) return new Response('samguk-td room server', { status: 404 });
@@ -71,9 +79,9 @@ export default {
     if (!where && req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
     const origin = req.headers.get('Origin');
     if (origin && !ORIGINS.some((r) => r.test(origin))) return new Response('forbidden', { status: 403 });
-    if (lobby) return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch(req);
+    if (lobby) return lobbyOf(env).fetch(req);
     // 방 1 keeps the original object name; 방 2 is a second object of the same class
-    return env.ROOM.get(env.ROOM.idFromName(url.searchParams.get('room') === '2' ? `${ROOM_CODE}-2` : ROOM_CODE)).fetch(req);
+    return roomOf(env, url.searchParams.get('room') === '2' ? 2 : 1).fetch(req);
   },
 };
 
@@ -195,7 +203,7 @@ export class Room extends DurableObject<Env> {
     let nick = (url.searchParams.get('nick') || '').replace(/[<>&"]/g, '').trim().slice(0, 12) || '무명';
     let pub = await pubId((url.searchParams.get('u') || '').slice(0, 64) || pid);
     // an account (signed token): its nickname and records; a guest using an account's nickname gets a "~" in front
-    const who = await this.env.LOBBY.get(this.env.LOBBY.idFromName('main'))
+    const who = await lobbyOf(this.env)
       .identify((url.searchParams.get('t') || '').slice(0, 400), nick)
       .catch(() => null);
     if (who) {
@@ -649,7 +657,7 @@ export class Room extends DurableObject<Env> {
     await this.ctx.storage.put(`result:${Date.now()}`, { won, round, castleHp, ticks, players, reason: reason ?? '' });
     if (summary) {
       const games = gameRecords(summary, atEnd.filter((p) => p.pub), now);
-      if (games.length) await this.env.LOBBY.get(this.env.LOBBY.idFromName('main')).record(games).catch((e) => console.log('records failed', String(e)));
+      if (games.length) await lobbyOf(this.env).record(games).catch((e) => console.log('records failed', String(e)));
     }
   }
 
@@ -755,7 +763,7 @@ export class Room extends DurableObject<Env> {
 
   /** Something changed: tell the room (seats, host, ready deadlines) and the start screen (Lobby DO). */
   private lobby() {
-    return this.env.LOBBY.get(this.env.LOBBY.idFromName('main'));
+    return lobbyOf(this.env);
   }
 
   private changed(except?: WebSocket) {
@@ -818,6 +826,34 @@ export class Lobby extends DurableObject<Env> {
   private today: { key: string; gbs: number } | null = null; // the daily duration estimate (src/net/budget.ts)
   private secret: CryptoKey | null = null; // token signing key (one storage read per wake-up)
   private fails = new FailLimiter(); // failed log-ins per nickname / IP (memory only)
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    ctx.blockConcurrencyWhile(() => this.migrate());
+  }
+
+  /** First start of the Asia-Pacific lobby: copy every key of the old one (accounts, records, signing key, budget). */
+  private async migrate() {
+    if (await this.ctx.storage.get('migratedFrom')) return;
+    if ((await this.ctx.storage.list({ limit: 1 })).size) return; // has data: the old lobby itself (or already copied)
+    const old = this.env.LOBBY.get(this.env.LOBBY.idFromName(OLD_LOBBY_NAME));
+    let start: string | undefined;
+    let n = 0;
+    for (;;) {
+      const page = (await old.exportPage(start)) as unknown as [string, unknown][];
+      if (!page.length) break;
+      await this.ctx.storage.put(Object.fromEntries(page));
+      n += page.length;
+      start = page[page.length - 1][0] + '\0';
+    }
+    await this.ctx.storage.put('migratedFrom', { name: OLD_LOBBY_NAME, keys: n, at: Date.now() });
+    console.log('lobby migrated', n, 'keys');
+  }
+
+  /** The old lobby's storage, a page at a time (key order), for the migration above. */
+  async exportPage(start?: string): Promise<[string, unknown][]> {
+    return [...(await this.ctx.storage.list({ start, limit: 100 }))];
+  }
 
   private async key(): Promise<CryptoKey> {
     return (this.secret ??= await tokenSecret(this.ctx.storage));

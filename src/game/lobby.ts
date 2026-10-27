@@ -22,7 +22,10 @@ import { closeResult, showResult } from './result';
 
 const ROOM_SERVER: string =
   (import.meta.env.VITE_ROOM_URL as string | undefined) ??
-  (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'ws://127.0.0.1:8787' : 'wss://samguk-td-room.samguk-td.workers.dev');
+  (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)
+    ? 'ws://127.0.0.1:8787'
+    : // the site's own host (/api: Pages Function -> room Worker), so Korean players enter at the Seoul edge
+      `wss://${location.host}/api`);
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
