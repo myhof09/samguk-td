@@ -38,7 +38,7 @@ function botGame(seed: number, toRound: number): { s: SimState; plans: string[];
 describe('general quotes', () => {
   it('every general has a line; the doc is generated from the config', () => {
     const ids = [...GENERALS.rare, ...GENERALS.legend, ...GENERALS.ancient].map((g) => g.id);
-    expect(ids.length).toBe(29);
+    expect(ids.length).toBe(30);
     for (const id of ids) {
       expect(GENERAL_QUOTES[id]?.ko.length, id).toBeGreaterThan(4);
       expect(GENERAL_QUOTES[id]?.src.length, id).toBeGreaterThan(2);

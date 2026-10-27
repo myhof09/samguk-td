@@ -1032,6 +1032,37 @@ function castActive(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
       cast = true;
       break;
     }
+    case 'yisunsin': {
+      const list = near(range);
+      if (!list.length) break;
+      const K = SK.yisunsin;
+      // 천자총통: the ball lands on the enemy with the most others within the blast (ties: farthest along the road)
+      let c = list[0];
+      let best = -1;
+      for (const e of list) {
+        const n = enemiesNear(s, area, e.x, e.y, K.cannonRadius).length;
+        if (n > best || (n === best && e.dist > c.dist)) {
+          best = n;
+          c = e;
+        }
+      }
+      const b = base();
+      const blast = enemiesNear(s, area, c.x, c.y, K.cannonRadius);
+      for (const e of blast) hit(s, u, def, b, e, K.cannonMult * versus(u, def, e), false, ev);
+      ev.push({ e: 'skill', unit: u.id, id, x: c.x, y: c.y, r: K.cannonRadius, pts: flat(blast) });
+      // 거북선 돌격: every chargeEvery-th shot the ship also rams down the road, pushing the survivors back
+      u.hits = (u.hits ?? 0) + 1;
+      if (u.hits % K.chargeEvery === 0) {
+        const run = near(K.chargeRange).sort((a, o) => a.dist - o.dist || a.id - o.id);
+        for (const e of run) {
+          hit(s, u, def, b, e, K.chargeMult * versus(u, def, e), false, ev);
+          if (e.hp > 0) knockback(e, K.knockback, ev);
+        }
+        if (run.length) ev.push({ e: 'skill', unit: u.id, id: 'yisunsin_charge', x: pos.x, y: pos.y, pts: flat(run) });
+      }
+      cast = true;
+      break;
+    }
     case 'zhugeliang':
     case 'simayi': {
       const list = byDistance(near(range), pos.x, pos.y);

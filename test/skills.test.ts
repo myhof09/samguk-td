@@ -128,6 +128,33 @@ describe('generals: ancient', () => {
     expect(dmgs(run(s, 20)).length).toBeGreaterThan(0); // burning ground keeps hurting
   });
 
+  it('이순신 천자총통: the ball lands on the densest group; every 3rd shot 거북선 돌격 rams and pushes back', () => {
+    const s = sim();
+    const u = put(s, g('이순신'), 0);
+    u.cooldown = 999;
+    const d = distsNear(P0.x, P0.y, 0.3, 2.4);
+    const ld = d.find((x) => x > 1)!;
+    const lone = foe(s, ld);
+    const pack = [foe(s, d[d.length - 1]), foe(s, d[d.length - 2]), foe(s, d[d.length - 3])];
+    for (const e of [lone, ...pack]) hold(e);
+    const ev = run(s, 1);
+    const shot = skills(ev, 'yisunsin')[0] as Extract<SimEvent, { e: 'skill' }>;
+    expect(shot).toBeDefined();
+    expect(pack.some((e) => e.x === shot.x && e.y === shot.y)).toBe(true);
+    expect(pack.every((e) => e.hp < e.maxHp)).toBe(true);
+    expect(lone.hp).toBe(lone.maxHp);
+    expect(skills(ev, 'yisunsin_charge').length).toBe(0);
+    for (let i = 0; i < 2; i++) {
+      u.skillCd = 0;
+      const ev2 = run(s, 1);
+      if (i === 1) {
+        expect(skills(ev2, 'yisunsin_charge').length).toBe(1);
+        expect(lone.hp).toBeLessThan(lone.maxHp);
+        expect(lone.dist).toBeLessThan(ld); // pushed back
+      }
+    }
+  });
+
   it('제갈량 팔진도: freeze 2.5 s in a large area; a boss only 30% of it', () => {
     const s = sim();
     put(s, g('제갈량'), 0).cooldown = 999;

@@ -228,5 +228,12 @@
     "cat": "spear",
     "name": "창병",
     "look": "a basic spearman soldier: the same conical straw hat as image 1, a simple tunic and trousers, a cloth belt, NO scarf (the chin and neck are visible), holding a spear upright"
+  },
+  "yisunsin": {
+    "cat": "bow",
+    "name": "이순신",
+    "styleref": "huangzhong_k_00004_.png",
+    "look": "Yi Sun-sin, admiral of Joseon Korea: a dignified stern middle-aged man with a thin black mustache and a small black goatee, wearing a long bright red Korean armor coat (dujeonggap) covered with round gold studs, gold and dark-red scale plates on the chest, gold shoulder guards shaped like lion faces, gold trim along the hems, black gloves and black boots, a black and gold Korean helmet with neck flaps, a red horsehair plume and a small gold trident finial on top, a bow and a quiver of arrows on his back, a long red Korean sword (hwando) with gold fittings in his hand. He stands in an open hatch in the middle of a small compact chibi Korean turtle ship (geobukseon), seen from the same 3/4 view, visible from the knees up. The ship is only about one and a half times as wide as his body and low: its roof is a rounded turtle-shell dome of hexagon plates covered with many sharp iron spikes (not a house roof, no roof tiles), a green-gold dragon head at the bow on the right with a little smoke from its mouth, a row of small oar holes and two cannon ports along the dark red wooden hull. He is the main subject: his head and upper body are large, the ship is smaller below him",
+    "pxlook": "Korean admiral with black mustache and goatee, long red armor coat with gold studs, gold lion shoulder guards, black and gold helmet with red plume, bow on back, red sword, standing on a small turtle ship with dragon head, spiked shell roof, oar holes, dark red wooden hull"
   }
 }

@@ -25,6 +25,7 @@ VFX rule: each skill gets 1-3 effect illustrations made with FLUX (512x512, blac
 | lubu | 여포 | cavalry | 천하무쌍 (passive + active 10s): normal hits strike 3 targets; active = charge along the road (3.5 tiles) for x6 damage | 천하무쌍 (상시 + 10초마다): 일반 공격이 적 3명을 동시에 공격, 발동 시 길을 따라 돌진해 6배 피해 | red horse afterimages along the charge line, crimson shockwave on impact |
 | zhouyu | 주유 | bow | 적벽 화공 (active 15s): 3 volleys of fire arrows along the road (x2.3 damage), burning ground for 4s (50% of his attack per second) | 적벽 화공 (15초마다): 길 한 구간에 불화살 일제 사격 (2.3배 피해), 4초 동안 불타는 땅 | arc of flaming arrows, the road catches fire (flame tiles) |
 | zhugeliang | 제갈량 | strategist | 팔진도 (active 11s): freezes all enemies in a large area (radius 2.5) for 2.5s | 팔진도 (11초마다): 넓은 범위의 적 전부를 2.5초 동안 얼림 | a glowing blue octagonal bagua diagram on the ground, rotating, enemies tinted blue |
+| yisunsin | 이순신 | bow | 천자총통 · 거북선 돌격 (active 4s): an iron cannonball on the densest group in range (x2.1 damage, radius 0.9); every 3th shot the turtle ship also rams down the road (3 tiles, x3 damage, pushes enemies back 0.4 tiles) | 천자총통 · 거북선 돌격 (4초마다): 적이 가장 몰린 곳에 쇠 포탄 (2.1배 범위 피해), 3번째마다 거북선이 길을 따라 돌격해 3배 피해 + 뒤로 밀침 | a dark iron cannonball arcs from the ship and lands with a boom, smoke and dirt; the ship charge leaves a wake of spray and dust |
 
 ## Legend (gold ring)
 

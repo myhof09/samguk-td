@@ -17,6 +17,7 @@ export interface GeneralDef {
   name: string;
   short: string; // 1-2 letter label
   category: Category;
+  faction?: string; // special faction outside the Three Kingdoms (조선: 이순신 only); color LOOK.generalFaction
 }
 
 export const BALANCE = {
@@ -108,6 +109,9 @@ export const BALANCE = {
     lubu: { targets: 3, cooldown: 10, chargeMult: 6, chargeRange: 3.5 },
     zhouyu: { cooldown: 15, mult: 2.3, radius: 0.9, step: 1.0, burnSeconds: 4, burnDps: 0.5 }, // 3 bursts along the road
     zhugeliang: { cooldown: 11, radius: 2.5, seconds: 2.5 }, // freeze
+    // 천자총통 every `cooldown` s: an iron ball on the densest group in range (splash); every chargeEvery-th shot also
+    // 거북선 돌격: the ship rams down the road (enemies within chargeRange) and pushes them back
+    yisunsin: { cooldown: 4, cannonMult: 2.1, cannonRadius: 0.9, chargeEvery: 3, chargeMult: 3, chargeRange: 3, knockback: 0.4 },
     liubei: { allyDamage: 0.15 }, // 8 neighbours
     zhangliao: { seconds: 5, mult: 1.5, slow: 0.3, slowSeconds: 1.5 }, // first seconds of each round
     zhangfei: { cooldown: 12, seconds: 1.5 }, // stun in his attack range
@@ -239,6 +243,7 @@ export const GENERALS: Record<'rare' | 'legend' | 'ancient', GeneralDef[]> = {
     { id: 'lubu', name: '여포', short: '여포', category: 'cavalry' },
     { id: 'zhouyu', name: '주유', short: '주유', category: 'bow' },
     { id: 'zhugeliang', name: '제갈량', short: '제갈', category: 'strategist' },
+    { id: 'yisunsin', name: '이순신', short: '순신', category: 'bow', faction: '조선' },
   ],
   legend: [
     { id: 'liubei', name: '유비', short: '유비', category: 'sword' },
@@ -282,6 +287,8 @@ export const LOOK = {
   } as Record<Category, number>,
   tierRingColor: [0x9e9e9e, 0xe0e0e0, 0x6fd3ff, 0xffd34d, 0xff7a3d, 0xff3df0],
   factionColor: [0xc9a227, 0x6b4a3a, 0x3a5a8c, 0x2f7d5b, 0x8c3a6a],
+  // generals' special factions (GeneralDef.faction): badge color on the unit card
+  generalFaction: { 조선: '#2f7fd0' } as Record<string, string>,
   // damage number color by counter index (same order as BALANCE.counter)
   damageColor: ['#ffffff', '#ff4d4d', '#ffb347', '#9ec5ff', '#7a8aa0'],
 };

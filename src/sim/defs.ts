@@ -16,6 +16,7 @@ export interface UnitDef {
   category: Category;
   tier: number; // index into TIERS
   skill?: string; // generals: id into BALANCE.skills (docs/generals.md)
+  faction?: string; // special faction (조선)
 }
 
 const DEFS = new Map<string, UnitDef>();
@@ -30,7 +31,7 @@ for (const category of CATEGORIES) {
 export const GENERALS_BY_TIER: UnitDef[][] = [[], [], [], [], [], []];
 for (let tier = FIRST_GENERAL_TIER; tier < TIERS.length; tier++) {
   for (const g of GENERALS[TIERS[tier] as 'rare' | 'legend' | 'ancient']) {
-    const def: UnitDef = { key: `g:${g.name}`, name: g.name, short: g.short, category: g.category, tier, skill: g.id };
+    const def: UnitDef = { key: `g:${g.name}`, name: g.name, short: g.short, category: g.category, tier, skill: g.id, ...(g.faction ? { faction: g.faction } : {}) };
     DEFS.set(def.key, def);
     GENERALS_BY_TIER[tier].push(def);
   }

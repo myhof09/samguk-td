@@ -24,5 +24,20 @@ export const BOSS_SCENARIO = `
   for (let i = 0; i < 600; i++) sim.step(s);
   return sim.hashState(s);`;
 
+// 이순신: 천자총통 splash on the densest group, 거북선 돌격 every 3rd shot with knockback, against a stream
+export const YISUNSIN_SCENARIO = `
+  const s = sim.createSim(1597);
+  s.units.push({ id: s.nextId++, team: 0, def: 'g:이순신', cell: 0, slot: -1, cooldown: 0, born: 0 });
+  s.units.push({ id: s.nextId++, team: 0, def: 'g:이순신', cell: 8, slot: -1, cooldown: 0, born: 0 });
+  const cats = ['sword', 'spear', 'cavalry', 'bow', 'strategist'];
+  for (let i = 0; i < 900; i++) {
+    if (i % 15 === 0) {
+      const p = sim.pointAt(sim.GEO.paths[0], 0);
+      s.enemies.push({ id: s.nextId++, side: 0, tier: 'normal', category: cats[i % 5], faction: 0, hp: 9e4, maxHp: 9e4, dist: 0, x: p.x, y: p.y, area: p.area, slowTicks: 0, slow: 0 });
+    }
+    sim.step(s);
+  }
+  return sim.hashState(s);`;
+
 const sim = { createSim, step, hashState, pointAt, GEO };
-for (const code of [SCENARIO, BOSS_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));
+for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));

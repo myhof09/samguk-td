@@ -22,7 +22,7 @@ U = json.load(open(os.path.join(HERE, "units.json"), encoding="utf-8"))
 CATS = ["sword", "spear", "cavalry", "bow", "strategist"]
 SOLDIER_NAMES = {"sword": ["도부수", "쌍검병", "단양병"], "spear": ["창병", "장창병", "함진영"], "cavalry": ["경기병", "철기병", "호표기"],
                  "bow": ["궁병", "연노병", "선등사"], "strategist": ["서생", "책사", "모사"]}
-GENERAL_ROWS = [("고대 (자홍)", ["caocao", "guanyu", "lubu", "zhouyu", "zhugeliang"]),
+GENERAL_ROWS = [("고대 (자홍)", ["caocao", "guanyu", "lubu", "zhouyu", "zhugeliang", "yisunsin"]),
                 ("전설 (금)", ["liubei", "zhangliao", "zhangfei", "sunce", "zhaoyun", "machao", "simayi", "luxun"]),
                 ("희귀 (보라)", ["xiahoudun", "xuchu", "weiyan", "ganning", "dianwei", "zhanghe", "xuhuang", "xiahouyuan"]),
                 ("희귀 (보라)", ["huangzhong", "taishici", "yanliang", "gongsunzan", "sunjian", "lumeng", "lusu", "guojia"])]

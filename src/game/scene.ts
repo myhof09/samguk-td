@@ -57,6 +57,8 @@ const SPRITE_URLS = import.meta.glob('../../art/sprites/soldiers/*_[0-9].png', {
 // per sprite: the old 64x64 sprite's opaque box (w, rows from its top to the frame bottom h, center offset cx), so the
 // larger uncropped sprites keep their on-screen size and place (art/units/build_big.py writes it)
 const SPRITE_METRICS = spriteMetrics as Record<string, { w: number; h: number; cx: number }>;
+/** Skill shouts shown over the general when the skill fires. */
+const SKILL_LABEL: Record<string, string> = { yisunsin: '천자총통!', yisunsin_charge: '거북선 돌격!' };
 const GENERAL_URLS = import.meta.glob('../../art/sprites/generals/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const spriteKey = (def: string) => 'spr_' + def.replace(/:/g, '_');
 
@@ -709,6 +711,10 @@ export class GameScene extends Phaser.Scene {
     if (e.e === 'dmg') {
       this.hitFlash.set(e.enemy, now + 34); // white for ~1-2 frames
       this.floatDamage(px(e.x), py(e.y) - 14, e.amount, LOOK.damageColor[e.counter], e.crit);
+    } else if (e.e === 'skill' && SKILL_LABEL[e.id]) {
+      // a shout over the general (이순신's two skills have no other sign of which one fired)
+      const u = this.unitFx(e.unit);
+      if (u) this.floatText(u.x, u.y - 34, SKILL_LABEL[e.id], '#ffd54f', 12);
     } else if (e.e === 'resist') {
       if ((this.resistShown.get(e.enemy) ?? 0) < now) {
         this.resistShown.set(e.enemy, now + 1500);

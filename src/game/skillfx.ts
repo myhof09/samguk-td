@@ -13,6 +13,7 @@ export const FX_COLOR: Record<string, number> = {
   lubu: 0xff2e2e,
   zhouyu: 0xff7a1a,
   zhugeliang: 0x3cd2ff,
+  yisunsin: 0xc8a070, // dirt / gunpowder
   liubei: 0xffa8cc,
   zhangliao: 0x3d7dff,
   zhangfei: 0x9a5cff,
@@ -60,6 +61,7 @@ const HAND_PX = 6; // attack effects start this far from the unit's center, on t
 
 /** No projectile flies longer than this (the target's hit, number and death wait for it). */
 export const MAX_FLIGHT_MS = 400;
+const CANNON_MS = 380; // 이순신's iron ball in the air
 
 export class SkillFx {
   /** Game speed (x2 / x3): projectiles fly that much faster, so the delayed hits keep pace with the sim. */
@@ -95,7 +97,7 @@ export class SkillFx {
    */
   impactDelay(e: Ev<'skill'>): number {
     if (!this.v.ready) return 0;
-    const ms = e.id === 'zhouyu' ? 250 : e.id === 'luxun' ? 160 : 0;
+    const ms = e.id === 'zhouyu' ? 250 : e.id === 'luxun' ? 160 : e.id === 'yisunsin' ? CANNON_MS : 0;
     return Math.min(MAX_FLIGHT_MS, ms) / this.timeScale;
   }
 
@@ -255,6 +257,34 @@ export class SkillFx {
             }),
           ),
         );
+        break;
+      case 'yisunsin': {
+        // 천자총통: muzzle flash and smoke at the ship, a dark iron ball on a high arc, a boom of fire, smoke and dirt
+        const u = this.view.unit(e.unit);
+        const ax = u ? u.x + (u.left ? -10 : 10) : x - 50;
+        const ay = u ? u.y - 14 : y - 50;
+        const ms = CANNON_MS / this.timeScale;
+        v.fx('flash', ax, ay, { dur: 90, s0: 0.5, tint: 0xffc060 });
+        v.fx('smoke', ax, ay, { dur: 600, s0: 0.3, s1: 0.75, a0: 0.8, vy: -18, normal: true });
+        v.arrow('proj_cannon', ax, ay, x, y, ms, 40, -1, 1.5, () => {
+          v.fx('burst', x, y, { dur: 260, s0: 0.3, s1: 0.75, tint: 0xff9a40 });
+          v.fx('ring', x, y, { dur: 340, s0: 0.2, s1: (r * 2) / 96, tint: c, a0: 0.8 });
+          for (let i = 0; i < (prefs.reduceFx ? 1 : 3); i++) v.fx('smoke', x + (i - 1) * 9, y - 4, { dur: 700, delay: i * 40, s0: 0.35, s1: 0.85, a0: 0.85, vy: -16, normal: true });
+          v.sparks(x, y, 0x7a5a36, 14, 130, 480, 2, 260); // dirt clods
+          v.sparks(x, y, 0x2a2a2e, 5, 90, 420, 2, 220);
+          v.shake(140, 0.004);
+        });
+        break;
+      }
+      case 'yisunsin_charge':
+        // 거북선 돌격: spray and dust along the run, the ship's wake as rings, a heavy ram
+        pts.forEach((p, i) => {
+          v.fx('smoke', p.x, p.y, { dur: 480, delay: i * 70, s0: 0.3, s1: 0.6, a0: 0.75, normal: true });
+          v.later((i * 70) / this.timeScale, () => v.sparks(p.x, p.y, 0xcfe6ff, 7, 120, 380, 2, 240));
+        });
+        v.chain(pts, c, 'ring', 70, 0.9);
+        v.fx('ring', x, y, { dur: 420, s0: 0.3, s1: 1.2, tint: 0xcfe6ff, a0: 0.7 });
+        v.shake(180, 0.005);
         break;
       case 'zhugeliang':
         v.fx('zhugeliang', x, y, { dur: 800, s0: 0.2, s1: (r * 2) / 128, spin: 1.6, a0: 0.95, a1: 0 });

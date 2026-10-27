@@ -36,6 +36,11 @@ export const GENERAL_TEXT: Record<string, GeneralText> = {
     ko: `적벽 화공 (${K.zhouyu.cooldown}초마다): 길 한 구간에 불화살 일제 사격 (${K.zhouyu.mult}배 피해), ${K.zhouyu.burnSeconds}초 동안 불타는 땅`,
     fx: 'arc of flaming arrows, the road catches fire (flame tiles)',
   },
+  yisunsin: {
+    en: `천자총통 · 거북선 돌격 (active ${K.yisunsin.cooldown}s): an iron cannonball on the densest group in range (x${K.yisunsin.cannonMult} damage, radius ${K.yisunsin.cannonRadius}); every ${K.yisunsin.chargeEvery}th shot the turtle ship also rams down the road (${K.yisunsin.chargeRange} tiles, x${K.yisunsin.chargeMult} damage, pushes enemies back ${K.yisunsin.knockback} tiles)`,
+    ko: `천자총통 · 거북선 돌격 (${K.yisunsin.cooldown}초마다): 적이 가장 몰린 곳에 쇠 포탄 (${K.yisunsin.cannonMult}배 범위 피해), ${K.yisunsin.chargeEvery}번째마다 거북선이 길을 따라 돌격해 ${K.yisunsin.chargeMult}배 피해 + 뒤로 밀침`,
+    fx: 'a dark iron cannonball arcs from the ship and lands with a boom, smoke and dirt; the ship charge leaves a wake of spray and dust',
+  },
   zhugeliang: {
     en: `팔진도 (active ${K.zhugeliang.cooldown}s): freezes all enemies in a large area (radius ${K.zhugeliang.radius}) for ${K.zhugeliang.seconds}s`,
     ko: `팔진도 (${K.zhugeliang.cooldown}초마다): 넓은 범위의 적 전부를 ${K.zhugeliang.seconds}초 동안 얼림`,

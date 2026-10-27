@@ -11,6 +11,7 @@ import { revealGeneral } from './announce';
 import type { Client } from './client';
 
 const PORTRAITS = import.meta.glob('../assets/portraits/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const GENERAL_SPRITES = import.meta.glob('../../art/sprites/generals/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const SOLDIERS = import.meta.glob('../../art/sprites/soldiers/*_[0-9].png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const find = (urls: Record<string, string>, file: string) => Object.entries(urls).find(([p]) => p.endsWith(`/${file}`))?.[1] ?? '';
 const TIER_COLOR = ['#9e9e9e', '#3fa34d', '#2f7fd0', '#8e3fc2', '#e0a300', '#e0389f'];
@@ -21,8 +22,12 @@ const SPIN_MS = 2900;
 
 function portraitOf(def: string): { url: string; pixel: boolean } {
   const d = getDef(def);
-  if (d.skill) return { url: find(PORTRAITS, `${d.skill}.webp`), pixel: false };
-  return { url: find(SOLDIERS, `${d.category}_${d.tier}.png`), pixel: true };
+  const concept = d.skill ? find(PORTRAITS, `${d.skill}.webp`) : '';
+  if (concept) return { url: concept, pixel: false };
+  const own = d.skill ? find(GENERAL_SPRITES, `${d.skill}.png`) : '';
+  if (own) return { url: own, pixel: true };
+  // no art yet (new general): the soldier of his category
+  return { url: find(SOLDIERS, `${d.category}_${Math.min(d.tier, 2)}.png`), pixel: true };
 }
 
 /** A random unit of the round's table (cosmetic filler for the strip: Math.random, not the sim). */

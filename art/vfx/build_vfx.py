@@ -19,7 +19,7 @@ NAMES = {
     "dianwei": "전위", "zhanghe": "장합", "xuhuang": "서황", "xiahouyuan": "하후연", "huangzhong": "황충", "taishici": "태사자",
     "yanliang": "안량", "gongsunzan": "공손찬", "sunjian": "손견", "lumeng": "여몽", "lusu": "노숙", "coin": "코인", "guojia": "곽가",
     "flash": "섬광", "ring": "충격파", "spark": "불꽃", "slash": "검 (주황)", "thrust": "창 (초록)", "streak": "기병 (빨강)",
-    "arrow": "화살 빛 (파랑)", "proj_arrow": "화살 (손 배치)", "proj_bolt": "노 볼트 (손 배치)", "burst": "책략 (보라)", "smoke": "연기",
+    "arrow": "화살 빛 (파랑)", "proj_arrow": "화살 (손 배치)", "proj_bolt": "노 볼트 (손 배치)", "proj_cannon": "포탄 (손 배치)", "burst": "책략 (보라)", "smoke": "연기",
 }
 TINT = {"slash": (255, 154, 46), "thrust": (74, 223, 90), "streak": (255, 64, 64), "arrow": (74, 144, 255), "burst": (176, 96, 255),
         "ring": (255, 255, 255)}

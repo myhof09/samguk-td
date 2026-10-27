@@ -171,5 +171,9 @@
   "proj_bolt": {
     "size": 12,
     "p": "a single short thick crossbow bolt lying horizontally pointing right, iron head on the right, short stiff vanes on the left, thick wooden shaft, large, centered"
+  },
+  "proj_cannon": {
+    "size": 8,
+    "p": "hand placed (handpixel.py): a round dark iron cannonball"
   }
 }

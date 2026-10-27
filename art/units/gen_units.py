@@ -31,6 +31,13 @@ GENERAL = ("Image 1 is the style reference: a chibi pixel-art soldier. Image 2 i
            "of image 2 in exactly the pixel art style of image 1: {style}. Take from image 2 only the identity: {look}. "
            "Do not copy image 2's drawing style, proportions or attack pose. Weapon small enough to stay fully inside "
            "the image. Plain pure white background, single character, full body.")
+# a general with no concept image (이순신): image 2 is one of OUR OWN finished general renders ("styleref"), used for the
+# style only; the character comes from the words alone (no outside image)
+GENERAL_WORDS = ("Image 1 is the style reference: a chibi pixel-art soldier. Image 2 is another general from the same game, a "
+                 "second style reference for outline, shading, pixel size and face style only: do not copy his identity, "
+                 "armor, colors or weapon. Draw a new character in exactly this pixel art style: {style}. The character: "
+                 "{look}. Head and everything fully inside the image, nothing cropped. Plain pure white background, single "
+                 "scene, full body.")
 PX_POS = ("pixel art, chibi game sprite, {look}, clean dark outline, soft shading lit from the top-left, dark brown eyes, "
           "plain white background")
 PX_NEG = "realistic, photo, 3d render, blurry, text, watermark, multiple characters, cropped, gradient background"
@@ -66,12 +73,14 @@ def klein(uid, edit=None):
         text = (f"Edit image 1: {edit[1]}. Keep everything else exactly the same: the character, face, pose, proportions, "
                 "size, framing, pixel art style and the plain white background.")
     else:
-        text = (GENERAL if "concept" in u else SOLDIER).format(style=STYLE, look=u["look"])
+        text = (GENERAL if "concept" in u else GENERAL_WORDS if "styleref" in u else SOLDIER).format(style=STYLE, look=u["look"])
         if u["cat"] == "cavalry":
             text += RIDE
         refs = [os.path.join(ROOT, "art", "ref", "approved", "src", REFS[u["cat"]])]
         if "concept" in u:
             refs.append(concept_square(u["concept"]))
+        if "styleref" in u:
+            refs.append(os.path.join(RAW, u["styleref"]))
     g = {
         "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "flux-2-klein-4b-fp8.safetensors", "weight_dtype": "default"}},
         "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": "qwen_3_4b.safetensors", "type": "flux2"}},
@@ -101,7 +110,7 @@ def klein(uid, edit=None):
 
 def repix(uid, n):
     src = os.path.join(RAW, f"{uid}_k_{int(n):05d}_.png")
-    look = U[uid]["look"] + (", solid magenta cloth" if "concept" not in U[uid] else "")
+    look = U[uid].get("pxlook", U[uid]["look"]) + (", solid magenta cloth" if "concept" not in U[uid] and "styleref" not in U[uid] else "")
     return {
         "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "sd_xl_base_1.0.safetensors"}},
         "2": {"class_type": "LoraLoader", "inputs": {"model": ["1", 0], "clip": ["1", 1], "lora_name": "pixel-art-xl.safetensors",

@@ -820,9 +820,29 @@
     "h": 24
    }
   },
-  "proj_arrow": {
+  "proj_cannon": {
    "frame": {
     "x": 83,
+    "y": 291,
+    "w": 8,
+    "h": 8
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 8,
+    "h": 8
+   },
+   "sourceSize": {
+    "w": 8,
+    "h": 8
+   }
+  },
+  "proj_arrow": {
+   "frame": {
+    "x": 92,
     "y": 291,
     "w": 16,
     "h": 5
@@ -842,7 +862,7 @@
   },
   "proj_bolt": {
    "frame": {
-    "x": 100,
+    "x": 109,
     "y": 291,
     "w": 12,
     "h": 4

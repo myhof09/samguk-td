@@ -83,6 +83,8 @@ SOUNDS = {
     "sk_lubu": lambda: mix(layer("oga/sword/sword - StarNinjas/sword.7.ogg", pitch=0.8), layer(SW + "impactPlate_heavy_001.ogg", delay=0.08)),
     "sk_lubu_charge": lambda: mix(layer("oga/trot/Trot.ogg", dur=1.0, pitch=1.6), layer("oga/bangs/cannon_03.ogg", pitch=0.7, delay=0.55, gain=0.8), fade=0.2),
     "sk_zhouyu": lambda: mix(layer("oga/flame/flame.ogg", pitch=0.8), layer("oga/bangs/bang_02.ogg", pitch=0.8, gain=0.6), layer("oga/firecrack/fire-1.ogg", loud=1.0, gain=0.5, delay=0.2), fade=0.3),
+    "sk_yisunsin": lambda: mix(layer("oga/bangs/cannon_03.ogg", pitch=0.8), layer("oga/bangs/bang_02.ogg", pitch=0.6, delay=0.38, gain=0.9), fade=0.3),
+    "sk_yisunsin_charge": lambda: mix(layer("oga/whoosh/whoosh2_0.wav", loud=0.6, pitch=0.6), layer(SW + "impactWood_heavy_002.ogg", delay=0.2), layer("oga/drums/horde_war_drums_by_william_hector.wav", loud=0.5, pitch=0.9, gain=0.6), fade=0.25),
     "sk_zhugeliang": lambda: mix(layer("oga/freeze/freeze.wav", dur=1.6), layer("oga/thunder/rain-thunder.ogg", loud=1.6, pitch=0.8, gain=0.45), fade=0.4),
     # ---- legend generals
     "sk_zhangliao": lambda: mix(layer("oga/sword/sword_clash.4.ogg"), layer("oga/whoosh/whoosh2_0.wav", loud=0.3, pitch=1.4, gain=0.7)),
