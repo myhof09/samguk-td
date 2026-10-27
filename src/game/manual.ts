@@ -47,9 +47,9 @@ function pages(): { title: string; html: string }[] {
     },
     {
       title: '합성',
-      html: `<div class="mrow">${img(soldier('bow', 0))}${img(soldier('bow', 0))}${img(soldier('bow', 0))}<span class="marrow">→</span>${img(soldier('bow', 1), '연노병')}</div>
-        <p><b>${B.merge.count}명</b>을 합쳐 더 강한 유닛 하나를 만듭니다. 병사는 <b>같은 병과·같은 등급</b>, 장수는 <b>같은 등급</b>끼리 합성합니다.</p>
-        <p>결과: ${g.map((v, k) => `${minLabel(k)} ${pct(v / gt)}`).join(' · ')}.</p>
+      html: `<div class="mrow">${img(soldier('bow', 0), '궁병')}${img(soldier('bow', 0), '궁병')}${img(soldier('spear', 0), '창병')}<span class="marrow">→</span>${img(soldier('bow', 1), '연노병')}</div>
+        <p><b>같은 등급 ${B.merge.count}명</b>을 합쳐 더 강한 유닛 하나를 만듭니다. 병사든 장수든, 병과가 달라도 됩니다.</p>
+        <p>결과 등급: ${g.map((v, k) => `${minLabel(k)} ${pct(v / gt)}`).join(' · ')}. 결과 병과는 셋 중 가장 많은 병과이고, 셋이 모두 다르면 셋 중 하나가 무작위로 정해집니다.</p>
         <p><b>합성</b> 버튼의 창에서 한 줄을 누르면 그 등급의 모든 묶음이 한 번에 합성됩니다. <b>🔒 잠금</b>한 유닛은 합성되지 않습니다.</p>`,
     },
     {

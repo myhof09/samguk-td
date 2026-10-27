@@ -211,10 +211,10 @@ export function smartBotCommand(s: SimState, team: TeamId, seat: Seat, only?: Ca
 
   // 7. barracks full: sell the weakest unit that has no partner of its kind
   if (freeSlots === 0) {
-    const kind = (u: Unit) => (tierOf(u) >= 3 ? `g${tierOf(u)}` : u.def);
+    const kind = (u: Unit) => `t${tierOf(u)}`; // any 3 of a tier merge: a unit is "lone" when its tier has no 2 partners
     const counts = new Map<string, number>();
     for (const u of mine) if (!isLocked(s, u)) counts.set(kind(u), (counts.get(kind(u)) ?? 0) + 1);
-    // generals are kept (they merge with any general of their tier later); only soldiers are sold
+    // generals are kept (they always become merge material of a higher tier); only soldiers are sold
     const offCat = only ? bar.filter((u) => unitDef(u).category !== only).sort((a, b) => tierOf(a) - tierOf(b) || a.id - b.id)[0] : undefined;
     if (offCat) return { t: 'sell', seat, unit: offCat.id };
     const soldiers = bar.filter((u) => tierOf(u) < 3);

@@ -18,7 +18,6 @@ import {
   isBossRound,
   mergeCandidates,
   mergeSets,
-  mergeTwins,
   ticksLeft,
   TPS,
   unitAttack,
@@ -119,11 +118,11 @@ function helpHtml(): string {
     <table class="mutable"><tr><th>공격＼적</th>${head}</tr>${rows}</table>
     <h2>합성</h2>
     <p><b>합성 버튼</b>(아래 바, 숫자 = 합칠 수 있는 묶음 수): 등급별 줄을 누르면 그 등급의 묶음을 <b>한 번에 모두</b> 합칩니다.
-    묶음 = ${BALANCE.merge.count}명: 병사는 <b>같은 병종·같은 등급</b>, 무장은 <b>같은 등급</b>(병종 상관없음). 필드 왼쪽 위부터 오른쪽 아래, 그다음 병영 순서로 묶고,
-    남는 유닛은 그대로 둡니다. 결과는 묶음의 첫 유닛 자리에 나타나요. 잠금(L)한 유닛은 빠집니다. 고대는 합성하지 않아요.</p>
-    <p><b>직접 합성</b>: 유닛을 클릭하면 짝이 될 수 있는 유닛이 빛나고(흰색 = 같은 등급), 한 번 더 클릭하면 합성. 병사는 같은 병종이면 등급이 달라도 되고(가장 낮은 등급 기준, 확인 창), 무장은 같은 등급끼리.</p>
-    <p>결과 등급(묶음의 가장 낮은 등급 기준): 그대로 ${BALANCE.merge.tierGainWeights[0]}% · +1 ${BALANCE.merge.tierGainWeights[1]}% · +2 ${BALANCE.merge.tierGainWeights[2]}% · +3 ${BALANCE.merge.tierGainWeights[3]}% (최대 고대).
-    병사는 병종이 유지되고, 무장은 묶음에서 가장 많은 병종이 됩니다.</p>
+    묶음 = <b>같은 등급 ${BALANCE.merge.count}명</b>이면 병사든 무장이든, 병종이 달라도 됩니다. 필드 왼쪽 위부터 오른쪽 아래, 그다음 병영 순서로 묶고,
+    남는 유닛은 그대로 둡니다. 결과는 묶음의 첫 유닛 자리에 나타나요. 잠금(L)한 유닛과 중앙에서 대기 중인 유닛은 빠집니다. 고대는 합성하지 않아요.</p>
+    <p><b>직접 합성</b>: 유닛을 클릭하면 같은 등급의 짝이 빛나고, 한 번 더 클릭하면 합성합니다.</p>
+    <p>결과 등급: 그대로 ${BALANCE.merge.tierGainWeights[0]}% · +1 ${BALANCE.merge.tierGainWeights[1]}% · +2 ${BALANCE.merge.tierGainWeights[2]}% · +3 ${BALANCE.merge.tierGainWeights[3]}% (최대 고대).
+    결과 병종은 셋 중 <b>가장 많은 병종</b>이고, 셋이 모두 다르면 셋 중 하나가 무작위로 정해집니다.</p>
     <h2>강화 되돌리기</h2>
     <p>강화 버튼 옆 ↩: 그 줄의 가장 높은 단계를 1단계 되돌리고, 그 단계에 쓴 코인의 ${Math.round(BALANCE.upgrades.refundRate * 100)}%(내림)를 돌려받습니다. 팀 전체 유닛이 약해지니 꼭 필요할 때만(예: 후반에 중요한 뽑기를 위해). 팀원 누구나 할 수 있어요.</p>
     <h2>등급</h2>
@@ -663,19 +662,18 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     if (u) {
       const d = getDef(u.def);
       const n = mergeCandidates(s, u).length;
-      const nSame = mergeTwins(s, u).length;
       const mine = u.team === client.team && !spectating;
       const locked = isLocked(s, u);
       const lockLeft = locked ? Math.ceil(((u.lockUntil ?? 0) - s.tick) / TPS) : 0;
       const atk = Math.round(unitAttack(s, u, d));
       const cdSec = (cooldownTicks(d) / TPS).toFixed(2);
       html =
-        `<b class="tier-${d.tier}">${TIER_KO[d.tier]} ${d.name}</b> ${catSpan(d.category)} · ${u.team === 0 ? 'A' : 'B'}팀 · 합성 가능 ${n}명 (같은 등급 ${nSame}명)${u.keep ? ' · 🔒 잠김' : ''}<br>` +
+        `<b class="tier-${d.tier}">${TIER_KO[d.tier]} ${d.name}</b> ${catSpan(d.category)} · ${u.team === 0 ? 'A' : 'B'}팀 · 합성 가능 ${n}명 (같은 등급)${u.keep ? ' · 🔒 잠김' : ''}<br>` +
         `공격력 ${fmtDmg(atk)} · 사거리 ${unitRange(d)} · 공격 간격 ${cdSec}s${BALANCE.units.byCategory[d.category].melee ? ' · 근접 (길 옆만)' : ''}` +
         (d.skill && GENERAL_INFO[d.name] ? `<br>스킬: ${GENERAL_INFO[d.name].skill}` : '') +
         (isCenterCell(u.cell) ? `<br><span class="cat-strategist">중앙 배치: 통로의 적만 공격</span>${locked ? ` · <b class="warn">이동/합성/판매 불가 ${lockLeft}초</b>` : ''}` : '') +
         (mine && !locked && !u.keep && n >= BALANCE.merge.count
-          ? `<br><span class="good">한 번 더 클릭하면 합성!</span>${nSame < BALANCE.merge.count ? ' <span class="warn">(등급이 섞여요)</span>' : ''}`
+          ? '<br><span class="good">한 번 더 클릭하면 합성!</span>'
           : '');
       mergeBtn.textContent = `합성 ${Math.min(n, BALANCE.merge.count)}/${BALANCE.merge.count} (M)`;
       mergeBtn.disabled = !mine || locked || !!u.keep || n < BALANCE.merge.count;

@@ -65,9 +65,9 @@ export const BALANCE = {
     // weights for tier gain 0, +1, +2, +3, in percent
     tierGainWeights: [20, 70, 9, 1],
     keepCategory: true, // false = result category fully random
-    // manual merge (pick a unit, click a partner): soldiers any 3 of the SAME CATEGORY (roll starts from the
-    // lowest tier among them); generals any 3 of the SAME TIER (result: the most common category among them).
-    // 합성 panel row: every set of one tier at once; soldiers same category AND tier, generals same tier.
+    // any 3 units of the SAME TIER merge, soldiers and generals, whatever their category; the result's category is
+    // the most common one among the 3 (all different: one of them, a seeded roll). 합성 panel row: every set of one
+    // tier at once (merge order, padlocked / center-locked units left out); manual merge: the same rule.
   },
 
   // Counter multiplier by cycle distance (target index - attacker index) mod 5.
@@ -169,12 +169,12 @@ export const BALANCE = {
     // hp = baseHp * (1 + linear*(r-1) + quad*(r-1)^2) * tierHp * hpMult
     baseHp: 10000,
     // single difficulty: overall enemy HP multiplier, set by `npm run tune` (greedy bot clear rate ~5%, hell level)
-    hpMult: 1.9,
+    hpMult: 2.25,
     hpLinear: 1.8,
     hpQuad: -0.016,
     // per-round HP shaping on top of the formula: [round, multiplier] points, linear in between (balance pass:
     // keeps the share of games lost per round even)
-    hpCurve: [[1, 1], [2, 1.3], [3, 2.0], [4, 2.4], [5, 2.4], [6, 2.15], [7, 1.9], [8, 1.75], [9, 1.6], [10, 0.42], [11, 0.86], [13, 0.99], [15, 0.96], [19, 0.93], [20, 0.6], [21, 0.8], [25, 0.82], [29, 0.81], [30, 0.92], [31, 0.85], [39, 0.94], [40, 1.45], [41, 1.06], [49, 1.17], [50, 2.25], [51, 1.47], [59, 1.6], [60, 3.1]] as [number, number][],
+    hpCurve: [[1, 1], [2, 1.3], [3, 2.0], [4, 2.25], [5, 2.25], [6, 2.15], [7, 1.9], [8, 1.75], [9, 1.6], [10, 0.42], [11, 0.86], [13, 0.99], [15, 0.96], [19, 0.93], [20, 0.6], [21, 0.8], [25, 0.82], [29, 0.81], [30, 0.88], [31, 0.85], [39, 0.94], [40, 1.4], [41, 1.0], [49, 1.05], [50, 1.8], [51, 1.25], [59, 1.32], [60, 2.4]] as [number, number][],
     tierHp: { normal: 1, rare: 3, elite: 7, legend: 16, boss: 11 } as Record<EnemyTier, number>,
     speed: { normal: 2.0, rare: 1.9, elite: 1.8, legend: 1.7, boss: 1.3 } as Record<EnemyTier, number>, // tiles/s
     killCoins: { normal: 0, rare: 1, elite: 1, legend: 2, boss: 5 } as Record<EnemyTier, number>,

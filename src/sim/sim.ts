@@ -274,24 +274,19 @@ export function canMerge(s: SimState, u: Unit): boolean {
 }
 
 /**
- * Units of the same team that can merge with u (u included): soldiers of the same category
- * (any soldier tier), or generals of the same tier.
+ * Units of the same team that can merge with u (u included): any unit of the same tier, soldier or general,
+ * whatever its category (ancients never merge: there is no higher tier).
  */
 export function mergeCandidates(s: SimState, u: Unit): Unit[] {
   if (!canMerge(s, u)) return [];
-  const d = unitDef(u);
-  const general = d.tier >= FIRST_GENERAL_TIER;
-  return s.units.filter((o) => {
-    if (o.team !== u.team || !canMerge(s, o)) return false;
-    const od = unitDef(o);
-    return general ? od.tier === d.tier : od.tier < FIRST_GENERAL_TIER && od.category === d.category;
-  });
+  const t = unitDef(u).tier;
+  if (t >= MAX_TIER) return [];
+  return s.units.filter((o) => o.team === u.team && canMerge(s, o) && unitDef(o).tier === t);
 }
 
-/** Lossless partners: same soldier type / same general tier (what auto-merge and the hint use). */
+/** Merge partners of u (the merge-ready hint): the same as mergeCandidates now that any 3 of a tier merge. */
 export function mergeTwins(s: SimState, u: Unit): Unit[] {
-  const d = unitDef(u);
-  return mergeCandidates(s, u).filter((o) => unitDef(o).tier === d.tier && (d.tier >= FIRST_GENERAL_TIER || o.def === u.def));
+  return mergeCandidates(s, u);
 }
 
 /** The 2 partners the sim picks for u: closest tier first (same tier = no loss), then lowest id. */
@@ -443,7 +438,7 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
         partners = c.with.map((id) => ok.find((o) => o.id === id && o !== u)).filter((o): o is Unit => !!o);
         if (new Set(partners).size !== BALANCE.merge.count - 1) return reject(ev, c.seat, '합성할 수 없는 조합');
       }
-      if (!doMerge(s, u, ev, partners)) return reject(ev, c.seat, `같은 병종 병사 또는 같은 등급 무장 ${BALANCE.merge.count}명 필요`);
+      if (!doMerge(s, u, ev, partners)) return reject(ev, c.seat, `같은 등급 ${BALANCE.merge.count}명 필요`);
       return;
     }
     case 'keep': {
@@ -493,10 +488,9 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
 }
 
 /**
- * Merge u with 2 partners (given, or chosen by mergePartners). The tier roll starts from the
- * LOWEST tier among the 3. Soldiers keep their category (a general of that category past
- * elite, if one exists at that tier); generals become a random general of the rolled tier,
- * preferring the category that appears most among the 3. Returns false when not enough.
+ * Merge u with 2 partners (given, or chosen by mergePartners): any 3 of the same tier. The result's category is
+ * the most common one among the 3 (all different: one of the three, a seeded roll); the tier rolls from their
+ * tier; past elite it becomes a general of that category if the rolled tier has one. Returns false when not enough.
  */
 export function doMerge(s: SimState, u: Unit, ev: SimEvent[], partners?: Unit[]): boolean {
   const team = u.team;
@@ -506,17 +500,10 @@ export function doMerge(s: SimState, u: Unit, ev: SimEvent[], partners?: Unit[])
   const fromDef = unitDef(u);
   const group = [u, ...others].map(unitDef);
   const minTier = Math.min(...group.map((d) => d.tier));
-  let category = fromDef.category;
-  if (fromDef.tier >= FIRST_GENERAL_TIER) {
-    let best = 0;
-    for (const c of CATEGORIES) {
-      const n = group.filter((d) => d.category === c).length;
-      if (n > best || (n === best && c === fromDef.category)) {
-        best = n;
-        category = c;
-      }
-    }
-  }
+  const counts = CATEGORIES.map((c) => group.filter((d) => d.category === c).length);
+  const top = Math.max(...counts);
+  // 2 or 3 alike: that category; all different: one of the three, rolled (seeded, the same on every client)
+  const category = top > 1 ? CATEGORIES[counts.indexOf(top)] : group[randInt(s, group.length)].category;
   const newDef = rollMergeDef(s, { ...fromDef, tier: minTier, category });
   const freed = others.map((o) => ({ cell: o.cell, slot: o.slot }));
   s.units = s.units.filter((x) => !others.includes(x));
@@ -564,23 +551,21 @@ function mergeOrder(s: SimState, team: TeamId): Unit[] {
 }
 
 /**
- * The sets a 합성 row merges: units of `tier` in merge order, padlocked / center-locked ones left out; soldiers
- * group by category (same tier), generals by tier only (any category). Every BALANCE.merge.count units of a group
- * form a set (the first one keeps its place and becomes the result); leftovers stay. Ancients never merge.
+ * The sets a 합성 row merges: units of `tier` in merge order, padlocked / center-locked ones left out, any
+ * category. Every BALANCE.merge.count of them form a set (the first one keeps its place and becomes the result);
+ * leftovers stay. Ancients never merge.
  */
 export function tierSets(s: SimState, team: TeamId, tier: number): Unit[][] {
   if (tier < 0 || tier >= MAX_TIER) return [];
-  const open = new Map<string, Unit[]>();
   const sets: Unit[][] = [];
+  let open: Unit[] = [];
   for (const u of mergeOrder(s, team)) {
-    const d = unitDef(u);
-    if (d.tier !== tier || !canMerge(s, u)) continue;
-    const k = tier >= FIRST_GENERAL_TIER ? 'g' : d.category;
-    const g = [...(open.get(k) ?? []), u];
-    if (g.length === BALANCE.merge.count) {
-      sets.push(g);
-      open.set(k, []);
-    } else open.set(k, g);
+    if (unitDef(u).tier !== tier || !canMerge(s, u)) continue;
+    open.push(u);
+    if (open.length === BALANCE.merge.count) {
+      sets.push(open);
+      open = [];
+    }
   }
   return sets;
 }
