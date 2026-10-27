@@ -8,7 +8,7 @@ import {
   barracksOf,
   canStandOn,
   centerCount,
-  GEO,
+  geoOf,
   isLocked,
   mergeCandidates,
   unitAtCell,
@@ -23,7 +23,24 @@ import {
 } from './sim';
 
 /** `only`: balance tests — the bot keeps a single category and sells everything else. */
-export function botCommand(s: SimState, team: TeamId, seat: Seat = team === 0 ? 1 : 2, only?: Category): Command | undefined {
+/** Shared cells a bot tries, its own first: 2-player map its column (A left, B right) bottom up; 4-player map the
+ *  shared cells nearest its zone's exit first. */
+export function sharedOrder(s: SimState, team: TeamId): number[] {
+  const geo = geoOf(s);
+  if (s.mode === 4) {
+    const exit = geo.paths[team].points[geo.paths[team].points.length - 3];
+    return geo.centerCells
+      .map((c, i) => ({ i, d: Math.abs(c.x - exit.x) + Math.abs(c.y - exit.y) }))
+      .sort((a, b) => a.d - b.d || a.i - b.i)
+      .map((x) => CENTER_BASE + x.i);
+  }
+  const half = geo.centerCells.length / 2;
+  const order: number[] = [];
+  for (const col of team === 0 ? [0, 1] : [1, 0]) for (let r = half - 1; r >= 0; r--) order.push(CENTER_BASE + col * half + r);
+  return order;
+}
+
+export function botCommand(s: SimState, team: TeamId, seat: Seat = team + 1, only?: Category): Command | undefined {
   if (s.phase === 'lost' || s.phase === 'won') return;
   const T = s.teams[team];
   const mine = s.units.filter((u) => u.team === team);
@@ -45,9 +62,10 @@ export function botCommand(s: SimState, team: TeamId, seat: Seat = team === 0 ? 
     const def = unitDef(u);
     const melee = BALANCE.units.byCategory[def.category].melee;
     let best = -1;
-    for (let c = 0; c < GEO.cellCount; c++) {
-      if (unitAtCell(s, team, c) || !canStandOn(def, c)) continue;
-      if (best < 0 || (!melee && !cellNextToRoad(GEO, c) && cellNextToRoad(GEO, best))) best = c;
+    const geo = geoOf(s);
+    for (let c = 0; c < geo.cellCount; c++) {
+      if (unitAtCell(s, team, c) || !canStandOn(def, c, geo)) continue;
+      if (best < 0 || (!melee && !cellNextToRoad(geo, c) && cellNextToRoad(geo, best))) best = c;
     }
     if (best >= 0) return { t: 'place', seat, unit: u.id, cell: best };
     // zone full: swap out the weakest zone unit this one can replace
@@ -61,11 +79,7 @@ export function botCommand(s: SimState, team: TeamId, seat: Seat = team === 0 ? 
 
   // 3. center line: once the zone has enough units, send the strongest zone units to the corridor
   if (field.length >= BALANCE.bot.centerFromFieldUnits && centerCount(s, team) < BALANCE.center.maxUnitsPerTeam) {
-    // own column first (A left, B right), bottom (closest to the castle) up
-    const half = GEO.centerCells.length / 2;
-    const order: number[] = [];
-    for (const col of team === 0 ? [0, 1] : [1, 0]) for (let r = half - 1; r >= 0; r--) order.push(CENTER_BASE + col * half + r);
-    const free = order.find((c) => !unitAtCell(s, team, c)) ?? -1;
+    const free = sharedOrder(s, team).find((c) => !unitAtCell(s, team, c)) ?? -1;
     const best = [...field].sort((a, b) => tierOf(b) - tierOf(a) || a.id - b.id)[0];
     if (free >= 0 && best) return { t: 'place', seat, unit: best.id, cell: free };
   }

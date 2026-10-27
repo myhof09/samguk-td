@@ -26,9 +26,9 @@ const objectParticle = (word: string) => {
 };
 const MAX_QUEUE = 6; // never let a backlog build up (a skipped announcement only loses its show)
 
-let pushReveal: ((team: 0 | 1, def: string) => void) | null = null;
+let pushReveal: ((team: number, def: string) => void) | null = null;
 /** A general's reveal announcement now (boss reward, after its slot strip stops). */
-export function revealGeneral(team: 0 | 1, def: string) {
+export function revealGeneral(team: number, def: string) {
   pushReveal?.(team, def);
 }
 
@@ -40,7 +40,7 @@ export function mountAnnouncer(client: Client, stage: HTMLElement, game: HTMLEle
   let playing = false;
   let lastTick = -1;
 
-  const who = (team: 0 | 1) => {
+  const who = (team: number) => {
     const p = client.net?.players.find((x) => x.seat === team + 1);
     return p?.nick ?? (team ? '청군' : '홍군');
   };

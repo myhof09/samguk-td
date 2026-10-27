@@ -6,7 +6,7 @@ import { botCommand } from './bot';
 import { createSim, hashState, step, type Command } from './sim';
 
 /** Plays all rounds (castle kept alive so every round runs). Same seed -> same hash on every engine. */
-export function botGame(seed: number): { hash: string; round: number; ticks: number; units: number; kills: [number, number] } {
+export function botGame(seed: number): { hash: string; round: number; ticks: number; units: number; kills: number[] } {
   const s = createSim(seed);
   const end = (BALANCE.rounds.prepSeconds + BALANCE.rounds.total * BALANCE.rounds.seconds) * BALANCE.ticksPerSecond + 1;
   while (s.tick < end && s.phase !== 'won') {

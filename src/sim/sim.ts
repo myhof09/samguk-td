@@ -4,16 +4,18 @@
 
 import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, TIERS, type Category, type EnemyTier } from '../../config/balance';
 import { counterIndex, counterMultiplier, GENERALS_BY_TIER, getDef, soldierKey, type UnitDef } from './defs';
-import { AREA_CORRIDOR, buildMap, cellNextToRoad, cellPos, isCenterCell, isValidCell, pointAt, type Area, type MapGeo } from './map';
+import { MAP4 } from '../map4/geo4';
+import { AREA_CORRIDOR, areaOfZone, buildMap, buildMap4Geo, cellNextToRoad, cellPos, isCenterCell, isValidCell, pointAt, type Area, type MapGeo } from './map';
 import { pickWeighted, rand, randInt } from './rng';
 
 export const TPS = BALANCE.ticksPerSecond;
 const MAX_TIER = TIERS.length - 1;
 
-export type TeamId = 0 | 1; // 0 = team A (seats 1,2), 1 = team B (seats 3,4)
-/** One player per team: seat 1 = 홍군 (team A), seat 2 = 청군 (team B). */
-export type Seat = 1 | 2;
-export const seatTeam = (seat: Seat): TeamId => (seat === 1 ? 0 : 1);
+/** A team = one player: 0 = 홍군, 1 = 청군 (the 4-player map also 2 = 황, 3 = 녹). */
+export type TeamId = number;
+/** One player per team: seat 1 = 홍군 (team 0), seat 2 = 청군 (team 1); 4-player map seats 3, 4 = teams 2, 3. */
+export type Seat = number;
+export const seatTeam = (seat: Seat): TeamId => seat - 1;
 
 export type Phase = 'prep' | 'running' | 'lost' | 'won';
 
@@ -38,7 +40,7 @@ export interface Unit {
 
 export interface Enemy {
   id: number;
-  side: 0 | 1; // spawn end, also the path index
+  side: number; // spawn end, also the path index (4-player map: the zone)
   tier: EnemyTier;
   category: Category;
   faction: number;
@@ -102,7 +104,7 @@ export interface SimState {
   round: number; // 0 during prep
   roundTick: number;
   castleHp: number;
-  teams: [Team, Team];
+  teams: Team[];
   units: Unit[];
   enemies: Enemy[];
   nextId: number;
@@ -116,7 +118,8 @@ export interface SimState {
   bossCategory: Record<number, Category>; // every boss round's category, rolled at game start (shown 3 rounds ahead)
   faction: number;
   cleared?: true; // round 60 survived: a CLEAR for the records, the game goes on into the 몽고군 rounds
-  kills: [number, number];
+  mode?: 4; // the 4-player co-op map (src/map4): 4 teams, 4 zones, shared roads (absent = the 2-player map)
+  kills: number[];
   leaks: number;
   // team damage meter: HP actually removed by each team's units (basic hits, skills, burning), per game and
   // per round, and per unit type (top general at the end). Integers: part of the deterministic state.
@@ -127,16 +130,16 @@ export interface SimState {
 }
 
 export interface TeamStats {
-  draws: [number, number];
-  firstAncient: [number, number];
-  killsAt: [number[], number[]];
-  drawsAt: [number[], number[]];
+  draws: number[];
+  firstAncient: number[];
+  killsAt: number[][];
+  drawsAt: number[][];
 }
 
 export interface TeamDamage {
-  total: [number, number];
-  round: [number, number];
-  byDef: [Record<string, number>, Record<string, number>];
+  total: number[];
+  round: number[];
+  byDef: Record<string, number>[];
 }
 
 export type Command =
@@ -158,7 +161,7 @@ export type SimEvent =
   | { e: 'dmg'; enemy: number; x: number; y: number; amount: number; dealt: number; counter: number; crit: boolean; category: Category }
   // coins: whole coins the killer gained (fixed-point gold: often 0); side: a boss's round share to the other team
   | { e: 'kill'; x: number; y: number; coins: number; team: TeamId; tier: EnemyTier; side?: { team: TeamId; coins: number } }
-  | { e: 'leak'; damage: number; side: 0 | 1; tier: EnemyTier } // side: the path it came along (0 = A, 1 = B)
+  | { e: 'leak'; damage: number; side: number; tier: EnemyTier } // side: the path it came along (0 = A, 1 = B; 4P: the zone)
   | { e: 'resist'; enemy: number; x: number; y: number } // a boss shrugged off part of a control effect
   | { e: 'merge'; team: TeamId; from: string; to: string }
   | { e: 'refund'; team: TeamId; seat: Seat; group: number; coins: number; level: number } // level: after the refund
@@ -173,10 +176,18 @@ export type SimEvent =
   | { e: 'reward'; team: TeamId; def: string; round: number; waiting: boolean }; // boss reward (waiting: 보상 보관함)
 
 export const GEO: MapGeo = buildMap();
+/** The 4-player co-op map (src/map4/geo4.ts) as a MapGeo. */
+export const GEO4: MapGeo = buildMap4Geo(MAP4);
+/** The map a game is played on. */
+export const geoOf = (s: { mode?: 4 }): MapGeo => (s.mode === 4 ? GEO4 : GEO);
+/** Team ids of a game (2 or 4). */
+export const teamIds = (s: SimState): TeamId[] => s.teams.map((_, i) => i);
 
 // ---------------------------------------------------------------- setup
 
-export function createSim(seed: number): SimState {
+export function createSim(seed: number, mode: 2 | 4 = 2): SimState {
+  const n = mode === 4 ? 4 : 2;
+  const per = <T>(f: () => T): T[] => Array.from({ length: n }, f);
   const s: SimState = {
     tick: 0,
     rng: seed >>> 0,
@@ -184,7 +195,7 @@ export function createSim(seed: number): SimState {
     round: 0,
     roundTick: 0,
     castleHp: BALANCE.castle.hp,
-    teams: [newTeam(), newTeam()],
+    teams: per(newTeam),
     units: [],
     enemies: [],
     nextId: 1,
@@ -197,11 +208,12 @@ export function createSim(seed: number): SimState {
     nextCategory: 'sword',
     bossCategory: {},
     faction: 0,
-    kills: [0, 0],
+    kills: per(() => 0),
     leaks: 0,
-    dmg: { total: [0, 0], round: [0, 0], byDef: [{}, {}] },
-    stats: { draws: [0, 0], firstAncient: [0, 0], killsAt: [[0], [0]], drawsAt: [[0], [0]] },
+    dmg: { total: per(() => 0), round: per(() => 0), byDef: per(() => ({})) },
+    stats: { draws: per(() => 0), firstAncient: per(() => 0), killsAt: per(() => [0]), drawsAt: per(() => [0]) },
   };
+  if (mode === 4) s.mode = 4;
   for (let r = BALANCE.rounds.bossEvery; r <= BALANCE.rounds.clearRound; r += BALANCE.rounds.bossEvery) s.bossCategory[r] = CATEGORIES[randInt(s, CATEGORIES.length)];
   // the 몽고군 boss rounds from the seed itself (no RNG draw: rounds 1-60 play exactly as before)
   for (let r = BALANCE.rounds.clearRound + BALANCE.rounds.bossEvery; r <= BALANCE.rounds.total; r += BALANCE.rounds.bossEvery)
@@ -249,8 +261,8 @@ function freeSlot(s: SimState, team: TeamId): number {
   return barracksOf(s, team).findIndex((u) => !u);
 }
 
-export function canStandOn(def: UnitDef, cell: number): boolean {
-  return !BALANCE.units.byCategory[def.category].melee || cellNextToRoad(GEO, cell);
+export function canStandOn(def: UnitDef, cell: number, geo: MapGeo = GEO): boolean {
+  return !BALANCE.units.byCategory[def.category].melee || cellNextToRoad(geo, cell);
 }
 
 /** Base attack of a team's field units per upgrade group (what one level of that group multiplies). */
@@ -318,7 +330,7 @@ export function enemyPos(e: Enemy) {
 
 /** Enemy area a placed unit can shoot: its own loop, or the corridor for center units. */
 export function unitArea(u: Unit): Area {
-  return isCenterCell(u.cell) ? AREA_CORRIDOR : u.team;
+  return isCenterCell(u.cell) ? AREA_CORRIDOR : areaOfZone(u.team);
 }
 
 export function isLocked(s: SimState, u: Unit): boolean {
@@ -453,7 +465,7 @@ function giveUnit(s: SimState, team: TeamId, def: string): boolean {
 
 /** Waiting rewards enter the barracks as slots free up (checked every tick). */
 function enterRewards(s: SimState) {
-  for (const team of [0, 1] as const) {
+  for (const team of teamIds(s)) {
     const q = s.teams[team].rewards;
     while (q?.length && freeSlot(s, team) >= 0) giveUnit(s, team, q.shift()!);
   }
@@ -501,18 +513,18 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
     case 'place': {
       const u = ownUnit(s, c.seat, c.unit);
       if (!u) return reject(ev, c.seat, '유닛 없음');
-      if (!isValidCell(GEO, c.cell)) return reject(ev, c.seat, '잘못된 칸');
+      if (!isValidCell(geoOf(s), c.cell)) return reject(ev, c.seat, '잘못된 칸');
       if (u.cell === c.cell) return;
-      if (!canStandOn(unitDef(u), c.cell)) return reject(ev, c.seat, '근접 병종은 길 옆에만');
+      if (!canStandOn(unitDef(u), c.cell, geoOf(s))) return reject(ev, c.seat, '근접 병종은 길 옆에만');
       const toCenter = isCenterCell(c.cell);
       const fromCenter = isCenterCell(u.cell);
       if (fromCenter && !toCenter && isLocked(s, u)) return reject(ev, c.seat, '중앙 배치 대기 중');
       const other = unitAtCell(s, team, c.cell);
       if (other && other.team !== team) return reject(ev, c.seat, '다른 팀 자리');
       if (other) {
-        if (u.cell >= 0 && !canStandOn(unitDef(other), u.cell)) return reject(ev, c.seat, '맞교환 불가 (근접)');
+        if (u.cell >= 0 && !canStandOn(unitDef(other), u.cell, geoOf(s))) return reject(ev, c.seat, '맞교환 불가 (근접)');
         if (toCenter && !fromCenter && isLocked(s, other)) return reject(ev, c.seat, '중앙 배치 대기 중');
-      } else if (toCenter && !fromCenter && centerCount(s, team) >= BALANCE.center.maxUnitsPerTeam) {
+      } else if (toCenter && !fromCenter && s.mode !== 4 && centerCount(s, team) >= BALANCE.center.maxUnitsPerTeam) {
         return reject(ev, c.seat, `중앙은 팀당 ${BALANCE.center.maxUnitsPerTeam}명까지`);
       }
       if (other) {
@@ -654,7 +666,7 @@ export function doMerge(s: SimState, u: Unit, ev: SimEvent[], partners?: Unit[])
 function mergeOrder(s: SimState, team: TeamId): Unit[] {
   const key = (u: Unit) => {
     if (u.cell < 0) return [1, 0, u.slot] as const;
-    const p = cellPos(GEO, team, u.cell);
+    const p = cellPos(geoOf(s), team, u.cell);
     return [0, p.y, p.x] as const;
   };
   return s.units
@@ -700,8 +712,8 @@ function startRound(s: SimState, ev: SimEvent[]) {
   s.round++;
   s.roundTick = 0;
   s.advanceAt = -1;
-  s.dmg.round = [0, 0];
-  for (const t of [0, 1] as const) {
+  s.dmg.round = s.teams.map(() => 0);
+  for (const t of teamIds(s)) {
     s.stats.killsAt[t][s.round] = s.kills[t];
     s.stats.drawsAt[t][s.round] = s.stats.draws[t];
   }
@@ -713,13 +725,13 @@ function startRound(s: SimState, ev: SimEvent[]) {
   s.nextWave = s.round < BALANCE.rounds.total ? buildWave(s, s.round + 1, s.nextCategory) : [];
   s.faction = s.round >= BALANCE.mongol.from ? BALANCE.mongol.faction : (s.round - 1) % BALANCE.factionCycle;
   // early rounds: the round's income at its start (later rounds pay it with the kills, see buildWave)
-  if (s.round <= BALANCE.rounds.flatAllowanceRounds) for (const t of [0, 1] as const) addGold(s, t, roundAllowance(s.round) * 100);
+  if (s.round <= BALANCE.rounds.flatAllowanceRounds) for (const t of teamIds(s)) addGold(s, t, roundAllowance(s.round) * 100);
   if (s.round > 1) {
     // 노숙: bonus coins at the end of every round he spent on the field
     for (const u of s.units) {
       if (u.cell < 0 || unitDef(u).skill !== 'lusu') continue;
       s.teams[u.team].coins += SK.lusu.coins;
-      const p = cellPos(GEO, u.team, u.cell);
+      const p = cellPos(geoOf(s), u.team, u.cell);
       ev.push({ e: 'bonus', team: u.team, coins: SK.lusu.coins, x: p.x, y: p.y });
     }
   }
@@ -754,7 +766,8 @@ function buildWave(s: SimState, round: number, main: Category): Spawn[] {
   if (isBossRound(round)) return withShares([one('boss', main, 0)]);
   const R = BALANCE.rounds;
   const plan = planRound(round); // 몽고군 rounds: the counts, density and tier chances of round r - 10
-  const n = R.enemiesBase + Math.floor(R.enemiesPerRound * (plan - 1));
+  const n2 = R.enemiesBase + Math.floor(R.enemiesPerRound * (plan - 1));
+  const n = s.mode === 4 ? Math.max(1, Math.round(n2 * BALANCE.coop4.waveShare)) : n2; // 4-player: 2/3 per zone
   const base: { tier: EnemyTier; category: Category }[] = [];
   for (let i = 0; i < n; i++) {
     const category = rand(s) < R.mainCategoryShare ? main : CATEGORIES[randInt(s, CATEGORIES.length)];
@@ -803,11 +816,13 @@ function spawn(s: SimState) {
 
 function spawnOne(s: SimState, w: Spawn) {
   // a boss round has ONE boss: it enters at A and walks path 0 (A loop, the bridge, B loop, then the corridor),
-  // with the HP of the two bosses there used to be (one per side)
+  // with the HP of the two bosses there used to be (one per side). 4-player map: every zone its own boss (one side's HP)
   const boss = w.tier === 'boss';
-  for (const side of (boss ? [0] : [0, 1]) as (0 | 1)[]) {
-    const hp = boss ? w.hp * 2 : w.hp;
-    const start = GEO.paths[side].points[0];
+  const four = s.mode === 4;
+  const sides = boss && !four ? [0] : geoOf(s).paths.map((_, i) => i);
+  for (const side of sides) {
+    const hp = boss && !four ? w.hp * 2 : w.hp;
+    const start = geoOf(s).paths[side].points[0];
     s.enemies.push({
       id: s.nextId++,
       side,
@@ -820,7 +835,7 @@ function spawnOne(s: SimState, w: Spawn) {
       dist: 0,
       x: start.x,
       y: start.y,
-      area: GEO.paths[side].areas[0],
+      area: geoOf(s).paths[side].areas[0],
       slowTicks: 0,
       slow: 0,
       coins: w.coins,
@@ -859,10 +874,10 @@ function byDistance(list: Enemy[], x: number, y: number): Enemy[] {
 
 /** 유비's 인덕: allies next to him (8 neighbours) deal more damage. */
 function allyBonus(s: SimState, u: Unit): number {
-  const p = cellPos(GEO, u.team, u.cell);
+  const p = cellPos(geoOf(s), u.team, u.cell);
   for (const o of s.units) {
     if (o === u || o.team !== u.team || o.cell < 0 || unitDef(o).skill !== 'liubei') continue;
-    const q = cellPos(GEO, o.team, o.cell);
+    const q = cellPos(geoOf(s), o.team, o.cell);
     if (Math.abs(q.x - p.x) <= 1 && Math.abs(q.y - p.y) <= 1) return SK.liubei.allyDamage;
   }
   return 0;
@@ -909,7 +924,7 @@ export interface Synergy {
 export function synergy(s: SimState): Synergy {
   const S = BALANCE.synergy;
   const out: Synergy = { atk: 0, speed: 0, skill: 0, crit: 0 };
-  for (const team of [0, 1] as const)
+  for (const team of teamIds(s))
     for (const k of S.kingdoms) {
       const n = kingdomCount(s, team, k);
       if (n >= S.from) out[S.effect[k]] += n * S.perGeneral;
@@ -931,10 +946,10 @@ function sunquanZone(s: SimState, u: Unit): boolean {
 /** 순욱 in this unit's 8 neighbours (not himself): it attacks faster. */
 function xunyuNear(s: SimState, u: Unit): boolean {
   if (isCenterCell(u.cell)) return false;
-  const p = cellPos(GEO, u.team, u.cell);
+  const p = cellPos(geoOf(s), u.team, u.cell);
   return s.units.some((o) => {
     if (o === u || o.team !== u.team || o.cell < 0 || isCenterCell(o.cell) || unitDef(o).skill !== 'xunyu') return false;
-    const q = cellPos(GEO, o.team, o.cell);
+    const q = cellPos(geoOf(s), o.team, o.cell);
     return Math.abs(q.x - p.x) <= 1 && Math.abs(q.y - p.y) <= 1;
   });
 }
@@ -1011,7 +1026,17 @@ function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent
   const share = e.share ?? 0;
   let side: { team: TeamId; coins: number } | undefined;
   let coins: number;
-  if (e.tier === 'boss') {
+  if (e.tier === 'boss' && s.mode === 4) {
+    // 4-player map: a zone's boss pays its zone's player (that round's share + the boss coins) whoever killed it; a
+    // helper from the shared road gets the boss coins too
+    const owner = e.side;
+    if (team === owner) coins = addGold(s, team, tierCoins * 100 + bonus + share);
+    else {
+      coins = addGold(s, team, tierCoins * 100 + bonus);
+      const got = addGold(s, owner, (e.coins ?? BALANCE.enemies.killCoins.boss) * 100 + share);
+      if (got) side = { team: owner, coins: got };
+    }
+  } else if (e.tier === 'boss') {
     coins = addGold(s, team, tierCoins * 100 + bonus + share);
     const other = (1 - team) as TeamId;
     const got = addGold(s, other, (e.coins ?? BALANCE.enemies.killCoins.boss) * 100 + share);
@@ -1021,7 +1046,8 @@ function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent
   ev.push({ e: 'kill', x: e.x, y: e.y, coins, team, tier: e.tier, ...(side ? { side } : {}) });
   // boss of a boss round: each team rolls one free unit (sim RNG: the same on every client)
   if (e.tier === 'boss') {
-    for (const t of [0, 1] as const) {
+    // 4-player map: the zone's player gets the reward of their zone's boss
+    for (const t of s.mode === 4 ? [e.side] : teamIds(s)) {
       const def = rollBossReward(s, s.round);
       if (!def) break;
       const placed = giveUnit(s, t, def);
@@ -1093,12 +1119,12 @@ export function applyControl(e: Enemy, strength: number, ticks: number, ev: SimE
 }
 
 /** Move an enemy back along its path (허저); a boss is pushed only controlFactor as far. */
-function knockback(e: Enemy, tiles: number, ev: SimEvent[]) {
+function knockback(s: SimState, e: Enemy, tiles: number, ev: SimEvent[]) {
   if (e.tier === 'boss') {
     tiles *= BALANCE.boss.controlFactor;
     ev.push({ e: 'resist', enemy: e.id, x: e.x, y: e.y });
   }
-  const path = GEO.paths[e.side];
+  const path = geoOf(s).paths[e.side];
   const back = Math.max(0, e.dist - tiles);
   const p = pointAt(path, back);
   if (p.area !== e.area) return; // never pushed out of the area it is fought in
@@ -1116,7 +1142,7 @@ function castActive(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
     u.skillCd!--;
     return;
   }
-  const pos = cellPos(GEO, u.team, u.cell);
+  const pos = cellPos(geoOf(s), u.team, u.cell);
   const area = unitArea(u);
   const range = unitRange(def);
   const near = (r: number) => enemiesNear(s, area, pos.x, pos.y, r);
@@ -1129,7 +1155,7 @@ function castActive(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
       const center = isCenterCell(u.cell);
       const allies = s.units.filter((o) => o.team === u.team && o.cell >= 0 && isCenterCell(o.cell) === center);
       for (const o of allies) o.hasteTicks = secs(SK.caocao.seconds);
-      ev.push({ e: 'skill', unit: u.id, id, x: pos.x, y: pos.y, pts: allies.flatMap((o) => { const q = cellPos(GEO, o.team, o.cell); return [q.x, q.y]; }) });
+      ev.push({ e: 'skill', unit: u.id, id, x: pos.x, y: pos.y, pts: allies.flatMap((o) => { const q = cellPos(geoOf(s), o.team, o.cell); return [q.x, q.y]; }) });
       cast = true;
       break;
     }
@@ -1146,7 +1172,7 @@ function castActive(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
       const list = near(range);
       if (!list.length) break;
       const t = list.reduce((a, e) => (e.dist > a.dist ? e : a)); // the one farthest along the road
-      const path = GEO.paths[t.side];
+      const path = geoOf(s).paths[t.side];
       const b = base();
       const pts: number[] = [];
       const done = new Set<Enemy>();
@@ -1189,7 +1215,7 @@ function castActive(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
         const run = near(K.chargeRange).sort((a, o) => a.dist - o.dist || a.id - o.id);
         for (const e of run) {
           hit(s, u, def, b, e, K.chargeMult * versus(u, def, e), false, ev);
-          if (e.hp > 0) knockback(e, K.knockback, ev);
+          if (e.hp > 0) knockback(s, e, K.knockback, ev);
         }
         if (run.length) ev.push({ e: 'skill', unit: u.id, id: 'yisunsin_charge', x: pos.x, y: pos.y, pts: flat(run) });
       }
@@ -1325,7 +1351,7 @@ function coneHits(s: SimState, area: Area, x: number, y: number, t: Enemy, r: nu
 }
 
 function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
-  const pos = cellPos(GEO, u.team, u.cell);
+  const pos = cellPos(geoOf(s), u.team, u.cell);
   const range = unitRange(def);
   const area = unitArea(u); // zone units shoot only their own loop, center units only the corridor
   const inRange = enemiesNear(s, area, pos.x, pos.y, range);
@@ -1506,7 +1532,7 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
       }
       break;
     case 'xuchu':
-      if (target.hp > 0) knockback(target, SK.xuchu.knockback, ev);
+      if (target.hp > 0) knockback(s, target, SK.xuchu.knockback, ev);
       break;
   }
 }
@@ -1557,7 +1583,7 @@ function auraSlow(s: SimState, e: Enemy, auras: { area: Area; x: number; y: numb
 function moveEnemies(s: SimState, ev: SimEvent[]) {
   const auras = s.units
     .filter((u) => u.cell >= 0 && unitDef(u).skill === 'guojia')
-    .map((u) => ({ area: unitArea(u), ...cellPos(GEO, u.team, u.cell), r: unitRange(unitDef(u)) }));
+    .map((u) => ({ area: unitArea(u), ...cellPos(geoOf(s), u.team, u.cell), r: unitRange(unitDef(u)) }));
   const keep: Enemy[] = [];
   for (const e of s.enemies) {
     if (e.armorDownTicks && e.armorDownTicks > 0 && --e.armorDownTicks === 0) e.armorDown = 0;
@@ -1575,11 +1601,11 @@ function moveEnemies(s: SimState, ev: SimEvent[]) {
     }
     if (auras.length) speed *= auraSlow(s, e, auras, ev);
     e.dist += speed;
-    const p = pointAt(GEO.paths[e.side], e.dist);
+    const p = pointAt(geoOf(s).paths[e.side], e.dist);
     e.x = p.x;
     e.area = p.area;
     e.y = p.y;
-    if (e.dist >= GEO.paths[e.side].length) {
+    if (e.dist >= geoOf(s).paths[e.side].length) {
       const full = e.leak ?? BALANCE.castle.damageByEnemyTier[e.tier];
       const damage = e.guarded && e.tier !== 'boss' ? Math.ceil(full * (1 - SK.zhoutai.guard)) : full; // 주태
       s.castleHp = Math.max(0, s.castleHp - damage);

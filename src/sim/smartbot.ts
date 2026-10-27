@@ -11,12 +11,13 @@
 
 import { BALANCE, type Category } from '../../config/balance';
 import { counterMultiplier } from './defs';
-import { cellNextToRoad, cellPos, CENTER_BASE, isCenterCell, pointAt } from './map';
+import { sharedOrder } from './bot';
+import { areaOfZone, cellNextToRoad, cellPos, isCenterCell, pointAt } from './map';
 import {
   barracksOf,
   canStandOn,
   centerCount,
-  GEO,
+  geoOf,
   bossAhead,
   isLocked,
   mergeSets,
@@ -58,16 +59,17 @@ function opponent(s: SimState): { cat: Category; boss: boolean } {
 
 /** Road length (tiles, own zone's part of the path) a unit with `range` covers from a zone cell. Cached. */
 const coverCache = new Map<string, number>();
-function coverage(team: TeamId, cell: number, range: number): number {
-  const key = `${team}:${cell}:${range}`;
+function coverage(s: SimState, team: TeamId, cell: number, range: number): number {
+  const key = `${s.mode ?? 2}:${team}:${cell}:${range}`;
   let v = coverCache.get(key);
   if (v === undefined) {
-    const path = GEO.paths[team];
-    const c = cellPos(GEO, team, cell);
+    const geo = geoOf(s);
+    const path = geo.paths[team];
+    const c = cellPos(geo, team, cell);
     v = 0;
     for (let d = 0; d < path.length; d += 0.25) {
       const p = pointAt(path, d);
-      if (p.area === team && Math.hypot(p.x - c.x, p.y - c.y) <= range) v += 0.25;
+      if (p.area === areaOfZone(team) && Math.hypot(p.x - c.x, p.y - c.y) <= range) v += 0.25;
     }
     coverCache.set(key, v);
   }
@@ -129,9 +131,10 @@ export function smartBotCommand(s: SimState, team: TeamId, seat: Seat, only?: Ca
     let best = -1;
     let bestV = -1;
     const range = unitRange(def);
-    for (let c = 0; c < GEO.cellCount; c++) {
-      if (unitAtCell(s, team, c) || !canStandOn(def, c)) continue;
-      const v = coverage(team, c, range) + (!melee && !cellNextToRoad(GEO, c) ? 0.5 : 0);
+    const geo = geoOf(s);
+    for (let c = 0; c < geo.cellCount; c++) {
+      if (unitAtCell(s, team, c) || !canStandOn(def, c, geo)) continue;
+      const v = coverage(s, team, c, range) + (!melee && !cellNextToRoad(geo, c) ? 0.5 : 0);
       if (v > bestV) {
         best = c;
         bestV = v;
@@ -161,8 +164,8 @@ export function smartBotCommand(s: SimState, team: TeamId, seat: Seat, only?: Ca
         if (b === a || isLocked(s, b) || !canStandOn(unitDef(a), b.cell) || !canStandOn(unitDef(b), a.cell)) continue;
         const pb = unitPower(s, b);
         const rb = unitRange(unitDef(b));
-        const now = pa * coverage(team, a.cell, ra) + pb * coverage(team, b.cell, rb);
-        const swapped = pa * coverage(team, b.cell, ra) + pb * coverage(team, a.cell, rb);
+        const now = pa * coverage(s, team, a.cell, ra) + pb * coverage(s, team, b.cell, rb);
+        const swapped = pa * coverage(s, team, b.cell, ra) + pb * coverage(s, team, a.cell, rb);
         const gain = swapped - now;
         if (gain > bestGain && gain > 0.1 * now) {
           bestGain = gain;
@@ -175,10 +178,7 @@ export function smartBotCommand(s: SimState, team: TeamId, seat: Seat, only?: Ca
 
   // 3. center cells: the strongest ranged field units, once the zone has a few
   if (field.length >= 10 && centerCount(s, team) < BALANCE.center.maxUnitsPerTeam) {
-    const half = GEO.centerCells.length / 2;
-    const order: number[] = [];
-    for (const col of team === 0 ? [0, 1] : [1, 0]) for (let r = half - 1; r >= 0; r--) order.push(CENTER_BASE + col * half + r);
-    const free = order.find((c) => !unitAtCell(s, team, c)) ?? -1;
+    const free = sharedOrder(s, team).find((c) => !unitAtCell(s, team, c)) ?? -1;
     const best = field
       .filter((u) => !BALANCE.units.byCategory[unitDef(u).category].melee && tierOf(u) >= 2)
       .sort((a, b) => tierOf(b) - tierOf(a) || unitPower(s, b) - unitPower(s, a) || a.id - b.id)[0];

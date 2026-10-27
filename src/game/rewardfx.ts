@@ -54,7 +54,7 @@ export function mountRewardFx(client: Client, stage: HTMLElement) {
     }
   });
 
-  function spin(team: 0 | 1, def: string, round: number, waiting: boolean) {
+  function spin(team: number, def: string, round: number, waiting: boolean) {
     const d = getDef(def);
     const box = document.createElement('div');
     box.className = `rf-box ${team ? 'rf-b' : 'rf-a'}`;

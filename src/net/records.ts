@@ -21,7 +21,7 @@ export interface GameSummary {
   round: number;
   won: boolean; // CLEAR: round 60 survived (the game may have gone on into the 몽고군 rounds)
   conquered?: boolean; // 완전 정복: round 70 (징기스칸) won
-  kills: [number, number];
+  kills: number[];
   dmg: TeamDamage;
   stats: TeamStats;
 }
@@ -41,7 +41,7 @@ export interface GameRow {
   won: boolean;
   conquered?: true; // 완전 정복 (round 70 won)
   dmg: number; // team damage
-  team: 0 | 1; // 0 = 홍군 (A), 1 = 청군 (B)
+  team: number; // 0 = 홍군 (A), 1 = 청군 (B)
   top: string; // team's top general (def key, '' = none)
 }
 

@@ -21,7 +21,11 @@ export const AREA_A = 0;
 export const AREA_B = 1;
 export const AREA_BRIDGE = 2;
 export const AREA_CORRIDOR = 3;
-export type Area = 0 | 1 | 2 | 3;
+/** 4-player map: the shared roads are the corridor area; zone i's loop is areaOfZone(i) (0, 1, 5, 6: clear of the
+ *  2-player bridge and corridor numbers, so a unit's area needs only its team). */
+export const AREA_SHARED4 = AREA_CORRIDOR;
+export const areaOfZone = (zone: number): Area => (zone < 2 ? zone : zone + 3);
+export type Area = number;
 
 export interface Path {
   points: Pt[];
@@ -35,21 +39,25 @@ export interface MapGeo {
   gridH: number;
   width: number; // tiles
   height: number;
-  zoneOffsetX: [number, number];
+  zoneOffsetX: number[];
   corridorX: number; // tile column of the corridor
   corridorTop: number; // first corridor row (below the bridge row)
   corridorBottom: number; // last corridor row (castle is below it)
   castle: Pt;
-  paths: [Path, Path]; // index = spawn side (0 = A end, 1 = B end)
+  paths: Path[]; // index = spawn side (0 = A end, 1 = B end; 4-player map: the zone)
   cellCount: number; // per zone
   centerCells: Pt[]; // tile centers of the shared center cells (index = cell - CENTER_BASE)
+  // 4-player map only (absent on the 2-player map): zone rows, the shared cells' area, the number of zones
+  zoneOffsetY?: number[];
+  sharedArea?: Area;
+  zones?: number;
 }
 
 /** Cell ids >= CENTER_BASE are shared center cells; below are per-team zone cells. */
 export const CENTER_BASE = 100;
 export const isCenterCell = (cell: number) => cell >= CENTER_BASE;
 
-function makePath(start: Pt, legs: [Pt, Area][]): Path {
+export function makePath(start: Pt, legs: [Pt, Area][]): Path {
   const points = [start];
   const cum = [0];
   const areas: Area[] = [];
@@ -153,7 +161,7 @@ export function cellLocal(geo: MapGeo, cell: number): { gx: number; gy: number }
 export function cellPos(geo: MapGeo, zone: number, cell: number): Pt {
   if (isCenterCell(cell)) return geo.centerCells[cell - CENTER_BASE];
   const { gx, gy } = cellLocal(geo, cell);
-  return { x: geo.zoneOffsetX[zone] + gx + 0.5, y: gy + 0.5 };
+  return { x: geo.zoneOffsetX[zone] + gx + 0.5, y: (geo.zoneOffsetY?.[zone] ?? 0) + gy + 0.5 };
 }
 
 /** True when the cell touches a road (allowed for melee units). Center cells all touch the corridor. */
@@ -166,7 +174,7 @@ export function cellNextToRoad(geo: MapGeo, cell: number): boolean {
 /** Zone cell index at tile coordinates, or -1. */
 export function cellAt(geo: MapGeo, zone: number, tx: number, ty: number): number {
   const gx = Math.floor(tx) - geo.zoneOffsetX[zone];
-  const gy = Math.floor(ty);
+  const gy = Math.floor(ty) - (geo.zoneOffsetY?.[zone] ?? 0);
   if (gx < 1 || gx > geo.gridW || gy < 1 || gy > geo.gridH) return -1;
   return (gy - 1) * geo.gridW + (gx - 1);
 }
@@ -181,4 +189,47 @@ export function centerCellAt(geo: MapGeo, tx: number, ty: number): number {
 
 export function isValidCell(geo: MapGeo, cell: number): boolean {
   return Number.isInteger(cell) && ((cell >= 0 && cell < geo.cellCount) || (isCenterCell(cell) && cell - CENTER_BASE < geo.centerCells.length));
+}
+
+/**
+ * The 4-player co-op map (src/map4/geo4.ts) as a MapGeo: zone i's board at (ox + 1, oy + 1), its path = map edge ->
+ * 1.5 laps of its loop (area i) -> exit road and central road to the castle (AREA_SHARED4); the shared cells along the
+ * shared roads are the "center" cells (CENTER_BASE + i), open to every player.
+ */
+export function buildMap4Geo(m: Map4Layout): MapGeo {
+  const paths = m.zones.map((z, i) => {
+    // points: edge, entrance, lap ..., exit, merge, castle; the zone's area up to the exit, then the shared road
+    const exitAt = z.path.length - 3;
+    const legs: [Pt, Area][] = z.path.slice(1).map((p, k) => [{ x: p.x, y: p.y }, k + 1 <= exitAt ? areaOfZone(i) : AREA_SHARED4]);
+    return makePath({ x: z.path[0].x, y: z.path[0].y }, legs);
+  });
+  return {
+    gridW: m.gridW,
+    gridH: m.gridH,
+    width: m.width,
+    height: m.height,
+    zoneOffsetX: m.zones.map((z) => z.ox),
+    zoneOffsetY: m.zones.map((z) => z.oy),
+    corridorX: Math.floor(m.roadX),
+    corridorTop: 0,
+    corridorBottom: m.height - 1,
+    castle: m.castle,
+    paths,
+    cellCount: m.gridW * m.gridH,
+    centerCells: m.sharedCells,
+    sharedArea: AREA_SHARED4,
+    zones: m.zones.length,
+  };
+}
+
+/** What buildMap4Geo needs of src/map4/geo4.ts (kept structural: the sim does not import the renderer). */
+export interface Map4Layout {
+  gridW: number;
+  gridH: number;
+  width: number;
+  height: number;
+  roadX: number;
+  castle: Pt;
+  zones: { ox: number; oy: number; path: Pt[] }[];
+  sharedCells: Pt[];
 }

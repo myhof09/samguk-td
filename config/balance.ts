@@ -278,6 +278,10 @@ export const BALANCE = {
     centerFromFieldUnits: 15, // greedy bot fills the center line once its zone has this many units
   },
 
+  // the 4-player co-op map (src/map4): each zone's wave = this share of the 2-player per-side count (rounded; same HP,
+  // tier chances, clumps); every zone has its own boss (a 2-player side's boss HP); each player's round income as now
+  coop4: { waveShare: 2 / 3 },
+
   factions: ['황건적', '동탁군', '원소군', '남만', '오환', '몽고군'] as const,
   factionCycle: 5, // rounds 1-60 cycle through the first five; 몽고군 only in 61-70
 };
