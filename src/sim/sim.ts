@@ -356,7 +356,7 @@ export function canExecute(e: Enemy): boolean {
 export function enemyMaxHp(round: number, tier: EnemyTier): number {
   const r = round - 1;
   const b = BALANCE.enemies;
-  return Math.round(b.baseHp * (1 + b.hpLinear * r + b.hpQuad * r * r) * b.tierHp[tier] * b.hpMult * hpCurveAt(round) * (b.hpFinal[round] ?? 1));
+  return Math.round(b.baseHp * (1 + b.hpLinear * r + b.hpQuad * r * r) * b.tierHp[tier] * b.hpMult * hpCurveAt(round) * (b.hpFinal[round] ?? 1) * (round >= b.hpLateFrom ? b.hpLateMult : 1));
 }
 
 /** Per-round HP shaping (BALANCE.enemies.hpCurve: [round, multiplier] points, linear in between, ends held). */

@@ -189,6 +189,9 @@ export const BALANCE = {
     hpCurve: [[1, 1], [2, 1.3], [3, 0.965], [4, 0.856], [5, 0.811], [6, 0.792], [7, 0.787], [8, 0.788], [9, 0.794], [10, 0.283], [11, 0.814], [12, 0.826], [13, 0.839], [14, 0.853], [15, 0.868], [16, 0.883], [17, 0.898], [18, 0.914], [19, 0.93], [20, 0.6], [21, 0.8], [25, 0.82], [29, 0.81], [30, 0.88], [31, 0.85], [39, 0.94], [40, 1.4], [41, 1.0], [49, 1.05], [50, 1.8], [51, 1.25], [59, 1.32], [60, 2.4]] as [number, number][],
     // the last rounds: these exact factors on top of the curve (round 60 includes the final boss)
     hpFinal: { 55: 1.05, 56: 1.06, 57: 1.07, 58: 1.08, 59: 1.09, 60: 1.15 } as Record<number, number>,
+    // and from round 51 on (bosses and 추악 included): x1.10 on top of everything else
+    hpLateFrom: 51,
+    hpLateMult: 1.1,
     tierHp: { normal: 1, rare: 3, elite: 7, legend: 16, boss: 11 } as Record<EnemyTier, number>,
     speed: { normal: 2.0, rare: 1.9, elite: 1.8, legend: 1.7, boss: 1.3 } as Record<EnemyTier, number>, // tiles/s
     killCoins: { normal: 0, rare: 1, elite: 1, legend: 2, boss: 5 } as Record<EnemyTier, number>,
