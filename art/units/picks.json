@@ -143,5 +143,17 @@
     32
    ]
   ]
+ },
+ "yisunsin": {
+  "file": "yisunsin_px_00003_.png",
+  "free": true,
+  "s": 14,
+  "center_x": 518,
+  "metrics": {
+   "w": 52,
+   "h": 55,
+   "cx": 0.0
+  },
+  "note": "candidate B (art/candidates/yisunsin), words-only prompt, our own sprites as style refs; metrics = the box the renderer sizes him by (head like the others, ship below), 2026-10-27"
  }
 }

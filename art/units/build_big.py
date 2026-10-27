@@ -214,6 +214,9 @@ def main():
     for uid, c in all_units():
         if only and uid not in only:
             continue
+        if c is not None and c.get("free") and "metrics" in c:  # a new general with no old 64x64 sprite (이순신)
+            built[uid], metrics[uid] = build_free(uid, c), c["metrics"]
+            continue
         cur = np.asarray(Image.open(old_path(uid)).convert("RGBA"))
         if cur.shape[0] != N0:
             raise SystemExit(f"{uid}: current sprite is not 64x64 (run on the 64x64 originals)")
@@ -251,7 +254,7 @@ def sheets():
             cols = max(len(r) for r in rows)
             im = Image.new("RGB", (8 + cols * (cw + gap), 30 + len(rows) * (BIG * k + 24)), (58, 82, 62))
             d = ImageDraw.Draw(im)
-            d.text((8, 8), f"{'병사 15종' if kind == 'soldiers' else '장수 29종'} {BIG}x{BIG} ({k}x) · 빨강 = 이전 64x64 틀", fill=(255, 255, 255), font=font)
+            d.text((8, 8), f"{'병사 15종' if kind == 'soldiers' else '장수 30종'} {BIG}x{BIG} ({k}x) · 빨강 = 이전 64x64 틀", fill=(255, 255, 255), font=font)
             for r, ids in enumerate(rows):
                 for i, uid in enumerate(ids):
                     a = Image.open(path_of(uid)).convert("RGBA")
