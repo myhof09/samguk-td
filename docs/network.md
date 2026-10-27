@@ -238,3 +238,12 @@ Rules in `src/net/seats.ts` (pure, tested in `test/room.test.ts`), applied by th
 - Estimate at 200 players a day (50 sign-ups, 200 log-ins, 1,000 connects, 300 기록지 opens, 100 recorded games):
   about 2,500 rows read and 1,000 written a day, against the Workers Free limits of 5,000,000 reads and 100,000
   writes a day (Durable Objects with SQLite storage), and well under 100,000 requests a day.
+
+## Seasons (since 2026-10-27)
+Records and rankings are per season (`src/net/records.ts`: `SEASON_KEY`, `profileKey(pub, season)` = `p<N>:<pub>`,
+`hofKey(season)` = `hof:<N>`; season 0 = the records from before seasons under `p:` / `hof`, kept but unused). Accounts,
+the token key and the name index are not per season. `/hof` answers `{...rankings, season, past}`; profiles carry
+`season`; the start-screen feed carries `season`. Admin (Worker secret `ADMIN_SECRET`, local copy `.admin_secret.txt`,
+git-ignored): `node scripts/admin.mjs backup` (whole lobby storage -> `D:/ai-game/samguk-td-private/backups/`, outside
+the repository: it holds account data) and `node scripts/admin.mjs season-end` (archives the top 3 of each ranking
+into `seasons`, the 지난 시즌 view, and starts the next season: two writes). Season 1 started 2026-10-27.
