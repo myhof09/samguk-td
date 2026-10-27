@@ -8,10 +8,14 @@ import type { GameSummary } from './records';
 export const ROOM_CODE = 'MAIN';
 
 export const NET = {
-  turnMs: 150, // the room seals ticks and broadcasts one batch this often
+  // no room clock: the room seals ticks (by wall-clock time) whenever a message arrives, so it can sit idle between
+  // messages and is not billed for that time (Durable Object hibernation rules). Seated players send a heartbeat
+  // this often during a game; spectators only while no player is online (the clock keeps going for them).
+  heartbeatMs: 500,
+  specHeartbeatMs: 1000,
   inputDelay: 3, // commands are tagged for (client tick + inputDelay)
   maxAhead: 40, // a command tick further ahead than this is clamped
-  hashEvery: 200, // every seated player sends a state hash at ticks divisible by this
+  hashEvery: 600, // every seated player sends a state hash at ticks divisible by this (every 30 s)
   pauseMaxMs: 60_000,
   pausesPerGame: 3, // per player; the host can always unpause
   seats: 2, // one player per team: seat 1 = 홍군, seat 2 = 청군
@@ -40,14 +44,19 @@ export interface LobbyPlayer {
 }
 
 /** Room status pushed to the lobby screen (Lobby DO). */
+export const ROOMS = 2; // 방 1, 방 2 (room 2 closes for new games near the daily duration budget)
+
 export interface RoomInfo {
+  room: number; // 1 or 2
+  round: number; // current round of a running game (0 = none)
   playing: boolean;
   seated: number; // players in seats (online or holding)
   freeSeats: number; // empty seats (anyone may click one, also during a game)
   spectators: number;
 }
 
-export type LobbyMsg = { t: 'room'; room: RoomInfo };
+/** Start screen: every room's status; open2 = room 2 takes new games today (daily budget, src/net/budget.ts). */
+export type LobbyMsg = { t: 'rooms'; rooms: RoomInfo[]; open2: boolean };
 
 /** team: -1 = everyone in the room, 0/1 = team A/B only. spec: written by a spectator (no seat). */
 export interface ChatLine {
@@ -72,7 +81,8 @@ export type ClientMsg =
   | { t: 'speed'; x2: boolean }
   | { t: 'pause'; on: boolean }
   | { t: 'end'; won: boolean; round: number; castleHp: number; sum?: GameSummary } // host: the castle result (+ summary for the records)
-  | { t: 'summary'; sum: GameSummary }; // answer to sum_req (a game ended by surrender / timeout)
+  | { t: 'summary'; sum: GameSummary } // answer to sum_req (a game ended by surrender / timeout)
+  | { t: 'hb' }; // heartbeat during a game: lets the room seal the elapsed ticks (no room clock)
 
 export type TurnCmd = [tick: number, cmd: Command];
 

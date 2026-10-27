@@ -152,7 +152,11 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const fullBtn = iconBtn('⛶', '전체 화면');
   fullBtn.onclick = toggleFullscreen;
   const leaveBtn = el('button', 'wbtn', '나가기');
-  leaveBtn.onclick = leaveRoom;
+  // players: confirm (the seat is freed for anyone); spectators just go
+  leaveBtn.onclick = () => {
+    if (client.net?.seated && !window.confirm('정말 나갈까요? 자리가 비워집니다')) return;
+    leaveRoom();
+  };
   icons.append(gearBtn, helpBtn, fullBtn, leaveBtn);
   top.append(chips, icons);
 

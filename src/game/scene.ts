@@ -312,7 +312,7 @@ export class GameScene extends Phaser.Scene {
   private drawBarracks() {
     const s = this.add.graphics();
     for (const zone of [0, 1]) {
-      this.add.text(px(GEO.zoneOffsetX[zone]) + 4, BAR_Y - 13, zone === 0 ? 'A팀 병영 (좌석 1·2)' : 'B팀 병영 (좌석 3·4)', {
+      this.add.text(px(GEO.zoneOffsetX[zone]) + 4, BAR_Y - 13, zone === 0 ? '홍군 병영' : '청군 병영', {
         fontSize: '11px',
         color: '#eceff1',
         stroke: '#000',

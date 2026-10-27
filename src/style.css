@@ -1599,3 +1599,49 @@ body.on-title #hud, body.on-title .chatpanel { display: none; }
   font-size: 24px;
   color: #f7ead0;
 }
+
+/* start screen: one card per room (방 1, 방 2) */
+#lobby .roomcard {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 8px;
+  border: 1px solid #6b4a2a;
+  border-radius: 5px;
+  background: rgba(40, 22, 10, 0.5);
+  font-size: 14px;
+}
+#lobby .roomcard .rtitle {
+  font-weight: bold;
+  font-size: 16px;
+  color: #ffe08a;
+}
+#lobby .roomcard .rgo {
+  padding: 4px 12px;
+  font-size: 14px;
+  min-width: 120px;
+}
+#lobby .roomcard.closed {
+  opacity: 0.55;
+}
+@media (max-width: 560px) {
+  #lobby .roomcard { grid-template-columns: auto 1fr; }
+  #lobby .roomcard .rgo { grid-column: 1 / -1; }
+}
+
+/* end-of-game result (src/game/result.ts) */
+.resultmodal .win { max-width: 520px; }
+.resultmodal .winhead b { font-size: 26px; letter-spacing: 6px; }
+.resultmodal .rhead { font-size: 18px; font-weight: bold; text-align: center; margin: 4px 0 8px; }
+.resultmodal .rteams { display: flex; gap: 10px; margin: 10px 0; }
+.resultmodal .rteam { flex: 1; padding: 8px 10px; border-radius: 6px; border: 2px solid #8a6a3a; background: rgba(255, 250, 235, 0.55); line-height: 1.6; }
+.resultmodal .rteam.teamA { border-color: #a8342a; }
+.resultmodal .rteam.teamB { border-color: #2f5f9a; }
+.resultmodal .rteam > b:first-child { font-size: 16px; }
+.resultmodal .rteam.teamA > b:first-child { color: #a8342a; }
+.resultmodal .rteam.teamB > b:first-child { color: #2f5f9a; }
+.resultmodal .rname { color: #5a4630; }
+.resultmodal .rdmg { font-size: 16px; }
+.resultmodal .rbtns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
+@media (max-width: 520px) { .resultmodal .rteams { flex-direction: column; } }

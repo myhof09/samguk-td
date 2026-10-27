@@ -10,6 +10,7 @@ export interface LinkOptions {
   pid: string;
   uid?: string; // secret browser id (records); the room only publishes a hash of it
   token?: string; // account session token (signed by the room server): the account's nickname and records
+  room?: number; // 방 1 / 방 2
 }
 
 export class RoomLink {
@@ -38,7 +39,7 @@ export class RoomLink {
   }
 
   connect() {
-    const q = new URLSearchParams({ pid: this.pid, nick: this.opt.nick, v: BUILD_ID, u: this.opt.uid ?? '', t: this.opt.token ?? '' });
+    const q = new URLSearchParams({ pid: this.pid, nick: this.opt.nick, v: BUILD_ID, u: this.opt.uid ?? '', t: this.opt.token ?? '', room: String(this.opt.room ?? 1) });
     const ws = new WebSocket(`${this.opt.server}/room?${q}`);
     this.ws = ws;
     ws.onmessage = (e) => {

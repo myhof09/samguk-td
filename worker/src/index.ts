@@ -33,6 +33,7 @@ import {
 import { NET, ROOM_CODE, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID } from '../../src/net/version';
 import { agreedSummary, emptyHof, gameRecords, HOF_KEY, nameKey, profileKey, type Hof, pubId, recordGames, type EndPlayer, type GameSummary, type PlayerGame } from '../../src/net/records';
+import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
 import type { Command } from '../../src/sim';
 
@@ -70,7 +71,8 @@ export default {
     const origin = req.headers.get('Origin');
     if (origin && !ORIGINS.some((r) => r.test(origin))) return new Response('forbidden', { status: 403 });
     if (lobby) return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch(req);
-    return env.ROOM.get(env.ROOM.idFromName(ROOM_CODE)).fetch(req);
+    // 방 1 keeps the original object name; 방 2 is a second object of the same class
+    return env.ROOM.get(env.ROOM.idFromName(url.searchParams.get('room') === '2' ? `${ROOM_CODE}-2` : ROOM_CODE)).fetch(req);
   },
 };
 
@@ -86,6 +88,7 @@ interface Att {
   seatedAt: number;
   ready: boolean;
   pub: string; // public profile id (hash of the browser's secret id)
+  room?: number; // 1 or 2 (the object does not know its name after a wake-up)
 }
 
 interface Pending {
@@ -106,7 +109,14 @@ export class Room extends DurableObject<Env> {
   private pausedBy = '';
   private pausedByPid = '';
   private pauseUntil = 0;
-  private timer: ReturnType<typeof setInterval> | null = null;
+  // only while a game runs and nobody who sends heartbeats is online (dropped players' 30 s hold, the empty-room
+  // grace): keeps the object awake so the game is not lost; billed, but only then
+  private keepAwake: ReturnType<typeof setInterval> | null = null;
+  private roomNo = 1; // 방 1 / 방 2
+  private msgs = 0; // messages handled during the current game (duration estimate for the daily budget)
+  private awakeMs = 0; // time the current game kept the object awake on purpose (keepAwake)
+  private awakeSince = 0;
+  private lastRound = -1; // the round last reported to the lobby
   private deadlineTimer: ReturnType<typeof setTimeout> | null = null;
   private pending: Pending[] = [];
   private seq = 0;
@@ -132,6 +142,7 @@ export class Room extends DurableObject<Env> {
   private load() {
     if (this.loaded) return;
     this.loaded = true;
+    this.roomNo = this.online().find((a) => a.room)?.room ?? this.roomNo;
     this.book = newBook();
     for (const a of this.online())
       if (a.seat) this.book.seats.push({ pid: a.pid, nick: a.nick, seat: a.seat, seatedAt: a.seatedAt, ready: a.ready, goneAt: 0, pauses: 0, inGame: false, pub: a.pub, joinRound: 0 });
@@ -173,6 +184,7 @@ export class Room extends DurableObject<Env> {
     this.load();
     const url = new URL(req.url);
     const pid = (url.searchParams.get('pid') || crypto.randomUUID()).slice(0, 40);
+    this.roomNo = url.searchParams.get('room') === '2' ? 2 : 1;
     let nick = (url.searchParams.get('nick') || '').replace(/[<>&"]/g, '').trim().slice(0, 12) || '무명';
     let pub = await pubId((url.searchParams.get('u') || '').slice(0, 64) || pid);
     // an account (signed token): its nickname and records; a guest using an account's nickname gets a "~" in front
@@ -223,6 +235,7 @@ export class Room extends DurableObject<Env> {
       seatedAt: holder?.seatedAt ?? 0,
       ready: holder?.ready ?? false,
       pub: holder?.pub ?? pub,
+      room: this.roomNo,
     };
     server.serializeAttachment(att);
     this.send(server, { t: 'hello', pid, code: ROOM_CODE });
@@ -249,9 +262,18 @@ export class Room extends DurableObject<Env> {
     const a = this.att(ws);
     if (!a?.pid) return;
     this.load();
+    // every message moves the game clock (no timer): seal the ticks elapsed since the last one
+    if (this.started) {
+      this.msgs++;
+      this.turn();
+      if (!this.started) return; // the game just ended (watchdog, abandoned)
+      if (this.keepAwake) this.checkAwake();
+    }
     const now = Date.now();
     const me = seatOf(this.book, a.pid);
     switch (m.t) {
+      case 'hb':
+        return;
       case 'chat': {
         const spec = !me;
         const text = String(m.text ?? '')
@@ -303,6 +325,7 @@ export class Room extends DurableObject<Env> {
         return this.changed();
       case 'start':
         if (!canStart(this.book, a.pid)) return this.send(ws, { t: 'reject', reason: '모두 출진 준비를 해야 시작할 수 있어요' });
+        if (this.roomNo === 2 && !(await this.lobby().roomOpen(2).catch(() => true))) return this.send(ws, { t: 'reject', reason: '오늘은 방 1개만 열려 있습니다 (방 1을 이용해 주세요)' });
         return this.startGame();
       case 'surrender': {
         if (!this.started || !me) return;
@@ -406,6 +429,7 @@ export class Room extends DurableObject<Env> {
     this.sync();
     this.recomputeSpeed(ws);
     this.changed(ws);
+    this.checkAwake();
   }
 
   private leaveSeat(pid: string, except?: WebSocket) {
@@ -440,7 +464,22 @@ export class Room extends DurableObject<Env> {
     this.broadcast({ t: 'start', seed: this.seed });
     this.sync();
     this.changed();
-    this.timer = setInterval(() => this.turn(), NET.turnMs);
+    this.turn();
+    this.checkAwake();
+  }
+
+  /** Keep the game in memory when no heartbeat can arrive (no seated player and no spectator online). */
+  private checkAwake() {
+    const alone = this.started && !this.book.seats.some((s) => !s.goneAt) && this.spectatorCount() === 0;
+    if (alone && !this.keepAwake) {
+      this.keepAwake = setInterval(() => this.turn(), 1000);
+      this.awakeSince = Date.now();
+    }
+    if (!alone && this.keepAwake) {
+      clearInterval(this.keepAwake);
+      this.keepAwake = null;
+      this.awakeMs += Date.now() - this.awakeSince;
+    }
   }
 
   private turn() {
@@ -465,6 +504,7 @@ export class Room extends DurableObject<Env> {
         this.log.push(...cmds);
         this.broadcast({ t: 'turn', upTo: sealed, cmds }); // one message per turn to players and spectators
         this.lastProgressAt = now;
+        if (roundAtTick(sealed) !== this.lastRound) this.changed(); // the start screen shows the round
       }
     }
     // AFK: no command for RULES.afkRounds rounds -> warning, then the seat is freed
@@ -518,6 +558,10 @@ export class Room extends DurableObject<Env> {
       this.broadcast({ t: 'ended', won: false, round: 0, reason: 'stuck' });
       this.sync();
       this.changed();
+    } else {
+      // nobody connected while the memory was lost: the lobby must not keep showing "게임 중"
+      this.load();
+      this.changed();
     }
   }
 
@@ -527,8 +571,17 @@ export class Room extends DurableObject<Env> {
     if (!this.started || this.ending) return;
     this.ending = true;
     if (reason) console.log(`room: game ended (${reason}) at round ${round}, tick ${this.upTo}`);
-    if (this.timer) clearInterval(this.timer);
-    this.timer = null;
+    if (this.keepAwake) {
+      clearInterval(this.keepAwake);
+      this.awakeMs += Date.now() - this.awakeSince;
+    }
+    this.keepAwake = null;
+    // the daily duration budget: this game's estimate, one lobby write
+    void this.lobby()
+      .addUsage(gameGbs(this.msgs, this.awakeMs))
+      .catch(() => {});
+    this.msgs = 0;
+    this.awakeMs = 0;
     const players = this.book.seats.map((p) => `${p.seat}:${p.nick}`).join(',');
     const ticks = this.upTo + 1;
     const now = Date.now();
@@ -688,6 +741,10 @@ export class Room extends DurableObject<Env> {
   }
 
   /** Something changed: tell the room (seats, host, ready deadlines) and the start screen (Lobby DO). */
+  private lobby() {
+    return this.env.LOBBY.get(this.env.LOBBY.idFromName('main'));
+  }
+
   private changed(except?: WebSocket) {
     const on = this.online(except);
     const b = this.book;
@@ -712,11 +769,13 @@ export class Room extends DurableObject<Env> {
       { t: 'lobby', code: ROOM_CODE, host: hostOf(b), started: this.started, players, spectators, priorityUntil, priority: priorityUntil ? b.priorityPids : [], surrender },
       except,
     );
-    const info: RoomInfo = { playing: this.started, seated: b.seats.length, freeSeats: NET.seats - b.seats.length, spectators };
+    const round = this.started ? Math.max(1, roundAtTick(this.upTo)) : 0;
+    this.lastRound = this.started ? roundAtTick(this.upTo) : -1;
+    const info: RoomInfo = { room: this.roomNo, round, playing: this.started, seated: b.seats.length, freeSeats: NET.seats - b.seats.length, spectators };
     const key = JSON.stringify(info);
     if (key === this.lastNotice) return;
     this.lastNotice = key;
-    this.env.LOBBY.get(this.env.LOBBY.idFromName('main'))
+    this.lobby()
       .update(info)
       .catch(() => {
         this.lastNotice = '';
@@ -742,7 +801,8 @@ function validSummary(x: unknown, round: number): GameSummary | null {
  * object loses its memory): 1 row written per change, 1 read when the object wakes up.
  */
 export class Lobby extends DurableObject<Env> {
-  private room: RoomInfo | null = null;
+  private rooms: Record<number, RoomInfo> | null = null;
+  private today: { key: string; gbs: number } | null = null; // the daily duration estimate (src/net/budget.ts)
   private secret: CryptoKey | null = null; // token signing key (one storage read per wake-up)
   private fails = new FailLimiter(); // failed log-ins per nickname / IP (memory only)
 
@@ -791,13 +851,36 @@ export class Lobby extends DurableObject<Env> {
     return null;
   }
 
-  private async load(): Promise<RoomInfo> {
-    this.room ??= (await this.ctx.storage.get<RoomInfo>('room')) ?? { playing: false, seated: 0, freeSeats: NET.seats, spectators: 0 };
-    return this.room;
+  private idle = (room: number): RoomInfo => ({ room, round: 0, playing: false, seated: 0, freeSeats: NET.seats, spectators: 0 });
+
+  private async load(): Promise<Record<number, RoomInfo>> {
+    if (!this.rooms) {
+      const got = await this.ctx.storage.get<RoomInfo>(['room:1', 'room:2']);
+      this.rooms = { 1: got.get('room:1') ?? this.idle(1), 2: got.get('room:2') ?? this.idle(2) };
+    }
+    return this.rooms;
   }
 
-  private msg(room: RoomInfo): string {
-    return JSON.stringify({ t: 'room', room } satisfies LobbyMsg);
+  private async usage(): Promise<{ key: string; gbs: number }> {
+    const key = budgetKey(Date.now());
+    if (this.today?.key !== key) this.today = { key, gbs: (await this.ctx.storage.get<number>(key)) ?? 0 };
+    return this.today;
+  }
+
+  private async msg(): Promise<string> {
+    const rooms = await this.load();
+    return JSON.stringify({ t: 'rooms', rooms: [rooms[1], rooms[2]], open2: secondRoomOpen((await this.usage()).gbs) } satisfies LobbyMsg);
+  }
+
+  private async push() {
+    const msg = await this.msg();
+    for (const w of this.ctx.getWebSockets()) {
+      try {
+        w.send(msg);
+      } catch {
+        /* closed */
+      }
+    }
   }
 
   async fetch(req: Request): Promise<Response> {
@@ -815,7 +898,7 @@ export class Lobby extends DurableObject<Env> {
     if (url.pathname.startsWith('/account/')) return this.account(req, url.pathname);
     const pair = new WebSocketPair();
     this.ctx.acceptWebSocket(pair[1]);
-    pair[1].send(this.msg(await this.load()));
+    pair[1].send(await this.msg());
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
@@ -826,16 +909,27 @@ export class Lobby extends DurableObject<Env> {
 
   /** Called by the room (RPC) when its status changes. */
   async update(info: RoomInfo): Promise<void> {
-    this.room = info;
-    await this.ctx.storage.put('room', info);
-    const msg = this.msg(info);
-    for (const w of this.ctx.getWebSockets()) {
-      try {
-        w.send(msg);
-      } catch {
-        /* closed */
-      }
-    }
+    const rooms = await this.load();
+    rooms[info.room === 2 ? 2 : 1] = info;
+    // the round changes often: keep it in memory only; the stored copy changes with the rest of the status
+    const stored = { ...info, round: 0 };
+    const key = `room:${info.room === 2 ? 2 : 1}`;
+    if (JSON.stringify(stored) !== JSON.stringify({ ...((await this.ctx.storage.get<RoomInfo>(key)) ?? {}), round: 0 })) await this.ctx.storage.put(key, stored);
+    await this.push();
+  }
+
+  /** Called by a room at a game end: its duration estimate is added to today's total (one write). */
+  async addUsage(gbs: number): Promise<void> {
+    const u = await this.usage();
+    const wasOpen = secondRoomOpen(u.gbs);
+    u.gbs += Math.max(0, Math.min(gbs, 5000));
+    await this.ctx.storage.put(u.key, u.gbs);
+    if (secondRoomOpen(u.gbs) !== wasOpen) await this.push();
+  }
+
+  /** May this room start a new game today? Room 1 always; room 2 below the budget guard. */
+  async roomOpen(room: number): Promise<boolean> {
+    return room !== 2 || secondRoomOpen((await this.usage()).gbs);
   }
 
   async webSocketMessage() {

@@ -10,10 +10,12 @@ import type { RoomLink } from '../net/link';
 import { botCommand, createSim, hashState, seatTeam, step, TPS, type Command, type Seat, type SimEvent, type SimState } from '../sim';
 
 export const TICK_MS = 1000 / TPS;
-const CATCH_UP_AT = 6; // ticks behind the sealed tick before running faster than real time
+// ticks behind the sealed tick before running faster than real time: turns now arrive in batches (heartbeats every
+// ~0.5 s), so the client plays at real time with up to this much buffer instead of waiting at every batch's end
+const CATCH_UP_AT = 24;
 const MAX_STEPS = 4000; // per update call (catching up: also limited to CATCH_UP_MS)
 const CATCH_UP_MS = 30; // replaying a late join / reconnect: at most this long per update call
-const QUIET_BEHIND = 20; // no visual events while this far behind (fast-forward)
+const QUIET_BEHIND = 60; // no visual events while this far behind (fast-forward)
 
 export interface LogLine {
   text: string;

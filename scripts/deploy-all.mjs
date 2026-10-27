@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 const ROOM = 'wss://samguk-td-room.samguk-td.workers.dev/lobby';
 const force = process.argv.includes('--force');
 
-/** The room's current status from the lobby feed (push socket: the first message is the status). */
+/** Every room's status from the lobby feed (push socket: the first message is the status). */
 function roomStatus() {
   return new Promise((done) => {
     const ws = new WebSocket(ROOM);
@@ -16,7 +16,11 @@ function roomStatus() {
       clearTimeout(t);
       ws.close();
       try {
-        done(JSON.parse(String(m.data)).room ?? null);
+        const msg = JSON.parse(String(m.data));
+        // this build: { rooms: [...] }; the previous one: { room }
+        const rooms = msg.rooms ?? (msg.room ? [msg.room] : []);
+        const busy = rooms.filter((r) => r.playing);
+        done(busy.length ? { playing: true, seated: busy.reduce((a, r) => a + r.seated, 0), spectators: busy.reduce((a, r) => a + r.spectators, 0) } : { playing: false });
       } catch {
         done(null);
       }

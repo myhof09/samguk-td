@@ -18,6 +18,7 @@ import { ChatPanel } from './chat';
 import type { Client } from './client';
 import { validAccount } from './auth';
 import { mountTitle } from './title';
+import { closeResult, showResult } from './result';
 
 const ROOM_SERVER: string =
   (import.meta.env.VITE_ROOM_URL as string | undefined) ??
@@ -95,7 +96,11 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
     document.body.classList.toggle('in-lobby', on);
   };
 
-  function enter() {
+  let roomNo = Number(store.get('samguk-roomno', sessionStorage)) === 2 ? 2 : 1; // the room this tab is in
+
+  function enter(room = roomNo) {
+    roomNo = room;
+    store.set('samguk-roomno', String(room), sessionStorage);
     const acct = validAccount();
     const nick = acct?.nick ?? ((root.querySelector<HTMLInputElement>('#nick')?.value || store.get('samguk-nick') || '').trim().slice(0, 12) || '무명');
     if (!acct) store.set('samguk-nick', nick);
@@ -106,7 +111,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
     menuMounted = false;
     session = new Session(
       client,
-      { server: ROOM_SERVER, nick, pid: myPid(), uid: myUid(), token: acct?.token },
+      { server: ROOM_SERVER, nick, pid: myPid(), uid: myUid(), token: acct?.token, room },
       {
         onChat: () => chat.render(),
         onLog: (text, cls) => {
@@ -129,8 +134,24 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
           const top = (t: 0 | 1) => topGenerals(d.byDef[t], 1)[0];
           const tops = ([0, 1] as const).map((t) => `${t ? '청군' : '홍군'} ${fmtDmg(d.total[t])}${top(t) ? ` (${getDef(top(t))?.name ?? ''})` : ''}`).join(' · ');
           note = `지난 판: ${reason ? why[reason] : won ? '승리!' : `패배 (라운드 ${round})`} · 피해량 ${tops}`;
-          show(true);
-          render();
+          // the result screen over the finished board; the room screen waits under it
+          const players = session?.link.players ?? [];
+          const mySeat = session?.link.me?.seat ?? 0;
+          const name = (seat: number) => players.find((p) => p.seat === seat)?.nick ?? '';
+          showResult(client.sim, { won, round, reason, names: [name(1), name(2)] }, {
+            again: () => {
+              show(true);
+              render();
+              // the 5 s post-game priority: take the same seat again at once
+              if (mySeat && session && !session.link.players.some((p) => p.seat === mySeat)) session.link.send({ t: 'seat', seat: mySeat });
+            },
+            lobby: leave,
+            title: () => {
+              leave();
+              mountTitle(ROOM_SERVER, () => ((menuMounted = false), render()));
+            },
+            records: async () => showProfile(ROOM_SERVER, await myPub()),
+          });
         },
         onError: (code, msg) => {
           error = msg;
@@ -148,7 +169,35 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
     render();
   }
 
+  /** Solo practice (local sim): the same result screen when the game ends. */
+  let soloWatch: ReturnType<typeof setInterval> | null = null;
+  function startSolo() {
+    onSolo();
+    if (soloWatch) clearInterval(soloWatch);
+    soloWatch = setInterval(() => {
+      const s = client.sim;
+      if (client.net || (s.phase !== 'won' && s.phase !== 'lost')) return;
+      clearInterval(soloWatch!);
+      soloWatch = null;
+      const back = () => {
+        client.stop();
+        show(true);
+        openFeed();
+        render();
+      };
+      showResult(s, { won: s.phase === 'won', round: s.round }, {
+        again: startSolo,
+        lobby: back,
+        title: () => {
+          back();
+          mountTitle(ROOM_SERVER, () => ((menuMounted = false), render()));
+        },
+      });
+    }, 500);
+  }
+
   function leave() {
+    closeResult();
     session?.leave();
     session = null;
     client.net = null;
@@ -162,8 +211,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
   function renderStatus() {
     const box = root.querySelector<HTMLDivElement>('#roomstatus');
     const status = root.querySelector<HTMLSpanElement>('#feedstatus');
-    const btn = root.querySelector<HTMLButtonElement>('#enter');
-    if (!box || !status || !btn) return;
+    if (!box || !status) return;
     status.innerHTML = feed.open
       ? '<span class="good">● 실시간</span>'
       : idleStopped
@@ -171,22 +219,27 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
         : '<button id="refeed">상태 보기</button>';
     const re = status.querySelector<HTMLButtonElement>('#refeed');
     if (re) re.onclick = openFeed;
-    const r = feed.room;
-    if (!r) {
+    if (!feed.rooms.length) {
       box.innerHTML = '<p class="dim">방 상태를 불러오는 중…</p>';
-      btn.textContent = '입장';
       return;
     }
-    const specFull = r.spectators >= NET.maxSpectators;
-    box.innerHTML = `
-      <div class="roomrow ${r.playing ? 'playing' : ''}">
-        <span class="rtitle">삼국 대전 방</span>
-        <span class="rstatus ${r.playing ? 'warn' : 'good'}">${r.playing ? '게임 중' : '대기 중'}</span>
-        <span class="rplayers">플레이어 ${r.seated}/${NET.seats}</span>
-        <span class="rplayers">관전 ${r.spectators}/${NET.maxSpectators}</span>
-      </div>`;
-    btn.textContent = r.playing ? (r.freeSeats > 0 ? `입장 (게임 중 · 빈 자리 ${r.freeSeats})` : '관전하기') : r.freeSeats > 0 ? `입장 (빈 자리 ${r.freeSeats})` : '입장 (관전)';
-    btn.disabled = specFull && r.freeSeats === 0;
+    // one card per room: 대기 / 게임 중, players n/2, spectators n/30, the round; click = that room's seats
+    box.innerHTML =
+      feed.rooms
+        .map((r) => {
+          const closed = r.room === 2 && !feed.open2 && !r.playing;
+          const specFull = r.spectators >= NET.maxSpectators && r.freeSeats === 0;
+          const label = closed ? '오늘은 닫힘' : r.playing ? (r.freeSeats > 0 ? `입장 (빈 자리 ${r.freeSeats})` : '관전하기') : r.freeSeats > 0 ? '입장' : '입장 (관전)';
+          return `<div class="roomcard ${r.playing ? 'playing' : ''} ${closed ? 'closed' : ''}">
+            <span class="rtitle">방 ${r.room}</span>
+            <span class="rstatus ${r.playing ? 'warn' : 'good'}">${r.playing ? `게임 중${r.round ? ` · ${r.round}라운드` : ""}` : closed ? '닫힘' : '대기 중'}</span>
+            <span class="rplayers">플레이어 ${r.seated}/${NET.seats}</span>
+            <span class="rplayers">관전 ${r.spectators}/${NET.maxSpectators}</span>
+            <button class="lgo rgo" data-room="${r.room}" ${closed || specFull ? 'disabled' : ''}>${label}</button>
+          </div>`;
+        })
+        .join('') + (feed.open2 ? '' : '<p class="lsmall warn">오늘은 방 1개만 열려 있습니다</p>');
+    box.querySelectorAll<HTMLButtonElement>('.rgo').forEach((b) => (b.onclick = () => enter(Number(b.dataset.room))));
   }
 
   /** One seat: lantern lit (taken) or dark (empty, click to sit). */
@@ -249,7 +302,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
         <h1 class="ltitle">三國志</h1>
         <div class="lsub">2인 대전 로비</div>
         <div class="lhint">홍군 1명 · 청군 1명 — 빈 자리를 누르면 등불이 켜집니다</div>
-        <div class="lpill">전장: 적벽 · ${seated}/${NET.seats}명 입장${prio ? ` · 지난 판 플레이어 우선 ${prio}초` : ''}${link.open ? '' : ' · 연결 중…'}</div>
+        <div class="lpill">방 ${roomNo} · 전장: 적벽 · ${seated}/${NET.seats}명 입장${prio ? ` · 지난 판 플레이어 우선 ${prio}초` : ''}${link.open ? '' : ' · 연결 중…'}</div>
         ${note ? `<p class="lnote">${esc(note)}</p>` : ''}
         ${note && lastPlayers.length ? `<p class="lsmall">지난 판: ${lastPlayers.map((p) => `<a href="#" class="plink" data-pub="${p.pub}">${esc(p.nick)}</a> <span class="${p.seat === 1 ? 'teamA' : 'teamB'}">(${p.seat === 1 ? '홍군' : '청군'})</span>`).join(' · ')}</p>` : ''}
         <div class="lteams">${teamHtml(link, 0, now)}${teamHtml(link, 1, now)}</div>
@@ -305,7 +358,6 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
           ${validAccount() ? `<label>계정 <b class="acctnick">${esc(validAccount()!.nick)}</b></label>` : `<label>닉네임 <input id="nick" maxlength="12" value="${esc(store.get('samguk-nick') || '')}" placeholder="닉네임"></label>`}
           <div class="listhead"><b>방 상태</b><span id="feedstatus"></span></div>
           <div id="roomstatus" class="roomlist"></div>
-          <button id="enter" class="lgo">입장</button>
           <button id="solo" class="lleave">혼자 연습 (한 화면에서 두 팀)</button>
           <div class="lrec"><button id="myrec" class="linkbtn">내 기록</button><button id="hof" class="linkbtn">명예의 전당</button><button id="credits" class="linkbtn">크레딧</button><button id="totitle" class="linkbtn">대문으로</button><span>${validAccount() ? '기록은 계정에 연결됩니다' : '기록은 이 브라우저에 연결됩니다'}</span></div>
           <p class="bad" id="lobbyerr">${esc(error)}</p>
@@ -314,7 +366,6 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
         </div>`;
       root.querySelector<HTMLButtonElement>('#reload')!.onclick = () => location.reload();
       musicBox.mount(root.querySelector<HTMLDivElement>('#lmusic'));
-      root.querySelector<HTMLButtonElement>('#enter')!.onclick = enter;
       root.querySelector<HTMLButtonElement>('#credits')!.onclick = showCredits;
       root.querySelector<HTMLButtonElement>('#totitle')!.onclick = () => mountTitle(ROOM_SERVER, () => ((menuMounted = false), render()));
       root.querySelector<HTMLButtonElement>('#myrec')!.onclick = async () => showProfile(ROOM_SERVER, await myPub());
@@ -322,7 +373,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
       root.querySelector<HTMLButtonElement>('#solo')!.onclick = () => {
         feed.close();
         show(false);
-        onSolo();
+        startSolo();
       };
       renderStatus();
       return;
@@ -334,7 +385,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
   // reload during a game: rejoin with the same pid (seat held for NET.seatHoldMs)
   const again = store.get('samguk-room', sessionStorage);
   show(true);
-  if (again) enter();
+  if (again) enter(roomNo);
   else {
     openFeed();
     render();

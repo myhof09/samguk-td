@@ -23,25 +23,44 @@ export interface SessionOptions {
   pid: string;
   uid?: string;
   token?: string;
+  room?: number; // 방 1 / 방 2
 }
 
 export class Session {
   link: RoomLink;
   private retries = 0;
   private gaveUp = false;
+  private beat: { stop: () => void } | null = null;
+  private lastBeat = 0;
 
   constructor(private client: Client, opt: SessionOptions, private hooks: SessionHooks = {}) {
-    this.link = new RoomLink({ server: opt.server, nick: opt.nick, pid: opt.pid, uid: opt.uid, token: opt.token });
+    this.link = new RoomLink({ server: opt.server, nick: opt.nick, pid: opt.pid, uid: opt.uid, token: opt.token, room: opt.room });
     this.link.onMessage = (m) => this.onMessage(m);
     this.link.onClose = (reason) => this.onClose(reason);
     client.attach(this.link);
     this.link.connect();
+    this.beat = ticker(NET.heartbeatMs / 2, () => this.heartbeat());
   }
 
   leave() {
     this.gaveUp = true;
+    this.beat?.stop();
     this.link.close();
     this.client.stop();
+  }
+
+  /**
+   * The room has no clock: during a game it seals ticks when a message arrives. Seated players send a heartbeat
+   * every NET.heartbeatMs; spectators every NET.specHeartbeatMs, only while no seated player is online.
+   */
+  private heartbeat() {
+    const l = this.link;
+    if (!this.client.netStarted || !l.open) return;
+    const now = Date.now();
+    const every = l.seated ? NET.heartbeatMs : l.players.some((p) => p.seat > 0 && p.online) ? 0 : NET.specHeartbeatMs;
+    if (!every || now - this.lastBeat < every) return;
+    this.lastBeat = now;
+    l.send({ t: 'hb' });
   }
 
   private log(text: string, cls = '') {
@@ -147,4 +166,23 @@ export class Session {
       if (!this.gaveUp) this.link.connect();
     }, wait);
   }
+}
+
+/**
+ * A steady callback, also in a background tab: browsers throttle page timers there (down to once a minute), not a
+ * Web Worker's, so the beat comes from a tiny worker when there is one (Node scripts: a plain interval).
+ */
+function ticker(ms: number, fn: () => void): { stop: () => void } {
+  if (typeof Worker !== 'undefined' && typeof Blob !== 'undefined' && typeof URL !== 'undefined') {
+    try {
+      const url = URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${ms});`], { type: 'text/javascript' }));
+      const w = new Worker(url);
+      w.onmessage = fn;
+      return { stop: () => (w.terminate(), URL.revokeObjectURL(url)) };
+    } catch {
+      /* no workers (CSP): fall through */
+    }
+  }
+  const iv = setInterval(fn, ms);
+  return { stop: () => clearInterval(iv) };
 }
