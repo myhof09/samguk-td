@@ -50,6 +50,7 @@ export function showResult(s: SimState, info: ResultInfo, act: ResultActions) {
       <b>${TEAM_NAME[t]}</b>${name ? ` <span class="rname">${esc(name)}</span>` : ''}
       <div>팀 피해량 <b class="rdmg">${fmtDmg(s.dmg.total[t])}</b></div>
       <div>최고 장수 <b>${top ? esc(getDef(top)?.name ?? '-') : '-'}</b>${top ? ` <small>(${fmtDmg(s.dmg.byDef[t][top] ?? 0)})</small>` : ''}</div>
+      ${s.storage ? `<div>공동 창고 넣음 <b>${s.storage.put[t]}</b> · 가져감 <b>${s.storage.took[t]}</b></div>` : ''}
     </div>`;
   };
   const m = document.createElement('div');

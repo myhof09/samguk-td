@@ -1891,3 +1891,21 @@ body.on-title #hud, body.on-title .chatpanel { display: none; }
 /* the other team(s): one line per team (2-player: one; the 4-player map: three, stacked) */
 .otherbox { flex-direction: column; align-items: flex-end; gap: 2px; }
 .otherbox > div { display: flex; gap: 10px; align-items: baseline; }
+
+/* 공동 창고 (4-player map): right side, under the damage meter */
+.storebox { position: absolute; right: 8px; top: 176px; width: 236px; padding: 5px 8px 6px; font-size: 11px; color: #f4e6c4; }
+.storebox .sthead { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; }
+.storebox .sttotal { color: #ffd54f; font-weight: bold; font-size: 13px; }
+.storebox .strow { margin: 2px 0; }
+.storebox .strow i { font-style: normal; color: #e3c99e; }
+.storebox .strow small { color: #c8b48c; margin-left: 4px; }
+.storebox .stbtns { display: flex; gap: 3px; align-items: center; margin: 2px 0; }
+.storebox .stbtns span { width: 46px; color: #e3c99e; }
+.storebox button { background: #4a3220; color: #f4e6c4; border: 1px solid #8a5a2b; border-radius: 4px; padding: 1px 6px; font-size: 11px; cursor: pointer; }
+.storebox button:disabled { opacity: 0.4; cursor: default; }
+.storebox .stlog { margin-top: 4px; border-top: 1px solid rgba(138, 90, 43, 0.6); padding-top: 3px; line-height: 1.45; }
+.storebox .stall { margin-top: 3px; width: 100%; }
+.storebox .slr, .storelogmodal .slr { color: #c8b48c; }
+.sin { color: #8be08b; }
+.sout { color: #ff9e80; }
+.storelogmodal .stfull { max-height: 50vh; overflow-y: auto; line-height: 1.6; }

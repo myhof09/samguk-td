@@ -87,6 +87,28 @@ export interface Team {
   upgrades: [number, number, number];
 }
 
+/**
+ * 공동 창고 (4-player map only): gold a player puts in can be taken only by the other players, at most
+ * BALANCE.coop4.takePerRound a round each. Every deposit / withdrawal is logged in the game state.
+ */
+export interface Storage {
+  held: number[]; // per depositor: their gold still in the storage
+  round: number; // the round of `taken`
+  taken: number[]; // per player: taken this round
+  put: number[]; // per player: deposited in all
+  took: number[]; // per player: taken in all
+  log: { r: number; t: TeamId; n: number }[]; // round, player, +deposit / -withdrawal
+}
+
+/** What a player may take from the storage now: the others' gold, within this round's limit. */
+export function storageTakeable(s: SimState, team: TeamId): number {
+  const st = s.storage;
+  if (!st) return 0;
+  const others = st.held.reduce((a, v, o) => a + (o === team ? 0 : v), 0);
+  const taken = st.round === s.round ? st.taken[team] : 0;
+  return Math.max(0, Math.min(others, BALANCE.coop4.takePerRound - taken));
+}
+
 export interface Spawn {
   tier: EnemyTier;
   category: Category;
@@ -119,6 +141,7 @@ export interface SimState {
   faction: number;
   cleared?: true; // round 60 survived: a CLEAR for the records, the game goes on into the 몽고군 rounds
   mode?: 4; // the 4-player co-op map (src/map4): 4 teams, 4 zones, shared roads (absent = the 2-player map)
+  storage?: Storage; // 4-player map: 공동 창고
   kills: number[];
   leaks: number;
   // team damage meter: HP actually removed by each team's units (basic hits, skills, burning), per game and
@@ -154,7 +177,9 @@ export type Command =
   | { t: 'refund'; seat: Seat; group: number } // undo the highest level of an upgrade line (for refundRate of its cost)
   // round flow: in a room the room seals these once every seated player voted (solo: at once)
   | { t: 'advance'; seat: Seat } // 다음 웨이브: the next round starts now (waves may overlap)
-  | { t: 'surrender'; seat: Seat }; // 항복: the game is lost now
+  | { t: 'surrender'; seat: Seat } // 항복: the game is lost now
+  | { t: 'deposit'; seat: Seat; amount: number } // 4-player map: put own gold into the 공동 창고
+  | { t: 'withdraw'; seat: Seat; amount: number }; // 4-player map: take the others' gold (limit a round)
 
 export type SimEvent =
   | { e: 'shot'; unit: number; enemy: number; x0: number; y0: number; x1: number; y1: number; category: Category }
@@ -213,7 +238,10 @@ export function createSim(seed: number, mode: 2 | 4 = 2): SimState {
     dmg: { total: per(() => 0), round: per(() => 0), byDef: per(() => ({})) },
     stats: { draws: per(() => 0), firstAncient: per(() => 0), killsAt: per(() => [0]), drawsAt: per(() => [0]) },
   };
-  if (mode === 4) s.mode = 4;
+  if (mode === 4) {
+    s.mode = 4;
+    s.storage = { held: per(() => 0), round: 0, taken: per(() => 0), put: per(() => 0), took: per(() => 0), log: [] };
+  }
   for (let r = BALANCE.rounds.bossEvery; r <= BALANCE.rounds.clearRound; r += BALANCE.rounds.bossEvery) s.bossCategory[r] = CATEGORIES[randInt(s, CATEGORIES.length)];
   // the 몽고군 boss rounds from the seed itself (no RNG draw: rounds 1-60 play exactly as before)
   for (let r = BALANCE.rounds.clearRound + BALANCE.rounds.bossEvery; r <= BALANCE.rounds.total; r += BALANCE.rounds.bossEvery)
@@ -600,6 +628,41 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
     case 'surrender':
       s.phase = 'lost';
       return;
+    case 'deposit': {
+      const st = s.storage;
+      const n = Math.floor(c.amount);
+      if (!st) return reject(ev, c.seat, '4인 모드에만 있어요');
+      if (!(n >= 1) || n > T.coins) return reject(ev, c.seat, '코인 부족');
+      T.coins -= n;
+      st.held[team] += n;
+      st.put[team] += n;
+      st.log.push({ r: s.round, t: team, n });
+      return;
+    }
+    case 'withdraw': {
+      const st = s.storage;
+      const n = Math.floor(c.amount);
+      if (!st) return reject(ev, c.seat, '4인 모드에만 있어요');
+      if (st.round !== s.round) {
+        st.round = s.round;
+        st.taken = st.taken.map(() => 0);
+      }
+      if (!(n >= 1) || n > storageTakeable(s, team)) return reject(ev, c.seat, n > 0 && st.taken[team] + n > BALANCE.coop4.takePerRound ? `이번 라운드는 ${BALANCE.coop4.takePerRound}원까지` : '창고에 가져갈 금이 없어요');
+      // from the other players' gold: the biggest holder first (ties: the lower team), never my own
+      let left = n;
+      while (left > 0) {
+        let o = -1;
+        for (let k = 0; k < st.held.length; k++) if (k !== team && st.held[k] > 0 && (o < 0 || st.held[k] > st.held[o])) o = k;
+        const take = Math.min(left, st.held[o]);
+        st.held[o] -= take;
+        left -= take;
+      }
+      T.coins += n;
+      st.taken[team] += n;
+      st.took[team] += n;
+      st.log.push({ r: s.round, t: team, n: -n });
+      return;
+    }
     case 'refund': {
       const g = c.group;
       if (g !== 0 && g !== 1 && g !== 2) return;

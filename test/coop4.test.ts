@@ -2,7 +2,7 @@
 // per-side wave, a boss per zone at half the 2P boss HP, shared cells open to every player; the 2-player game untouched.
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../config/balance';
-import { areaOfZone, AREA_SHARED4, CENTER_BASE, cellPos, createSim, GEO, GEO4, geoOf, hashState, smartBotCommand, step, type Command, type SimState } from '../src/sim';
+import { areaOfZone, AREA_SHARED4, CENTER_BASE, cellPos, createSim, GEO, GEO4, geoOf, hashState, smartBotCommand, step, storageTakeable, type Command, type SimState } from '../src/sim';
 
 function advanceTo(s: SimState, round: number) {
   s.phase = 'running';
@@ -93,5 +93,40 @@ describe('4-player co-op map (sim)', () => {
     expect(hashState(a)).toBe(hashState(b));
     expect(a.round).toBeGreaterThanOrEqual(5);
     expect(a.kills.every((k) => k > 0)).toBe(true);
+  });
+
+  it('공동 창고: anyone deposits; only the others take it, at most 10 a round each; every move logged', () => {
+    const s = createSim(9, 4);
+    s.phase = 'running';
+    s.round = 12;
+    for (const t of s.teams) t.coins = 50;
+    const rej = (ev: ReturnType<typeof step>) => ev.some((e) => e.e === 'reject');
+    step(s, [{ t: 'deposit', seat: 1, amount: 20 }]); // 홍군 puts 20
+    expect(s.teams[0].coins).toBe(30);
+    expect(storageTakeable(s, 0)).toBe(0); // never my own gold
+    expect(rej(step(s, [{ t: 'withdraw', seat: 1, amount: 1 }]))).toBe(true);
+    expect(storageTakeable(s, 1)).toBe(10); // the others: up to 10 this round
+    step(s, [{ t: 'withdraw', seat: 2, amount: 6 }]);
+    expect(s.teams[1].coins).toBe(56);
+    expect(rej(step(s, [{ t: 'withdraw', seat: 2, amount: 5 }]))).toBe(true); // 6 + 5 > 10
+    step(s, [{ t: 'withdraw', seat: 2, amount: 4 }]);
+    expect(storageTakeable(s, 1)).toBe(0);
+    s.round = 13; // a new round: the limit starts over
+    expect(storageTakeable(s, 1)).toBe(10);
+    step(s, [{ t: 'deposit', seat: 2, amount: 5 }]); // 청군 puts 5: 홍군 may take it
+    expect(storageTakeable(s, 0)).toBe(5);
+    expect(s.storage!.held).toEqual([10, 5, 0, 0]);
+    expect(s.storage!.log).toEqual([
+      { r: 12, t: 0, n: 20 },
+      { r: 12, t: 1, n: -6 },
+      { r: 12, t: 1, n: -4 },
+      { r: 13, t: 1, n: 5 },
+    ]);
+    expect(s.storage!.put).toEqual([20, 5, 0, 0]);
+    expect(s.storage!.took).toEqual([0, 10, 0, 0]);
+    expect(rej(step(s, [{ t: 'deposit', seat: 3, amount: 999 }]))).toBe(true); // not more than I have
+    const two = createSim(9);
+    expect(rej(step(two, [{ t: 'deposit', seat: 1, amount: 1 }]))).toBe(true); // 4-player map only
+    expect('storage' in two).toBe(false);
   });
 });

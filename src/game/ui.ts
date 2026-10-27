@@ -31,6 +31,7 @@ import {
 } from '../sim';
 import { NET, SEAT_NAMES } from '../net/protocol';
 import { TEAM_NAME, teamCls, teamLabel } from './teams';
+import { mountStorage } from './storage-ui';
 import type { ChatPanel } from './chat';
 import type { Client } from './client';
 import { requestMerge } from './merge';
@@ -546,6 +547,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   // who is playing (everyone, players and spectators): from the seat list the room already pushes
   const namebar = el('div', 'namebar');
   hud.append(top, namebar, meter, card, bar, mergePop, other, chatDock, modal);
+  mountStorage(client, hud); // 4-player map: 공동 창고
   document.addEventListener('pointerdown', (e) => {
     const t = e.target as HTMLElement;
     if (mergePop.style.display !== 'none' && !mergePop.contains(t) && !mergeAll.contains(t)) mergePop.style.display = 'none';
