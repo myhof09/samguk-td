@@ -247,3 +247,11 @@ the token key and the name index are not per season. `/hof` answers `{...ranking
 git-ignored): `node scripts/admin.mjs backup` (whole lobby storage -> `D:/ai-game/samguk-td-private/backups/`, outside
 the repository: it holds account data) and `node scripts/admin.mjs season-end` (archives the top 3 of each ranking
 into `seasons`, the 지난 시즌 view, and starts the next season: two writes). Season 1 started 2026-10-27.
+
+## Patch screen (서버 패치 중, since 2026-10-27)
+`node scripts/admin.mjs maintenance on [message]` before a deploy, `... maintenance off` after (admin secret as above).
+While on: the start screen's feed carries `maint` and shows it instead of the room cards, rooms refuse new connections
+(`err` code `maintenance`; a player of the running game may still reconnect), and turning it on sends a `notice`
+banner (2 minutes) to everyone in a room. A Worker deploy ends running games: `npm run deploy` refuses while one runs;
+`--force` only when the players may be cut. Admin calls can fail for a few seconds right after a deploy (objects
+restarting): retry.
