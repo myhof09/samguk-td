@@ -32,7 +32,6 @@ import {
 import type { Client } from './client';
 import { MapArt, PX_OVAL } from './mapart';
 import { GENERAL_INFO } from './generalInfo';
-import { requestMerge } from './merge';
 import { prefs } from './prefs';
 import { SkillFx } from './skillfx';
 import { SoundDirector } from './sound';
@@ -452,10 +451,9 @@ export class GameScene extends Phaser.Scene {
     const sel = c.selected !== null ? s.units.find((u) => u.id === c.selected && u.team === c.team) : undefined;
 
     if (there && press && press.unit === there.id) {
-      // click on a unit: second click on the selected one merges (confirm if the tiers are mixed)
-      if (sel === there && mergeCandidates(s, there).length >= BALANCE.merge.count) {
-        if (requestMerge(c, there.id)) c.selected = null;
-      } else if (sel === there) c.selected = null;
+      // click on a unit: select it; clicking the selected one again deselects. Merging is explicit (the info card's
+      // 합성 button, M, or the 합성 list): since any 3 of a tier can merge, a second click would merge almost always
+      if (sel === there) c.selected = null;
       else c.selected = there.id;
       return;
     }

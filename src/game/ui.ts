@@ -124,7 +124,7 @@ function helpHtml(): string {
     <p><b>합성 버튼</b>(아래 바, 숫자 = 합칠 수 있는 묶음 수): 등급별 줄을 누르면 그 등급의 묶음을 <b>한 번에 모두</b> 합칩니다.
     묶음 = <b>같은 등급 ${BALANCE.merge.count}명</b>이면 병사든 무장이든, 병종이 달라도 됩니다. 필드 왼쪽 위부터 오른쪽 아래, 그다음 병영 순서로 묶고,
     남는 유닛은 그대로 둡니다. 결과는 묶음의 첫 유닛 자리에 나타나요. 잠금(L)한 유닛과 중앙에서 대기 중인 유닛은 빠집니다. 고대는 합성하지 않아요.</p>
-    <p><b>직접 합성</b>: 유닛을 클릭하면 같은 등급의 짝이 빛나고, 한 번 더 클릭하면 합성합니다.</p>
+    <p><b>직접 합성</b>: 유닛을 클릭하면 같은 등급의 짝이 빛나고, 정보 카드의 합성 버튼이나 M으로 합성합니다 (같은 유닛을 다시 클릭하면 선택 해제).</p>
     <p>결과 등급: 그대로 ${BALANCE.merge.tierGainWeights[0]}% · +1 ${BALANCE.merge.tierGainWeights[1]}% · +2 ${BALANCE.merge.tierGainWeights[2]}% · +3 ${BALANCE.merge.tierGainWeights[3]}% (최대 고대).
     결과 병종은 셋 중 <b>가장 많은 병종</b>이고, 셋이 모두 다르면 셋 중 하나가 무작위로 정해집니다.</p>
     <h2>강화 되돌리기</h2>
@@ -729,8 +729,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       }
       setAct(mergeBtn, `합성 ${Math.min(n, BALANCE.merge.count)}/${BALANCE.merge.count}`);
       mergeBtn.disabled = !mine || locked || !!u.keep || n < BALANCE.merge.count;
-      mergeBtn.classList.toggle('ready', !mergeBtn.disabled); // "한 번 더 클릭하면 합성": the button glows
-      mergeBtn.title = mergeBtn.disabled ? '' : '유닛을 한 번 더 클릭해도 합성됩니다';
+      mergeBtn.classList.toggle('ready', !mergeBtn.disabled); // a merge is possible: the button glows
+      mergeBtn.title = mergeBtn.disabled ? '' : '이 유닛과 같은 등급 유닛 2명을 합성합니다 (M)';
       setAct(keepBtn, u.keep ? '잠금 해제' : '잠금');
       keepBtn.disabled = !mine;
       setAct(sellBtn, `판매 +${BALANCE.units.sellRefundByTier[d.tier]}원`);
