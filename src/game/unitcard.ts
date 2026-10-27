@@ -1,7 +1,7 @@
 // Unit info card (the selected unit): portrait | header, stat rows, counters, skill box | action buttons.
 // Portraits: generals = the user's concept art (art/portraits/build_portraits.py -> src/assets/portraits), soldiers =
-// their pixel sprite at 3x, nearest-neighbor, framed in the tier color. ?portrait=pixel shows generals' pixel sprites
-// instead (for comparing the two looks).
+// their pixel sprite at 3x, nearest-neighbor, framed in the tier color (a general
+// without a portrait falls back to the pixel sprite).
 
 import { BALANCE, CATEGORIES, type Category } from '../../config/balance';
 import { counterIndex, cooldownTicks, getDef, isCenterCell, TPS, unitAttack, unitRange, type SimState, type Unit, type UnitDef } from '../sim';
@@ -13,7 +13,6 @@ const PORTRAITS = import.meta.glob('../assets/portraits/*.webp', { eager: true, 
 const GENERALS = import.meta.glob('../../art/sprites/generals/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const SOLDIERS = import.meta.glob('../../art/sprites/soldiers/*_[0-9].png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const find = (urls: Record<string, string>, file: string) => Object.entries(urls).find(([p]) => p.endsWith(`/${file}`))?.[1] ?? '';
-const PIXEL_GENERALS = typeof location !== 'undefined' && new URLSearchParams(location.search).get('portrait') === 'pixel';
 
 // ---------------------------------------------------------------- icons (inline SVG, currentColor)
 const svg = (body: string) => `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true">${body}</svg>`;
@@ -145,7 +144,7 @@ export function drawPortrait(canvas: HTMLCanvasElement, def: UnitDef) {
   const W = canvas.width;
   const redraw = () => drawPortrait(canvas, def);
   g.clearRect(0, 0, W, W);
-  const concept = def.skill && !PIXEL_GENERALS ? find(PORTRAITS, `${def.skill}.webp`) : '';
+  const concept = def.skill ? find(PORTRAITS, `${def.skill}.webp`) : '';
   if (concept) {
     const im = image(concept, redraw);
     if (!im) return;
