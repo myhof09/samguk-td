@@ -88,6 +88,10 @@ export class Session {
         this.retries = 0;
         this.hooks.onConnection?.(true);
         return;
+      case 'notice':
+        c.notice = { text: m.text, until: Date.now() + 120_000 };
+        this.log(m.text, 'warn');
+        return;
       case 'err':
         this.gaveUp = true;
         this.hooks.onError?.(m.code, m.msg);

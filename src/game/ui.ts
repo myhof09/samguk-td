@@ -766,10 +766,12 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     // banner over the board: AFK warning (player)
     const nowMs = Date.now();
     const afkLeft = net && playing && net.afkUntil > nowMs ? Math.ceil((net.afkUntil - nowMs) / 1000) : 0;
-    const bannerKey = afkLeft ? `afk${afkLeft}` : '';
+    const notice = client.notice && client.notice.until > nowMs ? client.notice.text : '';
+    const bannerKey = afkLeft ? `afk${afkLeft}` : notice ? `notice:${notice}` : '';
     if (banner.dataset.key !== bannerKey) {
       banner.dataset.key = bannerKey;
       banner.style.display = bannerKey ? '' : 'none';
+      if (!afkLeft && notice) banner.textContent = `📢 ${notice}`;
       if (afkLeft) {
         banner.innerHTML = `자리 비움 경고: ${afkLeft}초 안에 행동하지 않으면 자리가 비워져요 <button class="wbtn draw">여기 있어요</button>`;
         banner.querySelector('button')!.onclick = () => {

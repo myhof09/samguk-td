@@ -69,8 +69,16 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     // admin (scripts/season.mjs, scripts/backup-lobby.mjs): the lobby's storage as JSON, or end the season
-    if (url.pathname === '/admin/export' || url.pathname === '/admin/season/end') {
+    if (url.pathname === '/admin/export' || url.pathname === '/admin/season/end' || url.pathname === '/admin/maintenance') {
       if (!isAdmin(req, env)) return new Response('forbidden', { status: 403 });
+      if (url.pathname === '/admin/maintenance' && req.method === 'POST') {
+        const b = (await req.json().catch(() => ({}))) as { on?: boolean; msg?: string };
+        const msg = b.on ? String(b.msg || '서버 패치 중입니다. 잠시 후 다시 접속해 주세요').slice(0, 120) : '';
+        await lobbyOf(env).setMaintenance(msg);
+        // players in a game get the notice now (their game ends with the deploy)
+        if (msg) for (const n of [1, 2]) await roomOf(env, n).notice(msg).catch(() => {});
+        return Response.json({ maintenance: msg || null });
+      }
       if (url.pathname === '/admin/export' && req.method === 'GET') return Response.json(await lobbyOf(env).exportAll(), { headers: { 'Cache-Control': 'no-store' } });
       if (url.pathname === '/admin/season/end' && req.method === 'POST') return Response.json(await lobbyOf(env).endSeason());
       return new Response(null, { status: 405 });
@@ -250,6 +258,13 @@ export class Room extends DurableObject<Env> {
       }
     }
     const holder = seatOf(this.book, pid);
+    // 서버 패치 중: nobody new comes in (a player of the running game may reconnect until the deploy ends it)
+    const maint = await this.lobby().maintenance().catch(() => '');
+    if (maint && !(holder && this.started)) {
+      this.send(server, { t: 'err', code: 'maintenance', msg: maint });
+      server.close(4005, 'maintenance');
+      return new Response(null, { status: 101, webSocket: client });
+    }
     // another build: refuse (protocol / sim must match), except a player of the running game (keeps playing it)
     const v = url.searchParams.get('v') ?? '';
     if (v !== BUILD_ID && !(holder && this.started)) {
@@ -814,6 +829,11 @@ export class Room extends DurableObject<Env> {
   }
 
   /** Something changed: tell the room (seats, host, ready deadlines) and the start screen (Lobby DO). */
+  /** Admin (서버 패치): a notice to everyone connected to this room. */
+  async notice(text: string): Promise<void> {
+    if (this.sockets().length) this.broadcast({ t: 'notice', text });
+  }
+
   private lobby() {
     return lobbyOf(this.env);
   }
@@ -971,7 +991,7 @@ export class Lobby extends DurableObject<Env> {
 
   private async msg(): Promise<string> {
     const rooms = await this.load();
-    return JSON.stringify({ t: 'rooms', rooms: [rooms[1], rooms[2]], open2: secondRoomOpen((await this.usage()).gbs), season: (await this.season()).no } satisfies LobbyMsg);
+    return JSON.stringify({ t: 'rooms', rooms: [rooms[1], rooms[2]], open2: secondRoomOpen((await this.usage()).gbs), season: (await this.season()).no, maint: (await this.maintenance()) || undefined } satisfies LobbyMsg);
   }
 
   private async push() {
@@ -1013,6 +1033,18 @@ export class Lobby extends DurableObject<Env> {
   /** Called by the room (RPC) at a game's end: one profile write per recorded player + the hall of fame. */
   async record(games: PlayerGame[]): Promise<number> {
     return recordGames(this.ctx.storage, games, (await this.season()).no);
+  }
+
+  private maint: string | null = null; // 서버 패치 중 message ('' = off), one read per wake-up
+  async maintenance(): Promise<string> {
+    this.maint ??= (await this.ctx.storage.get<string>('maintenance')) ?? '';
+    return this.maint;
+  }
+  /** Admin: turn 서버 패치 중 on (message) or off (''); the start screens update at once. */
+  async setMaintenance(msg: string): Promise<void> {
+    this.maint = msg;
+    await this.ctx.storage.put('maintenance', msg);
+    await this.push();
   }
 
   private seasonInfo: SeasonInfo | null = null;

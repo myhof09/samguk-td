@@ -162,6 +162,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
         onError: (code, msg) => {
           error = msg;
           outdated = code === 'version';
+          if (code === 'maintenance') error = `서버 패치 중: ${msg}`;
           store.set('samguk-room', null, sessionStorage);
           session = null;
           client.net = null;
@@ -225,6 +226,11 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
         : '<button id="refeed">상태 보기</button>';
     const re = status.querySelector<HTMLButtonElement>('#refeed');
     if (re) re.onclick = openFeed;
+    if (feed.maint) {
+      // 서버 패치 중: no entering until it is over (the feed pushes the end)
+      box.innerHTML = `<div class="maintbox"><b>서버 패치 중</b><p>${esc(feed.maint)}</p><p class="dim small">패치가 끝나면 이 화면이 저절로 바뀝니다. 그 뒤에도 안 되면 새로고침해 주세요.</p></div>`;
+      return;
+    }
     if (!feed.rooms.length) {
       box.innerHTML = '<p class="dim">방 상태를 불러오는 중…</p>';
       return;

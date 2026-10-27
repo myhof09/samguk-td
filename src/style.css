@@ -1812,3 +1812,8 @@ body.on-title #hud, body.on-title .chatpanel { display: none; }
 .chatdock .chatrow .chatin {
   caret-color: #2b1b0e;
 }
+
+/* 서버 패치 중 (start screen) */
+.maintbox { padding: 14px 16px; border: 2px solid #c98a1b; border-radius: 6px; background: rgba(40, 24, 10, 0.85); text-align: center; color: #ffe8b0; }
+.maintbox b { font-size: 18px; letter-spacing: 2px; }
+.maintbox p { margin: 6px 0 0; }

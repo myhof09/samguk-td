@@ -52,6 +52,8 @@ export class Client {
   private cmdLog = new Map<number, Command[]>();
   private ownTo = -1; // the latest tick with my own sealed command (playback hurries until the sim has run it)
   private snapRound = 0; // host: the round of the last snapshot sent
+  /** A server notice (서버 패치 예고) shown as a banner until `until`. */
+  notice: { text: string; until: number } | null = null;
   /** Catch-up (late join / reconnect) started at this tick: for the 따라잡는 중 percentage. */
   catchFrom = 0;
   /** My commands sent to the room and not run yet: view-only (instant feedback); the sim changes only when sealed. */
