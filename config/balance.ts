@@ -32,7 +32,8 @@ export const BALANCE = {
 
   castle: {
     hp: 100,
-    damageByEnemyTier: { normal: 2, rare: 3, elite: 5, legend: 8, boss: 15 } as Record<EnemyTier, number>,
+    // every enemy that reaches the castle deals its tier's full amount (clumps are not split: 5 normals = 5)
+    damageByEnemyTier: { normal: 1, rare: 2, elite: 2, legend: 4, boss: 30 } as Record<EnemyTier, number>,
   },
 
   // Bosses resist control and cannot be executed (applies to every current and future effect).
@@ -170,8 +171,8 @@ export const BALANCE = {
     enemiesPerRound: 0.25,
     spawnIntervalSeconds: 1.0, // one clump per interval
     // WAVE_DENSITY: enemies per base enemy, by round (index 0 = round 1; the last value holds for later rounds).
-    // A base enemy becomes a clump of this many (rounded over the wave); its HP, kill coins and castle leak
-    // damage are split between them, so a wave's totals do not change. Boss rounds: one boss per zone.
+    // A base enemy becomes a clump of this many (rounded over the wave); its HP and kill coins are split between
+    // them (castle damage is not: each enemy deals castle.damageByEnemyTier). Boss rounds: one boss.
     waveDensity: [1, 1, 1, 1, 3, 3.4, 3.8, 4.2, 4.6, 5],
     clumpGapTicks: 2, // ticks between the enemies of one clump
     mainCategoryShare: 0.75, // rest of the wave is random category

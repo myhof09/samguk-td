@@ -53,7 +53,8 @@ describe('dense waves', () => {
         expect(c.every((w) => w.tier === t && w.category === c[0].category)).toBe(true);
         expect(c.reduce((a, w) => a + w.hp, 0)).toBe(enemyMaxHp(round, t));
         expect(c.reduce((a, w) => a + w.coins, 0)).toBe(BALANCE.enemies.killCoins[t]);
-        expect(c.reduce((a, w) => a + w.leak, 0)).toBe(BALANCE.castle.damageByEnemyTier[t]);
+        // castle damage is not split: every enemy of the clump deals its tier's full amount
+        expect(c.every((w) => w.leak === BALANCE.castle.damageByEnemyTier[t])).toBe(true);
         expect(c.every((w) => Number.isInteger(w.hp) && Number.isInteger(w.coins) && Number.isInteger(w.leak))).toBe(true);
       }
     });

@@ -761,7 +761,8 @@ function buildWave(s: SimState, round: number, main: Category): Spawn[] {
     base.push({ tier, category });
   }
   // dense waves: base enemy i becomes a clump of sizes[i] (the wave totals n * density, rounded),
-  // spawned at the base enemy's time, R.clumpGapTicks apart; HP, coins and leak damage split exactly
+  // spawned at the base enemy's time, R.clumpGapTicks apart; HP and coins split exactly (castle damage is not:
+  // each enemy deals its tier's amount)
   const total = Math.max(n, Math.round(n * waveDensity(plan)));
   const interval = Math.round(R.spawnIntervalSeconds * TPS);
   const wave: Spawn[] = [];
@@ -776,7 +777,7 @@ function buildWave(s: SimState, round: number, main: Category): Spawn[] {
         at: i * interval + j * gap,
         hp: Math.max(1, splitInt(full.hp, size, j)),
         coins: splitInt(full.coins, size, j),
-        leak: splitInt(full.leak, size, j),
+        leak: full.leak, // castle damage is not split: each enemy of the clump deals its tier's amount
         share: 0,
       });
     }
