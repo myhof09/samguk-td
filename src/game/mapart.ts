@@ -25,9 +25,6 @@ export interface MapLayout {
 const D = { water: -31, ground: -30, decor: -20, castle: -15 };
 // team trims: thin line inside each board's carved border
 const TRIM = ['#b8322a', '#3d6fb8'];
-// polish under review (?arena2): raised boards with a carved rim, a warm flagstone walkway, a curbed causeway, a
-// clearer bridge, corner pillars; the default look stays until it is approved
-const V2 = typeof location !== 'undefined' && new URLSearchParams(location.search).has('arena2');
 
 function hash(x: number, y: number, s = 0): number {
   let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(s | 0, 2147483647);
@@ -165,23 +162,22 @@ export class MapArt {
       ctx.fillRect(b.x, b.y + b.h, b.w, WALL);
     }
     for (const b of terrace) {
-      const stone = V2 && b !== causeway && b !== plaza ? 'walk2' : 'walk';
+      // warm flagstones for the rings, lanes and decks; grey stone for the causeway and the castle plaza
+      const stone = b !== causeway && b !== plaza ? 'walk2' : 'walk';
       ctx.fillStyle = pat(stone);
       ctx.fillRect(b.x, b.y, b.w, b.h);
       // calmer and a step darker than the boards: the walkway frames them instead of competing
-      ctx.fillStyle = V2 && stone === 'walk2' ? 'rgba(40,32,26,0.3)' : 'rgba(52,50,50,0.42)';
+      ctx.fillStyle = stone === 'walk2' ? 'rgba(40,32,26,0.3)' : 'rgba(52,50,50,0.42)';
       ctx.fillRect(b.x, b.y, b.w, b.h);
     }
-    // causeway (v2): carved curbs along both long sides
-    if (V2) {
-      for (const x of [causeway.x, causeway.x + causeway.w - 6]) {
-        ctx.fillStyle = pat('rimstone', x, causeway.y);
-        ctx.fillRect(x, causeway.y, 6, causeway.h);
-        ctx.fillStyle = 'rgba(255,245,230,0.25)';
-        ctx.fillRect(x, causeway.y, 1, causeway.h);
-        ctx.fillStyle = 'rgba(0,0,0,0.45)';
-        ctx.fillRect(x + 5, causeway.y, 1, causeway.h);
-      }
+    // causeway: carved curbs along both long sides
+    for (const x of [causeway.x, causeway.x + causeway.w - 6]) {
+      ctx.fillStyle = pat('rimstone', x, causeway.y);
+      ctx.fillRect(x, causeway.y, 6, causeway.h);
+      ctx.fillStyle = 'rgba(255,245,230,0.25)';
+      ctx.fillRect(x, causeway.y, 1, causeway.h);
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillRect(x + 5, causeway.y, 1, causeway.h);
     }
     // the walkway's own edge: a lighter lip at the top / left, a dark line at the bottom / right
     for (const b of terrace) {
@@ -194,8 +190,8 @@ export class MapArt {
     }
     // the road the enemies walk: a soft darker worn band along the ring centre lines, the lanes and the pass
     ctx.save();
-    ctx.strokeStyle = V2 ? 'rgba(38,24,12,0.3)' : 'rgba(30,20,12,0.16)';
-    ctx.lineWidth = T * (V2 ? 0.5 : 0.62);
+    ctx.strokeStyle = 'rgba(38,24,12,0.3)';
+    ctx.lineWidth = T * 0.5;
     ctx.lineJoin = 'round';
     ctx.filter = 'blur(5px)';
     for (const z of [0, 1] as const) {
@@ -212,42 +208,8 @@ export class MapArt {
     ctx.stroke();
     ctx.restore();
 
-    // ---------------------------------------------------------------- boards: raised paving, carved border, team trim, faint cell grid
-    const pave = V2 ? ['board_red', 'board_slate'] : ['pave_red', 'pave_slate'];
-    const BORDER = 5;
-    if (V2) for (const z of [0, 1] as const) this.raisedBoard(ctx, board(z), z, pat);
-    else for (const z of [0, 1] as const) {
-      const b = board(z);
-      // the board's side face on the walkway below it, and its soft shadow to the bottom-right
-      ctx.save();
-      ctx.filter = 'blur(3px)';
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.fillRect(b.x + 4, b.y + 6, b.w + BORDER, b.h + BORDER + 3);
-      ctx.restore();
-      ctx.fillStyle = pat('wall', 0, b.y + b.h + BORDER);
-      ctx.fillRect(b.x - BORDER, b.y + b.h + BORDER, b.w + 2 * BORDER, 5);
-      ctx.fillStyle = 'rgba(0,0,0,0.4)';
-      ctx.fillRect(b.x - BORDER, b.y + b.h + BORDER, b.w + 2 * BORDER, 5);
-      // carved stone border
-      ctx.fillStyle = pat('wall', b.x, b.y);
-      ctx.fillRect(b.x - BORDER, b.y - BORDER, b.w + 2 * BORDER, b.h + 2 * BORDER);
-      ctx.fillStyle = 'rgba(255,245,230,0.22)';
-      ctx.fillRect(b.x - BORDER, b.y - BORDER, b.w + 2 * BORDER, 1);
-      ctx.fillRect(b.x - BORDER, b.y - BORDER, 1, b.h + 2 * BORDER);
-      // paving
-      ctx.fillStyle = pat(pave[z], b.x, b.y);
-      ctx.fillRect(b.x, b.y, b.w, b.h);
-      // trim inside the border
-      ctx.fillStyle = TRIM[z];
-      ctx.fillRect(b.x - 1, b.y - 1, b.w + 2, 1);
-      ctx.fillRect(b.x - 1, b.y + b.h, b.w + 2, 1);
-      ctx.fillRect(b.x - 1, b.y - 1, 1, b.h + 2);
-      ctx.fillRect(b.x + b.w, b.y - 1, 1, b.h + 2);
-      // inner shade under the top / left border (the paving sits a step below the border)
-      ctx.fillStyle = 'rgba(0,0,0,0.18)';
-      ctx.fillRect(b.x, b.y, b.w, 2);
-      ctx.fillRect(b.x, b.y, 2, b.h);
-    }
+    // ---------------------------------------------------------------- boards: raised, carved rim, team trim, tiles on the cells
+    for (const z of [0, 1] as const) this.raisedBoard(ctx, board(z), z, pat);
     // centre cells: neutral slate paving, each side with its team trim
     for (const c of GEO.centerCells) {
       const x = px(c.x - 0.5);
@@ -264,16 +226,16 @@ export class MapArt {
       ctx.fillRect(x + T - 3, y + 2, 1, T - 4);
       ctx.globalAlpha = 1;
     }
-    // faint cell grid on the boards
+    // cell grid on the boards (subtle, but clear enough to aim a placement)
     for (const zone of [0, 1]) {
       for (let c = 0; c < GEO.cellCount; c++) {
         const p = cellPos(GEO, zone, c);
         const x = px(p.x - 0.5);
         const y = py(p.y - 0.5);
-        ctx.fillStyle = V2 ? 'rgba(14,8,4,0.4)' : 'rgba(20,12,6,0.22)';
+        ctx.fillStyle = 'rgba(14,8,4,0.4)';
         ctx.fillRect(x, y, T, 1);
         ctx.fillRect(x, y, 1, T);
-        ctx.fillStyle = V2 ? 'rgba(255,240,220,0.12)' : 'rgba(255,240,220,0.07)';
+        ctx.fillStyle = 'rgba(255,240,220,0.12)';
         ctx.fillRect(x + 1, y + 1, T - 1, 1);
         ctx.fillRect(x + 1, y + 1, 1, T - 1);
       }
@@ -302,30 +264,8 @@ export class MapArt {
       }
     }
 
-    // ---------------------------------------------------------------- stone bridge on the top row between the rings: walkway deck, a
-    // carved parapet with posts on its far side, the deck edge darker where it meets the rings
-    if (V2) this.bridge2(ctx, bridge, pat);
-    else {
-      const b = bridge;
-      ctx.fillStyle = pat('walk', b.x, b.y);
-      ctx.fillRect(b.x - 4, b.y, b.w + 8, b.h);
-      ctx.fillStyle = 'rgba(0,0,0,0.12)';
-      ctx.fillRect(b.x - 4, b.y, b.w + 8, b.h);
-      ctx.fillStyle = pat('wall', b.x, b.y - 9);
-      ctx.fillRect(b.x - 6, b.y - 9, b.w + 12, 9);
-      ctx.fillStyle = 'rgba(255,245,230,0.25)';
-      ctx.fillRect(b.x - 6, b.y - 9, b.w + 12, 1);
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.fillRect(b.x - 6, b.y - 1, b.w + 12, 1);
-      for (let x = b.x - 6; x <= b.x + b.w + 2; x += Math.round(b.w / 4)) {
-        ctx.fillStyle = pat('wall', x, b.y - 14);
-        ctx.fillRect(x, b.y - 14, 6, 14);
-        ctx.fillStyle = 'rgba(255,245,230,0.3)';
-        ctx.fillRect(x, b.y - 14, 6, 1);
-        ctx.fillStyle = 'rgba(0,0,0,0.4)';
-        ctx.fillRect(x + 5, b.y - 13, 1, 13);
-      }
-    }
+    // ---------------------------------------------------------------- stone bridge on the top row between the rings
+    this.bridge(ctx, bridge, pat);
 
     if (this.scene.textures.exists(GROUND)) this.scene.textures.remove(GROUND);
     this.scene.textures.addCanvas(GROUND, canvas)!.setFilter(Phaser.Textures.FilterMode.NEAREST);
@@ -377,21 +317,9 @@ export class MapArt {
     // spawn gates on the lanes at the map edges
     add('gate', px(-margin.left + 0.75), laneY + T + 4, { shadow: 0.7 });
     add('gate', px(GEO.width + margin.right - 0.75), laneY + T + 4, { shadow: 0.7, flip: true });
-    // board corners: 홍군 red banners + bronze braziers, 청군 blue banners + stone lanterns, on small stone plinths over the water
+    // corner pillars at the four outer corners of each ring (홍군 braziers, 청군 lanterns), banners on the board rim's
+    // top corners
     const corner = (z: 0 | 1) => {
-      const r = ring(z);
-      const outer = z === 0 ? r.x : r.x + r.w;
-      const dir = z === 0 ? -1 : 1;
-      const banner = z === 0 ? 'banner_red' : 'banner_blue';
-      const light = z === 0 ? 'brazier' : 'lantern';
-      add(banner, outer + dir * 18, r.y + T * 1.6, { shadow: 0.4 });
-      add(banner, outer + dir * 18, r.y + r.h + 10, { shadow: 0.4 });
-      add(light, outer + dir * 20, laneY - 18, { shadow: 0.5 });
-      add(light, outer + dir * 20, laneY + T + 40, { shadow: 0.5 });
-    };
-    // (v2) bigger corner pillars at the four outer corners of each ring (홍군 braziers, 청군 lanterns), banners on the
-    // board rim's top corners
-    const corner2 = (z: 0 | 1) => {
       const r = ring(z);
       const b = board(z);
       const pillar = z === 0 ? 'pillar_brazier' : 'pillar_lantern';
@@ -403,13 +331,8 @@ export class MapArt {
       add(banner, b.x - 5, b.y - 4, { shadow: 0.4 });
       add(banner, b.x + b.w + 5, b.y - 4, { shadow: 0.4, flip: true });
     };
-    if (V2) {
-      corner2(0);
-      corner2(1);
-    } else {
-      corner(0);
-      corner(1);
-    }
+    corner(0);
+    corner(1);
     // weapon racks at the outer ends of the barracks decks
     add('rack', px(-0.4), barY + T - 2, { shadow: 0.5 });
     add('rack', px(GEO.width + 0.4), barY + T - 2, { shadow: 0.5, flip: true });
@@ -436,7 +359,7 @@ export class MapArt {
     }
     for (const p of props) {
       const img = this.scene.add.image(p.x, p.y, ATLAS, p.frame).setOrigin(0.5, 1).setDepth(D.decor + p.y / 1000).setFlipX(!!p.flip);
-      if (p.frame === 'brazier' || p.frame === 'pillar_brazier') this.fires.push(img);
+      if (p.frame === 'pillar_brazier') this.fires.push(img);
       if (p.frame === 'gate') this.gates.push(img);
       if (p.frame.startsWith('banner')) this.banners.push(img);
     }
@@ -452,7 +375,7 @@ export class MapArt {
   }
 
   /**
-   * (v2) A raised board: drop shadow onto the walkway, a front face, a carved granite rim (bevel, groove, a row of
+   * A raised board: drop shadow onto the walkway, a front face, a carved granite rim (bevel, groove, a row of
    * small 回 motifs), the team trim, tile paving whose tiles sit on the cells, a soft inner shade for depth.
    */
   private raisedBoard(ctx: CanvasRenderingContext2D, b: { x: number; y: number; w: number; h: number }, z: 0 | 1, pat: Pat) {
@@ -543,10 +466,10 @@ export class MapArt {
   }
 
   /**
-   * (v2) The top bridge: a stream in stone banks from the top edge runs under it (a dark arch in the parapet), a
+   * The top bridge: a stream in stone banks from the top edge runs under it (a dark arch in the parapet), a
    * slab deck lighter than the walkway, a pierced parapet with capped posts on the far side, its shadow on the deck.
    */
-  private bridge2(ctx: CanvasRenderingContext2D, b: { x: number; y: number; w: number; h: number }, pat: Pat) {
+  private bridge(ctx: CanvasRenderingContext2D, b: { x: number; y: number; w: number; h: number }, pat: Pat) {
     const cxm = b.x + b.w / 2;
     const half = 22;
     const top = b.y - 16;
