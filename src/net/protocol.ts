@@ -89,7 +89,7 @@ export type ClientMsg =
   | { t: 'snap'; tick: number; state: string }
   | { t: 'speed'; x2: boolean }
   | { t: 'pause'; on: boolean }
-  | { t: 'end'; won: boolean; round: number; castleHp: number; sum?: GameSummary } // host: the castle result (+ summary for the records)
+  | { t: 'end'; won: boolean; conquered?: boolean; round: number; castleHp: number; sum?: GameSummary } // host: the castle result (+ summary for the records)
   | { t: 'summary'; sum: GameSummary } // answer to sum_req (a game ended by surrender / timeout)
   | { t: 'hb'; r?: number }; // heartbeat during a game: lets the room seal the elapsed ticks (no room clock); r: round
 
@@ -125,7 +125,7 @@ export type ServerMsg =
   | { t: 'reject'; reason: string }
   | { t: 'desync'; tick: number }
   | { t: 'afk'; until: number } // you sent no command for 3 rounds: act before `until` or lose the seat
-  | { t: 'ended'; won: boolean; round: number; reason?: EndReason };
+  | { t: 'ended'; won: boolean; conquered?: boolean; round: number; reason?: EndReason };
 
 /** Why a game ended without a castle result. */
 export type EndReason = 'abandoned' | 'surrender' | 'timeout' | 'stuck';

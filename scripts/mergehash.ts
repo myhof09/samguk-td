@@ -55,5 +55,16 @@ export const HEROES_SCENARIO = `
   }
   return sim.hashState(s);`;
 
+// 몽고군: round 65 (round 55's plan, HP and speed x1.5, cavalry first) against archers and 이순신, castle kept up
+export const MONGOL_SCENARIO = `
+  const s = sim.createSim(6170);
+  s.phase = 'running';
+  s.round = 63;
+  for (let k = 0; k < 2; k++) { s.enemies = []; s.advanceAt = s.tick; sim.step(s); }
+  const team = [['g:이순신', 0], ['g:황충', 1], ['s:bow:2', 2], ['s:bow:2', 7], ['g:주유', 8], ['s:strategist:2', 9]];
+  for (const [def, cell] of team) s.units.push({ id: s.nextId++, team: 0, def, cell, slot: -1, cooldown: 0, born: 0 });
+  for (let i = 0; i < 700; i++) { sim.step(s); s.castleHp = 100; }
+  return sim.hashState(s) + ' r' + s.round;`;
+
 const sim = { createSim, step, hashState, pointAt, GEO };
-for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));
+for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));

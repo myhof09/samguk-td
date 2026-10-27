@@ -70,7 +70,7 @@ export class SoundDirector {
         return;
       }
       case 'round':
-        audio.play(e.round === 60 ? 'boss_final' : isBossRound(e.round) ? 'boss' : 'round');
+        audio.play(e.round === 60 || e.round === 70 ? 'boss_final' : isBossRound(e.round) || e.round === 61 ? 'boss' : 'round');
         if (e.round > 1 && isBossRound(e.round - 1)) void music.stinger('victory'); // a boss beaten
         return;
     }

@@ -604,7 +604,14 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const batched = new Set(ev.filter((e) => e.e === 'mergeBatch').map((e) => (e.e === 'mergeBatch' ? e.team : -1)));
     for (const e of ev) {
       if (e.e === 'merge' && batched.has(e.team)) continue;
-      if (e.e === 'round') client.addLog(`라운드 ${e.round} 시작${isBossRound(e.round) ? ' — 보스!' : ''}`, 'round');
+      if (e.e === 'round')
+        client.addLog(
+          e.round === BALANCE.mongol.from
+            ? `라운드 ${e.round} 시작 — 몽고군 침입! (빠르고 단단합니다)`
+            : `라운드 ${e.round} 시작${isBossRound(e.round) ? ` — 보스${e.round === BALANCE.rounds.total ? ' 징기스칸' : ''}!` : ''}`,
+          'round',
+        );
+      else if (e.e === 'cleared') client.addLog('60라운드 클리어! 천하를 지켰습니다 — 몽고군이 몰려옵니다', 'good');
       else if (e.e === 'draw' && getDef(e.def).tier >= 3) client.addLog(`${e.team === 0 ? 'A' : 'B'}팀 뽑기: ${TIER_KO[getDef(e.def).tier]} ${getDef(e.def).name}!`, 'good');
       else if (e.e === 'refund' && e.team === client.team) {
         const who = client.net?.players.find((p) => p.seat === e.seat)?.nick ?? SEAT_NAMES[e.seat];

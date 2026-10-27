@@ -7,7 +7,7 @@ describe('boss reveal', () => {
   it('rolls every boss category at game start and uses it for the boss wave, counting down from 3 rounds', () => {
     const s = createSim(777);
     const rounds = Object.keys(s.bossCategory).map(Number);
-    expect(rounds).toEqual([10, 20, 30, 40, 50, 60].filter((r) => r <= BALANCE.rounds.total));
+    expect(rounds).toEqual([10, 20, 30, 40, 50, 60, 70].filter((r) => r <= BALANCE.rounds.total));
     const seen: Record<number, number> = {};
     while (s.round < 11) {
       step(s);

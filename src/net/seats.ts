@@ -35,7 +35,7 @@ export const RULES = {
   priorityMs: 5_000, // after a game its players may sit first
   afkRounds: 3, // no game command for this many full rounds -> warning
   afkWarnMs: 15_000, // then the seat is freed after this (unless the player acts)
-  maxGameMs: 70 * 60_000, // watchdog: a game never runs longer
+  maxGameMs: 80 * 60_000, // watchdog: a game never runs longer (70 rounds)
   stuckMs: 2 * 60_000, // watchdog: no tick progress for this long (not paused)
   roundTicks: BALANCE.rounds.seconds * BALANCE.ticksPerSecond,
   prepTicks: BALANCE.rounds.prepSeconds * BALANCE.ticksPerSecond,

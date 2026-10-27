@@ -20,7 +20,7 @@ describe('boss rewards', () => {
     }
   });
 
-  it('tables: rounds 10-30 elite/rare/legend, 40-50 also ancient; elite soldiers, generals of the tier', () => {
+  it('tables: rounds 10-30 elite/rare/legend, 40-60 also ancient; elite soldiers, generals of the tier', () => {
     const s = createSim(5);
     const seen = (round: number) => {
       const tiers = new Set<number>();
@@ -29,8 +29,10 @@ describe('boss rewards', () => {
     };
     expect(seen(20)).toEqual([2, 3, 4]);
     expect(seen(40)).toEqual([2, 3, 4, 5]);
-    expect(rollBossReward(s, 60)).toBeNull();
-    expect(BALANCE.bossReward[60]).toBeUndefined();
+    expect(seen(60)).toEqual([2, 3, 4, 5]); // 추악: like round 50 (the game goes on into the 몽고군 rounds)
+    expect(BALANCE.bossReward[60]).toEqual(BALANCE.bossReward[50]);
+    expect(rollBossReward(s, 70)).toBeNull();
+    expect(BALANCE.bossReward[70]).toBeUndefined();
   });
 
   it('a full barracks keeps the reward in the 보상 보관함; it enters when a slot frees', () => {
@@ -47,9 +49,9 @@ describe('boss rewards', () => {
     expect(s.units.some((u) => u.team === 0 && u.def === mine.def && u.slot === 3)).toBe(true);
   });
 
-  it('round 60 (final boss) gives no reward; the same seed rolls the same reward', () => {
+  it('round 70 (징기스칸) gives no reward; the same seed rolls the same reward', () => {
     const s = createSim(13);
-    s.round = 60;
+    s.round = 70;
     expect(rewards(killEnemyForTest(s, 0, boss(s)))).toEqual([]);
     const roll = () => {
       const t = createSim(99);

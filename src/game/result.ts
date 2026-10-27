@@ -2,6 +2,7 @@
 // the ways out: 한 판 더, 로비로, 대문으로, 내 기록. Built from the local (deterministic) state, the same on
 // every client.
 
+import { BALANCE } from '../../config/balance';
 import { seasonLabel } from '../net/season';
 import { getDef, type SimState } from '../sim';
 import { topGenerals } from '../net/records';
@@ -10,7 +11,7 @@ import { fmtDmg } from './fmt';
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 export interface ResultInfo {
-  won: boolean;
+  won: boolean; // CLEAR (round 60 survived); 완전 정복 = the sim ended 'won' (round 70)
   round: number;
   reason?: string; // abandoned / surrender / timeout / stuck ('' = played out)
   names?: [string, string]; // 홍군 / 청군 player names (room games)
@@ -27,7 +28,7 @@ export interface ResultActions {
 const WHY: Record<string, string> = {
   abandoned: '플레이어가 모두 나가 게임이 끝났습니다',
   surrender: '항복했습니다',
-  timeout: '게임 시간이 70분을 넘어 끝났습니다',
+  timeout: '게임 시간이 80분을 넘어 끝났습니다',
   stuck: '서버 진행이 멈춰 게임을 끝냈습니다',
   restart: '서버가 다시 시작되어 게임이 끝났습니다 (기록되지 않습니다)',
 };
@@ -52,9 +53,16 @@ export function showResult(s: SimState, info: ResultInfo, act: ResultActions) {
   };
   const m = document.createElement('div');
   m.className = 'modal creditsmodal resultmodal';
-  m.innerHTML = `<div class="win hanji"><div class="winhead wood"><b>${info.won ? '승리' : '패배'}</b></div>
+  const conquered = s.phase === 'won';
+  const cleared = info.won || conquered || !!s.cleared;
+  const head = conquered
+    ? '징기스칸까지 물리쳤습니다! 완전 정복!'
+    : cleared
+      ? `60라운드를 지켜냈습니다! (클리어)${info.round > BALANCE.rounds.clearRound ? ` · 몽고군과 싸워 ${info.round}라운드까지` : ''}`
+      : `${info.round}라운드에서 성이 무너졌습니다`;
+  m.innerHTML = `<div class="win hanji"><div class="winhead wood"><b>${conquered ? '완전 정복' : cleared ? '클리어' : '패배'}</b></div>
     <div class="winbody">
-      <p class="rhead ${info.won ? 'good' : 'bad'}">${info.won ? '60라운드를 지켜냈습니다!' : `${info.round}라운드에서 성이 무너졌습니다`}</p>
+      <p class="rhead ${cleared ? 'good' : 'bad'}">${head}</p>
       ${info.reason && WHY[info.reason] ? `<p class="dim">${WHY[info.reason]}</p>` : ''}
       ${info.notRecorded ? '<p class="warn">중간 참여한 판은 기록되지 않습니다</p>' : ''}
       <p>도달 라운드 <b>${info.round}</b>${info.names && seasonLabel() ? ` · <span class="seasonchip">${seasonLabel()}</span>` : ''}</p>

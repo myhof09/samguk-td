@@ -86,7 +86,7 @@ export class Client {
   /** End-of-game summary for the records (deterministic state: the same on every client). */
   summary(): GameSummary {
     const s = this.sim;
-    return { round: s.round, won: s.phase === 'won', kills: s.kills, dmg: s.dmg, stats: s.stats };
+    return { round: s.round, won: s.phase === 'won' || !!s.cleared, ...(s.phase === 'won' ? { conquered: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats };
   }
 
   get team() {
@@ -277,7 +277,7 @@ export class Client {
     }
     if (net.isHost && !this.endSent && (this.sim.phase === 'won' || this.sim.phase === 'lost')) {
       this.endSent = true;
-      net.send({ t: 'end', won: this.sim.phase === 'won', round: this.sim.round, castleHp: this.sim.castleHp, sum: this.summary() });
+      net.send({ t: 'end', won: this.sim.phase === 'won' || !!this.sim.cleared, conquered: this.sim.phase === 'won', round: this.sim.round, castleHp: this.sim.castleHp, sum: this.summary() });
     }
   }
 

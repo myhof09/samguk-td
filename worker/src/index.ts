@@ -32,6 +32,7 @@ import {
 } from '../../src/net/seats';
 import { NET, ROOM_CODE, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID } from '../../src/net/version';
+import { BALANCE } from '../../config/balance';
 import { agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hofKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, type Profile, pubId, recordGames, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
@@ -481,7 +482,7 @@ export class Room extends DurableObject<Env> {
           const sum = validSummary(m.sum, this.curRound());
           if (sum) this.reports.set(a.pid, sum);
         }
-        return this.endGame(!!m.won, m.round | 0, m.castleHp | 0, !m.won && this.surrendered ? 'surrender' : undefined);
+        return this.endGame(!!m.won, m.round | 0, m.castleHp | 0, this.surrendered ? 'surrender' : undefined, !!m.conquered && !!m.won);
       case 'summary': {
         // a player of the ending game (still in the book until the reset)
         const sum = this.sumWait && seatOf(this.book, a.pid) ? validSummary(m.sum, -1) : null;
@@ -667,7 +668,7 @@ export class Room extends DurableObject<Env> {
 
   private ending = false;
 
-  private async endGame(won: boolean, round: number, castleHp: number, reason?: EndReason) {
+  private async endGame(won: boolean, round: number, castleHp: number, reason?: EndReason, conquered = false) {
     if (!this.started || this.ending) return;
     this.ending = true;
     if (reason) console.log(`room: game ended (${reason}) at round ${round}, tick ${this.upTo}`);
@@ -712,7 +713,7 @@ export class Room extends DurableObject<Env> {
       }
       this.sumWait = null;
       const agreed = agreedSummary([...this.reports.values()], seatedOnline.length);
-      if (agreed) summary = { ...agreed, round, won };
+      if (agreed) summary = { ...agreed, round, won, conquered };
       else console.log(`records skipped: ${this.reports.size} summaries from ${seatedOnline.length} seated clients did not agree`);
     }
     this.reports.clear();
@@ -733,7 +734,7 @@ export class Room extends DurableObject<Env> {
     this.reported = 0;
     void this.ctx.storage.deleteAlarm();
     for (const w of this.sockets()) if (this.att(w)?.pid) this.update(w, { x2: false, inGame: false });
-    this.broadcast({ t: 'ended', won, round, reason });
+    this.broadcast({ t: 'ended', won, ...(conquered ? { conquered } : {}), round, reason });
     this.sync();
     this.changed();
     // one result row here; the players' records (one write each + the hall of fame) in the Lobby DO
@@ -779,7 +780,7 @@ export class Room extends DurableObject<Env> {
   /** A seated player's round report (heartbeat / command / hash): a new round resets the 다음 웨이브 votes. */
   private onRound(r: unknown, seated: boolean) {
     const n = typeof r === 'number' ? r | 0 : 0;
-    if (!this.started || !seated || n <= this.reported || n > 60) return;
+    if (!this.started || !seated || n <= this.reported || n > BALANCE.rounds.total) return;
     this.reported = n;
     if (this.nextVotes.size) this.nextVotes.clear();
     this.changed();

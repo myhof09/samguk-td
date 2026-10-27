@@ -18,6 +18,7 @@ import {
   isCenterCell,
   isLocked,
   enemyPos,
+  enemySpeed,
   GEO,
   getDef,
   mergeCandidates,
@@ -44,7 +45,8 @@ const ENEMY_LETTER: Record<Category, string> = { sword: '검', spear: '창', cav
 // Enemy sprites (art/enemies): <faction>_<category>_<s|a> (s: normal / rare, a: armored elite / legend), boss_<round>
 const ENEMY_URLS = import.meta.glob('../../art/enemies_atlas.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const ENEMY_ATLAS = 'enemies';
-const FACTION_IDS = ['yellow', 'dong', 'yuan', 'nanman', 'wuhuan']; // BALANCE.factions order
+// BALANCE.factions order; 몽고군 (61-70): the 오환 riders tinted LOOK.mongolTint until their own art exists
+const FACTION_IDS = ['yellow', 'dong', 'yuan', 'nanman', 'wuhuan', 'wuhuan'];
 
 // on-screen scale of the 48 px enemy sprites (bosses: 96 px) by tier: a bit smaller than our units; bosses ~1.9x
 const ENEMY_SCALE: Record<string, number> = { normal: 0.78, rare: 0.82, elite: 0.86, legend: 0.94, boss: 0.74 };
@@ -266,7 +268,7 @@ export class GameScene extends Phaser.Scene {
     this.input.on('gameout', () => this.cancelPress());
     this.vfx = new Vfx(this);
     this.sounds = new SoundDirector(this.client);
-    this.skillFx = new SkillFx(this.vfx, { px, py, unit: (id) => this.unitFx(id) });
+    this.skillFx = new SkillFx(this.vfx, { px, py, unit: (id) => this.unitFx(id), lead: (id, ms) => this.leadAt(id, ms) });
     this.client.onEvents((ev) => this.onSimEvents(ev));
   }
 
@@ -496,8 +498,9 @@ export class GameScene extends Phaser.Scene {
     const boss = e.tier === 'boss';
     const fac = FACTION_IDS[e.faction % FACTION_IDS.length];
     const armored = e.tier === 'elite' || e.tier === 'legend';
-    const bossRound = Math.min(60, Math.max(10, Math.round(o.round / 10) * 10));
-    const frame = boss ? `boss_${bossRound}` : `${fac}_${e.category}_${armored ? 'a' : 's'}`;
+    const bossRound = Math.min(BALANCE.rounds.total, Math.max(10, Math.round(o.round / 10) * 10));
+    // 징기스칸 (70): 추악's sprite in the 몽고군 tint until his own art exists
+    const frame = boss ? `boss_${Math.min(60, bossRound)}` : `${fac}_${e.category}_${armored ? 'a' : 's'}`;
     if (o.img.frame.name !== frame && this.textures.get(ENEMY_ATLAS).has(frame)) o.img.setFrame(frame);
     // facing: sprites look right; flip while moving left (keep the last facing on vertical legs)
     if (Math.abs(mx) > 0.2) o.flip = mx < 0;
@@ -505,7 +508,7 @@ export class GameScene extends Phaser.Scene {
     const moving = !e.stunTicks && !this.client.paused;
     const step = moving ? Math.floor(now / 170 + e.id * 0.37) % 2 : 0; // 2-frame walk: up / down
     // bosses: the elephant (50R) and the final boss 추악 (60R) are drawn larger
-    const k = (ENEMY_SCALE[e.tier] ?? 0.8) * (boss ? ({ 50: 1.12, 60: 1.2 } as Record<number, number>)[bossRound] ?? 1 : 1);
+    const k = (ENEMY_SCALE[e.tier] ?? 0.8) * (boss ? ({ 50: 1.12, 60: 1.2, 70: 1.25 } as Record<number, number>)[bossRound] ?? 1 : 1);
     const feet = Math.round(y + (boss ? 16 : 10));
     o.img
       .setPosition(Math.round(x), feet - step)
@@ -515,6 +518,7 @@ export class GameScene extends Phaser.Scene {
     if (hit) o.img.setTintFill(0xffffff);
     else if (e.stunTicks) o.img.setTint(0x9fe8ff);
     else if (e.burnTicks) o.img.setTint(Math.sin(now / 60 + e.id) > 0 ? 0xffb080 : 0xffd0a0);
+    else if (e.fast) o.img.setTint(LOOK.mongolTint);
     else o.img.clearTint();
     const bw = boss ? 40 : 20;
     o.base.setPosition(Math.round(x), feet + 1).setDisplaySize(bw, boss ? 9 : 6).setTint(ENEMY_RING[e.tier] ?? 0xd32f2f).setAlpha(0.9);
@@ -697,7 +701,7 @@ export class GameScene extends Phaser.Scene {
   private ghostPos(g: { e: Enemy; at: number }, now: number) {
     const c = this.client;
     const speed = Math.max(1, c.net ? c.net.speed : c.speed);
-    let spd = BALANCE.enemies.speed[g.e.tier] / BALANCE.ticksPerSecond; // tiles per tick
+    let spd = enemySpeed(g.e); // tiles per tick
     if (g.e.slowTicks > 0) spd *= 1 - g.e.slow;
     if (g.e.stunTicks) spd = 0;
     const paused = c.paused || !!c.net?.paused;
@@ -839,6 +843,19 @@ export class GameScene extends Phaser.Scene {
   // ------------------------------------------------------------ frame
 
   /** Screen position and def of a unit (for effects). */
+  /**
+   * Where an enemy will be in `ms` (tiles), for aiming a projectile so it lands on it (fast 몽고군 would otherwise
+   * be a tile past the arrow); undefined when it is gone or not moving.
+   */
+  private leadAt(id: number, ms: number) {
+    const e = this.client.sim.enemies.find((o) => o.id === id);
+    if (!e || e.stunTicks || this.client.paused) return undefined;
+    const speed = Math.max(1, this.client.net ? this.client.net.speed : this.client.speed);
+    let spd = enemySpeed(e);
+    if (e.slowTicks > 0) spd *= 1 - e.slow;
+    return pointAt(GEO.paths[e.side], e.dist + (spd * ms * speed) / (1000 / BALANCE.ticksPerSecond));
+  }
+
   private unitFx(id: number) {
     const u = this.client.sim.units.find((o) => o.id === id);
     if (!u || u.cell < 0) return undefined;
@@ -1126,7 +1143,7 @@ export class GameScene extends Phaser.Scene {
       this.drawEnemy(g.e, px(p.x), py(p.y), now);
     }
     for (const e of s.enemies) {
-      let spd = BALANCE.enemies.speed[e.tier] / BALANCE.ticksPerSecond;
+      let spd = enemySpeed(e);
       if (e.slowTicks > 0) spd *= 1 - e.slow;
       if (e.stunTicks) spd = 0;
       const p = c.paused ? enemyPos(e) : pointAt(GEO.paths[e.side], e.dist + spd * this.alpha);

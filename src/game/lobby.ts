@@ -137,7 +137,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
           const d = client.sim.dmg;
           const top = (t: 0 | 1) => topGenerals(d.byDef[t], 1)[0];
           const tops = ([0, 1] as const).map((t) => `${t ? '청군' : '홍군'} ${fmtDmg(d.total[t])}${top(t) ? ` (${getDef(top(t))?.name ?? ''})` : ''}`).join(' · ');
-          note = `지난 판: ${reason ? why[reason] : won ? '승리!' : `패배 (라운드 ${round})`} · 피해량 ${tops}`;
+          note = `지난 판: ${reason ? why[reason] : client.sim.phase === 'won' ? '완전 정복!' : won ? `클리어! (라운드 ${round})` : `패배 (라운드 ${round})`} · 피해량 ${tops}`;
           // the result screen over the finished board; the room screen waits under it
           const players = session?.link.players ?? [];
           const mySeat = session?.link.me?.seat ?? 0;
@@ -199,7 +199,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
         openFeed();
         render();
       };
-      showResult(s, { won: s.phase === 'won', round: s.round }, {
+      showResult(s, { won: s.phase === 'won' || !!s.cleared, round: s.round }, {
         again: startSolo,
         lobby: back,
         title: () => {

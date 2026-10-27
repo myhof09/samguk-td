@@ -152,7 +152,10 @@ export const BALANCE = {
   },
 
   rounds: {
-    total: 60,
+    // 70 rounds: surviving round 60 (추악) is a CLEAR (records as before), then the 몽고군 invade (61-70); the
+    // round-70 boss 징기스칸 defeated = 완전 정복
+    total: 70,
+    clearRound: 60,
     seconds: 40,
     prepSeconds: 5, // before round 1
     bossEvery: 10,
@@ -207,21 +210,34 @@ export const BALANCE = {
 
   // boss of a boss round killed: EACH team gets one free unit, weights per tier [normal, skilled, elite, rare,
   // legend, ancient] in percent (elite = an elite soldier of a random category; rare+ = a random general of the tier).
-  // A leaked boss gives nothing; the final boss (round 60) none (the game ends).
+  // A leaked boss gives nothing; the final boss (round 70) none (the game ends).
   bossReward: {
     10: [0, 0, 60, 30, 10, 0],
     20: [0, 0, 60, 30, 10, 0],
     30: [0, 0, 60, 30, 10, 0],
     40: [0, 0, 60, 30, 5, 5],
     50: [0, 0, 60, 30, 5, 5],
+    60: [0, 0, 60, 30, 5, 5], // 추악: the game goes on into the 몽고군 rounds; 징기스칸 (70) gives none (the game ends)
   } as Record<number, number[]>,
+
+  // rounds 61-70, the 몽고군 invasion: each round = the enemies of round r - mirror (counts, density, tier chances)
+  // with HP x hpMult and speed x speedMult (the 70 boss 징기스칸 = 추악's), main category cavalry
+  mongol: {
+    from: 61,
+    mirror: 10,
+    hpMult: 1.5,
+    speedMult: 1.5,
+    mainCategory: 'cavalry' as Category,
+    faction: 5, // index in factions
+  },
 
   bot: {
     upgradeMinPower: 50_000, // greedy bot: upgrades the group with most field attack once it has this much
     centerFromFieldUnits: 15, // greedy bot fills the center line once its zone has this many units
   },
 
-  factions: ['황건적', '동탁군', '원소군', '남만', '오환'] as const,
+  factions: ['황건적', '동탁군', '원소군', '남만', '오환', '몽고군'] as const,
+  factionCycle: 5, // rounds 1-60 cycle through the first five; 몽고군 only in 61-70
 };
 
 export const SOLDIERS: Record<Category, [string, string, string]> = {
@@ -290,7 +306,8 @@ export const LOOK = {
     strategist: 0x9a52d6,
   } as Record<Category, number>,
   tierRingColor: [0x9e9e9e, 0xe0e0e0, 0x6fd3ff, 0xffd34d, 0xff7a3d, 0xff3df0],
-  factionColor: [0xc9a227, 0x6b4a3a, 0x3a5a8c, 0x2f7d5b, 0x8c3a6a],
+  factionColor: [0xc9a227, 0x6b4a3a, 0x3a5a8c, 0x2f7d5b, 0x8c3a6a, 0x3f8f8a],
+  mongolTint: 0x9fd6c8, // 몽고군 placeholder: the 오환 sprites tinted (until their own art exists)
   // generals' special factions (GeneralDef.faction): badge color on the unit card
   generalFaction: { 조선: '#2f7fd0' } as Record<string, string>,
   // damage number color by counter index (same order as BALANCE.counter)

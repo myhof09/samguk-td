@@ -53,6 +53,7 @@ export interface FxView {
   px: (tx: number) => number;
   py: (ty: number) => number;
   unit: (id: number) => { x: number; y: number; def: UnitDef; left?: boolean } | undefined;
+  lead?: (enemy: number, ms: number) => { x: number; y: number } | undefined; // where an enemy will be (tiles)
 }
 
 type Ev<K extends SimEvent['e']> = Extract<SimEvent, { e: K }>;
@@ -104,13 +105,22 @@ export class SkillFx {
   shot(e: Ev<'shot'>, ctx: { special?: string; extra: { x: number; y: number }[] } = { extra: [] }): number {
     const u = this.view.unit(e.unit);
     if (!u || !this.v.ready) return 0;
-    const bx = this.view.px(e.x1);
-    const by = this.view.py(e.y1);
+    let bx = this.view.px(e.x1);
+    let by = this.view.py(e.y1);
     // the attack leaves from the weapon side: the unit faces its target, so a few px toward it
     const ax = this.view.px(e.x0) + (u.left ? -HAND_PX : HAND_PX);
     const ay = this.view.py(e.y0);
     const d = u.def;
-    if (d.category === 'bow') return this.bowShot(e.unit, d, ax, ay, bx, by, ctx);
+    if (d.category === 'bow') {
+      // aim where the target will be when the arrow lands (its flight time from the unled distance)
+      const L = Math.hypot(bx - ax, by - ay);
+      const lead = this.view.lead?.(e.enemy, Math.min(MAX_FLIGHT_MS, Math.max(150, Math.min(250, 120 + L * 0.9))) / this.timeScale);
+      if (lead) {
+        bx = this.view.px(lead.x);
+        by = this.view.py(lead.y);
+      }
+      return this.bowShot(e.unit, d, ax, ay, bx, by, ctx);
+    }
     if (!d.skill) return this.soldier(d.category, [0.75, 0.9, 1.05][d.tier] ?? 1, CAT_FX[d.category], ax, ay, bx, by), 0;
     this.generalShot(d.skill!, d.category, ax, ay, bx, by);
     return 0;
@@ -222,8 +232,8 @@ export class SkillFx {
     const v = this.v;
     const P = this.view.px;
     const Q = this.view.py;
-    const x = P(e.x);
-    const y = Q(e.y);
+    let x = P(e.x);
+    let y = Q(e.y);
     const pts: { x: number; y: number }[] = [];
     for (let i = 0; i + 1 < (e.pts?.length ?? 0); i += 2) pts.push({ x: P(e.pts![i]), y: Q(e.pts![i + 1]) });
     const r = (e.r ?? 1) * (P(1) - P(0)); // tiles -> px
@@ -264,6 +274,12 @@ export class SkillFx {
         const ax = u ? u.x + (u.left ? -10 : 10) : x - 50;
         const ay = u ? u.y - 14 : y - 50;
         const ms = CANNON_MS / this.timeScale;
+        // the ball lands where its target will be (fast 몽고군 would be a tile past it)
+        const lead = e.target !== undefined ? this.view.lead?.(e.target, ms) : undefined;
+        if (lead) {
+          x = P(lead.x);
+          y = Q(lead.y);
+        }
         v.fx('flash', ax, ay, { dur: 90, s0: 0.5, tint: 0xffc060 });
         v.fx('smoke', ax, ay, { dur: 600, s0: 0.3, s1: 0.75, a0: 0.8, vy: -18, normal: true });
         v.arrow('proj_cannon', ax, ay, x, y, ms, 40, -1, 1.5, () => {

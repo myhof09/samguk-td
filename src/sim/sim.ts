@@ -40,6 +40,7 @@ export interface Enemy {
   tier: EnemyTier;
   category: Category;
   faction: number;
+  fast?: true; // 몽고군 (rounds 61-70): speed x BALANCE.mongol.speedMult
   hp: number;
   maxHp: number;
   dist: number;
@@ -110,6 +111,7 @@ export interface SimState {
   nextCategory: Category;
   bossCategory: Record<number, Category>; // every boss round's category, rolled at game start (shown 3 rounds ahead)
   faction: number;
+  cleared?: true; // round 60 survived: a CLEAR for the records, the game goes on into the 몽고군 rounds
   kills: [number, number];
   leaks: number;
   // team damage meter: HP actually removed by each team's units (basic hits, skills, burning), per game and
@@ -160,8 +162,9 @@ export type SimEvent =
   | { e: 'draw'; team: TeamId; def: string }
   | { e: 'reject'; seat: Seat; reason: string }
   | { e: 'round'; round: number }
+  | { e: 'cleared'; round: number } // round 60 survived (CLEAR): the 몽고군 come next
   // a general's skill fired (active, proc or line/cone attack): position, optional points (x,y pairs) and radius
-  | { e: 'skill'; unit: number; id: string; x: number; y: number; pts?: number[]; r?: number }
+  | { e: 'skill'; unit: number; id: string; x: number; y: number; pts?: number[]; r?: number; target?: number } // target: aimed enemy (visual lead)
   | { e: 'bonus'; team: TeamId; coins: number; x: number; y: number } // 노숙's round-end coins
   | { e: 'reward'; team: TeamId; def: string; round: number; waiting: boolean }; // boss reward (waiting: 보상 보관함)
 
@@ -195,7 +198,10 @@ export function createSim(seed: number): SimState {
     dmg: { total: [0, 0], round: [0, 0], byDef: [{}, {}] },
     stats: { draws: [0, 0], firstAncient: [0, 0], killsAt: [[0], [0]], drawsAt: [[0], [0]] },
   };
-  for (let r = BALANCE.rounds.bossEvery; r <= BALANCE.rounds.total; r += BALANCE.rounds.bossEvery) s.bossCategory[r] = CATEGORIES[randInt(s, CATEGORIES.length)];
+  for (let r = BALANCE.rounds.bossEvery; r <= BALANCE.rounds.clearRound; r += BALANCE.rounds.bossEvery) s.bossCategory[r] = CATEGORIES[randInt(s, CATEGORIES.length)];
+  // the 몽고군 boss rounds from the seed itself (no RNG draw: rounds 1-60 play exactly as before)
+  for (let r = BALANCE.rounds.clearRound + BALANCE.rounds.bossEvery; r <= BALANCE.rounds.total; r += BALANCE.rounds.bossEvery)
+    s.bossCategory[r] = CATEGORIES[(Math.imul((seed ^ Math.imul(r, 0x9e3779b9)) >>> 0, 0x85ebca6b) >>> 0) % CATEGORIES.length];
   s.nextCategory = CATEGORIES[randInt(s, CATEGORIES.length)];
   s.nextWave = buildWave(s, 1, s.nextCategory);
   return s;
@@ -354,6 +360,8 @@ export function canExecute(e: Enemy): boolean {
 }
 
 export function enemyMaxHp(round: number, tier: EnemyTier): number {
+  const M = BALANCE.mongol;
+  if (round >= M.from) return Math.round(enemyMaxHp(round - M.mirror, tier) * M.hpMult); // 몽고군: round r - 10 x1.5
   const r = round - 1;
   const b = BALANCE.enemies;
   return Math.round(b.baseHp * (1 + b.hpLinear * r + b.hpQuad * r * r) * b.tierHp[tier] * b.hpMult * hpCurveAt(round) * (b.hpFinal[round] ?? 1) * (round >= b.hpLateFrom ? b.hpLateMult : 1) * (round >= b.hpRampFrom ? 1 + b.hpRampStep * (round - b.hpRampFrom + 1) : 1));
@@ -378,6 +386,14 @@ export function roundAllowance(round: number): number {
 }
 
 export const isBossRound = (round: number) => round % BALANCE.rounds.bossEvery === 0;
+
+/** Enemy speed in tiles per tick (몽고군 faster), before slows / stuns. */
+export function enemySpeed(e: Pick<Enemy, 'tier' | 'fast'>): number {
+  return (BALANCE.enemies.speed[e.tier] * (e.fast ? BALANCE.mongol.speedMult : 1)) / TPS;
+}
+
+/** The round whose wave plan (counts, density, tier chances) a round uses: 몽고군 rounds mirror r - 10. */
+export const planRound = (round: number) => (round >= BALANCE.mongol.from ? round - BALANCE.mongol.mirror : round);
 
 /**
  * The coming boss within `within` rounds (inRounds = 1 .. within), or this round's while it lives (inRounds = 0).
@@ -680,9 +696,10 @@ function startRound(s: SimState, ev: SimEvent[]) {
   s.waveCategory = s.nextCategory;
   s.wave = s.nextWave;
   s.nextCategory = CATEGORIES[randInt(s, CATEGORIES.length)];
+  if (s.round + 1 >= BALANCE.mongol.from) s.nextCategory = BALANCE.mongol.mainCategory; // 몽고군: cavalry
   if (isBossRound(s.round + 1)) s.nextCategory = s.bossCategory[s.round + 1] ?? s.nextCategory; // rolled at game start
   s.nextWave = s.round < BALANCE.rounds.total ? buildWave(s, s.round + 1, s.nextCategory) : [];
-  s.faction = (s.round - 1) % BALANCE.factions.length;
+  s.faction = s.round >= BALANCE.mongol.from ? BALANCE.mongol.faction : (s.round - 1) % BALANCE.factionCycle;
   // early rounds: the round's income at its start (later rounds pay it with the kills, see buildWave)
   if (s.round <= BALANCE.rounds.flatAllowanceRounds) for (const t of [0, 1] as const) addGold(s, t, roundAllowance(s.round) * 100);
   if (s.round > 1) {
@@ -724,7 +741,8 @@ function buildWave(s: SimState, round: number, main: Category): Spawn[] {
   const withShares = (w: Spawn[]) => w.map((x, k) => ({ ...x, share: splitInt(income, w.length, k) }));
   if (isBossRound(round)) return withShares([one('boss', main, 0)]);
   const R = BALANCE.rounds;
-  const n = R.enemiesBase + Math.floor(R.enemiesPerRound * (round - 1));
+  const plan = planRound(round); // 몽고군 rounds: the counts, density and tier chances of round r - 10
+  const n = R.enemiesBase + Math.floor(R.enemiesPerRound * (plan - 1));
   const base: { tier: EnemyTier; category: Category }[] = [];
   for (let i = 0; i < n; i++) {
     const category = rand(s) < R.mainCategoryShare ? main : CATEGORIES[randInt(s, CATEGORIES.length)];
@@ -733,8 +751,8 @@ function buildWave(s: SimState, round: number, main: Category): Spawn[] {
     let acc = 0;
     for (const t of ['legend', 'elite', 'rare'] as const) {
       const c = R.tierChance[t];
-      if (round < c.fromRound) continue;
-      acc += c.base + c.perRound * (round - c.fromRound);
+      if (plan < c.fromRound) continue;
+      acc += c.base + c.perRound * (plan - c.fromRound);
       if (r < acc) {
         tier = t;
         break;
@@ -744,7 +762,7 @@ function buildWave(s: SimState, round: number, main: Category): Spawn[] {
   }
   // dense waves: base enemy i becomes a clump of sizes[i] (the wave totals n * density, rounded),
   // spawned at the base enemy's time, R.clumpGapTicks apart; HP, coins and leak damage split exactly
-  const total = Math.max(n, Math.round(n * waveDensity(round)));
+  const total = Math.max(n, Math.round(n * waveDensity(plan)));
   const interval = Math.round(R.spawnIntervalSeconds * TPS);
   const wave: Spawn[] = [];
   base.forEach((b, i) => {
@@ -783,6 +801,7 @@ function spawnOne(s: SimState, w: Spawn) {
       tier: w.tier,
       category: w.category,
       faction: s.faction,
+      ...(s.round >= BALANCE.mongol.from ? { fast: true as const } : {}),
       hp,
       maxHp: hp,
       dist: 0,
@@ -1049,7 +1068,7 @@ function castActive(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
       const b = base();
       const blast = enemiesNear(s, area, c.x, c.y, K.cannonRadius);
       for (const e of blast) hit(s, u, def, b, e, K.cannonMult * versus(u, def, e), false, ev);
-      ev.push({ e: 'skill', unit: u.id, id, x: c.x, y: c.y, r: K.cannonRadius, pts: flat(blast) });
+      ev.push({ e: 'skill', unit: u.id, id, x: c.x, y: c.y, r: K.cannonRadius, pts: flat(blast), target: c.id });
       // 거북선 돌격: every chargeEvery-th shot the ship also rams down the road, pushing the survivors back
       u.hits = (u.hits ?? 0) + 1;
       if (u.hits % K.chargeEvery === 0) {
@@ -1297,7 +1316,7 @@ function moveEnemies(s: SimState, ev: SimEvent[]) {
       keep.push(e);
       continue;
     }
-    let speed = BALANCE.enemies.speed[e.tier] / TPS;
+    let speed = enemySpeed(e);
     if (e.slowTicks > 0) {
       speed *= 1 - e.slow;
       e.slowTicks--;
@@ -1336,8 +1355,12 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
       s.phase = 'running';
       startRound(s, ev);
     }
-  } else if (s.round < BALANCE.rounds.total && (s.roundTick >= BALANCE.rounds.seconds * TPS || (s.advanceAt >= 0 && s.tick >= s.advanceAt))) {
-    // the round's time is up, or its wave was cleared a moment ago (auto-advance)
+  } else if (
+    s.round < BALANCE.rounds.total &&
+    ((s.roundTick >= BALANCE.rounds.seconds * TPS && s.round !== BALANCE.rounds.clearRound) || (s.advanceAt >= 0 && s.tick >= s.advanceAt))
+  ) {
+    // the round's time is up, or its wave was cleared a moment ago (auto-advance); round 60 (추악) has no time
+    // limit: it ends when its wave is gone (the CLEAR), then the 몽고군 come
     startRound(s, ev);
   }
 
@@ -1352,7 +1375,12 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
       s.waveSpawned >= s.wave.length &&
       s.enemies.length === 0
     ) {
-      s.phase = 'won';
+      s.phase = 'won'; // round 70: 징기스칸 defeated, 완전 정복
+    }
+    // round 60 survived (추악's wave gone, castle standing): a CLEAR; the game goes on
+    if (s.phase === 'running' && !s.cleared && s.round === BALANCE.rounds.clearRound && s.waveSpawned >= s.wave.length && s.enemies.length === 0) {
+      s.cleared = true;
+      ev.push({ e: 'cleared', round: s.round });
     }
     // auto-advance: every enemy of the round spawned and gone -> the next round after a short pause
     if (s.phase === 'running' && s.round < BALANCE.rounds.total && s.advanceAt < 0 && s.waveSpawned >= s.wave.length && s.enemies.length === 0)
