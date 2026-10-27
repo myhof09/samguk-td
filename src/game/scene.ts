@@ -1035,6 +1035,8 @@ export class GameScene extends Phaser.Scene {
             .setDepth(8);
           this.nameText.set(u.id, t);
         }
+        // a merge keeps the unit (its id) but changes who it is: the label follows the current general
+        if (t.text !== def.name) t.setText(def.name).setColor(NAME_COLOR[tier]);
         t.setVisible(true).setPosition(Math.round(x), Math.round(top + T - 2));
       } else this.nameText.get(u.id)?.setVisible(false);
       // legend / ancient: a few floating light particles, kept inside the cell
