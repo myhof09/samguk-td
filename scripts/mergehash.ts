@@ -39,5 +39,21 @@ export const YISUNSIN_SCENARIO = `
   }
   return sim.hashState(s);`;
 
+// 영웅 / 전설 generals that really fight (road-side and ranged cells) against a tough stream: their damage, procs and
+// skills reach the hash
+export const HEROES_SCENARIO = `
+  const s = sim.createSim(4040);
+  const team = [['g:황충', 0], ['g:태사자', 1], ['g:하후돈', 2], ['g:육손', 7], ['g:손책', 8], ['g:사마의', 9], ['g:장비', 3], ['g:조운', 14]];
+  for (const [def, cell] of team) s.units.push({ id: s.nextId++, team: 0, def, cell, slot: -1, cooldown: 0, born: 0 });
+  const cats = ['sword', 'spear', 'cavalry', 'bow', 'strategist'];
+  for (let i = 0; i < 900; i++) {
+    if (i % 15 === 0) {
+      const p = sim.pointAt(sim.GEO.paths[0], 0);
+      s.enemies.push({ id: s.nextId++, side: 0, tier: 'normal', category: cats[i % 5], faction: 0, hp: 5e8, maxHp: 5e8, dist: 0, x: p.x, y: p.y, area: p.area, slowTicks: 0, slow: 0 });
+    }
+    sim.step(s);
+  }
+  return sim.hashState(s);`;
+
 const sim = { createSim, step, hashState, pointAt, GEO };
-for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));
+for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));
