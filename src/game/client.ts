@@ -16,7 +16,7 @@ export const TICK_MS = 1000 / TPS;
 // - few ticks left: slow down smoothly to LOW_RATE instead of stopping dead at the end of the sealed ticks
 // - more than HIGH_TICKS left: a little faster (HIGH_RATE), so the lag behind the room stays small for everyone
 const CATCH_UP_AT = 12;
-const OWN_RATE = 2;
+const OWN_RATE = 3;
 const LOW_TICKS = 3;
 const LOW_RATE = 0.7;
 const HIGH_TICKS = 6;
