@@ -76,15 +76,23 @@ export const CANVAS_W = MX + (GEO.width + MARGIN.right) * T;
 export const CANVAS_H = MY + (GEO.height + MARGIN.bottom) * T;
 // ?coop4: the 4-player co-op map (src/map4). The canvas keeps the 2-player size; the camera shows my zone (or the whole
 // map), so the HUD around it is the same.
-export const MODE4 = typeof location !== 'undefined' && new URLSearchParams(location.search).has('coop4');
-const G: MapGeo = MODE4 ? GEO4 : GEO;
-const ZONES = MODE4 ? [0, 1, 2, 3] : [0, 1];
+// The map of the current game: the scene switches (and rebuilds) when a game of the other mode starts.
+let MODE4 = typeof location !== 'undefined' && new URLSearchParams(location.search).has('coop4');
+let G: MapGeo = MODE4 ? GEO4 : GEO;
+let ZONES = MODE4 ? [0, 1, 2, 3] : [0, 1];
 export const TEAM_NAMES = ['홍군', '청군', '황군', '녹군'];
 /** Barracks row top (px) of a zone: under its loop. */
 const barY = (zone: number) => (MODE4 ? MY + ((G.zoneOffsetY?.[zone] ?? 0) + G.gridH + 2) * T + 14 : BAR_Y);
 /** The world (px): the map with its margins (the 2-player map = the canvas). */
-export const WORLD_W = MX + (G.width + MARGIN.right) * T;
-export const WORLD_H = MY + (G.height + MARGIN.bottom) * T;
+let WORLD_W = MX + (G.width + MARGIN.right) * T;
+let WORLD_H = MY + (G.height + MARGIN.bottom) * T;
+function setMapMode(four: boolean) {
+  MODE4 = four;
+  G = four ? GEO4 : GEO;
+  ZONES = four ? [0, 1, 2, 3] : [0, 1];
+  WORLD_W = MX + (G.width + MARGIN.right) * T;
+  WORLD_H = MY + (G.height + MARGIN.bottom) * T;
+}
 const CENTER_ZONE = 100; // spotAt(): zone id for the shared center cells (4-player teams are 0..3)
 const MAX_FLOATS = 40; // floating damage numbers on screen at once
 // unit sprites (64 px canvas, figure 50-52 px) are drawn so the figure fills ~85% of the cell height
@@ -268,6 +276,29 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
+    // a restart (map switch) keeps this instance: forget the old game objects
+    this.unitText = new Map();
+    this.unitSprite = new Map();
+    this.enemyText = new Map();
+    this.enemyPool = [];
+    this.enemyImg = new Map();
+    this.shots = [];
+    this.attackAt = new Map();
+    this.facing = new Map();
+    this.press = null;
+    this.starText = new Map();
+    this.nameText = new Map();
+    this.kingdomText = new Map();
+    this.tip = undefined;
+    this.resistShown = new Map();
+    this.unitOvals = new Map();
+    this.coinFloat = [null, null];
+    this.badgeText = new Map();
+    this.badgeSeen = new Set();
+    this.castleBar = undefined;
+    this.flashRect = undefined;
+    this.camView = '';
+    this.cameras.main.setZoom(1).setScroll(0, 0).removeBounds();
     for (const def of this.hasSprite) this.textures.get(spriteKey(def)).setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.art = MODE4
       ? new MapArt4(this, MAP4, { T, M: MARGIN.left, W: WORLD_W, H: WORLD_H, px, py, barY })
@@ -287,7 +318,8 @@ export class GameScene extends Phaser.Scene {
     this.vfx = new Vfx(this);
     this.sounds = new SoundDirector(this.client);
     this.skillFx = new SkillFx(this.vfx, { px, py, unit: (id) => this.unitFx(id), lead: (id, ms) => this.leadAt(id, ms) });
-    this.client.onEvents((ev) => this.onSimEvents(ev));
+    if (!this.listening) this.client.onEvents((ev) => this.onSimEvents(ev));
+    this.listening = true;
   }
 
   private drawShapes() {
@@ -882,6 +914,7 @@ export class GameScene extends Phaser.Scene {
 
   /** 4-player map: the camera on my zone (its board, barracks and exit road), or the whole map (전체 보기). */
   private camView = '';
+  private listening = false;
   frameCamera() {
     if (!MODE4) return;
     const c = this.client;
@@ -909,6 +942,12 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
+    // a game of the other mode started (a room's 4인용 / 2인용): switch the map and rebuild the scene
+    if ((this.client.mode === 4) !== MODE4) {
+      setMapMode(this.client.mode === 4);
+      this.scene.restart();
+      return;
+    }
     this.frameCamera();
     this.alpha = this.client.alpha();
     this.art.update(this.time.now, this.client.sim.castleHp, this.client.sim.faction);

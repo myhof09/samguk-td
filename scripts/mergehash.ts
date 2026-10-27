@@ -90,5 +90,22 @@ export const NEW22_SCENARIO = `
   }
   return hashes.join('/');`;
 
+// 4-player map: units in all four zones and on the shared cells, a boss round, the 공동 창고 in use, 1500 ticks
+export const COOP4_SCENARIO = `
+  const s = sim.createSim(4444, 4);
+  const defs = ['s:bow:2', 's:sword:2', 'g:이순신', 's:strategist:2', 'g:유비', 's:spear:2'];
+  for (let t = 0; t < 4; t++) for (let k = 0; k < 6; k++) s.units.push({ id: s.nextId++, team: t, def: defs[(k + t) % 6], cell: [0, 3, 6, 8, 14, 20][k], slot: -1, cooldown: 0, born: 0 });
+  for (let k = 0; k < 6; k++) s.units.push({ id: s.nextId++, team: k % 4, def: 's:bow:2', cell: 100 + k * 3, slot: -1, cooldown: 0, born: 0 });
+  for (const t of s.teams) t.coins = 30;
+  for (let i = 0; i < 1500; i++) {
+    const cmds = [];
+    if (i === 100) cmds.push({ t: 'deposit', seat: 1, amount: 12 }, { t: 'deposit', seat: 3, amount: 4 });
+    if (i === 200) cmds.push({ t: 'withdraw', seat: 2, amount: 7 }, { t: 'withdraw', seat: 1, amount: 4 });
+    if (i === 600) { s.round = 8; s.advanceAt = s.tick; }
+    sim.step(s, cmds);
+    s.castleHp = 100;
+  }
+  return sim.hashState(s) + ' r' + s.round;`;
+
 const sim = { createSim, step, hashState, pointAt, GEO };
-for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO, NEW22_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));
+for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO, NEW22_SCENARIO, COOP4_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));

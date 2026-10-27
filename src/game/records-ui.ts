@@ -2,6 +2,7 @@
 // from the room server (one or two storage reads), no automatic refresh. Identity: the account when signed in,
 // else a random id kept in this browser; only its hash is public.
 
+import { TEAM_NAME } from './teams';
 import { seasonLabel, setSeason } from '../net/season';
 import { BOSS_NAME, BOSS_ROUNDS } from '../../config/bosses';
 import { CATEGORIES } from '../../config/balance';
@@ -69,6 +70,25 @@ function roundsGraph(last: Profile['last']): string {
     <line x1="0" y1="80" x2="${games.length * w}" y2="80" stroke="#8a6a46"/>${bars}</svg>`;
 }
 
+/** A profile with its 2인 / 4인 records as tabs (the 4인 tab when there is a 4-player record). */
+function profileTabs(pr: Profile, mine: boolean): string {
+  const four = pr.four;
+  if (!four) return profileHtml(pr, mine);
+  return `<div class="modetabs"><button class="wbtn on" data-pm="2">2인</button><button class="wbtn" data-pm="4">4인</button></div>
+    <div data-pp="2">${pr.games ? profileHtml(pr, mine) : `<div class="ptop"><b class="pnick">${esc(pr.nick)}</b></div><p class="dim">2인 기록이 아직 없어요</p>`}</div>
+    <div data-pp="4" hidden>${profileHtml(four, mine)}</div>`;
+}
+
+/** Wire the 2인 / 4인 tabs of a profile shown in `root`. */
+function wireProfileTabs(root: HTMLElement) {
+  root.querySelectorAll<HTMLButtonElement>('[data-pm]').forEach((b) => {
+    b.onclick = () => {
+      root.querySelectorAll<HTMLButtonElement>('[data-pm]').forEach((x) => x.classList.toggle('on', x === b));
+      root.querySelectorAll<HTMLElement>('[data-pp]').forEach((x) => (x.hidden = x.dataset.pp !== b.dataset.pm));
+    };
+  });
+}
+
 function profileHtml(pr: Profile, mine: boolean): string {
   const avgDmg = pr.games ? pr.dmgSum / pr.games : 0;
   const catTotal = Object.values(pr.cat).reduce((a, b) => a + b, 0);
@@ -81,7 +101,8 @@ function profileHtml(pr: Profile, mine: boolean): string {
   const nem = nemesisRound(pr);
   const mate = bestMate(pr);
   const mins = Math.round(pr.playMs / 60000);
-  const side = pr.side[0] >= pr.side[1] ? `홍군 (A팀) ${pr.side[0]}판` : `청군 (B팀) ${pr.side[1]}판`;
+  const most = pr.side.reduce((b, v, t) => ((v ?? 0) > (pr.side[b] ?? 0) ? t : b), 0);
+  const side = pr.side.length > 2 || (pr.side[2] ?? 0) > 0 ? `${TEAM_NAME[most]} ${pr.side[most]}판` : most === 0 ? `홍군 (A팀) ${pr.side[0]}판` : `청군 (B팀) ${pr.side[1]}판`;
   return `
     <div class="ptop"><b class="pnick">${esc(pr.nick)}</b>${mine ? ' <span class="dim small">(나)</span>' : ''}${seasonLabel() ? ` <span class="seasonchip">${seasonLabel()}</span>` : ''}</div>
     <div class="pstats">
@@ -102,7 +123,7 @@ function profileHtml(pr: Profile, mine: boolean): string {
     <h2>최근 ${pr.last.length}게임 (도달 라운드)</h2>
     ${pr.last.length ? roundsGraph(pr.last) : '<p class="dim">아직 기록이 없어요</p>'}
     <ul class="plast">${pr.last
-      .map((g) => `<li><span class="${g.won ? 'good' : 'bad'}">${g.won ? '클리어' : '패배'}</span> ${g.round}R · ${g.team ? '청군' : '홍군'} · 팀 피해량 ${fmtDmg(g.dmg)} · ${esc(genName(g.top))} · <span class="dim">${new Date(g.at).toLocaleDateString('ko-KR')}</span></li>`)
+      .map((g) => `<li><span class="${g.won ? 'good' : 'bad'}">${g.won ? '클리어' : '패배'}</span> ${g.round}R · ${TEAM_NAME[g.team]} · 팀 피해량 ${fmtDmg(g.dmg)} · ${esc(genName(g.top))} · <span class="dim">${new Date(g.at).toLocaleDateString('ko-KR')}</span></li>`)
       .join('')}</ul>
     <h2>병종 비중 (팀 피해량)</h2>
     <div class="pcats">${cats.map(([c, v]) => `<span class="cat cat-${c}" style="flex:${v}">${CATEGORY_KO[c]} ${pct(v, catTotal)}</span>`).join('') || '<span class="dim">-</span>'}</div>
@@ -125,7 +146,8 @@ export async function showProfile(server: string, pub: string) {
   try {
     const pr = (await (await fetch(`${httpBase(server)}/profile?p=${encodeURIComponent(pub)}`)).json()) as (Profile & { season?: number }) | null;
     if (pr?.season) setSeason(pr.season);
-    body.innerHTML = pr ? profileHtml(pr, mine) : `<p>${seasonLabel() ? `${seasonLabel()} ` : ''}기록이 아직 없어요.</p><p class="dim small">시작부터 끝까지 앉아서 플레이한 10라운드 이상 게임이 기록됩니다 (중간 참여한 판은 제외). 기록은 이 브라우저에 연결됩니다.</p>`;
+    body.innerHTML = pr ? profileTabs(pr, mine) : `<p>${seasonLabel() ? `${seasonLabel()} ` : ''}기록이 아직 없어요.</p><p class="dim small">시작부터 끝까지 앉아서 플레이한 10라운드 이상 게임이 기록됩니다 (중간 참여한 판은 제외). 기록은 이 브라우저에 연결됩니다.</p>`;
+    wireProfileTabs(body);
     body.querySelectorAll<HTMLAnchorElement>('a[data-pub]').forEach((a) => {
       a.onclick = (e) => {
         e.preventDefault();
@@ -155,20 +177,21 @@ function pastHtml(past: PastSeason[] | undefined): string {
     .join('')}</details>`;
 }
 
-function hofHtml(h: SeasonHof): string {
+function hofHtml(h: SeasonHof, mode: 2 | 4 = 2): string {
   const list = (rows: Hof['avg'] | undefined, value: (r: Hof['avg'][number]) => string, extra: (r: Hof['avg'][number]) => string) =>
     rows?.length
       ? `<ol class="hof">${rows.map((r) => `<li><a href="#" data-pub="${r.pub}">${esc(r.nick)}</a> · <b>${value(r)}</b> <span class="dim small">${extra(r)}</span></li>`).join('')}</ol>`
       : '<p class="dim">아직 없어요</p>';
   return `
-    ${h.season ? `<p class="seasonhead"><span class="seasonchip">시즌 ${h.season}</span> 랭킹</p>` : ''}
+    <div class="modetabs"><button class="wbtn ${mode === 2 ? 'on' : ''}" data-hm="2">2인</button><button class="wbtn ${mode === 4 ? 'on' : ''}" data-hm="4">4인</button></div>
+    ${h.season ? `<p class="seasonhead"><span class="seasonchip">시즌 ${h.season}</span> ${mode === 4 ? '4인' : '2인'} 랭킹</p>` : ''}
     <div class="hofcols">
       <div><h2>평균 피해량</h2>${list(h.avg, (r) => fmtDmg(r.v), (r) => `${r.n}게임`)}</div>
       <div><h2>최고 도달 라운드</h2>${list(h.round, (r) => `${r.v}R`, (r) => (r.n < 9e15 ? new Date(r.n).toLocaleDateString('ko-KR') : ''))}</div>
       <div><h2>클리어 횟수</h2>${list(h.clears, (r) => `${r.v}회`, (r) => `클리어율 ${pct(r.v, r.n)} · ${r.n}게임`)}</div>
     </div>
     <p class="dim small">팀 피해량 기준 · 시작부터 끝까지 앉아 있던 10라운드 이상 게임만 · 게임이 끝날 때 갱신 · 이름을 누르면 기록 · 기록과 랭킹은 시즌마다 새로 시작</p>
-    ${pastHtml(h.past)}`;
+    ${mode === 2 ? pastHtml(h.past) : ''}`;
 }
 
 /**
@@ -190,16 +213,18 @@ export function showRecordBook(server: string) {
       };
     });
   const open = async (path: string, pub = '') => {
-    tabs.forEach((t) => t.classList.toggle('on', (t.dataset.tab === 'hof' && path === '/hof') || (t.dataset.tab === 'me' && pub === 'me')));
+    tabs.forEach((t) => t.classList.toggle('on', (t.dataset.tab === 'hof' && path.startsWith('/hof')) || (t.dataset.tab === 'me' && pub === 'me')));
     body.innerHTML = '<p class="dim">불러오는 중…</p>';
     try {
       const mine = pub === 'me' || pub === (await myPub());
       const url = pub === 'me' ? `/profile?p=${encodeURIComponent(await myPub())}` : path;
       const data = await (await fetch(`${httpBase(server)}${url}`)).json();
       if (data?.season) setSeason(data.season);
-      if (path === '/hof') body.innerHTML = hofHtml(data as SeasonHof);
-      else body.innerHTML = data ? profileHtml(data as Profile, mine) : `<p>${seasonLabel() ? `${seasonLabel()} ` : ''}${path.startsWith('/find') ? '그 이름의 기록이 없어요.' : '기록이 아직 없어요.'}</p><p class="dim small">시작부터 끝까지 앉아서 플레이한 10라운드 이상 게임이 기록됩니다 (중간 참여한 판은 제외).</p>`;
+      if (path.startsWith('/hof')) body.innerHTML = hofHtml(data as SeasonHof, path.includes('mode=4') ? 4 : 2);
+      else body.innerHTML = data ? profileTabs(data as Profile, mine) : `<p>${seasonLabel() ? `${seasonLabel()} ` : ''}${path.startsWith('/find') ? '그 이름의 기록이 없어요.' : '기록이 아직 없어요.'}</p><p class="dim small">시작부터 끝까지 앉아서 플레이한 10라운드 이상 게임이 기록됩니다 (중간 참여한 판은 제외).</p>`;
       links();
+      wireProfileTabs(body);
+      body.querySelectorAll<HTMLButtonElement>('[data-hm]').forEach((b) => (b.onclick = () => void open(b.dataset.hm === '4' ? '/hof?mode=4' : '/hof')));
     } catch {
       body.innerHTML = '<p class="bad">불러오지 못했어요</p>';
     }
@@ -215,17 +240,18 @@ export function showRecordBook(server: string) {
   void open('/hof');
 }
 
-export async function showHallOfFame(server: string) {
-  const m = modal('명예의 전당', '<p class="dim">불러오는 중…</p>');
-  const body = m.querySelector<HTMLDivElement>('.winbody')!;
+export async function showHallOfFame(server: string, mode: 2 | 4 = 2, into?: HTMLElement) {
+  const m = into ? null : modal('명예의 전당', '<p class="dim">불러오는 중…</p>');
+  const body = into ?? m!.querySelector<HTMLDivElement>('.winbody')!;
   try {
-    const h = (await (await fetch(`${httpBase(server)}/hof`)).json()) as SeasonHof;
+    const h = (await (await fetch(`${httpBase(server)}/hof${mode === 4 ? '?mode=4' : ''}`)).json()) as SeasonHof;
     if (h.season) setSeason(h.season);
-    body.innerHTML = hofHtml(h);
+    body.innerHTML = hofHtml(h, mode);
+    body.querySelectorAll<HTMLButtonElement>('[data-hm]').forEach((b) => (b.onclick = () => void showHallOfFame(server, b.dataset.hm === '4' ? 4 : 2, body)));
     body.querySelectorAll<HTMLAnchorElement>('a[data-pub]').forEach((a) => {
       a.onclick = (e) => {
         e.preventDefault();
-        m.remove();
+        (m ?? body.closest('.modal'))?.remove();
         void showProfile(server, a.dataset.pub!);
       };
     });

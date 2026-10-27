@@ -1909,3 +1909,20 @@ body.on-title #hud, body.on-title .chatpanel { display: none; }
 .sin { color: #8be08b; }
 .sout { color: #ff9e80; }
 .storelogmodal .stfull { max-height: 50vh; overflow-y: auto; line-height: 1.6; }
+
+/* lobby: 2인용 / 4인용 (the host's choice), four team cards */
+#lobby .lmode { display: flex; gap: 6px; align-items: center; justify-content: center; margin: 4px 0 6px; }
+#lobby .lmodebtn { background: #4a3220; color: #f4e6c4; border: 1px solid #8a5a2b; border-radius: 6px; padding: 4px 14px; font-size: 14px; cursor: pointer; }
+#lobby .lmodebtn.on { background: #b0702a; color: #fff; font-weight: bold; }
+#lobby .lmodebtn:disabled { cursor: default; }
+#lobby .lmodebtn:disabled:not(.on) { opacity: 0.5; }
+#lobby .lteams.four { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#lobby .tcard.gold { border-color: #c99a1e; }
+#lobby .tcard.gold .thead b { color: #8a6d00; }
+#lobby .tcard.green { border-color: #2e7d32; }
+#lobby .tcard.green .thead b { color: #2e7d32; }
+#lobby .rmode { color: #ffd54f; margin-right: 4px; }
+
+/* records: 2인 / 4인 tabs */
+.modetabs { display: flex; gap: 6px; margin: 2px 0 8px; }
+.modetabs .wbtn.on { background: #8a5a2b; color: #fff; }

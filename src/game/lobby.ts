@@ -4,6 +4,7 @@
 // other seated player pressed 출진 준비 (10 s, else back to spectating). During a game you spectate and
 // may still click an empty seat in the HUD. Also "혼자 연습" (solo, one browser, both seats).
 
+import { teamCls } from './teams';
 import { audio } from './audio';
 import { showCredits } from './credits';
 import { MusicBox } from './musicbox';
@@ -144,7 +145,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
           // records count only players seated from the start (round 1)
           const notRecorded = mySeat > 0 && (session?.link.me?.joinRound ?? 0) > RECORDS.joinBy;
           const name = (seat: number) => players.find((p) => p.seat === seat)?.nick ?? '';
-          showResult(client.sim, { won, round, reason, names: [name(1), name(2)], notRecorded }, {
+          showResult(client.sim, { won, round, reason, names: client.sim.teams.map((_, t) => name(t + 1)), notRecorded }, {
             again: () => {
               show(true);
               render();
@@ -256,10 +257,10 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
           return `<div class="roomcard ${r.playing ? 'playing' : ''} ${closed ? 'closed' : ''}">
             <span class="rtitle">방 ${r.room}</span>
             <span class="rstatus ${r.playing ? 'warn' : 'good'}">${r.playing ? `진행 중${r.round ? ` ${r.round}라운드` : ''}` : closed ? '닫힘' : '대기 중'}</span>
-            <span class="rplayers">플레이어 ${r.seated}/${NET.seats}</span>
+            <span class="rplayers"><b class="rmode">${r.mode === 4 ? '4인용' : '2인용'}</b> 플레이어 ${r.seated}/${r.mode === 4 ? NET.seats4 : NET.seats}</span>
             <span class="rplayers">관전 ${r.spectators}/${NET.maxSpectators}</span>
             <button class="lgo rgo" data-room="${r.room}" ${closed || specFull ? 'disabled' : ''}>${label}</button>
-            <span class="rnames"><span class="teamA">홍군: ${r.names?.[0] ? esc(r.names[0]) : '<i>빈 자리</i>'}</span> · <span class="teamB">청군: ${r.names?.[1] ? esc(r.names[1]) : '<i>빈 자리</i>'}</span></span>
+            <span class="rnames">${Array.from({ length: r.mode === 4 ? 4 : 2 }, (_, k) => `<span class="${teamCls(k)}">${SEAT_NAMES[k + 1]}: ${r.names?.[k] ? esc(r.names[k]) : '<i>빈 자리</i>'}</span>`).join(' · ')}</span>
           </div>`;
         })
         .join('') + (feed.open2 ? '' : '<p class="lsmall warn">오늘은 방 1개만 열려 있습니다</p>');
@@ -288,11 +289,12 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
       </div>`;
   }
 
-  function teamHtml(link: Session['link'], team: 0 | 1, now: number): string {
+  function teamHtml(link: Session['link'], team: number, now: number): string {
     const seats = [team + 1];
     const n = link.players.filter((p) => seats.includes(p.seat)).length;
-    return `<div class="tcard ${team === 0 ? 'red' : 'blue'}">
-        <div class="thead"><b>${team === 0 ? 'A팀 · 홍군' : 'B팀 · 청군'}</b><span>${n}/1</span></div>
+    const title = link.mode === 4 ? SEAT_NAMES[team + 1] : team === 0 ? 'A팀 · 홍군' : 'B팀 · 청군';
+    return `<div class="tcard ${['red', 'blue', 'gold', 'green'][team]}">
+        <div class="thead"><b>${title}</b><span>${n}/1</span></div>
         <div class="tseats">${seats.map((s) => seatHtml(link, s, now)).join('')}</div>
       </div>`;
   }
@@ -308,10 +310,15 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
     const nonHosts = link.players.filter((p) => p.pid !== link.host);
     const allReady = link.players.every((p) => p.online) && nonHosts.every((p) => p.ready);
     const prio = link.priorityUntil > now ? Math.ceil((link.priorityUntil - now) / 1000) : 0;
+    const nSeats = link.mode === 4 ? NET.seats4 : NET.seats;
     let action: string;
-    if (isHost) action = `<button id="go" class="lgo" ${allReady ? '' : 'disabled'}>출진하기 · ${seated}/${NET.seats}명</button>`;
+    if (isHost) action = `<button id="go" class="lgo" ${allReady ? '' : 'disabled'}>출진하기 · ${seated}/${nSeats}명</button>`;
     else if (me) action = `<button id="ready" class="lgo ${me.ready ? 'on' : ''}">${me.ready ? '준비 완료 · 취소하려면 클릭' : '출진 준비'}</button>`;
-    else action = `<button class="lgo" disabled>출진하기 · ${seated}/${NET.seats}명</button>`;
+    else action = `<button class="lgo" disabled>출진하기 · ${seated}/${nSeats}명</button>`;
+    // 2인용 / 4인용: the host chooses before a game (4 -> 2 sends seats 3-4 to spectating)
+    const modeRow = `<div class="lmode">${[2, 4]
+      .map((n) => `<button class="lmodebtn ${link.mode === n ? 'on' : ''}" data-mode="${n}" ${isHost && !link.started ? '' : 'disabled'}>${n}인용</button>`)
+      .join('')}<span class="lsmall">${isHost && !link.started ? '방장만 바꿀 수 있어요' : '방장이 정합니다'}</span></div>`;
     const hint = isHost
       ? allReady
         ? '모두 준비되었습니다. 출진하기를 누르세요.'
@@ -324,12 +331,13 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
     root.innerHTML = `
       <div class="lobbybox">
         <h1 class="ltitle">三國志</h1>
-        <div class="lsub">2인 대전 로비</div>
-        <div class="lhint">홍군 1명 · 청군 1명 — 빈 자리를 누르면 등불이 켜집니다</div>
-        <div class="lpill">방 ${roomNo} · 전장: 적벽 · ${seated}/${NET.seats}명 입장${prio ? ` · 지난 판 플레이어 우선 ${prio}초` : ''}${link.open ? '' : ' · 연결 중…'}</div>
+        <div class="lsub">${link.mode === 4 ? '4인 협동 로비' : '2인 대전 로비'}</div>
+        ${modeRow}
+        <div class="lhint">${link.mode === 4 ? '홍군 · 청군 · 황군 · 녹군 각 1명' : '홍군 1명 · 청군 1명'} — 빈 자리를 누르면 등불이 켜집니다</div>
+        <div class="lpill">방 ${roomNo} · 전장: ${link.mode === 4 ? '4인 협동 맵' : '적벽'} · ${seated}/${nSeats}명 입장${prio ? ` · 지난 판 플레이어 우선 ${prio}초` : ''}${link.open ? '' : ' · 연결 중…'}</div>
         ${note ? `<p class="lnote">${esc(note)}</p>` : ''}
-        ${note && lastPlayers.length ? `<p class="lsmall">지난 판: ${lastPlayers.map((p) => `<a href="#" class="plink" data-pub="${p.pub}">${esc(p.nick)}</a> <span class="${p.seat === 1 ? 'teamA' : 'teamB'}">(${p.seat === 1 ? '홍군' : '청군'})</span>`).join(' · ')}</p>` : ''}
-        <div class="lteams">${teamHtml(link, 0, now)}${teamHtml(link, 1, now)}</div>
+        ${note && lastPlayers.length ? `<p class="lsmall">지난 판: ${lastPlayers.map((p) => `<a href="#" class="plink" data-pub="${p.pub}">${esc(p.nick)}</a> <span class="${teamCls(p.seat - 1)}">(${SEAT_NAMES[p.seat]})</span>`).join(' · ')}</p>` : ''}
+        <div class="lteams ${link.mode === 4 ? 'four' : ''}">${Array.from({ length: nSeats }, (_, t) => teamHtml(link, t, now)).join('')}</div>
         <div class="lactions">${action}<button id="leave" class="lleave">나가기</button></div>
         <div class="lrec"><button id="myrec" class="linkbtn">내 기록</button><button id="hof" class="linkbtn">명예의 전당</button><span>기록은 이 브라우저에 연결됩니다</span></div>
         <p class="lsmall">${hint}</p>
@@ -338,6 +346,12 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
         <div id="lmusic"></div>
         <p class="bad">${esc(error)}</p>
       </div>`;
+    root.querySelectorAll<HTMLButtonElement>('.lmodebtn').forEach((b) => {
+      b.onclick = () => {
+        const mode = Number(b.dataset.mode) as 2 | 4;
+        if (mode !== link.mode) link.send({ t: 'mode', mode });
+      };
+    });
     root.querySelectorAll<HTMLDivElement>('.lseat').forEach((b) => {
       b.onclick = (e) => {
         if ((e.target as HTMLElement).closest('.lname') && b.dataset.pub) return void showProfile(ROOM_SERVER, b.dataset.pub);

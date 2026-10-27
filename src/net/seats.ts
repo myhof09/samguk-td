@@ -12,7 +12,7 @@ import { NET } from './protocol';
 export interface Seated {
   pid: string;
   nick: string;
-  seat: number; // 1 = 홍군, 2 = 청군
+  seat: number; // 1 = 홍군, 2 = 청군 (4인용: 3 = 황군, 4 = 녹군)
   seatedAt: number; // ms; host order
   ready: boolean;
   goneAt: number; // 0 = online; else the connection dropped at this time (seat held)
@@ -27,6 +27,7 @@ export interface SeatBook {
   started: boolean;
   priorityPids: string[]; // the last game's players
   priorityUntil: number; // ms; until then only they may sit
+  mode?: 4; // 4인용 room: four seats (홍 청 황 녹) on the 4-player map
 }
 
 export const RULES = {
@@ -46,6 +47,21 @@ export function newBook(): SeatBook {
 }
 
 export const seatOf = (b: SeatBook, pid: string) => b.seats.find((s) => s.pid === pid);
+/** Seats of the room: 2인용 2, 4인용 4. */
+export const seatCount = (b: SeatBook) => (b.mode === 4 ? NET.seats4 : NET.seats);
+
+/** Host, before a game: 2인용 / 4인용. Going back to 2 frees seats 3-4 (those players become spectators: returned). */
+export function setMode(b: SeatBook, mode: number): Seated[] | null {
+  if (b.started || (mode !== 2 && mode !== 4)) return null;
+  if (mode === 4) {
+    b.mode = 4;
+    return [];
+  }
+  delete b.mode;
+  const out = b.seats.filter((s) => s.seat > NET.seats);
+  b.seats = b.seats.filter((s) => s.seat <= NET.seats);
+  return out;
+}
 export const atSeat = (b: SeatBook, seat: number) => b.seats.find((s) => s.seat === seat);
 
 /** Host: the online seated player who sat down first ('' = none). */
@@ -63,7 +79,7 @@ export function hostOf(b: SeatBook): string {
  * coming back within the hold keeps their own entry (and its join round): they are not sitting down again.
  */
 export function sit(b: SeatBook, pid: string, nick: string, seat: number, now: number, round = 0): string {
-  if (!(seat >= 1 && seat <= NET.seats)) return '없는 자리예요';
+  if (!(seat >= 1 && seat <= seatCount(b))) return '없는 자리예요';
   const other = atSeat(b, seat);
   if (other) return other.pid === pid ? '' : other.goneAt ? '잠시 나간 플레이어의 자리예요 (30초 보관)' : '이미 누가 앉았어요';
   if (now < b.priorityUntil && !b.priorityPids.includes(pid)) return `지난 판 플레이어가 먼저 앉을 수 있어요 (${Math.ceil((b.priorityUntil - now) / 1000)}초)`;

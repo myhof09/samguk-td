@@ -25,6 +25,7 @@ export class RoomLink {
   afkUntil = 0; // AFK warning: act before this or lose the seat
   host = '';
   started = false;
+  mode: 2 | 4 = 2; // 2인용 / 4인용 (the host sets it before a game)
   players: LobbyPlayer[] = [];
   speed = 1;
   paused = false;
@@ -54,6 +55,7 @@ export class RoomLink {
         this.priority = m.priority;
         this.surrender = m.surrender;
         this.next = m.next ?? [];
+        this.mode = m.mode === 4 ? 4 : 2;
         if (!this.seated) this.afkUntil = 0;
       } else if (m.t === 'status') {
         this.speed = m.speed;
@@ -94,7 +96,7 @@ export class RoomLink {
   /** Empty seats I may click now (first click wins; the room has the last word). */
   freeSeats(now = Date.now()): number[] {
     if (now < this.priorityUntil && !this.priority.includes(this.pid)) return [];
-    return [1, 2, 3, 4].slice(0, NET.seats).filter((s) => !this.players.some((p) => p.seat === s));
+    return [1, 2, 3, 4].slice(0, this.mode === 4 ? NET.seats4 : NET.seats).filter((s) => !this.players.some((p) => p.seat === s));
   }
 
   get open() {

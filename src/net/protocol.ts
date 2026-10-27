@@ -22,7 +22,8 @@ export const NET = {
   snapEveryRounds: 5, // the host sends a compressed state snapshot (at a hash tick) this often: late joiners start there
   pauseMaxMs: 60_000,
   pausesPerGame: 3, // per player; the host can always unpause
-  seats: 2, // one player per team: seat 1 = 홍군, seat 2 = 청군
+  seats: 2, // one player per team: seat 1 = 홍군, seat 2 = 청군 (4인용 room: seats 3 = 황군, 4 = 녹군 too)
+  seats4: 4,
   maxSpectators: 30, // sockets without a seat
   emptyGraceMs: 120_000, // a game with nobody online stops after this
   lobbyIdleMs: 5 * 60_000, // the lobby-status socket closes after this long without user input
@@ -33,7 +34,7 @@ export const NET = {
   chatKeep: 50, // lines a room keeps in memory for (re)connecting people
 };
 
-export const SEAT_NAMES = ['', '홍군', '청군'];
+export const SEAT_NAMES = ['', '홍군', '청군', '황군', '녹군'];
 
 export interface LobbyPlayer {
   pid: string;
@@ -58,7 +59,8 @@ export interface RoomInfo {
   seated: number; // players in seats (online or holding)
   freeSeats: number; // empty seats (anyone may click one, also during a game)
   spectators: number;
-  names?: [string, string]; // 홍군 / 청군 player names ('' = 빈 자리): sent with the status (seat changes only)
+  names?: string[]; // players by seat (홍군, 청군, 4인용 also 황군, 녹군; '' = 빈 자리): sent with the status (seat changes only)
+  mode?: 4; // 4인용 room (absent = 2인용)
 }
 
 /** Start screen: every room's status; open2 = room 2 takes new games today (daily budget, src/net/budget.ts). */
@@ -81,6 +83,7 @@ export type ClientMsg =
   | { t: 'seat'; seat: number } // click an empty seat (first click wins), 0 = leave the seat
   | { t: 'ready'; on: boolean } // 출진 준비 (seated non-hosts, before a game)
   | { t: 'start' } // host: 출진하기 (all seated non-hosts ready)
+  | { t: 'mode'; mode: 2 | 4 } // host, before a game: 2인용 / 4인용 (4 -> 2: seats 3-4 become spectators)
   | { t: 'surrender'; on: boolean } // vote; passes when every connected player voted (votes clear after 15 s)
   | { t: 'next'; on: boolean; r?: number } // 다음 웨이브 vote for round r; passes when every connected player voted (resets each round)
   | { t: 'afk_ok' } // "여기 있어요" after an AFK warning
@@ -112,8 +115,9 @@ export type ServerMsg =
       priority: string[]; // those players' pids
       surrender: string[]; // pids that voted to surrender
       next?: string[]; // pids that voted for 다음 웨이브
+      mode?: 4; // 4인용 room
     }
-  | { t: 'start'; seed: number }
+  | { t: 'start'; seed: number; mode?: 4 } // mode: the 4-player map
   | { t: 'turn'; upTo: number; cmds: TurnCmd[] }
   | { t: 'status'; speed: number; paused: boolean; pausedBy: string; pausedByPid: string; pauseLeftMs: number }
   | { t: 'snap_req' }
@@ -121,7 +125,7 @@ export type ServerMsg =
   | { t: 'load'; tick: number; state: string; cmds: TurnCmd[] }
   // late join / reconnect: the seed and every sealed command of the game (no snapshot needed)
   // late join / reconnect: the seed and every command, or (snap) the latest confirmed snapshot + the commands after it
-  | { t: 'resume'; seed: number; upTo: number; cmds: TurnCmd[]; snap?: { tick: number; data: string } }
+  | { t: 'resume'; seed: number; upTo: number; cmds: TurnCmd[]; snap?: { tick: number; data: string }; mode?: 4 }
   | { t: 'reject'; reason: string }
   | { t: 'desync'; tick: number }
   | { t: 'afk'; until: number } // you sent no command for 3 rounds: act before `until` or lose the seat

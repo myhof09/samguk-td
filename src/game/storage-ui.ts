@@ -26,7 +26,6 @@ export function storageLine(client: Client, e: { r: number; t: number; n: number
 }
 
 export function mountStorage(client: Client, hud: HTMLElement) {
-  if (client.mode !== 4) return;
   const box = document.createElement('div');
   box.className = 'storebox wood';
   hud.append(box);
@@ -46,6 +45,7 @@ export function mountStorage(client: Client, hud: HTMLElement) {
   const render = () => {
     const s = client.sim;
     const st = s.storage;
+    box.style.display = st ? '' : 'none'; // 4-player games only
     if (!st) return;
     const total = st.held.reduce((a, v) => a + v, 0);
     const watching = !!client.net && client.spectating;

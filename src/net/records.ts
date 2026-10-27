@@ -61,13 +61,14 @@ export interface Profile {
   draws: number; // team draws while seated
   ancSum: number; // first-ancient rounds (games that had one)
   ancN: number;
-  side: [number, number]; // games as 홍군 / 청군
+  side: number[]; // games as 홍군 / 청군 (4인용 record: also 황군 / 녹군)
   cat: Record<string, number>; // team damage by category
   gens: Record<string, [number, number]>; // team's top-3 generals: games, clears
   lossAt: Record<string, number>; // losses by round reached
   boss: Record<string, [number, number]>; // boss round: reached, passed
   mates: Record<string, [string, number, number]>; // other player's pub: nick, games together, clears in them
   last: GameRow[];
+  four?: Profile; // 4인용 games: the same record, kept apart (its own rankings)
 }
 
 export interface HofRow {
@@ -86,7 +87,7 @@ export interface Hof {
 
 export const emptyHof = (): Hof => ({ avg: [], round: [], clears: [] });
 
-export const teamOfSeat = (seat: number): 0 | 1 => (seat === 1 ? 0 : 1);
+export const teamOfSeat = (seat: number): number => seat - 1; // one player per team (2인용 2, 4인용 4)
 
 /** What must match between clients for a record to count: the deterministic part of the summary. */
 export function summaryKey(s: GameSummary): string {
@@ -146,7 +147,7 @@ export function gameRecords(sum: GameSummary, players: EndPlayer[], at: number):
   const out: PlayerGame[] = [];
   for (const p of players) {
     if (!eligible(p, sum.round)) continue;
-    const t = teamOfSeat(p.seat);
+    const t = Math.min(teamOfSeat(p.seat), sum.dmg.total.length - 1); // (a 2-player game has teams 0-1 only)
     const byDef = sum.dmg.byDef[t];
     const cat: Record<string, number> = {};
     for (const [k, v] of Object.entries(byDef)) {
@@ -217,7 +218,7 @@ export function addGame(pr: Profile, g: PlayerGame): Profile {
     pr.ancSum += g.firstAncient;
     pr.ancN++;
   }
-  pr.side[r.team]++;
+  pr.side[r.team] = (pr.side[r.team] ?? 0) + 1;
   for (const [c, v] of Object.entries(g.cat)) pr.cat[c] = (pr.cat[c] ?? 0) + v;
   for (const k of g.top3) {
     const v = (pr.gens[k] ??= [0, 0]);
@@ -305,6 +306,8 @@ export const profileKey = (pub: string, season = 0) => (season > 0 ? `p${season}
 /** Name search (기록지): nickname -> profile id, written when a profile first gets that name (all seasons). */
 export const nameKey = (nick: string) => `n:${nick.toLowerCase()}`;
 export const hofKey = (season = 0) => (season > 0 ? `hof:${season}` : 'hof');
+/** 4인용 rankings (separate from the 2-player ones). */
+export const hof4Key = (season = 0) => (season > 0 ? `hof4:${season}` : 'hof4');
 export const HOF_KEY = 'hof';
 
 /** End a season: its top 3 of each ranking for the 지난 시즌 view (season 0, from before seasons, is not shown). */
@@ -318,22 +321,31 @@ export function archiveSeason(cur: SeasonInfo, hof: Hof, now: number): PastSeaso
  * name-index write when the profile is new or got a new name), then one read + one write of the hall of fame
  * (only when someone was recorded). Returns the writes.
  */
-export async function recordGames(kv: KV, games: PlayerGame[], season = 0): Promise<number> {
+export async function recordGames(kv: KV, games: PlayerGame[], season = 0, mode: 2 | 4 = 2): Promise<number> {
   if (!games.length) return 0;
   let writes = 0;
-  const hof = { ...emptyHof(), ...((await kv.get<Hof>(hofKey(season))) ?? {}) };
+  const four = mode === 4;
+  const key = four ? hof4Key(season) : hofKey(season);
+  const hof = { ...emptyHof(), ...((await kv.get<Hof>(key)) ?? {}) };
   for (const g of games) {
     const old = await kv.get<Profile>(profileKey(g.p.pub, season));
     const oldNick = old?.nick;
-    const pr = addGame(old ?? emptyProfile(g.p.pub, g.p.nick), g);
+    // 4인용: the game folds into the profile's `four` record (one profile key per player, still one write)
+    const base = old ?? emptyProfile(g.p.pub, g.p.nick);
+    let pr: Profile;
+    if (four) {
+      base.nick = g.p.nick;
+      base.four = addGame(base.four ?? emptyProfile(g.p.pub, g.p.nick), g);
+      pr = base;
+    } else pr = addGame(base, g);
     await kv.put(profileKey(g.p.pub, season), pr);
     writes++;
     if (oldNick !== pr.nick) {
       await kv.put(nameKey(pr.nick), pr.pub);
       writes++;
     }
-    updateHof(hof, pr);
+    updateHof(hof, four ? pr.four! : pr);
   }
-  await kv.put(hofKey(season), hof);
+  await kv.put(key, hof);
   return writes + 1;
 }

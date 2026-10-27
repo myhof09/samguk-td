@@ -206,7 +206,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     client.view4All = !client.view4All;
     viewBtn.textContent = client.view4All ? '내 구역' : '전체 보기';
   };
-  if (client.mode !== 4) viewBtn.style.display = 'none';
+  viewBtn.style.display = 'none'; // shown while a 4-player game runs (render)
   icons.append(viewBtn, nextBtn, giveUpBtn, gearBtn, helpBtn, fullBtn, leaveBtn);
   top.append(chips, icons);
 
@@ -673,6 +673,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const canVote = playing || (!net && s.phase === 'running');
       const seatedOn = net ? net.players.filter((p) => p.seat > 0 && p.online).length : 1;
       nextBtn.style.display = giveUpBtn.style.display = canVote ? '' : 'none';
+      viewBtn.style.display = client.mode === 4 ? '' : 'none';
       const myNext = !!net && net.next.includes(net.pid);
       const nextTxt = net ? `다음 웨이브${net.next.length ? ` ${net.next.length}/${seatedOn}` : ''}` : '다음 웨이브';
       if (nextBtn.textContent !== nextTxt) nextBtn.textContent = nextTxt;
@@ -868,7 +869,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
         const me = p.pid === net.pid ? ' <small>(나)</small>' : '';
         return p.online ? `<b>${escName(p.nick)}</b>${me}` : `<span class="nb-gone">${escName(p.nick)}${me} (연결 끊김)</span>`;
       };
-      names = `<span class="teamA">홍군: ${who(1)}</span><i>·</i><span class="teamB">청군: ${who(2)}</span>`;
+      names = s.teams.map((_, t) => `<span class="${teamCls(t)}">${SEAT_NAMES[t + 1]}: ${who(t + 1)}</span>`).join('<i>·</i>');
     }
     if (namebar.innerHTML !== names) namebar.innerHTML = names;
     namebar.style.display = names ? '' : 'none';

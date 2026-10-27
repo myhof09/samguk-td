@@ -49,6 +49,7 @@ function startGame() {
     (window as unknown as { __game: Phaser.Game }).__game = game; // sandbox only: frame stepping for captures / timing
   } else {
     const lobby = mountLobby(client, () => {
+      client.mode = 2; // 혼자 연습: the 2-player map (a room's 4인용 game may have left mode 4)
       client.reset(seedParam !== null ? Number(seedParam) : randomSeed());
       client.start();
     });

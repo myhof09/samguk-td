@@ -202,8 +202,10 @@ export class Client {
   }
 
   /** Room started the game: everyone builds the same sim from the shared seed. */
-  netStart(seed: number) {
+  netStart(seed: number, mode: 2 | 4 = 2) {
+    this.mode = mode;
     this.reset(seed);
+    this.auto = this.sim.teams.map(() => false); // a room game: no local bots
     this.netStarted = true;
   }
 
@@ -217,8 +219,10 @@ export class Client {
   }
 
   /** Load an authoritative state (desync repair) or replay from the seed (null: late join / reconnect). */
-  netLoad(state: SimState | null, seed: number, cmds: TurnCmd[], upTo?: number) {
-    this.sim = state ?? createSim(seed);
+  netLoad(state: SimState | null, seed: number, cmds: TurnCmd[], upTo?: number, mode?: 2 | 4) {
+    if (mode) this.mode = mode;
+    this.sim = state ?? createSim(seed, this.mode);
+    this.mode = this.sim.mode === 4 ? 4 : 2;
     this.seed = seed;
     const from = this.sim.tick;
     for (const t of [...this.cmdLog.keys()]) if (t >= from) this.cmdLog.delete(t);

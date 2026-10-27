@@ -21,7 +21,9 @@ import {
   readyBy,
   roundAtTick,
   RULES,
+  seatCount,
   seatOf,
+  setMode,
   setReady,
   sit,
   stand,
@@ -33,7 +35,7 @@ import {
 import { NET, ROOM_CODE, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID } from '../../src/net/version';
 import { BALANCE } from '../../config/balance';
-import { agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hofKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, type Profile, pubId, recordGames, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo } from '../../src/net/records';
+import { agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof4Key, hofKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, type Profile, pubId, recordGames, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
 import type { Command } from '../../src/sim';
@@ -54,9 +56,9 @@ function isAdmin(req: Request, env: Env): boolean {
 }
 
 const TPS = 20;
-const CMD_TYPES = new Set(['draw', 'place', 'store', 'merge', 'keep', 'sell', 'upgrade', 'mergeTier', 'refund']);
+const CMD_TYPES = new Set(['draw', 'place', 'store', 'merge', 'keep', 'sell', 'upgrade', 'mergeTier', 'refund', 'deposit', 'withdraw']);
 const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?samguk-td\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
-const teamOf = (seat: number) => (seat === 1 ? 0 : 1);
+const teamOf = (seat: number) => seat - 1; // one player per team (2인용 2 teams, 4인용 4)
 
 // Objects live in Asia-Pacific (players are in Korea): a location hint only applies when an object is first created,
 // so they have new names. The old Lobby ('main', SJC) keeps its data as a backup; the new one copies it on first start.
@@ -125,6 +127,7 @@ interface Att {
   pub: string; // public profile id (hash of the browser's secret id)
   room?: number; // 1 or 2 (the object does not know its name after a wake-up)
   joinRound?: number; // the round they sat down in the running game (records: from the start only)
+  mode?: 4; // the room's 4인용 setting (kept on every socket: survives a wake-up without a storage write)
 }
 
 interface Pending {
@@ -188,6 +191,7 @@ export class Room extends DurableObject<Env> {
     this.loaded = true;
     this.roomNo = this.online().find((a) => a.room)?.room ?? this.roomNo;
     this.book = newBook();
+    if (this.online().some((a) => a.mode === 4)) this.book.mode = 4;
     for (const a of this.online())
       if (a.seat) this.book.seats.push({ pid: a.pid, nick: a.nick, seat: a.seat, seatedAt: a.seatedAt, ready: a.ready, goneAt: 0, pauses: 0, inGame: false, pub: a.pub, joinRound: a.joinRound ?? 0 });
   }
@@ -379,6 +383,20 @@ export class Room extends DurableObject<Env> {
         this.recomputeSpeed();
         return this.changed();
       }
+      case 'mode': {
+        // host, before a game: 2인용 / 4인용
+        if (this.started || a.pid !== hostOf(this.book)) return this.send(ws, { t: 'reject', reason: '방장만, 게임 전에 바꿀 수 있어요' });
+        const moved = setMode(this.book, m.mode);
+        if (!moved) return;
+        for (const w of this.sockets()) if (this.att(w)?.pid) this.update(w, { mode: this.book.mode });
+        for (const x of moved) {
+          const w = this.socketOf(x.pid);
+          if (w) this.send(w, { t: 'notice', text: '2인용으로 바뀌어 관전으로 옮겨졌어요' });
+        }
+        this.sync();
+        this.recomputeSpeed();
+        return this.changed();
+      }
       case 'ready':
         if (!setReady(this.book, a.pid, !!m.on)) return;
         this.sync();
@@ -555,7 +573,7 @@ export class Room extends DurableObject<Env> {
     this.snap = this.snapWaiting = this.agreed = null; // snapshots belong to one game
     this.last = Date.now();
     this.emptySince = 0;
-    this.broadcast({ t: 'start', seed: this.seed });
+    this.broadcast({ t: 'start', seed: this.seed, ...(this.book.mode === 4 ? { mode: 4 as const } : {}) });
     this.sync();
     this.changed();
     this.turn();
@@ -669,6 +687,7 @@ export class Room extends DurableObject<Env> {
   private ending = false;
 
   private async endGame(won: boolean, round: number, castleHp: number, reason?: EndReason, conquered = false) {
+    const mode4 = this.book.mode === 4; // 4인용: recorded apart
     if (!this.started || this.ending) return;
     this.ending = true;
     if (reason) console.log(`room: game ended (${reason}) at round ${round}, tick ${this.upTo}`);
@@ -741,7 +760,7 @@ export class Room extends DurableObject<Env> {
     await this.ctx.storage.put(`result:${Date.now()}`, { won, round, castleHp, ticks, players, reason: reason ?? '' });
     if (summary) {
       const games = gameRecords(summary, atEnd.filter((p) => p.pub), now);
-      if (games.length) await lobbyOf(this.env).record(games).catch((e) => console.log('records failed', String(e)));
+      if (games.length) await lobbyOf(this.env).record(games, mode4 ? 4 : 2).catch((e) => console.log('records failed', String(e)));
     }
   }
 
@@ -761,7 +780,7 @@ export class Room extends DurableObject<Env> {
   /** A late joiner / reconnect: the latest confirmed snapshot + the commands after it, else the whole log. */
   private sendResume(ws: WebSocket, full = false) {
     const s = !full && this.snap && this.snap.tick <= this.upTo + 1 ? this.snap : null;
-    this.send(ws, { t: 'resume', seed: this.seed, upTo: this.upTo, cmds: s ? this.log.filter(([t]) => t >= s.tick) : this.log, snap: s ?? undefined });
+    this.send(ws, { t: 'resume', seed: this.seed, upTo: this.upTo, cmds: s ? this.log.filter(([t]) => t >= s.tick) : this.log, snap: s ?? undefined, ...(this.book.mode === 4 ? { mode: 4 as const } : {}) });
   }
 
   /** Keep the waiting snapshot once every seated player's hash for its tick agrees with it. */
@@ -917,13 +936,14 @@ export class Room extends DurableObject<Env> {
     const next = [...this.nextVotes];
     const priorityUntil = b.priorityUntil > Date.now() ? b.priorityUntil : 0;
     this.broadcast(
-      { t: 'lobby', code: ROOM_CODE, host: hostOf(b), started: this.started, players, spectators, priorityUntil, priority: priorityUntil ? b.priorityPids : [], surrender, next },
+      { t: 'lobby', code: ROOM_CODE, host: hostOf(b), started: this.started, players, spectators, priorityUntil, priority: priorityUntil ? b.priorityPids : [], surrender, next, ...(b.mode === 4 ? { mode: 4 as const } : {}) },
       except,
     );
     const round = this.started ? Math.max(1, this.curRound()) : 0;
     this.lastRound = this.started ? this.curRound() : -1;
     const nameAt = (seat: number) => b.seats.find((x) => x.seat === seat)?.nick ?? '';
-    const info: RoomInfo = { room: this.roomNo, round, playing: this.started, seated: b.seats.length, freeSeats: NET.seats - b.seats.length, spectators, names: [nameAt(1), nameAt(2)] };
+    const n = seatCount(b);
+    const info: RoomInfo = { room: this.roomNo, round, playing: this.started, seated: b.seats.length, freeSeats: n - b.seats.length, spectators, names: Array.from({ length: n }, (_, k) => nameAt(k + 1)), ...(b.mode === 4 ? { mode: 4 as const } : {}) };
     const key = JSON.stringify(info);
     if (key === this.lastNotice) return;
     this.lastNotice = key;
@@ -1074,7 +1094,8 @@ export class Lobby extends DurableObject<Env> {
     }
     if (url.pathname === '/hof') {
       const past = (await this.ctx.storage.get<PastSeason[]>(PAST_SEASONS_KEY)) ?? [];
-      return Response.json({ ...emptyHof(), ...((await this.ctx.storage.get<Hof>(hofKey(season))) ?? {}), season, past });
+      const key = url.searchParams.get('mode') === '4' ? hof4Key(season) : hofKey(season); // 2인 / 4인 rankings
+      return Response.json({ ...emptyHof(), ...((await this.ctx.storage.get<Hof>(key)) ?? {}), season, past });
     }
     if (url.pathname === '/find') {
       const n = (url.searchParams.get('n') ?? '').trim().slice(0, 13);
@@ -1089,8 +1110,8 @@ export class Lobby extends DurableObject<Env> {
   }
 
   /** Called by the room (RPC) at a game's end: one profile write per recorded player + the hall of fame. */
-  async record(games: PlayerGame[]): Promise<number> {
-    return recordGames(this.ctx.storage, games, (await this.season()).no);
+  async record(games: PlayerGame[], mode: 2 | 4 = 2): Promise<number> {
+    return recordGames(this.ctx.storage, games, (await this.season()).no, mode);
   }
 
   private maint: string | null = null; // 서버 패치 중 message ('' = off), one read per wake-up
