@@ -46,8 +46,8 @@ BOSSES = {  # boss rounds 10..60: one enemy general each (name shown above the H
     30: ("sword", "Dong Zhuo: a huge fat tyrant in rich black and gold armor with a red cape and a black beard, holding a big sword"),
     40: ("spear", "Yuan Shao: a grand noble general with a big strong build, ornate gold-and-crimson armor with dragon engravings, a huge flowing crimson cape, a tall gold crested helmet, holding a large crimson war banner on a long spear"),
     50: ("cavalry", "Meng Huo, king of the Nanman: a tribal king with dark skin, a golden horned crown and a lion-skin cape, sitting on top of a huge grey war elephant that is much bigger than a horse, the elephant has long white tusks, a long trunk and big ears, a red saddle blanket"),
-    70: ("cavalry", "Genghis Khan, conqueror of the Mongol empire: an imposing older man with a long grey-black beard and a stern face, an ornate gold-trimmed dark blue-grey lamellar armor, a fur-trimmed iron helmet with a tall horse-hair tuft, a long deep blue cape, a curved saber raised high, riding a large powerful steppe war horse with a gold-decorated saddle and bridle"),
-    60: ("cavalry", "Chu Ak, the final boss: a huge dark warlord with a massive build, black spiked armor with crimson trim, a long tattered crimson cape, a horned black helmet, glowing red eyes, a dark aura, standing in a big black iron war chariot with spiked wheels pulled by a black horse with red eyes, the strongest and most menacing enemy")
+    60: ("cavalry", "Chu Ak, the final boss: a huge dark warlord with a massive build, black spiked armor with crimson trim, a long tattered crimson cape, a horned black helmet, glowing red eyes, a dark aura, standing in a big black iron war chariot with spiked wheels pulled by a black horse with red eyes, the strongest and most menacing enemy"),
+    70: ("cavalry", "Genghis Khan: a fierce stern middle-aged Mongol ruler with an intense glare, a thin long drooping black mustache and a long narrow black goatee, black braids with gold rings beside his face, a big round grey-brown fox-fur hat with a red horse-hair plume on top (no horns), a massive fur mantle over his shoulders with a thick fur collar, ornate leather lamellar armor with a bronze-gold chest plate and a round gold medallion, iron scale armor below, a quiver of arrows on his back, raising a curved saber high, riding a large brown steppe war horse with gold-decorated tack"),  # pick: SEED=7201
 }
 CATS = ["sword", "spear", "cavalry", "bow", "strategist"]
 
@@ -62,6 +62,11 @@ ENEMY_REF = ("Image 1 is the style reference: a chibi pixel-art soldier. Image 2
              "identity, clothes or colors. Draw a new character in exactly this pixel art style: {style}. The new "
              "character is an ENEMY: {look}. Hostile, menacing expression. Weapon small enough to stay fully inside the "
              "image. Plain pure white background, single character, full body, nothing cropped.")
+
+
+def mounted(uid):
+    """몽고군 soldiers on horseback (all but the shaman); 징기스칸 too."""
+    return uid == "boss_70" or (uid.startswith("mongol_") and "_strategist_" not in uid)
 
 
 def look(uid):
@@ -97,7 +102,8 @@ def main():
         cat, l = look(uid)
         if extra:
             l = extra
-        u = {"cat": cat, "look": l}
+        # 몽고군 ride: sword, spear and bow on horseback too (the cavalry reference and the ride line); the shaman walks
+        u = {"cat": "cavalry" if mounted(uid) else cat, "look": l + (", riding a small sturdy steppe horse" if mounted(uid) and cat != "cavalry" else "")}
         if uid.startswith("mongol_") or uid == "boss_70":
             u["styleref"] = STYLE_REF["boss" if uid.startswith("boss_") else "soldier"]
         G.U = {uid: u}

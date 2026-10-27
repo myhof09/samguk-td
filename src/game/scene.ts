@@ -45,8 +45,7 @@ const ENEMY_LETTER: Record<Category, string> = { sword: '검', spear: '창', cav
 // Enemy sprites (art/enemies): <faction>_<category>_<s|a> (s: normal / rare, a: armored elite / legend), boss_<round>
 const ENEMY_URLS = import.meta.glob('../../art/enemies_atlas.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const ENEMY_ATLAS = 'enemies';
-// BALANCE.factions order; 몽고군 (61-70): the 오환 riders tinted LOOK.mongolTint until their own art exists
-const FACTION_IDS = ['yellow', 'dong', 'yuan', 'nanman', 'wuhuan', 'wuhuan'];
+const FACTION_IDS = ['yellow', 'dong', 'yuan', 'nanman', 'wuhuan', 'mongol']; // BALANCE.factions order
 
 // on-screen scale of the 48 px enemy sprites (bosses: 96 px) by tier: a bit smaller than our units; bosses ~1.9x
 const ENEMY_SCALE: Record<string, number> = { normal: 0.78, rare: 0.82, elite: 0.86, legend: 0.94, boss: 0.74 };
@@ -499,8 +498,7 @@ export class GameScene extends Phaser.Scene {
     const fac = FACTION_IDS[e.faction % FACTION_IDS.length];
     const armored = e.tier === 'elite' || e.tier === 'legend';
     const bossRound = Math.min(BALANCE.rounds.total, Math.max(10, Math.round(o.round / 10) * 10));
-    // 징기스칸 (70): 추악's sprite in the 몽고군 tint until his own art exists
-    const frame = boss ? `boss_${Math.min(60, bossRound)}` : `${fac}_${e.category}_${armored ? 'a' : 's'}`;
+    const frame = boss ? `boss_${bossRound}` : `${fac}_${e.category}_${armored ? 'a' : 's'}`;
     if (o.img.frame.name !== frame && this.textures.get(ENEMY_ATLAS).has(frame)) o.img.setFrame(frame);
     // facing: sprites look right; flip while moving left (keep the last facing on vertical legs)
     if (Math.abs(mx) > 0.2) o.flip = mx < 0;
@@ -518,7 +516,6 @@ export class GameScene extends Phaser.Scene {
     if (hit) o.img.setTintFill(0xffffff);
     else if (e.stunTicks) o.img.setTint(0x9fe8ff);
     else if (e.burnTicks) o.img.setTint(Math.sin(now / 60 + e.id) > 0 ? 0xffb080 : 0xffd0a0);
-    else if (e.fast) o.img.setTint(LOOK.mongolTint);
     else o.img.clearTint();
     const bw = boss ? 40 : 20;
     o.base.setPosition(Math.round(x), feet + 1).setDisplaySize(bw, boss ? 9 : 6).setTint(ENEMY_RING[e.tier] ?? 0xd32f2f).setAlpha(0.9);

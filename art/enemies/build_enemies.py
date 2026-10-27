@@ -2,6 +2,7 @@
 head top -> feet = target rows (feet on the baseline, body centered; mounts fit the width) -> plain area downscale
 (AI shading kept) -> stray pixels removed -> irises darkened. No pixel drawn by code.
     python build_enemies.py      (ComfyUI running for new masks; picks in picks.json, default = render 1)
+    python build_enemies.py add  (only ids missing from the current atlas; every existing frame kept pixel for pixel)
 Outputs: ../enemies_atlas.webp + .json (Phaser JSON hash), ../../docs/enemies_sheet.png (1x and 4x, names).
 """
 import json, os, sys
@@ -13,20 +14,20 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "units"))
 sys.path.insert(0, HERE)
 from build_units import cutout, dark_eyes, downscale, stray  # noqa: E402
-from gen_enemies import BOSSES, CATS, FACTIONS, ids  # noqa: E402
+from gen_enemies import BOSSES, CATS, FACTIONS, ids, mounted  # noqa: E402
 
 RAW = os.path.join(HERE, "raw")
 N, FEET = 48, 45  # enemy canvas, baseline row
 BN, BFEET = 96, 92  # boss canvas
-FAC_KO = {"yellow": "황건적", "dong": "동탁군", "yuan": "원소군", "nanman": "남만", "wuhuan": "오환"}
+FAC_KO = {"yellow": "황건적", "dong": "동탁군", "yuan": "원소군", "nanman": "남만", "wuhuan": "오환", "mongol": "몽고군"}
 CAT_KO = {"sword": "검", "spear": "창", "cavalry": "기병", "bow": "궁", "strategist": "책략"}
-BOSS_KO = {10: "장각", 20: "화웅", 30: "동탁", 40: "원소", 50: "맹획", 60: "추악"}
+BOSS_KO = {10: "장각", 20: "화웅", 30: "동탁", 40: "원소", 50: "맹획", 60: "추악", 70: "징기스칸"}
 
 
 def build(uid, pick):
     boss = uid.startswith("boss_")
     n, feet = (BN, BFEET) if boss else (N, FEET)
-    cav = "_cavalry_" in uid or uid in ("boss_50", "boss_60")
+    cav = "_cavalry_" in uid or uid in ("boss_50", "boss_60") or mounted(uid)  # 몽고군 ride (all but the shaman)
     target = (78 if cav else 84) if boss else (38 if cav else 40)
     rgb, m = cutout(os.path.join(RAW, pick["file"]), pick)
     rows = np.where(m.any(axis=1))[0]
@@ -98,7 +99,7 @@ def sheet(frames, path):
         blocks.append(im)
     W = max(b.width for b in blocks)
     out = Image.new("RGB", (W, sum(b.height for b in blocks) + 30), (58, 82, 62))
-    ImageDraw.Draw(out).text((8, 7), "적 유닛: 세력 5 × 병종 5 × (일반·희귀 / 정예·전설 갑옷) + 보스 6 (48px, 보스 96px) · 위 1x / 아래 4x (보스 2x)", fill=(255, 255, 255), font=font)
+    ImageDraw.Draw(out).text((8, 7), "적 유닛: 세력 6 × 병종 5 × (일반·희귀 / 정예·전설 갑옷) + 보스 7 (48px, 보스 96px) · 위 1x / 아래 4x (보스 2x)", fill=(255, 255, 255), font=font)
     y = 28
     for b in blocks:
         out.paste(b, (0, y))
@@ -110,7 +111,15 @@ def main():
     pp = os.path.join(HERE, "picks.json")
     picks = json.load(open(pp, encoding="utf-8")) if os.path.exists(pp) else {}
     frames = {}
+    add = sys.argv[1:] == ["add"]
+    if add:  # the frames already in the atlas, exactly as they are
+        at = np.asarray(Image.open(os.path.join(ROOT, "art", "enemies_atlas.webp")).convert("RGBA"))
+        for k, v in json.load(open(os.path.join(ROOT, "art", "enemies_atlas.json")))["frames"].items():
+            f = v["frame"]
+            frames[k] = at[f["y"]:f["y"] + f["h"], f["x"]:f["x"] + f["w"]].copy()
     for uid in ids():
+        if uid in frames:
+            continue
         pick = picks.get(uid, {"file": f"{uid}_k_00001_.png"})
         if not os.path.exists(os.path.join(RAW, pick["file"])):
             print("missing", uid)

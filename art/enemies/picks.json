@@ -166,5 +166,38 @@
  },
  "boss_60": {
   "file": "boss_60_k_00009_.png"
+ },
+ "mongol_sword_s": {
+  "file": "mongol_sword_s_k_00005_.png"
+ },
+ "mongol_sword_a": {
+  "file": "mongol_sword_a_k_00005_.png"
+ },
+ "mongol_spear_s": {
+  "file": "mongol_spear_s_k_00001_.png"
+ },
+ "mongol_spear_a": {
+  "file": "mongol_spear_a_k_00001_.png"
+ },
+ "mongol_cavalry_s": {
+  "file": "mongol_cavalry_s_k_00001_.png"
+ },
+ "mongol_cavalry_a": {
+  "file": "mongol_cavalry_a_k_00002_.png"
+ },
+ "mongol_bow_s": {
+  "file": "mongol_bow_s_k_00007_.png"
+ },
+ "mongol_bow_a": {
+  "file": "mongol_bow_a_k_00007_.png"
+ },
+ "mongol_strategist_s": {
+  "file": "mongol_strategist_s_k_00002_.png"
+ },
+ "mongol_strategist_a": {
+  "file": "mongol_strategist_a_k_00001_.png"
+ },
+ "boss_70": {
+  "file": "boss_70_k_00015_.png"
  }
 }

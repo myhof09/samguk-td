@@ -307,8 +307,7 @@ export const LOOK = {
     strategist: 0x9a52d6,
   } as Record<Category, number>,
   tierRingColor: [0x9e9e9e, 0xe0e0e0, 0x6fd3ff, 0xffd34d, 0xff7a3d, 0xff3df0],
-  factionColor: [0xc9a227, 0x6b4a3a, 0x3a5a8c, 0x2f7d5b, 0x8c3a6a, 0x3f8f8a],
-  mongolTint: 0x9fd6c8, // 몽고군 placeholder: the 오환 sprites tinted (until their own art exists)
+  factionColor: [0xc9a227, 0x6b4a3a, 0x3a5a8c, 0x2f7d5b, 0x8c3a6a, 0x4a5a78], // 몽고군: deep blue-grey (gold trim on the sprites)
   // generals' special factions (GeneralDef.faction): badge color on the unit card
   generalFaction: { 조선: '#2f7fd0' } as Record<string, string>,
   // damage number color by counter index (same order as BALANCE.counter)
