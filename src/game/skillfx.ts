@@ -38,6 +38,29 @@ export const FX_COLOR: Record<string, number> = {
   lumeng: 0xfff2b0,
   lusu: 0xffd040,
   guojia: 0x80ffb0,
+  // 2026-10-27
+  jiangwei: 0x5aa0ff,
+  sunquan: 0xb070ff,
+  jiaxu: 0x9adf3a,
+  pangde: 0xf0f0e0,
+  caoren: 0xa0a8b8,
+  xunyu: 0xffe08a,
+  pangtong: 0xc0b090,
+  madai: 0xffb070,
+  yanyan: 0x70c0ff,
+  fazheng: 0xd070ff,
+  zhoutai: 0xff6060,
+  huanggai: 0xff8030,
+  lingtong: 0x60e0a0,
+  sunshangxiang: 0xff80c0,
+  huaxiong: 0xe03030,
+  gaoshun: 0x9090a0,
+  zhangxiu: 0xd8e8ff,
+  wenchou: 0xffc070,
+  mateng: 0xe8d070,
+  zhangren: 0x606890,
+  huangzu: 0x8fb070,
+  chengong: 0xa060e0,
 };
 
 /** Soldiers' basic attack colors: sword orange, spear green, cavalry red, bow blue, strategist purple. */
@@ -354,6 +377,36 @@ export class SkillFx {
       case 'xuhuang':
         v.fx('xuhuang', x, y, { dur: 380, s0: 0.4, s1: 0.6 });
         v.sparks(x, y, c, 8, 120, 360, 2, 160);
+        break;
+      case 'pangtong': // 연환계: a chain between the linked enemies
+        v.chain(pts, c, 'burst', 50, 0.7);
+        break;
+      case 'wenchou':
+      case 'fazheng':
+        v.burst(x, y, c, 1.2);
+        v.fx('ring', x, y, { dur: 380, s0: 0.2, s1: (r * 2) / 96, tint: c, a0: 0.85 });
+        if (e.id === 'fazheng') for (const p of pts) v.fx('flash', p.x, p.y, { dur: 100, s0: 0.4, tint: c });
+        break;
+      case 'jiangwei': {
+        const t = pts[0] ?? { x, y };
+        const rot = Math.atan2(t.y - y, t.x - x);
+        v.fx('thrust', x + Math.cos(rot) * r * 0.5, y + Math.sin(rot) * r * 0.5, { dur: 260, rot, s0: 0.6, sx: r / 32, tint: c, a0: 1 });
+        for (const p of pts) v.sparks(p.x, p.y, 0xdde6ff, 4, 90);
+        v.shake(90, 0.003);
+        break;
+      }
+      case 'jiaxu':
+        for (let i = 0; i < (prefs.reduceFx ? 2 : 5); i++)
+          v.fx('smoke', x + Math.cos(i * 1.3) * r * 0.5, y + Math.sin(i * 1.3) * r * 0.4, { dur: 900, delay: i * 60, s0: 0.4, s1: 0.9, a0: 0.7, tint: c, normal: true });
+        v.fx('ring', x, y, { dur: 600, s0: 0.2, s1: (r * 2) / 96, tint: c, a0: 0.7 });
+        break;
+      case 'sunshangxiang':
+        for (const p of pts) v.fx('flash', p.x, p.y, { dur: 120, s0: 0.35, tint: c });
+        v.fx('ring', x, y, { dur: 300, s0: 0.2, s1: 0.7, tint: c });
+        break;
+      case 'madai':
+      case 'mateng':
+        v.burst(x, y, c, 0.8);
         break;
       case 'gongsunzan':
         pts.forEach((p, i) => v.fx('gongsunzan', p.x, p.y, { dur: 420, delay: i * 80, s0: 0.45, s1: 0.5, vx: 60, a0: 0.9 }));

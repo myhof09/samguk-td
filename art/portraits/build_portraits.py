@@ -1,7 +1,7 @@
 """General portraits for the unit info card, from the user's concept art (art/generals_src/<이름>-공격*.png):
 BiRefNet cutout (ComfyUI running) -> square crop around the head and upper body -> plain area downscale ->
 src/assets/portraits/<id>.webp (transparent). The frame (tier color) is drawn by CSS.
-    python build_portraits.py
+    python build_portraits.py [id ...]   (only these ids when given)
 Masks are cached in art/portraits/raw/ (gitignored). When a general has several source files, the newest wins.
 """
 import glob, os, shutil, sys
@@ -24,7 +24,30 @@ IDS = {"조조": "caocao", "관우": "guanyu", "여포": "lubu", "주유": "zhou
        "사마의": "simayi", "육손": "luxun",
        "하후돈": "xiahoudun", "허저": "xuchu", "위연": "weiyan", "감녕": "ganning", "전위": "dianwei", "장합": "zhanghe",
        "서황": "xuhuang", "하후연": "xiahouyuan", "황충": "huangzhong", "태사자": "taishici", "안량": "yanliang",
-       "공손찬": "gongsunzan", "손견": "sunjian", "여몽": "lumeng", "노숙": "lusu", "곽가": "guojia"}
+       "공손찬": "gongsunzan", "손견": "sunjian", "여몽": "lumeng", "노숙": "lusu", "곽가": "guojia",
+       # 2026-10-27
+       "방덕": "pangde",
+       "조인": "caoren",
+       "순욱": "xunyu",
+       "강유": "jiangwei",
+       "방통": "pangtong",
+       "마대": "madai",
+       "엄안": "yanyan",
+       "법정": "fazheng",
+       "손권": "sunquan",
+       "주태": "zhoutai",
+       "황개": "huanggai",
+       "능통": "lingtong",
+       "손상향": "sunshangxiang",
+       "가후": "jiaxu",
+       "화웅": "huaxiong",
+       "고순": "gaoshun",
+       "장수": "zhangxiu",
+       "문추": "wenchou",
+       "마등": "mateng",
+       "장임": "zhangren",
+       "황조": "huangzu",
+       "진궁": "chengong"}
 
 
 def source(name):
@@ -77,7 +100,10 @@ def portrait(path, gid):
 def main():
     os.makedirs(OUT, exist_ok=True)
     total = 0
+    only = set(sys.argv[1:])
     for name, gid in IDS.items():
+        if only and gid not in only:
+            continue
         src = source(name)
         if not src:
             print("missing", gid)

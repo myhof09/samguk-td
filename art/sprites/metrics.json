@@ -4,15 +4,35 @@
   "h": 55,
   "w": 46
  },
+ "generals/caoren": {
+  "cx": 0.5,
+  "h": 64,
+  "w": 35
+ },
+ "generals/chengong": {
+  "cx": 1.0,
+  "h": 58,
+  "w": 38
+ },
  "generals/dianwei": {
   "cx": 1.5,
   "h": 55,
   "w": 47
  },
+ "generals/fazheng": {
+  "cx": 0.5,
+  "h": 56,
+  "w": 31
+ },
  "generals/ganning": {
   "cx": 3.5,
   "h": 55,
   "w": 45
+ },
+ "generals/gaoshun": {
+  "cx": 4.0,
+  "h": 64,
+  "w": 56
  },
  "generals/gongsunzan": {
   "cx": 1.5,
@@ -29,10 +49,40 @@
   "h": 57,
   "w": 33
  },
+ "generals/huanggai": {
+  "cx": 2.5,
+  "h": 56,
+  "w": 35
+ },
  "generals/huangzhong": {
   "cx": 5.5,
   "h": 56,
   "w": 39
+ },
+ "generals/huangzu": {
+  "cx": 4.5,
+  "h": 57,
+  "w": 41
+ },
+ "generals/huaxiong": {
+  "cx": -1.0,
+  "h": 57,
+  "w": 34
+ },
+ "generals/jiangwei": {
+  "cx": 4.0,
+  "h": 64,
+  "w": 52
+ },
+ "generals/jiaxu": {
+  "cx": 0.5,
+  "h": 64,
+  "w": 33
+ },
+ "generals/lingtong": {
+  "cx": 0.5,
+  "h": 58,
+  "w": 63
  },
  "generals/liubei": {
   "cx": 4.0,
@@ -64,6 +114,26 @@
   "h": 53,
   "w": 59
  },
+ "generals/madai": {
+  "cx": 0.5,
+  "h": 57,
+  "w": 49
+ },
+ "generals/mateng": {
+  "cx": 1.0,
+  "h": 61,
+  "w": 60
+ },
+ "generals/pangde": {
+  "cx": 0.5,
+  "h": 57,
+  "w": 59
+ },
+ "generals/pangtong": {
+  "cx": 0.0,
+  "h": 56,
+  "w": 30
+ },
  "generals/simayi": {
   "cx": 6.5,
   "h": 55,
@@ -79,6 +149,16 @@
   "h": 53,
   "w": 59
  },
+ "generals/sunquan": {
+  "cx": 3.5,
+  "h": 60,
+  "w": 43
+ },
+ "generals/sunshangxiang": {
+  "cx": 0.0,
+  "h": 57,
+  "w": 40
+ },
  "generals/taishici": {
   "cx": 0.5,
   "h": 56,
@@ -88,6 +168,11 @@
   "cx": 4.0,
   "h": 55,
   "w": 46
+ },
+ "generals/wenchou": {
+  "cx": 0.5,
+  "h": 55,
+  "w": 59
  },
  "generals/xiahoudun": {
   "cx": 0.5,
@@ -109,10 +194,20 @@
   "h": 56,
   "w": 45
  },
+ "generals/xunyu": {
+  "cx": 0.0,
+  "h": 60,
+  "w": 32
+ },
  "generals/yanliang": {
   "cx": 1.0,
   "h": 53,
   "w": 60
+ },
+ "generals/yanyan": {
+  "cx": 2.5,
+  "h": 57,
+  "w": 41
  },
  "generals/yisunsin": {
   "cx": 0.0,
@@ -134,10 +229,25 @@
   "h": 58,
   "w": 28
  },
+ "generals/zhangren": {
+  "cx": 2.0,
+  "h": 57,
+  "w": 50
+ },
+ "generals/zhangxiu": {
+  "cx": 2.5,
+  "h": 64,
+  "w": 59
+ },
  "generals/zhaoyun": {
   "cx": 1.0,
   "h": 57,
   "w": 44
+ },
+ "generals/zhoutai": {
+  "cx": 0.0,
+  "h": 63,
+  "w": 32
  },
  "generals/zhouyu": {
   "cx": 3.5,

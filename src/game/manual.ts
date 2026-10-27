@@ -1,7 +1,7 @@
 // 게임 방법: a short illustrated manual (title screen), a few pages with our sprites. Every number comes from the
 // config (balance, network rules), so the text follows balance changes.
 
-import { BALANCE, CATEGORIES, SOLDIERS, type Category } from '../../config/balance';
+import { BALANCE, CATEGORIES, GENERALS, SOLDIERS, type Category } from '../../config/balance';
 import { BOSS_NAME } from '../../config/bosses';
 import { NET } from '../net/protocol';
 import { RULES } from '../net/seats';
@@ -43,7 +43,7 @@ function pages(): { title: string; html: string }[] {
       html: `<div class="mrow">${[0, 1, 2].map((t) => img(soldier('sword', t), TIER_KO[t])).join('')}${img(general('xiahoudun'), '희귀')}${img(general('zhangfei'), '전설')}${img(general('caocao'), '고대')}</div>
         <p>뽑기 한 번에 <b>${B.draw.cost}원</b>. <b>적을 처치하면 골드 획득</b>: 한 라운드의 적을 다 잡으면 팀마다 ${B.rounds.allowanceBase}원(+ 희귀 이상 적의 보상), 놓친 적의 몫은 사라집니다. 보스는 쓰러지면 두 팀 모두 그 라운드 몫을 받고, 잡은 팀이 보스 보상을 더 받습니다. 등급 확률:</p>
         <p class="mtiers">${TIER_KO.map((n, t) => `<span class="tier-${t}">${n} ${pct(w[t] / wt)}</span>`).join(' · ')}</p>
-        <p>희귀부터는 고유 스킬을 가진 장수입니다. 칸 위에 마우스를 올리면 스킬 설명이 나옵니다.</p>`,
+        <p>희귀부터는 고유 스킬을 가진 장수입니다 (희귀 ${GENERALS.rare.length}명 · 전설 ${GENERALS.legend.length}명 · 고대 ${GENERALS.ancient.length}명). 칸 위에 마우스를 올리면 스킬 설명이 나옵니다.</p>`,
     },
     {
       title: '합성',

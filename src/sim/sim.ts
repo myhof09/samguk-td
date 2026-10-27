@@ -57,7 +57,9 @@ export interface Enemy {
   burnTicks?: number; // 육손: burning
   burnDps?: number;
   burnTeam?: TeamId;
-  hitBy?: number[]; // 안량: unit ids that already landed their first hit
+  hitBy?: number[]; // 안량 / 마대: unit ids that already landed their first hit
+  burnDef?: string; // who set it burning (육손, 황개, 가후): the damage meter
+  guarded?: true; // 주태 hit it: half castle damage if it gets through (not bosses)
   coins?: number; // kill reward (dense waves split it); default BALANCE.enemies.killCoins[tier]
   share?: number; // part of the round's income (hundredths of a coin): to the killer; a boss's to its side's team
   leak?: number; // castle damage when it gets through; default BALANCE.castle.damageByEnemyTier[tier]
@@ -279,7 +281,8 @@ export function refundValue(s: SimState, team: TeamId, group: number): number {
 }
 
 export function unitRange(def: UnitDef): number {
-  return BALANCE.units.byCategory[def.category].range + (def.skill === 'huangzhong' ? BALANCE.skills.huangzhong.range : 0);
+  const extra = def.skill === 'huangzhong' ? BALANCE.skills.huangzhong.range : def.skill === 'yanyan' ? BALANCE.skills.yanyan.range : 0;
+  return BALANCE.units.byCategory[def.category].range + extra;
 }
 
 export function unitAttack(s: SimState, u: Unit, def = unitDef(u)): number {
@@ -863,11 +866,55 @@ function allyBonus(s: SimState, u: Unit): number {
   return 0;
 }
 
+/** Flat damage factors of some generals' kits (the rest of their skill is an effect). */
+const OWN_MULT: Record<string, number> = {
+  sunquan: SK.sunquan.mult,
+  jiaxu: SK.jiaxu.mult,
+  caoren: SK.caoren.mult,
+  xunyu: SK.xunyu.mult,
+  madai: SK.madai.mult,
+  yanyan: SK.yanyan.mult,
+  zhoutai: SK.zhoutai.mult,
+  lingtong: SK.lingtong.mult,
+  chengong: SK.chengong.mult,
+  gaoshun: SK.gaoshun.mult,
+  zhangxiu: SK.zhangxiu.base,
+  wenchou: SK.wenchou.base,
+  fazheng: SK.fazheng.base,
+  huanggai: SK.huanggai.base,
+  huangzu: SK.huangzu.base,
+  mateng: SK.mateng.base,
+  pangtong: SK.pangtong.base,
+  zhangren: SK.zhangren.base,
+  huaxiong: SK.huaxiong.base,
+};
+
+/** 손권 on the field in this unit's zone (the left / right half, or the center line). */
+function sunquanZone(s: SimState, u: Unit): boolean {
+  const center = isCenterCell(u.cell);
+  return s.units.some((o) => o.team === u.team && o.cell >= 0 && isCenterCell(o.cell) === center && unitDef(o).skill === 'sunquan');
+}
+
+/** 순욱 in this unit's 8 neighbours (not himself): it attacks faster. */
+function xunyuNear(s: SimState, u: Unit): boolean {
+  if (isCenterCell(u.cell)) return false;
+  const p = cellPos(GEO, u.team, u.cell);
+  return s.units.some((o) => {
+    if (o === u || o.team !== u.team || o.cell < 0 || isCenterCell(o.cell) || unitDef(o).skill !== 'xunyu') return false;
+    const q = cellPos(GEO, o.team, o.cell);
+    return Math.abs(q.x - p.x) <= 1 && Math.abs(q.y - p.y) <= 1;
+  });
+}
+
 /** Damage of one hit before target-specific factors (upgrades, ally aura, the unit's own passives). */
 function hitBase(s: SimState, u: Unit, def: UnitDef): number {
   let m = 1 + allyBonus(s, u);
   if (def.skill === 'lumeng') m *= 1 + Math.min(SK.lumeng.max, SK.lumeng.perRound * Math.max(0, s.round - (u.born ?? s.round)));
   if (def.skill === 'zhangliao' && s.roundTick < secs(SK.zhangliao.seconds)) m *= SK.zhangliao.mult;
+  m *= OWN_MULT[def.skill ?? ''] ?? 1;
+  if (def.skill === 'pangde') m *= 1 + SK.pangde.base + SK.pangde.max * Math.max(0, 1 - s.castleHp / BALANCE.castle.hp);
+  if (def.skill === 'huaxiong' && u.stackTarget === -s.round) m *= 1 + Math.min(SK.huaxiong.max, SK.huaxiong.perKill * (u.stacks ?? 0));
+  if (def.category === 'bow' && sunquanZone(s, u)) m *= 1 + SK.sunquan.bowBonus;
   return unitAttack(s, u, def) * m;
 }
 
@@ -882,6 +929,12 @@ function versus(u: Unit, def: UnitDef, e: Enemy): number {
       if ((e.hitBy ?? []).includes(u.id)) return 1;
       (e.hitBy ??= []).push(u.id);
       return SK.yanliang.mult;
+    case 'zhangxiu':
+      return e.hp < e.maxHp * SK.zhangxiu.below ? SK.zhangxiu.mult : 1;
+    case 'zhangren':
+      return e.category === 'strategist' ? SK.zhangren.mult : 1;
+    case 'huangzu':
+      return e.category === 'cavalry' ? SK.huangzu.mult : 1;
     default:
       return 1;
   }
@@ -930,7 +983,9 @@ function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent
 function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: number, crit: boolean, ev: SimEvent[]) {
   if (e.hp <= 0) return;
   const ci = counterIndex(def.category, e.category);
-  let dmg = base * counterMultiplier(def.category, e.category, e.tier === 'boss') * scale;
+  let cm = counterMultiplier(def.category, e.category, e.tier === 'boss');
+  if (def.skill === 'lingtong') cm = Math.max(1, cm); // 능통: never at a disadvantage
+  let dmg = base * cm * scale;
   if ((e.armorDownTicks ?? 0) > 0) dmg *= 1 + (e.armorDown ?? 0);
   if ((e.markTicks ?? 0) > 0) dmg *= 1 + SK.simayi.vuln;
   if ((e.breakTicks ?? 0) > 0) dmg *= 1 + SK.xuhuang.vuln;
@@ -1090,6 +1145,67 @@ function castActive(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
       cast = true;
       break;
     }
+    case 'fazheng': {
+      // 정군산 계책: a burst on the thickest spot near his target, armor down there
+      const list = byDistance(near(range), pos.x, pos.y);
+      if (!list.length) break;
+      const c = list[0];
+      const K = SK.fazheng;
+      const hits = enemiesNear(s, area, c.x, c.y, K.radius);
+      const b = base();
+      for (const e of hits) {
+        hit(s, u, def, b, e, K.mult, false, ev);
+        if (e.hp > 0 && K.armor >= (e.armorDown ?? 0)) {
+          e.armorDown = K.armor;
+          e.armorDownTicks = secs(K.seconds);
+        }
+      }
+      ev.push({ e: 'skill', unit: u.id, id, x: c.x, y: c.y, r: K.radius, pts: flat(hits) });
+      cast = true;
+      break;
+    }
+    case 'jiangwei': {
+      // 일기당천: a spear thrust along a line through the nearest enemy, armor broken
+      const list = byDistance(near(range), pos.x, pos.y);
+      if (!list.length) break;
+      const K = SK.jiangwei;
+      const line = lineHits(s, area, pos.x, pos.y, list[0], K.len, K.width);
+      const b = base();
+      for (const e of line) {
+        hit(s, u, def, b, e, K.mult * versus(u, def, e), false, ev);
+        if (e.hp > 0) e.breakTicks = Math.max(e.breakTicks ?? 0, secs(K.breakSeconds));
+      }
+      ev.push({ e: 'skill', unit: u.id, id, x: pos.x, y: pos.y, pts: flat(line), r: K.len });
+      cast = true;
+      break;
+    }
+    case 'jiaxu': {
+      // 독계: a poison cloud where the enemies are thickest: they take more damage and are poisoned
+      const list = near(range);
+      if (!list.length) break;
+      const K = SK.jiaxu;
+      let c = list[0];
+      let best = -1;
+      for (const e of list) {
+        const n = enemiesNear(s, area, e.x, e.y, K.radius).length;
+        if (n > best || (n === best && e.dist > c.dist)) {
+          best = n;
+          c = e;
+        }
+      }
+      const hits = enemiesNear(s, area, c.x, c.y, K.radius);
+      const b = base();
+      for (const e of hits) {
+        e.markTicks = Math.max(e.markTicks ?? 0, secs(K.seconds));
+        e.burnTicks = secs(K.seconds);
+        e.burnDps = b * K.burnDps;
+        e.burnTeam = u.team;
+        e.burnDef = u.def;
+      }
+      ev.push({ e: 'skill', unit: u.id, id, x: c.x, y: c.y, r: K.radius, pts: flat(hits) });
+      cast = true;
+      break;
+    }
     case 'zhugeliang':
     case 'simayi': {
       const list = byDistance(near(range), pos.x, pos.y);
@@ -1166,6 +1282,7 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
   let target = byDistance(inRange, pos.x, pos.y)[0];
   if (def.skill === 'weiyan') target = inRange.reduce((a, e) => (e.hp > a.hp ? e : a));
   u.cooldown = cooldownTicks(def, u);
+  if (xunyuNear(s, u)) u.cooldown = Math.max(1, Math.round(u.cooldown / (1 + SK.xunyu.haste))); // 순욱
   const base = hitBase(s, u, def);
   ev.push({ e: 'shot', unit: u.id, enemy: target.id, x0: pos.x, y0: pos.y, x1: target.x, y1: target.y, category: def.category });
 
@@ -1174,11 +1291,13 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
     if (!victims.some((v) => v[0] === e)) victims.push([e, k]);
   };
   const role = BALANCE.units.byCategory[def.category];
-  if (role.splash) for (const e of enemiesNear(s, area, target.x, target.y, role.splash)) add(e, 1); // strategist
+  // strategist splash (진궁: wider)
+  if (role.splash) for (const e of enemiesNear(s, area, target.x, target.y, role.splash * (def.skill === 'chengong' ? SK.chengong.splash : 1))) add(e, 1);
   if (role.pierce && role.pierce > 1) {
-    // spear: the hit goes through to the nearest enemies behind/around the target
+    // spear: the hit goes through to the nearest enemies behind/around the target (고순: further)
+    const pierce = role.pierce + (def.skill === 'gaoshun' ? SK.gaoshun.pierce : 0);
     const extra = byDistance(enemiesNear(s, area, target.x, target.y, BALANCE.units.pierceGap), target.x, target.y).filter((e) => e !== target);
-    for (const e of extra.slice(0, role.pierce - 1)) add(e, 1);
+    for (const e of extra.slice(0, pierce - 1)) add(e, 1);
   }
   let main = 1;
   let crit = false;
@@ -1223,7 +1342,18 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
     case 'xuchu':
       main = SK.xuchu.mult;
       break;
+    case 'sunshangxiang':
+      // every Nth shot: arrows into the nearest other enemies too
+      u.hits = ((u.hits ?? 0) + 1) % SK.sunshangxiang.every;
+      if (u.hits === 0) {
+        const more = byDistance(inRange, target.x, target.y).filter((e) => e !== target).slice(0, SK.sunshangxiang.extra);
+        for (const e of more) add(e, SK.sunshangxiang.mult);
+        ev.push({ e: 'skill', unit: u.id, id: 'sunshangxiang', x: pos.x, y: pos.y, pts: [target, ...more].flatMap((e) => [e.x, e.y]) });
+      }
+      break;
   }
+  const alive = new Set(victims.filter(([e]) => e.hp > 0).map(([e]) => e));
+  const firstHit = def.skill === 'madai' && !(target.hitBy ?? []).includes(u.id);
   const times = def.skill === 'dianwei' ? SK.dianwei.hits : 1;
   for (const [e, k] of victims) {
     for (let i = 0; i < times; i++) hit(s, u, def, base, e, k * versus(u, def, e) * (e === target ? main : 1) * (i > 0 ? SK.dianwei.second : 1), crit && e === target, ev);
@@ -1231,8 +1361,62 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
       applyControl(e, SK.zhangliao.slow, secs(SK.zhangliao.slowSeconds), ev);
     }
   }
+  // effects on everything this attack hit
+  for (const [e] of victims) {
+    if (def.skill === 'caoren' && e.hp > 0) applyControl(e, SK.caoren.slow, secs(SK.caoren.seconds), ev);
+    if (def.skill === 'gaoshun' && e.hp > 0) e.breakTicks = Math.max(e.breakTicks ?? 0, secs(SK.gaoshun.breakSeconds));
+    if (def.skill === 'zhoutai') e.guarded = true;
+  }
+  if (def.skill === 'huaxiong') {
+    // 화웅: kills of this round make him stronger (stacks reset when a new round starts)
+    const kills = victims.filter(([e]) => alive.has(e) && e.hp <= 0).length;
+    if (u.stackTarget !== -s.round) {
+      u.stackTarget = -s.round;
+      u.stacks = 0;
+    }
+    u.stacks = (u.stacks ?? 0) + kills;
+  }
   // on-hit procs of the main target (fixed order: one roll per attack)
   switch (def.skill) {
+    case 'madai':
+      if (firstHit) {
+        (target.hitBy ??= []).push(u.id);
+        if (target.hp > 0) {
+          applyControl(target, 1, secs(SK.madai.seconds), ev, 'stun');
+          ev.push({ e: 'skill', unit: u.id, id: 'madai', x: target.x, y: target.y });
+        }
+      }
+      break;
+    case 'huanggai':
+      if (target.hp > 0) {
+        target.burnTicks = secs(SK.huanggai.burnSeconds);
+        target.burnDps = base * SK.huanggai.burnDps;
+        target.burnTeam = u.team;
+        target.burnDef = u.def;
+      }
+      break;
+    case 'pangtong': {
+      // 연환계: the hit runs along the chain to the nearest linked enemies
+      const links = byDistance(enemiesNear(s, area, target.x, target.y, SK.pangtong.jump), target.x, target.y)
+        .filter((e) => !victims.some((v) => v[0] === e))
+        .slice(0, SK.pangtong.link);
+      for (const e of links) hit(s, u, def, base, e, SK.pangtong.share, false, ev);
+      if (links.length) ev.push({ e: 'skill', unit: u.id, id: 'pangtong', x: target.x, y: target.y, pts: [target.x, target.y, ...links.flatMap((e) => [e.x, e.y])] });
+      break;
+    }
+    case 'wenchou':
+      if (alive.has(target) && target.hp <= 0) {
+        const near = enemiesNear(s, area, target.x, target.y, SK.wenchou.radius);
+        for (const e of near) hit(s, u, def, base, e, SK.wenchou.mult, false, ev);
+        ev.push({ e: 'skill', unit: u.id, id: 'wenchou', x: target.x, y: target.y, r: SK.wenchou.radius, pts: near.flatMap((e) => [e.x, e.y]) });
+      }
+      break;
+    case 'mateng':
+      if (rand(s) < SK.mateng.chance && target.hp > 0) {
+        hit(s, u, def, base, target, versus(u, def, target), false, ev);
+        ev.push({ e: 'skill', unit: u.id, id: 'mateng', x: target.x, y: target.y });
+      }
+      break;
     case 'ganning':
       if (rand(s) < SK.ganning.chance && target.hp > 0) {
         applyControl(target, 1, secs(SK.ganning.seconds), ev, 'stun');
@@ -1277,8 +1461,11 @@ function burnTick(s: SimState, ev: SimEvent[]) {
   for (const e of s.enemies) {
     if (!e.burnTicks) continue;
     e.burnTicks--;
-    if (pulse && e.hp > 0) burn(s, e, (e.burnDps ?? 0) * k, e.burnTeam ?? 0, 'g:육손', ev); // only 육손 sets enemies burning
-    if (!e.burnTicks) delete e.burnDps;
+    if (pulse && e.hp > 0) burn(s, e, (e.burnDps ?? 0) * k, e.burnTeam ?? 0, e.burnDef ?? 'g:육손', ev);
+    if (!e.burnTicks) {
+      delete e.burnDps;
+      delete e.burnDef;
+    }
   }
   for (const f of s.fires) {
     f.ticks--;
@@ -1336,7 +1523,8 @@ function moveEnemies(s: SimState, ev: SimEvent[]) {
     e.area = p.area;
     e.y = p.y;
     if (e.dist >= GEO.paths[e.side].length) {
-      const damage = e.leak ?? BALANCE.castle.damageByEnemyTier[e.tier];
+      const full = e.leak ?? BALANCE.castle.damageByEnemyTier[e.tier];
+      const damage = e.guarded && e.tier !== 'boss' ? Math.ceil(full * (1 - SK.zhoutai.guard)) : full; // 주태
       s.castleHp = Math.max(0, s.castleHp - damage);
       s.leaks++;
       ev.push({ e: 'leak', damage, side: e.side, tier: e.tier });

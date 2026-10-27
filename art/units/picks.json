@@ -155,5 +155,94 @@
    "cx": 0.0
   },
   "note": "candidate B (art/candidates/yisunsin), words-only prompt, our own sprites as style refs; metrics = the box the renderer sizes him by (head like the others, ship below), 2026-10-27"
+ },
+ "pangde": {
+  "file": "pangde_k_00001_.png",
+  "new": true
+ },
+ "caoren": {
+  "file": "caoren_k_00002_.png",
+  "new": true
+ },
+ "xunyu": {
+  "file": "xunyu_k_00002_.png",
+  "new": true
+ },
+ "jiangwei": {
+  "file": "jiangwei_k_00002_.png",
+  "new": true,
+  "sk": 1.3
+ },
+ "pangtong": {
+  "file": "pangtong_k_00003_.png",
+  "new": true
+ },
+ "madai": {
+  "file": "madai_k_00002_.png",
+  "new": true
+ },
+ "yanyan": {
+  "file": "yanyan_k_00001_.png",
+  "new": true
+ },
+ "fazheng": {
+  "file": "fazheng_k_00003_.png",
+  "new": true
+ },
+ "sunquan": {
+  "file": "sunquan_k_00002_.png",
+  "new": true
+ },
+ "zhoutai": {
+  "file": "zhoutai_k_00004_.png",
+  "new": true
+ },
+ "huanggai": {
+  "file": "huanggai_k_00002_.png",
+  "new": true
+ },
+ "lingtong": {
+  "file": "lingtong_k_00002_.png",
+  "new": true
+ },
+ "sunshangxiang": {
+  "file": "sunshangxiang_k_00001_.png",
+  "new": true
+ },
+ "jiaxu": {
+  "file": "jiaxu_k_00003_.png",
+  "new": true
+ },
+ "huaxiong": {
+  "file": "huaxiong_k_00004_.png",
+  "new": true
+ },
+ "gaoshun": {
+  "file": "gaoshun_k_00001_.png",
+  "new": true
+ },
+ "zhangxiu": {
+  "file": "zhangxiu_k_00001_.png",
+  "new": true
+ },
+ "wenchou": {
+  "file": "wenchou_k_00002_.png",
+  "new": true
+ },
+ "mateng": {
+  "file": "mateng_k_00002_.png",
+  "new": true
+ },
+ "zhangren": {
+  "file": "zhangren_k_00002_.png",
+  "new": true
+ },
+ "huangzu": {
+  "file": "huangzu_k_00002_.png",
+  "new": true
+ },
+ "chengong": {
+  "file": "chengong_k_00002_.png",
+  "new": true
  }
 }

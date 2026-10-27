@@ -66,5 +66,29 @@ export const MONGOL_SCENARIO = `
   for (let i = 0; i < 700; i++) { sim.step(s); s.castleHp = 100; }
   return sim.hashState(s) + ' r' + s.round;`;
 
+// the 22 generals of 2026-10-27, two groups (melee by the road), a tough stream with some 1-HP enemies (kills)
+export const NEW22_SCENARIO = `
+  const groups = [
+    [['g:조인', 0], ['g:고순', 1], ['g:주태', 2], ['g:황개', 3], ['g:능통', 4], ['g:화웅', 5], ['g:장수', 6], ['g:순욱', 8], ['g:방통', 9], ['g:법정', 10], ['g:진궁', 11]],
+    [['g:방덕', 0], ['g:마대', 1], ['g:문추', 2], ['g:마등', 3], ['g:강유', 4], ['g:엄안', 8], ['g:손권', 9], ['g:손상향', 10], ['g:장임', 11], ['g:황조', 12], ['g:가후', 16]],
+  ];
+  const hashes = [];
+  for (const team of groups) {
+    const s = sim.createSim(2210);
+    for (const [def, cell] of team) s.units.push({ id: s.nextId++, team: 0, def, cell, slot: -1, cooldown: 0, born: 0 });
+    const cats = ['sword', 'spear', 'cavalry', 'bow', 'strategist'];
+    for (let i = 0; i < 900; i++) {
+      if (i % 10 === 0) {
+        const p = sim.pointAt(sim.GEO.paths[0], 0);
+        const hp = i % 30 === 0 ? 1 : 5e7;
+        s.enemies.push({ id: s.nextId++, side: 0, tier: i % 70 === 0 ? 'legend' : 'normal', category: cats[(i / 10) % 5], faction: 0, hp, maxHp: hp, dist: 0, x: p.x, y: p.y, area: p.area, slowTicks: 0, slow: 0 });
+      }
+      sim.step(s);
+      s.castleHp = 50;
+    }
+    hashes.push(sim.hashState(s));
+  }
+  return hashes.join('/');`;
+
 const sim = { createSim, step, hashState, pointAt, GEO };
-for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));
+for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO, NEW22_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));

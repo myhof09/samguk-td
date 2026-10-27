@@ -168,6 +168,119 @@ export const GENERAL_TEXT: Record<string, GeneralText> = {
     ko: `십승십패 (오라): 범위 안 적의 이동 속도 -${pct(K.guojia.slow)}, 다음 웨이브의 정확한 적 수를 미리 보여 줌`,
     fx: 'ghostly green wind swirling from a folding fan',
   },
+  // ---- 2026-10-27: 22 more generals
+  // legend
+  jiangwei: {
+    en: `일기당천 (active ${K.jiangwei.cooldown}s): a spear thrust along a line (${K.jiangwei.len} tiles) for x${K.jiangwei.mult} damage, armor broken for ${K.jiangwei.breakSeconds}s`,
+    ko: `일기당천 (${K.jiangwei.cooldown}초마다): 창으로 한 줄(${K.jiangwei.len}칸)을 꿰뚫어 ${K.jiangwei.mult}배 피해, ${K.jiangwei.breakSeconds}초 방어 파괴`,
+    fx: 'a long blue spear streak through the line, cracked armor marks',
+  },
+  sunquan: {
+    en: `강동의 주인 (passive): every bow ally in his zone (him too) +${pct(K.sunquan.bowBonus)} damage; his own hits x${K.sunquan.mult}`,
+    ko: `강동의 주인 (상시): 같은 구역의 궁병·궁 장수 전원 피해 +${pct(K.sunquan.bowBonus)} (본인 포함), 본인 피해 ${K.sunquan.mult}배`,
+    fx: 'purple-gold arrows',
+  },
+  jiaxu: {
+    en: `독계 (active ${K.jiaxu.cooldown}s): a poison cloud on the thickest group (radius ${K.jiaxu.radius}): they take +${pct(K.simayi.vuln)} damage and lose ${pct(K.jiaxu.burnDps)} of his attack per second for ${K.jiaxu.seconds}s`,
+    ko: `독계 (${K.jiaxu.cooldown}초마다): 적이 가장 몰린 곳에 독안개 (반경 ${K.jiaxu.radius}): ${K.jiaxu.seconds}초 동안 받는 피해 +${pct(K.simayi.vuln)}, 초당 공격력의 ${pct(K.jiaxu.burnDps)} 독 피해`,
+    fx: 'a sickly green cloud, skull wisps',
+  },
+  // rare
+  pangde: {
+    en: `결사 (passive): +${pct(K.pangde.base)} damage, up to +${pct(K.pangde.max)} more as the castle loses HP`,
+    ko: `결사 (상시): 피해 +${pct(K.pangde.base)}, 성 체력이 줄수록 최대 +${pct(K.pangde.max)} 더`,
+    fx: 'white-hot cavalry streaks',
+  },
+  caoren: {
+    en: `철벽 (passive): every hit slows ${pct(K.caoren.slow)} for ${K.caoren.seconds}s; hits x${K.caoren.mult}`,
+    ko: `철벽 (상시): 맞힌 적 전부 ${K.caoren.seconds}초 동안 ${pct(K.caoren.slow)} 감속, 피해 ${K.caoren.mult}배`,
+    fx: 'grey shield ripple on the target',
+  },
+  xunyu: {
+    en: `왕좌지재 (passive): allies in his 8 neighbours attack ${pct(K.xunyu.haste)} faster; his hits x${K.xunyu.mult}`,
+    ko: `왕좌지재 (상시): 주변 8칸의 아군 공격 속도 +${pct(K.xunyu.haste)}, 본인 피해 ${K.xunyu.mult}배`,
+    fx: 'soft gold glow on the neighbours',
+  },
+  pangtong: {
+    en: `연환계 (passive): each hit runs along a chain to ${K.pangtong.link} more enemies nearby (${pct(K.pangtong.share)} damage); his hits x${K.pangtong.base}`,
+    ko: `연환계 (상시): 공격이 사슬로 이어져 가까운 적 ${K.pangtong.link}명에게 ${pct(K.pangtong.share)} 피해, 평소 피해 ${K.pangtong.base}배`,
+    fx: 'iron chain links between the enemies',
+  },
+  madai: {
+    en: `기습 (passive): the first hit on each enemy stuns it ${K.madai.seconds}s; hits x${K.madai.mult}`,
+    ko: `기습 (상시): 적마다 첫 공격에 ${K.madai.seconds}초 기절, 피해 ${K.madai.mult}배`,
+    fx: 'a quick cut and a stun star',
+  },
+  yanyan: {
+    en: `노익장 (passive): range +${K.yanyan.range}; hits x${K.yanyan.mult}`,
+    ko: `노익장 (상시): 사거리 +${K.yanyan.range}, 피해 ${K.yanyan.mult}배`,
+    fx: 'long arrows',
+  },
+  fazheng: {
+    en: `정군산 계책 (active ${K.fazheng.cooldown}s): a burst on the nearest enemy's spot (radius ${K.fazheng.radius}) for x${K.fazheng.mult} damage, armor down ${pct(K.fazheng.armor)} for ${K.fazheng.seconds}s; his hits x${K.fazheng.base}`,
+    ko: `정군산 계책 (${K.fazheng.cooldown}초마다): 가장 가까운 적 주변 (반경 ${K.fazheng.radius})에 ${K.fazheng.mult}배 피해, ${K.fazheng.seconds}초 동안 받는 피해 +${pct(K.fazheng.armor)}, 평소 피해 ${K.fazheng.base}배`,
+    fx: 'a signal-flag flash and a purple burst',
+  },
+  zhoutai: {
+    en: `호위 (passive): enemies he hit deal ${pct(1 - K.zhoutai.guard)} castle damage when they get through (not bosses); hits x${K.zhoutai.mult}`,
+    ko: `호위 (상시): 그가 맞힌 적은 성에 닿아도 피해 ${pct(1 - K.zhoutai.guard)}만 줌 (보스 제외), 피해 ${K.zhoutai.mult}배`,
+    fx: 'a red guard mark on the enemy',
+  },
+  huanggai: {
+    en: `고육계 화공 (passive): every hit sets the target on fire for ${K.huanggai.burnSeconds}s (${pct(K.huanggai.burnDps)} of his attack per second); his hits x${K.huanggai.base}`,
+    ko: `고육계 화공 (상시): 맞힌 적에 불을 붙임 (${K.huanggai.burnSeconds}초, 초당 공격력의 ${pct(K.huanggai.burnDps)}), 평소 피해 ${K.huanggai.base}배`,
+    fx: 'flames on the target',
+  },
+  lingtong: {
+    en: `결사대 (passive): never at a counter disadvantage (weak matchups deal full damage); hits x${K.lingtong.mult}`,
+    ko: `결사대 (상시): 상성이 불리해도 피해가 줄지 않음, 피해 ${K.lingtong.mult}배`,
+    fx: 'green spear thrust',
+  },
+  sunshangxiang: {
+    en: `궁요희 (every ${K.sunshangxiang.every}th shot): ${K.sunshangxiang.extra} more arrows into the nearest other enemies (${pct(K.sunshangxiang.mult)} damage)`,
+    ko: `궁요희 (${K.sunshangxiang.every}번째 공격마다): 가까운 다른 적 ${K.sunshangxiang.extra}명에게도 화살 (${pct(K.sunshangxiang.mult)} 피해)`,
+    fx: 'a fan of pink arrows',
+  },
+  huaxiong: {
+    en: `효용 (passive): +${pct(K.huaxiong.perKill)} damage per kill this round (max +${pct(K.huaxiong.max)}); his hits x${K.huaxiong.base}`,
+    ko: `효용 (상시): 이번 라운드에 처치할 때마다 피해 +${pct(K.huaxiong.perKill)} (최대 +${pct(K.huaxiong.max)}), 평소 피해 ${K.huaxiong.base}배`,
+    fx: 'a growing red aura',
+  },
+  gaoshun: {
+    en: `함진영 (passive): his spear goes through ${K.gaoshun.pierce} more enemies, and every hit breaks armor for ${K.gaoshun.breakSeconds}s (+${pct(K.xuhuang.vuln)} damage taken); hits x${K.gaoshun.mult}`,
+    ko: `함진영 (상시): 창이 적 ${K.gaoshun.pierce}명을 더 꿰뚫고, 맞힌 적은 ${K.gaoshun.breakSeconds}초 방어 파괴 (받는 피해 +${pct(K.xuhuang.vuln)}), 피해 ${K.gaoshun.mult}배`,
+    fx: 'shield-wall spear thrust, cracked armor',
+  },
+  zhangxiu: {
+    en: `북지창왕 (passive): hits x${K.zhangxiu.base}, and x${K.zhangxiu.mult} more to enemies below ${pct(K.zhangxiu.below)} HP`,
+    ko: `북지창왕 (상시): 피해 ${K.zhangxiu.base}배, 체력이 ${pct(K.zhangxiu.below)} 아래인 적에게는 ${K.zhangxiu.mult}배 더`,
+    fx: 'silver spear flash',
+  },
+  wenchou: {
+    en: `맹장 (passive): hits x${K.wenchou.base}; a kill bursts around the fallen enemy (radius ${K.wenchou.radius}, ${pct(K.wenchou.mult)} damage)`,
+    ko: `맹장 (상시): 피해 ${K.wenchou.base}배, 적을 쓰러뜨리면 그 자리에서 충격파 (반경 ${K.wenchou.radius}, ${pct(K.wenchou.mult)} 피해)`,
+    fx: 'a shockwave ring where the enemy fell',
+  },
+  mateng: {
+    en: `서량철기 (proc ${pct(K.mateng.chance)}): a second full hit on the target; his hits x${K.mateng.base}`,
+    ko: `서량철기 (${pct(K.mateng.chance)} 확률): 같은 적을 한 번 더 공격, 평소 피해 ${K.mateng.base}배`,
+    fx: 'a double cavalry streak',
+  },
+  zhangren: {
+    en: `낙봉파 매복 (passive): x${K.zhangren.mult} damage to strategist enemies; his hits x${K.zhangren.base}`,
+    ko: `낙봉파 매복 (상시): 책략 적에게 ${K.zhangren.mult}배 피해, 평소 피해 ${K.zhangren.base}배`,
+    fx: 'dark ambush arrows',
+  },
+  huangzu: {
+    en: `현산 매복 (passive): x${K.huangzu.mult} damage to cavalry enemies; his hits x${K.huangzu.base}`,
+    ko: `현산 매복 (상시): 기병 적에게 ${K.huangzu.mult}배 피해, 평소 피해 ${K.huangzu.base}배`,
+    fx: 'arrows from cover',
+  },
+  chengong: {
+    en: `지략 (passive): his splash is ${pct(K.chengong.splash - 1)} wider; hits x${K.chengong.mult}`,
+    ko: `지략 (상시): 범위 공격 반경 +${pct(K.chengong.splash - 1)}, 피해 ${K.chengong.mult}배`,
+    fx: 'a wide purple burst',
+  },
 };
 
 /** Boss rules for the doc (same numbers as BALANCE.boss). */

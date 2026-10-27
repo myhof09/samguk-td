@@ -25,7 +25,11 @@ SOLDIER_NAMES = {"sword": ["도부수", "쌍검병", "단양병"], "spear": ["�
 GENERAL_ROWS = [("고대 (자홍)", ["caocao", "guanyu", "lubu", "zhouyu", "zhugeliang", "yisunsin"]),
                 ("전설 (금)", ["liubei", "zhangliao", "zhangfei", "sunce", "zhaoyun", "machao", "simayi", "luxun"]),
                 ("희귀 (보라)", ["xiahoudun", "xuchu", "weiyan", "ganning", "dianwei", "zhanghe", "xuhuang", "xiahouyuan"]),
-                ("희귀 (보라)", ["huangzhong", "taishici", "yanliang", "gongsunzan", "sunjian", "lumeng", "lusu", "guojia"])]
+                ("희귀 (보라)", ["huangzhong", "taishici", "yanliang", "gongsunzan", "sunjian", "lumeng", "lusu", "guojia"]),
+                ("전설 +", ["jiangwei", "sunquan", "jiaxu"]),
+                ("희귀 +", ["pangde", "caoren", "xunyu", "pangtong", "madai", "yanyan", "fazheng", "zhoutai"]),
+                ("희귀 +", ["huanggai", "lingtong", "sunshangxiang", "huaxiong", "gaoshun", "zhangxiu", "wenchou", "mateng"]),
+                ("희귀 +", ["zhangren", "huangzu", "chengong"])]
 
 
 def cutout(path, c):

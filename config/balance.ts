@@ -138,6 +138,30 @@ export const BALANCE = {
     lumeng: { perRound: 0.06, max: 1.8 },
     lusu: { coins: 1 }, // per round end while on the field
     guojia: { slow: 0.25 }, // aura in his range; next-wave preview with exact counts
+    // ---- 2026-10-27: 22 more generals, tuned so each is within +-15% of its tier average against a dummy wave
+    // (scripts/dummy-tiers.ts at 20000 and 200000 HP, averaged; only the cells each general may stand on)
+    jiangwei: { cooldown: 6, mult: 8, len: 3.5, width: 0.45, breakSeconds: 3 }, // 강유: line thrust + armor break
+    sunquan: { bowBonus: 0.15, mult: 1.2 }, // 손권: every bow ally in his zone hits harder (him too)
+    jiaxu: { cooldown: 10, radius: 1.8, seconds: 5, burnDps: 0.5, mult: 1.8 }, // 가후: poison cloud (mark + poison)
+    pangde: { base: 1.2, max: 0.5 }, // 방덕: + base, + up to max as the castle loses HP
+    caoren: { slow: 0.3, seconds: 1, mult: 1.4 }, // 조인: every hit slows
+    xunyu: { haste: 0.12, mult: 3.6 }, // 순욱: 8 neighbours attack faster
+    pangtong: { link: 3, share: 0.5, jump: 2, base: 1.5 }, // 방통: hits spread to linked enemies
+    madai: { seconds: 0.5, mult: 2.1 }, // 마대: first hit on each enemy stuns
+    yanyan: { range: 1.5, mult: 1.4 }, // 엄안: longer range
+    fazheng: { cooldown: 8, radius: 1.5, mult: 4, armor: 0.3, seconds: 5, base: 1.5 }, // 법정: burst + armor down
+    zhoutai: { guard: 0.5, mult: 0.8 }, // 주태: enemies he hit deal half castle damage (not bosses)
+    huanggai: { burnSeconds: 3, burnDps: 0.15, base: 0.6 }, // 황개: every hit sets the target on fire
+    lingtong: { mult: 1.3 }, // 능통: no counter penalty
+    sunshangxiang: { every: 4, extra: 3, mult: 0.4 }, // 손상향: every 4th shot also hits 3 more enemies
+    huaxiong: { perKill: 0.03, max: 0.3, base: 0.8 }, // 화웅: + per kill this round
+    gaoshun: { pierce: 2, breakSeconds: 1.5, mult: 1.0 }, // 고순: 함진영 pierce + armor break
+    zhangxiu: { below: 0.6, mult: 1.6, base: 1.4 }, // 장수: vs wounded enemies
+    wenchou: { radius: 1.0, mult: 0.8, base: 2.1 }, // 문추: a kill bursts around the fallen enemy
+    mateng: { chance: 0.5, base: 1.6 }, // 마등: a second full hit
+    zhangren: { mult: 2.2, base: 1.2 }, // 장임: vs strategist enemies
+    huangzu: { mult: 1.8, base: 1.5 }, // 황조: vs cavalry enemies
+    chengong: { splash: 1.6, mult: 1.35 }, // 진궁: wider splash
   },
 
   upgrades: {
@@ -280,6 +304,9 @@ export const GENERALS: Record<'rare' | 'legend' | 'ancient', GeneralDef[]> = {
     { id: 'machao', name: '마초', short: '마초', category: 'cavalry' },
     { id: 'simayi', name: '사마의', short: '사마', category: 'strategist' },
     { id: 'luxun', name: '육손', short: '육손', category: 'strategist' },
+    { id: 'jiangwei', name: '강유', short: '강유', category: 'spear' },
+    { id: 'sunquan', name: '손권', short: '손권', category: 'bow' },
+    { id: 'jiaxu', name: '가후', short: '가후', category: 'strategist' },
   ],
   rare: [
     { id: 'xiahoudun', name: '하후돈', short: '돈', category: 'sword' },
@@ -298,6 +325,25 @@ export const GENERALS: Record<'rare' | 'legend' | 'ancient', GeneralDef[]> = {
     { id: 'lumeng', name: '여몽', short: '몽', category: 'strategist' },
     { id: 'lusu', name: '노숙', short: '노', category: 'strategist' },
     { id: 'guojia', name: '곽가', short: '곽', category: 'strategist' },
+    { id: 'pangde', name: '방덕', short: '방', category: 'cavalry' },
+    { id: 'caoren', name: '조인', short: '인', category: 'spear' },
+    { id: 'xunyu', name: '순욱', short: '욱', category: 'strategist' },
+    { id: 'pangtong', name: '방통', short: '통', category: 'strategist' },
+    { id: 'madai', name: '마대', short: '대', category: 'cavalry' },
+    { id: 'yanyan', name: '엄안', short: '엄', category: 'bow' },
+    { id: 'fazheng', name: '법정', short: '법', category: 'strategist' },
+    { id: 'zhoutai', name: '주태', short: '주', category: 'sword' },
+    { id: 'huanggai', name: '황개', short: '개', category: 'sword' },
+    { id: 'lingtong', name: '능통', short: '능', category: 'spear' },
+    { id: 'sunshangxiang', name: '손상향', short: '상', category: 'bow' },
+    { id: 'huaxiong', name: '화웅', short: '화', category: 'sword' },
+    { id: 'gaoshun', name: '고순', short: '고', category: 'spear' },
+    { id: 'zhangxiu', name: '장수', short: '수', category: 'spear' },
+    { id: 'wenchou', name: '문추', short: '문', category: 'cavalry' },
+    { id: 'mateng', name: '마등', short: '등', category: 'cavalry' },
+    { id: 'zhangren', name: '장임', short: '임', category: 'bow' },
+    { id: 'huangzu', name: '황조', short: '조', category: 'bow' },
+    { id: 'chengong', name: '진궁', short: '진', category: 'strategist' },
   ],
 };
 

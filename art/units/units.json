@@ -235,5 +235,137 @@
     "styleref": "huangzhong_k_00004_.png",
     "look": "Yi Sun-sin, admiral of Joseon Korea: a dignified stern middle-aged man with a thin black mustache and a small black goatee, wearing a long bright red Korean armor coat (dujeonggap) covered with round gold studs, gold and dark-red scale plates on the chest, gold shoulder guards shaped like lion faces, gold trim along the hems, black gloves and black boots, a black and gold Korean helmet with neck flaps, a red horsehair plume and a small gold trident finial on top, a bow and a quiver of arrows on his back, a long red Korean sword (hwando) with gold fittings in his hand. He stands in an open hatch in the middle of a small compact chibi Korean turtle ship (geobukseon), seen from the same 3/4 view, visible from the knees up. The ship is only about one and a half times as wide as his body and low: its roof is a rounded turtle-shell dome of hexagon plates covered with many sharp iron spikes (not a house roof, no roof tiles), a green-gold dragon head at the bow on the right with a little smoke from its mouth, a row of small oar holes and two cannon ports along the dark red wooden hull. He is the main subject: his head and upper body are large, the ship is smaller below him",
     "pxlook": "Korean admiral with black mustache and goatee, long red armor coat with gold studs, gold lion shoulder guards, black and gold helmet with red plume, bow on back, red sword, standing on a small turtle ship with dragon head, spiked shell roof, oar holes, dark red wooden hull"
+  },
+  "pangde": {
+    "cat": "cavalry",
+    "name": "방덕",
+    "concept": "방덕-공격.png",
+    "look": "Pang De: fierce bearded general, dark iron helmet with a red plume, dark red-and-black lamellar armor, holding a spear"
+  },
+  "caoren": {
+    "cat": "spear",
+    "name": "조인",
+    "concept": "조인-공격.png",
+    "look": "Cao Ren: stocky bearded general, black iron helmet with a crest, heavy black armor, holding a spear upright"
+  },
+  "xunyu": {
+    "cat": "strategist",
+    "name": "순욱",
+    "concept": "순욱-공격.png",
+    "look": "Xun Yu: young refined scholar, black official hat, white robe with green trim, holding a white feather fan"
+  },
+  "jiangwei": {
+    "cat": "spear",
+    "name": "강유",
+    "concept": "강유-공격.png",
+    "look": "Jiang Wei: young general with a topknot and a small gold crown, dark armor with a green scarf and cape, holding a long spear"
+  },
+  "pangtong": {
+    "cat": "strategist",
+    "name": "방통",
+    "concept": "방통-공격.png",
+    "look": "Pang Tong: scholar with a wide straw hat and a cloth over his mouth, green robe, holding a long horsetail whisk"
+  },
+  "madai": {
+    "cat": "cavalry",
+    "name": "마대",
+    "concept": "마대-공격.png",
+    "look": "Ma Dai: young cavalry general, silver helmet with a white plume, green cape, light armor, holding a sword"
+  },
+  "yanyan": {
+    "cat": "bow",
+    "name": "엄안",
+    "concept": "엄안-공격.png",
+    "look": "Yan Yan: old general with a long white beard and grey hair in a topknot, green armor and cape, holding a bow"
+  },
+  "fazheng": {
+    "cat": "strategist",
+    "name": "법정",
+    "concept": "법정-공격.png",
+    "look": "Fa Zheng: strategist with a black headband, dark blue robe with gold trim, holding a white feather fan"
+  },
+  "sunquan": {
+    "cat": "bow",
+    "name": "손권",
+    "concept": "손권-공격.png",
+    "look": "Sun Quan: young lord with a red and gold crown with two tall pheasant feathers, red and gold armor, red cape, holding a bow"
+  },
+  "zhoutai": {
+    "cat": "sword",
+    "name": "주태",
+    "concept": "주태-공격.png",
+    "look": "Zhou Tai: rugged scarred general, gold helmet with a red plume, gold and dark armor, holding a sword"
+  },
+  "huanggai": {
+    "cat": "sword",
+    "name": "황개",
+    "concept": "황개-공격.png",
+    "look": "Huang Gai: old general with a white beard, dark teal helmet and armor, holding a spiked iron mace"
+  },
+  "lingtong": {
+    "cat": "spear",
+    "name": "능통",
+    "concept": "능통-공격.png",
+    "look": "Ling Tong: young general with a red helmet and a long ponytail, red armor, holding a spear"
+  },
+  "sunshangxiang": {
+    "cat": "bow",
+    "name": "손상향",
+    "concept": "손상향-공격.png",
+    "look": "Sun Shangxiang: young woman archer, blue headband with a gold ornament, black hair in a high ponytail, blue and red armor, holding a bow"
+  },
+  "jiaxu": {
+    "cat": "strategist",
+    "name": "가후",
+    "concept": "가후-공격.png",
+    "look": "Jia Xu: middle-aged strategist with a tall black hat and a mustache, dark navy robe with gold trim, holding a horsetail whisk"
+  },
+  "huaxiong": {
+    "cat": "sword",
+    "name": "화웅",
+    "concept": "화웅-공격.png",
+    "look": "Hua Xiong: big brutal general, dark horned helmet with a red plume, black armor and red cape, holding a broadsword"
+  },
+  "gaoshun": {
+    "cat": "spear",
+    "name": "고순",
+    "concept": "고순-공격.png",
+    "look": "Gao Shun: grim general in a dark steel helmet with a pink-purple plume, purple and steel armor, holding a spear"
+  },
+  "zhangxiu": {
+    "cat": "spear",
+    "name": "장수",
+    "concept": "장수-공격.png",
+    "look": "Zhang Xiu: general in a dark blue helmet with a plume, navy lamellar armor, dark blue cape, holding a spear"
+  },
+  "wenchou": {
+    "cat": "cavalry",
+    "name": "문추",
+    "concept": "문추-공격.png",
+    "look": "Wen Chou: fierce bearded general, steel helmet with a green plume, green and gold armor, holding a spear"
+  },
+  "mateng": {
+    "cat": "cavalry",
+    "name": "마등",
+    "concept": "마등-공격.png",
+    "look": "Ma Teng: weathered bearded general, fur-trimmed helmet, brown leather and fur armor, holding a sword"
+  },
+  "zhangren": {
+    "cat": "bow",
+    "name": "장임",
+    "concept": "장임-공격.png",
+    "look": "Zhang Ren: general in a steel helmet with a plume, dark lamellar armor, red cape, holding a bow"
+  },
+  "huangzu": {
+    "cat": "bow",
+    "name": "황조",
+    "concept": "황조-공격.png",
+    "look": "Huang Zu: general with a mustache, steel helmet with a gold bird crest, blue and gold armor, red cape, holding a bow"
+  },
+  "chengong": {
+    "cat": "strategist",
+    "name": "진궁",
+    "concept": "진궁-공격.png",
+    "look": "Chen Gong: strategist with a black official hat and a beard, black and purple robe, holding a white folding fan"
   }
 }

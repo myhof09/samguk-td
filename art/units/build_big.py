@@ -59,10 +59,12 @@ def fit_units(a, target, neck):
     return out
 
 
-def dark_eyes_units(a, uid):
+def dark_eyes_units(a, uid, new=False):
     """build_units.dark_eyes on the padded canvas, with the face box the old build used (measured on the current
-    64x64 sprite: the restored hat tops would move a face box found on the padded sprite)."""
-    fb = bu.face_box(np.asarray(Image.open(old_path(uid)).convert("RGBA")))
+    64x64 sprite: the restored hat tops would move a face box found on the padded sprite). A new general (no old
+    sprite): the face box of the built sprite's old-frame part."""
+    cur = a[P:P + N0, P:P + N0] if new else np.asarray(Image.open(old_path(uid)).convert("RGBA"))
+    fb = bu.face_box(cur)
     if fb is None:
         return a
     import colorsys
@@ -104,7 +106,7 @@ def build_unit(uid, c):
             for x in range(x0 + P, x1 + P + 1):
                 if a[y, x, 3] and 10 <= bu.hls(a[y, x, :3])[0] <= 60 and bu.hls(a[y, x, :3])[2] > 0.15:
                     a[y, x, :3] = bv.tint(a[y, x, :3], int(uid[-1]), 40)
-    return dark_eyes_units(a, uid)
+    return dark_eyes_units(a, uid, bool(c.get("new")))
 
 
 def build_free(uid, c):
@@ -217,6 +219,15 @@ def main():
         if c is not None and c.get("free") and "metrics" in c:  # a new general with no old 64x64 sprite (이순신)
             built[uid], metrics[uid] = build_free(uid, c), c["metrics"]
             continue
+        if c is not None and not os.path.exists(path_of(uid)) and not os.path.exists(os.path.join(HERE, "old64", "generals", f"{uid}.png")):
+            # a new general (2026-10-27): the same build as the others; the renderer's box = its old-frame part
+            a = build_unit(uid, c)
+            built[uid], metrics[uid] = a, old_metrics(a[P:P + N0, P:P + N0])
+            continue
+        if c is not None and c.get("new"):
+            a = build_unit(uid, c)
+            built[uid], metrics[uid] = a, old_metrics(a[P:P + N0, P:P + N0])
+            continue
         cur = np.asarray(Image.open(old_path(uid)).convert("RGBA"))
         if cur.shape[0] != N0:
             raise SystemExit(f"{uid}: current sprite is not 64x64 (run on the 64x64 originals)")
@@ -254,7 +265,7 @@ def sheets():
             cols = max(len(r) for r in rows)
             im = Image.new("RGB", (8 + cols * (cw + gap), 30 + len(rows) * (BIG * k + 24)), (58, 82, 62))
             d = ImageDraw.Draw(im)
-            d.text((8, 8), f"{'병사 15종' if kind == 'soldiers' else '장수 30종'} {BIG}x{BIG} ({k}x) · 빨강 = 이전 64x64 틀", fill=(255, 255, 255), font=font)
+            d.text((8, 8), f"{'병사 15종' if kind == 'soldiers' else '장수 52종'} {BIG}x{BIG} ({k}x) · 빨강 = 이전 64x64 틀", fill=(255, 255, 255), font=font)
             for r, ids in enumerate(rows):
                 for i, uid in enumerate(ids):
                     a = Image.open(path_of(uid)).convert("RGBA")
