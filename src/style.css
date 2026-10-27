@@ -1878,3 +1878,16 @@ body.on-title #hud, body.on-title .chatpanel { display: none; }
 .chip.synchip { background: rgba(255, 213, 79, 0.18); border-color: #ffd54f; }
 .chip.synchip b { color: #ffd54f; }
 .chip.synchip small { margin-left: 3px; color: #e8d8a8; font-size: 10px; }
+
+/* 4-player map: 황군 (yellow) and 녹군 (green), like teamA / teamB */
+.teamC { color: #ffe066; }
+.teamD { color: #6fdc8c; }
+.hanji .teamC { color: #8a6d00; }
+.hanji .teamD { color: #2e7d32; }
+.meter .t2 .mbar span { background: #d4a52a; }
+.meter .t3 .mbar span { background: #2f9e4f; }
+.meter .t2 .mname { color: #ffe066; font-weight: bold; }
+.meter .t3 .mname { color: #6fdc8c; font-weight: bold; }
+/* the other team(s): one line per team (2-player: one; the 4-player map: three, stacked) */
+.otherbox { flex-direction: column; align-items: flex-end; gap: 2px; }
+.otherbox > div { display: flex; gap: 10px; align-items: baseline; }

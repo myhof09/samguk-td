@@ -30,6 +30,7 @@ import {
   kingdomCount,
 } from '../sim';
 import { NET, SEAT_NAMES } from '../net/protocol';
+import { TEAM_NAME, teamCls, teamLabel } from './teams';
 import type { ChatPanel } from './chat';
 import type { Client } from './client';
 import { requestMerge } from './merge';
@@ -333,27 +334,27 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   };
   let meterKey = '';
   let meterAt = 0;
-  const hist: { tick: number; d: [number, number] }[] = []; // totals over the last 10 s (DPS)
+  const hist: { tick: number; d: number[] }[] = []; // totals over the last 10 s (DPS)
   function renderMeter() {
     const s = client.sim;
     const now = performance.now();
     if (now - meterAt < 250) return; // at most 4 updates a second
     meterAt = now;
     if (hist.length && hist[hist.length - 1].tick > s.tick) hist.length = 0; // new game
-    hist.push({ tick: s.tick, d: [s.dmg.total[0], s.dmg.total[1]] });
+    hist.push({ tick: s.tick, d: [...s.dmg.total] });
     while (hist.length > 2 && s.tick - hist[1].tick >= 10 * TPS) hist.shift();
     const old = hist[0];
     const secs = Math.max(1, (s.tick - old.tick) / TPS);
-    const dps = [0, 1].map((t) => (s.dmg.total[t] - old.d[t]) / secs);
+    const dps = s.dmg.total.map((v, t) => (v - (old.d[t] ?? 0)) / secs);
     const val = prefs.meterAll ? s.dmg.total : s.dmg.round;
-    const max = Math.max(1, val[0], val[1]);
+    const max = Math.max(1, ...val);
     const head = `<b>피해량</b>${prefs.meterOpen ? `<span class="mtabs"><i data-tab="round" class="${prefs.meterAll ? '' : 'on'}">이번 라운드</i><i data-tab="all" class="${prefs.meterAll ? 'on' : ''}">전체</i></span>` : ''}<span class="mtog">${prefs.meterOpen ? '▾' : '▴'}</span>`;
     const body = prefs.meterOpen
-      ? ([0, 1] as const)
-          .map((t) => {
+      ? s.dmg.total
+          .map((_, t) => {
             const top = topGenerals(s.dmg.byDef[t], 1)[0];
-            return `<div class="mrow t${t}"><span class="mname">${t ? '청군' : '홍군'}</span><span class="mbar"><span style="width:${(val[t] / max) * 100}%"></span></span><b>${fmtDmg(val[t])}</b><small>${fmtDmg(dps[t])}/s</small></div>${
-              s.phase === 'won' || s.phase === 'lost' ? `<div class="mtop">${t ? '청군' : '홍군'} 최고: ${top ? getDef(top).name : '-'}</div>` : ''
+            return `<div class="mrow t${t}"><span class="mname">${TEAM_NAME[t]}</span><span class="mbar"><span style="width:${(val[t] / max) * 100}%"></span></span><b>${fmtDmg(val[t])}</b><small>${fmtDmg(dps[t])}/s</small></div>${
+              s.phase === 'won' || s.phase === 'lost' ? `<div class="mtop">${TEAM_NAME[t]} 최고: ${top ? getDef(top).name : '-'}</div>` : ''
             }`;
           })
           .join('')
@@ -527,8 +528,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     };
     return b;
   });
-  const botBtns = ([0, 1] as TeamId[]).map((team) => {
-    const b = el('button', '', `${team === 0 ? 'A' : 'B'}봇`);
+  const botBtns = client.sim.teams.map((_, team) => {
+    const b = el('button', '', `${client.mode === 4 ? TEAM_NAME[team].slice(0, 1) : team === 0 ? 'A' : 'B'}봇`);
     b.onclick = () => (client.auto[team] = !client.auto[team]);
     return b;
   });
@@ -621,7 +622,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
           'round',
         );
       else if (e.e === 'cleared') client.addLog('60라운드 클리어! 천하를 지켰습니다 — 몽고군이 몰려옵니다', 'good');
-      else if (e.e === 'draw' && getDef(e.def).tier >= 3) client.addLog(`${e.team === 0 ? 'A' : 'B'}팀 뽑기: ${TIER_KO[getDef(e.def).tier]} ${getDef(e.def).name}!`, 'good');
+      else if (e.e === 'draw' && getDef(e.def).tier >= 3) client.addLog(`${teamLabel(e.team, client.mode === 4)} 뽑기: ${TIER_KO[getDef(e.def).tier]} ${getDef(e.def).name}!`, 'good');
       else if (e.e === 'refund' && e.team === client.team) {
         const who = client.net?.players.find((p) => p.seat === e.seat)?.nick ?? SEAT_NAMES[e.seat];
         client.addLog(`${who}: ${GROUP_KO[e.group]} 강화 되돌림 Lv${e.level + 1}→${e.level} (+${e.coins}원)`, 'warn');
@@ -631,7 +632,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
         for (const d of e.results) n.set(getDef(d).tier, (n.get(getDef(d).tier) ?? 0) + 1);
         const out = [...n].sort((a, b) => a[0] - b[0]).map(([t, k]) => `${TIER_KO[t]} ${k}`).join(', ');
         client.addLog(`${TIER_KO[e.tier]} 합성: ${e.results.length}쌍 → ${out}`, 'good');
-      } else if (e.e === 'merge') client.addLog(`${e.team === 0 ? 'A' : 'B'}팀 합성: ${getDef(e.from).name} → ${TIER_KO[getDef(e.to).tier]} ${getDef(e.to).name}`, 'good');
+      } else if (e.e === 'merge') client.addLog(`${teamLabel(e.team, client.mode === 4)} 합성: ${getDef(e.from).name} → ${TIER_KO[getDef(e.to).tier]} ${getDef(e.to).name}`, 'good');
       else if (e.e === 'reject') client.addLog(`좌석 ${e.seat}: ${e.reason}`, 'warn');
       else if (e.e === 'leak') client.addLog(`성 피해 -${e.damage}`, 'bad');
     }
@@ -645,13 +646,13 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const synergyChips = (s: Client['sim']) => {
     const S = BALANCE.synergy;
     let out = '';
-    for (const t of [0, 1] as const)
+    for (let t = 0; t < s.teams.length; t++)
       for (const k of S.kingdoms) {
         const n = kingdomCount(s, t, k);
         if (n < S.from) continue;
         const pct = Math.round(n * S.perGeneral * 100);
         const what = S.effect[k] === 'crit' ? `치명 ${pct}%` : `${SYN_LABEL[S.effect[k]]} +${pct}%`;
-        out += `<span class="chip synchip" title="${t ? '청군' : '홍군'} 필드의 ${k} 장수 ${n}명: 맵의 모든 유닛에 적용"><i>${k} 진영 보너스</i><b>${what}</b><small>${t ? '청' : '홍'} ${n}명</small></span>`;
+        out += `<span class="chip synchip" title="${TEAM_NAME[t]} 필드의 ${k} 장수 ${n}명: 맵의 모든 유닛에 적용"><i>${k} 진영 보너스</i><b>${what}</b><small>${TEAM_NAME[t].slice(0, 1)} ${n}명</small></span>`;
       }
     return out;
   };
@@ -664,7 +665,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const team = client.team;
     const T = s.teams[team];
     document.body.classList.toggle('spectating', spectating);
-    hud.classList.toggle('teamB', team === 1); // my bar under my board: A left, B right
+    hud.classList.toggle('teamB', client.mode !== 4 && team === 1); // my bar under my board: A left, B right
     leaveBtn.style.display = net ? '' : 'none';
     {
       const canVote = playing || (!net && s.phase === 'running');
@@ -716,7 +717,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       (paused ? '<span class="chip warnchip">일시정지</span>' : '') +
       (speed !== 1 ? `<span class="chip">x${speed}</span>` : '') +
       (net && !net.open ? '<span class="chip warnchip">재접속 중</span>' : '') +
-      (spectating ? `<span class="chip specchip">관전 중 · ${team === 0 ? 'A' : 'B'}팀</span>` : '');
+      (spectating ? `<span class="chip specchip">관전 중 · ${teamLabel(team, client.mode === 4)}</span>` : '');
 
     // my (or the watched) team's bar
     const barN = barracksOf(s, team).filter(Boolean).length;
@@ -730,7 +731,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
           .map((p) => `${p!.nick}${p!.online ? '' : '(끊김)'}`)
           .join(' · ')
       : '';
-    barHead.innerHTML = `<b class="team${team === 0 ? 'A' : 'B'}">${team === 0 ? 'A' : 'B'}팀</b> <span class="dim">${who || (spectating ? '' : '내 팀')}</span>`;
+    barHead.innerHTML = `<b class="${teamCls(team)}">${teamLabel(team, client.mode === 4)}</b> <span class="dim">${who || (spectating ? '' : '내 팀')}</span>`;
     coins.innerHTML = `<b class="coin">${T.coins}</b><i>원</i>`;
     coins.title = `적을 처치하면 골드 획득 (다음 1원까지 ${100 - (T.coinFrac ?? 0)}%)`;
     const waiting = T.rewards ?? [];
@@ -785,10 +786,15 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       }
     }
 
-    // other team: coins, kills, field only
-    const ot = (1 - team) as TeamId;
-    const oField = s.units.filter((u) => u.team === ot && u.cell >= 0).length;
-    other.innerHTML = `<b class="team${ot === 0 ? 'A' : 'B'}">${ot === 0 ? 'A' : 'B'}팀</b><span><i>코인</i> <b class="coin">${s.teams[ot].coins}</b></span><span><i>처치</i> ${s.kills[ot]}</span><span><i>필드</i> ${oField}</span>`;
+    // the other team(s): coins, kills, field only
+    other.innerHTML = s.teams
+      .map((_, ot) => ot)
+      .filter((ot) => ot !== team)
+      .map((ot) => {
+        const oField = s.units.filter((u) => u.team === ot && u.cell >= 0).length;
+        return `<div><b class="${teamCls(ot)}">${teamLabel(ot, client.mode === 4)}</b><span><i>코인</i> <b class="coin">${s.teams[ot].coins}</b></span><span><i>처치</i> ${s.kills[ot]}</span><span><i>필드</i> ${oField}</span></div>`;
+      })
+      .join('');
 
     // chat (net only), collapsible
     chatDock.style.display = net ? '' : 'none';

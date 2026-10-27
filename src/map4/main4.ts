@@ -130,6 +130,7 @@ export function startMap4() {
     <button data-z="0" class="m4all">전체 보기</button>
     <button data-s="1" class="m4speed">x1</button><button data-s="4" class="m4speed">x4</button>
     <button class="m4info">수치</button>
+    <button class="m4play">연습해 보기</button>
     <button class="m4back">돌아가기</button>`;
   document.body.append(bar);
   const info = document.createElement('div');
@@ -184,6 +185,7 @@ export function startMap4() {
       bar.querySelectorAll('.m4speed').forEach((x) => x.classList.toggle('on', x === b));
     } else if (b.classList.contains('m4info')) info.hidden = !info.hidden;
     else if (b.classList.contains('m4back')) location.href = location.pathname; // back to the game's title
+    else if (b.classList.contains('m4play')) location.href = `${location.pathname}?coop4`; // play it: zone 1, bots in 2-4
   });
   const params = new URLSearchParams(location.search);
   const startZone = Number(params.get('zone') ?? 1);

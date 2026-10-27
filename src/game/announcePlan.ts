@@ -52,7 +52,7 @@ export function revealsFromEvents(ev: SimEvent[]): Reveal[] {
 export function planAnnouncements(reveals: Reveal[], short = false): Announce[] {
   const dur = short ? ANNOUNCE_MS.short : ANNOUNCE_MS;
   const out: Announce[] = [];
-  for (const team of [0, 1] as TeamId[]) {
+  for (const team of [...new Set(reveals.map((r) => r.team))].sort((a, b) => a - b) as TeamId[]) {
     const mine = reveals.filter((r) => r.team === team);
     const rares = mine.filter((r) => r.tier === RARE).map((r) => r.def);
     if (rares.length) out.push({ kind: 'rare', team, defs: rares, ms: dur.rare });

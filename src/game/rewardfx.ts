@@ -4,6 +4,7 @@
 // their own team's roll, spectators (and solo practice) both. The game keeps running; a catch-up replay emits no
 // events, so nothing plays then.
 
+import { TEAM_NAME } from './teams';
 import { BALANCE, CATEGORIES } from '../../config/balance';
 import { getDef, GENERALS_BY_TIER, soldierKey, type SimEvent } from '../sim';
 import { audio } from './audio';
@@ -48,7 +49,8 @@ export function mountRewardFx(client: Client, stage: HTMLElement) {
   client.onEvents((ev: SimEvent[]) => {
     for (const e of ev) {
       if (e.e !== 'reward') continue;
-      const mineOnly = !!client.net && !client.spectating;
+      // a player sees their own team's roll (the 4-player practice too: three bots); spectators / 2P solo every team
+      const mineOnly = (!!client.net && !client.spectating) || client.mode === 4;
       if (mineOnly && e.team !== client.team) continue;
       spin(e.team, e.def, e.round, e.waiting);
     }
@@ -60,7 +62,7 @@ export function mountRewardFx(client: Client, stage: HTMLElement) {
     box.className = `rf-box ${team ? 'rf-b' : 'rf-a'}`;
     const items: string[] = [];
     for (let i = 0; i < STOP_AT + 4; i++) items.push(i === STOP_AT ? def : filler(round));
-    box.innerHTML = `<div class="rf-title">${team ? '청군' : '홍군'} 보스 처치 보상</div>
+    box.innerHTML = `<div class="rf-title">${TEAM_NAME[team]} 보스 처치 보상</div>
       <div class="rf-window"><div class="rf-strip">${items
         .map((k) => {
           const p = portraitOf(k);

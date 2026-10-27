@@ -7,6 +7,7 @@
 //   ancient dim + large glowing sprite + the line in brush calligraphy (KCC안중근체) and the 漢文, drum + gong,
 //           a light shake, ~4 s (효과 줄이기: no dim, no shake)
 
+import { TEAM_NAME, teamCls } from './teams';
 import type { Client } from './client';
 import { audio } from './audio';
 import { prefs } from './prefs';
@@ -42,7 +43,7 @@ export function mountAnnouncer(client: Client, stage: HTMLElement, game: HTMLEle
 
   const who = (team: number) => {
     const p = client.net?.players.find((x) => x.seat === team + 1);
-    return p?.nick ?? (team ? '청군' : '홍군');
+    return p?.nick ?? TEAM_NAME[team];
   };
 
   client.onEvents((ev) => {
@@ -77,7 +78,7 @@ export function mountAnnouncer(client: Client, stage: HTMLElement, game: HTMLEle
   function show(it: Announce) {
     const el = document.createElement('div');
     el.style.setProperty('--ms', `${it.ms}ms`);
-    const team = `<span class="${it.team ? 'teamB' : 'teamA'}">${esc(who(it.team))}</span>`;
+    const team = `<span class="${teamCls(it.team)}">${esc(who(it.team))}</span>`;
     const def = it.defs[0];
     const g = getDef(def);
     const q = quoteOf(def);

@@ -2,6 +2,7 @@
 // the ways out: 한 판 더, 로비로, 대문으로, 내 기록. Built from the local (deterministic) state, the same on
 // every client.
 
+import { TEAM_NAME, teamCls } from './teams';
 import { BALANCE } from '../../config/balance';
 import { seasonLabel } from '../net/season';
 import { getDef, type SimState } from '../sim';
@@ -14,7 +15,7 @@ export interface ResultInfo {
   won: boolean; // CLEAR (round 60 survived); 완전 정복 = the sim ended 'won' (round 70)
   round: number;
   reason?: string; // abandoned / surrender / timeout / stuck ('' = played out)
-  names?: [string, string]; // 홍군 / 청군 player names (room games)
+  names?: string[]; // player names by team (room games)
   notRecorded?: boolean; // I joined mid-game: this game is not recorded for me
 }
 
@@ -42,11 +43,11 @@ export function closeResult() {
 
 export function showResult(s: SimState, info: ResultInfo, act: ResultActions) {
   closeResult();
-  const team = (t: 0 | 1) => {
+  const team = (t: number) => {
     const top = topGenerals(s.dmg.byDef[t], 1)[0];
     const name = info.names?.[t];
-    return `<div class="rteam ${t ? 'teamB' : 'teamA'}">
-      <b>${t ? '청군' : '홍군'}</b>${name ? ` <span class="rname">${esc(name)}</span>` : ''}
+    return `<div class="rteam ${teamCls(t)}">
+      <b>${TEAM_NAME[t]}</b>${name ? ` <span class="rname">${esc(name)}</span>` : ''}
       <div>팀 피해량 <b class="rdmg">${fmtDmg(s.dmg.total[t])}</b></div>
       <div>최고 장수 <b>${top ? esc(getDef(top)?.name ?? '-') : '-'}</b>${top ? ` <small>(${fmtDmg(s.dmg.byDef[t][top] ?? 0)})</small>` : ''}</div>
     </div>`;
@@ -66,7 +67,7 @@ export function showResult(s: SimState, info: ResultInfo, act: ResultActions) {
       ${info.reason && WHY[info.reason] ? `<p class="dim">${WHY[info.reason]}</p>` : ''}
       ${info.notRecorded ? '<p class="warn">중간 참여한 판은 기록되지 않습니다</p>' : ''}
       <p>도달 라운드 <b>${info.round}</b>${info.names && seasonLabel() ? ` · <span class="seasonchip">${seasonLabel()}</span>` : ''}</p>
-      <div class="rteams">${team(0)}${team(1)}</div>
+      <div class="rteams">${s.teams.map((_, t) => team(t)).join('')}</div>
       <div class="rbtns">
         <button class="lgo" data-a="again">한 판 더</button>
         <button class="wbtn" data-a="lobby">로비로</button>
