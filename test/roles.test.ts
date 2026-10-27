@@ -48,7 +48,11 @@ describe('category roles', () => {
       const r = BALANCE.units.byCategory[c];
       // enemy is a sword: counter multiplier vs sword applies
       const counter = c === 'sword' ? 1 : BALANCE.counter[2];
-      expect(hit?.amount).toBe(Math.max(1, Math.round(BALANCE.units.attackByTier[0] * r.dpsRatio * r.cooldown * BALANCE.units.categoryMult[c] * counter)));
+      // tier power: DPS x tierDps; the faster cooldown (whole ticks) is made up for in each hit
+      const oldTicks = Math.round(r.cooldown * 20);
+      const newTicks = Math.round((r.cooldown * 20) / BALANCE.units.tierSpeed[0]);
+      const tier = (BALANCE.units.tierDps[0] * newTicks) / oldTicks;
+      expect(hit?.amount).toBe(Math.max(1, Math.round(BALANCE.units.attackByTier[0] * r.dpsRatio * r.cooldown * BALANCE.units.categoryMult[c] * tier * counter)));
       expect(e.hp).toBeLessThan(e.maxHp);
     }
   });

@@ -281,7 +281,7 @@ describe('generals: rare', () => {
     run(s, 1);
     expect(e.dist).toBeLessThan(before);
     const d = getDef(g('허저'));
-    expect(cooldownTicks(d)).toBe(Math.round(BALANCE.units.byCategory.sword.cooldown * SK.xuchu.cooldownMult * TPS));
+    expect(cooldownTicks(d)).toBe(Math.round((BALANCE.units.byCategory.sword.cooldown * SK.xuchu.cooldownMult * TPS) / BALANCE.units.tierSpeed[d.tier]));
   });
 
   it('위연 자오곡 기습: targets the highest HP and +30% vs rare and above', () => {

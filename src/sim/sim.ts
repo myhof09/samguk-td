@@ -280,11 +280,20 @@ export function unitAttack(s: SimState, u: Unit, def = unitDef(u)): number {
   const c = BALANCE.units.byCategory[def.category];
   // damage per hit: tier DPS * role ratio * seconds per hit * tuned category multiplier
   const perHit = BALANCE.units.attackByTier[def.tier] * c.dpsRatio * c.cooldown * BALANCE.units.categoryMult[def.category];
-  return perHit * upg;
+  // tier power: DPS x tierDps exactly; the faster cooldown (whole ticks) is made up for in each hit's damage
+  const hitMult = (BALANCE.units.tierDps[def.tier] * baseTicks(def, BALANCE.units.tierSpeed[def.tier])) / baseTicks(def, 1);
+  return perHit * hitMult * upg;
+}
+
+/** Ticks between attacks without haste, at a tier speed factor (1 = the old cooldowns). */
+function baseTicks(def: UnitDef, tierSpeed: number): number {
+  const speed = (def.skill === 'xiahouyuan' ? 1 + BALANCE.skills.xiahouyuan.speed : 1) * tierSpeed;
+  const slow = def.skill === 'xuchu' ? BALANCE.skills.xuchu.cooldownMult : 1;
+  return Math.max(1, Math.round((BALANCE.units.byCategory[def.category].cooldown * slow * TPS) / speed));
 }
 
 export function cooldownTicks(def: UnitDef, u?: Unit): number {
-  let speed = def.skill === 'xiahouyuan' ? 1 + BALANCE.skills.xiahouyuan.speed : 1;
+  let speed = (def.skill === 'xiahouyuan' ? 1 + BALANCE.skills.xiahouyuan.speed : 1) * BALANCE.units.tierSpeed[def.tier];
   if (u?.hasteTicks) speed *= 1 + BALANCE.skills.caocao.haste;
   const slow = def.skill === 'xuchu' ? BALANCE.skills.xuchu.cooldownMult : 1;
   return Math.max(1, Math.round((BALANCE.units.byCategory[def.category].cooldown * slow * TPS) / speed));

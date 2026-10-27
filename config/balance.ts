@@ -78,6 +78,10 @@ export const BALANCE = {
     // attackByTier * dpsRatio * cooldown * categoryMult (then upgrades, skills, counters)
     attackByTier: [1000, 3000, 9000, 27000, 81000, 324000],
     sellRefundByTier: [1, 2, 3, 8, 20, 50],
+    // 2026-10-27: tiers 일반..전설 attack 1.14x faster and DPS x1.30 (each hit's damage corrects the cooldown's
+    // rounding to whole ticks, so DPS is exactly x1.30); 고대: hits x0.80, speed unchanged
+    tierSpeed: [1.14, 1.14, 1.14, 1.14, 1.14, 1],
+    tierDps: [1.3, 1.3, 1.3, 1.3, 1.3, 0.8],
     // Roles (cooldown s, range tiles). melee = road-side cells only.
     byCategory: {
       sword: { cooldown: 0.6, range: 1.5, melee: true, dpsRatio: 1.5 }, // fast hits, top single-target DPS
