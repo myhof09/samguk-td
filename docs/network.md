@@ -13,7 +13,7 @@
 - The DO never runs the sim. On start it picks one seed and broadcasts it; every client builds the same sim.
 - Client → room: `{t:'cmd', tick: myTick + 3, cmd}` (draw, place/move, store, merge, sell, upgrade, autoMerge).
   The room overwrites `cmd.seat` with the sender's seat, rejects a command naming the other team's seat, clamps the tick to `[upTo+1, upTo+40]`, and keeps arrival order.
-- The room has no clock (since 2026-10-27): during a game it seals ticks whenever a message arrives (`20 tps × speed` × elapsed time) and broadcasts ONE `turn` message per seal: `{upTo, cmds:[[tick, cmd]...]}`. Seated players send a heartbeat (`hb`) every 0.5 s, spectators every 1 s only while no seated player is online (from a Web Worker timer, so background tabs are not throttled). Clients only simulate ticks ≤ upTo (catching up faster when behind). The sim itself still rejects acting on another team's units.
+- The room has no clock (since 2026-10-27): during a game it seals ticks whenever a message arrives (`20 tps × speed` × elapsed time) and broadcasts ONE `turn` message per seal: `{upTo, cmds:[[tick, cmd]...]}`. A command is sealed the moment it arrives (its tick = max(sender tick + 3, sealed + 1); only the sealed edge moves ahead, never the clock). While nobody acts, the host sends a heartbeat (`hb`) on a fixed 150 ms cadence (its own messages count); another seated player only if no turn came for 1 s; spectators every 0.5 s only while no seated player is online (Web Worker timer, so background tabs are not throttled). Clients only simulate ticks ≤ upTo: they hurry (2x) to their own sealed command, slow down (to 0.7x) when fewer than 3 sealed ticks are left instead of stopping, and speed up (1.25x) above 6. View-only feedback while a command is on its way: `Client.pendingCmds` (뽑는 중, placeholder cell, dimmed unit). The sim itself still rejects acting on another team's units.
 - Desync check: at every tick divisible by 200 each client sends `hashState()`; when all seated online players reported and the hashes differ, the room asks the host for a snapshot and sends it with the commands since then to the others (`load`).
 - Reconnect: the host uploads a full snapshot every 1200 ticks (kept in DO memory). A returning pid gets `resume` = latest snapshot (or the seed) + all sealed commands since, and fast-forwards. A player who leaves keeps their seat; the teammate plays on (team state is shared).
 - Speed x2 only when every seated online player voted x2. Pause by any player, auto-resume after 60 s (any player can resume earlier).
@@ -133,6 +133,20 @@ Requests (incoming WebSocket messages bill 20:1): heartbeats 2 players × 2/s = 
 ≈ 17,300 billed; + commands ≈ 7,000; + connects / lobby ≈ 3,600 → ≈ 28,000 per busy room, **≈ 55,000/day for both
 rooms busy all day** (free 100,000). Only chat at the rate limit all day in both rooms (spectators 30 × 1 line / 3 s,
 players 1 line / s) would pass 100k (≈ +104,000).
+
+## Responsiveness (2026-10-27, `scripts/latency.ts`: press -> command run in each client's sim)
+| | sealed (A) | runs on A (acting) | runs on B |
+|---|---|---|---|
+| old 150 ms room clock (5f95160), local | 106 ms | 196 ms | 196 ms |
+| no clock, 0.5 s heartbeats (65d51fa), local | 225 ms | 511 ms | 511 ms |
+| no clock, 0.5 s heartbeats, **live** | 286 ms | **526 ms** | 495 ms |
+| seal on command + host beat 150 ms (393b30e), local | 15 ms | 150 ms | 318 ms |
+| same, **live** | 150 ms | **271 ms** | 450 ms |
+Live from Korea the Worker's workers.dev host is served by the **LAX** edge (TCP connect ≈ 145 ms; the Pages site
+itself is served from ICN), and the rooms run in **SJC** (방 1) / **LAX** (방 2) (`/room?where=1&room=N`). That round
+trip is now most of the remaining delay; the press itself shows at once (button press, 뽑는 중, placeholder cell).
+Cost: the same 183 s two-bot game = 0.73 GB-s (933 requests, ~5 incoming messages/s) → ≈ 10 GB-s per full game,
+≈ 50,000 billed requests/day with both rooms busy all day.
 
 ## Room rules (per room; originally single-room mode)
 - Each game room (Durable Object `MAIN` / `MAIN-2`, path `/room?room=1|2`) has 2 seats (홍군, 청군), up to 30 spectators. The start screen (Lobby DO, `/lobby`, push-only) shows its status: waiting with free seats, or playing; spectators; queue.
