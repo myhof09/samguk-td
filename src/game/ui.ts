@@ -4,6 +4,7 @@
 // help windows. Developer controls only with ?dev=1. Reads sim state, sends commands through the client.
 
 import { mountAnnouncer } from './announce';
+import { mountRewardFx } from './rewardfx';
 import { drawPortrait, ICON, unitCardHtml } from './unitcard';
 import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, type Category } from '../../config/balance';
 import {
@@ -79,11 +80,19 @@ const BOSS_WARN_ROUNDS = 3; // the boss line and the counter highlight start thi
 /** "3라운드 뒤 보스", "2라운드 뒤 보스", "다음 보스", "보스" (alive). */
 const bossLabel = (inRounds: number) => (inRounds === 0 ? '보스' : inRounds === 1 ? '다음 보스' : `${inRounds}라운드 뒤 보스`);
 
+/** "보스 처치 보상 (두 팀 각각 1명): 정예 60% · 희귀 30% · 전설 10%" (tooltip of the boss preview). */
+export function bossRewardText(round: number): string {
+  const w = BALANCE.bossReward[round];
+  if (!w) return '보스 처치 보상: 없음 (마지막 보스)';
+  const names = ['일반', '숙련', '정예 병사', '희귀 장수', '전설 장수', '고대 장수'];
+  return `보스 처치 보상 (두 팀 각각 1명): ${w.map((p, t) => (p ? `${names[t]} ${p}%` : '')).filter(Boolean).join(' · ')}`;
+}
+
 function bossLine(s: Client['sim']): string {
   const b = bossAhead(s, BOSS_WARN_ROUNDS);
   if (!b) return '';
   const good = countersOf(b.category).map((c) => `${catSpan(c)} <b class="up2">+${Math.round((counterMultiplier(c, b.category, true) - 1) * 100)}%</b>`);
-  return `<div class="bossline">${bossLabel(b.inRounds)}: <b>${BOSS_NAME[b.round] ?? ''}</b> (${catSpan(b.category)}) — 유리: ${good.join(', ')}</div>`;
+  return `<div class="bossline" title="${bossRewardText(b.round)}">${bossLabel(b.inRounds)}: <b>${BOSS_NAME[b.round] ?? ''}</b> (${catSpan(b.category)}) — 유리: ${good.join(', ')}</div>`;
 }
 
 const ENEMY_TIER_KO: Record<string, string> = { normal: '일반', rare: '희귀', elite: '정예', legend: '전설', boss: '보스' };
@@ -144,6 +153,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const hud = document.getElementById('hud')!;
   const game = document.getElementById('game')!;
   mountAnnouncer(client, document.getElementById('stage')!, game);
+  mountRewardFx(client, document.getElementById('stage')!);
   // the map canvas cannot take focus: clicking it releases a text field (chat), so the hotkeys work again
   game.addEventListener('pointerdown', () => {
     const a = document.activeElement;
@@ -690,7 +700,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     barHead.innerHTML = `<b class="team${team === 0 ? 'A' : 'B'}">${team === 0 ? 'A' : 'B'}팀</b> <span class="dim">${who || (spectating ? '' : '내 팀')}</span>`;
     coins.innerHTML = `<b class="coin">${T.coins}</b><i>원</i>`;
     coins.title = `적을 처치하면 골드 획득 (다음 1원까지 ${100 - (T.coinFrac ?? 0)}%)`;
-    stats.innerHTML = `중앙 <b class="${center >= BALANCE.center.maxUnitsPerTeam ? 'warn' : ''}">${center}/${BALANCE.center.maxUnitsPerTeam}</b> · 병영 ${barN}/${BALANCE.team.barracksSlots}<br>처치 ${s.kills[team]} · 필드 ${field}`;
+    const waiting = T.rewards ?? [];
+    stats.innerHTML =
+      `중앙 <b class="${center >= BALANCE.center.maxUnitsPerTeam ? 'warn' : ''}">${center}/${BALANCE.center.maxUnitsPerTeam}</b> · 병영 ${barN}/${BALANCE.team.barracksSlots}<br>처치 ${s.kills[team]} · 필드 ${field}` +
+      (waiting.length ? `<br><span class="good" title="병영에 빈 칸이 생기면 저절로 들어옵니다">보상 보관함: ${waiting.map((d) => getDef(d).name).join(', ')}</span>` : '');
     // a draw on its way to the room: "뽑는 중" pulse until it has run (view only)
     const drawing = client.pendingCmds.some((p) => p.cmd.t === 'draw');
     draw.classList.toggle('pending', drawing);

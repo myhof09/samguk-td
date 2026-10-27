@@ -76,6 +76,7 @@ export interface Fire {
 export interface Team {
   coins: number; // whole coins (what draws and upgrades spend)
   coinFrac: number; // + hundredths of a coin not yet whole (0..99): kill income is fixed point (addGold)
+  rewards?: string[]; // 보상 보관함: boss reward units waiting for a free barracks slot (enter automatically)
   upgrades: [number, number, number];
 }
 
@@ -161,7 +162,8 @@ export type SimEvent =
   | { e: 'round'; round: number }
   // a general's skill fired (active, proc or line/cone attack): position, optional points (x,y pairs) and radius
   | { e: 'skill'; unit: number; id: string; x: number; y: number; pts?: number[]; r?: number }
-  | { e: 'bonus'; team: TeamId; coins: number; x: number; y: number }; // 노숙's round-end coins
+  | { e: 'bonus'; team: TeamId; coins: number; x: number; y: number } // 노숙's round-end coins
+  | { e: 'reward'; team: TeamId; def: string; round: number; waiting: boolean }; // boss reward (waiting: 보상 보관함)
 
 export const GEO: MapGeo = buildMap();
 
@@ -397,6 +399,36 @@ export function rollDrawDef(s: SimState): string {
   if (tier < FIRST_GENERAL_TIER) return soldierKey(CATEGORIES[randInt(s, CATEGORIES.length)], tier);
   const pool = GENERALS_BY_TIER[tier];
   return pool[randInt(s, pool.length)].key;
+}
+
+/** A boss reward unit for `round` (BALANCE.bossReward), or null when that round gives none. */
+export function rollBossReward(s: SimState, round: number): string | null {
+  const w = BALANCE.bossReward[round];
+  if (!w) return null;
+  const tier = pickWeighted(s, w);
+  if (tier < FIRST_GENERAL_TIER) return soldierKey(CATEGORIES[randInt(s, CATEGORIES.length)], tier);
+  const pool = GENERALS_BY_TIER[tier];
+  return pool[randInt(s, pool.length)].key;
+}
+
+/** A unit into the barracks, or the 보상 보관함 when it is full (it enters by itself later). */
+function giveUnit(s: SimState, team: TeamId, def: string): boolean {
+  const slot = freeSlot(s, team);
+  if (slot < 0) {
+    (s.teams[team].rewards ??= []).push(def);
+    return false;
+  }
+  s.units.push({ id: s.nextId++, team, def, cell: -1, slot, cooldown: 0, born: s.round });
+  noteAncient(s, team, def);
+  return true;
+}
+
+/** Waiting rewards enter the barracks as slots free up (checked every tick). */
+function enterRewards(s: SimState) {
+  for (const team of [0, 1] as const) {
+    const q = s.teams[team].rewards;
+    while (q?.length && freeSlot(s, team) >= 0) giveUnit(s, team, q.shift()!);
+  }
 }
 
 export function rollMergeDef(s: SimState, from: UnitDef): string {
@@ -856,6 +888,15 @@ function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent
   } else coins = addGold(s, team, tierCoins * 100 + share);
   s.kills[team]++;
   ev.push({ e: 'kill', x: e.x, y: e.y, coins, team, tier: e.tier, ...(side ? { side } : {}) });
+  // boss of a boss round: each team rolls one free unit (sim RNG: the same on every client)
+  if (e.tier === 'boss') {
+    for (const t of [0, 1] as const) {
+      const def = rollBossReward(s, s.round);
+      if (!def) break;
+      const placed = giveUnit(s, t, def);
+      ev.push({ e: 'reward', team: t, def, round: s.round, waiting: !placed });
+    }
+  }
 }
 
 /** One hit: counters, vulnerability (strategist armor, 사마의 mark, 서황 armor break), category side effects. */
@@ -1257,6 +1298,7 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
   const ev: SimEvent[] = [];
   if (s.phase === 'lost' || s.phase === 'won') return ev;
   for (const c of commands) applyCommand(s, c, ev);
+  enterRewards(s);
 
   if (s.phase === 'prep') {
     if (s.tick >= BALANCE.rounds.prepSeconds * TPS) {

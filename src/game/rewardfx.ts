@@ -1,0 +1,88 @@
+// Boss reward roll on screen (client only: the sim already decided the unit): a slot-machine strip of portraits from
+// the round's reward table scrolls fast over the team's board, slows down and stops dead on the reward (~3 s), then
+// a tier-color flash and a sound; a general also gets the reveal announcement (src/game/announce.ts). A player sees
+// their own team's roll, spectators (and solo practice) both. The game keeps running; a catch-up replay emits no
+// events, so nothing plays then.
+
+import { BALANCE, CATEGORIES } from '../../config/balance';
+import { getDef, GENERALS_BY_TIER, soldierKey, type SimEvent } from '../sim';
+import { audio } from './audio';
+import { revealGeneral } from './announce';
+import type { Client } from './client';
+
+const PORTRAITS = import.meta.glob('../assets/portraits/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const SOLDIERS = import.meta.glob('../../art/sprites/soldiers/*_[0-9].png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const find = (urls: Record<string, string>, file: string) => Object.entries(urls).find(([p]) => p.endsWith(`/${file}`))?.[1] ?? '';
+const TIER_COLOR = ['#9e9e9e', '#3fa34d', '#2f7fd0', '#8e3fc2', '#e0a300', '#e0389f'];
+const TIER_KO = ['일반', '숙련', '정예', '희귀', '전설', '고대'];
+const ITEM = 64; // px per portrait (stage pixels)
+const STOP_AT = 24; // the reward's index in the strip
+const SPIN_MS = 2900;
+
+function portraitOf(def: string): { url: string; pixel: boolean } {
+  const d = getDef(def);
+  if (d.skill) return { url: find(PORTRAITS, `${d.skill}.webp`), pixel: false };
+  return { url: find(SOLDIERS, `${d.category}_${d.tier}.png`), pixel: true };
+}
+
+/** A random unit of the round's table (cosmetic filler for the strip: Math.random, not the sim). */
+function filler(round: number): string {
+  const w = BALANCE.bossReward[round] ?? [0, 0, 60, 30, 10, 0];
+  let r = Math.random() * w.reduce((a, b) => a + b, 0);
+  let tier = 0;
+  for (; tier < w.length; tier++) if ((r -= w[tier]) < 0) break;
+  if (tier < 3) return soldierKey(CATEGORIES[Math.floor(Math.random() * CATEGORIES.length)], Math.min(tier, 2));
+  const pool = GENERALS_BY_TIER[tier];
+  return pool[Math.floor(Math.random() * pool.length)].key;
+}
+
+export function mountRewardFx(client: Client, stage: HTMLElement) {
+  const layer = document.createElement('div');
+  layer.className = 'rewardfx';
+  stage.append(layer);
+  client.onEvents((ev: SimEvent[]) => {
+    for (const e of ev) {
+      if (e.e !== 'reward') continue;
+      const mineOnly = !!client.net && !client.spectating;
+      if (mineOnly && e.team !== client.team) continue;
+      spin(e.team, e.def, e.round, e.waiting);
+    }
+  });
+
+  function spin(team: 0 | 1, def: string, round: number, waiting: boolean) {
+    const d = getDef(def);
+    const box = document.createElement('div');
+    box.className = `rf-box ${team ? 'rf-b' : 'rf-a'}`;
+    const items: string[] = [];
+    for (let i = 0; i < STOP_AT + 4; i++) items.push(i === STOP_AT ? def : filler(round));
+    box.innerHTML = `<div class="rf-title">${team ? '청군' : '홍군'} 보스 처치 보상</div>
+      <div class="rf-window"><div class="rf-strip">${items
+        .map((k) => {
+          const p = portraitOf(k);
+          const t = getDef(k).tier;
+          return `<div class="rf-item" style="border-color:${TIER_COLOR[t]}"><img src="${p.url}" class="${p.pixel ? 'px' : ''}" alt=""></div>`;
+        })
+        .join('')}</div><div class="rf-mark"></div></div>
+      <div class="rf-name"></div>`;
+    layer.append(box);
+    const strip = box.querySelector<HTMLDivElement>('.rf-strip')!;
+    const window_ = box.querySelector<HTMLDivElement>('.rf-window')!;
+    // the reward's center under the marker (window center); a small random offset inside the item feels less robotic
+    const end = -(STOP_AT * ITEM + ITEM / 2 - window_.clientWidth / 2);
+    strip.style.transform = 'translateX(0)';
+    void strip.offsetWidth;
+    strip.style.transition = `transform ${SPIN_MS}ms cubic-bezier(0.12, 0.72, 0.08, 1)`;
+    strip.classList.add('spinning'); // motion blur while it is fast (CSS takes it off)
+    strip.style.transform = `translateX(${end}px)`;
+    const stopped = () => {
+      strip.classList.remove('spinning');
+      box.querySelector<HTMLDivElement>('.rf-name')!.innerHTML = `<b style="color:${TIER_COLOR[d.tier]}">${TIER_KO[d.tier]} ${d.name}</b>${waiting ? ' <small>보상 보관함 (병영이 비면 들어옵니다)</small>' : ''}`;
+      box.style.setProperty('--flash', TIER_COLOR[d.tier]);
+      box.classList.add('rf-done');
+      if (d.skill) revealGeneral(team, def); // the reveal announcement (and its sound)
+      else audio.play('tierup');
+      setTimeout(() => box.remove(), 1600);
+    };
+    setTimeout(stopped, SPIN_MS + 30);
+  }
+}

@@ -26,6 +26,12 @@ const objectParticle = (word: string) => {
 };
 const MAX_QUEUE = 6; // never let a backlog build up (a skipped announcement only loses its show)
 
+let pushReveal: ((team: 0 | 1, def: string) => void) | null = null;
+/** A general's reveal announcement now (boss reward, after its slot strip stops). */
+export function revealGeneral(team: 0 | 1, def: string) {
+  pushReveal?.(team, def);
+}
+
 export function mountAnnouncer(client: Client, stage: HTMLElement, game: HTMLElement) {
   const layer = document.createElement('div');
   layer.className = 'announce';
@@ -50,6 +56,12 @@ export function mountAnnouncer(client: Client, stage: HTMLElement, game: HTMLEle
     while (queue.length > MAX_QUEUE) queue.splice(queue.findIndex((q) => q.kind !== 'ancient'), 1);
     if (!playing) next();
   });
+
+  pushReveal = (team, def) => {
+    if (!prefs.reveal) return;
+    enqueue(queue, planAnnouncements([{ team, def, tier: getDef(def).tier }], prefs.revealShort));
+    if (!playing) next();
+  };
 
   function next() {
     const it = queue.shift();

@@ -63,7 +63,9 @@ function pages(): { title: string; html: string }[] {
       title: '보스',
       html: `<p>보스: ${bosses}.</p>
         <p>보스의 병과는 <b>3라운드 전</b>부터 예고됩니다 ("3라운드 뒤 보스 → 2라운드 뒤 → 다음 보스"). 그때부터 보스에게 유리한 내 유닛에 붉은 테두리가 켜집니다.</p>
-        <p>보스에게는 상성 효과가 <b>${B.boss.counterScale}배</b>입니다: 유리 ${signed(counterMultiplier('sword', 'spear', true))}, 불리 ${signed(counterMultiplier('sword', 'strategist', true))} (최소 ${Math.round(B.boss.counterFloor * 100)}%). 기절·감속 같은 제어는 ${Math.round(B.boss.controlFactor * 100)}%만 통하고 즉사는 통하지 않습니다.</p>`,
+        <p>보스에게는 상성 효과가 <b>${B.boss.counterScale}배</b>입니다: 유리 ${signed(counterMultiplier('sword', 'spear', true))}, 불리 ${signed(counterMultiplier('sword', 'strategist', true))} (최소 ${Math.round(B.boss.counterFloor * 100)}%). 기절·감속 같은 제어는 ${Math.round(B.boss.controlFactor * 100)}%만 통하고 즉사는 통하지 않습니다.</p>
+        <p><b>보스 처치 보상</b>: 보스가 쓰러지면 <b>두 팀이 각각</b> 유닛 1명을 받습니다 (새어 나가면 없음). 병영이 가득 차면 보상 보관함에서 기다렸다가 빈 칸이 생기면 들어옵니다.</p>
+        <p>10·20·30라운드: 정예 병사 ${B.bossReward[10][2]}% · 희귀 장수 ${B.bossReward[10][3]}% · 전설 장수 ${B.bossReward[10][4]}%<br>40·50라운드: 정예 병사 ${B.bossReward[40][2]}% · 희귀 장수 ${B.bossReward[40][3]}% · 전설 장수 ${B.bossReward[40][4]}% · 고대 장수 ${B.bossReward[40][5]}%<br>60라운드(최종 보스): 없음 (게임 종료)</p>`,
     },
     {
       title: '강화와 되돌리기',

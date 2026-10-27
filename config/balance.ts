@@ -194,6 +194,17 @@ export const BALANCE = {
     killCoins: { normal: 0, rare: 1, elite: 1, legend: 2, boss: 5 } as Record<EnemyTier, number>,
   },
 
+  // boss of a boss round killed: EACH team gets one free unit, weights per tier [normal, skilled, elite, rare,
+  // legend, ancient] in percent (elite = an elite soldier of a random category; rare+ = a random general of the tier).
+  // A leaked boss gives nothing; the final boss (round 60) none (the game ends).
+  bossReward: {
+    10: [0, 0, 60, 30, 10, 0],
+    20: [0, 0, 60, 30, 10, 0],
+    30: [0, 0, 60, 30, 10, 0],
+    40: [0, 0, 60, 30, 5, 5],
+    50: [0, 0, 60, 30, 5, 5],
+  } as Record<number, number[]>,
+
   bot: {
     upgradeMinPower: 50_000, // greedy bot: upgrades the group with most field attack once it has this much
     centerFromFieldUnits: 15, // greedy bot fills the center line once its zone has this many units
