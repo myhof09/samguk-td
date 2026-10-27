@@ -1766,7 +1766,9 @@ body.on-title #hud, body.on-title .chatpanel { display: none; }
 .infocard .uhead .cat { font-size: 12px; }
 .infocard .tmark { font-size: 11px; letter-spacing: -1px; }
 .infocard .utier { font-size: 11px; font-weight: bold; }
-.infocard .ufaction { font-size: 11px; font-weight: bold; color: #fff; padding: 0 5px; border-radius: 3px; margin: 0 2px; }
+/* kingdom badge: the name in a circle (촉), two-letter names (군웅, 조선) smaller */
+.infocard .ufaction { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; font-size: 12px; font-weight: bold; color: #fff; margin: 0 3px; vertical-align: middle; border: 1.5px solid rgba(255, 255, 255, 0.85); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5); line-height: 1; }
+.infocard .ufaction.two { font-size: 8.5px; letter-spacing: -0.5px; }
 .infocard .uteam { margin-left: auto; font-size: 11.5px; }
 .infocard .uteam .teamA { color: #b3261e; font-weight: bold; }
 .infocard .uteam .teamB { color: #1f5fae; font-weight: bold; }

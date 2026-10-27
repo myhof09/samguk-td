@@ -83,7 +83,7 @@ export function unitCardHtml(s: SimState, u: Unit, opt: { mergeable: number; loc
   const chip = (icon: string, text: string, cls = '') => `<span class="uchip ${cls}">${icon}${text}</span>`;
   // kept to ~4 short lines (the card must stay below the barracks row): header, stats, counters, skill box
   return (
-    `<div class="uhead"><b class="uname tier-${d.tier}">${esc(d.name)}</b>${catSpan(d.category)}${d.faction ? `<span class="ufaction" style="background:${LOOK.generalFaction[d.faction] ?? '#555'}">${esc(d.faction)}</span>` : ''}${tierMark(d.tier)}<span class="utier tier-${d.tier}">${TIER_KO[d.tier]}</span>` +
+    `<div class="uhead"><b class="uname tier-${d.tier}">${esc(d.name)}</b>${catSpan(d.category)}${d.faction ? `<span class="ufaction${d.faction.length > 1 ? ' two' : ''}" title="${esc(d.faction)} 진영" style="background:${LOOK.generalFaction[d.faction] ?? '#555'}">${esc(d.faction)}</span>` : ''}${tierMark(d.tier)}<span class="utier tier-${d.tier}">${TIER_KO[d.tier]}</span>` +
     chip(melee ? ICON.melee : ICON.ranged, melee ? '근접' : '원거리') +
     (level > 0 ? chip(ICON.upgrade, `강화 Lv${level}`, 'uplv') : '') +
     `<span class="uteam">${u.keep ? `${ICON.lock}잠김 · ` : ''}${team}</span></div>` +

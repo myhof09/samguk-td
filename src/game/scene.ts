@@ -202,6 +202,7 @@ export class GameScene extends Phaser.Scene {
   private hasSprite = new Set<string>();
   private starText = new Map<number, Phaser.GameObjects.Text>();
   private nameText = new Map<number, Phaser.GameObjects.Text>(); // generals' name labels
+  private kingdomText = new Map<number, Phaser.GameObjects.Text>(); // generals' kingdom mark (촉 in a circle)
   private tip?: Phaser.GameObjects.Container; // hover tooltip for generals
   private resistShown = new Map<number, number>(); // boss id -> time the next "보스 저항" may show
   private unitOvals = new Map<number, [Phaser.GameObjects.Image, Phaser.GameObjects.Image]>(); // shadow, tier base
@@ -367,7 +368,7 @@ export class GameScene extends Phaser.Scene {
       this.tip = this.add.container(0, 0, [bg, head, body]).setDepth(50);
     }
     const [bg, head, body] = this.tip.list as [Phaser.GameObjects.Graphics, Phaser.GameObjects.Text, Phaser.GameObjects.Text];
-    head.setText(`${def.name} · ${TIER_KO[def.tier]} · ${CATEGORY_KO[def.category]}`).setColor(NAME_COLOR[def.tier]);
+    head.setText(`${def.name} · ${TIER_KO[def.tier]} · ${CATEGORY_KO[def.category]}${def.faction ? ` · ${def.faction} 진영` : ''}`).setColor(NAME_COLOR[def.tier]);
     body.setText(info.skill);
     const w = Math.max(head.width, body.width) + 16;
     const h = 24 + body.height + 8;
@@ -1042,6 +1043,7 @@ export class GameScene extends Phaser.Scene {
       if (isDrag) {
         this.starText.get(u.id)?.setVisible(false);
         this.nameText.get(u.id)?.setVisible(false);
+        this.kingdomText.get(u.id)?.setVisible(false);
         continue;
       }
       // generals: name at the bottom of the cell (over the feet, below the face), tier colored, 1 px dark outline
@@ -1058,6 +1060,22 @@ export class GameScene extends Phaser.Scene {
         if (t.text !== def.name) t.setText(def.name).setColor(NAME_COLOR[tier]);
         t.setVisible(true).setPosition(Math.round(x), Math.round(top + T - 2));
       } else this.nameText.get(u.id)?.setVisible(false);
+      // generals: their kingdom in a small circle, top-left of the cell (진영 시너지 counts them)
+      if (tier >= 3 && def.faction) {
+        const kx = Math.round(x - T / 2 + 8);
+        const ky = Math.round(y - T / 2 + 8);
+        marks.fillStyle(0x000000, 0.6).fillCircle(kx, ky, 7.5);
+        marks.fillStyle(parseInt((LOOK.generalFaction[def.faction] ?? '#555555').slice(1), 16), 1).fillCircle(kx, ky, 6.5);
+        marks.lineStyle(1, 0xffffff, 0.9).strokeCircle(kx, ky, 6.5);
+        let t = this.kingdomText.get(u.id);
+        if (!t) {
+          t = this.add.text(0, 0, '', { fontSize: '9px', fontStyle: 'bold', color: '#fff', resolution: 2 }).setOrigin(0.5).setDepth(12);
+          this.kingdomText.set(u.id, t);
+        }
+        const label = def.faction.slice(0, 1); // 군웅 -> 군, 조선 -> 조
+        if (t.text !== label) t.setText(label);
+        t.setVisible(true).setPosition(kx, ky);
+      } else this.kingdomText.get(u.id)?.setVisible(false);
       // legend / ancient: a few floating light particles, kept inside the cell
       if (tier >= 4) {
         const n = tier === 5 ? 6 : 3;
@@ -1082,6 +1100,7 @@ export class GameScene extends Phaser.Scene {
     for (const [id, t] of this.unitText) if (!seenU.has(id)) (t.destroy(), this.unitText.delete(id));
     for (const [id, t] of this.starText) if (!seenU.has(id)) (t.destroy(), this.starText.delete(id));
     for (const [id, t] of this.nameText) if (!seenU.has(id)) (t.destroy(), this.nameText.delete(id));
+    for (const [id, t] of this.kingdomText) if (!seenU.has(id)) (t.destroy(), this.kingdomText.delete(id));
     this.hoverTip(dragging);
     for (const [id, t] of this.badgeText) if (!seenU.has(id) || !this.badgeSeen.has(id)) (t.destroy(), this.badgeText.delete(id));
     this.badgeSeen.clear();
