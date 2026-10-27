@@ -730,8 +730,11 @@ function spawn(s: SimState) {
 }
 
 function spawnOne(s: SimState, w: Spawn) {
-  for (const side of [0, 1] as const) {
-    const hp = w.hp;
+  // a boss round has ONE boss: it enters at A and walks path 0 (A loop, the bridge, B loop, then the corridor),
+  // with the HP of the two bosses there used to be (one per side)
+  const boss = w.tier === 'boss';
+  for (const side of (boss ? [0] : [0, 1]) as (0 | 1)[]) {
+    const hp = boss ? w.hp * 2 : w.hp;
     const start = GEO.paths[side].points[0];
     s.enemies.push({
       id: s.nextId++,
@@ -830,17 +833,18 @@ function credit(s: SimState, team: TeamId, def: string, dealt: number) {
 }
 
 function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent[]) {
-  // the killer: the tier coins (+ 손견) and, for a normal enemy, its part of the round's income; a boss's part
-  // goes to the team whose side it walked (both bosses dead = both teams get their round). Leaks earn nothing.
+  // the killer: the tier coins (+ 손견) and, for a normal enemy, its part of the round's income. The one boss of a
+  // boss round pays BOTH teams the round's share and the boss coins (the 손견 bonus goes to the killer). Leaks: nothing.
   const tierCoins = (e.coins ?? BALANCE.enemies.killCoins[e.tier]) + bonus;
   const share = e.share ?? 0;
-  let coins = addGold(s, team, tierCoins * 100 + (e.tier === 'boss' ? 0 : share));
   let side: { team: TeamId; coins: number } | undefined;
-  if (e.tier === 'boss' && share) {
-    const got = addGold(s, e.side as TeamId, share);
-    if (e.side === team) coins += got;
-    else if (got) side = { team: e.side as TeamId, coins: got };
-  }
+  let coins: number;
+  if (e.tier === 'boss') {
+    coins = addGold(s, team, tierCoins * 100 + share);
+    const other = (1 - team) as TeamId;
+    const got = addGold(s, other, (e.coins ?? BALANCE.enemies.killCoins.boss) * 100 + share);
+    if (got) side = { team: other, coins: got };
+  } else coins = addGold(s, team, tierCoins * 100 + share);
   s.kills[team]++;
   ev.push({ e: 'kill', x: e.x, y: e.y, coins, team, tier: e.tier, ...(side ? { side } : {}) });
 }

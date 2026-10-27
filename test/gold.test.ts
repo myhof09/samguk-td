@@ -73,14 +73,29 @@ describe('gold from kills', () => {
     for (const t of [0, 1]) expect(s.teams[t].coins * 100 + s.teams[t].coinFrac - before[t]).toBe(income + tierCoins[t]);
   });
 
-  it('a boss pays both teams their round share; the killer also gets the boss coins', async () => {
+  it('the one boss pays BOTH teams the round share and the boss coins; a leaked boss pays nothing', async () => {
     const { killEnemyForTest } = await import('../src/sim/sim');
     const s = createSim(3);
     s.round = 10;
-    const boss = (side: 0 | 1) => ({ id: s.nextId++, side, tier: 'boss' as const, category: 'sword' as const, faction: 0, hp: 1, maxHp: 1, dist: 0, x: 0, y: 0, area: 'A' as never, slowTicks: 0, slow: 0, coins: BALANCE.enemies.killCoins.boss, share: income });
+    const boss = { id: s.nextId++, side: 0 as const, tier: 'boss' as const, category: 'sword' as const, faction: 0, hp: 1, maxHp: 1, dist: 0, x: 0, y: 0, area: 'A' as never, slowTicks: 0, slow: 0, coins: BALANCE.enemies.killCoins.boss, share: income };
     const before = s.teams.map((T) => T.coins);
-    killEnemyForTest(s, 0, boss(1)); // team A kills the boss that walked team B's side
-    expect(s.teams[0].coins - before[0]).toBe(BALANCE.enemies.killCoins.boss); // boss coins to the killer
-    expect(s.teams[1].coins - before[1]).toBe(BALANCE.rounds.allowanceBase); // B's round share to B
+    const ev = killEnemyForTest(s, 1, boss); // 청군 lands the kill
+    for (const t of [0, 1]) expect(s.teams[t].coins - before[t]).toBe(BALANCE.rounds.allowanceBase + BALANCE.enemies.killCoins.boss);
+    const k = ev.find((e) => e.e === 'kill');
+    expect(k && k.e === 'kill' && k.side?.team).toBe(0); // the other team's coins pop too
+  });
+
+  it('a boss round has ONE boss: side 0 (A loop, bridge, B loop, corridor) with twice the HP of one boss', () => {
+    const s = createSim(8);
+    while (s.round < 10) {
+      step(s, []);
+      s.castleHp = BALANCE.castle.hp;
+    }
+    const want = s.wave[0].hp * 2;
+    for (let i = 0; i < 40; i++) step(s, []);
+    const bosses = s.enemies.filter((e) => e.tier === 'boss');
+    expect(bosses.length).toBe(1);
+    expect(bosses[0].side).toBe(0);
+    expect(bosses[0].maxHp).toBe(want);
   });
 });
