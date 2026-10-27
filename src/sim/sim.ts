@@ -767,7 +767,7 @@ function buildWave(s: SimState, round: number, main: Category): Spawn[] {
   const R = BALANCE.rounds;
   const plan = planRound(round); // 몽고군 rounds: the counts, density and tier chances of round r - 10
   const n2 = R.enemiesBase + Math.floor(R.enemiesPerRound * (plan - 1));
-  const n = s.mode === 4 ? Math.max(1, Math.round(n2 * BALANCE.coop4.waveShare)) : n2; // 4-player: 2/3 per zone
+  const n = s.mode === 4 ? Math.max(1, Math.round(n2 * BALANCE.coop4.waveShare)) : n2; // 4-player: per zone
   const base: { tier: EnemyTier; category: Category }[] = [];
   for (let i = 0; i < n; i++) {
     const category = rand(s) < R.mainCategoryShare ? main : CATEGORIES[randInt(s, CATEGORIES.length)];
@@ -816,7 +816,8 @@ function spawn(s: SimState) {
 
 function spawnOne(s: SimState, w: Spawn) {
   // a boss round has ONE boss: it enters at A and walks path 0 (A loop, the bridge, B loop, then the corridor),
-  // with the HP of the two bosses there used to be (one per side). 4-player map: every zone its own boss (one side's HP)
+  // with the HP of the two bosses there used to be (one per side). 4-player map: every zone its own boss with half of
+  // that (one side's HP)
   const boss = w.tier === 'boss';
   const four = s.mode === 4;
   const sides = boss && !four ? [0] : geoOf(s).paths.map((_, i) => i);

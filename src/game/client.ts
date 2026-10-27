@@ -8,7 +8,7 @@ import type { GameSummary } from '../net/records';
 import { packState } from '../net/snapshot';
 import { NET, type ChatLine, type TurnCmd } from '../net/protocol';
 import type { RoomLink } from '../net/link';
-import { botCommand, createSim, hashState, seatTeam, step, TPS, type Command, type Seat, type SimEvent, type SimState } from '../sim';
+import { botCommand, createSim, hashState, seatTeam, smartBotCommand, step, TPS, type Command, type Seat, type SimEvent, type SimState } from '../sim';
 
 export const TICK_MS = 1000 / TPS;
 // Playback of sealed ticks (turns come with every command and, while nobody acts, every ~0.15 s):
@@ -37,10 +37,14 @@ export class Client {
   sim!: SimState;
   seed = 0;
   seat: Seat = 1;
+  /** ?coop4: the 4-player co-op map (practice: bots play the other three zones). */
+  mode: 2 | 4 = typeof location !== 'undefined' && new URLSearchParams(location.search).has('coop4') ? 4 : 2;
+  /** 4-player map: the camera shows the whole map instead of my zone. */
+  view4All = false;
   selected: number | null = null;
   speed = 1;
   paused = false;
-  auto: [boolean, boolean] = [false, false];
+  auto: boolean[] = [false, false];
   acc = 0;
   log: LogLine[] = [];
   // net mode
@@ -69,7 +73,8 @@ export class Client {
 
   reset(seed: number) {
     this.seed = seed >>> 0;
-    this.sim = createSim(this.seed);
+    this.sim = createSim(this.seed, this.mode);
+    if (this.mode === 4) this.auto = [false, true, true, true];
     this.queue = [];
     this.selected = null;
     this.acc = 0;
@@ -173,9 +178,9 @@ export class Client {
       const cmds = this.queue;
       this.queue = [];
       if (this.sim.tick % 5 === 0) {
-        for (const team of [0, 1] as const) {
+        for (let team = 0; team < this.sim.teams.length; team++) {
           if (!this.auto[team]) continue;
-          const c = botCommand(this.sim, team);
+          const c = this.sim.mode === 4 ? smartBotCommand(this.sim, team, team + 1) : botCommand(this.sim, team);
           if (c) cmds.push(c);
         }
       }

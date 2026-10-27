@@ -4,7 +4,7 @@
 
 import Phaser from 'phaser';
 import { BALANCE } from '../../config/balance';
-import { drawMap4, preloadArt4, TEAM4 } from './art4';
+import { drawMap4, layout4, preloadArt4, TEAM4 } from './art4';
 import { MAP4, type P } from './geo4';
 
 const T = 48; // tile px
@@ -39,7 +39,7 @@ class Map4Scene extends Phaser.Scene {
   }
 
   create() {
-    const r = drawMap4(this, MAP4, T, M);
+    const r = drawMap4(this, MAP4, layout4(MAP4, T, M));
     this.world = { W: r.W, H: r.H };
     this.px = r.px;
     this.py = r.py;

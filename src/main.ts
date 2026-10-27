@@ -33,8 +33,14 @@ function startGame() {
     scene: new GameScene(client),
   });
 
-  // lobby first: create/join a room (lockstep) or practice solo; ?sandbox=1 = local skill sandbox (offline)
-  if (params.has('sandbox')) {
+  // lobby first: create/join a room (lockstep) or practice solo; ?sandbox=1 = local skill sandbox (offline);
+  // ?coop4 = the 4-player co-op map, practice: I play zone 1, bots the other three (offline)
+  if (params.has('coop4')) {
+    document.getElementById('lobby')?.remove();
+    mountUi(client, () => client.reset(randomSeed()), () => (location.href = location.pathname), new ChatPanel(client), dev);
+    client.start();
+    (window as unknown as { __game: Phaser.Game }).__game = game;
+  } else if (params.has('sandbox')) {
     // no lobby, no room server: nothing here talks to the network
     document.getElementById('lobby')?.remove();
     mountUi(client, () => client.reset(randomSeed()), () => location.reload(), new ChatPanel(client), dev);

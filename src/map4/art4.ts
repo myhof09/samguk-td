@@ -42,12 +42,32 @@ export function preloadArt4(scene: Phaser.Scene) {
   if (img && json) scene.load.atlas(ATLAS4, img, json);
 }
 
-/** Draws the map; returns the world size in px. T = tile px, M = margin tiles around the map. */
-export function drawMap4(scene: Phaser.Scene, m: Map4, T: number, M: number): { W: number; H: number; px: (x: number) => number; py: (y: number) => number } {
-  const W = (m.width + 2 * M) * T;
-  const H = (m.height + 2 * M + 1) * T;
-  const px = (x: number) => Math.round((x + M) * T);
-  const py = (y: number) => Math.round((y + M) * T);
+export interface Layout4 {
+  T: number;
+  M: number; // margin tiles around the map (the lanes reach out to the edge)
+  W: number;
+  H: number;
+  px: (x: number) => number;
+  py: (y: number) => number;
+  barY?: (zone: number) => number; // the game: each player's barracks deck under its zone (px, top)
+}
+
+/** The preview page's layout: the map with M tiles of water around it. */
+export function layout4(m: Map4, T: number, M: number): Layout4 {
+  return { T, M, W: (m.width + 2 * M) * T, H: (m.height + 2 * M + 1) * T, px: (x) => Math.round((x + M) * T), py: (y) => Math.round((y + M) * T) };
+}
+
+export interface Drawn4 {
+  W: number;
+  H: number;
+  px: (x: number) => number;
+  py: (y: number) => number;
+  castle?: Phaser.GameObjects.Image;
+}
+
+/** Draws the map (and the barracks decks when the layout has them). */
+export function drawMap4(scene: Phaser.Scene, m: Map4, L: Layout4): Drawn4 {
+  const { T, M, W, H, px, py } = L;
   const frame = (name: string): HTMLCanvasElement => {
     const f = scene.textures.getFrame(ATLAS4, name);
     const c = document.createElement('canvas');
@@ -215,6 +235,31 @@ export function drawMap4(scene: Phaser.Scene, m: Map4, T: number, M: number): { 
     ctx.globalAlpha = 1;
   }
 
+  // barracks decks: a wooden strip of slot frames under each zone, the team's color on the frames
+  if (L.barY) {
+    m.zones.forEach((z, i) => {
+      const x0 = px(z.ox);
+      const y0 = L.barY!(i);
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.fillRect(x0 + 3, y0 + 5, 9 * T, T);
+      ctx.fillStyle = pat('planks', x0, y0);
+      ctx.fillRect(x0, y0, 9 * T, T);
+      ctx.fillStyle = 'rgba(255,230,200,0.16)';
+      ctx.fillRect(x0, y0, 9 * T, 1);
+      for (let k = 0; k < 9; k++) {
+        const x = x0 + k * T;
+        ctx.fillStyle = 'rgba(25,14,6,0.55)';
+        ctx.fillRect(x + 3, y0 + 3, T - 6, 2);
+        ctx.fillRect(x + 3, y0 + T - 5, T - 6, 2);
+        ctx.fillRect(x + 3, y0 + 3, 2, T - 6);
+        ctx.fillRect(x + T - 5, y0 + 3, 2, T - 6);
+        ctx.fillStyle = TEAM4[i].css;
+        ctx.globalAlpha = 0.6;
+        ctx.fillRect(x + 5, y0 + 5, T - 10, 1);
+        ctx.globalAlpha = 1;
+      }
+    });
+  }
   if (scene.textures.exists('m4ground')) scene.textures.remove('m4ground');
   scene.textures.addCanvas('m4ground', canvas)!.setFilter(Phaser.Textures.FilterMode.NEAREST);
   scene.add.image(0, 0, 'm4ground').setOrigin(0, 0).setDepth(-30);
@@ -248,8 +293,45 @@ export function drawMap4(scene: Phaser.Scene, m: Map4, T: number, M: number): { 
   add('rocks', px(rc - 4), py(m.height + 0.6));
   add('reeds', px(rc + 4), py(m.height + 0.4), { flip: true });
   const castleY = py(m.castle.y + 1.6);
-  if (scene.textures.get(ATLAS4).has('castle_0')) scene.add.image(px(m.castle.x), castleY, ATLAS4, 'castle_0').setOrigin(0.5, 1).setDepth(-15);
-  return { W, H, px, py };
+  const castle = scene.textures.get(ATLAS4).has('castle_0') ? scene.add.image(px(m.castle.x), castleY, ATLAS4, 'castle_0').setOrigin(0.5, 1).setDepth(-15) : undefined;
+  return { W, H, px, py, castle };
+}
+
+/** The 4-player map in the game scene: the same face as src/game/mapart.ts's MapArt (castle states, hit flash). */
+export class MapArt4 {
+  playArea = new Phaser.Geom.Rectangle();
+  private castle?: Phaser.GameObjects.Image;
+  private flashUntil = 0;
+
+  constructor(private scene: Phaser.Scene, private m: Map4, private L: Layout4) {}
+
+  get ready() {
+    return this.scene.textures.exists(ATLAS4);
+  }
+
+  draw(): boolean {
+    if (!this.ready) return false;
+    const d = drawMap4(this.scene, this.m, this.L);
+    this.castle = d.castle;
+    this.playArea.setTo(this.L.px(0), this.L.py(0), this.m.width * this.L.T, this.m.height * this.L.T);
+    return true;
+  }
+
+  update(now: number, castleHp: number, _faction?: number) {
+    if (!this.castle) return;
+    const state = castleHp > 60 ? 0 : castleHp >= 30 ? 1 : 2;
+    if (this.scene.textures.get(ATLAS4).has(`castle_${state}`)) this.castle.setFrame(`castle_${state}`);
+    if (now < this.flashUntil) this.castle.setTint(0xff5a4a);
+    else this.castle.clearTint();
+  }
+
+  hit(now: number) {
+    this.flashUntil = now + 220;
+  }
+
+  castleBounds(): Phaser.Geom.Rectangle | null {
+    return this.castle ? this.castle.getBounds() : null;
+  }
 }
 
 type Pat = (name: string, dx?: number, dy?: number) => CanvasPattern;

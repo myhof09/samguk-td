@@ -197,7 +197,15 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     if (net) net.send({ t: 'surrender', on: true });
     else client.send({ t: 'surrender', seat: client.seat });
   };
-  icons.append(nextBtn, giveUpBtn, gearBtn, helpBtn, fullBtn, leaveBtn);
+  // 4-player map: my zone / the whole map
+  const viewBtn = el('button', 'wbtn flowbtn', '전체 보기');
+  viewBtn.title = '내 구역 / 맵 전체';
+  viewBtn.onclick = () => {
+    client.view4All = !client.view4All;
+    viewBtn.textContent = client.view4All ? '내 구역' : '전체 보기';
+  };
+  if (client.mode !== 4) viewBtn.style.display = 'none';
+  icons.append(viewBtn, nextBtn, giveUpBtn, gearBtn, helpBtn, fullBtn, leaveBtn);
   top.append(chips, icons);
 
   // ---------------- my team's bar (under my board), info card above it

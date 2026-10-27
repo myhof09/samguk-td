@@ -5,6 +5,7 @@ import Phaser from 'phaser';
 import { CastleBar } from './castlebar';
 import { BALANCE, LOOK, type Category } from '../../config/balance';
 import { BOSS_NAME } from '../../config/bosses';
+import type { MapGeo } from '../sim/map';
 import {
   barracksOf,
   bossAhead,
@@ -20,6 +21,7 @@ import {
   enemyPos,
   enemySpeed,
   GEO,
+  GEO4,
   getDef,
   mergeCandidates,
   mergeTwins,
@@ -32,6 +34,8 @@ import {
 } from '../sim';
 import type { Client } from './client';
 import { MapArt, PX_OVAL } from './mapart';
+import { MapArt4, TEAM4 } from '../map4/art4';
+import { MAP4 } from '../map4/geo4';
 import { GENERAL_INFO } from './generalInfo';
 import { prefs } from './prefs';
 import { SkillFx } from './skillfx';
@@ -67,10 +71,21 @@ const T = 48; // map art tile size (art batch 2); unit sprites are 48 px tall to
 const MARGIN = { left: 2, right: 2, top: 2, bottom: 3 }; // tiles of scenery around the play area
 const MX = MARGIN.left * T;
 const MY = MARGIN.top * T;
-const BAR_Y = MY + (GEO.gridH + 2) * T + 14; // barracks row top (under each loop)
+const BAR_Y = MY + (GEO.gridH + 2) * T + 14; // barracks row top (under each loop; 2-player map)
 export const CANVAS_W = MX + (GEO.width + MARGIN.right) * T;
 export const CANVAS_H = MY + (GEO.height + MARGIN.bottom) * T;
-const CENTER_ZONE = 2; // spotAt(): zone id for the shared center cells
+// ?coop4: the 4-player co-op map (src/map4). The canvas keeps the 2-player size; the camera shows my zone (or the whole
+// map), so the HUD around it is the same.
+export const MODE4 = typeof location !== 'undefined' && new URLSearchParams(location.search).has('coop4');
+const G: MapGeo = MODE4 ? GEO4 : GEO;
+const ZONES = MODE4 ? [0, 1, 2, 3] : [0, 1];
+export const TEAM_NAMES = ['홍군', '청군', '황군', '녹군'];
+/** Barracks row top (px) of a zone: under its loop. */
+const barY = (zone: number) => (MODE4 ? MY + ((G.zoneOffsetY?.[zone] ?? 0) + G.gridH + 2) * T + 14 : BAR_Y);
+/** The world (px): the map with its margins (the 2-player map = the canvas). */
+export const WORLD_W = MX + (G.width + MARGIN.right) * T;
+export const WORLD_H = MY + (G.height + MARGIN.bottom) * T;
+const CENTER_ZONE = 100; // spotAt(): zone id for the shared center cells (4-player teams are 0..3)
 const MAX_FLOATS = 40; // floating damage numbers on screen at once
 // unit sprites (64 px canvas, figure 50-52 px) are drawn so the figure fills ~85% of the cell height
 const UNIT_FILL = 0.85;
@@ -210,7 +225,7 @@ export class GameScene extends Phaser.Scene {
   private marks!: Phaser.GameObjects.Graphics;
   private badgeText = new Map<number, Phaser.GameObjects.Text>();
   private badgeSeen = new Set<number>();
-  private art!: MapArt;
+  private art!: MapArt | MapArt4;
   private castleBar?: CastleBar;
   private vfx!: Vfx;
   private skillFx!: SkillFx;
@@ -254,7 +269,10 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     for (const def of this.hasSprite) this.textures.get(spriteKey(def)).setFilter(Phaser.Textures.FilterMode.NEAREST);
-    this.art = new MapArt(this, { T, px, py, barY: BAR_Y, margin: MARGIN });
+    this.art = MODE4
+      ? new MapArt4(this, MAP4, { T, M: MARGIN.left, W: WORLD_W, H: WORLD_H, px, py, barY })
+      : new MapArt(this, { T, px, py, barY: BAR_Y, margin: MARGIN });
+    if (MODE4) this.frameCamera();
     if (!this.art.draw()) this.drawShapes(); // no atlas: placeholder shapes
     this.drawBarracks();
     this.g = this.add.graphics();
@@ -274,42 +292,42 @@ export class GameScene extends Phaser.Scene {
 
   private drawShapes() {
     const s = this.add.graphics();
-    for (const zone of [0, 1]) {
-      const ox = GEO.zoneOffsetX[zone];
-      for (let c = 0; c < GEO.cellCount; c++) {
-        const p = cellPos(GEO, zone, c);
-        s.fillStyle(cellNextToRoad(GEO, c) ? 0x35553a : 0x2b4430, 1);
+    for (const zone of ZONES) {
+      const ox = G.zoneOffsetX[zone];
+      for (let c = 0; c < G.cellCount; c++) {
+        const p = cellPos(G, zone, c);
+        s.fillStyle(cellNextToRoad(G, c) ? 0x35553a : 0x2b4430, 1);
         s.fillRect(px(p.x - 0.5) + 1, py(p.y - 0.5) + 1, T - 2, T - 2);
       }
       s.fillStyle(0x7a6146, 1);
-      for (let x = 0; x < GEO.gridW + 2; x++) {
-        for (const y of [0, GEO.gridH + 1]) s.fillRect(px(ox + x), py(y), T, T);
+      for (let x = 0; x < G.gridW + 2; x++) {
+        for (const y of [0, G.gridH + 1]) s.fillRect(px(ox + x), py(y), T, T);
       }
-      for (let y = 1; y <= GEO.gridH; y++) {
-        for (const x of [0, GEO.gridW + 1]) s.fillRect(px(ox + x), py(y), T, T);
+      for (let y = 1; y <= G.gridH; y++) {
+        for (const x of [0, G.gridW + 1]) s.fillRect(px(ox + x), py(y), T, T);
       }
     }
     // bridge between the loops (top row of the gap) and the center corridor down to the castle
     s.fillStyle(0x7a6146, 1);
-    s.fillRect(px(GEO.gridW + 2), py(0), (GEO.zoneOffsetX[1] - GEO.gridW - 2) * T, T);
+    s.fillRect(px(G.gridW + 2), py(0), (G.zoneOffsetX[1] - G.gridW - 2) * T, T);
     s.fillStyle(0x86663f, 1);
-    s.fillRect(px(GEO.corridorX), py(GEO.corridorTop), T, (GEO.corridorBottom - GEO.corridorTop + 1) * T);
+    s.fillRect(px(G.corridorX), py(G.corridorTop), T, (G.corridorBottom - G.corridorTop + 1) * T);
     // shared center cells
-    for (const c of GEO.centerCells) {
+    for (const c of G.centerCells) {
       s.fillStyle(0x4a3f5c, 1);
       s.fillRect(px(c.x - 0.5) + 1, py(c.y - 0.5) + 1, T - 2, T - 2);
       s.lineStyle(1, 0xb39ddb, 0.6);
       s.strokeRect(px(c.x - 0.5) + 1, py(c.y - 0.5) + 1, T - 2, T - 2);
     }
     // castle at the bottom of the corridor
-    const cx0 = px(GEO.castle.x - 0.5);
-    const cy0 = py(GEO.castle.y - 0.5);
+    const cx0 = px(G.castle.x - 0.5);
+    const cy0 = py(G.castle.y - 0.5);
     s.fillStyle(0x8d6e63, 1);
     s.fillRect(cx0 - T * 0.5, cy0 + 2, T * 2, T - 4);
     s.lineStyle(2, 0xffe082, 1);
     s.strokeRect(cx0 - T * 0.5, cy0 + 2, T * 2, T - 4);
     for (const side of [0, 1] as const) {
-      const p0 = GEO.paths[side].points[0];
+      const p0 = G.paths[side].points[0];
       s.fillStyle(0xb71c1c, 1);
       const dir = side === 0 ? 1 : -1;
       s.fillTriangle(px(p0.x) - 10 * dir, py(p0.y) - 12, px(p0.x) - 10 * dir, py(p0.y) + 12, px(p0.x) + 12 * dir, py(p0.y));
@@ -319,32 +337,32 @@ export class GameScene extends Phaser.Scene {
   /** Barracks slots and labels (drawn over the map art or the placeholder shapes). */
   private drawBarracks() {
     const s = this.add.graphics();
-    for (const zone of [0, 1]) {
-      this.add.text(px(GEO.zoneOffsetX[zone]) + 4, BAR_Y - 13, zone === 0 ? '홍군 병영' : '청군 병영', {
+    for (const zone of ZONES) {
+      this.add.text(px(G.zoneOffsetX[zone]) + 4, barY(zone) - 13, `${TEAM_NAMES[zone]} 병영`, {
         fontSize: '11px',
         color: '#eceff1',
         stroke: '#000',
         strokeThickness: 3,
       });
     }
-    for (const zone of [0, 1]) {
+    for (const zone of ZONES) {
       for (let i = 0; i < BALANCE.team.barracksSlots; i++) {
         if (this.art.ready) continue; // the map art paints woven mats there
         s.lineStyle(1, 0x607d8b, 1);
         s.fillStyle(0x1c262b, 0.85);
-        s.fillRect(px(GEO.zoneOffsetX[zone] + i) + 2, BAR_Y + 2, T - 4, T - 4);
-        s.strokeRect(px(GEO.zoneOffsetX[zone] + i) + 2, BAR_Y + 2, T - 4, T - 4);
+        s.fillRect(px(G.zoneOffsetX[zone] + i) + 2, barY(zone) + 2, T - 4, T - 4);
+        s.strokeRect(px(G.zoneOffsetX[zone] + i) + 2, barY(zone) + 2, T - 4, T - 4);
       }
     }
   }
 
   private slotPos(zone: number, slot: number) {
-    return { x: px(GEO.zoneOffsetX[zone] + slot + 0.5), y: BAR_Y + T / 2 };
+    return { x: px(G.zoneOffsetX[zone] + slot + 0.5), y: barY(zone) + T / 2 };
   }
 
   private unitScreenPos(u: Unit) {
     if (u.cell >= 0) {
-      const p = cellPos(GEO, u.team, u.cell);
+      const p = cellPos(G, u.team, u.cell);
       return { x: px(p.x), y: py(p.y) };
     }
     return this.slotPos(u.team, u.slot);
@@ -353,7 +371,7 @@ export class GameScene extends Phaser.Scene {
   /** Hover tooltip for a general on the board or in the barracks: name, tier, category, skill line. */
   private hoverTip(dragging: unknown) {
     const ptr = this.input.activePointer;
-    const sp = dragging || ptr.isDown ? null : this.spotAt(ptr.x, ptr.y);
+    const sp = dragging || ptr.isDown ? null : this.spotAt(ptr.worldX, ptr.worldY);
     const u = sp ? this.unitAtSpot(sp) : undefined;
     const def = u ? getDef(u.def) : undefined;
     const info = def && def.tier >= 3 ? GENERAL_INFO[def.name] : undefined;
@@ -373,8 +391,9 @@ export class GameScene extends Phaser.Scene {
     const w = Math.max(head.width, body.width) + 16;
     const h = 24 + body.height + 8;
     bg.clear().fillStyle(0x10161a, 0.92).fillRoundedRect(0, 0, w, h, 6).lineStyle(1, TIER_COLOR[def.tier], 0.9).strokeRoundedRect(0, 0, w, h, 6);
-    const x = Phaser.Math.Clamp(ptr.x + 14, 4, CANVAS_W - w - 4);
-    const y = ptr.y + 18 + h > CANVAS_H - 4 ? ptr.y - h - 10 : ptr.y + 18;
+    const view = this.cameras.main.worldView;
+    const x = Phaser.Math.Clamp(ptr.worldX + 14, view.x + 4, view.right - w - 4);
+    const y = ptr.worldY + 18 + h > view.bottom - 4 ? ptr.worldY - h - 10 : ptr.worldY + 18;
     this.tip.setPosition(Math.round(x), Math.round(y)).setVisible(true);
   }
 
@@ -383,13 +402,13 @@ export class GameScene extends Phaser.Scene {
   private spotAt(x: number, y: number): Spot | null {
     const tx = (x - MX) / T;
     const ty = (y - MY) / T;
-    const cc = centerCellAt(GEO, tx, ty);
+    const cc = centerCellAt(G, tx, ty);
     if (cc >= 0) return { zone: CENTER_ZONE, cell: cc, slot: -1 };
-    for (const zone of [0, 1]) {
-      const cell = cellAt(GEO, zone, tx, ty);
+    for (const zone of ZONES) {
+      const cell = cellAt(G, zone, tx, ty);
       if (cell >= 0) return { zone, cell, slot: -1 };
-      const sx = Math.floor(tx) - GEO.zoneOffsetX[zone];
-      if (y >= BAR_Y && y < BAR_Y + T && sx >= 0 && sx < BALANCE.team.barracksSlots) return { zone, cell: -1, slot: sx };
+      const sx = Math.floor(tx) - G.zoneOffsetX[zone];
+      if (y >= barY(zone) && y < barY(zone) + T && sx >= 0 && sx < BALANCE.team.barracksSlots) return { zone, cell: -1, slot: sx };
     }
     return null;
   }
@@ -407,7 +426,7 @@ export class GameScene extends Phaser.Scene {
 
   private onDown(p: Phaser.Input.Pointer) {
     const c = this.client;
-    const sp = this.spotAt(p.x, p.y);
+    const sp = this.spotAt(p.worldX, p.worldY);
     const there = sp ? this.unitAtSpot(sp) : undefined;
     if (p.rightButtonDown()) {
       // right-click only deselects (selling: the info card's 판매 button or S, so a stray click never sells)
@@ -440,7 +459,7 @@ export class GameScene extends Phaser.Scene {
     if (p.rightButtonReleased()) return;
     const press = this.press;
     this.cancelPress();
-    const sp = this.spotAt(p.x, p.y);
+    const sp = this.spotAt(p.worldX, p.worldY);
 
     if (press?.dragging) {
       if (sp && (sp.zone === c.team || sp.zone === CENTER_ZONE)) {
@@ -703,7 +722,7 @@ export class GameScene extends Phaser.Scene {
     if (g.e.slowTicks > 0) spd *= 1 - g.e.slow;
     if (g.e.stunTicks) spd = 0;
     const paused = c.paused || !!c.net?.paused;
-    return pointAt(GEO.paths[g.e.side], g.e.dist + (paused ? 0 : (spd * (now - g.at) * speed) / (1000 / BALANCE.ticksPerSecond)));
+    return pointAt(G.paths[g.e.side], g.e.dist + (paused ? 0 : (spd * (now - g.at) * speed) / (1000 / BALANCE.ticksPerSecond)));
   }
 
   private applyEvent(e: SimEvent) {
@@ -725,7 +744,7 @@ export class GameScene extends Phaser.Scene {
     } else if (e.e === 'leak') {
       this.art.hit(now);
       const cb = this.art.castleBounds();
-      this.floatText(cb ? cb.centerX : px(GEO.castle.x), cb ? cb.top + 30 : py(GEO.castle.y), `-${e.damage}`, '#ff5252', 18);
+      this.floatText(cb ? cb.centerX : px(G.castle.x), cb ? cb.top + 30 : py(G.castle.y), `-${e.damage}`, '#ff5252', 18);
     } else if (e.e === 'kill') {
       this.floatCoins(e.team, px(e.x), py(e.y) + 4, e.coins);
       if (e.side) this.floatCoins(e.side.team, px(e.x), py(e.y) - 10, e.side.coins); // a boss: the other team's round
@@ -734,7 +753,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Keep floating numbers inside the play area (not piled at the spawn gates on the screen edge). */
   private clampToMap(x: number, y: number) {
-    const a = this.art.playArea.width ? this.art.playArea : new Phaser.Geom.Rectangle(px(0), py(0), GEO.width * T, GEO.height * T);
+    const a = this.art.playArea.width ? this.art.playArea : new Phaser.Geom.Rectangle(px(0), py(0), G.width * T, G.height * T);
     return { x: Phaser.Math.Clamp(x, a.x + 14, a.right - 14), y: Phaser.Math.Clamp(y, a.y + 10, a.bottom - 10) };
   }
 
@@ -826,14 +845,14 @@ export class GameScene extends Phaser.Scene {
   private centerBadge(u: Unit, x: number, y: number) {
     const s = this.client.sim;
     const left = isLocked(s, u) ? Math.ceil(((u.lockUntil ?? 0) - s.tick) / BALANCE.ticksPerSecond) : 0;
-    const label = `${u.team === 0 ? 'A' : 'B'}${left ? ` ${left}s` : ''}`;
+    const label = `${MODE4 ? TEAM_NAMES[u.team].slice(0, 1) : u.team === 0 ? 'A' : 'B'}${left ? ` ${left}s` : ''}`;
     let t = this.badgeText.get(u.id);
     if (!t) {
       t = this.add.text(0, 0, '', { fontSize: '9px', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(12);
       this.badgeText.set(u.id, t);
     }
     t.setText(label)
-      .setColor(left ? '#ffcc80' : u.team === 0 ? '#ffe082' : '#81d4fa')
+      .setColor(left ? '#ffcc80' : MODE4 ? TEAM4[u.team].css : u.team === 0 ? '#ffe082' : '#81d4fa')
       .setPosition(x, y);
     this.badgeSeen.add(u.id);
   }
@@ -851,7 +870,7 @@ export class GameScene extends Phaser.Scene {
     const speed = Math.max(1, this.client.net ? this.client.net.speed : this.client.speed);
     let spd = enemySpeed(e);
     if (e.slowTicks > 0) spd *= 1 - e.slow;
-    return pointAt(GEO.paths[e.side], e.dist + (spd * ms * speed) / (1000 / BALANCE.ticksPerSecond));
+    return pointAt(G.paths[e.side], e.dist + (spd * ms * speed) / (1000 / BALANCE.ticksPerSecond));
   }
 
   private unitFx(id: number) {
@@ -861,13 +880,42 @@ export class GameScene extends Phaser.Scene {
     return { x: p.x, y: p.y, def: getDef(u.def), left: this.facing.get(id)?.left ?? false };
   }
 
+  /** 4-player map: the camera on my zone (its board, barracks and exit road), or the whole map (전체 보기). */
+  private camView = '';
+  frameCamera() {
+    if (!MODE4) return;
+    const c = this.client;
+    const key = `${c.view4All ? 'all' : c.team}`;
+    if (key === this.camView) return;
+    this.camView = key;
+    const cam = this.cameras.main;
+    cam.removeBounds();
+    let box: { x: number; y: number; w: number; h: number };
+    if (c.view4All) box = { x: 0, y: 0, w: WORLD_W, h: WORLD_H };
+    else {
+      const z = c.team;
+      const ox = G.zoneOffsetX[z];
+      const oy = G.zoneOffsetY?.[z] ?? 0;
+      const left = ox < G.corridorX;
+      const x0 = left ? ox - 1 : G.corridorX - 1;
+      const x1 = left ? G.corridorX + 2 : ox + G.gridW + 3;
+      box = { x: px(x0), y: py(oy - 0.5), w: (x1 - x0) * T, h: barY(z) + T + 8 - py(oy - 0.5) };
+    }
+    // fit into the space the 2-player map uses on the canvas (the HUD panels sit around it)
+    const room = { x: MX, y: MY, w: GEO.width * T, h: BAR_Y + T - MY };
+    const zoom = Math.min(room.w / box.w, room.h / box.h);
+    cam.setZoom(zoom);
+    cam.centerOn(box.x + box.w / 2 + (CANVAS_W / 2 - (room.x + room.w / 2)) / zoom, box.y + box.h / 2 + (CANVAS_H / 2 - (room.y + room.h / 2)) / zoom);
+  }
+
   update(_time: number, delta: number) {
+    this.frameCamera();
     this.alpha = this.client.alpha();
     this.art.update(this.time.now, this.client.sim.castleHp, this.client.sim.faction);
     // castle HP bar over the gate (src/game/castlebar.ts)
     this.castleBar ??= new CastleBar(this, BALANCE.castle.hp);
     const cb = this.art.castleBounds();
-    this.castleBar.update(this.time.now, delta, this.client.sim.castleHp, cb ? cb.centerX : px(GEO.castle.x), cb ? cb.top + 6 : py(GEO.castle.y - 0.5) - 20);
+    this.castleBar.update(this.time.now, delta, this.client.sim.castleHp, cb ? cb.centerX : px(G.castle.x), cb ? cb.top + 6 : py(G.castle.y - 0.5) - 20);
     this.render();
     this.sounds.update(document.body.classList.contains('in-lobby'));
     if (this.time.now >= this.hitStopUntil) this.vfx.update(this.time.now); // hit-stop: effects hold for a moment
@@ -890,20 +938,21 @@ export class GameScene extends Phaser.Scene {
     // valid cells for the selected / dragged unit
     if (focus && focus.team === c.team) {
       const def = getDef(focus.def);
-      for (let cell = 0; cell < GEO.cellCount; cell++) {
-        const p = cellPos(GEO, focus.team, cell);
+      for (let cell = 0; cell < G.cellCount; cell++) {
+        const p = cellPos(G, focus.team, cell);
         g.fillStyle(canStandOn(def, cell) ? 0x81c784 : 0xe57373, 0.14);
         g.fillRect(px(p.x - 0.5) + 1, py(p.y - 0.5) + 1, T - 2, T - 2);
       }
-      const full = !isCenterCell(focus.cell) && centerCount(s, focus.team) >= BALANCE.center.maxUnitsPerTeam;
-      for (const p of GEO.centerCells) {
+      const full = !MODE4 && !isCenterCell(focus.cell) && centerCount(s, focus.team) >= BALANCE.center.maxUnitsPerTeam;
+      for (const p of G.centerCells) {
         g.fillStyle(full ? 0xe57373 : 0x81c784, 0.14);
         g.fillRect(px(p.x - 0.5) + 1, py(p.y - 0.5) + 1, T - 2, T - 2);
       }
     }
-    const ox = GEO.zoneOffsetX[c.team];
+    const ox = G.zoneOffsetX[c.team];
+    const oy = G.zoneOffsetY?.[c.team] ?? 0;
     g.lineStyle(3, 0xffeb3b, 0.6);
-    g.strokeRect(px(ox), py(0), (GEO.gridW + 2) * T, BAR_Y + T + 4 - py(0));
+    g.strokeRect(px(ox), py(oy), (G.gridW + 2) * T, barY(c.team) + T + 4 - py(oy));
 
     // units: each one fits inside its own cell (sprite, tier base, marks, glow, particles)
     // valid merge partners of the selected unit (lossless ones = same tier, brighter)
@@ -923,7 +972,7 @@ export class GameScene extends Phaser.Scene {
       else if (cmd.t === 'sell') waiting.set(cmd.unit, 'sell');
       else if (cmd.t === 'merge') waiting.set(cmd.unit, 'merge');
       if (cmd.t === 'place') {
-        const pos = cellPos(GEO, isCenterCell(cmd.cell) ? CENTER_ZONE : c.team, cmd.cell);
+        const pos = cellPos(G, isCenterCell(cmd.cell) ? CENTER_ZONE : c.team, cmd.cell);
         const a = 0.45 + 0.4 * Math.sin(now / 90);
         marks.fillStyle(0xffe082, 0.18);
         marks.fillRect(px(pos.x - 0.5) + 3, py(pos.y - 0.5) + 3, T - 6, T - 6);
@@ -937,8 +986,8 @@ export class GameScene extends Phaser.Scene {
       const isDrag = u === dragging;
       if (isDrag) {
         const ptr = this.input.activePointer;
-        x = ptr.x;
-        y = ptr.y;
+        x = ptr.worldX;
+        y = ptr.worldY;
       }
       if (u === sel && u.cell >= 0) {
         g.lineStyle(1, 0xffffff, 0.5);
@@ -985,7 +1034,14 @@ export class GameScene extends Phaser.Scene {
         gr.lineStyle(2, strong ? 0xffffff : 0xffcc80, u === sel ? 1 : (strong ? 0.45 : 0.25) + 0.45 * pulse);
         gr.strokeRoundedRect(...inset(1), 6);
       }
-      if (isCenterCell(u.cell)) this.centerBadge(u, x, y + T / 2 - 12);
+      if (isCenterCell(u.cell)) {
+        this.centerBadge(u, x, y + T / 2 - 12);
+        // 4-player map: a unit on a shared cell shows its owner's color around the cell
+        if (MODE4) {
+          marks.lineStyle(2, TEAM4[u.team].hex, 0.95);
+          marks.strokeRect(x - T / 2 + 2, y - T / 2 + 2, T - 4, T - 4);
+        }
+      }
       seenU.add(u.id);
       const sprite = this.hasSprite.has(def.key);
       if (sprite) {
@@ -1111,7 +1167,7 @@ export class GameScene extends Phaser.Scene {
     // drop target while dragging
     if (dragging) {
       const ptr = this.input.activePointer;
-      const sp = this.spotAt(ptr.x, ptr.y);
+      const sp = this.spotAt(ptr.worldX, ptr.worldY);
       if (sp && (sp.zone === c.team || sp.zone === CENTER_ZONE)) {
         const ok =
           sp.zone === CENTER_ZONE
@@ -1119,8 +1175,8 @@ export class GameScene extends Phaser.Scene {
             : sp.cell >= 0
               ? canStandOn(getDef(dragging.def), sp.cell) && !(isCenterCell(dragging.cell) && isLocked(s, dragging))
               : !isLocked(s, dragging);
-        const pos = sp.cell >= 0 ? cellPos(GEO, sp.zone, sp.cell) : null;
-        const rx = pos ? px(pos.x - 0.5) : px(GEO.zoneOffsetX[sp.zone as 0 | 1] + sp.slot);
+        const pos = sp.cell >= 0 ? cellPos(G, sp.zone, sp.cell) : null;
+        const rx = pos ? px(pos.x - 0.5) : px(G.zoneOffsetX[sp.zone as 0 | 1] + sp.slot);
         const ry = pos ? py(pos.y - 0.5) : BAR_Y;
         this.over.lineStyle(3, ok ? 0x81c784 : 0xe57373, 1);
         this.over.strokeRect(rx + 2, ry + 2, T - 4, T - 4);
@@ -1162,7 +1218,7 @@ export class GameScene extends Phaser.Scene {
       let spd = enemySpeed(e);
       if (e.slowTicks > 0) spd *= 1 - e.slow;
       if (e.stunTicks) spd = 0;
-      const p = c.paused ? enemyPos(e) : pointAt(GEO.paths[e.side], e.dist + spd * this.alpha);
+      const p = c.paused ? enemyPos(e) : pointAt(G.paths[e.side], e.dist + spd * this.alpha);
       const x = px(p.x);
       const y = py(p.y);
       seenE.add(e.id);

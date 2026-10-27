@@ -1,5 +1,5 @@
-// The 4-player co-op map in the sim: 4 teams, 4 zones (1.5 laps, then the shared road), waves of 2/3 per zone, a boss
-// per zone, shared cells open to every player; the 2-player game is untouched (its tests and hashes).
+// The 4-player co-op map in the sim: 4 teams, 4 zones (1.5 laps, then the shared road), each zone the full 2-player
+// per-side wave, a boss per zone at half the 2P boss HP, shared cells open to every player; the 2-player game untouched.
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../config/balance';
 import { areaOfZone, AREA_SHARED4, CENTER_BASE, cellPos, createSim, GEO, GEO4, geoOf, hashState, smartBotCommand, step, type Command, type SimState } from '../src/sim';
@@ -50,7 +50,7 @@ describe('4-player co-op map (sim)', () => {
     }
   });
 
-  it('a round: every zone gets 2/3 of the per-side wave; a boss round one boss per zone', () => {
+  it('a round: every zone gets the full 2-player per-side wave; a boss round one boss per zone at half the 2P boss HP', () => {
     const two = createSim(5);
     const four = createSim(5, 4);
     advanceTo(two, 12);
@@ -58,11 +58,18 @@ describe('4-player co-op map (sim)', () => {
     const R = BALANCE.rounds;
     const n2 = R.enemiesBase + Math.floor(R.enemiesPerRound * 11);
     const per = (s: SimState) => s.wave.length;
-    expect(per(four) / per(two)).toBeCloseTo(Math.round(n2 * (2 / 3)) / n2, 1);
+    expect(per(four)).toBe(per(two));
+    expect(n2).toBeGreaterThan(0);
     const b = createSim(6, 4);
     advanceTo(b, 10);
     for (let i = 0; i < 40; i++) step(b);
-    expect(b.enemies.filter((e) => e.tier === 'boss').map((e) => e.side).sort()).toEqual([0, 1, 2, 3]);
+    const bosses = b.enemies.filter((e) => e.tier === 'boss');
+    expect(bosses.map((e) => e.side).sort()).toEqual([0, 1, 2, 3]);
+    const two10 = createSim(6);
+    advanceTo(two10, 10);
+    for (let i = 0; i < 40; i++) step(two10);
+    const boss2 = two10.enemies.find((e) => e.tier === 'boss')!;
+    for (const x of bosses) expect(x.maxHp).toBe(boss2.maxHp / 2);
   });
 
   it('shared cells: any player may build there, first come first served, no per-player cap', () => {
