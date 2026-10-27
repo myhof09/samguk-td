@@ -5,7 +5,7 @@
 
 import { mountAnnouncer } from './announce';
 import { drawPortrait, ICON, unitCardHtml } from './unitcard';
-import { BALANCE, CATEGORIES, type Category } from '../../config/balance';
+import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, type Category } from '../../config/balance';
 import {
   barracksOf,
   bossAhead,
@@ -50,6 +50,12 @@ const MATCH_CLS = ['even', 'up2', 'up1', 'down1', 'down2'];
 const TIER_CSS = ['#9e9e9e', '#66bb6a', '#42a5f5', '#ab47bc', '#ffca28', '#d81b60']; // scene TIER_COLOR
 const catSpan = (c: Category) => `<span class="cat cat-${c}">${CATEGORY_KO[c]}</span>`;
 const pct = (m: number) => `${m > 1 ? '+' : ''}${Math.round((m - 1) * 100)}%`;
+
+/** 을 after a final consonant, else 를 (하후돈을, 허저를). */
+const objectParticle = (word: string) => {
+  const c = word.charCodeAt(word.length - 1) - 0xac00;
+  return c >= 0 && c < 11172 && c % 28 ? '을' : '를';
+};
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -127,7 +133,7 @@ function helpHtml(): string {
     <p>${tiers}</p>
     <h2>조작</h2>
     <p>드래그: 이동 / 배치 (병영 칸 = 보관, 가운데 보라색 칸 = 중앙: 팀당 ${BALANCE.center.maxUnitsPerTeam}명, 들어가면 60초 고정, 통로 적만 공격)<br>
-    우클릭 / 길게 누르기: 판매 · 마우스를 올리면 유닛 정보<br>
+    판매: 유닛을 고른 뒤 정보 카드의 판매 버튼 또는 S (희귀 이상은 확인을 한 번 더 받습니다) · 우클릭: 선택 해제 · 마우스를 올리면 유닛 정보<br>
     키: D 뽑기 · M 합성 · S 판매 · B 병영으로 · L 잠금 · Esc 선택 해제 · Space 일시정지</p>`;
 }
 
@@ -519,6 +525,14 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const u = client.sim.units.find((x) => x.id === client.selected);
       if (u) client.send({ t: 'keep', seat: client.seat, unit: u.id, on: !u.keep });
       return;
+    }
+    if (t === 'sell') {
+      // rare and higher: confirm first (a general is hard to get back)
+      const u = client.sim.units.find((x) => x.id === client.selected);
+      if (!u) return;
+      const d = getDef(u.def);
+      const coins = BALANCE.units.sellRefundByTier[d.tier];
+      if (d.tier >= FIRST_GENERAL_TIER && !window.confirm(`${d.name}${objectParticle(d.name)} 팔고 ${coins}원을 받을까요?`)) return;
     }
     client.send({ t, seat: client.seat, unit: client.selected });
   };

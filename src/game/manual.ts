@@ -72,6 +72,12 @@ function pages(): { title: string; html: string }[] {
         <p>↩ 버튼으로 가장 높은 단계를 되돌리면 그 단계 비용의 <b>${Math.round(B.upgrades.refundRate * 100)}%</b>를 돌려받습니다 (팀 전체 유닛이 약해집니다).</p>`,
     },
     {
+      title: '조작과 판매',
+      html: `<p><b>드래그</b>: 유닛 이동·배치 (병영 칸에 놓으면 보관). <b>클릭</b>: 유닛 선택 (같은 유닛을 한 번 더 클릭하면 합성). <b>우클릭</b>: 선택 해제.</p>
+        <p><b>판매</b>는 유닛을 고른 뒤 정보 카드의 <b>판매</b> 버튼이나 <b>S</b> 키로만 합니다 (우클릭·길게 누르기로는 팔리지 않습니다). 희귀 이상 장수는 한 번 더 확인합니다. 판매 금액: ${B.units.sellRefundByTier.map((c, i) => `${TIER_KO[i]} ${c}원`).join(' · ')}.</p>
+        <p>키: D 뽑기 · M 합성 · S 판매 · B 병영으로 · L 잠금 · Esc 선택 해제 · Space 일시정지</p>`,
+    },
+    {
       title: '중앙 통로',
       html: `<p>두 보드 사이 통로 양쪽 칸에 팀마다 <b>${B.center.maxUnitsPerTeam}명</b>까지 세울 수 있습니다. 성으로 내려가는 적만 공격합니다.</p>
         <p>중앙에 들어간 유닛은 <b>${B.center.lockSeconds}초</b> 동안 옮기거나 합성·판매할 수 없습니다.</p>`,

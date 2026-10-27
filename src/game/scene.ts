@@ -68,7 +68,6 @@ const BAR_Y = MY + (GEO.gridH + 2) * T + 14; // barracks row top (under each loo
 export const CANVAS_W = MX + (GEO.width + MARGIN.right) * T;
 export const CANVAS_H = MY + (GEO.height + MARGIN.bottom) * T;
 const CENTER_ZONE = 2; // spotAt(): zone id for the shared center cells
-const LONG_PRESS_MS = 550;
 const MAX_FLOATS = 40; // floating damage numbers on screen at once
 // unit sprites (64 px canvas, figure 50-52 px) are drawn so the figure fills ~85% of the cell height
 const UNIT_FILL = 0.85;
@@ -171,7 +170,6 @@ interface Press {
   x: number;
   y: number;
   dragging: boolean;
-  timer: Phaser.Time.TimerEvent;
 }
 
 interface Spot {
@@ -393,7 +391,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private cancelPress() {
-    this.press?.timer.remove();
+
     this.press = null;
   }
 
@@ -402,8 +400,7 @@ export class GameScene extends Phaser.Scene {
     const sp = this.spotAt(p.x, p.y);
     const there = sp ? this.unitAtSpot(sp) : undefined;
     if (p.rightButtonDown()) {
-      // right-click: sell own unit, otherwise deselect
-      if (there && there.team === c.team) c.send({ t: 'sell', seat: c.seat, unit: there.id });
+      // right-click only deselects (selling: the info card's 판매 button or S, so a stray click never sells)
       c.selected = null;
       return;
     }
@@ -416,24 +413,13 @@ export class GameScene extends Phaser.Scene {
       else c.addLog(`좌석 ${c.seat}은(는) ${sp.zone === 0 ? 'A' : 'B'}구역을 조작할 수 없습니다`, 'warn');
       return;
     }
-    if (there) {
-      const id = there.id;
-      const timer = this.time.delayedCall(LONG_PRESS_MS, () => {
-        if (this.press && !this.press.dragging && this.press.unit === id) {
-          c.send({ t: 'sell', seat: c.seat, unit: id });
-          c.selected = null;
-          this.press = null;
-        }
-      });
-      this.press = { unit: id, x: p.x, y: p.y, dragging: false, timer };
-    }
+    if (there) this.press = { unit: there.id, x: p.x, y: p.y, dragging: false };
   }
 
   private onMove(p: Phaser.Input.Pointer) {
     if (!this.press || !p.isDown) return;
     if (!this.press.dragging && Math.hypot(p.x - this.press.x, p.y - this.press.y) > DRAG_PX) {
       this.press.dragging = true;
-      this.press.timer.remove();
       this.client.selected = this.press.unit;
     }
   }
