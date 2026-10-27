@@ -211,6 +211,11 @@ export class GameScene extends Phaser.Scene {
   private skillFx!: SkillFx;
   private sounds!: SoundDirector;
   private hitFlash = new Map<number, number>(); // enemy id -> flash white until (ms)
+  // An enemy the sim killed on fire stays on screen, still walking, until the projectile that killed it lands
+  // (view only): last frame's enemies, ids with a hit still in the air (until when), and the walking copies.
+  private lastEnemies = new Map<number, Enemy>();
+  private lateHit = new Map<number, number>();
+  private ghosts = new Map<number, { e: Enemy; at: number; until: number }>();
   private floats: { t: Phaser.GameObjects.Text; x: number; y: number; born: number; total: number; crit: boolean }[] = [];
 
   constructor(private client: Client) {
@@ -600,8 +605,20 @@ export class GameScene extends Phaser.Scene {
    */
   private onSimEvents(ev: SimEvent[]) {
     const now = this.time.now;
+    const c = this.client;
+    this.skillFx.timeScale = Math.max(1, c.net ? c.net.speed : c.speed);
+    // skill projectiles: the sim lists a skill's hits (dmg / kill) right before the skill event; they land with it
+    const skillDelay = new Map<number, number>();
+    for (let k = 0; k < ev.length; k++) {
+      const se = ev[k];
+      if (se.e !== 'skill') continue;
+      const d = this.skillFx.impactDelay(se);
+      if (d <= 0) continue;
+      for (let j = k - 1; j >= 0 && (ev[j].e === 'dmg' || ev[j].e === 'kill' || ev[j].e === 'resist'); j--) skillDelay.set(j, d);
+    }
     let cur: { unit: number; enemy: number; delay: number; any: boolean } | null = null;
     let lastDelayed = false;
+    let lastEnemy = -1; // the enemy of the latest dmg event (a kill event follows the hit that killed)
     for (let i = 0; i < ev.length; i++) {
       const e = ev[i];
       if (e.e === 'shot') {
@@ -625,7 +642,9 @@ export class GameScene extends Phaser.Scene {
         ((e.e === 'dmg' && (e.enemy === cur.enemy || cur.any)) || (e.e === 'kill' && lastDelayed) || (e.e === 'skill' && e.unit === cur.unit));
       if (e.e === 'skill' && cur && e.unit !== cur.unit) cur = null; // another unit's skill: this attack's events are over
       lastDelayed = delayed;
-      if (delayed) this.time.delayedCall(cur!.delay, () => this.applyEvent(e));
+      if (e.e === 'dmg') lastEnemy = e.enemy;
+      const wait = delayed ? cur!.delay : (skillDelay.get(i) ?? 0);
+      if (wait > 0) this.applyLater(e, wait, e.e === 'dmg' ? e.enemy : e.e === 'kill' ? lastEnemy : -1);
       else this.applyEvent(e);
     }
     // big AoE kill (5+ enemies in one go): a short hit-stop and a faint white flash (off with 효과 줄이기)
@@ -651,6 +670,36 @@ export class GameScene extends Phaser.Scene {
       f.left = dx < 0;
       f.at = now;
     }
+  }
+
+  /**
+   * A hit still in the air: its flash, number (and the death poof) play when it lands, where the enemy is by then
+   * (alive, or its dying copy that keeps walking until this moment).
+   */
+  private applyLater(e: SimEvent, wait: number, enemy: number) {
+    if (enemy >= 0) this.lateHit.set(enemy, Math.max(this.lateHit.get(enemy) ?? 0, this.time.now + wait));
+    this.time.delayedCall(wait, () => {
+      const p = enemy >= 0 ? this.enemyNow(enemy) : null;
+      this.applyEvent(p && (e.e === 'dmg' || e.e === 'kill') ? { ...e, x: p.x, y: p.y } : e);
+    });
+  }
+
+  /** Where an enemy is drawn now (tiles): alive, or its dying copy. */
+  private enemyNow(id: number): { x: number; y: number } | null {
+    const g = this.ghosts.get(id);
+    if (g) return this.ghostPos(g, this.time.now);
+    const e = this.client.sim.enemies.find((x) => x.id === id);
+    return e ? enemyPos(e) : null;
+  }
+
+  private ghostPos(g: { e: Enemy; at: number }, now: number) {
+    const c = this.client;
+    const speed = Math.max(1, c.net ? c.net.speed : c.speed);
+    let spd = BALANCE.enemies.speed[g.e.tier] / BALANCE.ticksPerSecond; // tiles per tick
+    if (g.e.slowTicks > 0) spd *= 1 - g.e.slow;
+    if (g.e.stunTicks) spd = 0;
+    const paused = c.paused || !!c.net?.paused;
+    return pointAt(GEO.paths[g.e.side], g.e.dist + (paused ? 0 : (spd * (now - g.at) * speed) / (1000 / BALANCE.ticksPerSecond)));
   }
 
   private applyEvent(e: SimEvent) {
@@ -1040,6 +1089,27 @@ export class GameScene extends Phaser.Scene {
     // enemies (interpolated along the path), drawn above the unit sprites
     const eg = this.over;
     const seenE = new Set<number>();
+    // enemies gone from the sim this frame whose killing hit is still in the air: a walking copy until it lands
+    if (this.lastEnemies.size) {
+      const alive = new Set(s.enemies.map((e) => e.id));
+      for (const [id, e] of this.lastEnemies) {
+        const until = this.lateHit.get(id) ?? 0;
+        if (!alive.has(id) && until > now && !this.ghosts.has(id)) this.ghosts.set(id, { e: { ...e, hp: Math.max(e.hp, 1) }, at: now, until });
+      }
+    }
+    this.lastEnemies.clear();
+    for (const e of s.enemies) this.lastEnemies.set(e.id, e);
+    for (const [id, t] of this.lateHit) if (t <= now) this.lateHit.delete(id);
+    for (const [id, g] of this.ghosts) {
+      if (g.until + 60 <= now || this.lastEnemies.has(id)) {
+        this.ghosts.delete(id);
+        continue;
+      }
+      if (!this.textures.exists(ENEMY_ATLAS)) continue;
+      const p = this.ghostPos(g, now);
+      seenE.add(id);
+      this.drawEnemy(g.e, px(p.x), py(p.y), now);
+    }
     for (const e of s.enemies) {
       let spd = BALANCE.enemies.speed[e.tier] / BALANCE.ticksPerSecond;
       if (e.slowTicks > 0) spd *= 1 - e.slow;

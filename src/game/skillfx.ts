@@ -58,7 +58,13 @@ type Ev<K extends SimEvent['e']> = Extract<SimEvent, { e: K }>;
 
 const HAND_PX = 6; // attack effects start this far from the unit's center, on the side it faces
 
+/** No projectile flies longer than this (the target's hit, number and death wait for it). */
+export const MAX_FLIGHT_MS = 400;
+
 export class SkillFx {
+  /** Game speed (x2 / x3): projectiles fly that much faster, so the delayed hits keep pace with the sim. */
+  timeScale = 1;
+
   private nextAmbient = new Map<string, number>();
   private shots = new Map<number, number>(); // unit id -> attacks so far (하후연's every-3rd streak)
 
@@ -83,6 +89,16 @@ export class SkillFx {
    * A basic attack. Returns the ms until it lands (arrows / bolts), 0 = instant. ctx: the proc of this attack
    * (손책 / 황충 crit arrow) and the other targets it hits (태사자's split arrows).
    */
+  /**
+   * A skill whose impact arrives later (a projectile): how long until it lands, so its hits wait for it (0 = at once).
+   * 주유's fireballs land 160 ms after their 90 ms steps (the middle one is used), 육손's chain jumps 90 ms + 70 ms.
+   */
+  impactDelay(e: Ev<'skill'>): number {
+    if (!this.v.ready) return 0;
+    const ms = e.id === 'zhouyu' ? 250 : e.id === 'luxun' ? 160 : 0;
+    return Math.min(MAX_FLIGHT_MS, ms) / this.timeScale;
+  }
+
   shot(e: Ev<'shot'>, ctx: { special?: string; extra: { x: number; y: number }[] } = { extra: [] }): number {
     const u = this.view.unit(e.unit);
     if (!u || !this.v.ready) return 0;
@@ -137,6 +153,7 @@ export class SkillFx {
       ms *= 0.72;
       arc *= 0.3;
     }
+    ms = Math.min(MAX_FLIGHT_MS, ms) / this.timeScale;
     const c = general ? FX_COLOR[d.skill!] : CAT_FX.bow;
     const trail = general ? c : [0x2f6fd0, 0x4a90ff, 0x8cc0ff][d.tier]; // higher tiers: brighter trail
     const impact = (x: number, y: number, k: number) => v.tap(x, y, c, k * 1.6);
@@ -231,8 +248,8 @@ export class SkillFx {
       }
       case 'zhouyu':
         pts.forEach((p, i) =>
-          this.v.later(i * 90, () =>
-            v.projectile('zhouyu', p.x - 40, p.y - 70, p.x, p.y, 160, { s0: 0.7 }, c, () => {
+          this.v.later((i * 90) / this.timeScale, () =>
+            v.projectile('zhouyu', p.x - 40, p.y - 70, p.x, p.y, 160 / this.timeScale, { s0: 0.7 }, c, () => {
               v.burst(p.x, p.y, c, 1.2);
               v.fx('fire', p.x, p.y, { dur: 420, s0: 0.6, s1: 0.9, vy: -12 });
             }),
@@ -275,7 +292,7 @@ export class SkillFx {
         for (let i = 0; i + 1 < pts.length; i++) {
           const a = pts[i];
           const b = pts[i + 1];
-          this.v.later(i * 70, () => v.projectile('luxun', a.x, a.y, b.x, b.y, 90, { s0: 0.6 }, c, () => v.burst(b.x, b.y, c, 0.7)));
+          this.v.later((i * 70) / this.timeScale, () => v.projectile('luxun', a.x, a.y, b.x, b.y, 90 / this.timeScale, { s0: 0.6 }, c, () => v.burst(b.x, b.y, c, 0.7)));
         }
         if (pts[0]) v.burst(pts[0].x, pts[0].y, c, 0.8);
         break;
