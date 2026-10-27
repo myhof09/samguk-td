@@ -2,6 +2,7 @@
 
 import spriteMetrics from '../../art/sprites/metrics.json';
 import Phaser from 'phaser';
+import { CastleBar } from './castlebar';
 import { BALANCE, LOOK, type Category } from '../../config/balance';
 import { BOSS_NAME } from '../../config/bosses';
 import {
@@ -207,6 +208,7 @@ export class GameScene extends Phaser.Scene {
   private badgeText = new Map<number, Phaser.GameObjects.Text>();
   private badgeSeen = new Set<number>();
   private art!: MapArt;
+  private castleBar?: CastleBar;
   private vfx!: Vfx;
   private skillFx!: SkillFx;
   private sounds!: SoundDirector;
@@ -716,6 +718,8 @@ export class GameScene extends Phaser.Scene {
       }
     } else if (e.e === 'leak') {
       this.art.hit(now);
+      const cb = this.art.castleBounds();
+      this.floatText(cb ? cb.centerX : px(GEO.castle.x), cb ? cb.top + 30 : py(GEO.castle.y), `-${e.damage}`, '#ff5252', 18);
     } else if (e.e === 'kill') {
       this.floatCoins(e.team, px(e.x), py(e.y) + 4, e.coins);
     }
@@ -837,9 +841,13 @@ export class GameScene extends Phaser.Scene {
     return { x: p.x, y: p.y, def: getDef(u.def), left: this.facing.get(id)?.left ?? false };
   }
 
-  update() {
+  update(_time: number, delta: number) {
     this.alpha = this.client.alpha();
     this.art.update(this.time.now, this.client.sim.castleHp, this.client.sim.faction);
+    // castle HP bar over the gate (src/game/castlebar.ts)
+    this.castleBar ??= new CastleBar(this, BALANCE.castle.hp);
+    const cb = this.art.castleBounds();
+    this.castleBar.update(this.time.now, delta, this.client.sim.castleHp, cb ? cb.centerX : px(GEO.castle.x), cb ? cb.top + 6 : py(GEO.castle.y - 0.5) - 20);
     this.render();
     this.sounds.update(document.body.classList.contains('in-lobby'));
     if (this.time.now >= this.hitStopUntil) this.vfx.update(this.time.now); // hit-stop: effects hold for a moment

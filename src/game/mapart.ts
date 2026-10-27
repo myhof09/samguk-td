@@ -548,9 +548,9 @@ export class MapArt {
     this.scene.textures.addCanvas(PX_OVAL, c)!.setFilter(Phaser.Textures.FilterMode.NEAREST);
   }
 
-  /** Castle took damage: short white flash. */
+  /** Castle took damage: short red flash. */
   hit(now: number) {
-    this.flashUntil = now + 120;
+    this.flashUntil = now + 220;
   }
 
   /** Castle sprite bounds (UI places the HP panel next to it). */
@@ -562,7 +562,7 @@ export class MapArt {
     if (this.castle) {
       const state = castleHp > 60 ? 0 : castleHp >= 30 ? 1 : 2;
       if (this.has(`castle_${state}`)) this.castle.setFrame(`castle_${state}`);
-      if (now < this.flashUntil) this.castle.setTintFill(0xffffff);
+      if (now < this.flashUntil) this.castle.setTint(0xff5a4a); // hit: a red flash
       else this.castle.clearTint();
     }
     // braziers flicker, banners sway a little
