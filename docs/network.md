@@ -141,10 +141,18 @@ players 1 line / s) would pass 100k (≈ +104,000).
 | no clock, 0.5 s heartbeats (65d51fa), local | 225 ms | 511 ms | 511 ms |
 | no clock, 0.5 s heartbeats, **live** | 286 ms | **526 ms** | 495 ms |
 | seal on command + host beat 150 ms (393b30e), local | 15 ms | 150 ms | 318 ms |
-| same, **live** | 150 ms | **271 ms** | 450 ms |
+| same, **live** (LAX edge, rooms SJC / LAX) | 150 ms | **271 ms** | 450 ms |
+| rooms in Asia + Seoul edge, hurry 3x (ed2f7b7), **live** | 15 ms | **106 ms** | 303 ms |
 Live from Korea the Worker's workers.dev host is served by the **LAX** edge (TCP connect ≈ 145 ms; the Pages site
 itself is served from ICN), and the rooms run in **SJC** (방 1) / **LAX** (방 2) (`/room?where=1&room=N`). That round
 trip is now most of the remaining delay; the press itself shows at once (button press, 뽑는 중, placeholder cell).
+**Since 46669fd:** the client connects to its own host + `/api` (Pages Function `functions/api/[[path]].ts` -> the room
+Worker through a Service binding, which runs the Worker where the Function runs: ICN), and the Durable Objects have new
+names created with `locationHint: 'apac'` (`MAIN-apac`, `MAIN-2-apac`, lobby `main-apac`) -> they run in **ICN**.
+`scripts/rtt.mjs`: edge round trip 150 -> 13 ms, edge -> Worker -> Lobby 168 -> 33 ms. The new lobby copied every
+key of the old one (`main`, kept untouched as a backup) on its first start (`migratedFrom` key). On the Free plan
+the `workers.dev` host still reaches LAX from Korea; the Pages host reaches ICN, so nothing had to be bought. Pages
+Function calls (one per WebSocket connect / record request, not per message) count toward the Workers 100k/day.
 Cost: the same 183 s two-bot game = 0.73 GB-s (933 requests, ~5 incoming messages/s) → ≈ 10 GB-s per full game,
 ≈ 50,000 billed requests/day with both rooms busy all day.
 
