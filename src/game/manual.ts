@@ -30,7 +30,7 @@ function pages(): { title: string; html: string }[] {
       title: '목표',
       html: `<div class="mrow">${img(soldier('sword', 0), '도부수')}${img(soldier('bow', 0), '궁병')}${img(general('guanyu'), '관우')}</div>
         <p>적은 길을 따라 돌아 성으로 내려갑니다. 성 체력 <b>${B.castle.hp}</b>이 0이 되기 전에 <b>${B.rounds.clearRound}라운드</b>(최종 보스 추악)를 버티면 <b>클리어</b>입니다. 그 뒤 <b>몽고군</b>이 침입합니다(61~70라운드: 50라운드대 적이 체력 ${B.mongol.hpMult}배 · 속도 ${B.mongol.speedMult}배, 기병 위주). 70라운드 보스 <b>징기스칸</b>까지 물리치면 <b>완전 정복</b>입니다.</p>
-        <p>한 라운드는 <b>${B.rounds.seconds}초</b>, <b>${B.rounds.bossEvery}라운드마다 보스</b>가 나옵니다. 성에 닿은 적은 <b>한 명마다</b> 등급에 따라 성 체력을 깎습니다: 일반 ${B.castle.damageByEnemyTier.normal} · 희귀 ${B.castle.damageByEnemyTier.rare} · 정예 ${B.castle.damageByEnemyTier.elite} · 전설 ${B.castle.damageByEnemyTier.legend} · 보스 ${B.castle.damageByEnemyTier.boss} (성 체력 ${B.castle.hp}). 무리로 오는 적도 한 명 한 명이 그만큼 깎습니다 (일반 5명 = ${5 * B.castle.damageByEnemyTier.normal}).</p>`,
+        <p>한 라운드는 <b>${B.rounds.seconds}초</b>, <b>${B.rounds.bossEvery}라운드마다 보스</b>가 나옵니다. 후반에는 적이 빨라집니다: ${B.enemies.speedByRound.map(([f, t, k]) => `${f}~${t}라운드 ${k}배`).join(' · ')}. 성에 닿은 적은 <b>한 명마다</b> 등급에 따라 성 체력을 깎습니다: 일반 ${B.castle.damageByEnemyTier.normal} · 희귀 ${B.castle.damageByEnemyTier.rare} · 정예 ${B.castle.damageByEnemyTier.elite} · 전설 ${B.castle.damageByEnemyTier.legend} · 보스 ${B.castle.damageByEnemyTier.boss} (성 체력 ${B.castle.hp}). 무리로 오는 적도 한 명 한 명이 그만큼 깎습니다 (일반 5명 = ${5 * B.castle.damageByEnemyTier.normal}).</p>`,
     },
     {
       title: '자리와 팀',

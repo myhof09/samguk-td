@@ -40,7 +40,7 @@ export interface Enemy {
   tier: EnemyTier;
   category: Category;
   faction: number;
-  fast?: true; // 몽고군 (rounds 61-70): speed x BALANCE.mongol.speedMult
+  pace?: number; // speed factor of the round it came in (40-50 x1.1, 51-60 x1.2, 몽고군 61-70 x1.5); none = x1
   hp: number;
   maxHp: number;
   dist: number;
@@ -388,8 +388,15 @@ export function roundAllowance(round: number): number {
 export const isBossRound = (round: number) => round % BALANCE.rounds.bossEvery === 0;
 
 /** Enemy speed in tiles per tick (몽고군 faster), before slows / stuns. */
-export function enemySpeed(e: Pick<Enemy, 'tier' | 'fast'>): number {
-  return (BALANCE.enemies.speed[e.tier] * (e.fast ? BALANCE.mongol.speedMult : 1)) / TPS;
+export function enemySpeed(e: Pick<Enemy, 'tier' | 'pace'>): number {
+  return (BALANCE.enemies.speed[e.tier] * (e.pace ?? 1)) / TPS;
+}
+
+/** Speed factor of the enemies of a round (late rounds faster; 1 = base speed). */
+export function roundPace(round: number): number {
+  if (round >= BALANCE.mongol.from) return BALANCE.mongol.speedMult;
+  for (const [from, to, k] of BALANCE.enemies.speedByRound) if (round >= from && round <= to) return k;
+  return 1;
 }
 
 /** The round whose wave plan (counts, density, tier chances) a round uses: 몽고군 rounds mirror r - 10. */
@@ -802,7 +809,7 @@ function spawnOne(s: SimState, w: Spawn) {
       tier: w.tier,
       category: w.category,
       faction: s.faction,
-      ...(s.round >= BALANCE.mongol.from ? { fast: true as const } : {}),
+      ...(roundPace(s.round) !== 1 ? { pace: roundPace(s.round) } : {}),
       hp,
       maxHp: hp,
       dist: 0,

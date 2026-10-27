@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../config/balance';
 import { addGame, emptyProfile, gameRecords, type EndPlayer, type GameSummary } from '../src/net/records';
-import { createSim, enemyMaxHp, enemySpeed, killEnemyForTest, step, TPS, type SimEvent, type SimState } from '../src/sim';
+import { createSim, enemyMaxHp, enemySpeed, killEnemyForTest, roundPace, step, TPS, type SimEvent, type SimState } from '../src/sim';
 
 const M = BALANCE.mongol;
 
@@ -43,11 +43,22 @@ describe('몽고군 rounds 61-70', () => {
     expect(BALANCE.factions[at(58).faction]).not.toBe('몽고군');
   });
 
+  it('late rounds faster: 40-50 x1.1, 51-60 x1.2 (bosses too), before 40 base speed', () => {
+    expect([1, 39, 40, 50, 51, 60, 61, 70].map(roundPace)).toEqual([1, 1, 1.1, 1.1, 1.2, 1.2, 1.5, 1.5]);
+    for (const [r, k] of [[39, 1], [45, 1.1], [55, 1.2]] as const) {
+      const s = at(r);
+      spawnAll(s);
+      const e = s.enemies[0];
+      expect(e.pace ?? 1).toBe(k);
+      expect(enemySpeed(e) * TPS).toBeCloseTo(BALANCE.enemies.speed[e.tier] * k, 9);
+    }
+  });
+
   it('몽고군 move x1.5 (normal 2.0 -> 3.0 tiles/s), one step per tick along the path', () => {
     const s = at(62);
     spawnAll(s);
     const e = s.enemies.find((x) => x.tier === 'normal' && x.slowTicks === 0)!;
-    expect(e.fast).toBe(true);
+    expect(e.pace).toBe(1.5);
     expect(enemySpeed(e) * TPS).toBeCloseTo(BALANCE.enemies.speed.normal * 1.5, 9);
     const d0 = e.dist;
     step(s);
@@ -82,7 +93,7 @@ describe('몽고군 rounds 61-70', () => {
     expect(s.wave.length).toBe(1);
     spawnAll(s);
     const boss = s.enemies.find((e) => e.tier === 'boss')!;
-    expect(boss.fast).toBe(true);
+    expect(boss.pace).toBe(1.5);
     expect(boss.maxHp).toBe(enemyMaxHp(70, 'boss') * 2);
     const ev = killEnemyForTest(s, 1, boss);
     expect(ev.some((e) => e.e === 'reward')).toBe(false);

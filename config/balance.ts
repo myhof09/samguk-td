@@ -206,6 +206,11 @@ export const BALANCE = {
     hpRampStep: 0.03,
     tierHp: { normal: 1, rare: 3, elite: 7, legend: 16, boss: 11 } as Record<EnemyTier, number>,
     speed: { normal: 2.0, rare: 1.9, elite: 1.8, legend: 1.7, boss: 1.3 } as Record<EnemyTier, number>, // tiles/s
+    // faster late rounds (bosses too): [from, to, factor]; the 몽고군 (61-70) use mongol.speedMult instead
+    speedByRound: [
+      [40, 50, 1.1],
+      [51, 60, 1.2],
+    ] as [number, number, number][],
     killCoins: { normal: 0, rare: 1, elite: 1, legend: 2, boss: 5 } as Record<EnemyTier, number>,
   },
 
