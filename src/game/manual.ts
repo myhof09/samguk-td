@@ -41,7 +41,7 @@ function pages(): { title: string; html: string }[] {
     {
       title: '뽑기와 등급',
       html: `<div class="mrow">${[0, 1, 2].map((t) => img(soldier('sword', t), TIER_KO[t])).join('')}${img(general('xiahoudun'), '희귀')}${img(general('zhangfei'), '전설')}${img(general('caocao'), '고대')}</div>
-        <p>뽑기 한 번에 <b>${B.draw.cost}원</b>. <b>적을 처치하면 골드 획득</b>: 한 라운드의 적을 다 잡으면 팀마다 ${B.rounds.allowanceBase}원(+ 희귀 이상 적의 보상), 놓친 적의 몫은 사라집니다. 보스는 쓰러지면 두 팀 모두 그 라운드 몫을 받고, 잡은 팀이 보스 보상을 더 받습니다. 등급 확률:</p>
+        <p>뽑기 한 번에 <b>${B.draw.cost}원</b>. <b>적을 처치하면 골드 획득</b>: 한 라운드의 적을 다 잡으면 팀마다 ${B.rounds.allowanceBase}원(4인용은 ${B.coop4.allowance}원, + 희귀 이상 적의 보상), 놓친 적의 몫은 사라집니다. 보스는 쓰러지면 두 팀 모두 그 라운드 몫을 받고, 잡은 팀이 보스 보상을 더 받습니다. 등급 확률:</p>
         <p class="mtiers">${TIER_KO.map((n, t) => `<span class="tier-${t}">${n} ${pct(w[t] / wt)}</span>`).join(' · ')}</p>
         <p>희귀부터는 고유 스킬을 가진 장수입니다 (희귀 ${GENERALS.rare.length}명 · 전설 ${GENERALS.legend.length}명 · 고대 ${GENERALS.ancient.length}명). 칸 위에 마우스를 올리면 스킬 설명이 나옵니다.</p>
         <p><b>진영 시너지</b>: 장수는 위 · 촉 · 오 · 군웅 중 한 진영입니다. 한 플레이어 필드에 같은 진영 장수가 <b>${B.synergy.from}명 이상</b> 모이면 <b>맵의 모든 유닛</b>(두 플레이어 모두, 병사 포함)이 인원수만큼 강해집니다: 촉 공격력 +N% · 위 공격 속도 +N% · 오 스킬 쿨다운·발동률 +N% · 군웅 N% 확률로 치명타 ${B.synergy.critMult}배 (N = 인원수, ${B.synergy.from}명이면 ${Math.round(B.synergy.from * B.synergy.perGeneral * 100)}). 두 사람이 같은 진영 시너지를 켜면 더해집니다.</p>`,

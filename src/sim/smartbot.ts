@@ -199,7 +199,7 @@ export function smartBotCommand(s: SimState, team: TeamId, seat: Seat, only?: Ca
     const cost = upgradeCost(s, team, best);
     if (T.coins >= cost) return { t: 'upgrade', seat, group: best };
     // within a couple of rounds of allowance: save up for it (no draw); else keep drawing
-    if (cost - T.coins <= SMART.saveRounds * roundAllowance(s.round)) return;
+    if (cost - T.coins <= SMART.saveRounds * roundAllowance(s.round, s.mode)) return;
   }
 
   // 5b. late game: refund a line whose units are gone from the field (its levels help nobody) to afford draws

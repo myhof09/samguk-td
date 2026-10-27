@@ -280,9 +280,10 @@ export const BALANCE = {
 
   // the 4-player co-op map (src/map4): each zone's wave = the full 2-player per-side wave (waveShare 1: same counts, HP,
   // tier chances, clumps); boss rounds: one boss per zone (4), each 50% of the 2-player boss's HP, walking its zone's
-  // 1.5 laps then the shared road (castle damage 30 each), its player's reward; each player's round income stays 5
+  // 1.5 laps then the shared road (castle damage 30 each), its player's reward; each player's round income: allowance (2-player: rounds.allowanceBase)
   coop4: {
     waveShare: 1,
+    allowance: 10,
     // 공동 창고: deposits any time; a player takes only gold the OTHER players put in, at most takePerRound a round
     takePerRound: 10,
   },
