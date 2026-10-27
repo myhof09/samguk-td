@@ -32,7 +32,7 @@ import {
 } from '../../src/net/seats';
 import { NET, ROOM_CODE, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID } from '../../src/net/version';
-import { agreedSummary, archiveSeason, emptyHof, gameRecords, hofKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, type Profile, pubId, recordGames, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo } from '../../src/net/records';
+import { agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hofKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, type Profile, pubId, recordGames, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
 import type { Command } from '../../src/sim';
@@ -115,6 +115,7 @@ interface Att {
   ready: boolean;
   pub: string; // public profile id (hash of the browser's secret id)
   room?: number; // 1 or 2 (the object does not know its name after a wake-up)
+  joinRound?: number; // the round they sat down in the running game (records: from the start only)
 }
 
 interface Pending {
@@ -171,7 +172,7 @@ export class Room extends DurableObject<Env> {
     this.roomNo = this.online().find((a) => a.room)?.room ?? this.roomNo;
     this.book = newBook();
     for (const a of this.online())
-      if (a.seat) this.book.seats.push({ pid: a.pid, nick: a.nick, seat: a.seat, seatedAt: a.seatedAt, ready: a.ready, goneAt: 0, pauses: 0, inGame: false, pub: a.pub, joinRound: 0 });
+      if (a.seat) this.book.seats.push({ pid: a.pid, nick: a.nick, seat: a.seat, seatedAt: a.seatedAt, ready: a.ready, goneAt: 0, pauses: 0, inGame: false, pub: a.pub, joinRound: a.joinRound ?? 0 });
   }
 
   /** Mirror the book into the socket attachments (hibernation) and re-arm the deadline timer. */
@@ -180,7 +181,8 @@ export class Room extends DurableObject<Env> {
       const a = this.att(w);
       if (!a?.pid) continue;
       const s = seatOf(this.book, a.pid);
-      if ((s?.seat ?? 0) !== a.seat || (s?.ready ?? false) !== a.ready) this.update(w, { seat: s?.seat ?? 0, seatedAt: s?.seatedAt ?? 0, ready: s?.ready ?? false });
+      if ((s?.seat ?? 0) !== a.seat || (s?.ready ?? false) !== a.ready || (s?.joinRound ?? 0) !== (a.joinRound ?? 0))
+        this.update(w, { seat: s?.seat ?? 0, seatedAt: s?.seatedAt ?? 0, ready: s?.ready ?? false, joinRound: s?.joinRound ?? 0 });
     }
     if (this.deadlineTimer) clearTimeout(this.deadlineTimer);
     this.deadlineTimer = null;
@@ -338,11 +340,10 @@ export class Room extends DurableObject<Env> {
           return;
         }
         // first click wins: messages are handled one at a time, the second click finds the seat taken
-        const why = sit(this.book, a.pid, a.nick, seat, now);
+        const why = sit(this.book, a.pid, a.nick, seat, now, roundAtTick(this.upTo));
         if (why) return this.send(ws, { t: 'reject', reason: why });
         const s = seatOf(this.book, a.pid)!;
         s.pub = a.pub;
-        if (!me) s.joinRound = this.started ? roundAtTick(this.upTo) : 0;
         if (this.started && !me) {
           // mid-game: joins the running game; its sim is already in step (it was spectating)
           this.lastCmd.set(a.pid, this.upTo);
@@ -634,7 +635,7 @@ export class Room extends DurableObject<Env> {
     // 'end'); with 2+ seated clients at least 2 must agree, a lone seated client counts by itself
     let summary: GameSummary | null = null;
     const seatedOnline = this.book.seats.filter((s) => !s.goneAt && this.socketOf(s.pid));
-    if (atEnd.some((p) => round - p.joinRound >= 10)) {
+    if (atEnd.some((p) => eligible(p, round))) {
       const ask = seatedOnline.filter((s) => !this.reports.has(s.pid));
       for (const s of ask) this.send(this.socketOf(s.pid)!, { t: 'sum_req' });
       if (ask.length) {
@@ -798,6 +799,7 @@ export class Room extends DurableObject<Env> {
         pausesLeft: this.started ? NET.pausesPerGame - s.pauses : undefined,
         readyBy: readyBy(b, s),
         pub: s.pub ?? '',
+        joinRound: this.started ? (s.joinRound ?? 0) : undefined,
       };
     });
     const spectators = on.filter((a) => !seatOf(b, a.pid)).length;

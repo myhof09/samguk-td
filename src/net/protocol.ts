@@ -44,6 +44,7 @@ export interface LobbyPlayer {
   pausesLeft?: number; // in game
   readyBy: number; // before a game: press 출진 준비 before this (ms; 0 = no deadline)
   pub: string; // public profile id (click the name: profile)
+  joinRound?: number; // in a game: the round they sat down (0 / 1 = from the start, else no record for this game)
 }
 
 /** Room status pushed to the lobby screen (Lobby DO). */

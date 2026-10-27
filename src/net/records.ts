@@ -9,6 +9,7 @@ import { getDef, type TeamDamage, type TeamStats } from '../sim';
 
 export const RECORDS = {
   minRounds: 10, // rounds played (seated) for a game to count
+  joinBy: 1, // seated by this round (the game's start): later joiners play, but the game is not recorded for them
   last: 10, // games kept in a profile
   mates: 10, // other players kept in a profile (the opponents: one player per team)
   hof: 10, // rows per ranking
@@ -109,8 +110,9 @@ export function roundsPlayed(p: EndPlayer, round: number): number {
   return round - p.joinRound;
 }
 
+/** Recorded: seated from the start (round 1 at the latest) and still seated at the end, and 10+ rounds played. */
 export function eligible(p: EndPlayer, round: number): boolean {
-  return roundsPlayed(p, round) >= RECORDS.minRounds;
+  return p.joinRound <= RECORDS.joinBy && roundsPlayed(p, round) >= RECORDS.minRounds;
 }
 
 /** Generals of a team by damage, highest first. */

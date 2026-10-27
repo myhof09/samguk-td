@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { addGame, agreedSummary, archiveSeason, nameKey, eligible, emptyHof, emptyProfile, updateHof, gameRecords, HOF_KEY, hofKey, nemesisRound, profileKey, recordGames, bestMate, type EndPlayer, type GameSummary, type KV } from '../src/net/records';
 import { botCommand, createSim, step, type Command, type SimState } from '../src/sim';
 import { BALANCE } from '../config/balance';
+import { back, drop, expired, newBook, RULES, sit, startGame } from '../src/net/seats';
 
 /** A bot game to `toRound` (castle kept alive); returns the state and the summed `dealt` of every dmg event. */
 function botGame(toRound: number): { s: SimState; dealt: number } {
@@ -37,11 +38,12 @@ describe('team damage meter', () => {
 describe('records', () => {
   const { s } = botGame(14);
 
-  it('only players seated for 10+ rounds are recorded', () => {
+  it('only players seated from the start (round 1) and for 10+ rounds are recorded', () => {
     expect(eligible(P('a', 1, 0), 10)).toBe(true);
     expect(eligible(P('a', 1, 0), 9)).toBe(false);
-    expect(eligible(P('b', 2, 5), 14)).toBe(false); // joined at round 5: 9 rounds
-    expect(eligible(P('b', 2, 4), 14)).toBe(true);
+    expect(eligible(P('a', 1, 1), 14)).toBe(true); // sat during round 1: from the start
+    expect(eligible(P('b', 2, 2), 60)).toBe(false); // a mid-game joiner: never, however long they played
+    expect(eligible(P('b', 2, 5), 14)).toBe(false);
     const rows = gameRecords(summary(s), [P('a', 1), P('b', 2, 5)], 1);
     expect(rows.map((r) => r.p.pub)).toEqual(['a']);
     expect(rows[0].mates.map((m) => m.pub)).toEqual(['b']); // 가장 많이 함께한 상대: the other side (even if not recorded)
@@ -134,5 +136,37 @@ describe('seasons', () => {
     expect(past.top.round.length).toBe(2);
     expect(past.endedAt).toBe(9);
     expect(archiveSeason({ no: 0, startedAt: 0 }, hof, 9)).toBeNull();
+  });
+});
+
+describe('mid-game joiners and reconnects (records)', () => {
+  it('a joiner who took an empty seat after round 1 gets no record; the player from the start does', async () => {
+    const b = newBook();
+    sit(b, 'host', '갑', 1, 0);
+    startGame(b);
+    expect(sit(b, 'late', '을', 2, 1000, 7)).toBe(''); // takes the empty seat in round 7
+    const atEnd: EndPlayer[] = b.seats.map((x) => ({ pub: x.pid, nick: x.nick, seat: x.seat, joinRound: x.joinRound ?? 0, playMs: 1 }));
+    const { s } = botGame(20);
+    const rows = gameRecords(summary(s), atEnd, 1);
+    expect(rows.map((r) => r.p.pub)).toEqual(['host']);
+    // one write per recorded player (+ the rankings, + the name index for a new name)
+    const m = new Map<string, unknown>();
+    const kv: KV = { get: async <T,>(k: string) => m.get(k) as T | undefined, put: async (k, v) => void m.set(k, v) };
+    expect(await recordGames(kv, rows, 1)).toBe(3);
+    expect(m.has('p1:late')).toBe(false);
+  });
+
+  it('a player back within the 30 s hold keeps the seat from the start and is recorded', () => {
+    const b = newBook();
+    sit(b, 'a', '갑', 1, 0);
+    sit(b, 'b', '을', 2, 0);
+    startGame(b);
+    drop(b, 'b', 5000); // connection lost in round 12
+    expect(expired(b, 5000 + RULES.holdMs - 1)).toEqual([]);
+    back(b, 'b'); // back within the hold
+    expect(sit(b, 'b', '을', 2, 20000, 12)).toBe(''); // the client re-sends its seat: nothing changes
+    const atEnd: EndPlayer[] = b.seats.map((x) => ({ pub: x.pid, nick: x.nick, seat: x.seat, joinRound: x.joinRound ?? 0, playMs: 1 }));
+    expect(atEnd.find((p) => p.pub === 'b')!.joinRound).toBe(0);
+    expect(eligible(atEnd.find((p) => p.pub === 'b')!, 30)).toBe(true);
   });
 });

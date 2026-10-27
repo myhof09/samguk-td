@@ -19,6 +19,7 @@ import type { Client } from './client';
 import { validAccount } from './auth';
 import { mountTitle } from './title';
 import { closeResult, showResult } from './result';
+import { RECORDS } from '../net/records';
 
 const ROOM_SERVER: string =
   (import.meta.env.VITE_ROOM_URL as string | undefined) ??
@@ -140,8 +141,10 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
           // the result screen over the finished board; the room screen waits under it
           const players = session?.link.players ?? [];
           const mySeat = session?.link.me?.seat ?? 0;
+          // records count only players seated from the start (round 1)
+          const notRecorded = mySeat > 0 && (session?.link.me?.joinRound ?? 0) > RECORDS.joinBy;
           const name = (seat: number) => players.find((p) => p.seat === seat)?.nick ?? '';
-          showResult(client.sim, { won, round, reason, names: [name(1), name(2)] }, {
+          showResult(client.sim, { won, round, reason, names: [name(1), name(2)], notRecorded }, {
             again: () => {
               show(true);
               render();

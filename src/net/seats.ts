@@ -58,7 +58,11 @@ export function hostOf(b: SeatBook): string {
  * only for the last game's players. A seated player may move to another empty seat (keeps host order).
  * Returns '' or the reason it was refused.
  */
-export function sit(b: SeatBook, pid: string, nick: string, seat: number, now: number): string {
+/**
+ * Sit down. `round`: the running game's round (records: only players seated from the start are recorded). A player
+ * coming back within the hold keeps their own entry (and its join round): they are not sitting down again.
+ */
+export function sit(b: SeatBook, pid: string, nick: string, seat: number, now: number, round = 0): string {
   if (!(seat >= 1 && seat <= NET.seats)) return '없는 자리예요';
   const other = atSeat(b, seat);
   if (other) return other.pid === pid ? '' : other.goneAt ? '잠시 나간 플레이어의 자리예요 (30초 보관)' : '이미 누가 앉았어요';
@@ -69,7 +73,7 @@ export function sit(b: SeatBook, pid: string, nick: string, seat: number, now: n
     mine.seat = seat;
     return '';
   }
-  b.seats.push({ pid, nick, seat, seatedAt: now, ready: false, goneAt: 0, pauses: 0, inGame: b.started });
+  b.seats.push({ pid, nick, seat, seatedAt: now, ready: false, goneAt: 0, pauses: 0, inGame: b.started, joinRound: b.started ? round : 0 });
   return '';
 }
 

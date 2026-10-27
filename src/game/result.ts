@@ -14,6 +14,7 @@ export interface ResultInfo {
   round: number;
   reason?: string; // abandoned / surrender / timeout / stuck ('' = played out)
   names?: [string, string]; // 홍군 / 청군 player names (room games)
+  notRecorded?: boolean; // I joined mid-game: this game is not recorded for me
 }
 
 export interface ResultActions {
@@ -54,6 +55,7 @@ export function showResult(s: SimState, info: ResultInfo, act: ResultActions) {
     <div class="winbody">
       <p class="rhead ${info.won ? 'good' : 'bad'}">${info.won ? '60라운드를 지켜냈습니다!' : `${info.round}라운드에서 성이 무너졌습니다`}</p>
       ${info.reason && WHY[info.reason] ? `<p class="dim">${WHY[info.reason]}</p>` : ''}
+      ${info.notRecorded ? '<p class="warn">중간 참여한 판은 기록되지 않습니다</p>' : ''}
       <p>도달 라운드 <b>${info.round}</b>${info.names && seasonLabel() ? ` · <span class="seasonchip">${seasonLabel()}</span>` : ''}</p>
       <div class="rteams">${team(0)}${team(1)}</div>
       <div class="rbtns">

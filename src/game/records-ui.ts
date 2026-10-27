@@ -114,7 +114,7 @@ function profileHtml(pr: Profile, mine: boolean): string {
     }).join('')}</p>
     <h2>가장 많이 함께한 상대</h2>
     <p>${mate ? `<a href="#" data-pub="${mate.pub}">${esc(mate.nick)}</a> · 함께 ${mate.games}판 · 클리어율 ${pct(mate.clears, mate.games)}` : '-'}</p>
-    <p class="dim small">${validAccount() ? '기록은 계정에 연결됩니다' : '기록은 이 브라우저에 연결됩니다 (회원가입하면 계정으로 옮겨져요)'} · 10라운드 이상 앉아 있던 게임만 기록돼요</p>`;
+    <p class="dim small">${validAccount() ? '기록은 계정에 연결됩니다' : '기록은 이 브라우저에 연결됩니다 (회원가입하면 계정으로 옮겨져요)'} · 시작부터 끝까지 앉아 있던 10라운드 이상 게임만 기록돼요</p>`;
 }
 
 export async function showProfile(server: string, pub: string) {
@@ -124,7 +124,7 @@ export async function showProfile(server: string, pub: string) {
   try {
     const pr = (await (await fetch(`${httpBase(server)}/profile?p=${encodeURIComponent(pub)}`)).json()) as (Profile & { season?: number }) | null;
     if (pr?.season) setSeason(pr.season);
-    body.innerHTML = pr ? profileHtml(pr, mine) : `<p>${seasonLabel() ? `${seasonLabel()} ` : ''}기록이 아직 없어요.</p><p class="dim small">10라운드 이상 앉아서 끝까지 플레이한 게임이 기록됩니다. 기록은 이 브라우저에 연결됩니다.</p>`;
+    body.innerHTML = pr ? profileHtml(pr, mine) : `<p>${seasonLabel() ? `${seasonLabel()} ` : ''}기록이 아직 없어요.</p><p class="dim small">시작부터 끝까지 앉아서 플레이한 10라운드 이상 게임이 기록됩니다 (중간 참여한 판은 제외). 기록은 이 브라우저에 연결됩니다.</p>`;
     body.querySelectorAll<HTMLAnchorElement>('a[data-pub]').forEach((a) => {
       a.onclick = (e) => {
         e.preventDefault();
@@ -166,7 +166,7 @@ function hofHtml(h: SeasonHof): string {
       <div><h2>최고 도달 라운드</h2>${list(h.round, (r) => `${r.v}R`, (r) => (r.n < 9e15 ? new Date(r.n).toLocaleDateString('ko-KR') : ''))}</div>
       <div><h2>클리어 횟수</h2>${list(h.clears, (r) => `${r.v}회`, (r) => `클리어율 ${pct(r.v, r.n)} · ${r.n}게임`)}</div>
     </div>
-    <p class="dim small">팀 피해량 기준 · 10라운드 이상 앉아 있던 게임만 · 게임이 끝날 때 갱신 · 이름을 누르면 기록 · 기록과 랭킹은 시즌마다 새로 시작</p>
+    <p class="dim small">팀 피해량 기준 · 시작부터 끝까지 앉아 있던 10라운드 이상 게임만 · 게임이 끝날 때 갱신 · 이름을 누르면 기록 · 기록과 랭킹은 시즌마다 새로 시작</p>
     ${pastHtml(h.past)}`;
 }
 
@@ -197,7 +197,7 @@ export function showRecordBook(server: string) {
       const data = await (await fetch(`${httpBase(server)}${url}`)).json();
       if (data?.season) setSeason(data.season);
       if (path === '/hof') body.innerHTML = hofHtml(data as SeasonHof);
-      else body.innerHTML = data ? profileHtml(data as Profile, mine) : `<p>${seasonLabel() ? `${seasonLabel()} ` : ''}${path.startsWith('/find') ? '그 이름의 기록이 없어요.' : '기록이 아직 없어요.'}</p><p class="dim small">10라운드 이상 앉아서 끝까지 플레이한 게임이 기록됩니다.</p>`;
+      else body.innerHTML = data ? profileHtml(data as Profile, mine) : `<p>${seasonLabel() ? `${seasonLabel()} ` : ''}${path.startsWith('/find') ? '그 이름의 기록이 없어요.' : '기록이 아직 없어요.'}</p><p class="dim small">시작부터 끝까지 앉아서 플레이한 10라운드 이상 게임이 기록됩니다 (중간 참여한 판은 제외).</p>`;
       links();
     } catch {
       body.innerHTML = '<p class="bad">불러오지 못했어요</p>';
