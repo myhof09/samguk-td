@@ -133,8 +133,10 @@ export const BALANCE = {
   upgrades: {
     // tier groups: 0 = normal/skilled/elite, 1 = rare/legend, 2 = ancient
     groupOfTier: [0, 0, 0, 1, 1, 2],
-    baseCost: [10, 20, 40],
-    costPerLevel: [6, 12, 24],
+    // income is ~6-10 coins a round: levels stay affordable (a level of the main line is worth about a draw per coin
+    // or more through the mid levels; was 10/20/40 + 6/12/24 per level, which only the first level paid back)
+    baseCost: [5, 10, 20],
+    costPerLevel: [2, 4, 8],
     atkPerLevel: [0.4, 0.4, 0.4],
     maxLevel: 20,
     refundRate: 0.8, // refund of the highest level: this share of what it cost, rounded down
@@ -169,7 +171,7 @@ export const BALANCE = {
     // hp = baseHp * (1 + linear*(r-1) + quad*(r-1)^2) * tierHp * hpMult
     baseHp: 10000,
     // single difficulty: overall enemy HP multiplier, set by `npm run tune` (greedy bot clear rate ~5%, hell level)
-    hpMult: 2.25,
+    hpMult: 3.0,
     hpLinear: 1.8,
     hpQuad: -0.016,
     // per-round HP shaping on top of the formula: [round, multiplier] points, linear in between (balance pass:
@@ -181,7 +183,7 @@ export const BALANCE = {
   },
 
   bot: {
-    upgradeFromFieldUnits: 20, // greedy bot upgrades once this many units are on the field
+    upgradeMinPower: 50_000, // greedy bot: upgrades the group with most field attack once it has this much
     centerFromFieldUnits: 15, // greedy bot fills the center line once its zone has this many units
   },
 

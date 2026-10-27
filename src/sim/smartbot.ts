@@ -25,6 +25,9 @@ import {
   unitDef,
   unitRange,
   upgradeCost,
+  upgradeValue,
+  fieldPowerByGroup,
+  DRAW_VALUE,
   type Command,
   type Seat,
   type SimState,
@@ -34,8 +37,9 @@ import {
 
 /** Habits of the smart bot (the balance harness may change them for A/B runs). */
 export const SMART = {
-  builtField: 12, // zone units before the bot starts buying upgrades
-  saveRounds: 4, // saves for the main upgrade when it is this many rounds of allowance away
+  builtField: 4, // zone units before the bot weighs upgrades against draws
+  saveRounds: 2, // saves for a worthwhile upgrade when it is this many rounds of allowance away
+  upgradeOver: 1.0, // buys a level when it adds this many times a draw's attack per coin
   refundFromRound: 40,
   holdMerges: 1, // 1: merge soldiers only when space is short
   mergeWhenFreeCells: 2, // "short": this many free zone cells or fewer // refunds idle upgrade lines (no units of that group on the field) from this round
@@ -188,16 +192,14 @@ export function smartBotCommand(s: SimState, team: TeamId, seat: Seat, only?: Ca
   if (T.coins >= BALANCE.draw.cost && freeSlots > 2 && !built) return { t: 'draw', seat };
   // boss coming: draws (looking for counters) before upgrades
   if (SMART.bossPrep && opponent(s).boss && T.coins >= BALANCE.draw.cost && freeSlots > 0) return { t: 'draw', seat };
-  const groups = [0, 0, 0];
-  for (const u of mine) if (u.cell >= 0) groups[BALANCE.upgrades.groupOfTier[tierOf(u)]] += BALANCE.units.attackByTier[tierOf(u)];
-  const order = [0, 1, 2].sort((a, b) => groups[b] - groups[a]);
-  for (const g of order) {
-    if (groups[g] <= 0 || T.upgrades[g] >= BALANCE.upgrades.maxLevel) continue;
-    const cost = upgradeCost(s, team, g);
-    if (T.coins >= cost) return { t: 'upgrade', seat, group: g };
-    // within a few rounds of allowance: save up for it; else keep drawing
-    if (built && cost - T.coins <= SMART.saveRounds * roundAllowance(s.round)) return;
-    break;
+  // upgrades by value: the level that adds the most attack per coin, when it beats a draw (DRAW_VALUE)
+  const groups = fieldPowerByGroup(s, team);
+  const best = [0, 1, 2].sort((a, b) => upgradeValue(s, team, b) - upgradeValue(s, team, a) || a - b)[0];
+  if (built && upgradeValue(s, team, best) >= SMART.upgradeOver * DRAW_VALUE) {
+    const cost = upgradeCost(s, team, best);
+    if (T.coins >= cost) return { t: 'upgrade', seat, group: best };
+    // within a couple of rounds of allowance: save up for it (no draw); else keep drawing
+    if (cost - T.coins <= SMART.saveRounds * roundAllowance(s.round)) return;
   }
 
   // 5b. late game: refund a line whose units are gone from the field (its levels help nobody) to afford draws

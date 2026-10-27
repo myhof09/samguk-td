@@ -69,6 +69,7 @@ function pages(): { title: string; html: string }[] {
       title: '강화와 되돌리기',
       html: `<p>강화는 등급 묶음별로 팀 전체에 적용됩니다: 일반~정예 / 희귀~전설 / 고대. 한 단계마다 공격력 +${Math.round(B.upgrades.atkPerLevel[0] * 100)}%, 최대 ${B.upgrades.maxLevel}단계.</p>
         <p>비용: ${B.upgrades.baseCost.map((c, i) => `${c}원 + 단계당 ${B.upgrades.costPerLevel[i]}원`).join(' / ')}.</p>
+        <p><b>요령</b>: 한 단계는 그 묶음 <b>기본 공격력의 ${Math.round(B.upgrades.atkPerLevel[0] * 100)}%</b>를 더하므로, 필드에 강한 유닛이 많은 묶음(보통 고대나 희귀~전설)을 강화할수록 같은 돈으로 뽑기보다 강해집니다. 필드가 약할 때는 뽑기가 낫습니다.</p>
         <p>↩ 버튼으로 가장 높은 단계를 되돌리면 그 단계 비용의 <b>${Math.round(B.upgrades.refundRate * 100)}%</b>를 돌려받습니다 (팀 전체 유닛이 약해집니다).</p>`,
     },
     {

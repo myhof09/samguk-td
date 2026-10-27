@@ -128,6 +128,7 @@ function helpHtml(): string {
     <p>결과 등급: 그대로 ${BALANCE.merge.tierGainWeights[0]}% · +1 ${BALANCE.merge.tierGainWeights[1]}% · +2 ${BALANCE.merge.tierGainWeights[2]}% · +3 ${BALANCE.merge.tierGainWeights[3]}% (최대 고대).
     결과 병종은 셋 중 <b>가장 많은 병종</b>이고, 셋이 모두 다르면 셋 중 하나가 무작위로 정해집니다.</p>
     <h2>강화 되돌리기</h2>
+    <p><b>강화</b>: 단계마다 그 등급 묶음의 기본 공격력 +${Math.round(BALANCE.upgrades.atkPerLevel[0] * 100)}%. 필드에서 강한 유닛이 많은 묶음을 올리면 같은 돈의 뽑기보다 강해집니다.</p>
     <p>강화 버튼 옆 ↩: 그 줄의 가장 높은 단계를 1단계 되돌리고, 그 단계에 쓴 코인의 ${Math.round(BALANCE.upgrades.refundRate * 100)}%(내림)를 돌려받습니다. 팀 전체 유닛이 약해지니 꼭 필요할 때만(예: 후반에 중요한 뽑기를 위해).</p>
     <h2>등급</h2>
     <p>${tiers}</p>

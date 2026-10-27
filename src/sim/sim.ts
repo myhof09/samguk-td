@@ -219,6 +219,22 @@ export function canStandOn(def: UnitDef, cell: number): boolean {
   return !BALANCE.units.byCategory[def.category].melee || cellNextToRoad(GEO, cell);
 }
 
+/** Base attack of a team's field units per upgrade group (what one level of that group multiplies). */
+export function fieldPowerByGroup(s: SimState, team: TeamId): number[] {
+  const g = [0, 0, 0];
+  for (const u of s.units) if (u.team === team && u.cell >= 0) g[BALANCE.upgrades.groupOfTier[unitDef(u).tier]] += BALANCE.units.attackByTier[unitDef(u).tier];
+  return g;
+}
+
+/** Average base attack a draw adds per coin (tier weights x tier attack / cost): what an upgrade must beat. */
+export const DRAW_VALUE = BALANCE.draw.tierWeights.reduce((a, w, i) => a + (w / 100) * BALANCE.units.attackByTier[i], 0) / BALANCE.draw.cost;
+
+/** Attack an upgrade level of `group` adds per coin right now. */
+export function upgradeValue(s: SimState, team: TeamId, group: number): number {
+  if (s.teams[team].upgrades[group] >= BALANCE.upgrades.maxLevel) return 0;
+  return (BALANCE.upgrades.atkPerLevel[group] * fieldPowerByGroup(s, team)[group]) / upgradeCost(s, team, group);
+}
+
 export function upgradeCost(s: SimState, team: TeamId, group: number): number {
   const lvl = s.teams[team].upgrades[group];
   return BALANCE.upgrades.baseCost[group] + BALANCE.upgrades.costPerLevel[group] * lvl;

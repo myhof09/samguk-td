@@ -14,6 +14,7 @@ import {
   unitAtCell,
   unitDef,
   upgradeCost,
+  fieldPowerByGroup,
   type Command,
   type Seat,
   type SimState,
@@ -69,15 +70,10 @@ export function botCommand(s: SimState, team: TeamId, seat: Seat = team === 0 ? 
     if (free >= 0 && best) return { t: 'place', seat, unit: best.id, cell: free };
   }
 
-  // 4. upgrade once the zone is mostly built
-  const groups = [0, 0, 0];
-  for (const u of mine) if (u.cell >= 0) groups[BALANCE.upgrades.groupOfTier[tierOf(u)]] += BALANCE.units.attackByTier[tierOf(u)];
+  // 4. upgrade the group with most field attack once it carries enough (greedy: no saving, no value check)
+  const groups = fieldPowerByGroup(s, team);
   const g = groups.indexOf(Math.max(...groups));
-  if (
-    field.length >= BALANCE.bot.upgradeFromFieldUnits &&
-    T.upgrades[g] < BALANCE.upgrades.maxLevel &&
-    T.coins >= upgradeCost(s, team, g)
-  ) {
+  if (groups[g] >= BALANCE.bot.upgradeMinPower && T.upgrades[g] < BALANCE.upgrades.maxLevel && T.coins >= upgradeCost(s, team, g)) {
     return { t: 'upgrade', seat, group: g };
   }
 
