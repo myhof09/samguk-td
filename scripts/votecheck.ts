@@ -16,13 +16,14 @@ const stamp = Date.now();
 let ended = '';
 const join = (name: string) => {
   const c = new Client(0);
-  const s = new Session(c, { server, nick: name, pid: `${name}-${stamp}`, room: 2 } as never, { onEnded: (_w: boolean, _r: number, reason?: string) => (ended = reason ?? 'none') } as never);
+  const s = new Session(c, { server, nick: name, pid: `${name}-${stamp}`, room: Number(process.env.ROOM ?? 2) } as never, { onEnded: (_w: boolean, _r: number, reason?: string) => (ended = reason ?? 'none') } as never);
   return { c, s };
 };
 const p1 = join('투표A');
 await until(() => p1.s.link.open);
 p1.s.link.send({ t: 'seat', seat: 1 });
 await until(() => p1.s.link.me?.seat === 1);
+p1.s.link.send({ t: 'mode', mode: 2 }); // a 2인용 room (the setting stays with the room)
 const p2 = join('투표B');
 await until(() => p2.s.link.open);
 p2.s.link.send({ t: 'seat', seat: 2 });
