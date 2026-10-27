@@ -1,4 +1,0 @@
-lobby_1: seed 11, 72 bpm, D major, 120s, lyrics [Instrumental]
-  tags: calm peaceful, guzheng, dizi bamboo flute, soft erhu, slow, gentle, ambient, waiting room, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
-lobby_2: seed 12, 72 bpm, D major, 120s, lyrics [Instrumental]
-  tags: calm peaceful, guzheng, dizi bamboo flute, soft erhu, slow, gentle, ambient, waiting room, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
