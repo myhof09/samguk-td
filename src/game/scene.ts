@@ -1,5 +1,6 @@
 // Phaser renderer + map input. Reads sim state, sends commands; never mutates the sim.
 
+import spriteMetrics from '../../art/sprites/metrics.json';
 import Phaser from 'phaser';
 import { BALANCE, LOOK, type Category } from '../../config/balance';
 import { BOSS_NAME } from '../../config/bosses';
@@ -53,6 +54,9 @@ const ENEMY_RING: Record<string, number> = { normal: 0xd32f2f, rare: 0xff8f00, e
 // Soldier sprites: art/sprites/soldiers/<category>_<tier>.png -> unit def "s:<category>:<tier>"
 const SPRITE_URLS = import.meta.glob('../../art/sprites/soldiers/*_[0-9].png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 // General sprites: art/sprites/generals/<id>.png (ids as in docs/generals.md) -> unit def "g:<name>"
+// per sprite: the old 64x64 sprite's opaque box (w, rows from its top to the frame bottom h, center offset cx), so the
+// larger uncropped sprites keep their on-screen size and place (art/units/build_big.py writes it)
+const SPRITE_METRICS = spriteMetrics as Record<string, { w: number; h: number; cx: number }>;
 const GENERAL_URLS = import.meta.glob('../../art/sprites/generals/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const spriteKey = (def: string) => 'spr_' + def.replace(/:/g, '_');
 
@@ -190,7 +194,8 @@ export class GameScene extends Phaser.Scene {
   private attackAt = new Map<number, number>(); // unit id -> time of its last attack (pulse restarts, never stacks)
   // unit id -> facing (sprites look right; flipped = looking left) and when it last turned
   private facing = new Map<number, { left: boolean; at: number }>();
-  private spriteBox = new Map<string, Phaser.Geom.Rectangle>(); // texture key -> opaque bounds in the 64 px sprite
+  private spriteBox = new Map<string, Phaser.Geom.Rectangle>(); // texture key -> opaque bounds in the sprite
+  private metric = new Map<string, { w: number; h: number; cx: number } | undefined>(); // texture key -> SPRITE_METRICS
   private alpha = 0;
   private press: Press | null = null;
   private hasSprite = new Set<string>();
@@ -221,13 +226,16 @@ export class GameScene extends Phaser.Scene {
       const def = `s:${m[1]}:${m[2]}`;
       this.load.image(spriteKey(def), url);
       this.hasSprite.add(def);
+      this.metric.set(spriteKey(def), SPRITE_METRICS[`soldiers/${m[1]}_${m[2]}`]);
     }
     const byId = new Map(Object.entries(GENERAL_INFO).map(([name, g]) => [g.id, name]));
     for (const [path, url] of Object.entries(GENERAL_URLS)) {
-      const name = byId.get(path.match(/([a-z]+)\.png$/)?.[1] ?? '');
+      const id = path.match(/([a-z]+)\.png$/)?.[1] ?? '';
+      const name = byId.get(id);
       if (!name) continue;
       this.load.image(spriteKey(`g:${name}`), url);
       this.hasSprite.add(`g:${name}`);
+      this.metric.set(spriteKey(`g:${name}`), SPRITE_METRICS[`generals/${id}`]);
     }
     MapArt.preload(this);
     Vfx.preload(this);
@@ -563,6 +571,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Opaque bounds of a unit sprite (read once per texture). */
+  /** Metrics of a sprite without an entry in SPRITE_METRICS: its own opaque box. */
+  private oldBox(key: string) {
+    const bb = this.opaqueBox(key);
+    const src = this.textures.get(key).getSourceImage() as HTMLImageElement;
+    return { w: bb.width, h: src.height - bb.y, cx: bb.centerX - src.width / 2 };
+  }
+
   private opaqueBox(key: string) {
     let r = this.spriteBox.get(key);
     if (r) return r;
@@ -902,17 +917,20 @@ export class GameScene extends Phaser.Scene {
           if (GLOW_STRENGTH[tier] && img.preFX) img.preFX.addGlow(tc, GLOW_STRENGTH[tier], 0, false, 0.1, GLOW_PAD);
           this.unitSprite.set(u.id, img);
         }
-        // one scale for every unit (faces match): the figure fills ~85% of the cell; only a sprite whose drawing
-        // would leave the cell at the attack-pulse peak (wide weapons, horses) is scaled down to fit
-        const bb = this.opaqueBox(img.texture.key);
+        // one scale for every unit (faces match): the figure fills ~85% of the cell; only a sprite whose old 64 px
+        // drawing would leave the cell at the attack-pulse peak (wide weapons, horses) is scaled down to fit. The
+        // sprites are uncropped now (hats, plumes, blades past the old frame may leave the cell); size and place
+        // come from the old frame's box (SPRITE_METRICS), so bodies keep their size and spot.
+        const mt = this.metric.get(img.texture.key) ?? this.oldBox(img.texture.key);
         const inner = T - 4;
-        const k = Math.min((UNIT_FILL * T) / FIGURE_PX, inner / (bb.width * PULSE_PEAK), (inner - 2) / ((img.frame.realHeight - bb.y) * PULSE_PEAK));
+        const k = Math.min((UNIT_FILL * T) / FIGURE_PX, inner / (mt.w * PULSE_PEAK), (inner - 2) / (mt.h * PULSE_PEAK));
         const p = this.pulse(u.id, now);
-        // anchor: the feet (sprite bottom) under the drawing's center, so the bounds stay centered in the cell
+        // anchor: the feet (sprite bottom, the pulse grows from there) under the old box's center
         // facing: a flipped sprite mirrors the drawing, so the anchor offset flips with it (ring, marks, name stay)
         const left = this.facing.get(u.id)?.left ?? false;
-        const ox = (bb.centerX - img.frame.realWidth / 2) * k * (left ? -1 : 1);
-        img.setFlipX(left).setScale(k * p).setPosition(Math.round(x - ox * p), Math.round(y + T / 2 - 4)).setDepth(isDrag ? 31 : 6);
+        const ox = mt.cx * k * (left ? -1 : 1);
+        // lower rows in front: hats and blades of the row below overlap the row above
+        img.setFlipX(left).setScale(k * p).setPosition(Math.round(x - ox * p), Math.round(y + T / 2 - 4)).setDepth(isDrag ? 31 : 6 + y / 100000);
         this.unitText.get(u.id)?.destroy();
         this.unitText.delete(u.id);
       } else {
