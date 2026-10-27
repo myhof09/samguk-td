@@ -39,6 +39,30 @@ def grade(a, g):
     return out
 
 
+def grid4(a):
+    """A 4 x 4 tile floor: move each grout line (the darkest column / row near a quarter mark) exactly onto the
+    quarter marks by a piecewise-linear stretch, so the tiles sit on the 48 px cells."""
+    n = a.shape[0]
+    q = n // 4
+    lum = a[..., :3].astype(np.float32).mean(axis=2)
+
+    def marks(prof):
+        out = [0]
+        for k in (1, 2, 3):
+            lo, hi = k * q - q // 4, k * q + q // 4
+            out.append(lo + int(np.argmin(prof[lo:hi])))
+        return out + [n]
+
+    def warp(img, src, axis):
+        dst = [0, q, 2 * q, 3 * q, n]
+        idx = np.interp(np.arange(n) + 0.5, dst, src).astype(int).clip(0, n - 1)
+        return np.take(img, idx, axis=axis)
+
+    a = warp(a, marks(lum.mean(axis=0)), 1)
+    lum = a[..., :3].astype(np.float32).mean(axis=2)
+    return warp(a, marks(lum.mean(axis=1)), 0)
+
+
 def main():
     picks = json.load(open(os.path.join(HERE, "picks.json"), encoding="utf-8"))
     frames = {}
@@ -48,6 +72,8 @@ def main():
         a = ba.A[uid]
         if a["kind"] == "tile":
             frames[uid] = ba.tile(p["file"], a["px"], p.get("hue"))
+            if p.get("grid4"):
+                frames[uid] = grid4(frames[uid])
             if "value" in p:  # darker / lighter tile, shading kept
                 frames[uid][..., :3] = (frames[uid][..., :3].astype(np.float32) * p["value"]).clip(0, 255).astype(np.uint8)
             if uid == "water":

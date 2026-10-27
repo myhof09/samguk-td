@@ -25,6 +25,9 @@ export interface MapLayout {
 const D = { water: -31, ground: -30, decor: -20, castle: -15 };
 // team trims: thin line inside each board's carved border
 const TRIM = ['#b8322a', '#3d6fb8'];
+// polish under review (?arena2): raised boards with a carved rim, a warm flagstone walkway, a curbed causeway, a
+// clearer bridge, corner pillars; the default look stays until it is approved
+const V2 = typeof location !== 'undefined' && new URLSearchParams(location.search).has('arena2');
 
 function hash(x: number, y: number, s = 0): number {
   let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(s | 0, 2147483647);
@@ -46,6 +49,8 @@ function vnoise(x: number, y: number, cell: number, s = 0): number {
   const d = hash(gx + 1, gy + 1, s);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
+
+type Pat = (name: string, dx?: number, dy?: number) => CanvasPattern;
 
 interface Prop {
   frame: string;
@@ -160,11 +165,23 @@ export class MapArt {
       ctx.fillRect(b.x, b.y + b.h, b.w, WALL);
     }
     for (const b of terrace) {
-      ctx.fillStyle = pat('walk');
+      const stone = V2 && b !== causeway && b !== plaza ? 'walk2' : 'walk';
+      ctx.fillStyle = pat(stone);
       ctx.fillRect(b.x, b.y, b.w, b.h);
       // calmer and a step darker than the boards: the walkway frames them instead of competing
-      ctx.fillStyle = 'rgba(52,50,50,0.42)';
+      ctx.fillStyle = V2 && stone === 'walk2' ? 'rgba(40,32,26,0.3)' : 'rgba(52,50,50,0.42)';
       ctx.fillRect(b.x, b.y, b.w, b.h);
+    }
+    // causeway (v2): carved curbs along both long sides
+    if (V2) {
+      for (const x of [causeway.x, causeway.x + causeway.w - 6]) {
+        ctx.fillStyle = pat('rimstone', x, causeway.y);
+        ctx.fillRect(x, causeway.y, 6, causeway.h);
+        ctx.fillStyle = 'rgba(255,245,230,0.25)';
+        ctx.fillRect(x, causeway.y, 1, causeway.h);
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.fillRect(x + 5, causeway.y, 1, causeway.h);
+      }
     }
     // the walkway's own edge: a lighter lip at the top / left, a dark line at the bottom / right
     for (const b of terrace) {
@@ -177,8 +194,8 @@ export class MapArt {
     }
     // the road the enemies walk: a soft darker worn band along the ring centre lines, the lanes and the pass
     ctx.save();
-    ctx.strokeStyle = 'rgba(30,20,12,0.16)';
-    ctx.lineWidth = T * 0.62;
+    ctx.strokeStyle = V2 ? 'rgba(38,24,12,0.3)' : 'rgba(30,20,12,0.16)';
+    ctx.lineWidth = T * (V2 ? 0.5 : 0.62);
     ctx.lineJoin = 'round';
     ctx.filter = 'blur(5px)';
     for (const z of [0, 1] as const) {
@@ -196,9 +213,10 @@ export class MapArt {
     ctx.restore();
 
     // ---------------------------------------------------------------- boards: raised paving, carved border, team trim, faint cell grid
-    const pave = ['pave_red', 'pave_slate'];
+    const pave = V2 ? ['board_red', 'board_slate'] : ['pave_red', 'pave_slate'];
     const BORDER = 5;
-    for (const z of [0, 1] as const) {
+    if (V2) for (const z of [0, 1] as const) this.raisedBoard(ctx, board(z), z, pat);
+    else for (const z of [0, 1] as const) {
       const b = board(z);
       // the board's side face on the walkway below it, and its soft shadow to the bottom-right
       ctx.save();
@@ -252,10 +270,10 @@ export class MapArt {
         const p = cellPos(GEO, zone, c);
         const x = px(p.x - 0.5);
         const y = py(p.y - 0.5);
-        ctx.fillStyle = 'rgba(20,12,6,0.22)';
+        ctx.fillStyle = V2 ? 'rgba(14,8,4,0.4)' : 'rgba(20,12,6,0.22)';
         ctx.fillRect(x, y, T, 1);
         ctx.fillRect(x, y, 1, T);
-        ctx.fillStyle = 'rgba(255,240,220,0.07)';
+        ctx.fillStyle = V2 ? 'rgba(255,240,220,0.12)' : 'rgba(255,240,220,0.07)';
         ctx.fillRect(x + 1, y + 1, T - 1, 1);
         ctx.fillRect(x + 1, y + 1, 1, T - 1);
       }
@@ -286,7 +304,8 @@ export class MapArt {
 
     // ---------------------------------------------------------------- stone bridge on the top row between the rings: walkway deck, a
     // carved parapet with posts on its far side, the deck edge darker where it meets the rings
-    {
+    if (V2) this.bridge2(ctx, bridge, pat);
+    else {
       const b = bridge;
       ctx.fillStyle = pat('walk', b.x, b.y);
       ctx.fillRect(b.x - 4, b.y, b.w + 8, b.h);
@@ -370,8 +389,27 @@ export class MapArt {
       add(light, outer + dir * 20, laneY - 18, { shadow: 0.5 });
       add(light, outer + dir * 20, laneY + T + 40, { shadow: 0.5 });
     };
-    corner(0);
-    corner(1);
+    // (v2) bigger corner pillars at the four outer corners of each ring (홍군 braziers, 청군 lanterns), banners on the
+    // board rim's top corners
+    const corner2 = (z: 0 | 1) => {
+      const r = ring(z);
+      const b = board(z);
+      const pillar = z === 0 ? 'pillar_brazier' : 'pillar_lantern';
+      for (const x of [r.x + 16, r.x + r.w - 16]) {
+        add(pillar, x, r.y + 18, { shadow: 0.7 });
+        add(pillar, x, r.y + r.h + 2, { shadow: 0.7 });
+      }
+      const banner = z === 0 ? 'banner_red' : 'banner_blue';
+      add(banner, b.x - 5, b.y - 4, { shadow: 0.4 });
+      add(banner, b.x + b.w + 5, b.y - 4, { shadow: 0.4, flip: true });
+    };
+    if (V2) {
+      corner2(0);
+      corner2(1);
+    } else {
+      corner(0);
+      corner(1);
+    }
     // weapon racks at the outer ends of the barracks decks
     add('rack', px(-0.4), barY + T - 2, { shadow: 0.5 });
     add('rack', px(GEO.width + 0.4), barY + T - 2, { shadow: 0.5, flip: true });
@@ -398,7 +436,7 @@ export class MapArt {
     }
     for (const p of props) {
       const img = this.scene.add.image(p.x, p.y, ATLAS, p.frame).setOrigin(0.5, 1).setDepth(D.decor + p.y / 1000).setFlipX(!!p.flip);
-      if (p.frame === 'brazier') this.fires.push(img);
+      if (p.frame === 'brazier' || p.frame === 'pillar_brazier') this.fires.push(img);
       if (p.frame === 'gate') this.gates.push(img);
       if (p.frame.startsWith('banner')) this.banners.push(img);
     }
@@ -411,6 +449,160 @@ export class MapArt {
     (window as unknown as { __mapShot: () => Promise<string> }).__mapShot = () =>
       new Promise((res) => this.scene.game.renderer.snapshot((img) => res((img as HTMLImageElement).src), 'image/webp', 0.92));
     return true;
+  }
+
+  /**
+   * (v2) A raised board: drop shadow onto the walkway, a front face, a carved granite rim (bevel, groove, a row of
+   * small 回 motifs), the team trim, tile paving whose tiles sit on the cells, a soft inner shade for depth.
+   */
+  private raisedBoard(ctx: CanvasRenderingContext2D, b: { x: number; y: number; w: number; h: number }, z: 0 | 1, pat: Pat) {
+    const RIM = 10;
+    const FACE = 12;
+    const o = { x: b.x - RIM, y: b.y - RIM, w: b.w + 2 * RIM, h: b.h + 2 * RIM };
+    ctx.save();
+    ctx.filter = 'blur(4px)';
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(o.x + 9, o.y + 11, o.w, o.h + FACE);
+    ctx.restore();
+    // front face
+    ctx.fillStyle = pat('wall', 0, o.y + o.h);
+    ctx.fillRect(o.x, o.y + o.h, o.w, FACE);
+    const g = ctx.createLinearGradient(0, o.y + o.h, 0, o.y + o.h + FACE);
+    g.addColorStop(0, 'rgba(0,0,0,0.3)');
+    g.addColorStop(1, 'rgba(0,0,0,0.6)');
+    ctx.fillStyle = g;
+    ctx.fillRect(o.x, o.y + o.h, o.w, FACE);
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(o.x, o.y + o.h + FACE - 1, o.w, 1);
+    // rim: granite, outer bevel, groove
+    ctx.fillStyle = pat('rimstone', o.x, o.y);
+    ctx.fillRect(o.x, o.y, o.w, o.h);
+    const frame = (inset: number, col: string, rb = false) => {
+      ctx.fillStyle = col;
+      const x = o.x + inset;
+      const y = o.y + inset;
+      const w = o.w - 2 * inset;
+      const h = o.h - 2 * inset;
+      if (!rb) {
+        ctx.fillRect(x, y, w, 1);
+        ctx.fillRect(x, y, 1, h);
+      } else {
+        ctx.fillRect(x, y + h - 1, w, 1);
+        ctx.fillRect(x + w - 1, y, 1, h);
+      }
+    };
+    frame(0, 'rgba(255,250,240,0.4)');
+    frame(1, 'rgba(255,250,240,0.18)');
+    frame(0, 'rgba(0,0,0,0.6)', true);
+    frame(1, 'rgba(0,0,0,0.3)', true);
+    frame(3, 'rgba(0,0,0,0.45)');
+    frame(4, 'rgba(255,250,240,0.16)');
+    frame(3, 'rgba(255,250,240,0.16)', true);
+    // 回 motifs along the rim
+    const motif = (x: number, y: number) => {
+      ctx.fillStyle = 'rgba(0,0,0,0.38)';
+      ctx.fillRect(x, y, 4, 1);
+      ctx.fillRect(x, y + 3, 4, 1);
+      ctx.fillRect(x, y, 1, 4);
+      ctx.fillRect(x + 3, y, 1, 4);
+      ctx.fillStyle = 'rgba(255,250,240,0.22)';
+      ctx.fillRect(x + 1, y + 1, 2, 2);
+    };
+    for (let x = o.x + 8; x + 4 < o.x + o.w - 6; x += 12) {
+      motif(x, o.y + 3);
+      motif(x, o.y + o.h - 7);
+    }
+    for (let y = o.y + 14; y + 4 < o.y + o.h - 10; y += 12) {
+      motif(o.x + 3, y);
+      motif(o.x + o.w - 7, y);
+    }
+    // paving (tiles on the cells), the paving's own step below the rim, team trim
+    ctx.fillStyle = pat(z === 0 ? 'board_red' : 'board_slate', b.x, b.y);
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    const inner = ctx.createLinearGradient(b.x, b.y, b.x, b.y + 10);
+    inner.addColorStop(0, 'rgba(0,0,0,0.35)');
+    inner.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = inner;
+    ctx.fillRect(b.x, b.y, b.w, 10);
+    const innerL = ctx.createLinearGradient(b.x, b.y, b.x + 8, b.y);
+    innerL.addColorStop(0, 'rgba(0,0,0,0.28)');
+    innerL.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = innerL;
+    ctx.fillRect(b.x, b.y, 8, b.h);
+    // soft vignette: the middle of the board a touch lighter than its edges
+    const v = ctx.createRadialGradient(b.x + b.w / 2, b.y + b.h / 2, b.h * 0.3, b.x + b.w / 2, b.y + b.h / 2, b.w * 0.62);
+    v.addColorStop(0, 'rgba(255,245,230,0.05)');
+    v.addColorStop(1, 'rgba(0,0,0,0.16)');
+    ctx.fillStyle = v;
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.fillStyle = TRIM[z];
+    ctx.fillRect(b.x - 2, b.y - 2, b.w + 4, 2);
+    ctx.fillRect(b.x - 2, b.y + b.h, b.w + 4, 2);
+    ctx.fillRect(b.x - 2, b.y, 2, b.h);
+    ctx.fillRect(b.x + b.w, b.y, 2, b.h);
+  }
+
+  /**
+   * (v2) The top bridge: a stream in stone banks from the top edge runs under it (a dark arch in the parapet), a
+   * slab deck lighter than the walkway, a pierced parapet with capped posts on the far side, its shadow on the deck.
+   */
+  private bridge2(ctx: CanvasRenderingContext2D, b: { x: number; y: number; w: number; h: number }, pat: Pat) {
+    const cxm = b.x + b.w / 2;
+    const half = 22;
+    const top = b.y - 16;
+    // stream banks (the water itself is the water layer showing through)
+    for (const x of [cxm - half - 6, cxm + half]) {
+      ctx.fillStyle = pat('rimstone', x, 0);
+      ctx.fillRect(x, 0, 6, top);
+      ctx.fillStyle = 'rgba(255,245,230,0.22)';
+      ctx.fillRect(x, 0, 1, top);
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(x + 5, 0, 1, top);
+    }
+    // the left bank's shadow on the stream (light from the top-left)
+    ctx.fillStyle = 'rgba(0,10,16,0.35)';
+    ctx.fillRect(cxm - half, 0, 5, top);
+    // deck: slabs, lighter than the walkway, dark seams
+    ctx.fillStyle = pat('walk', b.x, b.y);
+    ctx.fillRect(b.x - 6, b.y, b.w + 12, b.h);
+    ctx.fillStyle = 'rgba(235,230,220,0.14)';
+    ctx.fillRect(b.x - 6, b.y, b.w + 12, b.h);
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    for (let x = b.x - 6; x < b.x + b.w + 6; x += 16) ctx.fillRect(x, b.y, 1, b.h);
+    // the parapet's shadow across the deck
+    const sh = ctx.createLinearGradient(0, b.y, 0, b.y + 10);
+    sh.addColorStop(0, 'rgba(0,0,0,0.4)');
+    sh.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sh;
+    ctx.fillRect(b.x - 6, b.y, b.w + 12, 10);
+    // parapet: granite wall with openings, an arch over the stream, capped posts
+    ctx.fillStyle = pat('rimstone', b.x, top);
+    ctx.fillRect(b.x - 10, top, b.w + 20, 16);
+    ctx.fillStyle = 'rgba(255,250,240,0.35)';
+    ctx.fillRect(b.x - 10, top, b.w + 20, 1);
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(b.x - 10, top + 15, b.w + 20, 1);
+    for (let x = b.x - 4; x < b.x + b.w + 4; x += 12) {
+      if (Math.abs(x + 3 - cxm) < half + 4) continue;
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(x, top + 4, 6, 7);
+      ctx.fillStyle = 'rgba(255,250,240,0.12)';
+      ctx.fillRect(x, top + 10, 6, 1);
+    }
+    ctx.fillStyle = 'rgba(4,12,18,0.85)';
+    ctx.beginPath();
+    ctx.ellipse(cxm, top + 16, half, 12, 0, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,250,240,0.25)';
+    ctx.fillRect(cxm - half, top + 15, half * 2, 1);
+    for (const x of [b.x - 12, cxm - half - 8, cxm + half, b.x + b.w + 4]) {
+      ctx.fillStyle = pat('rimstone', x, top - 6);
+      ctx.fillRect(x, top - 6, 8, 22);
+      ctx.fillStyle = 'rgba(255,250,240,0.4)';
+      ctx.fillRect(x, top - 6, 8, 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(x + 7, top - 4, 1, 20);
+    }
   }
 
   /** Hard-edged white oval (unit bases and shadows are this, tinted). */

@@ -84,5 +84,35 @@
     "kind": "prop",
     "target_h": 44,
     "what": "one small wooden weapon rack holding three spears and a halberd upright"
+  },
+  "board_red": {
+    "kind": "tile",
+    "px": 192,
+    "what": "a floor of square warm red-brown sandstone tiles laid in an exact 4 by 4 grid (each tile a quarter of the image wide), every tile a slightly different shade, softly beveled tile edges with thin dark grout, subtle grain, calm"
+  },
+  "board_slate": {
+    "kind": "tile",
+    "px": 192,
+    "what": "a floor of square cool blue-grey slate tiles laid in an exact 4 by 4 grid (each tile a quarter of the image wide), every tile a slightly different shade, softly beveled tile edges with thin dark grout, subtle grain, calm"
+  },
+  "walk2": {
+    "kind": "tile",
+    "px": 144,
+    "what": "a worn path of large irregular flat flagstones in warm sandy beige and tan, wide soft gaps with packed earth between them, weathered and smooth, no bricks"
+  },
+  "rimstone": {
+    "kind": "tile",
+    "px": 96,
+    "what": "smooth polished dark grey granite with very faint speckles, almost uniform"
+  },
+  "pillar_brazier": {
+    "kind": "prop",
+    "target_h": 78,
+    "what": "one square carved grey stone pillar about two and a half times as tall as it is wide, with a carved cap, and a bronze tripod brazier bowl with an orange fire standing on top of it"
+  },
+  "pillar_lantern": {
+    "kind": "prop",
+    "target_h": 78,
+    "what": "one square carved grey stone pillar about two and a half times as tall as it is wide, with a carved cap, and a small traditional East Asian stone lantern with a warm glowing fire box standing on top of it"
   }
 }
