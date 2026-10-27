@@ -67,7 +67,8 @@ export default {
       return new Response(res.body, { status: res.status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors } });
     }
     if (!room && !lobby) return new Response('samguk-td room server', { status: 404 });
-    if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
+    const where = room && url.searchParams.get('where') === '1'; // diagnostics (Room.fetch): where the room runs
+    if (!where && req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
     const origin = req.headers.get('Origin');
     if (origin && !ORIGINS.some((r) => r.test(origin))) return new Response('forbidden', { status: 403 });
     if (lobby) return env.LOBBY.get(env.LOBBY.idFromName('main')).fetch(req);
@@ -181,8 +182,14 @@ export class Room extends DurableObject<Env> {
   // ---------------------------------------------------------------- connect
 
   async fetch(req: Request): Promise<Response> {
-    this.load();
     const url = new URL(req.url);
+    // diagnostics: where this object runs (Cloudflare colo of its outgoing requests) and the caller's edge
+    if (url.searchParams.get('where') === '1') {
+      const trace = await (await fetch('https://www.cloudflare.com/cdn-cgi/trace')).text();
+      const colo = /colo=(\w+)/.exec(trace)?.[1] ?? '?';
+      return Response.json({ room: colo, edge: (req as Request & { cf?: { colo?: string } }).cf?.colo ?? '?' });
+    }
+    this.load();
     const pid = (url.searchParams.get('pid') || crypto.randomUUID()).slice(0, 40);
     this.roomNo = url.searchParams.get('room') === '2' ? 2 : 1;
     let nick = (url.searchParams.get('nick') || '').replace(/[<>&"]/g, '').trim().slice(0, 12) || '무명';
@@ -352,6 +359,9 @@ export class Room extends DurableObject<Env> {
         const want = Number.isInteger(m.tick) ? m.tick : 0;
         const tick = Math.min(Math.max(want, this.upTo + 1), this.upTo + NET.maxAhead);
         this.pending.push({ tick, seq: this.seq++, cmd });
+        // seal it now (do not wait for the next heartbeat): the sender sees it one round trip later. Only the sealed
+        // edge moves (a few ticks ahead of the clock at most); the clock itself does not, so the game never speeds up.
+        if (!this.paused) this.seal(tick);
         return;
       }
       case 'hash':
@@ -482,6 +492,19 @@ export class Room extends DurableObject<Env> {
     }
   }
 
+  /** Seal ticks up to `sealed` (if later than the sealed edge) and broadcast them with their commands. */
+  private seal(sealed: number) {
+    if (sealed <= this.upTo) return;
+    const batch = this.pending.filter((p) => p.tick <= sealed).sort((x, y) => x.tick - y.tick || x.seq - y.seq);
+    this.pending = this.pending.filter((p) => p.tick > sealed);
+    this.upTo = sealed;
+    const cmds: TurnCmd[] = batch.map((p) => [p.tick, p.cmd]);
+    this.log.push(...cmds);
+    this.broadcast({ t: 'turn', upTo: sealed, cmds }); // one message per turn to players and spectators
+    this.lastProgressAt = Date.now();
+    if (roundAtTick(sealed) !== this.lastRound) this.changed(); // the start screen shows the round
+  }
+
   private turn() {
     const now = Date.now();
     if (this.paused) {
@@ -495,17 +518,7 @@ export class Room extends DurableObject<Env> {
     if (!this.paused) {
       this.tickF += ((now - this.last) * TPS * this.speed) / 1000;
       this.last = now;
-      const sealed = Math.floor(this.tickF) - 1; // ticks 0..sealed are final
-      if (sealed > this.upTo) {
-        const batch = this.pending.filter((p) => p.tick <= sealed).sort((x, y) => x.tick - y.tick || x.seq - y.seq);
-        this.pending = this.pending.filter((p) => p.tick > sealed);
-        this.upTo = sealed;
-        const cmds: TurnCmd[] = batch.map((p) => [p.tick, p.cmd]);
-        this.log.push(...cmds);
-        this.broadcast({ t: 'turn', upTo: sealed, cmds }); // one message per turn to players and spectators
-        this.lastProgressAt = now;
-        if (roundAtTick(sealed) !== this.lastRound) this.changed(); // the start screen shows the round
-      }
+      this.seal(Math.floor(this.tickF) - 1); // ticks 0..sealed are final
     }
     // AFK: no command for RULES.afkRounds rounds -> warning, then the seat is freed
     for (const s of this.book.seats) {

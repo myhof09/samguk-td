@@ -8,11 +8,14 @@ import type { GameSummary } from './records';
 export const ROOM_CODE = 'MAIN';
 
 export const NET = {
-  // no room clock: the room seals ticks (by wall-clock time) whenever a message arrives, so it can sit idle between
-  // messages and is not billed for that time (Durable Object hibernation rules). Seated players send a heartbeat
-  // this often during a game; spectators only while no player is online (the clock keeps going for them).
-  heartbeatMs: 500,
-  specHeartbeatMs: 1000,
+  // no room clock: the room seals ticks (by wall-clock time) whenever a message arrives, and seals a command's tick
+  // the moment the command arrives, so it can sit idle between messages and is not billed for that time (Durable
+  // Object hibernation rules). While nobody acts, the host sends a heartbeat when no turn came for heartbeatMs (one
+  // beat source per room); another seated player only if the host is silent for backupHeartbeatMs; spectators only
+  // while no player is online.
+  heartbeatMs: 150,
+  backupHeartbeatMs: 1000,
+  specHeartbeatMs: 500,
   inputDelay: 3, // commands are tagged for (client tick + inputDelay)
   maxAhead: 40, // a command tick further ahead than this is clamped
   hashEvery: 600, // every seated player sends a state hash at ticks divisible by this (every 30 s)

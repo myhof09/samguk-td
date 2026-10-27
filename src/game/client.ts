@@ -10,9 +10,17 @@ import type { RoomLink } from '../net/link';
 import { botCommand, createSim, hashState, seatTeam, step, TPS, type Command, type Seat, type SimEvent, type SimState } from '../sim';
 
 export const TICK_MS = 1000 / TPS;
-// ticks behind the sealed tick before running faster than real time: turns now arrive in batches (heartbeats every
-// ~0.5 s), so the client plays at real time with up to this much buffer instead of waiting at every batch's end
-const CATCH_UP_AT = 24;
+// Playback of sealed ticks (turns come with every command and, while nobody acts, every ~0.15 s):
+// - more than CATCH_UP_AT ticks behind the sealed tick: run faster than real time (late join, a stall)
+// - my own command sealed ahead of the sim: run OWN_RATE x until it has run (it shows ~one round trip after the press)
+// - few ticks left: slow down smoothly to LOW_RATE instead of stopping dead at the end of the sealed ticks
+// - more than HIGH_TICKS left: a little faster (HIGH_RATE), so the lag behind the room stays small for everyone
+const CATCH_UP_AT = 12;
+const OWN_RATE = 2;
+const LOW_TICKS = 3;
+const LOW_RATE = 0.7;
+const HIGH_TICKS = 6;
+const HIGH_RATE = 1.25;
 const MAX_STEPS = 4000; // per update call (catching up: also limited to CATCH_UP_MS)
 const CATCH_UP_MS = 30; // replaying a late join / reconnect: at most this long per update call
 const QUIET_BEHIND = 60; // no visual events while this far behind (fast-forward)
@@ -40,6 +48,9 @@ export class Client {
   desyncs = 0;
   chat: ChatLine[] = []; // room chat (last NET.chatKeep lines)
   private cmdLog = new Map<number, Command[]>();
+  private ownTo = -1; // the latest tick with my own sealed command (playback hurries until the sim has run it)
+  /** My commands sent to the room and not run yet: view-only (instant feedback); the sim changes only when sealed. */
+  pendingCmds: { cmd: Command; at: number }[] = [];
   private endSent = false;
   private queue: Command[] = [];
   private listeners: ((ev: SimEvent[]) => void)[] = [];
@@ -57,6 +68,8 @@ export class Client {
     this.acc = 0;
     this.log = [];
     this.cmdLog.clear();
+    this.ownTo = -1;
+    this.pendingCmds = [];
     this.upTo = -1;
     this.endSent = false;
   }
@@ -87,7 +100,10 @@ export class Client {
 
   send(cmd: Command) {
     if (this.spectating) return;
-    if (this.net) this.net.sendCmd(cmd, this.sim.tick + NET.inputDelay);
+    if (this.net) {
+      this.net.sendCmd(cmd, this.sim.tick + NET.inputDelay);
+      this.pendingCmds.push({ cmd, at: performance.now() });
+    }
     else this.queue.push(cmd);
   }
 
@@ -167,7 +183,11 @@ export class Client {
   }
 
   netTurn(upTo: number, cmds: TurnCmd[]) {
-    for (const [tick, cmd] of cmds) this.pushCmd(tick, cmd);
+    for (const [tick, cmd] of cmds) {
+      this.pushCmd(tick, cmd);
+      // my own command (2 players: one seat per team): hurry to it so the result shows right away
+      if (!this.spectating && cmd.seat === this.seat) this.ownTo = Math.max(this.ownTo, tick);
+    }
     this.upTo = Math.max(this.upTo, upTo);
   }
 
@@ -192,7 +212,10 @@ export class Client {
   private updateNet(deltaMs: number) {
     const net = this.net!;
     if (!this.netStarted) return;
-    if (!net.paused) this.acc += Math.min(deltaMs, 1000) * net.speed;
+    const left = this.upTo - this.sim.tick + 1; // sealed ticks not run yet
+    const rate =
+      this.sim.tick <= this.ownTo ? OWN_RATE : left < LOW_TICKS ? LOW_RATE + ((1 - LOW_RATE) * left) / LOW_TICKS : left > HIGH_TICKS ? HIGH_RATE : 1;
+    if (!net.paused) this.acc += Math.min(deltaMs, 1000) * net.speed * rate;
     let steps = 0;
     const t0 = performance.now();
     while (this.sim.tick <= this.upTo && steps < MAX_STEPS && (steps < 50 || performance.now() - t0 < CATCH_UP_MS)) {
@@ -202,11 +225,17 @@ export class Client {
       steps++;
       const tick = this.sim.tick;
       const cmds = this.cmdLog.get(tick) ?? [];
+      if (this.pendingCmds.length && cmds.length) {
+        const ran = new Set(cmds.filter((x) => x.seat === this.seat).map((x) => JSON.stringify(x)));
+        this.pendingCmds = this.pendingCmds.filter((p) => !ran.delete(JSON.stringify(p.cmd)));
+      }
       const ev = step(this.sim, cmds);
       if (behind < QUIET_BEHIND) this.emit(ev);
       else this.emit(ev.filter((e) => e.e === 'round')); // fast-forward: no effects
       this.afterTick();
     }
+    // a command the room never sealed (connection trouble) stops showing as pending after a while
+    if (this.pendingCmds.length && performance.now() - this.pendingCmds[0].at > 3000) this.pendingCmds = this.pendingCmds.filter((p) => performance.now() - p.at <= 3000);
     // waiting for the room: do not bank time (it would make a burst later)
     if (this.sim.tick > this.upTo) this.acc = Math.min(this.acc, TICK_MS);
   }

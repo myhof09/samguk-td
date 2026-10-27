@@ -852,6 +852,22 @@ export class GameScene extends Phaser.Scene {
     const seenU = new Set<number>();
     const marks = this.marks;
     marks.clear();
+    // my commands on their way to the room (instant feedback, ~one round trip until they run): the unit dims (sell:
+    // fades red), a move shows a pulsing placeholder on the target cell
+    const waiting = new Map<number, 'move' | 'sell' | 'merge'>();
+    for (const { cmd } of c.pendingCmds) {
+      if (cmd.t === 'place' || cmd.t === 'store') waiting.set(cmd.unit, 'move');
+      else if (cmd.t === 'sell') waiting.set(cmd.unit, 'sell');
+      else if (cmd.t === 'merge') waiting.set(cmd.unit, 'merge');
+      if (cmd.t === 'place') {
+        const pos = cellPos(GEO, isCenterCell(cmd.cell) ? CENTER_ZONE : c.team, cmd.cell);
+        const a = 0.45 + 0.4 * Math.sin(now / 90);
+        marks.fillStyle(0xffe082, 0.18);
+        marks.fillRect(px(pos.x - 0.5) + 3, py(pos.y - 0.5) + 3, T - 6, T - 6);
+        marks.lineStyle(2, 0xffe082, a);
+        marks.strokeRect(px(pos.x - 0.5) + 3, py(pos.y - 0.5) + 3, T - 6, T - 6);
+      }
+    }
     for (const u of s.units) {
       const def = getDef(u.def);
       let { x, y } = this.unitScreenPos(u);
@@ -931,6 +947,11 @@ export class GameScene extends Phaser.Scene {
         const ox = mt.cx * k * (left ? -1 : 1);
         // lower rows in front: hats and blades of the row below overlap the row above
         img.setFlipX(left).setScale(k * p).setPosition(Math.round(x - ox * p), Math.round(y + T / 2 - 4)).setDepth(isDrag ? 31 : 6 + y / 100000);
+        const wait = waiting.get(u.id);
+        img.setAlpha(wait ? 0.45 + 0.2 * Math.sin(now / 90) : 1);
+        if (wait === 'sell') img.setTint(0xff8a80);
+        else if (wait === 'merge') img.setTint(0xfff59d);
+        else img.clearTint();
         this.unitText.get(u.id)?.destroy();
         this.unitText.delete(u.id);
       } else {

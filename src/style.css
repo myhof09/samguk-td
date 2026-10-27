@@ -1764,3 +1764,9 @@ body.on-title #hud, body.on-title .chatpanel { display: none; }
 .infocard .ubtn kbd, .infocard .ubtn .ico { flex: none; }
 .infocard .ubtn kbd { font: 10px/1 monospace; padding: 1px 3px; border-radius: 3px; background: rgba(0, 0, 0, 0.18); opacity: 0.85; }
 .infocard .ubtn:disabled { filter: grayscale(1); opacity: 0.45; cursor: not-allowed; }
+
+/* instant feedback while a command is on its way to the room (src/game/client.ts pendingCmds) */
+.wbtn.kpress { animation: kpress 0.16s ease; }
+@keyframes kpress { 0% { transform: translateY(1px) scale(0.95); box-shadow: inset 0 2px 0 rgba(90, 55, 25, 0.45); } 100% { transform: none; } }
+.wbtn.draw.pending { animation: drawpulse 0.5s ease-in-out infinite alternate; }
+@keyframes drawpulse { from { filter: brightness(1); } to { filter: brightness(1.35); box-shadow: 0 0 10px rgba(255, 210, 120, 0.8); } }

@@ -535,6 +535,13 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const dialog = document.getElementById('title') || [...document.querySelectorAll<HTMLElement>('.modal')].some((m) => m !== modal && m.getClientRects().length > 0);
     if (dialog && e.key !== 'Escape') return;
     const k = e.key.toLowerCase();
+    // a hotkey presses its button visibly too
+    const btn = k === 'd' ? draw : k === 'm' ? mergeBtn : k === 's' ? sellBtn : k === 'b' ? storeBtn : k === 'l' ? keepBtn : null;
+    if (btn && !btn.disabled) {
+      btn.classList.remove('kpress');
+      void btn.offsetWidth;
+      btn.classList.add('kpress');
+    }
     if (dev && k >= '1' && k <= '4' && !client.net) {
       client.seat = Number(k) as Seat;
       client.selected = null;
@@ -628,7 +635,11 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     barHead.innerHTML = `<b class="team${team === 0 ? 'A' : 'B'}">${team === 0 ? 'A' : 'B'}팀</b> <span class="dim">${who || (spectating ? '' : '내 팀')}</span>`;
     coins.innerHTML = `<b class="coin">${T.coins}</b><i>원</i>`;
     stats.innerHTML = `중앙 <b class="${center >= BALANCE.center.maxUnitsPerTeam ? 'warn' : ''}">${center}/${BALANCE.center.maxUnitsPerTeam}</b> · 병영 ${barN}/${BALANCE.team.barracksSlots}<br>처치 ${s.kills[team]} · 필드 ${field}`;
-    draw.innerHTML = `뽑기 <small>${BALANCE.draw.cost}원</small><kbd>D</kbd>`;
+    // a draw on its way to the room: "뽑는 중" pulse until it has run (view only)
+    const drawing = client.pendingCmds.some((p) => p.cmd.t === 'draw');
+    draw.classList.toggle('pending', drawing);
+    const drawHtml = drawing ? `뽑는 중… <kbd>D</kbd>` : `뽑기 <small>${BALANCE.draw.cost}원</small><kbd>D</kbd>`;
+    if (draw.innerHTML !== drawHtml) draw.innerHTML = drawHtml;
     draw.disabled = T.coins < BALANCE.draw.cost || barN >= BALANCE.team.barracksSlots;
     // 합성 button: total sets (badge hidden at 0); pop-up rows per tier with sets (never ancient)
     const groups = spectating ? new Map<number, unknown[][]>() : mergeSets(s, team);

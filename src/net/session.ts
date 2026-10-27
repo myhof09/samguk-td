@@ -32,6 +32,7 @@ export class Session {
   private gaveUp = false;
   private beat: { stop: () => void } | null = null;
   private lastBeat = 0;
+  private lastTurn = 0; // a turn came in (from anyone's command or beat): no need to beat yet
 
   constructor(private client: Client, opt: SessionOptions, private hooks: SessionHooks = {}) {
     this.link = new RoomLink({ server: opt.server, nick: opt.nick, pid: opt.pid, uid: opt.uid, token: opt.token, room: opt.room });
@@ -39,7 +40,7 @@ export class Session {
     this.link.onClose = (reason) => this.onClose(reason);
     client.attach(this.link);
     this.link.connect();
-    this.beat = ticker(NET.heartbeatMs / 2, () => this.heartbeat());
+    this.beat = ticker(50, () => this.heartbeat());
   }
 
   leave() {
@@ -50,15 +51,22 @@ export class Session {
   }
 
   /**
-   * The room has no clock: during a game it seals ticks when a message arrives. Seated players send a heartbeat
-   * every NET.heartbeatMs; spectators every NET.specHeartbeatMs, only while no seated player is online.
+   * The room has no clock: during a game it seals ticks when a message arrives. One beat source per room: the host
+   * beats when no turn came for NET.heartbeatMs; another seated player after NET.backupHeartbeatMs (host silent);
+   * spectators after NET.specHeartbeatMs, only while no seated player is online.
    */
   private heartbeat() {
     const l = this.link;
     if (!this.client.netStarted || !l.open) return;
     const now = Date.now();
-    const every = l.seated ? NET.heartbeatMs : l.players.some((p) => p.seat > 0 && p.online) ? 0 : NET.specHeartbeatMs;
-    if (!every || now - this.lastBeat < every) return;
+    const every = l.seated
+      ? l.isHost
+        ? NET.heartbeatMs
+        : NET.backupHeartbeatMs
+      : l.players.some((p) => p.seat > 0 && p.online)
+        ? 0
+        : NET.specHeartbeatMs;
+    if (!every || now - this.lastBeat < every || now - this.lastTurn < every) return;
     this.lastBeat = now;
     l.send({ t: 'hb' });
   }
@@ -97,6 +105,7 @@ export class Session {
         this.log(this.link.seated ? '재접속: 게임을 따라잡는 중' : '관전 입장: 게임을 따라잡는 중', 'good');
         return;
       case 'turn':
+        this.lastTurn = Date.now();
         c.netTurn(m.upTo, m.cmds);
         return;
       case 'chat_log':
