@@ -415,12 +415,36 @@ describe('generals: rare', () => {
     expect(dmgs(ev).length).toBe(4);
   });
 
-  it('손견 강동의 호랑이: +1 coin per kill', () => {
+  it('손견 강동의 호랑이: +1 coin per kill (round 3: no clumps), at most +3 a round', () => {
     const s = sim();
-    put(s, g('손견'), 0);
-    foe(s, distsNear(P0.x, P0.y, 0.4, 2)[0], 'normal', 1);
+    const u = put(s, g('손견'), 0);
+    const d = distsNear(P0.x, P0.y, 0.4, 2)[0];
+    foe(s, d, 'normal', 1);
     const kill = run(s, 1).find((e) => e.e === 'kill') as Extract<SimEvent, { e: 'kill' }>;
     expect(kill.coins).toBe(BALANCE.enemies.killCoins.normal + SK.sunjian.coins);
+    const coins = s.teams[0].coins;
+    for (let i = 0; i < 6; i++) {
+      foe(s, d, 'normal', 1);
+      u.cooldown = 0;
+      run(s, 1);
+    }
+    expect(s.teams[0].coins - coins).toBe(SK.sunjian.maxPerRound - 1); // 3 a round in all
+  });
+
+  it('손견: a clump shares the coin (round 10: density 5 -> 0.2 a kill)', () => {
+    const s = sim();
+    s.round = 10;
+    const u = put(s, g('손견'), 0);
+    const d = distsNear(P0.x, P0.y, 0.4, 2)[0];
+    const before = s.teams[0].coins * 100 + s.teams[0].coinFrac;
+    for (let i = 0; i < 5; i++) {
+      const e = foe(s, d, 'normal', 1);
+      e.coins = 0;
+      e.share = 0;
+      u.cooldown = 0;
+      run(s, 1);
+    }
+    expect(s.teams[0].coins * 100 + s.teams[0].coinFrac - before).toBe(100);
   });
 
   it('여몽 괄목상대: +2% per round survived, max +60%', () => {

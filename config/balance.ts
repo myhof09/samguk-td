@@ -134,7 +134,7 @@ export const BALANCE = {
     taishici: { extra: 2, mult: 0.85 },
     yanliang: { mult: 6 }, // first hit on each enemy
     gongsunzan: { cooldown: 7, mult: 5, range: 4 },
-    sunjian: { coins: 1 }, // per kill
+    sunjian: { coins: 1, maxPerRound: 3 }, // per enemy (a clump shares it like its kill coins); at most maxPerRound a round
     lumeng: { perRound: 0.06, max: 1.8 },
     lusu: { coins: 1 }, // per round end while on the field
     guojia: { slow: 0.25 }, // aura in his range; next-wave preview with exact counts

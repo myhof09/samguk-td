@@ -32,6 +32,8 @@ export interface Unit {
   stackTarget?: number; // 장합: enemy id of the current streak
   stacks?: number;
   hasteTicks?: number; // 조조's 호령: attacks faster while > 0
+  bonusRound?: number; // 손견: the round of bonusGot
+  bonusGot?: number; // 손견: bonus coins (hundredths) given this round
 }
 
 export interface Enemy {
@@ -969,19 +971,36 @@ function credit(s: SimState, team: TeamId, def: string, dealt: number) {
   s.dmg.byDef[team][def] = (s.dmg.byDef[team][def] ?? 0) + dealt;
 }
 
+/**
+ * 손견's coin for a kill, in hundredths: one coin per enemy of the wave plan (a clump of N shares it, 1/N each), at
+ * most maxPerRound coins a round per 손견.
+ */
+function sunjianBonus(s: SimState, u: Unit, e: Enemy): number {
+  const K = SK.sunjian;
+  if (u.bonusRound !== s.round) {
+    u.bonusRound = s.round;
+    u.bonusGot = 0;
+  }
+  const per = Math.round((K.coins * 100) / (e.tier === 'boss' ? 1 : waveDensity(planRound(s.round))));
+  const give = Math.max(0, Math.min(per, K.maxPerRound * 100 - (u.bonusGot ?? 0)));
+  u.bonusGot = (u.bonusGot ?? 0) + give;
+  return give;
+}
+
 function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent[]) {
-  // the killer: the tier coins (+ 손견) and, for a normal enemy, its part of the round's income. The one boss of a
-  // boss round pays BOTH teams the round's share and the boss coins (the 손견 bonus goes to the killer). Leaks: nothing.
-  const tierCoins = (e.coins ?? BALANCE.enemies.killCoins[e.tier]) + bonus;
+  // the killer: the tier coins (+ 손견's bonus, hundredths) and, for a normal enemy, its part of the round's income.
+  // The one boss of a boss round pays BOTH teams the round's share and the boss coins (the 손견 bonus goes to the
+  // killer). Leaks: nothing.
+  const tierCoins = e.coins ?? BALANCE.enemies.killCoins[e.tier];
   const share = e.share ?? 0;
   let side: { team: TeamId; coins: number } | undefined;
   let coins: number;
   if (e.tier === 'boss') {
-    coins = addGold(s, team, tierCoins * 100 + share);
+    coins = addGold(s, team, tierCoins * 100 + bonus + share);
     const other = (1 - team) as TeamId;
     const got = addGold(s, other, (e.coins ?? BALANCE.enemies.killCoins.boss) * 100 + share);
     if (got) side = { team: other, coins: got };
-  } else coins = addGold(s, team, tierCoins * 100 + share);
+  } else coins = addGold(s, team, tierCoins * 100 + bonus + share);
   s.kills[team]++;
   ev.push({ e: 'kill', x: e.x, y: e.y, coins, team, tier: e.tier, ...(side ? { side } : {}) });
   // boss of a boss round: each team rolls one free unit (sim RNG: the same on every client)
@@ -1023,7 +1042,7 @@ function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: 
     credit(s, u.team, u.def, e.hp);
     e.hp = 0;
   }
-  if (e.hp <= 0) killed(s, u.team, e, def.skill === 'sunjian' ? SK.sunjian.coins : 0, ev);
+  if (e.hp <= 0) killed(s, u.team, e, def.skill === 'sunjian' ? sunjianBonus(s, u, e) : 0, ev);
 }
 
 /** Damage over time (burning, burning ground): no counters, credited to the team (and `def` on the meter). */
