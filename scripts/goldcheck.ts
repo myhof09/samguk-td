@@ -4,6 +4,7 @@ import { createSim, smartBotCommand, step, type Command, type SimState } from '.
 const N = Number(process.argv[2] ?? 200);
 const money = (s: SimState, t: 0 | 1) => s.teams[t].coins + ((s.teams[t] as { coinFrac?: number }).coinFrac ?? 0) / 100;
 let clears = 0;
+let ticks = 0;
 const lost = new Map<number, number>();
 const inc = new Map<number, { sum: number; n: number }>();
 for (let i = 0; i < N; i++) {
@@ -32,9 +33,10 @@ for (let i = 0; i < N; i++) {
       got = [0, 0];
     }
   }
+  ticks += s.tick;
   if (s.phase === 'won') clears++;
   else lost.set(Math.floor((s.round - 1) / 5) * 5 + 1, (lost.get(Math.floor((s.round - 1) / 5) * 5 + 1) ?? 0) + 1);
 }
-console.log(`clears ${clears}/${N} (${((100 * clears) / N).toFixed(1)}%)`);
+console.log(`clears ${clears}/${N} (${((100 * clears) / N).toFixed(1)}%) · average game ${(ticks / N / 20 / 60).toFixed(1)} min (${Math.round(ticks / N)} ticks)`);
 console.log('losses by round: ' + [...lost.entries()].sort((a, b) => a[0] - b[0]).map(([r, n]) => `${r}-${r + 4}: ${n}`).join(' · '));
 console.log('coins per team in the round: ' + [10, 30, 50].map((r) => { const a = inc.get(r); return `r${r} ${a ? (a.sum / a.n).toFixed(1) : '-'} (${a ? a.n / 2 : 0} games)`; }).join(' · '));

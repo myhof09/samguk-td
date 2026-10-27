@@ -21,6 +21,7 @@ export class RoomLink {
   priorityUntil = 0; // after a game: until then only its players may sit
   priority: string[] = []; // those players' pids
   surrender: string[] = []; // pids voting to surrender
+  next: string[] = []; // pids voting for 다음 웨이브
   afkUntil = 0; // AFK warning: act before this or lose the seat
   host = '';
   started = false;
@@ -52,6 +53,7 @@ export class RoomLink {
         this.priorityUntil = m.priorityUntil;
         this.priority = m.priority;
         this.surrender = m.surrender;
+        this.next = m.next ?? [];
         if (!this.seated) this.afkUntil = 0;
       } else if (m.t === 'status') {
         this.speed = m.speed;
@@ -104,8 +106,8 @@ export class RoomLink {
     if (this.open) this.ws!.send(JSON.stringify(m));
   }
 
-  sendCmd(cmd: Command, tick: number) {
+  sendCmd(cmd: Command, tick: number, round?: number) {
     this.afkUntil = 0; // any game command answers an AFK warning
-    this.send({ t: 'cmd', tick, cmd });
+    this.send({ t: 'cmd', tick, cmd, r: round });
   }
 }

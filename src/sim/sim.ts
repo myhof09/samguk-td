@@ -104,6 +104,7 @@ export interface SimState {
   nextWave: Spawn[]; // built one round ahead (곽가 shows its exact counts)
   fires: Fire[];
   waveSpawned: number;
+  advanceAt: number; // the round's wave is cleared: the next round starts at this tick (-1 = not yet)
   waveCategory: Category;
   nextCategory: Category;
   bossCategory: Record<number, Category>; // every boss round's category, rolled at game start (shown 3 rounds ahead)
@@ -140,7 +141,10 @@ export type Command =
   | { t: 'sell'; seat: Seat; unit: number }
   | { t: 'upgrade'; seat: Seat; group: number }
   | { t: 'mergeTier'; seat: Seat; tier: number } // 합성 panel row: every set of that tier at once
-  | { t: 'refund'; seat: Seat; group: number }; // undo the highest level of an upgrade line (for refundRate of its cost)
+  | { t: 'refund'; seat: Seat; group: number } // undo the highest level of an upgrade line (for refundRate of its cost)
+  // round flow: in a room the room seals these once every seated player voted (solo: at once)
+  | { t: 'advance'; seat: Seat } // 다음 웨이브: the next round starts now (waves may overlap)
+  | { t: 'surrender'; seat: Seat }; // 항복: the game is lost now
 
 export type SimEvent =
   | { e: 'shot'; unit: number; enemy: number; x0: number; y0: number; x1: number; y1: number; category: Category }
@@ -179,6 +183,7 @@ export function createSim(seed: number): SimState {
     nextWave: [],
     fires: [],
     waveSpawned: 0,
+    advanceAt: -1,
     waveCategory: 'sword',
     nextCategory: 'sword',
     bossCategory: {},
@@ -508,6 +513,12 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
       T.upgrades[g]++;
       return;
     }
+    case 'advance':
+      if (s.phase === 'running' && s.round < BALANCE.rounds.total) startRound(s, ev);
+      return;
+    case 'surrender':
+      s.phase = 'lost';
+      return;
     case 'refund': {
       const g = c.group;
       if (g !== 0 && g !== 1 && g !== 2) return;
@@ -619,6 +630,7 @@ export function mergeSets(s: SimState, team: TeamId): Map<number, Unit[][]> {
 function startRound(s: SimState, ev: SimEvent[]) {
   s.round++;
   s.roundTick = 0;
+  s.advanceAt = -1;
   s.dmg.round = [0, 0];
   for (const t of [0, 1] as const) {
     s.stats.killsAt[t][s.round] = s.kills[t];
@@ -1238,7 +1250,8 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
       s.phase = 'running';
       startRound(s, ev);
     }
-  } else if (s.roundTick >= BALANCE.rounds.seconds * TPS && s.round < BALANCE.rounds.total) {
+  } else if (s.round < BALANCE.rounds.total && (s.roundTick >= BALANCE.rounds.seconds * TPS || (s.advanceAt >= 0 && s.tick >= s.advanceAt))) {
+    // the round's time is up, or its wave was cleared a moment ago (auto-advance)
     startRound(s, ev);
   }
 
@@ -1255,6 +1268,9 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
     ) {
       s.phase = 'won';
     }
+    // auto-advance: every enemy of the round spawned and gone -> the next round after a short pause
+    if (s.phase === 'running' && s.round < BALANCE.rounds.total && s.advanceAt < 0 && s.waveSpawned >= s.wave.length && s.enemies.length === 0)
+      s.advanceAt = s.tick + Math.round(BALANCE.rounds.advanceSeconds * TPS);
   }
   s.tick++;
   return ev;
@@ -1263,6 +1279,7 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
 /** Ticks left in the current round (or prep). */
 export function ticksLeft(s: SimState): number {
   if (s.phase === 'prep') return BALANCE.rounds.prepSeconds * TPS - s.tick;
+  if (s.advanceAt >= 0) return Math.max(0, s.advanceAt - s.tick); // 다음 웨이브 countdown
   return Math.max(0, BALANCE.rounds.seconds * TPS - s.roundTick);
 }
 

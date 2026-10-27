@@ -170,7 +170,23 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     if (client.net?.seated && !window.confirm('정말 나갈까요? 자리가 비워집니다')) return;
     leaveRoom();
   };
-  icons.append(gearBtn, helpBtn, fullBtn, leaveBtn);
+  // round flow: 다음 웨이브 and 항복 (room: every seated player must agree; solo: at once). Spectators: hidden.
+  const nextBtn = el('button', 'wbtn flowbtn', '다음 웨이브');
+  nextBtn.title = '다음 라운드를 지금 시작합니다 (남은 적은 그대로 걸어옵니다). 앉은 플레이어가 모두 눌러야 합니다';
+  nextBtn.onclick = () => {
+    if (client.net) client.net.send({ t: 'next', on: !client.net.next.includes(client.net.pid), r: client.sim.round });
+    else client.send({ t: 'advance', seat: client.seat });
+  };
+  const giveUpBtn = el('button', 'wbtn flowbtn', '항복');
+  giveUpBtn.onclick = () => {
+    const net = client.net;
+    const mine = !!net && net.surrender.includes(net.pid);
+    if (mine) return void net!.send({ t: 'surrender', on: false }); // take the vote back
+    if (!window.confirm('정말 항복할까요? 지금까지의 라운드와 피해량으로 패배 처리됩니다.')) return;
+    if (net) net.send({ t: 'surrender', on: true });
+    else client.send({ t: 'surrender', seat: client.seat });
+  };
+  icons.append(nextBtn, giveUpBtn, gearBtn, helpBtn, fullBtn, leaveBtn);
   top.append(chips, icons);
 
   // ---------------- my team's bar (under my board), info card above it
@@ -449,12 +465,6 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       pauseBtn.onclick = togglePause;
       setRow('일시정지 (Space)', pauseBtn);
     }
-    if (net && client.netStarted && player) {
-      surrenderBtn = el('button', 'wbtn toggle');
-      surrenderBtn.title = '접속한 플레이어가 모두 찬성하면 패배로 끝나요';
-      surrenderBtn.onclick = () => client.net?.send({ t: 'surrender', on: !client.net.surrender.includes(client.net.pid) });
-      setRow('항복', surrenderBtn);
-    }
     refreshSettings();
   }
   function refreshSettings() {
@@ -614,11 +624,37 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     document.body.classList.toggle('spectating', spectating);
     hud.classList.toggle('teamB', team === 1); // my bar under my board: A left, B right
     leaveBtn.style.display = net ? '' : 'none';
+    {
+      const canVote = playing || (!net && s.phase === 'running');
+      const seatedOn = net ? net.players.filter((p) => p.seat > 0 && p.online).length : 1;
+      nextBtn.style.display = giveUpBtn.style.display = canVote ? '' : 'none';
+      const myNext = !!net && net.next.includes(net.pid);
+      const nextTxt = net ? `다음 웨이브${net.next.length ? ` ${net.next.length}/${seatedOn}` : ''}` : '다음 웨이브';
+      if (nextBtn.textContent !== nextTxt) nextBtn.textContent = nextTxt;
+      nextBtn.classList.toggle('on', myNext);
+      nextBtn.disabled = s.phase !== 'running' || s.round >= BALANCE.rounds.total;
+      const mySur = !!net && net.surrender.includes(net.pid);
+      const surTxt = net && net.surrender.length ? `항복 ${net.surrender.length}/${seatedOn}` : '항복';
+      if (giveUpBtn.textContent !== surTxt) giveUpBtn.textContent = surTxt;
+      giveUpBtn.classList.toggle('on', mySur);
+      giveUpBtn.title = mySur ? '다시 누르면 항복 투표를 취소합니다' : '패배로 끝냅니다 (앉은 플레이어 모두 동의해야 함, 15초 안에)';
+      // the other side asked to surrender: tell this player
+      const asker = net && !mySur ? net.players.find((p) => p.seat > 0 && net.surrender.includes(p.pid)) : undefined;
+      client.notice = asker ? { text: `${asker.seat === 1 ? '홍군' : '청군'}이 항복을 원합니다 (${net!.surrender.length}/${seatedOn}) — 위의 항복 버튼으로 동의`, until: Date.now() + 500 } : client.notice?.text.includes('항복을 원합니다') ? null : client.notice;
+    }
 
     // top bar
     const secs = Math.ceil(ticksLeft(s) / TPS);
     const phase =
-      s.phase === 'prep' ? `준비 ${secs}초` : s.phase === 'lost' ? '<span class="bad">패배</span>' : s.phase === 'won' ? '<span class="good">승리!</span>' : `${secs}초`;
+      s.phase === 'prep'
+        ? `준비 ${secs}초`
+        : s.phase === 'lost'
+          ? '<span class="bad">패배</span>'
+          : s.phase === 'won'
+            ? '<span class="good">승리!</span>'
+            : s.advanceAt >= 0
+              ? `<span class="good">다음 웨이브 ${secs}</span>`
+              : `${secs}초`;
     const hpFrac = s.castleHp / BALANCE.castle.hp;
     const hpCls = hpFrac > 0.5 ? 'hpok' : hpFrac > 0.25 ? 'hpmid' : 'hplow';
     const paused = net ? net.paused : client.paused;

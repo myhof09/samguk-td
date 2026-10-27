@@ -73,7 +73,7 @@ export class Session {
     // trip to every gap. The others step in only when turns stop coming.
     if (l.isHost ? now - Math.max(this.lastBeat, l.lastSentAt) < every : now - this.lastBeat < every || now - this.lastTurn < every) return;
     this.lastBeat = now;
-    l.send({ t: 'hb' });
+    l.send({ t: 'hb', r: this.client.sim.round });
   }
 
   private log(text: string, cls = '') {

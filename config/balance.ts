@@ -151,6 +151,7 @@ export const BALANCE = {
     // (hundredths, exact), so killing everything earns the same as the old flat allowance
     allowanceBase: 5,
     allowancePerRound: 0,
+    advanceSeconds: 3, // a cleared wave: the next round starts this long after the last enemy is gone
     flatAllowanceRounds: 5, // rounds 1-5: the round's income is paid at round start (an early leak must not snowball)
     // enemies per side per normal round = base + perRound * (round - 1)
     enemiesBase: 10,

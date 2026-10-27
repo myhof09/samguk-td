@@ -121,7 +121,7 @@ export class Client {
   send(cmd: Command) {
     if (this.spectating || this.catchingUp) return; // no input while catching up
     if (this.net) {
-      this.net.sendCmd(cmd, this.sim.tick + NET.inputDelay);
+      this.net.sendCmd(cmd, this.sim.tick + NET.inputDelay, this.sim.round);
       this.pendingCmds.push({ cmd, at: performance.now() });
     }
     else this.queue.push(cmd);
@@ -267,7 +267,7 @@ export class Client {
     if (!net.seated) return; // spectators only watch
     if (t % NET.hashEvery === 0) {
       const h = hashState(this.sim);
-      net.send({ t: 'hash', tick: t, h });
+      net.send({ t: 'hash', tick: t, h, r: this.sim.round });
       // every few rounds the host also sends the whole state (compressed): late joiners replay from there
       if (net.isHost && this.sim.phase === 'running' && this.sim.round >= this.snapRound + NET.snapEveryRounds) {
         this.snapRound = this.sim.round;

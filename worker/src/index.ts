@@ -170,7 +170,10 @@ export class Room extends DurableObject<Env> {
   private lastProgressAt = 0;
   private lastCmd = new Map<string, number>(); // pid -> sealed tick of the player's last command (AFK)
   private afkUntil = new Map<string, number>(); // pid -> AFK warning deadline
-  private surrender = new Set<string>(); // pids voting to surrender
+  private surrender = new Map<string, number>(); // pids voting to surrender -> when (votes clear after 15 s)
+  private nextVotes = new Set<string>(); // pids voting for 다음 웨이브 (reset when a round starts)
+  private surrendered = false; // the room sealed a surrender: the game's end is a surrender
+  private reported = 0; // the round the seated players report (rounds can end early: the room has no sim)
   private reports = new Map<string, GameSummary>(); // end-of-game summaries by pid (records; 2 must agree)
   private sumWait: (() => void) | null = null;
 
@@ -327,6 +330,7 @@ export class Room extends DurableObject<Env> {
     const me = seatOf(this.book, a.pid);
     switch (m.t) {
       case 'hb':
+        this.onRound(m.r, !!me);
         return;
       case 'chat': {
         const spec = !me;
@@ -360,7 +364,7 @@ export class Room extends DurableObject<Env> {
           return;
         }
         // first click wins: messages are handled one at a time, the second click finds the seat taken
-        const why = sit(this.book, a.pid, a.nick, seat, now, roundAtTick(this.upTo));
+        const why = sit(this.book, a.pid, a.nick, seat, now, this.curRound());
         if (why) return this.send(ws, { t: 'reject', reason: why });
         const s = seatOf(this.book, a.pid)!;
         s.pub = a.pub;
@@ -380,13 +384,27 @@ export class Room extends DurableObject<Env> {
         if (!canStart(this.book, a.pid)) return this.send(ws, { t: 'reject', reason: '모두 출진 준비를 해야 시작할 수 있어요' });
         if (this.roomNo === 2 && !(await this.lobby().roomOpen(2).catch(() => true))) return this.send(ws, { t: 'reject', reason: '오늘은 방 1개만 열려 있습니다 (방 1을 이용해 주세요)' });
         return this.startGame();
-      case 'surrender': {
+      case 'surrender':
+      case 'next': {
+        // votes of the seated players; every connected one agrees -> the room seals the command (same tick for all)
         if (!this.started || !me) return;
-        if (m.on) this.surrender.add(a.pid);
-        else this.surrender.delete(a.pid);
+        // the voter's round first: a vote right at a round's start belongs to that round (not cleared by it)
+        if (m.t === 'next') this.onRound(m.r, true);
+        const surrender = m.t === 'surrender';
+        if (surrender) {
+          if (m.on) this.surrender.set(a.pid, Date.now());
+          else this.surrender.delete(a.pid);
+        } else if (m.on) this.nextVotes.add(a.pid);
+        else this.nextVotes.delete(a.pid);
         const connected = this.book.seats.filter((s) => !s.goneAt).map((s) => s.pid);
-        const votes = connected.filter((pid) => this.surrender.has(pid)).length;
-        if (surrenderPasses(votes, connected.length)) return this.endGame(false, roundAtTick(this.upTo), 0, 'surrender');
+        const votes = connected.filter((pid) => (surrender ? this.surrender.has(pid) : this.nextVotes.has(pid))).length;
+        if (surrenderPasses(votes, connected.length)) {
+          if (surrender) {
+            this.surrendered = true;
+            this.surrender.clear();
+          } else this.nextVotes.clear();
+          this.sealRoomCmd({ t: surrender ? 'surrender' : 'advance', seat: 1 });
+        }
         return this.changed();
       }
       case 'afk_ok':
@@ -396,6 +414,7 @@ export class Room extends DurableObject<Env> {
         return;
       case 'cmd': {
         if (!this.started || !me) return;
+        this.onRound(m.r, true);
         const cmd = m.cmd as Command & { seat?: number };
         if (!cmd || !CMD_TYPES.has(cmd.t)) return;
         if (cmd.seat && teamOf(cmd.seat) !== teamOf(me.seat)) return this.send(ws, { t: 'reject', reason: '다른 팀 명령' });
@@ -411,6 +430,7 @@ export class Room extends DurableObject<Env> {
         return;
       }
       case 'hash':
+        this.onRound(m.r, !!me);
         return this.onHash(a.pid, m.tick | 0, String(m.h).slice(0, 16));
       case 'snapshot': {
         // the host's state every few rounds (compressed); kept once the seated players' hashes confirm it
@@ -454,10 +474,10 @@ export class Room extends DurableObject<Env> {
       case 'end':
         if (!this.started || a.pid !== hostOf(this.book)) return;
         {
-          const sum = validSummary(m.sum, roundAtTick(this.upTo));
+          const sum = validSummary(m.sum, this.curRound());
           if (sum) this.reports.set(a.pid, sum);
         }
-        return this.endGame(!!m.won, m.round | 0, m.castleHp | 0);
+        return this.endGame(!!m.won, m.round | 0, m.castleHp | 0, !m.won && this.surrendered ? 'surrender' : undefined);
       case 'summary': {
         // a player of the ending game (still in the book until the reset)
         const sum = this.sumWait && seatOf(this.book, a.pid) ? validSummary(m.sum, -1) : null;
@@ -517,6 +537,9 @@ export class Room extends DurableObject<Env> {
     this.lastCmd = new Map(this.book.seats.map((s) => [s.pid, 0]));
     this.afkUntil.clear();
     this.surrender.clear();
+    this.nextVotes.clear();
+    this.surrendered = false;
+    this.reported = 0;
     // watchdog alarm: also catches a game lost with the object's memory (the sockets survive)
     void this.ctx.storage.setAlarm(Date.now() + 60_000);
     this.tickF = 0;
@@ -576,6 +599,10 @@ export class Room extends DurableObject<Env> {
       this.last = now;
       this.seal(Math.floor(this.tickF) - 1); // ticks 0..sealed are final
     }
+    // surrender votes clear after 15 s
+    let expired = false;
+    for (const [pid, at] of this.surrender) if (now - at > 15_000) (this.surrender.delete(pid), (expired = true));
+    if (expired) this.changed();
     // AFK: no command for RULES.afkRounds rounds -> warning, then the seat is freed
     for (const s of this.book.seats) {
       if (s.goneAt) continue;
@@ -591,11 +618,11 @@ export class Room extends DurableObject<Env> {
       }
     }
     const why = watchdogReason(now, this.startedAt, this.lastProgressAt, this.paused);
-    if (why) return this.endGame(false, roundAtTick(this.upTo), 0, why);
-    if (this.book.seats.length === 0) return this.endGame(false, roundAtTick(this.upTo), 0, 'abandoned'); // every player left
+    if (why) return this.endGame(false, this.curRound(), 0, why);
+    if (this.book.seats.length === 0) return this.endGame(false, this.curRound(), 0, 'abandoned'); // every player left
     if (this.online().length === 0) {
       if (!this.emptySince) this.emptySince = now;
-      else if (now - this.emptySince > NET.emptyGraceMs) return this.endGame(false, roundAtTick(this.upTo), 0, 'abandoned');
+      else if (now - this.emptySince > NET.emptyGraceMs) return this.endGame(false, this.curRound(), 0, 'abandoned');
     } else this.emptySince = 0;
   }
 
@@ -614,7 +641,7 @@ export class Room extends DurableObject<Env> {
     const now = Date.now();
     if (this.started) {
       const why = watchdogReason(now, this.startedAt, this.lastProgressAt, this.paused);
-      if (why) return this.endGame(false, roundAtTick(this.upTo), 0, why);
+      if (why) return this.endGame(false, this.curRound(), 0, why);
       await this.ctx.storage.setAlarm(now + 60_000);
       return;
     }
@@ -697,6 +724,9 @@ export class Room extends DurableObject<Env> {
     this.resyncing = false;
     this.afkUntil.clear();
     this.surrender.clear();
+    this.nextVotes.clear();
+    this.surrendered = false;
+    this.reported = 0;
     void this.ctx.storage.deleteAlarm();
     for (const w of this.sockets()) if (this.att(w)?.pid) this.update(w, { x2: false, inGame: false });
     this.broadcast({ t: 'ended', won, round, reason });
@@ -735,6 +765,27 @@ export class Room extends DurableObject<Env> {
     if (!w || !this.agreed || this.agreed.tick !== w.tick) return;
     if (this.agreed.h === w.h) this.snap = { tick: w.tick, data: w.data };
     this.snapWaiting = null;
+  }
+
+  /** The current round: what the seated players report (never less than the time-based minimum). */
+  private curRound(): number {
+    return Math.max(this.reported, roundAtTick(this.upTo));
+  }
+
+  /** A seated player's round report (heartbeat / command / hash): a new round resets the 다음 웨이브 votes. */
+  private onRound(r: unknown, seated: boolean) {
+    const n = typeof r === 'number' ? r | 0 : 0;
+    if (!this.started || !seated || n <= this.reported || n > 60) return;
+    this.reported = n;
+    if (this.nextVotes.size) this.nextVotes.clear();
+    this.changed();
+  }
+
+  /** A command from the room itself (a vote passed): sealed at once, every client runs it on the same tick. */
+  private sealRoomCmd(cmd: Command) {
+    const tick = this.upTo + 1;
+    this.pending.push({ tick, seq: this.seq++, cmd });
+    if (!this.paused) this.seal(tick);
   }
 
   private onHash(pid: string, tick: number, h: string) {
@@ -857,14 +908,15 @@ export class Room extends DurableObject<Env> {
       };
     });
     const spectators = on.filter((a) => !seatOf(b, a.pid)).length;
-    const surrender = [...this.surrender];
+    const surrender = [...this.surrender.keys()];
+    const next = [...this.nextVotes];
     const priorityUntil = b.priorityUntil > Date.now() ? b.priorityUntil : 0;
     this.broadcast(
-      { t: 'lobby', code: ROOM_CODE, host: hostOf(b), started: this.started, players, spectators, priorityUntil, priority: priorityUntil ? b.priorityPids : [], surrender },
+      { t: 'lobby', code: ROOM_CODE, host: hostOf(b), started: this.started, players, spectators, priorityUntil, priority: priorityUntil ? b.priorityPids : [], surrender, next },
       except,
     );
-    const round = this.started ? Math.max(1, roundAtTick(this.upTo)) : 0;
-    this.lastRound = this.started ? roundAtTick(this.upTo) : -1;
+    const round = this.started ? Math.max(1, this.curRound()) : 0;
+    this.lastRound = this.started ? this.curRound() : -1;
     const nameAt = (seat: number) => b.seats.find((x) => x.seat === seat)?.nick ?? '';
     const info: RoomInfo = { room: this.roomNo, round, playing: this.started, seated: b.seats.length, freeSeats: NET.seats - b.seats.length, spectators, names: [nameAt(1), nameAt(2)] };
     const key = JSON.stringify(info);

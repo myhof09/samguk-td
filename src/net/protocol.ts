@@ -81,16 +81,17 @@ export type ClientMsg =
   | { t: 'seat'; seat: number } // click an empty seat (first click wins), 0 = leave the seat
   | { t: 'ready'; on: boolean } // 출진 준비 (seated non-hosts, before a game)
   | { t: 'start' } // host: 출진하기 (all seated non-hosts ready)
-  | { t: 'surrender'; on: boolean } // vote; passes when every connected player voted
+  | { t: 'surrender'; on: boolean } // vote; passes when every connected player voted (votes clear after 15 s)
+  | { t: 'next'; on: boolean; r?: number } // 다음 웨이브 vote for round r; passes when every connected player voted (resets each round)
   | { t: 'afk_ok' } // "여기 있어요" after an AFK warning
-  | { t: 'cmd'; tick: number; cmd: Command }
-  | { t: 'hash'; tick: number; h: string }
+  | { t: 'cmd'; tick: number; cmd: Command; r?: number } // r: the sender's round (rounds can end early)
+  | { t: 'hash'; tick: number; h: string; r?: number }
   | { t: 'snap'; tick: number; state: string }
   | { t: 'speed'; x2: boolean }
   | { t: 'pause'; on: boolean }
   | { t: 'end'; won: boolean; round: number; castleHp: number; sum?: GameSummary } // host: the castle result (+ summary for the records)
   | { t: 'summary'; sum: GameSummary } // answer to sum_req (a game ended by surrender / timeout)
-  | { t: 'hb' }; // heartbeat during a game: lets the room seal the elapsed ticks (no room clock)
+  | { t: 'hb'; r?: number }; // heartbeat during a game: lets the room seal the elapsed ticks (no room clock); r: round
 
 export type TurnCmd = [tick: number, cmd: Command];
 
@@ -110,6 +111,7 @@ export type ServerMsg =
       priorityUntil: number; // after a game: until then only its players may sit (ms, 0 = none)
       priority: string[]; // those players' pids
       surrender: string[]; // pids that voted to surrender
+      next?: string[]; // pids that voted for 다음 웨이브
     }
   | { t: 'start'; seed: number }
   | { t: 'turn'; upTo: number; cmds: TurnCmd[] }
