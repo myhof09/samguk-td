@@ -226,7 +226,7 @@ export const BALANCE = {
   mongol: {
     from: 61,
     mirror: 10,
-    hpMult: 1.5,
+    hpMult: 1.2, // 1.5, then x0.80 (2026-10-27)
     speedMult: 1.5,
     mainCategory: 'cavalry' as Category,
     faction: 5, // index in factions

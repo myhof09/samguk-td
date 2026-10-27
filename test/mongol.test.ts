@@ -1,5 +1,5 @@
 // Rounds 61-70, the 몽고군 invasion: round 60 survived = CLEAR (+ the round-50 boss reward), the game goes on;
-// rounds 61-70 = round r - 10 with HP and speed x1.5, cavalry first; 징기스칸 (70) defeated = 완전 정복 (no reward).
+// rounds 61-70 = round r - 10 with HP x1.2 and speed x1.5, cavalry first; 징기스칸 (70) defeated = 완전 정복 (no reward).
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../config/balance';
 import { addGame, emptyProfile, gameRecords, type EndPlayer, type GameSummary } from '../src/net/records';
@@ -29,7 +29,7 @@ function spawnAll(s: SimState): SimEvent[] {
 }
 
 describe('몽고군 rounds 61-70', () => {
-  it('rounds 61-70: the plan of round r - 10 (same enemy count), HP x1.5, 몽고군, cavalry first', () => {
+  it('rounds 61-70: the plan of round r - 10 (same enemy count), HP x1.2, 몽고군, cavalry first', () => {
     for (const r of [61, 65, 69]) {
       const s = at(r);
       expect(s.wave.length).toBe(at(r - 10).wave.length);
@@ -76,8 +76,8 @@ describe('몽고군 rounds 61-70', () => {
     expect(s.round).toBe(61);
   });
 
-  it('round 70: 징기스칸 = 추악 x1.5 HP; defeated = 완전 정복 (won), no reward', () => {
-    expect(enemyMaxHp(70, 'boss')).toBe(Math.round(enemyMaxHp(60, 'boss') * 1.5));
+  it('round 70: 징기스칸 = 추악 x1.2 HP; defeated = 완전 정복 (won), no reward', () => {
+    expect(enemyMaxHp(70, 'boss')).toBe(Math.round(enemyMaxHp(60, 'boss') * 1.2));
     const s = at(70);
     expect(s.wave.length).toBe(1);
     spawnAll(s);
