@@ -33,6 +33,8 @@ export function showCredits() {
   modal.innerHTML = `<div class="win hanji"><div class="winhead wood"><b>크레딧</b><button class="icon">✕</button></div><div class="winbody">${creditsHtml()}</div></div>`;
   const close = () => modal.remove();
   modal.querySelector('button')!.onclick = close;
-  modal.onclick = (e) => e.target === modal && close();
+  modal.onclick = (e) => {
+    if (e.target === modal) close(); // block body: returning false would cancel clicks inside the window
+  };
   document.body.append(modal);
 }

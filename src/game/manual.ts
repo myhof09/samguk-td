@@ -105,7 +105,9 @@ export function showManual() {
   m.querySelectorAll<HTMLButtonElement>('[data-d]').forEach((b) => (b.onclick = () => ((i = (i + Number(b.dataset.d) + list.length) % list.length), show())));
   const close = () => m.remove();
   m.querySelector<HTMLButtonElement>('.icon')!.onclick = close;
-  m.onclick = (e) => e.target === m && close();
+  m.onclick = (e) => {
+    if (e.target === m) close(); // block body: returning false would cancel clicks inside the window
+  };
   document.body.append(m);
   show();
 }

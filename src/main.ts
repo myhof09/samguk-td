@@ -22,6 +22,7 @@ const game = new Phaser.Game({
   backgroundColor: '#14191c',
   // the whole stage (canvas + HUD) is scaled by src/game/stage.ts; crisp pixels: nearest textures + whole pixels
   scale: { mode: Phaser.Scale.NONE },
+  input: { keyboard: false }, // hotkeys are DOM listeners (src/game/ui.ts); Phaser never captures keys
   roundPixels: true,
   audio: { noAudio: true }, // sound: src/game/audio.ts (own Web Audio context)
   scene: new GameScene(client),

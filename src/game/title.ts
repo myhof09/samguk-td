@@ -18,10 +18,29 @@ function win(title: string, body: string, cls = ''): HTMLDivElement {
   m.innerHTML = `<div class="win hanji"><div class="winhead wood"><b>${title}</b><button class="icon">✕</button></div><div class="winbody">${body}</div></div>`;
   const close = () => m.remove();
   m.querySelector<HTMLButtonElement>('.icon')!.onclick = close;
-  m.onclick = (e) => e.target === m && close();
+  m.onclick = (e) => {
+    if (e.target === m) close(); // block body: returning false would cancel clicks inside the window
+  };
   document.body.append(m);
   return m;
 }
+
+// Esc closes the topmost dialog (title-screen windows, 기록지, 게임 방법, 크레딧, results), also from inside a field.
+// Capture phase, so the in-game Esc (close settings / deselect) does not run as well.
+window.addEventListener(
+  'keydown',
+  (e) => {
+    if (e.key !== 'Escape' || e.isComposing) return;
+    const open = [...document.querySelectorAll<HTMLElement>('.modal.creditsmodal')].filter((m) => m.getClientRects().length > 0);
+    const top = open[open.length - 1];
+    if (!top) return;
+    e.stopPropagation();
+    const x = top.querySelector<HTMLButtonElement>('.winhead .icon');
+    if (x) x.click();
+    else if (!top.classList.contains('resultmodal')) top.remove(); // the result screen closes with its buttons
+  },
+  { capture: true },
+);
 
 /** 회원가입 / 로그인 (or, signed in: who and 로그아웃). */
 function showAccount(server: string, onChange: () => void) {
@@ -71,7 +90,10 @@ function showAccount(server: string, onChange: () => void) {
       onChange();
     };
     go.onclick = () => void submit();
-    body.querySelectorAll('input').forEach((i) => (i.onkeydown = (e) => e.key === 'Enter' && void submit()));
+    // (a block body: an on* handler returning false would cancel every other key, so typing would not work)
+    body.querySelectorAll('input').forEach((i) => (i.onkeydown = (e) => {
+      if (e.key === 'Enter' && !e.isComposing) void submit();
+    }));
     body.querySelector<HTMLInputElement>('#acnick')!.focus();
   };
   render();

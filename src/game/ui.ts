@@ -138,6 +138,11 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const hud = document.getElementById('hud')!;
   const game = document.getElementById('game')!;
   mountAnnouncer(client, document.getElementById('stage')!, game);
+  // the map canvas cannot take focus: clicking it releases a text field (chat), so the hotkeys work again
+  game.addEventListener('pointerdown', () => {
+    const a = document.activeElement;
+    if (a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement) a.blur();
+  });
   if (dev) document.body.classList.add('dev');
 
   // ---------------- top bar
@@ -509,7 +514,12 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   storeBtn.onclick = () => cmdUnit('store');
 
   window.addEventListener('keydown', (e) => {
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+    // typing in any field (sign-up, login, chat, name search) never reaches the hotkeys
+    const t = e.target as HTMLElement | null;
+    if (e.isComposing || (t && (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement || t.isContentEditable))) return;
+    // no hotkeys while a dialog (title / account / records / result) is open, except Esc
+    const dialog = document.getElementById('title') || [...document.querySelectorAll<HTMLElement>('.modal')].some((m) => m !== modal && m.getClientRects().length > 0);
+    if (dialog && e.key !== 'Escape') return;
     const k = e.key.toLowerCase();
     if (dev && k >= '1' && k <= '4' && !client.net) {
       client.seat = Number(k) as Seat;

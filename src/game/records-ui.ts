@@ -44,7 +44,9 @@ function modal(title: string, body: string): HTMLDivElement {
   m.innerHTML = `<div class="win hanji"><div class="winhead wood"><b>${title}</b><button class="icon">✕</button></div><div class="winbody">${body}</div></div>`;
   const close = () => m.remove();
   m.querySelector('button')!.onclick = close;
-  m.onclick = (e) => e.target === m && close();
+  m.onclick = (e) => {
+    if (e.target === m) close(); // block body: returning false would cancel clicks inside the window
+  };
   document.body.append(m);
   return m;
 }
@@ -184,7 +186,9 @@ export function showRecordBook(server: string) {
   const name = m.querySelector<HTMLInputElement>('#rbname')!;
   const find = () => name.value.trim() && void open(`/find?n=${encodeURIComponent(name.value.trim())}`);
   m.querySelector<HTMLButtonElement>('#rbfind')!.onclick = find;
-  name.onkeydown = (e) => e.key === 'Enter' && find();
+  name.onkeydown = (e) => {
+    if (e.key === 'Enter' && !e.isComposing) find(); // block body: returning false would cancel the key
+  };
   void open('/hof');
 }
 

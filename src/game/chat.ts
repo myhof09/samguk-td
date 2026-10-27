@@ -42,7 +42,8 @@ export class ChatPanel {
     this.el.querySelector<HTMLButtonElement>('.chatsend')!.onclick = () => this.send();
     this.input.addEventListener('keydown', (e) => {
       e.stopPropagation(); // game hotkeys must not fire while typing
-      if (e.key === 'Enter') this.send();
+      if (e.key === 'Enter' && !e.isComposing) this.send(); // not the Enter that ends a Korean (IME) syllable
+      else if (e.key === 'Escape') this.input.blur(); // back to the hotkeys
     });
   }
 
