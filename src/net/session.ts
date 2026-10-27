@@ -2,10 +2,11 @@
 // reconnects on drops (resume = seed + every sealed command of the game, fast-forwarded locally).
 // Single room: everyone joins the same room; without a seat you wait or spectate. DOM-free.
 
+import { unpackState } from './snapshot';
 import type { Client } from '../game/client';
 import type { SimState } from '../sim';
 import { RoomLink } from './link';
-import { NET, type ServerMsg } from './protocol';
+import { NET, type ServerMsg, type TurnCmd } from './protocol';
 
 export interface SessionHooks {
   onLobby?: () => void;
@@ -32,7 +33,8 @@ export class Session {
   private gaveUp = false;
   private beat: { stop: () => void } | null = null;
   private lastBeat = 0;
-  private lastTurn = 0; // a turn came in: the backup beaters (non-host, spectators) wait while turns keep coming
+  private lastTurn = 0;
+  private held: { upTo: number; cmds: TurnCmd[] }[] | null = null; // turns that came while a snapshot was unpacking // a turn came in: the backup beaters (non-host, spectators) wait while turns keep coming
 
   constructor(private client: Client, opt: SessionOptions, private hooks: SessionHooks = {}) {
     this.link = new RoomLink({ server: opt.server, nick: opt.nick, pid: opt.pid, uid: opt.uid, token: opt.token, room: opt.room });
@@ -101,14 +103,26 @@ export class Session {
         this.hooks.onStart?.();
         this.log(this.link.seated ? '게임 시작!' : '게임 시작 — 관전 중', 'round');
         return;
-      case 'resume':
-        // late join (spectator) or reconnect: replay the whole game locally from the seed
-        c.netLoad(null, m.seed, m.cmds, m.upTo);
-        this.hooks.onStart?.();
-        this.log(this.link.seated ? '재접속: 게임을 따라잡는 중' : '관전 입장: 게임을 따라잡는 중', 'good');
+      case 'resume': {
+        // late join (spectator) or reconnect: from the room's latest confirmed snapshot (+ the commands after it),
+        // else replay the whole game from the seed. Turns arriving while the snapshot unpacks wait for it.
+        const done = (state: SimState | null) => {
+          c.netLoad(state, m.seed, m.cmds, m.upTo);
+          for (const t of this.held ?? []) c.netTurn(t.upTo, t.cmds);
+          this.held = null;
+          this.hooks.onStart?.();
+          this.log(this.link.seated ? '재접속: 게임을 따라잡는 중' : '관전 입장: 게임을 따라잡는 중', 'good');
+        };
+        if (!m.snap) return done(null);
+        this.held = [];
+        void unpackState(m.snap.data)
+          .then((json) => done(JSON.parse(json) as SimState))
+          .catch(() => this.link.send({ t: 'resume_full' })); // could not unpack: ask for the whole log
         return;
+      }
       case 'turn':
         this.lastTurn = Date.now();
+        if (this.held) return void this.held.push({ upTo: m.upTo, cmds: m.cmds });
         c.netTurn(m.upTo, m.cmds);
         return;
       case 'chat_log':

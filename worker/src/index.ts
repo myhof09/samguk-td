@@ -150,6 +150,11 @@ export class Room extends DurableObject<Env> {
   private log: TurnCmd[] = []; // every sealed command of the current game (late join, reconnect)
   private hashes = new Map<number, Map<string, string>>();
   private resyncing = false;
+  // late joiners: the latest snapshot the other seated players' hashes confirmed (memory only), one waiting for its
+  // confirmation, and the latest tick every seated player agreed on
+  private snap: { tick: number; data: string } | null = null;
+  private snapWaiting: { tick: number; h: string; data: string } | null = null;
+  private agreed: { tick: number; h: string } | null = null;
   private emptySince = 0;
   private lastNotice = '';
   private chat: ChatLine[] = [];
@@ -275,7 +280,7 @@ export class Room extends DurableObject<Env> {
     this.send(server, { t: 'hello', pid, code: ROOM_CODE });
     this.sendChatLog(server, att);
     if (this.started) {
-      this.send(server, { t: 'resume', seed: this.seed, upTo: this.upTo, cmds: this.log });
+      this.sendResume(server);
       this.sendStatus();
     }
     this.sync();
@@ -392,6 +397,15 @@ export class Room extends DurableObject<Env> {
       }
       case 'hash':
         return this.onHash(a.pid, m.tick | 0, String(m.h).slice(0, 16));
+      case 'snapshot': {
+        // the host's state every few rounds (compressed); kept once the seated players' hashes confirm it
+        if (!this.started || a.pid !== hostOf(this.book) || typeof m.data !== 'string' || m.data.length > 600_000) return;
+        this.snapWaiting = { tick: m.tick | 0, h: String(m.h).slice(0, 16), data: m.data };
+        return this.confirmSnap();
+      }
+      case 'resume_full':
+        if (this.started) this.sendResume(ws, true);
+        return;
       case 'snap': {
         if (!this.started || a.pid !== hostOf(this.book) || typeof m.state !== 'string' || !this.resyncing) return;
         this.resyncing = false;
@@ -495,6 +509,7 @@ export class Room extends DurableObject<Env> {
     this.log = [];
     this.pending = [];
     this.hashes.clear();
+    this.snap = this.snapWaiting = this.agreed = null; // snapshots belong to one game
     this.last = Date.now();
     this.emptySince = 0;
     this.broadcast({ t: 'start', seed: this.seed });
@@ -661,6 +676,7 @@ export class Room extends DurableObject<Env> {
     this.log = [];
     this.pending = [];
     this.hashes.clear();
+    this.snap = this.snapWaiting = this.agreed = null; // snapshots belong to one game
     this.paused = false;
     this.speed = 1;
     this.resyncing = false;
@@ -692,6 +708,20 @@ export class Room extends DurableObject<Env> {
 
   // ---------------------------------------------------------------- desync check (players only)
 
+  /** A late joiner / reconnect: the latest confirmed snapshot + the commands after it, else the whole log. */
+  private sendResume(ws: WebSocket, full = false) {
+    const s = !full && this.snap && this.snap.tick <= this.upTo + 1 ? this.snap : null;
+    this.send(ws, { t: 'resume', seed: this.seed, upTo: this.upTo, cmds: s ? this.log.filter(([t]) => t >= s.tick) : this.log, snap: s ?? undefined });
+  }
+
+  /** Keep the waiting snapshot once every seated player's hash for its tick agrees with it. */
+  private confirmSnap() {
+    const w = this.snapWaiting;
+    if (!w || !this.agreed || this.agreed.tick !== w.tick) return;
+    if (this.agreed.h === w.h) this.snap = { tick: w.tick, data: w.data };
+    this.snapWaiting = null;
+  }
+
   private onHash(pid: string, tick: number, h: string) {
     if (!this.started || !seatOf(this.book, pid)) return;
     let row = this.hashes.get(tick);
@@ -701,6 +731,10 @@ export class Room extends DurableObject<Env> {
     if (row.size < seated.length) return;
     this.hashes.delete(tick);
     for (const t of this.hashes.keys()) if (t < tick - NET.hashEvery * 5) this.hashes.delete(t);
+    if (new Set(row.values()).size === 1) {
+      this.agreed = { tick, h };
+      this.confirmSnap();
+    }
     if (new Set(row.values()).size > 1 && !this.resyncing) {
       this.resyncing = true;
       this.broadcast({ t: 'desync', tick });

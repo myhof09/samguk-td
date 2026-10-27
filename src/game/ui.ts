@@ -780,7 +780,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     }
     const behind = client.behind;
     catchUp.style.display = behind > 40 ? '' : 'none';
-    if (behind > 40) catchUp.textContent = `따라잡는 중... (${Math.round((client.sim.tick / Math.max(1, client.upTo)) * 100)}%)`;
+    if (behind > 40) catchUp.textContent = `따라잡는 중... (${Math.round(client.catchUpProgress * 100)}%)`;
 
     renderMeter();
     if (openWin === 'settings') refreshSettings();

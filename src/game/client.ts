@@ -5,6 +5,7 @@
 // only simulate ticks the room has sealed (<= upTo).
 
 import type { GameSummary } from '../net/records';
+import { packState } from '../net/snapshot';
 import { NET, type ChatLine, type TurnCmd } from '../net/protocol';
 import type { RoomLink } from '../net/link';
 import { botCommand, createSim, hashState, seatTeam, step, TPS, type Command, type Seat, type SimEvent, type SimState } from '../sim';
@@ -22,8 +23,9 @@ const LOW_RATE = 0.7;
 const HIGH_TICKS = 6;
 const HIGH_RATE = 1.25;
 const MAX_STEPS = 4000; // per update call (catching up: also limited to CATCH_UP_MS)
-const CATCH_UP_MS = 30; // replaying a late join / reconnect: at most this long per update call
+const CATCH_UP_MS = 8; // replaying a late join / reconnect: at most this much sim work per update (the page stays smooth)
 const QUIET_BEHIND = 60; // no visual events while this far behind (fast-forward)
+const CATCHING_UP = 40; // this far behind: catching up (no events at all, commands wait, 따라잡는 중 n%)
 
 export interface LogLine {
   text: string;
@@ -49,6 +51,9 @@ export class Client {
   chat: ChatLine[] = []; // room chat (last NET.chatKeep lines)
   private cmdLog = new Map<number, Command[]>();
   private ownTo = -1; // the latest tick with my own sealed command (playback hurries until the sim has run it)
+  private snapRound = 0; // host: the round of the last snapshot sent
+  /** Catch-up (late join / reconnect) started at this tick: for the 따라잡는 중 percentage. */
+  catchFrom = 0;
   /** My commands sent to the room and not run yet: view-only (instant feedback); the sim changes only when sealed. */
   pendingCmds: { cmd: Command; at: number }[] = [];
   private endSent = false;
@@ -69,6 +74,8 @@ export class Client {
     this.log = [];
     this.cmdLog.clear();
     this.ownTo = -1;
+    this.snapRound = 0;
+    this.catchFrom = 0;
     this.pendingCmds = [];
     this.upTo = -1;
     this.endSent = false;
@@ -98,8 +105,19 @@ export class Client {
     return this.net && this.netStarted ? Math.max(0, this.upTo - this.sim.tick) : 0;
   }
 
+  /** Replaying a late join / reconnect: far behind the room. */
+  get catchingUp(): boolean {
+    return !!this.net && this.netStarted && this.upTo - this.sim.tick > CATCHING_UP;
+  }
+
+  /** 따라잡는 중 progress (0..1) from where the catch-up started. */
+  get catchUpProgress(): number {
+    const span = this.upTo - this.catchFrom;
+    return span > 0 ? Math.min(1, Math.max(0, (this.sim.tick - this.catchFrom) / span)) : 1;
+  }
+
   send(cmd: Command) {
-    if (this.spectating) return;
+    if (this.spectating || this.catchingUp) return; // no input while catching up
     if (this.net) {
       this.net.sendCmd(cmd, this.sim.tick + NET.inputDelay);
       this.pendingCmds.push({ cmd, at: performance.now() });
@@ -133,7 +151,7 @@ export class Client {
       const now = performance.now();
       this.update(now - last);
       last = now;
-    }, TICK_MS / 2);
+    }, 16); // about one display frame: catch-up gets ~8 ms of sim work per frame (CATCH_UP_MS)
   }
 
   stop() {
@@ -201,6 +219,8 @@ export class Client {
     if (upTo !== undefined) this.upTo = Math.max(this.upTo, upTo);
     this.netStarted = true;
     this.selected = null;
+    this.catchFrom = this.sim.tick;
+    this.snapRound = this.sim.round;
   }
 
   private pushCmd(tick: number, cmd: Command) {
@@ -230,8 +250,7 @@ export class Client {
         this.pendingCmds = this.pendingCmds.filter((p) => !ran.delete(JSON.stringify(p.cmd)));
       }
       const ev = step(this.sim, cmds);
-      if (behind < QUIET_BEHIND) this.emit(ev);
-      else this.emit(ev.filter((e) => e.e === 'round')); // fast-forward: no effects
+      if (behind < QUIET_BEHIND) this.emit(ev); // catching up / fast-forward: no effects, no sounds
       this.afterTick();
     }
     // a command the room never sealed (connection trouble) stops showing as pending after a while
@@ -244,7 +263,16 @@ export class Client {
     const net = this.net!;
     const t = this.sim.tick;
     if (!net.seated) return; // spectators only watch
-    if (t % NET.hashEvery === 0) net.send({ t: 'hash', tick: t, h: hashState(this.sim) });
+    if (t % NET.hashEvery === 0) {
+      const h = hashState(this.sim);
+      net.send({ t: 'hash', tick: t, h });
+      // every few rounds the host also sends the whole state (compressed): late joiners replay from there
+      if (net.isHost && this.sim.phase === 'running' && this.sim.round >= this.snapRound + NET.snapEveryRounds) {
+        this.snapRound = this.sim.round;
+        const json = JSON.stringify(this.sim);
+        void packState(json).then((data) => net.send({ t: 'snapshot', tick: t, h, data }));
+      }
+    }
     if (net.isHost && !this.endSent && (this.sim.phase === 'won' || this.sim.phase === 'lost')) {
       this.endSent = true;
       net.send({ t: 'end', won: this.sim.phase === 'won', round: this.sim.round, castleHp: this.sim.castleHp, sum: this.summary() });

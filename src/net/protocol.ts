@@ -19,6 +19,7 @@ export const NET = {
   inputDelay: 3, // commands are tagged for (client tick + inputDelay)
   maxAhead: 40, // a command tick further ahead than this is clamped
   hashEvery: 600, // every seated player sends a state hash at ticks divisible by this (every 30 s)
+  snapEveryRounds: 5, // the host sends a compressed state snapshot (at a hash tick) this often: late joiners start there
   pauseMaxMs: 60_000,
   pausesPerGame: 3, // per player; the host can always unpause
   seats: 2, // one player per team: seat 1 = 홍군, seat 2 = 청군
@@ -73,6 +74,8 @@ export interface ChatLine {
 }
 
 export type ClientMsg =
+  | { t: 'snapshot'; tick: number; h: string; data: string } // host: deflated + base64 sim state at a hash tick
+  | { t: 'resume_full' } // a late joiner could not use the snapshot: send the whole log
   | { t: 'chat'; text: string; team: boolean } // team: only my team (needs a seat)
   | { t: 'seat'; seat: number } // click an empty seat (first click wins), 0 = leave the seat
   | { t: 'ready'; on: boolean } // 출진 준비 (seated non-hosts, before a game)
@@ -113,7 +116,8 @@ export type ServerMsg =
   | { t: 'sum_req' } // the game ended without a castle result: send the summary for the records
   | { t: 'load'; tick: number; state: string; cmds: TurnCmd[] }
   // late join / reconnect: the seed and every sealed command of the game (no snapshot needed)
-  | { t: 'resume'; seed: number; upTo: number; cmds: TurnCmd[] }
+  // late join / reconnect: the seed and every command, or (snap) the latest confirmed snapshot + the commands after it
+  | { t: 'resume'; seed: number; upTo: number; cmds: TurnCmd[]; snap?: { tick: number; data: string } }
   | { t: 'reject'; reason: string }
   | { t: 'desync'; tick: number }
   | { t: 'afk'; until: number } // you sent no command for 3 rounds: act before `until` or lose the seat
