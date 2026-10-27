@@ -889,6 +889,21 @@ const OWN_MULT: Record<string, number> = {
   huaxiong: SK.huaxiong.base,
 };
 
+/** Generals of one kingdom on a team's field (center line included). */
+export function kingdomCount(s: SimState, team: TeamId, faction: string): number {
+  let n = 0;
+  for (const o of s.units) if (o.team === team && o.cell >= 0 && unitDef(o).faction === faction) n++;
+  return n;
+}
+
+/** 진영 시너지: the attack bonus of a general from its kingdom's count on the field (0 below BALANCE.synergy.from). */
+export function kingdomBonus(s: SimState, team: TeamId, def: UnitDef): number {
+  const S = BALANCE.synergy;
+  if (!def.faction || !S.kingdoms.includes(def.faction)) return 0;
+  const n = kingdomCount(s, team, def.faction);
+  return n >= S.from ? n * S.perGeneral : 0;
+}
+
 /** 손권 on the field in this unit's zone (the left / right half, or the center line). */
 function sunquanZone(s: SimState, u: Unit): boolean {
   const center = isCenterCell(u.cell);
@@ -915,6 +930,7 @@ function hitBase(s: SimState, u: Unit, def: UnitDef): number {
   if (def.skill === 'pangde') m *= 1 + SK.pangde.base + SK.pangde.max * Math.max(0, 1 - s.castleHp / BALANCE.castle.hp);
   if (def.skill === 'huaxiong' && u.stackTarget === -s.round) m *= 1 + Math.min(SK.huaxiong.max, SK.huaxiong.perKill * (u.stacks ?? 0));
   if (def.category === 'bow' && sunquanZone(s, u)) m *= 1 + SK.sunquan.bowBonus;
+  m *= 1 + kingdomBonus(s, u.team, def);
   return unitAttack(s, u, def) * m;
 }
 

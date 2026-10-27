@@ -17,7 +17,7 @@ export interface GeneralDef {
   name: string;
   short: string; // 1-2 letter label
   category: Category;
-  faction?: string; // special faction outside the Three Kingdoms (조선: 이순신 only); color LOOK.generalFaction
+  faction?: string; // 위 / 촉 / 오 / 군웅 (BALANCE.synergy), or 조선 (이순신); badge color LOOK.generalFaction
 }
 
 export const BALANCE = {
@@ -164,6 +164,10 @@ export const BALANCE = {
     chengong: { splash: 1.6, mult: 1.35 }, // 진궁: wider splash
   },
 
+  // 진영 시너지: N generals of one kingdom on a player's field (N >= from) -> each of them hits N x perGeneral harder
+  // (5 -> +5%, 6 -> +6%, ...). Units, not names: two of the same general count twice.
+  synergy: { from: 5, perGeneral: 0.01, kingdoms: ['위', '촉', '오', '군웅'] },
+
   upgrades: {
     // tier groups: 0 = normal/skilled/elite, 1 = rare/legend, 2 = ancient
     groupOfTier: [0, 0, 0, 1, 1, 2],
@@ -288,62 +292,62 @@ export const SOLDIER_SHORT: Record<Category, [string, string, string]> = {
 // Roster, tiers and categories as in docs/generals.md; each general's skill is BALANCE.skills[id].
 export const GENERALS: Record<'rare' | 'legend' | 'ancient', GeneralDef[]> = {
   ancient: [
-    { id: 'caocao', name: '조조', short: '조조', category: 'sword' },
-    { id: 'guanyu', name: '관우', short: '관우', category: 'spear' },
-    { id: 'lubu', name: '여포', short: '여포', category: 'cavalry' },
-    { id: 'zhouyu', name: '주유', short: '주유', category: 'bow' },
-    { id: 'zhugeliang', name: '제갈량', short: '제갈', category: 'strategist' },
+    { id: 'caocao', name: '조조', short: '조조', category: 'sword', faction: '위' },
+    { id: 'guanyu', name: '관우', short: '관우', category: 'spear', faction: '촉' },
+    { id: 'lubu', name: '여포', short: '여포', category: 'cavalry', faction: '군웅' },
+    { id: 'zhouyu', name: '주유', short: '주유', category: 'bow', faction: '오' },
+    { id: 'zhugeliang', name: '제갈량', short: '제갈', category: 'strategist', faction: '촉' },
     { id: 'yisunsin', name: '이순신', short: '순신', category: 'bow', faction: '조선' },
   ],
   legend: [
-    { id: 'liubei', name: '유비', short: '유비', category: 'sword' },
-    { id: 'zhangliao', name: '장료', short: '장료', category: 'sword' },
-    { id: 'zhangfei', name: '장비', short: '장비', category: 'spear' },
-    { id: 'sunce', name: '손책', short: '손책', category: 'bow' },
-    { id: 'zhaoyun', name: '조운', short: '조운', category: 'cavalry' },
-    { id: 'machao', name: '마초', short: '마초', category: 'cavalry' },
-    { id: 'simayi', name: '사마의', short: '사마', category: 'strategist' },
-    { id: 'luxun', name: '육손', short: '육손', category: 'strategist' },
-    { id: 'jiangwei', name: '강유', short: '강유', category: 'spear' },
-    { id: 'sunquan', name: '손권', short: '손권', category: 'bow' },
-    { id: 'jiaxu', name: '가후', short: '가후', category: 'strategist' },
+    { id: 'liubei', name: '유비', short: '유비', category: 'sword', faction: '촉' },
+    { id: 'zhangliao', name: '장료', short: '장료', category: 'sword', faction: '위' },
+    { id: 'zhangfei', name: '장비', short: '장비', category: 'spear', faction: '촉' },
+    { id: 'sunce', name: '손책', short: '손책', category: 'bow', faction: '오' },
+    { id: 'zhaoyun', name: '조운', short: '조운', category: 'cavalry', faction: '촉' },
+    { id: 'machao', name: '마초', short: '마초', category: 'cavalry', faction: '촉' },
+    { id: 'simayi', name: '사마의', short: '사마', category: 'strategist', faction: '위' },
+    { id: 'luxun', name: '육손', short: '육손', category: 'strategist', faction: '오' },
+    { id: 'jiangwei', name: '강유', short: '강유', category: 'spear', faction: '촉' },
+    { id: 'sunquan', name: '손권', short: '손권', category: 'bow', faction: '오' },
+    { id: 'jiaxu', name: '가후', short: '가후', category: 'strategist', faction: '군웅' },
   ],
   rare: [
-    { id: 'xiahoudun', name: '하후돈', short: '돈', category: 'sword' },
-    { id: 'xuchu', name: '허저', short: '허', category: 'sword' },
-    { id: 'weiyan', name: '위연', short: '위', category: 'sword' },
-    { id: 'ganning', name: '감녕', short: '감', category: 'sword' },
-    { id: 'dianwei', name: '전위', short: '전', category: 'spear' },
-    { id: 'zhanghe', name: '장합', short: '합', category: 'spear' },
-    { id: 'xuhuang', name: '서황', short: '서', category: 'spear' },
-    { id: 'xiahouyuan', name: '하후연', short: '연', category: 'bow' },
-    { id: 'huangzhong', name: '황충', short: '황', category: 'bow' },
-    { id: 'taishici', name: '태사자', short: '태', category: 'bow' },
-    { id: 'yanliang', name: '안량', short: '안', category: 'cavalry' },
-    { id: 'gongsunzan', name: '공손찬', short: '공', category: 'cavalry' },
-    { id: 'sunjian', name: '손견', short: '견', category: 'cavalry' },
-    { id: 'lumeng', name: '여몽', short: '몽', category: 'strategist' },
-    { id: 'lusu', name: '노숙', short: '노', category: 'strategist' },
-    { id: 'guojia', name: '곽가', short: '곽', category: 'strategist' },
-    { id: 'pangde', name: '방덕', short: '방', category: 'cavalry' },
-    { id: 'caoren', name: '조인', short: '인', category: 'spear' },
-    { id: 'xunyu', name: '순욱', short: '욱', category: 'strategist' },
-    { id: 'pangtong', name: '방통', short: '통', category: 'strategist' },
-    { id: 'madai', name: '마대', short: '대', category: 'cavalry' },
-    { id: 'yanyan', name: '엄안', short: '엄', category: 'bow' },
-    { id: 'fazheng', name: '법정', short: '법', category: 'strategist' },
-    { id: 'zhoutai', name: '주태', short: '주', category: 'sword' },
-    { id: 'huanggai', name: '황개', short: '개', category: 'sword' },
-    { id: 'lingtong', name: '능통', short: '능', category: 'spear' },
-    { id: 'sunshangxiang', name: '손상향', short: '상', category: 'bow' },
-    { id: 'huaxiong', name: '화웅', short: '화', category: 'sword' },
-    { id: 'gaoshun', name: '고순', short: '고', category: 'spear' },
-    { id: 'zhangxiu', name: '장수', short: '수', category: 'spear' },
-    { id: 'wenchou', name: '문추', short: '문', category: 'cavalry' },
-    { id: 'mateng', name: '마등', short: '등', category: 'cavalry' },
-    { id: 'zhangren', name: '장임', short: '임', category: 'bow' },
-    { id: 'huangzu', name: '황조', short: '조', category: 'bow' },
-    { id: 'chengong', name: '진궁', short: '진', category: 'strategist' },
+    { id: 'xiahoudun', name: '하후돈', short: '돈', category: 'sword', faction: '위' },
+    { id: 'xuchu', name: '허저', short: '허', category: 'sword', faction: '위' },
+    { id: 'weiyan', name: '위연', short: '위', category: 'sword', faction: '촉' },
+    { id: 'ganning', name: '감녕', short: '감', category: 'sword', faction: '오' },
+    { id: 'dianwei', name: '전위', short: '전', category: 'spear', faction: '위' },
+    { id: 'zhanghe', name: '장합', short: '합', category: 'spear', faction: '위' },
+    { id: 'xuhuang', name: '서황', short: '서', category: 'spear', faction: '위' },
+    { id: 'xiahouyuan', name: '하후연', short: '연', category: 'bow', faction: '위' },
+    { id: 'huangzhong', name: '황충', short: '황', category: 'bow', faction: '촉' },
+    { id: 'taishici', name: '태사자', short: '태', category: 'bow', faction: '오' },
+    { id: 'yanliang', name: '안량', short: '안', category: 'cavalry', faction: '군웅' },
+    { id: 'gongsunzan', name: '공손찬', short: '공', category: 'cavalry', faction: '군웅' },
+    { id: 'sunjian', name: '손견', short: '견', category: 'cavalry', faction: '오' },
+    { id: 'lumeng', name: '여몽', short: '몽', category: 'strategist', faction: '오' },
+    { id: 'lusu', name: '노숙', short: '노', category: 'strategist', faction: '오' },
+    { id: 'guojia', name: '곽가', short: '곽', category: 'strategist', faction: '위' },
+    { id: 'pangde', name: '방덕', short: '방', category: 'cavalry', faction: '위' },
+    { id: 'caoren', name: '조인', short: '인', category: 'spear', faction: '위' },
+    { id: 'xunyu', name: '순욱', short: '욱', category: 'strategist', faction: '위' },
+    { id: 'pangtong', name: '방통', short: '통', category: 'strategist', faction: '촉' },
+    { id: 'madai', name: '마대', short: '대', category: 'cavalry', faction: '촉' },
+    { id: 'yanyan', name: '엄안', short: '엄', category: 'bow', faction: '촉' },
+    { id: 'fazheng', name: '법정', short: '법', category: 'strategist', faction: '촉' },
+    { id: 'zhoutai', name: '주태', short: '주', category: 'sword', faction: '오' },
+    { id: 'huanggai', name: '황개', short: '개', category: 'sword', faction: '오' },
+    { id: 'lingtong', name: '능통', short: '능', category: 'spear', faction: '오' },
+    { id: 'sunshangxiang', name: '손상향', short: '상', category: 'bow', faction: '오' },
+    { id: 'huaxiong', name: '화웅', short: '화', category: 'sword', faction: '군웅' },
+    { id: 'gaoshun', name: '고순', short: '고', category: 'spear', faction: '군웅' },
+    { id: 'zhangxiu', name: '장수', short: '수', category: 'spear', faction: '군웅' },
+    { id: 'wenchou', name: '문추', short: '문', category: 'cavalry', faction: '군웅' },
+    { id: 'mateng', name: '마등', short: '등', category: 'cavalry', faction: '군웅' },
+    { id: 'zhangren', name: '장임', short: '임', category: 'bow', faction: '군웅' },
+    { id: 'huangzu', name: '황조', short: '조', category: 'bow', faction: '군웅' },
+    { id: 'chengong', name: '진궁', short: '진', category: 'strategist', faction: '군웅' },
   ],
 };
 
@@ -360,7 +364,7 @@ export const LOOK = {
   tierRingColor: [0x9e9e9e, 0xe0e0e0, 0x6fd3ff, 0xffd34d, 0xff7a3d, 0xff3df0],
   factionColor: [0xc9a227, 0x6b4a3a, 0x3a5a8c, 0x2f7d5b, 0x8c3a6a, 0x4a5a78], // 몽고군: deep blue-grey (gold trim on the sprites)
   // generals' special factions (GeneralDef.faction): badge color on the unit card
-  generalFaction: { 조선: '#2f7fd0' } as Record<string, string>,
+  generalFaction: { 위: '#3a6fd8', 촉: '#2f9e4f', 오: '#c8402a', 군웅: '#8a6a3a', 조선: '#1f8f9f' } as Record<string, string>,
   // damage number color by counter index (same order as BALANCE.counter)
   damageColor: ['#ffffff', '#ff4d4d', '#ffb347', '#9ec5ff', '#7a8aa0'],
 };

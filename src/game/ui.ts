@@ -27,6 +27,7 @@ import {
   type Seat,
   type SimEvent,
   type TeamId,
+  kingdomCount,
 } from '../sim';
 import { NET, SEAT_NAMES } from '../net/protocol';
 import type { ChatPanel } from './chat';
@@ -630,6 +631,20 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
 
   // ---------------- refresh
   const chip = (label: string, value: string, cls = '') => `<span class="chip"><i>${label}</i><b class="${cls}">${value}</b></span>`;
+  // 진영 시너지 in effect (5+ generals of one kingdom on a field): a player sees their own, solo / spectators both teams
+  const synergyChips = (s: Client['sim']) => {
+    const S = BALANCE.synergy;
+    const teams: (0 | 1)[] = client.net && !client.spectating ? [client.team] : [0, 1];
+    let out = '';
+    for (const t of teams)
+      for (const k of S.kingdoms) {
+        const n = kingdomCount(s, t, k);
+        if (n < S.from) continue;
+        const who = teams.length > 1 ? (t ? '청군 ' : '홍군 ') : '';
+        out += `<span class="chip synchip"><i>${who}${k} 진영 보너스</i><b>공격 +${Math.round(n * S.perGeneral * 100)}%</b><small>${n}명</small></span>`;
+      }
+    return out;
+  };
   let lastCard = '';
   function refresh() {
     const s = client.sim;
@@ -681,6 +696,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       chip(isBossRound(s.round) && s.phase === 'running' ? '보스' : '시간', phase) +
       `<span class="chip hp"><i>성</i><span class="hpbar"><span class="${hpCls}" style="width:${Math.max(0, hpFrac) * 100}%"></span></span><b>${s.castleHp}/${BALANCE.castle.hp}</b></span>` +
       chip('남은 적', `${s.enemies.length}`) +
+      synergyChips(s) +
       (s.round < BALANCE.rounds.total && !isBossRound(s.round + 1) ? `<span class="chip"><i>다음</i>${catSpan(s.nextCategory)}</span>` : '') +
       ((b) =>
         b && b.inRounds > 0

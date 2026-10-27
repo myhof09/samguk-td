@@ -4,7 +4,7 @@
 // without a portrait falls back to the pixel sprite).
 
 import { BALANCE, CATEGORIES, LOOK, type Category } from '../../config/balance';
-import { counterIndex, cooldownTicks, getDef, isCenterCell, TPS, unitAttack, unitRange, type SimState, type Unit, type UnitDef } from '../sim';
+import { counterIndex, cooldownTicks, getDef, isCenterCell, kingdomCount, TPS, unitAttack, unitRange, type SimState, type Unit, type UnitDef } from '../sim';
 import { GENERAL_INFO } from './generalInfo';
 import { fmtDmg } from './records-ui';
 import { CATEGORY_KO, TIER_KO } from './scene';
@@ -38,6 +38,15 @@ export const CATEGORY_ICON: Record<Category, string> = {
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const catSpan = (c: Category) => `<span class="cat cat-${c}">${CATEGORY_ICON[c]}${CATEGORY_KO[c]}</span>`;
+
+/** 진영 시너지 line of a general: its kingdom's count on this team's field and the bonus (from 5). */
+function synergyRow(s: SimState, u: Unit, d: UnitDef): string {
+  const S = BALANCE.synergy;
+  if (!d.faction || !S.kingdoms.includes(d.faction)) return '';
+  const n = kingdomCount(s, u.team, d.faction);
+  const on = n >= S.from;
+  return `<div class="usyn ${on ? 'on' : ''}">${esc(d.faction)} 시너지: 필드 ${n}명${on ? ` → 공격력 +${Math.round(n * S.perGeneral * 100)}%` : ` (${S.from}명부터)`}</div>`;
+}
 
 /** ★ per tier (일반 1 … 전설 5), 고대 = crown. */
 function tierMark(tier: number): string {
@@ -80,6 +89,7 @@ export function unitCardHtml(s: SimState, u: Unit, opt: { mergeable: number; loc
     `<span class="uteam">${u.keep ? `${ICON.lock}잠김 · ` : ''}${team}</span></div>` +
     `<div class="ustats">` +
     row(ICON.attack, '공격력', fmtDmg(Math.round(unitAttack(s, u, d)))) +
+    synergyRow(s, u, d) +
     row(ICON.range, '사거리', String(unitRange(d))) +
     row(ICON.speed, '공격 간격', `${(cooldownTicks(d) / TPS).toFixed(2)}초`) +
     `</div>` +

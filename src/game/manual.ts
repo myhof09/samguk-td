@@ -43,7 +43,8 @@ function pages(): { title: string; html: string }[] {
       html: `<div class="mrow">${[0, 1, 2].map((t) => img(soldier('sword', t), TIER_KO[t])).join('')}${img(general('xiahoudun'), '희귀')}${img(general('zhangfei'), '전설')}${img(general('caocao'), '고대')}</div>
         <p>뽑기 한 번에 <b>${B.draw.cost}원</b>. <b>적을 처치하면 골드 획득</b>: 한 라운드의 적을 다 잡으면 팀마다 ${B.rounds.allowanceBase}원(+ 희귀 이상 적의 보상), 놓친 적의 몫은 사라집니다. 보스는 쓰러지면 두 팀 모두 그 라운드 몫을 받고, 잡은 팀이 보스 보상을 더 받습니다. 등급 확률:</p>
         <p class="mtiers">${TIER_KO.map((n, t) => `<span class="tier-${t}">${n} ${pct(w[t] / wt)}</span>`).join(' · ')}</p>
-        <p>희귀부터는 고유 스킬을 가진 장수입니다 (희귀 ${GENERALS.rare.length}명 · 전설 ${GENERALS.legend.length}명 · 고대 ${GENERALS.ancient.length}명). 칸 위에 마우스를 올리면 스킬 설명이 나옵니다.</p>`,
+        <p>희귀부터는 고유 스킬을 가진 장수입니다 (희귀 ${GENERALS.rare.length}명 · 전설 ${GENERALS.legend.length}명 · 고대 ${GENERALS.ancient.length}명). 칸 위에 마우스를 올리면 스킬 설명이 나옵니다.</p>
+        <p><b>진영 시너지</b>: 장수는 위 · 촉 · 오 · 군웅 중 한 진영입니다. 내 필드에 같은 진영 장수가 <b>${B.synergy.from}명 이상</b> 있으면 그 진영 장수 모두 공격력이 인원수만큼 오릅니다 (${B.synergy.from}명 +${Math.round(B.synergy.from * B.synergy.perGeneral * 100)}%, 6명 +6%, 7명 +7% …).</p>`,
     },
     {
       title: '합성',

@@ -1869,3 +1869,10 @@ body.on-title #hud, body.on-title .chatpanel { display: none; }
 .rf-name small { color: #c8b48c; font-size: 11px; }
 .rf-box.rf-done .rf-mark { animation: rf-flash 0.9s ease-out; }
 @keyframes rf-flash { 0% { border-color: #fff; box-shadow: 0 0 0 0 var(--flash), 0 0 30px 12px var(--flash); } 100% { border-color: var(--flash); box-shadow: 0 0 10px var(--flash); } }
+
+/* 진영 시너지 line on the unit card */
+.infocard .usyn { font-size: 11px; color: #b9a98a; margin: 1px 0 2px; }
+.infocard .usyn.on { color: #ffd54f; font-weight: bold; }
+.chip.synchip { background: rgba(255, 213, 79, 0.18); border-color: #ffd54f; }
+.chip.synchip b { color: #ffd54f; }
+.chip.synchip small { margin-left: 3px; color: #e8d8a8; font-size: 10px; }
