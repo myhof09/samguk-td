@@ -94,9 +94,7 @@ export function playGame(seed: number, raw: Raw, bot: 'smart' | 'naive', only?: 
   const s: SimState = createSim(seed);
   const seats: [TeamId, Seat][] = [
     [0, 1],
-    [0, 2],
-    [1, 3],
-    [1, 4],
+    [1, 2],
   ];
   const first: Record<number, number>[] = [{}, {}];
   let drawnAnc = 0;

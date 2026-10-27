@@ -64,7 +64,7 @@ export class ChatPanel {
     const net = this.client.net;
     this.el.style.display = net ? '' : 'none';
     const seat = net?.me?.seat ?? 0;
-    const team = seat ? (seat <= 2 ? 'A' : 'B') : '';
+    const team = seat ? (seat === 1 ? 'A' : 'B') : '';
     this.teamBtn.textContent = this.teamOnly && team ? `${team}팀` : '전체';
     this.teamBtn.classList.toggle('on', this.teamOnly && !!team);
     this.teamBtn.disabled = !team;

@@ -11,8 +11,9 @@ export const TPS = BALANCE.ticksPerSecond;
 const MAX_TIER = TIERS.length - 1;
 
 export type TeamId = 0 | 1; // 0 = team A (seats 1,2), 1 = team B (seats 3,4)
-export type Seat = 1 | 2 | 3 | 4;
-export const seatTeam = (seat: Seat): TeamId => (seat <= 2 ? 0 : 1);
+/** One player per team: seat 1 = 홍군 (team A), seat 2 = 청군 (team B). */
+export type Seat = 1 | 2;
+export const seatTeam = (seat: Seat): TeamId => (seat === 1 ? 0 : 1);
 
 export type Phase = 'prep' | 'running' | 'lost' | 'won';
 

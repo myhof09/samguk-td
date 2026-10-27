@@ -62,7 +62,7 @@ export class Session {
         return;
       case 'lobby': {
         const me = this.link.me;
-        if (me && me.seat > 0) c.seat = me.seat as 1 | 2 | 3 | 4;
+        if (me && me.seat > 0) c.seat = me.seat as 1 | 2;
         this.hooks.onLobby?.();
         return;
       }

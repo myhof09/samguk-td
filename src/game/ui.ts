@@ -124,7 +124,7 @@ function helpHtml(): string {
     <p>결과 등급: 그대로 ${BALANCE.merge.tierGainWeights[0]}% · +1 ${BALANCE.merge.tierGainWeights[1]}% · +2 ${BALANCE.merge.tierGainWeights[2]}% · +3 ${BALANCE.merge.tierGainWeights[3]}% (최대 고대).
     결과 병종은 셋 중 <b>가장 많은 병종</b>이고, 셋이 모두 다르면 셋 중 하나가 무작위로 정해집니다.</p>
     <h2>강화 되돌리기</h2>
-    <p>강화 버튼 옆 ↩: 그 줄의 가장 높은 단계를 1단계 되돌리고, 그 단계에 쓴 코인의 ${Math.round(BALANCE.upgrades.refundRate * 100)}%(내림)를 돌려받습니다. 팀 전체 유닛이 약해지니 꼭 필요할 때만(예: 후반에 중요한 뽑기를 위해). 팀원 누구나 할 수 있어요.</p>
+    <p>강화 버튼 옆 ↩: 그 줄의 가장 높은 단계를 1단계 되돌리고, 그 단계에 쓴 코인의 ${Math.round(BALANCE.upgrades.refundRate * 100)}%(내림)를 돌려받습니다. 팀 전체 유닛이 약해지니 꼭 필요할 때만(예: 후반에 중요한 뽑기를 위해).</p>
     <h2>등급</h2>
     <p>${tiers}</p>
     <h2>조작</h2>
@@ -205,7 +205,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const viewBtns = ([0, 1] as TeamId[]).map((team) => {
     const b = el('button', 'wbtn', `${team === 0 ? 'A' : 'B'}팀 보기`);
     b.onclick = () => {
-      client.seat = team === 0 ? 1 : 3;
+      client.seat = team === 0 ? 1 : 2;
       client.selected = null;
     };
     return b;
@@ -416,7 +416,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     }
     if (net && client.netStarted && player) {
       surrenderBtn = el('button', 'wbtn toggle');
-      surrenderBtn.title = '접속한 플레이어 과반수가 찬성하면 패배로 끝나요';
+      surrenderBtn.title = '접속한 플레이어가 모두 찬성하면 패배로 끝나요';
       surrenderBtn.onclick = () => client.net?.send({ t: 'surrender', on: !client.net.surrender.includes(client.net.pid) });
       setRow('항복', surrenderBtn);
     }
@@ -455,7 +455,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
 
   // ---------------- developer strip (?dev=1): seat switch, bots, new game, seed, test speed
   const devBox = el('div', 'devstrip');
-  const seatBtns = ([1, 2, 3, 4] as Seat[]).map((seat) => {
+  const seatBtns = ([1, 2] as Seat[]).map((seat) => {
     const b = el('button', '', `좌석${seat}`);
     b.onclick = () => {
       client.seat = seat;
@@ -587,8 +587,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const field = s.units.filter((u) => u.team === team && u.cell >= 0 && !isCenterCell(u.cell)).length;
     const center = centerCount(s, team);
     const who = net
-      ? [1, 2, 3, 4]
-          .filter((seat) => (seat <= 2 ? 0 : 1) === team)
+      ? [1, 2]
+          .filter((seat) => seat - 1 === team)
           .map((seat) => net.players.find((x) => x.seat === seat))
           .filter(Boolean)
           .map((p) => `${p!.nick}${p!.online ? '' : '(끊김)'}`)

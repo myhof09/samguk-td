@@ -9,11 +9,9 @@ const seed = Number(process.argv[2] ?? 1);
 const to = Number(process.argv[3] ?? 60);
 const s = createSim(seed);
 const seats: [TeamId, Seat][] = [
-  [0, 1],
-  [0, 2],
-  [1, 3],
-  [1, 4],
-];
+    [0, 1],
+    [1, 2],
+  ];
 let bossLeft: number[] = [];
 let leaks = 0;
 let lastRound = 0;

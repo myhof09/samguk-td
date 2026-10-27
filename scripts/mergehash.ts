@@ -9,7 +9,7 @@ export const SCENARIO = `
   add('s:sword:0', 7); add('s:strategist:1', 6); add('g:하후돈', 1); add('g:여몽', 1); add('g:태사자', 2);
   for (const tier of [0, 1, 3, 0, 1, 2]) sim.step(s, [{ t: 'mergeTier', seat: 1, tier }]);
   s.teams[0].coins = 900;
-  for (const t of ['upgrade', 'upgrade', 'refund', 'upgrade']) sim.step(s, [{ t, seat: 2, group: 1 }]);
+  for (const t of ['upgrade', 'upgrade', 'refund', 'upgrade']) sim.step(s, [{ t, seat: 1, group: 1 }]);
   sim.step(s, [{ t: 'refund', seat: 1, group: 1 }]);
   for (let i = 0; i < 400; i++) sim.step(s);
   return sim.hashState(s);`;

@@ -1,8 +1,8 @@
 // Start screen and room screen (DOM). Single room: the start screen shows its live status (push-only).
-// "입장" joins it: the room screen ("4인 협동전 로비") has two team cards with two lantern seats each;
+// "입장" joins it: the room screen ("2인 대전 로비") has two team cards with one lantern seat each;
 // clicking an empty seat sits down (first click wins), the host (crown) starts with 출진하기 once every
 // other seated player pressed 출진 준비 (10 s, else back to spectating). During a game you spectate and
-// may still click an empty seat in the HUD. Also "혼자 연습" (solo, one browser, 4 seats).
+// may still click an empty seat in the HUD. Also "혼자 연습" (solo, one browser, both seats).
 
 import { audio } from './audio';
 import { showCredits } from './credits';
@@ -212,10 +212,10 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
   }
 
   function teamHtml(link: Session['link'], team: 0 | 1, now: number): string {
-    const seats = team === 0 ? [1, 2] : [3, 4];
+    const seats = [team + 1];
     const n = link.players.filter((p) => seats.includes(p.seat)).length;
     return `<div class="tcard ${team === 0 ? 'red' : 'blue'}">
-        <div class="thead"><b>${team === 0 ? 'A팀 · 홍군' : 'B팀 · 청군'}</b><span>${n}/2</span></div>
+        <div class="thead"><b>${team === 0 ? 'A팀 · 홍군' : 'B팀 · 청군'}</b><span>${n}/1</span></div>
         <div class="tseats">${seats.map((s) => seatHtml(link, s, now)).join('')}</div>
       </div>`;
   }
@@ -247,11 +247,11 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
     root.innerHTML = `
       <div class="lobbybox">
         <h1 class="ltitle">三國志</h1>
-        <div class="lsub">4인 협동전 로비</div>
-        <div class="lhint">A팀 2명 · B팀 2명 — 빈 자리를 누르면 등불이 켜집니다</div>
-        <div class="lpill">방 001 · 전장: 적벽 · ${seated}/${NET.seats}명 입장${prio ? ` · 지난 판 플레이어 우선 ${prio}초` : ''}${link.open ? '' : ' · 연결 중…'}</div>
+        <div class="lsub">2인 대전 로비</div>
+        <div class="lhint">홍군 1명 · 청군 1명 — 빈 자리를 누르면 등불이 켜집니다</div>
+        <div class="lpill">전장: 적벽 · ${seated}/${NET.seats}명 입장${prio ? ` · 지난 판 플레이어 우선 ${prio}초` : ''}${link.open ? '' : ' · 연결 중…'}</div>
         ${note ? `<p class="lnote">${esc(note)}</p>` : ''}
-        ${note && lastPlayers.length ? `<p class="lsmall">지난 판: ${lastPlayers.map((p) => `<a href="#" class="plink" data-pub="${p.pub}">${esc(p.nick)}</a> <span class="${p.seat <= 2 ? 'teamA' : 'teamB'}">(${p.seat <= 2 ? '홍군' : '청군'})</span>`).join(' · ')}</p>` : ''}
+        ${note && lastPlayers.length ? `<p class="lsmall">지난 판: ${lastPlayers.map((p) => `<a href="#" class="plink" data-pub="${p.pub}">${esc(p.nick)}</a> <span class="${p.seat === 1 ? 'teamA' : 'teamB'}">(${p.seat === 1 ? '홍군' : '청군'})</span>`).join(' · ')}</p>` : ''}
         <div class="lteams">${teamHtml(link, 0, now)}${teamHtml(link, 1, now)}</div>
         <div class="lactions">${action}<button id="leave" class="lleave">나가기</button></div>
         <div class="lrec"><button id="myrec" class="linkbtn">내 기록</button><button id="hof" class="linkbtn">명예의 전당</button><span>기록은 이 브라우저에 연결됩니다</span></div>
@@ -300,13 +300,13 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
       root.innerHTML = `
         <div class="lobbybox">
           <h1 class="ltitle">三國志</h1>
-          <div class="lsub">삼국 랜덤 디펜스 · 4인 협동전</div>
-          <p class="lhint">A팀(홍군) 2명 · B팀(청군) 2명 · 방은 하나, 관전 최대 ${NET.maxSpectators}명</p>
+          <div class="lsub">삼국 랜덤 디펜스 · 2인 대전</div>
+          <p class="lhint">홍군 1명 · 청군 1명 · 관전 최대 ${NET.maxSpectators}명</p>
           ${validAccount() ? `<label>계정 <b class="acctnick">${esc(validAccount()!.nick)}</b></label>` : `<label>닉네임 <input id="nick" maxlength="12" value="${esc(store.get('samguk-nick') || '')}" placeholder="닉네임"></label>`}
           <div class="listhead"><b>방 상태</b><span id="feedstatus"></span></div>
           <div id="roomstatus" class="roomlist"></div>
           <button id="enter" class="lgo">입장</button>
-          <button id="solo" class="lleave">혼자 연습 (한 화면에서 4좌석)</button>
+          <button id="solo" class="lleave">혼자 연습 (한 화면에서 두 팀)</button>
           <div class="lrec"><button id="myrec" class="linkbtn">내 기록</button><button id="hof" class="linkbtn">명예의 전당</button><button id="credits" class="linkbtn">크레딧</button><button id="totitle" class="linkbtn">대문으로</button><span>${validAccount() ? '기록은 계정에 연결됩니다' : '기록은 이 브라우저에 연결됩니다'}</span></div>
           <p class="bad" id="lobbyerr">${esc(error)}</p>
           <div id="reloadbox" style="display:none"><button id="reload" class="big">새로고침</button></div>

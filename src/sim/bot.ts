@@ -22,7 +22,7 @@ import {
 } from './sim';
 
 /** `only`: balance tests — the bot keeps a single category and sells everything else. */
-export function botCommand(s: SimState, team: TeamId, seat: Seat = team === 0 ? 1 : 3, only?: Category): Command | undefined {
+export function botCommand(s: SimState, team: TeamId, seat: Seat = team === 0 ? 1 : 2, only?: Category): Command | undefined {
   if (s.phase === 'lost' || s.phase === 'won') return;
   const T = s.teams[team];
   const mine = s.units.filter((u) => u.team === team);

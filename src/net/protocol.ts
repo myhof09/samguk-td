@@ -14,7 +14,7 @@ export const NET = {
   hashEvery: 200, // every seated player sends a state hash at ticks divisible by this
   pauseMaxMs: 60_000,
   pausesPerGame: 3, // per player; the host can always unpause
-  seats: 4,
+  seats: 2, // one player per team: seat 1 = 홍군, seat 2 = 청군
   maxSpectators: 30, // sockets without a seat
   emptyGraceMs: 120_000, // a game with nobody online stops after this
   lobbyIdleMs: 5 * 60_000, // the lobby-status socket closes after this long without user input
@@ -25,12 +25,12 @@ export const NET = {
   chatKeep: 50, // lines a room keeps in memory for (re)connecting people
 };
 
-export const SEAT_NAMES = ['', 'A1', 'A2', 'B1', 'B2'];
+export const SEAT_NAMES = ['', '홍군', '청군'];
 
 export interface LobbyPlayer {
   pid: string;
   nick: string;
-  seat: number; // 0 = no seat (waiting / spectator), 1..4 = A1 A2 B1 B2
+  seat: number; // 0 = no seat (waiting / spectator), 1 = 홍군, 2 = 청군
   ready: boolean;
   online: boolean;
   x2: boolean;
@@ -64,7 +64,7 @@ export type ClientMsg =
   | { t: 'seat'; seat: number } // click an empty seat (first click wins), 0 = leave the seat
   | { t: 'ready'; on: boolean } // 출진 준비 (seated non-hosts, before a game)
   | { t: 'start' } // host: 출진하기 (all seated non-hosts ready)
-  | { t: 'surrender'; on: boolean } // vote; passes with a majority of the connected players
+  | { t: 'surrender'; on: boolean } // vote; passes when every connected player voted
   | { t: 'afk_ok' } // "여기 있어요" after an AFK warning
   | { t: 'cmd'; tick: number; cmd: Command }
   | { t: 'hash'; tick: number; h: string }

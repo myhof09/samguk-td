@@ -44,7 +44,7 @@ interface Env {
 const TPS = 20;
 const CMD_TYPES = new Set(['draw', 'place', 'store', 'merge', 'keep', 'sell', 'upgrade', 'mergeTier', 'refund']);
 const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?samguk-td\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
-const teamOf = (seat: number) => (seat <= 2 ? 0 : 1);
+const teamOf = (seat: number) => (seat === 1 ? 0 : 1);
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -323,7 +323,7 @@ export class Room extends DurableObject<Env> {
         const cmd = m.cmd as Command & { seat?: number };
         if (!cmd || !CMD_TYPES.has(cmd.t)) return;
         if (cmd.seat && teamOf(cmd.seat) !== teamOf(me.seat)) return this.send(ws, { t: 'reject', reason: '다른 팀 명령' });
-        cmd.seat = me.seat as 1 | 2 | 3 | 4; // the room decides who sent it
+        cmd.seat = me.seat as 1 | 2; // the room decides who sent it
         this.lastCmd.set(a.pid, this.upTo);
         this.afkUntil.delete(a.pid);
         const want = Number.isInteger(m.tick) ? m.tick : 0;

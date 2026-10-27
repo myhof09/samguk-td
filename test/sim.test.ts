@@ -105,12 +105,12 @@ describe('merge odds', () => {
   it('merging 3 identical units in the sim consumes them', () => {
     const s = createSim(3);
     for (let i = 0; i < 3; i++) s.units.push({ id: s.nextId++, team: 0, def: soldierKey('bow', 0), cell: -1, slot: i, cooldown: 0 });
-    step(s, [{ t: 'merge', seat: 2, unit: 1 }]);
+    step(s, [{ t: 'merge', seat: 1, unit: 1 }]);
     expect(s.units.length).toBe(1);
     expect(getDef(s.units[0].def).category).toBe('bow');
     // team B cannot touch team A units
     s.units.push({ id: s.nextId++, team: 0, def: 'g:관우', cell: -1, slot: 1, cooldown: 0 });
-    const ev = step(s, [{ t: 'sell', seat: 3, unit: s.units[1].id }]);
+    const ev = step(s, [{ t: 'sell', seat: 2, unit: s.units[1].id }]);
     expect(s.units.length).toBe(2);
     expect(ev.some((e) => e.e === 'reject')).toBe(true);
   });

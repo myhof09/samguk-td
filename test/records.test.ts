@@ -40,11 +40,11 @@ describe('records', () => {
   it('only players seated for 10+ rounds are recorded', () => {
     expect(eligible(P('a', 1, 0), 10)).toBe(true);
     expect(eligible(P('a', 1, 0), 9)).toBe(false);
-    expect(eligible(P('b', 3, 5), 14)).toBe(false); // joined at round 5: 9 rounds
-    expect(eligible(P('b', 3, 4), 14)).toBe(true);
-    const rows = gameRecords(summary(s), [P('a', 1), P('b', 3, 5), P('c', 2)], 1);
-    expect(rows.map((r) => r.p.pub)).toEqual(['a', 'c']);
-    expect(rows[0].mates.map((m) => m.pub)).toEqual(['c']); // b is on team B (and not recorded anyway)
+    expect(eligible(P('b', 2, 5), 14)).toBe(false); // joined at round 5: 9 rounds
+    expect(eligible(P('b', 2, 4), 14)).toBe(true);
+    const rows = gameRecords(summary(s), [P('a', 1), P('b', 2, 5)], 1);
+    expect(rows.map((r) => r.p.pub)).toEqual(['a']);
+    expect(rows[0].mates.map((m) => m.pub)).toEqual(['b']); // 가장 많이 함께한 상대: the other side (even if not recorded)
     expect(rows[0].row.dmg).toBe(s.dmg.total[0]);
     expect(rows[0].bosses).toEqual([[10, true]]);
   });

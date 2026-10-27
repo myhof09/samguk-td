@@ -449,7 +449,7 @@ describe('skill rules', () => {
     const play = () => {
       const s = createSim(99);
       for (let t = 0; t < 20 * 60 * 3; t++) {
-        const cmds = ([1, 2, 3, 4] as const).map((seat) => botCommand(s, seat <= 2 ? 0 : 1, seat)).filter((c) => !!c);
+        const cmds = ([1, 2] as const).map((seat) => botCommand(s, seat === 1 ? 0 : 1, seat)).filter((c) => !!c);
         step(s, cmds as never);
       }
       return hashState(s);

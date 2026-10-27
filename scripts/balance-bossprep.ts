@@ -7,11 +7,9 @@ import { counterMultiplier, createSim, isBossRound, SMART, smartBotCommand, step
 
 const games = Number(process.argv[2] ?? 40);
 const seats: [TeamId, Seat][] = [
-  [0, 1],
-  [0, 2],
-  [1, 3],
-  [1, 4],
-];
+    [0, 1],
+    [1, 2],
+  ];
 for (const prep of [0, 1, 2]) {
   SMART.bossPrep = prep;
   const at: Record<number, { sum: number; n: number; swaps: number }> = {};

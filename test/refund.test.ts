@@ -13,10 +13,13 @@ describe('upgrade refunds', () => {
     const paidLevel3 = U.baseCost[1] + U.costPerLevel[1] * 2;
     expect(refundValue(s, 0, 1)).toBe(Math.floor(paidLevel3 * U.refundRate));
     const before = s.teams[0].coins;
-    const ev = step(s, [{ t: 'refund', seat: 2, group: 1 }]); // either teammate
+    const ev = step(s, [{ t: 'refund', seat: 1, group: 1 }]);
     expect(s.teams[0].upgrades[1]).toBe(2);
     expect(s.teams[0].coins).toBe(before + Math.floor(paidLevel3 * U.refundRate));
-    expect(ev.find((e) => e.e === 'refund')).toMatchObject({ team: 0, seat: 2, group: 1, level: 2 });
+    expect(ev.find((e) => e.e === 'refund')).toMatchObject({ team: 0, seat: 1, group: 1, level: 2 });
+    // the other team's player cannot refund this team's upgrades
+    step(s, [{ t: 'refund', seat: 2, group: 1 }]);
+    expect(s.teams[0].upgrades[1]).toBe(2);
     // 80% of an odd cost rounds down
     expect(Math.floor(13 * 0.8)).toBe(10);
     expect(refundValue(s, 0, 0)).toBe(0);
@@ -28,7 +31,7 @@ describe('upgrade refunds', () => {
     const run = () => {
       const s = createSim(77);
       s.teams[1].coins = 500;
-      for (const c of ['upgrade', 'upgrade', 'refund', 'upgrade', 'refund', 'refund'] as const) step(s, [{ t: c, seat: 3, group: 0 }]);
+      for (const c of ['upgrade', 'upgrade', 'refund', 'upgrade', 'refund', 'refund'] as const) step(s, [{ t: c, seat: 2, group: 0 }]);
       return hashState(s);
     };
     expect(run()).toBe(run());

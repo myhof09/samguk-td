@@ -72,7 +72,7 @@ s1.c.send({ t: 'draw', seat: 1 });
 
 const playing: [Person, Seat][] = [
   [p1, 1],
-  [p2, 3],
+  [p2, 2],
 ];
 const bots = setInterval(() => {
   for (const [p, seat] of playing) {

@@ -11,11 +11,9 @@ const BIG = 1e6;
 const hpMult0 = BALANCE.enemies.hpMult;
 (BALANCE.enemies as { hpMult: number }).hpMult = hpMult0 * BIG;
 const seats: [TeamId, Seat][] = [
-  [0, 1],
-  [0, 2],
-  [1, 3],
-  [1, 4],
-];
+    [0, 1],
+    [1, 2],
+  ];
 const cap: number[][] = [...Array(61)].map(() => []);
 const waveHp: number[] = Array(61).fill(0);
 for (let g = 0; g < games; g++) {

@@ -1,9 +1,9 @@
 // Seat rules of the single room, pure (used by the room Durable Object, tested in Node).
-// Four seats. Anyone clicks an empty seat at any time (also during a game); the room applies the clicks in
+// Two seats, one per team (홍군, 청군). Anyone clicks an empty seat at any time (also during a game); the room applies the clicks in
 // order, so the first click wins. Host = the seated player who sat down first; when the host leaves, the
 // earliest remaining seated player takes over. Before a game every seated non-host must press "출진 준비"
 // within RULES.readyMs of sitting down or goes back to spectating; the host starts when all are ready
-// (1-4 players). Leaving frees a seat at once; a dropped connection keeps it RULES.holdMs. After a game its
+// (1-2 players). Leaving frees a seat at once; a dropped connection keeps it RULES.holdMs. After a game its
 // players have RULES.priorityMs to sit down again before the seats open to everyone.
 
 import { BALANCE } from '../../config/balance';
@@ -12,7 +12,7 @@ import { NET } from './protocol';
 export interface Seated {
   pid: string;
   nick: string;
-  seat: number; // 1..4
+  seat: number; // 1 = 홍군, 2 = 청군
   seatedAt: number; // ms; host order
   ready: boolean;
   goneAt: number; // 0 = online; else the connection dropped at this time (seat held)
@@ -161,9 +161,9 @@ export function isAfk(lastCmdTick: number, upTo: number): boolean {
   return upTo - lastCmdTick >= RULES.afkRounds * RULES.roundTicks;
 }
 
-/** Surrender: a strict majority of the connected players voted. */
+/** Surrender: every connected player voted. */
 export function surrenderPasses(votes: number, connected: number): boolean {
-  return connected > 0 && votes * 2 > connected;
+  return connected > 0 && votes >= connected;
 }
 
 /** Watchdog: why a game must be stopped now ('' = fine). */

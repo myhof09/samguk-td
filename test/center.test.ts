@@ -78,13 +78,13 @@ describe('center line rules', () => {
     const s = createSim(1);
     const zone = [0, 1, 2, 3].map((c) => withUnit(s, 0, c));
     for (let i = 0; i < 3; i++) step(s, [{ t: 'place', seat: 1, unit: zone[i].id, cell: CENTER_BASE + i }]);
-    const ev = step(s, [{ t: 'place', seat: 2, unit: zone[3].id, cell: CENTER_BASE + 3 }]);
+    const ev = step(s, [{ t: 'place', seat: 1, unit: zone[3].id, cell: CENTER_BASE + 3 }]);
     expect(ev.some((e) => e.e === 'reject')).toBe(true);
     expect(s.units.filter((u) => u.cell >= CENTER_BASE).length).toBe(BALANCE.center.maxUnitsPerTeam);
     // team B can use the remaining cells, but not a cell team A holds
     const b = withUnit(s, 1, 0);
-    expect(step(s, [{ t: 'place', seat: 3, unit: b.id, cell: CENTER_BASE }]).some((e) => e.e === 'reject')).toBe(true);
-    step(s, [{ t: 'place', seat: 3, unit: b.id, cell: CENTER_BASE + 5 }]);
+    expect(step(s, [{ t: 'place', seat: 2, unit: b.id, cell: CENTER_BASE }]).some((e) => e.e === 'reject')).toBe(true);
+    step(s, [{ t: 'place', seat: 2, unit: b.id, cell: CENTER_BASE + 5 }]);
     expect(b.cell).toBe(CENTER_BASE + 5);
   });
 

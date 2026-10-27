@@ -34,8 +34,8 @@ function pages(): { title: string; html: string }[] {
     },
     {
       title: '자리와 팀',
-      html: `<p><span class="teamA">홍군 (A팀, 좌석 A1·A2)</span>과 <span class="teamB">청군 (B팀, 좌석 B1·B2)</span>, 모두 ${NET.seats}자리입니다. 같은 팀 두 사람이 한 보드와 코인을 함께 씁니다.</p>
-        <p>로비에서 빈 등불을 누르면 앉습니다. 방장(♛, 먼저 앉은 사람)이 아닌 사람은 <b>${RULES.readyMs / 1000}초 안에 출진 준비</b>를 눌러야 하고, 모두 준비되면 방장이 출진하기를 누릅니다.</p>
+      html: `<p><span class="teamA">홍군</span> 1명과 <span class="teamB">청군</span> 1명, 모두 ${NET.seats}자리입니다. 각자 자기 팀의 보드, 코인, 강화, 합성을 혼자 맡습니다.</p>
+        <p>로비에서 빈 등불을 누르면 앉습니다. 방장(♛, 먼저 앉은 사람)이 아닌 사람은 <b>${RULES.readyMs / 1000}초 안에 출진 준비</b>를 눌러야 하고, 준비되면 방장이 출진하기를 누릅니다. 혼자서도 시작할 수 있어요.</p>
         <p>연결이 끊겨도 ${RULES.holdMs / 1000}초 동안 자리가 보관됩니다.</p>`,
     },
     {

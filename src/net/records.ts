@@ -10,7 +10,7 @@ import { getDef, type TeamDamage, type TeamStats } from '../sim';
 export const RECORDS = {
   minRounds: 10, // rounds played (seated) for a game to count
   last: 10, // games kept in a profile
-  mates: 10, // teammates kept in a profile
+  mates: 10, // other players kept in a profile (the opponents: one player per team)
   hof: 10, // rows per ranking
 };
 
@@ -61,7 +61,7 @@ export interface Profile {
   gens: Record<string, [number, number]>; // team's top-3 generals: games, clears
   lossAt: Record<string, number>; // losses by round reached
   boss: Record<string, [number, number]>; // boss round: reached, passed
-  mates: Record<string, [string, number, number]>; // teammate pub: nick, games, clears together
+  mates: Record<string, [string, number, number]>; // other player's pub: nick, games together, clears in them
   last: GameRow[];
 }
 
@@ -81,7 +81,7 @@ export interface Hof {
 
 export const emptyHof = (): Hof => ({ avg: [], round: [], clears: [] });
 
-export const teamOfSeat = (seat: number): 0 | 1 => (seat <= 2 ? 0 : 1);
+export const teamOfSeat = (seat: number): 0 | 1 => (seat === 1 ? 0 : 1);
 
 /** What must match between clients for a record to count: the deterministic part of the summary. */
 export function summaryKey(s: GameSummary): string {
@@ -157,7 +157,7 @@ export function gameRecords(sum: GameSummary, players: EndPlayer[], at: number):
       draws: Math.max(0, sum.stats.draws[t] - at0(sum.stats.drawsAt[t])),
       firstAncient: sum.stats.firstAncient[t],
       bosses: BOSS_ROUNDS.filter((r) => r > p.joinRound && r <= sum.round).map((r) => [r, r < sum.round || sum.won] as [number, boolean]),
-      mates: players.filter((o) => o !== p && teamOfSeat(o.seat) === t).map((o) => ({ pub: o.pub, nick: o.nick })),
+      mates: players.filter((o) => o !== p).map((o) => ({ pub: o.pub, nick: o.nick })), // one player per team: the other side
     });
   }
   return out;
@@ -253,7 +253,7 @@ export function nemesisRound(pr: Profile): number {
   return Number(Object.entries(pr.lossAt).sort((a, b) => b[1] - a[1] || Number(a[0]) - Number(b[0]))[0]?.[0] ?? 0);
 }
 
-/** 최고의 짝꿍: most games together (then clears). */
+/** 가장 많이 함께한 상대: most games together (then clears). */
 export function bestMate(pr: Profile): { pub: string; nick: string; games: number; clears: number } | null {
   const m = Object.entries(pr.mates).sort((a, b) => b[1][1] - a[1][1] || b[1][2] - a[1][2])[0];
   return m ? { pub: m[0], nick: m[1][0], games: m[1][1], clears: m[1][2] } : null;

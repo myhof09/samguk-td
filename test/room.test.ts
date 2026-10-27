@@ -7,47 +7,45 @@ import { botCommand, createSim, hashState, step, type Command } from '../src/sim
 import type { RoomLink } from '../src/net/link';
 
 describe('single room: seats', () => {
-  it('first click wins; a seated player cannot take a taken seat; 4 seats only', () => {
+  it('first click wins; a seated player cannot take a taken seat; 2 seats only (홍군, 청군)', () => {
     const b = newBook();
     expect(sit(b, 'a', 'A', 1, 0)).toBe('');
     expect(sit(b, 'b', 'B', 1, 1)).not.toBe(''); // second click on the same seat loses
     expect(sit(b, 'b', 'B', 2, 1)).toBe('');
-    expect(sit(b, 'c', 'C', 5, 1)).not.toBe('');
+    expect(sit(b, 'c', 'C', 3, 1)).not.toBe('');
     expect(b.seats.map((s) => s.pid)).toEqual(['a', 'b']);
   });
 
-  it('host = first to sit; when the host leaves the earliest remaining seated player takes over', () => {
+  it('host = first to sit; when the host leaves the other seated player takes over', () => {
     const b = newBook();
-    sit(b, 'b', 'B', 3, 10);
+    sit(b, 'b', 'B', 2, 10);
     sit(b, 'a', 'A', 1, 20);
-    sit(b, 'c', 'C', 2, 30);
     expect(hostOf(b)).toBe('b');
     stand(b, 'b');
     expect(hostOf(b)).toBe('a');
+    sit(b, 'c', 'C', 2, 30);
     drop(b, 'a', 40); // a dropped host does not hold the crown (the start button must be reachable)
     expect(hostOf(b)).toBe('c');
     back(b, 'a');
     expect(hostOf(b)).toBe('a');
   });
 
-  it('a non-host who does not press 출진 준비 within 10 s goes back to spectating; the host never needs to', () => {
+  it('the non-host who does not press 출진 준비 within 10 s goes back to spectating; the host never needs to', () => {
     const b = newBook();
     sit(b, 'h', 'H', 1, 0);
     sit(b, 'x', 'X', 2, 1000);
-    sit(b, 'y', 'Y', 3, 2000);
     expect(readyBy(b, seatOf(b, 'h')!)).toBe(0);
     expect(readyBy(b, seatOf(b, 'x')!)).toBe(1000 + RULES.readyMs);
-    setReady(b, 'y', true);
     expect(nextDeadline(b, 5000)).toBe(1000 + RULES.readyMs);
     expect(expired(b, 1000 + RULES.readyMs - 1)).toEqual([]);
     expect(expired(b, 1000 + RULES.readyMs)).toEqual([{ pid: 'x', why: 'ready' }]);
   });
 
-  it('the host starts only when every seated non-host is ready; 1 player can start alone', () => {
+  it('the host starts when the other player is ready; 1 player can start alone', () => {
     const b = newBook();
     sit(b, 'h', 'H', 1, 0);
     expect(canStart(b, 'h')).toBe(true);
-    sit(b, 'x', 'X', 4, 1);
+    sit(b, 'x', 'X', 2, 1);
     expect(canStart(b, 'h')).toBe(false);
     expect(canStart(b, 'x')).toBe(false); // not the host
     setReady(b, 'x', true);
@@ -56,15 +54,16 @@ describe('single room: seats', () => {
     expect(canStart(b, 'h')).toBe(false);
   });
 
-  it('mid-game: anyone may sit on a seat that was never used; no ready needed; no seat moves', () => {
+  it('mid-game: anyone may sit on the empty seat; no ready needed; no seat moves', () => {
     const b = newBook();
     sit(b, 'h', 'H', 1, 0);
     startGame(b);
-    expect(sit(b, 's', 'S', 4, 100)).toBe('');
+    expect(sit(b, 's', 'S', 2, 100)).toBe('');
     expect(seatOf(b, 's')!.inGame).toBe(true);
     expect(readyBy(b, seatOf(b, 's')!)).toBe(0);
     expect(expired(b, 100 + RULES.readyMs * 5)).toEqual([]);
-    expect(sit(b, 's', 'S', 3, 200)).not.toBe('');
+    stand(b, 'h');
+    expect(sit(b, 's', 'S', 1, 200)).not.toBe(''); // a seated player does not switch sides
   });
 
   it('a dropped connection keeps the seat 30 s (nobody else can take it); back in time keeps it', () => {
@@ -85,13 +84,13 @@ describe('single room: seats', () => {
   it('after a game its players get 5 s priority, then every seat is open', () => {
     const b = newBook();
     sit(b, 'p1', 'P1', 1, 0);
-    sit(b, 'p2', 'P2', 3, 0);
+    sit(b, 'p2', 'P2', 2, 0);
     startGame(b);
     endGame(b, 10_000);
     expect(b.seats).toEqual([]);
     expect(sit(b, 'spec', 'S', 2, 10_001)).not.toBe('');
     expect(sit(b, 'p2', 'P2', 2, 10_002)).toBe('');
-    expect(sit(b, 'spec', 'S', 4, 10_000 + RULES.priorityMs)).toBe('');
+    expect(sit(b, 'spec', 'S', 1, 10_000 + RULES.priorityMs)).toBe('');
   });
 });
 
@@ -136,13 +135,11 @@ describe('single room: start, AFK, surrender, watchdog', () => {
     expect(isAfk(last, last + 3 * RULES.roundTicks)).toBe(true);
   });
 
-  it('surrender: strict majority of the connected players', async () => {
+  it('surrender: every connected player voted', async () => {
     const { surrenderPasses } = await import('../src/net/seats');
     expect(surrenderPasses(1, 2)).toBe(false);
     expect(surrenderPasses(2, 2)).toBe(true);
-    expect(surrenderPasses(2, 3)).toBe(true);
-    expect(surrenderPasses(2, 4)).toBe(false);
-    expect(surrenderPasses(3, 4)).toBe(true);
+    expect(surrenderPasses(1, 1)).toBe(true);
     expect(surrenderPasses(0, 0)).toBe(false);
   });
 

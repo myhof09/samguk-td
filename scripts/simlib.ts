@@ -47,7 +47,7 @@ export function playGame(seed: number, opt: GameOptions = {}): GameResult {
     const cmds: Command[] = [];
     if (s.tick % 5 === 0) {
       for (const team of [0, 1] as const) {
-        const c = botCommand(s, team, team === 0 ? 1 : 3, opt.only);
+        const c = botCommand(s, team, team === 0 ? 1 : 2, opt.only);
         if (c) cmds.push(c);
       }
     }

@@ -109,7 +109,7 @@ function profileHtml(pr: Profile, mine: boolean): string {
       const [n, ok] = pr.boss[r] ?? [0, 0];
       return `<span>${r}R ${BOSS_NAME[r]} <b>${n ? pct(ok, n) : '-'}</b>${n ? ` <small>(${ok}/${n})</small>` : ''}</span>`;
     }).join('')}</p>
-    <h2>최고의 짝꿍</h2>
+    <h2>가장 많이 함께한 상대</h2>
     <p>${mate ? `<a href="#" data-pub="${mate.pub}">${esc(mate.nick)}</a> · 함께 ${mate.games}판 · 클리어율 ${pct(mate.clears, mate.games)}` : '-'}</p>
     <p class="dim small">${validAccount() ? '기록은 계정에 연결됩니다' : '기록은 이 브라우저에 연결됩니다 (회원가입하면 계정으로 옮겨져요)'} · 10라운드 이상 앉아 있던 게임만 기록돼요</p>`;
 }
