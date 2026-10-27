@@ -51,6 +51,8 @@ const TIER_CSS = ['#9e9e9e', '#66bb6a', '#42a5f5', '#ab47bc', '#ffca28', '#d81b6
 const catSpan = (c: Category) => `<span class="cat cat-${c}">${CATEGORY_KO[c]}</span>`;
 const pct = (m: number) => `${m > 1 ? '+' : ''}${Math.round((m - 1) * 100)}%`;
 
+const escName = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+
 /** 을 after a final consonant, else 를 (하후돈을, 허저를). */
 const objectParticle = (word: string) => {
   const c = word.charCodeAt(word.length - 1) - 0xac00;
@@ -511,7 +513,9 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const seedChip = el('span', 'dim');
   devBox.append(...seatBtns, ...botBtns, newBtn, ...testSpeed, seedChip);
 
-  hud.append(top, meter, card, bar, mergePop, other, chatDock, modal);
+  // who is playing (everyone, players and spectators): from the seat list the room already pushes
+  const namebar = el('div', 'namebar');
+  hud.append(top, namebar, meter, card, bar, mergePop, other, chatDock, modal);
   document.addEventListener('pointerdown', (e) => {
     const t = e.target as HTMLElement;
     if (mergePop.style.display !== 'none' && !mergePop.contains(t) && !mergeAll.contains(t)) mergePop.style.display = 'none';
@@ -764,6 +768,20 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     card.classList.toggle('collapsed', collapsed);
     card.classList.toggle('unitmode', !!u);
     cardToggle.textContent = collapsed ? '정보 ▴' : '▾';
+
+    // name bar: 홍군: name · 청군: name ("(나)", 빈 자리, (연결 끊김))
+    let names = '';
+    if (net && client.netStarted) {
+      const who = (seat: number) => {
+        const p = net.players.find((x) => x.seat === seat);
+        if (!p) return '<span class="nb-empty">빈 자리</span>';
+        const me = p.pid === net.pid ? ' <small>(나)</small>' : '';
+        return p.online ? `<b>${escName(p.nick)}</b>${me}` : `<span class="nb-gone">${escName(p.nick)}${me} (연결 끊김)</span>`;
+      };
+      names = `<span class="teamA">홍군: ${who(1)}</span><i>·</i><span class="teamB">청군: ${who(2)}</span>`;
+    }
+    if (namebar.innerHTML !== names) namebar.innerHTML = names;
+    namebar.style.display = names ? '' : 'none';
 
     // banner over the board: AFK warning (player)
     const nowMs = Date.now();

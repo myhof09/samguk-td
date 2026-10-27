@@ -865,7 +865,8 @@ export class Room extends DurableObject<Env> {
     );
     const round = this.started ? Math.max(1, roundAtTick(this.upTo)) : 0;
     this.lastRound = this.started ? roundAtTick(this.upTo) : -1;
-    const info: RoomInfo = { room: this.roomNo, round, playing: this.started, seated: b.seats.length, freeSeats: NET.seats - b.seats.length, spectators };
+    const nameAt = (seat: number) => b.seats.find((x) => x.seat === seat)?.nick ?? '';
+    const info: RoomInfo = { room: this.roomNo, round, playing: this.started, seated: b.seats.length, freeSeats: NET.seats - b.seats.length, spectators, names: [nameAt(1), nameAt(2)] };
     const key = JSON.stringify(info);
     if (key === this.lastNotice) return;
     this.lastNotice = key;

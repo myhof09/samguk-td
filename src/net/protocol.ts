@@ -58,6 +58,7 @@ export interface RoomInfo {
   seated: number; // players in seats (online or holding)
   freeSeats: number; // empty seats (anyone may click one, also during a game)
   spectators: number;
+  names?: [string, string]; // 홍군 / 청군 player names ('' = 빈 자리): sent with the status (seat changes only)
 }
 
 /** Start screen: every room's status; open2 = room 2 takes new games today (daily budget, src/net/budget.ts). */

@@ -220,12 +220,16 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
     const status = root.querySelector<HTMLSpanElement>('#feedstatus');
     if (!box || !status) return;
     status.innerHTML = feed.open
-      ? '<span class="good">● 실시간</span>'
+      ? '<span class="good">● 실시간</span> <button id="refeed" title="방 목록 다시 받기">새로고침</button>'
       : idleStopped
         ? '갱신 멈춤 (5분 동안 조작 없음) <button id="refeed">다시 연결</button>'
         : '<button id="refeed">상태 보기</button>';
     const re = status.querySelector<HTMLButtonElement>('#refeed');
-    if (re) re.onclick = openFeed;
+    if (re)
+      re.onclick = () => {
+        feed.close(); // 새로고침: a fresh status (the feed sends it on connect)
+        openFeed();
+      };
     if (feed.maint) {
       // 서버 패치 중: no entering until it is over (the feed pushes the end)
       box.innerHTML = `<div class="maintbox"><b>서버 패치 중</b><p>${esc(feed.maint)}</p><p class="dim small">패치가 끝나면 이 화면이 저절로 바뀝니다. 그 뒤에도 안 되면 새로고침해 주세요.</p></div>`;
@@ -244,10 +248,11 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
           const label = closed ? '오늘은 닫힘' : r.playing ? (r.freeSeats > 0 ? `입장 (빈 자리 ${r.freeSeats})` : '관전하기') : r.freeSeats > 0 ? '입장' : '입장 (관전)';
           return `<div class="roomcard ${r.playing ? 'playing' : ''} ${closed ? 'closed' : ''}">
             <span class="rtitle">방 ${r.room}</span>
-            <span class="rstatus ${r.playing ? 'warn' : 'good'}">${r.playing ? `게임 중${r.round ? ` · ${r.round}라운드` : ""}` : closed ? '닫힘' : '대기 중'}</span>
+            <span class="rstatus ${r.playing ? 'warn' : 'good'}">${r.playing ? `진행 중${r.round ? ` ${r.round}라운드` : ''}` : closed ? '닫힘' : '대기 중'}</span>
             <span class="rplayers">플레이어 ${r.seated}/${NET.seats}</span>
             <span class="rplayers">관전 ${r.spectators}/${NET.maxSpectators}</span>
             <button class="lgo rgo" data-room="${r.room}" ${closed || specFull ? 'disabled' : ''}>${label}</button>
+            <span class="rnames"><span class="teamA">홍군: ${r.names?.[0] ? esc(r.names[0]) : '<i>빈 자리</i>'}</span> · <span class="teamB">청군: ${r.names?.[1] ? esc(r.names[1]) : '<i>빈 자리</i>'}</span></span>
           </div>`;
         })
         .join('') + (feed.open2 ? '' : '<p class="lsmall warn">오늘은 방 1개만 열려 있습니다</p>');
