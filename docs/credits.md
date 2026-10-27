@@ -123,3 +123,21 @@ game's 크레딧 window).
 | Epic Boss Battle | Juhani Junkala (SubspaceAudio) | opengameart.org/content/boss-battle-music | CC0 | boss50 |
 | Blackmoor Colossus (loop, vocals) | Matthew Pablo | opengameart.org/content/colossal-boss-battle-theme | CC-BY 3.0 | final |
 | Death of a Ninja (Game Over) | Joth | opengameart.org/content/death-of-a-ninja-game-over | CC0 | defeat |
+
+## Fonts (title screen)
+
+Subset to the title screen's glyphs by `art/fonts/subset.py` (WOFF in `src/assets/fonts/`; sources in the
+gitignored `art/fonts/src/`). The SIL Open Font License 1.1 allows embedding in a web page and subsetting (a
+modified version); the fonts are not sold. Checked 2026-10-27.
+
+| Work | Author | Source | License | Used for |
+|---|---|---|---|---|
+| Yuji Boku | The Yuji Project Authors (Kinuta Font Factory) | github.com/google/fonts/tree/main/ofl/yujiboku | OFL 1.1 | 三國志 in the title (has the traditional 國) |
+| Nanum Brush Script (나눔손글씨 붓) | NAVER Corporation | github.com/google/fonts/tree/main/ofl/nanumbrushscript | OFL 1.1 | Korean title and title buttons, until KCC안중근체 is added |
+
+**KCC안중근체** (한국저작권위원회): the planned title font. Official source: 공유마당
+gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13214025&menuNo=200023 (also listed on 공공누리 kogl.or.kr), license
+OFL (commercial use and changes allowed, 출처표시 required). It has no 三 國 志 test yet (file not downloaded): the
+official download asks for a usage agreement and a short survey (age group, visit purpose) first, which was left to
+the user. Once its TTF is in `art/fonts/src/`, `python art/fonts/subset.py` uses it for the Korean title, and its
+credit row (Work: KCC안중근체, Author: 한국저작권위원회, License: OFL) goes in the table above.

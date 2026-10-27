@@ -275,20 +275,29 @@ export interface KV {
 }
 
 export const profileKey = (pub: string) => `p:${pub}`;
+/** Name search (기록지): nickname -> profile id, written when a profile first gets that name. */
+export const nameKey = (nick: string) => `n:${nick.toLowerCase()}`;
 export const HOF_KEY = 'hof';
 
 /**
- * Fold a finished game into the store: per recorded player one read + exactly one write of their profile,
- * then one read + one write of the hall of fame (only when someone was recorded). Returns the writes.
+ * Fold a finished game into the store: per recorded player one read + exactly one write of their profile (+ one
+ * name-index write when the profile is new or got a new name), then one read + one write of the hall of fame
+ * (only when someone was recorded). Returns the writes.
  */
 export async function recordGames(kv: KV, games: PlayerGame[]): Promise<number> {
   if (!games.length) return 0;
   let writes = 0;
   const hof = { ...emptyHof(), ...((await kv.get<Hof>(HOF_KEY)) ?? {}) };
   for (const g of games) {
-    const pr = addGame((await kv.get<Profile>(profileKey(g.p.pub))) ?? emptyProfile(g.p.pub, g.p.nick), g);
+    const old = await kv.get<Profile>(profileKey(g.p.pub));
+    const oldNick = old?.nick;
+    const pr = addGame(old ?? emptyProfile(g.p.pub, g.p.nick), g);
     await kv.put(profileKey(g.p.pub), pr);
     writes++;
+    if (oldNick !== pr.nick) {
+      await kv.put(nameKey(pr.nick), pr.pub);
+      writes++;
+    }
     updateHof(hof, pr);
   }
   await kv.put(HOF_KEY, hof);

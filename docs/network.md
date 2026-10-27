@@ -178,3 +178,20 @@ Rules in `src/net/seats.ts` (pure, tested in `test/room.test.ts`), applied by th
 - Every player seated at the end with 10+ rounds seated is recorded: the room calls `Lobby.record(games)`, which reads
   and writes each profile key `p:<pub>` once and the rankings key `hof` once (`src/net/records.ts`). No writes during play.
 - `GET /profile?p=<pub>` and `GET /hof` on the room Worker: one storage read each, CORS for the game's origins.
+
+## Accounts (optional) and the 기록지
+
+- Guests play as before (records on the browser's random id). An account = nickname (unique, 2-12 Korean / English /
+  digits) + password (8+). The Lobby DO keeps one key per account (`a:<nick>`: salted PBKDF2-SHA-256, 100k
+  iterations, never the password). Sign-up takes this browser's profile id, so its records stay with the account
+  (profile and hall-of-fame names renamed, name index written).
+- Log-in returns a signed session token (HMAC, 30 days, key in the Lobby DO's storage). The client keeps it in
+  localStorage and sends it on connect; the Room asks the Lobby (RPC) to check it, which reads no storage. A guest
+  using an account's nickname is shown as "~nickname".
+- Failed log-ins: 5 per 10 minutes per nickname and per IP (memory only, no writes).
+- 기록지: `GET /hof` (1 read), `/profile?p=` (1 read), `/find?n=` name search (2 reads: name index, profile).
+- Storage per event: sign-up 3 reads + 4 writes, log-in 1 read, connect 1 read for a guest (nickname check), 0 for
+  an account, game end as before (+1 name-index write when a profile is new or renamed).
+- Estimate at 200 players a day (50 sign-ups, 200 log-ins, 1,000 connects, 300 기록지 opens, 100 recorded games):
+  about 2,500 rows read and 1,000 written a day, against the Workers Free limits of 5,000,000 reads and 100,000
+  writes a day (Durable Objects with SQLite storage), and well under 100,000 requests a day.

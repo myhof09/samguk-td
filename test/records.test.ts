@@ -1,6 +1,6 @@
 // Team damage meter (sim) and personal records (10-round rule, one write per player, hall of fame).
 import { describe, expect, it } from 'vitest';
-import { addGame, agreedSummary, eligible, emptyHof, emptyProfile, updateHof, gameRecords, HOF_KEY, nemesisRound, profileKey, recordGames, bestMate, type EndPlayer, type GameSummary, type KV } from '../src/net/records';
+import { addGame, agreedSummary, nameKey, eligible, emptyHof, emptyProfile, updateHof, gameRecords, HOF_KEY, nemesisRound, profileKey, recordGames, bestMate, type EndPlayer, type GameSummary, type KV } from '../src/net/records';
 import { botCommand, createSim, step, type Command, type SimState } from '../src/sim';
 import { BALANCE } from '../config/balance';
 
@@ -49,7 +49,7 @@ describe('records', () => {
     expect(rows[0].bosses).toEqual([[10, true]]);
   });
 
-  it('exactly one profile write per recorded player per game (+ the hall of fame)', async () => {
+  it('exactly one profile write per recorded player per game (+ the hall of fame, + a name index for new names)', async () => {
     const map = new Map<string, unknown>();
     let puts = 0;
     const kv: KV = {
@@ -60,8 +60,12 @@ describe('records', () => {
       },
     };
     const games = gameRecords(summary(s), [P('a', 1), P('c', 2), P('d', 3), P('e', 4, 8)], 1);
-    expect(await recordGames(kv, games)).toBe(4);
-    expect(puts).toBe(4); // a, c, d + hof (e played 6 rounds)
+    expect(await recordGames(kv, games)).toBe(7);
+    expect(puts).toBe(7); // a, c, d + their new names + hof (e played 6 rounds)
+    expect(map.get(nameKey('A'))).toBe('a');
+    puts = 0;
+    expect(await recordGames(kv, gameRecords(summary(s), [P('a', 1), P('c', 2), P('d', 3)], 2))).toBe(4);
+    expect(puts).toBe(4); // known names: profiles + hof only
     expect(map.has(profileKey('e'))).toBe(false);
     const hof = map.get(HOF_KEY) as { avg: unknown[]; round: unknown[]; clears: unknown[] };
     expect([hof.avg.length, hof.round.length, hof.clears.length]).toEqual([3, 3, 3]);

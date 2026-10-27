@@ -1,0 +1,160 @@
+// 대문 (title screen): the first page before the lobby. Dark stone and mist, the gold brush title, and the
+// buttons 출진 (the lobby), 회원가입 / 로그인 (the nickname when signed in), 기록지, 게임 방법, 크레딧, 설정. The lobby
+// sits under it (its music plays here too); 출진 just lifts the title away.
+
+import { audio } from './audio';
+import { account, logIn, logOut, signUp, validAccount } from './auth';
+import { showCredits } from './credits';
+import { showManual } from './manual';
+import { prefs, savePrefs } from './prefs';
+import { showRecordBook } from './records-ui';
+import { ACCOUNTS, NICK_RE } from '../net/accounts';
+
+const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+
+function win(title: string, body: string, cls = ''): HTMLDivElement {
+  const m = document.createElement('div');
+  m.className = `modal creditsmodal ${cls}`;
+  m.innerHTML = `<div class="win hanji"><div class="winhead wood"><b>${title}</b><button class="icon">✕</button></div><div class="winbody">${body}</div></div>`;
+  const close = () => m.remove();
+  m.querySelector<HTMLButtonElement>('.icon')!.onclick = close;
+  m.onclick = (e) => e.target === m && close();
+  document.body.append(m);
+  return m;
+}
+
+/** 회원가입 / 로그인 (or, signed in: who and 로그아웃). */
+function showAccount(server: string, onChange: () => void) {
+  const a = validAccount();
+  if (a) {
+    const m = win('계정', `<p><b>${esc(a.nick)}</b> 님으로 로그인되어 있습니다.</p><p class="dim small">기록과 로비 이름이 이 계정으로 연결됩니다.</p>
+      <div class="acrow"><button id="aclogout" class="wbtn">로그아웃</button></div>`, 'acmodal');
+    m.querySelector<HTMLButtonElement>('#aclogout')!.onclick = () => {
+      logOut();
+      m.remove();
+      onChange();
+    };
+    return;
+  }
+  let mode: 'login' | 'signup' = 'login';
+  const m = win('회원가입 / 로그인', '', 'acmodal');
+  const body = m.querySelector<HTMLDivElement>('.winbody')!;
+  const render = (err = '') => {
+    body.innerHTML = `
+      <div class="actabs"><button data-m="login" class="wbtn ${mode === 'login' ? 'on' : ''}">로그인</button><button data-m="signup" class="wbtn ${mode === 'signup' ? 'on' : ''}">회원가입</button></div>
+      <label>닉네임 <input id="acnick" maxlength="12" autocomplete="username" placeholder="한글·영문·숫자 2~12자"></label>
+      <label>비밀번호 <input id="acpw" type="password" maxlength="${ACCOUNTS.maxPassword}" autocomplete="${mode === 'signup' ? 'new-password' : 'current-password'}" placeholder="${ACCOUNTS.minPassword}자 이상"></label>
+      ${mode === 'signup' ? `<label>비밀번호 확인 <input id="acpw2" type="password" maxlength="${ACCOUNTS.maxPassword}" autocomplete="new-password"></label>
+        <p class="acwarn">비밀번호를 잊으면 찾을 수 없습니다.</p>
+        <p class="dim small">회원가입하면 이 브라우저의 기록이 계정으로 옮겨집니다. 손님으로도 계속 플레이할 수 있어요.</p>` : '<p class="dim small">계정이 없어도 손님으로 플레이할 수 있어요 (기록은 이 브라우저에 남습니다).</p>'}
+      <p class="bad" id="acerr">${esc(err)}</p>
+      <div class="acrow"><button id="acgo" class="lgo">${mode === 'signup' ? '회원가입' : '로그인'}</button></div>`;
+    body.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => {
+      b.onclick = () => {
+        mode = b.dataset.m as typeof mode;
+        render();
+      };
+    });
+    const go = body.querySelector<HTMLButtonElement>('#acgo')!;
+    const submit = async () => {
+      const nick = body.querySelector<HTMLInputElement>('#acnick')!.value.trim();
+      const pw = body.querySelector<HTMLInputElement>('#acpw')!.value;
+      if (!NICK_RE.test(nick)) return render('닉네임은 한글·영문·숫자 2~12자입니다');
+      if (mode === 'signup') {
+        if (pw.length < ACCOUNTS.minPassword) return render(`비밀번호는 ${ACCOUNTS.minPassword}자 이상입니다`);
+        if (pw !== body.querySelector<HTMLInputElement>('#acpw2')!.value) return render('비밀번호 확인이 다릅니다');
+      }
+      go.disabled = true;
+      const e = mode === 'signup' ? await signUp(server, nick, pw) : await logIn(server, nick, pw);
+      if (e) return render(e);
+      m.remove();
+      onChange();
+    };
+    go.onclick = () => void submit();
+    body.querySelectorAll('input').forEach((i) => (i.onkeydown = (e) => e.key === 'Enter' && void submit()));
+    body.querySelector<HTMLInputElement>('#acnick')!.focus();
+  };
+  render();
+}
+
+/** 설정 (same preferences as the in-game window: names, effects, volumes). */
+function showSettings() {
+  const m = win('설정', '', 'setmodal');
+  const body = m.querySelector<HTMLDivElement>('.winbody')!;
+  const row = (label: string, ...ctl: HTMLElement[]) => {
+    const r = document.createElement('div');
+    r.className = 'setrow';
+    const s = document.createElement('span');
+    s.textContent = label;
+    r.append(s, ...ctl);
+    body.append(r);
+  };
+  const toggle = (key: 'generalNames' | 'reduceFx' | 'sfxMute' | 'musicMute', on: string, off: string) => {
+    const b = document.createElement('button');
+    b.className = 'wbtn toggle';
+    const sync = () => {
+      b.classList.toggle('on', prefs[key]);
+      b.textContent = prefs[key] ? on : off;
+    };
+    b.onclick = () => {
+      prefs[key] = !prefs[key];
+      savePrefs();
+      audio.applyVolumes();
+      sync();
+    };
+    sync();
+    return b;
+  };
+  const slider = (key: 'sfx' | 'music') => {
+    const i = document.createElement('input');
+    i.type = 'range';
+    i.min = '0';
+    i.max = '100';
+    i.value = String(prefs[key]);
+    i.oninput = () => {
+      prefs[key] = Number(i.value);
+      savePrefs();
+      audio.applyVolumes();
+    };
+    return i;
+  };
+  row('장수 이름 표시', toggle('generalNames', '켜짐', '꺼짐'));
+  row('효과 줄이기', toggle('reduceFx', '켜짐', '꺼짐'));
+  row('효과음', slider('sfx'), toggle('sfxMute', '음소거', '소리 켬'));
+  row('배경음', slider('music'), toggle('musicMute', '음소거', '소리 켬'));
+}
+
+/** Shows the title over the lobby; 출진 removes it. */
+export function mountTitle(server: string, onEnter: () => void) {
+  const root = document.createElement('div');
+  root.id = 'title';
+  document.body.append(root);
+  document.body.classList.add('on-title');
+  const render = () => {
+    const a = account();
+    root.innerHTML = `
+      <div class="tmist"></div><div class="tmist b"></div>
+      <div class="tbox">
+        <h1 class="ttitle"><span class="tk">삼국지(</span><span class="th">三國志</span><span class="tk">)</span><br><span class="tk tsub">랜덤타워디펜스</span></h1>
+        <div class="tbtns">
+          <button class="tbtn main" id="tgo">출진</button>
+          <button class="tbtn wide" id="tacct">${a ? `<span class="tnick">${esc(a.nick)}</span>` : '회원가입 / 로그인'}</button>
+          <button class="tbtn" id="trec">기록지</button>
+          <button class="tbtn" id="thelp">게임 방법</button>
+          <button class="tbtn" id="tcred">크레딧</button>
+          <button class="tbtn" id="tset">설정</button>
+        </div>
+      </div>`;
+    root.querySelector<HTMLButtonElement>('#tgo')!.onclick = () => {
+      root.remove();
+      document.body.classList.remove('on-title');
+      onEnter();
+    };
+    root.querySelector<HTMLButtonElement>('#tacct')!.onclick = () => showAccount(server, render);
+    root.querySelector<HTMLButtonElement>('#trec')!.onclick = () => showRecordBook(server);
+    root.querySelector<HTMLButtonElement>('#thelp')!.onclick = showManual;
+    root.querySelector<HTMLButtonElement>('#tcred')!.onclick = showCredits;
+    root.querySelector<HTMLButtonElement>('#tset')!.onclick = showSettings;
+  };
+  render();
+}

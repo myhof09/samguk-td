@@ -22,6 +22,7 @@ export interface SessionOptions {
   nick: string;
   pid: string;
   uid?: string;
+  token?: string;
 }
 
 export class Session {
@@ -30,7 +31,7 @@ export class Session {
   private gaveUp = false;
 
   constructor(private client: Client, opt: SessionOptions, private hooks: SessionHooks = {}) {
-    this.link = new RoomLink({ server: opt.server, nick: opt.nick, pid: opt.pid, uid: opt.uid });
+    this.link = new RoomLink({ server: opt.server, nick: opt.nick, pid: opt.pid, uid: opt.uid, token: opt.token });
     this.link.onMessage = (m) => this.onMessage(m);
     this.link.onClose = (reason) => this.onClose(reason);
     client.attach(this.link);

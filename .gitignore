@@ -45,3 +45,4 @@ art/audio/candidates/**/*.zip
 art/audio/__pycache__/
 art/arena/raw/
 art/arena/*.log
+art/fonts/src/

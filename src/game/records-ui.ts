@@ -1,11 +1,13 @@
-// "내 기록" / a player's profile and "명예의 전당" (lobby). One GET each from the room server (one storage read),
-// no automatic refresh. Identity: a random id kept in this browser (no sign-up); only its hash is public.
+// "내 기록" / a player's profile, "명예의 전당" and the 기록지 (title screen: both plus a name search). One GET each
+// from the room server (one or two storage reads), no automatic refresh. Identity: the account when signed in,
+// else a random id kept in this browser; only its hash is public.
 
 import { BOSS_NAME, BOSS_ROUNDS } from '../../config/bosses';
 import { CATEGORIES } from '../../config/balance';
 import { bestMate, nemesisRound, pubId, type Hof, type Profile } from '../net/records';
 import { getDef } from '../sim';
 import { CATEGORY_KO } from './scene';
+import { validAccount } from './auth';
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
@@ -31,8 +33,9 @@ export function myUid(): string {
 }
 
 let myPubCache = '';
+/** My profile id: the account's when signed in, else this browser's. */
 export async function myPub(): Promise<string> {
-  return (myPubCache ||= await pubId(myUid()));
+  return validAccount()?.pub ?? (myPubCache ||= await pubId(myUid()));
 }
 
 function modal(title: string, body: string): HTMLDivElement {
@@ -108,7 +111,7 @@ function profileHtml(pr: Profile, mine: boolean): string {
     }).join('')}</p>
     <h2>최고의 짝꿍</h2>
     <p>${mate ? `<a href="#" data-pub="${mate.pub}">${esc(mate.nick)}</a> · 함께 ${mate.games}판 · 클리어율 ${pct(mate.clears, mate.games)}` : '-'}</p>
-    <p class="dim small">기록은 이 브라우저에 연결됩니다 · 10라운드 이상 앉아 있던 게임만 기록돼요</p>`;
+    <p class="dim small">${validAccount() ? '기록은 계정에 연결됩니다' : '기록은 이 브라우저에 연결됩니다 (회원가입하면 계정으로 옮겨져요)'} · 10라운드 이상 앉아 있던 게임만 기록돼요</p>`;
 }
 
 export async function showProfile(server: string, pub: string) {
@@ -130,22 +133,67 @@ export async function showProfile(server: string, pub: string) {
   }
 }
 
+function hofHtml(h: Hof): string {
+  const list = (rows: Hof['avg'] | undefined, value: (r: Hof['avg'][number]) => string, extra: (r: Hof['avg'][number]) => string) =>
+    rows?.length
+      ? `<ol class="hof">${rows.map((r) => `<li><a href="#" data-pub="${r.pub}">${esc(r.nick)}</a> · <b>${value(r)}</b> <span class="dim small">${extra(r)}</span></li>`).join('')}</ol>`
+      : '<p class="dim">아직 없어요</p>';
+  return `
+    <div class="hofcols">
+      <div><h2>평균 피해량</h2>${list(h.avg, (r) => fmtDmg(r.v), (r) => `${r.n}게임`)}</div>
+      <div><h2>최고 도달 라운드</h2>${list(h.round, (r) => `${r.v}R`, (r) => (r.n < 9e15 ? new Date(r.n).toLocaleDateString('ko-KR') : ''))}</div>
+      <div><h2>클리어 횟수</h2>${list(h.clears, (r) => `${r.v}회`, (r) => `클리어율 ${pct(r.v, r.n)} · ${r.n}게임`)}</div>
+    </div>
+    <p class="dim small">팀 피해량 기준 · 10라운드 이상 앉아 있던 게임만 · 게임이 끝날 때 갱신 · 이름을 누르면 기록</p>`;
+}
+
+/**
+ * 기록지 (title screen): 명예의 전당 / 내 기록 / a name search, as tabs of one window. Each tab or search is one GET
+ * (one or two storage reads); nothing refreshes by itself.
+ */
+export function showRecordBook(server: string) {
+  const m = modal('기록지', `
+    <div class="rbtabs"><button data-tab="hof" class="wbtn on">명예의 전당</button><button data-tab="me" class="wbtn">내 기록</button>
+      <span class="rbsearch"><input id="rbname" maxlength="13" placeholder="이름으로 찾기"><button id="rbfind" class="wbtn">검색</button></span></div>
+    <div class="rbbody"><p class="dim">불러오는 중…</p></div>`);
+  const body = m.querySelector<HTMLDivElement>('.rbbody')!;
+  const tabs = [...m.querySelectorAll<HTMLButtonElement>('.rbtabs [data-tab]')];
+  const links = () =>
+    body.querySelectorAll<HTMLAnchorElement>('a[data-pub]').forEach((a) => {
+      a.onclick = (e) => {
+        e.preventDefault();
+        void open(`/profile?p=${encodeURIComponent(a.dataset.pub!)}`, a.dataset.pub!);
+      };
+    });
+  const open = async (path: string, pub = '') => {
+    tabs.forEach((t) => t.classList.toggle('on', (t.dataset.tab === 'hof' && path === '/hof') || (t.dataset.tab === 'me' && pub === 'me')));
+    body.innerHTML = '<p class="dim">불러오는 중…</p>';
+    try {
+      const mine = pub === 'me' || pub === (await myPub());
+      const url = pub === 'me' ? `/profile?p=${encodeURIComponent(await myPub())}` : path;
+      const data = await (await fetch(`${httpBase(server)}${url}`)).json();
+      if (path === '/hof') body.innerHTML = hofHtml(data as Hof);
+      else body.innerHTML = data ? profileHtml(data as Profile, mine) : `<p>${path.startsWith('/find') ? '그 이름의 기록이 없어요.' : '아직 기록이 없어요.'}</p><p class="dim small">10라운드 이상 앉아서 끝까지 플레이한 게임이 기록됩니다.</p>`;
+      links();
+    } catch {
+      body.innerHTML = '<p class="bad">불러오지 못했어요</p>';
+    }
+  };
+  tabs[0].onclick = () => void open('/hof');
+  tabs[1].onclick = () => void open('/profile', 'me');
+  const name = m.querySelector<HTMLInputElement>('#rbname')!;
+  const find = () => name.value.trim() && void open(`/find?n=${encodeURIComponent(name.value.trim())}`);
+  m.querySelector<HTMLButtonElement>('#rbfind')!.onclick = find;
+  name.onkeydown = (e) => e.key === 'Enter' && find();
+  void open('/hof');
+}
+
 export async function showHallOfFame(server: string) {
   const m = modal('명예의 전당', '<p class="dim">불러오는 중…</p>');
   const body = m.querySelector<HTMLDivElement>('.winbody')!;
   try {
     const h = (await (await fetch(`${httpBase(server)}/hof`)).json()) as Hof;
-    const list = (rows: Hof['avg'] | undefined, value: (r: Hof['avg'][number]) => string, extra: (r: Hof['avg'][number]) => string) =>
-      rows?.length
-        ? `<ol class="hof">${rows.map((r) => `<li><a href="#" data-pub="${r.pub}">${esc(r.nick)}</a> · <b>${value(r)}</b> <span class="dim small">${extra(r)}</span></li>`).join('')}</ol>`
-        : '<p class="dim">아직 없어요</p>';
-    body.innerHTML = `
-      <div class="hofcols">
-        <div><h2>평균 피해량</h2>${list(h.avg, (r) => fmtDmg(r.v), (r) => `${r.n}게임`)}</div>
-        <div><h2>최고 도달 라운드</h2>${list(h.round, (r) => `${r.v}R`, (r) => (r.n < 9e15 ? new Date(r.n).toLocaleDateString('ko-KR') : ''))}</div>
-        <div><h2>클리어 횟수</h2>${list(h.clears, (r) => `${r.v}회`, (r) => `클리어율 ${pct(r.v, r.n)} · ${r.n}게임`)}</div>
-      </div>
-      <p class="dim small">팀 피해량 기준 · 10라운드 이상 앉아 있던 게임만 · 게임이 끝날 때 갱신 · 이름을 누르면 기록</p>`;
+    body.innerHTML = hofHtml(h);
     body.querySelectorAll<HTMLAnchorElement>('a[data-pub]').forEach((a) => {
       a.onclick = (e) => {
         e.preventDefault();

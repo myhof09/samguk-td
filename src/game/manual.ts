@@ -1,0 +1,111 @@
+// 게임 방법: a short illustrated manual (title screen), a few pages with our sprites. Every number comes from the
+// config (balance, network rules), so the text follows balance changes.
+
+import { BALANCE, CATEGORIES, SOLDIERS, type Category } from '../../config/balance';
+import { BOSS_NAME } from '../../config/bosses';
+import { NET } from '../net/protocol';
+import { RULES } from '../net/seats';
+import { counterMultiplier } from '../sim';
+import { CATEGORY_KO, TIER_KO } from './scene';
+
+const SOLDIER_URLS = import.meta.glob('../../art/sprites/soldiers/*_[0-9].png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const GENERAL_URLS = import.meta.glob('../../art/sprites/generals/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const soldier = (c: Category, t: number) => Object.entries(SOLDIER_URLS).find(([p]) => p.endsWith(`/${c}_${t}.png`))?.[1] ?? '';
+const general = (id: string) => Object.entries(GENERAL_URLS).find(([p]) => p.endsWith(`/${id}.png`))?.[1] ?? '';
+const img = (src: string, title = '') => (src ? `<img class="mspr" src="${src}" alt="${title}" title="${title}">` : '');
+const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
+const signed = (m: number) => (m === 1 ? '±0%' : `${m > 1 ? '+' : ''}${Math.round((m - 1) * 100)}%`);
+
+function pages(): { title: string; html: string }[] {
+  const B = BALANCE;
+  const w = B.draw.tierWeights;
+  const wt = w.reduce((a, b) => a + b, 0);
+  const g = B.merge.tierGainWeights;
+  const gt = g.reduce((a, b) => a + b, 0);
+  const cycle = [...CATEGORIES, CATEGORIES[0]].map((c) => `<span class="cat cat-${c}">${CATEGORY_KO[c]}</span>`).join(' → ');
+  const bosses = Object.entries(BOSS_NAME).map(([r, n]) => `${r}R ${n}`).join(' · ');
+  const minLabel = (k: number) => ['같은 등급', '한 등급 위', '두 등급 위', '세 등급 위'][k];
+  return [
+    {
+      title: '목표',
+      html: `<div class="mrow">${img(soldier('sword', 0), '도부수')}${img(soldier('bow', 0), '궁병')}${img(general('guanyu'), '관우')}</div>
+        <p>적은 길을 따라 돌아 성으로 내려갑니다. 성 체력 <b>${B.castle.hp}</b>이 0이 되기 전에 <b>${B.rounds.total}라운드</b>를 버티면 승리입니다.</p>
+        <p>한 라운드는 <b>${B.rounds.seconds}초</b>, <b>${B.rounds.bossEvery}라운드마다 보스</b>가 나옵니다. 성에 닿은 적은 등급에 따라 성 체력을 깎습니다 (일반 ${B.castle.damageByEnemyTier.normal} · 보스 ${B.castle.damageByEnemyTier.boss}).</p>`,
+    },
+    {
+      title: '자리와 팀',
+      html: `<p><span class="teamA">홍군 (A팀, 좌석 A1·A2)</span>과 <span class="teamB">청군 (B팀, 좌석 B1·B2)</span>, 모두 ${NET.seats}자리입니다. 같은 팀 두 사람이 한 보드와 코인을 함께 씁니다.</p>
+        <p>로비에서 빈 등불을 누르면 앉습니다. 방장(♛, 먼저 앉은 사람)이 아닌 사람은 <b>${RULES.readyMs / 1000}초 안에 출진 준비</b>를 눌러야 하고, 모두 준비되면 방장이 출진하기를 누릅니다.</p>
+        <p>연결이 끊겨도 ${RULES.holdMs / 1000}초 동안 자리가 보관됩니다.</p>`,
+    },
+    {
+      title: '뽑기와 등급',
+      html: `<div class="mrow">${[0, 1, 2].map((t) => img(soldier('sword', t), TIER_KO[t])).join('')}${img(general('xiahoudun'), '희귀')}${img(general('zhangfei'), '전설')}${img(general('caocao'), '고대')}</div>
+        <p>뽑기 한 번에 <b>${B.draw.cost}원</b>. 라운드마다 팀에 ${B.rounds.allowanceBase}원이 들어옵니다. 등급 확률:</p>
+        <p class="mtiers">${TIER_KO.map((n, t) => `<span class="tier-${t}">${n} ${pct(w[t] / wt)}</span>`).join(' · ')}</p>
+        <p>희귀부터는 고유 스킬을 가진 장수입니다. 칸 위에 마우스를 올리면 스킬 설명이 나옵니다.</p>`,
+    },
+    {
+      title: '합성',
+      html: `<div class="mrow">${img(soldier('bow', 0))}${img(soldier('bow', 0))}${img(soldier('bow', 0))}<span class="marrow">→</span>${img(soldier('bow', 1), '연노병')}</div>
+        <p><b>${B.merge.count}명</b>을 합쳐 더 강한 유닛 하나를 만듭니다. 병사는 <b>같은 병과·같은 등급</b>, 장수는 <b>같은 등급</b>끼리 합성합니다.</p>
+        <p>결과: ${g.map((v, k) => `${minLabel(k)} ${pct(v / gt)}`).join(' · ')}.</p>
+        <p><b>합성</b> 버튼의 창에서 한 줄을 누르면 그 등급의 모든 묶음이 한 번에 합성됩니다. <b>🔒 잠금</b>한 유닛은 합성되지 않습니다.</p>`,
+    },
+    {
+      title: '병과와 상성',
+      html: `<div class="mrow">${CATEGORIES.map((c) => img(soldier(c, 0), CATEGORY_KO[c])).join('')}</div>
+        <p class="mcycle">${cycle}</p>
+        <p>화살표 방향으로 강합니다. 바로 다음 병과에게 <b>${signed(counterMultiplier('sword', 'spear'))}</b>, 두 칸 다음에게 ${signed(counterMultiplier('sword', 'cavalry'))}, 반대로는 ${signed(counterMultiplier('sword', 'bow'))} / ${signed(counterMultiplier('sword', 'strategist'))}.</p>
+        <p>병과마다 특징도 다릅니다: ${CATEGORIES.map((c) => `${CATEGORY_KO[c]}(${SOLDIERS[c][0]})`).join(' · ')}. 다음 웨이브의 병과는 한 라운드 전에 알려 줍니다.</p>`,
+    },
+    {
+      title: '보스',
+      html: `<p>보스: ${bosses}.</p>
+        <p>보스의 병과는 <b>3라운드 전</b>부터 예고됩니다 ("3라운드 뒤 보스 → 2라운드 뒤 → 다음 보스"). 그때부터 보스에게 유리한 내 유닛에 붉은 테두리가 켜집니다.</p>
+        <p>보스에게는 상성 효과가 <b>${B.boss.counterScale}배</b>입니다: 유리 ${signed(counterMultiplier('sword', 'spear', true))}, 불리 ${signed(counterMultiplier('sword', 'strategist', true))} (최소 ${Math.round(B.boss.counterFloor * 100)}%). 기절·감속 같은 제어는 ${Math.round(B.boss.controlFactor * 100)}%만 통하고 즉사는 통하지 않습니다.</p>`,
+    },
+    {
+      title: '강화와 되돌리기',
+      html: `<p>강화는 등급 묶음별로 팀 전체에 적용됩니다: 일반~정예 / 희귀~전설 / 고대. 한 단계마다 공격력 +${Math.round(B.upgrades.atkPerLevel[0] * 100)}%, 최대 ${B.upgrades.maxLevel}단계.</p>
+        <p>비용: ${B.upgrades.baseCost.map((c, i) => `${c}원 + 단계당 ${B.upgrades.costPerLevel[i]}원`).join(' / ')}.</p>
+        <p>↩ 버튼으로 가장 높은 단계를 되돌리면 그 단계 비용의 <b>${Math.round(B.upgrades.refundRate * 100)}%</b>를 돌려받습니다 (팀 전체 유닛이 약해집니다).</p>`,
+    },
+    {
+      title: '중앙 통로',
+      html: `<p>두 보드 사이 통로 양쪽 칸에 팀마다 <b>${B.center.maxUnitsPerTeam}명</b>까지 세울 수 있습니다. 성으로 내려가는 적만 공격합니다.</p>
+        <p>중앙에 들어간 유닛은 <b>${B.center.lockSeconds}초</b> 동안 옮기거나 합성·판매할 수 없습니다.</p>`,
+    },
+    {
+      title: '관전과 합류',
+      html: `<p>앉지 않으면 관전합니다 (최대 ${NET.maxSpectators}명). 게임 중에도 빈 자리를 누르면 바로 합류합니다.</p>
+        <p>${RULES.afkRounds}라운드 동안 명령이 없으면 경고 뒤 자리가 비워집니다. 일시정지는 한 사람당 ${NET.pausesPerGame}번입니다.</p>
+        <p>10라운드 이상 앉아서 끝까지 플레이하면 기록지에 남습니다.</p>`,
+    },
+  ];
+}
+
+export function showManual() {
+  const list = pages();
+  let i = 0;
+  const m = document.createElement('div');
+  m.className = 'modal creditsmodal manualmodal';
+  m.innerHTML = `<div class="win hanji"><div class="winhead wood"><b>게임 방법</b><button class="icon">✕</button></div>
+    <div class="winbody"><div class="mtabs"></div><div class="mpage"></div>
+    <div class="mnav"><button class="wbtn" data-d="-1">◀ 이전</button><span class="mnum"></span><button class="wbtn" data-d="1">다음 ▶</button></div></div></div>`;
+  const tabs = m.querySelector<HTMLDivElement>('.mtabs')!;
+  const page = m.querySelector<HTMLDivElement>('.mpage')!;
+  const num = m.querySelector<HTMLSpanElement>('.mnum')!;
+  const show = () => {
+    tabs.innerHTML = list.map((p, k) => `<button class="wbtn ${k === i ? 'on' : ''}" data-k="${k}">${p.title}</button>`).join('');
+    tabs.querySelectorAll<HTMLButtonElement>('[data-k]').forEach((b) => (b.onclick = () => ((i = Number(b.dataset.k)), show())));
+    page.innerHTML = `<h2>${list[i].title}</h2>${list[i].html}`;
+    num.textContent = `${i + 1} / ${list.length}`;
+  };
+  m.querySelectorAll<HTMLButtonElement>('[data-d]').forEach((b) => (b.onclick = () => ((i = (i + Number(b.dataset.d) + list.length) % list.length), show())));
+  const close = () => m.remove();
+  m.querySelector<HTMLButtonElement>('.icon')!.onclick = close;
+  m.onclick = (e) => e.target === m && close();
+  document.body.append(m);
+  show();
+}

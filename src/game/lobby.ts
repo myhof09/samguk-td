@@ -16,6 +16,8 @@ import { NET, SEAT_NAMES } from '../net/protocol';
 import { Session } from '../net/session';
 import { ChatPanel } from './chat';
 import type { Client } from './client';
+import { validAccount } from './auth';
+import { mountTitle } from './title';
 
 const ROOM_SERVER: string =
   (import.meta.env.VITE_ROOM_URL as string | undefined) ??
@@ -94,8 +96,9 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
   };
 
   function enter() {
-    const nick = (root.querySelector<HTMLInputElement>('#nick')?.value || store.get('samguk-nick') || '').trim().slice(0, 12) || '무명';
-    store.set('samguk-nick', nick);
+    const acct = validAccount();
+    const nick = acct?.nick ?? ((root.querySelector<HTMLInputElement>('#nick')?.value || store.get('samguk-nick') || '').trim().slice(0, 12) || '무명');
+    if (!acct) store.set('samguk-nick', nick);
     error = '';
     note = '';
     session?.leave();
@@ -103,7 +106,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
     menuMounted = false;
     session = new Session(
       client,
-      { server: ROOM_SERVER, nick, pid: myPid(), uid: myUid() },
+      { server: ROOM_SERVER, nick, pid: myPid(), uid: myUid(), token: acct?.token },
       {
         onChat: () => chat.render(),
         onLog: (text, cls) => {
@@ -299,12 +302,12 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
           <h1 class="ltitle">三國志</h1>
           <div class="lsub">삼국 랜덤 디펜스 · 4인 협동전</div>
           <p class="lhint">A팀(홍군) 2명 · B팀(청군) 2명 · 방은 하나, 관전 최대 ${NET.maxSpectators}명</p>
-          <label>닉네임 <input id="nick" maxlength="12" value="${esc(store.get('samguk-nick') || '')}" placeholder="닉네임"></label>
+          ${validAccount() ? `<label>계정 <b class="acctnick">${esc(validAccount()!.nick)}</b></label>` : `<label>닉네임 <input id="nick" maxlength="12" value="${esc(store.get('samguk-nick') || '')}" placeholder="닉네임"></label>`}
           <div class="listhead"><b>방 상태</b><span id="feedstatus"></span></div>
           <div id="roomstatus" class="roomlist"></div>
           <button id="enter" class="lgo">입장</button>
           <button id="solo" class="lleave">혼자 연습 (한 화면에서 4좌석)</button>
-          <div class="lrec"><button id="myrec" class="linkbtn">내 기록</button><button id="hof" class="linkbtn">명예의 전당</button><button id="credits" class="linkbtn">크레딧</button><span>기록은 이 브라우저에 연결됩니다</span></div>
+          <div class="lrec"><button id="myrec" class="linkbtn">내 기록</button><button id="hof" class="linkbtn">명예의 전당</button><button id="credits" class="linkbtn">크레딧</button><button id="totitle" class="linkbtn">대문으로</button><span>${validAccount() ? '기록은 계정에 연결됩니다' : '기록은 이 브라우저에 연결됩니다'}</span></div>
           <p class="bad" id="lobbyerr">${esc(error)}</p>
           <div id="reloadbox" style="display:none"><button id="reload" class="big">새로고침</button></div>
           <div id="lmusic"></div>
@@ -313,6 +316,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
       musicBox.mount(root.querySelector<HTMLDivElement>('#lmusic'));
       root.querySelector<HTMLButtonElement>('#enter')!.onclick = enter;
       root.querySelector<HTMLButtonElement>('#credits')!.onclick = showCredits;
+      root.querySelector<HTMLButtonElement>('#totitle')!.onclick = () => mountTitle(ROOM_SERVER, () => ((menuMounted = false), render()));
       root.querySelector<HTMLButtonElement>('#myrec')!.onclick = async () => showProfile(ROOM_SERVER, await myPub());
       root.querySelector<HTMLButtonElement>('#hof')!.onclick = () => showHallOfFame(ROOM_SERVER);
       root.querySelector<HTMLButtonElement>('#solo')!.onclick = () => {
@@ -334,6 +338,8 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
   else {
     openFeed();
     render();
+    // the title screen first (the lobby waits under it); a reload during a game skips it
+    mountTitle(ROOM_SERVER, () => ((menuMounted = false), render()));
   }
   return {
     session: () => session,

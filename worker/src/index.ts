@@ -32,7 +32,8 @@ import {
 } from '../../src/net/seats';
 import { NET, ROOM_CODE, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID } from '../../src/net/version';
-import { agreedSummary, emptyHof, gameRecords, HOF_KEY, profileKey, type Hof, pubId, recordGames, type EndPlayer, type GameSummary, type PlayerGame } from '../../src/net/records';
+import { agreedSummary, emptyHof, gameRecords, HOF_KEY, nameKey, profileKey, type Hof, pubId, recordGames, type EndPlayer, type GameSummary, type PlayerGame } from '../../src/net/records';
+import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
 import type { Command } from '../../src/sim';
 
 interface Env {
@@ -50,11 +51,17 @@ export default {
     const url = new URL(req.url);
     const room = url.pathname === '/room';
     const lobby = url.pathname === '/lobby';
-    // records: one profile or the hall of fame (GET, one storage read each)
-    if (url.pathname === '/profile' || url.pathname === '/hof') {
+    // records: one profile, a name search or the hall of fame (GET, one or two storage reads each);
+    // accounts: sign-up / log-in (POST JSON)
+    const post = url.pathname === '/account/signup' || url.pathname === '/account/login';
+    if (url.pathname === '/profile' || url.pathname === '/hof' || url.pathname === '/find' || post) {
       const origin = req.headers.get('Origin') ?? '';
-      const cors: Record<string, string> = ORIGINS.some((r) => r.test(origin)) ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {};
-      if (req.method !== 'GET') return new Response(null, { status: 405, headers: cors });
+      const cors: Record<string, string> = ORIGINS.some((r) => r.test(origin))
+        ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin', 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type' }
+        : {};
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+      if (req.method !== (post ? 'POST' : 'GET')) return new Response(null, { status: 405, headers: cors });
+      if (post && origin && !cors['Access-Control-Allow-Origin']) return new Response('forbidden', { status: 403 });
       const res = await env.LOBBY.get(env.LOBBY.idFromName('main')).fetch(req);
       return new Response(res.body, { status: res.status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors } });
     }
@@ -166,8 +173,16 @@ export class Room extends DurableObject<Env> {
     this.load();
     const url = new URL(req.url);
     const pid = (url.searchParams.get('pid') || crypto.randomUUID()).slice(0, 40);
-    const nick = (url.searchParams.get('nick') || '').replace(/[<>&"]/g, '').trim().slice(0, 12) || '무명';
-    const pub = await pubId((url.searchParams.get('u') || '').slice(0, 64) || pid);
+    let nick = (url.searchParams.get('nick') || '').replace(/[<>&"]/g, '').trim().slice(0, 12) || '무명';
+    let pub = await pubId((url.searchParams.get('u') || '').slice(0, 64) || pid);
+    // an account (signed token): its nickname and records; a guest using an account's nickname gets a "~" in front
+    const who = await this.env.LOBBY.get(this.env.LOBBY.idFromName('main'))
+      .identify((url.searchParams.get('t') || '').slice(0, 400), nick)
+      .catch(() => null);
+    if (who) {
+      nick = who.nick;
+      if (who.pub) pub = who.pub;
+    }
     const pair = new WebSocketPair();
     const [client, server] = [pair[0], pair[1]];
     this.ctx.acceptWebSocket(server);
@@ -728,6 +743,53 @@ function validSummary(x: unknown, round: number): GameSummary | null {
  */
 export class Lobby extends DurableObject<Env> {
   private room: RoomInfo | null = null;
+  private secret: CryptoKey | null = null; // token signing key (one storage read per wake-up)
+  private fails = new FailLimiter(); // failed log-ins per nickname / IP (memory only)
+
+  private async key(): Promise<CryptoKey> {
+    return (this.secret ??= await tokenSecret(this.ctx.storage));
+  }
+
+  /** Sign-up / log-in. Never logs the password or the token. */
+  private async account(req: Request, path: string): Promise<Response> {
+    let body: { nick?: unknown; password?: unknown; uid?: unknown };
+    try {
+      body = (await req.json()) as typeof body;
+    } catch {
+      return Response.json({ error: '잘못된 요청' }, { status: 400 });
+    }
+    const nick = String(body.nick ?? '').trim();
+    const password = String(body.password ?? '');
+    const now = Date.now();
+    if (path === '/account/signup') {
+      const r = await signUp(this.ctx.storage, nick, password, String(body.uid ?? '').slice(0, 64) || crypto.randomUUID(), now);
+      if (!r.ok) return Response.json({ error: r.error }, { status: 400 });
+      return Response.json({ nick: r.account.nick, token: await makeToken(await this.key(), r.account, now) });
+    }
+    const ip = req.headers.get('CF-Connecting-IP') ?? 'local';
+    const keys = [`n:${nick.toLowerCase()}`, `ip:${ip}`];
+    if (keys.some((k) => this.fails.blocked(k, now))) return Response.json({ error: '로그인 실패가 많습니다. 10분 뒤에 다시 시도하세요' }, { status: 429 });
+    const a = await logIn(this.ctx.storage, nick, password);
+    if (!a) {
+      for (const k of keys) this.fails.fail(k, now);
+      return Response.json({ error: '닉네임 또는 비밀번호가 맞지 않습니다' }, { status: 401 });
+    }
+    this.fails.clear(keys[0]);
+    return Response.json({ nick: a.nick, token: await makeToken(await this.key(), a, now) });
+  }
+
+  /**
+   * Called by the room (RPC) when someone connects: a valid token -> the account's nickname and profile id;
+   * a guest whose nickname belongs to an account -> "~" + nickname (one read); otherwise null (keep as is).
+   */
+  async identify(token: string, nick: string): Promise<{ nick: string; pub?: string } | null> {
+    if (token) {
+      const id = await verifyToken(await this.key(), token, Date.now());
+      if (id) return id;
+    }
+    if (NICK_RE.test(nick) && (await this.ctx.storage.get<Account>(accountKey(nick)))) return { nick: `~${nick}`.slice(0, 13) };
+    return null;
+  }
 
   private async load(): Promise<RoomInfo> {
     this.room ??= (await this.ctx.storage.get<RoomInfo>('room')) ?? { playing: false, seated: 0, freeSeats: NET.seats, spectators: 0 };
@@ -745,6 +807,12 @@ export class Lobby extends DurableObject<Env> {
       return Response.json((p && (await this.ctx.storage.get(profileKey(p)))) ?? null);
     }
     if (url.pathname === '/hof') return Response.json({ ...emptyHof(), ...((await this.ctx.storage.get<Hof>(HOF_KEY)) ?? {}) });
+    if (url.pathname === '/find') {
+      const n = (url.searchParams.get('n') ?? '').trim().slice(0, 13);
+      const p = n && (await this.ctx.storage.get<string>(nameKey(n)));
+      return Response.json((p && (await this.ctx.storage.get(profileKey(p)))) ?? null);
+    }
+    if (url.pathname.startsWith('/account/')) return this.account(req, url.pathname);
     const pair = new WebSocketPair();
     this.ctx.acceptWebSocket(pair[1]);
     pair[1].send(this.msg(await this.load()));

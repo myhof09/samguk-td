@@ -40,7 +40,7 @@ export function parseCredits(md: string): { required: Credit[]; thanks: Credit[]
       head.forEach((h, k) => (row[h] = c[k] ?? ''));
       const source = (row.source ?? '').split(' ')[0];
       const credit = { work: workOf(row, source), author: c[ai], source, license: c[li] };
-      if (/CC-BY/i.test(credit.license)) required.push(credit);
+      if (/CC-BY|OFL/i.test(credit.license)) required.push(credit); // OFL fonts: credited like CC-BY
       else if (/CC0/i.test(credit.license)) thanks.push(credit);
     }
     i = j - 1;
