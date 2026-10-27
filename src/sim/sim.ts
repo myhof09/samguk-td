@@ -44,7 +44,7 @@ export interface Enemy {
   tier: EnemyTier;
   category: Category;
   faction: number;
-  pace?: number; // speed factor of the round it came in (40-50 x1.1, 51-60 x1.2, 몽고군 61-70 x1.5); none = x1
+  pace?: number; // speed factor of the round it came in (40-50 x1.1, 51-60 x1.2, 몽고군 61-70 x1.5; 2-player x1.1 from 51); none = x1
   hp: number;
   maxHp: number;
   dist: number;
@@ -220,7 +220,7 @@ export function createSim(seed: number, mode: 2 | 4 = 2): SimState {
     round: 0,
     roundTick: 0,
     castleHp: BALANCE.castle.hp,
-    teams: per(newTeam),
+    teams: per(() => newTeam(mode)),
     units: [],
     enemies: [],
     nextId: 1,
@@ -251,8 +251,8 @@ export function createSim(seed: number, mode: 2 | 4 = 2): SimState {
   return s;
 }
 
-function newTeam(): Team {
-  return { coins: BALANCE.team.startCoins, coinFrac: 0, upgrades: [0, 0, 0] };
+function newTeam(mode: 2 | 4): Team {
+  return { coins: mode === 4 ? BALANCE.team.startCoins : BALANCE.duo.startCoins, coinFrac: 0, upgrades: [0, 0, 0] };
 }
 
 /**
@@ -443,6 +443,19 @@ export function roundPace(round: number): number {
   if (round >= BALANCE.mongol.from) return BALANCE.mongol.speedMult;
   for (const [from, to, k] of BALANCE.enemies.speedByRound) if (round >= from && round <= to) return k;
   return 1;
+}
+
+/** 2-player games: enemy HP factor of a round (BALANCE.duo.hpSteps; not for bosses). */
+export function duoHpMult(round: number): number {
+  let k = 1;
+  for (const [from, m] of BALANCE.duo.hpSteps) if (round >= from) k = m;
+  return k;
+}
+
+/** Speed factor of a round's enemies in a game (2-player games: x BALANCE.duo.speedMult from duo.speedFrom). */
+export function gamePace(s: { mode?: 4 }, round: number): number {
+  const k = roundPace(round);
+  return s.mode !== 4 && round >= BALANCE.duo.speedFrom ? k * BALANCE.duo.speedMult : k;
 }
 
 /** The round whose wave plan (counts, density, tier chances) a round uses: 몽고군 rounds mirror r - 10. */
@@ -819,7 +832,7 @@ function buildWave(s: SimState, round: number, main: Category): Spawn[] {
     tier,
     category,
     at,
-    hp: enemyMaxHp(round, tier),
+    hp: s.mode !== 4 && tier !== 'boss' ? Math.round(enemyMaxHp(round, tier) * duoHpMult(round)) : enemyMaxHp(round, tier), // 2-player: x duoHpMult
     coins: BALANCE.enemies.killCoins[tier],
     leak: BALANCE.castle.damageByEnemyTier[tier],
     share: 0,
@@ -894,7 +907,7 @@ function spawnOne(s: SimState, w: Spawn) {
       tier: w.tier,
       category: w.category,
       faction: s.faction,
-      ...(roundPace(s.round) !== 1 ? { pace: roundPace(s.round) } : {}),
+      ...(gamePace(s, s.round) !== 1 ? { pace: gamePace(s, s.round) } : {}),
       hp,
       maxHp: hp,
       dist: 0,

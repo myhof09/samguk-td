@@ -278,6 +278,16 @@ export const BALANCE = {
     centerFromFieldUnits: 15, // greedy bot fills the center line once its zone has this many units
   },
 
+  // 2-player games only (the 4-player map keeps team.startCoins and the plain enemy HP / speed): start gold, enemy HP x
+  // the last hpSteps entry reached (bosses excluded; on top of every other HP factor, 몽고군 included) and enemy speed
+  // x speedMult from round speedFrom (bosses included; on top of speedByRound / 몽고군)
+  duo: {
+    startCoins: 100,
+    hpSteps: [[21, 1.5], [41, 2.0], [61, 2.5]] as [number, number][],
+    speedFrom: 51,
+    speedMult: 1.1,
+  },
+
   // the 4-player co-op map (src/map4): each zone's wave = the full 2-player per-side wave (waveShare 1: same counts, HP,
   // tier chances, clumps); boss rounds: one boss per zone (4), each 50% of the 2-player boss's HP, walking its zone's
   // 1.5 laps then the shared road (castle damage 30 each), its player's reward; each player's round income: allowance (2-player: rounds.allowanceBase)

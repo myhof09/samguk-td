@@ -1,7 +1,7 @@
 // Dense waves: more, smaller enemies in clumps; each wave's total HP, kill coins and leak damage unchanged.
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../config/balance';
-import { createSim, enemyMaxHp, isBossRound, splitInt, step, TPS, waveDensity, type SimState } from '../src/sim';
+import { createSim, duoHpMult, enemyMaxHp, isBossRound, splitInt, step, TPS, waveDensity, type SimState } from '../src/sim';
 
 /** One step with the castle kept alive (no units in these tests). */
 function live(s: SimState) {
@@ -51,7 +51,7 @@ describe('dense waves', () => {
       for (const c of clumps.values()) {
         const t = c[0].tier;
         expect(c.every((w) => w.tier === t && w.category === c[0].category)).toBe(true);
-        expect(c.reduce((a, w) => a + w.hp, 0)).toBe(enemyMaxHp(round, t));
+        expect(c.reduce((a, w) => a + w.hp, 0)).toBe(Math.round(enemyMaxHp(round, t) * duoHpMult(round))); // 2-player game
         expect(c.reduce((a, w) => a + w.coins, 0)).toBe(BALANCE.enemies.killCoins[t]);
         // castle damage is not split: every enemy of the clump deals its tier's full amount
         expect(c.every((w) => w.leak === BALANCE.castle.damageByEnemyTier[t])).toBe(true);

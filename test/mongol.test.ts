@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../config/balance';
 import { addGame, emptyProfile, gameRecords, type EndPlayer, type GameSummary } from '../src/net/records';
-import { createSim, enemyMaxHp, enemySpeed, killEnemyForTest, roundPace, step, TPS, type SimEvent, type SimState } from '../src/sim';
+import { createSim, enemyMaxHp, enemySpeed, gamePace, killEnemyForTest, roundPace, step, TPS, type SimEvent, type SimState } from '../src/sim';
 
 const M = BALANCE.mongol;
 
@@ -49,8 +49,10 @@ describe('몽고군 rounds 61-70', () => {
       const s = at(r);
       spawnAll(s);
       const e = s.enemies[0];
-      expect(e.pace ?? 1).toBe(k);
-      expect(enemySpeed(e) * TPS).toBeCloseTo(BALANCE.enemies.speed[e.tier] * k, 9);
+      const kk = r >= BALANCE.duo.speedFrom ? k * BALANCE.duo.speedMult : k; // 2-player game: x1.1 from 51
+      expect(e.pace ?? 1).toBeCloseTo(kk, 9);
+      expect(gamePace(s, r)).toBeCloseTo(kk, 9);
+      expect(enemySpeed(e) * TPS).toBeCloseTo(BALANCE.enemies.speed[e.tier] * kk, 9);
     }
   });
 
@@ -58,8 +60,8 @@ describe('몽고군 rounds 61-70', () => {
     const s = at(62);
     spawnAll(s);
     const e = s.enemies.find((x) => x.tier === 'normal' && x.slowTicks === 0)!;
-    expect(e.pace).toBe(1.5);
-    expect(enemySpeed(e) * TPS).toBeCloseTo(BALANCE.enemies.speed.normal * 1.5, 9);
+    expect(e.pace).toBeCloseTo(1.5 * BALANCE.duo.speedMult, 9); // 2-player game
+    expect(enemySpeed(e) * TPS).toBeCloseTo(BALANCE.enemies.speed.normal * 1.5 * BALANCE.duo.speedMult, 9);
     const d0 = e.dist;
     step(s);
     expect(e.dist - d0).toBeCloseTo(enemySpeed(e), 9);
@@ -93,7 +95,7 @@ describe('몽고군 rounds 61-70', () => {
     expect(s.wave.length).toBe(1);
     spawnAll(s);
     const boss = s.enemies.find((e) => e.tier === 'boss')!;
-    expect(boss.pace).toBe(1.5);
+    expect(boss.pace).toBeCloseTo(1.5 * BALANCE.duo.speedMult, 9);
     expect(boss.maxHp).toBe(enemyMaxHp(70, 'boss') * 2);
     const ev = killEnemyForTest(s, 1, boss);
     expect(ev.some((e) => e.e === 'reward')).toBe(false);

@@ -1,0 +1,64 @@
+// 2-player games only: start gold 100, enemy HP x1.5 / x2 / x2.5 from rounds 21 / 41 / 61 (not bosses), enemy speed
+// x1.1 from round 51 (bosses too). The 4-player map keeps 25 gold and the plain HP / speed.
+import { describe, expect, it } from 'vitest';
+import { BALANCE } from '../config/balance';
+import { createSim, duoHpMult, enemyMaxHp, gamePace, roundPace, step, TPS, waveDensity, type SimState } from '../src/sim';
+
+/** The wave the sim built for `round` (castle kept alive, no units). */
+function nextWave(mode: 2 | 4, round: number) {
+  const s = createSim(77, mode);
+  while (s.round < round - 1 || s.phase === 'prep') {
+    step(s);
+    s.castleHp = BALANCE.castle.hp;
+    if (s.phase === 'lost') s.phase = 'running';
+  }
+  return s.nextWave;
+}
+
+/** Each clump's (one base enemy's) total HP. */
+function clumpHp(wave: SimState['nextWave']) {
+  const interval = Math.round(BALANCE.rounds.spawnIntervalSeconds * TPS);
+  const by = new Map<number, { tier: string; hp: number }>();
+  for (const w of wave) {
+    const k = Math.floor(w.at / interval);
+    const c = by.get(k) ?? { tier: w.tier, hp: 0 };
+    c.hp += w.hp;
+    by.set(k, c);
+  }
+  return [...by.values()];
+}
+
+describe('2인용 rules', () => {
+  it('start gold: 2-player 100, 4-player 25', () => {
+    expect(createSim(1).teams.map((t) => t.coins)).toEqual([100, 100]);
+    expect(createSim(1, 4).teams.map((t) => t.coins)).toEqual([25, 25, 25, 25]);
+  });
+
+  it('HP steps: x1 to 20, x1.5 21-40, x2 41-60, x2.5 61+', () => {
+    expect([1, 20, 21, 40, 41, 60, 61, 70].map(duoHpMult)).toEqual([1, 1, 1.5, 1.5, 2, 2, 2.5, 2.5]);
+  });
+
+  it('speed: 2-player x1.1 from 51 on top of the round pace; 4-player the plain pace', () => {
+    const two = createSim(1);
+    const four = createSim(1, 4);
+    for (const r of [40, 50, 51, 60, 61, 70]) {
+      expect(gamePace(two, r)).toBeCloseTo(roundPace(r) * (r >= 51 ? BALANCE.duo.speedMult : 1), 9);
+      expect(gamePace(four, r)).toBe(roundPace(r));
+    }
+  });
+
+  it('round 22 wave: 2-player clumps x1.5 HP, 4-player plain', () => {
+    expect(waveDensity(22)).toBeGreaterThan(1);
+    for (const [mode, k] of [[2, 1.5], [4, 1]] as const) {
+      const clumps = clumpHp(nextWave(mode, 22));
+      expect(clumps.length).toBeGreaterThan(0);
+      for (const c of clumps) expect(c.hp).toBe(Math.round(enemyMaxHp(22, c.tier as 'normal') * k));
+    }
+  });
+
+  it('round 30 boss: 2-player boss HP unchanged', () => {
+    const w = nextWave(2, 30);
+    expect(w.length).toBe(1);
+    expect(w[0].hp).toBe(enemyMaxHp(30, 'boss'));
+  });
+});
