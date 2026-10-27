@@ -1,8 +1,9 @@
 """Title fonts, subset to the glyphs the title screen uses (small downloads), written as WOFF to src/assets/fonts/.
     python subset.py
-Korean title and button labels: KCC안중근체 (OFL, 한국저작권위원회) when art/fonts/src/ holds its file (any *.ttf / *.otf
-whose name contains "KCC" or "안중근"), else Nanum Brush Script (OFL) as a stand-in. 三國志: Yuji Boku (OFL), a brush
-font that has the traditional 國 (KCC안중근체 is used for them too if it has all three).
+"삼국지" and the parentheses of the title, and the title buttons: KCC안중근체 (OFL, 한국저작권위원회) when
+art/fonts/src/ holds its file (a *.ttf / *.otf whose name contains "KCC" or "안중근"; the TTF first), else Nanum Brush
+Script (OFL) as a stand-in. 三國志: KCC안중근체 if it has all three, else Yuji Boku (OFL, has the traditional 國).
+"랜덤타워디펜스" is in the normal UI font.
 Sources (not committed, art/fonts/src/): see docs/credits.md.
 """
 import glob, os
@@ -14,12 +15,13 @@ SRC = os.path.join(HERE, "src")
 OUT = os.path.join(os.path.dirname(os.path.dirname(HERE)), "src", "assets", "fonts")
 
 # every Korean string the title screen draws in the title font (labels change here and in src/game/title.ts together)
-KOREAN = "삼국지랜덤타워디펜스() 출진회원가입로그인아웃기록지게임방법크레딧설정닫기명예의전당내검색평균피해량최고도달라운드클리어횟수"
+KOREAN = "삼국지() 출진회원가입/로그인기록지게임방법크레딧설정"
 HANJA = "三國志"
 
 
 def korean_source():
     kcc = [f for f in glob.glob(os.path.join(SRC, "*")) if f.lower().endswith((".ttf", ".otf")) and ("kcc" in os.path.basename(f).lower() or "안중근" in os.path.basename(f))]
+    kcc.sort(key=lambda f: not f.lower().endswith(".ttf"))  # the TTF before the OTF
     if kcc:
         return kcc[0], "KCC안중근체"
     return os.path.join(SRC, "nanumbrushscript_NanumBrushScript-Regular.ttf"), "Nanum Brush Script (임시)"

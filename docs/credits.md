@@ -132,12 +132,13 @@ modified version); the fonts are not sold. Checked 2026-10-27.
 
 | Work | Author | Source | License | Used for |
 |---|---|---|---|---|
-| Yuji Boku | The Yuji Project Authors (Kinuta Font Factory) | github.com/google/fonts/tree/main/ofl/yujiboku | OFL 1.1 | 三國志 in the title (has the traditional 國) |
-| Nanum Brush Script (나눔손글씨 붓) | NAVER Corporation | github.com/google/fonts/tree/main/ofl/nanumbrushscript | OFL 1.1 | Korean title and title buttons, until KCC안중근체 is added |
+| KCC안중근체 (KCC-Ahnjunggeun) | 한국저작권위원회 (Korea Copyright Commission) | gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13214025&menuNo=200023 | OFL (출처표시: 한국저작권위원회 공유마당) | "삼국지( )" in the title, the title buttons |
+| Yuji Boku | The Yuji Project Authors (Kinuta Font Factory) | github.com/google/fonts/tree/main/ofl/yujiboku | OFL 1.1 | 三國志 in the title (KCC안중근체 has no 三 國 志) |
 
-**KCC안중근체** (한국저작권위원회): the planned title font. Official source: 공유마당
-gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13214025&menuNo=200023 (also listed on 공공누리 kogl.or.kr), license
-OFL (commercial use and changes allowed, 출처표시 required). It has no 三 國 志 test yet (file not downloaded): the
-official download asks for a usage agreement and a short survey (age group, visit purpose) first, which was left to
-the user. Once its TTF is in `art/fonts/src/`, `python art/fonts/subset.py` uses it for the Korean title, and its
-credit row (Work: KCC안중근체, Author: 한국저작권위원회, License: OFL) goes in the table above.
+**KCC안중근체:** based on 안중근 의사's handwriting (〈장부가〉 manuscript), made and distributed by 한국저작권위원회.
+The official 공유마당 page and the 공공누리 listing (kogl.or.kr) give the license as OFL: free use, commercial use and
+changes allowed, the font file itself not sold, the source credited (출처표시). The file's own name table only says
+"© 2019 Korea Copyright Commission. All rights reserved." (no license field); the OFL terms are from the official
+listings. The user downloaded the font from the official page (usage agreement and survey) on 2026-10-27; the
+Windows TTF is the source of the subset. "랜덤타워디펜스" is in the normal UI font. Nanum Brush Script, the stand-in
+before the KCC font arrived, is no longer used.

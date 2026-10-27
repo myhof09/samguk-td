@@ -1459,12 +1459,12 @@ ul.credits li {
 
 /* ------------------------------------------------------------------ 대문 (title screen) */
 @font-face {
-  font-family: 'TitleKo'; /* KCC안중근체 when its file is in art/fonts/src (art/fonts/subset.py), else Nanum Brush Script */
+  font-family: 'TitleKo'; /* KCC안중근체 (art/fonts/subset.py): 삼국지, the parentheses, the title buttons */
   src: url('./assets/fonts/title-ko.woff') format('woff');
   font-display: swap;
 }
 @font-face {
-  font-family: 'TitleHanja'; /* 三國志: Yuji Boku (has the traditional 國) */
+  font-family: 'TitleHanja'; /* 三國志: Yuji Boku (KCC안중근체 has no 三 國 志) */
   src: url('./assets/fonts/title-hanja.woff') format('woff');
   font-display: swap;
 }
@@ -1532,8 +1532,12 @@ ul.credits li {
   padding: 0 0.04em;
 }
 #title .ttitle .tsub {
-  font-size: clamp(34px, 6.4vw, 72px);
-  letter-spacing: 0.04em;
+  /* the normal UI font (the body's), heavy, in the same gold */
+  font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif;
+  font-weight: 900;
+  font-size: clamp(28px, 5.2vw, 58px);
+  letter-spacing: 0.08em;
+  -webkit-text-stroke-width: 1px;
 }
 #title .tbtns {
   display: grid;

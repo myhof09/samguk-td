@@ -135,7 +135,7 @@ export function mountTitle(server: string, onEnter: () => void) {
     root.innerHTML = `
       <div class="tmist"></div><div class="tmist b"></div>
       <div class="tbox">
-        <h1 class="ttitle"><span class="tk">삼국지(</span><span class="th">三國志</span><span class="tk">)</span><br><span class="tk tsub">랜덤타워디펜스</span></h1>
+        <h1 class="ttitle"><span class="tk">삼국지(</span><span class="th">三國志</span><span class="tk">)</span><br><span class="tsub">랜덤타워디펜스</span></h1>
         <div class="tbtns">
           <button class="tbtn main" id="tgo">출진</button>
           <button class="tbtn wide" id="tacct">${a ? `<span class="tnick">${esc(a.nick)}</span>` : '회원가입 / 로그인'}</button>
