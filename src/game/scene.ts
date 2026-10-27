@@ -316,6 +316,13 @@ export class GameScene extends Phaser.Scene {
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onMove(p));
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.onUp(p));
     this.input.on('gameout', () => this.cancelPress());
+    // 4-player map: the mouse wheel scrolls the view over the whole map (Shift + wheel: sideways; touchpads both ways)
+    this.input.on('wheel', (p: Phaser.Input.Pointer, _o: unknown, dx: number, dy: number) => {
+      if (!MODE4) return;
+      const cam = this.cameras.main;
+      const [mx, my] = p.event.shiftKey && !dx ? [dy, 0] : [dx, dy];
+      this.scrollCam(cam.scrollX + mx / cam.zoom, cam.scrollY + my / cam.zoom);
+    });
     this.vfx = new Vfx(this);
     this.sounds = new SoundDirector(this.client);
     this.skillFx = new SkillFx(this.vfx, { px, py, unit: (id) => this.unitFx(id), lead: (id, ms) => this.leadAt(id, ms) });
@@ -480,6 +487,14 @@ export class GameScene extends Phaser.Scene {
     if (there) this.press = { unit: there.id, x: p.x, y: p.y, dragging: false };
   }
 
+  /** 4-player map: move the camera, keeping the view's center over the map. */
+  private scrollCam(sx: number, sy: number) {
+    const cam = this.cameras.main;
+    const hw = cam.width / 2 / cam.zoom;
+    const hh = cam.height / 2 / cam.zoom;
+    cam.setScroll(Math.max(0, Math.min(WORLD_W, sx + hw)) - hw, Math.max(0, Math.min(WORLD_H, sy + hh)) - hh);
+  }
+
   private onMove(p: Phaser.Input.Pointer) {
     const pan = this.pan;
     if (pan && !this.press && p.isDown) {
@@ -488,13 +503,8 @@ export class GameScene extends Phaser.Scene {
         this.input.setDefaultCursor('grabbing');
       }
       if (pan.on) {
-        // keep the view's center over the map
-        const cam = this.cameras.main;
-        const hw = cam.width / 2 / cam.zoom;
-        const hh = cam.height / 2 / cam.zoom;
-        const cx = Math.max(0, Math.min(WORLD_W, pan.sx + hw - (p.x - pan.x) / cam.zoom));
-        const cy = Math.max(0, Math.min(WORLD_H, pan.sy + hh - (p.y - pan.y) / cam.zoom));
-        cam.setScroll(cx - hw, cy - hh);
+        const z = this.cameras.main.zoom;
+        this.scrollCam(pan.sx - (p.x - pan.x) / z, pan.sy - (p.y - pan.y) / z);
       }
       return;
     }
