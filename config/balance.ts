@@ -164,9 +164,17 @@ export const BALANCE = {
     chengong: { splash: 1.6, mult: 1.35 }, // 진궁: wider splash
   },
 
-  // 진영 시너지: N generals of one kingdom on a player's field (N >= from) -> each of them hits N x perGeneral harder
-  // (5 -> +5%, 6 -> +6%, ...). Units, not names: two of the same general count twice.
-  synergy: { from: 5, perGeneral: 0.01, kingdoms: ['위', '촉', '오', '군웅'] },
+  // 진영 시너지: N generals of one kingdom on a player's field (N >= from, units not names) -> EVERY unit on the map
+  // (both players, soldiers too) gets the kingdom's bonus, N x perGeneral (5 -> 5%, 9 -> 9%); two players' bonuses of
+  // one kingdom add up. All four are worth about +N% damage:
+  //   촉 공격력 +N% · 위 공격 속도 +N% · 오 스킬 쿨다운 N% 빠름 + 확률 스킬 발동률 x(1+N%) · 군웅 N% 확률로 치명타 x2
+  synergy: {
+    from: 5,
+    perGeneral: 0.01,
+    kingdoms: ['위', '촉', '오', '군웅'],
+    effect: { 촉: 'atk', 위: 'speed', 오: 'skill', 군웅: 'crit' } as Record<string, 'atk' | 'speed' | 'skill' | 'crit'>,
+    critMult: 2,
+  },
 
   upgrades: {
     // tier groups: 0 = normal/skilled/elite, 1 = rare/legend, 2 = ancient

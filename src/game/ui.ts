@@ -631,17 +631,19 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
 
   // ---------------- refresh
   const chip = (label: string, value: string, cls = '') => `<span class="chip"><i>${label}</i><b class="${cls}">${value}</b></span>`;
-  // 진영 시너지 in effect (5+ generals of one kingdom on a field): a player sees their own, solo / spectators both teams
+  // 진영 시너지 in effect (5+ generals of one kingdom on a player's field): every unit on the map gets it, so both
+  // players see every active one, with whose field it comes from
+  const SYN_LABEL: Record<string, string> = { atk: '공격', speed: '공속', skill: '스킬', crit: '치명' };
   const synergyChips = (s: Client['sim']) => {
     const S = BALANCE.synergy;
-    const teams: (0 | 1)[] = client.net && !client.spectating ? [client.team] : [0, 1];
     let out = '';
-    for (const t of teams)
+    for (const t of [0, 1] as const)
       for (const k of S.kingdoms) {
         const n = kingdomCount(s, t, k);
         if (n < S.from) continue;
-        const who = teams.length > 1 ? (t ? '청군 ' : '홍군 ') : '';
-        out += `<span class="chip synchip"><i>${who}${k} 진영 보너스</i><b>공격 +${Math.round(n * S.perGeneral * 100)}%</b><small>${n}명</small></span>`;
+        const pct = Math.round(n * S.perGeneral * 100);
+        const what = S.effect[k] === 'crit' ? `치명 ${pct}%` : `${SYN_LABEL[S.effect[k]]} +${pct}%`;
+        out += `<span class="chip synchip" title="${t ? '청군' : '홍군'} 필드의 ${k} 장수 ${n}명: 맵의 모든 유닛에 적용"><i>${k} 진영 보너스</i><b>${what}</b><small>${t ? '청' : '홍'} ${n}명</small></span>`;
       }
     return out;
   };

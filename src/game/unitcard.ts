@@ -45,7 +45,9 @@ function synergyRow(s: SimState, u: Unit, d: UnitDef): string {
   if (!d.faction || !S.kingdoms.includes(d.faction)) return '';
   const n = kingdomCount(s, u.team, d.faction);
   const on = n >= S.from;
-  return `<div class="usyn ${on ? 'on' : ''}">${esc(d.faction)} 시너지: 필드 ${n}명${on ? ` → 공격력 +${Math.round(n * S.perGeneral * 100)}%` : ` (${S.from}명부터)`}</div>`;
+  const pct = Math.round(n * S.perGeneral * 100);
+  const what = { atk: `공격력 +${pct}%`, speed: `공격 속도 +${pct}%`, skill: `스킬 쿨다운·발동률 +${pct}%`, crit: `치명타 ${pct}% (${S.critMult}배)` }[S.effect[d.faction]];
+  return `<div class="usyn ${on ? 'on' : ''}">${esc(d.faction)} 시너지: 필드 ${n}명${on ? ` → 맵 전체 ${what}` : ` (${S.from}명부터)`}</div>`;
 }
 
 /** ★ per tier (일반 1 … 전설 5), 고대 = crown. */

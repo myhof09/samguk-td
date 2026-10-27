@@ -1,10 +1,13 @@
-// 진영 시너지: 5+ generals of one kingdom on a player's field -> each of them +N% attack (N = the count).
+// 진영 시너지: 5+ generals of one kingdom on a player's field -> every unit on the map (both players) gets the
+// kingdom's bonus, N% (N = the count): 촉 attack, 위 attack speed, 오 skills, 군웅 crits. Two players' add up.
 import { describe, expect, it } from 'vitest';
 import { BALANCE, GENERALS } from '../config/balance';
-import { createSim, getDef, kingdomBonus, kingdomCount, type SimState } from '../src/sim';
+import { cellPos, cooldownTicks, createSim, GEO, getDef, kingdomCount, pointAt, step, synergy, type Enemy, type SimEvent, type SimState } from '../src/sim';
 
 const put = (s: SimState, name: string, cell: number, team: 0 | 1 = 0) =>
-  s.units.push({ id: s.nextId++, team, def: `g:${name}`, cell, slot: -1, cooldown: 0, born: 0 });
+  s.units.push({ id: s.nextId++, team, def: `g:${name}`, cell, slot: -1, cooldown: 999, born: 0 });
+const SHU = ['유비', '장비', '조운', '관우', '제갈량', '마초', '강유'];
+const WEI = ['조조', '하후돈', '허저', '전위', '장합', '서황'];
 
 describe('진영 시너지', () => {
   it('every general of the Three Kingdoms has a kingdom (이순신: 조선)', () => {
@@ -13,25 +16,54 @@ describe('진영 시너지', () => {
     expect(getDef('g:조조').faction).toBe('위');
   });
 
-  it('nothing below 5; from 5 each general of that kingdom +N%; others and soldiers unaffected', () => {
+  it('nothing below 5; from 5 the kingdom effect at N%; both players add up; barracks do not count', () => {
     const s = createSim(1);
-    const wei = ['조조', '하후돈', '허저', '전위', '장합', '서황', '하후연'];
-    for (let i = 0; i < 4; i++) put(s, wei[i], i);
-    put(s, '유비', 10); // 촉
-    s.units.push({ id: s.nextId++, team: 0, def: 's:sword:2', cell: 11, slot: -1, cooldown: 0, born: 0 });
-    const def = getDef('g:조조');
-    expect(kingdomCount(s, 0, '위')).toBe(4);
-    expect(kingdomBonus(s, 0, def)).toBe(0);
-    put(s, wei[4], 4);
-    expect(kingdomBonus(s, 0, def)).toBeCloseTo(5 * BALANCE.synergy.perGeneral, 9);
-    put(s, wei[5], 5);
-    put(s, wei[6], 6);
-    expect(kingdomBonus(s, 0, def)).toBeCloseTo(0.07, 9);
-    expect(kingdomBonus(s, 0, getDef('g:유비'))).toBe(0);
-    expect(kingdomBonus(s, 0, getDef('s:sword:2'))).toBe(0);
-    // the other player's field does not count, nor do units in the barracks
-    expect(kingdomBonus(s, 1, def)).toBe(0);
-    s.units.push({ id: s.nextId++, team: 1, def: 'g:조조', cell: -1, slot: 0, cooldown: 0, born: 0 });
-    expect(kingdomCount(s, 1, '위')).toBe(0);
+    for (let i = 0; i < 4; i++) put(s, SHU[i], i);
+    expect(synergy(s).atk).toBe(0);
+    put(s, SHU[4], 4);
+    expect(synergy(s).atk).toBeCloseTo(0.05, 9);
+    for (let i = 0; i < 6; i++) put(s, WEI[i], i, 1); // the other player: 6 위
+    expect(synergy(s)).toEqual({ atk: expect.closeTo(0.05, 9), speed: expect.closeTo(0.06, 9), skill: 0, crit: 0 });
+    for (let i = 0; i < 5; i++) put(s, SHU[i], 10 + i, 1); // 5 촉 on the other field too: adds up
+    expect(synergy(s).atk).toBeCloseTo(0.1, 9);
+    s.units.push({ id: s.nextId++, team: 0, def: 'g:조조', cell: -1, slot: 0, cooldown: 0, born: 0 });
+    expect(kingdomCount(s, 0, '위')).toBe(0);
+  });
+
+  it('it reaches every unit on the map: a soldier of the other player hits 5% harder with my 5 촉', () => {
+    const hit = (withShu: boolean) => {
+      const s = createSim(2);
+      s.phase = 'running';
+      s.round = 3;
+      s.roundTick = 400;
+      s.wave = [];
+      s.nextWave = [];
+      if (withShu) for (let i = 0; i < 5; i++) put(s, SHU[i], 20 + i);
+      s.units.push({ id: s.nextId++, team: 1, def: 's:bow:0', cell: 7, slot: -1, cooldown: 0, born: 0 });
+      const q = cellPos(GEO, 1, 7);
+      let d = 0;
+      for (; d < GEO.paths[1].length; d += 0.05) {
+        const p = pointAt(GEO.paths[1], d);
+        if (Math.hypot(p.x - q.x, p.y - q.y) < 2) break;
+      }
+      const p = pointAt(GEO.paths[1], d);
+      const e: Enemy = { id: s.nextId++, side: 1, tier: 'normal', category: 'sword', faction: 0, hp: 1e9, maxHp: 1e9, dist: d, x: p.x, y: p.y, area: p.area, slowTicks: 1e6, slow: 1 };
+      s.enemies.push(e);
+      const ev: SimEvent[] = [];
+      for (let i = 0; i < 2; i++) ev.push(...step(s));
+      return (ev.find((x) => x.e === 'dmg' && x.enemy === e.id) as Extract<SimEvent, { e: 'dmg' }>).amount;
+    };
+    expect(hit(true) / hit(false)).toBeCloseTo(1.05, 2);
+  });
+
+  it('위 speeds every attack up; 군웅 crits come in at their chance', () => {
+    const s = createSim(3);
+    for (let i = 0; i < 6; i++) put(s, WEI[i], i);
+    expect(synergy(s).speed).toBeCloseTo(0.06, 9);
+    expect(cooldownTicks(getDef('s:sword:0'))).toBeGreaterThan(1);
+    const q = createSim(4);
+    for (const [i, n] of ['여포', '안량', '공손찬', '화웅', '고순', '장수', '문추', '마등', '장임'].entries()) put(q, n, i);
+    expect(synergy(q).crit).toBeCloseTo(0.09, 9);
+    expect(BALANCE.synergy.critMult).toBe(2);
   });
 });

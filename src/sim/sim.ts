@@ -898,12 +898,28 @@ export function kingdomCount(s: SimState, team: TeamId, faction: string): number
   return n;
 }
 
-/** 진영 시너지: the attack bonus of a general from its kingdom's count on the field (0 below BALANCE.synergy.from). */
-export function kingdomBonus(s: SimState, team: TeamId, def: UnitDef): number {
+export interface Synergy {
+  atk: number; // 촉: + attack
+  speed: number; // 위: + attack speed
+  skill: number; // 오: active skills come back this much faster, proc chances x (1 + skill)
+  crit: number; // 군웅: chance of a x critMult hit
+}
+
+/** 진영 시너지 in effect on the map: each player's kingdoms with BALANCE.synergy.from+ generals on the field (added up). */
+export function synergy(s: SimState): Synergy {
   const S = BALANCE.synergy;
-  if (!def.faction || !S.kingdoms.includes(def.faction)) return 0;
-  const n = kingdomCount(s, team, def.faction);
-  return n >= S.from ? n * S.perGeneral : 0;
+  const out: Synergy = { atk: 0, speed: 0, skill: 0, crit: 0 };
+  for (const team of [0, 1] as const)
+    for (const k of S.kingdoms) {
+      const n = kingdomCount(s, team, k);
+      if (n >= S.from) out[S.effect[k]] += n * S.perGeneral;
+    }
+  return out;
+}
+
+/** A proc chance with 오's synergy. */
+function procChance(s: SimState, chance: number): number {
+  return Math.min(1, chance * (1 + synergy(s).skill));
 }
 
 /** 손권 on the field in this unit's zone (the left / right half, or the center line). */
@@ -932,7 +948,7 @@ function hitBase(s: SimState, u: Unit, def: UnitDef): number {
   if (def.skill === 'pangde') m *= 1 + SK.pangde.base + SK.pangde.max * Math.max(0, 1 - s.castleHp / BALANCE.castle.hp);
   if (def.skill === 'huaxiong' && u.stackTarget === -s.round) m *= 1 + Math.min(SK.huaxiong.max, SK.huaxiong.perKill * (u.stacks ?? 0));
   if (def.category === 'bow' && sunquanZone(s, u)) m *= 1 + SK.sunquan.bowBonus;
-  m *= 1 + kingdomBonus(s, u.team, def);
+  m *= 1 + synergy(s).atk; // 촉
   return unitAttack(s, u, def) * m;
 }
 
@@ -1274,7 +1290,7 @@ function castActive(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
       break;
     }
   }
-  if (cast) u.skillCd = secs(cfg.cooldown);
+  if (cast) u.skillCd = Math.max(1, Math.round(secs(cfg.cooldown) / (1 + synergy(s).skill))); // 오
 }
 
 /** Enemies within `width` of the line from (x, y) through t, up to `len` tiles from (x, y). */
@@ -1318,6 +1334,8 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
   if (def.skill === 'weiyan') target = inRange.reduce((a, e) => (e.hp > a.hp ? e : a));
   u.cooldown = cooldownTicks(def, u);
   if (xunyuNear(s, u)) u.cooldown = Math.max(1, Math.round(u.cooldown / (1 + SK.xunyu.haste))); // 순욱
+  const syn = synergy(s);
+  if (syn.speed) u.cooldown = Math.max(1, Math.round(u.cooldown / (1 + syn.speed))); // 위
   const base = hitBase(s, u, def);
   ev.push({ e: 'shot', unit: u.id, enemy: target.id, x0: pos.x, y0: pos.y, x1: target.x, y1: target.y, category: def.category });
 
@@ -1367,7 +1385,7 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
     case 'sunce':
     case 'huangzhong': {
       const c = def.skill === 'sunce' ? SK.sunce : SK.huangzhong;
-      if (rand(s) < c.chance) {
+      if (rand(s) < procChance(s, c.chance)) {
         crit = true;
         main = c.mult;
         ev.push({ e: 'skill', unit: u.id, id: def.skill, x: target.x, y: target.y, pts: [pos.x, pos.y] });
@@ -1389,6 +1407,10 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
   }
   const alive = new Set(victims.filter(([e]) => e.hp > 0).map(([e]) => e));
   const firstHit = def.skill === 'madai' && !(target.hitBy ?? []).includes(u.id);
+  if (!crit && syn.crit > 0 && rand(s) < syn.crit) {
+    crit = true; // 군웅
+    main *= BALANCE.synergy.critMult;
+  }
   const times = def.skill === 'dianwei' ? SK.dianwei.hits : 1;
   for (const [e, k] of victims) {
     for (let i = 0; i < times; i++) hit(s, u, def, base, e, k * versus(u, def, e) * (e === target ? main : 1) * (i > 0 ? SK.dianwei.second : 1), crit && e === target, ev);
@@ -1447,25 +1469,25 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
       }
       break;
     case 'mateng':
-      if (rand(s) < SK.mateng.chance && target.hp > 0) {
+      if (rand(s) < procChance(s, SK.mateng.chance) && target.hp > 0) {
         hit(s, u, def, base, target, versus(u, def, target), false, ev);
         ev.push({ e: 'skill', unit: u.id, id: 'mateng', x: target.x, y: target.y });
       }
       break;
     case 'ganning':
-      if (rand(s) < SK.ganning.chance && target.hp > 0) {
+      if (rand(s) < procChance(s, SK.ganning.chance) && target.hp > 0) {
         applyControl(target, 1, secs(SK.ganning.seconds), ev, 'stun');
         ev.push({ e: 'skill', unit: u.id, id: 'ganning', x: target.x, y: target.y });
       }
       break;
     case 'xuhuang':
-      if (rand(s) < SK.xuhuang.chance && target.hp > 0) {
+      if (rand(s) < procChance(s, SK.xuhuang.chance) && target.hp > 0) {
         target.breakTicks = secs(SK.xuhuang.seconds);
         ev.push({ e: 'skill', unit: u.id, id: 'xuhuang', x: target.x, y: target.y });
       }
       break;
     case 'luxun':
-      if (rand(s) < SK.luxun.chance) {
+      if (rand(s) < procChance(s, SK.luxun.chance)) {
         const chain: Enemy[] = [];
         let at: Enemy = target;
         if (target.hp > 0) chain.push(target);
