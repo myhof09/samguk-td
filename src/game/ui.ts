@@ -4,6 +4,7 @@
 // help windows. Developer controls only with ?dev=1. Reads sim state, sends commands through the client.
 
 import { mountAnnouncer } from './announce';
+import { drawPortrait, ICON, unitCardHtml } from './unitcard';
 import { BALANCE, CATEGORIES, type Category } from '../../config/balance';
 import {
   barracksOf,
@@ -13,7 +14,6 @@ import {
   centerCount,
   isCenterCell,
   isLocked,
-  cooldownTicks,
   counterIndex,
   getDef,
   isBossRound,
@@ -21,8 +21,6 @@ import {
   mergeSets,
   ticksLeft,
   TPS,
-  unitAttack,
-  unitRange,
   upgradeCost,
   refundValue,
   type Seat,
@@ -32,7 +30,6 @@ import {
 import { NET, SEAT_NAMES } from '../net/protocol';
 import type { ChatPanel } from './chat';
 import type { Client } from './client';
-import { GENERAL_INFO } from './generalInfo';
 import { requestMerge } from './merge';
 import { prefs, savePrefs } from './prefs';
 import { CATEGORY_KO, TIER_KO } from './scene';
@@ -232,12 +229,29 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
 
   const card = el('div', 'infocard hanji');
   const cardText = el('div', 'cardtext');
-  const selRow = el('div', 'rowx selrow');
-  const mergeBtn = el('button', 'wbtn');
-  const keepBtn = el('button', 'wbtn', '잠금 (L)');
+  const selRow = el('div', 'selrow');
+  // selected unit: a portrait in the tier color (src/game/unitcard.ts), action buttons with icons and small hotkeys
+  const portrait = el('div', 'uportrait');
+  const portraitCanvas = el('canvas');
+  portraitCanvas.width = portraitCanvas.height = 176; // 2x of the 88 px frame (sharp when the stage scales up)
+  portrait.append(portraitCanvas);
+  let portraitDef = '';
+  const actBtn = (icon: string, key: string) => {
+    const b = el('button', 'wbtn ubtn');
+    b.dataset.icon = icon;
+    b.dataset.key = key;
+    return b;
+  };
+  const setAct = (b: HTMLButtonElement, label: string) => {
+    const html = `${b.dataset.icon}<span>${label}</span><kbd>${b.dataset.key}</kbd>`;
+    if (b.innerHTML !== html) b.innerHTML = html;
+  };
+  const mergeBtn = actBtn(ICON.merge, 'M');
+  const keepBtn = actBtn(ICON.lock, 'L');
   keepBtn.title = '잠긴 유닛은 합성 재료로 쓰이지 않아요 (수동·자동 모두)';
-  const sellBtn = el('button', 'wbtn');
-  const storeBtn = el('button', 'wbtn', '병영으로 (B)');
+  const sellBtn = actBtn(ICON.sell, 'S');
+  const storeBtn = actBtn(ICON.store, 'B');
+  setAct(storeBtn, '병영으로');
   selRow.append(mergeBtn, keepBtn, sellBtn, storeBtn);
   // collapsible (the wave / event lines): a small tab stays; a selected unit always shows
   const cardToggle = el('button', 'cardtoggle');
@@ -246,7 +260,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     prefs.infoOpen = !prefs.infoOpen;
     savePrefs();
   };
-  card.append(cardToggle, cardText, selRow);
+  card.append(cardToggle, portrait, cardText, selRow);
 
   // ---------------- other team: compact box; chat above it
   const other = el('div', 'otherbox wood');
@@ -682,21 +696,19 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const mine = u.team === client.team && !spectating;
       const locked = isLocked(s, u);
       const lockLeft = locked ? Math.ceil(((u.lockUntil ?? 0) - s.tick) / TPS) : 0;
-      const atk = Math.round(unitAttack(s, u, d));
-      const cdSec = (cooldownTicks(d) / TPS).toFixed(2);
-      html =
-        `<b class="tier-${d.tier}">${TIER_KO[d.tier]} ${d.name}</b> ${catSpan(d.category)} · ${u.team === 0 ? 'A' : 'B'}팀 · 합성 가능 ${n}명 (같은 등급)${u.keep ? ' · 🔒 잠김' : ''}<br>` +
-        `공격력 ${fmtDmg(atk)} · 사거리 ${unitRange(d)} · 공격 간격 ${cdSec}s${BALANCE.units.byCategory[d.category].melee ? ' · 근접 (길 옆만)' : ''}` +
-        (d.skill && GENERAL_INFO[d.name] ? `<br>스킬: ${GENERAL_INFO[d.name].skill}` : '') +
-        (isCenterCell(u.cell) ? `<br><span class="cat-strategist">중앙 배치: 통로의 적만 공격</span>${locked ? ` · <b class="warn">이동/합성/판매 불가 ${lockLeft}초</b>` : ''}` : '') +
-        (mine && !locked && !u.keep && n >= BALANCE.merge.count
-          ? '<br><span class="good">한 번 더 클릭하면 합성!</span>'
-          : '');
-      mergeBtn.textContent = `합성 ${Math.min(n, BALANCE.merge.count)}/${BALANCE.merge.count} (M)`;
+      html = unitCardHtml(s, u, { mergeable: n, locked, lockLeft, mine });
+      if (portraitDef !== u.def) {
+        portraitDef = u.def;
+        portrait.className = `uportrait ptier-${d.tier}`;
+        drawPortrait(portraitCanvas, d);
+      }
+      setAct(mergeBtn, `합성 ${Math.min(n, BALANCE.merge.count)}/${BALANCE.merge.count}`);
       mergeBtn.disabled = !mine || locked || !!u.keep || n < BALANCE.merge.count;
-      keepBtn.textContent = u.keep ? '잠금 해제 (L)' : '잠금 (L)';
+      mergeBtn.classList.toggle('ready', !mergeBtn.disabled); // "한 번 더 클릭하면 합성": the button glows
+      mergeBtn.title = mergeBtn.disabled ? '' : '유닛을 한 번 더 클릭해도 합성됩니다';
+      setAct(keepBtn, u.keep ? '잠금 해제' : '잠금');
       keepBtn.disabled = !mine;
-      sellBtn.textContent = `판매 +${BALANCE.units.sellRefundByTier[d.tier]}원 (S)`;
+      setAct(sellBtn, `판매 +${BALANCE.units.sellRefundByTier[d.tier]}원`);
       sellBtn.disabled = !mine || locked;
       storeBtn.disabled = !mine || locked || u.cell < 0;
       selRow.style.display = mine ? '' : 'none';
@@ -723,6 +735,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     if (html !== lastCard) cardText.innerHTML = lastCard = html;
     const collapsed = !prefs.infoOpen && !u;
     card.classList.toggle('collapsed', collapsed);
+    card.classList.toggle('unitmode', !!u);
     cardToggle.textContent = collapsed ? '정보 ▴' : '▾';
 
     // banner over the board: AFK warning (player)

@@ -1704,3 +1704,63 @@ body.on-title #hud, body.on-title .chatpanel { display: none; }
 @keyframes ann-rise { 0% { transform: scale(0.6); } 15% { transform: scale(1.06); } 25%, 100% { transform: scale(1); } }
 @keyframes ann-shake { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-4px, 2px); } 40% { transform: translate(4px, -2px); } 60% { transform: translate(-3px, -1px); } 80% { transform: translate(2px, 1px); } }
 @media (prefers-reduced-motion: reduce) { #game.ann-shake { animation: none; } }
+
+/* unit info card (src/game/unitcard.ts): portrait | text | buttons; at most ~110 px tall so it never reaches the
+   barracks row (or the board) above it, and never wider than the space left of the center corridor */
+.infocard.unitmode {
+  display: grid;
+  grid-template-columns: 82px 1fr 118px;
+  gap: 7px;
+  width: 516px;
+  padding: 5px 6px;
+  align-items: start;
+}
+.infocard.unitmode .cardtoggle { display: none; } /* a selected unit always shows */
+.infocard .uportrait { display: none; }
+.infocard.unitmode .uportrait {
+  display: block;
+  width: 76px;
+  height: 76px;
+  border: 3px solid #9e9e9e;
+  border-radius: 6px;
+  background: radial-gradient(circle at 50% 40%, #fff7e2, #d9c49a);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+}
+.infocard .uportrait canvas { width: 100%; height: 100%; display: block; image-rendering: auto; }
+.infocard .uportrait.ptier-0 { border-color: #8d8d8d; }
+.infocard .uportrait.ptier-1 { border-color: #3fa34d; }
+.infocard .uportrait.ptier-2 { border-color: #2f7fd0; }
+.infocard .uportrait.ptier-3 { border-color: #8e3fc2; }
+.infocard .uportrait.ptier-4 { border-color: #e0a300; box-shadow: 0 0 6px rgba(255, 196, 0, 0.7), inset 0 0 0 1px rgba(0, 0, 0, 0.35); }
+.infocard .uportrait.ptier-5 { border-color: #e0389f; box-shadow: 0 0 8px rgba(255, 61, 240, 0.75), inset 0 0 0 1px rgba(0, 0, 0, 0.35); }
+.infocard.unitmode .cardtext { min-width: 0; font-size: 11.5px; line-height: 1.32; }
+.infocard .uchip { font-size: 11px; color: #5a4630; white-space: nowrap; }
+.infocard .uchip.uplv { color: #2e7d32; font-weight: bold; }
+.infocard .ubtn.ready { box-shadow: 0 0 0 2px #2e7d32, 0 0 8px rgba(46, 125, 50, 0.8); }
+.infocard .ico { width: 13px; height: 13px; vertical-align: -2px; margin-right: 2px; flex: none; }
+.infocard .uhead { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; overflow: hidden; }
+.infocard .uname { font-size: 15px; }
+.infocard .uhead .cat { font-size: 12px; }
+.infocard .tmark { font-size: 11px; letter-spacing: -1px; }
+.infocard .utier { font-size: 11px; font-weight: bold; }
+.infocard .uteam { margin-left: auto; font-size: 11.5px; }
+.infocard .uteam .teamA { color: #b3261e; font-weight: bold; }
+.infocard .uteam .teamB { color: #1f5fae; font-weight: bold; }
+.infocard .ustats { display: flex; gap: 9px; margin-top: 1px; white-space: nowrap; }
+.infocard .ust { white-space: nowrap; color: #5a4630; }
+.infocard .ust i { font-style: normal; margin-right: 3px; }
+.infocard .ust b { color: #2b1d0e; }
+.infocard .ucounter { margin-top: 1px; font-size: 11.5px; }
+.infocard .ucounter .cat { margin: 0 1px; }
+.infocard .uskill { margin-top: 2px; padding: 1px 6px 2px; border-left: 3px solid #a07a3c; background: rgba(160, 122, 60, 0.12); border-radius: 0 4px 4px 0; }
+.infocard .uskill b { font-size: 12px; }
+.infocard .uskill small { font-size: 10.5px; color: #7a6040; margin-left: 0; }
+.infocard .uskill p { margin: 0; font-size: 11px; line-height: 1.28; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.infocard .unote { font-size: 11.5px; margin-top: 2px; }
+.infocard.unitmode .selrow { display: flex; flex-direction: column; gap: 2px; margin-top: 0; }
+.infocard .ubtn { display: flex; align-items: center; gap: 3px; padding: 0 4px; height: 19px; min-height: 0; font-size: 11px; line-height: 1; text-align: left; }
+.infocard .ubtn span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
+.infocard .ubtn kbd, .infocard .ubtn .ico { flex: none; }
+.infocard .ubtn kbd { font: 10px/1 monospace; padding: 1px 3px; border-radius: 3px; background: rgba(0, 0, 0, 0.18); opacity: 0.85; }
+.infocard .ubtn:disabled { filter: grayscale(1); opacity: 0.45; cursor: not-allowed; }

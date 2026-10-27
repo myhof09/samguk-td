@@ -1,0 +1,165 @@
+// Unit info card (the selected unit): portrait | header, stat rows, counters, skill box | action buttons.
+// Portraits: generals = the user's concept art (art/portraits/build_portraits.py -> src/assets/portraits), soldiers =
+// their pixel sprite at 3x, nearest-neighbor, framed in the tier color. ?portrait=pixel shows generals' pixel sprites
+// instead (for comparing the two looks).
+
+import { BALANCE, CATEGORIES, type Category } from '../../config/balance';
+import { counterIndex, cooldownTicks, getDef, isCenterCell, TPS, unitAttack, unitRange, type SimState, type Unit, type UnitDef } from '../sim';
+import { GENERAL_INFO } from './generalInfo';
+import { fmtDmg } from './records-ui';
+import { CATEGORY_KO, TIER_KO } from './scene';
+
+const PORTRAITS = import.meta.glob('../assets/portraits/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const GENERALS = import.meta.glob('../../art/sprites/generals/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const SOLDIERS = import.meta.glob('../../art/sprites/soldiers/*_[0-9].png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const find = (urls: Record<string, string>, file: string) => Object.entries(urls).find(([p]) => p.endsWith(`/${file}`))?.[1] ?? '';
+const PIXEL_GENERALS = typeof location !== 'undefined' && new URLSearchParams(location.search).get('portrait') === 'pixel';
+
+// ---------------------------------------------------------------- icons (inline SVG, currentColor)
+const svg = (body: string) => `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true">${body}</svg>`;
+export const ICON = {
+  attack: svg('<path d="M2 14 L9 7 M7 5 L11 1 L15 1 L15 5 L11 9 M5 9 L7 11 M3 11 L5 13" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/>'),
+  range: svg('<circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4" fill="none"/><circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.4" fill="none"/><circle cx="8" cy="8" r="1" fill="currentColor"/>'),
+  speed: svg('<path d="M4 2 H12 M4 14 H12 M5 2 C5 6 11 10 11 14 M11 2 C11 6 5 10 5 14" stroke="currentColor" stroke-width="1.4" fill="none"/>'),
+  melee: svg('<path d="M8 1.5 L14 4 V8 C14 11.5 11 14 8 15 C5 14 2 11.5 2 8 V4 Z" stroke="currentColor" stroke-width="1.4" fill="none"/>'),
+  ranged: svg('<path d="M2 14 L13 3 M9 3 H13 V7 M2 11 L5 14" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/>'),
+  upgrade: svg('<path d="M8 2 L13 8 H10 V14 H6 V8 H3 Z" fill="currentColor"/>'),
+  merge: svg('<circle cx="4" cy="5" r="2.2" fill="currentColor"/><circle cx="12" cy="5" r="2.2" fill="currentColor"/><circle cx="8" cy="12" r="2.6" fill="currentColor"/>'),
+  lock: svg('<rect x="3" y="7" width="10" height="7.5" rx="1.2" fill="currentColor"/><path d="M5 7 V5 C5 2.5 11 2.5 11 5 V7" stroke="currentColor" stroke-width="1.6" fill="none"/>'),
+  sell: svg('<circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5" fill="none"/><rect x="6.5" y="6.5" width="3" height="3" fill="currentColor"/>'),
+  store: svg('<path d="M2 7 L8 2 L14 7 V14 H2 Z" stroke="currentColor" stroke-width="1.4" fill="none"/><rect x="6.5" y="9.5" width="3" height="4.5" fill="currentColor"/>'),
+};
+export const CATEGORY_ICON: Record<Category, string> = {
+  sword: svg('<path d="M3 13 L12 4 L14 2 L13 5 L4 14 Z M2.5 10.5 L5.5 13.5 M3 15 L1.5 13.5" stroke="currentColor" stroke-width="1.4" fill="currentColor"/>'),
+  spear: svg('<path d="M2 14 L11 5" stroke="currentColor" stroke-width="1.6"/><path d="M10 3 L14 2 L13 6 L11 7 L9 5 Z" fill="currentColor"/>'),
+  cavalry: svg('<path d="M3 14 V9 L5 5 L9 4 L12 2 L13 4 L14 7 L12 8 L11 7 L9 9 V14 M6 9 V14" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/>'),
+  bow: svg('<path d="M5 2 C13 4 13 12 5 14" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M5 2 V14 M2 8 H13 M11 6 L13 8 L11 10" stroke="currentColor" stroke-width="1.2" fill="none"/>'),
+  strategist: svg('<rect x="3" y="2" width="10" height="12" rx="1" stroke="currentColor" stroke-width="1.4" fill="none"/><path d="M5.5 5 H10.5 M5.5 8 H10.5 M5.5 11 H8.5" stroke="currentColor" stroke-width="1.2"/>'),
+};
+
+const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+const catSpan = (c: Category) => `<span class="cat cat-${c}">${CATEGORY_ICON[c]}${CATEGORY_KO[c]}</span>`;
+
+/** ★ per tier (일반 1 … 전설 5), 고대 = crown. */
+function tierMark(tier: number): string {
+  if (tier >= 5) return `<span class="tmark tier-5">♛</span>`;
+  return `<span class="tmark tier-${tier}">${'★'.repeat(tier + 1)}</span>`;
+}
+
+/** "간웅의 호령 (30초마다): ..." -> name, trigger, description. */
+export function splitSkill(text: string): { name: string; when: string; desc: string } {
+  const m = /^(.*?) \(([^)]*)\): (.*)$/.exec(text);
+  if (m) return { name: m[1], when: m[2], desc: m[3] };
+  const i = text.indexOf(': ');
+  return i > 0 ? { name: text.slice(0, i), when: '', desc: text.slice(i + 2) } : { name: '', when: '', desc: text };
+}
+
+/** Strongest and weakest target for this category (counter cycle). */
+export function counterLine(c: Category): { good: Category; bad: Category } {
+  const by = (i: number) => CATEGORIES.find((t) => counterIndex(c, t) === i)!;
+  return { good: by(1), bad: by(4) };
+}
+
+/** The card's text column for a unit. */
+export function unitCardHtml(s: SimState, u: Unit, opt: { mergeable: number; locked: boolean; lockLeft: number; mine: boolean }): string {
+  const d = getDef(u.def);
+  const group = BALANCE.upgrades.groupOfTier[d.tier];
+  const level = s.teams[u.team].upgrades[group];
+  const melee = BALANCE.units.byCategory[d.category].melee;
+  const cnt = counterLine(d.category);
+  const pctOf = (i: number) => Math.round((BALANCE.counter[i] - 1) * 100);
+  const info = d.skill ? GENERAL_INFO[d.name] : undefined;
+  const sk = info ? splitSkill(info.skill) : null;
+  const team = u.team === 0 ? '<span class="teamA">홍군</span>' : '<span class="teamB">청군</span>';
+  const row = (icon: string, label: string, value: string) => `<span class="ust">${icon}<i>${label}</i><b>${value}</b></span>`;
+  const chip = (icon: string, text: string, cls = '') => `<span class="uchip ${cls}">${icon}${text}</span>`;
+  // kept to ~4 short lines (the card must stay below the barracks row): header, stats, counters, skill box
+  return (
+    `<div class="uhead"><b class="uname tier-${d.tier}">${esc(d.name)}</b>${catSpan(d.category)}${tierMark(d.tier)}<span class="utier tier-${d.tier}">${TIER_KO[d.tier]}</span>` +
+    chip(melee ? ICON.melee : ICON.ranged, melee ? '근접' : '원거리') +
+    (level > 0 ? chip(ICON.upgrade, `강화 Lv${level}`, 'uplv') : '') +
+    `<span class="uteam">${u.keep ? `${ICON.lock}잠김 · ` : ''}${team}</span></div>` +
+    `<div class="ustats">` +
+    row(ICON.attack, '공격력', fmtDmg(Math.round(unitAttack(s, u, d)))) +
+    row(ICON.range, '사거리', String(unitRange(d))) +
+    row(ICON.speed, '공격 간격', `${(cooldownTicks(d) / TPS).toFixed(2)}초`) +
+    `</div>` +
+    `<div class="ucounter">유리: ${catSpan(cnt.good)} <b class="up2">+${pctOf(1)}%</b> · 불리: ${catSpan(cnt.bad)} <b class="down2">${pctOf(4)}%</b>` +
+    (isCenterCell(u.cell) ? ` · <span class="cat-strategist">중앙: 통로만 공격</span>${opt.locked ? ` <b class="warn">고정 ${opt.lockLeft}초</b>` : ''}` : '') +
+    `</div>` +
+    (sk ? `<div class="uskill"><b>${esc(sk.name)}</b>${sk.when ? ` <small>${esc(sk.when)}</small>` : ''}<p>${esc(sk.desc)}</p></div>` : '')
+  );
+}
+
+// ---------------------------------------------------------------- portrait (canvas, redrawn only when the def changes)
+const images = new Map<string, HTMLImageElement>();
+function image(url: string, then: () => void): HTMLImageElement | null {
+  let im = images.get(url);
+  if (!im) {
+    im = new Image();
+    im.src = url;
+    images.set(url, im);
+  }
+  if (im.complete && im.naturalWidth) return im;
+  im.addEventListener('load', then, { once: true });
+  return null;
+}
+
+/** Head-and-shoulders window of a pixel sprite: the top row and the center of the head's columns. */
+function headOf(im: HTMLImageElement): { top: number; cx: number } {
+  const c = document.createElement('canvas');
+  c.width = im.naturalWidth;
+  c.height = im.naturalHeight;
+  const g = c.getContext('2d')!;
+  g.drawImage(im, 0, 0);
+  const a = g.getImageData(0, 0, c.width, c.height).data;
+  const opaque = (x: number, y: number) => a[(y * c.width + x) * 4 + 3] > 0;
+  // the head top: the first row with a long opaque run (spear tips, plumes and bow ends are only a few pixels wide)
+  const run = (y: number) => {
+    let best = 0;
+    let cur = 0;
+    for (let x = 0; x < c.width; x++) best = Math.max(best, (cur = opaque(x, y) ? cur + 1 : 0));
+    return best;
+  };
+  let top = 0;
+  while (top < c.height - 1 && run(top) < 9) top++;
+  // its center: the middle of the long runs in the next rows
+  const mids: number[] = [];
+  for (let y = top; y < Math.min(c.height, top + 12); y++) {
+    let s = -1;
+    for (let x = 0; x <= c.width; x++) {
+      const on = x < c.width && opaque(x, y);
+      if (on && s < 0) s = x;
+      if (!on && s >= 0) {
+        if (x - s >= 9) mids.push((s + x - 1) / 2);
+        s = -1;
+      }
+    }
+  }
+  mids.sort((p, q) => p - q);
+  return { top, cx: mids.length ? mids[mids.length >> 1] : c.width / 2 };
+}
+
+export function drawPortrait(canvas: HTMLCanvasElement, def: UnitDef) {
+  const g = canvas.getContext('2d')!;
+  const W = canvas.width;
+  const redraw = () => drawPortrait(canvas, def);
+  g.clearRect(0, 0, W, W);
+  const concept = def.skill && !PIXEL_GENERALS ? find(PORTRAITS, `${def.skill}.webp`) : '';
+  if (concept) {
+    const im = image(concept, redraw);
+    if (!im) return;
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(im, 0, 0, W, W);
+    return;
+  }
+  const url = def.skill ? find(GENERALS, `${def.skill}.png`) : find(SOLDIERS, `${def.category}_${def.tier}.png`);
+  const im = url ? image(url, redraw) : null;
+  if (!im) return;
+  // 3x, nearest-neighbor, the head near the top
+  const k = 3 * (W / 88);
+  const h = headOf(im);
+  g.imageSmoothingEnabled = false;
+  g.drawImage(im, Math.round(W / 2 - h.cx * k), Math.round(W * 0.08 - h.top * k), im.naturalWidth * k, im.naturalHeight * k);
+}
