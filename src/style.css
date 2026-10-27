@@ -12,6 +12,26 @@ body {
   color: #e0e6e9;
   font-size: 14px;
 }
+/* text fields: the page is color-scheme dark, so a field's default text is white; every field gets readable
+   colors for the light hanji panels (zero specificity: a dark panel's own rule, e.g. #lobby input, still wins) */
+:where(input:not([type='range'], [type='checkbox'], [type='radio'], [type='color']), textarea) {
+  color-scheme: light;
+  color: #2b1d10;
+  background: #fffaf0;
+  caret-color: #2b1d10;
+}
+:where(input, textarea)::placeholder {
+  color: #6f5a41;
+  opacity: 1;
+}
+:where(input, textarea):focus-visible {
+  outline: 2px solid #c98a1b;
+  outline-offset: 1px;
+}
+:where(input, textarea)::selection {
+  background: #f2c230;
+  color: #2b1d10;
+}
 button {
   background: #263238;
   color: #e0e6e9;
@@ -121,6 +141,8 @@ select {
   letter-spacing: 4px;
 }
 #lobby input {
+  color-scheme: dark;
+  caret-color: #ffd54f;
   background: #0e1214;
   color: #e0e6e9;
   border: 1px solid #455a64;
@@ -1778,3 +1800,15 @@ body.on-title #hud, body.on-title .chatpanel { display: none; }
 .pastseasons summary { cursor: pointer; font-weight: bold; }
 .pastseason { margin: 6px 0; }
 .pastseason p { margin: 2px 0 2px 8px; font-size: 12.5px; }
+
+/* dark fields (start screen, the plain chat row): a lighter placeholder */
+#lobby input::placeholder,
+.chatrow .chatin::placeholder {
+  color: #8fa1ab;
+}
+.chatdock .chatrow .chatin::placeholder {
+  color: #6f5a41;
+}
+.chatdock .chatrow .chatin {
+  caret-color: #2b1b0e;
+}
