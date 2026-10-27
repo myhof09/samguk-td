@@ -147,6 +147,8 @@ export const BALANCE = {
     seconds: 40,
     prepSeconds: 5, // before round 1
     bossEvery: 10,
+    // the round's income per team (no flat payment): spread over that side's enemies of the round as kill coins
+    // (hundredths, exact), so killing everything earns the same as the old flat allowance
     allowanceBase: 5,
     allowancePerRound: 0,
     // enemies per side per normal round = base + perRound * (round - 1)

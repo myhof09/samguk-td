@@ -416,7 +416,7 @@ describe('generals: rare', () => {
     const coins = s.teams[0].coins;
     const ev = run(s, 1);
     expect(ev.some((e) => e.e === 'bonus')).toBe(true);
-    expect(s.teams[0].coins - coins).toBe(SK.lusu.coins + BALANCE.rounds.allowanceBase + BALANCE.rounds.allowancePerRound * (s.round - 1));
+    expect(s.teams[0].coins - coins).toBe(SK.lusu.coins); // no flat round income any more: it comes with kills
   });
 
   it('곽가 십승십패: enemies in his range move 15% slower (boss 30% of that); next wave is known', () => {

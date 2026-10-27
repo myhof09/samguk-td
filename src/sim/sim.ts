@@ -58,6 +58,7 @@ export interface Enemy {
   burnTeam?: TeamId;
   hitBy?: number[]; // 안량: unit ids that already landed their first hit
   coins?: number; // kill reward (dense waves split it); default BALANCE.enemies.killCoins[tier]
+  share?: number; // part of the round's income (hundredths of a coin): to the killer; a boss's to its side's team
   leak?: number; // castle damage when it gets through; default BALANCE.castle.damageByEnemyTier[tier]
 }
 
@@ -73,7 +74,8 @@ export interface Fire {
 }
 
 export interface Team {
-  coins: number;
+  coins: number; // whole coins (what draws and upgrades spend)
+  coinFrac: number; // + hundredths of a coin not yet whole (0..99): kill income is fixed point (addGold)
   upgrades: [number, number, number];
 }
 
@@ -84,6 +86,7 @@ export interface Spawn {
   hp: number; // this enemy's share of its base enemy's HP / coins / leak damage (integers)
   coins: number;
   leak: number;
+  share: number; // this enemy's part of the round's income, in hundredths of a coin (each side: its team's)
 }
 
 export interface SimState {
@@ -142,7 +145,8 @@ export type Command =
 export type SimEvent =
   | { e: 'shot'; unit: number; enemy: number; x0: number; y0: number; x1: number; y1: number; category: Category }
   | { e: 'dmg'; enemy: number; x: number; y: number; amount: number; dealt: number; counter: number; crit: boolean; category: Category }
-  | { e: 'kill'; x: number; y: number; coins: number; team: TeamId; tier: EnemyTier }
+  // coins: whole coins the killer gained (fixed-point gold: often 0); side: a boss's round share to the other team
+  | { e: 'kill'; x: number; y: number; coins: number; team: TeamId; tier: EnemyTier; side?: { team: TeamId; coins: number } }
   | { e: 'leak'; damage: number; side: 0 | 1; tier: EnemyTier } // side: the path it came along (0 = A, 1 = B)
   | { e: 'resist'; enemy: number; x: number; y: number } // a boss shrugged off part of a control effect
   | { e: 'merge'; team: TeamId; from: string; to: string }
@@ -191,7 +195,20 @@ export function createSim(seed: number): SimState {
 }
 
 function newTeam(): Team {
-  return { coins: BALANCE.team.startCoins, upgrades: [0, 0, 0] };
+  return { coins: BALANCE.team.startCoins, coinFrac: 0, upgrades: [0, 0, 0] };
+}
+
+/**
+ * Gold in fixed point: `amount` hundredths of a coin onto the team; whole coins go to `coins`, the rest waits in
+ * `coinFrac` (0..99). Integers only (deterministic). Returns the whole coins gained.
+ */
+export function addGold(s: SimState, team: TeamId, hundredths: number): number {
+  const T = s.teams[team];
+  const total = (T.coinFrac ?? 0) + hundredths;
+  const whole = Math.floor(total / 100);
+  T.coins += whole;
+  T.coinFrac = total - whole * 100;
+  return whole;
 }
 
 // ---------------------------------------------------------------- queries
@@ -613,7 +630,6 @@ function startRound(s: SimState, ev: SimEvent[]) {
   if (isBossRound(s.round + 1)) s.nextCategory = s.bossCategory[s.round + 1] ?? s.nextCategory; // rolled at game start
   s.nextWave = s.round < BALANCE.rounds.total ? buildWave(s, s.round + 1, s.nextCategory) : [];
   s.faction = (s.round - 1) % BALANCE.factions.length;
-  for (const T of s.teams) T.coins += roundAllowance(s.round);
   if (s.round > 1) {
     // 노숙: bonus coins at the end of every round he spent on the field
     for (const u of s.units) {
@@ -646,8 +662,12 @@ function buildWave(s: SimState, round: number, main: Category): Spawn[] {
     hp: enemyMaxHp(round, tier),
     coins: BALANCE.enemies.killCoins[tier],
     leak: BALANCE.castle.damageByEnemyTier[tier],
+    share: 0,
   });
-  if (isBossRound(round)) return [one('boss', main, 0)];
+  // the round's income (hundredths) spread over its spawns: every spawn is one enemy per side
+  const income = roundAllowance(round) * 100;
+  const withShares = (w: Spawn[]) => w.map((x, k) => ({ ...x, share: splitInt(income, w.length, k) }));
+  if (isBossRound(round)) return withShares([one('boss', main, 0)]);
   const R = BALANCE.rounds;
   const n = R.enemiesBase + Math.floor(R.enemiesPerRound * (round - 1));
   const base: { tier: EnemyTier; category: Category }[] = [];
@@ -684,10 +704,11 @@ function buildWave(s: SimState, round: number, main: Category): Spawn[] {
         hp: Math.max(1, splitInt(full.hp, size, j)),
         coins: splitInt(full.coins, size, j),
         leak: splitInt(full.leak, size, j),
+        share: 0,
       });
     }
   });
-  return wave;
+  return withShares(wave);
 }
 
 function spawn(s: SimState) {
@@ -714,6 +735,7 @@ function spawnOne(s: SimState, w: Spawn) {
       slow: 0,
       coins: w.coins,
       leak: w.leak,
+      share: w.share,
     });
   }
 }
@@ -794,10 +816,19 @@ function credit(s: SimState, team: TeamId, def: string, dealt: number) {
 }
 
 function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent[]) {
-  const coins = (e.coins ?? BALANCE.enemies.killCoins[e.tier]) + bonus;
-  s.teams[team].coins += coins;
+  // the killer: the tier coins (+ 손견) and, for a normal enemy, its part of the round's income; a boss's part
+  // goes to the team whose side it walked (both bosses dead = both teams get their round). Leaks earn nothing.
+  const tierCoins = (e.coins ?? BALANCE.enemies.killCoins[e.tier]) + bonus;
+  const share = e.share ?? 0;
+  let coins = addGold(s, team, tierCoins * 100 + (e.tier === 'boss' ? 0 : share));
+  let side: { team: TeamId; coins: number } | undefined;
+  if (e.tier === 'boss' && share) {
+    const got = addGold(s, e.side as TeamId, share);
+    if (e.side === team) coins += got;
+    else if (got) side = { team: e.side as TeamId, coins: got };
+  }
   s.kills[team]++;
-  ev.push({ e: 'kill', x: e.x, y: e.y, coins, team, tier: e.tier });
+  ev.push({ e: 'kill', x: e.x, y: e.y, coins, team, tier: e.tier, ...(side ? { side } : {}) });
 }
 
 /** One hit: counters, vulnerability (strategist armor, 사마의 mark, 서황 armor break), category side effects. */
@@ -1242,4 +1273,11 @@ export function hashState(s: SimState): string {
     h = Math.imul(h, 0x01000193);
   }
   return (h >>> 0).toString(16).padStart(8, '0');
+}
+
+/** Tests only: the reward path of a kill by `team` (tier coins, round share, boss share to its side's team). */
+export function killEnemyForTest(s: SimState, team: TeamId, e: Enemy): SimEvent[] {
+  const ev: SimEvent[] = [];
+  killed(s, team, e, 0, ev);
+  return ev;
 }

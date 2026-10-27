@@ -649,6 +649,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       : '';
     barHead.innerHTML = `<b class="team${team === 0 ? 'A' : 'B'}">${team === 0 ? 'A' : 'B'}팀</b> <span class="dim">${who || (spectating ? '' : '내 팀')}</span>`;
     coins.innerHTML = `<b class="coin">${T.coins}</b><i>원</i>`;
+    coins.title = `적을 처치하면 골드 획득 (다음 1원까지 ${100 - (T.coinFrac ?? 0)}%)`;
     stats.innerHTML = `중앙 <b class="${center >= BALANCE.center.maxUnitsPerTeam ? 'warn' : ''}">${center}/${BALANCE.center.maxUnitsPerTeam}</b> · 병영 ${barN}/${BALANCE.team.barracksSlots}<br>처치 ${s.kills[team]} · 필드 ${field}`;
     // a draw on its way to the room: "뽑는 중" pulse until it has run (view only)
     const drawing = client.pendingCmds.some((p) => p.cmd.t === 'draw');

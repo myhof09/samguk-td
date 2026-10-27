@@ -720,6 +720,7 @@ export class GameScene extends Phaser.Scene {
       this.floatText(cb ? cb.centerX : px(GEO.castle.x), cb ? cb.top + 30 : py(GEO.castle.y), `-${e.damage}`, '#ff5252', 18);
     } else if (e.e === 'kill') {
       this.floatCoins(e.team, px(e.x), py(e.y) + 4, e.coins);
+      if (e.side) this.floatCoins(e.side.team, px(e.x), py(e.y) - 10, e.side.coins); // a boss: the other team's round
     }
   }
 
