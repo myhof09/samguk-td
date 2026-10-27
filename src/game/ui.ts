@@ -3,6 +3,7 @@
 // card above it (selection / next wave), a compact box for the other team, collapsible chat, settings and
 // help windows. Developer controls only with ?dev=1. Reads sim state, sends commands through the client.
 
+import { mountAnnouncer } from './announce';
 import { BALANCE, CATEGORIES, type Category } from '../../config/balance';
 import {
   barracksOf,
@@ -136,6 +137,7 @@ function helpHtml(): string {
 export function mountUi(client: Client, newGame: () => void, leaveRoom: () => void, chat: ChatPanel, dev = false) {
   const hud = document.getElementById('hud')!;
   const game = document.getElementById('game')!;
+  mountAnnouncer(client, document.getElementById('stage')!, game);
   if (dev) document.body.classList.add('dev');
 
   // ---------------- top bar
@@ -343,7 +345,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     r.append(el('span', '', label), ...ctl);
     winBody.append(r);
   };
-  const prefToggle = (key: 'generalNames' | 'reduceFx', title: string) => {
+  const prefToggle = (key: 'generalNames' | 'reduceFx' | 'reveal' | 'revealShort', title: string) => {
     const b = el('button', 'wbtn toggle');
     const sync = () => {
       b.classList.toggle('on', prefs[key]);
@@ -394,6 +396,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     winBody.innerHTML = '';
     setRow('장수 이름 표시', prefToggle('generalNames', '장수 칸 아래에 이름 표시 (이 브라우저에만 저장)'));
     setRow('효과 줄이기', prefToggle('reduceFx', '파티클 절반, 화면 흔들림·번쩍임 없음 (이 브라우저에만 저장)'));
+    setRow('장수 등장 연출', prefToggle('reveal', '누군가 희귀 이상 장수를 얻으면 대사와 함께 알림 (이 브라우저에만 저장)'), prefToggle('revealShort', '짧게: 연출 시간을 줄임'));
     setRow('효과음', slider('sfx'), muteBtn('sfxMute'));
     setRow('배경음', slider('music'), muteBtn('musicMute'));
     const creditsBtn = el('button', 'wbtn', '보기');

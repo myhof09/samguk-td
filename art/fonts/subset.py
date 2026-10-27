@@ -1,4 +1,4 @@
-"""Title fonts, subset to the glyphs the title screen uses (small downloads), written as WOFF to src/assets/fonts/.
+"""Title fonts (and the ancient generals' reveal lines), subset to the glyphs the title screen uses (small downloads), written as WOFF to src/assets/fonts/.
     python subset.py
 "삼국지" and the parentheses of the title, and the title buttons: KCC안중근체 (OFL, 한국저작권위원회) when
 art/fonts/src/ holds its file (a *.ttf / *.otf whose name contains "KCC" or "안중근"; the TTF first), else Nanum Brush
@@ -25,6 +25,17 @@ def korean_source():
     if kcc:
         return kcc[0], "KCC안중근체"
     return os.path.join(SRC, "nanumbrushscript_NanumBrushScript-Regular.ttf"), "Nanum Brush Script (임시)"
+
+
+def ancient_quotes():
+    """Korean (names + lines) and 漢文 text of the ancient generals' quotes in config/generalQuotes.ts."""
+    import re
+    root = os.path.dirname(os.path.dirname(HERE))
+    q = open(os.path.join(root, "config", "generalQuotes.ts"), encoding="utf-8").read()
+    block = q[q.index("// ancient"):q.index("// legend")]
+    ko = "".join(re.findall(r"ko: '([^']*)'", block)) + "조조관우여포주유제갈량"
+    han = "".join(re.findall(r"han: '([^']*)'", block))
+    return ko, han
 
 
 def has_all(path, text):
@@ -55,6 +66,14 @@ def main():
     hanja_src = ko if has_all(ko, HANJA) else os.path.join(SRC, "yujiboku_YujiBoku-Regular.ttf")
     print("hanja:", os.path.basename(hanja_src))
     print("title-hanja.woff", make(hanja_src, HANJA, "title-hanja.woff"), "bytes")
+    # the ancient generals' reveal lines (src/game/announce.ts): names + Korean line in KCC안중근체, 漢文 in the
+    # hanja font (KCC안중근체 if it has every character, else Yuji Boku)
+    ko_q, han_q = ancient_quotes()
+    print("quote-ko.woff", make(ko, ko_q, "quote-ko.woff"), "bytes")
+    han_src = ko if has_all(ko, han_q) else os.path.join(SRC, "yujiboku_YujiBoku-Regular.ttf")
+    missing = [c for c in set(han_q) if not c.isspace() and ord(c) not in TTFont(han_src).getBestCmap()]
+    print("quote-hanja:", os.path.basename(han_src), "missing:", "".join(missing) or "none")
+    print("quote-hanja.woff", make(han_src, han_q, "quote-hanja.woff"), "bytes")
 
 
 if __name__ == "__main__":

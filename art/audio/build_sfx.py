@@ -112,6 +112,11 @@ SOUNDS = {
     "victory": lambda: mix(layer("oga/fanfare/fanfare_3.ogg"), fade=0.4),
     "defeat": lambda: mix(layer(K + "music-jingles/**/jingles_SAX07.ogg"), fade=0.3),
     "click": lambda: mix(layer(K + "ui-audio/**/click1.ogg"), peak=0.6),
+    # ---- general reveal announcements (src/game/announce.ts): rare = a short chime, legend = a drum hit,
+    # ancient = a big drum + gong
+    "rev_rare": lambda: mix(layer("oga/sfx100/bell_02.ogg", pitch=1.3, gain=0.7), layer("oga/rpg80/item_gem_01.ogg", gain=0.6, delay=0.03), fade=0.2),
+    "rev_legend": lambda: mix(layer("oga/drums/horde_war_drums_by_william_hector.wav", loud=0.6, pitch=0.9), layer(SW + "impactPunch_heavy_002.ogg", pitch=0.6, gain=0.7), fade=0.25),
+    "rev_ancient": lambda: mix(layer("oga/drums/horde_war_drums_by_william_hector.wav", loud=0.9, pitch=0.75), layer(SW + "impactPunch_heavy_001.ogg", pitch=0.5), layer("oga/sfx100/gong_02.ogg", pitch=0.7, delay=0.25, gain=0.9), fade=0.8),
     "warn": lambda: mix(layer(UI + "error_004.ogg"), layer(UI + "error_004.ogg", delay=0.16), peak=0.8),
 }
 
