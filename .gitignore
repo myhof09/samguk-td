@@ -47,3 +47,9 @@ art/arena/raw/
 art/arena/*.log
 art/fonts/src/
 art/portraits/raw/
+
+# admin secret for scripts/admin.mjs (also the Worker secret ADMIN_SECRET); never commit
+.admin_secret.txt
+# local wrangler dev secrets (ADMIN_SECRET for scripts/admin.mjs against the local server); never commit
+.dev.vars
+worker/.dev.vars

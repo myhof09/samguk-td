@@ -1,6 +1,6 @@
 // Team damage meter (sim) and personal records (10-round rule, one write per player, hall of fame).
 import { describe, expect, it } from 'vitest';
-import { addGame, agreedSummary, nameKey, eligible, emptyHof, emptyProfile, updateHof, gameRecords, HOF_KEY, nemesisRound, profileKey, recordGames, bestMate, type EndPlayer, type GameSummary, type KV } from '../src/net/records';
+import { addGame, agreedSummary, archiveSeason, nameKey, eligible, emptyHof, emptyProfile, updateHof, gameRecords, HOF_KEY, hofKey, nemesisRound, profileKey, recordGames, bestMate, type EndPlayer, type GameSummary, type KV } from '../src/net/records';
 import { botCommand, createSim, step, type Command, type SimState } from '../src/sim';
 import { BALANCE } from '../config/balance';
 
@@ -105,5 +105,34 @@ describe('records', () => {
     expect(agreedSummary([forged, a], 2)).toBeNull(); // they disagree
     expect(agreedSummary([forged, a, structuredClone(a)], 3)).toEqual(a);
     expect(agreedSummary([{ ...a, won: true }, a], 2)).not.toBeNull(); // won / round are the room's, not compared
+  });
+});
+
+describe('seasons', () => {
+  it('keeps each season under its own keys; season 0 is the data from before seasons', () => {
+    expect(profileKey('ab', 0)).toBe('p:ab');
+    expect(profileKey('ab', 1)).toBe('p1:ab');
+    expect(hofKey(0)).toBe('hof');
+    expect(hofKey(3)).toBe('hof:3');
+  });
+
+  it('records a game into the current season only', async () => {
+    const m = new Map<string, unknown>();
+    const kv: KV = { get: async <T,>(k: string) => m.get(k) as T | undefined, put: async (k, v) => void m.set(k, v) };
+    const { s } = botGame(12);
+    await recordGames(kv, gameRecords(summary(s), [P('aa', 1), P('bb', 2)], 1000), 1);
+    expect(m.has('p1:aa') && m.has('hof:1')).toBe(true);
+    expect(m.has('p:aa') || m.has('hof')).toBe(false);
+  });
+
+  it('ends a season with its top 3 of each ranking (not season 0)', () => {
+    const row = (i: number) => ({ pub: `p${i}`, nick: `n${i}`, v: 10 - i, n: 1 });
+    const hof = { avg: [0, 1, 2, 3, 4].map(row), round: [0, 1].map(row), clears: [] };
+    const past = archiveSeason({ no: 1, startedAt: 5 }, hof, 9)!;
+    expect(past.no).toBe(1);
+    expect(past.top.avg.length).toBe(3);
+    expect(past.top.round.length).toBe(2);
+    expect(past.endedAt).toBe(9);
+    expect(archiveSeason({ no: 0, startedAt: 0 }, hof, 9)).toBeNull();
   });
 });

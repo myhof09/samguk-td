@@ -2,9 +2,10 @@
 // from the room server (one or two storage reads), no automatic refresh. Identity: the account when signed in,
 // else a random id kept in this browser; only its hash is public.
 
+import { seasonLabel, setSeason } from '../net/season';
 import { BOSS_NAME, BOSS_ROUNDS } from '../../config/bosses';
 import { CATEGORIES } from '../../config/balance';
-import { bestMate, nemesisRound, pubId, type Hof, type Profile } from '../net/records';
+import { bestMate, nemesisRound, pubId, type Hof, type PastSeason, type Profile } from '../net/records';
 import { getDef } from '../sim';
 import { CATEGORY_KO } from './scene';
 import { validAccount } from './auth';
@@ -82,7 +83,7 @@ function profileHtml(pr: Profile, mine: boolean): string {
   const mins = Math.round(pr.playMs / 60000);
   const side = pr.side[0] >= pr.side[1] ? `홍군 (A팀) ${pr.side[0]}판` : `청군 (B팀) ${pr.side[1]}판`;
   return `
-    <div class="ptop"><b class="pnick">${esc(pr.nick)}</b>${mine ? ' <span class="dim small">(나)</span>' : ''}</div>
+    <div class="ptop"><b class="pnick">${esc(pr.nick)}</b>${mine ? ' <span class="dim small">(나)</span>' : ''}${seasonLabel() ? ` <span class="seasonchip">${seasonLabel()}</span>` : ''}</div>
     <div class="pstats">
       <div><i>게임</i><b>${pr.games}</b></div>
       <div><i>클리어</i><b>${pr.clears}</b><small>${pct(pr.clears, pr.games)}</small></div>
@@ -121,8 +122,9 @@ export async function showProfile(server: string, pub: string) {
   const m = modal(mine ? '내 기록' : '기록', '<p class="dim">불러오는 중…</p>');
   const body = m.querySelector<HTMLDivElement>('.winbody')!;
   try {
-    const pr = (await (await fetch(`${httpBase(server)}/profile?p=${encodeURIComponent(pub)}`)).json()) as Profile | null;
-    body.innerHTML = pr ? profileHtml(pr, mine) : `<p>아직 기록이 없어요.</p><p class="dim small">10라운드 이상 앉아서 끝까지 플레이한 게임이 기록됩니다. 기록은 이 브라우저에 연결됩니다.</p>`;
+    const pr = (await (await fetch(`${httpBase(server)}/profile?p=${encodeURIComponent(pub)}`)).json()) as (Profile & { season?: number }) | null;
+    if (pr?.season) setSeason(pr.season);
+    body.innerHTML = pr ? profileHtml(pr, mine) : `<p>${seasonLabel() ? `${seasonLabel()} ` : ''}기록이 아직 없어요.</p><p class="dim small">10라운드 이상 앉아서 끝까지 플레이한 게임이 기록됩니다. 기록은 이 브라우저에 연결됩니다.</p>`;
     body.querySelectorAll<HTMLAnchorElement>('a[data-pub]').forEach((a) => {
       a.onclick = (e) => {
         e.preventDefault();
@@ -135,18 +137,37 @@ export async function showProfile(server: string, pub: string) {
   }
 }
 
-function hofHtml(h: Hof): string {
+/** /hof: this season's rankings, its number and the ended seasons' top 3. */
+type SeasonHof = Hof & { season?: number; past?: PastSeason[] };
+
+function pastHtml(past: PastSeason[] | undefined): string {
+  if (!past?.length) return '';
+  const top = (rows: Hof['avg'], v: (r: Hof['avg'][number]) => string) => rows.map((r, i) => `${i + 1}. <a href="#" data-pub="${r.pub}">${esc(r.nick)}</a> ${v(r)}`).join(' · ') || '-';
+  return `<details class="pastseasons"><summary>지난 시즌</summary>${[...past]
+    .reverse()
+    .map(
+      (s) => `<div class="pastseason"><b>시즌 ${s.no}</b> <span class="dim small">${new Date(s.startedAt).toLocaleDateString('ko-KR')} ~ ${new Date(s.endedAt).toLocaleDateString('ko-KR')}</span>
+        <p>평균 피해량: ${top(s.top.avg, (r) => fmtDmg(r.v))}</p>
+        <p>최고 도달 라운드: ${top(s.top.round, (r) => `${r.v}R`)}</p>
+        <p>클리어 횟수: ${top(s.top.clears, (r) => `${r.v}회`)}</p></div>`,
+    )
+    .join('')}</details>`;
+}
+
+function hofHtml(h: SeasonHof): string {
   const list = (rows: Hof['avg'] | undefined, value: (r: Hof['avg'][number]) => string, extra: (r: Hof['avg'][number]) => string) =>
     rows?.length
       ? `<ol class="hof">${rows.map((r) => `<li><a href="#" data-pub="${r.pub}">${esc(r.nick)}</a> · <b>${value(r)}</b> <span class="dim small">${extra(r)}</span></li>`).join('')}</ol>`
       : '<p class="dim">아직 없어요</p>';
   return `
+    ${h.season ? `<p class="seasonhead"><span class="seasonchip">시즌 ${h.season}</span> 랭킹</p>` : ''}
     <div class="hofcols">
       <div><h2>평균 피해량</h2>${list(h.avg, (r) => fmtDmg(r.v), (r) => `${r.n}게임`)}</div>
       <div><h2>최고 도달 라운드</h2>${list(h.round, (r) => `${r.v}R`, (r) => (r.n < 9e15 ? new Date(r.n).toLocaleDateString('ko-KR') : ''))}</div>
       <div><h2>클리어 횟수</h2>${list(h.clears, (r) => `${r.v}회`, (r) => `클리어율 ${pct(r.v, r.n)} · ${r.n}게임`)}</div>
     </div>
-    <p class="dim small">팀 피해량 기준 · 10라운드 이상 앉아 있던 게임만 · 게임이 끝날 때 갱신 · 이름을 누르면 기록</p>`;
+    <p class="dim small">팀 피해량 기준 · 10라운드 이상 앉아 있던 게임만 · 게임이 끝날 때 갱신 · 이름을 누르면 기록 · 기록과 랭킹은 시즌마다 새로 시작</p>
+    ${pastHtml(h.past)}`;
 }
 
 /**
@@ -174,8 +195,9 @@ export function showRecordBook(server: string) {
       const mine = pub === 'me' || pub === (await myPub());
       const url = pub === 'me' ? `/profile?p=${encodeURIComponent(await myPub())}` : path;
       const data = await (await fetch(`${httpBase(server)}${url}`)).json();
-      if (path === '/hof') body.innerHTML = hofHtml(data as Hof);
-      else body.innerHTML = data ? profileHtml(data as Profile, mine) : `<p>${path.startsWith('/find') ? '그 이름의 기록이 없어요.' : '아직 기록이 없어요.'}</p><p class="dim small">10라운드 이상 앉아서 끝까지 플레이한 게임이 기록됩니다.</p>`;
+      if (data?.season) setSeason(data.season);
+      if (path === '/hof') body.innerHTML = hofHtml(data as SeasonHof);
+      else body.innerHTML = data ? profileHtml(data as Profile, mine) : `<p>${seasonLabel() ? `${seasonLabel()} ` : ''}${path.startsWith('/find') ? '그 이름의 기록이 없어요.' : '기록이 아직 없어요.'}</p><p class="dim small">10라운드 이상 앉아서 끝까지 플레이한 게임이 기록됩니다.</p>`;
       links();
     } catch {
       body.innerHTML = '<p class="bad">불러오지 못했어요</p>';
@@ -196,7 +218,8 @@ export async function showHallOfFame(server: string) {
   const m = modal('명예의 전당', '<p class="dim">불러오는 중…</p>');
   const body = m.querySelector<HTMLDivElement>('.winbody')!;
   try {
-    const h = (await (await fetch(`${httpBase(server)}/hof`)).json()) as Hof;
+    const h = (await (await fetch(`${httpBase(server)}/hof`)).json()) as SeasonHof;
+    if (h.season) setSeason(h.season);
     body.innerHTML = hofHtml(h);
     body.querySelectorAll<HTMLAnchorElement>('a[data-pub]').forEach((a) => {
       a.onclick = (e) => {

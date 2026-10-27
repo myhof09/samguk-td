@@ -2,6 +2,7 @@
 // the ways out: 한 판 더, 로비로, 대문으로, 내 기록. Built from the local (deterministic) state, the same on
 // every client.
 
+import { seasonLabel } from '../net/season';
 import { getDef, type SimState } from '../sim';
 import { topGenerals } from '../net/records';
 import { fmtDmg } from './fmt';
@@ -53,7 +54,7 @@ export function showResult(s: SimState, info: ResultInfo, act: ResultActions) {
     <div class="winbody">
       <p class="rhead ${info.won ? 'good' : 'bad'}">${info.won ? '60라운드를 지켜냈습니다!' : `${info.round}라운드에서 성이 무너졌습니다`}</p>
       ${info.reason && WHY[info.reason] ? `<p class="dim">${WHY[info.reason]}</p>` : ''}
-      <p>도달 라운드 <b>${info.round}</b></p>
+      <p>도달 라운드 <b>${info.round}</b>${info.names && seasonLabel() ? ` · <span class="seasonchip">${seasonLabel()}</span>` : ''}</p>
       <div class="rteams">${team(0)}${team(1)}</div>
       <div class="rbtns">
         <button class="lgo" data-a="again">한 판 더</button>

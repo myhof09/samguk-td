@@ -1,6 +1,7 @@
 // Room status for the start screen: one WebSocket to the Lobby DO, push-only (the server sends every room's
 // status when one changes). DOM-free.
 
+import { setSeason } from './season';
 import type { LobbyMsg, RoomInfo } from './protocol';
 
 export class LobbyFeed {
@@ -25,6 +26,7 @@ export class LobbyFeed {
       if (m.t === 'rooms') {
         this.rooms = m.rooms;
         this.open2 = m.open2;
+        if (m.season) setSeason(m.season);
         this.onChange();
       }
     };

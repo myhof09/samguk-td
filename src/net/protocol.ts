@@ -59,7 +59,7 @@ export interface RoomInfo {
 }
 
 /** Start screen: every room's status; open2 = room 2 takes new games today (daily budget, src/net/budget.ts). */
-export type LobbyMsg = { t: 'rooms'; rooms: RoomInfo[]; open2: boolean };
+export type LobbyMsg = { t: 'rooms'; rooms: RoomInfo[]; open2: boolean; season: number };
 
 /** team: -1 = everyone in the room, 0/1 = team A/B only. spec: written by a spectator (no seat). */
 export interface ChatLine {

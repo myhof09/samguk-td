@@ -32,7 +32,7 @@ import {
 } from '../../src/net/seats';
 import { NET, ROOM_CODE, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID } from '../../src/net/version';
-import { agreedSummary, emptyHof, gameRecords, HOF_KEY, nameKey, profileKey, type Hof, pubId, recordGames, type EndPlayer, type GameSummary, type PlayerGame } from '../../src/net/records';
+import { agreedSummary, archiveSeason, emptyHof, gameRecords, hofKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, type Profile, pubId, recordGames, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
 import type { Command } from '../../src/sim';
@@ -40,6 +40,16 @@ import type { Command } from '../../src/sim';
 interface Env {
   ROOM: DurableObjectNamespace<Room>;
   LOBBY: DurableObjectNamespace<Lobby>;
+  ADMIN_SECRET?: string; // Worker secret (wrangler secret put): admin actions (scripts/season.mjs); never logged
+}
+
+/** `Authorization: Bearer <ADMIN_SECRET>`, compared in constant time; no secret configured = no admin. */
+function isAdmin(req: Request, env: Env): boolean {
+  const want = env.ADMIN_SECRET;
+  const got = (req.headers.get('Authorization') ?? '').replace(/^Bearer /, '');
+  if (!want || got.length !== want.length) return false;
+  const enc = new TextEncoder();
+  return crypto.subtle.timingSafeEqual(enc.encode(got), enc.encode(want));
 }
 
 const TPS = 20;
@@ -58,6 +68,13 @@ const roomOf = (env: Env, no: number) => env.ROOM.get(env.ROOM.idFromName(no ===
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
+    // admin (scripts/season.mjs, scripts/backup-lobby.mjs): the lobby's storage as JSON, or end the season
+    if (url.pathname === '/admin/export' || url.pathname === '/admin/season/end') {
+      if (!isAdmin(req, env)) return new Response('forbidden', { status: 403 });
+      if (url.pathname === '/admin/export' && req.method === 'GET') return Response.json(await lobbyOf(env).exportAll(), { headers: { 'Cache-Control': 'no-store' } });
+      if (url.pathname === '/admin/season/end' && req.method === 'POST') return Response.json(await lobbyOf(env).endSeason());
+      return new Response(null, { status: 405 });
+    }
     const room = url.pathname === '/room';
     const lobby = url.pathname === '/lobby';
     // records: one profile, a name search or the hall of fame (GET, one or two storage reads each);
@@ -918,7 +935,7 @@ export class Lobby extends DurableObject<Env> {
 
   private async msg(): Promise<string> {
     const rooms = await this.load();
-    return JSON.stringify({ t: 'rooms', rooms: [rooms[1], rooms[2]], open2: secondRoomOpen((await this.usage()).gbs) } satisfies LobbyMsg);
+    return JSON.stringify({ t: 'rooms', rooms: [rooms[1], rooms[2]], open2: secondRoomOpen((await this.usage()).gbs), season: (await this.season()).no } satisfies LobbyMsg);
   }
 
   private async push() {
@@ -934,15 +951,21 @@ export class Lobby extends DurableObject<Env> {
 
   async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);
+    // records of the current season (a profile carries `season`; /hof also lists the past seasons' top 3)
+    const season = (await this.season()).no;
+    const withSeason = (pr: Profile | undefined) => (pr ? { ...pr, season } : null);
     if (url.pathname === '/profile') {
       const p = (url.searchParams.get('p') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16);
-      return Response.json((p && (await this.ctx.storage.get(profileKey(p)))) ?? null);
+      return Response.json(withSeason(p ? await this.ctx.storage.get<Profile>(profileKey(p, season)) : undefined));
     }
-    if (url.pathname === '/hof') return Response.json({ ...emptyHof(), ...((await this.ctx.storage.get<Hof>(HOF_KEY)) ?? {}) });
+    if (url.pathname === '/hof') {
+      const past = (await this.ctx.storage.get<PastSeason[]>(PAST_SEASONS_KEY)) ?? [];
+      return Response.json({ ...emptyHof(), ...((await this.ctx.storage.get<Hof>(hofKey(season))) ?? {}), season, past });
+    }
     if (url.pathname === '/find') {
       const n = (url.searchParams.get('n') ?? '').trim().slice(0, 13);
       const p = n && (await this.ctx.storage.get<string>(nameKey(n)));
-      return Response.json((p && (await this.ctx.storage.get(profileKey(p)))) ?? null);
+      return Response.json(withSeason(p ? await this.ctx.storage.get<Profile>(profileKey(p, season)) : undefined));
     }
     if (url.pathname.startsWith('/account/')) return this.account(req, url.pathname);
     const pair = new WebSocketPair();
@@ -953,7 +976,32 @@ export class Lobby extends DurableObject<Env> {
 
   /** Called by the room (RPC) at a game's end: one profile write per recorded player + the hall of fame. */
   async record(games: PlayerGame[]): Promise<number> {
-    return recordGames(this.ctx.storage, games);
+    return recordGames(this.ctx.storage, games, (await this.season()).no);
+  }
+
+  private seasonInfo: SeasonInfo | null = null;
+  /** The current season (one read per wake-up); 0 = before seasons. */
+  private async season(): Promise<SeasonInfo> {
+    this.seasonInfo ??= (await this.ctx.storage.get<SeasonInfo>(SEASON_KEY)) ?? { no: 0, startedAt: 0 };
+    return this.seasonInfo;
+  }
+
+  /** Admin: archive this season's top 3 of each ranking (지난 시즌) and start the next one (two writes). */
+  async endSeason(): Promise<{ ended: number; started: number; archived: boolean }> {
+    const cur = await this.season();
+    const now = Date.now();
+    const past = archiveSeason(cur, { ...emptyHof(), ...((await this.ctx.storage.get<Hof>(hofKey(cur.no))) ?? {}) }, now);
+    if (past) await this.ctx.storage.put(PAST_SEASONS_KEY, [...((await this.ctx.storage.get<PastSeason[]>(PAST_SEASONS_KEY)) ?? []), past]);
+    this.seasonInfo = { no: cur.no + 1, startedAt: now };
+    await this.ctx.storage.put(SEASON_KEY, this.seasonInfo);
+    console.log('season', cur.no, '->', this.seasonInfo.no);
+    await this.push();
+    return { ended: cur.no, started: this.seasonInfo.no, archived: !!past };
+  }
+
+  /** Admin: every key of this object's storage (backup before a season reset). */
+  async exportAll(): Promise<Record<string, unknown>> {
+    return Object.fromEntries(await this.ctx.storage.list());
   }
 
   /** Called by the room (RPC) when its status changes. */

@@ -274,25 +274,51 @@ export interface KV {
   put<T>(key: string, value: T): Promise<void>;
 }
 
-export const profileKey = (pub: string) => `p:${pub}`;
-/** Name search (기록지): nickname -> profile id, written when a profile first gets that name. */
+/**
+ * Seasons: records and rankings are per season. Season N (1, 2, ...) keeps profiles under `p<N>:` and its rankings
+ * under `hof:<N>`; season 0 is everything from before seasons (`p:` / `hof`, left as they were). Starting a season is
+ * one write of SEASON_KEY: the new season simply starts with no keys. Accounts and the name index are not per season.
+ */
+export const SEASON_KEY = 'season';
+export const PAST_SEASONS_KEY = 'seasons'; // PastSeason[]: each ended season's top 3 of every ranking
+export interface SeasonInfo {
+  no: number;
+  startedAt: number;
+}
+export interface PastSeason {
+  no: number;
+  startedAt: number;
+  endedAt: number;
+  top: Hof; // the top 3 of each ranking
+}
+export const PAST_TOP = 3;
+
+export const profileKey = (pub: string, season = 0) => (season > 0 ? `p${season}:${pub}` : `p:${pub}`);
+/** Name search (기록지): nickname -> profile id, written when a profile first gets that name (all seasons). */
 export const nameKey = (nick: string) => `n:${nick.toLowerCase()}`;
+export const hofKey = (season = 0) => (season > 0 ? `hof:${season}` : 'hof');
 export const HOF_KEY = 'hof';
+
+/** End a season: its top 3 of each ranking for the 지난 시즌 view (season 0, from before seasons, is not shown). */
+export function archiveSeason(cur: SeasonInfo, hof: Hof, now: number): PastSeason | null {
+  if (cur.no <= 0) return null;
+  return { no: cur.no, startedAt: cur.startedAt, endedAt: now, top: { avg: hof.avg.slice(0, PAST_TOP), round: hof.round.slice(0, PAST_TOP), clears: hof.clears.slice(0, PAST_TOP) } };
+}
 
 /**
  * Fold a finished game into the store: per recorded player one read + exactly one write of their profile (+ one
  * name-index write when the profile is new or got a new name), then one read + one write of the hall of fame
  * (only when someone was recorded). Returns the writes.
  */
-export async function recordGames(kv: KV, games: PlayerGame[]): Promise<number> {
+export async function recordGames(kv: KV, games: PlayerGame[], season = 0): Promise<number> {
   if (!games.length) return 0;
   let writes = 0;
-  const hof = { ...emptyHof(), ...((await kv.get<Hof>(HOF_KEY)) ?? {}) };
+  const hof = { ...emptyHof(), ...((await kv.get<Hof>(hofKey(season))) ?? {}) };
   for (const g of games) {
-    const old = await kv.get<Profile>(profileKey(g.p.pub));
+    const old = await kv.get<Profile>(profileKey(g.p.pub, season));
     const oldNick = old?.nick;
     const pr = addGame(old ?? emptyProfile(g.p.pub, g.p.nick), g);
-    await kv.put(profileKey(g.p.pub), pr);
+    await kv.put(profileKey(g.p.pub, season), pr);
     writes++;
     if (oldNick !== pr.nick) {
       await kv.put(nameKey(pr.nick), pr.pub);
@@ -300,6 +326,6 @@ export async function recordGames(kv: KV, games: PlayerGame[]): Promise<number> 
     }
     updateHof(hof, pr);
   }
-  await kv.put(HOF_KEY, hof);
+  await kv.put(hofKey(season), hof);
   return writes + 1;
 }

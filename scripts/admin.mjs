@@ -1,0 +1,32 @@
+// Admin actions on the live room server, with the admin secret from .admin_secret.txt (git-ignored; also set as
+// the Worker secret ADMIN_SECRET). The secret is only sent in the Authorization header, never printed.
+//   node scripts/admin.mjs backup        the lobby's whole storage (records, profiles, rankings AND accounts:
+//                                        private) -> D:/ai-game/samguk-td-private/backups/lobby-<UTC time>.json
+//   node scripts/admin.mjs season-end    archive this season's top 3 of each ranking (지난 시즌), start the next
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+
+const BASE = process.env.ROOM_HTTP ?? 'https://samguk-td.pages.dev/api';
+const PRIVATE = 'D:/ai-game/samguk-td-private/backups'; // outside the repository: never committed
+const secret = readFileSync(new URL('../.admin_secret.txt', import.meta.url), 'utf8').trim();
+const auth = { Authorization: `Bearer ${secret}` };
+const cmd = process.argv[2];
+
+if (cmd === 'backup') {
+  const r = await fetch(`${BASE}/admin/export`, { headers: auth });
+  if (!r.ok) throw new Error(`export failed: ${r.status}`);
+  const data = await r.json();
+  mkdirSync(PRIVATE, { recursive: true });
+  const file = `${PRIVATE}/lobby-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+  writeFileSync(file, JSON.stringify(data, null, 1));
+  const keys = Object.keys(data);
+  const kind = (k) => (k.startsWith('p') && k.includes(':') ? 'profiles' : k.startsWith('hof') ? 'rankings' : k.startsWith('n:') ? 'names' : k.startsWith('a:') || k.startsWith('acct') ? 'accounts' : 'other');
+  const count = {};
+  for (const k of keys) count[kind(k)] = (count[kind(k)] ?? 0) + 1;
+  console.log('backup', file, `${keys.length} keys`, JSON.stringify(count));
+} else if (cmd === 'season-end') {
+  const r = await fetch(`${BASE}/admin/season/end`, { method: 'POST', headers: auth });
+  if (!r.ok) throw new Error(`season-end failed: ${r.status}`);
+  console.log(JSON.stringify(await r.json()));
+} else {
+  console.log('usage: node scripts/admin.mjs backup | season-end');
+}
