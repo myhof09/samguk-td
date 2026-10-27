@@ -6,6 +6,9 @@
 import { BALANCE, CATEGORIES, type Category } from '../../config/balance';
 import {
   barracksOf,
+  bossAhead,
+  counterMultiplier,
+  countersOf,
   centerCount,
   isCenterCell,
   isLocked,
@@ -38,6 +41,7 @@ import { showCredits } from './credits';
 import { fmtDmg } from './records-ui';
 import { topGenerals } from '../net/records';
 import { audio } from './audio';
+import { BOSS_NAME } from '../../config/bosses';
 
 const GROUP_KO = ['일반~정예', '희귀~전설', '고대'];
 const CARD_LINES = 4; // info card: wave lines + newest events
@@ -63,6 +67,14 @@ function matchupHtml(enemy: Category): string {
     const i = counterIndex(c, enemy);
     return `<span class="mu">${catSpan(c)}<b class="${MATCH_CLS[i]}">${MATCH_ICON[i]}</b></span>`;
   }).join(' ');
+}
+
+/** The coming boss (round before it) or the live one: name, category and the categories that counter it. */
+function bossLine(s: Client['sim']): string {
+  const b = bossAhead(s);
+  if (!b) return '';
+  const good = countersOf(b.category).map((c) => `${catSpan(c)} <b class="up2">+${Math.round((counterMultiplier(c, b.category, true) - 1) * 100)}%</b>`);
+  return `<div class="bossline">${b.round === s.round ? '보스' : '다음 보스'}: <b>${BOSS_NAME[b.round] ?? ''}</b> (${catSpan(b.category)}) — 유리: ${good.join(', ')}</div>`;
 }
 
 const ENEMY_TIER_KO: Record<string, string> = { normal: '일반', rare: '희귀', elite: '정예', legend: '전설', boss: '보스' };
@@ -556,7 +568,11 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       chip(isBossRound(s.round) && s.phase === 'running' ? '보스' : '시간', phase) +
       `<span class="chip hp"><i>성</i><span class="hpbar"><span class="${hpCls}" style="width:${Math.max(0, hpFrac) * 100}%"></span></span><b>${s.castleHp}/${BALANCE.castle.hp}</b></span>` +
       chip('남은 적', `${s.enemies.length}`) +
-      (s.round < BALANCE.rounds.total ? `<span class="chip"><i>다음</i>${catSpan(s.nextCategory)}${isBossRound(s.round + 1) ? '<b class="bad">보스</b>' : ''}</span>` : '') +
+      (s.round < BALANCE.rounds.total
+        ? isBossRound(s.round + 1)
+          ? `<span class="chip bosschip"><i>다음 보스</i>${BOSS_NAME[s.round + 1] ?? ''} ${catSpan(s.nextCategory)}<i>유리</i>${countersOf(s.nextCategory).map(catSpan).join(' ')}</span>`
+          : `<span class="chip"><i>다음</i>${catSpan(s.nextCategory)}</span>`
+        : '') +
       (net ? chip('관전', `${net.spectators}명`) : '') +
       (paused ? '<span class="chip warnchip">일시정지</span>' : '') +
       (speed !== 1 ? `<span class="chip">x${speed}</span>` : '') +
@@ -669,6 +685,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const nextBoss = isBossRound(s.round + 1);
       // at most CARD_LINES lines: wave info first, then the newest events (fade after LOG_FADE_MS, gone after LOG_KEEP_MS)
       const lines = [
+        bossLine(s),
         s.round > 0 ? `<div>이번 웨이브 ${catSpan(s.waveCategory)}${isBossRound(s.round) ? ' <b class="bad">보스</b>' : ''} · ${BALANCE.factions[s.faction]}</div>` : '',
         s.round < BALANCE.rounds.total
           ? `<div>다음 웨이브 ${catSpan(s.nextCategory)}${nextBoss ? ' <b class="bad">보스</b>' : ''} · ${matchupHtml(s.nextCategory)}</div>`

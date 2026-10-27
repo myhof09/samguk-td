@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BALANCE, type EnemyTier } from '../config/balance';
 import {
   AREA_A,
+  counterMultiplier,
   CENTER_BASE,
   cellPos,
   cooldownTicks,
@@ -215,7 +216,8 @@ describe('generals: legend', () => {
       return dmgs(run(s, 1))[0].amount;
     };
     expect(vs('elite') / vs('normal')).toBeCloseTo(SK.machao.mult, 1);
-    expect(vs('boss') / vs('normal')).toBeCloseTo(SK.machao.mult, 1);
+    // a boss also takes the doubled counter effect (cavalry vs sword: 0.8 -> 0.6)
+    expect(vs('boss') / vs('normal')).toBeCloseTo((SK.machao.mult * counterMultiplier('cavalry', 'sword', true)) / counterMultiplier('cavalry', 'sword'), 1);
     expect(vs('rare') / vs('normal')).toBeCloseTo(1, 1);
   });
 

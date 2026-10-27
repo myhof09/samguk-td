@@ -51,10 +51,12 @@ export const CAT_FX: Record<Category, number> = {
 export interface FxView {
   px: (tx: number) => number;
   py: (ty: number) => number;
-  unit: (id: number) => { x: number; y: number; def: UnitDef } | undefined;
+  unit: (id: number) => { x: number; y: number; def: UnitDef; left?: boolean } | undefined;
 }
 
 type Ev<K extends SimEvent['e']> = Extract<SimEvent, { e: K }>;
+
+const HAND_PX = 6; // attack effects start this far from the unit's center, on the side it faces
 
 export class SkillFx {
   private nextAmbient = new Map<string, number>();
@@ -84,10 +86,11 @@ export class SkillFx {
   shot(e: Ev<'shot'>, ctx: { special?: string; extra: { x: number; y: number }[] } = { extra: [] }): number {
     const u = this.view.unit(e.unit);
     if (!u || !this.v.ready) return 0;
-    const ax = this.view.px(e.x0);
-    const ay = this.view.py(e.y0);
     const bx = this.view.px(e.x1);
     const by = this.view.py(e.y1);
+    // the attack leaves from the weapon side: the unit faces its target, so a few px toward it
+    const ax = this.view.px(e.x0) + (u.left ? -HAND_PX : HAND_PX);
+    const ay = this.view.py(e.y0);
     const d = u.def;
     if (d.category === 'bow') return this.bowShot(e.unit, d, ax, ay, bx, by, ctx);
     if (!d.skill) return this.soldier(d.category, [0.75, 0.9, 1.05][d.tier] ?? 1, CAT_FX[d.category], ax, ay, bx, by), 0;

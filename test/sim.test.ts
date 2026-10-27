@@ -127,6 +127,15 @@ describe('counter multipliers', () => {
     expect(counterMultiplier('bow', 'strategist')).toBe(1.6);
     expect(counterMultiplier('spear', 'sword')).toBe(0.6);
   });
+
+  it('is twice as strong against a boss, never below the floor', () => {
+    expect(counterMultiplier('sword', 'spear', true)).toBeCloseTo(2.2);
+    expect(counterMultiplier('sword', 'cavalry', true)).toBeCloseTo(1.5);
+    expect(counterMultiplier('sword', 'sword', true)).toBe(1);
+    expect(counterMultiplier('sword', 'bow', true)).toBeCloseTo(0.6);
+    expect(counterMultiplier('sword', 'strategist', true)).toBeCloseTo(0.2);
+    expect(counterMultiplier('sword', 'strategist', true)).toBeGreaterThanOrEqual(BALANCE.boss.counterFloor);
+  });
 });
 
 describe('figure-8 path', () => {

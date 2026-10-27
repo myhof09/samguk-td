@@ -1,6 +1,6 @@
 // A 합성 + upgrade / refund scenario as plain code, for comparing the state hash between Node and the browser
-// (the sandbox page exposes createSim / step / hashState as window.__sim).  npx tsx scripts/mergehash.ts
-import { createSim, hashState, step } from '../src/sim';
+// (the sandbox page exposes createSim / step / hashState / pointAt / GEO as window.__sim).  npx tsx scripts/mergehash.ts
+import { createSim, GEO, hashState, pointAt, step } from '../src/sim';
 
 export const SCENARIO = `
   let slot = 0;
@@ -14,5 +14,15 @@ export const SCENARIO = `
   for (let i = 0; i < 400; i++) sim.step(s);
   return sim.hashState(s);`;
 
-const run = new Function('sim', SCENARIO) as (sim: unknown) => string;
-console.log(run({ createSim, step, hashState }));
+// boss counters (x2 vs a boss) and 전위's second hit: units of every category against a spear boss
+export const BOSS_SCENARIO = `
+  const s = sim.createSim(77);
+  const defs = ['s:sword:2', 's:spear:2', 's:cavalry:2', 's:bow:2', 's:strategist:2', 'g:전위', 'g:관우'];
+  defs.forEach((def, i) => s.units.push({ id: s.nextId++, team: 0, def, cell: i * 2, slot: -1, cooldown: 0, born: 0 }));
+  const p = sim.pointAt(sim.GEO.paths[0], 2);
+  s.enemies.push({ id: s.nextId++, side: 0, tier: 'boss', category: 'spear', faction: 0, hp: 5e8, maxHp: 5e8, dist: 2, x: p.x, y: p.y, area: p.area, slowTicks: 0, slow: 0 });
+  for (let i = 0; i < 600; i++) sim.step(s);
+  return sim.hashState(s);`;
+
+const sim = { createSim, step, hashState, pointAt, GEO };
+for (const code of [SCENARIO, BOSS_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));

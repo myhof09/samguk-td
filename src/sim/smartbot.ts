@@ -10,13 +10,14 @@
 // One command per call; call it every few ticks for each seat (two seats share a team's coins and units).
 
 import { BALANCE, type Category } from '../../config/balance';
-import { counterIndex } from './defs';
+import { counterMultiplier } from './defs';
 import { cellNextToRoad, cellPos, CENTER_BASE, isCenterCell, pointAt } from './map';
 import {
   barracksOf,
   canStandOn,
   centerCount,
   GEO,
+  bossAhead,
   isLocked,
   mergeSets,
   roundAllowance,
@@ -38,7 +39,18 @@ export const SMART = {
   refundFromRound: 40,
   holdMerges: 1, // 1: merge soldiers only when space is short
   mergeWhenFreeCells: 2, // "short": this many free zone cells or fewer // refunds idle upgrade lines (no units of that group on the field) from this round
+  // 1: from the round before a boss until it is dead, place, swap and reposition by the boss counters;
+  // 2: the same moves but blind to the boss's category (balance check); 0: no preparation
+  bossPrep: 1,
+  swapRatio: 1.5, // a barracks unit replaces a field unit when it is this many times stronger
+  bossSwapRatio: 1.15, // ... while preparing for a boss
 };
+
+/** What the bot plays against: the boss while one is coming or alive, else the next wave's category. */
+function opponent(s: SimState): { cat: Category; boss: boolean } {
+  const b = bossAhead(s);
+  return b ? { cat: b.category, boss: true } : { cat: s.nextCategory, boss: false };
+}
 
 /** Road length (tiles, own zone's part of the path) a unit with `range` covers from a zone cell. Cached. */
 const coverCache = new Map<string, number>();
@@ -76,7 +88,9 @@ export function mergeValue(s: SimState, team: TeamId, tier: number): number {
 export function unitPower(s: SimState, u: Unit): number {
   const d = unitDef(u);
   const c = BALANCE.units.byCategory[d.category];
-  const counter = BALANCE.counter[counterIndex(d.category, s.nextCategory)];
+  const o = opponent(s);
+  // without (counter-aware) boss preparation the bot ignores the boss's category (counter 1)
+  const counter = o.boss && SMART.bossPrep !== 1 ? 1 : counterMultiplier(d.category, o.cat, o.boss);
   // area roles hit several enemies of the dense waves
   const area = c.splash ? 1.6 : c.pierce ? 1.3 : 1;
   return BALANCE.units.attackByTier[d.tier] * c.dpsRatio * BALANCE.units.categoryMult[d.category] * counter * area;
@@ -101,6 +115,7 @@ export function smartBotCommand(s: SimState, team: TeamId, seat: Seat, only?: Ca
   if (mergeable.length) return { t: 'mergeTier', seat, tier: Math.min(...mergeable) };
 
   // 2. place the best barracks unit (power vs the next wave); free cell, else swap out a clearly weaker one
+  const ratio = SMART.bossPrep && opponent(s).boss ? SMART.bossSwapRatio : SMART.swapRatio;
   const byPower = [...bar].filter((u) => !only || unitDef(u).category === only).sort((a, b) => unitPower(s, b) - unitPower(s, a) || a.id - b.id);
   for (const u of byPower) {
     const def = unitDef(u);
@@ -123,10 +138,35 @@ export function smartBotCommand(s: SimState, team: TeamId, seat: Seat, only?: Ca
     let weakest: Unit | undefined;
     for (const f of field) {
       if (isLocked(s, f) || !canStandOn(def, f.cell)) continue;
-      if (unitPower(s, f) * 1.5 >= p) continue; // only clear upgrades (swaps cost tempo)
+      if (unitPower(s, f) * ratio >= p) continue; // only clear upgrades (swaps cost tempo)
       if (!weakest || unitPower(s, f) < unitPower(s, weakest)) weakest = f;
     }
     if (weakest) return { t: 'place', seat, unit: u.id, cell: weakest.cell };
+  }
+
+  // 2b. boss coming: move the units that counter it to the cells that see the most road (swap two field units
+  //     when the stronger one stands on the cell with less coverage)
+  if (SMART.bossPrep && opponent(s).boss) {
+    let bestGain = 0;
+    let move: Command | undefined;
+    for (const a of field) {
+      if (isLocked(s, a)) continue;
+      const pa = unitPower(s, a);
+      const ra = unitRange(unitDef(a));
+      for (const b of field) {
+        if (b === a || isLocked(s, b) || !canStandOn(unitDef(a), b.cell) || !canStandOn(unitDef(b), a.cell)) continue;
+        const pb = unitPower(s, b);
+        const rb = unitRange(unitDef(b));
+        const now = pa * coverage(team, a.cell, ra) + pb * coverage(team, b.cell, rb);
+        const swapped = pa * coverage(team, b.cell, ra) + pb * coverage(team, a.cell, rb);
+        const gain = swapped - now;
+        if (gain > bestGain && gain > 0.1 * now) {
+          bestGain = gain;
+          move = { t: 'place', seat, unit: a.id, cell: b.cell };
+        }
+      }
+    }
+    if (move) return move;
   }
 
   // 3. center cells: the strongest ranged field units, once the zone has a few
@@ -146,6 +186,8 @@ export function smartBotCommand(s: SimState, team: TeamId, seat: Seat, only?: Ca
   const freeSlots = BALANCE.team.barracksSlots - bar.length;
   const built = field.length >= SMART.builtField;
   if (T.coins >= BALANCE.draw.cost && freeSlots > 2 && !built) return { t: 'draw', seat };
+  // boss coming: draws (looking for counters) before upgrades
+  if (SMART.bossPrep && opponent(s).boss && T.coins >= BALANCE.draw.cost && freeSlots > 0) return { t: 'draw', seat };
   const groups = [0, 0, 0];
   for (const u of mine) if (u.cell >= 0) groups[BALANCE.upgrades.groupOfTier[tierOf(u)]] += BALANCE.units.attackByTier[tierOf(u)];
   const order = [0, 1, 2].sort((a, b) => groups[b] - groups[a]);

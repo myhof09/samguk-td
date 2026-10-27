@@ -139,7 +139,7 @@ export function mountSandbox(client: Client) {
   };
 
   // clips with sound (audio.monitor) and custom spawns from the console
-  Object.assign(window, { __audio: audio, __geo: GEO, __pointAt: pointAt, __sim: { createSim, step, hashState } });
+  Object.assign(window, { __audio: audio, __geo: GEO, __pointAt: pointAt, __sim: { createSim, step, hashState, pointAt, GEO } });
 
   // no natural waves, the castle never falls, plenty of coins
   setInterval(() => {

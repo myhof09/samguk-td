@@ -77,6 +77,15 @@ const report = {
   })(),
   lossBy: Object.fromEntries(Object.entries(r.lossBy).sort((x, y) => y[1] - x[1]).map(([k, v]) => [k.startsWith('boss') ? `${k} ${BOSS_NAME[Number(k.slice(4))] ?? ''}` : k, pct(v, losses)])),
   lostAtTop: Object.entries(r.lostAt).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([k, v]) => `${k}R ${pct(v, losses)}%`),
+  // per round: castle HP at its start (avg over games that reached it), castle damage in it (avg), losses in it (% of games)
+  mergesBy20PerGame: +((r.mergesBy20 ?? 0) / r.games).toFixed(1),
+  fieldAttackAt20: Math.round((r.powerAt20 ?? 0) / Math.max(1, r.teamsAt20 ?? 0)),
+  // bosses killed / (killed + leaked), per boss round (both sides)
+  bossKillRate: Object.fromEntries([10, 20, 30, 40, 50, 60].map((x) => {
+    const k = r.bossKillAt?.[x] ?? 0, l = r.bossLeakAt?.[x] ?? 0;
+    return [x, k + l ? `${pct(k, k + l)}% of ${k + l}` : '-'];
+  })),
+  rounds: Object.fromEntries([...Array(60)].map((_, i) => i + 1).filter((x) => r.reached[x]).map((x) => [x, `castle ${((r.castleAt?.[x] ?? 0) / r.reached[x]).toFixed(0)} leak ${((r.leakAt?.[x] ?? 0) / r.reached[x]).toFixed(1)} lost ${pct(r.lostAt[x] ?? 0, r.games)}`])),
   castle: {
     bossShare: pct(r.leakBoss, r.leakBoss + r.leakNormal),
     perBossLeak: r.bossLeaks ? +(r.leakBoss / r.bossLeaks).toFixed(1) : 0,

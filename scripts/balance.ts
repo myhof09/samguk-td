@@ -4,7 +4,7 @@
 //   npx tsx scripts/balance.ts --games 100 --seed0 0 [--bot smart|naive] [--only sword]
 
 import { CATEGORIES, type Category } from '../config/balance';
-import { botCommand, createSim, getDef, GENERALS_BY_TIER, SMART, smartBotCommand, soldierKey, step, type Command, type Seat, type SimState, type TeamId } from '../src/sim';
+import { botCommand, createSim, unitAttack, getDef, GENERALS_BY_TIER, SMART, smartBotCommand, soldierKey, step, type Command, type Seat, type SimState, type TeamId } from '../src/sim';
 
 export interface Raw {
   games: number;
@@ -34,6 +34,13 @@ export interface Raw {
   refunds: number; // refund commands that went through (sum over games)
   refundCoins: number;
   reached: Record<number, number>; // games that reached a round
+  leakAt: Record<number, number>; // castle damage taken in a round (sum over games)
+  castleAt: Record<number, number>; // castle HP at the start of a round (sum over games that reached it)
+  bossKillAt: Record<number, number>; // bosses killed, by boss round
+  bossLeakAt: Record<number, number>; // bosses that reached the castle, by boss round
+  mergesBy20: number; // merges (each set of 3) by both teams in rounds 1-20 (sum over games)
+  powerAt20: number; // field attack (tier base x upgrades) per team at the start of round 20 (sum over teams there)
+  teamsAt20: number;
 }
 
 const NAMES = ['rare', 'legend', 'ancient'] as const;
@@ -67,6 +74,13 @@ export function emptyRaw(): Raw {
     refunds: 0,
     refundCoins: 0,
     reached: {},
+    leakAt: {},
+    castleAt: {},
+    bossKillAt: {},
+    bossLeakAt: {},
+    mergesBy20: 0,
+    powerAt20: 0,
+    teamsAt20: 0,
   };
 }
 
@@ -117,7 +131,7 @@ export function playGame(seed: number, raw: Raw, bot: 'smart' | 'naive', only?: 
       for (const t of [0, 1] as const) {
         const used = new Set(s.units.filter((u) => u.team === t && u.slot >= 0).map((u) => u.slot));
         const slot = [...Array(9).keys()].find((i) => !used.has(i));
-        if (slot !== undefined) s.units.push({ id: s.nextId++, team: t, def: extra.give.def, cell: -1, slot, cooldown: 0, born: s.round });
+        if (slot !== undefined) s.units.push({ id: s.nextId++, team: t, def: extra.give.def, cell: -1, slot, cooldown: 0, born: s.round, keep: true }); // locked: a player keeps a general they want
       }
     }
     if (s.tick % 20 === 0) for (const u of s.units) if (u.cell >= 0 && u.def.startsWith('g:')) placed[u.team].add(u.def);
@@ -128,7 +142,9 @@ export function playGame(seed: number, raw: Raw, bot: 'smart' | 'naive', only?: 
     for (const e of evs) {
       if (e.e === 'leak') {
         raw.leakBySide[e.side] += e.damage;
+        raw.leakAt[s.round] = (raw.leakAt[s.round] ?? 0) + e.damage;
         if (e.tier === 'boss') {
+          { const b = Math.floor(s.round / 10) * 10; raw.bossLeakAt[b] = (raw.bossLeakAt[b] ?? 0) + 1; }
           raw.leakBoss += e.damage;
           raw.bossLeaks++;
           lastLeak = `boss${Math.floor(s.round / 10) * 10}`;
@@ -144,6 +160,7 @@ export function playGame(seed: number, raw: Raw, bot: 'smart' | 'naive', only?: 
         raw.refunds++;
         raw.refundCoins += e.coins;
       } else if (e.e === 'kill' || e.e === 'bonus') {
+        if (e.e === 'kill' && e.tier === 'boss') { const b = Math.floor(s.round / 10) * 10; raw.bossKillAt[b] = (raw.bossKillAt[b] ?? 0) + 1; }
         const r = (raw.income[s.round] ??= { sum: 0, n: 0 });
         r.sum += e.coins;
       } else if (e.e === 'draw' || e.e === 'merge') {
@@ -153,10 +170,17 @@ export function playGame(seed: number, raw: Raw, bot: 'smart' | 'naive', only?: 
           if (tier === 5) drawnAnc++;
           if (tier === 4) drawnLeg++;
         }
+        if (e.e === 'merge' && s.round <= 20) raw.mergesBy20++;
         if (tier === 5) anyAnc++;
         if (tier === 4) anyLeg++;
         for (const t of [3, 4, 5]) if (tier >= t && !first[e.team][t]) first[e.team][t] = Math.max(1, s.round);
       } else if (e.e === 'round') {
+        if (e.round === 20)
+          for (const t of [0, 1] as const) {
+            raw.teamsAt20++;
+            for (const u of s.units) if (u.team === t && u.cell >= 0) raw.powerAt20 += unitAttack(s, u, getDef(u.def));
+          }
+        raw.castleAt[e.round] = (raw.castleAt[e.round] ?? 0) + s.castleHp;
         for (const t of [0, 1] as const) {
           const c = (raw.coinsAt[e.round] ??= { sum: 0, n: 0, over10: 0 });
           c.sum += before[t];
@@ -217,11 +241,15 @@ export function mergeRaw(a: Raw, b: Raw): Raw {
   const add = (x: Record<string, number>, y: Record<string, number>) => {
     for (const [k, v] of Object.entries(y)) x[k] = (x[k] ?? 0) + v;
   };
-  for (const k of ['games', 'clears', 'leakBoss', 'leakNormal', 'leakNormalLate', 'gamesNormalLeakLate', 'bossLeaks', 'draws', 'ancientDrawGames', 'legend4DrawGames', 'ancientAnyGames', 'legend4AnyGames', 'teams', 'ancientsAtEnd', 'refunds', 'refundCoins'] as const)
+  for (const k of ['mergesBy20', 'powerAt20', 'teamsAt20', 'games', 'clears', 'leakBoss', 'leakNormal', 'leakNormalLate', 'gamesNormalLeakLate', 'bossLeaks', 'draws', 'ancientDrawGames', 'legend4DrawGames', 'ancientAnyGames', 'legend4AnyGames', 'teams', 'ancientsAtEnd', 'refunds', 'refundCoins'] as const)
     a[k] += b[k];
   add(a.lostAt, b.lostAt);
   add(a.lossBy, b.lossBy);
   add(a.reached, b.reached);
+  add(a.leakAt, b.leakAt);
+  add(a.castleAt, b.castleAt);
+  add(a.bossKillAt, b.bossKillAt);
+  add(a.bossLeakAt, b.bossLeakAt);
   a.leakBySide = [a.leakBySide[0] + b.leakBySide[0], a.leakBySide[1] + b.leakBySide[1]];
   for (const n of NAMES) {
     a.first[n].sum += b.first[n].sum;

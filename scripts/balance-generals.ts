@@ -1,5 +1,5 @@
 // Per-general value: on the same seeds, a baseline run and one run per general where each team gets that general
-// in its barracks at a fixed round (rare R6, legend R10, ancient R15). Value = gain in average round reached;
+// in its barracks at a fixed round (rare R6, legend R10, ancient R15), locked so merges keep it. Value = gain in average round reached;
 // also the general's share of its team's damage. Prints a table per tier (vs the tier average).
 //   npx tsx scripts/balance-generals.ts [games=100] [out.json]
 

@@ -7,4 +7,4 @@ PY=/d/ai-game/_tools/ComfyUI/ComfyUI_windows_portable/python_embeded/python.exe
 pts=""
 for p in $1; do pts+="[${p%%:*}, ${p##*:}], "; done
 $PY scripts/balance-set.py "enemies.hpCurve=[${pts%, }]" > /dev/null
-npx tsx scripts/balance-par.ts --games "${2:-200}" --bot "${3:-smart}" 2>/dev/null | PYTHONIOENCODING=utf-8 $PY scripts/bal-show.py clearRate avgRound survival hazard lossBy
+npx tsx scripts/balance-par.ts --games "${2:-200}" --bot "${3:-smart}" 2>/dev/null | PYTHONIOENCODING=utf-8 $PY scripts/bal-show.py clearRate avgRound curve10 hazard bossKillRate lostPerRound

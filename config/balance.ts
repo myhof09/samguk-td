@@ -31,13 +31,17 @@ export const BALANCE = {
 
   castle: {
     hp: 100,
-    damageByEnemyTier: { normal: 2, rare: 3, elite: 5, legend: 8, boss: 10 } as Record<EnemyTier, number>,
+    damageByEnemyTier: { normal: 2, rare: 3, elite: 5, legend: 8, boss: 15 } as Record<EnemyTier, number>,
   },
 
   // Bosses resist control and cannot be executed (applies to every current and future effect).
   boss: {
     controlFactor: 0.3, // stop / freeze / stun / slow: duration AND strength x0.3
     executeImmune: true,
+    // counters against a boss: the effect of BALANCE.counter is this many times stronger (+60% -> +120%,
+    // -40% -> -80%), never below counterFloor of the damage
+    counterScale: 2,
+    counterFloor: 0.1,
   },
 
   center: {
@@ -95,34 +99,34 @@ export const BALANCE = {
   // Unspecified in the doc (my starting values): 장료 slow, 육손 chance/burn, 허저 numbers, 서황 chance,
   // 하후연 speed, 태사자 split damage, 공손찬 damage/reach, 노숙 coins, 여포 charge damage/reach, 주유 damage/burn.
   skills: {
-    caocao: { cooldown: 12, haste: 0.42, seconds: 5 }, // allies in his zone attack 30% faster
+    caocao: { cooldown: 12, haste: 0.37, seconds: 5 }, // allies in his zone attack `haste` faster
     guanyu: { every: 3, mult: 1.6, reach: 0.5 }, // every 3rd hit: 90-degree cone, range + reach
     lubu: { targets: 3, cooldown: 10, chargeMult: 6, chargeRange: 3.5 },
     zhouyu: { cooldown: 15, mult: 2.3, radius: 0.9, step: 1.0, burnSeconds: 4, burnDps: 0.5 }, // 3 bursts along the road
-    zhugeliang: { cooldown: 14, radius: 2.5, seconds: 2.5 }, // freeze
-    liubei: { allyDamage: 0.2 }, // 8 neighbours
+    zhugeliang: { cooldown: 11, radius: 2.5, seconds: 2.5 }, // freeze
+    liubei: { allyDamage: 0.15 }, // 8 neighbours
     zhangliao: { seconds: 5, mult: 1.5, slow: 0.3, slowSeconds: 1.5 }, // first seconds of each round
     zhangfei: { cooldown: 12, seconds: 1.5 }, // stun in his attack range
     sunce: { chance: 0.45, mult: 3.5 },
     zhaoyun: { width: 0.45 }, // pierce: everything within this distance of the line through the target
-    machao: { mult: 2.2 }, // vs elite, legend, boss
+    machao: { mult: 3 }, // vs elite, legend, boss
     simayi: { cooldown: 10, radius: 1.8, vuln: 0.25, seconds: 6 },
     luxun: { chance: 0.25, chain: 4, jump: 1.5, burnSeconds: 3, burnDps: 0.4 },
     xiahoudun: { below: 0.09 }, // execute (not bosses)
-    xuchu: { cooldownMult: 2, mult: 1.9, knockback: 0.3 },
+    xuchu: { cooldownMult: 2, mult: 2.5, knockback: 0.3 },
     weiyan: { mult: 1.05 }, // targets the highest HP, x mult vs rare and above
     ganning: { chance: 0.1, seconds: 0.5 }, // stun
-    dianwei: { hits: 2 },
-    zhanghe: { perStack: 0.05, maxStacks: 5 },
-    xuhuang: { chance: 0.25, vuln: 0.1, seconds: 4 },
+    dianwei: { hits: 2, second: 0.4 }, // every attack hits twice; the second hit deals this share
+    zhanghe: { perStack: 0.4, maxStacks: 3 },
+    xuhuang: { chance: 0.25, vuln: 0.2, seconds: 4 },
     xiahouyuan: { speed: 1.2 },
-    huangzhong: { chance: 0.4, mult: 5, range: 1.5 },
+    huangzhong: { chance: 0.85, mult: 3, range: 2 },
     taishici: { extra: 2, mult: 0.85 },
     yanliang: { mult: 6 }, // first hit on each enemy
     gongsunzan: { cooldown: 7, mult: 5, range: 4 },
-    sunjian: { coins: 2 }, // per kill
-    lumeng: { perRound: 0.03, max: 0.9 },
-    lusu: { coins: 2 }, // per round end while on the field
+    sunjian: { coins: 1 }, // per kill
+    lumeng: { perRound: 0.06, max: 1.8 },
+    lusu: { coins: 1 }, // per round end while on the field
     guojia: { slow: 0.25 }, // aura in his range; next-wave preview with exact counts
   },
 
@@ -170,7 +174,7 @@ export const BALANCE = {
     hpQuad: -0.016,
     // per-round HP shaping on top of the formula: [round, multiplier] points, linear in between (balance pass:
     // keeps the share of games lost per round even)
-    hpCurve: [[1, 1], [5, 1], [6, 3.0], [8, 2.6], [9, 1.4], [10, 0.34], [11, 0.8], [13, 0.93], [15, 0.9], [19, 0.86], [20, 0.52], [21, 0.74], [25, 0.76], [29, 0.75], [30, 0.78], [31, 0.74], [39, 0.83], [40, 1.25], [41, 0.96], [49, 1.12], [50, 1.6], [51, 1.45], [59, 1.6], [60, 2.0]] as [number, number][],
+    hpCurve: [[1, 1], [2, 1.3], [3, 2.0], [4, 2.4], [5, 2.4], [6, 2.15], [7, 1.9], [8, 1.75], [9, 1.6], [10, 0.42], [11, 0.86], [13, 0.99], [15, 0.96], [19, 0.93], [20, 0.6], [21, 0.8], [25, 0.82], [29, 0.81], [30, 0.82], [31, 0.79], [39, 0.87], [40, 1.35], [41, 0.98], [49, 1.08], [50, 1.95], [51, 1.36], [59, 1.48], [60, 2.6]] as [number, number][],
     tierHp: { normal: 1, rare: 3, elite: 7, legend: 16, boss: 11 } as Record<EnemyTier, number>,
     speed: { normal: 2.0, rare: 1.9, elite: 1.8, legend: 1.7, boss: 1.3 } as Record<EnemyTier, number>, // tiles/s
     killCoins: { normal: 0, rare: 1, elite: 1, legend: 2, boss: 5 } as Record<EnemyTier, number>,

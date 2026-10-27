@@ -5,8 +5,10 @@ import { BALANCE, LOOK, type Category } from '../../config/balance';
 import { BOSS_NAME } from '../../config/bosses';
 import {
   barracksOf,
+  bossAhead,
   canStandOn,
   cellAt,
+  counterMultiplier,
   cellNextToRoad,
   cellPos,
   centerCellAt,
@@ -147,6 +149,8 @@ const DRAG_PX = 8;
 
 const px = (tx: number) => MX + tx * T;
 const py = (ty: number) => MY + ty * T;
+const FACE_DX = 0.3; // tiles: a target this far to the side turns the unit
+const FACE_HOLD_MS = 400; // keep a facing at least this long
 const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 
 interface Shot {
@@ -184,6 +188,8 @@ export class GameScene extends Phaser.Scene {
   private enemyImg = new Map<number, { img: Phaser.GameObjects.Image; base: Phaser.GameObjects.Image; x: number; y: number; nx: number; ny: number; flip: boolean; round: number; name?: Phaser.GameObjects.Text }>();
   private shots: Shot[] = [];
   private attackAt = new Map<number, number>(); // unit id -> time of its last attack (pulse restarts, never stacks)
+  // unit id -> facing (sprites look right; flipped = looking left) and when it last turned
+  private facing = new Map<number, { left: boolean; at: number }>();
   private spriteBox = new Map<string, Phaser.Geom.Rectangle>(); // texture key -> opaque bounds in the 64 px sprite
   private alpha = 0;
   private press: Press | null = null;
@@ -600,6 +606,7 @@ export class GameScene extends Phaser.Scene {
       if (e.e === 'shot') {
         if (!this.vfx.ready) this.shots.push({ x0: px(e.x0), y0: py(e.y0), x1: px(e.x1), y1: py(e.y1), color: LOOK.categoryColor[e.category], until: now + 90 });
         this.attackAt.set(e.unit, now);
+        this.face(e.unit, e.x1 - e.x0, now);
         this.sounds.shot(e);
         // the rest of this attack: events up to the next shot (procs of the same unit, hits on its targets)
         let j = i + 1;
@@ -629,6 +636,20 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.shots.length > 300) this.shots.splice(0, this.shots.length - 300);
     if (this.hitFlash.size > 400) for (const [id, t] of this.hitFlash) if (t < now) this.hitFlash.delete(id);
+  }
+
+  /**
+   * Turn a unit toward its target: only when the target is clearly on the other side (FACE_DX tiles), and not
+   * sooner than FACE_HOLD_MS after the last turn (no flicker on targets right above / below it).
+   */
+  private face(unit: number, dx: number, now: number) {
+    if (Math.abs(dx) < FACE_DX) return;
+    const f = this.facing.get(unit);
+    if (!f) this.facing.set(unit, { left: dx < 0, at: now });
+    else if (f.left !== dx < 0 && now - f.at >= FACE_HOLD_MS) {
+      f.left = dx < 0;
+      f.at = now;
+    }
   }
 
   private applyEvent(e: SimEvent) {
@@ -763,7 +784,7 @@ export class GameScene extends Phaser.Scene {
     const u = this.client.sim.units.find((o) => o.id === id);
     if (!u || u.cell < 0) return undefined;
     const p = this.unitScreenPos(u);
-    return { x: p.x, y: p.y, def: getDef(u.def) };
+    return { x: p.x, y: p.y, def: getDef(u.def), left: this.facing.get(id)?.left ?? false };
   }
 
   update() {
@@ -812,6 +833,7 @@ export class GameScene extends Phaser.Scene {
     const lossless = new Set(sel ? mergeTwins(s, sel).map((o) => o.id) : []);
     const pulse = 0.5 + 0.5 * Math.sin(now / 150);
     const slow = 0.5 + 0.5 * Math.sin(now / 420);
+    const boss = bossAhead(s); // my units that counter the coming / live boss get a red-gold frame
     const seenU = new Set<number>();
     const marks = this.marks;
     marks.clear();
@@ -857,6 +879,13 @@ export class GameScene extends Phaser.Scene {
         gr.lineStyle(2, 0xfff59d, 0.25 + 0.45 * slow);
         gr.strokeRoundedRect(...inset(2), 6);
       }
+      if (!isDrag && boss && u.team === c.team) {
+        const m = counterMultiplier(def.category, boss.category, true);
+        if (m > 1) {
+          gr.lineStyle(m >= 2 ? 3 : 2, 0xff7043, (m >= 2 ? 0.55 : 0.3) + 0.4 * slow);
+          gr.strokeRoundedRect(...inset(m >= 2 ? 0 : 1), 7);
+        }
+      }
       if (u === sel || partners.has(u.id)) {
         const strong = u === sel || lossless.has(u.id);
         gr.lineStyle(2, strong ? 0xffffff : 0xffcc80, u === sel ? 1 : (strong ? 0.45 : 0.25) + 0.45 * pulse);
@@ -880,8 +909,10 @@ export class GameScene extends Phaser.Scene {
         const k = Math.min((UNIT_FILL * T) / FIGURE_PX, inner / (bb.width * PULSE_PEAK), (inner - 2) / ((img.frame.realHeight - bb.y) * PULSE_PEAK));
         const p = this.pulse(u.id, now);
         // anchor: the feet (sprite bottom) under the drawing's center, so the bounds stay centered in the cell
-        const ox = (bb.centerX - img.frame.realWidth / 2) * k;
-        img.setScale(k * p).setPosition(Math.round(x - ox * p), Math.round(y + T / 2 - 4)).setDepth(isDrag ? 31 : 6);
+        // facing: a flipped sprite mirrors the drawing, so the anchor offset flips with it (ring, marks, name stay)
+        const left = this.facing.get(u.id)?.left ?? false;
+        const ox = (bb.centerX - img.frame.realWidth / 2) * k * (left ? -1 : 1);
+        img.setFlipX(left).setScale(k * p).setPosition(Math.round(x - ox * p), Math.round(y + T / 2 - 4)).setDepth(isDrag ? 31 : 6);
         this.unitText.get(u.id)?.destroy();
         this.unitText.delete(u.id);
       } else {
@@ -952,6 +983,7 @@ export class GameScene extends Phaser.Scene {
     for (const [id, t] of this.badgeText) if (!seenU.has(id) || !this.badgeSeen.has(id)) (t.destroy(), this.badgeText.delete(id));
     this.badgeSeen.clear();
     for (const [id, t] of this.unitSprite) if (!seenU.has(id)) (t.destroy(), this.unitSprite.delete(id));
+    for (const id of this.facing.keys()) if (!seenU.has(id)) this.facing.delete(id);
     for (const [id, o] of this.unitOvals) if (!seenU.has(id)) (o.forEach((i) => i.destroy()), this.unitOvals.delete(id));
 
     // drop target while dragging

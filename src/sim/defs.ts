@@ -59,6 +59,13 @@ export function counterIndex(attacker: Category, target: Category): number {
   return (categoryIndex(target) - categoryIndex(attacker) + CATEGORIES.length) % CATEGORIES.length;
 }
 
-export function counterMultiplier(attacker: Category, target: Category): number {
-  return BALANCE.counter[counterIndex(attacker, target)];
+/** Damage multiplier of `attacker` against a `target` category; against a boss the effect is boss.counterScale x. */
+export function counterMultiplier(attacker: Category, target: Category, boss = false): number {
+  const m = BALANCE.counter[counterIndex(attacker, target)];
+  return boss ? Math.max(BALANCE.boss.counterFloor, 1 + (m - 1) * BALANCE.boss.counterScale) : m;
+}
+
+/** Categories that deal more than normal damage to `target` (strongest first). */
+export function countersOf(target: Category): Category[] {
+  return CATEGORIES.filter((c) => counterMultiplier(c, target) > 1).sort((a, b) => counterMultiplier(b, target) - counterMultiplier(a, target));
 }

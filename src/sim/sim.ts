@@ -3,7 +3,7 @@
 // across JS engines (needed for lockstep co-op later).
 
 import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, TIERS, type Category, type EnemyTier } from '../../config/balance';
-import { counterIndex, GENERALS_BY_TIER, getDef, soldierKey, type UnitDef } from './defs';
+import { counterIndex, counterMultiplier, GENERALS_BY_TIER, getDef, soldierKey, type UnitDef } from './defs';
 import { AREA_CORRIDOR, buildMap, cellNextToRoad, cellPos, isCenterCell, isValidCell, pointAt, type Area, type MapGeo } from './map';
 import { pickWeighted, rand, randInt } from './rng';
 
@@ -140,7 +140,7 @@ export type Command =
 export type SimEvent =
   | { e: 'shot'; unit: number; enemy: number; x0: number; y0: number; x1: number; y1: number; category: Category }
   | { e: 'dmg'; enemy: number; x: number; y: number; amount: number; dealt: number; counter: number; crit: boolean; category: Category }
-  | { e: 'kill'; x: number; y: number; coins: number; team: TeamId }
+  | { e: 'kill'; x: number; y: number; coins: number; team: TeamId; tier: EnemyTier }
   | { e: 'leak'; damage: number; side: 0 | 1; tier: EnemyTier } // side: the path it came along (0 = A, 1 = B)
   | { e: 'resist'; enemy: number; x: number; y: number } // a boss shrugged off part of a control effect
   | { e: 'merge'; team: TeamId; from: string; to: string }
@@ -330,6 +330,13 @@ export function roundAllowance(round: number): number {
 }
 
 export const isBossRound = (round: number) => round % BALANCE.rounds.bossEvery === 0;
+
+/** The boss to prepare for: next round's (shown during the round before it), or this round's while it lives. */
+export function bossAhead(s: SimState): { round: number; category: Category } | undefined {
+  if (isBossRound(s.round) && s.round > 0 && (s.waveSpawned < s.wave.length || s.enemies.some((e) => e.tier === 'boss'))) return { round: s.round, category: s.waveCategory };
+  if (s.round < BALANCE.rounds.total && isBossRound(s.round + 1)) return { round: s.round + 1, category: s.nextCategory };
+  return undefined;
+}
 
 // ---------------------------------------------------------------- random rolls (exported for tests)
 
@@ -778,14 +785,14 @@ function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent
   const coins = (e.coins ?? BALANCE.enemies.killCoins[e.tier]) + bonus;
   s.teams[team].coins += coins;
   s.kills[team]++;
-  ev.push({ e: 'kill', x: e.x, y: e.y, coins, team });
+  ev.push({ e: 'kill', x: e.x, y: e.y, coins, team, tier: e.tier });
 }
 
 /** One hit: counters, vulnerability (strategist armor, 사마의 mark, 서황 armor break), category side effects. */
 function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: number, crit: boolean, ev: SimEvent[]) {
   if (e.hp <= 0) return;
   const ci = counterIndex(def.category, e.category);
-  let dmg = base * BALANCE.counter[ci] * scale;
+  let dmg = base * counterMultiplier(def.category, e.category, e.tier === 'boss') * scale;
   if ((e.armorDownTicks ?? 0) > 0) dmg *= 1 + (e.armorDown ?? 0);
   if ((e.markTicks ?? 0) > 0) dmg *= 1 + SK.simayi.vuln;
   if ((e.breakTicks ?? 0) > 0) dmg *= 1 + SK.xuhuang.vuln;
@@ -1050,7 +1057,7 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
   }
   const times = def.skill === 'dianwei' ? SK.dianwei.hits : 1;
   for (const [e, k] of victims) {
-    for (let i = 0; i < times; i++) hit(s, u, def, base, e, k * versus(u, def, e) * (e === target ? main : 1), crit && e === target, ev);
+    for (let i = 0; i < times; i++) hit(s, u, def, base, e, k * versus(u, def, e) * (e === target ? main : 1) * (i > 0 ? SK.dianwei.second : 1), crit && e === target, ev);
     if (def.skill === 'zhangliao' && s.roundTick < secs(SK.zhangliao.seconds) && e.hp > 0) {
       applyControl(e, SK.zhangliao.slow, secs(SK.zhangliao.slowSeconds), ev);
     }
