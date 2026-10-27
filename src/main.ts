@@ -8,42 +8,48 @@ import { mountStage } from './game/stage';
 import { mountUi } from './game/ui';
 
 const params = new URLSearchParams(location.search);
-// developer controls (seat switch, bots, new game, seed, test speed): ?dev=1 (the sandbox implies it)
-const dev = params.has('dev') || params.has('sandbox');
-const seedParam = params.get('seed');
-const randomSeed = () => (Math.random() * 0xffffffff) >>> 0;
-const client = new Client(seedParam !== null ? Number(seedParam) : randomSeed());
+// ?map4: the 4-player co-op map prototype (its own page; the game below is not started)
+if (params.has('map4')) void import('./map4/main4').then((m) => m.startMap4());
+else startGame();
 
-const game = new Phaser.Game({
-  type: Phaser.AUTO,
-  parent: 'game',
-  width: CANVAS_W,
-  height: CANVAS_H,
-  backgroundColor: '#14191c',
-  // the whole stage (canvas + HUD) is scaled by src/game/stage.ts; crisp pixels: nearest textures + whole pixels
-  scale: { mode: Phaser.Scale.NONE },
-  input: { keyboard: false }, // hotkeys are DOM listeners (src/game/ui.ts); Phaser never captures keys
-  roundPixels: true,
-  audio: { noAudio: true }, // sound: src/game/audio.ts (own Web Audio context)
-  scene: new GameScene(client),
-});
+function startGame() {
+  // developer controls (seat switch, bots, new game, seed, test speed): ?dev=1 (the sandbox implies it)
+  const dev = params.has('dev') || params.has('sandbox');
+  const seedParam = params.get('seed');
+  const randomSeed = () => (Math.random() * 0xffffffff) >>> 0;
+  const client = new Client(seedParam !== null ? Number(seedParam) : randomSeed());
 
-// lobby first: create/join a room (lockstep) or practice solo; ?sandbox=1 = local skill sandbox (offline)
-if (params.has('sandbox')) {
-  // no lobby, no room server: nothing here talks to the network
-  document.getElementById('lobby')?.remove();
-  mountUi(client, () => client.reset(randomSeed()), () => location.reload(), new ChatPanel(client), dev);
-  client.start();
-  mountSandbox(client);
-  (window as unknown as { __game: Phaser.Game }).__game = game; // sandbox only: frame stepping for captures / timing
-} else {
-  const lobby = mountLobby(client, () => {
-    client.reset(seedParam !== null ? Number(seedParam) : randomSeed());
-    client.start();
+  const game = new Phaser.Game({
+    type: Phaser.AUTO,
+    parent: 'game',
+    width: CANVAS_W,
+    height: CANVAS_H,
+    backgroundColor: '#14191c',
+    // the whole stage (canvas + HUD) is scaled by src/game/stage.ts; crisp pixels: nearest textures + whole pixels
+    scale: { mode: Phaser.Scale.NONE },
+    input: { keyboard: false }, // hotkeys are DOM listeners (src/game/ui.ts); Phaser never captures keys
+    roundPixels: true,
+    audio: { noAudio: true }, // sound: src/game/audio.ts (own Web Audio context)
+    scene: new GameScene(client),
   });
-  mountUi(client, () => client.reset(randomSeed()), () => lobby.leave(), lobby.chat, dev);
-}
-mountStage(game);
 
-// debug handle for testing in the console
-(window as unknown as { td: Client }).td = client;
+  // lobby first: create/join a room (lockstep) or practice solo; ?sandbox=1 = local skill sandbox (offline)
+  if (params.has('sandbox')) {
+    // no lobby, no room server: nothing here talks to the network
+    document.getElementById('lobby')?.remove();
+    mountUi(client, () => client.reset(randomSeed()), () => location.reload(), new ChatPanel(client), dev);
+    client.start();
+    mountSandbox(client);
+    (window as unknown as { __game: Phaser.Game }).__game = game; // sandbox only: frame stepping for captures / timing
+  } else {
+    const lobby = mountLobby(client, () => {
+      client.reset(seedParam !== null ? Number(seedParam) : randomSeed());
+      client.start();
+    });
+    mountUi(client, () => client.reset(randomSeed()), () => lobby.leave(), lobby.chat, dev);
+  }
+  mountStage(game);
+
+  // debug handle for testing in the console
+  (window as unknown as { td: Client }).td = client;
+}
