@@ -74,6 +74,8 @@ export class RoomLink {
     this.ws?.close(1000, 'leave');
   }
 
+  lastSentAt = 0; // any message to the room (the host's heartbeat cadence counts it)
+
   get isHost() {
     return this.host === this.pid;
   }
@@ -98,6 +100,7 @@ export class RoomLink {
   }
 
   send(m: ClientMsg) {
+    this.lastSentAt = Date.now();
     if (this.open) this.ws!.send(JSON.stringify(m));
   }
 

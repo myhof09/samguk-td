@@ -32,7 +32,7 @@ export class Session {
   private gaveUp = false;
   private beat: { stop: () => void } | null = null;
   private lastBeat = 0;
-  private lastTurn = 0; // a turn came in (from anyone's command or beat): no need to beat yet
+  private lastTurn = 0; // a turn came in: the backup beaters (non-host, spectators) wait while turns keep coming
 
   constructor(private client: Client, opt: SessionOptions, private hooks: SessionHooks = {}) {
     this.link = new RoomLink({ server: opt.server, nick: opt.nick, pid: opt.pid, uid: opt.uid, token: opt.token, room: opt.room });
@@ -66,7 +66,10 @@ export class Session {
       : l.players.some((p) => p.seat > 0 && p.online)
         ? 0
         : NET.specHeartbeatMs;
-    if (!every || now - this.lastBeat < every || now - this.lastTurn < every) return;
+    if (!every) return;
+    // the host keeps a fixed cadence (its own command counts as a beat); waiting for turns instead would add a round
+    // trip to every gap. The others step in only when turns stop coming.
+    if (l.isHost ? now - Math.max(this.lastBeat, l.lastSentAt) < every : now - this.lastBeat < every || now - this.lastTurn < every) return;
     this.lastBeat = now;
     l.send({ t: 'hb' });
   }
