@@ -103,7 +103,7 @@ describe('몽고군 rounds 61-70', () => {
     spawnAll(s);
     const boss = s.enemies.find((e) => e.tier === 'boss')!;
     expect(boss.pace).toBeCloseTo(1.5 * BALANCE.enemies.midSpeedMult * BALANCE.duo.speedMult, 9);
-    expect(boss.maxHp).toBe(enemyMaxHp(70, 'boss') * 2);
+    expect(boss.maxHp).toBe(Math.round(enemyMaxHp(70, 'boss') * BALANCE.duo.lateHpMult) * 2); // 2-player: x0.9 from round 40
     const ev = killEnemyForTest(s, 1, boss);
     expect(ev.some((e) => e.e === 'reward')).toBe(false);
     s.enemies = s.enemies.filter((e) => e !== boss);

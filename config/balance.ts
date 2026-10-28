@@ -304,6 +304,8 @@ export const BALANCE = {
     hpSteps: [[21, 1.5], [41, 2.0], [61, 2.5]] as [number, number][],
     speedFrom: 51,
     speedMult: 1.1,
+    lateHpFrom: 40, // from this round on (to 70) every enemy's HP x lateHpMult: soldiers, bosses, 몽고군, 징기스칸
+    lateHpMult: 0.9,
   },
 
   // 도원결의 (2-player and 4-player): 유비, 관우 and 장비 on one player's field (any tier, center line included) at once:

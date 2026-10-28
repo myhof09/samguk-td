@@ -61,6 +61,15 @@ describe('2인용 rules', () => {
     expect(w.length).toBe(1);
     expect(w[0].hp).toBe(enemyMaxHp(30, 'boss'));
   });
+
+  it('rounds 40-70, 2-player: every enemy x0.9 HP (soldiers, bosses, 몽고군); 39 and 4-player unchanged', () => {
+    expect(BALANCE.duo.lateHpMult).toBe(0.9);
+    expect(nextWave(2, 39).length).toBeGreaterThan(1);
+    for (const c of clumpHp(nextWave(2, 39))) expect(c.hp).toBe(Math.round(enemyMaxHp(39, c.tier as 'normal') * 1.5));
+    for (const r of [40, 50, 60, 70]) expect(nextWave(2, r)[0].hp).toBe(Math.round(enemyMaxHp(r, 'boss') * 0.9));
+    for (const r of [41, 55, 65]) for (const c of clumpHp(nextWave(2, r))) expect(c.hp).toBe(Math.round(enemyMaxHp(r, c.tier as 'normal') * duoHpMult(r) * 0.9));
+    for (const c of clumpHp(nextWave(4, 45))) expect(c.hp).toBe(Math.round(enemyMaxHp(45, c.tier as 'normal') * BALANCE.coop4.hpMult));
+  }, 60_000); // plays 8 games up to round 70
 });
 
 describe('boss at the castle', () => {
