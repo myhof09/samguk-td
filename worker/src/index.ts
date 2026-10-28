@@ -35,7 +35,7 @@ import {
 import { NET, ROOM_CODE, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID } from '../../src/net/version';
 import { BALANCE } from '../../config/balance';
-import { agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof4Key, hofKey, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, type Profile, pubId, recordGames, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo } from '../../src/net/records';
+import { agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof4Key, hofKey, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, type Profile, pubId, recordGames, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
 import { lolcastLogIn, readNickname, verifyIdToken } from '../../src/net/lolcast';
@@ -507,13 +507,13 @@ export class Room extends DurableObject<Env> {
       case 'end':
         if (!this.started || a.pid !== hostOf(this.book)) return;
         {
-          const sum = validSummary(m.sum, this.curRound());
+          const sum = validSummary(m.sum, this.curRound(), seatCount(this.book));
           if (sum) this.reports.set(a.pid, sum);
         }
         return this.endGame(!!m.won, m.round | 0, m.castleHp | 0, this.surrendered ? 'surrender' : undefined, !!m.conquered && !!m.won);
       case 'summary': {
         // a player of the ending game (still in the book until the reset)
-        const sum = this.sumWait && seatOf(this.book, a.pid) ? validSummary(m.sum, -1) : null;
+        const sum = this.sumWait && seatOf(this.book, a.pid) ? validSummary(m.sum, -1, seatCount(this.book)) : null;
         if (sum) this.reports.set(a.pid, sum);
         this.sumWait?.();
         return;
@@ -963,16 +963,6 @@ export class Room extends DurableObject<Env> {
         this.lastNotice = '';
       });
   }
-}
-
-/** A summary from a client: plausible numbers only (it decides nothing in the game, it only feeds the records). */
-function validSummary(x: unknown, round: number): GameSummary | null {
-  const s = x as GameSummary | undefined;
-  const pair = (v: unknown) => Array.isArray(v) && v.length === 2 && v.every((n) => Number.isFinite(n) && n >= 0);
-  if (!s || typeof s !== 'object' || !pair(s.kills) || !s.dmg || !pair(s.dmg.total) || !s.stats || !pair(s.stats.draws)) return null;
-  if (round >= 0 && Math.abs((s.round | 0) - round) > 1) return null;
-  if (JSON.stringify(s).length > 20_000) return null;
-  return s;
 }
 
 // ==================================================================== lobby

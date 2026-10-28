@@ -1,7 +1,7 @@
 // 4인용 rooms: the host's 2인용 / 4인용 choice (4 seats; 4 -> 2 sends seats 3-4 to spectating), a late joiner of a
 // 4-player game replays to the same hash, and 4-player games are recorded apart (profile.four, the hof4 rankings).
 import { describe, expect, it } from 'vitest';
-import { gameRecords, hof4Key, hofKey, profileKey, recordGames, type EndPlayer, type GameSummary, type KV, type Profile } from '../src/net/records';
+import { gameRecords, hof4Key, hofKey, profileKey, recordGames, validSummary, type EndPlayer, type GameSummary, type KV, type Profile } from '../src/net/records';
 import { canStart, newBook, seatCount, setMode, setReady, sit, startGame } from '../src/net/seats';
 import { createSim, hashState, smartBotCommand, step, type Command } from '../src/sim';
 
@@ -64,5 +64,20 @@ describe('4인용 records', () => {
     expect(pr.four!.dmgSum).toBe(300);
     expect(store.get(hofKey(1))).toBeUndefined();
     expect((store.get(hof4Key(1)) as { avg: { pub: string }[] }).avg.map((r) => r.pub)).toEqual(['d', 'c', 'b', 'a']);
+  });
+  it("the room accepts a 4-player game's summary (4 teams) and a 2-player one (2 teams), not one of the other size", () => {
+    const s4 = createSim(7, 4);
+    s4.round = 20;
+    const sum4 = JSON.parse(JSON.stringify({ round: 20, won: false, kills: s4.kills, dmg: s4.dmg, stats: s4.stats }));
+    expect(sum4.kills).toHaveLength(4);
+    expect(validSummary(sum4, 20, 4)).not.toBeNull();
+    expect(validSummary(sum4, -1, 4)).not.toBeNull();
+    expect(validSummary(sum4, 20, 2)).toBeNull();
+    const s2 = createSim(7);
+    s2.round = 20;
+    const sum2 = JSON.parse(JSON.stringify({ round: 20, won: false, kills: s2.kills, dmg: s2.dmg, stats: s2.stats }));
+    expect(validSummary(sum2, 20, 2)).not.toBeNull();
+    expect(validSummary(sum2, 20, 4)).toBeNull();
+    expect(validSummary(sum4, 25, 4)).toBeNull(); // the round is off
   });
 });

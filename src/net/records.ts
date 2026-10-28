@@ -95,6 +95,19 @@ export function summaryKey(s: GameSummary): string {
 }
 
 /**
+ * A summary from a client: plausible numbers only (it decides nothing in the game, it only feeds the records).
+ * One value per team: `teams` = 2 (2인용) or 4 (4인용); `round` < 0 skips the round check.
+ */
+export function validSummary(x: unknown, round: number, teams: number): GameSummary | null {
+  const s = x as GameSummary | undefined;
+  const perTeam = (v: unknown) => Array.isArray(v) && v.length === teams && v.every((n) => Number.isFinite(n) && n >= 0);
+  if (!s || typeof s !== 'object' || !perTeam(s.kills) || !s.dmg || !perTeam(s.dmg.total) || !s.stats || !perTeam(s.stats.draws)) return null;
+  if (round >= 0 && Math.abs((s.round | 0) - round) > 1) return null;
+  if (JSON.stringify(s).length > 20_000) return null;
+  return s;
+}
+
+/**
  * Anti-cheat: the summary to record, or null. With 2+ seated clients at the end, at least 2 of them must report
  * the same summary; a lone seated client (solo) counts by itself.
  */
