@@ -50,6 +50,34 @@ def build(uid, pick):
     return dark_eyes(a) if not boss else a
 
 
+def build_gpt(uid, pick):
+    """The user's GPT cutouts (cut_gpt_enemies.py): body height (rows at least a quarter as wide as the widest, so a
+    raised spear or a plume does not count) -> the same target rows as before, feet on the same row above the canvas
+    bottom, body centered; the frame grows past the canvas (wider / taller, bottom-centered) where a weapon or a mount
+    reaches further, so nothing is cut."""
+    boss = uid.startswith("boss_")
+    n, feet = (BN, BFEET) if boss else (N, FEET)
+    cav = "_cavalry_" in uid or uid in ("boss_50", "boss_60") or mounted(uid)
+    target = (78 if cav else 84) if boss else (38 if cav else 40)
+    rgb, m = cutout(os.path.join(RAW, pick["file"]), pick)
+    w = m.sum(axis=1)
+    body = np.where(w >= w.max() * 0.25)[0]
+    bot = np.where(m.any(axis=1))[0].max()
+    s = (bot + 1 - body.min()) / target * pick.get("sk", 1.0)
+    hc = float(np.median(np.where(m[body.min():bot + 1])[1]))
+    S = 3 * n  # a big square work canvas: feet (bottom margin as before) and body center at its middle column
+    fy = S - (n - feet)
+    import build_units as B
+    B.N = S
+    a = stray(downscale(rgb, m, s, bot + 1 - (fy + 1) * s, hc - (S / 2) * s))
+    B.N = 64
+    op = a[..., 3] > 0
+    ys, xs = np.where(op)
+    half = max(n // 2, int(max(S / 2 - xs.min(), xs.max() + 1 - S / 2)) + 1)
+    h = max(n, S - ys.min() + 1)
+    return a[S - h:, S // 2 - half:S // 2 + half].copy()
+
+
 def clay(a, name):
     """병마용 risen (its last life): the SAME sprite as a clay statue, made here from the human frame (not generated):
     every pixel - face, hands, hair, clothes - mapped by its brightness onto a terracotta gradient, a little darker and
@@ -152,19 +180,21 @@ def main():
     picks = json.load(open(pp, encoding="utf-8")) if os.path.exists(pp) else {}
     frames = {}
     add = sys.argv[1:] == ["add"]
-    if add:  # the frames already in the atlas, exactly as they are
+    keep = sys.argv[1:] == ["keep80"]  # 진시황 (boss_80, not on the GPT sheets): his walk frames kept from the atlas
+    if add or keep:  # the frames already in the atlas, exactly as they are
         at = np.asarray(Image.open(os.path.join(ROOT, "art", "enemies_atlas.webp")).convert("RGBA"))
         for k, v in json.load(open(os.path.join(ROOT, "art", "enemies_atlas.json")))["frames"].items():
             f = v["frame"]
-            frames[k] = at[f["y"]:f["y"] + f["h"], f["x"]:f["x"] + f["w"]].copy()
+            if add or k.startswith("boss_80"):
+                frames[k] = at[f["y"]:f["y"] + f["h"], f["x"]:f["x"] + f["w"]].copy()
     for uid in ids():
-        if uid in frames:
+        if uid in frames or (keep and uid == "boss_80"):
             continue
         pick = picks.get(uid, {"file": f"{uid}_k_00001_.png"})
         if not os.path.exists(os.path.join(RAW, pick["file"])):
             print("missing", uid)
             continue
-        frames[uid] = build(uid, pick)
+        frames[uid] = build_gpt(uid, pick) if pick.get("gpt") else build(uid, pick)
     # 병마용: each human frame gets its clay-statue twin (<id>_c, the risen soldier's last life)
     for uid in [u for u in frames if u.startswith("terracotta_") and not u.endswith("_c")]:
         frames[f"{uid}_c"] = clay(frames[uid], uid)

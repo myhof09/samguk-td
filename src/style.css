@@ -2881,3 +2881,103 @@ html.tight #hud .mybar.upsopen .up .upby { font-size: 14px; }
 .infocard .usyn.buffs.on { color: #e8dcc0; font-weight: normal; }
 .infocard .cardtext:has(.usyn.buffs) .uskill p { -webkit-line-clamp: 1; }
 .infocard .cardtext:has(.usyn.buffs):has(.usyn.ev) .uskill p { display: none; }
+
+/* ================================================================== GPT mockup skin (art/ref/gpt-map/mockup_2p_gpt.png,
+   the user's mockup; style only, our layout and text): carved dark-wood frames with a bronze inner line and small gold
+   corner studs, red lacquer main buttons with a gold rim, ribbon-shaped synergy lines, a red pennant on the wave panel. */
+:root {
+  --studs: radial-gradient(circle at 6px 6px, #f0d488 0 1.6px, #6a4416 2.4px, transparent 3px),
+    radial-gradient(circle at calc(100% - 6px) 6px, #f0d488 0 1.6px, #6a4416 2.4px, transparent 3px),
+    radial-gradient(circle at 6px calc(100% - 6px), #f0d488 0 1.6px, #6a4416 2.4px, transparent 3px),
+    radial-gradient(circle at calc(100% - 6px) calc(100% - 6px), #f0d488 0 1.6px, #6a4416 2.4px, transparent 3px);
+}
+#hud .wood {
+  background: var(--studs), linear-gradient(180deg, rgba(74, 44, 22, 0.9), rgba(36, 21, 11, 0.94)), url('../art/ui/wood.webp');
+  background-size: auto, auto, auto, auto, auto, 96px;
+  border: 2px solid #170b04;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px #9a6a34, inset 0 0 0 3px #26150a, inset 0 0 0 4px rgba(214, 168, 92, 0.45),
+    0 3px 0 rgba(0, 0, 0, 0.5), 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+#hud .hanji {
+  border: 2px solid #3a220e;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px #fff4d8, inset 0 0 0 3px rgba(150, 105, 50, 0.35), 0 0 0 1px #9a6a34, 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+/* the wave / info panel: a red pennant down its left edge */
+#hud .infocard:not(.unitmode) {
+  background-image: linear-gradient(90deg, #8e1a12 0 9px, #e0b25e 9px 11px, rgba(0, 0, 0, 0.12) 11px 12px, transparent 12px), url('../art/ui/hanji.webp');
+  background-size: auto, 128px;
+  padding-left: 20px;
+}
+/* buttons in the HUD: dark lacquer, bronze rim, rounder */
+#hud .wbtn {
+  border-radius: 8px;
+  border-color: rgba(214, 168, 92, 0.7);
+  background: linear-gradient(180deg, #4a3322, #2a190e);
+  box-shadow: inset 0 1px 0 rgba(255, 220, 160, 0.18), inset 0 0 0 1px rgba(0, 0, 0, 0.5), 0 2px 0 rgba(0, 0, 0, 0.55);
+}
+#hud .wbtn.on {
+  background: linear-gradient(180deg, var(--gold-hi), var(--gold));
+  color: #2a1800;
+}
+/* main actions (뽑기, 합성): red lacquer, gold rim */
+#hud .wbtn.draw {
+  border-radius: 12px;
+  border: 2px solid #e3b25a;
+  background: linear-gradient(180deg, #c8372b 0%, #9c2017 55%, #6a120c 100%);
+  box-shadow: inset 0 0 0 1px #5a0e08, inset 0 2px 0 rgba(255, 210, 170, 0.35), 0 3px 0 #2a0602, 0 6px 12px rgba(0, 0, 0, 0.35);
+}
+#hud .wbtn.draw:disabled {
+  background: linear-gradient(180deg, #6a3a30, #3a1d16);
+  border-color: rgba(227, 178, 90, 0.45);
+}
+/* 강화 rows: a small gold medallion at the left */
+#hud .mybar .up {
+  padding-left: 26px;
+  background: radial-gradient(circle at 13px 50%, #26150a 0 5px, #e0b25e 5.5px 7px, #6a4416 7.5px 8.5px, transparent 9px),
+    linear-gradient(180deg, #4a3322, #2a190e);
+}
+/* synergy lines: parchment ribbons with a notched tail, a thin bronze outline */
+.synlines > div {
+  padding: 1px 16px 1px 6px;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(180deg, #fbf1d8, #e9d6aa);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 50%, 100% 100%, 0 100%);
+  filter: drop-shadow(1px 0 0 #6a4416) drop-shadow(-1px 0 0 #6a4416) drop-shadow(0 1px 0 #6a4416) drop-shadow(0 -1px 0 #6a4416);
+}
+#hud.teamB .synlines > div {
+  padding: 1px 6px 1px 16px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 8px 50%);
+}
+/* 도원결의 v2 (the user's painting, 3:2): wider card; the title and the effect on the lower ink-wash area (rock and
+   table), clear of the three faces */
+.oath-card { width: min(640px, 86vw); aspect-ratio: 3 / 2; }
+.oath-card img { height: 100%; object-fit: cover; }
+.oath-title { top: auto; bottom: 34px; font-size: clamp(30px, 6.5vw, 50px); }
+.oath-title span { font-size: 0.66em; }
+.oath-sub { padding-top: 70px; font-size: clamp(13px, 2.4vw, 18px); background: linear-gradient(transparent, rgba(30, 8, 16, 0.55) 45%, rgba(30, 8, 16, 0.85)); }
+.mevent { display: block; width: 100%; max-width: 420px; border-radius: 8px; margin: 6px 0; border: 2px solid #f2a7bf; }
+/* 악래와 호치 / 강동의 호랑이 v2 (the user's 3:2 paintings): the title and the buff on the lower part, clear of the faces */
+.guard-card.v2 { width: min(640px, 86vw); aspect-ratio: 3 / 2; }
+.guard-card.v2 img { height: 100%; object-fit: cover; }
+.guard-card.v2 .guard-title { top: auto; bottom: 34px; font-size: clamp(30px, 6.5vw, 50px); color: #fff4e0; text-shadow: 0 0 6px #000, 0 2px 0 #000, 0 0 16px rgba(0, 0, 0, 0.9); }
+.guard-card.v2 .guard-sub { padding-top: 70px; font-size: clamp(13px, 2.4vw, 18px); background: linear-gradient(transparent, rgba(10, 6, 4, 0.55) 45%, rgba(10, 6, 4, 0.88)); }
+/* 패치 내역 (start screen): days newest first, a heading per category; the NEW badge on the button */
+#title .tbtn { position: relative; }
+#title .tnew { position: absolute; top: -7px; right: -6px; padding: 1px 5px; border-radius: 8px; background: #d32f2f; border: 1px solid #ffcdd2; color: #fff; font-size: 10px; font-style: normal; font-weight: 900; line-height: 1.3; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
+.patchmodal .win { width: min(560px, 94vw); max-height: min(78vh, 720px); display: flex; flex-direction: column; }
+.patchmodal .winbody { overflow-y: auto; padding: 4px 16px 14px; -webkit-overflow-scrolling: touch; }
+.patchmodal .pnday { padding: 8px 0 6px; border-bottom: 1px solid var(--paper-line); }
+.patchmodal .pnday:last-child { border-bottom: 0; }
+.patchmodal h2 { margin: 6px 0 4px; font-size: var(--fs-l); color: var(--seal); font-family: var(--font-title); font-weight: normal; }
+.patchmodal h2 small { font-family: var(--font-ui); font-size: var(--fs-s); color: var(--paper-dim); }
+.patchmodal h3 { margin: 8px 0 2px; font-size: var(--fs-m); color: var(--paper-ink); }
+.patchmodal ul { margin: 0; padding-left: 20px; }
+.patchmodal li { font-size: var(--fs-m); line-height: 1.5; color: var(--paper-ink); }
+.patchmodal .sum li { color: var(--paper-dim); }
+@media (max-height: 480px) { .patchmodal .win { max-height: 92vh; } .patchmodal li { font-size: 13px; line-height: 1.4; } }
+#title .tsmall { grid-template-columns: repeat(5, auto); }
+#title .tsmall .tbtn { padding: 4px 6px; }
+@media (max-width: 600px) { #title .tsmall { grid-template-columns: 1fr 1fr; } }

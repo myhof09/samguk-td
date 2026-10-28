@@ -76,7 +76,7 @@ def klein(uid, edit=None):
         text = (GENERAL if "concept" in u else GENERAL_WORDS if "styleref" in u else SOLDIER).format(style=STYLE, look=u["look"])
         if u["cat"] == "cavalry":
             text += RIDE
-        refs = [os.path.join(ROOT, "art", "ref", "approved", "src", REFS[u["cat"]])]
+        refs = [os.path.join(ROOT, "art", "ref", "approved", "src", "_old", REFS[u["cat"]])]
         if "concept" in u:
             refs.append(concept_square(u["concept"]))
         if "styleref" in u:

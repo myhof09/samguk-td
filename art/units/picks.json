@@ -1,252 +1,614 @@
 {
  "sword_1": {
-  "file": "sword_1_k_00004_.png"
+  "file": "sword_1_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.096,
+  "center_x": 487.0
  },
  "cavalry_2": {
-  "file": "cavalry_2_k_00002_.png"
+  "file": "cavalry_2_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.3,
+  "center_x": 486.0
  },
  "guanyu": {
-  "file": "guanyu_k_00002_.png",
-  "sk": 1.1
+  "file": "guanyu_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 14.327,
+  "center_x": 445.0
  },
  "sword_2": {
-  "file": "sword_2_k_00004_.png"
+  "file": "sword_2_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.096,
+  "center_x": 586.0
  },
  "spear_1": {
-  "file": "spear_1_k_00002_.png"
+  "file": "spear_1_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 14.692,
+  "center_x": 403.0
  },
  "spear_2": {
-  "file": "spear_2_k_00008_.png"
+  "file": "spear_2_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.5,
+  "center_x": 515.0
  },
  "cavalry_1": {
-  "file": "cavalry_1_k_00004_.png"
+  "file": "cavalry_1_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.2,
+  "center_x": 512.0
  },
  "bow_2": {
-  "file": "bow_2_k_00002_.png"
+  "file": "bow_2_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.731,
+  "center_x": 459.0
  },
  "bow_1": {
-  "file": "bow_1_k_00007_.png"
+  "file": "bow_1_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.365,
+  "center_x": 419.0
  },
  "strategist_1": {
-  "file": "strategist_1_k_00002_.png"
+  "file": "strategist_1_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.5,
+  "center_x": 513.0
  },
  "strategist_2": {
-  "file": "strategist_2_k_00002_.png"
+  "file": "strategist_2_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.673,
+  "center_x": 480.0
  },
  "caocao": {
-  "file": "caocao_k_00003_.png",
-  "sk": 1.06
+  "file": "caocao_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.308,
+  "center_x": 576.0
  },
  "zhouyu": {
-  "file": "zhouyu_k_00002_.png"
+  "file": "zhouyu_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.885,
+  "center_x": 478.0
  },
  "zhugeliang": {
-  "file": "zhugeliang_k_00004_.png"
+  "file": "zhugeliang_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.635,
+  "center_x": 530.0
  },
  "liubei": {
-  "file": "liubei_k_00004_.png"
+  "file": "liubei_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.538,
+  "center_x": 463.0
  },
  "zhangliao": {
-  "file": "zhangliao_k_00003_.png"
+  "file": "zhangliao_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.365,
+  "center_x": 533.0
  },
  "sunce": {
-  "file": "sunce_k_00004_.png"
+  "file": "sunce_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 14.558,
+  "center_x": 457.0
  },
  "zhaoyun": {
-  "file": "zhaoyun_k_00002_.png"
+  "file": "zhaoyun_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.12,
+  "center_x": 587.0
  },
  "machao": {
-  "file": "machao_k_00001_.png"
+  "file": "machao_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.1,
+  "center_x": 613.0
  },
  "simayi": {
-  "file": "simayi_k_00002_.png"
+  "file": "simayi_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.442,
+  "center_x": 538.0
  },
  "luxun": {
-  "file": "luxun_k_00004_.png"
+  "file": "luxun_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.173,
+  "center_x": 506.0
  },
  "xiahoudun": {
-  "file": "xiahoudun_k_00007_.png"
+  "file": "xiahoudun_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.788,
+  "center_x": 495.0
  },
  "xuchu": {
-  "file": "xuchu_k_00008_.png"
+  "file": "xuchu_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.192,
+  "center_x": 512.0
  },
  "weiyan": {
-  "file": "weiyan_k_00008_.png"
+  "file": "weiyan_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.365,
+  "center_x": 415.0
  },
  "zhangfei": {
-  "file": "zhangfei_k_00009_.png",
-  "sk": 1.18
+  "file": "zhangfei_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 11.846,
+  "center_x": 374.0
  },
  "lubu": {
-  "file": "lubu_user.png",
+  "file": "lubu_gpt.png",
+  "gpt": true,
   "free": true,
-  "s": 18,
-  "center_x": 780,
-  "erode": 4,
-  "note": "user-supplied drawing (art/generals_src/lubu_user_ref.webp), 2026-10-27"
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.78,
+  "center_x": 423.0
  },
  "ganning": {
-  "file": "ganning_k_00007_.png"
+  "file": "ganning_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.173,
+  "center_x": 522.0
  },
  "dianwei": {
-  "file": "dianwei_k_00006_.png",
-  "sk": 1.25
+  "file": "dianwei_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 13.25,
+  "center_x": 514.0
  },
  "zhanghe": {
-  "file": "zhanghe_k_00002_.png",
-  "sk": 1.06
+  "file": "zhanghe_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 14.635,
+  "center_x": 510.0
  },
  "xuhuang": {
-  "file": "xuhuang_k_00001_.png",
-  "sk": 1.08
+  "file": "xuhuang_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 14.519,
+  "center_x": 537.0
  },
  "xiahouyuan": {
-  "file": "xiahouyuan_k_00004_.png"
+  "file": "xiahouyuan_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.75,
+  "center_x": 509.0
  },
  "huangzhong": {
-  "file": "huangzhong_k_00004_.png"
+  "file": "huangzhong_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.269,
+  "center_x": 475.0
  },
  "taishici": {
-  "file": "taishici_k_00004_.png"
+  "file": "taishici_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.192,
+  "center_x": 493.0
  },
  "yanliang": {
-  "file": "yanliang_k_00004_.png"
+  "file": "yanliang_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.44,
+  "center_x": 517.0
  },
  "gongsunzan": {
-  "file": "gongsunzan_k_00004_.png"
+  "file": "gongsunzan_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.4,
+  "center_x": 511.0
  },
  "sunjian": {
-  "file": "sunjian_k_00002_.png"
+  "file": "sunjian_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.7,
+  "center_x": 522.0
  },
  "lumeng": {
-  "file": "lumeng_k_00004_.png"
+  "file": "lumeng_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.75,
+  "center_x": 574.0
  },
  "lusu": {
-  "file": "lusu_k_00004_.png"
+  "file": "lusu_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.308,
+  "center_x": 522.0
  },
  "guojia": {
-  "file": "guojia_k_00004_.png"
+  "file": "guojia_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.788,
+  "center_x": 509.0
  },
  "spear_0": {
-  "file": "spear_0_k_00006_.png",
-  "gear": [
-   [
-    17,
-    9,
-    44,
-    27
-   ],
-   [
-    14,
-    28,
-    22,
-    32
-   ]
-  ]
+  "file": "spear_0_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.25,
+  "center_x": 430.0
  },
  "yisunsin": {
-  "file": "yisunsin_px_00003_.png",
+  "file": "yisunsin_gpt.png",
+  "gpt": true,
   "free": true,
-  "s": 14,
-  "center_x": 518,
-  "metrics": {
-   "w": 52,
-   "h": 55,
-   "cx": 0.0
-  },
-  "note": "candidate B (art/candidates/yisunsin), words-only prompt, our own sprites as style refs; metrics = the box the renderer sizes him by (head like the others, ship below), 2026-10-27"
+  "erode": 1,
+  "keep_pale": true,
+  "s": 14.442,
+  "center_x": 450.0
  },
  "pangde": {
-  "file": "pangde_k_00001_.png",
-  "new": true
+  "file": "pangde_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.16,
+  "center_x": 513.0
  },
  "caoren": {
-  "file": "caoren_k_00002_.png",
-  "new": true
+  "file": "caoren_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.462,
+  "center_x": 480.0
  },
  "xunyu": {
-  "file": "xunyu_k_00002_.png",
-  "new": true
+  "file": "xunyu_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.462,
+  "center_x": 523.0
  },
  "jiangwei": {
-  "file": "jiangwei_k_00002_.png",
-  "new": true,
-  "sk": 1.3
+  "file": "jiangwei_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 10.712,
+  "center_x": 437.0
  },
  "pangtong": {
-  "file": "pangtong_k_00003_.png",
-  "new": true
+  "file": "pangtong_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.135,
+  "center_x": 515.0
  },
  "madai": {
-  "file": "madai_k_00002_.png",
-  "new": true
+  "file": "madai_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.3,
+  "center_x": 525.0
  },
  "yanyan": {
-  "file": "yanyan_k_00001_.png",
-  "new": true
+  "file": "yanyan_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.423,
+  "center_x": 461.0
  },
  "fazheng": {
-  "file": "fazheng_k_00003_.png",
-  "new": true
+  "file": "fazheng_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.788,
+  "center_x": 497.0
  },
  "sunquan": {
-  "file": "sunquan_k_00002_.png",
-  "new": true
+  "file": "sunquan_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 14.308,
+  "center_x": 509.0
  },
  "zhoutai": {
-  "file": "zhoutai_k_00004_.png",
-  "new": true
+  "file": "zhoutai_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.115,
+  "center_x": 503.0
  },
  "huanggai": {
-  "file": "huanggai_k_00002_.png",
-  "new": true
+  "file": "huanggai_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.058,
+  "center_x": 499.0
  },
  "lingtong": {
-  "file": "lingtong_k_00002_.png",
-  "new": true
+  "file": "lingtong_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.0,
+  "center_x": 497.0
  },
  "sunshangxiang": {
-  "file": "sunshangxiang_k_00001_.png",
-  "new": true
+  "file": "sunshangxiang_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.654,
+  "center_x": 474.0
  },
  "jiaxu": {
-  "file": "jiaxu_k_00003_.png",
-  "new": true
+  "file": "jiaxu_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.25,
+  "center_x": 536.0
  },
  "huaxiong": {
-  "file": "huaxiong_k_00004_.png",
-  "new": true
+  "file": "huaxiong_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.404,
+  "center_x": 501.0
  },
  "gaoshun": {
-  "file": "gaoshun_k_00001_.png",
-  "new": true
+  "file": "gaoshun_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.423,
+  "center_x": 514.0
  },
  "zhangxiu": {
-  "file": "zhangxiu_k_00001_.png",
-  "new": true
+  "file": "zhangxiu_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.962,
+  "center_x": 516.0
  },
  "wenchou": {
-  "file": "wenchou_k_00002_.png",
-  "new": true
+  "file": "wenchou_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.38,
+  "center_x": 431.0
  },
  "mateng": {
-  "file": "mateng_k_00002_.png",
-  "new": true
+  "file": "mateng_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.64,
+  "center_x": 550.0
  },
  "zhangren": {
-  "file": "zhangren_k_00002_.png",
-  "new": true
+  "file": "zhangren_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.058,
+  "center_x": 504.0
  },
  "huangzu": {
-  "file": "huangzu_k_00002_.png",
-  "new": true
+  "file": "huangzu_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.558,
+  "center_x": 484.0
  },
  "chengong": {
-  "file": "chengong_k_00002_.png",
-  "new": true
+  "file": "chengong_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.635,
+  "center_x": 511.0
  },
  "xiangyu": {
-  "file": "xiangyu_k_00003_.png",
-  "new": true
+  "file": "xiangyu_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.077,
+  "center_x": 450.0
+ },
+ "cavalry_0": {
+  "file": "cavalry_0_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.86,
+  "center_x": 532.0
+ },
+ "bow_0": {
+  "file": "bow_0_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.192,
+  "center_x": 449.0
+ },
+ "sword_0": {
+  "file": "sword_0_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 15.154,
+  "center_x": 586.0
+ },
+ "strategist_0": {
+  "file": "strategist_0_gpt.png",
+  "gpt": true,
+  "free": true,
+  "erode": 1,
+  "keep_pale": true,
+  "s": 16.385,
+  "center_x": 489.0
  }
 }

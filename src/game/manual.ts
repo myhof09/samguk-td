@@ -15,6 +15,10 @@ const SOLDIER_URLS = import.meta.glob('../../art/sprites/soldiers/*_[0-9].png', 
 const GENERAL_URLS = import.meta.glob('../../art/sprites/generals/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const soldier = (c: Category, t: number) => Object.entries(SOLDIER_URLS).find(([p]) => p.endsWith(`/${c}_${t}.png`))?.[1] ?? '';
 const general = (id: string) => Object.entries(GENERAL_URLS).find(([p]) => p.endsWith(`/${id}.png`))?.[1] ?? '';
+import OATH_ART from '../../art/events/도원결의.webp?url';
+import GUARD_ART from '../../art/events/악래호치.webp?url';
+import TIGER_ART from '../../art/events/강동의호랑이.webp?url';
+
 const img = (src: string, title = '') => (src ? `<img class="mspr" src="${src}" alt="${title}" title="${title}">` : '');
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
 const signed = (m: number) => (m === 1 ? '±0%' : `${m > 1 ? '+' : ''}${Math.round((m - 1) * 100)}%`);
@@ -47,8 +51,11 @@ function pages(): { title: string; html: string }[] {
         <p class="mtiers">${TIER_KO.map((n, t) => `<span class="tier-${t}">${n} ${pct(w[t] / wt)}</span>`).join(' · ')}</p>
         <p>희귀부터는 고유 스킬을 가진 장수입니다 (희귀 ${GENERALS.rare.length}명 · 전설 ${GENERALS.legend.length}명 · 고대 ${GENERALS.ancient.length}명). 칸 위에 마우스를 올리면 스킬 설명이 나옵니다.</p>
         <p><b>진영 시너지</b>: 장수는 ${flagHtml('위')}위(魏) · ${flagHtml('촉')}촉(蜀) · ${flagHtml('오')}오(吳) · ${flagHtml('군웅')}군웅(群雄) 중 한 진영입니다(장수 칸 왼쪽 위의 깃발). 한 플레이어 필드에 같은 진영 장수가 <b>${B.synergy.from}명 이상</b> 모이면 <b>맵의 모든 유닛</b>(두 플레이어 모두, 병사 포함)이 인원수만큼 강해집니다: 촉 공격력 +N% · 위 공격 속도 +N% · 오 스킬 쿨다운·발동률 +N% · 군웅 N% 확률로 치명타 ${B.synergy.critMult}배 (N = 인원수, ${B.synergy.from}명이면 ${Math.round(B.synergy.from * B.synergy.perGeneral * 100)}). 여러 사람이 같은 진영 시너지를 켜면 <b>가장 높은 것 하나만</b> 적용됩니다(다른 진영끼리는 함께 적용). <b>이순신</b>(조선)은 모든 진영에 +1명으로 셉니다(예: 촉 2명 + 이순신 = 촉 3명). 켜진 시너지는 왼쪽 정보창 위에 진영 색 글씨(<b>○ 시너지 : … 시너지 발동중</b>)로 보이고, 켜지거나 꺼질 때 알림이 뜹니다.</p>
+        <img class="mevent" src="${OATH_ART}" alt="도원결의">
         <p><b>도원결의</b> ❀: 한 플레이어 필드(4인용은 공유 통로에 둔 자기 유닛 포함)에 <b>유비 · 관우 · 장비</b>가 함께 있으면, 그 <b>세 장수만</b> 공격력이 <b>+${Math.round(B.oath.atk * 100)}%</b> 오릅니다(등급 무관). 셋 중 하나가 합성·판매로 빠지면 꺼지고, 다시 모이면 또 켜집니다. 켜져 있는 동안 세 장수 칸 오른쪽 아래에 복숭아꽃 표시가 뜹니다.</p>
+        <img class="mevent" src="${GUARD_ART}" alt="">
         <p><b>악래와 호치</b> ⚔: 한 플레이어 필드(4인용은 공유 통로에 둔 자기 유닛 포함)에 <b>조조 · 전위 · 허저</b>가 함께 있으면, 그 <b>세 장수만</b> 공격 속도가 <b>+${Math.round(B.guard.speed * 100)}%</b> 오릅니다(등급 무관). 셋 중 하나가 빠지면 꺼지고, 다시 모이면 또 켜집니다. 켜져 있는 동안 세 장수 칸 오른쪽 아래에 칼 표시가 뜹니다.</p>
+        <img class="mevent" src="${TIGER_ART}" alt="">
         <p><b>강동의 호랑이</b> 🐯: 한 플레이어 필드(4인용은 공유 통로에 둔 자기 유닛 포함)에 <b>손견 · 손책 · 손권</b>이 함께 있으면, 그 <b>세 장수만</b> 공격이 <b>${Math.round(B.tiger.crit * 100)}%</b> 확률로 치명타(피해 ${B.synergy.critMult}배)가 됩니다(등급 무관, 군웅 시너지의 치명타 확률과 더해짐). 셋 중 하나가 빠지면 꺼지고, 다시 모이면 또 켜집니다. 켜져 있는 동안 세 장수 칸 오른쪽 아래에 호랑이 발톱 표시가 뜹니다.</p>
         <p><b>오호대장군(五虎大將軍)</b> 五: 한 플레이어 필드(4인용은 공유 통로에 둔 자기 유닛 포함)에 <b>관우 · 장비 · 조운 · 마초 · 황충</b>이 모두 있으면, 다섯 장수가 각자 강해집니다(등급 무관): 관우 공격력 +${Math.round(B.five.atk.guanyu * 100)}% · 장비 치명타 확률 +${Math.round(B.five.crit.zhangfei * 100)}%(피해 ${B.synergy.critMult}배) · 조운 공격 속도 +${Math.round(B.five.speed.zhaoyun * 100)}% · 마초 사거리 +${Math.round(B.five.range.machao * 100)}% · 황충 공격 속도 +${Math.round(B.five.speed.huangzhong * 100)}%. 도원결의와 함께 켜질 수 있습니다. 하나라도 빠지면 꺼지고, 다시 모이면 또 켜집니다. 켜져 있는 동안 다섯 장수 칸 오른쪽 아래에 금빛 다섯 점 표시가 뜹니다.</p>
         <p><b>진영 통일</b>: 한 진영의 장수 <b>13명 전원</b>(위 · 촉 · 오 · 군웅 각 13명, 이순신 제외)이 <b>모든 플레이어의 필드를 합쳐</b>(4인용은 공유 통로에 둔 유닛 포함) 동시에 있으면, <b>맵의 모든 유닛</b>(병사 포함)이 강해집니다. 한 명이라도 합성·판매로 빠지면 꺼지고, 다시 모이면 또 켜집니다. 진영 시너지·다른 이벤트와 함께 적용되고, 정보창에 진영별 모인 인원(예: 촉 11/13, 마우스를 올리면 없는 장수)이 보입니다.<br>

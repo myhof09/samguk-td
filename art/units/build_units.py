@@ -42,7 +42,8 @@ def cutout(path, c):
     band[int(ys.max() - (ys.max() - ys.min()) * 0.12):] = True
     r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
     pale = (np.minimum(np.minimum(r, g), b) > 120) & (b >= r - 6) & ((np.maximum(np.maximum(r, g), b) - np.minimum(np.minimum(r, g), b)) < 90)
-    m &= ~(band & pale)
+    if not c.get("keep_pale"):  # (the user's GPT cutouts have no ground shadow; their white horses' legs stay)
+        m &= ~(band & pale)
     for x0, y0, x1, y1 in c.get("cut", []):
         m[y0:y1, x0:x1] = False
     lab, n = ndimage.label(m)
@@ -95,7 +96,7 @@ def ref_head(cat, target):
     """Head width in sprite px of the approved reference of this category (its source measured the same way)."""
     if cat not in REF_HEAD:
         cfg = json.load(open(os.path.join(APPROVED, "v4.json"), encoding="utf-8"))[f"{cat}_0"]
-        m = mask_of(os.path.join(APPROVED, "src", cfg["file"]))
+        m = mask_of(os.path.join(APPROVED, "src", "_old", cfg["file"]))  # the klein-era sources (moved 2026-10-29)
         m = ndimage.binary_erosion(m, iterations=cfg.get("erode", 6))
         top, feet, hc, hw = measure(m, target)
         REF_HEAD[cat] = hw / cfg["s"]

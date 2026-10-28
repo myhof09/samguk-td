@@ -242,3 +242,4 @@ export function paintStone(ctx: CanvasRenderingContext2D, W: number, H: number, 
   tufts(d, sd, W, H, seed + 21, MOSS, 0.22);
   ctx.putImageData(img, 0, 0);
 }
+

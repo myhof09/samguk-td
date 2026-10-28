@@ -1,0 +1,233 @@
+{
+ "yellow_bow_a": {
+  "file": "yellow_bow_a_k_00001_.png"
+ },
+ "yellow_bow_s": {
+  "file": "yellow_bow_s_k_00001_.png"
+ },
+ "yellow_cavalry_a": {
+  "file": "yellow_cavalry_a_k_00001_.png"
+ },
+ "yellow_cavalry_s": {
+  "file": "yellow_cavalry_s_k_00001_.png"
+ },
+ "yellow_spear_a": {
+  "file": "yellow_spear_a_k_00002_.png"
+ },
+ "yellow_spear_s": {
+  "file": "yellow_spear_s_k_00002_.png"
+ },
+ "yellow_strategist_a": {
+  "file": "yellow_strategist_a_k_00003_.png"
+ },
+ "yellow_strategist_s": {
+  "file": "yellow_strategist_s_k_00003_.png"
+ },
+ "yellow_sword_a": {
+  "file": "yellow_sword_a_k_00002_.png"
+ },
+ "yellow_sword_s": {
+  "file": "yellow_sword_s_k_00002_.png"
+ },
+ "boss_10": {
+  "file": "boss_10_k_00002_.png"
+ },
+ "dong_bow_a": {
+  "file": "dong_bow_a_k_00001_.png"
+ },
+ "dong_bow_s": {
+  "file": "dong_bow_s_k_00001_.png"
+ },
+ "dong_cavalry_a": {
+  "file": "dong_cavalry_a_k_00001_.png"
+ },
+ "dong_cavalry_s": {
+  "file": "dong_cavalry_s_k_00002_.png"
+ },
+ "dong_spear_a": {
+  "file": "dong_spear_a_k_00004_.png"
+ },
+ "dong_spear_s": {
+  "file": "dong_spear_s_k_00002_.png"
+ },
+ "dong_strategist_a": {
+  "file": "dong_strategist_a_k_00002_.png"
+ },
+ "dong_strategist_s": {
+  "file": "dong_strategist_s_k_00001_.png"
+ },
+ "dong_sword_a": {
+  "file": "dong_sword_a_k_00001_.png"
+ },
+ "dong_sword_s": {
+  "file": "dong_sword_s_k_00001_.png"
+ },
+ "yuan_bow_a": {
+  "file": "yuan_bow_a_k_00001_.png"
+ },
+ "yuan_bow_s": {
+  "file": "yuan_bow_s_k_00001_.png"
+ },
+ "yuan_cavalry_a": {
+  "file": "yuan_cavalry_a_k_00002_.png"
+ },
+ "yuan_cavalry_s": {
+  "file": "yuan_cavalry_s_k_00002_.png"
+ },
+ "yuan_spear_a": {
+  "file": "yuan_spear_a_k_00003_.png"
+ },
+ "yuan_spear_s": {
+  "file": "yuan_spear_s_k_00002_.png"
+ },
+ "yuan_strategist_a": {
+  "file": "yuan_strategist_a_k_00003_.png"
+ },
+ "yuan_strategist_s": {
+  "file": "yuan_strategist_s_k_00001_.png"
+ },
+ "yuan_sword_a": {
+  "file": "yuan_sword_a_k_00004_.png"
+ },
+ "yuan_sword_s": {
+  "file": "yuan_sword_s_k_00001_.png"
+ },
+ "nanman_bow_a": {
+  "file": "nanman_bow_a_k_00007_.png"
+ },
+ "nanman_bow_s": {
+  "file": "nanman_bow_s_k_00008_.png"
+ },
+ "nanman_cavalry_a": {
+  "file": "nanman_cavalry_a_k_00006_.png"
+ },
+ "nanman_cavalry_s": {
+  "file": "nanman_cavalry_s_k_00006_.png"
+ },
+ "nanman_spear_a": {
+  "file": "nanman_spear_a_k_00008_.png"
+ },
+ "nanman_spear_s": {
+  "file": "nanman_spear_s_k_00006_.png"
+ },
+ "nanman_strategist_a": {
+  "file": "nanman_strategist_a_k_00006_.png"
+ },
+ "nanman_strategist_s": {
+  "file": "nanman_strategist_s_k_00006_.png"
+ },
+ "nanman_sword_a": {
+  "file": "nanman_sword_a_k_00006_.png"
+ },
+ "nanman_sword_s": {
+  "file": "nanman_sword_s_k_00006_.png"
+ },
+ "wuhuan_bow_a": {
+  "file": "wuhuan_bow_a_k_00005_.png"
+ },
+ "wuhuan_bow_s": {
+  "file": "wuhuan_bow_s_k_00006_.png"
+ },
+ "wuhuan_cavalry_a": {
+  "file": "wuhuan_cavalry_a_k_00005_.png"
+ },
+ "wuhuan_cavalry_s": {
+  "file": "wuhuan_cavalry_s_k_00006_.png"
+ },
+ "wuhuan_spear_a": {
+  "file": "wuhuan_spear_a_k_00008_.png"
+ },
+ "wuhuan_spear_s": {
+  "file": "wuhuan_spear_s_k_00006_.png"
+ },
+ "wuhuan_strategist_a": {
+  "file": "wuhuan_strategist_a_k_00005_.png"
+ },
+ "wuhuan_strategist_s": {
+  "file": "wuhuan_strategist_s_k_00006_.png"
+ },
+ "wuhuan_sword_a": {
+  "file": "wuhuan_sword_a_k_00006_.png"
+ },
+ "wuhuan_sword_s": {
+  "file": "wuhuan_sword_s_k_00006_.png"
+ },
+ "boss_20": {
+  "file": "boss_20_k_00004_.png"
+ },
+ "boss_30": {
+  "file": "boss_30_k_00001_.png"
+ },
+ "boss_40": {
+  "file": "boss_40_k_00007_.png"
+ },
+ "boss_50": {
+  "file": "boss_50_k_00006_.png"
+ },
+ "boss_60": {
+  "file": "boss_60_k_00009_.png"
+ },
+ "mongol_sword_s": {
+  "file": "mongol_sword_s_k_00005_.png"
+ },
+ "mongol_sword_a": {
+  "file": "mongol_sword_a_k_00005_.png"
+ },
+ "mongol_spear_s": {
+  "file": "mongol_spear_s_k_00001_.png"
+ },
+ "mongol_spear_a": {
+  "file": "mongol_spear_a_k_00001_.png"
+ },
+ "mongol_cavalry_s": {
+  "file": "mongol_cavalry_s_k_00001_.png"
+ },
+ "mongol_cavalry_a": {
+  "file": "mongol_cavalry_a_k_00002_.png"
+ },
+ "mongol_bow_s": {
+  "file": "mongol_bow_s_k_00007_.png"
+ },
+ "mongol_bow_a": {
+  "file": "mongol_bow_a_k_00007_.png"
+ },
+ "mongol_strategist_s": {
+  "file": "mongol_strategist_s_k_00002_.png"
+ },
+ "mongol_strategist_a": {
+  "file": "mongol_strategist_a_k_00001_.png"
+ },
+ "boss_70": {
+  "file": "boss_70_k_00015_.png"
+ },
+ "terracotta_sword_s": {
+  "file": "terracotta_sword_s_k_00002_.png"
+ },
+ "terracotta_sword_a": {
+  "file": "terracotta_sword_a_k_00002_.png"
+ },
+ "terracotta_spear_s": {
+  "file": "terracotta_spear_s_k_00004_.png"
+ },
+ "terracotta_spear_a": {
+  "file": "terracotta_spear_a_k_00003_.png"
+ },
+ "terracotta_cavalry_s": {
+  "file": "terracotta_cavalry_s_k_00003_.png"
+ },
+ "terracotta_cavalry_a": {
+  "file": "terracotta_cavalry_a_k_00001_.png"
+ },
+ "terracotta_bow_s": {
+  "file": "terracotta_bow_s_k_00001_.png"
+ },
+ "terracotta_bow_a": {
+  "file": "terracotta_bow_a_k_00001_.png"
+ },
+ "terracotta_strategist_s": {
+  "file": "terracotta_strategist_s_k_00004_.png"
+ },
+ "terracotta_strategist_a": {
+  "file": "terracotta_strategist_a_k_00004_.png"
+ }
+}

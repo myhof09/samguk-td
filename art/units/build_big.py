@@ -136,7 +136,7 @@ def shift_boxes(c):
 def build_approved(uid):
     """ref/approved/build_v4 on the padded canvas (the five tier-0 soldiers)."""
     c = json.load(open(os.path.join(APPROVED, "v4.json"), encoding="utf-8"))[uid]
-    old = patched(bv, N=N0 + 2 * P, FEET=F0 + P, CX=C0 + P, HERE=os.path.join(APPROVED, "src"))
+    old = patched(bv, N=N0 + 2 * P, FEET=F0 + P, CX=C0 + P, HERE=os.path.join(APPROVED, "src", "_old"))  # the klein-era sources (moved 2026-10-29)
     try:
         a, chin = bv.downscale(c)
         a = bv.stray(a)
@@ -224,6 +224,10 @@ def main():
             a = build_unit(uid, c)
             built[uid], metrics[uid] = a, old_metrics(a[P:P + N0, P:P + N0])
             continue
+        if c is not None and c.get("gpt"):  # the user's GPT cutouts (cut_gpt_sheets.py): body height scaled, own metrics
+            a = build_free(uid, c)
+            built[uid], metrics[uid] = a, old_metrics(a[P:P + N0, P:P + N0])
+            continue
         if c is not None and c.get("new"):
             a = build_unit(uid, c)
             built[uid], metrics[uid] = a, old_metrics(a[P:P + N0, P:P + N0])
@@ -265,7 +269,7 @@ def sheets():
             cols = max(len(r) for r in rows)
             im = Image.new("RGB", (8 + cols * (cw + gap), 30 + len(rows) * (BIG * k + 24)), (58, 82, 62))
             d = ImageDraw.Draw(im)
-            d.text((8, 8), f"{'병사 15종' if kind == 'soldiers' else '장수 52종'} {BIG}x{BIG} ({k}x) · 빨강 = 이전 64x64 틀", fill=(255, 255, 255), font=font)
+            d.text((8, 8), f"{'병사' if kind == 'soldiers' else '장수'} {sum(len(r) for r in rows)}종 {BIG}x{BIG} ({k}x) · 빨강 = 이전 64x64 틀", fill=(255, 255, 255), font=font)
             for r, ids in enumerate(rows):
                 for i, uid in enumerate(ids):
                     a = Image.open(path_of(uid)).convert("RGBA")

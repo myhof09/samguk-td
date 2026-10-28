@@ -1,8 +1,9 @@
 // 대문 (title screen): the first page before the lobby. Dark stone and mist, the gold brush title, and the
 // buttons. Signed out: 롤캐 계정으로 시작 (main), 로그인 / 회원가입, 손님으로 출진. Signed in: 출진 (main), the account.
-// Then 랭킹, 게임 방법, 설정, 크레딧 and the 4-player map preview. The lobby sits under it (its music plays here
+// Then 랭킹, 게임 방법, 설정, 크레딧, 패치 내역 and the 4-player map preview. The lobby sits under it (its music plays here
 // too); 출진 just lifts the title away.
 
+import { hasNewNotes, showPatchNotes } from './patchnotes';
 import { audio } from './audio';
 import { account, logIn, lolcastLogIn, logOut, preloadLolcast, signUp, validAccount } from './auth';
 import { showCredits } from './credits';
@@ -199,6 +200,7 @@ export function mountTitle(server: string, onEnter: () => void) {
             <button class="tbtn" id="thelp">게임 방법</button>
             <button class="tbtn" id="tset">설정</button>
             <button class="tbtn" id="tcred">크레딧</button>
+            <button class="tbtn" id="tpatch">패치 내역${hasNewNotes() ? '<i class="tnew">NEW</i>' : ''}</button>
           </div>
           <button class="tlink" id="tmap4">4인 협동 맵 미리보기</button>
         </div>
@@ -219,6 +221,7 @@ export function mountTitle(server: string, onEnter: () => void) {
     root.querySelector<HTMLButtonElement>('#trec')!.onclick = () => showRecordBook(server);
     root.querySelector<HTMLButtonElement>('#thelp')!.onclick = showManual;
     root.querySelector<HTMLButtonElement>('#tcred')!.onclick = showCredits;
+    root.querySelector<HTMLButtonElement>('#tpatch')!.onclick = () => showPatchNotes(() => root.querySelector('#tpatch .tnew')?.remove());
     root.querySelector<HTMLButtonElement>('#tset')!.onclick = showSettings;
     // the 4-player co-op map: a preview page (map only, no game yet)
     root.querySelector<HTMLButtonElement>('#tmap4')!.onclick = () => (location.href = `${location.pathname}?map4`);

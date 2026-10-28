@@ -6,7 +6,6 @@
 import Phaser from 'phaser';
 import { LOOK } from '../../config/balance';
 import { cellPos, GEO } from '../sim';
-import { paintRoads, paintStone } from './roadpaint';
 
 const URLS = import.meta.glob('../../art/map/arena.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 // the user's GPT map (art/map/build_gpt2p.py fits it to this geometry): the background and its castle cut out
@@ -16,6 +15,7 @@ const GPT_BOX = Object.values(import.meta.glob('../../art/map/gpt2p_castle.json'
   | undefined;
 const GPT = 'gpt2p';
 const GPT_CASTLE = 'gpt2p_castle';
+const TEAM_TINT = 2; // team color grading on the GPT map: 0 off, 1 light, 2 medium, 3 strong
 const ATLAS = 'arena';
 const GROUND = 'arenaground';
 const WATER = ['arenawater0', 'arenawater1'];
@@ -238,7 +238,7 @@ export class MapArt {
       ctx.fillRect(x + T - 3, y + 2, 1, T - 4);
       ctx.globalAlpha = 1;
     }
-    this.cellGrid(ctx, false);
+    this.cellGrid(ctx);
     this.barracksDeck(ctx, pat);
 
     // ---------------------------------------------------------------- stone bridge on the top row between the rings
@@ -251,11 +251,10 @@ export class MapArt {
     return true;
   }
 
-  /** Cell grid on the boards (subtle, but clear enough to aim a placement); `center`: the center cells too. */
-  private cellGrid(ctx: CanvasRenderingContext2D, center: boolean) {
+  /** Cell grid on the boards (subtle, but clear enough to aim a placement). */
+  private cellGrid(ctx: CanvasRenderingContext2D) {
     const { T, px, py } = this.L;
-    const cells = [0, 1].flatMap((zone) => Array.from({ length: GEO.cellCount }, (_, c) => cellPos(GEO, zone, c)));
-    for (const p of center ? [...cells, ...GEO.centerCells] : cells) {
+    for (const p of [0, 1].flatMap((zone) => Array.from({ length: GEO.cellCount }, (_, c) => cellPos(GEO, zone, c)))) {
       const x = px(p.x - 0.5);
       const y = py(p.y - 0.5);
       ctx.fillStyle = 'rgba(14,8,4,0.4)';
@@ -264,6 +263,87 @@ export class MapArt {
       ctx.fillStyle = 'rgba(255,240,220,0.12)';
       ctx.fillRect(x + 1, y + 1, T - 1, 1);
       ctx.fillRect(x + 1, y + 1, 1, T - 1);
+    }
+  }
+
+  /**
+   * Team colors on the GPT map, by color grading only (nothing moves): 홍군's plaza stone toward a warm red-ochre and a
+   * light warm cast on that side's roads, fences and barracks bar; 청군 the same in cool blue-grey; the center column and
+   * the castle stay neutral. A few red / blue lanterns and banners along each camp's top edge. Strength: TEAM_TINT (or
+   * ?teamtint=0..3 while choosing).
+   */
+  private teamGrade(ctx: CanvasRenderingContext2D, W: number, H: number, ringW: number) {
+    const { T, px, py } = this.L;
+    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('teamtint') : null;
+    const level = q !== null ? Number(q) : TEAM_TINT;
+    const [plazaK, castK] = [[0, 0], [0.22, 0.06], [0.38, 0.11], [0.55, 0.18]][Math.max(0, Math.min(3, level))];
+    if (!plazaK) return;
+    const TINTS = [[192, 112, 58], [96, 122, 162]]; // red-ochre, blue-grey
+    const img = ctx.getImageData(0, 0, W, H);
+    const d = img.data;
+    const mid0 = px(GEO.corridorX - 1);
+    const mid1 = px(GEO.corridorX + 2);
+    const box = GPT_BOX!;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        if (x >= mid0 && x < mid1) continue; // the center column stays neutral
+        if (x >= box.x && x < box.x + box.w && y >= box.y) continue; // the castle too
+        const z = x < mid0 ? 0 : 1;
+        const k = (y * W + x) * 4;
+        const r = d[k];
+        const g = d[k + 1];
+        const b = d[k + 2];
+        const zx = px(GEO.zoneOffsetX[z]);
+        const onPlaza = x >= zx + T - 4 && x < zx + (ringW - 1) * T + 4 && y >= py(1) - 4 && y < py(GEO.gridH + 1) + 4;
+        const grey = Math.max(r, g, b) - Math.min(r, g, b) < 34;
+        let a: number;
+        if (onPlaza && grey) a = plazaK;
+        else if (g > r + 4 && g > b) continue; // grass and trees keep their green
+        else if (b > r + 30) continue; // water
+        else a = castK;
+        const c = TINTS[z];
+        const L = 0.3 * r + 0.59 * g + 0.11 * b;
+        const cl = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+        d[k] = Math.min(255, Math.round(r + ((L * c[0]) / cl - r) * a));
+        d[k + 1] = Math.min(255, Math.round(g + ((L * c[1]) / cl - g) * a));
+        d[k + 2] = Math.min(255, Math.round(b + ((L * c[2]) / cl - b) * a));
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    // lanterns and banners along each camp's top edge (pixel drawn, the art's own style: dark outline, 2 tones)
+    const top = py(0) - 4; // just above the top road
+    for (const z of [0, 1]) {
+      const x0 = px(GEO.zoneOffsetX[z]);
+      const [cloth, dark, lit] = z ? ['#2f5fa8', '#1d3a6a', '#7fb2ff'] : ['#b8322a', '#6e1a14', '#ff9a6a'];
+      for (const [i, kind] of [[1.5, 'lantern'], [3, 'banner'], [4.5, 'lantern'], [6, 'banner'], [7.5, 'lantern']] as const) {
+        const x = Math.round(x0 + i * T);
+        if (kind === 'lantern') {
+          ctx.fillStyle = 'rgba(255,200,120,0.18)'; // glow
+          ctx.fillRect(x - 6, top - 22, 13, 13);
+          ctx.fillStyle = '#2a1a10';
+          ctx.fillRect(x, top - 26, 1, 5); // cord
+          ctx.fillRect(x - 3, top - 21, 7, 10); // outline
+          ctx.fillStyle = cloth;
+          ctx.fillRect(x - 2, top - 20, 5, 8);
+          ctx.fillStyle = lit;
+          ctx.fillRect(x - 1, top - 19, 2, 5);
+          ctx.fillStyle = '#d9a640'; // gold caps
+          ctx.fillRect(x - 2, top - 21, 5, 1);
+          ctx.fillRect(x - 2, top - 12, 5, 1);
+        } else {
+          ctx.fillStyle = '#2a1a10';
+          ctx.fillRect(x, top - 30, 2, 30); // pole
+          ctx.fillRect(x + 2, top - 29, 8, 16); // cloth outline
+          ctx.fillStyle = cloth;
+          ctx.fillRect(x + 3, top - 28, 6, 13);
+          ctx.fillStyle = dark;
+          ctx.fillRect(x + 7, top - 28, 2, 13);
+          ctx.fillRect(x + 3, top - 16, 2, 1); // swallowtail
+          ctx.fillRect(x + 7, top - 16, 2, 1);
+          ctx.fillStyle = '#d9a640';
+          ctx.fillRect(x - 1, top - 31, 4, 2); // finial
+        }
+      }
     }
   }
 
@@ -410,7 +490,7 @@ export class MapArt {
    * barracks yards and decks, the cell grid. The castle is its own sprite (cut out of the art).
    */
   private drawGpt(): boolean {
-    const { T, px, py, barY } = this.L;
+    const { T, px, py } = this.L;
     const src = this.scene.textures.get(GPT).getSourceImage() as HTMLImageElement;
     const W = src.width;
     const H = src.height;
@@ -422,39 +502,10 @@ export class MapArt {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(src, 0, 0);
 
-    // ---------------------------------------------------------------- roads on every path and spawn lane (rounded, the art's dirt), barracks yards
-    const plaza = ctx.getImageData(0, 0, W, H);
+    // the art is used as it is (one uniform scale, nothing repainted): its roads are the paths, its drawn cells are the
+    // zone cells (within 1 px), its strips the center cells, its bars the barracks; the game's own grid lines are off
     const ringW = GEO.gridW + 2;
-    const P = (q: { x: number; y: number }) => ({ x: px(q.x), y: py(q.y) });
-    const BRIDGE = 52; // the art's bridges reach this far in from the map edges
-    const lanes = GEO.paths.map((path) => {
-      const s = P(path.points[0]);
-      return [{ x: s.x < W / 2 ? BRIDGE : W - BRIDGE, y: s.y }, s];
-    });
-    paintRoads(ctx, W, H, {
-      lines: [...GEO.paths.map((path) => path.points.map(P)), ...lanes],
-      rects: [0, 1].map((z) => ({ x: px(GEO.zoneOffsetX[z]) + 6, y: py(GEO.gridH + 1.5), w: ringW * T - 12, h: barY + T + 4 - py(GEO.gridH + 1.5) })),
-      cut: [{ x: GPT_BOX!.x, y: GPT_BOX!.y + 14, w: GPT_BOX!.w, h: GPT_BOX!.h }], // the castle sits over the corridor's end
-      halfWidth: 20, // the plazas start 24 px from the road's center line
-      corner: 30,
-      keepArt: true,
-    });
-
-    // ---------------------------------------------------------------- center cells: two stone strips paved like the plazas, mossy edges
-    const strips = [-1, 1].map((side) => ({ x: px(GEO.corridorX + side), y: py(GEO.corridorTop), w: T, h: (GEO.corridorBottom - GEO.corridorTop + 1) * T }));
-    paintStone(ctx, W, H, strips, (x, y) => {
-      const k = ((py(1.5) + (y % (4 * T))) * W + px(1.5) + (x % (5 * T))) * 4;
-      return [plaza.data[k], plaza.data[k + 1], plaza.data[k + 2]];
-    });
-    this.cellGrid(ctx, true);
-    if (this.ready) {
-      const pat = (name: string, dx = 0, dy = 0) => {
-        const p = ctx.createPattern(this.frameCanvas(name), 'repeat')!;
-        p.setTransform(new DOMMatrix().translate(dx, dy));
-        return p;
-      };
-      this.barracksDeck(ctx, pat);
-    }
+    this.teamGrade(ctx, W, H, ringW);
 
     if (this.scene.textures.exists(GROUND)) this.scene.textures.remove(GROUND);
     this.scene.textures.addCanvas(GROUND, canvas)!.setFilter(Phaser.Textures.FilterMode.NEAREST);

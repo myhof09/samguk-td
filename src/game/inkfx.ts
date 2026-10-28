@@ -1,12 +1,12 @@
-// The ink-wash event cards on screen (client only: the sim decided them): 악래와 호치 (art/events/악래호치.png),
-// 강동의 호랑이 (art/events/강동의호랑이.png) and 오호대장군 (art/events/오호대장군.png, ~4 s, the five buffs listed),
+// The ink-wash event cards on screen (client only: the sim decided them): 악래와 호치 (art/events/악래호치.webp),
+// 강동의 호랑이 (art/events/강동의호랑이.webp) and 오호대장군 (art/events/오호대장군.png, ~4 s, the five buffs listed),
 // shown the way 도원결의 is (src/game/oathfx.ts). The first time one happens to my team in a game: the art for ~3 s,
 // revealed by an ink splash, with the title, the effect and a sound. Later in
 // the game: a small toast. Other players' (and everything a spectator sees): a toast "{name} {title}!". The game keeps
 // running; a catch-up replay emits no events, so nothing plays then.
 
-import GUARD_ART from '../../art/events/악래호치.png?url';
-import TIGER_ART from '../../art/events/강동의호랑이.png?url';
+import GUARD_ART from '../../art/events/악래호치.webp?url'; // the user's _v2 paintings at 1152x768 (old art: art/events/_old/)
+import TIGER_ART from '../../art/events/강동의호랑이.webp?url';
 import FIVE_ART from '../../art/events/오호대장군.png?url';
 import { BALANCE, GENERALS } from '../../config/balance';
 import type { SimEvent } from '../sim';
@@ -70,7 +70,7 @@ export function mountInkFx(client: Client, stage: HTMLElement) {
       box.append(b);
     }
     const card = document.createElement('div');
-    card.className = `guard-card ${c.list ? 'five' : ''}`;
+    card.className = `guard-card ${c.list ? 'five' : 'v2'}`; // v2: the user's 3:2 paintings, the text on the lower part
     card.innerHTML = c.list
       ? `<div class="guard-title">${c.title}</div><img src="${c.art}" alt=""><div class="guard-list">${c.list
           .map((g, i) => `<div style="animation-delay:${700 + i * 160}ms"><b>${NAME[g]}</b>${fiveBuffText(g)}</div>`)
