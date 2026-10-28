@@ -2822,3 +2822,56 @@ html.tight #hud .topbar .icons .wbtn { height: 30px; font-size: 15px; }
 .askrow .wbtn.primary { font-weight: 700; }
 .pbon { color: #2e9d4f; }
 .uskill .pcrit { margin-top: 2px; font-size: 0.95em; }
+
+/* upgrade buttons: two lines inside the bar at every size - name (+ 공동 tag), then "Lv1 → 17원" (+ who bought, tiny);
+   never wider than the column (text clips with an ellipsis instead of pushing past the bar) */
+#hud .mybar .ups { min-width: 0; overflow: hidden; }
+#hud .mybar .uprow { min-width: 0; }
+#hud .mybar .up {
+  min-width: 0;
+  overflow: hidden;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  padding: 1px 6px;
+  font-size: 12px;
+  line-height: 1.1;
+}
+#hud .mybar .up .upname,
+#hud .mybar .up .upcost {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#hud .mybar .up .uptag {
+  font-style: normal;
+  font-size: 9px;
+  line-height: 1;
+  padding: 1px 3px;
+  border-radius: 3px;
+  border: 1px solid var(--gold-line);
+  color: var(--gold-hi);
+}
+#hud .mybar .up .upcost { font-size: 11px; color: var(--text-dim); }
+#hud .mybar .up .upcost b { color: var(--gold-hi); font-weight: 700; }
+#hud .mybar .up .upby { margin-left: auto; font-style: normal; font-size: 9px; opacity: 0.75; }
+/* not enough gold: greyed, the price still readable */
+#hud .mybar .up:disabled { opacity: 1; filter: grayscale(0.7); }
+#hud .mybar .up:disabled .upname { color: var(--text-dim); }
+#hud .mybar .up:disabled .upcost b { color: #d9b7a0; }
+/* phone (html.tight): the pop-up rows are tall - bigger two-line text */
+html.tight #hud .mybar.upsopen .up .upcost { font-size: 18px; }
+html.tight #hud .mybar.upsopen .up .uptag { font-size: 14px; }
+html.tight #hud .mybar.upsopen .up .upby { font-size: 14px; }
+/* three rows share the column's height (no row pushed below the bar) */
+#hud .mybar .ups { gap: 3px; }
+#hud .mybar .uprow { min-height: 0; flex: 1 1 0; }
+#hud .mybar .up { padding: 0 6px; font-size: 11px; line-height: 1.05; height: 100%; }
+#hud .mybar .up .upcost { font-size: 10.5px; }
+#hud .mybar .uprow .refund { height: 100%; }

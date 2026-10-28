@@ -913,9 +913,18 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const max = T.upgrades[g] >= BALANCE.upgrades.maxLevel;
       // 2-player: the team's line - who bought how many levels ("Lv3 · 홍군 2 / 청군 1")
       const buyers = upgradeBuyers(s, g);
-      const by = shared && buyers.length ? ` · ${s.teams.map((_, t) => `${TEAM_NAME[t]} ${buyers.filter((x) => x === t).length}`).join(' / ')}` : '';
-      setHtml(b, `<span>${GROUP_KO[g]} 강화${shared ? ' (공동)' : ''}</span><small>Lv${T.upgrades[g]}${by}${max ? ' 최대' : ` · ${cost}원`}</small>`);
-      b.title = shared ? '두 플레이어 공동 강화: 내 금으로 다음 단계를 사면 두 사람 유닛 모두 강해집니다' : '';
+      // two lines: the name (+ 공동 tag), then the level and the NEXT price; the buyers only as a tiny tail and in the tooltip
+      const counts = s.teams.map((_, t) => buyers.filter((x) => x === t).length);
+      const by = shared && buyers.length ? `<i class="upby">${counts.map((n, t) => `${TEAM_NAME[t].slice(0, 1)}${n}`).join(' ')}</i>` : '';
+      setHtml(
+        b,
+        `<span class="upname">${GROUP_KO[g]} 강화${shared ? '<em class="uptag">공동</em>' : ''}</span>` +
+          `<small class="upcost">Lv${T.upgrades[g]} ${max ? '최대' : `→ <b>${cost}원</b>`}${by}</small>`,
+      );
+      b.title =
+        `${GROUP_KO[g]} 강화 Lv${T.upgrades[g]}${max ? ' (최대)' : ` · 다음 단계 ${cost}원`}` +
+        (shared ? `${buyers.length ? ` · ${s.teams.map((_, t) => `${TEAM_NAME[t]} ${counts[t]}`).join(' / ')}` : ''}
+두 플레이어 공동 강화: 내 금으로 다음 단계를 사면 두 사람 유닛 모두 강해집니다` : '');
       b.disabled = T.coins < cost || max;
       // refund: the top level, only by its buyer (shared)
       const back = refundValue(s, team, g);
