@@ -3,6 +3,7 @@
 
 import Phaser from 'phaser';
 import type { Map4, P } from './geo4';
+import { paintRoads } from '../game/roadpaint';
 
 const URLS = import.meta.glob('../../art/map/arena.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 export const ATLAS4 = 'arena';
@@ -195,18 +196,13 @@ export function drawMap4(scene: Phaser.Scene, m: Map4, L: Layout4): Drawn4 {
     if (!isPlat(t.x, t.y + 1)) ctx.fillRect(x, y + T - 2, T, 2);
     if (!isPlat(t.x + 1, t.y)) ctx.fillRect(x + T - 2, y, 2, T);
   }
-  // the road the enemies walk: a soft worn band along every zone's route (loop, exit, shared road)
-  ctx.save();
-  ctx.strokeStyle = 'rgba(38,24,12,0.32)';
-  ctx.lineWidth = T * 0.5;
-  ctx.lineJoin = 'round';
-  ctx.filter = 'blur(5px)';
-  for (const z of m.zones) {
-    ctx.beginPath();
-    z.path.forEach((p, i) => (i ? ctx.lineTo(px(p.x), py(p.y)) : ctx.moveTo(z.outerLeft ? 0 : W, py(p.y))));
-    ctx.stroke();
-  }
-  ctx.restore();
+  // the road the enemies walk: rounded dirt roads along every zone's route (lane, loop, exit, shared road), the same
+  // style as the 2-player map
+  paintRoads(ctx, W, H, {
+    lines: m.zones.map((z) => [{ x: z.outerLeft ? 0 : W, y: py(z.path[0].y) }, ...z.path.map((p) => ({ x: px(p.x), y: py(p.y) }))]),
+    halfWidth: 20,
+    corner: 30,
+  });
   // the central loop: a carved rim round its inside (the island of shared cells the enemies circle)
   {
     const lp = m.loop;

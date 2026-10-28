@@ -6,6 +6,7 @@
 import Phaser from 'phaser';
 import { LOOK } from '../../config/balance';
 import { cellPos, GEO } from '../sim';
+import { paintRoads, paintStone } from './roadpaint';
 
 const URLS = import.meta.glob('../../art/map/arena.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 // the user's GPT map (art/map/build_gpt2p.py fits it to this geometry): the background and its castle cut out
@@ -421,69 +422,30 @@ export class MapArt {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(src, 0, 0);
 
-    // ---------------------------------------------------------------- center cells: plaza paving, cell by cell from the inner plaza cells
+    // ---------------------------------------------------------------- roads on every path and spawn lane (rounded, the art's dirt), barracks yards
     const plaza = ctx.getImageData(0, 0, W, H);
-    for (const c of GEO.centerCells) {
-      const sx = px(2 + Math.floor(hash(c.x, c.y, 7) * 5));
-      const sy = py(2 + Math.floor(hash(c.x, c.y, 8) * 3));
-      const cell = ctx.createImageData(T, T);
-      for (let y = 0; y < T; y++) cell.data.set(plaza.data.subarray(((sy + y) * W + sx) * 4, ((sy + y) * W + sx + T) * 4), y * T * 4);
-      ctx.putImageData(cell, px(c.x - 0.5), py(c.y - 0.5));
-    }
-
-    // ---------------------------------------------------------------- dirt: roads on every path, the spawn lanes, the barracks yards
-    const m = document.createElement('canvas');
-    m.width = W;
-    m.height = H;
-    const mc = m.getContext('2d')!;
-    mc.fillStyle = '#fff';
-    const HW = 20; // half the road width (the plazas start 24 px from the road's center line)
     const ringW = GEO.gridW + 2;
-    for (const z of [0, 1]) {
-      const x0 = px(GEO.zoneOffsetX[z] + 0.5);
-      const x1 = px(GEO.zoneOffsetX[z] + ringW - 0.5);
-      const y0 = py(0.5);
-      const y1 = py(GEO.gridH + 1.5);
-      mc.beginPath();
-      mc.roundRect(x0 - HW, y0 - HW, x1 - x0 + 2 * HW, y1 - y0 + 2 * HW, 22);
-      mc.roundRect(x0 + HW, y0 + HW, x1 - x0 - 2 * HW, y1 - y0 - 2 * HW, 4);
-      mc.fill('evenodd');
-      mc.fillRect(px(GEO.zoneOffsetX[z]), y1, ringW * T, barY + T + 6 - y1); // the barracks yard under the loop
-    }
-    const segs = (path: (typeof GEO.paths)[0]) => path.points.slice(1).map((p, i) => [path.points[i], p] as const);
-    for (const path of GEO.paths) {
-      for (const [a, b] of segs(path)) {
-        const xa = px(Math.min(a.x, b.x));
-        const ya = py(Math.min(a.y, b.y));
-        mc.fillRect(xa - HW, ya - HW, px(Math.max(a.x, b.x)) - xa + 2 * HW, py(Math.max(a.y, b.y)) - ya + 2 * HW);
-      }
-    }
-    const laneY = py(GEO.paths[0].points[0].y);
+    const P = (q: { x: number; y: number }) => ({ x: px(q.x), y: py(q.y) });
     const BRIDGE = 52; // the art's bridges reach this far in from the map edges
-    mc.fillRect(BRIDGE, laneY - HW, px(GEO.paths[0].points[0].x) - BRIDGE, 2 * HW);
-    mc.fillRect(px(GEO.paths[1].points[0].x), laneY - HW, W - BRIDGE - px(GEO.paths[1].points[0].x), 2 * HW);
-    // the castle sits over the corridor's end: no road on its roof
-    mc.clearRect(GPT_BOX!.x, GPT_BOX!.y + 14, GPT_BOX!.w, GPT_BOX!.h);
-    this.paintDirt(ctx, mc.getImageData(0, 0, W, H).data, W, H);
+    const lanes = GEO.paths.map((path) => {
+      const s = P(path.points[0]);
+      return [{ x: s.x < W / 2 ? BRIDGE : W - BRIDGE, y: s.y }, s];
+    });
+    paintRoads(ctx, W, H, {
+      lines: [...GEO.paths.map((path) => path.points.map(P)), ...lanes],
+      rects: [0, 1].map((z) => ({ x: px(GEO.zoneOffsetX[z]) + 6, y: py(GEO.gridH + 1.5), w: ringW * T - 12, h: barY + T + 4 - py(GEO.gridH + 1.5) })),
+      cut: [{ x: GPT_BOX!.x, y: GPT_BOX!.y + 14, w: GPT_BOX!.w, h: GPT_BOX!.h }], // the castle sits over the corridor's end
+      halfWidth: 20, // the plazas start 24 px from the road's center line
+      corner: 30,
+      keepArt: true,
+    });
 
-    // ---------------------------------------------------------------- center strips: a dark edge and the team trims (as on the plazas' sides)
-    for (const side of [-1, 1]) {
-      const x = px(GEO.corridorX + (side < 0 ? -1 : 1));
-      const y = py(GEO.corridorTop);
-      const h = (GEO.corridorBottom - GEO.corridorTop + 1) * T;
-      ctx.fillStyle = 'rgba(30,22,14,0.55)';
-      ctx.fillRect(x, y, T, 2);
-      ctx.fillRect(x, y + h - 2, T, 2);
-      ctx.fillRect(x, y, 2, h);
-      ctx.fillRect(x + T - 2, y, 2, h);
-      ctx.fillStyle = TRIM[side < 0 ? 0 : 1];
-      ctx.globalAlpha = 0.6;
-      ctx.fillRect(x + 2, y + 2, T - 4, 1);
-      ctx.fillRect(x + 2, y + h - 3, T - 4, 1);
-      ctx.fillRect(x + 2, y + 2, 1, h - 4);
-      ctx.fillRect(x + T - 3, y + 2, 1, h - 4);
-      ctx.globalAlpha = 1;
-    }
+    // ---------------------------------------------------------------- center cells: two stone strips paved like the plazas, mossy edges
+    const strips = [-1, 1].map((side) => ({ x: px(GEO.corridorX + side), y: py(GEO.corridorTop), w: T, h: (GEO.corridorBottom - GEO.corridorTop + 1) * T }));
+    paintStone(ctx, W, H, strips, (x, y) => {
+      const k = ((py(1.5) + (y % (4 * T))) * W + px(1.5) + (x % (5 * T))) * 4;
+      return [plaza.data[k], plaza.data[k + 1], plaza.data[k + 2]];
+    });
     this.cellGrid(ctx, true);
     if (this.ready) {
       const pat = (name: string, dx = 0, dy = 0) => {
@@ -504,38 +466,7 @@ export class MapArt {
     return true;
   }
 
-  /** Dirt where the mask is set: the art's sandy road colors in 2 px grains, a darker worn rim, an olive edge into the grass. */
-  private paintDirt(ctx: CanvasRenderingContext2D, mask: Uint8ClampedArray, W: number, H: number) {
-    const img = ctx.getImageData(0, 0, W, H);
-    const d = img.data;
-    const on = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && mask[(y * W + x) * 4 + 3] > 127;
-    const TONES = [[226, 166, 62], [234, 177, 73], [238, 183, 80], [241, 188, 88]];
-    for (let y = 0; y < H; y++) {
-      for (let x = 0; x < W; x++) {
-        const k = (y * W + x) * 4;
-        if (on(x, y)) {
-          const sandy = d[k] > 200 && d[k + 1] > 140 && d[k + 2] < 120 && d[k] - d[k + 2] > 100; // the art's own road
-          let rim = 3; // distance to the road's edge (0..2), 3 = inside
-          for (let r = 1; r <= 3 && rim === 3; r++) if (!on(x - r, y) || !on(x + r, y) || !on(x, y - r) || !on(x, y + r)) rim = r - 1;
-          const n = 0.65 * hash(x >> 1, y >> 1, 3) + 0.35 * vnoise(x, y, 14, 5);
-          let c = TONES[Math.min(3, Math.floor(n * 4))];
-          if (hash(x >> 1, y >> 1, 9) < 0.012) c = [196, 140, 58]; // pebbles
-          if (rim === 0) c = [176, 132, 52];
-          else if (rim === 1) c = [214, 152, 50];
-          else if (sandy) continue; // keep the art's road texture where it already lies on the path
-          d[k] = c[0];
-          d[k + 1] = c[1];
-          d[k + 2] = c[2];
-        } else if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) {
-          // the grass right outside: a little olive, like the art's road edges
-          d[k] = Math.round(d[k] * 0.6 + 160 * 0.4);
-          d[k + 1] = Math.round(d[k + 1] * 0.6 + 140 * 0.4);
-          d[k + 2] = Math.round(d[k + 2] * 0.6 + 40 * 0.4);
-        }
-      }
-    }
-    ctx.putImageData(img, 0, 0);
-  }
+
 
   /**
    * A raised board: drop shadow onto the walkway, a front face, a carved granite rim (bevel, groove, a row of

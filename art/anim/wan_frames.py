@@ -16,7 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "art", "ref", "approved"))
 from build_v4 import mask_of, stray  # noqa: E402
 
-STILL = 18.0  # mean color difference (3x3) under which a pixel counts as unmoved -> the game sprite's pixel
+STILL = 22.0  # mean color difference (5x5 smoothed) under which a pixel counts as unmoved -> the game sprite's pixel
 
 
 def pick(frames, k):
@@ -129,8 +129,9 @@ def main():
         a = lock(a, pal)
         # unmoved pixels -> the game sprite's own (both opaque, 3x3 mean color close)
         both = (a[..., 3] > 0) & rop
-        diff = np.abs(a[..., :3].astype(np.float32) - ref[..., :3]).mean(-1)
-        diff = ndimage.uniform_filter(np.where(both, diff, 255.0), 3)
+        # compare smoothed colors (a nearest-sampled frame is noisier than the area-averaged sprite)
+        sm = lambda x: np.stack([ndimage.uniform_filter(x[..., c].astype(np.float32), 5) for c in range(3)], -1)
+        diff = np.where(both, np.abs(sm(a) - sm(ref)).mean(-1), 255.0)
         keep = both & (diff < STILL)
         keep = ndimage.binary_opening(keep)  # whole parts, not single pixels
         a[keep] = ref[keep]
