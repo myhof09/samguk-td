@@ -33,7 +33,7 @@ export function mountOathFx(client: Client, stage: HTMLElement) {
     const box = document.createElement('div');
     box.className = 'oath-big';
     box.innerHTML = `<div class="oath-card"><img src="${ART}" alt="">
-      <div class="oath-title">도원결의</div><div class="oath-sub">유비·관우·장비 공격력 +${pct}%</div></div>`;
+      <div class="oath-title">도원결의<span>(桃園結義)</span></div><div class="oath-sub">유비·관우·장비 공격력 +${pct}%</div></div>`;
     for (let i = 0; i < PETALS; i++) {
       const p = document.createElement('i');
       p.className = 'oath-petal';

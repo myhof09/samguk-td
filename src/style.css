@@ -1931,9 +1931,10 @@ body.on-title #hud, body.on-title .chatpanel { display: none; }
    never blocks clicks, the game keeps running */
 .oathfx { position: absolute; inset: 0; pointer-events: none; z-index: 41; overflow: hidden; }
 .oath-big { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; animation: oath-fade 3000ms ease-in-out both; }
-.oath-card { position: relative; width: 460px; border-radius: 12px; overflow: hidden; border: 3px solid #f2a7bf; box-shadow: 0 0 40px rgba(255, 150, 190, 0.55), 0 8px 30px rgba(0, 0, 0, 0.6); background: #1a0f12; }
+.oath-card { position: relative; width: 520px; border-radius: 12px; overflow: hidden; border: 3px solid #f2a7bf; box-shadow: 0 0 40px rgba(255, 150, 190, 0.55), 0 8px 30px rgba(0, 0, 0, 0.6); background: #1a0f12; }
 .oath-card img { display: block; width: 100%; }
-.oath-title { position: absolute; left: 0; right: 0; top: 14px; text-align: center; font-size: 42px; font-weight: 900; letter-spacing: 8px; color: #fff4f7; text-shadow: 0 0 10px #d4426f, 0 2px 0 #7a1534, 0 0 24px #ff8fb4; animation: oath-title 900ms cubic-bezier(0.2, 1.4, 0.4, 1) both 150ms; }
+.oath-title { position: absolute; left: 0; right: 0; top: 10px; text-align: center; font-size: 54px; line-height: 1.15; font-weight: 900; letter-spacing: 4px; white-space: nowrap; color: #fff4f7; -webkit-text-stroke: 1.5px #7a1534; text-shadow: 0 0 10px #d4426f, 0 3px 0 #7a1534, 0 0 26px #ff8fb4; animation: oath-title 900ms cubic-bezier(0.2, 1.4, 0.4, 1) both 150ms; }
+.oath-title span { font-size: 36px; letter-spacing: 2px; margin-left: 4px; vertical-align: 4px; }
 .oath-sub { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 0 10px; text-align: center; font-size: 18px; font-weight: bold; color: #ffe082; background: linear-gradient(transparent, rgba(30, 8, 16, 0.85) 40%); text-shadow: 0 1px 2px #000; }
 .oath-petal { position: absolute; top: -20px; width: 12px; height: 9px; border-radius: 12px 0 12px 0; background: radial-gradient(circle at 30% 30%, #ffe1ea, #f58fb0 70%); opacity: 0; animation-name: oath-petal; animation-timing-function: linear; animation-fill-mode: both; }
 .oath-toast { position: absolute; top: 112px; left: 50%; transform: translateX(-50%); padding: 6px 16px; border-radius: 16px; background: rgba(60, 16, 32, 0.9); border: 1.5px solid #f2a7bf; color: #ffe1ea; font-size: 15px; font-weight: bold; white-space: nowrap; animation: oath-toast 2600ms ease both; }
