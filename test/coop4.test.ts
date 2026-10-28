@@ -34,8 +34,8 @@ describe('4-player co-op map (sim)', () => {
     const lp = MAP4.loop;
     for (const [i, z] of MAP4.zones.entries()) {
       expect(z.inZone).toBe(1.5 * z.loopLen); // 1.5 laps of the own zone loop
-      // central loop: 1.5 laps then the quarter lap to the left exit (the point opposite the entrance is not the left)
-      expect(z.center).toBe(1.75 * lp.lap);
+      // central loop: one whole lap back to the entrance, then the quarter lap to the left exit
+      expect(z.center).toBe(1.25 * lp.lap);
       const exitLoop = z.path[z.path.length - 2];
       expect([exitLoop.x, exitLoop.y]).toEqual([lp.x0 + 0.5, (lp.y0 + lp.y1 + 1) / 2]); // left side's middle
       expect(z.path[z.path.length - 1]).toEqual(MAP4.castle);
