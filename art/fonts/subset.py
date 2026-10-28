@@ -14,8 +14,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "src")
 OUT = os.path.join(os.path.dirname(os.path.dirname(HERE)), "src", "assets", "fonts")
 
-# every Korean string the title screen draws in the title font (labels change here and in src/game/title.ts together)
-KOREAN = "삼국지() 출진회원가입/로그인기록지게임방법크레딧설정"
+# every Korean string drawn in the title font: the title screen, window / panel titles, the result head (labels
+# change here and in src/game/*.ts together; a missing glyph falls back to the UI font)
+KOREAN = (
+    "삼국지() "
+    # title screen buttons
+    "롤캐 계정으로 시작 로그인 / 회원가입 손님으로 출진 랭킹 게임 방법 설정 크레딧"
+    # window titles (title.ts, records-ui.ts, credits.ts, manual.ts, result.ts, storage-ui.ts, ui.ts)
+    "계정 기록지 명예의 전당 내 기록 도움말 완전 정복 클리어 패배 공동 창고 기록"
+    # start screen, 대기실, notices, the rotate hint
+    "출진할 방을 고르세요 방 · 인 대전 협동 서버 패치 중 새 버전이 나왔어요 화면을 가로로 돌려 주세요"
+)  # digits stay in the UI font (the brush 2 reads like 오)
 HANJA = "三國志"
 
 

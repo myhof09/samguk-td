@@ -177,16 +177,17 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const top = el('div', 'topbar wood');
   const chips = el('div', 'chips');
   const icons = el('div', 'icons');
-  const iconBtn = (glyph: string, title: string) => {
-    const b = el('button', 'icon', glyph);
-    b.title = title;
+  // rare actions (항복, 설정, 도움말, 전체 화면, 나가기): a drop-down under ☰ 메뉴
+  const menuItem = (glyph: string, label: string, cls = '') => {
+    const b = el('button', `wbtn ${cls}`);
+    b.innerHTML = `<i>${glyph}</i>${label}`;
     return b;
   };
-  const gearBtn = iconBtn('⚙', '설정');
-  const helpBtn = iconBtn('?', '도움말: 상성 · 합성 · 등급');
-  const fullBtn = iconBtn('⛶', '전체 화면');
+  const gearBtn = menuItem('⚙', '설정');
+  const helpBtn = menuItem('?', '도움말 (상성 · 합성 · 등급)');
+  const fullBtn = menuItem('⛶', '전체 화면');
   fullBtn.onclick = toggleFullscreen;
-  const leaveBtn = el('button', 'wbtn', '나가기');
+  const leaveBtn = menuItem('⎋', '나가기');
   // players: confirm (the seat is freed for anyone); spectators just go
   leaveBtn.onclick = () => {
     if (client.net?.seated && !window.confirm('정말 나갈까요? 자리가 비워집니다')) return;
@@ -199,7 +200,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     if (client.net) client.net.send({ t: 'next', on: !client.net.next.includes(client.net.pid), r: client.sim.round });
     else client.send({ t: 'advance', seat: client.seat });
   };
-  const giveUpBtn = el('button', 'wbtn flowbtn', '항복');
+  const giveUpBtn = menuItem('⚑', '항복', 'danger');
   giveUpBtn.onclick = () => {
     const net = client.net;
     const mine = !!net && net.surrender.includes(net.pid);
@@ -216,7 +217,15 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     viewBtn.textContent = client.view4All ? '내 구역' : '전체 보기';
   };
   viewBtn.style.display = 'none'; // shown while a 4-player game runs (render)
-  icons.append(viewBtn, nextBtn, giveUpBtn, gearBtn, helpBtn, fullBtn, leaveBtn);
+  const menuBtn = el('button', 'wbtn menubtn', '☰ 메뉴');
+  const menu = el('div', 'hmenu wood');
+  menu.style.display = 'none';
+  menu.append(giveUpBtn, gearBtn, helpBtn, fullBtn, leaveBtn);
+  menuBtn.onclick = () => (menu.style.display = menu.style.display === 'none' ? '' : 'none');
+  menu.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('button')) menu.style.display = 'none'; // an item was chosen
+  });
+  icons.append(viewBtn, nextBtn, menuBtn);
   top.append(chips, icons);
 
   // ---------------- my team's bar (under my board), info card above it
@@ -241,7 +250,9 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const mid = el('div', 'col mid');
   const midRow = el('div', 'rowx midrow');
   midRow.append(mergeAll);
-  mid.append(draw, midRow);
+  const upToggle = el('button', 'wbtn uptoggle', '강화');
+  upToggle.onclick = () => bar.classList.toggle('upsopen');
+  mid.append(draw, midRow, upToggle);
   const ups = [0, 1, 2].map((group) => {
     const b = el('button', 'wbtn up');
     b.onclick = () => client.send({ t: 'upgrade', seat: client.seat, group });
@@ -566,11 +577,18 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
 
   // who is playing (everyone, players and spectators): from the seat list the room already pushes
   const namebar = el('div', 'namebar');
-  hud.append(top, namebar, meter, x2Btn, card, synLines, bar, mergePop, other, chatDock, modal);
+  hud.append(top, namebar, meter, x2Btn, card, synLines, bar, mergePop, other, chatDock, menu, modal);
+  // a phone held upright in a game: ask to turn it (the boards need the width); "그래도 보기" keeps it upright
+  const rotate = el('div', 'rotatehint');
+  rotate.innerHTML = '<div class="rotico">▯</div><b>화면을 가로로 돌려 주세요</b><p>전장이 넓어서 가로 화면에서 잘 보여요</p><button class="wbtn">그래도 보기</button>';
+  rotate.querySelector('button')!.onclick = () => document.body.classList.add('rot-ok');
+  document.body.append(rotate);
   mountStorage(client, hud); // 4-player map: 공동 창고
   document.addEventListener('pointerdown', (e) => {
     const t = e.target as HTMLElement;
     if (mergePop.style.display !== 'none' && !mergePop.contains(t) && !mergeAll.contains(t)) mergePop.style.display = 'none';
+    if (menu.style.display !== 'none' && !menu.contains(t) && !menuBtn.contains(t)) menu.style.display = 'none';
+    if (bar.classList.contains('upsopen') && !bar.contains(t)) bar.classList.remove('upsopen');
   });
   if (dev) hud.append(devBox);
   game.append(banner, catchUp);
@@ -661,7 +679,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   });
 
   // ---------------- refresh
-  const chip = (label: string, value: string, cls = '') => `<span class="chip"><i>${label}</i><b class="${cls}">${value}</b></span>`;
+  const chip = (label: string, value: string, cls = '', box = '') => `<span class="chip ${box}"><i>${label}</i><b class="${cls}">${value}</b></span>`;
   // 진영 시너지 in effect (BALANCE.synergy.from+ generals of one kingdom on a player's field, 이순신 counting in every
   // kingdom; the same kingdom twice: the higher): every unit on the map gets it (mine too). Shown as colored lines
   // above the info card; a toast and a log line when one switches on or off
@@ -712,12 +730,13 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       nextBtn.disabled = s.phase !== 'running' || s.round >= BALANCE.rounds.total;
       const mySur = !!net && net.surrender.includes(net.pid);
       const surTxt = net && net.surrender.length ? `항복 ${net.surrender.length}/${seatedOn}` : '항복';
-      if (giveUpBtn.textContent !== surTxt) giveUpBtn.textContent = surTxt;
+      setHtml(giveUpBtn, `<i>⚑</i>${surTxt}`);
       giveUpBtn.classList.toggle('on', mySur);
       giveUpBtn.title = mySur ? '다시 누르면 항복 투표를 취소합니다' : '패배로 끝냅니다 (앉은 플레이어 모두 동의해야 함, 15초 안에)';
       // the other side asked to surrender: tell this player
       const asker = net && !mySur ? net.players.find((p) => p.seat > 0 && net.surrender.includes(p.pid)) : undefined;
-      client.notice = asker ? { text: `${asker.seat === 1 ? '홍군' : '청군'}이 항복을 원합니다 (${net!.surrender.length}/${seatedOn}) — 위의 항복 버튼으로 동의`, until: Date.now() + 500 } : client.notice?.text.includes('항복을 원합니다') ? null : client.notice;
+      client.notice = asker ? { text: `${asker.seat === 1 ? '홍군' : '청군'}이 항복을 원합니다 (${net!.surrender.length}/${seatedOn}) — ☰ 메뉴의 항복으로 동의`, until: Date.now() + 500 } : client.notice?.text.includes('항복을 원합니다') ? null : client.notice;
+      setHtml(menuBtn, `☰ 메뉴${asker ? '<b class="badge">!</b>' : ''}`);
     }
 
     // top bar
@@ -755,9 +774,9 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     );
     synLines.style.bottom = `${(parseFloat(getComputedStyle(card).bottom) || 0) + card.offsetHeight + 3}px`; // just above the card (its height varies)
     chips.innerHTML =
-      chip('라운드', `${s.round}/${BALANCE.rounds.total}`) +
-      chip(isBossRound(s.round) && s.phase === 'running' ? '보스' : '시간', phase) +
-      `<span class="chip hp"><i>성</i><span class="hpbar"><span class="${hpCls}" style="width:${Math.max(0, hpFrac) * 100}%"></span></span><b>${s.castleHp}/${BALANCE.castle.hp}</b></span>` +
+      chip('라운드', `${s.round}/${BALANCE.rounds.total}`, '', 'key') +
+      chip(isBossRound(s.round) && s.phase === 'running' ? '보스' : '시간', phase, '', 'key') +
+      `<span class="chip key hp"><i>성</i><span class="hpbar"><span class="${hpCls}" style="width:${Math.max(0, hpFrac) * 100}%"></span></span><b>${s.castleHp}/${BALANCE.castle.hp}</b></span>` +
       chip('남은 적', `${s.enemies.length}`) +
       (s.round < BALANCE.rounds.total && !isBossRound(s.round + 1) ? `<span class="chip"><i>다음</i>${catSpan(s.nextCategory)}</span>` : '') +
       ((b) =>

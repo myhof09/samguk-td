@@ -1,6 +1,34 @@
+/* One look for every screen (the "UI system" block at the end maps every panel / button class onto these):
+   dark ink ground, hanji paper panels, a red seal for the main action, thin gold lines. 8 px spacing grid; four text
+   sizes; titles in the brush font (TitleKo = KCC안중근체, TitleHanja = Yuji Boku), everything else the UI font. */
 :root {
   color-scheme: dark;
   font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif;
+  --ink: #0f0c0a;
+  --ink-1: #18130f;
+  --ink-2: #221b15;
+  --ink-3: #2e251c;
+  --paper: #efe4cb;
+  --paper-ink: #2a1c10;
+  --paper-dim: #6b553b;
+  --paper-line: #a88a5e;
+  --gold: #cfa956;
+  --gold-hi: #f0d488;
+  --gold-line: rgba(207, 169, 86, 0.6);
+  --gold-faint: rgba(207, 169, 86, 0.22);
+  --seal: #a3231a;
+  --seal-hi: #c4362a;
+  --seal-lo: #6a120c;
+  --text: #efe6d2;
+  --text-dim: #bba98a;
+  --r: 6px;
+  --fs-s: 12px;
+  --fs-m: 14px;
+  --fs-l: 18px;
+  --fs-xl: 26px;
+  --sh: 0 2px 0 rgba(0, 0, 0, 0.5), 0 6px 18px rgba(0, 0, 0, 0.35);
+  --font-title: 'TitleKo', 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif; /* digits fall back to the UI font */
+  --font-ui: 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif;
 }
 * {
   box-sizing: border-box;
@@ -8,9 +36,9 @@
 body {
   margin: 0;
   overflow: hidden;
-  background: #0e1214;
-  color: #e0e6e9;
-  font-size: 14px;
+  background: var(--ink);
+  color: var(--text);
+  font-size: var(--fs-m);
 }
 /* text fields: the page is color-scheme dark, so a field's default text is white; every field gets readable
    colors for the light hanji panels (zero specificity: a dark panel's own rule, e.g. #lobby input, still wins) */
@@ -1968,3 +1996,682 @@ body.on-title #hud, body.on-title .chatpanel { display: none; }
 .x2btn { position: absolute; top: 42px; height: 26px; padding: 0 10px; font-size: 12.5px; white-space: nowrap; }
 .x2btn b { margin-left: 2px; }
 .wbtn.x2btn.on { box-shadow: 0 0 0 2px #ffd54f; }
+
+/* ================================================================== UI system (one look for every screen)
+   Overrides the per-screen rules above: every button, field and panel class maps onto the tokens in :root.
+   Buttons: dark lacquer with a thin gold line (default), red seal (the one main action of a view), gold (on). */
+
+/* ---------- buttons */
+button,
+.wbtn,
+#hud button.icon,
+.creditsmodal button.icon,
+#title .tbtn,
+#lobby button,
+#lobby .lleave,
+#lobby .lmodebtn,
+#lobby .lmusic button,
+.chatdock .chat button,
+.storebox button {
+  font-family: var(--font-ui);
+  font-size: var(--fs-m);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text);
+  background: linear-gradient(180deg, #3b3027, #241c16);
+  border: 1px solid var(--gold-line);
+  border-radius: var(--r);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.14), 0 2px 0 rgba(0, 0, 0, 0.55);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+  padding: 6px 12px;
+  cursor: pointer;
+  filter: none;
+  transition: border-color 0.12s, background-color 0.12s, box-shadow 0.12s, transform 0.06s;
+}
+:is(button, .wbtn, #hud button.icon, .creditsmodal button.icon, #title .tbtn, #lobby button, #lobby .lleave, #lobby .lmusic button, .chatdock .chat button, .storebox button):hover:not(:disabled) {
+  background: linear-gradient(180deg, #4a3c30, #2c231b);
+  border-color: var(--gold-hi);
+  filter: none;
+}
+:is(button, .wbtn, #hud button.icon, .creditsmodal button.icon, #title .tbtn, #lobby button, #lobby .lleave, #lobby .lmusic button, .chatdock .chat button, .storebox button):active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55);
+}
+:is(button, .wbtn, #title .tbtn, #lobby button, .storebox button):disabled {
+  opacity: 0.45;
+  filter: saturate(0.4);
+  cursor: default;
+  box-shadow: none;
+}
+:is(button, .wbtn, #lobby button):focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 2px;
+}
+/* main action: the red seal */
+.lgo,
+#lobby .lgo,
+.wbtn.draw,
+#title .tbtn.main {
+  background: linear-gradient(180deg, var(--seal-hi), var(--seal-lo));
+  border-color: #e3a55a;
+  color: #fff4dc;
+  text-shadow: 0 1px 0 #3a0500;
+  box-shadow: inset 0 1px 0 rgba(255, 200, 160, 0.35), 0 2px 0 rgba(0, 0, 0, 0.55);
+}
+:is(.lgo, #lobby .lgo, .wbtn.draw, #title .tbtn.main):hover:not(:disabled) {
+  background: linear-gradient(180deg, #d5463a, #7a170f);
+  border-color: var(--gold-hi);
+}
+/* selected / on: gold */
+:is(button, .wbtn, #lobby .lgo, #lobby .lmodebtn, #lobby .lmusic button, .chatdock .chat button, .modetabs .wbtn).on {
+  background: linear-gradient(180deg, var(--gold-hi), var(--gold));
+  border-color: #f6e3a8;
+  color: #2a1800;
+  text-shadow: none;
+}
+/* quiet: text-like, for links and footers */
+.linkbtn,
+#lobby .linkbtn,
+#lobby .lrec .linkbtn,
+#title .tlink {
+  background: none;
+  border: 1px solid transparent;
+  box-shadow: none;
+  color: var(--gold-hi);
+  text-decoration: none;
+  font-weight: 700;
+  padding: 6px 10px;
+}
+:is(.linkbtn, #lobby .linkbtn, #lobby .lrec .linkbtn, #title .tlink):hover:not(:disabled) {
+  background: rgba(207, 169, 86, 0.12);
+  border-color: var(--gold-faint);
+}
+/* close (✕) */
+.winhead button.icon,
+#hud .winhead button.icon,
+.creditsmodal .winhead button.icon {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--text);
+}
+
+/* ---------- fields: dark ink on light paper, everywhere */
+:where(input:not([type='range'], [type='checkbox'], [type='radio'], [type='color']), textarea, select),
+#lobby input,
+.chatrow .chatin,
+.chatdock .chatrow .chatin,
+.acmodal input,
+.rbsearch input {
+  color-scheme: light;
+  color: var(--paper-ink);
+  background: #fbf6e8;
+  caret-color: var(--paper-ink);
+  border: 1px solid var(--paper-line);
+  border-radius: var(--r);
+  padding: 8px 12px;
+  font: inherit;
+  font-size: var(--fs-m);
+  box-shadow: inset 0 1px 2px rgba(60, 40, 20, 0.18);
+}
+#lobby input::placeholder,
+.chatrow .chatin::placeholder,
+:where(input, textarea)::placeholder {
+  color: #9a8466;
+  font-weight: 400;
+  opacity: 1;
+}
+:is(input, textarea, select):focus-visible,
+#lobby input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+  border-color: #8a5a1c;
+}
+#lobby .lmusic select {
+  background: #fbf6e8;
+  color: var(--paper-ink);
+  border: 1px solid var(--paper-line);
+  padding: 4px 8px;
+}
+input[type='range'] {
+  accent-color: var(--seal);
+}
+
+/* ---------- panels: ink (thin gold double line) and hanji paper */
+.wood,
+#lobby .lobbybox {
+  background: linear-gradient(180deg, rgba(34, 27, 21, 0.97), rgba(22, 17, 13, 0.97));
+  image-rendering: auto;
+  color: var(--text);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+  border: 1px solid var(--gold-line);
+  border-radius: var(--r);
+  box-shadow: inset 0 0 0 3px rgba(22, 17, 13, 0.97), inset 0 0 0 4px var(--gold-faint), var(--sh);
+}
+.hanji,
+#lobby .tcard {
+  background: var(--paper) url('../art/ui/hanji.webp') repeat;
+  background-size: 128px;
+  color: var(--paper-ink);
+  text-shadow: none;
+  border: 1px solid #7d5e36;
+  border-radius: var(--r);
+  box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4px rgba(125, 94, 54, 0.3), var(--sh);
+}
+.hanji .dim { color: var(--paper-dim); }
+.dim { color: var(--text-dim); }
+
+/* ---------- windows (settings, help, records, 랭킹, 게임 방법, 크레딧, 계정, result) */
+.modal {
+  background: rgba(8, 6, 4, 0.62);
+  padding: 16px;
+}
+.win {
+  overflow: hidden;
+  border-radius: var(--r);
+}
+.winhead,
+.win > .winhead.wood {
+  border: 0;
+  border-bottom: 1px solid var(--gold-line);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 8px 8px 8px 16px;
+  gap: 8px;
+  min-height: 48px;
+}
+.winhead b {
+  font-family: var(--font-title);
+  font-weight: normal;
+  font-size: 22px;
+  letter-spacing: 1px;
+  color: var(--gold-hi);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* the red seal before every title */
+.winhead b::before {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--seal);
+  box-shadow: inset 0 0 0 1px rgba(255, 210, 170, 0.35);
+  transform: rotate(45deg);
+}
+.winbody {
+  padding: 16px;
+  font-size: var(--fs-m);
+  line-height: 1.55;
+}
+.winbody h2 {
+  font-family: var(--font-ui);
+  font-size: var(--fs-m);
+  margin: 16px 0 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(125, 94, 54, 0.45);
+}
+.winbody h2:first-child { margin-top: 0; }
+.setrow {
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(125, 94, 54, 0.3);
+  min-height: 48px;
+}
+.setrow .wbtn { min-width: 72px; }
+.actabs, .rbtabs, .mtabs, .modetabs { gap: 8px; margin: 0 0 16px; }
+.modetabs .wbtn, .actabs .wbtn, .rbtabs .wbtn { min-width: 64px; }
+.seasonchip { background: var(--seal); color: #fff1d8; }
+.recmodal .pstats div,
+.recmodal .pcats span {
+  border-color: rgba(125, 94, 54, 0.45);
+  border-radius: var(--r);
+}
+.resultmodal .winhead { justify-content: center; }
+.resultmodal .winhead b { font-size: var(--fs-xl); letter-spacing: 6px; }
+.resultmodal .rhead { font-size: var(--fs-l); margin: 0 0 8px; }
+.resultmodal .rteam { border-width: 1px; border-left-width: 4px; border-radius: var(--r); padding: 8px 12px; }
+.resultmodal .rbtns { gap: 8px; margin-top: 16px; }
+.resultmodal .rbtns > * { min-width: 104px; min-height: 40px; }
+
+/* ---------- 대문 (title) */
+#title {
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(70, 58, 44, 0.22), rgba(0, 0, 0, 0.82) 72%),
+    var(--ink) url('./assets/ui/title_stone.webp') repeat;
+  background-size: auto, 96px;
+}
+#title .tbox { gap: 32px; }
+#title .tbtns {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: min(400px, calc(100vw - 32px));
+}
+#title .tbtn {
+  font-family: var(--font-title);
+  font-weight: normal;
+  font-size: 24px;
+  min-height: 48px;
+  padding: 8px 16px;
+  color: var(--text);
+}
+#title .tbtn.main {
+  font-size: 34px;
+  min-height: 64px;
+  color: #fff4dc;
+}
+#title .tbtn.lc { border-color: var(--gold-hi); color: var(--gold-hi); }
+#title .tbtn.acct { display: flex; align-items: center; justify-content: center; gap: 8px; }
+#title .tbtn.acct small { font-family: var(--font-ui); font-size: var(--fs-s); color: var(--text-dim); }
+#title .tnick { font-family: var(--font-ui); font-size: var(--fs-l); color: var(--gold-hi); }
+#title .tsmall {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+#title .tsmall .tbtn {
+  white-space: nowrap;
+  font-size: 19px;
+  min-height: 44px;
+  padding: 4px 8px;
+}
+#title .tlink {
+  align-self: center;
+  font-size: var(--fs-s);
+  color: var(--text-dim);
+  min-height: 40px;
+}
+#title .lcerr { margin: 0; }
+
+/* ---------- 계정 (log-in / sign-up) */
+.acmodal .win { width: min(420px, calc(100vw - 32px)); }
+.acmodal .lcgo { width: 100%; min-height: 48px; font-size: var(--fs-l); }
+.acmodal .acor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0;
+  color: var(--paper-dim);
+  font-size: var(--fs-s);
+}
+.acmodal .acor::before,
+.acmodal .acor::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(125, 94, 54, 0.45);
+}
+.acmodal label { gap: 4px; margin: 0 0 16px; font-size: var(--fs-s); color: var(--paper-dim); }
+.acmodal input { min-height: 44px; font-size: 16px; font-weight: 400; }
+.acmodal .acrow { margin-top: 0; flex-direction: column; gap: 8px; }
+.acmodal .acrow .wbtn { min-height: 44px; font-size: var(--fs-m); }
+.acmodal .acguest { align-self: center; color: var(--seal); }
+.acmodal .bad:empty { display: none; }
+.acmodal .bad { margin: 0 0 16px; padding: 8px 12px; border-left: 3px solid var(--seal); background: rgba(163, 35, 26, 0.08); font-weight: 700; }
+.acmodal .acnote { margin: 8px 0 0; font-size: var(--fs-s); color: var(--paper-dim); text-align: center; }
+
+/* ---------- start screen (#lobby: the room list, then a room's 대기실) */
+#lobby { background: rgba(8, 6, 4, 0.9); padding: 16px; }
+#lobby .lobbybox {
+  max-width: 680px;
+  gap: 16px;
+  padding: 24px;
+}
+#lobby .lhead { text-align: center; }
+#lobby .ltitle {
+  font-family: 'TitleHanja', 'Noto Serif KR', serif;
+  font-weight: normal;
+  font-size: 44px;
+  letter-spacing: 8px;
+  line-height: 1;
+  color: var(--gold-hi);
+  text-shadow: 0 2px 0 #3a0e05, 0 0 16px rgba(255, 170, 60, 0.35);
+}
+#lobby .lsub {
+  margin-top: 8px;
+  font-family: var(--font-title);
+  font-weight: normal;
+  font-size: 22px;
+  color: var(--text);
+}
+#lobby .lhint,
+#lobby .lsmall { font-size: var(--fs-s); color: var(--text-dim); }
+#lobby .lme {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#lobby .lme label { flex: 1; color: var(--text-dim); font-size: var(--fs-s); }
+#lobby .lme input { min-height: 40px; }
+#lobby .lme .acctnick { color: var(--gold-hi); font-size: var(--fs-l); }
+#lobby .listhead { font-size: var(--fs-s); color: var(--text-dim); gap: 8px; }
+#lobby .listhead > b { font-family: var(--font-title); font-weight: normal; font-size: var(--fs-l); color: var(--text); }
+#lobby .listhead button { padding: 4px 10px; font-size: var(--fs-s); min-height: 32px; }
+#lobby .lobbybox .roomlist {
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  background: none;
+  gap: 8px;
+}
+#lobby .roomcard {
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'top go' 'names go' 'meta go';
+  gap: 4px 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--gold-faint);
+  border-left: 3px solid var(--gold);
+  border-radius: var(--r);
+  background: rgba(8, 6, 4, 0.45);
+  font-size: var(--fs-m);
+}
+#lobby .roomcard.playing { border-left-color: var(--seal-hi); }
+#lobby .roomcard .rtop { grid-area: top; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+#lobby .roomcard .rtitle { font-family: var(--font-title); font-weight: normal; font-size: 22px; color: var(--gold-hi); }
+#lobby .roomcard .rmode {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--gold-line);
+  color: var(--gold-hi);
+  font-size: var(--fs-s);
+  margin: 0;
+}
+#lobby .roomcard .rstatus { font-size: var(--fs-s); }
+#lobby .roomcard .rnames { grid-area: names; font-size: var(--fs-m); color: var(--text); }
+#lobby .roomcard .rmeta { grid-area: meta; font-size: var(--fs-s); color: var(--text-dim); }
+#lobby .roomcard .rgo { grid-area: go; align-self: center; min-width: 120px; min-height: 48px; font-size: var(--fs-l); }
+#lobby .lleave.wide { width: 100%; min-height: 44px; }
+#lobby .lrec {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--gold-faint);
+  font-size: var(--fs-s);
+  color: var(--text-dim);
+}
+#lobby .lrec .linkbtn { min-height: 40px; font-size: var(--fs-m); }
+#lobby .bad:empty { display: none; }
+#lobby .noticebox,
+.maintbox {
+  padding: 16px;
+  border: 1px solid var(--gold-line);
+  border-left: 4px solid var(--seal);
+  border-radius: var(--r);
+  background: rgba(8, 6, 4, 0.55);
+  color: var(--text);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#lobby .noticebox b,
+.maintbox b {
+  font-family: var(--font-title);
+  font-weight: normal;
+  font-size: 22px;
+  letter-spacing: 1px;
+  color: var(--gold-hi);
+}
+.maintbox p, #lobby .noticebox p { margin: 0; }
+#lobby .noticebox .lgo { align-self: flex-start; min-height: 44px; min-width: 160px; }
+/* 대기실: lantern seats */
+#lobby .lpill {
+  border: 1px solid var(--gold-line);
+  background: rgba(8, 6, 4, 0.5);
+  font-size: var(--fs-s);
+  padding: 4px 16px;
+}
+#lobby .lteams { gap: 16px; }
+#lobby .lteams.four { gap: 8px; }
+#lobby .tcard { border-width: 1px; border-top: 4px solid; padding: 8px; }
+#lobby .thead { font-size: var(--fs-m); margin-bottom: 8px; }
+#lobby .tseats { grid-template-columns: 1fr; }
+#lobby .lseat {
+  min-height: 140px;
+  border: 1px dashed rgba(125, 94, 54, 0.6);
+  border-radius: var(--r);
+  background: rgba(60, 35, 15, 0.06);
+  gap: 4px;
+}
+#lobby .lseat.lit { border-style: solid; }
+#lobby .lseat.can:hover { background: rgba(207, 169, 86, 0.16); }
+#lobby .lseat.mine { border: 2px solid var(--gold); box-shadow: 0 0 0 2px rgba(240, 212, 136, 0.5); }
+#lobby .lname { font-size: var(--fs-l); }
+#lobby .crown { color: var(--seal); }
+#lobby .lstate { font-size: var(--fs-s); color: var(--paper-dim); }
+#lobby .lcount {
+  inset: 8px 8px auto;
+  padding: 8px;
+  border-radius: var(--r);
+  background: var(--seal);
+  font-size: var(--fs-s);
+  text-align: center;
+  box-shadow: var(--sh);
+}
+#lobby .lcount b { display: block; font-size: var(--fs-xl); line-height: 1.1; }
+#lobby .lactions { gap: 8px; }
+#lobby .lactions .lgo { flex: 1; max-width: 360px; min-height: 52px; font-size: var(--fs-l); }
+#lobby .lactions .lleave { min-height: 52px; min-width: 96px; }
+#lobby .lgo.on { color: #2a1800; }
+#lobby .lmusic {
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--gold-faint);
+  border-radius: var(--r);
+  background: rgba(8, 6, 4, 0.45);
+}
+#lobby .lmusic button { padding: 4px 8px; min-width: 36px; min-height: 32px; font-size: var(--fs-s); }
+#lobby .lobbybox .chat {
+  border: 1px solid var(--gold-faint);
+  border-radius: var(--r);
+  background: rgba(8, 6, 4, 0.45);
+  padding: 8px;
+  gap: 8px;
+}
+#lobby .lobbybox .chat button { padding: 4px 10px; min-height: 36px; font-size: var(--fs-s); }
+#lobby .lobbybox .chatin { min-height: 36px; padding: 4px 10px; }
+
+/* ---------- in-game HUD (inside the 1200x720 stage; px are stage px)
+   hierarchy: round / timer / castle HP > gold > the rest; frequent actions big, near the board */
+#hud { font-size: 13px; }
+#hud button,
+#hud .wbtn {
+  font-size: 13px;
+  padding: 3px 8px;
+  border-radius: 5px;
+}
+.topbar { height: 36px; top: 4px; padding: 0 8px 0 6px; }
+.topbar .chip {
+  background: rgba(0, 0, 0, 0.32);
+  border-radius: 4px;
+  box-shadow: none;
+  padding: 2px 8px;
+  font-size: 13px;
+}
+.topbar .chip i { color: var(--text-dim); font-size: 12px; }
+.topbar .chip.key { font-size: 17px; padding: 1px 10px; }
+.topbar .chip.key i { font-size: 12px; }
+.topbar .chip.key b { color: #fff4dc; }
+.topbar .chip.key.hp .hpbar { width: 120px; height: 12px; border-radius: 2px; }
+.hpbar { box-shadow: 0 0 0 1px var(--gold-faint); background: #0b0806; }
+.topbar .warnchip { background: var(--seal); color: #fff4dc; }
+.topbar .icons { gap: 6px; }
+.topbar .icons .wbtn { height: 28px; }
+.topbar .menubtn { position: relative; min-width: 64px; }
+.topbar .menubtn .badge,
+.mybar .mergebtn .badge {
+  position: absolute;
+  top: -7px;
+  right: -6px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--gold-hi);
+  color: #3a0500;
+  font-size: 11px;
+  line-height: 16px;
+  text-shadow: none;
+  border: 1px solid #3a0500;
+}
+/* rare actions: a drop-down under ☰ 메뉴 */
+.hmenu {
+  position: absolute;
+  top: 44px;
+  right: 8px;
+  z-index: 25;
+  width: 196px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#hud .hmenu .wbtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  text-align: left;
+}
+#hud .hmenu .wbtn i { font-style: normal; width: 18px; text-align: center; }
+#hud .hmenu .wbtn.danger { color: #ffb4a6; }
+#hud .hmenu .wbtn.danger.on { color: #2a1800; }
+/* my bar: gold, then 뽑기 / 합성 (big), then 강화 */
+.mybar { padding: 8px; gap: 8px; }
+.mybar .coins b { font-size: 26px; }
+.mybar .coin, .otherbox .coin { color: var(--gold-hi); }
+.mybar .stats { color: var(--text-dim); font-size: 12px; }
+.mybar .stats b { color: var(--text); }
+.mybar .mid { width: 128px; gap: 6px; }
+#hud .mybar .mid .draw { font-size: 20px; flex: 1.25; padding: 0 6px; }
+#hud .mybar .midrow { flex: 1; }
+#hud .mybar .midrow .wbtn { font-size: 17px; height: 100%; }
+#hud .mybar .up { font-size: 13px; padding: 0 8px; }
+#hud .mybar .up small { color: var(--text-dim); font-size: 12px; }
+#hud .mybar .up:disabled small { color: inherit; }
+#hud .mybar .uprow .refund { width: 26px; padding: 0; }
+#hud kbd { border-color: rgba(255, 244, 220, 0.5); }
+.mybar .uptoggle { display: none; }
+/* unit card: bigger action buttons (판매 among them) */
+.infocard { border-radius: var(--r); }
+.infocard.unitmode { grid-template-columns: 82px 1fr 124px; }
+#hud .infocard .ubtn { height: 24px; font-size: 12px; padding: 0 6px; gap: 4px; }
+.infocard.unitmode .selrow { gap: 3px; }
+#hud .infocard .ubtn kbd { background: rgba(255, 244, 220, 0.12); }
+#hud .infocard .cardtoggle { background: none; border: 0; box-shadow: none; color: var(--paper-dim); }
+/* right column: damage meter, 공동 창고, chat, other teams: one width (236) */
+.meter, .storebox { width: 236px; }
+.chatdock { width: 236px; }
+.chatdock .chatlist { height: 72px; }
+#hud .chatdock .chathead { background: none; border: 0; box-shadow: none; padding: 2px 6px 4px; min-height: 0; }
+#hud .chatdock .chat button { padding: 2px 6px; font-size: 12px; }
+#hud .chatdock .chatin { padding: 2px 6px; font-size: 12px; }
+#hud .meter .mtabs i.on { background: var(--gold-hi); }
+#hud .storebox button { padding: 1px 6px; font-size: 11px; border-radius: 4px; }
+.namebar { background: rgba(8, 6, 4, 0.78); border: 1px solid var(--gold-faint); }
+.x2btn { height: 28px; }
+.catchup.banner { border-left: 4px solid var(--seal); }
+.mergepop { padding: 8px; gap: 6px; }
+#hud .mergepop .mprow { min-height: 32px; padding: 4px 10px; align-items: center; }
+/* spectators: 보기 / 앉기 buttons in one row each (4-player: three empty seats side by side) */
+#hud .mybar .seatrow { flex-wrap: nowrap; }
+#hud .mybar .spec .wbtn { flex: 1; min-width: 0; padding: 2px 4px; font-size: 12px; }
+
+/* ---------- phone, portrait, in a game: ask to turn the phone (the board needs the width) */
+.rotatehint { display: none; }
+@media (orientation: portrait) and (max-width: 600px) {
+  body:not(.in-lobby):not(.on-title):not(.rot-ok) .rotatehint {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 24px;
+    text-align: center;
+    background: rgba(8, 6, 4, 0.94);
+    color: var(--text);
+  }
+}
+.rotatehint .rotico { font-size: 56px; color: var(--gold-hi); animation: rotico 2.4s ease-in-out infinite; }
+.rotatehint b { font-family: var(--font-title); font-weight: normal; font-size: var(--fs-xl); color: var(--gold-hi); }
+.rotatehint p { margin: 0; color: var(--text-dim); }
+.rotatehint button { min-height: 44px; min-width: 160px; }
+@keyframes rotico { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+
+/* ---------- small screens (menus, windows) */
+@media (max-width: 600px) {
+  .modal { padding: 8px; }
+  .creditsmodal .win { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
+  .winbody { padding: 12px; }
+  .winhead b { font-size: 20px; }
+  .setrow { flex-wrap: wrap; }
+  .setrow > span { flex-basis: 100%; }
+  .setrow input[type='range'] { flex: 1; width: auto; }
+  .creditsmodal .wbtn, .creditsmodal button { min-height: 40px; }
+  .rbsearch { margin-left: 0; width: 100%; }
+  .rbsearch input { flex: 1; width: auto; min-height: 40px; }
+  #title .tbox { gap: 24px; }
+  #title .tsmall { grid-template-columns: 1fr 1fr; }
+  #lobby { padding: 8px; align-items: flex-start; }
+  #lobby .lobbybox { padding: 16px; gap: 12px; max-height: calc(100dvh - 16px); }
+  #lobby .ltitle { font-size: 36px; }
+  #lobby .roomcard { grid-template-columns: 1fr; grid-template-areas: 'top' 'names' 'meta' 'go'; }
+  #lobby .roomcard .rgo { width: 100%; }
+  #lobby .lteams.four { grid-template-columns: 1fr 1fr; }
+  #lobby .lseat { min-height: 124px; }
+  #lobby .lactions .lleave { min-width: 80px; }
+  #lobby .lmusic { flex-wrap: wrap; }
+  #lobby .lmusic .mtitle { flex-basis: 100%; }
+  #lobby .lmusic select { flex: 1; max-width: none; min-height: 36px; }
+  #lobby .lmusic button { min-width: 40px; min-height: 40px; }
+  #lobby .lobbybox .chat button, #lobby .lobbybox .chatin { min-height: 40px; }
+  #lobby .listhead button { min-height: 40px; }
+  .acmodal .acrow .wbtn, .acmodal .lcgo { min-height: 48px; }
+}
+
+/* ---------- touch, small stage (a phone held sideways): the frequent actions grow to >= 40 css px.
+   html.tight is set by src/game/stage.ts when the stage is scaled below 0.8 on a touch screen. */
+html.tight .mybar .stats { display: none; }
+html.tight .mybar .col:first-child { width: 96px; }
+html.tight .mybar .mid { width: auto; flex: 1.6; flex-direction: row; }
+html.tight #hud .mybar .mid .draw { font-size: 24px; flex: 1.2; flex-direction: column; gap: 0; }
+html.tight #hud .mybar .mid .draw kbd { display: none; }
+html.tight #hud .mybar .midrow { flex: 1; }
+html.tight #hud .mybar .midrow .wbtn { font-size: 22px; }
+html.tight #hud .mybar .uptoggle { display: block; flex: 1; font-size: 22px; }
+html.tight .mybar .ups:not(.upinfo) { display: none; }
+html.tight .mybar.upsopen .ups:not(.upinfo) {
+  display: flex;
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: 300px;
+  padding: 8px;
+  gap: 8px;
+  background: rgba(22, 17, 13, 0.97);
+  border: 1px solid var(--gold-line);
+  border-radius: var(--r);
+  box-shadow: var(--sh);
+}
+html.tight #hud .mybar.upsopen .uprow { height: 80px; flex: none; }
+html.tight #hud .mybar.upsopen .up { font-size: 22px; }
+html.tight #hud .mybar.upsopen .up small { font-size: 18px; }
+html.tight #hud .mybar.upsopen .uprow .refund { width: 64px; font-size: 26px; }
+html.tight body.spectating .mybar .uptoggle { display: none; }
+html.tight .infocard.unitmode .selrow { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+html.tight .infocard.unitmode { grid-template-columns: 76px 1fr 200px; width: 560px; }
+html.tight #hud .infocard .ubtn { height: 50px; font-size: 16px; }
+html.tight #hud .infocard .ubtn kbd { display: none; }
+html.tight #hud .hmenu .wbtn { min-height: 76px; font-size: 22px; }
+html.tight .hmenu { width: 300px; }
+html.tight #hud .topbar .icons .wbtn { height: 30px; font-size: 15px; }

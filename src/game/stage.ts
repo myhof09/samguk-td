@@ -18,6 +18,8 @@ export function mountStage(game: Phaser.Game) {
     const y = top + Math.round((h - CANVAS_H * k) / 2);
     stage.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
     document.documentElement.style.setProperty('--stage-k', String(k));
+    // a small stage on a touch screen (a phone held sideways): bigger frequent buttons (style.css html.tight)
+    document.documentElement.classList.toggle('tight', k < 0.8 && matchMedia('(pointer: coarse)').matches);
     game.scale.refresh();
   };
   window.addEventListener('resize', fit);

@@ -228,7 +228,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
     const status = root.querySelector<HTMLSpanElement>('#feedstatus');
     if (!box || !status) return;
     status.innerHTML = feed.open
-      ? '<span class="good">● 실시간</span> <button id="refeed" title="방 목록 다시 받기">새로고침</button>'
+      ? '<span class="good">● 실시간</span> <button id="refeed" title="방 목록 다시 받기">↻ 새로고침</button>'
       : idleStopped
         ? '갱신 멈춤 (5분 동안 조작 없음) <button id="refeed">다시 연결</button>'
         : '<button id="refeed">상태 보기</button>';
@@ -240,7 +240,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
       };
     if (feed.maint) {
       // 서버 패치 중: no entering until it is over (the feed pushes the end)
-      box.innerHTML = `<div class="maintbox"><b>서버 패치 중</b><p>${esc(feed.maint)}</p><p class="dim small">패치가 끝나면 이 화면이 저절로 바뀝니다. 그 뒤에도 안 되면 새로고침해 주세요.</p></div>`;
+      box.innerHTML = `<div class="maintbox" role="status"><b>서버 패치 중</b><p>${esc(feed.maint)}</p><p class="dim small">패치가 끝나면 이 화면이 저절로 바뀝니다. 그 뒤에도 안 되면 새로고침해 주세요.</p></div>`;
       return;
     }
     if (!feed.rooms.length) {
@@ -255,12 +255,11 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
           const specFull = r.spectators >= NET.maxSpectators && r.freeSeats === 0;
           const label = closed ? '오늘은 닫힘' : r.playing ? (r.freeSeats > 0 ? `입장 (빈 자리 ${r.freeSeats})` : '관전하기') : r.freeSeats > 0 ? '입장' : '입장 (관전)';
           return `<div class="roomcard ${r.playing ? 'playing' : ''} ${closed ? 'closed' : ''}">
-            <span class="rtitle">방 ${r.room}</span>
-            <span class="rstatus ${r.playing ? 'warn' : 'good'}">${r.playing ? `진행 중${r.round ? ` ${r.round}라운드` : ''}` : closed ? '닫힘' : '대기 중'}</span>
-            <span class="rplayers"><b class="rmode">${r.mode === 4 ? '4인용' : '2인용'}</b> 플레이어 ${r.seated}/${r.mode === 4 ? NET.seats4 : NET.seats}</span>
-            <span class="rplayers">관전 ${r.spectators}/${NET.maxSpectators}</span>
+            <div class="rtop"><span class="rtitle">방 ${r.room}</span><b class="rmode">${r.mode === 4 ? '4인 협동' : '2인 대전'}</b>
+              <span class="rstatus ${r.playing ? 'warn' : 'good'}">${r.playing ? `진행 중${r.round ? ` · ${r.round}라운드` : ''}` : closed ? '닫힘' : '대기 중'}</span></div>
+            <div class="rnames">${Array.from({ length: r.mode === 4 ? 4 : 2 }, (_, k) => `<span class="${teamCls(k)}">${SEAT_NAMES[k + 1]} ${r.names?.[k] ? esc(r.names[k]) : '<i>빈 자리</i>'}</span>`).join(' · ')}</div>
+            <div class="rmeta">플레이어 ${r.seated}/${r.mode === 4 ? NET.seats4 : NET.seats} · 관전 ${r.spectators}/${NET.maxSpectators}</div>
             <button class="lgo rgo" data-room="${r.room}" ${closed || specFull ? 'disabled' : ''}>${label}</button>
-            <span class="rnames">${Array.from({ length: r.mode === 4 ? 4 : 2 }, (_, k) => `<span class="${teamCls(k)}">${SEAT_NAMES[k + 1]}: ${r.names?.[k] ? esc(r.names[k]) : '<i>빈 자리</i>'}</span>`).join(' · ')}</span>
           </div>`;
         })
         .join('') + (feed.open2 ? '' : '<p class="lsmall warn">오늘은 방 1개만 열려 있습니다</p>');
@@ -274,10 +273,10 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
     const host = !!p && p.pid === link.host;
     const free = !p && link.freeSeats(now).includes(seat);
     let state: string;
-    if (!p) state = free ? '등불 꺼짐 · 클릭 시 입장' : '등불 꺼짐 · 지난 판 플레이어 우선';
-    else if (!p.online) state = '연결 끊김 · 30초 동안 자리 보관';
-    else if (host) state = '방장 · 등불 켜짐';
-    else state = p.ready ? '준비 완료' : '입장 완료 · 등불 켜짐';
+    if (!p) state = free ? '눌러서 앉기' : '지난 판 플레이어 우선';
+    else if (!p.online) state = '연결 끊김 · 30초 보관';
+    else if (host) state = '방장';
+    else state = p.ready ? '준비 완료' : '준비 전';
     const left = mine && p.readyBy ? Math.max(0, Math.ceil((p.readyBy - now) / 1000)) : 0;
     const can = p ? mine : free;
     return `<div role="button" tabindex="0" class="lseat ${p ? 'lit' : 'dark'} ${mine ? 'mine' : ''} ${can ? 'can' : ''} ${p?.ready || host ? 'ready' : ''}" data-seat="${seat}" data-pub="${p?.pub ?? ''}"
@@ -285,7 +284,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
         <span class="lantern"><img src="${lanternUrl}" alt=""></span>
         <span class="lname">${host ? '<i class="crown">♛</i> ' : ''}${p ? esc(p.nick) : '빈 자리'}<small>${SEAT_NAMES[seat]}</small></span>
         <span class="lstate">${state}</span>
-        ${left ? `<span class="lcount">출진 준비를 눌러 주세요 · <b>${left}초</b></span>` : ''}
+        ${left ? `<span class="lcount">출진 준비를 눌러 주세요<b>${left}초</b></span>` : ''}
       </div>`;
   }
 
@@ -323,23 +322,20 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
         ? me.ready
           ? '방장이 출진하기를 누르면 시작합니다'
           : '10초 안에 출진 준비를 누르지 않으면 관전으로 바뀌어요'
-        : '빈 자리를 누르면 입장합니다 · 앉지 않으면 관전합니다';
+        : '빈 자리를 누르면 앉습니다 · 앉지 않으면 관전합니다';
     root.innerHTML = `
       <div class="lobbybox">
-        <h1 class="ltitle">三國志</h1>
-        <div class="lsub">${link.mode === 4 ? '4인 협동 로비' : '2인 대전 로비'}</div>
-        <div class="lhint">${link.mode === 4 ? '홍군 · 청군 · 황군 · 녹군 각 1명' : '홍군 1명 · 청군 1명'} — 빈 자리를 누르면 등불이 켜집니다</div>
-        <div class="lpill">방 ${roomNo} · 전장: ${link.mode === 4 ? '4인 협동 맵' : '적벽'} · ${seated}/${nSeats}명 입장${prio ? ` · 지난 판 플레이어 우선 ${prio}초` : ''}${link.open ? '' : ' · 연결 중…'}</div>
+        <header class="lhead"><h1 class="ltitle">三國志</h1><div class="lsub">방 ${roomNo} · ${link.mode === 4 ? '4인 협동' : '2인 대전'}</div></header>
+        <div class="lpill">전장 ${link.mode === 4 ? '4인 협동 맵' : '적벽'} · 플레이어 ${seated}/${nSeats} · 관전 ${link.spectators}/${NET.maxSpectators}${prio ? ` · 지난 판 플레이어 우선 ${prio}초` : ''}${link.open ? '' : ' · 연결 중…'}</div>
         ${note ? `<p class="lnote">${esc(note)}</p>` : ''}
         ${note && lastPlayers.length ? `<p class="lsmall">지난 판: ${lastPlayers.map((p) => `<a href="#" class="plink" data-pub="${p.pub}">${esc(p.nick)}</a> <span class="${teamCls(p.seat - 1)}">(${SEAT_NAMES[p.seat]})</span>`).join(' · ')}</p>` : ''}
         <div class="lteams ${link.mode === 4 ? 'four' : ''}">${Array.from({ length: nSeats }, (_, t) => teamHtml(link, t, now)).join('')}</div>
         <div class="lactions">${action}<button id="leave" class="lleave">나가기</button></div>
-        <div class="lrec"><button id="myrec" class="linkbtn">내 기록</button><button id="hof" class="linkbtn">명예의 전당</button><span>기록은 이 브라우저에 연결됩니다</span></div>
-        <p class="lsmall">${hint}</p>
-        <p class="lsmall">관전 ${link.spectators}/${NET.maxSpectators}명 · 게임 중에도 빈 자리를 누르면 바로 합류해요 · 3라운드 동안 명령이 없으면 자리가 비워져요</p>
+        <p class="lhint">${hint}</p>
         <div id="roomchat"></div>
         <div id="lmusic"></div>
         <p class="bad">${esc(error)}</p>
+        <div class="lrec"><button id="myrec" class="linkbtn">내 기록</button><button id="hof" class="linkbtn">랭킹</button><span>게임 중에도 빈 자리를 누르면 합류 · 3라운드 동안 명령이 없으면 자리가 비워져요</span></div>
       </div>`;
     root.querySelectorAll<HTMLDivElement>('.lseat').forEach((b) => {
       b.onclick = (e) => {
@@ -372,24 +368,22 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
   function render() {
     if (!session) {
       if (menuMounted) {
-        root.querySelector('#lobbyerr')!.textContent = error;
+        root.querySelector('#lobbyerr')!.textContent = outdated ? '' : error; // 새 버전: the notice box says it
         root.querySelector<HTMLDivElement>('#reloadbox')!.style.display = outdated ? '' : 'none';
         return renderStatus();
       }
       menuMounted = true;
       root.innerHTML = `
         <div class="lobbybox">
-          <h1 class="ltitle">三國志</h1>
-          <div class="lsub">삼국 랜덤 디펜스 · 2인 대전</div>
-          <p class="lhint">홍군 1명 · 청군 1명 · 관전 최대 ${NET.maxSpectators}명</p>
-          ${validAccount() ? `<label>계정 <b class="acctnick">${esc(validAccount()!.nick)}</b></label>` : `<label>닉네임 <input id="nick" maxlength="12" value="${esc(store.get('samguk-nick') || '')}" placeholder="닉네임"></label>`}
-          <div class="listhead"><b>방 상태</b><span id="feedstatus"></span></div>
+          <header class="lhead"><h1 class="ltitle">三國志</h1><div class="lsub">출진할 방을 고르세요</div></header>
+          <div class="lme">${validAccount() ? `<span class="dim small">계정</span> <b class="acctnick">${esc(validAccount()!.nick)}</b> <span class="dim small">· 기록은 계정에 남습니다</span>` : `<label>닉네임 (손님) <input id="nick" maxlength="12" value="${esc(store.get('samguk-nick') || '')}" placeholder="닉네임을 적어 주세요"></label>`}</div>
+          <div class="listhead"><b>방</b><span id="feedstatus"></span></div>
           <div id="roomstatus" class="roomlist"></div>
-          <button id="solo" class="lleave">혼자 연습 (한 화면에서 두 팀)</button>
-          <div class="lrec"><button id="myrec" class="linkbtn">내 기록</button><button id="hof" class="linkbtn">명예의 전당</button><button id="credits" class="linkbtn">크레딧</button><button id="totitle" class="linkbtn">대문으로</button><span>${validAccount() ? '기록은 계정에 연결됩니다' : '기록은 이 브라우저에 연결됩니다'}</span></div>
-          <p class="bad" id="lobbyerr">${esc(error)}</p>
-          <div id="reloadbox" style="display:none"><button id="reload" class="big">새로고침</button></div>
+          <p class="bad" id="lobbyerr" role="alert">${outdated ? '' : esc(error)}</p>
+          <div id="reloadbox" class="noticebox" style="display:none"><b>새 버전이 나왔어요</b><p>새로고침하면 바로 이어서 플레이할 수 있어요.</p><button id="reload" class="lgo">새로고침</button></div>
+          <button id="solo" class="lleave wide">혼자 연습 (한 화면에서 두 팀)</button>
           <div id="lmusic"></div>
+          <div class="lrec"><button id="myrec" class="linkbtn">내 기록</button><button id="hof" class="linkbtn">랭킹</button><button id="credits" class="linkbtn">크레딧</button><button id="totitle" class="linkbtn">대문으로</button></div>
         </div>`;
       root.querySelector<HTMLButtonElement>('#reload')!.onclick = () => location.reload();
       musicBox.mount(root.querySelector<HTMLDivElement>('#lmusic'));

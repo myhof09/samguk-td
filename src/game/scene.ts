@@ -989,8 +989,8 @@ export class GameScene extends Phaser.Scene {
       box = { x: px(x0), y: py(oy - 0.5), w: (x1 - x0) * T, h: barY(z) + T + 8 - py(oy - 0.5) };
     }
     // fit into the space the 2-player map uses on the canvas (the HUD panels sit around it); 전체 보기 takes all of
-    // the free space: under the top bar, left of the right-hand panels, above the bottom-left panels
-    const room = c.view4All ? { x: 8, y: 40, w: 944, h: 494 } : { x: MX, y: MY, w: GEO.width * T, h: BAR_Y + T - MY };
+    // the free space: under the top bar, left of the right-hand panels (236 wide), above the bottom-left unit card
+    const room = c.view4All ? { x: 8, y: 44, w: 940, h: 440 } : { x: MX, y: MY, w: GEO.width * T, h: BAR_Y + T - MY };
     const zoom = Math.min(room.w / box.w, room.h / box.h);
     cam.setZoom(zoom);
     cam.centerOn(box.x + box.w / 2 + (CANVAS_W / 2 - (room.x + room.w / 2)) / zoom, box.y + box.h / 2 + (CANVAS_H / 2 - (room.y + room.h / 2)) / zoom);
