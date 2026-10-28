@@ -85,6 +85,11 @@ const BOSS_WARN_ROUNDS = 3; // the boss line and the counter highlight start thi
 /** "3라운드 뒤 보스", "2라운드 뒤 보스", "다음 보스", "보스" (alive). */
 const bossLabel = (inRounds: number) => (inRounds === 0 ? '보스' : inRounds === 1 ? '다음 보스' : `${inRounds}라운드 뒤 보스`);
 
+/** Rewrite a button's content only when it changed: a rewrite between mouse down and up loses the click. */
+function setHtml(e: HTMLElement, html: string) {
+  if (e.dataset.html !== html) e.innerHTML = e.dataset.html = html;
+}
+
 /** "보스 처치 보상 (두 팀 각각 1명): 정예 60% · 희귀 30% · 전설 10%" (tooltip of the boss preview). */
 export function bossRewardText(round: number): string {
   const w = BALANCE.bossReward[round];
@@ -753,7 +758,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     // 합성 button: total sets (badge hidden at 0); pop-up rows per tier with sets (never ancient)
     const groups = spectating ? new Map<number, unknown[][]>() : mergeSets(s, team);
     const total = [...groups.values()].reduce((n, g) => n + g.length, 0);
-    mergeAll.innerHTML = `합성${total ? `<b class="badge">${total}</b>` : ''}`;
+    setHtml(mergeAll, `합성${total ? `<b class="badge">${total}</b>` : ''}`);
     mergeAll.disabled = total === 0;
     if (!total) mergePop.style.display = 'none';
     const key = [...groups].map(([t, g]) => `${t}:${g.length}`).join(',') + mergePop.style.display;
@@ -771,7 +776,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     ups.forEach((b, g) => {
       const cost = upgradeCost(s, team, g);
       const max = T.upgrades[g] >= BALANCE.upgrades.maxLevel;
-      b.innerHTML = `<span>${GROUP_KO[g]} 강화</span><small>Lv${T.upgrades[g]}${max ? ' 최대' : ` · ${cost}원`}</small>`;
+      setHtml(b, `<span>${GROUP_KO[g]} 강화</span><small>Lv${T.upgrades[g]}${max ? ' 최대' : ` · ${cost}원`}</small>`);
       b.disabled = T.coins < cost || max;
       const back = refundValue(s, team, g);
       refunds[g].style.display = back > 0 && !spectating ? '' : 'none';
@@ -808,7 +813,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       if (client.netStarted && chat.el.parentElement !== chatBody) chat.mount(chatBody); // before a game the lobby shows it
       if (prefs.chatOpen) seenChat = client.chat.length;
       const unread = client.chat.length - seenChat;
-      chatHead.innerHTML = `채팅 ${prefs.chatOpen ? '▾' : '▴'}${!prefs.chatOpen && unread > 0 ? ` <b class="unread">${unread}</b>` : ''}`;
+      setHtml(chatHead, `채팅 ${prefs.chatOpen ? '▾' : '▴'}${!prefs.chatOpen && unread > 0 ? ` <b class="unread">${unread}</b>` : ''}`);
       chatDock.classList.toggle('closed', !prefs.chatOpen);
     }
 
@@ -881,18 +886,23 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const nowMs = Date.now();
     const afkLeft = net && playing && net.afkUntil > nowMs ? Math.ceil((net.afkUntil - nowMs) / 1000) : 0;
     const notice = client.notice && client.notice.until > nowMs ? client.notice.text : '';
-    const bannerKey = afkLeft ? `afk${afkLeft}` : notice ? `notice:${notice}` : '';
+    const bannerKey = afkLeft ? 'afk' : notice ? `notice:${notice}` : '';
     if (banner.dataset.key !== bannerKey) {
       banner.dataset.key = bannerKey;
       banner.style.display = bannerKey ? '' : 'none';
       if (!afkLeft && notice) banner.textContent = `📢 ${notice}`;
       if (afkLeft) {
-        banner.innerHTML = `자리 비움 경고: ${afkLeft}초 안에 행동하지 않으면 자리가 비워져요 <button class="wbtn draw">여기 있어요</button>`;
+        // built once per warning: only the seconds change below, so the button stays under the pointer
+        banner.innerHTML = `자리 비움 경고: <b class="afkleft"></b>초 안에 행동하지 않으면 자리가 비워져요 <button class="wbtn draw">여기 있어요</button>`;
         banner.querySelector('button')!.onclick = () => {
           net!.afkUntil = 0;
           net!.send({ t: 'afk_ok' });
         };
       }
+    }
+    if (afkLeft) {
+      const left = banner.querySelector<HTMLElement>('.afkleft')!;
+      if (left.textContent !== String(afkLeft)) left.textContent = String(afkLeft);
     }
     const behind = client.behind;
     catchUp.style.display = behind > 40 ? '' : 'none';
