@@ -37,7 +37,7 @@ import {
   type Unit,
 } from '../sim';
 import type { Client } from './client';
-import { fiveBuffText } from './unitcard';
+import { fiveBuffText, procCritLine } from './unitcard';
 import { KINGDOM, kingdomColor } from './kingdoms';
 import { MapArt, PX_OVAL } from './mapart';
 import { MapArt4, TEAM4 } from '../map4/art4';
@@ -495,6 +495,8 @@ export class GameScene extends Phaser.Scene {
     head.setText(`${def.name} · ${TIER_KO[def.tier]} · ${CATEGORY_KO[def.category]}${def.faction ? ` · ${def.faction} 진영` : ''}`).setColor(NAME_COLOR[def.tier]);
     body.setText(
       info.skill +
+        (u && procCritLine(this.client.sim, u, false) ? `
+${procCritLine(this.client.sim, u, false)}` : '') +
         (u && oathOn(this.client.sim, u) ? `
 ❀ 도원결의: 유비·관우·장비가 한 필드에 모여 공격력 +${Math.round(BALANCE.oath.atk * 100)}%` : '') +
         (u && guardOn(this.client.sim, u) ? `

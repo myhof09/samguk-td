@@ -2820,3 +2820,5 @@ html.tight #hud .topbar .icons .wbtn { height: 30px; font-size: 15px; }
 .askrow { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px 14px; }
 .askrow .wbtn { min-width: 76px; }
 .askrow .wbtn.primary { font-weight: 700; }
+.pbon { color: #2e9d4f; }
+.uskill .pcrit { margin-top: 2px; font-size: 0.95em; }

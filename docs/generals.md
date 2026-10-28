@@ -35,7 +35,7 @@ VFX rule: each skill gets 1-3 effect illustrations made with FLUX (512x512, blac
 | liubei | 유비 | sword | 인덕 (passive): adjacent allies +15% damage | 인덕 (상시): 주변 아군 피해량 +15% | soft gold-green aura with drifting peach-blossom petals around him and buffed allies |
 | zhangliao | 장료 | sword | 소요진 돌격 (passive): first 5s of each round damage x1.5, hits slow enemies 30% for 1.5s | 소요진 돌격 (상시): 라운드 시작 후 5초 동안 피해 1.5배, 공격한 적을 느리게 함 | storm of blue slashes, faint phantom horsemen silhouettes |
 | zhangfei | 장비 | spear | 장판교 일갈 (active 12s): roar stuns enemies in range for 1.5s | 장판교 일갈 (12초마다): 범위 안의 적을 1.5초 기절 | expanding dark shockwave rings, screen shake, dust |
-| sunce | 손책 | bow | 소패왕 (proc 45%): critical arrow x3.5 | 소패왕 (45% 확률): 치명타 화살, 3.5배 피해 | golden-red arrow trail and a burst on impact |
+| sunce | 손책 | bow | 소패왕 (proc 45%): critical arrow x3.5 (crit-chance bonuses add to this chance) | 소패왕 (45% 확률): 치명타 화살, 3.5배 피해 (치명타 확률 보너스도 이 확률에 더해짐) | golden-red arrow trail and a burst on impact |
 | zhaoyun | 조운 | cavalry | 단기돌파 (passive): attacks pierce through all enemies within 0.45 tiles of the line | 단기돌파 (상시): 공격이 일직선의 적 전부를 관통 | silver spear dash line with white light streak |
 | machao | 마초 | cavalry | 서량 철기 (passive): x3 damage to elite, legend and boss enemies | 서량 철기 (상시): 정예·전설·보스 적에게 피해 3배 | a roaring lion-head phantom on each hit |
 | simayi | 사마의 | strategist | 응시낭고 (active 10s): marks enemies in area (radius 1.8); marked take +25% damage from everyone for 6s | 응시낭고 (10초마다): 범위의 적에게 표식, 표식 대상은 6초 동안 모든 피해 +25% | purple wolf-eye glyph floating above marked enemies |
@@ -56,7 +56,7 @@ VFX rule: each skill gets 1-3 effect illustrations made with FLUX (512x512, blac
 | zhanghe | 장합 | spear | 교병 (passive): +40% damage per consecutive hit on the same target (max 3) | 교병 (상시): 같은 적을 연속 공격할 때마다 피해 +40% (최대 3번) | stacking green spear marks on the target |
 | xuhuang | 서황 | spear | 장구직입 (proc 25%): armor break, target takes +20% damage for 4s | 장구직입 (25% 확률): 방어 파괴, 대상이 4초 동안 받는 피해 +20% | axe crack with flying shards |
 | xiahouyuan | 하후연 | bow | 신속 (passive): +120% attack speed | 신속 (상시): 공격 속도 +120% | rapid thin blue arrow streaks |
-| huangzhong | 황충 | bow | 백보천양 (passive + proc 85%): range +2, sniper crit x3 | 백보천양 (85% 확률): 사거리 +2, 먼 거리 저격 치명타 3배 피해 | golden piercing arrow with a bright flash |
+| huangzhong | 황충 | bow | 백보천양 (passive + proc 85%): range +2, sniper crit x3 (crit-chance bonuses add to this chance) | 백보천양 (85% 확률): 사거리 +2, 먼 거리 저격 치명타 3배 피해 (치명타 확률 보너스도 이 확률에 더해짐) | golden piercing arrow with a bright flash |
 | taishici | 태사자 | bow | 신궁 (passive): each arrow splits to 2 extra targets (85% damage) | 신궁 (상시): 화살이 갈라져 적 2명을 추가로 맞힘 (85% 피해) | arrow splitting into three |
 | yanliang | 안량 | cavalry | 하북 맹장 (passive): first hit on each enemy x6 | 하북 맹장 (상시): 각 적에게 주는 첫 공격 피해 6배 | orange dust burst |
 | gongsunzan | 공손찬 | cavalry | 백마의종 (active 7s): phantom white horsemen gallop along the road (4 tiles), x5 damage | 백마의종 (7초마다): 백마 기병 환영이 길을 따라 달려 적에게 5배 피해 | white horse silhouettes galloping in a line |

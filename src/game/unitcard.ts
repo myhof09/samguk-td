@@ -4,7 +4,7 @@
 // without a portrait falls back to the pixel sprite).
 
 import { BALANCE, CATEGORIES, type Category } from '../../config/balance';
-import { comboOn, combosOf, counterIndex, cooldownTicks, fiveOn, getDef, guardOn, isCenterCell, kingdomCount, oathOn, tigerOn, unitRangeOf, TPS, unitAttack, type SimState, type Unit, type UnitDef } from '../sim';
+import { comboOn, combosOf, PROC_CRIT, procCritParts, counterIndex, cooldownTicks, fiveOn, getDef, guardOn, isCenterCell, kingdomCount, oathOn, tigerOn, unitRangeOf, TPS, unitAttack, type SimState, type Unit, type UnitDef } from '../sim';
 import { COMBO_EFFECT } from './combofx';
 import { GENERALS as GENERAL_LIST } from '../../config/balance';
 
@@ -99,6 +99,15 @@ function eventRow(s: SimState, u: Unit, d: UnitDef): string {
   return `<div class="usyn ev ${parts.some((p) => p.on) ? 'on' : ''}">${parts.map((p) => p.text).join(' · ')}</div>`;
 }
 
+/** 손책 / 황충: the crit chance of their skill now - base, then each bonus in green ("치명타 확률 53% = 45% +3% 오 시너지 +5% 강동의 호랑이"). */
+export function procCritLine(s: SimState, u: Unit, html = true): string {
+  if (!PROC_CRIT.includes(getDef(u.def).skill ?? '')) return '';
+  const p = procCritParts(s, u);
+  const pc = (v: number) => `${+(v * 100).toFixed(1)}%`;
+  const plus = p.bonus.map((b) => (html ? ` <b class="pbon">+${pc(b.v)}</b> ${esc(b.what)}` : ` +${pc(b.v)} ${b.what}`)).join('');
+  return `현재 치명타 확률 ${pc(p.total)}${p.bonus.length ? ` = ${pc(p.base)}${plus}` : ''}${p.total >= 1 ? ' (최대 100%)' : ''}`;
+}
+
 /** ★ per tier (일반 1 … 전설 5), 고대 = crown. */
 function tierMark(tier: number): string {
   if (tier >= 5) return `<span class="tmark tier-5">♛</span>`;
@@ -148,7 +157,7 @@ export function unitCardHtml(s: SimState, u: Unit, opt: { mergeable: number; loc
     `<div class="ucounter">유리: ${catSpan(cnt.good)} <b class="up2">+${pctOf(1)}%</b> · 불리: ${catSpan(cnt.bad)} <b class="down2">${pctOf(4)}%</b>` +
     (isCenterCell(u.cell) ? ` · <span class="cat-strategist">중앙: 통로만 공격</span>${opt.locked ? ` <b class="warn">고정 ${opt.lockLeft}초</b>` : ''}` : '') +
     `</div>` +
-    (sk ? `<div class="uskill"><b>${esc(sk.name)}</b>${sk.when ? ` <small>${esc(sk.when)}</small>` : ''}<p>${esc(sk.desc)}</p></div>` : '')
+    (sk ? `<div class="uskill"><b>${esc(sk.name)}</b>${sk.when ? ` <small>${esc(sk.when)}</small>` : ''}<p>${esc(sk.desc)}</p>${procCritLine(s, u) ? `<p class="pcrit">${procCritLine(s, u)}</p>` : ''}</div>` : '')
   );
 }
 

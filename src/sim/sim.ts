@@ -1516,6 +1516,33 @@ function procChance(s: SimState, chance: number): number {
   return Math.min(1, chance * (1 + synergy(s).skill));
 }
 
+/** Every critical-hit chance bonus this unit has, added: 군웅 synergy, 강동의 호랑이, 오호대장군 (장비), 군웅할거. */
+export function critBonus(s: SimState, u: Unit): number {
+  return synergy(s).crit + (tigerOn(s, u) ? BALANCE.tiger.crit : 0) + fiveBuff(s, u, BALANCE.five.crit) + (realmOn(s, '군웅') ? BALANCE.realm.crit : 0);
+}
+
+/** The proc-crit generals (손책 소패왕, 황충 백보천양): their crit chance in ONE roll - the skill's chance (x 오 synergy)
+ *  plus every crit bonus, at most 100%; a hit deals the skill's multiplier (no second x2 roll for them). */
+export const PROC_CRIT = ['sunce', 'huangzhong'];
+export function procCritChance(s: SimState, u: Unit): number {
+  const skill = unitDef(u).skill === 'sunce' ? SK.sunce : SK.huangzhong;
+  return Math.min(1, procChance(s, skill.chance) + critBonus(s, u));
+}
+
+/** procCritChance in parts (the info card / tooltip): the skill's base chance, then each bonus that applies now. */
+export function procCritParts(s: SimState, u: Unit): { base: number; total: number; bonus: { what: string; v: number }[] } {
+  const base = (unitDef(u).skill === 'sunce' ? SK.sunce : SK.huangzhong).chance;
+  const syn = synergy(s);
+  const bonus = [
+    { what: '오 시너지', v: procChance(s, base) - base },
+    { what: '군웅 시너지', v: syn.crit },
+    { what: '강동의 호랑이', v: tigerOn(s, u) ? BALANCE.tiger.crit : 0 },
+    { what: '오호대장군', v: fiveBuff(s, u, BALANCE.five.crit) },
+    { what: '군웅할거', v: realmOn(s, '군웅') ? BALANCE.realm.crit : 0 },
+  ].filter((b) => b.v > 0);
+  return { base, total: procCritChance(s, u), bonus };
+}
+
 /** 손권 on the field in this unit's zone (the left / right half, or the center line). */
 function sunquanZone(s: SimState, u: Unit): boolean {
   const center = isCenterCell(u.cell);
@@ -2030,7 +2057,7 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
     case 'sunce':
     case 'huangzhong': {
       const c = def.skill === 'sunce' ? SK.sunce : SK.huangzhong;
-      if (rand(s) < procChance(s, c.chance)) {
+      if (rand(s) < procCritChance(s, u)) {
         crit = true;
         main = c.mult;
         ev.push({ e: 'skill', unit: u.id, id: def.skill, x: target.x, y: target.y, pts: [pos.x, pos.y] });
@@ -2052,8 +2079,9 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
   }
   const alive = new Set(victims.filter(([e]) => e.hp > 0).map(([e]) => e));
   const firstHit = def.skill === 'madai' && !(target.hitBy ?? []).includes(u.id);
-  // 군웅 synergy + 강동의 호랑이 + 오호대장군 (장비), added; no roll at 0 (games without any draw the same random numbers)
-  const critChance = syn.crit + (tigerOn(s, u) ? BALANCE.tiger.crit : 0) + fiveBuff(s, u, BALANCE.five.crit) + (realmOn(s, '군웅') ? BALANCE.realm.crit : 0); // (+ 군웅할거)
+  // 군웅 synergy + 강동의 호랑이 + 오호대장군 (장비) + 군웅할거, added; no roll at 0 (games without any draw the same
+  // random numbers); 손책 / 황충 rolled theirs once above (PROC_CRIT)
+  const critChance = PROC_CRIT.includes(def.skill ?? '') ? 0 : critBonus(s, u);
   if (!crit && critChance > 0 && rand(s) < critChance) {
     crit = true;
     main *= BALANCE.synergy.critMult;

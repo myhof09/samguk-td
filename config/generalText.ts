@@ -68,8 +68,8 @@ export const GENERAL_TEXT: Record<string, GeneralText> = {
     fx: 'expanding dark shockwave rings, screen shake, dust',
   },
   sunce: {
-    en: `소패왕 (proc ${pct(K.sunce.chance)}): critical arrow x${K.sunce.mult}`,
-    ko: `소패왕 (${pct(K.sunce.chance)} 확률): 치명타 화살, ${K.sunce.mult}배 피해`,
+    en: `소패왕 (proc ${pct(K.sunce.chance)}): critical arrow x${K.sunce.mult} (crit-chance bonuses add to this chance)`,
+    ko: `소패왕 (${pct(K.sunce.chance)} 확률): 치명타 화살, ${K.sunce.mult}배 피해 (치명타 확률 보너스도 이 확률에 더해짐)`,
     fx: 'golden-red arrow trail and a burst on impact',
   },
   zhaoyun: {
@@ -134,8 +134,8 @@ export const GENERAL_TEXT: Record<string, GeneralText> = {
     fx: 'rapid thin blue arrow streaks',
   },
   huangzhong: {
-    en: `백보천양 (passive + proc ${pct(K.huangzhong.chance)}): range +${K.huangzhong.range}, sniper crit x${K.huangzhong.mult}`,
-    ko: `백보천양 (${pct(K.huangzhong.chance)} 확률): 사거리 +${K.huangzhong.range}, 먼 거리 저격 치명타 ${K.huangzhong.mult}배 피해`,
+    en: `백보천양 (passive + proc ${pct(K.huangzhong.chance)}): range +${K.huangzhong.range}, sniper crit x${K.huangzhong.mult} (crit-chance bonuses add to this chance)`,
+    ko: `백보천양 (${pct(K.huangzhong.chance)} 확률): 사거리 +${K.huangzhong.range}, 먼 거리 저격 치명타 ${K.huangzhong.mult}배 피해 (치명타 확률 보너스도 이 확률에 더해짐)`,
     fx: 'golden piercing arrow with a bright flash',
   },
   taishici: {
