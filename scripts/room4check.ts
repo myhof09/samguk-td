@@ -1,12 +1,14 @@
-// 4인용 room end to end on a room server (방 2 is always 4인용): four players
+// 4인용 room end to end on a room server (a new 4인용 room): four players
 // start a 4-player game, 창고 commands, the 다음 웨이브 vote needs all four, a late spectator resumes the same game,
 // no desync.  npx tsx scripts/room4check.ts [--server ws://...]
 import { Client } from '../src/game/client';
 import { Session } from '../src/net/session';
 import { hashState } from '../src/sim';
+import { makeRoom } from './makeroom';
 
 const a = process.argv.slice(2);
 const server = a.includes('--server') ? a[a.indexOf('--server') + 1] : 'ws://127.0.0.1:8787';
+const room = await makeRoom(server, 4);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const until = async (f: () => boolean, what: string, ms = 30_000) => {
   const t0 = Date.now();
@@ -19,7 +21,7 @@ const stamp = Date.now();
 const notices: string[] = [];
 const join = (name: string) => {
   const c = new Client(0);
-  const s = new Session(c, { server, nick: name, pid: `${name}-${stamp}`, room: 2 } as never, {} as never);
+  const s = new Session(c, { server, nick: name, pid: `${name}-${stamp}`, room } as never, {} as never);
   const orig = s.link.onMessage;
   s.link.onMessage = (m) => {
     if (m.t === 'notice') notices.push(`${name}: ${m.text}`);

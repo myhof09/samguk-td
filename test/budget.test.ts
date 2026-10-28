@@ -1,7 +1,8 @@
 // Daily Durable Object duration budget (src/net/budget.ts): the key per UTC day, a game's estimate, room 2's guard.
 import { describe, expect, it } from 'vitest';
 import { BUDGET, budgetKey, gameGbs, secondRoomOpen } from '../src/net/budget';
-import { NET, ROOMS } from '../src/net/protocol';
+import { NET } from '../src/net/protocol';
+import { MAX_ROOMS } from '../src/net/rooms';
 
 describe('daily budget guard', () => {
   it('keys by UTC day', () => {
@@ -18,8 +19,8 @@ describe('daily budget guard', () => {
     expect(gameGbs(msgs, 0)).toBeLessThan(350);
   });
 
-  it('closes room 2 for new games at ~80% of the free amount; room 1 is never limited', () => {
-    expect(ROOMS).toBe(2);
+  it('the guard trips at ~80% of the free amount (over it: one room at a time, src/net/rooms.ts)', () => {
+    expect(MAX_ROOMS).toBe(4);
     expect(secondRoomOpen(0)).toBe(true);
     const edge = BUDGET.freeGbs * BUDGET.guard - BUDGET.baseGbs;
     expect(secondRoomOpen(edge - 1)).toBe(true);

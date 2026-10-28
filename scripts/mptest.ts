@@ -7,10 +7,12 @@
 import { Client } from '../src/game/client';
 import { Session } from '../src/net/session';
 import { botCommand, hashState, seatTeam, type Seat } from '../src/sim';
+import { makeRoom } from './makeroom';
 
 const a = process.argv.slice(2);
 const arg = (k: string, d: string) => (a.indexOf(`--${k}`) >= 0 ? a[a.indexOf(`--${k}`) + 1] : d);
 const server = arg('server', 'ws://127.0.0.1:8787');
+const room = await makeRoom(server, 2);
 const seconds = Number(arg('seconds', '60'));
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const until = async (f: () => boolean, ms = 10000) => {
@@ -28,7 +30,7 @@ const msgCount = { sent: 0 };
 
 function join(i: number) {
   const c = new Client(0);
-  const s = new Session(c, { server, nick: `P${i + 1}`, pid: `pid-${i + 1}-${Date.now()}` }, {
+  const s = new Session(c, { server, nick: `P${i + 1}`, pid: `pid-${i + 1}-${Date.now()}`, room }, {
     onStart: () => started++,
     onError: (code, msg) => console.log(`P${i + 1} error ${code} ${msg}`),
   });

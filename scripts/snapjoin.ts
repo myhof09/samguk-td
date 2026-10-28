@@ -3,8 +3,10 @@
 import { Client } from '../src/game/client';
 import { Session } from '../src/net/session';
 import { botCommand, hashState, seatTeam, step, type Seat } from '../src/sim';
+import { makeRoom } from './makeroom';
 const a = process.argv.slice(2);
 const server = a.includes('--server') ? a[a.indexOf('--server') + 1] : 'ws://127.0.0.1:8787';
+const room = await makeRoom(server, 4);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const until = async (f: () => boolean, ms = 60_000) => {
   const t0 = Date.now();
@@ -18,7 +20,7 @@ let snapsSent = 0;
 let snapBytes = 0;
 const join = (name: string) => {
   const c = new Client(0);
-  const s = new Session(c, { server, nick: name, pid: `${name}-${stamp}`, room: 2 } as never, {});
+  const s = new Session(c, { server, nick: name, pid: `${name}-${stamp}`, room } as never, {});
   const send = s.link.send.bind(s.link);
   s.link.send = (m) => {
     if (m.t === 'snapshot') (snapsSent++, (snapBytes = m.data.length));
@@ -51,7 +53,7 @@ await until(() => p1.c.sim.round >= 6 && p1.c.sim.tick % 600 > 100, 400_000);
 console.log('players at round', p1.c.sim.round, 'tick', p1.c.sim.tick, `· snapshots sent ${snapsSent} (last ${snapBytes} chars)`);
 // the spectator
 const c3 = new Client(0);
-const s3 = new Session(c3, { server, nick: '관전봇', pid: `spec-${stamp}` , room: 2 } as never, {});
+const s3 = new Session(c3, { server, nick: '관전봇', pid: `spec-${stamp}`, room } as never, {});
 let resume: { snap?: { tick: number }; cmds: unknown[] } | null = null;
 const onMsg = s3.link.onMessage!;
 s3.link.onMessage = (m) => {

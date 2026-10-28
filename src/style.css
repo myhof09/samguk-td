@@ -2705,3 +2705,35 @@ html.tight #hud .infocard .ubtn kbd { display: none; }
 html.tight #hud .hmenu .wbtn { min-height: 76px; font-size: 22px; }
 html.tight .hmenu { width: 300px; }
 html.tight #hud .topbar .icons .wbtn { height: 30px; font-size: 15px; }
+
+/* 방 만들기 (start screen) and the host's 2인용 / 4인용 switch (room screen) */
+#lobby .mkroom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 6px;
+}
+#lobby .mkroom #mkpick:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+}
+#lobby .lmodes {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+}
+#lobby .lobbybox .roomlist {
+  max-height: min(420px, 50vh); /* up to 4 rooms */
+}
+#lobby .lmodes .wbtn.on,
+#lobby .lmodes .wbtn.on:hover:not(:disabled) {
+  background: linear-gradient(#e9c46a, #b8862f);
+  color: #2a1800;
+  border-color: #f2d58a;
+}

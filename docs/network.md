@@ -255,3 +255,22 @@ While on: the start screen's feed carries `maint` and shows it instead of the ro
 banner (2 minutes) to everyone in a room. A Worker deploy ends running games: `npm run deploy` refuses while one runs;
 `--force` only when the players may be cut. Admin calls can fail for a few seconds right after a deploy (objects
 restarting): retry.
+
+## Rooms on demand (since 2026-10-28; replaces the two fixed rooms)
+- Up to 4 rooms (`src/net/rooms.ts`, `test/rooms.test.ts`). Start screen: 방 만들기 → 2인용 / 4인용 → `POST /api/create {mode}`;
+  the Lobby DO takes the lowest free number (방 1-4) and the maker enters and sits in seat 1 (host). With 4 rooms:
+  "방이 모두 만들어졌습니다. 빈 방이 생기면 다시 시도해 주세요." and nothing is made. The host can still switch 2인용 / 4인용
+  before a game (4 → 2: seats 3-4 become spectators).
+- Room N = Durable Object `MAIN-apac` (방 1) / `MAIN-N-apac`. A room asks the Lobby on each connect (`admit`: patch
+  notice + whether it exists + its mode, one RPC as before); a closed room refuses newcomers (`err gone`), a running game
+  keeps its room.
+- Registry: one storage key per room (`room:N`), written on create / close and when its stored status changes (seats,
+  playing; the round stays in memory) — never per message. A room with no player, no spectator and no game is stamped
+  `emptySince`; a Lobby alarm 30 s later asks the room (`closeIfEmpty`, authoritative: its sockets) and deletes the key.
+  After a Lobby wake-up, rooms that look in use are asked once 30 s later (a lost report cannot keep a dead room listed).
+- Start screen: the rooms come on the feed's connect (= fetch) and its 새로고침 button; pushes only when a room is made,
+  closes or changes status. No polling.
+- Budget guard (`src/net/budget.ts`): over 80% of the daily GB-s, no second room is made and a room starts a game only
+  while no other room is playing (was: 방 2 closed).
+- Cost per room: make = 1 Pages Function call + 1 Lobby request + 2 writes (key + alarm); close = 1 Lobby alarm + 1
+  room RPC + 1 delete (+ 1 alarm write if another room waits). Checks: `scripts/roomscheck.ts` (local room server).

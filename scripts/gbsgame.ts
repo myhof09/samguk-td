@@ -4,11 +4,12 @@
 import { Client } from '../src/game/client';
 import { Session } from '../src/net/session';
 import { botCommand, seatTeam, type Seat } from '../src/sim';
+import { makeRoom } from './makeroom';
 
 const a = process.argv.slice(2);
 const seconds = Number(a[0] && !a[0].startsWith('--') ? a[0] : 180);
 const server = a.includes('--server') ? a[a.indexOf('--server') + 1] : 'wss://samguk-td-room.samguk-td.workers.dev';
-const room = a.includes('--room') ? Number(a[a.indexOf('--room') + 1]) : undefined;
+const room = a.includes('--room') ? Number(a[a.indexOf('--room') + 1]) : await makeRoom(server, 2);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const until = async (f: () => boolean, ms = 30_000) => {
   const t0 = Date.now();

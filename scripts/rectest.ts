@@ -6,10 +6,12 @@ import { Client } from '../src/game/client';
 import { pubId, type Hof, type Profile } from '../src/net/records';
 import { Session } from '../src/net/session';
 import { botCommand, seatTeam, type Seat } from '../src/sim';
+import { makeRoom } from './makeroom';
 
 const a = process.argv.slice(2);
 const arg = (k: string, d: string) => (a.indexOf(`--${k}`) >= 0 ? a[a.indexOf(`--${k}`) + 1] : d);
 const server = arg('server', 'ws://127.0.0.1:8787');
+const room = await makeRoom(server, 2);
 const rounds = Number(arg('rounds', '11'));
 const http = server.replace(/^ws/, 'http');
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -24,7 +26,7 @@ const stamp = Date.now();
 const join = (name: string) => {
   const c = new Client(0);
   const uid = `rectest-${name}-${stamp}`;
-  const s = new Session(c, { server, nick: name, pid: `${name}-${stamp}`, uid });
+  const s = new Session(c, { server, nick: name, pid: `${name}-${stamp}`, uid, room });
   return { name, c, s, uid };
 };
 const p1 = join('기록A');

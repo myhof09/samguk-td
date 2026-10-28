@@ -2,8 +2,10 @@
 // same tick for both clients.  npx tsx scripts/votecheck.ts [--server ws://...]
 import { Client } from '../src/game/client';
 import { Session } from '../src/net/session';
+import { makeRoom } from './makeroom';
 const a = process.argv.slice(2);
 const server = a.includes('--server') ? a[a.indexOf('--server') + 1] : 'ws://127.0.0.1:8787';
+const ROOM = process.env.ROOM ? Number(process.env.ROOM) : await makeRoom(server, 4);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const until = async (f: () => boolean, ms = 30_000) => {
   const t0 = Date.now();
@@ -16,7 +18,7 @@ const stamp = Date.now();
 let ended = '';
 const join = (name: string) => {
   const c = new Client(0);
-  const s = new Session(c, { server, nick: name, pid: `${name}-${stamp}`, room: Number(process.env.ROOM ?? 2) } as never, { onEnded: (_w: boolean, _r: number, reason?: string) => (ended = reason ?? 'none') } as never);
+  const s = new Session(c, { server, nick: name, pid: `${name}-${stamp}`, room: ROOM } as never, { onEnded: (_w: boolean, _r: number, reason?: string) => (ended = reason ?? 'none') } as never);
   return { c, s };
 };
 const p1 = join('투표A');

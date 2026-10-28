@@ -24,7 +24,7 @@ export interface SessionOptions {
   pid: string;
   uid?: string;
   token?: string;
-  room?: number; // 방 1 / 방 2
+  room?: number; // 방 1-4
 }
 
 export class Session {

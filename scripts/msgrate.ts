@@ -1,15 +1,17 @@
 // Incoming room messages per game-minute by type (what Cloudflare bills), plus input latency and stutter.
-// N players (2: 방 1, 4: 방 2) sit on a local room; each sends a bot command every `cmdEveryMs` (human-like pace).
+// N players sit in a new 2인용 / 4인용 room on a local room server; each sends a bot command every `cmdEveryMs` (human-like pace).
 //   npx tsx scripts/msgrate.ts <players 2|4> <seconds> [cmdEveryMs=2500] [--server ws://127.0.0.1:8787]
 import { Client } from '../src/game/client';
 import { Session } from '../src/net/session';
 import { botCommand, seatTeam, smartBotCommand, type Command } from '../src/sim';
+import { makeRoom } from './makeroom';
 
 const a = process.argv.slice(2);
 const players = Number(a[0] ?? 2);
 const seconds = Number(a[1] ?? 60);
 const cmdEvery = Number(a[2] && !a[2].startsWith('--') ? a[2] : 2500);
 const server = a.includes('--server') ? a[a.indexOf('--server') + 1] : 'ws://127.0.0.1:8787';
+const room = await makeRoom(server, players === 4 ? 4 : 2);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const until = async (f: () => boolean, ms = 30_000) => {
   const t0 = Date.now();
@@ -24,7 +26,7 @@ let counting = false;
 const ps = [] as { c: Client; s: Session }[];
 for (let i = 1; i <= players; i++) {
   const c = new Client(0);
-  const s = new Session(c, { server, nick: `율봇${i}`, pid: `rate${i}-${stamp}`, room: players === 4 ? 2 : 1 } as never, {});
+  const s = new Session(c, { server, nick: `율봇${i}`, pid: `rate${i}-${stamp}`, room } as never, {});
   const send = s.link.send.bind(s.link);
   s.link.send = ((m: { t: string }) => {
     if (counting) counts[m.t] = (counts[m.t] ?? 0) + 1;

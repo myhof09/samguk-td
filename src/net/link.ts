@@ -10,7 +10,7 @@ export interface LinkOptions {
   pid: string;
   uid?: string; // secret browser id (records); the room only publishes a hash of it
   token?: string; // account session token (signed by the room server): the account's nickname and records
-  room?: number; // 방 1 / 방 2
+  room?: number; // 방 1-4
 }
 
 export class RoomLink {

@@ -4,16 +4,19 @@
 import { Client } from '../src/game/client';
 import { Session } from '../src/net/session';
 import { botCommand, seatTeam, type Seat } from '../src/sim';
+import { makeRoom } from './makeroom';
 
 const seconds = Number(process.argv[2] ?? 120);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const until = async (f: () => boolean) => {
   while (!f()) await sleep(50);
 };
+const SERVER = process.argv.includes('--server') ? process.argv[process.argv.indexOf('--server') + 1] : 'ws://127.0.0.1:8787';
+const ROOM = await makeRoom(SERVER, 2);
 const stamp = Date.now();
 const join = (name: string) => {
   const c = new Client(0);
-  const s = new Session(c, { server: process.argv.includes('--server') ? process.argv[process.argv.indexOf('--server') + 1] : 'ws://127.0.0.1:8787', nick: name, pid: `${name}-${stamp}` }, {});
+  const s = new Session(c, { server: SERVER, nick: name, pid: `${name}-${stamp}`, room: ROOM }, {});
   return { c, s };
 };
 const p1 = join('관우팬');

@@ -7,10 +7,12 @@
 import { Client } from '../src/game/client';
 import { Session } from '../src/net/session';
 import { botCommand, hashState, seatTeam, type Seat } from '../src/sim';
+import { makeRoom } from './makeroom';
 
 const a = process.argv.slice(2);
 const arg = (k: string, d: string) => (a.indexOf(`--${k}`) >= 0 ? a[a.indexOf(`--${k}`) + 1] : d);
 const server = arg('server', 'ws://127.0.0.1:8787');
+const room = await makeRoom(server, 4); // seat 3 below: a 4인용 room
 const seconds = Number(arg('seconds', '40'));
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const until = async (what: string, f: () => boolean, ms = 15000) => {
@@ -27,7 +29,7 @@ let sent = 0;
 
 function join(name: string): Person {
   const c = new Client(0);
-  const s = new Session(c, { server, nick: name, pid: `${name}-${stamp}` }, { onError: (code, msg) => console.log(`${name} error ${code} ${msg}`) });
+  const s = new Session(c, { server, nick: name, pid: `${name}-${stamp}`, room }, { onError: (code, msg) => console.log(`${name} error ${code} ${msg}`) });
   const send = s.link.send.bind(s.link);
   s.link.send = (m) => {
     sent++;
@@ -111,7 +113,7 @@ const s2Played = s2.rejects.length === 0 || !s2.rejects.some((r) => r.includes('
 const specChat = p1.c.chat.filter((l) => l.spec && l.at >= stamp).map((l) => l.text);
 console.log(`spectator chat seen by P1: ${JSON.stringify(specChat)}`);
 
-// end the game by surrender vote (2 of the 3 connected players)
+// end the game by surrender vote (every connected player: 3 of 3)
 let endReason = '';
 const orig = p1.s.link.onMessage;
 p1.s.link.onMessage = (m) => {
@@ -123,8 +125,11 @@ p1.s.link.send({ t: 'surrender', on: true });
 await sleep(800);
 if (!p1.c.netStarted) throw new Error('one vote of three must not end the game');
 p2.s.link.send({ t: 'surrender', on: true });
+await sleep(800);
+if (!p1.c.netStarted) throw new Error('two votes of three must not end the game');
+s2.s.link.send({ t: 'surrender', on: true });
 await until('surrendered', () => endReason === 'surrender');
-console.log('surrender vote passed (2/3) -> game over, seats free');
+console.log('surrender vote passed (3/3) -> game over, seats free');
 // post-game priority: S1 (did not play) is refused for 5 s, P2 (played) may sit
 await sleep(300);
 s1.s.link.send({ t: 'seat', seat: 4 });

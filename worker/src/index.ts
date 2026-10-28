@@ -1,9 +1,10 @@
-// Room server, single-room mode: exactly one game room (Durable Object 'MAIN'). It never runs the
+// Room server: up to 4 game rooms made on demand (방 만들기; Durable Objects 'MAIN-apac', 'MAIN-2-apac' ... the Lobby
+// keeps the registry: src/net/rooms.ts; an empty room closes after 30 s). A room never runs the
 // sim: it keeps the seats (src/net/seats.ts: first click wins, host, 출진 준비, holds), seals ticks on a
 // clock, orders and relays commands (lockstep), compares the players' state hashes and keeps the game's
 // full command log in memory, so anyone who joins mid-game (spectator or new player) gets seed + log and
 // fast-forwards locally. 4 seats, up to 30 spectators. One storage write (the result line) per game.
-// Lobby: one Durable Object pushing the room status to browsers on the start screen.
+// Lobby: one Durable Object with the room registry, pushing the rooms' status to browsers on the start screen.
 //
 // Free-plan numbers: see docs/network.md (one room cannot exceed the daily DO duration).
 
@@ -37,6 +38,7 @@ import { BUILD_ID } from '../../src/net/version';
 import { BALANCE } from '../../config/balance';
 import { agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof4Key, hofKey, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, type Profile, pubId, recordGames, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
+import { createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, newRoom, nextCloseAt, roomList, withEmptySince, type Rooms } from '../../src/net/rooms';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
 import { lolcastLogIn, readNickname, verifyIdToken } from '../../src/net/lolcast';
 import type { Command } from '../../src/sim';
@@ -67,7 +69,12 @@ const APAC = { locationHint: 'apac' } as const;
 const LOBBY_NAME = 'main-apac';
 const OLD_LOBBY_NAME = 'main';
 const lobbyOf = (env: Env) => env.LOBBY.get(env.LOBBY.idFromName(LOBBY_NAME), APAC);
-const roomOf = (env: Env, no: number) => env.ROOM.get(env.ROOM.idFromName(no === 2 ? `${ROOM_CODE}-2-apac` : `${ROOM_CODE}-apac`), APAC);
+// 방 1 keeps the original object name, 방 2-4 are more objects of the same class (made on demand: src/net/rooms.ts)
+const roomOf = (env: Env, no: number) => env.ROOM.get(env.ROOM.idFromName(no > 1 ? `${ROOM_CODE}-${no}-apac` : `${ROOM_CODE}-apac`), APAC);
+const roomParam = (v: string | null) => {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 1 && n <= MAX_ROOMS ? n : 1;
+};
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -80,7 +87,7 @@ export default {
         const msg = b.on ? String(b.msg || '서버 패치 중입니다. 잠시 후 다시 접속해 주세요').slice(0, 120) : '';
         await lobbyOf(env).setMaintenance(msg);
         // players in a game get a notice: their game goes on (no new game starts until the patch is over)
-        if (msg) for (const n of [1, 2]) await roomOf(env, n).notice('곧 서버 패치가 있습니다. 지금 게임은 계속할 수 있어요 (새 게임은 패치 뒤에)').catch(() => {});
+        if (msg) for (let n = 1; n <= MAX_ROOMS; n++) await roomOf(env, n).notice('곧 서버 패치가 있습니다. 지금 게임은 계속할 수 있어요 (새 게임은 패치 뒤에)').catch(() => {});
         return Response.json({ maintenance: msg || null });
       }
       if (url.pathname === '/admin/export' && req.method === 'GET') return Response.json(await lobbyOf(env).exportAll(), { headers: { 'Cache-Control': 'no-store' } });
@@ -96,8 +103,8 @@ export default {
     const room = url.pathname === '/room';
     const lobby = url.pathname === '/lobby';
     // records: one profile, a name search or the hall of fame (GET, one or two storage reads each);
-    // accounts: sign-up / log-in / 롤캐 계정 (POST JSON)
-    const post = url.pathname === '/account/signup' || url.pathname === '/account/login' || url.pathname === '/account/lolcast';
+    // accounts: sign-up / log-in / 롤캐 계정 (POST JSON); 방 만들기 (POST {mode})
+    const post = url.pathname === '/account/signup' || url.pathname === '/account/login' || url.pathname === '/account/lolcast' || url.pathname === '/create';
     if (url.pathname === '/profile' || url.pathname === '/hof' || url.pathname === '/find' || post) {
       const origin = req.headers.get('Origin') ?? '';
       const cors: Record<string, string> = ORIGINS.some((r) => r.test(origin))
@@ -115,8 +122,7 @@ export default {
     const origin = req.headers.get('Origin');
     if (origin && !ORIGINS.some((r) => r.test(origin))) return new Response('forbidden', { status: 403 });
     if (lobby) return lobbyOf(env).fetch(req);
-    // 방 1 keeps the original object name; 방 2 is a second object of the same class
-    return roomOf(env, url.searchParams.get('room') === '2' ? 2 : 1).fetch(req);
+    return roomOf(env, roomParam(url.searchParams.get('room'))).fetch(req);
   },
 };
 
@@ -146,7 +152,8 @@ interface Att {
   seatedAt: number;
   ready: boolean;
   pub: string; // public profile id (hash of the browser's secret id)
-  room?: number; // 1 or 2 (the object does not know its name after a wake-up)
+  room?: number; // 1-4 (the object does not know its name after a wake-up)
+  mode?: 4; // the room's mode (4인용), rebuilt after a wake-up
   joinRound?: number; // the round they sat down in the running game (records: from the start only)
 }
 
@@ -171,7 +178,7 @@ export class Room extends DurableObject<Env> {
   // only while a game runs and nobody who sends heartbeats is online (dropped players' 30 s hold, the empty-room
   // grace): keeps the object awake so the game is not lost; billed, but only then
   private keepAwake: ReturnType<typeof setInterval> | null = null;
-  private roomNo = 1; // 방 1 / 방 2
+  private roomNo = 1; // 방 1-4
   private msgs = 0; // messages handled during the current game (duration estimate for the daily budget)
   private awakeMs = 0; // time the current game kept the object awake on purpose (keepAwake)
   private awakeSince = 0;
@@ -211,7 +218,7 @@ export class Room extends DurableObject<Env> {
     this.loaded = true;
     this.roomNo = this.online().find((a) => a.room)?.room ?? this.roomNo;
     this.book = newBook();
-    if (this.roomNo === 2) this.book.mode = 4;
+    if (this.online().some((a) => a.mode === 4)) this.book.mode = 4;
     for (const a of this.online())
       if (a.seat) this.book.seats.push({ pid: a.pid, nick: a.nick, seat: a.seat, seatedAt: a.seatedAt, ready: a.ready, goneAt: 0, pauses: 0, inGame: false, pub: a.pub, joinRound: a.joinRound ?? 0 });
   }
@@ -260,8 +267,8 @@ export class Room extends DurableObject<Env> {
     }
     this.load();
     const pid = (url.searchParams.get('pid') || crypto.randomUUID()).slice(0, 40);
-    this.roomNo = url.searchParams.get('room') === '2' ? 2 : 1;
-    setMode(this.book, this.roomNo === 2 ? 4 : 2); // 방 1 = 2인용, 방 2 = 4인용 (fixed; a no-op during a game)
+    this.roomNo = roomParam(url.searchParams.get('room'));
+    const fresh = !this.started && this.sockets().length === 0; // nobody here yet: the mode comes from 방 만들기
     let nick = (url.searchParams.get('nick') || '').replace(/[<>&"]/g, '').trim().slice(0, 12) || '무명';
     let pub = await pubId((url.searchParams.get('u') || '').slice(0, 64) || pid);
     // an account (signed token): its nickname and records; a guest using an account's nickname gets a "~" in front
@@ -289,13 +296,22 @@ export class Room extends DurableObject<Env> {
     }
     const holder = seatOf(this.book, pid);
     // 서버 패치 중: nobody comes into an idle room (no new games); a running game keeps its players and spectators
-    // (they may reconnect) until it ends or a deploy ends it
-    const maint = await this.lobby().maintenance().catch(() => '');
-    if (maint && !this.started) {
-      this.send(server, { t: 'err', code: 'maintenance', msg: maint });
+    // (they may reconnect) until it ends or a deploy ends it. One lobby call: the patch notice and the room's entry.
+    const adm = await this.lobby()
+      .admit(this.roomNo)
+      .catch(() => ({ maint: '', exists: true, mode: (this.book.mode === 4 ? 4 : 2) as 2 | 4 }));
+    if (adm.maint && !this.started) {
+      this.send(server, { t: 'err', code: 'maintenance', msg: adm.maint });
       server.close(4005, 'maintenance');
       return new Response(null, { status: 101, webSocket: client });
     }
+    // a closed room (old link, reload after it emptied): back to the room list; a running game keeps its room
+    if (!adm.exists && !this.started) {
+      this.send(server, { t: 'err', code: 'gone', msg: '방이 닫혔어요. 방 목록에서 다시 골라 주세요' });
+      server.close(4006, 'gone');
+      return new Response(null, { status: 101, webSocket: client });
+    }
+    if (fresh) setMode(this.book, adm.mode);
     // another build: refuse (protocol / sim must match), except a player of the running game (keeps playing it)
     const v = url.searchParams.get('v') ?? '';
     if (v !== BUILD_ID && !(holder && this.started)) {
@@ -321,6 +337,7 @@ export class Room extends DurableObject<Env> {
       ready: holder?.ready ?? false,
       pub: holder?.pub ?? pub,
       room: this.roomNo,
+      ...(this.book.mode === 4 ? { mode: 4 as const } : {}),
     };
     server.serializeAttachment(att);
     this.send(server, { t: 'hello', pid, code: ROOM_CODE });
@@ -404,9 +421,19 @@ export class Room extends DurableObject<Env> {
         this.recomputeSpeed();
         return this.changed();
       }
-      case 'mode':
-        // fixed per room (방 1 = 2인용, 방 2 = 4인용)
-        return this.send(ws, { t: 'reject', reason: '방 1은 2인용, 방 2는 4인용으로 정해져 있어요' });
+      case 'mode': {
+        // the host, before a game: 2인용 / 4인용 (4 -> 2: seats 3-4 become spectators)
+        if (!me || a.pid !== hostOf(this.book) || this.started) return this.send(ws, { t: 'reject', reason: '방장만 게임 전에 바꿀 수 있어요' });
+        const moved = setMode(this.book, m.mode === 4 ? 4 : 2);
+        if (!moved) return;
+        for (const p of moved) {
+          const w = this.socketOf(p.pid);
+          if (w) this.send(w, { t: 'reject', reason: '2인용으로 바뀌어 관전으로 옮겨졌어요' });
+        }
+        for (const w of this.sockets()) if (this.att(w)?.pid) this.update(w, { mode: this.book.mode === 4 ? 4 : undefined });
+        this.sync();
+        return this.changed();
+      }
       case 'ready':
         if (!setReady(this.book, a.pid, !!m.on)) return;
         this.sync();
@@ -415,7 +442,7 @@ export class Room extends DurableObject<Env> {
         if (!canStart(this.book, a.pid)) return this.send(ws, { t: 'reject', reason: '모두 출진 준비를 해야 시작할 수 있어요' });
         // 서버 패치 중: nobody starts a new game (players already connected included)
         if (await this.lobby().maintenance().catch(() => '')) return this.send(ws, { t: 'reject', reason: '서버 패치 중이라 게임을 시작할 수 없어요' });
-        if (this.roomNo === 2 && !(await this.lobby().roomOpen(2).catch(() => true))) return this.send(ws, { t: 'reject', reason: '오늘은 방 1개만 열려 있습니다 (방 1을 이용해 주세요)' });
+        if (!(await this.lobby().roomOpen(this.roomNo).catch(() => true))) return this.send(ws, { t: 'reject', reason: '오늘은 사용량이 많아 한 번에 한 방만 게임할 수 있어요. 다른 방의 게임이 끝나면 시작해 주세요' });
         return this.startGame();
       case 'surrender':
       case 'next': {
@@ -919,6 +946,18 @@ export class Room extends DurableObject<Env> {
     if (this.sockets().length) this.broadcast({ t: 'notice', text });
   }
 
+  /** The Lobby closes this room (empty for 30 s): only if nobody is here and no game runs; then a clean slate. */
+  async closeIfEmpty(): Promise<boolean> {
+    this.load();
+    if (this.started || this.sockets().length) return false;
+    this.book = newBook();
+    this.chat = [];
+    this.lastNotice = '';
+    if (this.deadlineTimer) clearTimeout(this.deadlineTimer);
+    this.deadlineTimer = null;
+    return true;
+  }
+
   private lobby() {
     return lobbyOf(this.env);
   }
@@ -973,7 +1012,7 @@ export class Room extends DurableObject<Env> {
  * object loses its memory): 1 row written per change, 1 read when the object wakes up.
  */
 export class Lobby extends DurableObject<Env> {
-  private rooms: Record<number, RoomInfo> | null = null;
+  private rooms: Rooms | null = null;
   private today: { key: string; gbs: number } | null = null; // the daily duration estimate (src/net/budget.ts)
   private secret: CryptoKey | null = null; // token signing key (one storage read per wake-up)
   private fails = new FailLimiter(); // failed log-ins per nickname / IP (memory only)
@@ -1058,14 +1097,87 @@ export class Lobby extends DurableObject<Env> {
     return null;
   }
 
-  private idle = (room: number): RoomInfo => ({ room, round: 0, playing: false, seated: 0, spectators: 0, ...(room === 2 ? { freeSeats: NET.seats4, mode: 4 as const } : { freeSeats: NET.seats }) });
-
-  private async load(): Promise<Record<number, RoomInfo>> {
+  /** The room registry (src/net/rooms.ts): one storage key per existing room, read once per wake-up. */
+  private async load(): Promise<Rooms> {
     if (!this.rooms) {
-      const got = await this.ctx.storage.get<RoomInfo>(['room:1', 'room:2']);
-      this.rooms = { 1: got.get('room:1') ?? this.idle(1), 2: got.get('room:2') ?? this.idle(2) };
+      const got = await this.ctx.storage.list<RoomInfo>({ prefix: 'room:' });
+      const rooms: Rooms = {};
+      for (const r of got.values()) if (r.room >= 1 && r.room <= MAX_ROOMS) rooms[r.room] = r;
+      this.rooms = rooms;
+      // rooms from before (방 1 / 방 2 always existed) or a lost alarm: an empty one closes 30 s from now
+      const now = Date.now();
+      let late = false;
+      for (const r of Object.values(rooms)) {
+        const next = withEmptySince(r, r, now);
+        if (next.emptySince !== r.emptySince) {
+          rooms[r.room] = next;
+          await this.ctx.storage.put(`room:${r.room}`, next); // kept: a later wake-up must not restart the 30 s
+          late = true;
+        }
+      }
+      // a stored status may be stale (the room restarted, its last report lost): rooms that look in use are asked
+      // once, 30 s after this wake-up, unless they report before that
+      for (const r of Object.values(rooms)) if (r.emptySince === undefined) this.verify.add(r.room);
+      if (this.verify.size) this.verifyAt = now + EMPTY_CLOSE_MS;
+      if (late || nextCloseAt(rooms) || this.verify.size) await this.armClose();
     }
     return this.rooms;
+  }
+
+  private verify = new Set<number>(); // rooms to ask after a wake-up (memory only)
+  private verifyAt = 0;
+
+  /** The alarm for the next empty room to close (a storage write: only when that time changes). */
+  private async armClose() {
+    const close = nextCloseAt(this.rooms ?? {});
+    const at = this.verify.size && (!close || this.verifyAt < close) ? this.verifyAt : close;
+    if (!at) return;
+    const cur = await this.ctx.storage.getAlarm();
+    if (cur === null || cur > at + 1000 || cur < Date.now()) await this.ctx.storage.setAlarm(Math.max(at, Date.now() + 1000));
+  }
+
+  /** Empty rooms past 30 s: each room confirms it is empty (authoritative), then its entry goes. */
+  async alarm() {
+    const fresh = !this.rooms; // woken by the alarm: memory was lost, so the rooms to verify are due now
+    const rooms = await this.load();
+    if (fresh) this.verifyAt = 0;
+    let changed = false;
+    const ask = Date.now() >= this.verifyAt ? [...this.verify].filter((n) => rooms[n]) : [];
+    if (ask.length) this.verify.clear();
+    for (const n of [...new Set([...dueToClose(rooms, Date.now()), ...ask])]) {
+      const ok = await roomOf(this.env, n)
+        .closeIfEmpty()
+        .catch(() => false);
+      if (ok) {
+        delete rooms[n];
+        await this.ctx.storage.delete(`room:${n}`);
+      } else {
+        const { emptySince: _, ...rest } = rooms[n];
+        rooms[n] = rest; // someone is there after all: its next status report decides
+      }
+      changed = true;
+    }
+    if (changed) await this.push();
+    await this.armClose();
+  }
+
+  /** 방 만들기: the lowest free number with the chosen mode (one write), or why not. */
+  private async create(mode: 2 | 4): Promise<{ room: number } | { error: string }> {
+    const rooms = await this.load();
+    const no = createRefusal(rooms, secondRoomOpen((await this.usage()).gbs));
+    if (no) return { error: no };
+    const info = newRoom(freeSlot(rooms), mode, Date.now());
+    rooms[info.room] = info;
+    await this.ctx.storage.put(`room:${info.room}`, info);
+    await this.push();
+    await this.armClose();
+    return { room: info.room };
+  }
+
+  /** Called by a room when someone connects: the patch notice, whether the room exists and its mode. */
+  async admit(room: number): Promise<{ maint: string; exists: boolean; mode: 2 | 4 }> {
+    const r = (await this.load())[room];
+    return { maint: await this.maintenance(), exists: !!r, mode: r?.mode === 4 ? 4 : 2 };
   }
 
   private async usage(): Promise<{ key: string; gbs: number }> {
@@ -1076,7 +1188,7 @@ export class Lobby extends DurableObject<Env> {
 
   private async msg(): Promise<string> {
     const rooms = await this.load();
-    return JSON.stringify({ t: 'rooms', rooms: [rooms[1], rooms[2]], open2: secondRoomOpen((await this.usage()).gbs), season: (await this.season()).no, maint: (await this.maintenance()) || undefined } satisfies LobbyMsg);
+    return JSON.stringify({ t: 'rooms', rooms: roomList(rooms), open2: secondRoomOpen((await this.usage()).gbs), season: (await this.season()).no, maint: (await this.maintenance()) || undefined } satisfies LobbyMsg);
   }
 
   private async push() {
@@ -1110,6 +1222,10 @@ export class Lobby extends DurableObject<Env> {
       return Response.json(withSeason(p ? await this.ctx.storage.get<Profile>(profileKey(p, season)) : undefined));
     }
     if (url.pathname.startsWith('/account/')) return this.account(req, url.pathname);
+    if (url.pathname === '/create') {
+      const b = (await req.json().catch(() => ({}))) as { mode?: unknown };
+      return Response.json(await this.create(b.mode === 4 ? 4 : 2));
+    }
     const pair = new WebSocketPair();
     this.ctx.acceptWebSocket(pair[1]);
     pair[1].send(await this.msg());
@@ -1170,12 +1286,17 @@ export class Lobby extends DurableObject<Env> {
   /** Called by the room (RPC) when its status changes. */
   async update(info: RoomInfo): Promise<void> {
     const rooms = await this.load();
-    rooms[info.room === 2 ? 2 : 1] = info;
+    this.verify.delete(info.room); // it reported: its status is live
+    const prev = rooms[info.room];
+    // a closed room reporting itself empty stays closed; one in use is listed again (it must be findable)
+    if (!prev && !info.playing && !info.seated && !info.spectators) return;
+    const next = withEmptySince(prev, info, Date.now());
+    rooms[info.room] = next;
     // the round changes often: keep it in memory only; the stored copy changes with the rest of the status
-    const stored = { ...info, round: 0 };
-    const key = `room:${info.room === 2 ? 2 : 1}`;
-    if (JSON.stringify(stored) !== JSON.stringify({ ...((await this.ctx.storage.get<RoomInfo>(key)) ?? {}), round: 0 })) await this.ctx.storage.put(key, stored);
+    const strip = (r: RoomInfo | undefined) => JSON.stringify(r ? { ...r, round: 0 } : null);
+    if (strip(prev) !== strip(next)) await this.ctx.storage.put(`room:${info.room}`, { ...next, round: 0 });
     await this.push();
+    if (next.emptySince !== prev?.emptySince && next.emptySince) await this.armClose();
   }
 
   /** Called by a room at a game end: its duration estimate is added to today's total (one write). */
@@ -1187,9 +1308,9 @@ export class Lobby extends DurableObject<Env> {
     if (secondRoomOpen(u.gbs) !== wasOpen) await this.push();
   }
 
-  /** May this room start a new game today? Room 1 always; room 2 below the budget guard. */
+  /** May this room start a new game? Below the budget guard always; over it while no other room is playing. */
   async roomOpen(room: number): Promise<boolean> {
-    return room !== 2 || secondRoomOpen((await this.usage()).gbs);
+    return mayStart(await this.load(), room, secondRoomOpen((await this.usage()).gbs));
   }
 
   async webSocketMessage() {

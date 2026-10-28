@@ -51,11 +51,9 @@ export interface LobbyPlayer {
   joinRound?: number; // in a game: the round they sat down (0 / 1 = from the start, else no record for this game)
 }
 
-/** Room status pushed to the lobby screen (Lobby DO). */
-export const ROOMS = 2; // 방 1, 방 2 (room 2 closes for new games near the daily duration budget)
-
+/** Room status pushed to the lobby screen (Lobby DO). Rooms are made on demand: 방 1-4 (src/net/rooms.ts). */
 export interface RoomInfo {
-  room: number; // 1 or 2
+  room: number; // 1-4
   round: number; // current round of a running game (0 = none)
   playing: boolean;
   seated: number; // players in seats (online or holding)
@@ -63,9 +61,10 @@ export interface RoomInfo {
   spectators: number;
   names?: string[]; // players by seat (홍군, 청군, 4인용 also 황군, 녹군; '' = 빈 자리): sent with the status (seat changes only)
   mode?: 4; // 4인용 room (absent = 2인용)
+  emptySince?: number; // nobody in it since (ms): the Lobby closes it EMPTY_CLOSE_MS later
 }
 
-/** Start screen: every room's status; open2 = room 2 takes new games today (daily budget, src/net/budget.ts). */
+/** Start screen: every room's status; open2 = under the daily budget (src/net/budget.ts): more than one room today. */
 export type LobbyMsg = { t: 'rooms'; rooms: RoomInfo[]; open2: boolean; season: number; maint?: string }; // maint: 서버 패치 중 (message)
 
 /** team: -1 = everyone in the room, 0/1 = team A/B only. spec: written by a spectator (no seat). */
@@ -101,7 +100,7 @@ export type ClientMsg =
 export type TurnCmd = [tick: number, cmd: Command];
 
 export type ServerMsg =
-  | { t: 'err'; code: 'full' | 'bad' | 'version' | 'maintenance'; msg: string } // version: an older / newer build
+  | { t: 'err'; code: 'full' | 'bad' | 'version' | 'maintenance' | 'gone'; msg: string } // version: an older / newer build; gone: the room closed
   | { t: 'notice'; text: string } // server notice to everyone in the room (서버 패치 예고)
   | { t: 'chat'; line: ChatLine }
   | { t: 'chat_log'; lines: ChatLine[] }
