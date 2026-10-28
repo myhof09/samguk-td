@@ -64,8 +64,13 @@ export const BALANCE = {
 
   merge: {
     count: 3,
-    // weights for tier gain 0, +1, +2, +3, in percent
-    tierGainWeights: [20, 70, 9, 1],
+    // weights for tier gain 0, +1, +2, +3, in percent, by the materials' tier (일반, 숙련; 정예 and up: the last row);
+    // past 고대 counts as 고대
+    tierGainByTier: [
+      [0, 90, 9, 1],
+      [10, 80, 9, 1],
+      [20, 70, 9, 1],
+    ] as number[][],
     keepCategory: true, // false = result category fully random
     // any 3 units of the SAME TIER merge, soldiers and generals, whatever their category; the result's category is
     // the most common one among the 3 (all different: one of them, a seeded roll). 합성 panel row: every set of one

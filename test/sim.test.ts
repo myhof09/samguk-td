@@ -12,6 +12,8 @@ import {
   hashState,
   pointAt,
   rollDrawDef,
+  mergeGainWeights,
+  mergeOdds,
   rollMergeDef,
   soldierKey,
   step,
@@ -81,19 +83,30 @@ describe('draw odds', () => {
 });
 
 describe('merge odds', () => {
-  it('tier gain matches 20/70/9/1 and keeps category', () => {
+  it('tier gain by the materials tier (일반 0/90/9/1, 숙련 10/80/9/1, 정예+ 20/70/9/1) and keeps category', () => {
     const s = createSim(7);
-    const n = 200_000;
-    const gains = [0, 0, 0, 0];
-    const from = getDef(soldierKey('spear', 0));
-    for (let i = 0; i < n; i++) {
-      const d = getDef(rollMergeDef(s, from));
-      gains[d.tier - from.tier]++;
-      expect(d.category).toBe('spear'); // every spear tier has a spear general
+    const n = 100_000;
+    for (const tier of [0, 1, 2]) {
+      const gains = [0, 0, 0, 0];
+      const from = getDef(soldierKey('spear', tier));
+      for (let i = 0; i < n; i++) {
+        const d = getDef(rollMergeDef(s, from));
+        gains[d.tier - from.tier]++;
+        expect(d.category).toBe('spear'); // every spear tier has a spear general
+      }
+      mergeGainWeights(tier).forEach((w, g) => {
+        expect(Math.abs(gains[g] / n - w / 100)).toBeLessThan(Math.max(0.003, (w / 100) * 0.1));
+      });
     }
-    BALANCE.merge.tierGainWeights.forEach((w, g) => {
-      expect(Math.abs(gains[g] / n - w / 100)).toBeLessThan(Math.max(0.002, (w / 100) * 0.1));
-    });
+  });
+
+  it('result tier odds per material tier (capped at 고대)', () => {
+    const pc = (t: number) => mergeOdds(t).map((p) => Math.round(p * 100));
+    expect(pc(0)).toEqual([0, 90, 9, 1, 0, 0]);
+    expect(pc(1)).toEqual([0, 10, 80, 9, 1, 0]);
+    expect(pc(2)).toEqual([0, 0, 20, 70, 9, 1]);
+    expect(pc(3)).toEqual([0, 0, 0, 20, 70, 10]);
+    expect(pc(4)).toEqual([0, 0, 0, 0, 20, 80]);
   });
 
   it('caps at ancient', () => {

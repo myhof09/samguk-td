@@ -34,6 +34,7 @@ import {
   type SimState,
   type TeamId,
   type Unit,
+  mergeOdds,
 } from './sim';
 
 /** Habits of the smart bot (the balance harness may change them for A/B runs). */
@@ -83,10 +84,8 @@ function coverage(s: SimState, team: TeamId, cell: number, range: number): numbe
 export function mergeValue(s: SimState, team: TeamId, tier: number): number {
   const U = BALANCE.upgrades;
   const power = (t: number) => BALANCE.units.attackByTier[t] * (1 + U.atkPerLevel[U.groupOfTier[t]] * s.teams[team].upgrades[U.groupOfTier[t]]);
-  const w = BALANCE.merge.tierGainWeights;
-  const total = w.reduce((a, b) => a + b, 0);
   let exp = 0;
-  w.forEach((p, g) => (exp += (p / total) * power(Math.min(BALANCE.units.attackByTier.length - 1, tier + g))));
+  mergeOdds(tier).forEach((p, t) => (exp += p * power(t)));
   return exp / (BALANCE.merge.count * power(tier));
 }
 

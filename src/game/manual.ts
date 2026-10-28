@@ -5,7 +5,7 @@ import { BALANCE, CATEGORIES, GENERALS, SOLDIERS, type Category } from '../../co
 import { BOSS_NAME } from '../../config/bosses';
 import { NET } from '../net/protocol';
 import { RULES } from '../net/seats';
-import { counterMultiplier } from '../sim';
+import { counterMultiplier, mergeOdds } from '../sim';
 import { CATEGORY_KO, TIER_KO } from './scene';
 
 const SOLDIER_URLS = import.meta.glob('../../art/sprites/soldiers/*_[0-9].png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -20,11 +20,10 @@ function pages(): { title: string; html: string }[] {
   const B = BALANCE;
   const w = B.draw.tierWeights;
   const wt = w.reduce((a, b) => a + b, 0);
-  const g = B.merge.tierGainWeights;
-  const gt = g.reduce((a, b) => a + b, 0);
   const cycle = [...CATEGORIES, CATEGORIES[0]].map((c) => `<span class="cat cat-${c}">${CATEGORY_KO[c]}</span>`).join(' → ');
   const bosses = Object.entries(BOSS_NAME).map(([r, n]) => `${r}R ${n}`).join(' · ');
-  const minLabel = (k: number) => ['같은 등급', '한 등급 위', '두 등급 위', '세 등급 위'][k];
+  // 합성 결과 등급, per material tier (일반 … 전설): "일반 → 숙련 90% · 정예 9% · 희귀 1%"
+  const odds = [0, 1, 2, 3, 4].map((t) => `${TIER_KO[t]} → ${mergeOdds(t).map((p, r) => (p > 0 ? `${TIER_KO[r]} ${pct(p)}` : '')).filter(Boolean).join(' · ')}`);
   return [
     {
       title: '목표',
@@ -51,7 +50,7 @@ function pages(): { title: string; html: string }[] {
       title: '합성',
       html: `<div class="mrow">${img(soldier('bow', 0), '궁병')}${img(soldier('bow', 0), '궁병')}${img(soldier('spear', 0), '창병')}<span class="marrow">→</span>${img(soldier('bow', 1), '연노병')}</div>
         <p><b>같은 등급 ${B.merge.count}명</b>을 합쳐 더 강한 유닛 하나를 만듭니다. 병사든 장수든, 병과가 달라도 됩니다.</p>
-        <p>결과 등급: ${g.map((v, k) => `${minLabel(k)} ${pct(v / gt)}`).join(' · ')}. 결과 병과는 셋 중 가장 많은 병과이고, 셋이 모두 다르면 셋 중 하나가 무작위로 정해집니다.</p>
+        <p>결과 등급 (재료 등급별): ${odds.join('<br>')}<br>결과 병과는 셋 중 가장 많은 병과이고, 셋이 모두 다르면 셋 중 하나가 무작위로 정해집니다.</p>
         <p><b>합성</b> 버튼의 창에서 한 줄을 누르면 그 등급의 모든 묶음이 한 번에 합성됩니다. <b>🔒 잠금</b>한 유닛은 합성되지 않습니다.</p>`,
     },
     {

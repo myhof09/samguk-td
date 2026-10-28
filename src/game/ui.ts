@@ -29,6 +29,7 @@ import {
   type SimEvent,
   type TeamId,
   kingdomCount,
+  mergeOdds,
 } from '../sim';
 import { NET, SEAT_NAMES } from '../net/protocol';
 import { TEAM_NAME, teamCls, teamLabel } from './teams';
@@ -140,7 +141,7 @@ function helpHtml(): string {
     묶음 = <b>같은 등급 ${BALANCE.merge.count}명</b>이면 병사든 무장이든, 병종이 달라도 됩니다. 필드 왼쪽 위부터 오른쪽 아래, 그다음 병영 순서로 묶고,
     남는 유닛은 그대로 둡니다. 결과는 묶음의 첫 유닛 자리에 나타나요. 잠금(L)한 유닛과 중앙에서 대기 중인 유닛은 빠집니다. 고대는 합성하지 않아요.</p>
     <p><b>직접 합성</b>: 유닛을 클릭하면 같은 등급의 짝이 빛나고, 정보 카드의 합성 버튼이나 M으로 합성합니다 (같은 유닛을 다시 클릭하면 선택 해제).</p>
-    <p>결과 등급: 그대로 ${BALANCE.merge.tierGainWeights[0]}% · +1 ${BALANCE.merge.tierGainWeights[1]}% · +2 ${BALANCE.merge.tierGainWeights[2]}% · +3 ${BALANCE.merge.tierGainWeights[3]}% (최대 고대).
+    <p>결과 등급 (재료 등급별):<br>${[0, 1, 2, 3, 4].map((t) => `${TIER_KO[t]} → ${mergeOdds(t).map((p, r) => (p > 0 ? `${TIER_KO[r]} ${Math.round(p * 100)}%` : '')).filter(Boolean).join(' · ')}`).join('<br>')}<br>
     결과 병종은 셋 중 <b>가장 많은 병종</b>이고, 셋이 모두 다르면 셋 중 하나가 무작위로 정해집니다.</p>
     <h2>강화 되돌리기</h2>
     <p><b>강화</b>: 단계마다 그 등급 묶음의 기본 공격력 +${Math.round(BALANCE.upgrades.atkPerLevel[0] * 100)}%. 필드에서 강한 유닛이 많은 묶음을 올리면 같은 돈의 뽑기보다 강해집니다.</p>

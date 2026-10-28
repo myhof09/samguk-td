@@ -515,8 +515,23 @@ function enterRewards(s: SimState) {
   }
 }
 
+/** Tier-gain weights (0, +1, +2, +3) of a merge of this tier's units. */
+export function mergeGainWeights(tier: number): number[] {
+  const rows = BALANCE.merge.tierGainByTier;
+  return rows[Math.min(tier, rows.length - 1)];
+}
+
+/** Chance of each result tier (index = tier) of a merge of this tier's units, capped at 고대. */
+export function mergeOdds(tier: number): number[] {
+  const w = mergeGainWeights(tier);
+  const total = w.reduce((a, b) => a + b, 0);
+  const out = new Array(MAX_TIER + 1).fill(0);
+  w.forEach((p, g) => (out[Math.min(MAX_TIER, tier + g)] += p / total));
+  return out;
+}
+
 export function rollMergeDef(s: SimState, from: UnitDef): string {
-  const gain = pickWeighted(s, BALANCE.merge.tierGainWeights);
+  const gain = pickWeighted(s, mergeGainWeights(from.tier));
   const tier = Math.min(MAX_TIER, from.tier + gain);
   const category = BALANCE.merge.keepCategory ? from.category : CATEGORIES[randInt(s, CATEGORIES.length)];
   if (tier < FIRST_GENERAL_TIER) return soldierKey(category, tier);
