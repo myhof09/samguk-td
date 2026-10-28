@@ -2812,3 +2812,11 @@ html.tight #hud .topbar .icons .wbtn { height: 30px; font-size: 15px; }
 .combo-band .realm-text i { font-size: 13px; max-width: 720px; white-space: normal; line-height: 1.35; }
 .combo-card .guard-sub small { display: block; font-size: 12.5px; font-weight: normal; margin-top: 2px; padding: 0 12px; }
 .combo-toast { display: flex; align-items: center; max-width: 90%; white-space: normal; }
+
+/* 확인 창 (항복 · 강화 환불 · 장수 판매 · 나가기): drawn by the game, above every other window */
+.askmodal { z-index: 60; }
+.askmodal .win { width: min(380px, calc(100vw - 32px)); }
+.askmodal .winbody { padding: 18px 18px 6px; line-height: 1.5; }
+.askrow { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px 14px; }
+.askrow .wbtn { min-width: 76px; }
+.askrow .wbtn.primary { font-weight: 700; }

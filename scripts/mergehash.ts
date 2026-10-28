@@ -247,4 +247,11 @@ export const TERRACOTTA_SCENARIO = `
   for (let i = 0; i < 600; i++) { s.castleHp = 100; sim.step(s); }
   return sim.hashState(s) + ' r' + s.round + ' crumbles ' + crumbles + ' faction ' + s.faction;`;
 
-for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO, NEW22_SCENARIO, COOP4_SCENARIO, OATH_SCENARIO, GUARD_SCENARIO, TIGER_SCENARIO, FIVE_SCENARIO, XIANGYU_SCENARIO, REALM_SCENARIO, REALM4_SCENARIO, COMBO_SCENARIO, COMBO4_SCENARIO, SHARED_SCENARIO, TERRACOTTA_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));
+// a player alone in a 2-player room refunds the partner's top level (the room marks the refund solo)
+export const SOLO_SCENARIO = `
+  const s = sim.createSim(5150);
+  s.teams[0].coins = s.teams[1].coins = 400;
+  for (const c of [[1, 'upgrade'], [2, 'upgrade'], [1, 'refund'], [2, 'upgrade'], [1, 'refund']]) sim.step(s, [{ t: c[1], seat: c[0], group: 2, solo: c[1] === 'refund' && c[0] === 1 }]);
+  return sim.hashState(s) + ' solo ' + s.teams.map((t) => t.upgrades.join('') + ':' + t.coins).join('/') + ' by ' + s.upBuyers.map((b) => b.join('')).join('|');`;
+
+for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO, NEW22_SCENARIO, COOP4_SCENARIO, OATH_SCENARIO, GUARD_SCENARIO, TIGER_SCENARIO, FIVE_SCENARIO, XIANGYU_SCENARIO, REALM_SCENARIO, REALM4_SCENARIO, COMBO_SCENARIO, COMBO4_SCENARIO, SHARED_SCENARIO, TERRACOTTA_SCENARIO, SOLO_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));

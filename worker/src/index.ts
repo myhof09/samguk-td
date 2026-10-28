@@ -29,7 +29,8 @@ import {
   sit,
   stand,
   startGame,
-  surrenderPasses,
+  votePasses,
+  alone,
   watchdogReason,
   type SeatBook,
 } from '../../src/net/seats';
@@ -254,7 +255,9 @@ export class Room extends DurableObject<Env> {
       this.surrender.delete(pid);
       const w = this.socketOf(pid);
       if (w && why === 'ready') this.send(w, { t: 'reject', reason: '출진 준비를 누르지 않아 관전으로 바뀌었어요' });
+      this.nextVotes.delete(pid);
     }
+    this.checkVotes();
     this.sync();
     this.recomputeSpeed();
     this.changed();
@@ -464,7 +467,8 @@ export class Room extends DurableObject<Env> {
       case 'surrender':
       case 'next': {
         // votes of the seated players; every connected one agrees -> the room seals the command (same tick for all)
-        if (!this.started || !me) return;
+        if (!this.started) return this.send(ws, { t: 'reject', reason: '게임 중이 아니에요' });
+        if (!me) return this.send(ws, { t: 'reject', reason: '자리에 앉은 플레이어만 투표할 수 있어요' });
         // the voter's round first: a vote right at a round's start belongs to that round (not cleared by it)
         if (m.t === 'next') this.onRound(m.r, true);
         const surrender = m.t === 'surrender';
@@ -473,15 +477,7 @@ export class Room extends DurableObject<Env> {
           else this.surrender.delete(a.pid);
         } else if (m.on) this.nextVotes.add(a.pid);
         else this.nextVotes.delete(a.pid);
-        const connected = this.book.seats.filter((s) => !s.goneAt).map((s) => s.pid);
-        const votes = connected.filter((pid) => (surrender ? this.surrender.has(pid) : this.nextVotes.has(pid))).length;
-        if (surrenderPasses(votes, connected.length)) {
-          if (surrender) {
-            this.surrendered = true;
-            this.surrender.clear();
-          } else this.nextVotes.clear();
-          this.sealRoomCmd({ t: surrender ? 'surrender' : 'advance', seat: 1 });
-        }
+        this.checkVotes();
         return this.changed();
       }
       case 'afk_ok':
@@ -490,10 +486,13 @@ export class Room extends DurableObject<Env> {
         this.afkUntil.delete(a.pid);
         return;
       case 'cmd': {
-        if (!this.started || !me) return;
+        if (!this.started) return this.send(ws, { t: 'reject', reason: '게임 중이 아니에요' });
+        if (!me) return this.send(ws, { t: 'reject', reason: '자리에 앉은 플레이어만 할 수 있어요' });
         this.onRound(m.r, true);
-        const cmd = m.cmd as Command & { seat?: number };
-        if (!cmd || !CMD_TYPES.has(cmd.t)) return;
+        const cmd = m.cmd as Command & { seat?: number; solo?: boolean };
+        if (!cmd || !CMD_TYPES.has(cmd.t)) return this.send(ws, { t: 'reject', reason: '이 방이 모르는 명령이에요 (새로고침해 주세요)' });
+        delete cmd.solo;
+        if (cmd.t === 'refund' && alone(this.book)) cmd.solo = true; // the only player: every level is theirs
         if (cmd.seat && teamOf(cmd.seat) !== teamOf(me.seat)) return this.send(ws, { t: 'reject', reason: '다른 팀 명령' });
         cmd.seat = me.seat as 1 | 2; // the room decides who sent it
         this.lastCmd.set(a.pid, this.upTo);
@@ -586,7 +585,7 @@ export class Room extends DurableObject<Env> {
     this.load();
     if (a?.pid && seatOf(this.book, a.pid) && !this.online(ws).some((o) => o.pid === a.pid)) {
       if (left) this.leaveSeat(a.pid, ws);
-      else drop(this.book, a.pid, Date.now());
+      else (drop(this.book, a.pid, Date.now()), this.checkVotes());
     }
     this.sync();
     this.recomputeSpeed(ws);
@@ -599,6 +598,8 @@ export class Room extends DurableObject<Env> {
     this.lastCmd.delete(pid);
     this.afkUntil.delete(pid);
     this.surrender.delete(pid);
+    this.nextVotes.delete(pid);
+    this.checkVotes();
     this.sync();
     this.recomputeSpeed(except);
     this.changed(except);
@@ -865,6 +866,23 @@ export class Room extends DurableObject<Env> {
     this.reported = n;
     if (this.nextVotes.size) this.nextVotes.clear();
     this.changed();
+  }
+
+  /**
+   * 항복 / 다음 웨이브: when every player seated in this game right now has voted, the room seals the command. Run on
+   * each vote and whenever the seated players change (left, dropped, hold over), so a leaver never blocks a vote.
+   */
+  private checkVotes() {
+    if (!this.started) return;
+    if (votePasses(this.book, this.surrender)) {
+      this.surrendered = true;
+      this.surrender.clear();
+      if (this.paused) ((this.paused = false), (this.last = Date.now()), this.sendStatus()); // a paused game ends too
+      this.sealRoomCmd({ t: 'surrender', seat: 1 });
+    } else if (votePasses(this.book, this.nextVotes)) {
+      this.nextVotes.clear();
+      this.sealRoomCmd({ t: 'advance', seat: 1 });
+    }
   }
 
   /** A command from the room itself (a vote passed): sealed at once, every client runs it on the same tick. */

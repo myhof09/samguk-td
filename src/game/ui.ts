@@ -215,10 +215,43 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const helpBtn = menuItem('?', '도움말 (상성 · 합성 · 등급)');
   const fullBtn = menuItem('⛶', '전체 화면');
   fullBtn.onclick = toggleFullscreen;
+  // 확인 창, drawn by the game (not window.confirm: a browser told to block this site's dialogs answers "cancel" at
+  // once, and 항복 / 강화 환불 / 장수 판매 / 나가기 then did nothing)
+  const askModal = el('div', 'modal askmodal');
+  const ask = (text: string, yes = '확인'): Promise<boolean> =>
+    new Promise((done) => {
+      const box = el('div', 'win hanji');
+      const body = el('div', 'winbody', text);
+      const row = el('div', 'askrow');
+      const ok = el('button', 'wbtn primary', yes);
+      const no = el('button', 'wbtn', '취소');
+      const close = (v: boolean) => {
+        askModal.style.display = 'none';
+        askModal.replaceChildren();
+        window.removeEventListener('keydown', key, true);
+        done(v);
+      };
+      const key = (e: KeyboardEvent) => {
+        if (e.key !== 'Escape' && e.key !== 'Enter') return;
+        e.preventDefault();
+        e.stopPropagation();
+        close(e.key === 'Enter');
+      };
+      ok.onclick = () => close(true);
+      no.onclick = () => close(false);
+      askModal.onclick = (e) => e.target === askModal && close(false);
+      row.append(no, ok);
+      box.append(body, row);
+      askModal.replaceChildren(box);
+      askModal.style.display = '';
+      window.addEventListener('keydown', key, true);
+      ok.focus();
+    });
+  askModal.style.display = 'none';
   const leaveBtn = menuItem('⎋', '나가기');
   // players: confirm (the seat is freed for anyone); spectators just go
-  leaveBtn.onclick = () => {
-    if (client.net?.seated && !window.confirm('정말 나갈까요? 자리가 비워집니다')) return;
+  leaveBtn.onclick = async () => {
+    if (client.net?.seated && !(await ask('정말 나갈까요? 자리가 비워집니다', '나가기'))) return;
     leaveRoom();
   };
   // round flow: 다음 웨이브 and 항복 (room: every seated player must agree; solo: at once). Spectators: hidden.
@@ -229,11 +262,11 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     else client.send({ t: 'advance', seat: client.seat });
   };
   const giveUpBtn = menuItem('⚑', '항복', 'danger');
-  giveUpBtn.onclick = () => {
+  giveUpBtn.onclick = async () => {
     const net = client.net;
     const mine = !!net && net.surrender.includes(net.pid);
     if (mine) return void net!.send({ t: 'surrender', on: false }); // take the vote back
-    if (!window.confirm('정말 항복할까요? 지금까지의 라운드와 피해량으로 패배 처리됩니다.')) return;
+    if (!(await ask('정말 항복할까요? 지금까지의 라운드와 피해량으로 패배 처리됩니다.', '항복'))) return;
     if (net) net.send({ t: 'surrender', on: true });
     else client.send({ t: 'surrender', seat: client.seat });
   };
@@ -289,10 +322,11 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   // ↩: refund the highest level of a line (shown above level 0; confirm first)
   const refunds = [0, 1, 2].map((group) => {
     const b = el('button', 'wbtn refund', '↩');
-    b.onclick = () => {
+    b.onclick = async () => {
       const n = refundValue(client.sim, client.team, group);
+      if (n <= 0) return client.addLog('되돌릴 강화가 없어요', 'warn');
       const both = sharedUpgrades(client.sim) ? ' (공동 강화: 두 플레이어 유닛 모두)' : '';
-      if (n > 0 && window.confirm(`강화를 1단계 되돌리고 ${n}원을 돌려받습니다. 팀 전체 유닛이 약해집니다${both}.`)) client.send({ t: 'refund', seat: client.seat, group });
+      if (await ask(`강화를 1단계 되돌리고 ${n}원을 돌려받습니다. 팀 전체 유닛이 약해집니다${both}.`, '되돌리기')) client.send({ t: 'refund', seat: client.seat, group });
     };
     return b;
   });
@@ -565,10 +599,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
         pauseBtn.disabled = net.paused ? !canResume : left <= 0;
       }
       if (surrenderBtn) {
-        const connected = net.players.filter((p) => p.online).length;
+        const voters = net.players.filter((p) => p.seat > 0 && p.online).length;
         const mine = net.surrender.includes(net.pid);
         surrenderBtn.classList.toggle('on', mine);
-        surrenderBtn.textContent = `항복 투표 ${net.surrender.length}/${Math.floor(connected / 2) + 1}${mine ? ' ✓' : ''}`;
+        surrenderBtn.textContent = `항복 투표 ${net.surrender.length}/${voters}${mine ? ' ✓' : ''}`;
       }
     } else {
       speedBtns.forEach((b, i) => b.classList.toggle('on', client.speed === [1, 2][i]));
@@ -607,7 +641,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
 
   // who is playing (everyone, players and spectators): from the seat list the room already pushes
   const namebar = el('div', 'namebar');
-  hud.append(top, namebar, meter, x2Btn, card, synLines, bar, mergePop, other, chatDock, menu, modal);
+  hud.append(top, namebar, meter, x2Btn, card, synLines, bar, mergePop, other, chatDock, menu, modal, askModal);
   // a phone held upright in a game: ask to turn it (the boards need the width); "그래도 보기" keeps it upright
   const rotate = el('div', 'rotatehint');
   rotate.innerHTML = '<div class="rotico">▯</div><b>화면을 가로로 돌려 주세요</b><p>전장이 넓어서 가로 화면에서 잘 보여요</p><button class="wbtn">그래도 보기</button>';
@@ -623,9 +657,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   if (dev) hud.append(devBox);
   game.append(banner, catchUp);
 
-  const cmdUnit = (t: 'merge' | 'sell' | 'store' | 'keep') => {
-    if (client.selected === null) return;
-    if (t === 'merge') return void requestMerge(client, client.selected);
+  const cmdUnit = async (t: 'merge' | 'sell' | 'store' | 'keep') => {
+    const unit = client.selected; // (the selection may change while the 확인 창 is open)
+    if (unit === null) return;
+    if (t === 'merge') return void requestMerge(client, unit);
     if (t === 'keep') {
       const u = client.sim.units.find((x) => x.id === client.selected);
       if (u) client.send({ t: 'keep', seat: client.seat, unit: u.id, on: !u.keep });
@@ -637,9 +672,9 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       if (!u) return;
       const d = getDef(u.def);
       const coins = BALANCE.units.sellRefundByTier[d.tier];
-      if (d.tier >= FIRST_GENERAL_TIER && !window.confirm(`${d.name}${objectParticle(d.name)} 팔고 ${coins}원을 받을까요?`)) return;
+      if (d.tier >= FIRST_GENERAL_TIER && !(await ask(`${d.name}${objectParticle(d.name)} 팔고 ${coins}원을 받을까요?`, '팔기'))) return;
     }
-    client.send({ t, seat: client.seat, unit: client.selected });
+    client.send({ t, seat: client.seat, unit });
   };
   mergeBtn.onclick = () => cmdUnit('merge');
   keepBtn.onclick = () => cmdUnit('keep');
@@ -884,7 +919,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       b.disabled = T.coins < cost || max;
       // refund: the top level, only by its buyer (shared)
       const back = refundValue(s, team, g);
-      const mineTop = !shared || buyers[buyers.length - 1] === team;
+      const solo = !net || net.players.filter((p) => p.seat > 0).length === 1; // alone: every level is theirs
+      const mineTop = !shared || solo || buyers[buyers.length - 1] === team;
       refunds[g].style.display = back > 0 && !spectating && mineTop ? '' : 'none';
       refunds[g].title = `강화 1단계 되돌리기 (+${back}원)${shared ? ' · 내가 산 맨 위 단계' : ''}`;
     });

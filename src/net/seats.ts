@@ -186,6 +186,19 @@ export function surrenderPasses(votes: number, connected: number): boolean {
   return connected > 0 && votes >= connected;
 }
 
+/** Who votes on 항복 / 다음 웨이브: the players seated in this game right now (not the room's seat count; a dropped
+ *  player on hold does not count). One seated player alone decides at once. */
+export const voters = (b: SeatBook): string[] => b.seats.filter((s) => !s.goneAt).map((s) => s.pid);
+
+/** A vote passes when every voter has voted (votes of anyone else - left, spectating - do not count). */
+export function votePasses(b: SeatBook, votes: { has(pid: string): boolean }): boolean {
+  const v = voters(b);
+  return surrenderPasses(v.filter((pid) => votes.has(pid)).length, v.length);
+}
+
+/** One player alone in the game (2-player shared upgrades: they may refund every level, whoever bought it). */
+export const alone = (b: SeatBook): boolean => b.seats.length === 1;
+
 /** Watchdog: why a game must be stopped now ('' = fine). */
 export function watchdogReason(now: number, startedAt: number, lastProgressAt: number, paused: boolean): '' | 'timeout' | 'stuck' {
   if (now - startedAt > RULES.maxGameMs) return 'timeout';

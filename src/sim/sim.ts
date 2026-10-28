@@ -192,7 +192,7 @@ export type Command =
   | { t: 'sell'; seat: Seat; unit: number }
   | { t: 'upgrade'; seat: Seat; group: number }
   | { t: 'mergeTier'; seat: Seat; tier: number } // 합성 panel row: every set of that tier at once
-  | { t: 'refund'; seat: Seat; group: number } // undo the highest level of an upgrade line (for refundRate of its cost)
+  | { t: 'refund'; seat: Seat; group: number; solo?: boolean } // undo the highest level of an upgrade line (for refundRate of its cost); solo: set by the room when one player is alone in the game
   // round flow: in a room the room seals these once every seated player voted (solo: at once)
   | { t: 'advance'; seat: Seat } // 다음 웨이브: the next round starts now (waves may overlap)
   | { t: 'surrender'; seat: Seat } // 항복: the game is lost now
@@ -777,8 +777,9 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
       if (!T.upgrades[g]) return reject(ev, c.seat, '되돌릴 강화가 없어요');
       if (sharedUpgrades(s)) {
         // only the top level, only by its buyer (the coins go back to them)
+        // (a player alone in the game - the partner left or never came - owns every level)
         const buyers = upgradeBuyers(s, g);
-        if (buyers[buyers.length - 1] !== team) return reject(ev, c.seat, '맨 위 단계를 산 사람만 되돌릴 수 있어요');
+        if (!c.solo && buyers[buyers.length - 1] !== team) return reject(ev, c.seat, '맨 위 단계를 산 사람만 되돌릴 수 있어요');
         buyers.pop();
         for (const t of s.teams) t.upgrades[g]--;
       } else T.upgrades[g]--;
