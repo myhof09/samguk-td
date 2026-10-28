@@ -129,3 +129,12 @@ Chosen where the spec was open. All numbers are in `config/balance.ts`.
 - Moving a unit from the zone/barracks into the center locks it for `center.lockSeconds` = 60 s: it cannot be moved back, stored, merged (also not as an ingredient) or sold. Moving between center cells is allowed and does not reset the lock.
 - UI: purple center cells, "중앙 n/3" per team panel and under the corridor, a team letter + lock countdown on each center unit.
 - Greedy bot: once its zone has 15 units, it moves its strongest zone units into its own center column (bottom first) up to 3.
+
+## 4-player map route (2026-10-29)
+
+Enemies enter a corner zone at the outer side's middle (the edge bridge), walk 1.5 laps of its loop, take the exit
+road and the joined road to the central loop, then go 3/4 of a lap straight to its left exit and down the short road
+to the castle: top zones (1, 2) enter at the loop's top and go clockwise (right side down, bottom side left, left side
+up), bottom zones (3, 4) enter at the bottom and go counter-clockwise (right side up, top side left, left side down).
+Bosses walk the same. Path length 70.5 tiles (was 78.5: a whole lap + a quarter in the central loop, 20 tiles -> 12).
+Source: src/map4/geo4.ts.

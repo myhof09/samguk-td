@@ -11,9 +11,9 @@
 //        [        ]--+--[        ]
 //
 // Enemies enter a zone at the outer side's middle (from the map edge), walk exactly 1.5 laps of its loop (entrance ->
-// exit is half a lap), take the joined road into the central loop (top: counter-clockwise, bottom: clockwise: the
-// left side first), walk one whole lap of it back to where they came in, then the quarter lap to the loop's left exit
-// (1.25 laps in all) and take the short road to the castle. Bosses walk the same.
+// exit is half a lap), take the joined road into the central loop and go straight round to its left exit, 3/4 of a
+// lap (top entrants clockwise: right side down, bottom side left, left side up to its middle; bottom entrants
+// counter-clockwise: right side up, top side left, left side down), then the short road to the castle. Bosses the same.
 // Shared cells ('o') = every free tile next to a shared road (the exit roads, the joined roads, the central loop and
 // the castle road): any player may build there, first come first served. The boards are their owners' only.
 
@@ -120,12 +120,12 @@ export function buildMap4(gridW = 7, gridH = 5, gapX = 7, gapY = 7, approach = 2
     // to the middle column, then down (top zones) / up (bottom zones) to the loop's top / bottom middle
     const enter = { x: roadX, y: top ? TY : BY };
     const toCenterPts = [exit, { x: roadX, y: M }, enter];
-    // the loop: top entrants counter-clockwise, bottom entrants clockwise (both the left side first): one whole lap
-    // back to the entrance, then the quarter lap on to the left side's middle (the exit)
+    // the loop: 3/4 of a lap from the entrance to the left side's middle (the exit), the right side first: top
+    // entrants clockwise, bottom entrants counter-clockwise (2026-10-29; was a whole lap + a quarter, the left side first)
     const ring = top
-      ? [{ x: LX, y: TY }, { x: LX, y: BY }, { x: RX, y: BY }, { x: RX, y: TY }, enter]
-      : [{ x: LX, y: BY }, { x: LX, y: TY }, { x: RX, y: TY }, { x: RX, y: BY }, enter];
-    const centerPts = [enter, ...ring, ring[0], { x: LX, y: MY }];
+      ? [{ x: RX, y: TY }, { x: RX, y: BY }, { x: LX, y: BY }]
+      : [{ x: RX, y: BY }, { x: RX, y: TY }, { x: LX, y: TY }];
+    const centerPts = [enter, ...ring, { x: LX, y: MY }];
     const castlePts = [{ x: LX, y: MY }, castle];
     const path = [{ x: edge, y: M }, ...inZonePts, ...toCenterPts.slice(1), ...centerPts.slice(1), ...castlePts.slice(1)];
     const loopLen = 2 * (ringW - 1) + 2 * (ringH - 1);

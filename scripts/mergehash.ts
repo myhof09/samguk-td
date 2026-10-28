@@ -268,4 +268,11 @@ export const UPMODE_SCENARIO = `
   for (let i = 0; i < 600; i++) { s.castleHp = 100; sim.step(s); }
   return sim.hashState(s) + ' upmode ' + s.teams.map((t) => t.upgrades.join('') + ':' + t.coins).join('/');`;
 
-for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO, NEW22_SCENARIO, COOP4_SCENARIO, OATH_SCENARIO, GUARD_SCENARIO, TIGER_SCENARIO, FIVE_SCENARIO, XIANGYU_SCENARIO, REALM_SCENARIO, REALM4_SCENARIO, COMBO_SCENARIO, COMBO4_SCENARIO, SHARED_SCENARIO, TERRACOTTA_SCENARIO, SOLO_SCENARIO, UPMODE_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));
+// 4-player central loop route (2026-10-29: 3/4 lap, top clockwise / bottom counter-clockwise): enemies walk to the castle
+export const ROUTE4_SCENARIO = `
+  const s = sim.createSim(4848, 4);
+  let leaks = 0;
+  for (let i = 0; i < 1500; i++) { s.castleHp = 100; for (const e of sim.step(s)) if (e.e === 'leak') leaks++; }
+  return sim.hashState(s) + ' route4 leaks ' + leaks + ' r' + s.round;`;
+
+for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO, NEW22_SCENARIO, COOP4_SCENARIO, OATH_SCENARIO, GUARD_SCENARIO, TIGER_SCENARIO, FIVE_SCENARIO, XIANGYU_SCENARIO, REALM_SCENARIO, REALM4_SCENARIO, COMBO_SCENARIO, COMBO4_SCENARIO, SHARED_SCENARIO, TERRACOTTA_SCENARIO, SOLO_SCENARIO, UPMODE_SCENARIO, ROUTE4_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));
