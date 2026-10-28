@@ -411,7 +411,7 @@ export function enemyMaxHp(round: number, tier: EnemyTier): number {
   if (round >= M.from) return Math.round(enemyMaxHp(round - M.mirror, tier) * M.hpMult); // 몽고군: round r - 10 x1.5
   const r = round - 1;
   const b = BALANCE.enemies;
-  return Math.round(b.baseHp * (1 + b.hpLinear * r + b.hpQuad * r * r) * b.tierHp[tier] * b.hpMult * hpCurveAt(round) * (b.hpFinal[round] ?? 1) * (round >= b.hpLateFrom ? b.hpLateMult : 1) * (round >= b.hpRampFrom ? 1 + b.hpRampStep * (round - b.hpRampFrom + 1) : 1) * (round >= b.midFrom ? b.midHpMult : 1));
+  return Math.round(b.baseHp * (1 + b.hpLinear * r + b.hpQuad * r * r) * b.tierHp[tier] * b.hpMult * hpCurveAt(round) * (b.hpFinal[round] ?? 1) * (round >= b.hpLateFrom ? b.hpLateMult : 1) * (round >= b.hpRampFrom ? 1 + b.hpRampStep * (round - b.hpRampFrom + 1) : 1) * (round >= b.midFrom ? b.midHpMult : 1) * (round >= b.hp41From ? b.hp41Mult : 1));
 }
 
 /** Per-round HP shaping (BALANCE.enemies.hpCurve: [round, multiplier] points, linear in between, ends held). */
