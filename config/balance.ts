@@ -33,7 +33,7 @@ export const BALANCE = {
   castle: {
     hp: 100,
     // every enemy that reaches the castle deals its tier's full amount (clumps are not split: 5 normals = 5)
-    damageByEnemyTier: { normal: 1, rare: 2, elite: 2, legend: 4, boss: 30 } as Record<EnemyTier, number>,
+    damageByEnemyTier: { normal: 1, rare: 2, elite: 2, legend: 4, boss: 60 } as Record<EnemyTier, number>,
   },
 
   // Bosses resist control and cannot be executed (applies to every current and future effect).
@@ -300,7 +300,7 @@ export const BALANCE = {
 
   // the 4-player co-op map (src/map4): each zone's wave = the full 2-player per-side wave (waveShare 1: same counts, HP,
   // tier chances, clumps); boss rounds: one boss per zone (4), each 50% of the 2-player boss's HP, walking its zone's
-  // 1.5 laps then the shared road (castle damage 30 each), its player's reward; each player's round income: allowance (2-player: rounds.allowanceBase)
+  // 1.5 laps then the shared road (castle damage 60 each), its player's reward; each player's round income: allowance (2-player: rounds.allowanceBase)
   coop4: {
     waveShare: 1,
     allowance: 10,

@@ -2,7 +2,7 @@
 // x1.1 from round 51 (bosses too). The 4-player map keeps 25 gold and the plain HP / speed.
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../config/balance';
-import { createSim, duoHpMult, enemyMaxHp, gamePace, roundPace, step, TPS, waveDensity, type SimState } from '../src/sim';
+import { createSim, duoHpMult, enemyMaxHp, gamePace, geoOf, pointAt, roundPace, step, TPS, waveDensity, type SimState } from '../src/sim';
 
 /** The wave the sim built for `round` (castle kept alive, no units). */
 function nextWave(mode: 2 | 4, round: number) {
@@ -60,5 +60,22 @@ describe('2인용 rules', () => {
     const w = nextWave(2, 30);
     expect(w.length).toBe(1);
     expect(w[0].hp).toBe(enemyMaxHp(30, 'boss'));
+  });
+});
+
+describe('boss at the castle', () => {
+  it('a boss that gets through costs 60 castle HP, 2-player and 4-player alike', () => {
+    for (const mode of [2, 4] as const) {
+      const s = createSim(11, mode);
+      s.phase = 'running';
+      s.wave = [];
+      s.nextWave = [];
+      const path = geoOf(s).paths[0];
+      const p = pointAt(path, path.length - 0.01);
+      s.enemies.push({ id: s.nextId++, side: 0, tier: 'boss', category: 'sword', faction: 0, hp: 1e9, maxHp: 1e9, dist: path.length - 0.01, x: p.x, y: p.y, area: p.area, slowTicks: 0, slow: 0 });
+      step(s);
+      expect(BALANCE.castle.damageByEnemyTier.boss).toBe(60);
+      expect(s.castleHp).toBe(BALANCE.castle.hp - 60);
+    }
   });
 });
