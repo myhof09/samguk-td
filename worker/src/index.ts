@@ -38,6 +38,7 @@ import { BALANCE } from '../../config/balance';
 import { agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof4Key, hofKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, type Profile, pubId, recordGames, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
+import { lolcastLogIn, readNickname, verifyIdToken } from '../../src/net/lolcast';
 import type { Command } from '../../src/sim';
 
 interface Env {
@@ -89,8 +90,8 @@ export default {
     const room = url.pathname === '/room';
     const lobby = url.pathname === '/lobby';
     // records: one profile, a name search or the hall of fame (GET, one or two storage reads each);
-    // accounts: sign-up / log-in (POST JSON)
-    const post = url.pathname === '/account/signup' || url.pathname === '/account/login';
+    // accounts: sign-up / log-in / 롤캐 계정 (POST JSON)
+    const post = url.pathname === '/account/signup' || url.pathname === '/account/login' || url.pathname === '/account/lolcast';
     if (url.pathname === '/profile' || url.pathname === '/hof' || url.pathname === '/find' || post) {
       const origin = req.headers.get('Origin') ?? '';
       const cors: Record<string, string> = ORIGINS.some((r) => r.test(origin))
@@ -99,7 +100,7 @@ export default {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
       if (req.method !== (post ? 'POST' : 'GET')) return new Response(null, { status: 405, headers: cors });
       if (post && origin && !cors['Access-Control-Allow-Origin']) return new Response('forbidden', { status: 403 });
-      const res = await lobbyOf(env).fetch(req);
+      const res = url.pathname === '/account/lolcast' ? await lolcast(req, env) : await lobbyOf(env).fetch(req);
       return new Response(res.body, { status: res.status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors } });
     }
     if (!room && !lobby) return new Response('samguk-td room server', { status: 404 });
@@ -112,6 +113,20 @@ export default {
     return roomOf(env, url.searchParams.get('room') === '2' ? 2 : 1).fetch(req);
   },
 };
+
+/**
+ * 롤캐 계정으로 시작: {idToken} (the chat's Firebase ID token) -> our session token. Here, not in the Lobby object:
+ * Google's keys (fetched only when their Cache-Control max-age has passed) and one read-only Firestore GET of the
+ * chat nickname, then one Lobby call (2 storage reads, a write only when new / changed). Never logs the token.
+ */
+async function lolcast(req: Request, env: Env): Promise<Response> {
+  const body = (await req.json().catch(() => ({}))) as { idToken?: unknown };
+  const idToken = typeof body.idToken === 'string' ? body.idToken : '';
+  const uid = idToken && (await verifyIdToken(idToken, fetch));
+  if (!uid) return Response.json({ error: '롤캐 로그인을 확인하지 못했어요. 다시 시도해 주세요' }, { status: 401 });
+  const nick = await readNickname(uid, idToken, fetch);
+  return Response.json(await lobbyOf(env).lolcast(uid, nick));
+}
 
 /** Per-socket state (survives hibernation; the seat fields rebuild the seat book after a wake-up). */
 interface Att {
@@ -1025,6 +1040,13 @@ export class Lobby extends DurableObject<Env> {
     }
     this.fails.clear(keys[0]);
     return Response.json({ nick: a.nick, token: await makeToken(await this.key(), a, now) });
+  }
+
+  /** 롤캐 계정 (uid already verified by the Worker): link / update, then our own session token. */
+  async lolcast(uid: string, chatNick: string | undefined): Promise<{ nick: string; token: string }> {
+    const now = Date.now();
+    const id = await lolcastLogIn(this.ctx.storage, uid, chatNick, now);
+    return { nick: id.nick, token: await makeToken(await this.key(), id, now) };
   }
 
   /**

@@ -1,9 +1,9 @@
 // 대문 (title screen): the first page before the lobby. Dark stone and mist, the gold brush title, and the
-// buttons 출진 (the lobby), 회원가입 / 로그인 (the nickname when signed in), 기록지, 게임 방법, 크레딧, 설정. The lobby
+// buttons 출진 (the lobby), 회원가입 / 로그인 (the nickname when signed in), 롤캐 계정으로 시작 (signed out), 기록지, 게임 방법, 크레딧, 설정. The lobby
 // sits under it (its music plays here too); 출진 just lifts the title away.
 
 import { audio } from './audio';
-import { account, logIn, logOut, signUp, validAccount } from './auth';
+import { account, logIn, lolcastLogIn, logOut, preloadLolcast, signUp, validAccount } from './auth';
 import { showCredits } from './credits';
 import { showManual } from './manual';
 import { prefs, savePrefs } from './prefs';
@@ -161,6 +161,7 @@ export function mountTitle(server: string, onEnter: () => void) {
         <div class="tbtns">
           <button class="tbtn main" id="tgo">출진</button>
           <button class="tbtn wide" id="tacct">${a ? `<span class="tnick">${esc(a.nick)}</span>` : '회원가입 / 로그인'}</button>
+          ${a ? '' : '<button class="tbtn wide lcbtn" id="tlc">롤캐 계정으로 시작</button><p class="lcerr" id="tlcerr" role="status"></p>'}
           <button class="tbtn" id="trec">기록지</button>
           <button class="tbtn" id="thelp">게임 방법</button>
           <button class="tbtn" id="tcred">크레딧</button>
@@ -174,6 +175,23 @@ export function mountTitle(server: string, onEnter: () => void) {
       onEnter();
     };
     root.querySelector<HTMLButtonElement>('#tacct')!.onclick = () => showAccount(server, render);
+    // 롤캐 계정으로 시작: the lolcast.kr chat's account, then straight into the lobby
+    const lc = root.querySelector<HTMLButtonElement>('#tlc');
+    if (lc) {
+      void preloadLolcast().catch(() => {}); // ready before the click (the popup needs the click itself)
+      lc.onclick = async () => {
+        const err = root.querySelector<HTMLParagraphElement>('#tlcerr')!;
+        lc.disabled = true;
+        err.textContent = '';
+        const e = await lolcastLogIn(server);
+        lc.disabled = false;
+        if (e !== null) {
+          err.textContent = e;
+          return;
+        }
+        root.querySelector<HTMLButtonElement>('#tgo')!.click();
+      };
+    }
     root.querySelector<HTMLButtonElement>('#trec')!.onclick = () => showRecordBook(server);
     root.querySelector<HTMLButtonElement>('#thelp')!.onclick = showManual;
     root.querySelector<HTMLButtonElement>('#tcred')!.onclick = showCredits;

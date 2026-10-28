@@ -1621,6 +1621,10 @@ body.on-title #hud, body.on-title .chatpanel { display: none; }
   font-size: 24px;
   color: #f7ead0;
 }
+#title .tbtn.lcbtn { color: #ffe08a; }
+#title .tbtn:disabled { opacity: 0.6; cursor: wait; }
+#title .lcerr { grid-column: 1 / -1; margin: -4px 0 0; min-height: 0; text-align: center; color: #ffb48a; font-weight: bold; text-shadow: 0 1px 2px #000; }
+#title .lcerr:empty { display: none; }
 
 /* start screen: one card per room (방 1, 방 2) */
 #lobby .roomcard {

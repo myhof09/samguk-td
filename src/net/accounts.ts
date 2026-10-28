@@ -122,7 +122,8 @@ export async function verifyToken(secret: CryptoKey, token: string, now: number)
   if (!(await crypto.subtle.verify('HMAC', secret, unhex(sig), new TextEncoder().encode(body)))) return null;
   try {
     const t = JSON.parse(unb64u(body)) as { n: string; p: string; e: number };
-    return t.e > now && NICK_RE.test(t.n) ? { nick: t.n, pub: t.p } : null;
+    // (signed by us: an account nickname, or a lolcast.kr chat nickname, src/net/lolcast.ts)
+    return t.e > now && typeof t.n === 'string' && t.n.length > 0 && t.n.length <= 16 && typeof t.p === 'string' ? { nick: t.n, pub: t.p } : null;
   } catch {
     return null;
   }
