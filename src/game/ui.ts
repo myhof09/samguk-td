@@ -28,8 +28,9 @@ import {
   type Seat,
   type SimEvent,
   type TeamId,
-  kingdomCount,
   mergeOdds,
+  activeSynergies,
+  type ActiveSynergy,
 } from '../sim';
 import { NET, SEAT_NAMES } from '../net/protocol';
 import { TEAM_NAME, teamCls, teamLabel } from './teams';
@@ -650,22 +651,40 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
 
   // ---------------- refresh
   const chip = (label: string, value: string, cls = '') => `<span class="chip"><i>${label}</i><b class="${cls}">${value}</b></span>`;
-  // 진영 시너지 in effect (5+ generals of one kingdom on a player's field): every unit on the map gets it, so both
-  // players see every active one, with whose field it comes from
-  const SYN_LABEL: Record<string, string> = { atk: '공격', speed: '공속', skill: '스킬', crit: '치명' };
-  const synergyChips = (s: Client['sim']) => {
-    const S = BALANCE.synergy;
-    let out = '';
-    for (let t = 0; t < s.teams.length; t++)
-      for (const k of S.kingdoms) {
-        const n = kingdomCount(s, t, k);
-        if (n < S.from) continue;
-        const pct = Math.round(n * S.perGeneral * 100);
-        const what = S.effect[k] === 'crit' ? `치명 ${pct}%` : `${SYN_LABEL[S.effect[k]]} +${pct}%`;
-        out += `<span class="chip synchip" title="${TEAM_NAME[t]} 필드의 ${k} 장수 ${n}명: 맵의 모든 유닛에 적용"><i>${k} 진영 보너스</i><b>${what}</b><small>${TEAM_NAME[t].slice(0, 1)} ${n}명</small></span>`;
-      }
-    return out;
-  };
+  // 진영 시너지 in effect (BALANCE.synergy.from+ generals of one kingdom on a player's field, 이순신 counting in every
+  // kingdom): every unit on the map gets it (mine too), so every player sees every active one, with whose field it
+  // comes from; a toast and a log line when one switches on or off
+  const SYN_WHAT: Record<string, string> = { atk: '공격력', speed: '공격 속도', skill: '스킬 쿨다운·발동률', crit: '치명타 확률' };
+  const synWhat = (a: ActiveSynergy) => `${SYN_WHAT[a.effect]} ${a.effect === 'crit' ? '' : '+'}${Math.round(a.value * 100)}%`;
+  const synergyChips = (s: Client['sim']) =>
+    activeSynergies(s)
+      .map(
+        (a) =>
+          `<span class="chip synchip" title="${TEAM_NAME[a.team]} 필드의 ${a.kingdom} 장수 ${a.n}명 (이순신 포함): 내 유닛을 포함한 맵의 모든 유닛에 ${synWhat(a)}${a.effect === 'crit' ? ` (${BALANCE.synergy.critMult}배)` : ''}"><i>✦ ${a.kingdom} 시너지 적용 중</i><b>${synWhat(a)}</b><small>${TEAM_NAME[a.team].slice(0, 1)} ${a.n}명</small></span>`,
+      )
+      .join('');
+  const synToast = el('div', 'syntoasts');
+  document.getElementById('stage')!.append(synToast);
+  let synSeen: Map<string, ActiveSynergy> | null = null; // team:kingdom -> the last refresh's active synergies
+  let synTick = 0;
+  function synergyNews(s: Client['sim']) {
+    const now = new Map(activeSynergies(s).map((a) => [`${a.team}:${a.kingdom}`, a]));
+    const fresh = !synSeen || s.tick < synTick || client.behind > 40; // a new game / catching up: no news
+    synTick = s.tick;
+    if (!fresh) {
+      const four = client.mode === 4;
+      const show = (text: string, on: boolean) => {
+        client.addLog(text, on ? 'good' : 'warn');
+        const t = el('div', `syntoast ${on ? 'on' : 'off'}`, text);
+        synToast.append(t);
+        setTimeout(() => t.remove(), 3200);
+      };
+      for (const [key, a] of now)
+        if (!synSeen!.has(key)) show(`✦ ${a.kingdom} 시너지 발동! 내 유닛 포함 모든 유닛 ${synWhat(a)} (${teamLabel(a.team, four)} ${a.kingdom} ${a.n}명)`, true);
+      for (const [key, a] of synSeen!) if (!now.has(key)) show(`${a.kingdom} 시너지 해제 (${teamLabel(a.team, four)})`, false);
+    }
+    synSeen = now;
+  }
   let lastCard = '';
   function refresh() {
     const s = client.sim;
@@ -713,6 +732,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const hpCls = hpFrac > 0.5 ? 'hpok' : hpFrac > 0.25 ? 'hpmid' : 'hplow';
     const paused = net ? net.paused : client.paused;
     const speed = net ? net.speed : client.speed;
+    synergyNews(s);
     chips.innerHTML =
       chip('라운드', `${s.round}/${BALANCE.rounds.total}`) +
       chip(isBossRound(s.round) && s.phase === 'running' ? '보스' : '시간', phase) +

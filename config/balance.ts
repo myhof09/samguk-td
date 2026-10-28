@@ -174,9 +174,10 @@ export const BALANCE = {
   // one kingdom add up. All four are worth about +N% damage:
   //   촉 공격력 +N% · 위 공격 속도 +N% · 오 스킬 쿨다운 N% 빠름 + 확률 스킬 발동률 x(1+N%) · 군웅 N% 확률로 치명타 x2
   synergy: {
-    from: 5,
+    from: 3,
     perGeneral: 0.01,
     kingdoms: ['위', '촉', '오', '군웅'],
+    anyKingdom: ['조선'], // 이순신: counts +1 in every kingdom's count
     effect: { 촉: 'atk', 위: 'speed', 오: 'skill', 군웅: 'crit' } as Record<string, 'atk' | 'speed' | 'skill' | 'crit'>,
     critMult: 2,
   },

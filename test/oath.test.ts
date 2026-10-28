@@ -79,7 +79,9 @@ describe('도원결의', () => {
       for (let i = 0; i < 2; i++) ev.push(...step(s));
       return (ev.find((x) => x.e === 'dmg' && x.enemy === e.id) as Extract<SimEvent, { e: 'dmg' }>).amount;
     };
-    expect(hit('g:유비', true) / hit('g:유비', false)).toBeCloseTo(1 + BALANCE.oath.atk, 3);
-    expect(hit('s:bow:0', true) / hit('s:bow:0', false)).toBeCloseTo(1, 9);
+    // the three are 촉: with them the 촉 synergy (3 generals) is on too, for every unit; the oath only for the three
+    const shu = 1 + BALANCE.synergy.from * BALANCE.synergy.perGeneral;
+    expect(hit('g:유비', true) / hit('g:유비', false)).toBeCloseTo((1 + BALANCE.oath.atk) * shu, 3);
+    expect(hit('s:bow:0', true) / hit('s:bow:0', false)).toBeCloseTo(shu, 3);
   });
 });

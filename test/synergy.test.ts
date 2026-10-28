@@ -1,8 +1,9 @@
-// 진영 시너지: 5+ generals of one kingdom on a player's field -> every unit on the map (both players) gets the
-// kingdom's bonus, N% (N = the count): 촉 attack, 위 attack speed, 오 skills, 군웅 crits. Two players' add up.
+// 진영 시너지: 3+ generals of one kingdom on a player's field (이순신 counts in every kingdom) -> every unit on the map
+// (both players) gets the kingdom's bonus, N% (N = the count): 촉 attack, 위 attack speed, 오 skills, 군웅 crits.
+// Two players' add up.
 import { describe, expect, it } from 'vitest';
 import { BALANCE, GENERALS } from '../config/balance';
-import { cellPos, cooldownTicks, createSim, GEO, getDef, kingdomCount, pointAt, step, synergy, type Enemy, type SimEvent, type SimState } from '../src/sim';
+import { activeSynergies, cellPos, cooldownTicks, createSim, GEO, getDef, kingdomCount, pointAt, step, synergy, type Enemy, type SimEvent, type SimState } from '../src/sim';
 
 const put = (s: SimState, name: string, cell: number, team: 0 | 1 = 0) =>
   s.units.push({ id: s.nextId++, team, def: `g:${name}`, cell, slot: -1, cooldown: 999, born: 0 });
@@ -16,10 +17,13 @@ describe('진영 시너지', () => {
     expect(getDef('g:조조').faction).toBe('위');
   });
 
-  it('nothing below 5; from 5 the kingdom effect at N%; both players add up; barracks do not count', () => {
+  it('nothing below 3; from 3 the kingdom effect at N%; both players add up; barracks do not count', () => {
     const s = createSim(1);
-    for (let i = 0; i < 4; i++) put(s, SHU[i], i);
+    for (let i = 0; i < 2; i++) put(s, SHU[i], i);
     expect(synergy(s).atk).toBe(0);
+    put(s, SHU[2], 2);
+    expect(synergy(s).atk).toBeCloseTo(0.03, 9);
+    put(s, SHU[3], 3);
     put(s, SHU[4], 4);
     expect(synergy(s).atk).toBeCloseTo(0.05, 9);
     for (let i = 0; i < 6; i++) put(s, WEI[i], i, 1); // the other player: 6 위
@@ -28,6 +32,20 @@ describe('진영 시너지', () => {
     expect(synergy(s).atk).toBeCloseTo(0.1, 9);
     s.units.push({ id: s.nextId++, team: 0, def: 'g:조조', cell: -1, slot: 0, cooldown: 0, born: 0 });
     expect(kingdomCount(s, 0, '위')).toBe(0);
+  });
+
+  it('이순신 counts +1 in every kingdom: 2 촉 + 이순신 = 촉 3 (on); 2 위 + 2 오 + 이순신: both on', () => {
+    const s = createSim(5);
+    put(s, '유비', 0);
+    put(s, '장비', 1);
+    expect(synergy(s).atk).toBe(0);
+    put(s, '이순신', 2);
+    expect(kingdomCount(s, 0, '촉')).toBe(3);
+    expect(synergy(s).atk).toBeCloseTo(0.03, 9);
+    const t = createSim(6);
+    for (const [i, n] of ['조조', '하후돈', '손권', '주유', '이순신'].entries()) put(t, n, i);
+    expect(activeSynergies(t).map((a) => [a.kingdom, a.n])).toEqual([['위', 3], ['오', 3]]);
+    expect(kingdomCount(t, 0, '조선')).toBe(1); // 조선 itself is no kingdom of the synergy
   });
 
   it('it reaches every unit on the map: a soldier of the other player hits 5% harder with my 5 촉', () => {

@@ -1030,10 +1030,16 @@ const OWN_MULT: Record<string, number> = {
   huaxiong: SK.huaxiong.base,
 };
 
-/** Generals of one kingdom on a team's field (center line included). */
+/** Generals of one kingdom on a team's field (center line included); 이순신 (조선) counts in every kingdom. */
 export function kingdomCount(s: SimState, team: TeamId, faction: string): number {
+  const any = BALANCE.synergy.anyKingdom;
+  const wild = BALANCE.synergy.kingdoms.includes(faction);
   let n = 0;
-  for (const o of s.units) if (o.team === team && o.cell >= 0 && unitDef(o).faction === faction) n++;
+  for (const o of s.units) {
+    if (o.team !== team || o.cell < 0) continue;
+    const f = unitDef(o).faction ?? '';
+    if (f === faction || (wild && any.includes(f))) n++;
+  }
   return n;
 }
 
@@ -1044,15 +1050,30 @@ export interface Synergy {
   crit: number; // 군웅: chance of a x critMult hit
 }
 
-/** 진영 시너지 in effect on the map: each player's kingdoms with BALANCE.synergy.from+ generals on the field (added up). */
-export function synergy(s: SimState): Synergy {
+/** One 진영 시너지 switched on: a player's field with BALANCE.synergy.from+ generals of a kingdom (이순신 included). */
+export interface ActiveSynergy {
+  team: TeamId;
+  kingdom: string;
+  n: number;
+  effect: keyof Synergy;
+  value: number; // n * perGeneral
+}
+
+export function activeSynergies(s: SimState): ActiveSynergy[] {
   const S = BALANCE.synergy;
-  const out: Synergy = { atk: 0, speed: 0, skill: 0, crit: 0 };
+  const out: ActiveSynergy[] = [];
   for (const team of teamIds(s))
-    for (const k of S.kingdoms) {
-      const n = kingdomCount(s, team, k);
-      if (n >= S.from) out[S.effect[k]] += n * S.perGeneral;
+    for (const kingdom of S.kingdoms) {
+      const n = kingdomCount(s, team, kingdom);
+      if (n >= S.from) out.push({ team, kingdom, n, effect: S.effect[kingdom], value: n * S.perGeneral });
     }
+  return out;
+}
+
+/** 진영 시너지 in effect on the map (every unit of every player): the active ones added up. */
+export function synergy(s: SimState): Synergy {
+  const out: Synergy = { atk: 0, speed: 0, skill: 0, crit: 0 };
+  for (const a of activeSynergies(s)) out[a.effect] += a.value;
   return out;
 }
 

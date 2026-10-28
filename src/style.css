@@ -1947,3 +1947,10 @@ body.on-title #hud, body.on-title .chatpanel { display: none; }
   100% { opacity: 0; translate: var(--drift) 760px; rotate: var(--spin); }
 }
 @keyframes oath-toast { 0% { opacity: 0; margin-top: -8px; } 10% { opacity: 1; margin-top: 0; } 85% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 진영 시너지 switched on / off (src/game/ui.ts): a toast over the board, never blocks clicks */
+.syntoasts { position: absolute; top: 150px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; z-index: 41; }
+.syntoast { padding: 6px 16px; border-radius: 16px; font-size: 15px; font-weight: bold; white-space: nowrap; animation: oath-toast 3200ms ease both; }
+.syntoast.on { background: rgba(48, 36, 6, 0.92); border: 1.5px solid #ffd54f; color: #ffe9a0; box-shadow: 0 0 14px rgba(255, 213, 79, 0.45); }
+.syntoast.off { background: rgba(30, 30, 34, 0.88); border: 1.5px solid #888; color: #ccc; }
+.chip.synchip { box-shadow: 0 0 6px rgba(255, 213, 79, 0.55); } /* the top bar is rebuilt every second: no animation */
