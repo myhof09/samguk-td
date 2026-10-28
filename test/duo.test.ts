@@ -47,9 +47,9 @@ describe('2인용 rules', () => {
     }
   });
 
-  it('round 22 wave: 2-player clumps x1.5 HP, 4-player plain', () => {
+  it('round 22 wave: 2-player clumps x1.5 HP, 4-player x coop4.hpMult', () => {
     expect(waveDensity(22)).toBeGreaterThan(1);
-    for (const [mode, k] of [[2, 1.5], [4, 1]] as const) {
+    for (const [mode, k] of [[2, 1.5], [4, BALANCE.coop4.hpMult]] as const) {
       const clumps = clumpHp(nextWave(mode, 22));
       expect(clumps.length).toBeGreaterThan(0);
       for (const c of clumps) expect(c.hp).toBe(Math.round(enemyMaxHp(22, c.tier as 'normal') * k));

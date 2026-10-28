@@ -867,7 +867,8 @@ function buildWave(s: SimState, round: number, main: Category): Spawn[] {
     tier,
     category,
     at,
-    hp: s.mode !== 4 && tier !== 'boss' ? Math.round(enemyMaxHp(round, tier) * duoHpMult(round)) : enemyMaxHp(round, tier), // 2-player: x duoHpMult
+    // 2-player: x duoHpMult (not bosses); 4-player: x coop4.hpMult (bosses too; their bossHpMult on top at spawn)
+    hp: s.mode === 4 ? Math.round(enemyMaxHp(round, tier) * BALANCE.coop4.hpMult) : tier !== 'boss' ? Math.round(enemyMaxHp(round, tier) * duoHpMult(round)) : enemyMaxHp(round, tier),
     coins: BALANCE.enemies.killCoins[tier],
     leak: BALANCE.castle.damageByEnemyTier[tier],
     share: 0,
