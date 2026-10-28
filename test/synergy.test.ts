@@ -1,6 +1,6 @@
 // 진영 시너지: 3+ generals of one kingdom on a player's field (이순신 counts in every kingdom) -> every unit on the map
 // (both players) gets the kingdom's bonus, N% (N = the count): 촉 attack, 위 attack speed, 오 skills, 군웅 crits.
-// Two players' add up.
+// The same kingdom on two players' fields: only the higher count applies.
 import { describe, expect, it } from 'vitest';
 import { BALANCE, GENERALS } from '../config/balance';
 import { activeSynergies, cellPos, cooldownTicks, createSim, GEO, getDef, kingdomCount, pointAt, step, synergy, type Enemy, type SimEvent, type SimState } from '../src/sim';
@@ -17,7 +17,7 @@ describe('진영 시너지', () => {
     expect(getDef('g:조조').faction).toBe('위');
   });
 
-  it('nothing below 3; from 3 the kingdom effect at N%; both players add up; barracks do not count', () => {
+  it('nothing below 3; from 3 the kingdom effect at N%; the same kingdom twice: the higher only; barracks do not count', () => {
     const s = createSim(1);
     for (let i = 0; i < 2; i++) put(s, SHU[i], i);
     expect(synergy(s).atk).toBe(0);
@@ -28,8 +28,12 @@ describe('진영 시너지', () => {
     expect(synergy(s).atk).toBeCloseTo(0.05, 9);
     for (let i = 0; i < 6; i++) put(s, WEI[i], i, 1); // the other player: 6 위
     expect(synergy(s)).toEqual({ atk: expect.closeTo(0.05, 9), speed: expect.closeTo(0.06, 9), skill: 0, crit: 0 });
-    for (let i = 0; i < 5; i++) put(s, SHU[i], 10 + i, 1); // 5 촉 on the other field too: adds up
-    expect(synergy(s).atk).toBeCloseTo(0.1, 9);
+    for (let i = 0; i < 4; i++) put(s, SHU[i], 10 + i, 1); // 4 촉 on the other field: mine (5) is higher, 5% only
+    expect(synergy(s).atk).toBeCloseTo(0.05, 9);
+    put(s, SHU[4], 14, 1);
+    put(s, SHU[5], 15, 1); // the other field now 6 촉: 6% (not 5 + 6)
+    expect(synergy(s).atk).toBeCloseTo(0.06, 9);
+    expect(activeSynergies(s).map((a) => [a.kingdom, a.team, a.n])).toEqual([['위', 1, 6], ['촉', 1, 6]]);
     s.units.push({ id: s.nextId++, team: 0, def: 'g:조조', cell: -1, slot: 0, cooldown: 0, born: 0 });
     expect(kingdomCount(s, 0, '위')).toBe(0);
   });

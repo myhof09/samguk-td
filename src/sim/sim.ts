@@ -1059,18 +1059,25 @@ export interface ActiveSynergy {
   value: number; // n * perGeneral
 }
 
+/**
+ * The 진영 시너지 in effect, one per kingdom: when several players' fields switch the same kingdom on, only the
+ * highest count applies (ties: the lower team). Kingdom order of BALANCE.synergy.kingdoms.
+ */
 export function activeSynergies(s: SimState): ActiveSynergy[] {
   const S = BALANCE.synergy;
   const out: ActiveSynergy[] = [];
-  for (const team of teamIds(s))
-    for (const kingdom of S.kingdoms) {
+  for (const kingdom of S.kingdoms) {
+    let best: ActiveSynergy | undefined;
+    for (const team of teamIds(s)) {
       const n = kingdomCount(s, team, kingdom);
-      if (n >= S.from) out.push({ team, kingdom, n, effect: S.effect[kingdom], value: n * S.perGeneral });
+      if (n >= S.from && (!best || n > best.n)) best = { team, kingdom, n, effect: S.effect[kingdom], value: n * S.perGeneral };
     }
+    if (best) out.push(best);
+  }
   return out;
 }
 
-/** 진영 시너지 in effect on the map (every unit of every player): the active ones added up. */
+/** 진영 시너지 in effect on the map (every unit of every player): each kingdom's highest, the kingdoms added up. */
 export function synergy(s: SimState): Synergy {
   const out: Synergy = { atk: 0, speed: 0, skill: 0, crit: 0 };
   for (const a of activeSynergies(s)) out[a.effect] += a.value;

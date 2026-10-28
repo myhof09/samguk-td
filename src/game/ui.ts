@@ -676,10 +676,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       .join('');
   const synToast = el('div', 'syntoasts');
   document.getElementById('stage')!.append(synToast);
-  let synSeen: Map<string, ActiveSynergy> | null = null; // team:kingdom -> the last refresh's active synergies
+  let synSeen: Map<string, ActiveSynergy> | null = null; // kingdom -> the last refresh's synergy in effect
   let synTick = 0;
   function synergyNews(s: Client['sim']) {
-    const now = new Map(activeSynergies(s).map((a) => [`${a.team}:${a.kingdom}`, a]));
+    const now = new Map(activeSynergies(s).map((a) => [a.kingdom, a]));
     const fresh = !synSeen || s.tick < synTick || client.behind > 40; // a new game / catching up: no news
     synTick = s.tick;
     if (!fresh) {
@@ -692,7 +692,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       };
       for (const [key, a] of now)
         if (!synSeen!.has(key)) show(`✦ ${a.kingdom} 시너지 발동! 내 유닛 포함 모든 유닛 ${synWhat(a)} (${teamLabel(a.team, four)} ${a.kingdom} ${a.n}명)`, true);
-      for (const [key, a] of synSeen!) if (!now.has(key)) show(`${a.kingdom} 시너지 해제 (${teamLabel(a.team, four)})`, false);
+      for (const [key, a] of synSeen!) if (!now.has(key)) show(`${a.kingdom} 시너지 해제`, false);
     }
     synSeen = now;
   }
