@@ -121,6 +121,8 @@ SOUNDS = {
     "rev_ancient": lambda: mix(layer("oga/drums/horde_war_drums_by_william_hector.wav", loud=0.9, pitch=0.75), layer(SW + "impactPunch_heavy_001.ogg", pitch=0.5), layer("oga/sfx100/gong_02.ogg", pitch=0.7, delay=0.25, gain=0.9), fade=0.8),
     "warn": lambda: mix(layer(UI + "error_004.ogg"), layer(UI + "error_004.ogg", delay=0.16), peak=0.8),
     # 강동의 호랑이 card: a big roar (pitched down = a bigger beast), a second roar under it, a war-drum hit
+    # 오호대장군 card: war drums and galloping hooves (no CC0 neigh here yet)
+    "five_charge": lambda: mix(layer("oga/drums/horde_war_drums_by_william_hector.wav", loud=1.6, pitch=0.85, gain=0.9), layer("oga/trot/Trot.ogg", loud=1.6, pitch=1.15, gain=0.8, delay=0.1), fade=0.6),
     "tiger_roar": lambda: mix(layer("oga/rpg80/creature_roar_03.ogg", pitch=0.72), layer("oga/rpg80/creature_roar_02.ogg", pitch=0.6, gain=0.5, delay=0.12), layer("oga/drums/horde_war_drums_by_william_hector.wav", loud=0.5, pitch=0.8, gain=0.6), fade=0.5),
 }
 

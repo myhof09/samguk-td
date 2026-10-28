@@ -145,6 +145,7 @@ export interface SimState {
   oath?: number[]; // 도원결의 per team: 0 = never yet, 1 = on now, 2 = was on (absent until it first happens)
   guard?: number[]; // 악래와 호치 per team, the same way
   tiger?: number[]; // 강동의 호랑이 per team, the same way
+  five?: number[]; // 오호대장군 per team, the same way
   kills: number[];
   leaks: number;
   // team damage meter: HP actually removed by each team's units (basic hits, skills, burning), per game and
@@ -204,7 +205,8 @@ export type SimEvent =
   | { e: 'reward'; team: TeamId; def: string; round: number; waiting: boolean } // boss reward (waiting: 보상 보관함)
   | { e: 'oath'; team: TeamId; first: boolean } // 도원결의 turned on (first: the first time in this game for that player)
   | { e: 'guard'; team: TeamId; first: boolean } // 악래와 호치 turned on (the same)
-  | { e: 'tiger'; team: TeamId; first: boolean }; // 강동의 호랑이 turned on (the same)
+  | { e: 'tiger'; team: TeamId; first: boolean } // 강동의 호랑이 turned on (the same)
+  | { e: 'five'; team: TeamId; first: boolean }; // 오호대장군 turned on (the same)
 
 export const GEO: MapGeo = buildMap();
 /** The 4-player co-op map (src/map4/geo4.ts) as a MapGeo. */
@@ -331,6 +333,11 @@ export function refundValue(s: SimState, team: TeamId, group: number): number {
 export function unitRange(def: UnitDef): number {
   const extra = def.skill === 'huangzhong' ? BALANCE.skills.huangzhong.range : def.skill === 'yanyan' ? BALANCE.skills.yanyan.range : 0;
   return BALANCE.units.byCategory[def.category].range + extra;
+}
+
+/** A unit's attack range now (오호대장군: 마초 longer). */
+export function unitRangeOf(s: SimState, u: Unit, def = unitDef(u)): number {
+  return unitRange(def) * (1 + fiveBuff(s, u, BALANCE.five.range));
 }
 
 export function unitAttack(s: SimState, u: Unit, def = unitDef(u)): number {
@@ -1019,10 +1026,23 @@ export function tigerOn(s: SimState, u: Unit): boolean {
   return u.cell >= 0 && s.tiger?.[u.team] === 1 && BALANCE.tiger.generals.includes(unitDef(u).skill ?? '');
 }
 
-/** Turn 도원결의, 악래와 호치 and 강동의 호랑이 on / off per team after the field changed (commands). The state keys
- *  stay absent until one first happens (older replays hash the same). */
+/** 오호대장군: 관우, 장비, 조운, 마초 and 황충 all on the team's field (any tier, center line included). */
+export const fiveTrio = (s: SimState, team: TeamId) => trioOnField(s, team, BALANCE.five.generals);
+
+/** 오호대장군 in effect for this unit (one of the five, on the field, while it is on). */
+export function fiveOn(s: SimState, u: Unit): boolean {
+  return u.cell >= 0 && s.five?.[u.team] === 1 && BALANCE.five.generals.includes(unitDef(u).skill ?? '');
+}
+
+/** This unit's own 오호대장군 buff from one of the BALANCE.five tables (0 when off or not his). */
+export function fiveBuff(s: SimState, u: Unit, table: Record<string, number>): number {
+  return fiveOn(s, u) ? (table[unitDef(u).skill ?? ''] ?? 0) : 0;
+}
+
+/** Turn 도원결의, 악래와 호치, 강동의 호랑이 and 오호대장군 on / off per team after the field changed (commands). The
+ *  state keys stay absent until one first happens (older replays hash the same). */
 function updateTrios(s: SimState, ev: SimEvent[]) {
-  for (const [key, has] of [['oath', oathTrio], ['guard', guardTrio], ['tiger', tigerTrio]] as const) {
+  for (const [key, has] of [['oath', oathTrio], ['guard', guardTrio], ['tiger', tigerTrio], ['five', fiveTrio]] as const) {
     for (const team of teamIds(s)) {
       const on = has(s, team);
       const was = s[key]?.[team] ?? 0;
@@ -1144,6 +1164,7 @@ function hitBase(s: SimState, u: Unit, def: UnitDef): number {
   if (def.category === 'bow' && sunquanZone(s, u)) m *= 1 + SK.sunquan.bowBonus;
   m *= 1 + synergy(s).atk; // 촉
   if (oathOn(s, u)) m *= 1 + BALANCE.oath.atk; // 도원결의
+  m *= 1 + fiveBuff(s, u, BALANCE.five.atk); // 오호대장군 (관우)
   return unitAttack(s, u, def) * m;
 }
 
@@ -1532,7 +1553,7 @@ function coneHits(s: SimState, area: Area, x: number, y: number, t: Enemy, r: nu
 
 function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
   const pos = cellPos(geoOf(s), u.team, u.cell);
-  const range = unitRange(def);
+  const range = unitRangeOf(s, u, def); // (오호대장군: 마초 longer)
   const area = unitArea(u); // zone units shoot only their own loop, center units only the corridor
   const inRange = enemiesNear(s, area, pos.x, pos.y, range);
   if (!inRange.length) return;
@@ -1542,12 +1563,14 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
   if (xunyuNear(s, u)) u.cooldown = Math.max(1, Math.round(u.cooldown / (1 + SK.xunyu.haste))); // 순욱
   const syn = synergy(s);
   if (syn.speed) u.cooldown = Math.max(1, Math.round(u.cooldown / (1 + syn.speed))); // 위
-  // 악래와 호치: exactly x(1 + speed) attacks: the cooldown in whole ticks, the rounding made up for in this hit's damage
+  // 악래와 호치 / 오호대장군 (조운, 황충): exactly x(1 + haste) attacks: the cooldown in whole ticks, the rounding made up
+  // for in this hit's damage
   let rate = 1;
-  if (guardOn(s, u)) {
+  const haste = (guardOn(s, u) ? BALANCE.guard.speed : 0) + fiveBuff(s, u, BALANCE.five.speed);
+  if (haste) {
     const c0 = u.cooldown;
-    u.cooldown = Math.max(1, Math.round(c0 / (1 + BALANCE.guard.speed)));
-    rate = ((1 + BALANCE.guard.speed) * u.cooldown) / c0;
+    u.cooldown = Math.max(1, Math.round(c0 / (1 + haste)));
+    rate = ((1 + haste) * u.cooldown) / c0;
   }
   const base = hitBase(s, u, def) * rate;
   ev.push({ e: 'shot', unit: u.id, enemy: target.id, x0: pos.x, y0: pos.y, x1: target.x, y1: target.y, category: def.category });
@@ -1620,8 +1643,8 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
   }
   const alive = new Set(victims.filter(([e]) => e.hp > 0).map(([e]) => e));
   const firstHit = def.skill === 'madai' && !(target.hitBy ?? []).includes(u.id);
-  // 군웅 synergy + 강동의 호랑이 (added); no roll at 0 (games without either draw the same random numbers as before)
-  const critChance = syn.crit + (tigerOn(s, u) ? BALANCE.tiger.crit : 0);
+  // 군웅 synergy + 강동의 호랑이 + 오호대장군 (장비), added; no roll at 0 (games without any draw the same random numbers)
+  const critChance = syn.crit + (tigerOn(s, u) ? BALANCE.tiger.crit : 0) + fiveBuff(s, u, BALANCE.five.crit);
   if (!crit && critChance > 0 && rand(s) < critChance) {
     crit = true;
     main *= BALANCE.synergy.critMult;

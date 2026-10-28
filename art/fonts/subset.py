@@ -25,9 +25,9 @@ KOREAN = (
     # start screen, 대기실, notices, the rotate hint
     "출진할 방을 고르세요 방 · 인 대전 협동 서버 패치 중 새 버전이 나왔어요 화면을 가로로 돌려 주세요"
     # event cards (src/game/guardfx.ts)
-    "악래와 호치! 강동의 호랑이"
+    "악래와 호치! 강동의 호랑이 오호대장군"
 )  # digits stay in the UI font (the brush 2 reads like 오)
-HANJA = "三國志"
+HANJA = "三國志五虎大將軍"  # the title, the 오호대장군 card
 
 
 def korean_source():

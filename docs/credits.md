@@ -142,3 +142,10 @@ changes allowed, the font file itself not sold, the source credited (출처표�
 listings. The user downloaded the font from the official page (usage agreement and survey) on 2026-10-27; the
 Windows TTF is the source of the subset. "랜덤타워디펜스" is in the normal UI font. Nanum Brush Script, the stand-in
 before the KCC font arrived, is no longer used.
+
+## Event card art
+
+| Card | Made from | Notes |
+|---|---|---|
+| 도원결의, 악래와 호치, 강동의 호랑이 | FLUX (shared ComfyUI), words only; `art/tools/genevent.py` | the red seals drawn in code (KCC안중근체 / Yuji Boku) |
+| 오호대장군 | five paintings of 황충, 조운, 관우, 장비, 마초 supplied by the user (`art/ref/five/`), cut out and set side by side by `art/tools/five_card.py` | the user said on 2026-10-28 that these paintings may be used ("이거 그대로 쓰라고 괜찮아"); the artist is not named in the files. The 五虎大將 seal is drawn in code (Yuji Boku) |

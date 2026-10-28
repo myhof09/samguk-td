@@ -7,6 +7,7 @@ import ART from '../../art/events/도원결의.png?url';
 import { BALANCE } from '../../config/balance';
 import type { SimEvent } from '../sim';
 import { audio } from './audio';
+import { queueCard } from './cardqueue';
 import type { Client } from './client';
 import { TEAM_NAME } from './teams';
 
@@ -24,7 +25,7 @@ export function mountOathFx(client: Client, stage: HTMLElement) {
     for (const e of ev) {
       if (e.e !== 'oath') continue;
       const mine = !client.spectating && e.team === client.team;
-      if (mine && e.first) big();
+      if (mine && e.first) queueCard(SHOW_MS, big);
       else toast(mine ? `도원결의! 유비·관우·장비 공격력 +${pct}%` : `${nameOf(e.team)} 도원결의!`);
     }
   });

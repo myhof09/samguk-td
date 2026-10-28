@@ -155,5 +155,21 @@ export const TIGER_SCENARIO = `
   }
   return sim.hashState(s) + ' tiger ' + s.tiger.join(',');`;
 
+// 오호대장군: 관우 장비 조운 마초 황충 (+ 유비: 도원결의 on too) by the road; 황충 sold at tick 300 (off), back at 600 (on)
+export const FIVE_SCENARIO = `
+  const s = sim.createSim(2190);
+  for (const [def, cell] of [['g:관우', 0], ['g:장비', 1], ['g:조운', 2], ['g:마초', 3], ['g:황충', 7], ['g:유비', 8]]) s.units.push({ id: s.nextId++, team: 0, def, cell, slot: -1, cooldown: 0, born: 0 });
+  const cats = ['sword', 'spear', 'cavalry', 'bow', 'strategist'];
+  for (let i = 0; i < 900; i++) {
+    if (i % 12 === 0) {
+      const p = sim.pointAt(sim.GEO.paths[0], 0);
+      s.enemies.push({ id: s.nextId++, side: 0, tier: i % 60 === 0 ? 'elite' : 'normal', category: cats[i % 5], faction: 0, hp: 5e8, maxHp: 5e8, dist: 0, x: p.x, y: p.y, area: p.area, slowTicks: 0, slow: 0 });
+    }
+    const cmds = i === 300 ? [{ t: 'sell', seat: 1, unit: s.units.find((u) => u.def === 'g:황충').id }] : [];
+    if (i === 600) s.units.push({ id: s.nextId++, team: 0, def: 'g:황충', cell: 9, slot: -1, cooldown: 0, born: 0 });
+    sim.step(s, cmds);
+  }
+  return sim.hashState(s) + ' five ' + s.five.join(',') + ' oath ' + s.oath.join(',');`;
+
 const sim = { createSim, step, hashState, pointAt, GEO };
-for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO, NEW22_SCENARIO, COOP4_SCENARIO, OATH_SCENARIO, GUARD_SCENARIO, TIGER_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));
+for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO, NEW22_SCENARIO, COOP4_SCENARIO, OATH_SCENARIO, GUARD_SCENARIO, TIGER_SCENARIO, FIVE_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));

@@ -317,6 +317,18 @@ export const BALANCE = {
   // synergy's chance; 손책's 소패왕 proc as before)
   tiger: { generals: ['sunjian', 'sunce', 'sunquan'], crit: 0.05 },
 
+  // 오호대장군(五虎大將軍) (2-player and 4-player): 관우, 장비, 조운, 마초 and 황충 on one player's field (any tier, center
+  // line included) at once: each of the five gets his own buff while all five stay (on top of 도원결의 for 관우 / 장비):
+  // atk = attack damage, crit = critical-hit chance (the 군웅 crit, added), speed = attack speed (exact, as 악래와 호치),
+  // range = attack range
+  five: {
+    generals: ['guanyu', 'zhangfei', 'zhaoyun', 'machao', 'huangzhong'],
+    atk: { guanyu: 0.09 } as Record<string, number>,
+    crit: { zhangfei: 0.15 } as Record<string, number>,
+    speed: { zhaoyun: 0.15, huangzhong: 0.2 } as Record<string, number>,
+    range: { machao: 0.2 } as Record<string, number>,
+  },
+
   // the 4-player co-op map (src/map4): each zone's wave = the full 2-player per-side wave (waveShare 1: same counts, HP,
   // tier chances, clumps); boss rounds: one boss per zone (4), each 50% of the 2-player boss's HP, walking its zone's
   // 1.5 laps then the shared road (castle damage 60 each), its player's reward; each player's round income: allowance (2-player: rounds.allowanceBase)

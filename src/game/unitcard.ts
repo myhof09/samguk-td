@@ -4,7 +4,7 @@
 // without a portrait falls back to the pixel sprite).
 
 import { BALANCE, CATEGORIES, LOOK, type Category } from '../../config/balance';
-import { counterIndex, cooldownTicks, getDef, guardOn, isCenterCell, kingdomCount, oathOn, tigerOn, TPS, unitAttack, unitRange, type SimState, type Unit, type UnitDef } from '../sim';
+import { counterIndex, cooldownTicks, fiveOn, getDef, guardOn, isCenterCell, kingdomCount, oathOn, tigerOn, unitRangeOf, TPS, unitAttack, type SimState, type Unit, type UnitDef } from '../sim';
 import { GENERAL_INFO } from './generalInfo';
 import { fmtDmg } from './records-ui';
 import { CATEGORY_KO, TIER_KO } from './scene';
@@ -51,34 +51,35 @@ function synergyRow(s: SimState, u: Unit, d: UnitDef): string {
   return `<div class="usyn ${on ? 'on' : ''}">${esc(d.faction)} 시너지: 필드 ${n}명${on ? ` → 적용 중, 맵 전체 ${what}` : ` (${S.from}명부터)`}</div>`;
 }
 
-/** 도원결의 line of 유비, 관우, 장비: on (all three on this player's field) or how many of them are there. */
-function oathRow(s: SimState, u: Unit, d: UnitDef): string {
+/** The general's own 오호대장군 buff, in words. */
+export function fiveBuffText(skill: string): string {
+  const F = BALANCE.five;
+  const pct = (v: number) => `+${Math.round(v * 100)}%`;
+  if (F.atk[skill]) return `공격력 ${pct(F.atk[skill])}`;
+  if (F.crit[skill]) return `치명타 확률 ${pct(F.crit[skill])}`;
+  if (F.speed[skill]) return `공격 속도 ${pct(F.speed[skill])}`;
+  if (F.range[skill]) return `사거리 ${pct(F.range[skill])}`;
+  return '';
+}
+
+/** The trio / five events a general belongs to: one line, on or how many are there (관우 and 장비: two in one line). */
+function eventRow(s: SimState, u: Unit, d: UnitDef): string {
+  const skill = d.skill ?? '';
+  const here = (gens: string[]) => gens.filter((g) => s.units.some((o) => o.team === u.team && o.cell >= 0 && getDef(o.def).skill === g)).length;
+  const pct = (v: number) => Math.round(v * 100);
+  const parts: { on: boolean; text: string }[] = [];
   const O = BALANCE.oath;
-  if (!d.skill || !O.generals.includes(d.skill)) return '';
-  const pct = Math.round(O.atk * 100);
-  if (oathOn(s, u)) return `<div class="usyn oath on">❀ 도원결의: 유비·관우·장비 공격력 +${pct}%</div>`;
-  const here = O.generals.filter((g) => s.units.some((o) => o.team === u.team && o.cell >= 0 && getDef(o.def).skill === g)).length;
-  return `<div class="usyn oath">도원결의: 유비·관우·장비가 한 필드에 모이면 셋의 공격력 +${pct}% (${here}/3)</div>`;
-}
-
-/** 악래와 호치 line of 조조, 전위, 허저: on (all three on this player's field) or how many of them are there. */
-function guardRow(s: SimState, u: Unit, d: UnitDef): string {
+  if (O.generals.includes(skill)) parts.push(oathOn(s, u) ? { on: true, text: `❀ 도원결의: 공격력 +${pct(O.atk)}%` } : { on: false, text: `도원결의 ${here(O.generals)}/3` });
   const G = BALANCE.guard;
-  if (!d.skill || !G.generals.includes(d.skill)) return '';
-  const pct = Math.round(G.speed * 100);
-  if (guardOn(s, u)) return `<div class="usyn guard on">⚔ 악래와 호치: 공격 속도 +${pct}%</div>`;
-  const here = G.generals.filter((g) => s.units.some((o) => o.team === u.team && o.cell >= 0 && getDef(o.def).skill === g)).length;
-  return `<div class="usyn guard">악래와 호치 ${here}/3 (조조·전위·허저 모이면 공격 속도 +${pct}%)</div>`;
-}
-
-/** 강동의 호랑이 line of 손견, 손책, 손권: on (all three on this player's field) or how many of them are there. */
-function tigerRow(s: SimState, u: Unit, d: UnitDef): string {
+  if (G.generals.includes(skill)) parts.push(guardOn(s, u) ? { on: true, text: `⚔ 악래와 호치: 공격 속도 +${pct(G.speed)}%` } : { on: false, text: `악래와 호치 ${here(G.generals)}/3 (조조·전위·허저 모이면 공격 속도 +${pct(G.speed)}%)` });
   const T = BALANCE.tiger;
-  if (!d.skill || !T.generals.includes(d.skill)) return '';
-  const pct = Math.round(T.crit * 100);
-  if (tigerOn(s, u)) return `<div class="usyn tiger on">🐯 강동의 호랑이: 치명타 확률 +${pct}%</div>`;
-  const here = T.generals.filter((g) => s.units.some((o) => o.team === u.team && o.cell >= 0 && getDef(o.def).skill === g)).length;
-  return `<div class="usyn tiger">강동의 호랑이 ${here}/3 (손견·손책·손권 모이면 치명타 확률 +${pct}%)</div>`;
+  if (T.generals.includes(skill)) parts.push(tigerOn(s, u) ? { on: true, text: `🐯 강동의 호랑이: 치명타 확률 +${pct(T.crit)}%` } : { on: false, text: `강동의 호랑이 ${here(T.generals)}/3 (손견·손책·손권 모이면 치명타 확률 +${pct(T.crit)}%)` });
+  const F = BALANCE.five;
+  if (F.generals.includes(skill)) parts.push(fiveOn(s, u) ? { on: true, text: `五 오호대장군: ${fiveBuffText(skill)}` } : { on: false, text: `오호대장군 ${here(F.generals)}/5 (${fiveBuffText(skill)})` });
+  if (!parts.length) return '';
+  // the events that are on first; a lone event that is off keeps its longer hint
+  parts.sort((a, b) => Number(b.on) - Number(a.on));
+  return `<div class="usyn ev ${parts.some((p) => p.on) ? 'on' : ''}">${parts.map((p) => p.text).join(' · ')}</div>`;
 }
 
 /** ★ per tier (일반 1 … 전설 5), 고대 = crown. */
@@ -123,10 +124,8 @@ export function unitCardHtml(s: SimState, u: Unit, opt: { mergeable: number; loc
     `<div class="ustats">` +
     row(ICON.attack, '공격력', fmtDmg(Math.round(unitAttack(s, u, d)))) +
     synergyRow(s, u, d) +
-    oathRow(s, u, d) +
-    guardRow(s, u, d) +
-    tigerRow(s, u, d) +
-    row(ICON.range, '사거리', String(unitRange(d))) +
+    eventRow(s, u, d) +
+    row(ICON.range, '사거리', String(+unitRangeOf(s, u, d).toFixed(2))) +
     row(ICON.speed, '공격 간격', `${(cooldownTicks(d) / TPS).toFixed(2)}초`) +
     `</div>` +
     `<div class="ucounter">유리: ${catSpan(cnt.good)} <b class="up2">+${pctOf(1)}%</b> · 불리: ${catSpan(cnt.bad)} <b class="down2">${pctOf(4)}%</b>` +

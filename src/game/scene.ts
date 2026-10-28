@@ -25,17 +25,19 @@ import {
   getDef,
   mergeCandidates,
   mergeTwins,
+  fiveOn,
   guardOn,
   oathOn,
   tigerOn,
+  unitRangeOf,
   pointAt,
   unitAtCell,
-  unitRange,
   type SimEvent,
   type Enemy,
   type Unit,
 } from '../sim';
 import type { Client } from './client';
+import { fiveBuffText } from './unitcard';
 import { MapArt, PX_OVAL } from './mapart';
 import { MapArt4, TEAM4 } from '../map4/art4';
 import { MAP4 } from '../map4/geo4';
@@ -161,6 +163,22 @@ function tigerMark(g: Phaser.GameObjects.Graphics, x: number, y: number, now: nu
   g.strokeCircle(x, y, 6.5);
   g.lineStyle(1.4, 0xffc860, a);
   for (const dx of [-2.6, 0, 2.6]) g.lineBetween(x + dx - 1.2, y - 3.6, x + dx + 1.2, y + 3.6);
+}
+
+/** Five gold dots on a ring around a red dot (오호대장군 buff on 관우, 장비, 조운, 마초, 황충), a slow breath. */
+function fiveMark(g: Phaser.GameObjects.Graphics, x: number, y: number, now: number) {
+  const a = 0.8 + 0.2 * Math.sin(now / 350);
+  g.fillStyle(0x15100c, 0.85);
+  g.fillCircle(x, y, 6.5);
+  g.lineStyle(1.2, 0xffd34d, a);
+  g.strokeCircle(x, y, 6.5);
+  g.fillStyle(0xffd34d, a);
+  for (let i = 0; i < 5; i++) {
+    const t = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+    g.fillCircle(x + Math.cos(t) * 3.6, y + Math.sin(t) * 3.6, 1.2);
+  }
+  g.fillStyle(0xc4362a, 1);
+  g.fillCircle(x, y, 1.3);
 }
 
 /** Small crown (generals' tier mark). */
@@ -474,7 +492,9 @@ export class GameScene extends Phaser.Scene {
         (u && guardOn(this.client.sim, u) ? `
 ⚔ 악래와 호치: 조조·전위·허저가 한 필드에 모여 공격 속도 +${Math.round(BALANCE.guard.speed * 100)}%` : '') +
         (u && tigerOn(this.client.sim, u) ? `
-🐯 강동의 호랑이: 손견·손책·손권이 한 필드에 모여 치명타 확률 +${Math.round(BALANCE.tiger.crit * 100)}%` : ''),
+🐯 강동의 호랑이: 손견·손책·손권이 한 필드에 모여 치명타 확률 +${Math.round(BALANCE.tiger.crit * 100)}%` : '') +
+        (u && fiveOn(this.client.sim, u) ? `
+五 오호대장군: 다섯 장수가 한 필드에 모여 ${def.name} ${fiveBuffText(def.skill ?? '')}` : ''),
     );
     const w = Math.max(head.width, body.width) + 16;
     const h = 24 + body.height + 8;
@@ -1118,8 +1138,8 @@ export class GameScene extends Phaser.Scene {
       if (u === sel && u.cell >= 0) {
         g.lineStyle(1, 0xffffff, 0.5);
         g.fillStyle(0xffffff, 0.06);
-        g.fillCircle(x, y, unitRange(def) * T);
-        g.strokeCircle(x, y, unitRange(def) * T);
+        g.fillCircle(x, y, unitRangeOf(c.sim, u, def) * T); // (오호대장군: 마초 longer)
+        g.strokeCircle(x, y, unitRangeOf(c.sim, u, def) * T);
       }
       const tier = def.tier;
       const box = UNIT_FILL * T; // footprint, always inside the cell
@@ -1279,6 +1299,7 @@ export class GameScene extends Phaser.Scene {
       if (oathOn(c.sim, u)) blossom(marks, left + T - 2 - 7, top + T - 2 - 7, now); // 도원결의 (bottom-right)
       if (guardOn(c.sim, u)) guardMark(marks, left + T - 2 - 7, top + T - 2 - 7, now); // 악래와 호치 (the same spot: never both)
       if (tigerOn(c.sim, u)) tigerMark(marks, left + T - 2 - 7, top + T - 2 - 7, now); // 강동의 호랑이 (the same spot)
+      if (fiveOn(c.sim, u)) fiveMark(marks, left + T - 2 - 7 - (oathOn(c.sim, u) ? 14 : 0), top + T - 2 - 7, now); // 오호대장군 (beside 도원결의)
       // category icon (top-right)
       categoryIcon(marks, def.category, left + T - 2 - 7, top + 7, LOOK.categoryColor[def.category]);
     }
