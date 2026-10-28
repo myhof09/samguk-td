@@ -4,7 +4,7 @@
 // without a portrait falls back to the pixel sprite).
 
 import { BALANCE, CATEGORIES, LOOK, type Category } from '../../config/balance';
-import { counterIndex, cooldownTicks, getDef, isCenterCell, kingdomCount, TPS, unitAttack, unitRange, type SimState, type Unit, type UnitDef } from '../sim';
+import { counterIndex, cooldownTicks, getDef, isCenterCell, kingdomCount, oathOn, TPS, unitAttack, unitRange, type SimState, type Unit, type UnitDef } from '../sim';
 import { GENERAL_INFO } from './generalInfo';
 import { fmtDmg } from './records-ui';
 import { CATEGORY_KO, TIER_KO } from './scene';
@@ -50,6 +50,16 @@ function synergyRow(s: SimState, u: Unit, d: UnitDef): string {
   return `<div class="usyn ${on ? 'on' : ''}">${esc(d.faction)} 시너지: 필드 ${n}명${on ? ` → 맵 전체 ${what}` : ` (${S.from}명부터)`}</div>`;
 }
 
+/** 도원결의 line of 유비, 관우, 장비: on (all three on this player's field) or how many of them are there. */
+function oathRow(s: SimState, u: Unit, d: UnitDef): string {
+  const O = BALANCE.oath;
+  if (!d.skill || !O.generals.includes(d.skill)) return '';
+  const pct = Math.round(O.atk * 100);
+  if (oathOn(s, u)) return `<div class="usyn oath on">❀ 도원결의: 유비·관우·장비 공격력 +${pct}%</div>`;
+  const here = O.generals.filter((g) => s.units.some((o) => o.team === u.team && o.cell >= 0 && getDef(o.def).skill === g)).length;
+  return `<div class="usyn oath">도원결의: 유비·관우·장비가 한 필드에 모이면 셋의 공격력 +${pct}% (${here}/3)</div>`;
+}
+
 /** ★ per tier (일반 1 … 전설 5), 고대 = crown. */
 function tierMark(tier: number): string {
   if (tier >= 5) return `<span class="tmark tier-5">♛</span>`;
@@ -92,6 +102,7 @@ export function unitCardHtml(s: SimState, u: Unit, opt: { mergeable: number; loc
     `<div class="ustats">` +
     row(ICON.attack, '공격력', fmtDmg(Math.round(unitAttack(s, u, d)))) +
     synergyRow(s, u, d) +
+    oathRow(s, u, d) +
     row(ICON.range, '사거리', String(unitRange(d))) +
     row(ICON.speed, '공격 간격', `${(cooldownTicks(d) / TPS).toFixed(2)}초`) +
     `</div>` +

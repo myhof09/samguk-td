@@ -142,6 +142,7 @@ export interface SimState {
   cleared?: true; // round 60 survived: a CLEAR for the records, the game goes on into the 몽고군 rounds
   mode?: 4; // the 4-player co-op map (src/map4): 4 teams, 4 zones, shared roads (absent = the 2-player map)
   storage?: Storage; // 4-player map: 공동 창고
+  oath?: number[]; // 도원결의 per team: 0 = never yet, 1 = on now, 2 = was on (absent until it first happens)
   kills: number[];
   leaks: number;
   // team damage meter: HP actually removed by each team's units (basic hits, skills, burning), per game and
@@ -198,7 +199,8 @@ export type SimEvent =
   // a general's skill fired (active, proc or line/cone attack): position, optional points (x,y pairs) and radius
   | { e: 'skill'; unit: number; id: string; x: number; y: number; pts?: number[]; r?: number; target?: number } // target: aimed enemy (visual lead)
   | { e: 'bonus'; team: TeamId; coins: number; x: number; y: number } // 노숙's round-end coins
-  | { e: 'reward'; team: TeamId; def: string; round: number; waiting: boolean }; // boss reward (waiting: 보상 보관함)
+  | { e: 'reward'; team: TeamId; def: string; round: number; waiting: boolean } // boss reward (waiting: 보상 보관함)
+  | { e: 'oath'; team: TeamId; first: boolean }; // 도원결의 turned on (first: the first time in this game for that player)
 
 export const GEO: MapGeo = buildMap();
 /** The 4-player co-op map (src/map4/geo4.ts) as a MapGeo. */
@@ -961,6 +963,35 @@ function allyBonus(s: SimState, u: Unit): number {
   return 0;
 }
 
+/** 도원결의: 유비, 관우 and 장비 all on the team's field (any tier, center line included). */
+export function oathTrio(s: SimState, team: TeamId): boolean {
+  const need = BALANCE.oath.generals;
+  let got = 0;
+  for (const o of s.units) {
+    if (o.team !== team || o.cell < 0) continue;
+    const k = need.indexOf(unitDef(o).skill ?? '');
+    if (k >= 0) got |= 1 << k;
+  }
+  return got === (1 << need.length) - 1;
+}
+
+/** 도원결의 in effect for this unit (one of the three, on the field, while the oath is on). */
+export function oathOn(s: SimState, u: Unit): boolean {
+  return u.cell >= 0 && s.oath?.[u.team] === 1 && BALANCE.oath.generals.includes(unitDef(u).skill ?? '');
+}
+
+/** Turn 도원결의 on / off per team after the field changed (commands). */
+function updateOath(s: SimState, ev: SimEvent[]) {
+  for (const team of teamIds(s)) {
+    const on = oathTrio(s, team);
+    const was = s.oath?.[team] ?? 0;
+    if (on === (was === 1)) continue;
+    if (!s.oath) s.oath = s.teams.map(() => 0);
+    s.oath[team] = on ? 1 : 2;
+    if (on) ev.push({ e: 'oath', team, first: was === 0 });
+  }
+}
+
 /** Flat damage factors of some generals' kits (the rest of their skill is an effect). */
 const OWN_MULT: Record<string, number> = {
   sunquan: SK.sunquan.mult,
@@ -1042,6 +1073,7 @@ function hitBase(s: SimState, u: Unit, def: UnitDef): number {
   if (def.skill === 'huaxiong' && u.stackTarget === -s.round) m *= 1 + Math.min(SK.huaxiong.max, SK.huaxiong.perKill * (u.stacks ?? 0));
   if (def.category === 'bow' && sunquanZone(s, u)) m *= 1 + SK.sunquan.bowBonus;
   m *= 1 + synergy(s).atk; // 촉
+  if (oathOn(s, u)) m *= 1 + BALANCE.oath.atk; // 도원결의
   return unitAttack(s, u, def) * m;
 }
 
@@ -1706,6 +1738,7 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
   if (s.phase === 'lost' || s.phase === 'won') return ev;
   for (const c of commands) applyCommand(s, c, ev);
   enterRewards(s);
+  updateOath(s, ev); // the field changes by commands (and sandbox edits): check every tick
 
   if (s.phase === 'prep') {
     if (s.tick >= BALANCE.rounds.prepSeconds * TPS) {

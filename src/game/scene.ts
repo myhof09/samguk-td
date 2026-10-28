@@ -25,6 +25,7 @@ import {
   getDef,
   mergeCandidates,
   mergeTwins,
+  oathOn,
   pointAt,
   unitAtCell,
   unitRange,
@@ -121,6 +122,20 @@ function padlock(g: Phaser.GameObjects.Graphics, x: number, y: number) {
   g.fillRect(x + 1, y + 4, 7, 5);
   g.fillStyle(0x5d4037, 1);
   g.fillRect(x + 4, y + 5.5, 1.5, 2);
+}
+
+/** Peach blossom (도원결의 buff on 유비, 관우, 장비): five petals around a yellow heart, a slow breath. */
+function blossom(g: Phaser.GameObjects.Graphics, x: number, y: number, now: number) {
+  const a = 0.8 + 0.2 * Math.sin(now / 350);
+  g.fillStyle(0x000000, 0.45);
+  g.fillCircle(x, y, 6.5);
+  g.fillStyle(0xffa3c4, a);
+  for (let i = 0; i < 5; i++) {
+    const t = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+    g.fillCircle(x + Math.cos(t) * 3.2, y + Math.sin(t) * 3.2, 2.6);
+  }
+  g.fillStyle(0xffe082, 1);
+  g.fillCircle(x, y, 1.4);
 }
 
 /** Small crown (generals' tier mark). */
@@ -427,7 +442,8 @@ export class GameScene extends Phaser.Scene {
     }
     const [bg, head, body] = this.tip.list as [Phaser.GameObjects.Graphics, Phaser.GameObjects.Text, Phaser.GameObjects.Text];
     head.setText(`${def.name} · ${TIER_KO[def.tier]} · ${CATEGORY_KO[def.category]}${def.faction ? ` · ${def.faction} 진영` : ''}`).setColor(NAME_COLOR[def.tier]);
-    body.setText(info.skill);
+    body.setText(info.skill + (u && oathOn(this.client.sim, u) ? `
+❀ 도원결의: 유비·관우·장비가 한 필드에 모여 공격력 +${Math.round(BALANCE.oath.atk * 100)}%` : ''));
     const w = Math.max(head.width, body.width) + 16;
     const h = 24 + body.height + 8;
     bg.clear().fillStyle(0x10161a, 0.92).fillRoundedRect(0, 0, w, h, 6).lineStyle(1, TIER_COLOR[def.tier], 0.9).strokeRoundedRect(0, 0, w, h, 6);
@@ -1228,6 +1244,7 @@ export class GameScene extends Phaser.Scene {
         crown(marks, left + 3, top + 3, tc);
       }
       if (u.keep) padlock(marks, left + 3, top + T - 2 - 12);
+      if (oathOn(c.sim, u)) blossom(marks, left + T - 2 - 7, top + T - 2 - 7, now); // 도원결의 (bottom-right)
       // category icon (top-right)
       categoryIcon(marks, def.category, left + T - 2 - 7, top + 7, LOOK.categoryColor[def.category]);
     }

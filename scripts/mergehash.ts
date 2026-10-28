@@ -107,5 +107,21 @@ export const COOP4_SCENARIO = `
   }
   return sim.hashState(s) + ' r' + s.round;`;
 
+// 도원결의: 유비 관우 장비 by the road against a tough stream; 장비 is sold at tick 300 (off), a new 장비 comes at 600 (on)
+export const OATH_SCENARIO = `
+  const s = sim.createSim(1840);
+  for (const [def, cell] of [['g:유비', 0], ['g:관우', 1], ['g:장비', 2], ['s:bow:2', 7]]) s.units.push({ id: s.nextId++, team: 0, def, cell, slot: -1, cooldown: 0, born: 0 });
+  const cats = ['sword', 'spear', 'cavalry', 'bow', 'strategist'];
+  for (let i = 0; i < 900; i++) {
+    if (i % 15 === 0) {
+      const p = sim.pointAt(sim.GEO.paths[0], 0);
+      s.enemies.push({ id: s.nextId++, side: 0, tier: 'normal', category: cats[i % 5], faction: 0, hp: 5e8, maxHp: 5e8, dist: 0, x: p.x, y: p.y, area: p.area, slowTicks: 0, slow: 0 });
+    }
+    const cmds = i === 300 ? [{ t: 'sell', seat: 1, unit: s.units.find((u) => u.def === 'g:장비').id }] : [];
+    if (i === 600) s.units.push({ id: s.nextId++, team: 0, def: 'g:장비', cell: 3, slot: -1, cooldown: 0, born: 0 });
+    sim.step(s, cmds);
+  }
+  return sim.hashState(s) + ' oath ' + s.oath.join(',');`;
+
 const sim = { createSim, step, hashState, pointAt, GEO };
-for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO, NEW22_SCENARIO, COOP4_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));
+for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO, NEW22_SCENARIO, COOP4_SCENARIO, OATH_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));
