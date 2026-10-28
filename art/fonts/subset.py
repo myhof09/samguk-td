@@ -24,6 +24,8 @@ KOREAN = (
     "계정 기록지 명예의 전당 내 기록 도움말 완전 정복 클리어 패배 공동 창고 기록"
     # start screen, 대기실, notices, the rotate hint
     "출진할 방을 고르세요 방 · 인 대전 협동 서버 패치 중 새 버전이 나왔어요 화면을 가로로 돌려 주세요"
+    # event cards (src/game/guardfx.ts)
+    "악래와 호치!"
 )  # digits stay in the UI font (the brush 2 reads like 오)
 HANJA = "三國志"
 

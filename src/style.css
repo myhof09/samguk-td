@@ -1977,6 +1977,28 @@ body.on-title #hud, body.on-title .chatpanel { display: none; }
 }
 @keyframes oath-toast { 0% { opacity: 0; margin-top: -8px; } 10% { opacity: 1; margin-top: 0; } 85% { opacity: 1; } 100% { opacity: 0; } }
 
+/* 악래와 호치 (src/game/guardfx.ts): ink blots burst, the card opens out of them (~3 s), never blocks clicks */
+.guard-big { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; animation: oath-fade 3000ms ease-in-out both; }
+.guard-blot { position: absolute; width: 150px; height: 120px; margin: -60px 0 0 -75px; border-radius: 48% 52% 45% 55%; background: radial-gradient(circle at 45% 45%, rgba(12, 9, 7, 0.95), rgba(12, 9, 7, 0.7) 45%, rgba(12, 9, 7, 0) 70%); transform: scale(0); animation: guard-blot 1100ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.guard-card { position: relative; width: 520px; border-radius: 4px; overflow: hidden; background: #f4efe4; border: 1px solid rgba(20, 14, 10, 0.6); box-shadow: 0 0 0 6px rgba(244, 239, 228, 0.9), 0 10px 34px rgba(0, 0, 0, 0.65); animation: guard-open 900ms cubic-bezier(0.2, 0.8, 0.3, 1) both 120ms; }
+.guard-card img { display: block; width: 100%; }
+.guard-title { position: absolute; left: 0; right: 0; top: 8px; text-align: center; font-family: var(--font-title); font-size: 52px; line-height: 1.15; letter-spacing: 3px; white-space: nowrap; color: #15100c; text-shadow: 0 0 6px #f4efe4, 0 0 14px #f4efe4, 0 0 22px #f4efe4; animation: oath-title 900ms cubic-bezier(0.2, 1.4, 0.4, 1) both 350ms; }
+.guard-sub { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 0; text-align: center; font-size: 18px; font-weight: bold; color: #fff1d8; background: linear-gradient(transparent, rgba(20, 12, 8, 0.85) 45%); text-shadow: 0 1px 2px #000; }
+.guard-toast { background: rgba(20, 14, 10, 0.92); border-color: #c4362a; color: #f4e6c4; }
+.infocard .usyn.guard.on { color: #b3261e; }
+/* 도원결의 / 악래와 호치 line (their six generals only): its own line under the stats, and the skill text one line
+   shorter, so the card keeps its height (it must not reach the barracks row). The plain 진영 시너지 line stays out of
+   the card: the colored lines above the card show the synergies in effect. */
+.infocard .ustats { flex-wrap: wrap; row-gap: 0; }
+.infocard .ustats .usyn { display: none; }
+.infocard .ustats .usyn.oath,
+.infocard .ustats .usyn.guard { display: block; order: 9; flex-basis: 100%; margin: 0; overflow: hidden; text-overflow: ellipsis; }
+.infocard .cardtext:has(.usyn.oath, .usyn.guard) .uskill p { -webkit-line-clamp: 1; }
+.hanji .usyn.on { color: #8a5a00; }
+@keyframes guard-blot { 0% { transform: scale(0); opacity: 0; } 25% { opacity: 1; } 70% { transform: scale(var(--s)); opacity: 0.85; } 100% { transform: scale(calc(var(--s) * 1.15)); opacity: 0; } }
+@keyframes guard-open { 0% { clip-path: circle(0% at 50% 50%); filter: blur(4px) contrast(1.4); } 70% { filter: blur(0) contrast(1.1); } 100% { clip-path: circle(75% at 50% 50%); filter: none; } }
+@media (prefers-reduced-motion: reduce) { .guard-blot { display: none; } .guard-card { animation: none; } }
+
 /* 진영 시너지 switched on / off (src/game/ui.ts): a toast over the board, never blocks clicks */
 .syntoasts { position: absolute; top: 150px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; z-index: 41; }
 .syntoast { padding: 6px 16px; border-radius: 16px; font-size: 15px; font-weight: bold; white-space: nowrap; animation: oath-toast 3200ms ease both; }

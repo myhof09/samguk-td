@@ -25,6 +25,7 @@ import {
   getDef,
   mergeCandidates,
   mergeTwins,
+  guardOn,
   oathOn,
   pointAt,
   unitAtCell,
@@ -136,6 +137,18 @@ function blossom(g: Phaser.GameObjects.Graphics, x: number, y: number, now: numb
   }
   g.fillStyle(0xffe082, 1);
   g.fillCircle(x, y, 1.4);
+}
+
+/** Crossed blades in an ink circle with a red rim (악래와 호치 buff on 조조, 전위, 허저), a slow breath. */
+function guardMark(g: Phaser.GameObjects.Graphics, x: number, y: number, now: number) {
+  const a = 0.8 + 0.2 * Math.sin(now / 350);
+  g.fillStyle(0x15100c, 0.85);
+  g.fillCircle(x, y, 6.5);
+  g.lineStyle(1.2, 0xc4362a, a);
+  g.strokeCircle(x, y, 6.5);
+  g.lineStyle(1.6, 0xf0e2c4, a);
+  g.lineBetween(x - 3.5, y - 3.5, x + 3.5, y + 3.5);
+  g.lineBetween(x + 3.5, y - 3.5, x - 3.5, y + 3.5);
 }
 
 /** Small crown (generals' tier mark). */
@@ -442,8 +455,13 @@ export class GameScene extends Phaser.Scene {
     }
     const [bg, head, body] = this.tip.list as [Phaser.GameObjects.Graphics, Phaser.GameObjects.Text, Phaser.GameObjects.Text];
     head.setText(`${def.name} · ${TIER_KO[def.tier]} · ${CATEGORY_KO[def.category]}${def.faction ? ` · ${def.faction} 진영` : ''}`).setColor(NAME_COLOR[def.tier]);
-    body.setText(info.skill + (u && oathOn(this.client.sim, u) ? `
-❀ 도원결의: 유비·관우·장비가 한 필드에 모여 공격력 +${Math.round(BALANCE.oath.atk * 100)}%` : ''));
+    body.setText(
+      info.skill +
+        (u && oathOn(this.client.sim, u) ? `
+❀ 도원결의: 유비·관우·장비가 한 필드에 모여 공격력 +${Math.round(BALANCE.oath.atk * 100)}%` : '') +
+        (u && guardOn(this.client.sim, u) ? `
+⚔ 악래와 호치: 조조·전위·허저가 한 필드에 모여 공격 속도 +${Math.round(BALANCE.guard.speed * 100)}%` : ''),
+    );
     const w = Math.max(head.width, body.width) + 16;
     const h = 24 + body.height + 8;
     bg.clear().fillStyle(0x10161a, 0.92).fillRoundedRect(0, 0, w, h, 6).lineStyle(1, TIER_COLOR[def.tier], 0.9).strokeRoundedRect(0, 0, w, h, 6);
@@ -1245,6 +1263,7 @@ export class GameScene extends Phaser.Scene {
       }
       if (u.keep) padlock(marks, left + 3, top + T - 2 - 12);
       if (oathOn(c.sim, u)) blossom(marks, left + T - 2 - 7, top + T - 2 - 7, now); // 도원결의 (bottom-right)
+      if (guardOn(c.sim, u)) guardMark(marks, left + T - 2 - 7, top + T - 2 - 7, now); // 악래와 호치 (the same spot: never both)
       // category icon (top-right)
       categoryIcon(marks, def.category, left + T - 2 - 7, top + 7, LOOK.categoryColor[def.category]);
     }

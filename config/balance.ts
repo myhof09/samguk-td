@@ -307,6 +307,11 @@ export const BALANCE = {
   // the three of them deal atk more damage while they stay together
   oath: { generals: ['liubei', 'guanyu', 'zhangfei'], atk: 0.05 },
 
+  // 악래와 호치 (2-player and 4-player): 조조, 전위 and 허저 on one player's field (any tier, center line included) at
+  // once: the three of them attack speed more while they stay together (exactly: the cooldown in whole ticks, the
+  // rounding made up for in each hit's damage)
+  guard: { generals: ['caocao', 'dianwei', 'xuchu'], speed: 0.06 },
+
   // the 4-player co-op map (src/map4): each zone's wave = the full 2-player per-side wave (waveShare 1: same counts, HP,
   // tier chances, clumps); boss rounds: one boss per zone (4), each 50% of the 2-player boss's HP, walking its zone's
   // 1.5 laps then the shared road (castle damage 60 each), its player's reward; each player's round income: allowance (2-player: rounds.allowanceBase)

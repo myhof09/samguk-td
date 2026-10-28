@@ -4,7 +4,7 @@
 // without a portrait falls back to the pixel sprite).
 
 import { BALANCE, CATEGORIES, LOOK, type Category } from '../../config/balance';
-import { counterIndex, cooldownTicks, getDef, isCenterCell, kingdomCount, oathOn, TPS, unitAttack, unitRange, type SimState, type Unit, type UnitDef } from '../sim';
+import { counterIndex, cooldownTicks, getDef, guardOn, isCenterCell, kingdomCount, oathOn, TPS, unitAttack, unitRange, type SimState, type Unit, type UnitDef } from '../sim';
 import { GENERAL_INFO } from './generalInfo';
 import { fmtDmg } from './records-ui';
 import { CATEGORY_KO, TIER_KO } from './scene';
@@ -61,6 +61,16 @@ function oathRow(s: SimState, u: Unit, d: UnitDef): string {
   return `<div class="usyn oath">도원결의: 유비·관우·장비가 한 필드에 모이면 셋의 공격력 +${pct}% (${here}/3)</div>`;
 }
 
+/** 악래와 호치 line of 조조, 전위, 허저: on (all three on this player's field) or how many of them are there. */
+function guardRow(s: SimState, u: Unit, d: UnitDef): string {
+  const G = BALANCE.guard;
+  if (!d.skill || !G.generals.includes(d.skill)) return '';
+  const pct = Math.round(G.speed * 100);
+  if (guardOn(s, u)) return `<div class="usyn guard on">⚔ 악래와 호치: 공격 속도 +${pct}%</div>`;
+  const here = G.generals.filter((g) => s.units.some((o) => o.team === u.team && o.cell >= 0 && getDef(o.def).skill === g)).length;
+  return `<div class="usyn guard">악래와 호치 ${here}/3 (조조·전위·허저 모이면 공격 속도 +${pct}%)</div>`;
+}
+
 /** ★ per tier (일반 1 … 전설 5), 고대 = crown. */
 function tierMark(tier: number): string {
   if (tier >= 5) return `<span class="tmark tier-5">♛</span>`;
@@ -104,6 +114,7 @@ export function unitCardHtml(s: SimState, u: Unit, opt: { mergeable: number; loc
     row(ICON.attack, '공격력', fmtDmg(Math.round(unitAttack(s, u, d)))) +
     synergyRow(s, u, d) +
     oathRow(s, u, d) +
+    guardRow(s, u, d) +
     row(ICON.range, '사거리', String(unitRange(d))) +
     row(ICON.speed, '공격 간격', `${(cooldownTicks(d) / TPS).toFixed(2)}초`) +
     `</div>` +

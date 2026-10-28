@@ -143,6 +143,7 @@ export interface SimState {
   mode?: 4; // the 4-player co-op map (src/map4): 4 teams, 4 zones, shared roads (absent = the 2-player map)
   storage?: Storage; // 4-player map: 공동 창고
   oath?: number[]; // 도원결의 per team: 0 = never yet, 1 = on now, 2 = was on (absent until it first happens)
+  guard?: number[]; // 악래와 호치 per team, the same way
   kills: number[];
   leaks: number;
   // team damage meter: HP actually removed by each team's units (basic hits, skills, burning), per game and
@@ -200,7 +201,8 @@ export type SimEvent =
   | { e: 'skill'; unit: number; id: string; x: number; y: number; pts?: number[]; r?: number; target?: number } // target: aimed enemy (visual lead)
   | { e: 'bonus'; team: TeamId; coins: number; x: number; y: number } // 노숙's round-end coins
   | { e: 'reward'; team: TeamId; def: string; round: number; waiting: boolean } // boss reward (waiting: 보상 보관함)
-  | { e: 'oath'; team: TeamId; first: boolean }; // 도원결의 turned on (first: the first time in this game for that player)
+  | { e: 'oath'; team: TeamId; first: boolean } // 도원결의 turned on (first: the first time in this game for that player)
+  | { e: 'guard'; team: TeamId; first: boolean }; // 악래와 호치 turned on (the same)
 
 export const GEO: MapGeo = buildMap();
 /** The 4-player co-op map (src/map4/geo4.ts) as a MapGeo. */
@@ -980,9 +982,8 @@ function allyBonus(s: SimState, u: Unit): number {
   return 0;
 }
 
-/** 도원결의: 유비, 관우 and 장비 all on the team's field (any tier, center line included). */
-export function oathTrio(s: SimState, team: TeamId): boolean {
-  const need = BALANCE.oath.generals;
+/** Every general of `need` on the team's field (any tier, center line included). */
+function trioOnField(s: SimState, team: TeamId, need: readonly string[]): boolean {
   let got = 0;
   for (const o of s.units) {
     if (o.team !== team || o.cell < 0) continue;
@@ -992,20 +993,34 @@ export function oathTrio(s: SimState, team: TeamId): boolean {
   return got === (1 << need.length) - 1;
 }
 
+/** 도원결의: 유비, 관우 and 장비 all on the team's field (any tier, center line included). */
+export const oathTrio = (s: SimState, team: TeamId) => trioOnField(s, team, BALANCE.oath.generals);
+
 /** 도원결의 in effect for this unit (one of the three, on the field, while the oath is on). */
 export function oathOn(s: SimState, u: Unit): boolean {
   return u.cell >= 0 && s.oath?.[u.team] === 1 && BALANCE.oath.generals.includes(unitDef(u).skill ?? '');
 }
 
-/** Turn 도원결의 on / off per team after the field changed (commands). */
-function updateOath(s: SimState, ev: SimEvent[]) {
-  for (const team of teamIds(s)) {
-    const on = oathTrio(s, team);
-    const was = s.oath?.[team] ?? 0;
-    if (on === (was === 1)) continue;
-    if (!s.oath) s.oath = s.teams.map(() => 0);
-    s.oath[team] = on ? 1 : 2;
-    if (on) ev.push({ e: 'oath', team, first: was === 0 });
+/** 악래와 호치: 조조, 전위 and 허저 all on the team's field (any tier, center line included). */
+export const guardTrio = (s: SimState, team: TeamId) => trioOnField(s, team, BALANCE.guard.generals);
+
+/** 악래와 호치 in effect for this unit (one of the three, on the field, while it is on). */
+export function guardOn(s: SimState, u: Unit): boolean {
+  return u.cell >= 0 && s.guard?.[u.team] === 1 && BALANCE.guard.generals.includes(unitDef(u).skill ?? '');
+}
+
+/** Turn 도원결의 and 악래와 호치 on / off per team after the field changed (commands). The state keys stay absent
+ *  until one first happens (older replays hash the same). */
+function updateTrios(s: SimState, ev: SimEvent[]) {
+  for (const [key, has] of [['oath', oathTrio], ['guard', guardTrio]] as const) {
+    for (const team of teamIds(s)) {
+      const on = has(s, team);
+      const was = s[key]?.[team] ?? 0;
+      if (on === (was === 1)) continue;
+      const list = (s[key] ??= s.teams.map(() => 0));
+      list[team] = on ? 1 : 2;
+      if (on) ev.push({ e: key, team, first: was === 0 });
+    }
   }
 }
 
@@ -1517,7 +1532,14 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
   if (xunyuNear(s, u)) u.cooldown = Math.max(1, Math.round(u.cooldown / (1 + SK.xunyu.haste))); // 순욱
   const syn = synergy(s);
   if (syn.speed) u.cooldown = Math.max(1, Math.round(u.cooldown / (1 + syn.speed))); // 위
-  const base = hitBase(s, u, def);
+  // 악래와 호치: exactly x(1 + speed) attacks: the cooldown in whole ticks, the rounding made up for in this hit's damage
+  let rate = 1;
+  if (guardOn(s, u)) {
+    const c0 = u.cooldown;
+    u.cooldown = Math.max(1, Math.round(c0 / (1 + BALANCE.guard.speed)));
+    rate = ((1 + BALANCE.guard.speed) * u.cooldown) / c0;
+  }
+  const base = hitBase(s, u, def) * rate;
   ev.push({ e: 'shot', unit: u.id, enemy: target.id, x0: pos.x, y0: pos.y, x1: target.x, y1: target.y, category: def.category });
 
   let victims: [Enemy, number][] = [[target, 1]];
@@ -1783,7 +1805,7 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
   if (s.phase === 'lost' || s.phase === 'won') return ev;
   for (const c of commands) applyCommand(s, c, ev);
   enterRewards(s);
-  updateOath(s, ev); // the field changes by commands (and sandbox edits): check every tick
+  updateTrios(s, ev); // the field changes by commands (and sandbox edits): check every tick
 
   if (s.phase === 'prep') {
     if (s.tick >= BALANCE.rounds.prepSeconds * TPS) {
