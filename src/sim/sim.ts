@@ -929,12 +929,13 @@ function spawn(s: SimState) {
 function spawnOne(s: SimState, w: Spawn) {
   // a boss round has ONE boss: it enters at A and walks path 0 (A loop, the bridge, B loop, then the corridor),
   // with the HP of the two bosses there used to be (one per side). 4-player map: every zone its own boss with half of
-  // that (one side's HP)
+  // that (one side's HP), x coop4.bossHpMult and faster by coop4.bossSpeedMult
   const boss = w.tier === 'boss';
   const four = s.mode === 4;
   const sides = boss && !four ? [0] : geoOf(s).paths.map((_, i) => i);
   for (const side of sides) {
-    const hp = boss && !four ? w.hp * 2 : w.hp;
+    const hp = boss ? (four ? Math.round(w.hp * BALANCE.coop4.bossHpMult) : w.hp * 2) : w.hp;
+    const pace = gamePace(s, s.round) * (boss && four ? BALANCE.coop4.bossSpeedMult : 1);
     const start = geoOf(s).paths[side].points[0];
     s.enemies.push({
       id: s.nextId++,
@@ -942,7 +943,7 @@ function spawnOne(s: SimState, w: Spawn) {
       tier: w.tier,
       category: w.category,
       faction: s.faction,
-      ...(gamePace(s, s.round) !== 1 ? { pace: gamePace(s, s.round) } : {}),
+      ...(pace !== 1 ? { pace } : {}),
       hp,
       maxHp: hp,
       dist: 0,

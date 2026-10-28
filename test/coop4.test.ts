@@ -2,7 +2,7 @@
 // per-side wave, a boss per zone at half the 2P boss HP, shared cells open to every player; the 2-player game untouched.
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../config/balance';
-import { areaOfZone, AREA_SHARED4, CENTER_BASE, cellPos, createSim, GEO, GEO4, geoOf, hashState, smartBotCommand, step, storageTakeable, type Command, type SimState } from '../src/sim';
+import { areaOfZone, AREA_SHARED4, CENTER_BASE, cellPos, createSim, enemyMaxHp, gamePace, GEO, GEO4, geoOf, hashState, smartBotCommand, step, storageTakeable, type Command, type SimState } from '../src/sim';
 
 function advanceTo(s: SimState, round: number) {
   s.phase = 'running';
@@ -29,6 +29,27 @@ function botGame4(seed: number, maxTicks: number): SimState {
 }
 
 describe('4-player co-op map (sim)', () => {
+  it('4-player bosses: HP x coop4.bossHpMult, speed x coop4.bossSpeedMult (one per zone); 2-player bosses unchanged', () => {
+    const bossesAt = (mode: 2 | 4, round: number) => {
+      const s = createSim(11, mode === 4 ? 4 : undefined);
+      advanceTo(s, round);
+      for (let i = 0; i < 40; i++) step(s);
+      return s.enemies.filter((e) => e.tier === 'boss');
+    };
+    for (const r of [10, 30]) {
+      const four = bossesAt(4, r);
+      expect(four.length).toBe(4);
+      for (const e of four) {
+        expect(e.maxHp).toBe(Math.round(enemyMaxHp(r, 'boss') * BALANCE.coop4.bossHpMult));
+        expect(e.pace ?? 1).toBeCloseTo(gamePace({ mode: 4 }, r) * BALANCE.coop4.bossSpeedMult, 9);
+      }
+      const two = bossesAt(2, r);
+      expect(two.length).toBe(1);
+      expect(two[0].maxHp).toBe(enemyMaxHp(r, 'boss') * 2);
+      expect(two[0].pace ?? 1).toBeCloseTo(gamePace({}, r), 9);
+    }
+  });
+
   it('a round lasts coop4.roundSeconds (35 s) on the 4-player map, rounds.seconds (40 s) on the 2-player one', () => {
     for (const [mode, secs] of [[4, BALANCE.coop4.roundSeconds], [2, BALANCE.rounds.seconds]] as const) {
       const s = createSim(3, mode === 4 ? 4 : undefined);
@@ -65,7 +86,7 @@ describe('4-player co-op map (sim)', () => {
     }
   });
 
-  it('a round: every zone gets the full 2-player per-side wave; a boss round one boss per zone at half the 2P boss HP', () => {
+  it('a round: every zone gets the full 2-player per-side wave; a boss round one boss per zone at half the 2P boss HP x coop4.bossHpMult', () => {
     const two = createSim(5);
     const four = createSim(5, 4);
     advanceTo(two, 12);
@@ -84,7 +105,7 @@ describe('4-player co-op map (sim)', () => {
     advanceTo(two10, 10);
     for (let i = 0; i < 40; i++) step(two10);
     const boss2 = two10.enemies.find((e) => e.tier === 'boss')!;
-    for (const x of bosses) expect(x.maxHp).toBe(boss2.maxHp / 2);
+    for (const x of bosses) expect(x.maxHp).toBe(Math.round((boss2.maxHp / 2) * BALANCE.coop4.bossHpMult));
   });
 
   it('shared cells: any player may build there, first come first served, no per-player cap', () => {
