@@ -127,7 +127,6 @@ interface Att {
   pub: string; // public profile id (hash of the browser's secret id)
   room?: number; // 1 or 2 (the object does not know its name after a wake-up)
   joinRound?: number; // the round they sat down in the running game (records: from the start only)
-  mode?: 4; // the room's 4인용 setting (kept on every socket: survives a wake-up without a storage write)
 }
 
 interface Pending {
@@ -191,7 +190,7 @@ export class Room extends DurableObject<Env> {
     this.loaded = true;
     this.roomNo = this.online().find((a) => a.room)?.room ?? this.roomNo;
     this.book = newBook();
-    if (this.online().some((a) => a.mode === 4)) this.book.mode = 4;
+    if (this.roomNo === 2) this.book.mode = 4;
     for (const a of this.online())
       if (a.seat) this.book.seats.push({ pid: a.pid, nick: a.nick, seat: a.seat, seatedAt: a.seatedAt, ready: a.ready, goneAt: 0, pauses: 0, inGame: false, pub: a.pub, joinRound: a.joinRound ?? 0 });
   }
@@ -241,6 +240,7 @@ export class Room extends DurableObject<Env> {
     this.load();
     const pid = (url.searchParams.get('pid') || crypto.randomUUID()).slice(0, 40);
     this.roomNo = url.searchParams.get('room') === '2' ? 2 : 1;
+    setMode(this.book, this.roomNo === 2 ? 4 : 2); // 방 1 = 2인용, 방 2 = 4인용 (fixed; a no-op during a game)
     let nick = (url.searchParams.get('nick') || '').replace(/[<>&"]/g, '').trim().slice(0, 12) || '무명';
     let pub = await pubId((url.searchParams.get('u') || '').slice(0, 64) || pid);
     // an account (signed token): its nickname and records; a guest using an account's nickname gets a "~" in front
@@ -383,20 +383,9 @@ export class Room extends DurableObject<Env> {
         this.recomputeSpeed();
         return this.changed();
       }
-      case 'mode': {
-        // host, before a game: 2인용 / 4인용
-        if (this.started || a.pid !== hostOf(this.book)) return this.send(ws, { t: 'reject', reason: '방장만, 게임 전에 바꿀 수 있어요' });
-        const moved = setMode(this.book, m.mode);
-        if (!moved) return;
-        for (const w of this.sockets()) if (this.att(w)?.pid) this.update(w, { mode: this.book.mode });
-        for (const x of moved) {
-          const w = this.socketOf(x.pid);
-          if (w) this.send(w, { t: 'notice', text: '2인용으로 바뀌어 관전으로 옮겨졌어요' });
-        }
-        this.sync();
-        this.recomputeSpeed();
-        return this.changed();
-      }
+      case 'mode':
+        // fixed per room (방 1 = 2인용, 방 2 = 4인용)
+        return this.send(ws, { t: 'reject', reason: '방 1은 2인용, 방 2는 4인용으로 정해져 있어요' });
       case 'ready':
         if (!setReady(this.book, a.pid, !!m.on)) return;
         this.sync();
@@ -1051,7 +1040,7 @@ export class Lobby extends DurableObject<Env> {
     return null;
   }
 
-  private idle = (room: number): RoomInfo => ({ room, round: 0, playing: false, seated: 0, freeSeats: NET.seats, spectators: 0 });
+  private idle = (room: number): RoomInfo => ({ room, round: 0, playing: false, seated: 0, spectators: 0, ...(room === 2 ? { freeSeats: NET.seats4, mode: 4 as const } : { freeSeats: NET.seats }) });
 
   private async load(): Promise<Record<number, RoomInfo>> {
     if (!this.rooms) {

@@ -1,4 +1,4 @@
-// 4인용 room end to end on a room server: the host's mode switch (4 -> 2 sends seats 3-4 to spectating), four players
+// 4인용 room end to end on a room server (방 2 is always 4인용): four players
 // start a 4-player game, 창고 commands, the 다음 웨이브 vote needs all four, a late spectator resumes the same game,
 // no desync.  npx tsx scripts/room4check.ts [--server ws://...]
 import { Client } from '../src/game/client';
@@ -30,24 +30,12 @@ const join = (name: string) => {
 const ps = ['사홍', '사청', '사황', '사녹'].map(join);
 for (const p of ps) await until(() => p.s.link.open, 'open');
 const [h] = ps;
-// the host sits first, picks 4인용; everyone sits
-h.s.link.send({ t: 'seat', seat: 1 });
-await until(() => h.s.link.me?.seat === 1, 'host seat');
-h.s.link.send({ t: 'mode', mode: 4 });
+// everyone sits in 방 2 (4인용); asking for 2인용 is refused
 await until(() => ps.every((p) => p.s.link.mode === 4), 'mode 4 seen');
-for (let k = 1; k < 4; k++) ps[k].s.link.send({ t: 'seat', seat: k + 1 });
-await until(() => ps.every((p, k) => p.s.link.me?.seat === k + 1), 'four seated');
-console.log(`4인용: seats ${h.s.link.players.map((p) => p.seat).join(',')}`);
-// back to 2인용: seats 3-4 go to spectating (with a notice), then 4인용 again
 h.s.link.send({ t: 'mode', mode: 2 });
-await until(() => h.s.link.players.length === 2 && ps[2].s.link.me === undefined, '4 -> 2');
-await sleep(300);
-console.log(`2인용: seats ${h.s.link.players.map((p) => p.seat).join(',')} · notices: ${notices.join(' / ')}`);
-h.s.link.send({ t: 'mode', mode: 4 });
-await until(() => ps.every((p) => p.s.link.mode === 4), 'mode 4 again');
-ps[2].s.link.send({ t: 'seat', seat: 3 });
-ps[3].s.link.send({ t: 'seat', seat: 4 });
-await until(() => h.s.link.players.length === 4, 'four again');
+for (let k = 0; k < 4; k++) ps[k].s.link.send({ t: 'seat', seat: k + 1 });
+await until(() => h.s.link.players.length === 4, 'four seated');
+console.log(`4인용: seats ${h.s.link.players.map((p) => p.seat).join(',')} · mode still ${h.s.link.mode}`);
 for (const p of ps.slice(1)) p.s.link.send({ t: 'ready', on: true });
 await sleep(500);
 h.s.link.send({ t: 'start' });

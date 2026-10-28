@@ -315,10 +315,6 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
     if (isHost) action = `<button id="go" class="lgo" ${allReady ? '' : 'disabled'}>출진하기 · ${seated}/${nSeats}명</button>`;
     else if (me) action = `<button id="ready" class="lgo ${me.ready ? 'on' : ''}">${me.ready ? '준비 완료 · 취소하려면 클릭' : '출진 준비'}</button>`;
     else action = `<button class="lgo" disabled>출진하기 · ${seated}/${nSeats}명</button>`;
-    // 2인용 / 4인용: the host chooses before a game (4 -> 2 sends seats 3-4 to spectating)
-    const modeRow = `<div class="lmode">${[2, 4]
-      .map((n) => `<button class="lmodebtn ${link.mode === n ? 'on' : ''}" data-mode="${n}" ${isHost && !link.started ? '' : 'disabled'}>${n}인용</button>`)
-      .join('')}<span class="lsmall">${isHost && !link.started ? '방장만 바꿀 수 있어요' : '방장이 정합니다'}</span></div>`;
     const hint = isHost
       ? allReady
         ? '모두 준비되었습니다. 출진하기를 누르세요.'
@@ -332,7 +328,6 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
       <div class="lobbybox">
         <h1 class="ltitle">三國志</h1>
         <div class="lsub">${link.mode === 4 ? '4인 협동 로비' : '2인 대전 로비'}</div>
-        ${modeRow}
         <div class="lhint">${link.mode === 4 ? '홍군 · 청군 · 황군 · 녹군 각 1명' : '홍군 1명 · 청군 1명'} — 빈 자리를 누르면 등불이 켜집니다</div>
         <div class="lpill">방 ${roomNo} · 전장: ${link.mode === 4 ? '4인 협동 맵' : '적벽'} · ${seated}/${nSeats}명 입장${prio ? ` · 지난 판 플레이어 우선 ${prio}초` : ''}${link.open ? '' : ' · 연결 중…'}</div>
         ${note ? `<p class="lnote">${esc(note)}</p>` : ''}
@@ -346,12 +341,6 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
         <div id="lmusic"></div>
         <p class="bad">${esc(error)}</p>
       </div>`;
-    root.querySelectorAll<HTMLButtonElement>('.lmodebtn').forEach((b) => {
-      b.onclick = () => {
-        const mode = Number(b.dataset.mode) as 2 | 4;
-        if (mode !== link.mode) link.send({ t: 'mode', mode });
-      };
-    });
     root.querySelectorAll<HTMLDivElement>('.lseat').forEach((b) => {
       b.onclick = (e) => {
         if ((e.target as HTMLElement).closest('.lname') && b.dataset.pub) return void showProfile(ROOM_SERVER, b.dataset.pub);
