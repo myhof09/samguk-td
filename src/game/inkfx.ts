@@ -15,6 +15,7 @@ import { fiveBuffText } from './unitcard';
 import { queueCard } from './cardqueue';
 import type { Client } from './client';
 import { TEAM_NAME } from './teams';
+import { screenPulse } from './screenfx';
 
 const SHOW_MS = 3000;
 const LONG_MS = 4000; // 오호대장군
@@ -77,6 +78,7 @@ export function mountInkFx(client: Client, stage: HTMLElement) {
       : `<img src="${c.art}" alt=""><div class="guard-title">${c.title}</div><div class="guard-sub">${c.effect}</div>`;
     box.append(card);
     layer.append(box);
+    screenPulse();
     audio.play(c.sound);
     setTimeout(() => box.remove(), (c.list ? LONG_MS : SHOW_MS) + 100);
   }

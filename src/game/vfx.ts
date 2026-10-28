@@ -4,6 +4,7 @@
 
 import Phaser from 'phaser';
 import { prefs } from './prefs';
+import { screenFxOn } from './screenfx';
 
 const URLS = import.meta.glob('../../art/vfx/atlas.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const url = (ext: string) => Object.entries(URLS).find(([p]) => p.endsWith(ext))?.[1];
@@ -231,7 +232,7 @@ export class Vfx {
   }
 
   shake(ms = 120, k = 0.004) {
-    if (!prefs.reduceFx) this.scene.cameras.main.shake(ms, k);
+    if (!prefs.reduceFx && screenFxOn()) this.scene.cameras.main.shake(ms, k); // screen-wide: off with 화면 번쩍임 줄이기
   }
 
   update(now: number) {

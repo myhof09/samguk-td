@@ -47,6 +47,7 @@ import { SkillFx } from './skillfx';
 import { SoundDirector } from './sound';
 import { fmtDmg } from './fmt';
 import { Vfx } from './vfx';
+import { screenPulse } from './screenfx';
 
 export const CATEGORY_KO: Record<Category, string> = { sword: '검', spear: '창', cavalry: '기병', bow: '궁', strategist: '책략' };
 export const TIER_KO = ['일반', '숙련', '정예', '희귀', '전설', '고대'];
@@ -270,7 +271,6 @@ export class GameScene extends Phaser.Scene {
   private enemyText = new Map<number, Phaser.GameObjects.Text>();
   private enemyPool: { img: Phaser.GameObjects.Image; base: Phaser.GameObjects.Image }[] = []; // reused enemy sprites
   private hitStopUntil = 0; // big AoE kill: effects freeze for a moment
-  private flashRect?: Phaser.GameObjects.Rectangle;
   private enemyImg = new Map<number, { img: Phaser.GameObjects.Image; base: Phaser.GameObjects.Image; x: number; y: number; nx: number; ny: number; flip: boolean; round: number; name?: Phaser.GameObjects.Text }>();
   private shots: Shot[] = [];
   private attackAt = new Map<number, number>(); // unit id -> time of its last attack (pulse restarts, never stacks)
@@ -354,7 +354,6 @@ export class GameScene extends Phaser.Scene {
     this.badgeText = new Map();
     this.badgeSeen = new Set();
     this.castleBar = undefined;
-    this.flashRect = undefined;
     this.camView = '';
     this.pan = null;
     this.cameras.main.setZoom(1).setScroll(0, 0).removeBounds();
@@ -806,13 +805,15 @@ export class GameScene extends Phaser.Scene {
       if (wait > 0) this.applyLater(e, wait, e.e === 'dmg' ? e.enemy : e.e === 'kill' ? lastEnemy : -1);
       else this.applyEvent(e);
     }
-    // big AoE kill (5+ enemies in one go): a short hit-stop and a faint white flash (off with 효과 줄이기)
-    if (!prefs.reduceFx && ev.filter((e) => e.e === 'kill').length >= 5 && now > this.hitStopUntil + 400) {
+    // big AoE kill (5+ enemies in one go): a short hit-stop and a bright ring where they fell (no full-view flash)
+    const kills = ev.filter((e): e is Extract<SimEvent, { e: 'kill' }> => e.e === 'kill');
+    if (!prefs.reduceFx && kills.length >= 5 && now > this.hitStopUntil + 400) {
       this.hitStopUntil = now + 70;
-      this.flashRect ??= this.add.rectangle(0, 0, CANVAS_W, CANVAS_H, 0xffffff, 1).setOrigin(0, 0).setDepth(60);
-      this.flashRect.setAlpha(0.22).setVisible(true);
-      this.tweens.add({ targets: this.flashRect, alpha: 0, duration: 140, onComplete: () => this.flashRect?.setVisible(false) });
+      const cx = kills.reduce((a, k) => a + k.x, 0) / kills.length;
+      const cy = kills.reduce((a, k) => a + k.y, 0) / kills.length;
+      this.vfx.fx('ring', px(cx), py(cy), { dur: 320, s0: 0.3, s1: 1.5, tint: 0xfff1c0, a0: 0.75 });
     }
+    if (kills.some((k) => k.tier === 'boss')) screenPulse('#ffe2b0'); // a boss falls: the one soft full-view pulse
     if (this.shots.length > 300) this.shots.splice(0, this.shots.length - 300);
     if (this.hitFlash.size > 400) for (const [id, t] of this.hitFlash) if (t < now) this.hitFlash.delete(id);
   }

@@ -442,7 +442,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     r.append(el('span', '', label), ...ctl);
     winBody.append(r);
   };
-  const prefToggle = (key: 'generalNames' | 'reduceFx' | 'reveal' | 'revealShort', title: string) => {
+  const prefToggle = (key: 'generalNames' | 'reduceFx' | 'reduceFlash' | 'reveal' | 'revealShort', title: string) => {
     const b = el('button', 'wbtn toggle');
     const sync = () => {
       b.classList.toggle('on', prefs[key]);
@@ -493,6 +493,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     winBody.innerHTML = '';
     setRow('장수 이름 표시', prefToggle('generalNames', '장수 칸 아래에 이름 표시 (이 브라우저에만 저장)'));
     setRow('효과 줄이기', prefToggle('reduceFx', '파티클 절반, 화면 흔들림·번쩍임 없음 (이 브라우저에만 저장)'));
+    setRow('화면 번쩍임 줄이기', prefToggle('reduceFlash', '화면 전체가 번쩍이거나 흔들리는 효과를 모두 끕니다 (기본 켜짐, 이 브라우저에만 저장)'));
     setRow('장수 등장 연출', prefToggle('reveal', '누군가 희귀 이상 장수를 얻으면 대사와 함께 알림 (이 브라우저에만 저장)'));
     setRow('장수 등장 연출 짧게', prefToggle('revealShort', '켜면 장수 등장 연출 시간을 줄입니다'));
     setRow('효과음', slider('sfx'), muteBtn('sfxMute'));

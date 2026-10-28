@@ -136,7 +136,7 @@ function showSettings() {
     r.append(s, ...ctl);
     body.append(r);
   };
-  const toggle = (key: 'generalNames' | 'reduceFx' | 'sfxMute' | 'musicMute', on: string, off: string) => {
+  const toggle = (key: 'generalNames' | 'reduceFx' | 'reduceFlash' | 'sfxMute' | 'musicMute', on: string, off: string) => {
     const b = document.createElement('button');
     b.className = 'wbtn toggle';
     const sync = () => {
@@ -167,6 +167,7 @@ function showSettings() {
   };
   row('장수 이름 표시', toggle('generalNames', '켜짐', '꺼짐'));
   row('효과 줄이기', toggle('reduceFx', '켜짐', '꺼짐'));
+  row('화면 번쩍임 줄이기', toggle('reduceFlash', '켜짐', '꺼짐'));
   row('효과음', slider('sfx'), toggle('sfxMute', '음소거', '소리 켬'));
   row('배경음', slider('music'), toggle('musicMute', '음소거', '소리 켬'));
 }

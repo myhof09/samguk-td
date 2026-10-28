@@ -2737,3 +2737,9 @@ html.tight #hud .topbar .icons .wbtn { height: 30px; font-size: 15px; }
   color: #2a1800;
   border-color: #f2d58a;
 }
+
+/* the one soft full-view pulse (src/game/screenfx.ts): rare big moments only, max 15% opacity, never stacked */
+.screenpulse { position: absolute; inset: 0; pointer-events: none; z-index: 37; background: var(--pulse, #fff2cc); opacity: 0; }
+.screenpulse.on { animation: screen-pulse 300ms ease-out; }
+@keyframes screen-pulse { 0% { opacity: 0.15; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .screenpulse.on { animation: none; } }

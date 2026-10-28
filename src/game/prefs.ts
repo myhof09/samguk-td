@@ -5,6 +5,7 @@ const KEY = 'samguk-prefs';
 interface Prefs {
   generalNames: boolean; // name labels under generals
   reduceFx: boolean; // 효과 줄이기: half particles, no screen shake / flash
+  reduceFlash: boolean; // 화면 번쩍임 줄이기 (default on): no screen-wide flash / shake at all (src/game/screenfx.ts)
   specChat: boolean; // players: show the spectators' chat
   sfx: number; // volume 0-100
   music: number;
@@ -22,9 +23,9 @@ interface Prefs {
 function load(): Prefs {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Prefs>;
-    return { generalNames: v.generalNames ?? true, reduceFx: v.reduceFx ?? false, specChat: v.specChat ?? true, sfx: v.sfx ?? 60, music: v.music ?? 45, sfxMute: v.sfxMute ?? false, musicMute: v.musicMute ?? false, chatOpen: v.chatOpen ?? true, infoOpen: v.infoOpen ?? true, meterOpen: v.meterOpen ?? true, meterAll: v.meterAll ?? false, lobbyShuffle: v.lobbyShuffle ?? true, reveal: v.reveal ?? true, revealShort: v.revealShort ?? false };
+    return { generalNames: v.generalNames ?? true, reduceFx: v.reduceFx ?? false, reduceFlash: v.reduceFlash ?? true, specChat: v.specChat ?? true, sfx: v.sfx ?? 60, music: v.music ?? 45, sfxMute: v.sfxMute ?? false, musicMute: v.musicMute ?? false, chatOpen: v.chatOpen ?? true, infoOpen: v.infoOpen ?? true, meterOpen: v.meterOpen ?? true, meterAll: v.meterAll ?? false, lobbyShuffle: v.lobbyShuffle ?? true, reveal: v.reveal ?? true, revealShort: v.revealShort ?? false };
   } catch {
-    return { generalNames: true, reduceFx: false, specChat: true, sfx: 60, music: 45, sfxMute: false, musicMute: false, chatOpen: true, infoOpen: true, meterOpen: true, meterAll: false, lobbyShuffle: true, reveal: true, revealShort: false };
+    return { generalNames: true, reduceFx: false, reduceFlash: true, specChat: true, sfx: 60, music: 45, sfxMute: false, musicMute: false, chatOpen: true, infoOpen: true, meterOpen: true, meterAll: false, lobbyShuffle: true, reveal: true, revealShort: false };
   }
 }
 

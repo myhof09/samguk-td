@@ -10,6 +10,7 @@ import { audio } from './audio';
 import { queueCard } from './cardqueue';
 import type { Client } from './client';
 import { TEAM_NAME } from './teams';
+import { screenPulse } from './screenfx';
 
 const SHOW_MS = 3000;
 const PETALS = 28;
@@ -47,6 +48,7 @@ export function mountOathFx(client: Client, stage: HTMLElement) {
       box.append(p);
     }
     layer.append(box);
+    screenPulse('#ffd0de');
     audio.play('rev_legend');
     setTimeout(() => box.remove(), SHOW_MS + 100);
   }

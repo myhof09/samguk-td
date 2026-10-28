@@ -13,6 +13,7 @@ import { audio } from './audio';
 import { prefs } from './prefs';
 import { enqueue, planAnnouncements, quoteOf, rareTitle, revealsFromEvents, type Announce } from './announcePlan';
 import { getDef } from '../sim';
+import { screenFxOn, screenPulse } from './screenfx';
 
 const GENERAL_URLS = import.meta.glob('../../art/sprites/generals/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const spriteOf = (def: string) => {
@@ -100,7 +101,8 @@ export function mountAnnouncer(client: Client, stage: HTMLElement, game: HTMLEle
       el.innerHTML = `<div class="ann-glow"><img src="${spriteOf(def)}" alt=""></div>
         <div class="ann-text"><small>${team} 님이 고대 장수를 얻었습니다</small><b>${esc(g.name)}</b>${q ? `<p class="ann-brush">${esc(q.ko)}</p>${q.han ? `<span class="ann-han">${esc(q.han)}</span>` : ''}` : ''}</div>`;
       audio.play('rev_ancient');
-      if (!prefs.reduceFx) {
+      screenPulse('#ffd8f4');
+      if (!prefs.reduceFx && screenFxOn()) {
         game.classList.remove('ann-shake');
         void game.offsetWidth; // restart the animation
         game.classList.add('ann-shake');
