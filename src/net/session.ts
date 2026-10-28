@@ -54,7 +54,8 @@ export class Session {
 
   /**
    * The room has no clock: during a game it seals ticks when a message arrives. One beat source per room: the host
-   * beats when no turn came for NET.heartbeatMs; another seated player after NET.backupHeartbeatMs (host silent);
+   * beats when nothing was sent or sealed for NET.heartbeatMs (anyone's command brings a turn: no beat needed); another
+   * seated player only when no turn came for NET.backupHeartbeatMs (the host stalled);
    * spectators after NET.specHeartbeatMs, only while no seated player is online.
    */
   private heartbeat() {
@@ -69,9 +70,9 @@ export class Session {
         ? 0
         : NET.specHeartbeatMs;
     if (!every) return;
-    // the host keeps a fixed cadence (its own command counts as a beat); waiting for turns instead would add a round
-    // trip to every gap. The others step in only when turns stop coming.
-    if (l.isHost ? now - Math.max(this.lastBeat, l.lastSentAt) < every : now - this.lastBeat < every || now - this.lastTurn < every) return;
+    // the host keeps a cadence: its own message or any turn (another player's command) restarts it. The others step in
+    // only when turns stop coming.
+    if (l.isHost ? now - Math.max(this.lastBeat, l.lastSentAt, this.lastTurn) < every : now - this.lastBeat < every || now - this.lastTurn < every) return;
     this.lastBeat = now;
     l.send({ t: 'hb', r: this.client.sim.round });
   }

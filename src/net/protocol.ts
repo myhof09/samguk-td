@@ -11,10 +11,12 @@ export const NET = {
   // no room clock: the room seals ticks (by wall-clock time) whenever a message arrives, and seals a command's tick
   // the moment the command arrives, so it can sit idle between messages and is not billed for that time (Durable
   // Object hibernation rules). While nobody acts, the host sends a heartbeat when no turn came for heartbeatMs (one
-  // beat source per room); another seated player only if the host is silent for backupHeartbeatMs; spectators only
-  // while no player is online.
+  // beat source per room; any turn counts, so players' commands replace beats); another seated player only if no
+  // turn came for backupHeartbeatMs (the host stalled); spectators only while no player is online.
+  // Every incoming message is a billed request (20:1): beats are ~80% of a game's ~23,000 an hour (scripts/msgrate.ts);
+  // 300 / 500 ms would cut that to ~60% / ~40% but slow every reaction (own command 91 -> 136 / 210 ms): kept at 150.
   heartbeatMs: 150,
-  backupHeartbeatMs: 300, // host silent (suspended tab): another seated player keeps the turns coming
+  backupHeartbeatMs: 1500, // no turn for this long (host stalled: suspended tab): another seated player beats
   specHeartbeatMs: 500,
   inputDelay: 3, // commands are tagged for (client tick + inputDelay)
   maxAhead: 40, // a command tick further ahead than this is clamped

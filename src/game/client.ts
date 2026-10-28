@@ -11,16 +11,18 @@ import type { RoomLink } from '../net/link';
 import { botCommand, createSim, hashState, seatTeam, smartBotCommand, step, TPS, type Command, type Seat, type SimEvent, type SimState } from '../sim';
 
 export const TICK_MS = 1000 / TPS;
-// Playback of sealed ticks (turns come with every command and, while nobody acts, every ~0.15 s):
-// - more than CATCH_UP_AT ticks behind the sealed tick: run faster than real time (late join, a stall)
+// Playback of sealed ticks (turns come with every command and, while nobody acts, every NET.heartbeatMs: one beat
+// brings BEAT ticks at x1, twice that at x2):
+// - more than CATCH_UP_AT (+ 2 beats) ticks behind the sealed tick: run faster than real time (late join, a stall)
 // - my own command sealed ahead of the sim: run OWN_RATE x until it has run (it shows ~one round trip after the press)
 // - few ticks left: slow down smoothly to LOW_RATE instead of stopping dead at the end of the sealed ticks
-// - more than HIGH_TICKS left: a little faster (HIGH_RATE), so the lag behind the room stays small for everyone
-const CATCH_UP_AT = 12;
+// - more than HIGH_TICKS (+ 1 beat) left: a little faster (HIGH_RATE), so the lag behind the room stays small
+const BEAT = Math.ceil(NET.heartbeatMs / TICK_MS);
+const CATCH_UP_AT = 6;
 const OWN_RATE = 3;
 const LOW_TICKS = 3;
 const LOW_RATE = 0.7;
-const HIGH_TICKS = 6;
+const HIGH_TICKS = 3;
 const HIGH_RATE = 1.25;
 const MAX_STEPS = 4000; // per update call (catching up: also limited to CATCH_UP_MS)
 const CATCH_UP_MS = 8; // replaying a late join / reconnect: at most this much sim work per update (the page stays smooth)
@@ -244,15 +246,16 @@ export class Client {
     const net = this.net!;
     if (!this.netStarted) return;
     const left = this.upTo - this.sim.tick + 1; // sealed ticks not run yet
+    const beat = BEAT * net.speed; // ticks one heartbeat seals
     const rate =
-      this.sim.tick <= this.ownTo ? OWN_RATE : left < LOW_TICKS ? LOW_RATE + ((1 - LOW_RATE) * left) / LOW_TICKS : left > HIGH_TICKS ? HIGH_RATE : 1;
+      this.sim.tick <= this.ownTo ? OWN_RATE : left < LOW_TICKS ? LOW_RATE + ((1 - LOW_RATE) * left) / LOW_TICKS : left > HIGH_TICKS + beat ? HIGH_RATE : 1;
     if (!net.paused) this.acc += Math.min(deltaMs, 1000) * net.speed * rate;
     let steps = 0;
     const t0 = performance.now();
     while (this.sim.tick <= this.upTo && steps < MAX_STEPS && (steps < 50 || performance.now() - t0 < CATCH_UP_MS)) {
       const behind = this.upTo - this.sim.tick;
       if (this.acc >= TICK_MS) this.acc -= TICK_MS;
-      else if (behind < CATCH_UP_AT && !net.paused) break; // paused: finish the already sealed ticks
+      else if (behind < CATCH_UP_AT + 2 * beat && !net.paused) break; // paused: finish the already sealed ticks
       steps++;
       const tick = this.sim.tick;
       const cmds = this.cmdLog.get(tick) ?? [];
