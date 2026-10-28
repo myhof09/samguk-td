@@ -283,6 +283,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   bar.append(left, mid, specCol, right, upInfo);
 
   const card = el('div', 'infocard hanji');
+  // 진영 시너지 in effect: small lines in the kingdom's color just above the info card (촉 green, 위 navy, 오 red)
+  const synLines = el('div', 'synlines');
   const cardText = el('div', 'cardtext');
   const selRow = el('div', 'selrow');
   // selected unit: a portrait in the tier color (src/game/unitcard.ts), action buttons with icons and small hotkeys
@@ -555,7 +557,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
 
   // who is playing (everyone, players and spectators): from the seat list the room already pushes
   const namebar = el('div', 'namebar');
-  hud.append(top, namebar, meter, card, bar, mergePop, other, chatDock, modal);
+  hud.append(top, namebar, meter, card, synLines, bar, mergePop, other, chatDock, modal);
   mountStorage(client, hud); // 4-player map: 공동 창고
   document.addEventListener('pointerdown', (e) => {
     const t = e.target as HTMLElement;
@@ -733,6 +735,13 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const paused = net ? net.paused : client.paused;
     const speed = net ? net.speed : client.speed;
     synergyNews(s);
+    setHtml(
+      synLines,
+      activeSynergies(s)
+        .map((a) => `<div class="syn-${a.kingdom === '군웅' ? 'gun' : { 촉: 'shu', 위: 'wei', 오: 'wu' }[a.kingdom]}">${a.kingdom} 시너지 : ${synWhat(a)} 시너지 발동중</div>`)
+        .join(''),
+    );
+    synLines.style.bottom = `${(parseFloat(getComputedStyle(card).bottom) || 0) + card.offsetHeight + 3}px`; // just above the card (its height varies)
     chips.innerHTML =
       chip('라운드', `${s.round}/${BALANCE.rounds.total}`) +
       chip(isBossRound(s.round) && s.phase === 'running' ? '보스' : '시간', phase) +

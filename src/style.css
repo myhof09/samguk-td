@@ -1954,3 +1954,12 @@ body.on-title #hud, body.on-title .chatpanel { display: none; }
 .syntoast.on { background: rgba(48, 36, 6, 0.92); border: 1.5px solid #ffd54f; color: #ffe9a0; box-shadow: 0 0 14px rgba(255, 213, 79, 0.45); }
 .syntoast.off { background: rgba(30, 30, 34, 0.88); border: 1.5px solid #888; color: #ccc; }
 .chip.synchip { box-shadow: 0 0 6px rgba(255, 213, 79, 0.55); } /* the top bar is rebuilt every second: no animation */
+
+/* 진영 시너지 in effect: small colored lines above the info card (src/game/ui.ts) */
+.synlines { position: absolute; left: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; pointer-events: none; font-size: 12px; font-weight: bold; }
+.synlines > div { padding: 0 7px; border-radius: 4px; background: rgba(246, 236, 210, 0.93); border: 1px solid rgba(90, 70, 40, 0.5); line-height: 17px; }
+#hud.teamB .synlines { left: auto; right: 10px; align-items: flex-end; }
+.synlines .syn-shu { color: #1b7a32; }
+.synlines .syn-wei { color: #1a2f78; }
+.synlines .syn-wu { color: #c0261b; }
+.synlines .syn-gun { color: #7a5a24; }
