@@ -1,6 +1,6 @@
 // Phaser renderer + map input. Reads sim state, sends commands; never mutates the sim.
 
-import { RES } from './res';
+import { RES, textRes } from './res';
 import spriteMetrics from '../../art/sprites/metrics.json';
 import Phaser from 'phaser';
 import { CastleBar } from './castlebar';
@@ -367,6 +367,10 @@ export class GameScene extends Phaser.Scene {
     this.camView = '';
     this.pan = null;
     this.cameras.main.setZoom(RES).centerOn(CANVAS_W / 2, CANVAS_H / 2).removeBounds(); // RES: src/game/res.ts
+    // canvas text at the screen's resolution (the camera zooms by RES): every text gets resolution textRes() unless set
+    const addText = this.add.text.bind(this.add);
+    this.add.text = ((x: number, y: number, t: string | string[], st: Phaser.Types.GameObjects.Text.TextStyle = {}) =>
+      addText(x, y, t, { resolution: textRes(), ...st })) as typeof this.add.text;
     const onRes = () => {
       this.cameras.main.setSize(this.scale.width, this.scale.height);
       if (MODE4) this.camView = ''; // frameCamera fits it again
@@ -496,8 +500,8 @@ export class GameScene extends Phaser.Scene {
     }
     if (!this.tip) {
       const bg = this.add.graphics();
-      const head = this.add.text(8, 6, '', { fontSize: '12px', fontStyle: 'bold', color: '#fff', resolution: 2 });
-      const body = this.add.text(8, 24, '', { fontSize: '11px', color: '#e0e0e0', wordWrap: { width: 230 }, resolution: 2 });
+      const head = this.add.text(8, 6, '', { fontSize: '12px', fontStyle: 'bold', color: '#fff', resolution: textRes() });
+      const body = this.add.text(8, 24, '', { fontSize: '11px', color: '#e0e0e0', wordWrap: { width: 230 }, resolution: textRes() });
       this.tip = this.add.container(0, 0, [bg, head, body]).setDepth(50);
     }
     const [bg, head, body] = this.tip.list as [Phaser.GameObjects.Graphics, Phaser.GameObjects.Text, Phaser.GameObjects.Text];
@@ -1378,7 +1382,7 @@ ${procCritLine(this.client.sim, u, false)}` : '') +
         let t = this.nameText.get(u.id);
         if (!t) {
           t = this.add
-            .text(0, 0, def.name, { fontSize: '9px', fontStyle: 'bold', color: NAME_COLOR[tier], stroke: '#000', strokeThickness: 2, resolution: 2 })
+            .text(0, 0, def.name, { fontSize: '9px', fontStyle: 'bold', color: NAME_COLOR[tier], stroke: '#000', strokeThickness: 2, resolution: textRes() })
             .setOrigin(0.5, 1)
             .setDepth(8);
           this.nameText.set(u.id, t);
@@ -1406,7 +1410,7 @@ ${procCritLine(this.client.sim, u, false)}` : '') +
         }
         let t = this.kingdomText.get(u.id);
         if (!t) {
-          t = this.add.text(0, 0, '', { fontSize: '10px', fontFamily: "'KingdomHanja', 'Noto Sans KR', 'Malgun Gothic', sans-serif", fontStyle: '900', color: '#f6efdc', resolution: 2 }).setOrigin(0.5).setDepth(12);
+          t = this.add.text(0, 0, '', { fontSize: '10px', fontFamily: "'KingdomHanja', 'Noto Sans KR', 'Malgun Gothic', sans-serif", fontStyle: '900', color: '#f6efdc', resolution: textRes() }).setOrigin(0.5).setDepth(12);
           this.kingdomText.set(u.id, t);
         }
         const label = look ? look.han.slice(0, 1) : def.faction.slice(0, 1); // 魏 蜀 吳 群(雄); 조선 -> 조

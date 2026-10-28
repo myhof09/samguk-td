@@ -5,3 +5,6 @@ export let RES = 1;
 export function setRes(r: number) {
   RES = r;
 }
+
+/** Resolution for canvas text: at least the device pixels per world pixel (and 2), so text is never a stretched bitmap. */
+export const textRes = () => Math.max(2, Math.ceil(RES * 2) / 2);

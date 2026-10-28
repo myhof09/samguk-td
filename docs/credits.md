@@ -19,6 +19,7 @@ restrictions, e.g. no illegal or harmful use; they do not claim the outputs).
 | Qwen-Image 2512, fp8 (`qwen_image_2512_fp8_e4m3fn.safetensors`) by Qwen (Alibaba), ComfyUI repack; test only (`art/portraits/qwen_test.py`), nothing in the game | huggingface.co/Comfy-Org/Qwen-Image_ComfyUI (original: huggingface.co/Qwen/Qwen-Image-2512) | Apache-2.0 | 20.4 GB |
 | Qwen-Image-Edit 2511, fp8 mixed (`qwen_image_edit_2511_fp8mixed.safetensors`), ComfyUI repack; test only | huggingface.co/Comfy-Org/Qwen-Image-Edit_ComfyUI (original: huggingface.co/Qwen/Qwen-Image-Edit-2511) | Apache-2.0 | 20.5 GB |
 | Qwen2.5-VL 7B text encoder fp8 + Qwen-Image VAE (`qwen_2.5_vl_7b_fp8_scaled.safetensors`, `qwen_image_vae.safetensors`), same repack | huggingface.co/Comfy-Org/Qwen-Image_ComfyUI (original: huggingface.co/Qwen/Qwen2.5-VL-7B-Instruct, Apache-2.0) | Apache-2.0 | 9.4 GB + 0.25 GB |
+| Anime face detector `face_detect_v1.4_n` (YOLOv8, ONNX) by deepghs; finds the faces for the portrait crops (`art/portraits/detect_faces.py`), in `D:/ai-game/_tools/anime-face` with its own Python venv | huggingface.co/deepghs/anime_face_detection | MIT (model card) | 12 MB |
 | FLUX.1 schnell / dev (GGUF Q4_K_S), already installed | black-forest-labs | schnell: Apache-2.0; dev: FLUX.1 [dev] Non-Commercial License (not re-checked in this test: read its terms on outputs before shipping dev-made art) | 6.8 GB each |
 
 **NoobAI-XL** (Laxhar, v-pred 1.0 and eps 1.1): **not used** (decision; not downloaded).

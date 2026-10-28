@@ -1990,9 +1990,7 @@ body.on-title #hud, body.on-title .chatpanel { display: none; }
    shorter, so the card keeps its height (it must not reach the barracks row). The plain 진영 시너지 line stays out of
    the card: the colored lines above the card show the synergies in effect. */
 .infocard .ustats { flex-wrap: wrap; row-gap: 0; }
-.infocard .ustats .usyn { display: none; }
 .infocard .ustats .usyn.ev { display: block; order: 9; flex-basis: 100%; margin: 0; overflow: hidden; text-overflow: ellipsis; }
-.infocard .cardtext:has(.usyn.ev) .uskill p { -webkit-line-clamp: 1; }
 .infocard .usyn.ev { white-space: nowrap; }
 .hanji .usyn.on { color: #8a5a00; }
 .guard-title span { font-size: 0.6em; margin-left: 4px; vertical-align: 0.25em; }
@@ -2878,9 +2876,6 @@ html.tight #hud .mybar.upsopen .up .upby { font-size: 14px; }
 /* buffs from / to other generals (유비 인덕, 조조 간웅의 호령, 손권, 순욱): one line under the stats like the event line;
    the skill text one line shorter so the card keeps its height */
 .infocard .ustats .usyn.buffs { display: block; order: 10; flex-basis: 100%; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.infocard .usyn.buffs.on { color: #e8dcc0; font-weight: normal; }
-.infocard .cardtext:has(.usyn.buffs) .uskill p { -webkit-line-clamp: 1; }
-.infocard .cardtext:has(.usyn.buffs):has(.usyn.ev) .uskill p { display: none; }
 
 /* ================================================================== GPT mockup skin (art/ref/gpt-map/mockup_2p_gpt.png,
    the user's mockup; style only, our layout and text): carved dark-wood frames with a bronze inner line and small gold
@@ -2983,3 +2978,38 @@ html.tight #hud .mybar.upsopen .up .upby { font-size: 14px; }
 @media (max-width: 600px) { #title .tsmall { grid-template-columns: 1fr 1fr; } }
 /* the GPT sprites are 2x (192 px): shown smaller, smooth downscale instead of pixelated */
 .manualmodal .mspr, .ann-band img, .ann-glow img, .rf-item img.px { image-rendering: auto; }
+/* readable text everywhere (no brush font on buttons; no dark text shadow on light paper) */
+#title .tbtn, #title .tsmall .tbtn { font-family: var(--font-ui); font-weight: 700; }
+#title .tbtn { font-size: 20px; }
+#title .tsmall .tbtn { font-size: 16px; }
+.hanji button, .hanji .wbtn:not(.draw):not(.on), #hud .infocard .cardtoggle, .hanji .linkbtn { text-shadow: none; }
+#hud .infocard .cardtoggle { color: var(--paper-ink); font-family: var(--font-ui); font-size: 13px; font-weight: 700; }
+#hud .infocard.collapsed { padding: 3px 8px 3px 18px; }
+/* unit card (redesign): header; a stat list (label left, value right, green bonuses with their sources on hover /
+   tap), the 초당 피해 row highlighted; counters, skill and events / combinations beside it. Grows upward. */
+#hud .infocard.unitmode { width: 600px; grid-template-columns: 82px 1fr 112px; max-height: none; }
+.infocard.unitmode .cardtext { font-size: 12.5px; line-height: 1.35; }
+.infocard .uhead { align-items: center; gap: 6px; padding-bottom: 3px; margin-bottom: 4px; border-bottom: 1px solid rgba(90, 60, 30, 0.25); }
+.infocard .uhead .uname { font-size: 16px; }
+.infocard .uhead .utier { font-size: 12px; font-weight: 700; }
+.infocard .ubody { display: grid; grid-template-columns: 172px 1fr; gap: 10px; align-items: start; }
+.infocard .ulist { display: flex; flex-direction: column; gap: 1px; }
+.infocard .usrow { display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: 4px; padding: 1px 4px; border-radius: 3px; color: #5a4630; }
+.infocard .usrow:nth-child(odd) { background: rgba(120, 90, 50, 0.08); }
+.infocard .usrow i { font-style: normal; }
+.infocard .usrow b { color: #22160a; font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.infocard .usrow.dps { margin-top: 2px; background: rgba(163, 35, 26, 0.12); border: 1px solid rgba(163, 35, 26, 0.35); }
+.infocard .usrow.dps b { color: #8e1a12; font-size: 16px; }
+.infocard .pbon { font-style: normal; font-weight: 700; color: #1e7a2c; font-size: 12px; margin-left: 2px; cursor: help; }
+.infocard .uside { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.infocard .ucounter { display: flex; flex-direction: column; gap: 1px; font-size: 12px; margin: 0; }
+.infocard .ucounter .cgood b { color: #c62828; }
+.infocard .ucounter .cbad b { color: #1e5bc6; }
+.infocard .uskill { margin: 0; }
+.infocard .uskill p { margin: 1px 0 0; font-size: 12px; line-height: 1.35; }
+.infocard .uskill .pcrit { color: #5a4630; font-size: 11.5px; }
+.infocard .usyn { white-space: normal; font-size: 11.5px; line-height: 1.3; }
+@media (max-width: 900px) { #hud .infocard.unitmode { width: min(600px, 96vw); } }
+#hud .infocard.unitmode { grid-template-columns: 82px 1fr 126px; width: 620px; }
+.infocard.unitmode .uskill p { display: block; max-height: none; overflow: visible; white-space: normal; -webkit-line-clamp: unset; opacity: 1; }
+.infocard.unitmode .usyn, .infocard.unitmode .usyn.buffs { display: block; white-space: normal; overflow: visible; text-overflow: clip; opacity: 1; color: #4a3a26; }

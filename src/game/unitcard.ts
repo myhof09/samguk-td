@@ -1,10 +1,11 @@
 // Unit info card (the selected unit): portrait | header, stat rows, counters, skill box | action buttons.
-// Portraits: generals = the user's concept art (art/portraits/build_portraits.py -> src/assets/portraits), soldiers =
+// Portraits: generals and soldiers = head and shoulders from the GPT cutouts (art/portraits/build_portraits.py ->
+// src/assets/portraits); without one (old builds) soldiers =
 // their pixel sprite at 3x, nearest-neighbor, framed in the tier color (a general
 // without a portrait falls back to the pixel sprite).
 
 import { BALANCE, CATEGORIES, type Category } from '../../config/balance';
-import { allyBuffs, buffGiven, comboOn, combosOf, PROC_CRIT, procCritParts, counterIndex, cooldownTicks, fiveOn, getDef, guardOn, isCenterCell, kingdomCount, oathOn, tigerOn, unitRangeOf, TPS, unitAttack, type SimState, type Unit, type UnitDef } from '../sim';
+import { allyBuffs, buffGiven, comboOn, combosOf, critBonus, fiveBuff, PROC_CRIT, procCritParts, counterIndex, cooldownTicks, fiveOn, getDef, guardOn, isCenterCell, kingdomCount, oathOn, realmOn, synergy, tigerOn, unitRangeOf, TPS, unitAttack, type SimState, type Unit, type UnitDef } from '../sim';
 import { COMBO_EFFECT } from './combofx';
 import { GENERALS as GENERAL_LIST } from '../../config/balance';
 
@@ -32,6 +33,8 @@ export const ICON = {
   lock: svg('<rect x="3" y="7" width="10" height="7.5" rx="1.2" fill="currentColor"/><path d="M5 7 V5 C5 2.5 11 2.5 11 5 V7" stroke="currentColor" stroke-width="1.6" fill="none"/>'),
   sell: svg('<circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5" fill="none"/><rect x="6.5" y="6.5" width="3" height="3" fill="currentColor"/>'),
   store: svg('<path d="M2 7 L8 2 L14 7 V14 H2 Z" stroke="currentColor" stroke-width="1.4" fill="none"/><rect x="6.5" y="9.5" width="3" height="4.5" fill="currentColor"/>'),
+  dps: svg('<path d="M9 1 L3 9 H8 L7 15 L13 6 H8 Z" fill="currentColor"/>'),
+  crit: svg('<path d="M8 1 L9.8 6.2 L15 6.2 L10.8 9.4 L12.4 14.6 L8 11.4 L3.6 14.6 L5.2 9.4 L1 6.2 L6.2 6.2 Z" fill="currentColor"/>'),
 };
 export const CATEGORY_ICON: Record<Category, string> = {
   sword: svg('<path d="M3 13 L12 4 L14 2 L13 5 L4 14 Z M2.5 10.5 L5.5 13.5 M3 15 L1.5 13.5" stroke="currentColor" stroke-width="1.4" fill="currentColor"/>'),
@@ -152,6 +155,45 @@ export function counterLine(c: Category): { good: Category; bad: Category } {
 }
 
 /** The card's text column for a unit. */
+type Part = { what: string; v: number };
+
+/** The bonuses on this unit right now, per stat (the sim's own factors, read for the card; skills' own procs aside). */
+function bonusParts(s: SimState, u: Unit): { atk: Part[]; speed: Part[]; range: Part[]; crit: Part[] } {
+  const syn = synergy(s);
+  const R = BALANCE.realm;
+  const ally = allyBuffs(s, u).map((b) => ({ what: `${GENERAL_NAME[b.skill]} ${SKILL_NAME(b.skill)}`, v: b.v, kind: b.what }));
+  const on = (p: Part[]) => p.filter((x) => x.v > 0);
+  return {
+    atk: on([
+      ...ally.filter((b) => b.kind === 'atk'),
+      { what: '촉 시너지', v: syn.atk },
+      { what: '도원결의', v: oathOn(s, u) ? BALANCE.oath.atk : 0 },
+      { what: '오호대장군', v: fiveBuff(s, u, BALANCE.five.atk) },
+      { what: R.names['촉'], v: realmOn(s, '촉') ? R.atk : 0 },
+    ]),
+    speed: on([
+      ...ally.filter((b) => b.kind === 'speed'),
+      { what: '위 시너지', v: syn.speed },
+      { what: '악래와 호치', v: guardOn(s, u) ? BALANCE.guard.speed : 0 },
+      { what: '오호대장군', v: fiveBuff(s, u, BALANCE.five.speed) },
+      { what: R.names['위'], v: realmOn(s, '위') ? R.speed : 0 },
+    ]),
+    range: on([{ what: '오호대장군', v: fiveBuff(s, u, BALANCE.five.range) }]),
+    crit: on([
+      { what: '군웅 시너지', v: syn.crit },
+      { what: '강동의 호랑이', v: tigerOn(s, u) ? BALANCE.tiger.crit : 0 },
+      { what: '오호대장군', v: fiveBuff(s, u, BALANCE.five.crit) },
+      { what: R.names['군웅'], v: realmOn(s, '군웅') ? R.crit : 0 },
+    ]),
+  };
+}
+
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+const sum = (p: Part[]) => p.reduce((a, b) => a + b.v, 0);
+const prod = (p: Part[]) => p.reduce((a, b) => a * (1 + b.v), 1);
+/** The green +% next to a value; the sources on hover / tap (title). */
+const bonus = (p: Part[]) => (p.length ? ` <em class="pbon" title="${esc(p.map((b) => `+${pct(b.v)} ${b.what}`).join(' · '))}">+${pct(sum(p))}</em>` : '');
+
 export function unitCardHtml(s: SimState, u: Unit, opt: { mergeable: number; locked: boolean; lockLeft: number; mine: boolean }): string {
   const d = getDef(u.def);
   const group = BALANCE.upgrades.groupOfTier[d.tier];
@@ -162,29 +204,36 @@ export function unitCardHtml(s: SimState, u: Unit, opt: { mergeable: number; loc
   const info = d.skill ? GENERAL_INFO[d.name] : undefined;
   const sk = info ? splitSkill(info.skill) : null;
   const team = u.team === 0 ? '<span class="teamA">홍군</span>' : '<span class="teamB">청군</span>';
-  const row = (icon: string, label: string, value: string) => `<span class="ust">${icon}<i>${label}</i><b>${value}</b></span>`;
   const chip = (icon: string, text: string, cls = '') => `<span class="uchip ${cls}">${icon}${text}</span>`;
-  // kept to ~4 short lines (the card must stay below the barracks row): header, stats, counters, skill box
+  const b = bonusParts(s, u);
+  const atk = unitAttack(s, u, d);
+  const secs = cooldownTicks(d) / TPS;
+  const crit = PROC_CRIT.includes(d.skill ?? '') ? 0 : Math.min(1, critBonus(s, u));
+  const dps = (atk * prod(b.atk) * prod(b.speed) * (1 + crit * (BALANCE.synergy.critMult - 1))) / secs;
+  const stat = (icon: string, label: string, value: string, p: Part[] = [], cls = '') =>
+    `<div class="usrow ${cls}">${icon}<i>${label}</i><b>${value}${bonus(p)}</b></div>`;
+  const pc = procCritLine(s, u);
   return (
-    `<div class="uhead"><b class="uname tier-${d.tier}">${esc(d.name)}</b>${catSpan(d.category)}${d.faction ? flagHtml(d.faction) : ''}${tierMark(d.tier)}<span class="utier tier-${d.tier}">${TIER_KO[d.tier]}</span>` +
+    `<div class="uhead"><b class="uname tier-${d.tier}">${esc(d.name)}</b>${catSpan(d.category)}${d.faction ? flagHtml(d.faction) : ''}` +
+    `<span class="utier tier-${d.tier}">${tierMark(d.tier)} ${TIER_KO[d.tier]}</span>` +
     chip(melee ? ICON.melee : ICON.ranged, melee ? '근접' : '원거리') +
     (level > 0 ? chip(ICON.upgrade, `강화 Lv${level}`, 'uplv') : '') +
     `<span class="uteam">${u.keep ? `${ICON.lock}잠김 · ` : ''}${team}</span></div>` +
-    `<div class="ustats">` +
-    row(ICON.attack, '공격력', fmtDmg(Math.round(unitAttack(s, u, d)))) +
+    `<div class="ubody"><div class="ulist">` +
+    stat(ICON.attack, '공격력', fmtDmg(Math.round(atk)), b.atk) +
+    stat(ICON.speed, '공격 속도', `${secs.toFixed(2)}초`, b.speed) +
+    stat(ICON.range, '사거리', `${+unitRangeOf(s, u, d).toFixed(2)}칸`, b.range) +
+    (crit > 0 ? stat(ICON.crit, '치명타', `${pct(crit)} (${BALANCE.synergy.critMult}배)`, []) : '') +
+    stat(ICON.dps, '초당 피해', fmtDmg(Math.round(dps)), [], 'dps') +
+    `</div><div class="uside">` +
+    `<div class="ucounter"><span class="cgood">강한 상대 ▲ ${catSpan(cnt.good)} <b>+${pctOf(1)}%</b></span><span class="cbad">약한 상대 ▼ ${catSpan(cnt.bad)} <b>${pctOf(4)}%</b></span>` +
+    (isCenterCell(u.cell) ? `<span class="cat-strategist">중앙: 통로만 공격${opt.locked ? ` · 고정 ${opt.lockLeft}초` : ''}</span>` : '') +
+    `</div>` +
+    (sk ? `<div class="uskill"><div class="uskhead"><b>${esc(sk.name)}</b>${sk.when ? ` <small>${esc(sk.when)}</small>` : ''}</div><p>${esc(sk.desc)}</p>${pc ? `<p class="pcrit" title="${esc(procCritLine(s, u, false))}">${pc}</p>` : ''}</div>` : '') +
     synergyRow(s, u, d) +
     eventRow(s, u, d) +
     buffRows(s, u) +
-    row(ICON.range, '사거리', String(+unitRangeOf(s, u, d).toFixed(2))) +
-    row(ICON.speed, '공격 간격', `${(cooldownTicks(d) / TPS).toFixed(2)}초`) +
-    `</div>` +
-    `<div class="ucounter">유리: ${catSpan(cnt.good)} <b class="up2">+${pctOf(1)}%</b> · 불리: ${catSpan(cnt.bad)} <b class="down2">${pctOf(4)}%</b>` +
-    (isCenterCell(u.cell) ? ` · <span class="cat-strategist">중앙: 통로만 공격</span>${opt.locked ? ` <b class="warn">고정 ${opt.lockLeft}초</b>` : ''}` : '') +
-    `</div>` +
-    // 손책 / 황충: the crit chance now (with its green parts) in the skill's name line, so the card keeps its height
-    (sk
-      ? `<div class="uskill"><div class="uskhead"><b>${esc(sk.name)}</b>${procCritLine(s, u) ? ` <small class="pcrit" title="${esc(procCritLine(s, u, false))}">${procCritLine(s, u)}</small>` : sk.when ? ` <small>${esc(sk.when)}</small>` : ''}</div><p>${esc(sk.desc)}</p></div>`
-      : '')
+    `</div></div>`
   );
 }
 
@@ -242,7 +291,7 @@ export function drawPortrait(canvas: HTMLCanvasElement, def: UnitDef) {
   const W = canvas.width;
   const redraw = () => drawPortrait(canvas, def);
   g.clearRect(0, 0, W, W);
-  const concept = def.skill ? find(PORTRAITS, `${def.skill}.webp`) : '';
+  const concept = find(PORTRAITS, def.skill ? `${def.skill}.webp` : `${def.category}_${def.tier}.webp`); // generals and soldiers
   if (concept) {
     const im = image(concept, redraw);
     if (!im) return;

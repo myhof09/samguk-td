@@ -3,6 +3,7 @@
 // 25-50%, red below 25% (pulsing). Rendering only (reads the sim's castle HP); the top bar keeps its own HP chip.
 
 import Phaser from 'phaser';
+import { textRes } from './res';
 
 const W = 124; // bar inside the frame (px)
 const H = 12;
@@ -19,7 +20,7 @@ export class CastleBar {
   constructor(scene: Phaser.Scene, private max: number) {
     this.g = scene.add.graphics().setDepth(45);
     this.text = scene.add
-      .text(0, 0, '', { fontSize: '12px', fontStyle: 'bold', color: '#fff8e1', stroke: '#2b1a0e', strokeThickness: 3, resolution: 2 })
+      .text(0, 0, '', { fontSize: '12px', fontStyle: 'bold', color: '#fff8e1', stroke: '#2b1a0e', strokeThickness: 3, resolution: textRes() })
       .setOrigin(0.5)
       .setDepth(46);
   }

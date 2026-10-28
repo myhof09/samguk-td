@@ -1,15 +1,14 @@
 """General portraits for the unit info card and the boss-reward roll, from the user's GPT cutouts
 (art/generals_src/<이름>-공격.png, transparent; art/units/cut_gpt_sheets.py) -> square head-and-shoulders crop around the
-face (the same framing for everyone) -> plain area downscale ->
+face (the anime face detector's box, detect_faces.py; the same face size and eye line for everyone) -> Lanczos ->
 src/assets/portraits/<id>.webp (transparent). The frame (tier color) is drawn by CSS.
     python build_portraits.py [id ...]   (only these ids when given)
 The portraits before the GPT art: art/portraits/_old/.
 """
-import glob, os, sys
+import glob, json, os, sys
 
 import numpy as np
 from PIL import Image
-from scipy import ndimage
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -55,72 +54,62 @@ def source(name):
     return max(files, key=os.path.getmtime) if files else None
 
 
-def face_box(rgba, m, head_top, cx, h):
-    """The face: the biggest skin-colored patch near the head (the head band under the head top, around its center
-    column). 관우's red face counts as skin too. None when nothing is found."""
-    r, g, b = (rgba[..., i].astype(int) for i in range(3))
-    skin = m & (r >= 120) & (r > g) & (g >= b - 10) & (r - b >= 20) & ((g >= 70) | (r - g >= 80))
-    band = np.zeros_like(m)
-    y1 = head_top + int(h * 0.45)
-    band[head_top:y1, max(0, cx - int(h * 0.3)):cx + int(h * 0.3)] = True
-    lab, n = ndimage.label(ndimage.binary_opening(skin & band, iterations=2))
-    if not n:
-        return None
-    sizes = ndimage.sum(skin, lab, range(1, n + 1))
-    ys, xs = np.where(lab == np.argmax(sizes) + 1)
-    return ys.min(), ys.max(), xs.min(), xs.max()
+FACE_H = 0.40  # face height / portrait side
+EYE_Y = 0.42  # the eye line / portrait side, from the top (the eyes sit at the middle of a detected face box)
+# the anime face detector's boxes (detect_faces.py -> faces.json: x0, y0, x1, y1, score in source px)
+FACES = json.load(open(os.path.join(HERE, "faces.json"), encoding="utf-8")) if os.path.exists(os.path.join(HERE, "faces.json")) else {}
+MANUAL = {}  # file name -> (x0, y0, x1, y1): a face box set by hand where the detector is wrong (after a check)
 
 
 def portrait(path, gid):
-    """Head and shoulders, the same framing for everyone: the face found on the cutout (art/generals_src, transparent)
-    is centered horizontally at 47% of the height, the face 34% of the side (riders: the rider's face, no horse)."""
+    """Head and shoulders, the same framing for everyone: the face box (anime face detector, or set by hand) is FACE_H
+    of the side high, its middle (the eye line) at EYE_Y from the top, centered (riders: the rider's face)."""
     rgba = np.asarray(Image.open(path).convert("RGBA")).copy()
     m = rgba[..., 3] > 127
-    ys, xs = np.where(m)
-    top, bot = ys.min(), ys.max()
-    widths = m.sum(axis=1)
-    need = (bot - top) * 0.12
-    head_top = next(y for y in range(top, bot) if widths[y] >= need)  # thin weapons, plumes above the head skipped
-    h = bot - head_top + 1
-    band = m[head_top:head_top + max(1, h // 6)]
-    cum = np.cumsum(band.sum(axis=0))
-    cx = int(np.searchsorted(cum, cum[-1] / 2))
-    f = face_box(rgba, m, head_top, cx, h)
-    if f is None:
-        print("  no face found:", gid, "(head band used)")
-        fy, fx, fs = head_top + h * 0.12, cx, h * 0.12
-    else:
-        fy, fx, fs = (f[0] + f[1]) / 2, (f[2] + f[3]) / 2, max(f[1] - f[0], (f[3] - f[2]) * 0.9) + 1
-    side = int(round(fs / 0.34))
+    box = MANUAL.get(os.path.basename(path)) or FACES.get(os.path.basename(path))
+    if not box:
+        FAILED.append(gid)
+        return None
+    fx, ey, fh = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2, box[3] - box[1]
+    side = int(round(fh / FACE_H))
     x0 = int(round(fx - side / 2))
-    y0 = int(round(fy - side * 0.47))
+    y0 = int(round(ey - side * EYE_Y))
     rgba[..., 3] = np.where(m, 255, 0)
     canvas = np.zeros((side, side, 4), np.uint8)
     sx0, sy0 = max(0, x0), max(0, y0)
     sx1, sy1 = min(m.shape[1], x0 + side), min(m.shape[0], y0 + side)
     canvas[sy0 - y0:sy1 - y0, sx0 - x0:sx1 - x0] = rgba[sy0:sy1, sx0:sx1]
-    # premultiplied area downscale: no fringe from the removed background
     im = Image.fromarray(canvas, "RGBA")
-    return im.convert("RGBa").resize((SIZE, SIZE), Image.Resampling.BOX).convert("RGBA")
+    return im.convert("RGBa").resize((SIZE, SIZE), Image.Resampling.LANCZOS).convert("RGBA")
+
+
+FAILED = []
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
     total = 0
     only = set(sys.argv[1:])
-    for name, gid in IDS.items():
+    soldiers = os.path.join(ROOT, "art", "soldiers_src")
+    sys.path.insert(0, os.path.join(ROOT, "art", "units"))
+    from cut_gpt_sheets import SOLDIER  # noqa: E402  (soldier name -> <category>_<tier>)
+    jobs = [(name, gid, source(name)) for name, gid in IDS.items()]
+    jobs += [(name, sid, os.path.join(soldiers, f"{name}-공격.png")) for name, sid in SOLDIER.items()]
+    for name, gid, src in jobs:
         if only and gid not in only:
             continue
-        src = source(name)
-        if not src:
+        if not src or not os.path.exists(src):
             print("missing", gid)
             continue
         p = portrait(src, gid)
+        if p is None:
+            continue
         dst = os.path.join(OUT, gid + ".webp")
         p.save(dst, "WEBP", quality=88, method=6)
         total += os.path.getsize(dst)
-        print(gid, os.path.basename(src).encode("ascii", "replace").decode(), os.path.getsize(dst))
     print("total", total // 1024, "KB")
+    if FAILED:
+        print("no face box:", " ".join(FAILED))
 
 
 if __name__ == "__main__":

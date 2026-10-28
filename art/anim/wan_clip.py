@@ -3,7 +3,8 @@ the game). The unit's approved render is cut out (its cached BiRefNet mask), put
 and animated; every frame is saved as PNG.
     python wan_clip.py <render.png> "<motion prompt>" [tag]     -> out/<tag>/f_NNNNN_.png, out/<tag>/clip.gif
 Env: W, H (832 x 640), LEN frames (49 = 2 s at 24 fps), STEPS (30), CFG (5), SEED (7), DTYPE (fp8_e4m3fn: the 10 GB
-fp16 weights cast to fp8 so they fit 8 GB of VRAM).
+fp16 weights cast to fp8 so they fit 8 GB of VRAM), FIG / LEFT (placement), FLF=1 (the same picture as first and last
+frame), NEG (negative prompt), NOSTYLE=1 (the prompt as given).
 """
 import glob, json, os, shutil, sys, time, urllib.request, uuid
 import numpy as np
@@ -16,9 +17,9 @@ W, H = int(os.environ.get("W", 832)), int(os.environ.get("H", 640))
 LEN = int(os.environ.get("LEN", 49))
 STEPS, CFG, SEED = int(os.environ.get("STEPS", 30)), float(os.environ.get("CFG", 5)), int(os.environ.get("SEED", 7))
 DTYPE = os.environ.get("DTYPE", "fp8_e4m3fn")
-NEG = ("camera movement, zoom, pan, cut, scene change, blurry, smooth 3d render, realistic, photo, extra limbs, extra "
+NEG = os.environ.get("NEG") or ("camera movement, zoom, pan, cut, scene change, blurry, smooth 3d render, realistic, photo, extra limbs, extra "
        "weapons, deformed, text, watermark, background details, shadow, ground, low quality")
-STYLE = " Pixel art game sprite, side view, static camera, fixed framing, plain pure white background, no camera movement."
+STYLE = "" if os.environ.get("NOSTYLE") else " Pixel art game sprite, side view, static camera, fixed framing, plain pure white background, no camera movement."
 
 
 def post(path, body):
@@ -32,17 +33,26 @@ def upload(path):
     return json.load(urllib.request.urlopen(urllib.request.Request(URL + "/upload/image", body, {"Content-Type": f"multipart/form-data; boundary={b}"})))["name"]
 
 
+FIG = float(os.environ.get("FIG", 0.8))  # the figure's height / the frame's height
+LEFT = float(os.environ.get("LEFT", 0.06))  # its left edge / the frame's width
+FLF = os.environ.get("FLF", "") == "1"  # first + last frame = the same picture (samguk_wan22_flf.py node)
+
+
 def start_image(render, out):
-    """The render's figure (mask cutout) on white, scaled to fill 80% of the height, its left edge at 6% of the width
-    (the space ahead of it, on the right, is for the weapon)."""
-    rgb = np.asarray(Image.open(render).convert("RGB"))
-    m = np.asarray(Image.open(os.path.splitext(render)[0] + "_mask.png").convert("L")) > 127
+    """The render's figure (its alpha, or the mask cutout next to it) on white, FIG of the height, its left edge at
+    LEFT of the width, the feet near the bottom (the space ahead of it and above is for the weapon)."""
+    im = Image.open(render)
+    rgb = np.asarray(im.convert("RGB"))
+    if im.mode == "RGBA":
+        m = np.asarray(im)[..., 3] > 127
+    else:
+        m = np.asarray(Image.open(os.path.splitext(render)[0] + "_mask.png").convert("L")) > 127
     ys, xs = np.where(m)
     fig = np.where(m[..., None], rgb, 255).astype(np.uint8)[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-    fh = int(H * 0.8)
+    fh = int(H * FIG)
     fw = round(fig.shape[1] * fh / fig.shape[0])
     im = Image.new("RGB", (W, H), (255, 255, 255))
-    im.paste(Image.fromarray(fig).resize((fw, fh), Image.LANCZOS), (int(W * 0.06), int(H * 0.12)))
+    im.paste(Image.fromarray(fig).resize((fw, fh), Image.LANCZOS), (int(W * LEFT), int(H * 0.95) - fh))
     im.save(out)
     return out
 
@@ -55,8 +65,10 @@ def graph(img, prompt, tag):
         "4": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["2", 0], "text": prompt + STYLE}},
         "5": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["2", 0], "text": NEG}},
         "6": {"class_type": "LoadImage", "inputs": {"image": upload(img)}},
-        "7": {"class_type": "Wan22ImageToVideoLatent", "inputs": {"vae": ["3", 0], "width": W, "height": H, "length": LEN,
-                                                                  "batch_size": 1, "start_image": ["6", 0]}},
+        "7": ({"class_type": "Wan22FirstLastLatent", "inputs": {"vae": ["3", 0], "width": W, "height": H, "length": LEN,
+                                                                "start_image": ["6", 0], "end_image": ["6", 0]}} if FLF else
+              {"class_type": "Wan22ImageToVideoLatent", "inputs": {"vae": ["3", 0], "width": W, "height": H, "length": LEN,
+                                                                   "batch_size": 1, "start_image": ["6", 0]}}),
         "8": {"class_type": "ModelSamplingSD3", "inputs": {"model": ["1", 0], "shift": 8.0}},
         "9": {"class_type": "KSampler", "inputs": {"model": ["8", 0], "positive": ["4", 0], "negative": ["5", 0], "latent_image": ["7", 0],
                                                    "seed": SEED, "steps": STEPS, "cfg": CFG, "sampler_name": "uni_pc",
