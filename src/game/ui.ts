@@ -6,7 +6,7 @@
 import { mountAnnouncer } from './announce';
 import { mountRewardFx } from './rewardfx';
 import { mountOathFx } from './oathfx';
-import { mountGuardFx } from './guardfx';
+import { mountInkFx } from './inkfx';
 import { drawPortrait, ICON, unitCardHtml } from './unitcard';
 import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, type Category } from '../../config/balance';
 import {
@@ -167,7 +167,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   mountAnnouncer(client, document.getElementById('stage')!, game);
   mountRewardFx(client, document.getElementById('stage')!);
   mountOathFx(client, document.getElementById('stage')!);
-  mountGuardFx(client, document.getElementById('stage')!);
+  mountInkFx(client, document.getElementById('stage')!);
   // the map canvas cannot take focus: clicking it releases a text field (chat), so the hotkeys work again
   game.addEventListener('pointerdown', () => {
     const a = document.activeElement;

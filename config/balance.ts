@@ -312,6 +312,11 @@ export const BALANCE = {
   // rounding made up for in each hit's damage)
   guard: { generals: ['caocao', 'dianwei', 'xuchu'], speed: 0.06 },
 
+  // 강동의 호랑이 (2-player and 4-player): 손견, 손책 and 손권 on one player's field (any tier, center line included) at
+  // once: the three of them get this chance of a critical hit (x synergy.critMult, the 군웅 crit; added to a 군웅
+  // synergy's chance; 손책's 소패왕 proc as before)
+  tiger: { generals: ['sunjian', 'sunce', 'sunquan'], crit: 0.05 },
+
   // the 4-player co-op map (src/map4): each zone's wave = the full 2-player per-side wave (waveShare 1: same counts, HP,
   // tier chances, clumps); boss rounds: one boss per zone (4), each 50% of the 2-player boss's HP, walking its zone's
   // 1.5 laps then the shared road (castle damage 60 each), its player's reward; each player's round income: allowance (2-player: rounds.allowanceBase)

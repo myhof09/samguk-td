@@ -144,6 +144,7 @@ export interface SimState {
   storage?: Storage; // 4-player map: 공동 창고
   oath?: number[]; // 도원결의 per team: 0 = never yet, 1 = on now, 2 = was on (absent until it first happens)
   guard?: number[]; // 악래와 호치 per team, the same way
+  tiger?: number[]; // 강동의 호랑이 per team, the same way
   kills: number[];
   leaks: number;
   // team damage meter: HP actually removed by each team's units (basic hits, skills, burning), per game and
@@ -202,7 +203,8 @@ export type SimEvent =
   | { e: 'bonus'; team: TeamId; coins: number; x: number; y: number } // 노숙's round-end coins
   | { e: 'reward'; team: TeamId; def: string; round: number; waiting: boolean } // boss reward (waiting: 보상 보관함)
   | { e: 'oath'; team: TeamId; first: boolean } // 도원결의 turned on (first: the first time in this game for that player)
-  | { e: 'guard'; team: TeamId; first: boolean }; // 악래와 호치 turned on (the same)
+  | { e: 'guard'; team: TeamId; first: boolean } // 악래와 호치 turned on (the same)
+  | { e: 'tiger'; team: TeamId; first: boolean }; // 강동의 호랑이 turned on (the same)
 
 export const GEO: MapGeo = buildMap();
 /** The 4-player co-op map (src/map4/geo4.ts) as a MapGeo. */
@@ -1009,10 +1011,18 @@ export function guardOn(s: SimState, u: Unit): boolean {
   return u.cell >= 0 && s.guard?.[u.team] === 1 && BALANCE.guard.generals.includes(unitDef(u).skill ?? '');
 }
 
-/** Turn 도원결의 and 악래와 호치 on / off per team after the field changed (commands). The state keys stay absent
- *  until one first happens (older replays hash the same). */
+/** 강동의 호랑이: 손견, 손책 and 손권 all on the team's field (any tier, center line included). */
+export const tigerTrio = (s: SimState, team: TeamId) => trioOnField(s, team, BALANCE.tiger.generals);
+
+/** 강동의 호랑이 in effect for this unit (one of the three, on the field, while it is on). */
+export function tigerOn(s: SimState, u: Unit): boolean {
+  return u.cell >= 0 && s.tiger?.[u.team] === 1 && BALANCE.tiger.generals.includes(unitDef(u).skill ?? '');
+}
+
+/** Turn 도원결의, 악래와 호치 and 강동의 호랑이 on / off per team after the field changed (commands). The state keys
+ *  stay absent until one first happens (older replays hash the same). */
 function updateTrios(s: SimState, ev: SimEvent[]) {
-  for (const [key, has] of [['oath', oathTrio], ['guard', guardTrio]] as const) {
+  for (const [key, has] of [['oath', oathTrio], ['guard', guardTrio], ['tiger', tigerTrio]] as const) {
     for (const team of teamIds(s)) {
       const on = has(s, team);
       const was = s[key]?.[team] ?? 0;
@@ -1610,8 +1620,10 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
   }
   const alive = new Set(victims.filter(([e]) => e.hp > 0).map(([e]) => e));
   const firstHit = def.skill === 'madai' && !(target.hitBy ?? []).includes(u.id);
-  if (!crit && syn.crit > 0 && rand(s) < syn.crit) {
-    crit = true; // 군웅
+  // 군웅 synergy + 강동의 호랑이 (added); no roll at 0 (games without either draw the same random numbers as before)
+  const critChance = syn.crit + (tigerOn(s, u) ? BALANCE.tiger.crit : 0);
+  if (!crit && critChance > 0 && rand(s) < critChance) {
+    crit = true;
     main *= BALANCE.synergy.critMult;
   }
   const times = def.skill === 'dianwei' ? SK.dianwei.hits : 1;

@@ -415,7 +415,7 @@ describe('generals: rare', () => {
     expect(dmgs(ev).length).toBe(4);
   });
 
-  it('손견 강동의 호랑이: +1 coin per kill (round 3: no clumps), at most +3 a round', () => {
+  it('손견 강동의 맹호: +1 coin per kill (round 3: no clumps), at most +3 a round', () => {
     const s = sim();
     const u = put(s, g('손견'), 0);
     const d = distsNear(P0.x, P0.y, 0.4, 2)[0];

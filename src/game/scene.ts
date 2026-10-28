@@ -27,6 +27,7 @@ import {
   mergeTwins,
   guardOn,
   oathOn,
+  tigerOn,
   pointAt,
   unitAtCell,
   unitRange,
@@ -149,6 +150,17 @@ function guardMark(g: Phaser.GameObjects.Graphics, x: number, y: number, now: nu
   g.lineStyle(1.6, 0xf0e2c4, a);
   g.lineBetween(x - 3.5, y - 3.5, x + 3.5, y + 3.5);
   g.lineBetween(x + 3.5, y - 3.5, x - 3.5, y + 3.5);
+}
+
+/** Three claw strokes on an amber disc (강동의 호랑이 buff on 손견, 손책, 손권), a slow breath. */
+function tigerMark(g: Phaser.GameObjects.Graphics, x: number, y: number, now: number) {
+  const a = 0.8 + 0.2 * Math.sin(now / 350);
+  g.fillStyle(0x2a1606, 0.85);
+  g.fillCircle(x, y, 6.5);
+  g.lineStyle(1.2, 0xf0a030, a);
+  g.strokeCircle(x, y, 6.5);
+  g.lineStyle(1.4, 0xffc860, a);
+  for (const dx of [-2.6, 0, 2.6]) g.lineBetween(x + dx - 1.2, y - 3.6, x + dx + 1.2, y + 3.6);
 }
 
 /** Small crown (generals' tier mark). */
@@ -460,7 +472,9 @@ export class GameScene extends Phaser.Scene {
         (u && oathOn(this.client.sim, u) ? `
 ❀ 도원결의: 유비·관우·장비가 한 필드에 모여 공격력 +${Math.round(BALANCE.oath.atk * 100)}%` : '') +
         (u && guardOn(this.client.sim, u) ? `
-⚔ 악래와 호치: 조조·전위·허저가 한 필드에 모여 공격 속도 +${Math.round(BALANCE.guard.speed * 100)}%` : ''),
+⚔ 악래와 호치: 조조·전위·허저가 한 필드에 모여 공격 속도 +${Math.round(BALANCE.guard.speed * 100)}%` : '') +
+        (u && tigerOn(this.client.sim, u) ? `
+🐯 강동의 호랑이: 손견·손책·손권이 한 필드에 모여 치명타 확률 +${Math.round(BALANCE.tiger.crit * 100)}%` : ''),
     );
     const w = Math.max(head.width, body.width) + 16;
     const h = 24 + body.height + 8;
@@ -1264,6 +1278,7 @@ export class GameScene extends Phaser.Scene {
       if (u.keep) padlock(marks, left + 3, top + T - 2 - 12);
       if (oathOn(c.sim, u)) blossom(marks, left + T - 2 - 7, top + T - 2 - 7, now); // 도원결의 (bottom-right)
       if (guardOn(c.sim, u)) guardMark(marks, left + T - 2 - 7, top + T - 2 - 7, now); // 악래와 호치 (the same spot: never both)
+      if (tigerOn(c.sim, u)) tigerMark(marks, left + T - 2 - 7, top + T - 2 - 7, now); // 강동의 호랑이 (the same spot)
       // category icon (top-right)
       categoryIcon(marks, def.category, left + T - 2 - 7, top + 7, LOOK.categoryColor[def.category]);
     }

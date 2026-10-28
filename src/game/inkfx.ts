@@ -1,0 +1,79 @@
+// The ink-wash event cards on screen (client only: the sim decided them): 악래와 호치 (art/events/악래호치.png) and
+// 강동의 호랑이 (art/events/강동의호랑이.png), shown the way 도원결의 is (src/game/oathfx.ts). The first time one happens
+// to my team in a game: the art for ~3 s, revealed by an ink splash, with the title, the effect and a sound. Later in
+// the game: a small toast. Other players' (and everything a spectator sees): a toast "{name} {title}!". The game keeps
+// running; a catch-up replay emits no events, so nothing plays then.
+
+import GUARD_ART from '../../art/events/악래호치.png?url';
+import TIGER_ART from '../../art/events/강동의호랑이.png?url';
+import { BALANCE } from '../../config/balance';
+import type { SimEvent } from '../sim';
+import { audio, type SfxName } from './audio';
+import type { Client } from './client';
+import { TEAM_NAME } from './teams';
+
+const SHOW_MS = 3000;
+const BLOTS = 9;
+
+interface InkCard {
+  art: string;
+  title: string; // on the card (brush font)
+  name: string; // in toasts
+  effect: string;
+  icon: string;
+  sound: SfxName;
+}
+
+const CARDS: Record<'guard' | 'tiger', InkCard> = {
+  guard: { art: GUARD_ART, title: '악래와 호치!', name: '악래와 호치', effect: `조조·전위·허저 공격 속도 +${Math.round(BALANCE.guard.speed * 100)}%`, icon: '⚔', sound: 'rev_ancient' },
+  tiger: { art: TIGER_ART, title: '강동의 호랑이', name: '강동의 호랑이', effect: `손견·손책·손권 치명타 확률 +${Math.round(BALANCE.tiger.crit * 100)}%`, icon: '🐯', sound: 'tiger_roar' },
+};
+
+export function mountInkFx(client: Client, stage: HTMLElement) {
+  const layer = document.createElement('div');
+  layer.className = 'oathfx guardfx';
+  stage.append(layer);
+  const nameOf = (team: number) => client.net?.players.find((p) => p.seat === team + 1)?.nick ?? TEAM_NAME[team];
+
+  client.onEvents((ev: SimEvent[]) => {
+    for (const e of ev) {
+      if (e.e !== 'guard' && e.e !== 'tiger') continue;
+      const c = CARDS[e.e];
+      const mine = !client.spectating && e.team === client.team;
+      if (mine && e.first) big(c);
+      else toast(c, mine ? `${c.name}! ${c.effect}` : `${nameOf(e.team)} ${c.name}!`);
+    }
+  });
+
+  function big(c: InkCard) {
+    const box = document.createElement('div');
+    box.className = 'guard-big';
+    // ink blots burst from the middle, then the card opens out of them like ink spreading on paper
+    for (let i = 0; i < BLOTS; i++) {
+      const b = document.createElement('i');
+      b.className = 'guard-blot';
+      const a = (i / BLOTS) * Math.PI * 2 + Math.random() * 0.6;
+      const r = 40 + Math.random() * 120;
+      b.style.left = `calc(50% + ${Math.round(Math.cos(a) * r)}px)`;
+      b.style.top = `calc(50% + ${Math.round(Math.sin(a) * r * 0.7)}px)`;
+      b.style.setProperty('--s', String(0.6 + Math.random() * 1.1));
+      b.style.animationDelay = `${Math.round(Math.random() * 160)}ms`;
+      box.append(b);
+    }
+    const card = document.createElement('div');
+    card.className = 'guard-card';
+    card.innerHTML = `<img src="${c.art}" alt=""><div class="guard-title">${c.title}</div><div class="guard-sub">${c.effect}</div>`;
+    box.append(card);
+    layer.append(box);
+    audio.play(c.sound);
+    setTimeout(() => box.remove(), SHOW_MS + 100);
+  }
+
+  function toast(c: InkCard, text: string) {
+    const t = document.createElement('div');
+    t.className = 'oath-toast guard-toast';
+    t.textContent = `${c.icon} ${text}`;
+    layer.append(t);
+    setTimeout(() => t.remove(), 2600);
+  }
+}

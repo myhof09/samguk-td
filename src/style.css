@@ -1992,8 +1992,10 @@ body.on-title #hud, body.on-title .chatpanel { display: none; }
 .infocard .ustats { flex-wrap: wrap; row-gap: 0; }
 .infocard .ustats .usyn { display: none; }
 .infocard .ustats .usyn.oath,
-.infocard .ustats .usyn.guard { display: block; order: 9; flex-basis: 100%; margin: 0; overflow: hidden; text-overflow: ellipsis; }
-.infocard .cardtext:has(.usyn.oath, .usyn.guard) .uskill p { -webkit-line-clamp: 1; }
+.infocard .ustats .usyn.guard,
+.infocard .ustats .usyn.tiger { display: block; order: 9; flex-basis: 100%; margin: 0; overflow: hidden; text-overflow: ellipsis; }
+.infocard .cardtext:has(.usyn.oath, .usyn.guard, .usyn.tiger) .uskill p { -webkit-line-clamp: 1; }
+.infocard .usyn.tiger.on { color: #a85a00; }
 .hanji .usyn.on { color: #8a5a00; }
 @keyframes guard-blot { 0% { transform: scale(0); opacity: 0; } 25% { opacity: 1; } 70% { transform: scale(var(--s)); opacity: 0.85; } 100% { transform: scale(calc(var(--s) * 1.15)); opacity: 0; } }
 @keyframes guard-open { 0% { clip-path: circle(0% at 50% 50%); filter: blur(4px) contrast(1.4); } 70% { filter: blur(0) contrast(1.1); } 100% { clip-path: circle(75% at 50% 50%); filter: none; } }
