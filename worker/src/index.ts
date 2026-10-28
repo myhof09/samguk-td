@@ -663,6 +663,8 @@ export class Room extends DurableObject<Env> {
     this.last = Date.now();
     this.emptySince = 0;
     this.broadcast({ t: 'start', seed: this.seed, ...(this.book.mode === 4 ? { mode: 4 as const } : {}) });
+    // the upgrade mode, once for the whole game: started alone -> individual upgrades at the base prices (tick 0)
+    if (this.book.mode !== 4 && alone(this.book)) this.pending.push({ tick: 0, seq: this.seq++, cmd: { t: 'upmode', seat: this.book.seats[0].seat as 1 | 2, solo: true } });
     this.sync();
     this.changed();
     this.turn();

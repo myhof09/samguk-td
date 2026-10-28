@@ -95,6 +95,8 @@ export class Client {
     this.pendingCmds = [];
     this.upTo = -1;
     this.endSent = false;
+    // practice (no room, 2-player map): one player -> individual upgrades at the base prices, decided at the start
+    if (!this.net && this.mode !== 4) this.queue.push({ t: 'upmode', seat: 1, solo: true });
   }
 
   /** End-of-game summary for the records (deterministic state: the same on every client). */

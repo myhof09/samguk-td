@@ -3,9 +3,16 @@
 
 import Phaser from 'phaser';
 import type { Map4, P } from './geo4';
-import { paintRoads } from '../game/roadpaint';
+import { paintRoads, paintStone } from '../game/roadpaint';
 
 const URLS = import.meta.glob('../../art/map/arena.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+// the 4-player map composed from the user's GPT art (art/map/build_gpt4p.py): background + its castle sprite
+const GPT_URLS = import.meta.glob('../../art/map/gpt4p{,_castle}.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const GPT_BOX = Object.values(import.meta.glob('../../art/map/gpt4p_castle.json', { eager: true, import: 'default' }))[0] as
+  | { x: number; y: number; w: number; h: number }
+  | undefined;
+const GPT4 = 'gpt4p';
+const GPT4_CASTLE = 'gpt4p_castle';
 export const ATLAS4 = 'arena';
 const url = (ext: string) => Object.entries(URLS).find(([p]) => p.endsWith(ext))?.[1];
 
@@ -41,6 +48,7 @@ export function preloadArt4(scene: Phaser.Scene) {
   const img = url('.webp');
   const json = url('.json');
   if (img && json) scene.load.atlas(ATLAS4, img, json);
+  for (const [p, u] of Object.entries(GPT_URLS)) scene.load.image(p.endsWith('_castle.webp') ? GPT4_CASTLE : GPT4, u);
 }
 
 export interface Layout4 {
@@ -65,10 +73,13 @@ export interface Drawn4 {
   px: (x: number) => number;
   py: (y: number) => number;
   castle?: Phaser.GameObjects.Image;
+  gate?: number; // the castle HP bar's top (over the art's gate)
 }
 
 /** Draws the map (and the barracks decks when the layout has them). */
 export function drawMap4(scene: Phaser.Scene, m: Map4, L: Layout4): Drawn4 {
+  // the game's world (the GPT art is made for it: 2 tiles of margin, 1584 x 1344): the composed art
+  if (L.barY && scene.textures.exists(GPT4) && scene.textures.exists(GPT4_CASTLE) && GPT_BOX && L.W === 1584) return drawGpt4(scene, m, L);
   const { T, M, W, H, px, py } = L;
   const frame = (name: string): HTMLCanvasElement => {
     const f = scene.textures.getFrame(ATLAS4, name);
@@ -309,11 +320,53 @@ export function drawMap4(scene: Phaser.Scene, m: Map4, L: Layout4): Drawn4 {
   return { W, H, px, py, castle };
 }
 
+/**
+ * The 4-player map from the user's GPT art (art/map/build_gpt4p.py): forest, rivers, bridges, plazas, bars and the
+ * camps' props are in the picture; drawn here from the geometry: the roads every zone's enemies walk (rounded,
+ * organic, src/game/roadpaint.ts), the shared cells (paved from the central stone patch), the castle sprite.
+ */
+function drawGpt4(scene: Phaser.Scene, m: Map4, L: Layout4): Drawn4 {
+  const { T, W, H, px, py } = L;
+  const src = scene.textures.get(GPT4).getSourceImage() as HTMLImageElement;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(src, 0, 0);
+  // roads: from the bridge ends (the map edge tiles) along every zone's path
+  paintRoads(ctx, W, H, {
+    lines: m.zones.map((z) => [{ x: z.outerLeft ? px(0) - 4 : px(m.width) + 4, y: py(z.path[0].y) }, ...z.path.map((p) => ({ x: px(p.x), y: py(p.y) }))]),
+    halfWidth: 20,
+    corner: 30,
+  });
+  // shared cells: mossy stone strips (rounded, paved from the central patch, src/game/roadpaint.ts), a faint cell grid
+  const patch = ctx.getImageData(px(m.loop.x0 + 1), py(m.loop.y0 + 1), 3 * T, 3 * T);
+  const cells = m.sharedCells.map((c) => ({ x: px(c.x - 0.5), y: py(c.y - 0.5), w: T, h: T }));
+  paintStone(ctx, W, H, cells, (x, y) => {
+    const k = ((y % (3 * T)) * 3 * T + (x % (3 * T))) * 4;
+    return [patch.data[k], patch.data[k + 1], patch.data[k + 2]];
+  });
+  for (const c of cells) {
+    ctx.fillStyle = 'rgba(30,22,14,0.35)';
+    ctx.fillRect(c.x, c.y, T, 1);
+    ctx.fillRect(c.x, c.y, 1, T);
+  }
+  if (scene.textures.exists('m4ground')) scene.textures.remove('m4ground');
+  scene.textures.addCanvas('m4ground', canvas)!.setFilter(Phaser.Textures.FilterMode.NEAREST);
+  scene.add.image(0, 0, 'm4ground').setOrigin(0, 0).setDepth(-30);
+  if (L.sea) scene.add.rectangle(-L.sea, -L.sea, W + 2 * L.sea, H + 2 * L.sea, 0x1d3a18, 1).setOrigin(0, 0).setDepth(-33); // forest green past the map
+  scene.textures.get(GPT4_CASTLE).setFilter(Phaser.Textures.FilterMode.NEAREST);
+  const castle = scene.add.image(GPT_BOX!.x, GPT_BOX!.y, GPT4_CASTLE).setOrigin(0, 0).setDepth(-15);
+  return { W, H, px, py, castle, gate: GPT_BOX!.y + 70 };
+}
+
 /** The 4-player map in the game scene: the same face as src/game/mapart.ts's MapArt (castle states, hit flash). */
 export class MapArt4 {
   playArea = new Phaser.Geom.Rectangle();
   private castle?: Phaser.GameObjects.Image;
   private flashUntil = 0;
+  private gate = 0;
 
   constructor(private scene: Phaser.Scene, private m: Map4, private L: Layout4) {}
 
@@ -325,6 +378,7 @@ export class MapArt4 {
     if (!this.ready) return false;
     const d = drawMap4(this.scene, this.m, this.L);
     this.castle = d.castle;
+    this.gate = d.gate ?? 0;
     this.playArea.setTo(this.L.px(0), this.L.py(0), this.m.width * this.L.T, this.m.height * this.L.T);
     return true;
   }
@@ -332,8 +386,9 @@ export class MapArt4 {
   update(now: number, castleHp: number, _faction?: number) {
     if (!this.castle) return;
     const state = castleHp > 60 ? 0 : castleHp >= 30 ? 1 : 2;
-    if (this.scene.textures.get(ATLAS4).has(`castle_${state}`)) this.castle.setFrame(`castle_${state}`);
+    if (!this.gate && this.scene.textures.get(ATLAS4).has(`castle_${state}`)) this.castle.setFrame(`castle_${state}`);
     if (now < this.flashUntil) this.castle.setTint(0xff5a4a);
+    else if (this.gate && state) this.castle.setTint(state === 1 ? 0xd9cbbd : 0xc09078); // one picture, darker when hurt
     else this.castle.clearTint();
   }
 
@@ -343,6 +398,11 @@ export class MapArt4 {
 
   castleBounds(): Phaser.Geom.Rectangle | null {
     return this.castle ? this.castle.getBounds() : null;
+  }
+
+  /** Top y of the castle HP bar on the GPT map (over the gate). */
+  castleBarTop(): number | null {
+    return this.gate || null;
   }
 }
 

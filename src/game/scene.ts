@@ -41,7 +41,7 @@ import type { Client } from './client';
 import { fiveBuffText, procCritLine } from './unitcard';
 import { KINGDOM, kingdomColor } from './kingdoms';
 import { MapArt, PX_OVAL } from './mapart';
-import { MapArt4, TEAM4 } from '../map4/art4';
+import { MapArt4, preloadArt4, TEAM4 } from '../map4/art4';
 import { MAP4 } from '../map4/geo4';
 import { GENERAL_INFO } from './generalInfo';
 import { prefs } from './prefs';
@@ -337,6 +337,7 @@ export class GameScene extends Phaser.Scene {
       this.metric.set(spriteKey(`g:${name}`), SPRITE_METRICS[`generals/${id}`]);
     }
     MapArt.preload(this);
+    preloadArt4(this); // the 4-player map's GPT art (its atlas is the same arena atlas)
     Vfx.preload(this);
     const ei = Object.entries(ENEMY_URLS).find(([p]) => p.endsWith('.webp'))?.[1];
     const ej = Object.entries(ENEMY_URLS).find(([p]) => p.endsWith('.json'))?.[1];

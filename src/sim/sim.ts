@@ -154,6 +154,7 @@ export interface SimState {
   guard?: number[]; // 악래와 호치 per team, the same way
   tiger?: number[]; // 강동의 호랑이 per team, the same way
   five?: number[]; // 오호대장군 per team, the same way
+  upSolo?: 1; // 2-player game started with one seated player: individual upgrades at the base prices (absent = shared)
   upBuyers?: number[][]; // 2-player shared upgrades: per line, the buyer (team) of each level, bottom up (absent until the first)
   upTick?: number[]; // ...the tick of each line's last purchase (one level per line per tick)
   combo?: Record<string, number[]>; // 조합 per id (BALANCE.combos) per team: 0 / 1 / 2 as 도원결의 (absent until one first happens)
@@ -197,7 +198,8 @@ export type Command =
   | { t: 'advance'; seat: Seat } // 다음 웨이브: the next round starts now (waves may overlap)
   | { t: 'surrender'; seat: Seat } // 항복: the game is lost now
   | { t: 'deposit'; seat: Seat; amount: number } // 4-player map: put own gold into the 공동 창고
-  | { t: 'withdraw'; seat: Seat; amount: number }; // 4-player map: take the others' gold (limit a round)
+  | { t: 'withdraw'; seat: Seat; amount: number } // 4-player map: take the others' gold (limit a round)
+  | { t: 'upmode'; seat: Seat; solo: true }; // set by the room / a practice game at tick 0: one seated player -> individual upgrades
 
 export type SimEvent =
   | { e: 'shot'; unit: number; enemy: number; x0: number; y0: number; x1: number; y1: number; category: Category }
@@ -333,8 +335,9 @@ export function fieldPowerByGroup(s: SimState, team: TeamId): number[] {
 /** Average base attack a draw adds per coin (tier weights x tier attack / cost): what an upgrade must beat. */
 export const DRAW_VALUE = BALANCE.draw.tierWeights.reduce((a, w, i) => a + (w / 100) * BALANCE.units.attackByTier[i], 0) / BALANCE.draw.cost;
 
-/** 2-player games: the upgrade lines are the team's (BALANCE.upgrades.sharedPriceMult). */
-export const sharedUpgrades = (s: Pick<SimState, 'mode'>) => s.mode !== 4;
+/** 2-player games started with two seated players: the upgrade lines are the team's (BALANCE.upgrades.sharedPriceMult).
+ *  Decided once at the start (upmode at tick 0) and kept for the whole game. */
+export const sharedUpgrades = (s: Pick<SimState, 'mode' | 'upSolo'>) => s.mode !== 4 && !s.upSolo;
 
 /** Attack an upgrade level of `group` adds per coin right now (shared: both players' field units gain it). */
 export function upgradeValue(s: SimState, team: TeamId, group: number): number {
@@ -344,7 +347,7 @@ export function upgradeValue(s: SimState, team: TeamId, group: number): number {
 }
 
 /** The price of a line's level `lvl` -> lvl + 1 (2-player: x sharedPriceMult, rounded to a whole coin). */
-function levelPrice(s: Pick<SimState, 'mode'>, group: number, lvl: number): number {
+function levelPrice(s: Pick<SimState, 'mode' | 'upSolo'>, group: number, lvl: number): number {
   const U = BALANCE.upgrades;
   const p = U.baseCost[group] + U.costPerLevel[group] * lvl;
   return sharedUpgrades(s) ? Math.round(p * U.sharedPriceMult) : p;
@@ -729,6 +732,11 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
       ev.push({ e: 'upgraded', team, group: g, level: T.upgrades[g], shared });
       return;
     }
+    case 'upmode':
+      // only before anything happened (the room sends it with the start); 4-player stays per player anyway
+      if (s.tick > 0 || s.mode === 4 || s.upBuyers) return;
+      s.upSolo = 1;
+      return;
     case 'advance':
       if (s.phase === 'running' && s.round < BALANCE.rounds.total) startRound(s, ev);
       return;
