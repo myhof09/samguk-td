@@ -2,7 +2,8 @@
 // per-side wave, a boss per zone at half the 2P boss HP, shared cells open to every player; the 2-player game untouched.
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../config/balance';
-import { areaOfZone, AREA_SHARED4, CENTER_BASE, cellPos, createSim, enemyMaxHp, gamePace, GEO, GEO4, geoOf, hashState, smartBotCommand, step, storageTakeable, type Command, type SimState } from '../src/sim';
+import { MAP4 } from '../src/map4/geo4';
+import { areaOfZone, AREA_SHARED4, CENTER_BASE, cellPos, createSim, enemyMaxHp, gamePace, GEO, GEO4, geoOf, hashState, pointAt, smartBotCommand, step, storageTakeable, type Command, type SimState } from '../src/sim';
 
 function advanceTo(s: SimState, round: number) {
   s.phase = 'running';
@@ -29,6 +30,31 @@ function botGame4(seed: number, maxTicks: number): SimState {
 }
 
 describe('4-player co-op map (sim)', () => {
+  it('route (2026-10-28 layout): corner zones 1.5 laps -> joined road -> central loop -> left exit -> castle', () => {
+    const lp = MAP4.loop;
+    for (const [i, z] of MAP4.zones.entries()) {
+      expect(z.inZone).toBe(1.5 * z.loopLen); // 1.5 laps of the own zone loop
+      // central loop: 1.5 laps then the quarter lap to the left exit (the point opposite the entrance is not the left)
+      expect(z.center).toBe(1.75 * lp.lap);
+      const exitLoop = z.path[z.path.length - 2];
+      expect([exitLoop.x, exitLoop.y]).toEqual([lp.x0 + 0.5, (lp.y0 + lp.y1 + 1) / 2]); // left side's middle
+      expect(z.path[z.path.length - 1]).toEqual(MAP4.castle);
+      expect(MAP4.castle.x).toBeLessThan(lp.x0); // the castle: left of the loop, between zone 1 and zone 3
+      expect(MAP4.castle.y).toBeGreaterThan(MAP4.zones[0].oy + MAP4.ringH);
+      expect(MAP4.castle.y).toBeLessThan(MAP4.zones[2].oy);
+      // areas: the zone's own loop up to its exit, then shared
+      const p = GEO4.paths[i];
+      const zoneLen = z.approach + z.inZone;
+      expect(pointAt(p, zoneLen - 0.1).area).toBe(areaOfZone(i));
+      expect(pointAt(p, zoneLen + 0.1).area).toBe(AREA_SHARED4);
+      expect(pointAt(p, p.length - 0.1).area).toBe(AREA_SHARED4);
+      expect(p.length).toBe(z.total);
+    }
+    // shared cells: the whole inside of the loop, nothing on a zone board or ring
+    for (let y = lp.y0 + 1; y < lp.y1; y++) for (let x = lp.x0 + 1; x < lp.x1; x++) expect(MAP4.sharedCells.some((c) => c.x === x + 0.5 && c.y === y + 0.5)).toBe(true);
+    for (const c of MAP4.sharedCells) for (const z of MAP4.zones) expect(c.x > z.ox && c.x < z.ox + MAP4.ringW && c.y > z.oy && c.y < z.oy + MAP4.ringH).toBe(false);
+  });
+
   it('4-player bosses: HP x coop4.bossHpMult, speed x coop4.bossSpeedMult (one per zone); 2-player bosses unchanged', () => {
     const bossesAt = (mode: 2 | 4, round: number) => {
       const s = createSim(11, mode === 4 ? 4 : undefined);

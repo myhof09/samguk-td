@@ -193,14 +193,13 @@ export function isValidCell(geo: MapGeo, cell: number): boolean {
 
 /**
  * The 4-player co-op map (src/map4/geo4.ts) as a MapGeo: zone i's board at (ox + 1, oy + 1), its path = map edge ->
- * 1.5 laps of its loop (area i) -> exit road and central road to the castle (AREA_SHARED4); the shared cells along the
- * shared roads are the "center" cells (CENTER_BASE + i), open to every player.
+ * 1.5 laps of its loop (area i) -> joined road, central loop and castle road (AREA_SHARED4); the shared cells along
+ * the shared roads are the "center" cells (CENTER_BASE + i), open to every player.
  */
 export function buildMap4Geo(m: Map4Layout): MapGeo {
   const paths = m.zones.map((z, i) => {
-    // points: edge, entrance, lap ..., exit, merge, castle; the zone's area up to the exit, then the shared road
-    const exitAt = z.path.length - 3;
-    const legs: [Pt, Area][] = z.path.slice(1).map((p, k) => [{ x: p.x, y: p.y }, k + 1 <= exitAt ? areaOfZone(i) : AREA_SHARED4]);
+    // the zone's area up to its exit (path index exitIdx), then the shared roads (joined road, central loop, castle road)
+    const legs: [Pt, Area][] = z.path.slice(1).map((p, k) => [{ x: p.x, y: p.y }, k + 1 <= z.exitIdx ? areaOfZone(i) : AREA_SHARED4]);
     return makePath({ x: z.path[0].x, y: z.path[0].y }, legs);
   });
   return {
@@ -230,6 +229,6 @@ export interface Map4Layout {
   height: number;
   roadX: number;
   castle: Pt;
-  zones: { ox: number; oy: number; path: Pt[] }[];
+  zones: { ox: number; oy: number; path: Pt[]; exitIdx: number }[];
   sharedCells: Pt[];
 }

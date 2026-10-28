@@ -152,9 +152,8 @@ export function drawMap4(scene: Phaser.Scene, m: Map4, L: Layout4): Drawn4 {
   }
   for (const t of m.roadTiles) plat.set(t, 'road');
   for (const c of m.sharedCells) plat.set(key(Math.floor(c.x), Math.floor(c.y)), 'road');
-  // castle plaza
-  const rc = Math.floor(m.roadX);
-  for (let y = m.height - 2; y <= m.height; y++) for (let x = rc - 2; x <= rc + 2; x++) plat.set(key(x, y), 'road');
+  // castle plaza (left middle) and the inside of the central loop
+  for (const p of m.plaza) plat.set(key(p.x, p.y), 'road');
   const tiles = [...plat.entries()].map(([k, kind]) => {
     const [x, y] = k.split(',').map(Number);
     return { x, y, kind };
@@ -208,14 +207,18 @@ export function drawMap4(scene: Phaser.Scene, m: Map4, L: Layout4): Drawn4 {
     ctx.stroke();
   }
   ctx.restore();
-  // shared road: carved curbs along the central road (the main causeway)
-  const top = py(midRow);
-  const bot = py(m.height - 2);
-  for (const x of [px(rc) - 3, px(rc + 1) - 3]) {
-    ctx.fillStyle = pat('rimstone', x, top);
-    ctx.fillRect(x, top + T, 6, bot - top - T);
-    ctx.fillStyle = 'rgba(0,0,0,0.4)';
-    ctx.fillRect(x + 5, top + T, 1, bot - top - T);
+  // the central loop: a carved rim round its inside (the island of shared cells the enemies circle)
+  {
+    const lp = m.loop;
+    const x0 = px(lp.x0 + 1) - 3;
+    const y0 = py(lp.y0 + 1) - 3;
+    const w = (lp.x1 - lp.x0 - 1) * T + 6;
+    const h = (lp.y1 - lp.y0 - 1) * T + 6;
+    ctx.fillStyle = pat('rimstone', x0, y0);
+    for (const [x, y, ww, hh] of [[x0, y0, w, 6], [x0, y0 + h - 6, w, 6], [x0, y0, 6, h], [x0 + w - 6, y0, 6, h]]) ctx.fillRect(x, y, ww, hh);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fillRect(x0 + 6, y0 + 6, w - 12, 1);
+    ctx.fillRect(x0 + 6, y0 + 6, 1, h - 12);
   }
 
   // ---------------------------------------------------------------- the four boards (carved rim, team trim, tiles)
@@ -303,8 +306,8 @@ export function drawMap4(scene: Phaser.Scene, m: Map4, L: Layout4): Drawn4 {
   });
   add('pine', px(-M + 0.6), py(-0.2));
   add('willow', px(m.width + M - 0.6), py(-0.2), { flip: true });
-  add('rocks', px(rc - 4), py(m.height + 0.6));
-  add('reeds', px(rc + 4), py(m.height + 0.4), { flip: true });
+  add('rocks', px(m.castle.x - 3.2), py(m.castle.y + 2.2));
+  add('reeds', px(m.castle.x + 2.9), py(m.castle.y + 2.1), { flip: true });
   const castleY = py(m.castle.y + 1.6);
   const castle = scene.textures.get(ATLAS4).has('castle_0') ? scene.add.image(px(m.castle.x), castleY, ATLAS4, 'castle_0').setOrigin(0.5, 1).setDepth(-15) : undefined;
   return { W, H, px, py, castle };

@@ -43,7 +43,6 @@ class Map4Scene extends Phaser.Scene {
     this.world = { W: r.W, H: r.H };
     this.px = r.px;
     this.py = r.py;
-    const midRow = Math.floor((MAP4.gridH + 1) / 2);
     // labels: zone numbers over the boards, entrance / exit marks, the shared road, the castle
     MAP4.zones.forEach((z, i) => {
       const t = TEAM4[i];
@@ -54,15 +53,15 @@ class Map4Scene extends Phaser.Scene {
         .setAlpha(0.55)
         .setDepth(5);
       const ent = z.path[1];
-      const ex = z.path[z.path.length - 3];
+      const ex = z.path[z.exitIdx];
       this.add.text(r.px(ent.x), r.py(ent.y) - 4, '입구', { fontSize: '11px', fontStyle: 'bold', color: '#ffd54f', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(6);
       this.add.text(r.px(ex.x), r.py(ex.y) - 4, '출구', { fontSize: '11px', fontStyle: 'bold', color: '#ff8a80', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(6);
       const dot = this.add.circle(0, 0, 7, t.hex).setStrokeStyle(2, 0xffffff).setDepth(7);
       this.markers.push({ dot, path: z.path, len: z.total });
     });
     this.add
-      .text(r.px(MAP4.roadX), r.py(midRow) - 6, '공용 도로', { fontSize: '12px', fontStyle: 'bold', color: '#e9dcb8', stroke: '#000', strokeThickness: 3 })
-      .setOrigin(0.5, 1)
+      .text(r.px(MAP4.roadX), r.py((MAP4.loop.y0 + MAP4.loop.y1 + 1) / 2), '중앙\n순환로', { fontSize: '12px', fontStyle: 'bold', color: '#e9dcb8', stroke: '#000', strokeThickness: 3, align: 'center' })
+      .setOrigin(0.5, 0.5)
       .setDepth(6);
     this.add
       .text(r.px(MAP4.castle.x), r.py(MAP4.castle.y + 1.7), '주성', { fontSize: '14px', fontStyle: 'bold', color: '#fff3c4', stroke: '#000', strokeThickness: 4 })
@@ -136,12 +135,12 @@ export function startMap4() {
   const info = document.createElement('div');
   info.className = 'm4panel';
   const z = MAP4.zones;
-  info.innerHTML = `<table><tr><th>구역</th><th>루프 1바퀴</th><th>구역 안 (1.5바퀴)</th><th>공용 도로→주성</th><th>입구까지</th><th>전체</th><th>걷는 시간 (2칸/초)</th></tr>${z
+  info.innerHTML = `<table><tr><th>구역</th><th>입구까지</th><th>구역 안 (1.5바퀴)</th><th>중앙까지</th><th>중앙 순환로</th><th>주성까지</th><th>전체</th><th>걷는 시간 (2칸/초)</th></tr>${z
     .map(
       (q, i) =>
-        `<tr><td style="color:${TEAM4[i].css}">${q.id} ${TEAM4[i].name}</td><td>${q.loopLen}칸</td><td>${q.inZone}칸</td><td>${q.shared}칸</td><td>${q.approach}칸</td><td>${q.total}칸</td><td>${(q.total / SPEED).toFixed(1)}초 (구역 ${(q.inZone / SPEED).toFixed(0)}초)</td></tr>`,
+        `<tr><td style="color:${TEAM4[i].css}">${q.id} ${TEAM4[i].name}</td><td>${q.approach}칸</td><td>${q.inZone}칸</td><td>${q.toCenter}칸</td><td>${q.center}칸</td><td>${q.toCastle}칸</td><td>${q.total}칸</td><td>${(q.total / SPEED).toFixed(1)}초</td></tr>`,
     )
-    .join('')}</table><p>공용 칸 ${MAP4.sharedCells.length}개 · 맵 ${MAP4.width} x ${MAP4.height}칸 · 구역마다 7 x 5 = 35칸</p>`;
+    .join('')}</table><p>공용 칸 ${MAP4.sharedCells.length}개 · 맵 ${MAP4.width} x ${MAP4.height}칸 · 구역마다 7 x 5 = 35칸 · 중앙 순환로 1바퀴 ${MAP4.loop.lap}칸</p>`;
   info.hidden = true;
   document.body.append(info);
   const css = document.createElement('style');
