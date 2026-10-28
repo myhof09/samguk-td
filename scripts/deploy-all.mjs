@@ -32,7 +32,7 @@ function roomStatus() {
 /** Each room's own word (authoritative): is a game running? */
 async function roomsDirect() {
   const out = [];
-  for (const n of [1, 2]) {
+  for (const n of [1, 2, 3, 4]) { // 방 1-4 (rooms on demand)
     try {
       const r = await fetch(`https://samguk-td-room.samguk-td.workers.dev/room?where=1&room=${n}`);
       const j = await r.json();
