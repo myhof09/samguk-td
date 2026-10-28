@@ -465,6 +465,13 @@ export function roundPace(round: number): number {
   return mid;
 }
 
+/** 4-player games: late-round enemy HP factor (BALANCE.coop4.hpSteps; bosses too). */
+export function coop4HpStep(round: number): number {
+  let k = 1;
+  for (const [from, m] of BALANCE.coop4.hpSteps) if (round >= from) k = m;
+  return k;
+}
+
 /** 2-player games: enemy HP factor of a round (BALANCE.duo.hpSteps; not for bosses). */
 export function duoHpMult(round: number): number {
   let k = 1;
@@ -870,10 +877,10 @@ function buildWave(s: SimState, round: number, main: Category): Spawn[] {
     category,
     at,
     // 2-player: x duoHpMult (not bosses), from duo.lateHpFrom x duo.lateHpMult (bosses too); 4-player: x coop4.hpMult
-    // (bosses too; their bossHpMult on top at spawn)
+    // x coop4HpStep (bosses too; their bossHpMult on top at spawn)
     hp:
       s.mode === 4
-        ? Math.round(enemyMaxHp(round, tier) * BALANCE.coop4.hpMult)
+        ? Math.round(enemyMaxHp(round, tier) * BALANCE.coop4.hpMult * coop4HpStep(round))
         : Math.round(enemyMaxHp(round, tier) * (tier !== 'boss' ? duoHpMult(round) : 1) * (round >= BALANCE.duo.lateHpFrom ? BALANCE.duo.lateHpMult : 1)),
     coins: BALANCE.enemies.killCoins[tier],
     leak: BALANCE.castle.damageByEnemyTier[tier],

@@ -2,7 +2,7 @@
 // x1.1 from round 51 (bosses too). The 4-player map keeps 25 gold and the plain HP / speed.
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../config/balance';
-import { createSim, duoHpMult, enemyMaxHp, gamePace, geoOf, pointAt, roundPace, step, TPS, waveDensity, type SimState } from '../src/sim';
+import { coop4HpStep, createSim, duoHpMult, enemyMaxHp, gamePace, geoOf, pointAt, roundPace, step, TPS, waveDensity, type SimState } from '../src/sim';
 
 /** The wave the sim built for `round` (castle kept alive, no units). */
 function nextWave(mode: 2 | 4, round: number) {
@@ -68,8 +68,19 @@ describe('2인용 rules', () => {
     for (const c of clumpHp(nextWave(2, 39))) expect(c.hp).toBe(Math.round(enemyMaxHp(39, c.tier as 'normal') * 1.5));
     for (const r of [40, 50, 60, 70]) expect(nextWave(2, r)[0].hp).toBe(Math.round(enemyMaxHp(r, 'boss') * 0.9));
     for (const r of [41, 55, 65]) for (const c of clumpHp(nextWave(2, r))) expect(c.hp).toBe(Math.round(enemyMaxHp(r, c.tier as 'normal') * duoHpMult(r) * 0.9));
-    for (const c of clumpHp(nextWave(4, 45))) expect(c.hp).toBe(Math.round(enemyMaxHp(45, c.tier as 'normal') * BALANCE.coop4.hpMult));
+    for (const c of clumpHp(nextWave(4, 45))) expect(c.hp).toBe(Math.round(enemyMaxHp(45, c.tier as 'normal') * BALANCE.coop4.hpMult * coop4HpStep(45)));
   }, 60_000); // plays 8 games up to round 70
+
+  it('4-player late HP: x1 to 39, x1.1 40-49, x1.2 50-70 (soldiers and bosses, on top of coop4.hpMult); 2-player unaffected', () => {
+    expect([1, 39, 40, 49, 50, 59, 60, 61, 70].map(coop4HpStep)).toEqual([1, 1, 1.1, 1.1, 1.2, 1.2, 1.2, 1.2, 1.2]);
+    for (const c of clumpHp(nextWave(4, 39))) expect(c.hp).toBe(Math.round(enemyMaxHp(39, c.tier as 'normal') * BALANCE.coop4.hpMult));
+    for (const r of [40, 50, 60, 70]) {
+      const w = nextWave(4, r);
+      const boss = w.find((x) => x.tier === 'boss')!;
+      expect(boss.hp).toBe(Math.round(enemyMaxHp(r, 'boss') * BALANCE.coop4.hpMult * (r < 50 ? 1.1 : 1.2)));
+    }
+    for (const r of [45, 55, 65]) for (const c of clumpHp(nextWave(4, r))) expect(c.hp).toBe(Math.round(enemyMaxHp(r, c.tier as 'normal') * BALANCE.coop4.hpMult * (r < 50 ? 1.1 : 1.2)));
+  }, 60_000);
 });
 
 describe('boss at the castle', () => {

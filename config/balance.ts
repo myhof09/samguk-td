@@ -340,8 +340,10 @@ export const BALANCE = {
   coop4: {
     waveShare: 1,
     allowance: 10,
-    roundSeconds: 35, // a round (wave) of the 4-player map; 2-player games: rounds.seconds (2026-10-28)
+    roundSeconds: 33, // a round (wave) of the 4-player map; 2-player games: rounds.seconds (2026-10-28: 35 -> 33)
     hpMult: 1.1, // every enemy of the 4-player map, every round, bosses included (2026-10-28)
+    // late rounds on top of hpMult, every enemy (bosses, 몽고군, 징기스칸 too): from round N x k (the last step that applies)
+    hpSteps: [[40, 1.1], [50, 1.2]] as [number, number][],
     speedMult: 1.1, // the same: every enemy's speed (bosses: bossSpeedMult on top)
     bossHpMult: 1.5, // every boss of the 4-player map (징기스칸 included): HP x this, speed x bossSpeedMult (2026-10-28)
     bossSpeedMult: 1.1,
