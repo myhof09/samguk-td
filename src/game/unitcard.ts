@@ -4,7 +4,7 @@
 // without a portrait falls back to the pixel sprite).
 
 import { BALANCE, CATEGORIES, type Category } from '../../config/balance';
-import { comboOn, combosOf, PROC_CRIT, procCritParts, counterIndex, cooldownTicks, fiveOn, getDef, guardOn, isCenterCell, kingdomCount, oathOn, tigerOn, unitRangeOf, TPS, unitAttack, type SimState, type Unit, type UnitDef } from '../sim';
+import { allyBuffs, buffGiven, comboOn, combosOf, PROC_CRIT, procCritParts, counterIndex, cooldownTicks, fiveOn, getDef, guardOn, isCenterCell, kingdomCount, oathOn, tigerOn, unitRangeOf, TPS, unitAttack, type SimState, type Unit, type UnitDef } from '../sim';
 import { COMBO_EFFECT } from './combofx';
 import { GENERALS as GENERAL_LIST } from '../../config/balance';
 
@@ -108,6 +108,29 @@ export function procCritLine(s: SimState, u: Unit, html = true): string {
   return `현재 치명타 확률 ${pc(p.total)}${p.bonus.length ? ` = ${pc(p.base)}${plus}` : ''}${p.total >= 1 ? ' (최대 100%)' : ''}`;
 }
 
+const SKILL_NAME = (skill: string) => splitSkill(GENERAL_INFO[GENERAL_NAME[skill]]?.skill ?? '').name;
+const BUFF_WHAT = { atk: '피해', speed: '공격 속도' };
+
+/** Buffs from other generals' skills on this unit ("+15% 유비 인덕"), and what this general gives others right now. */
+function buffRows(s: SimState, u: Unit): string {
+  const pc = (v: number) => `+${Math.round(v * 100)}%`;
+  const got = allyBuffs(s, u).map((b) => `<b class="pbon">${pc(b.v)}${b.what === 'speed' ? ' 공속' : ''}</b> ${esc(GENERAL_NAME[b.skill])} ${esc(SKILL_NAME(b.skill))}`);
+  const give = buffGiven(s, u);
+  const parts = got.length ? [`받는 버프: ${got.join(' · ')}`] : [];
+  if (give) {
+    const what = `${BUFF_WHAT[give.what]} <b class="pbon">${pc(give.v)}</b>`;
+    parts.push(
+      give.skill === 'caocao' && !give.active
+        ? `${esc(SKILL_NAME(give.skill))} 대기: 발동하면 구역 아군 ${give.n}명 ${what} (${BALANCE.skills.caocao.seconds}초)`
+        : `${esc(SKILL_NAME(give.skill))}: 지금 아군 ${give.n}명에게 ${what}`,
+    );
+  }
+  if (!parts.length) return '';
+  // one line (the card keeps its height); the whole text on hover
+  const html = parts.join(' │ ');
+  return `<div class="usyn buffs ${got.length || (give?.n && give.active) ? 'on' : ''}" title="${esc(html.replace(/<[^>]+>/g, ''))}">${html}</div>`;
+}
+
 /** ★ per tier (일반 1 … 전설 5), 고대 = crown. */
 function tierMark(tier: number): string {
   if (tier >= 5) return `<span class="tmark tier-5">♛</span>`;
@@ -151,13 +174,17 @@ export function unitCardHtml(s: SimState, u: Unit, opt: { mergeable: number; loc
     row(ICON.attack, '공격력', fmtDmg(Math.round(unitAttack(s, u, d)))) +
     synergyRow(s, u, d) +
     eventRow(s, u, d) +
+    buffRows(s, u) +
     row(ICON.range, '사거리', String(+unitRangeOf(s, u, d).toFixed(2))) +
     row(ICON.speed, '공격 간격', `${(cooldownTicks(d) / TPS).toFixed(2)}초`) +
     `</div>` +
     `<div class="ucounter">유리: ${catSpan(cnt.good)} <b class="up2">+${pctOf(1)}%</b> · 불리: ${catSpan(cnt.bad)} <b class="down2">${pctOf(4)}%</b>` +
     (isCenterCell(u.cell) ? ` · <span class="cat-strategist">중앙: 통로만 공격</span>${opt.locked ? ` <b class="warn">고정 ${opt.lockLeft}초</b>` : ''}` : '') +
     `</div>` +
-    (sk ? `<div class="uskill"><b>${esc(sk.name)}</b>${sk.when ? ` <small>${esc(sk.when)}</small>` : ''}<p>${esc(sk.desc)}</p>${procCritLine(s, u) ? `<p class="pcrit">${procCritLine(s, u)}</p>` : ''}</div>` : '')
+    // 손책 / 황충: the crit chance now (with its green parts) in the skill's name line, so the card keeps its height
+    (sk
+      ? `<div class="uskill"><div class="uskhead"><b>${esc(sk.name)}</b>${procCritLine(s, u) ? ` <small class="pcrit" title="${esc(procCritLine(s, u, false))}">${procCritLine(s, u)}</small>` : sk.when ? ` <small>${esc(sk.when)}</small>` : ''}</div><p>${esc(sk.desc)}</p></div>`
+      : '')
   );
 }
 

@@ -1560,6 +1560,57 @@ function xunyuNear(s: SimState, u: Unit): boolean {
   });
 }
 
+/** A buff one general's skill gives other units (the info cards): damage or attack speed, by how much. */
+export type AllyBuff = { skill: 'liubei' | 'caocao' | 'sunquan' | 'xunyu'; giver: number; what: 'atk' | 'speed'; v: number };
+
+/** The generals whose skills buff OTHER units (the same tests as the sim's own: allyBonus, hasteTicks, sunquanZone,
+ *  xunyuNear): 유비 인덕 (8 neighbours, damage), 조조 간웅의 호령 (his zone, attack speed while it lasts), 손권 강동의
+ *  주인 (bow allies in his zone, damage), 순욱 (8 neighbours, attack speed). */
+export const ALLY_BUFF_SKILLS = ['liubei', 'caocao', 'sunquan', 'xunyu'] as const;
+
+const neighbours = (s: SimState, a: Unit, b: Unit) => {
+  const p = cellPos(geoOf(s), a.team, a.cell);
+  const q = cellPos(geoOf(s), b.team, b.cell);
+  return Math.abs(q.x - p.x) <= 1 && Math.abs(q.y - p.y) <= 1;
+};
+const sameZone = (a: Unit, b: Unit) => isCenterCell(a.cell) === isCenterCell(b.cell);
+
+/** The buffs this unit gets from other generals right now (one per skill: they do not stack in the sim either). */
+export function allyBuffs(s: SimState, u: Unit): AllyBuff[] {
+  if (u.cell < 0) return [];
+  const def = unitDef(u);
+  const out: AllyBuff[] = [];
+  const mates = s.units.filter((o) => o !== u && o.team === u.team && o.cell >= 0);
+  const by = (skill: string, ok: (o: Unit) => boolean) => mates.find((o) => unitDef(o).skill === skill && ok(o));
+  const liubei = allyBonus(s, u) ? by('liubei', (o) => neighbours(s, u, o)) : undefined;
+  if (liubei) out.push({ skill: 'liubei', giver: liubei.id, what: 'atk', v: SK.liubei.allyDamage });
+  if (u.hasteTicks) {
+    const cao = by('caocao', (o) => sameZone(u, o)) ?? (def.skill === 'caocao' ? undefined : mates.find((o) => unitDef(o).skill === 'caocao'));
+    if (cao) out.push({ skill: 'caocao', giver: cao.id, what: 'speed', v: SK.caocao.haste });
+  }
+  const sun = def.category === 'bow' && sunquanZone(s, u) ? by('sunquan', (o) => sameZone(u, o)) : undefined;
+  if (sun) out.push({ skill: 'sunquan', giver: sun.id, what: 'atk', v: SK.sunquan.bowBonus });
+  const xun = xunyuNear(s, u) ? by('xunyu', (o) => !isCenterCell(o.cell) && neighbours(s, u, o)) : undefined;
+  if (xun) out.push({ skill: 'xunyu', giver: xun.id, what: 'speed', v: SK.xunyu.haste });
+  return out;
+}
+
+/** What this general's skill gives other units right now: the buff and how many units get it from him (조조: while
+ *  호령 lasts; `active` false = between casts, `n` = the allies in his zone that would get it). */
+export function buffGiven(s: SimState, u: Unit): { skill: AllyBuff['skill']; what: AllyBuff['what']; v: number; n: number; active: boolean } | null {
+  const skill = unitDef(u).skill as AllyBuff['skill'];
+  if (u.cell < 0 || !ALLY_BUFF_SKILLS.includes(skill)) return null;
+  const others = s.units.filter((o) => o !== u && o.team === u.team && o.cell >= 0);
+  const gets = (o: Unit) => allyBuffs(s, o).some((b) => b.skill === skill && b.giver === u.id);
+  if (skill === 'caocao') {
+    const zone = others.filter((o) => sameZone(u, o));
+    const on = zone.filter((o) => o.hasteTicks).length;
+    return { skill, what: 'speed', v: SK.caocao.haste, n: on || zone.length, active: on > 0 };
+  }
+  const b = { liubei: ['atk', SK.liubei.allyDamage], sunquan: ['atk', SK.sunquan.bowBonus], xunyu: ['speed', SK.xunyu.haste] }[skill] as [AllyBuff['what'], number];
+  return { skill, what: b[0], v: b[1], n: others.filter(gets).length, active: true };
+}
+
 /** Damage of one hit before target-specific factors (upgrades, ally aura, the unit's own passives). */
 function hitBase(s: SimState, u: Unit, def: UnitDef): number {
   let m = 1 + allyBonus(s, u);

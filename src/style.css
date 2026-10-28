@@ -2821,7 +2821,7 @@ html.tight #hud .topbar .icons .wbtn { height: 30px; font-size: 15px; }
 .askrow .wbtn { min-width: 76px; }
 .askrow .wbtn.primary { font-weight: 700; }
 .pbon { color: #2e9d4f; }
-.uskill .pcrit { margin-top: 2px; font-size: 0.95em; }
+.infocard .uskhead { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* upgrade buttons: two lines inside the bar at every size - name (+ 공동 tag), then "Lv1 → 17원" (+ who bought, tiny);
    never wider than the column (text clips with an ellipsis instead of pushing past the bar) */
@@ -2875,3 +2875,9 @@ html.tight #hud .mybar.upsopen .up .upby { font-size: 14px; }
 #hud .mybar .up { padding: 0 6px; font-size: 11px; line-height: 1.05; height: 100%; }
 #hud .mybar .up .upcost { font-size: 10.5px; }
 #hud .mybar .uprow .refund { height: 100%; }
+/* buffs from / to other generals (유비 인덕, 조조 간웅의 호령, 손권, 순욱): one line under the stats like the event line;
+   the skill text one line shorter so the card keeps its height */
+.infocard .ustats .usyn.buffs { display: block; order: 10; flex-basis: 100%; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.infocard .usyn.buffs.on { color: #e8dcc0; font-weight: normal; }
+.infocard .cardtext:has(.usyn.buffs) .uskill p { -webkit-line-clamp: 1; }
+.infocard .cardtext:has(.usyn.buffs):has(.usyn.ev) .uskill p { display: none; }
