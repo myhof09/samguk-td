@@ -663,17 +663,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   // ---------------- refresh
   const chip = (label: string, value: string, cls = '') => `<span class="chip"><i>${label}</i><b class="${cls}">${value}</b></span>`;
   // 진영 시너지 in effect (BALANCE.synergy.from+ generals of one kingdom on a player's field, 이순신 counting in every
-  // kingdom): every unit on the map gets it (mine too), so every player sees every active one, with whose field it
-  // comes from; a toast and a log line when one switches on or off
+  // kingdom; the same kingdom twice: the higher): every unit on the map gets it (mine too). Shown as colored lines
+  // above the info card; a toast and a log line when one switches on or off
   const SYN_WHAT: Record<string, string> = { atk: '공격력', speed: '공격 속도', skill: '스킬 쿨다운·발동률', crit: '치명타 확률' };
   const synWhat = (a: ActiveSynergy) => `${SYN_WHAT[a.effect]} ${a.effect === 'crit' ? '' : '+'}${Math.round(a.value * 100)}%`;
-  const synergyChips = (s: Client['sim']) =>
-    activeSynergies(s)
-      .map(
-        (a) =>
-          `<span class="chip synchip" title="${TEAM_NAME[a.team]} 필드의 ${a.kingdom} 장수 ${a.n}명 (이순신 포함): 내 유닛을 포함한 맵의 모든 유닛에 ${synWhat(a)}${a.effect === 'crit' ? ` (${BALANCE.synergy.critMult}배)` : ''}"><i>✦ ${a.kingdom} 시너지 적용 중</i><b>${synWhat(a)}</b><small>${TEAM_NAME[a.team].slice(0, 1)} ${a.n}명</small></span>`,
-      )
-      .join('');
   const synToast = el('div', 'syntoasts');
   document.getElementById('stage')!.append(synToast);
   let synSeen: Map<string, ActiveSynergy> | null = null; // kingdom -> the last refresh's synergy in effect
@@ -766,7 +759,6 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       chip(isBossRound(s.round) && s.phase === 'running' ? '보스' : '시간', phase) +
       `<span class="chip hp"><i>성</i><span class="hpbar"><span class="${hpCls}" style="width:${Math.max(0, hpFrac) * 100}%"></span></span><b>${s.castleHp}/${BALANCE.castle.hp}</b></span>` +
       chip('남은 적', `${s.enemies.length}`) +
-      synergyChips(s) +
       (s.round < BALANCE.rounds.total && !isBossRound(s.round + 1) ? `<span class="chip"><i>다음</i>${catSpan(s.nextCategory)}</span>` : '') +
       ((b) =>
         b && b.inRounds > 0
