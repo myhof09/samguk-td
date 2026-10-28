@@ -108,7 +108,8 @@ function profileHtml(pr: Profile, mine: boolean): string {
     <div class="pstats">
       <div><i>게임</i><b>${pr.games}</b></div>
       <div><i>클리어</i><b>${pr.clears}</b><small>${pct(pr.clears, pr.games)}</small></div>
-      <div><i>완전 정복</i><b>${pr.conquests ?? 0}</b><small>70라운드</small></div>
+      <div><i>몽고 격퇴</i><b>${pr.mongols ?? 0}</b><small>70라운드 징기스칸</small></div>
+      <div><i>완전 정복</i><b>${pr.conquests ?? 0}</b><small>80라운드 진시황</small></div>
       <div><i>최고 라운드</i><b>${pr.bestRound}</b></div>
       <div><i>평균 라운드</i><b>${pr.games ? (pr.roundSum / pr.games).toFixed(1) : '-'}</b></div>
       <div><i>최고 팀 피해량</i><b>${fmtDmg(pr.bestDmg)}</b></div>

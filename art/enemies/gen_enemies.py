@@ -17,6 +17,8 @@ FACTIONS = {  # index = BALANCE.factions (황건적, 동탁군, 원소군, 남�
     "nanman": ("Nanman jungle tribal warrior", "very dark skin with white tribal face paint, a tall headdress of bright red and teal feathers, a striped animal-hide loincloth, bone necklace and colorful bead ornaments, bare chest, barefoot"),
     "wuhuan": ("Wuhuan steppe nomad", "pale skin, a big round grey-white fur hat, a long grey and white fur coat, grey wolf-fur collar, light grey felt boots, cold northern steppe look"),
     "mongol": ("Mongol horse warrior", "a deep blue-grey deel coat with gold trim and a gold sash, a pointed helmet with a brown fur brim, leather boots, a composite bow case at the hip"),
+    # 병마용 (rounds 71-80): the First Emperor's clay army come alive
+    "terracotta": ("Terracotta Army warrior come to life, a soldier made of fired clay", "earthy terracotta brown and dusty grey clay body with fine cracks, hair tied in a side topknot, a short clay tunic with a clay plate armor vest, clay leg wraps, square-toed shoes, a calm stony clay face with dark empty eyes"),
 }
 ARMOR = {
     "yellow": "a rusty iron helmet with a yellow headband, patched leather armor with yellow cloth",
@@ -25,6 +27,7 @@ ARMOR = {
     "nanman": "a woven rattan armor with red and teal paint, a round rattan shield, a horned animal-skull helmet with a big red and teal feather crest, bone ornaments",
     "wuhuan": "a pointed iron helmet with white fur trim, grey iron scale armor over a white wolf-fur coat",
     "mongol": "a tall pointed iron helmet with a brown fur brim and a red tassel, dark blue-grey lamellar armor with gold trim over a deel coat",
+    "terracotta": "a clay officer's double-tail cap, full clay lamellar armor of small riveted plates over the tunic, clay shoulder guards, earthy brown and grey clay with faded red and green paint traces",
 }
 WEAPON = {
     "sword": "holding a curved saber",
@@ -38,6 +41,7 @@ WEAPON = {
         "nanman": "a tribal shaman holding a skull staff",
         "wuhuan": "a steppe shaman holding a small drum",
         "mongol": "a Mongol shaman in a blue-grey deel with a fur hat, holding a small drum and a horse-hair staff",
+        "terracotta": "a clay general in a long clay robe and a tall clay cap, holding a bamboo scroll",
     },
 }
 BOSSES = {  # boss rounds 10..60: one enemy general each (name shown above the HP bar)
@@ -56,7 +60,8 @@ ENEMY = ("Image 1 shows a chibi pixel-art soldier. Draw a new character in exact
          "the image. Plain pure white background, single character, full body.")
 
 # 몽고군: a second style image from our own enemy set (never an outside image)
-STYLE_REF = {"soldier": "wuhuan_cavalry_s_k_00006_.png", "boss": "boss_60_k_00009_.png"}
+STYLE_REF = {"soldier": "wuhuan_cavalry_s_k_00006_.png", "boss": "boss_60_k_00009_.png",
+             "terracotta": "terracotta_sword_s_k_00002_.png"}  # 병마용: the user's pick (B) for the whole set
 ENEMY_REF = ("Image 1 is the style reference: a chibi pixel-art soldier. Image 2 is another enemy from the same game, a "
              "second style reference for outline, shading, pixel size, proportions and framing only: do not copy its "
              "identity, clothes or colors. Draw a new character in exactly this pixel art style: {style}. The new "
@@ -76,6 +81,9 @@ def look(uid):
     fac, cat, kind = uid.split("_")
     name, clothes = FACTIONS[fac]
     w = WEAPON[cat][fac] if cat == "strategist" else WEAPON[cat]
+    if fac == "terracotta":  # the clay army's own weapons: a bronze sword, a long spear, a crossbow, a clay horse
+        w = {"sword": "holding a straight bronze sword", "spear": "holding a long bronze-tipped spear upright", "cavalry": "riding a terracotta clay horse, holding a lance",
+             "bow": "holding a crossbow", "strategist": w}[cat]
     body = ARMOR[fac] if kind == "a" else clothes
     who = f"an elite armored {name}" if kind == "a" else f"a {name}"
     return cat, f"{who}, {body}, {w}"
@@ -104,8 +112,8 @@ def main():
             l = extra
         # 몽고군 ride: sword, spear and bow on horseback too (the cavalry reference and the ride line); the shaman walks
         u = {"cat": "cavalry" if mounted(uid) else cat, "look": l + (", riding a small sturdy steppe horse" if mounted(uid) and cat != "cavalry" else "")}
-        if uid.startswith("mongol_") or uid == "boss_70":
-            u["styleref"] = STYLE_REF["boss" if uid.startswith("boss_") else "soldier"]
+        if uid.startswith("mongol_") or uid.startswith("terracotta_") or uid == "boss_70":
+            u["styleref"] = STYLE_REF["boss" if uid.startswith("boss_") else "terracotta" if uid.startswith("terracotta_") else "soldier"]
         G.U = {uid: u}
         G.run(G.klein(uid), uid)
 

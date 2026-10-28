@@ -56,7 +56,12 @@ const ENEMY_LETTER: Record<Category, string> = { sword: '검', spear: '창', cav
 // Enemy sprites (art/enemies): <faction>_<category>_<s|a> (s: normal / rare, a: armored elite / legend), boss_<round>
 const ENEMY_URLS = import.meta.glob('../../art/enemies_atlas.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const ENEMY_ATLAS = 'enemies';
-const FACTION_IDS = ['yellow', 'dong', 'yuan', 'nanman', 'wuhuan', 'mongol']; // BALANCE.factions order
+const FACTION_IDS = ['yellow', 'dong', 'yuan', 'nanman', 'wuhuan', 'mongol', 'terracotta']; // BALANCE.factions order
+// until a faction / boss has its own frames: another's frame, tinted (병마용: the 몽고군's in clay; 진시황: 징기스칸's)
+const STAND_IN: Record<string, { frame: (f: string) => string; tint: number }> = {
+  terracotta: { frame: (f) => f.replace(/^terracotta_/, 'mongol_'), tint: 0xc8915c },
+};
+const WALK_MS = 110; // a boss with walk frames (<frame>_0 .. _3: 진시황's horses and wheels) changes frame this often
 
 // on-screen scale of the 48 px enemy sprites (bosses: 96 px) by tier: a bit smaller than our units; bosses ~1.9x
 const ENEMY_SCALE: Record<string, number> = { normal: 0.78, rare: 0.82, elite: 0.86, legend: 0.94, boss: 0.74 };
@@ -657,7 +662,17 @@ export class GameScene extends Phaser.Scene {
     const fac = FACTION_IDS[e.faction % FACTION_IDS.length];
     const armored = e.tier === 'elite' || e.tier === 'legend';
     const bossRound = Math.min(BALANCE.rounds.total, Math.max(10, Math.round(o.round / 10) * 10));
-    const frame = boss ? `boss_${bossRound}` : `${fac}_${e.category}_${armored ? 'a' : 's'}`;
+    let frame = boss ? `boss_${bossRound}` : `${fac}_${e.category}_${armored ? 'a' : 's'}`;
+    let standIn = 0; // a tint while the frame is another's
+    const atlas = this.textures.get(ENEMY_ATLAS);
+    if (atlas.has(`${frame}_0`)) frame = `${frame}_${!e.stunTicks && !this.client.paused ? Math.floor(now / WALK_MS + e.id) % 4 : 0}`; // walk frames
+    else if (!atlas.has(frame)) {
+      const si = STAND_IN[boss ? frame : fac];
+      if (si) ((frame = si.frame(frame)), (standIn = si.tint));
+    }
+    // 병마용 crumbled / risen (its last life): the same soldier as a clay statue (<frame>_c), when drawn
+    const clay = (e.revived || e.reviveTicks) && atlas.has(`${frame}_c`);
+    if (clay) frame = `${frame}_c`;
     if (o.img.frame.name !== frame && this.textures.get(ENEMY_ATLAS).has(frame)) o.img.setFrame(frame);
     // facing: sprites look right; flip while moving left (keep the last facing on vertical legs)
     if (Math.abs(mx) > 0.2) o.flip = mx < 0;
@@ -665,16 +680,20 @@ export class GameScene extends Phaser.Scene {
     const moving = !e.stunTicks && !this.client.paused;
     const step = moving ? Math.floor(now / 170 + e.id * 0.37) % 2 : 0; // 2-frame walk: up / down
     // bosses: the elephant (50R) and the final boss 추악 (60R) are drawn larger
-    const k = (ENEMY_SCALE[e.tier] ?? 0.8) * (boss ? ({ 50: 1.12, 60: 1.2, 70: 1.25 } as Record<number, number>)[bossRound] ?? 1 : 1);
+    // (진시황 at 징기스칸's factor: his canvas is 1.5x as wide, so he is 1.5x the size)
+    const k = (ENEMY_SCALE[e.tier] ?? 0.8) * (boss ? ({ 50: 1.12, 60: 1.2, 70: 1.25, 80: 1.25 } as Record<number, number>)[bossRound] ?? 1 : 1);
     const feet = Math.round(y + (boss ? 16 : 10));
     o.img
       .setPosition(Math.round(x), feet - step)
       .setScale(k * (o.flip ? -1 : 1), k * (step ? 0.97 : 1))
       .setDepth(20 + y / 1000);
     const hit = (this.hitFlash.get(e.id) ?? 0) > now;
-    if (hit) o.img.setTintFill(0xffffff);
+    o.img.setAlpha(e.reviveTicks ? 0.55 : 1); // 병마용 crumbled: rising again soon
+    if (e.reviveTicks) o.img.setTint(clay ? 0xb0a090 : 0x8a7a6a);
+    else if (hit) o.img.setTintFill(0xffffff);
     else if (e.stunTicks) o.img.setTint(0x9fe8ff);
     else if (e.burnTicks) o.img.setTint(Math.sin(now / 60 + e.id) > 0 ? 0xffb080 : 0xffd0a0);
+    else if (standIn) o.img.setTint(standIn);
     else o.img.clearTint();
     const bw = boss ? 40 : 20;
     o.base.setPosition(Math.round(x), feet + 1).setDisplaySize(bw, boss ? 9 : 6).setTint(ENEMY_RING[e.tier] ?? 0xd32f2f).setAlpha(0.9);
@@ -872,6 +891,7 @@ export class GameScene extends Phaser.Scene {
     this.skillFx.handle(e);
     if (e.e === 'chibi') this.chibiSweep();
     if (e.e === 'comboFx') this.comboFx(e);
+    if (e.e === 'crumble') this.vfx.fx('smoke', px(e.x), py(e.y), { dur: 600, s0: 0.3, s1: 0.7, a0: 0.75, tint: e.rise ? 0xd8b07a : 0x9a7a5a, normal: true, vy: e.rise ? -14 : -4 });
     if (e.e === 'dmg') {
       this.hitFlash.set(e.enemy, now + 34); // white for ~1-2 frames
       this.floatDamage(px(e.x), py(e.y) - 14, e.amount, LOOK.damageColor[e.counter], e.crit);

@@ -199,5 +199,35 @@
  },
  "boss_70": {
   "file": "boss_70_k_00015_.png"
+ },
+ "terracotta_sword_s": {
+  "file": "terracotta_sword_s_k_00002_.png"
+ },
+ "terracotta_sword_a": {
+  "file": "terracotta_sword_a_k_00002_.png"
+ },
+ "terracotta_spear_s": {
+  "file": "terracotta_spear_s_k_00004_.png"
+ },
+ "terracotta_spear_a": {
+  "file": "terracotta_spear_a_k_00003_.png"
+ },
+ "terracotta_cavalry_s": {
+  "file": "terracotta_cavalry_s_k_00003_.png"
+ },
+ "terracotta_cavalry_a": {
+  "file": "terracotta_cavalry_a_k_00001_.png"
+ },
+ "terracotta_bow_s": {
+  "file": "terracotta_bow_s_k_00001_.png"
+ },
+ "terracotta_bow_a": {
+  "file": "terracotta_bow_a_k_00001_.png"
+ },
+ "terracotta_strategist_s": {
+  "file": "terracotta_strategist_s_k_00004_.png"
+ },
+ "terracotta_strategist_a": {
+  "file": "terracotta_strategist_a_k_00004_.png"
  }
 }

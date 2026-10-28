@@ -19,9 +19,9 @@ from gen_enemies import BOSSES, CATS, FACTIONS, ids, mounted  # noqa: E402
 RAW = os.path.join(HERE, "raw")
 N, FEET = 48, 45  # enemy canvas, baseline row
 BN, BFEET = 96, 92  # boss canvas
-FAC_KO = {"yellow": "황건적", "dong": "동탁군", "yuan": "원소군", "nanman": "남만", "wuhuan": "오환", "mongol": "몽고군"}
+FAC_KO = {"yellow": "황건적", "dong": "동탁군", "yuan": "원소군", "nanman": "남만", "wuhuan": "오환", "mongol": "몽고군", "terracotta": "병마용"}
 CAT_KO = {"sword": "검", "spear": "창", "cavalry": "기병", "bow": "궁", "strategist": "책략"}
-BOSS_KO = {10: "장각", 20: "화웅", 30: "동탁", 40: "원소", 50: "맹획", 60: "추악", 70: "징기스칸"}
+BOSS_KO = {10: "장각", 20: "화웅", 30: "동탁", 40: "원소", 50: "맹획", 60: "추악", 70: "징기스칸", 80: "진시황"}
 
 
 def build(uid, pick):
@@ -48,6 +48,46 @@ def build(uid, pick):
     a = stray(downscale(rgb, m, s, t0, l0))
     B.N = 64
     return dark_eyes(a) if not boss else a
+
+
+def clay(a, name):
+    """병마용 risen (its last life): the SAME sprite as a clay statue, made here from the human frame (not generated):
+    every pixel - face, hands, hair, clothes - mapped by its brightness onto a terracotta gradient, a little darker and
+    duller, the dark outline kept, a few fine crack lines (fixed per sprite) and a faint dusty rim."""
+    import random
+    out = a.copy()
+    m = a[..., 3] > 0
+    rgb = a[..., :3].astype(float) / 255
+    lum = 0.30 * rgb[..., 0] + 0.59 * rgb[..., 1] + 0.11 * rgb[..., 2]
+    lo, hi = lum[m].min(), lum[m].max()
+    t = np.clip((lum - lo) / max(1e-6, hi - lo), 0, 1) ** 0.9
+    stops = np.array([[52, 30, 20], [112, 64, 40], [158, 98, 62], [196, 142, 98]], float)  # terracotta, dark to light
+    x = t * (len(stops) - 1)
+    i = np.clip(x.astype(int), 0, len(stops) - 2)
+    f = (x - i)[..., None]
+    col = stops[i] * (1 - f) + stops[i + 1] * f
+    col = col * 0.92  # a little darker
+    gray = col.mean(axis=2, keepdims=True)
+    col = gray + (col - gray) * 0.85  # a little duller
+    col[lum < lo + 0.12 * (hi - lo)] = (40, 24, 17)  # the outline stays dark
+    # cracks: a few short jagged lines inside the body
+    h, w = m.shape
+    rnd = random.Random(name)
+    inner = m.copy()
+    inner[1:-1, 1:-1] &= m[:-2, 1:-1] & m[2:, 1:-1] & m[1:-1, :-2] & m[1:-1, 2:]
+    pts = np.argwhere(inner)
+    for _ in range(max(2, len(pts) // 260)):
+        y, x0 = pts[rnd.randrange(len(pts))]
+        for _ in range(rnd.randint(3, 6)):
+            if 0 <= y < h and 0 <= x0 < w and inner[y, x0]:
+                col[y, x0] = col[y, x0] * 0.55
+            y += rnd.choice((1, 1, 0))
+            x0 += rnd.choice((-1, 0, 1))
+    # a faint dusty rim: the edge pixels toward pale dust
+    edge = m & ~inner
+    col[edge] = col[edge] * 0.75 + np.array([200, 176, 150]) * 0.25
+    out[..., :3] = np.where(m[..., None], np.clip(col, 0, 255), a[..., :3]).astype(np.uint8)
+    return out
 
 
 def pack(frames, width=1024):
@@ -125,6 +165,9 @@ def main():
             print("missing", uid)
             continue
         frames[uid] = build(uid, pick)
+    # 병마용: each human frame gets its clay-statue twin (<id>_c, the risen soldier's last life)
+    for uid in [u for u in frames if u.startswith("terracotta_") and not u.endswith("_c")]:
+        frames[f"{uid}_c"] = clay(frames[uid], uid)
     sh, pos = pack(frames)
     out = os.path.join(ROOT, "art", "enemies_atlas.webp")
     sh.save(out, "WEBP", lossless=True, method=6)

@@ -59,6 +59,8 @@ export interface Enemy {
   vuln?: number; // 조합 (노숙, 하비성의 맹세): extra damage taken while vulnTicks > 0
   vulnTicks?: number;
   backTicks?: number; // 위의 모사: walks backward while > 0
+  revived?: boolean; // 병마용: already rose again once
+  reviveTicks?: number; // 병마용: crumbled (0 HP, no target, not moving) until it rises with BALANCE.terracotta.revive of its HP
   mazeTicks?: number; // 촉한의 지낭: in the 팔진도 maze, slower on top of any other slow
   loyal?: boolean; // 강동의 충신: hit by one of the three, its castle damage is lower
   burnTicks?: number; // 육손: burning
@@ -145,6 +147,7 @@ export interface SimState {
   bossCategory: Record<number, Category>; // every boss round's category, rolled at game start (shown 3 rounds ahead)
   faction: number;
   cleared?: true; // round 60 survived: a CLEAR for the records, the game goes on into the 몽고군 rounds
+  mongolBeaten?: true; // 몽고 격퇴: a round-70 boss (징기스칸) killed; the game goes on into the 병마용 rounds (71-80)
   mode?: 4; // the 4-player co-op map (src/map4): 4 teams, 4 zones, shared roads (absent = the 2-player map)
   storage?: Storage; // 4-player map: 공동 창고
   oath?: number[]; // 도원결의 per team: 0 = never yet, 1 = on now, 2 = was on (absent until it first happens)
@@ -211,6 +214,8 @@ export type SimEvent =
   | { e: 'reject'; seat: Seat; reason: string }
   | { e: 'round'; round: number }
   | { e: 'cleared'; round: number } // round 60 survived (CLEAR): the 몽고군 come next
+  | { e: 'mongolBeaten' } // 징기스칸 killed: 몽고 격퇴 (the record), the 병마용 come next
+  | { e: 'crumble'; enemy: number; x: number; y: number; rise: boolean } // 병마용: crumbled (rise false) / rose again (true)
   // a general's skill fired (active, proc or line/cone attack): position, optional points (x,y pairs) and radius
   | { e: 'skill'; unit: number; id: string; x: number; y: number; pts?: number[]; r?: number; target?: number } // target: aimed enemy (visual lead)
   | { e: 'bonus'; team: TeamId; coins: number; x: number; y: number } // 노숙's round-end coins
@@ -447,6 +452,12 @@ export function canExecute(e: Enemy): boolean {
 }
 
 export function enemyMaxHp(round: number, tier: EnemyTier): number {
+  const X = BALANCE.terracotta;
+  if (round >= X.from) {
+    // 병마용: round 69's HP x (1 + 0.05 x (round - 70)); 진시황 (80) = 징기스칸 (70) x bossMult
+    if (tier === 'boss') return Math.round(enemyMaxHp(BALANCE.rounds.total - BALANCE.rounds.bossEvery, 'boss') * X.bossMult);
+    return Math.round(enemyMaxHp(X.base, tier) * (1 + X.hpStep * (round - (X.from - 1))));
+  }
   const M = BALANCE.mongol;
   if (round >= M.from) return Math.round(enemyMaxHp(round - M.mirror, tier) * M.hpMult); // 몽고군: round r - 10 x1.5
   const r = round - 1;
@@ -517,7 +528,8 @@ export function gamePace(s: { mode?: 4 }, round: number): number {
 }
 
 /** The round whose wave plan (counts, density, tier chances) a round uses: 몽고군 rounds mirror r - 10. */
-export const planRound = (round: number) => (round >= BALANCE.mongol.from ? round - BALANCE.mongol.mirror : round);
+export const planRound = (round: number): number =>
+  round >= BALANCE.terracotta.from ? planRound(BALANCE.terracotta.base) : round >= BALANCE.mongol.from ? round - BALANCE.mongol.mirror : round; // 병마용: round 69's
 
 /**
  * The coming boss within `within` rounds (inRounds = 1 .. within), or this round's while it lives (inRounds = 0).
@@ -884,10 +896,10 @@ function startRound(s: SimState, ev: SimEvent[]) {
   s.waveCategory = s.nextCategory;
   s.wave = s.nextWave;
   s.nextCategory = CATEGORIES[randInt(s, CATEGORIES.length)];
-  if (s.round + 1 >= BALANCE.mongol.from) s.nextCategory = BALANCE.mongol.mainCategory; // 몽고군: cavalry
+  if (s.round + 1 >= BALANCE.mongol.from && s.round + 1 < BALANCE.terracotta.from) s.nextCategory = BALANCE.mongol.mainCategory; // 몽고군: cavalry
   if (isBossRound(s.round + 1)) s.nextCategory = s.bossCategory[s.round + 1] ?? s.nextCategory; // rolled at game start
   s.nextWave = s.round < BALANCE.rounds.total ? buildWave(s, s.round + 1, s.nextCategory) : [];
-  s.faction = s.round >= BALANCE.mongol.from ? BALANCE.mongol.faction : (s.round - 1) % BALANCE.factionCycle;
+  s.faction = s.round >= BALANCE.terracotta.from ? BALANCE.terracotta.faction : s.round >= BALANCE.mongol.from ? BALANCE.mongol.faction : (s.round - 1) % BALANCE.factionCycle;
   // early rounds: the round's income at its start (later rounds pay it with the kills, see buildWave)
   if (s.round <= BALANCE.rounds.flatAllowanceRounds) for (const t of teamIds(s)) addGold(s, t, roundAllowance(s.round, s.mode) * 100);
   if (s.round > 1) {
@@ -1589,7 +1601,19 @@ function sunjianBonus(s: SimState, u: Unit, e: Enemy): number {
   return give;
 }
 
+/** 병마용 (rounds 71-80): a non-boss soldier's first death is not one - it crumbles and rises again (see moveEnemies). */
+function crumbles(e: Enemy): boolean {
+  return e.faction === BALANCE.terracotta.faction && e.tier !== 'boss' && !e.revived;
+}
+
 function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent[]) {
+  if (crumbles(e)) {
+    // no coins, no kill yet: it lies there (no target) and rises after reviveSeconds
+    e.revived = true;
+    e.reviveTicks = secs(BALANCE.terracotta.reviveSeconds);
+    ev.push({ e: 'crumble', enemy: e.id, x: e.x, y: e.y, rise: false });
+    return;
+  }
   // the killer: the tier coins (+ 손견's bonus, hundredths) and, for a normal enemy, its part of the round's income.
   // The one boss of a boss round pays BOTH teams the round's share and the boss coins (the 손견 bonus goes to the
   // killer). Leaks: nothing.
@@ -1615,6 +1639,11 @@ function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent
   } else coins = addGold(s, team, tierCoins * 100 + bonus + share);
   s.kills[team]++;
   ev.push({ e: 'kill', x: e.x, y: e.y, coins, team, tier: e.tier, ...(side ? { side } : {}) });
+  // 징기스칸 killed: 몽고 격퇴 (the game goes on into the 병마용 rounds)
+  if (e.tier === 'boss' && s.round === BALANCE.terracotta.from - 1 && !s.mongolBeaten) {
+    s.mongolBeaten = true;
+    ev.push({ e: 'mongolBeaten' });
+  }
   // boss of a boss round: each team rolls one free unit (sim RNG: the same on every client)
   if (e.tier === 'boss') {
     // 4-player map: the zone's player gets the reward of their zone's boss; a helper who killed it (on the shared
@@ -2179,7 +2208,7 @@ function unitsAct(s: SimState, ev: SimEvent[]) {
     attack(s, u, def, ev);
   }
   burnTick(s, ev);
-  s.enemies = s.enemies.filter((e) => e.hp > 0);
+  s.enemies = s.enemies.filter((e) => e.hp > 0 || (e.reviveTicks ?? 0) > 0); // (a crumbled 병마용 stays)
 }
 
 /** 곽가's aura: enemies in his range (his area) move slower; a boss feels only controlFactor of it. */
@@ -2196,6 +2225,15 @@ function moveEnemies(s: SimState, ev: SimEvent[]) {
     .map((u) => ({ area: unitArea(u), ...cellPos(geoOf(s), u.team, u.cell), r: unitRange(unitDef(u)) }));
   const keep: Enemy[] = [];
   for (const e of s.enemies) {
+    if (e.reviveTicks) {
+      // 병마용: crumbled on the road, rising again with a share of its HP
+      if (--e.reviveTicks === 0) {
+        e.hp = Math.max(1, Math.round(e.maxHp * BALANCE.terracotta.revive));
+        ev.push({ e: 'crumble', enemy: e.id, x: e.x, y: e.y, rise: true });
+      }
+      keep.push(e);
+      continue;
+    }
     if (e.armorDownTicks && e.armorDownTicks > 0 && --e.armorDownTicks === 0) e.armorDown = 0;
     if (e.markTicks) e.markTicks--;
     if (e.breakTicks) e.breakTicks--;
@@ -2283,7 +2321,7 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
       s.waveSpawned >= s.wave.length &&
       s.enemies.length === 0
     ) {
-      s.phase = 'won'; // round 70: 징기스칸 defeated, 완전 정복
+      s.phase = 'won'; // round 80: 진시황 defeated, 완전 정복
     }
     // round 60 survived (추악's wave gone, castle standing): a CLEAR; the game goes on
     if (s.phase === 'running' && !s.cleared && s.round === BALANCE.rounds.clearRound && s.waveSpawned >= s.wave.length && s.enemies.length === 0) {

@@ -100,7 +100,7 @@ export class Client {
   /** End-of-game summary for the records (deterministic state: the same on every client). */
   summary(): GameSummary {
     const s = this.sim;
-    return { round: s.round, won: s.phase === 'won' || !!s.cleared, ...(s.phase === 'won' ? { conquered: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats };
+    return { round: s.round, won: s.phase === 'won' || !!s.cleared, ...(s.phase === 'won' ? { conquered: true } : {}), ...(s.mongolBeaten ? { mongol: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats };
   }
 
   get team() {

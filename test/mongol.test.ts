@@ -96,7 +96,7 @@ describe('몽고군 rounds 61-70', () => {
     expect(s.round).toBe(61);
   });
 
-  it('round 70: 징기스칸 = 추악 x1.2 HP; defeated = 완전 정복 (won), no reward', () => {
+  it('round 70: 징기스칸 = 추악 x1.2 HP; killed = 몽고 격퇴 (a reward each), the game goes on into the 병마용 rounds', () => {
     expect(enemyMaxHp(70, 'boss')).toBe(Math.round(enemyMaxHp(60, 'boss') * 1.2));
     const s = at(70);
     expect(s.wave.length).toBe(1);
@@ -105,18 +105,23 @@ describe('몽고군 rounds 61-70', () => {
     expect(boss.pace).toBeCloseTo(1.5 * BALANCE.enemies.midSpeedMult * BALANCE.duo.speedMult, 9);
     expect(boss.maxHp).toBe(Math.round(enemyMaxHp(70, 'boss') * BALANCE.duo.lateHpMult) * 2); // 2-player: x0.9 from round 40
     const ev = killEnemyForTest(s, 1, boss);
-    expect(ev.some((e) => e.e === 'reward')).toBe(false);
+    expect(ev.filter((e) => e.e === 'reward').length).toBe(2); // each team, like rounds 50 / 60
+    expect(ev.some((e) => e.e === 'mongolBeaten')).toBe(true);
+    expect(s.mongolBeaten).toBe(true);
     s.enemies = s.enemies.filter((e) => e !== boss);
-    step(s);
-    expect(s.phase).toBe('won');
+    for (let i = 0; i < 200 && s.round === 70; i++) step(s);
+    expect(s.phase).toBe('running');
+    expect(s.round).toBe(71);
+    expect(s.faction).toBe(BALANCE.terracotta.faction);
   });
 
   it('records: a CLEAR lost in the 몽고군 rounds counts as a clear; 완전 정복 adds a conquest; boss 70 passed only then', () => {
     const p: EndPlayer = { pub: 'a', nick: 'a', seat: 1, joinRound: 0, playMs: 1 };
-    const sum = (round: number, won: boolean, conquered?: boolean): GameSummary => ({
+    const sum = (round: number, won: boolean, conquered?: boolean, mongol?: boolean): GameSummary => ({
       round,
       won,
       ...(conquered ? { conquered } : {}),
+      ...(mongol ? { mongol } : {}),
       kills: [1, 1],
       dmg: { total: [5, 5], round: [0, 0], byDef: [{}, {}] },
       stats: { draws: [0, 0], firstAncient: [0, 0], killsAt: [[0], [0]], drawsAt: [[0], [0]] },
@@ -129,11 +134,18 @@ describe('몽고군 rounds 61-70', () => {
     expect(pr.bestRound).toBe(65);
     const lost70 = gameRecords(sum(70, true), [p], 2)[0];
     expect(lost70.bosses).toContainEqual([70, false]);
-    const won70 = gameRecords(sum(70, true, true), [p], 3)[0];
-    expect(won70.bosses).toContainEqual([70, true]);
-    expect(won70.row.conquered).toBe(true);
-    addGame(pr, won70);
+    const lost75 = gameRecords(sum(75, true, false, true), [p], 3)[0]; // 몽고 격퇴, lost to the 병마용
+    expect(lost75.bosses).toContainEqual([70, true]);
+    expect(lost75.row.mongol).toBe(true);
+    addGame(pr, lost75);
+    expect(pr.mongols).toBe(1);
+    expect(pr.conquests ?? 0).toBe(0);
+    const won80 = gameRecords(sum(80, true, true, true), [p], 4)[0];
+    expect(won80.bosses).toContainEqual([80, true]);
+    expect(won80.row.conquered).toBe(true);
+    addGame(pr, won80);
     expect(pr.conquests).toBe(1);
-    expect(pr.clears).toBe(2);
+    expect(pr.mongols).toBe(2);
+    expect(pr.clears).toBe(3);
   });
 });

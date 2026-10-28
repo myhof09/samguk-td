@@ -58,9 +58,9 @@ export function showResult(s: SimState, info: ResultInfo, act: ResultActions) {
   const conquered = s.phase === 'won';
   const cleared = info.won || conquered || !!s.cleared;
   const head = conquered
-    ? '징기스칸까지 물리쳤습니다! 완전 정복!'
+    ? '진시황까지 물리쳤습니다! 완전 정복!'
     : cleared
-      ? `60라운드를 지켜냈습니다! (클리어)${info.round > BALANCE.rounds.clearRound ? ` · 몽고군과 싸워 ${info.round}라운드까지` : ''}`
+      ? `60라운드를 지켜냈습니다! (클리어)${s.mongolBeaten ? ` · 몽고 격퇴, 병마용과 싸워 ${info.round}라운드까지` : info.round > BALANCE.rounds.clearRound ? ` · 몽고군과 싸워 ${info.round}라운드까지` : ''}`
       : `${info.round}라운드에서 성이 무너졌습니다`;
   m.innerHTML = `<div class="win hanji"><div class="winhead wood"><b>${conquered ? '완전 정복' : cleared ? '클리어' : '패배'}</b></div>
     <div class="winbody">

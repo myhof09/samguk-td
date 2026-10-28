@@ -20,7 +20,8 @@ export const RECORDS = {
 export interface GameSummary {
   round: number;
   won: boolean; // CLEAR: round 60 survived (the game may have gone on into the 몽고군 rounds)
-  conquered?: boolean; // 완전 정복: round 70 (징기스칸) won
+  conquered?: boolean; // 완전 정복: round 80 (진시황) won
+  mongol?: boolean; // 몽고 격퇴: 징기스칸 (round 70) killed
   kills: number[];
   dmg: TeamDamage;
   stats: TeamStats;
@@ -39,7 +40,8 @@ export interface GameRow {
   at: number; // ms
   round: number; // round reached
   won: boolean;
-  conquered?: true; // 완전 정복 (round 70 won)
+  conquered?: true; // 완전 정복 (round 80 won)
+  mongol?: true; // 몽고 격퇴 (징기스칸 killed)
   dmg: number; // team damage
   team: number; // 0 = 홍군 (A), 1 = 청군 (B)
   top: string; // team's top general (def key, '' = none)
@@ -50,7 +52,8 @@ export interface Profile {
   nick: string;
   games: number;
   clears: number;
-  conquests?: number; // 완전 정복 (round 70 won); not a ranking
+  conquests?: number; // 완전 정복 (round 80 won; before 2026-10-29: round 70); not a ranking
+  mongols?: number; // 몽고 격퇴 (징기스칸 killed); not a ranking
   bestRound: number;
   bestRoundAt: number; // ms when the best round was first reached (ranking ties: earlier first)
   bestDmg: number;
@@ -170,14 +173,15 @@ export function gameRecords(sum: GameSummary, players: EndPlayer[], at: number):
     const at0 = (arr: number[]) => arr[p.joinRound] ?? 0;
     out.push({
       p,
-      row: { at, round: sum.round, won: sum.won, ...(sum.conquered ? { conquered: true as const } : {}), dmg: sum.dmg.total[t], team: t, top: topGenerals(byDef, 1)[0] ?? '' },
+      row: { at, round: sum.round, won: sum.won, ...(sum.conquered ? { conquered: true as const } : {}), ...(sum.mongol ? { mongol: true as const } : {}), dmg: sum.dmg.total[t], team: t, top: topGenerals(byDef, 1)[0] ?? '' },
       cat,
       top3: topGenerals(byDef, 3),
       kills: Math.max(0, sum.kills[t] - at0(sum.stats.killsAt[t])),
       draws: Math.max(0, sum.stats.draws[t] - at0(sum.stats.drawsAt[t])),
       firstAncient: sum.stats.firstAncient[t],
       // passed: a later round was reached, or the game was won at it (60: the CLEAR, 70: 완전 정복)
-      bosses: BOSS_ROUNDS.filter((r) => r > p.joinRound && r <= sum.round).map((r) => [r, r < sum.round || (r === BALANCE.rounds.total ? !!sum.conquered : sum.won)] as [number, boolean]),
+      // the boss of the last round reached: 80 (진시황) passed = 완전 정복, 70 (징기스칸) = 몽고 격퇴, 60 = the CLEAR
+      bosses: BOSS_ROUNDS.filter((r) => r > p.joinRound && r <= sum.round).map((r) => [r, r < sum.round || (r === BALANCE.rounds.total ? !!sum.conquered : r === BALANCE.terracotta.from - 1 ? !!sum.mongol : sum.won)] as [number, boolean]),
       mates: players.filter((o) => o !== p).map((o) => ({ pub: o.pub, nick: o.nick })), // one player per team: the other side
     });
   }
@@ -217,6 +221,7 @@ export function addGame(pr: Profile, g: PlayerGame): Profile {
   pr.games++;
   if (r.won) pr.clears++;
   if (r.conquered) pr.conquests = (pr.conquests ?? 0) + 1;
+  if (r.mongol) pr.mongols = (pr.mongols ?? 0) + 1;
   if (r.round > pr.bestRound) {
     pr.bestRound = r.round;
     pr.bestRoundAt = r.at;

@@ -31,7 +31,7 @@ function pages(): { title: string; html: string }[] {
     {
       title: '목표',
       html: `<div class="mrow">${img(soldier('sword', 0), '도부수')}${img(soldier('bow', 0), '궁병')}${img(general('guanyu'), '관우')}</div>
-        <p>적은 길을 따라 돌아 성으로 내려갑니다. 성 체력 <b>${B.castle.hp}</b>이 0이 되기 전에 <b>${B.rounds.clearRound}라운드</b>(최종 보스 추악)를 버티면 <b>클리어</b>입니다. 그 뒤 <b>몽고군</b>이 침입합니다(61~70라운드: 50라운드대 적이 체력 ${B.mongol.hpMult}배 · 속도 ${B.mongol.speedMult}배, 기병 위주). 70라운드 보스 <b>징기스칸</b>까지 물리치면 <b>완전 정복</b>입니다.</p>
+        <p>적은 길을 따라 돌아 성으로 내려갑니다. 성 체력 <b>${B.castle.hp}</b>이 0이 되기 전에 <b>${B.rounds.clearRound}라운드</b>(최종 보스 추악)를 버티면 <b>클리어</b>입니다. 그 뒤 <b>몽고군</b>이 침입합니다(61~70라운드: 50라운드대 적이 체력 ${B.mongol.hpMult}배 · 속도 ${B.mongol.speedMult}배, 기병 위주). 70라운드 보스 <b>징기스칸</b>을 물리치면 <b>몽고 격퇴</b>(기록)이고, 이어서 <b>진시황의 병마용</b>이 깨어납니다(71~80라운드: 69라운드 적이 라운드마다 체력 +5%씩, 일반 병마용은 처음 쓰러지면 1초 뒤 체력 ${Math.round(B.terracotta.revive * 100)}%의 흙인형으로 한 번 다시 일어섭니다 — <b>흙인형 = 마지막 목숨</b>). 80라운드 보스 <b>진시황</b>까지 물리치면 <b>완전 정복</b>입니다.</p>
         <p>한 라운드는 <b>${B.rounds.seconds}초</b>, <b>${B.rounds.bossEvery}라운드마다 보스</b>가 나옵니다. 후반에는 적이 빨라집니다: ${B.enemies.speedByRound.map(([f, t, k]) => `${f}~${t}라운드 ${k}배`).join(' · ')}. <b>2인용</b>은 시작 금화 ${B.duo.startCoins}원(4인용 ${B.team.startCoins}원)이고, 보스를 뺀 적 체력이 ${B.duo.hpSteps.map(([f, k]) => `${f}라운드부터 ${k}배`).join(' · ')}, ${B.duo.speedFrom}라운드부터 모든 적 이동속도가 ${B.duo.speedMult}배 더 빨라집니다. 성에 닿은 적은 <b>한 명마다</b> 등급에 따라 성 체력을 깎습니다: 일반 ${B.castle.damageByEnemyTier.normal} · 희귀 ${B.castle.damageByEnemyTier.rare} · 정예 ${B.castle.damageByEnemyTier.elite} · 전설 ${B.castle.damageByEnemyTier.legend} · 보스 ${B.castle.damageByEnemyTier.boss} (성 체력 ${B.castle.hp}). 무리로 오는 적도 한 명 한 명이 그만큼 깎습니다 (일반 5명 = ${5 * B.castle.damageByEnemyTier.normal}).</p>`,
     },
     {
@@ -76,7 +76,7 @@ function pages(): { title: string; html: string }[] {
         <p>보스의 병과는 <b>3라운드 전</b>부터 예고됩니다 ("3라운드 뒤 보스 → 2라운드 뒤 → 다음 보스"). 그때부터 보스에게 유리한 내 유닛에 붉은 테두리가 켜집니다.</p>
         <p>보스에게는 상성 효과가 <b>${B.boss.counterScale}배</b>입니다: 유리 ${signed(counterMultiplier('sword', 'spear', true))}, 불리 ${signed(counterMultiplier('sword', 'strategist', true))} (최소 ${Math.round(B.boss.counterFloor * 100)}%). 기절·감속 같은 제어는 ${Math.round(B.boss.controlFactor * 100)}%만 통하고 즉사는 통하지 않습니다.</p>
         <p><b>보스 처치 보상</b>: 보스가 쓰러지면 <b>두 팀이 각각</b> 유닛 1명을 받습니다 (새어 나가면 없음). 병영이 가득 차면 보상 보관함에서 기다렸다가 빈 칸이 생기면 들어옵니다.</p>
-        <p>10·20·30라운드: 정예 병사 ${B.bossReward[10][2]}% · 희귀 장수 ${B.bossReward[10][3]}% · 전설 장수 ${B.bossReward[10][4]}%<br>40·50라운드: 정예 병사 ${B.bossReward[40][2]}% · 희귀 장수 ${B.bossReward[40][3]}% · 전설 장수 ${B.bossReward[40][4]}% · 고대 장수 ${B.bossReward[40][5]}%<br>60라운드(추악): 정예 병사 ${B.bossReward[60][2]}% · 희귀 장수 ${B.bossReward[60][3]}% · 전설 장수 ${B.bossReward[60][4]}% · 고대 장수 ${B.bossReward[60][5]}%<br>70라운드(징기스칸): 없음 (완전 정복, 게임 종료)</p>`,
+        <p>10·20·30라운드: 정예 병사 ${B.bossReward[10][2]}% · 희귀 장수 ${B.bossReward[10][3]}% · 전설 장수 ${B.bossReward[10][4]}%<br>40·50라운드: 정예 병사 ${B.bossReward[40][2]}% · 희귀 장수 ${B.bossReward[40][3]}% · 전설 장수 ${B.bossReward[40][4]}% · 고대 장수 ${B.bossReward[40][5]}%<br>60라운드(추악): 정예 병사 ${B.bossReward[60][2]}% · 희귀 장수 ${B.bossReward[60][3]}% · 전설 장수 ${B.bossReward[60][4]}% · 고대 장수 ${B.bossReward[60][5]}%<br>70라운드(징기스칸): 정예 병사 ${B.bossReward[70][2]}% · 희귀 장수 ${B.bossReward[70][3]}% · 전설 장수 ${B.bossReward[70][4]}% · 고대 장수 ${B.bossReward[70][5]}%<br>80라운드(진시황): 없음 (완전 정복, 게임 종료)</p>`,
     },
     {
       title: '강화와 되돌리기',

@@ -204,7 +204,7 @@ export const BALANCE = {
   rounds: {
     // 70 rounds: surviving round 60 (추악) is a CLEAR (records as before), then the 몽고군 invade (61-70); the
     // round-70 boss 징기스칸 defeated = 완전 정복
-    total: 70,
+    total: 80, // 61-70 몽고군, 71-80 진시황의 병마용 (80: 완전 정복)
     clearRound: 60,
     seconds: 40,
     prepSeconds: 5, // before round 1
@@ -281,11 +281,25 @@ export const BALANCE = {
     30: [0, 0, 60, 30, 10, 0],
     40: [0, 0, 60, 30, 5, 5],
     50: [0, 0, 60, 30, 5, 5],
-    60: [0, 0, 60, 30, 5, 5], // 추악: the game goes on into the 몽고군 rounds; 징기스칸 (70) gives none (the game ends)
+    60: [0, 0, 60, 30, 5, 5], // 추악: the game goes on into the 몽고군 rounds
+    70: [0, 0, 60, 30, 5, 5], // 징기스칸 (몽고 격퇴): the game goes on into the 병마용 rounds; 진시황 (80) gives none (the end)
   } as Record<number, number[]>,
 
   // rounds 61-70, the 몽고군 invasion: each round = the enemies of round r - mirror (counts, density, tier chances)
   // with HP x hpMult and speed x speedMult (the 70 boss 징기스칸 = 추악's), main category cavalry
+  // rounds 71-80, 진시황의 병마용: round 69's enemies (counts, density, tier chances, speed) with HP x (1 + hpStep x
+  // (round - 70)); the round-80 boss 진시황 = 징기스칸's HP x bossMult at his speed. A non-boss 병마용 killed the first
+  // time crumbles and rises again once after reviveSeconds with revive of its HP (kill coins only on the final death)
+  terracotta: {
+    from: 71,
+    base: 69,
+    hpStep: 0.05,
+    bossMult: 1.4,
+    revive: 0.3,
+    reviveSeconds: 1,
+    faction: 6, // index in factions
+  },
+
   mongol: {
     from: 61,
     mirror: 10,
@@ -402,7 +416,7 @@ export const BALANCE = {
     xiliang: { name: '서량의 바람', han: '西涼之風', kingdom: '군웅', members: ['jiaxu', 'zhangxiu', 'mateng'], every: 15, slow: 0.3, seconds: 3, mult: 0.4 },
   },
 
-  factions: ['황건적', '동탁군', '원소군', '남만', '오환', '몽고군'] as const,
+  factions: ['황건적', '동탁군', '원소군', '남만', '오환', '몽고군', '병마용'] as const,
   factionCycle: 5, // rounds 1-60 cycle through the first five; 몽고군 only in 61-70
 };
 
@@ -495,7 +509,7 @@ export const LOOK = {
     strategist: 0x9a52d6,
   } as Record<Category, number>,
   tierRingColor: [0x9e9e9e, 0xe0e0e0, 0x6fd3ff, 0xffd34d, 0xff7a3d, 0xff3df0],
-  factionColor: [0xc9a227, 0x6b4a3a, 0x3a5a8c, 0x2f7d5b, 0x8c3a6a, 0x4a5a78], // 몽고군: deep blue-grey (gold trim on the sprites)
+  factionColor: [0xc9a227, 0x6b4a3a, 0x3a5a8c, 0x2f7d5b, 0x8c3a6a, 0x4a5a78, 0xa0703f], // 몽고군: deep blue-grey (gold trim on the sprites); 병마용: clay
   // generals' special factions (GeneralDef.faction): badge color on the unit card
   generalFaction: { 위: '#3b5478', 촉: '#4b7552', 오: '#8e3a2f', 군웅: '#77746c', 조선: '#1f8f9f' } as Record<string, string>, // = src/game/kingdoms.ts
   // damage number color by counter index (same order as BALANCE.counter)

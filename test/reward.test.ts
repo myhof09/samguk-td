@@ -31,8 +31,10 @@ describe('boss rewards', () => {
     expect(seen(40)).toEqual([2, 3, 4, 5]);
     expect(seen(60)).toEqual([2, 3, 4, 5]); // 추악: like round 50 (the game goes on into the 몽고군 rounds)
     expect(BALANCE.bossReward[60]).toEqual(BALANCE.bossReward[50]);
-    expect(rollBossReward(s, 70)).toBeNull();
-    expect(BALANCE.bossReward[70]).toBeUndefined();
+    expect(seen(70)).toEqual([2, 3, 4, 5]); // 징기스칸 (몽고 격퇴): like round 50 (the game goes on into the 병마용 rounds)
+    expect(BALANCE.bossReward[70]).toEqual(BALANCE.bossReward[50]);
+    expect(rollBossReward(s, 80)).toBeNull(); // 진시황: the end
+    expect(BALANCE.bossReward[80]).toBeUndefined();
   });
 
   it('a full barracks keeps the reward in the 보상 보관함; it enters when a slot frees', () => {
@@ -49,9 +51,11 @@ describe('boss rewards', () => {
     expect(s.units.some((u) => u.team === 0 && u.def === mine.def && u.slot === 3)).toBe(true);
   });
 
-  it('round 70 (징기스칸) gives no reward; the same seed rolls the same reward', () => {
+  it('round 70 (징기스칸) rewards each team like round 50, round 80 (진시황) none; the same seed rolls the same reward', () => {
     const s = createSim(13);
     s.round = 70;
+    expect(rewards(killEnemyForTest(s, 0, boss(s))).length).toBe(2);
+    s.round = 80;
     expect(rewards(killEnemyForTest(s, 0, boss(s)))).toEqual([]);
     const roll = () => {
       const t = createSim(99);

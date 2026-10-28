@@ -235,4 +235,16 @@ export const SHARED_SCENARIO = `
   for (let i = 0; i < 1500; i++) { s.castleHp = 100; sim.step(s); }
   return sim.hashState(s) + ' up ' + s.teams.map((t) => t.upgrades.join('')).join('/') + ' by ' + s.upBuyers.map((b) => b.join('')).join('|');`;
 
-for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO, NEW22_SCENARIO, COOP4_SCENARIO, OATH_SCENARIO, GUARD_SCENARIO, TIGER_SCENARIO, FIVE_SCENARIO, XIANGYU_SCENARIO, REALM_SCENARIO, REALM4_SCENARIO, COMBO_SCENARIO, COMBO4_SCENARIO, SHARED_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));
+// 진시황의 병마용: rounds 73-74 (enemies capped at 20k HP: revives) against archers, then the round-80 boss; castle kept up
+export const TERRACOTTA_SCENARIO = `
+  const s = sim.createSim(7171);
+  ['g:황충','s:bow:2','s:bow:2','g:주유','s:spear:2'].forEach((d, i) => s.units.push({ id: s.nextId++, team: i % 2, def: d, cell: i, slot: -1, cooldown: 0, born: 0 }));
+  s.phase = 'running'; s.round = 73; s.advanceAt = s.tick; sim.step(s); s.enemies = []; s.advanceAt = s.tick; sim.step(s);
+  let crumbles = 0;
+  // (weak enough to die here: every crumble, rise and final death happens)
+  for (let i = 0; i < 1600; i++) { s.castleHp = 100; for (const e of s.enemies) if (e.hp > 20000) e.hp = 20000; for (const e of sim.step(s)) if (e.e === 'crumble' && !e.rise) crumbles++; }
+  s.round = 78; s.enemies = []; s.advanceAt = s.tick; sim.step(s); s.enemies = []; s.advanceAt = s.tick; sim.step(s);
+  for (let i = 0; i < 600; i++) { s.castleHp = 100; sim.step(s); }
+  return sim.hashState(s) + ' r' + s.round + ' crumbles ' + crumbles + ' faction ' + s.faction;`;
+
+for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO, NEW22_SCENARIO, COOP4_SCENARIO, OATH_SCENARIO, GUARD_SCENARIO, TIGER_SCENARIO, FIVE_SCENARIO, XIANGYU_SCENARIO, REALM_SCENARIO, REALM4_SCENARIO, COMBO_SCENARIO, COMBO4_SCENARIO, SHARED_SCENARIO, TERRACOTTA_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));
