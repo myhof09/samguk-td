@@ -60,7 +60,7 @@ VFX rule: each skill gets 1-3 effect illustrations made with FLUX (512x512, blac
 | taishici | 태사자 | bow | 신궁 (passive): each arrow splits to 2 extra targets (85% damage) | 신궁 (상시): 화살이 갈라져 적 2명을 추가로 맞힘 (85% 피해) | arrow splitting into three |
 | yanliang | 안량 | cavalry | 하북 맹장 (passive): first hit on each enemy x6 | 하북 맹장 (상시): 각 적에게 주는 첫 공격 피해 6배 | orange dust burst |
 | gongsunzan | 공손찬 | cavalry | 백마의종 (active 7s): phantom white horsemen gallop along the road (4 tiles), x5 damage | 백마의종 (7초마다): 백마 기병 환영이 길을 따라 달려 적에게 5배 피해 | white horse silhouettes galloping in a line |
-| sunjian | 손견 | cavalry | 강동의 맹호 (passive): +1 coin per enemy he kills (a clump shares it), at most +3 a round | 강동의 맹호 (상시): 적을 처치하면 팀 코인 +1 (무리는 나눠서), 라운드당 최대 +3 | tiger claw marks + a small coin pop |
+| sunjian | 손견 | cavalry | 강동의 맹호 (passive): +1 coin per enemy he kills (a clump shares it), at most +3 a round for the team (more 손견 do not add) | 강동의 맹호 (상시): 적을 처치하면 팀 코인 +1 (무리는 나눠서), 라운드당 팀 전체 최대 +3 (손견이 여럿이어도 중복 안 됨) | tiger claw marks + a small coin pop |
 | lumeng | 여몽 | strategist | 괄목상대 (passive): +6% damage per round survived (max +180%) | 괄목상대 (상시): 살아남은 라운드마다 피해 +6% (최대 +180%) | a glowing book page that brightens each round |
 | lusu | 노숙 | strategist | 군량 지원 (passive): at round end the team gets +1 coins | 군량 지원 (상시): 라운드가 끝날 때 팀에 코인 +1 | grain sacks and a coin shower |
 | guojia | 곽가 | strategist | 십승십패 (aura): enemies in range move 25% slower; next wave preview shows exact enemy counts | 십승십패 (오라): 범위 안 적의 이동 속도 -25%, 다음 웨이브의 정확한 적 수를 미리 보여 줌 | ghostly green wind swirling from a folding fan |

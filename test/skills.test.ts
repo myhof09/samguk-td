@@ -431,6 +431,23 @@ describe('generals: rare', () => {
     expect(s.teams[0].coins - coins).toBe(SK.sunjian.maxPerRound - 1); // 3 a round in all
   });
 
+  it('손견 x2 on one team: the +3 a round is shared, not doubled', () => {
+    const s = sim();
+    const a = put(s, g('손견'), 0);
+    const b = put(s, g('손견'), 1);
+    const d = distsNear(P0.x, P0.y, 0.4, 2)[0];
+    const coins = s.teams[0].coins;
+    let bonusKills = 0;
+    for (let i = 0; i < 10; i++) {
+      foe(s, d, 'normal', 1);
+      (i % 2 ? a : b).cooldown = 999; // each 손견 in turn lands the kill
+      (i % 2 ? b : a).cooldown = 0;
+      bonusKills += run(s, 1).filter((e) => e.e === 'kill').length;
+    }
+    expect(bonusKills).toBeGreaterThanOrEqual(6); // both of them killed, more than the cap
+    expect(s.teams[0].coins - coins).toBe(SK.sunjian.maxPerRound); // 3 for the team, not 6
+  });
+
   it('손견: a clump shares the coin (round 10: density 5 -> 0.2 a kill)', () => {
     const s = sim();
     s.round = 10;

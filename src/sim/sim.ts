@@ -34,8 +34,6 @@ export interface Unit {
   stackTarget?: number; // 장합: enemy id of the current streak
   stacks?: number;
   hasteTicks?: number; // 조조's 호령: attacks faster while > 0
-  bonusRound?: number; // 손견: the round of bonusGot
-  bonusGot?: number; // 손견: bonus coins (hundredths) given this round
 }
 
 export interface Enemy {
@@ -85,6 +83,8 @@ export interface Team {
   coinFrac: number; // + hundredths of a coin not yet whole (0..99): kill income is fixed point (addGold)
   rewards?: string[]; // 보상 보관함: boss reward units waiting for a free barracks slot (enter automatically)
   upgrades: [number, number, number];
+  sunjianRound?: number; // 손견: the round of sunjianGot (absent until a 손견 of this team first kills)
+  sunjianGot?: number; // 손견: bonus coins (hundredths) this team got this round, from all its 손견 together
 }
 
 /**
@@ -1227,17 +1227,18 @@ function credit(s: SimState, team: TeamId, def: string, dealt: number) {
 
 /**
  * 손견's coin for a kill, in hundredths: one coin per enemy of the wave plan (a clump of N shares it, 1/N each), at
- * most maxPerRound coins a round per 손견.
+ * most maxPerRound coins a round per team: a second 손견 on the field does not add to it (the cap is shared).
  */
 function sunjianBonus(s: SimState, u: Unit, e: Enemy): number {
   const K = SK.sunjian;
-  if (u.bonusRound !== s.round) {
-    u.bonusRound = s.round;
-    u.bonusGot = 0;
+  const T = s.teams[u.team];
+  if (T.sunjianRound !== s.round) {
+    T.sunjianRound = s.round;
+    T.sunjianGot = 0;
   }
   const per = Math.round((K.coins * 100) / (e.tier === 'boss' ? 1 : waveDensity(planRound(s.round))));
-  const give = Math.max(0, Math.min(per, K.maxPerRound * 100 - (u.bonusGot ?? 0)));
-  u.bonusGot = (u.bonusGot ?? 0) + give;
+  const give = Math.max(0, Math.min(per, K.maxPerRound * 100 - (T.sunjianGot ?? 0)));
+  T.sunjianGot = (T.sunjianGot ?? 0) + give;
   return give;
 }
 

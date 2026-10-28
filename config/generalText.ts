@@ -154,8 +154,8 @@ export const GENERAL_TEXT: Record<string, GeneralText> = {
     fx: 'white horse silhouettes galloping in a line',
   },
   sunjian: {
-    en: `강동의 맹호 (passive): +${K.sunjian.coins} coin per enemy he kills (a clump shares it), at most +${K.sunjian.maxPerRound} a round`,
-    ko: `강동의 맹호 (상시): 적을 처치하면 팀 코인 +${K.sunjian.coins} (무리는 나눠서), 라운드당 최대 +${K.sunjian.maxPerRound}`,
+    en: `강동의 맹호 (passive): +${K.sunjian.coins} coin per enemy he kills (a clump shares it), at most +${K.sunjian.maxPerRound} a round for the team (more 손견 do not add)`,
+    ko: `강동의 맹호 (상시): 적을 처치하면 팀 코인 +${K.sunjian.coins} (무리는 나눠서), 라운드당 팀 전체 최대 +${K.sunjian.maxPerRound} (손견이 여럿이어도 중복 안 됨)`,
     fx: 'tiger claw marks + a small coin pop',
   },
   lumeng: {
