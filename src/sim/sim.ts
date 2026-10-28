@@ -1258,8 +1258,9 @@ function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent
   ev.push({ e: 'kill', x: e.x, y: e.y, coins, team, tier: e.tier, ...(side ? { side } : {}) });
   // boss of a boss round: each team rolls one free unit (sim RNG: the same on every client)
   if (e.tier === 'boss') {
-    // 4-player map: the zone's player gets the reward of their zone's boss
-    for (const t of s.mode === 4 ? [e.side] : teamIds(s)) {
+    // 4-player map: the zone's player gets the reward of their zone's boss; a helper who killed it (on the shared
+    // road) rolls one too
+    for (const t of s.mode === 4 ? (team === e.side ? [e.side] : [e.side, team]) : teamIds(s)) {
       const def = rollBossReward(s, s.round);
       if (!def) break;
       const placed = giveUnit(s, t, def);

@@ -191,4 +191,14 @@ describe('4-player co-op map (sim)', () => {
     expect(rej(step(two, [{ t: 'deposit', seat: 1, amount: 1 }]))).toBe(true); // 4-player map only
     expect('storage' in two).toBe(false);
   });
+  it("a zone's boss: its player gets a reward unit; a helper who kills it on the shared road rolls one too", async () => {
+    const { killEnemyForTest } = await import('../src/sim/sim');
+    const boss = (s: SimState, side: number) => ({ id: s.nextId++, side, tier: 'boss' as const, category: 'sword' as const, faction: 0, hp: 1, maxHp: 1, dist: 0, x: 0, y: 0, area: 'A' as never, slowTicks: 0, slow: 0, coins: BALANCE.enemies.killCoins.boss, share: 0 }) as never;
+    const s = createSim(3, 4);
+    s.round = 10;
+    const helped = killEnemyForTest(s, 0, boss(s, 2)).filter((e) => e.e === 'reward').map((e) => e.e === 'reward' && e.team);
+    expect(helped).toEqual([2, 0]);
+    const own = killEnemyForTest(s, 2, boss(s, 2)).filter((e) => e.e === 'reward').map((e) => e.e === 'reward' && e.team);
+    expect(own).toEqual([2]);
+  });
 });
