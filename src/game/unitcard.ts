@@ -3,9 +3,14 @@
 // their pixel sprite at 3x, nearest-neighbor, framed in the tier color (a general
 // without a portrait falls back to the pixel sprite).
 
-import { BALANCE, CATEGORIES, LOOK, type Category } from '../../config/balance';
-import { counterIndex, cooldownTicks, fiveOn, getDef, guardOn, isCenterCell, kingdomCount, oathOn, tigerOn, unitRangeOf, TPS, unitAttack, type SimState, type Unit, type UnitDef } from '../sim';
+import { BALANCE, CATEGORIES, type Category } from '../../config/balance';
+import { comboOn, combosOf, counterIndex, cooldownTicks, fiveOn, getDef, guardOn, isCenterCell, kingdomCount, oathOn, tigerOn, unitRangeOf, TPS, unitAttack, type SimState, type Unit, type UnitDef } from '../sim';
+import { COMBO_EFFECT } from './combofx';
+import { GENERALS as GENERAL_LIST } from '../../config/balance';
+
+const GENERAL_NAME: Record<string, string> = Object.fromEntries(Object.values(GENERAL_LIST).flat().map((g) => [g.id, g.name]));
 import { GENERAL_INFO } from './generalInfo';
+import { flagHtml } from './kingdoms';
 import { fmtDmg } from './records-ui';
 import { CATEGORY_KO, TIER_KO } from './scene';
 
@@ -48,7 +53,7 @@ function synergyRow(s: SimState, u: Unit, d: UnitDef): string {
   const on = n >= S.from;
   const pct = Math.round(n * S.perGeneral * 100);
   const what = { atk: `공격력 +${pct}%`, speed: `공격 속도 +${pct}%`, skill: `스킬 쿨다운·발동률 +${pct}%`, crit: `치명타 ${pct}% (${S.critMult}배)` }[S.effect[d.faction]];
-  return `<div class="usyn ${on ? 'on' : ''}">${esc(d.faction)} 시너지: 필드 ${n}명${on ? ` → 적용 중, 맵 전체 ${what}` : ` (${S.from}명부터)`}</div>`;
+  return `<div class="usyn ${on ? 'on' : ''}">${flagHtml(d.faction)}${esc(d.faction)} 시너지: 필드 ${n}명${on ? ` → 적용 중, 맵 전체 ${what}` : ` (${S.from}명부터)`}</div>`;
 }
 
 /** The general's own 오호대장군 buff, in words. */
@@ -76,6 +81,18 @@ function eventRow(s: SimState, u: Unit, d: UnitDef): string {
   if (T.generals.includes(skill)) parts.push(tigerOn(s, u) ? { on: true, text: `🐯 강동의 호랑이: 치명타 확률 +${pct(T.crit)}%` } : { on: false, text: `강동의 호랑이 ${here(T.generals)}/3 (손견·손책·손권 모이면 치명타 확률 +${pct(T.crit)}%)` });
   const F = BALANCE.five;
   if (F.generals.includes(skill)) parts.push(fiveOn(s, u) ? { on: true, text: `五 오호대장군: ${fiveBuffText(skill)}` } : { on: false, text: `오호대장군 ${here(F.generals)}/5 (${fiveBuffText(skill)})` });
+  // 소속 조합: the combinations he belongs to, members on this field (the missing ones on hover)
+  for (const id of combosOf(skill)) {
+    const c = BALANCE.combos[id];
+    const ms = c.members as readonly string[];
+    const n = here([...ms]);
+    const missing = ms.filter((m) => !s.units.some((o) => o.team === u.team && o.cell >= 0 && getDef(o.def).skill === m)).map((m) => getDef(`g:${GENERAL_NAME[m]}`).name);
+    parts.push(
+      comboOn(s, u.team, id)
+        ? { on: true, text: `<span title="${esc(COMBO_EFFECT[id])}">조합 ${c.name} 발동</span>` }
+        : { on: false, text: `<span title="${esc(missing.length ? `없는 장수: ${missing.join(', ')}` : '')}">조합 ${c.name} ${n}/${ms.length}</span>` },
+    );
+  }
   if (!parts.length) return '';
   // the events that are on first; a lone event that is off keeps its longer hint
   parts.sort((a, b) => Number(b.on) - Number(a.on));
@@ -117,7 +134,7 @@ export function unitCardHtml(s: SimState, u: Unit, opt: { mergeable: number; loc
   const chip = (icon: string, text: string, cls = '') => `<span class="uchip ${cls}">${icon}${text}</span>`;
   // kept to ~4 short lines (the card must stay below the barracks row): header, stats, counters, skill box
   return (
-    `<div class="uhead"><b class="uname tier-${d.tier}">${esc(d.name)}</b>${catSpan(d.category)}${d.faction ? `<span class="ufaction${d.faction.length > 1 ? ' two' : ''}" title="${esc(d.faction)} 진영" style="background:${LOOK.generalFaction[d.faction] ?? '#555'}">${esc(d.faction)}</span>` : ''}${tierMark(d.tier)}<span class="utier tier-${d.tier}">${TIER_KO[d.tier]}</span>` +
+    `<div class="uhead"><b class="uname tier-${d.tier}">${esc(d.name)}</b>${catSpan(d.category)}${d.faction ? flagHtml(d.faction) : ''}${tierMark(d.tier)}<span class="utier tier-${d.tier}">${TIER_KO[d.tier]}</span>` +
     chip(melee ? ICON.melee : ICON.ranged, melee ? '근접' : '원거리') +
     (level > 0 ? chip(ICON.upgrade, `강화 Lv${level}`, 'uplv') : '') +
     `<span class="uteam">${u.keep ? `${ICON.lock}잠김 · ` : ''}${team}</span></div>` +

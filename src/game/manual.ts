@@ -7,6 +7,9 @@ import { NET } from '../net/protocol';
 import { RULES } from '../net/seats';
 import { counterMultiplier, mergeOdds } from '../sim';
 import { CATEGORY_KO, TIER_KO } from './scene';
+import { flagHtml } from './kingdoms';
+import { REALM_EFFECT } from './realmfx';
+import { COMBO_EFFECT, comboMembers } from './combofx';
 
 const SOLDIER_URLS = import.meta.glob('../../art/sprites/soldiers/*_[0-9].png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const GENERAL_URLS = import.meta.glob('../../art/sprites/generals/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -33,7 +36,7 @@ function pages(): { title: string; html: string }[] {
     },
     {
       title: '자리와 팀',
-      html: `<p><span class="teamA">홍군</span> 1명과 <span class="teamB">청군</span> 1명, 모두 ${NET.seats}자리입니다. 각자 자기 팀의 보드, 코인, 강화, 합성을 혼자 맡습니다.</p>
+      html: `<p><span class="teamA">홍군</span> 1명과 <span class="teamB">청군</span> 1명, 모두 ${NET.seats}자리입니다. 각자 자기 팀의 보드, 코인, 합성을 혼자 맡고, 강화는 두 사람이 함께 씁니다(공동 강화).</p>
         <p>로비에서 빈 등불을 누르면 앉습니다. 방장(♛, 먼저 앉은 사람)이 아닌 사람은 <b>${RULES.readyMs / 1000}초 안에 출진 준비</b>를 눌러야 하고, 준비되면 방장이 출진하기를 누릅니다. 혼자서도 시작할 수 있어요.</p>
         <p>연결이 끊겨도 ${RULES.holdMs / 1000}초 동안 자리가 보관됩니다.</p>`,
     },
@@ -43,11 +46,15 @@ function pages(): { title: string; html: string }[] {
         <p>뽑기 한 번에 <b>${B.draw.cost}원</b>. <b>적을 처치하면 골드 획득</b>: 한 라운드의 적을 다 잡으면 팀마다 ${B.rounds.allowanceBase}원(4인용은 ${B.coop4.allowance}원, + 희귀 이상 적의 보상), 놓친 적의 몫은 사라집니다. 보스는 쓰러지면 두 팀 모두 그 라운드 몫을 받고, 잡은 팀이 보스 보상을 더 받습니다. 등급 확률:</p>
         <p class="mtiers">${TIER_KO.map((n, t) => `<span class="tier-${t}">${n} ${pct(w[t] / wt)}</span>`).join(' · ')}</p>
         <p>희귀부터는 고유 스킬을 가진 장수입니다 (희귀 ${GENERALS.rare.length}명 · 전설 ${GENERALS.legend.length}명 · 고대 ${GENERALS.ancient.length}명). 칸 위에 마우스를 올리면 스킬 설명이 나옵니다.</p>
-        <p><b>진영 시너지</b>: 장수는 위 · 촉 · 오 · 군웅 중 한 진영입니다. 한 플레이어 필드에 같은 진영 장수가 <b>${B.synergy.from}명 이상</b> 모이면 <b>맵의 모든 유닛</b>(두 플레이어 모두, 병사 포함)이 인원수만큼 강해집니다: 촉 공격력 +N% · 위 공격 속도 +N% · 오 스킬 쿨다운·발동률 +N% · 군웅 N% 확률로 치명타 ${B.synergy.critMult}배 (N = 인원수, ${B.synergy.from}명이면 ${Math.round(B.synergy.from * B.synergy.perGeneral * 100)}). 여러 사람이 같은 진영 시너지를 켜면 <b>가장 높은 것 하나만</b> 적용됩니다(다른 진영끼리는 함께 적용). <b>이순신</b>(조선)은 모든 진영에 +1명으로 셉니다(예: 촉 2명 + 이순신 = 촉 3명). 켜진 시너지는 왼쪽 정보창 위에 진영 색 글씨(<b>○ 시너지 : … 시너지 발동중</b>)로 보이고, 켜지거나 꺼질 때 알림이 뜹니다.</p>
+        <p><b>진영 시너지</b>: 장수는 ${flagHtml('위')}위(魏) · ${flagHtml('촉')}촉(蜀) · ${flagHtml('오')}오(吳) · ${flagHtml('군웅')}군웅(群雄) 중 한 진영입니다(장수 칸 왼쪽 위의 깃발). 한 플레이어 필드에 같은 진영 장수가 <b>${B.synergy.from}명 이상</b> 모이면 <b>맵의 모든 유닛</b>(두 플레이어 모두, 병사 포함)이 인원수만큼 강해집니다: 촉 공격력 +N% · 위 공격 속도 +N% · 오 스킬 쿨다운·발동률 +N% · 군웅 N% 확률로 치명타 ${B.synergy.critMult}배 (N = 인원수, ${B.synergy.from}명이면 ${Math.round(B.synergy.from * B.synergy.perGeneral * 100)}). 여러 사람이 같은 진영 시너지를 켜면 <b>가장 높은 것 하나만</b> 적용됩니다(다른 진영끼리는 함께 적용). <b>이순신</b>(조선)은 모든 진영에 +1명으로 셉니다(예: 촉 2명 + 이순신 = 촉 3명). 켜진 시너지는 왼쪽 정보창 위에 진영 색 글씨(<b>○ 시너지 : … 시너지 발동중</b>)로 보이고, 켜지거나 꺼질 때 알림이 뜹니다.</p>
         <p><b>도원결의</b> ❀: 한 플레이어 필드(4인용은 공유 통로에 둔 자기 유닛 포함)에 <b>유비 · 관우 · 장비</b>가 함께 있으면, 그 <b>세 장수만</b> 공격력이 <b>+${Math.round(B.oath.atk * 100)}%</b> 오릅니다(등급 무관). 셋 중 하나가 합성·판매로 빠지면 꺼지고, 다시 모이면 또 켜집니다. 켜져 있는 동안 세 장수 칸 오른쪽 아래에 복숭아꽃 표시가 뜹니다.</p>
         <p><b>악래와 호치</b> ⚔: 한 플레이어 필드(4인용은 공유 통로에 둔 자기 유닛 포함)에 <b>조조 · 전위 · 허저</b>가 함께 있으면, 그 <b>세 장수만</b> 공격 속도가 <b>+${Math.round(B.guard.speed * 100)}%</b> 오릅니다(등급 무관). 셋 중 하나가 빠지면 꺼지고, 다시 모이면 또 켜집니다. 켜져 있는 동안 세 장수 칸 오른쪽 아래에 칼 표시가 뜹니다.</p>
         <p><b>강동의 호랑이</b> 🐯: 한 플레이어 필드(4인용은 공유 통로에 둔 자기 유닛 포함)에 <b>손견 · 손책 · 손권</b>이 함께 있으면, 그 <b>세 장수만</b> 공격이 <b>${Math.round(B.tiger.crit * 100)}%</b> 확률로 치명타(피해 ${B.synergy.critMult}배)가 됩니다(등급 무관, 군웅 시너지의 치명타 확률과 더해짐). 셋 중 하나가 빠지면 꺼지고, 다시 모이면 또 켜집니다. 켜져 있는 동안 세 장수 칸 오른쪽 아래에 호랑이 발톱 표시가 뜹니다.</p>
-        <p><b>오호대장군(五虎大將軍)</b> 五: 한 플레이어 필드(4인용은 공유 통로에 둔 자기 유닛 포함)에 <b>관우 · 장비 · 조운 · 마초 · 황충</b>이 모두 있으면, 다섯 장수가 각자 강해집니다(등급 무관): 관우 공격력 +${Math.round(B.five.atk.guanyu * 100)}% · 장비 치명타 확률 +${Math.round(B.five.crit.zhangfei * 100)}%(피해 ${B.synergy.critMult}배) · 조운 공격 속도 +${Math.round(B.five.speed.zhaoyun * 100)}% · 마초 사거리 +${Math.round(B.five.range.machao * 100)}% · 황충 공격 속도 +${Math.round(B.five.speed.huangzhong * 100)}%. 도원결의와 함께 켜질 수 있습니다. 하나라도 빠지면 꺼지고, 다시 모이면 또 켜집니다. 켜져 있는 동안 다섯 장수 칸 오른쪽 아래에 금빛 다섯 점 표시가 뜹니다.</p>`,
+        <p><b>오호대장군(五虎大將軍)</b> 五: 한 플레이어 필드(4인용은 공유 통로에 둔 자기 유닛 포함)에 <b>관우 · 장비 · 조운 · 마초 · 황충</b>이 모두 있으면, 다섯 장수가 각자 강해집니다(등급 무관): 관우 공격력 +${Math.round(B.five.atk.guanyu * 100)}% · 장비 치명타 확률 +${Math.round(B.five.crit.zhangfei * 100)}%(피해 ${B.synergy.critMult}배) · 조운 공격 속도 +${Math.round(B.five.speed.zhaoyun * 100)}% · 마초 사거리 +${Math.round(B.five.range.machao * 100)}% · 황충 공격 속도 +${Math.round(B.five.speed.huangzhong * 100)}%. 도원결의와 함께 켜질 수 있습니다. 하나라도 빠지면 꺼지고, 다시 모이면 또 켜집니다. 켜져 있는 동안 다섯 장수 칸 오른쪽 아래에 금빛 다섯 점 표시가 뜹니다.</p>
+        <p><b>진영 통일</b>: 한 진영의 장수 <b>13명 전원</b>(위 · 촉 · 오 · 군웅 각 13명, 이순신 제외)이 <b>모든 플레이어의 필드를 합쳐</b>(4인용은 공유 통로에 둔 유닛 포함) 동시에 있으면, <b>맵의 모든 유닛</b>(병사 포함)이 강해집니다. 한 명이라도 합성·판매로 빠지면 꺼지고, 다시 모이면 또 켜집니다. 진영 시너지·다른 이벤트와 함께 적용되고, 정보창에 진영별 모인 인원(예: 촉 11/13, 마우스를 올리면 없는 장수)이 보입니다.<br>
+        ${BALANCE.realm.kingdoms.map((k) => `${flagHtml(k)}<b>${k} · ${BALANCE.realm.names[k]}</b>: ${REALM_EFFECT[k]}`).join('<br>')}</p>
+        <p><b>조합</b>: 아래 장수들이 <b>한 플레이어 필드</b>(4인용은 공유 통로에 둔 자기 유닛 포함)에 모두 있으면 켜집니다(등급 무관). 하나라도 빠지면 꺼지고, 다시 모이면 또 켜집니다. 효과는 그 자리에서만 보이고, 보스는 묶기·둔화·뒤로 걷기에 걸리지 않습니다. 장수 정보 카드에 소속 조합과 모인 인원이 보입니다(마우스를 올리면 없는 장수).<br>
+        ${Object.entries(BALANCE.combos).map(([id, c]) => `${flagHtml(c.kingdom)}<b>${c.name}</b> (${comboMembers(id)}): ${COMBO_EFFECT[id]}`).join('<br>')}</p>`,
     },
     {
       title: '합성',
@@ -74,9 +81,10 @@ function pages(): { title: string; html: string }[] {
     {
       title: '강화와 되돌리기',
       html: `<p>강화는 등급 묶음별로 팀 전체에 적용됩니다: 일반~정예 / 희귀~전설 / 고대. 한 단계마다 공격력 +${Math.round(B.upgrades.atkPerLevel[0] * 100)}%, 최대 ${B.upgrades.maxLevel}단계.</p>
-        <p>비용: ${B.upgrades.baseCost.map((c, i) => `${c}원 + 단계당 ${B.upgrades.costPerLevel[i]}원`).join(' / ')}.</p>
+        <p>비용(4인용, 플레이어마다 따로): ${B.upgrades.baseCost.map((c, i) => `${c}원 + 단계당 ${B.upgrades.costPerLevel[i]}원`).join(' / ')}.</p>
+        <p><b>2인용은 공동 강화</b>입니다: 세 묶음이 두 사람 것이라, 누구든 <b>자기 금으로</b> 다음 단계를 사면 <b>두 사람 유닛 모두</b> 강해집니다. 가격은 위 비용의 ${(B.upgrades.sharedPriceMult).toFixed(2).replace(/0+$/, '')}배(${B.upgrades.baseCost.map((c, i) => `${Math.round(c * B.upgrades.sharedPriceMult)}원 + 단계당 약 ${(B.upgrades.costPerLevel[i] * B.upgrades.sharedPriceMult).toFixed(1)}원`).join(' / ')}, 원 단위 반올림)입니다. 강화 버튼에 단계별로 누가 샀는지(예: Lv3 · 홍군 2 / 청군 1)가 보이고, 상대가 사면 알림이 뜹니다.</p>
         <p><b>요령</b>: 한 단계는 그 묶음 <b>기본 공격력의 ${Math.round(B.upgrades.atkPerLevel[0] * 100)}%</b>를 더하므로, 필드에 강한 유닛이 많은 묶음(보통 고대나 희귀~전설)을 강화할수록 같은 돈으로 뽑기보다 강해집니다. 필드가 약할 때는 뽑기가 낫습니다.</p>
-        <p>↩ 버튼으로 가장 높은 단계를 되돌리면 그 단계 비용의 <b>${Math.round(B.upgrades.refundRate * 100)}%</b>를 돌려받습니다 (팀 전체 유닛이 약해집니다).</p>`,
+        <p>↩ 버튼으로 가장 높은 단계를 되돌리면 그 단계 비용의 <b>${Math.round(B.upgrades.refundRate * 100)}%</b>를 돌려받습니다 (팀 전체 유닛이 약해집니다). 2인용 공동 강화는 <b>맨 위 단계를 산 사람만</b> 되돌릴 수 있고, 돈도 그 사람에게 돌아갑니다.</p>`,
     },
     {
       title: '조작과 판매',

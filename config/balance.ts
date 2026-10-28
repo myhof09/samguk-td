@@ -195,6 +195,10 @@ export const BALANCE = {
     atkPerLevel: [0.4, 0.4, 0.4],
     maxLevel: 20,
     refundRate: 0.8, // refund of the highest level: this share of what it cost, rounded down
+    // 2-player games: the three lines are the team's (both players' units get every level); either player buys the
+    // next level with their own gold at this x the price above (rounded to a whole coin); only the buyer of the top
+    // level may refund it (the coins back to them). One level per line per tick (no double buy). 4-player: per player.
+    sharedPriceMult: 5 / 3,
   },
 
   rounds: {
@@ -351,6 +355,53 @@ export const BALANCE = {
     takePerRound: 10,
   },
 
+  // 진영 통일 (2-player and 4-player): all 13 generals of one kingdom on the fields of the whole team at once (every
+  // player's field, 4-player shared-road units too; 이순신 does not count) -> every unit of every player, soldiers too,
+  // while it lasts. Stacks with the 진영 시너지 and the other events.
+  realm: {
+    kingdoms: ['위', '촉', '오', '군웅'] as const,
+    names: { 위: '천하통일의 패업', 촉: '한실 부흥', 오: '적벽대화', 군웅: '군웅할거' } as Record<string, string>,
+    speed: 0.2, // 위: attack speed (exact: whole-tick cooldown, the rounding made up for in the hit)
+    atk: 0.2, // 촉: attack damage
+    crit: 0.2, // 군웅: critical-hit chance (synergy.critMult damage), added to the others
+    // 오 적벽대화: a fire wave along every enemy path (every zone and the shared road) burns every enemy on the map:
+    // one wave = mult x a 주유 skill hit (his hit with everything on him, no counters), bosses x bossMult. The first
+    // wave `first` s after it turns on (after the banner), then every `every` s while it lasts.
+    fire: { first: 3, every: 20, mult: 2, bossMult: 0.5 },
+  },
+
+  // 조합 (2-player and 4-player): every member on ONE player's field (any tier, center line and 4-player shared-road
+  // units included) -> each member its own effect (the 4-member ones) or the group's (the 3-member ones), while it
+  // lasts; off when one leaves. All effects local; bosses are immune to crowd control (조인's seal: bossSeconds).
+  // Timers: `every` seconds, the first one `every` after it turns on. Damage factors: x that member's hit (hitBase, no
+  // crit), tuned against a dummy wave (scripts/dummy-combos.ts): a 4-member effect ~+15-20% of that general's damage,
+  // a 3-member event ~+10% of the three's.
+  combos: {
+    dudu: {
+      name: '동오 4대 도독', han: '東吳都督', kingdom: '오', members: ['zhouyu', 'lusu', 'lumeng', 'luxun'],
+      zhouyu: { every: 12, mult: 0.7, points: 5, step: 1, radius: 0.9 }, // fire whirlwind along a stretch of road
+      lusu: { every: 15, n: 3, vuln: 0.2, seconds: 4 }, // the 3 strongest enemies in his zone take more damage
+      lumeng: { every: 10, mult: 15 }, // a dash strike on the strongest enemy in range
+      luxun: { chain: 3, jump: 1.5, burnSeconds: 3, burnDps: 0.25 }, // his basic hits set fire that chains to 3 more
+    },
+    zongqin: {
+      name: '조씨·하후씨 종친', han: '曹夏宗親', kingdom: '위', members: ['caocao', 'xiahoudun', 'xiahouyuan', 'caoren'],
+      caocao: { every: 15, n: 3, mult: 2.1 }, // lightning on the 3 highest-HP enemies in his zone
+      xiahoudun: { below: 0.12 }, // execute below this (was skills.xiahoudun.below; bosses immune)
+      xiahouyuan: { every: 8, mult: 0.75, radius: 1.0 }, // arrow rain on the densest group in range
+      caoren: { every: 20, radius: 2, seconds: 1.5, bossSeconds: 0.5 }, // 팔괘 seal: everyone on it rooted
+    },
+    wuzi: { name: '오자양장', han: '五子良將', kingdom: '위', members: ['zhangliao', 'zhanghe', 'xuhuang'], every: 15, mult: 0.32, len: 3, width: 0.7 },
+    weimou: { name: '위의 모사', han: '魏之謀士', kingdom: '위', members: ['xunyu', 'guojia', 'simayi'], every: 18, radius: 0.8, seconds: 1.5 },
+    zhinang: { name: '촉한의 지낭', han: '蜀漢智囊', kingdom: '촉', members: ['zhugeliang', 'pangtong', 'fazheng'], every: 20, radius: 3, slow: 0.4, seconds: 3 }, // the maze slows on top of other slows
+    beifa: { name: '북벌의 선봉', han: '北伐先鋒', kingdom: '촉', members: ['jiangwei', 'weiyan', 'madai'], every: 12, bolts: 10, mult: 1.5 },
+    zhongchen: { name: '강동의 충신', han: '江東忠臣', kingdom: '오', members: ['huanggai', 'zhoutai', 'taishici'], leak: 0.25 },
+    haojie: { name: '강동의 호걸', han: '江東豪傑', kingdom: '오', members: ['ganning', 'lingtong', 'sunshangxiang'], every: 15, mult: 0.25, len: 4, width: 0.8 },
+    xiapi: { name: '하비성의 맹세', han: '下邳之盟', kingdom: '군웅', members: ['lubu', 'gaoshun', 'chengong'], every: 15, vuln: 0.25, seconds: 3 },
+    hebei: { name: '하북 제패', han: '河北制霸', kingdom: '군웅', members: ['yanliang', 'wenchou', 'gongsunzan'], every: 12, mult: 1.4, radius: 1.2 },
+    xiliang: { name: '서량의 바람', han: '西涼之風', kingdom: '군웅', members: ['jiaxu', 'zhangxiu', 'mateng'], every: 15, slow: 0.3, seconds: 3, mult: 0.4 },
+  },
+
   factions: ['황건적', '동탁군', '원소군', '남만', '오환', '몽고군'] as const,
   factionCycle: 5, // rounds 1-60 cycle through the first five; 몽고군 only in 61-70
 };
@@ -446,7 +497,7 @@ export const LOOK = {
   tierRingColor: [0x9e9e9e, 0xe0e0e0, 0x6fd3ff, 0xffd34d, 0xff7a3d, 0xff3df0],
   factionColor: [0xc9a227, 0x6b4a3a, 0x3a5a8c, 0x2f7d5b, 0x8c3a6a, 0x4a5a78], // 몽고군: deep blue-grey (gold trim on the sprites)
   // generals' special factions (GeneralDef.faction): badge color on the unit card
-  generalFaction: { 위: '#3a6fd8', 촉: '#2f9e4f', 오: '#c8402a', 군웅: '#8a6a3a', 조선: '#1f8f9f' } as Record<string, string>,
+  generalFaction: { 위: '#3b5478', 촉: '#4b7552', 오: '#8e3a2f', 군웅: '#77746c', 조선: '#1f8f9f' } as Record<string, string>, // = src/game/kingdoms.ts
   // damage number color by counter index (same order as BALANCE.counter)
   damageColor: ['#ffffff', '#ff4d4d', '#ffb347', '#9ec5ff', '#7a8aa0'],
 };

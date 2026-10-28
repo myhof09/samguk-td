@@ -28,6 +28,9 @@ import {
   upgradeCost,
   upgradeValue,
   fieldPowerByGroup,
+  sharedUpgrades,
+  teamIds,
+  upgradeBuyers,
   DRAW_VALUE,
   type Command,
   type Seat,
@@ -261,13 +264,20 @@ export function smartBotCommand(s: SimState, team: TeamId, seat: Seat, only?: Ca
   if (built && upgradeValue(s, team, best) >= SMART.upgradeOver * DRAW_VALUE) {
     const cost = upgradeCost(s, team, best);
     if (T.coins >= cost) return { t: 'upgrade', seat, group: best };
-    // within a couple of rounds of allowance: save up for it (no draw); else keep drawing
-    if (cost - T.coins <= SMART.saveRounds * roundAllowance(s.round, s.mode)) return;
+    // within a couple of rounds of allowance: save up for it (no draw); else keep drawing. Shared (2-player): only the
+    // richer player saves (ties: the lower team), the other keeps drawing
+    const saver = !sharedUpgrades(s) || teamIds(s).every((t) => t === team || s.teams[t].coins < T.coins || (s.teams[t].coins === T.coins && t > team));
+    if (saver && cost - T.coins <= SMART.saveRounds * roundAllowance(s.round, s.mode)) return;
   }
 
   // 5b. late game: refund a line whose units are gone from the field (its levels help nobody) to afford draws
   if (s.round >= SMART.refundFromRound && T.coins < BALANCE.draw.cost && freeSlots > 0) {
-    const idle = [2, 1, 0].find((g) => T.upgrades[g] > 0 && groups[g] === 0);
+    // shared (2-player): only a level this bot bought, and only when neither player has units of that line
+    const idle = [2, 1, 0].find((g) =>
+      sharedUpgrades(s)
+        ? upgradeBuyers(s, g).at(-1) === team && teamIds(s).every((t) => fieldPowerByGroup(s, t)[g] === 0)
+        : T.upgrades[g] > 0 && groups[g] === 0,
+    );
     if (idle !== undefined) return { t: 'refund', seat, group: idle };
   }
 

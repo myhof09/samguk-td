@@ -26,8 +26,13 @@ KOREAN = (
     "출진할 방을 고르세요 방 · 인 대전 협동 서버 패치 중 새 버전이 나왔어요 화면을 가로로 돌려 주세요"
     # event cards (src/game/guardfx.ts)
     "악래와 호치! 강동의 호랑이 오호대장군"
+    # 진영 통일 banners (src/game/realmfx.ts)
+    "진영 통일 천하통일의 패업 한실 부흥 적벽대화 군웅할거 위 촉 오"
 )  # digits stay in the UI font (the brush 2 reads like 오)
 HANJA = "三國志五虎大將軍"  # the title, the 오호대장군 card
+# the kingdoms' flags (src/game/kingdoms.ts): traditional characters, by code point (吳 is U+5433, not 吴 U+5434 nor
+# the Japanese 呉 U+5449). Yuji Boku has no U+5433, KCC안중근체 none of them: Noto Sans KR (OFL) at its Black weight.
+KINGDOM_HANJA = "魏蜀吳群雄"  # 魏 蜀 吳 群雄
 
 
 def korean_source():
@@ -85,6 +90,13 @@ def main():
     missing = [c for c in set(han_q) if not c.isspace() and ord(c) not in TTFont(han_src).getBestCmap()]
     print("quote-hanja:", os.path.basename(han_src), "missing:", "".join(missing) or "none")
     print("quote-hanja.woff", make(han_src, han_q, "quote-hanja.woff"), "bytes")
+    # the kingdom flags: Noto Sans KR (variable) pinned to Black, then subset
+    from fontTools.varLib import instancer
+    noto = os.path.join(SRC, "NotoSansKR-VF.ttf")
+    assert has_all(noto, KINGDOM_HANJA), "Noto Sans KR lacks a kingdom character"
+    black = os.path.join(SRC, "_NotoSansKR-Black.ttf")
+    instancer.instantiateVariableFont(TTFont(noto), {"wght": 900}).save(black)
+    print("kingdom-hanja.woff", make(black, KINGDOM_HANJA, "kingdom-hanja.woff"), "bytes")  # (the instance stays in src/)
 
 
 if __name__ == "__main__":

@@ -187,4 +187,52 @@ export const XIANGYU_SCENARIO = `
   return sim.hashState(s);`;
 
 const sim = { createSim, step, hashState, pointAt, GEO };
-for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO, NEW22_SCENARIO, COOP4_SCENARIO, OATH_SCENARIO, GUARD_SCENARIO, TIGER_SCENARIO, FIVE_SCENARIO, XIANGYU_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));
+// 진영 통일, 2-player: 촉 (한실 부흥) on 홍군's field, 오 (적벽대화: fire waves) on 청군's, real waves
+export const REALM_SCENARIO = `
+  const s = sim.createSim(1313);
+  const shu = ['관우','제갈량','유비','장비','조운','마초','강유','위연','황충','방통','마대','엄안','법정'];
+  const wu = ['주유','손책','육손','손권','감녕','태사자','손견','여몽','노숙','주태','황개','능통','손상향'];
+  shu.forEach((n, i) => s.units.push({ id: s.nextId++, team: 0, def: 'g:' + n, cell: i, slot: -1, cooldown: 0, born: 0 }));
+  wu.forEach((n, i) => s.units.push({ id: s.nextId++, team: 1, def: 'g:' + n, cell: i, slot: -1, cooldown: 0, born: 0 }));
+  let waves = 0;
+  for (let i = 0; i < 3000; i++) { s.castleHp = 100; for (const e of sim.step(s)) if (e.e === 'chibi') waves++; }
+  return sim.hashState(s) + ' realm ' + s.realm.join(',') + ' chibi ' + waves;`;
+
+// 진영 통일, 4-player: 위 (attack speed) and 군웅 (crit) spread over all four players' zones, real waves
+export const REALM4_SCENARIO = `
+  const s = sim.createSim(1314, 4);
+  const wei = ['조조','장료','사마의','하후돈','허저','전위','장합','서황','하후연','곽가','방덕','조인','순욱'];
+  const gun = ['여포','항우','가후','안량','공손찬','화웅','고순','장수','문추','마등','장임','황조','진궁'];
+  [...wei, ...gun].forEach((n, i) => s.units.push({ id: s.nextId++, team: i % 4, def: 'g:' + n, cell: Math.floor(i / 4), slot: -1, cooldown: 0, born: 0 }));
+  for (let i = 0; i < 2400; i++) { s.castleHp = 100; sim.step(s); }
+  return sim.hashState(s) + ' realm ' + s.realm.join(',');`;
+
+// 조합, 2-player: 4대 도독 + 오자양장 on 홍군's field, 종친 + 서량의 바람 on 청군's, real waves
+export const COMBO_SCENARIO = `
+  const s = sim.createSim(1515);
+  const put = (team, names) => names.forEach((n, i) => s.units.push({ id: s.nextId++, team, def: 'g:' + n, cell: i, slot: -1, cooldown: 0, born: 0 }));
+  put(0, ['주유','노숙','여몽','육손','장료','장합','서황']);
+  put(1, ['조조','하후돈','하후연','조인','가후','장수','마등']);
+  for (let i = 0; i < 3000; i++) { s.castleHp = 100; sim.step(s); }
+  return sim.hashState(s) + ' combo ' + Object.entries(s.combo).map(([k, v]) => k + ':' + v.join('')).join(',');`;
+
+// 조합, 4-player: one or two per player (호걸, 북벌, 하북, 지낭 + 모사), real waves
+export const COMBO4_SCENARIO = `
+  const s = sim.createSim(1516, 4);
+  const put = (team, names) => names.forEach((n, i) => s.units.push({ id: s.nextId++, team, def: 'g:' + n, cell: i, slot: -1, cooldown: 0, born: 0 }));
+  put(0, ['감녕','능통','손상향']); put(1, ['강유','위연','마대']); put(2, ['안량','문추','공손찬']); put(3, ['제갈량','방통','법정','순욱','곽가','사마의']);
+  for (let i = 0; i < 2400; i++) { s.castleHp = 100; sim.step(s); }
+  return sim.hashState(s) + ' combo ' + Object.entries(s.combo).map(([k, v]) => k + ':' + v.join('')).join(',');`;
+
+// 2-player shared upgrades: both players buy (their own gold), one refunds his top level, units of both fight
+export const SHARED_SCENARIO = `
+  const s = sim.createSim(1717);
+  s.teams[0].coins = 400; s.teams[1].coins = 400;
+  ['s:bow:2','s:spear:2','g:관우'].forEach((d, i) => s.units.push({ id: s.nextId++, team: i % 2, def: d, cell: i, slot: -1, cooldown: 0, born: 0 }));
+  const cmds = [[1, 'upgrade', 0], [2, 'upgrade', 0], [1, 'upgrade', 1], [2, 'upgrade', 1], [2, 'refund', 1], [1, 'upgrade', 2], [2, 'upgrade', 0], [1, 'refund', 0]];
+  for (const [seat, t, group] of cmds) sim.step(s, [{ t, seat, group }]);
+  sim.step(s, [{ t: 'upgrade', seat: 1, group: 0 }, { t: 'upgrade', seat: 2, group: 0 }]);
+  for (let i = 0; i < 1500; i++) { s.castleHp = 100; sim.step(s); }
+  return sim.hashState(s) + ' up ' + s.teams.map((t) => t.upgrades.join('')).join('/') + ' by ' + s.upBuyers.map((b) => b.join('')).join('|');`;
+
+for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO, NEW22_SCENARIO, COOP4_SCENARIO, OATH_SCENARIO, GUARD_SCENARIO, TIGER_SCENARIO, FIVE_SCENARIO, XIANGYU_SCENARIO, REALM_SCENARIO, REALM4_SCENARIO, COMBO_SCENARIO, COMBO4_SCENARIO, SHARED_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));

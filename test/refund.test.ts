@@ -1,11 +1,12 @@
-// Upgrade refunds: highest level first, refundRate of what that level cost (rounded down), nothing at level 0.
+// Upgrade refunds (4-player: every player's own lines; 2-player shared lines: test/sharedup.test.ts): highest level
+// first, refundRate of what that level cost (rounded down), nothing at level 0.
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../config/balance';
 import { createSim, hashState, refundValue, step } from '../src/sim';
 
 describe('upgrade refunds', () => {
   it('refunds the highest level at refundRate of its cost, rounded down; level 0 gives nothing', () => {
-    const s = createSim(3);
+    const s = createSim(3, 4);
     s.teams[0].coins = 10_000;
     for (let i = 0; i < 3; i++) step(s, [{ t: 'upgrade', seat: 1, group: 1 }]);
     expect(s.teams[0].upgrades[1]).toBe(3);
@@ -25,6 +26,7 @@ describe('upgrade refunds', () => {
     expect(refundValue(s, 0, 0)).toBe(0);
     expect(step(s, [{ t: 'refund', seat: 1, group: 0 }]).some((e) => e.e === 'reject')).toBe(true);
     expect(s.teams[1].upgrades).toEqual([0, 0, 0]);
+    expect(s.upBuyers).toBeUndefined(); // (no shared lines in 4-player)
   });
 
   it('deterministic: same commands, same hash', () => {

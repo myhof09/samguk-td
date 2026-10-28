@@ -38,6 +38,7 @@ import {
 } from '../sim';
 import type { Client } from './client';
 import { fiveBuffText } from './unitcard';
+import { KINGDOM, kingdomColor } from './kingdoms';
 import { MapArt, PX_OVAL } from './mapart';
 import { MapArt4, TEAM4 } from '../map4/art4';
 import { MAP4 } from '../map4/geo4';
@@ -101,6 +102,7 @@ function setMapMode(four: boolean) {
 }
 const CENTER_ZONE = 100; // spotAt(): zone id for the shared center cells (4-player teams are 0..3)
 const MAX_FLOATS = 40; // floating damage numbers on screen at once
+const CHIBI_FLAMES = 100; // 적벽대화: flame sprites per wave over the whole map (the vfx pool holds 160)
 // unit sprites (64 px canvas, figure 50-52 px) are drawn so the figure fills ~85% of the cell height
 const UNIT_FILL = 0.85;
 const FIGURE_PX = 52; // head top -> feet in the 64 px sprite
@@ -309,6 +311,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   preload() {
+    // the kingdom flags' hanja font (CSS @font-face): load it now, canvas text does not wait for it
+    if (typeof document !== 'undefined') void document.fonts?.load("900 10px 'KingdomHanja'").catch(() => {});
     for (const [path, url] of Object.entries(SPRITE_URLS)) {
       const m = path.match(/([a-z]+)_(\d)\.png$/);
       if (!m) continue;
@@ -866,6 +870,8 @@ export class GameScene extends Phaser.Scene {
     const now = this.time.now;
     this.sounds.event(e);
     this.skillFx.handle(e);
+    if (e.e === 'chibi') this.chibiSweep();
+    if (e.e === 'comboFx') this.comboFx(e);
     if (e.e === 'dmg') {
       this.hitFlash.set(e.enemy, now + 34); // white for ~1-2 frames
       this.floatDamage(px(e.x), py(e.y) - 14, e.amount, LOOK.damageColor[e.counter], e.crit);
@@ -885,6 +891,96 @@ export class GameScene extends Phaser.Scene {
     } else if (e.e === 'kill') {
       this.floatCoins(e.team, px(e.x), py(e.y) + 4, e.coins);
       if (e.side) this.floatCoins(e.side.team, px(e.x), py(e.y) - 10, e.side.coins); // a boss: the other team's round
+    }
+  }
+
+  /**
+   * 적벽대화: flames sweep along every enemy path (each zone and the shared road) in ~1 s, from the entrances on. Local
+   * sprites only (no screen effect), at most CHIBI_FLAMES of them over the whole map (the shared road counted once).
+   */
+  private chibiSweep() {
+    const seen = new Set<string>();
+    const pts: { x: number; y: number; t: number }[] = [];
+    for (const path of G.paths) {
+      for (let d = 0; d <= path.length; d += 1.2) {
+        const p = pointAt(path, d);
+        const k = `${Math.round(p.x * 2)},${Math.round(p.y * 2)}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        pts.push({ x: p.x, y: p.y, t: d / path.length });
+      }
+    }
+    const every = Math.max(1, Math.ceil(pts.length / CHIBI_FLAMES));
+    pts.forEach((p, i) => {
+      if (i % every) return;
+      this.vfx.fx('fire', px(p.x), py(p.y), { dur: 650, delay: p.t * 900, s0: 0.45, s1: 0.85, vy: -14, a0: 0.95 });
+    });
+  }
+
+  /** A 조합's effect, local at its targets / road stretch (no screen effect): each with its own look. */
+  private comboFx(e: Extract<SimEvent, { e: 'comboFx' }>) {
+    const v = this.vfx;
+    const pts: { x: number; y: number }[] = [];
+    for (let i = 0; i + 1 < e.pts.length && pts.length < 24; i += 2) pts.push({ x: px(e.pts[i]), y: py(e.pts[i + 1]) });
+    if (!pts.length) return;
+    const src = { x: px(e.x0), y: py(e.y0) };
+    const r = (e.r ?? 1) * T;
+    const ring = (p: { x: number; y: number }, tint: number, k = 1) => v.fx('ring', p.x, p.y, { dur: 420, s0: 0.2, s1: ((r * 2) / 96) * k, tint, a0: 0.8 });
+    switch (`${e.id}.${e.kind}`) {
+      case 'dudu.zhouyu': // fire whirlwind down the road
+        pts.forEach((p, i) => v.fx('fire', p.x, p.y, { dur: 620, delay: i * 50, s0: 0.5, s1: 0.95, vy: -16, spin: 2 }));
+        break;
+      case 'dudu.lusu': // the marked: a blue seal over each
+        for (const p of pts) v.fx('lusu', p.x, p.y - 10, { dur: 900, s0: 0.35, s1: 0.45, a0: 0.9 });
+        break;
+      case 'dudu.lumeng': // a dash: afterimages from him to the target
+        v.chain([src, ...pts], 0xd9a441, 'lumeng', 50, 0.7);
+        v.burst(pts[0].x, pts[0].y, 0xd9a441, 1.1);
+        break;
+      case 'dudu.luxun':
+        for (const p of pts) v.fx('fire', p.x, p.y, { dur: 420, s0: 0.3, s1: 0.5, vy: -10 });
+        break;
+      case 'zongqin.caocao': // lightning on the strongest
+        for (const p of pts) {
+          v.fx('streak', p.x, p.y - 30, { dur: 160, s0: 0.6, s1: 0.8, tint: 0xbfd8ff, rot: Math.PI / 2 });
+          v.burst(p.x, p.y, 0x9ec4ff, 0.9);
+        }
+        break;
+      case 'zongqin.xiahouyuan': // arrow rain
+        for (let i = 0; i < 7; i++) v.fx('arrow', pts[0].x + ((i * 37) % 60) - 30, pts[0].y + ((i * 23) % 40) - 20, { dur: 300, delay: i * 40, s0: 0.5, rot: Math.PI / 2 });
+        ring(pts[0], 0xc8b07a);
+        break;
+      case 'zongqin.caoren': // the 팔괘 seal on the ground
+        ring(pts[0], 0xe8c35a);
+        v.fx('ring', pts[0].x, pts[0].y, { dur: 1500, s0: (r * 2) / 96, s1: (r * 2) / 96, tint: 0xe8c35a, a0: 0.5 });
+        break;
+      case 'wuzi.act': // a golden slash down the road
+        v.chain(pts, 0xf2c94c, 'slash', 25, 0.8);
+        break;
+      case 'weimou.act':
+        ring(pts[0], 0x7a5ab8);
+        v.fx('simayi', pts[0].x, pts[0].y, { dur: 800, s0: 0.4, s1: 0.6, a0: 0.8 });
+        break;
+      case 'zhinang.act': // the 팔진도 maze
+        ring(pts[0], 0x5fa36a);
+        v.fx('zhugeliang', pts[0].x, pts[0].y, { dur: 1600, s0: (r * 2) / 128, s1: (r * 2) / 128, spin: 0.6, a0: 0.55 });
+        break;
+      case 'beifa.act': // crossbow bolts
+        pts.forEach((p) => v.projectile('proj_bolt', src.x, src.y, p.x, p.y, 160, { s0: 0.6 }, 0x9ad0ff, () => v.sparks(p.x, p.y, 0xcfe6ff, 3, 70)));
+        break;
+      case 'haojie.act': // ghost cavalry
+        pts.forEach((p, i) => v.fx('ganning', p.x, p.y, { dur: 420, delay: i * 35, s0: 0.45, s1: 0.55, a0: 0.55, tint: 0xe8f4ff }));
+        break;
+      case 'xiapi.act': // the oath: a red mark on everyone in 여포's range
+        for (const p of pts) v.fx('lubu', p.x, p.y - 8, { dur: 700, s0: 0.25, s1: 0.32, a0: 0.75 });
+        break;
+      case 'hebei.act': // white-horse volley
+        v.fx('gongsunzan', pts[0].x, pts[0].y, { dur: 500, s0: 0.5, s1: 0.8, a0: 0.9 });
+        ring(pts[0], 0xffffff);
+        break;
+      case 'xiliang.act': // sandstorm
+        for (const p of pts) v.fx('smoke', p.x, p.y, { dur: 900, s0: 0.4, s1: 0.9, a0: 0.7, tint: 0xd8b878, normal: true, vy: -6 });
+        break;
     }
   }
 
@@ -1263,21 +1359,31 @@ export class GameScene extends Phaser.Scene {
         if (t.text !== def.name) t.setText(def.name).setColor(NAME_COLOR[tier]);
         t.setVisible(true).setPosition(Math.round(x), Math.round(top + T - 2));
       } else this.nameText.get(u.id)?.setVisible(false);
-      // generals: their kingdom in a small circle, top-left of the cell (진영 시너지 counts them)
+      // generals: their kingdom top-left of the cell (진영 시너지 counts them): a small swallowtail flag on a pole with
+      // the hanja (src/game/kingdoms.ts; never a team marker); 조선 (이순신) a circle as before
       if (tier >= 3 && def.faction) {
         const kx = Math.round(x - T / 2 + 8);
         const ky = Math.round(y - T / 2 + 8);
-        marks.fillStyle(0x000000, 0.6).fillCircle(kx, ky, 7.5);
-        marks.fillStyle(parseInt((LOOK.generalFaction[def.faction] ?? '#555555').slice(1), 16), 1).fillCircle(kx, ky, 6.5);
-        marks.lineStyle(1, 0xffffff, 0.9).strokeCircle(kx, ky, 6.5);
+        const look = KINGDOM[def.faction];
+        const cloth = parseInt(kingdomColor(def.faction).slice(1), 16);
+        if (look) {
+          const L = kx - 6;
+          marks.fillStyle(0x2a1d10, 1).fillRect(L - 2, ky - 8, 1.5, 17); // the pole
+          marks.fillStyle(0x000000, 0.55).fillPoints([{ x: L - 0.5, y: ky - 7 }, { x: kx + 9.5, y: ky - 7 }, { x: kx + 5, y: ky }, { x: kx + 9.5, y: ky + 7 }, { x: L - 0.5, y: ky + 7 }], true);
+          marks.fillStyle(cloth, 1).fillPoints([{ x: L, y: ky - 6 }, { x: kx + 8, y: ky - 6 }, { x: kx + 4, y: ky }, { x: kx + 8, y: ky + 6 }, { x: L, y: ky + 6 }], true);
+        } else {
+          marks.fillStyle(0x000000, 0.6).fillCircle(kx, ky, 7.5);
+          marks.fillStyle(cloth, 1).fillCircle(kx, ky, 6.5);
+          marks.lineStyle(1, 0xffffff, 0.9).strokeCircle(kx, ky, 6.5);
+        }
         let t = this.kingdomText.get(u.id);
         if (!t) {
-          t = this.add.text(0, 0, '', { fontSize: '9px', fontStyle: 'bold', color: '#fff', resolution: 2 }).setOrigin(0.5).setDepth(12);
+          t = this.add.text(0, 0, '', { fontSize: '10px', fontFamily: "'KingdomHanja', 'Noto Sans KR', 'Malgun Gothic', sans-serif", fontStyle: '900', color: '#f6efdc', resolution: 2 }).setOrigin(0.5).setDepth(12);
           this.kingdomText.set(u.id, t);
         }
-        const label = def.faction.slice(0, 1); // 군웅 -> 군, 조선 -> 조
+        const label = look ? look.han.slice(0, 1) : def.faction.slice(0, 1); // 魏 蜀 吳 群(雄); 조선 -> 조
         if (t.text !== label) t.setText(label);
-        t.setVisible(true).setPosition(kx, ky);
+        t.setVisible(true).setPosition(look ? kx - 0.5 : kx, ky);
       } else this.kingdomText.get(u.id)?.setVisible(false);
       // legend / ancient: a few floating light particles, kept inside the cell
       if (tier >= 4) {

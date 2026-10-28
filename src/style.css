@@ -2743,3 +2743,72 @@ html.tight #hud .topbar .icons .wbtn { height: 30px; font-size: 15px; }
 .screenpulse.on { animation: screen-pulse 300ms ease-out; }
 @keyframes screen-pulse { 0% { opacity: 0.15; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .screenpulse.on { animation: none; } }
+
+/* kingdom flags (src/game/kingdoms.ts): a swallowtail flag with the big traditional hanja, in muted
+   flag tones (never a team chip: teams are plain chips / board colors) */
+@font-face {
+  font-family: 'KingdomHanja'; /* 魏 蜀 吳 群雄 only: Noto Sans KR Black (OFL), art/fonts/subset.py */
+  src: url('./assets/fonts/kingdom-hanja.woff') format('woff');
+  font-display: block;
+}
+.kflag {
+  --w: 22px;
+  --h: 18px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--w);
+  height: var(--h);
+  margin: 0 3px 0 5px;
+  vertical-align: middle;
+  flex: 0 0 auto;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.18)), var(--kc);
+  /* swallowtail: the fly end cut in */
+  clip-path: polygon(0 0, 100% 0, 78% 50%, 100% 100%, 0 100%);
+  box-shadow: inset 0 0 0 1.5px var(--ke);
+}
+.kflag b {
+  font-family: 'KingdomHanja', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  font-weight: 900;
+  font-size: calc(var(--h) * 0.72);
+  line-height: 1;
+  color: #f6efdc;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+  margin-right: calc(var(--w) * 0.16);
+  letter-spacing: -0.04em;
+}
+.kflag.two b { font-size: calc(var(--h) * 0.48); }
+.kflag.plain { clip-path: none; border-radius: 3px; }
+.kflag-m { --w: 30px; --h: 24px; }
+.kflag-l { --w: 112px; --h: 84px; margin: 0 10px 0 14px; }
+.kflag-l b { text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5), 0 0 12px rgba(0, 0, 0, 0.35); }
+
+/* 진영 시너지 lines: in the kingdom's flag color (darker for the hanji panel) */
+.synlines > div { color: color-mix(in srgb, var(--kc, #444) 80%, #000); display: flex; align-items: center; }
+
+/* 진영 통일 (src/game/realmfx.ts): a full-width band in the kingdom's flag color with its flag and the title (~3 s,
+   never blocks clicks; no white flash) */
+.realmfx { position: absolute; inset: 0; pointer-events: none; z-index: 41; overflow: hidden; }
+.realm-band {
+  position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+  display: flex; align-items: center; justify-content: center; gap: 18px; padding: 18px 0 16px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--kc) 88%, #000) 16%, color-mix(in srgb, var(--kc) 92%, #000) 50%, color-mix(in srgb, var(--kc) 88%, #000) 84%, transparent);
+  border-top: 2px solid rgba(240, 220, 170, 0.7); border-bottom: 2px solid rgba(240, 220, 170, 0.7);
+  animation: realm-band 3000ms ease both;
+}
+.realm-band .kflag-l { box-shadow: inset 0 0 0 3px var(--ke), 0 0 0 2px rgba(240, 220, 170, 0.75); }
+.realm-text { display: flex; flex-direction: column; color: #fff6dc; text-shadow: 0 2px 3px #000; }
+.realm-text small { font-size: 14px; color: #f2e2b8; letter-spacing: 2px; }
+.realm-text b { font-family: 'TitleKo', 'Noto Serif KR', serif; font-weight: normal; font-size: 48px; line-height: 1.15; letter-spacing: 3px; color: #ffe9b0; }
+.realm-text i { font-style: normal; font-size: 17px; font-weight: bold; color: #fff; }
+.realm-toast { display: flex; align-items: center; background: color-mix(in srgb, var(--kc) 80%, #000); border-color: rgba(240, 220, 170, 0.8); color: #fff6dc; }
+@keyframes realm-band { 0% { opacity: 0; clip-path: inset(0 50% 0 50%); } 14%, 84% { opacity: 1; clip-path: inset(0 0 0 0); } 100% { opacity: 0; } }
+/* 진영 통일 progress in the info card: four flags with n/13 (the missing names on hover) */
+.infocard .realmrow { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 11.5px; }
+.infocard .realmrow span.rk { display: inline-flex; align-items: center; color: #5a4a30; white-space: nowrap; cursor: help; }
+.infocard .realmrow span.rk.on { color: #8a5a00; font-weight: bold; }
+/* 조합 (src/game/combofx.ts): the band until the picture exists; the picture card like the other event cards */
+.combo-band .realm-text i { font-size: 13px; max-width: 720px; white-space: normal; line-height: 1.35; }
+.combo-card .guard-sub small { display: block; font-size: 12.5px; font-weight: normal; margin-top: 2px; padding: 0 12px; }
+.combo-toast { display: flex; align-items: center; max-width: 90%; white-space: normal; }

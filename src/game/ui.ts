@@ -7,8 +7,10 @@ import { mountAnnouncer } from './announce';
 import { mountRewardFx } from './rewardfx';
 import { mountOathFx } from './oathfx';
 import { mountInkFx } from './inkfx';
+import { mountRealmFx } from './realmfx';
+import { mountComboFx } from './combofx';
 import { drawPortrait, ICON, unitCardHtml } from './unitcard';
-import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, type Category } from '../../config/balance';
+import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, GENERALS, type Category } from '../../config/balance';
 import {
   barracksOf,
   bossAhead,
@@ -32,9 +34,15 @@ import {
   mergeOdds,
   activeSynergies,
   type ActiveSynergy,
+  realmCount,
+  realmOn,
+  sharedUpgrades,
+  upgradeBuyers,
+  type SimState,
 } from '../sim';
 import { NET, SEAT_NAMES } from '../net/protocol';
 import { TEAM_NAME, teamCls, teamLabel } from './teams';
+import { flagHtml, kingdomColor } from './kingdoms';
 import { mountStorage } from './storage-ui';
 import type { ChatPanel } from './chat';
 import type { Client } from './client';
@@ -161,6 +169,22 @@ function helpHtml(): string {
     키: D 뽑기 · M 합성 · S 판매 · B 병영으로 · L 잠금 · Esc 선택 해제 · Space 일시정지</p>`;
 }
 
+const GENERAL_NAME: Record<string, string> = Object.fromEntries(Object.values(GENERALS).flat().map((g) => [g.id, g.name]));
+
+/** 진영 통일 progress (the whole team's fields): a flag and n/13 per kingdom that has any; the missing ones on hover. */
+function realmLine(s: SimState): string {
+  const parts = BALANCE.realm.kingdoms
+    .map((k) => {
+      const c = realmCount(s, k);
+      if (!c.n) return '';
+      const on = realmOn(s, k);
+      const tip = on ? `${BALANCE.realm.names[k]} 발동 중` : `${BALANCE.realm.names[k]}까지 없는 장수: ${c.missing.map((id) => GENERAL_NAME[id] ?? id).join(', ')}`;
+      return `<span class="rk ${on ? 'on' : ''}" title="${tip}">${flagHtml(k, 's', tip)}${k} ${c.n}/${c.of}</span>`;
+    })
+    .filter(Boolean);
+  return parts.length ? `<div class="realmrow">진영 통일 ${parts.join('')}</div>` : '';
+}
+
 export function mountUi(client: Client, newGame: () => void, leaveRoom: () => void, chat: ChatPanel, dev = false) {
   const hud = document.getElementById('hud')!;
   const game = document.getElementById('game')!;
@@ -168,6 +192,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   mountRewardFx(client, document.getElementById('stage')!);
   mountOathFx(client, document.getElementById('stage')!);
   mountInkFx(client, document.getElementById('stage')!);
+  mountRealmFx(client, document.getElementById('stage')!);
+  mountComboFx(client, document.getElementById('stage')!);
   // the map canvas cannot take focus: clicking it releases a text field (chat), so the hotkeys work again
   game.addEventListener('pointerdown', () => {
     const a = document.activeElement;
@@ -265,7 +291,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const b = el('button', 'wbtn refund', '↩');
     b.onclick = () => {
       const n = refundValue(client.sim, client.team, group);
-      if (n > 0 && window.confirm(`강화를 1단계 되돌리고 ${n}원을 돌려받습니다. 팀 전체 유닛이 약해집니다.`)) client.send({ t: 'refund', seat: client.seat, group });
+      const both = sharedUpgrades(client.sim) ? ' (공동 강화: 두 플레이어 유닛 모두)' : '';
+      if (n > 0 && window.confirm(`강화를 1단계 되돌리고 ${n}원을 돌려받습니다. 팀 전체 유닛이 약해집니다${both}.`)) client.send({ t: 'refund', seat: client.seat, group });
     };
     return b;
   });
@@ -669,6 +696,13 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       else if (e.e === 'refund' && e.team === client.team) {
         const who = client.net?.players.find((p) => p.seat === e.seat)?.nick ?? SEAT_NAMES[e.seat];
         client.addLog(`${who}: ${GROUP_KO[e.group]} 강화 되돌림 Lv${e.level + 1}→${e.level} (+${e.coins}원)`, 'warn');
+      } else if (e.e === 'upgraded' && e.shared && e.team !== client.team && !client.spectating) {
+        // the partner bought a level of our shared line: a toast and a log line
+        const msg = `${TEAM_NAME[e.team]}이 ${GROUP_KO[e.group]} 강화 Lv${e.level}`;
+        client.addLog(msg, 'good');
+        const t = el('div', 'syntoast', `⬆ ${msg}`);
+        synToast.append(t);
+        setTimeout(() => t.remove(), 3200);
       } else if (e.e === 'mergeBatch' && e.team === client.team) {
         // "일반 합성: 3쌍 → 숙련 2, 정예 1"
         const n = new Map<number, number>();
@@ -772,7 +806,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     setHtml(
       synLines,
       activeSynergies(s)
-        .map((a) => `<div class="syn-${a.kingdom === '군웅' ? 'gun' : { 촉: 'shu', 위: 'wei', 오: 'wu' }[a.kingdom]}">${a.kingdom} 시너지 : ${synWhat(a)} 시너지 발동중</div>`)
+        .map((a) => `<div style="--kc:${kingdomColor(a.kingdom)}">${flagHtml(a.kingdom)}${a.kingdom} 시너지 : ${synWhat(a)} 시너지 발동중</div>`)
         .join(''),
     );
     synLines.style.bottom = `${(parseFloat(getComputedStyle(card).bottom) || 0) + card.offsetHeight + 3}px`; // just above the card (its height varies)
@@ -835,14 +869,21 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
         mergePop.append(row);
       }
     }
+    const shared = sharedUpgrades(s);
     ups.forEach((b, g) => {
       const cost = upgradeCost(s, team, g);
       const max = T.upgrades[g] >= BALANCE.upgrades.maxLevel;
-      setHtml(b, `<span>${GROUP_KO[g]} 강화</span><small>Lv${T.upgrades[g]}${max ? ' 최대' : ` · ${cost}원`}</small>`);
+      // 2-player: the team's line - who bought how many levels ("Lv3 · 홍군 2 / 청군 1")
+      const buyers = upgradeBuyers(s, g);
+      const by = shared && buyers.length ? ` · ${s.teams.map((_, t) => `${TEAM_NAME[t]} ${buyers.filter((x) => x === t).length}`).join(' / ')}` : '';
+      setHtml(b, `<span>${GROUP_KO[g]} 강화${shared ? ' (공동)' : ''}</span><small>Lv${T.upgrades[g]}${by}${max ? ' 최대' : ` · ${cost}원`}</small>`);
+      b.title = shared ? '두 플레이어 공동 강화: 내 금으로 다음 단계를 사면 두 사람 유닛 모두 강해집니다' : '';
       b.disabled = T.coins < cost || max;
+      // refund: the top level, only by its buyer (shared)
       const back = refundValue(s, team, g);
-      refunds[g].style.display = back > 0 && !spectating ? '' : 'none';
-      refunds[g].title = `강화 1단계 되돌리기 (+${back}원)`;
+      const mineTop = !shared || buyers[buyers.length - 1] === team;
+      refunds[g].style.display = back > 0 && !spectating && mineTop ? '' : 'none';
+      refunds[g].title = `강화 1단계 되돌리기 (+${back}원)${shared ? ' · 내가 산 맨 위 단계' : ''}`;
     });
     upInfo.innerHTML = ups.map((_, g) => `<div>${GROUP_KO[g]} Lv${T.upgrades[g]}</div>`).join('');
     viewBtns.forEach((b, i) => b.classList.toggle('on', team === i));
@@ -914,6 +955,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
           ? `<div>다음 웨이브 ${catSpan(s.nextCategory)}${nextBoss ? ' <b class="bad">보스</b>' : ''} · ${matchupHtml(s.nextCategory)}</div>`
           : '<div>마지막 라운드</div>',
         guojiaPreview(s, team),
+        realmLine(s),
       ].filter(Boolean);
       const now = performance.now();
       const events = client.log

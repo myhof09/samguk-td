@@ -2,7 +2,7 @@
 // Only + - * / sqrt floor round are used on numbers so results are bit-identical
 // across JS engines (needed for lockstep co-op later).
 
-import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, TIERS, type Category, type EnemyTier } from '../../config/balance';
+import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, GENERALS, TIERS, type Category, type EnemyTier } from '../../config/balance';
 import { counterIndex, counterMultiplier, GENERALS_BY_TIER, getDef, soldierKey, type UnitDef } from './defs';
 import { MAP4 } from '../map4/geo4';
 import { AREA_CORRIDOR, areaOfZone, buildMap, buildMap4Geo, cellNextToRoad, cellPos, isCenterCell, isValidCell, pointAt, type Area, type MapGeo } from './map';
@@ -56,6 +56,11 @@ export interface Enemy {
   stunTicks?: number; // stun / freeze: does not move
   markTicks?: number; // 사마의: takes more damage from everyone
   breakTicks?: number; // 서황: armor broken
+  vuln?: number; // 조합 (노숙, 하비성의 맹세): extra damage taken while vulnTicks > 0
+  vulnTicks?: number;
+  backTicks?: number; // 위의 모사: walks backward while > 0
+  mazeTicks?: number; // 촉한의 지낭: in the 팔진도 maze, slower on top of any other slow
+  loyal?: boolean; // 강동의 충신: hit by one of the three, its castle damage is lower
   burnTicks?: number; // 육손: burning
   burnDps?: number;
   burnTeam?: TeamId;
@@ -146,6 +151,12 @@ export interface SimState {
   guard?: number[]; // 악래와 호치 per team, the same way
   tiger?: number[]; // 강동의 호랑이 per team, the same way
   five?: number[]; // 오호대장군 per team, the same way
+  upBuyers?: number[][]; // 2-player shared upgrades: per line, the buyer (team) of each level, bottom up (absent until the first)
+  upTick?: number[]; // ...the tick of each line's last purchase (one level per line per tick)
+  combo?: Record<string, number[]>; // 조합 per id (BALANCE.combos) per team: 0 / 1 / 2 as 도원결의 (absent until one first happens)
+  comboAt?: Record<string, number[]>; // the next action tick per "id.member" timer per team (-1: off)
+  realm?: number[]; // 진영 통일 per kingdom (BALANCE.realm.kingdoms order), the whole team: 0 / 1 / 2 as above
+  chibiAt?: number; // 적벽대화: the tick of the next fire wave (-1 = off; absent until 오 first turns on)
   kills: number[];
   leaks: number;
   // team damage meter: HP actually removed by each team's units (basic hits, skills, burning), per game and
@@ -194,6 +205,7 @@ export type SimEvent =
   | { e: 'resist'; enemy: number; x: number; y: number } // a boss shrugged off part of a control effect
   | { e: 'merge'; team: TeamId; from: string; to: string }
   | { e: 'refund'; team: TeamId; seat: Seat; group: number; coins: number; level: number } // level: after the refund
+  | { e: 'upgraded'; team: TeamId; group: number; level: number; shared: boolean } // a level bought (shared: 2-player, both players' units)
   | { e: 'mergeBatch'; team: TeamId; tier: number; results: string[] } // a 합성 row: the result of every set
   | { e: 'draw'; team: TeamId; def: string }
   | { e: 'reject'; seat: Seat; reason: string }
@@ -206,7 +218,12 @@ export type SimEvent =
   | { e: 'oath'; team: TeamId; first: boolean } // 도원결의 turned on (first: the first time in this game for that player)
   | { e: 'guard'; team: TeamId; first: boolean } // 악래와 호치 turned on (the same)
   | { e: 'tiger'; team: TeamId; first: boolean } // 강동의 호랑이 turned on (the same)
-  | { e: 'five'; team: TeamId; first: boolean }; // 오호대장군 turned on (the same)
+  | { e: 'five'; team: TeamId; first: boolean } // 오호대장군 turned on (the same)
+  | { e: 'combo'; id: string; team: TeamId; first: boolean } // a 조합 turned on (first: in this game for that player)
+  // a 조합's effect, for the view (local): kind = the timer ('zhouyu', 'act', ...); pts = x, y pairs; x0, y0 = the source
+  | { e: 'comboFx'; id: string; kind: string; team: TeamId; x0: number; y0: number; pts: number[]; r?: number }
+  | { e: 'realm'; kingdom: number; first: boolean } // 진영 통일 turned on (BALANCE.realm.kingdoms index; first: in this game)
+  | { e: 'chibi'; team: TeamId; dmg: number }; // 적벽대화: a fire wave (before its burn events); dmg = one normal enemy's hit
 
 export const GEO: MapGeo = buildMap();
 /** The 4-player co-op map (src/map4/geo4.ts) as a MapGeo. */
@@ -311,24 +328,36 @@ export function fieldPowerByGroup(s: SimState, team: TeamId): number[] {
 /** Average base attack a draw adds per coin (tier weights x tier attack / cost): what an upgrade must beat. */
 export const DRAW_VALUE = BALANCE.draw.tierWeights.reduce((a, w, i) => a + (w / 100) * BALANCE.units.attackByTier[i], 0) / BALANCE.draw.cost;
 
-/** Attack an upgrade level of `group` adds per coin right now. */
+/** 2-player games: the upgrade lines are the team's (BALANCE.upgrades.sharedPriceMult). */
+export const sharedUpgrades = (s: Pick<SimState, 'mode'>) => s.mode !== 4;
+
+/** Attack an upgrade level of `group` adds per coin right now (shared: both players' field units gain it). */
 export function upgradeValue(s: SimState, team: TeamId, group: number): number {
   if (s.teams[team].upgrades[group] >= BALANCE.upgrades.maxLevel) return 0;
-  return (BALANCE.upgrades.atkPerLevel[group] * fieldPowerByGroup(s, team)[group]) / upgradeCost(s, team, group);
+  const power = sharedUpgrades(s) ? teamIds(s).reduce((a, t) => a + fieldPowerByGroup(s, t)[group], 0) : fieldPowerByGroup(s, team)[group];
+  return (BALANCE.upgrades.atkPerLevel[group] * power) / upgradeCost(s, team, group);
+}
+
+/** The price of a line's level `lvl` -> lvl + 1 (2-player: x sharedPriceMult, rounded to a whole coin). */
+function levelPrice(s: Pick<SimState, 'mode'>, group: number, lvl: number): number {
+  const U = BALANCE.upgrades;
+  const p = U.baseCost[group] + U.costPerLevel[group] * lvl;
+  return sharedUpgrades(s) ? Math.round(p * U.sharedPriceMult) : p;
 }
 
 export function upgradeCost(s: SimState, team: TeamId, group: number): number {
-  const lvl = s.teams[team].upgrades[group];
-  return BALANCE.upgrades.baseCost[group] + BALANCE.upgrades.costPerLevel[group] * lvl;
+  return levelPrice(s, group, s.teams[team].upgrades[group]);
 }
 
 /** Coins back for refunding the highest level of an upgrade line (0 at level 0): refundRate of what it cost. */
 export function refundValue(s: SimState, team: TeamId, group: number): number {
   const lvl = s.teams[team].upgrades[group];
   if (!lvl) return 0;
-  const paid = BALANCE.upgrades.baseCost[group] + BALANCE.upgrades.costPerLevel[group] * (lvl - 1);
-  return Math.floor(paid * BALANCE.upgrades.refundRate);
+  return Math.floor(levelPrice(s, group, lvl - 1) * BALANCE.upgrades.refundRate);
 }
+
+/** 2-player shared upgrades: who bought each level of a line (teams, bottom up; [] when none). */
+export const upgradeBuyers = (s: SimState, group: number): number[] => s.upBuyers?.[group] ?? [];
 
 export function unitRange(def: UnitDef): number {
   const extra = def.skill === 'huangzhong' ? BALANCE.skills.huangzhong.range : def.skill === 'yanyan' ? BALANCE.skills.yanyan.range : 0;
@@ -674,10 +703,18 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
       const g = c.group;
       if (g !== 0 && g !== 1 && g !== 2) return;
       if (T.upgrades[g] >= BALANCE.upgrades.maxLevel) return reject(ev, c.seat, '최대 레벨');
+      const shared = sharedUpgrades(s);
+      if (shared && s.upTick?.[g] === s.tick) return reject(ev, c.seat, '방금 강화됐어요'); // the partner bought it this tick
       const cost = upgradeCost(s, team, g);
       if (T.coins < cost) return reject(ev, c.seat, '코인 부족');
       T.coins -= cost;
-      T.upgrades[g]++;
+      if (shared) {
+        // the team's line: every player's level goes up; the buyer is remembered (refunds)
+        for (const t of s.teams) t.upgrades[g]++;
+        ((s.upBuyers ??= [[], [], []])[g]).push(team);
+        (s.upTick ??= [-1, -1, -1])[g] = s.tick;
+      } else T.upgrades[g]++;
+      ev.push({ e: 'upgraded', team, group: g, level: T.upgrades[g], shared });
       return;
     }
     case 'advance':
@@ -726,7 +763,13 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
       if (g !== 0 && g !== 1 && g !== 2) return;
       const coins = refundValue(s, team, g);
       if (!T.upgrades[g]) return reject(ev, c.seat, '되돌릴 강화가 없어요');
-      T.upgrades[g]--;
+      if (sharedUpgrades(s)) {
+        // only the top level, only by its buyer (the coins go back to them)
+        const buyers = upgradeBuyers(s, g);
+        if (buyers[buyers.length - 1] !== team) return reject(ev, c.seat, '맨 위 단계를 산 사람만 되돌릴 수 있어요');
+        buyers.pop();
+        for (const t of s.teams) t.upgrades[g]--;
+      } else T.upgrades[g]--;
       T.coins += coins;
       ev.push({ e: 'refund', team, seat: c.seat, group: g, coins, level: T.upgrades[g] });
       return;
@@ -1074,6 +1117,309 @@ function updateTrios(s: SimState, ev: SimEvent[]) {
   }
 }
 
+// ---------------------------------------------------------------- 조합 (BALANCE.combos)
+
+const CB = BALANCE.combos;
+type ComboId = keyof typeof CB;
+const COMBO_IDS = Object.keys(CB) as ComboId[];
+/** scripts/dummy-combos.ts: every 조합 off (the dummy check's "without"), or only one effect ("id.member") on. */
+export const COMBO_TEST: { off: boolean; only?: string } = { off: false };
+const comboEffect = (key: string) => !COMBO_TEST.only || COMBO_TEST.only === key;
+
+/** Every member of a 조합 on this player's field. */
+export const comboOnField = (s: SimState, team: TeamId, id: ComboId) => trioOnField(s, team, CB[id].members);
+
+/** A 조합 in effect for this player. */
+export const comboOn = (s: SimState, team: TeamId, id: ComboId) => s.combo?.[id]?.[team] === 1;
+
+/** ...and this unit is one of its members (on the field). */
+export function comboOnUnit(s: SimState, u: Unit, id: ComboId): boolean {
+  return u.cell >= 0 && comboOn(s, u.team, id) && (CB[id].members as readonly string[]).includes(unitDef(u).skill ?? '');
+}
+
+/** The 조합 a general belongs to. */
+export const combosOf = (skill: string): ComboId[] => COMBO_IDS.filter((id) => (CB[id].members as readonly string[]).includes(skill));
+
+/** A 조합's timers: "id.member" (4-member ones: each member's own) or "id.act", with its period in seconds. */
+function comboTimers(id: ComboId): [string, number][] {
+  const c = CB[id] as unknown as Record<string, unknown>;
+  if (typeof c.every === 'number') return [[`${id}.act`, c.every]];
+  return (CB[id].members as readonly string[]).filter((m) => typeof (c[m] as { every?: number } | undefined)?.every === 'number').map((m) => [`${id}.${m}`, (c[m] as { every: number }).every]);
+}
+
+/** Turn the 조합 on / off per player after the field changed; their timers start one period later. */
+function updateCombos(s: SimState, ev: SimEvent[]) {
+  for (const id of COMBO_IDS) {
+    for (const team of teamIds(s)) {
+      const on = !COMBO_TEST.off && comboOnField(s, team, id);
+      const was = s.combo?.[id]?.[team] ?? 0;
+      if (on === (was === 1)) continue;
+      const list = ((s.combo ??= {})[id] ??= s.teams.map(() => 0));
+      list[team] = on ? 1 : 2;
+      if (on) ev.push({ e: 'combo', id, team, first: was === 0 });
+      for (const [key, every] of comboTimers(id)) ((s.comboAt ??= {})[key] ??= s.teams.map(() => -1))[team] = on ? s.tick + secs(every) : -1;
+    }
+  }
+}
+
+/** The 조합 timers that are due (every running tick): an effect with nobody to reach stays ready and goes off as soon
+ *  as someone is in reach; the next period counts from then. */
+function comboActs(s: SimState, ev: SimEvent[]) {
+  if (!s.comboAt) return;
+  for (const [key, list] of Object.entries(s.comboAt)) {
+    list.forEach((at, team) => {
+      if (at < 0 || s.tick < at) return;
+      const [id, kind] = key.split('.') as [ComboId, string];
+      const every = comboTimers(id).find(([k]) => k === key)![1];
+      if (!comboEffect(key)) return void (list[team] = s.tick + secs(every));
+      if (comboAction(s, team, id, kind, ev)) list[team] = s.tick + secs(every);
+    });
+  }
+}
+
+const member = (s: SimState, team: TeamId, skill: string) => s.units.find((o) => o.team === team && o.cell >= 0 && unitDef(o).skill === skill);
+const alive = (list: Enemy[]) => list.filter((e) => e.hp > 0);
+
+/** The enemy in `list` with the most others within r (ties: farthest along the road). */
+function densest(s: SimState, area: Area, list: Enemy[], r: number): Enemy | undefined {
+  let best: Enemy | undefined;
+  let n = -1;
+  for (const e of list) {
+    const k = enemiesNear(s, area, e.x, e.y, r).length;
+    if (k > n || (k === n && best && e.dist > best.dist)) {
+      n = k;
+      best = e;
+    }
+  }
+  return best;
+}
+
+/** Enemies on the road stretch [from, to] (path of `e`), within `width`, in `area`. */
+function stretch(s: SimState, area: Area, side: number, from: number, to: number, width: number): { hit: Enemy[]; pts: number[] } {
+  const path = geoOf(s).paths[side];
+  const hit = new Set<Enemy>();
+  const pts: number[] = [];
+  for (let d = Math.max(0, from); d <= to; d += 0.5) {
+    const p = pointAt(path, d);
+    if (p.area !== area) continue;
+    pts.push(p.x, p.y);
+    for (const e of enemiesNear(s, area, p.x, p.y, width)) hit.add(e);
+  }
+  return { hit: [...hit], pts };
+}
+
+/** One member hits a victim for `mult` x his own hit (no crit). */
+function memberHit(s: SimState, u: Unit, e: Enemy, mult: number, ev: SimEvent[]) {
+  const def = unitDef(u);
+  hit(s, u, def, hitBase(s, u, def), e, mult, false, ev);
+}
+
+/** One 조합 effect; false when it had nobody to reach (it stays ready). */
+function comboAction(s: SimState, team: TeamId, id: ComboId, kind: string, ev: SimEvent[]): boolean {
+  const fx = (u: Unit, pts: number[], r?: number) => {
+    const p = cellPos(geoOf(s), u.team, u.cell);
+    ev.push({ e: 'comboFx', id, kind, team, x0: p.x, y0: p.y, pts, ...(r ? { r } : {}) });
+  };
+  const inRange = (u: Unit) => {
+    const p = cellPos(geoOf(s), u.team, u.cell);
+    return alive(enemiesNear(s, unitArea(u), p.x, p.y, unitRangeOf(s, u, unitDef(u))));
+  };
+  const inZone = (u: Unit) => alive(s.enemies.filter((e) => e.area === unitArea(u)));
+  const strongest = (list: Enemy[], n: number) => [...list].sort((a, b) => b.hp - a.hp || a.id - b.id).slice(0, n);
+  const members = (CB[id].members as readonly string[]).map((m) => member(s, team, m)).filter((u): u is Unit => !!u);
+  if (members.length < CB[id].members.length) return false;
+  switch (`${id}.${kind}`) {
+    case 'dudu.zhouyu': {
+      const K = CB.dudu.zhouyu;
+      const u = member(s, team, 'zhouyu')!;
+      const list = inRange(u);
+      if (!list.length) return false;
+      const t = list.reduce((a, e) => (e.dist > a.dist ? e : a));
+      const half = Math.floor(K.points / 2) * K.step;
+      const { hit: victims, pts } = stretch(s, unitArea(u), t.side, t.dist - half, t.dist + half, K.radius);
+      for (const e of victims) memberHit(s, u, e, K.mult, ev);
+      fx(u, pts, K.radius);
+      return true;
+    }
+    case 'dudu.lusu': {
+      const K = CB.dudu.lusu;
+      const u = member(s, team, 'lusu')!;
+      const marked = strongest(inZone(u), K.n);
+      for (const e of marked) {
+        e.vuln = Math.max(e.vuln ?? 0, K.vuln);
+        e.vulnTicks = secs(K.seconds);
+      }
+      if (!marked.length) return false;
+      fx(u, marked.flatMap((e) => [e.x, e.y]));
+      return true;
+    }
+    case 'dudu.lumeng': {
+      const u = member(s, team, 'lumeng')!;
+      const t = strongest(inRange(u), 1)[0];
+      if (!t) return false;
+      memberHit(s, u, t, CB.dudu.lumeng.mult, ev);
+      fx(u, [t.x, t.y]);
+      return true;
+    }
+    case 'zongqin.caocao': {
+      const K = CB.zongqin.caocao;
+      const u = member(s, team, 'caocao')!;
+      const struck = strongest(inZone(u), K.n);
+      for (const e of struck) memberHit(s, u, e, K.mult, ev);
+      if (!struck.length) return false;
+      fx(u, struck.flatMap((e) => [e.x, e.y]));
+      return true;
+    }
+    case 'zongqin.xiahouyuan': {
+      const K = CB.zongqin.xiahouyuan;
+      const u = member(s, team, 'xiahouyuan')!;
+      const c = densest(s, unitArea(u), inRange(u), K.radius);
+      if (!c) return false;
+      for (const e of alive(enemiesNear(s, unitArea(u), c.x, c.y, K.radius))) memberHit(s, u, e, K.mult, ev);
+      fx(u, [c.x, c.y], K.radius);
+      return true;
+    }
+    case 'zongqin.caoren': {
+      const K = CB.zongqin.caoren;
+      const u = member(s, team, 'caoren')!;
+      const c = densest(s, unitArea(u), inRange(u), K.radius);
+      if (!c) return false;
+      for (const e of alive(enemiesNear(s, unitArea(u), c.x, c.y, K.radius))) e.stunTicks = Math.max(e.stunTicks ?? 0, secs(e.tier === 'boss' ? K.bossSeconds : K.seconds));
+      fx(u, [c.x, c.y], K.radius);
+      return true;
+    }
+    case 'wuzi.act':
+    case 'haojie.act': {
+      // 오자양장: a golden slash down the road behind the front enemy; 강동의 호걸: ghost cavalry sweeping it
+      const K = id === 'wuzi' ? CB.wuzi : CB.haojie;
+      const lead = members.reduce((a, u) => (unitRangeOf(s, u, unitDef(u)) > unitRangeOf(s, a, unitDef(a)) ? u : a));
+      const list = inRange(lead);
+      if (!list.length) return false;
+      const t = list.reduce((a, e) => (e.dist > a.dist ? e : a));
+      const { hit: victims, pts } = stretch(s, unitArea(lead), t.side, t.dist - K.len, t.dist + 0.5, K.width);
+      for (const e of victims) for (const u of members) memberHit(s, u, e, K.mult, ev);
+      fx(lead, pts, K.width);
+      return true;
+    }
+    case 'weimou.act': {
+      const K = CB.weimou;
+      const u = member(s, team, 'simayi')!;
+      const c = densest(s, unitArea(u), members.flatMap(inRange), K.radius);
+      if (!c) return false;
+      const pushed = alive(enemiesNear(s, c.area, c.x, c.y, K.radius)).filter((e) => e.tier !== 'boss');
+      for (const e of pushed) e.backTicks = Math.max(e.backTicks ?? 0, secs(K.seconds));
+      fx(u, [c.x, c.y], K.radius);
+      return true;
+    }
+    case 'zhinang.act': {
+      const K = CB.zhinang;
+      const u = member(s, team, 'zhugeliang')!;
+      const c = densest(s, unitArea(u), members.flatMap(inRange), K.radius);
+      if (!c) return false;
+      for (const e of alive(enemiesNear(s, c.area, c.x, c.y, K.radius))) if (e.tier !== 'boss') e.mazeTicks = Math.max(e.mazeTicks ?? 0, secs(K.seconds));
+      fx(u, [c.x, c.y], K.radius);
+      return true;
+    }
+    case 'beifa.act': {
+      const K = CB.beifa;
+      const targets = [...new Set(members.flatMap(inRange))].sort((a, b) => b.dist - a.dist || a.id - b.id);
+      if (!targets.length) return false;
+      const pts: number[] = [];
+      for (let i = 0; i < K.bolts; i++) {
+        const e = targets[i % targets.length];
+        memberHit(s, members[i % members.length], e, K.mult, ev);
+        pts.push(e.x, e.y);
+      }
+      fx(members[0], pts);
+      return true;
+    }
+    case 'xiapi.act': {
+      const K = CB.xiapi;
+      const u = member(s, team, 'lubu')!;
+      const marked = inRange(u);
+      for (const e of marked) {
+        e.vuln = Math.max(e.vuln ?? 0, K.vuln);
+        e.vulnTicks = secs(K.seconds);
+      }
+      if (!marked.length) return false;
+      fx(u, marked.flatMap((e) => [e.x, e.y]), unitRangeOf(s, u, unitDef(u)));
+      return true;
+    }
+    case 'hebei.act': {
+      const K = CB.hebei;
+      const u = member(s, team, 'gongsunzan')!;
+      const c = densest(s, unitArea(u), members.flatMap(inRange), K.radius);
+      if (!c) return false;
+      const victims = alive(enemiesNear(s, c.area, c.x, c.y, K.radius));
+      for (const e of victims) for (const m of members) memberHit(s, m, e, K.mult, ev);
+      fx(u, [c.x, c.y], K.radius);
+      return true;
+    }
+    case 'xiliang.act': {
+      const K = CB.xiliang;
+      const victims = [...new Set(members.flatMap(inRange))];
+      if (!victims.length) return false;
+      const u = member(s, team, 'jiaxu')!;
+      for (const e of victims) {
+        if (e.tier !== 'boss') applyControl(e, K.slow, secs(K.seconds), ev);
+        memberHit(s, u, e, K.mult, ev);
+      }
+      fx(u, victims.flatMap((e) => [e.x, e.y]));
+      return true;
+    }
+  }
+  return false;
+}
+
+/** 진영 통일: the generals of a kingdom in the roster (every tier; 이순신's 조선 is no kingdom here). */
+const REALM_ROSTER: Record<string, string[]> = Object.fromEntries(
+  BALANCE.realm.kingdoms.map((k) => [k, Object.values(GENERALS).flat().filter((g) => g.faction === k).map((g) => g.id)]),
+);
+
+/** How many different generals of a kingdom stand on the fields of the whole team (every player, center line and
+ *  4-player shared road included), and who is missing. */
+export function realmCount(s: SimState, kingdom: string): { n: number; of: number; missing: string[] } {
+  const roster = REALM_ROSTER[kingdom] ?? [];
+  const got = new Set<string>();
+  for (const o of s.units) {
+    if (o.cell < 0) continue;
+    const k = unitDef(o).skill ?? '';
+    if (roster.includes(k)) got.add(k);
+  }
+  return { n: got.size, of: roster.length, missing: roster.filter((k) => !got.has(k)) };
+}
+
+/** 진영 통일 of this kingdom in effect (every unit of every player). */
+export function realmOn(s: SimState, kingdom: (typeof BALANCE.realm.kingdoms)[number]): boolean {
+  return s.realm?.[BALANCE.realm.kingdoms.indexOf(kingdom)] === 1;
+}
+
+/** Turn the 진영 통일 on / off after the field changed; 적벽대화 starts / stops its fire-wave clock. */
+function updateRealms(s: SimState, ev: SimEvent[]) {
+  BALANCE.realm.kingdoms.forEach((k, i) => {
+    const c = realmCount(s, k);
+    const on = c.n === c.of && c.of > 0;
+    const was = s.realm?.[i] ?? 0;
+    if (on === (was === 1)) return;
+    const list = (s.realm ??= BALANCE.realm.kingdoms.map(() => 0));
+    list[i] = on ? 1 : 2;
+    if (on) ev.push({ e: 'realm', kingdom: i, first: was === 0 });
+    if (k === '오') s.chibiAt = on ? s.tick + secs(BALANCE.realm.fire.first) : -1;
+  });
+}
+
+/**
+ * 적벽대화: one fire wave over every enemy on the map: BALANCE.realm.fire.mult x a 주유 skill hit (his own hit, every
+ * factor on him, no counters), bosses x bossMult; credited to 주유 (the meter, the kill coins: his player).
+ */
+function chibiWave(s: SimState, ev: SimEvent[]) {
+  const z = s.units.find((o) => o.cell >= 0 && unitDef(o).skill === 'zhouyu');
+  if (!z) return;
+  const dmg = hitBase(s, z, unitDef(z)) * SK.zhouyu.mult * BALANCE.realm.fire.mult;
+  ev.push({ e: 'chibi', team: z.team, dmg: Math.round(dmg) });
+  for (const e of [...s.enemies]) burn(s, e, e.tier === 'boss' ? dmg * BALANCE.realm.fire.bossMult : dmg, z.team, z.def, ev);
+}
+
 /** Flat damage factors of some generals' kits (the rest of their skill is an effect). */
 const OWN_MULT: Record<string, number> = {
   sunquan: SK.sunquan.mult,
@@ -1187,6 +1533,7 @@ function hitBase(s: SimState, u: Unit, def: UnitDef): number {
   m *= 1 + synergy(s).atk; // 촉
   if (oathOn(s, u)) m *= 1 + BALANCE.oath.atk; // 도원결의
   m *= 1 + fiveBuff(s, u, BALANCE.five.atk); // 오호대장군 (관우)
+  if (realmOn(s, '촉')) m *= 1 + BALANCE.realm.atk; // 한실 부흥
   return unitAttack(s, u, def) * m;
 }
 
@@ -1291,10 +1638,12 @@ function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: 
   if ((e.armorDownTicks ?? 0) > 0) dmg *= 1 + (e.armorDown ?? 0);
   if ((e.markTicks ?? 0) > 0) dmg *= 1 + SK.simayi.vuln;
   if ((e.breakTicks ?? 0) > 0) dmg *= 1 + SK.xuhuang.vuln;
+  if ((e.vulnTicks ?? 0) > 0) dmg *= 1 + (e.vuln ?? 0); // 노숙 / 하비성의 맹세
   dmg = Math.max(1, Math.round(dmg));
   const dealt = Math.min(dmg, Math.max(0, e.hp));
   e.hp -= dmg;
   credit(s, u.team, u.def, dealt);
+  if (s.combo?.zhongchen && comboOnUnit(s, u, 'zhongchen') && comboEffect('zhongchen.act')) e.loyal = true; // 강동의 충신
   ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: dmg, dealt, counter: ci, crit, category: def.category });
   const armor = def.category === 'strategist' ? BALANCE.units.armorDownByTier[def.tier] : 0;
   if (armor > 0 && armor >= (e.armorDown ?? 0)) {
@@ -1303,7 +1652,8 @@ function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: 
   }
   const slow = BALANCE.units.byCategory[def.category].slow ?? 0;
   if (slow > 0 && e.hp > 0) applyControl(e, slow, BALANCE.units.strategistSlowTicks, ev);
-  if (e.hp > 0 && def.skill === 'xiahoudun' && e.hp < e.maxHp * SK.xiahoudun.below && canExecute(e)) {
+  const below = s.combo?.zongqin && comboOnUnit(s, u, 'zongqin') && comboEffect('zongqin.xiahoudun') ? CB.zongqin.xiahoudun.below : SK.xiahoudun.below; // 종친
+  if (e.hp > 0 && def.skill === 'xiahoudun' && e.hp < e.maxHp * below && canExecute(e)) {
     ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: e.hp, dealt: e.hp, counter: ci, crit: true, category: def.category });
     ev.push({ e: 'skill', unit: u.id, id: 'xiahoudun', x: e.x, y: e.y });
     credit(s, u.team, u.def, e.hp);
@@ -1590,7 +1940,7 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
   // 악래와 호치 / 오호대장군 (조운, 황충): exactly x(1 + haste) attacks: the cooldown in whole ticks, the rounding made up
   // for in this hit's damage
   let rate = 1;
-  const haste = (guardOn(s, u) ? BALANCE.guard.speed : 0) + fiveBuff(s, u, BALANCE.five.speed);
+  const haste = (guardOn(s, u) ? BALANCE.guard.speed : 0) + fiveBuff(s, u, BALANCE.five.speed) + (realmOn(s, '위') ? BALANCE.realm.speed : 0); // (+ 천하통일의 패업)
   if (haste) {
     const c0 = u.cooldown;
     u.cooldown = Math.max(1, Math.round(c0 / (1 + haste)));
@@ -1673,7 +2023,7 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
   const alive = new Set(victims.filter(([e]) => e.hp > 0).map(([e]) => e));
   const firstHit = def.skill === 'madai' && !(target.hitBy ?? []).includes(u.id);
   // 군웅 synergy + 강동의 호랑이 + 오호대장군 (장비), added; no roll at 0 (games without any draw the same random numbers)
-  const critChance = syn.crit + (tigerOn(s, u) ? BALANCE.tiger.crit : 0) + fiveBuff(s, u, BALANCE.five.crit);
+  const critChance = syn.crit + (tigerOn(s, u) ? BALANCE.tiger.crit : 0) + fiveBuff(s, u, BALANCE.five.crit) + (realmOn(s, '군웅') ? BALANCE.realm.crit : 0); // (+ 군웅할거)
   if (!crit && critChance > 0 && rand(s) < critChance) {
     crit = true;
     main *= BALANCE.synergy.critMult;
@@ -1770,6 +2120,25 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
           e.burnTeam = u.team;
         }
         if (chain.length) ev.push({ e: 'skill', unit: u.id, id: 'luxun', x: target.x, y: target.y, pts: chain.flatMap((e) => [e.x, e.y]) });
+      } else if (s.combo?.dudu && comboOnUnit(s, u, 'dudu') && comboEffect('dudu.luxun')) {
+        // 동오 4대 도독: his other hits set the target burning too, the fire jumping to up to 3 more (not refreshed)
+        const K = CB.dudu.luxun;
+        const chain: Enemy[] = target.hp > 0 ? [target] : [];
+        let at: Enemy = target;
+        while (chain.length < K.chain + 1) {
+          const next = byDistance(enemiesNear(s, area, at.x, at.y, K.jump), at.x, at.y).find((e) => !chain.includes(e) && e !== target);
+          if (!next) break;
+          chain.push(next);
+          at = next;
+        }
+        for (const e of chain) {
+          if ((e.burnTicks ?? 0) > 0) continue; // already burning: no refresh
+          e.burnTicks = secs(K.burnSeconds);
+          e.burnDps = base * K.burnDps;
+          e.burnTeam = u.team;
+          e.burnDef = u.def;
+        }
+        if (chain.length) ev.push({ e: 'comboFx', id: 'dudu', kind: 'luxun', team: u.team, x0: target.x, y0: target.y, pts: chain.flatMap((e) => [e.x, e.y]) });
       }
       break;
     case 'xuchu':
@@ -1830,6 +2199,7 @@ function moveEnemies(s: SimState, ev: SimEvent[]) {
     if (e.armorDownTicks && e.armorDownTicks > 0 && --e.armorDownTicks === 0) e.armorDown = 0;
     if (e.markTicks) e.markTicks--;
     if (e.breakTicks) e.breakTicks--;
+    if (e.vulnTicks) e.vulnTicks--;
     if (e.stunTicks) {
       e.stunTicks--; // stunned / frozen: does not move
       keep.push(e);
@@ -1841,6 +2211,14 @@ function moveEnemies(s: SimState, ev: SimEvent[]) {
       e.slowTicks--;
     }
     if (auras.length) speed *= auraSlow(s, e, auras, ev);
+    if (e.mazeTicks) {
+      e.mazeTicks--;
+      speed *= 1 - CB.zhinang.slow; // 팔진도
+    }
+    if (e.backTicks) {
+      e.backTicks--; // 위의 모사: back along the road (not past its start)
+      speed = -Math.min(speed, e.dist);
+    }
     e.dist += speed;
     const p = pointAt(geoOf(s).paths[e.side], e.dist);
     e.x = p.x;
@@ -1848,7 +2226,8 @@ function moveEnemies(s: SimState, ev: SimEvent[]) {
     e.y = p.y;
     if (e.dist >= geoOf(s).paths[e.side].length) {
       const full = e.leak ?? BALANCE.castle.damageByEnemyTier[e.tier];
-      const damage = e.guarded && e.tier !== 'boss' ? Math.ceil(full * (1 - SK.zhoutai.guard)) : full; // 주태
+      let damage = e.guarded && e.tier !== 'boss' ? Math.ceil(full * (1 - SK.zhoutai.guard)) : full; // 주태
+      if (e.loyal) damage = Math.ceil(damage * (1 - CB.zhongchen.leak)); // 강동의 충신
       s.castleHp = Math.max(0, s.castleHp - damage);
       s.leaks++;
       ev.push({ e: 'leak', damage, side: e.side, tier: e.tier });
@@ -1870,6 +2249,8 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
   for (const c of commands) applyCommand(s, c, ev);
   enterRewards(s);
   updateTrios(s, ev); // the field changes by commands (and sandbox edits): check every tick
+  updateCombos(s, ev);
+  updateRealms(s, ev);
 
   if (s.phase === 'prep') {
     if (s.tick >= BALANCE.rounds.prepSeconds * TPS) {
@@ -1889,6 +2270,12 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
     spawn(s);
     moveEnemies(s, ev);
     if (s.phase === 'running') unitsAct(s, ev);
+    if (s.phase === 'running') comboActs(s, ev); // 조합 timers
+    // 적벽대화: the fire wave on its clock
+    if (s.phase === 'running' && (s.chibiAt ?? -1) >= 0 && s.tick >= s.chibiAt!) {
+      s.chibiAt = s.chibiAt! + secs(BALANCE.realm.fire.every);
+      chibiWave(s, ev);
+    }
     s.roundTick++;
     if (
       s.phase === 'running' &&

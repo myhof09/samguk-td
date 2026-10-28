@@ -134,6 +134,7 @@ modified version); the fonts are not sold. Checked 2026-10-27.
 |---|---|---|---|---|
 | KCC안중근체 (KCC-Ahnjunggeun) | 한국저작권위원회 (Korea Copyright Commission) | gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13214025&menuNo=200023 | OFL (출처표시: 한국저작권위원회 공유마당) | "삼국지( )" in the title, the title buttons |
 | Yuji Boku | The Yuji Project Authors (Kinuta Font Factory) | github.com/google/fonts/tree/main/ofl/yujiboku | OFL 1.1 | 三國志 in the title (KCC안중근체 has no 三 國 志) |
+| Noto Sans KR (Black) | Google / Adobe (Noto project) | github.com/notofonts/noto-cjk (the Windows-installed variable font, its own OFL 1.1 name table) | OFL 1.1 | the kingdom flags' hanja 魏 蜀 吳 (U+5433) 群雄 (`kingdom-hanja.woff`; Yuji Boku has no U+5433) |
 
 **KCC안중근체:** based on 안중근 의사's handwriting (〈장부가〉 manuscript), made and distributed by 한국저작권위원회.
 The official 공유마당 page and the 공공누리 listing (kogl.or.kr) give the license as OFL: free use, commercial use and
@@ -149,3 +150,4 @@ before the KCC font arrived, is no longer used.
 |---|---|---|
 | 도원결의, 악래와 호치, 강동의 호랑이 | FLUX (shared ComfyUI), words only; `art/tools/genevent.py` | the red seals drawn in code (KCC안중근체 / Yuji Boku) |
 | 오호대장군 | five paintings of 황충, 조운, 관우, 장비, 마초 supplied by the user (`art/ref/five/`), cut out and set side by side by `art/tools/five_card.py` | the user said on 2026-10-28 that these paintings may be used ("이거 그대로 쓰라고 괜찮아"); the artist is not named in the files. The 五虎大將 seal is drawn in code (Yuji Boku) |
+| 조합 11종 (오자양장 … 조씨·하후씨 종친) | FLUX dev (shared ComfyUI), words only, no people (objects, landscapes, animals); `art/tools/gencombo.py`, candidates 1 picked by the user on 2026-10-29 | the red seals with each event's hanja drawn in code (Yuji Boku; Noto Sans KR Black where Yuji Boku lacks a character: 邳, 吳) |
