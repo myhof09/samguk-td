@@ -1180,7 +1180,7 @@ ${procCritLine(this.client.sim, u, false)}` : '') +
     // castle HP bar over the gate (src/game/castlebar.ts)
     this.castleBar ??= new CastleBar(this, BALANCE.castle.hp);
     const cb = this.art.castleBounds();
-    this.castleBar.update(this.time.now, delta, this.client.sim.castleHp, cb ? cb.centerX : px(G.castle.x), cb ? cb.top + 6 : py(G.castle.y - 0.5) - 20);
+    this.castleBar.update(this.time.now, delta, this.client.sim.castleHp, cb ? cb.centerX : px(G.castle.x), ('castleBarTop' in this.art ? this.art.castleBarTop() : null) ?? (cb ? cb.top + 6 : py(G.castle.y - 0.5) - 20));
     this.render();
     this.sounds.update(document.body.classList.contains('in-lobby'));
     if (this.time.now >= this.hitStopUntil) this.vfx.update(this.time.now); // hit-stop: effects hold for a moment

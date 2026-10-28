@@ -53,3 +53,5 @@ art/portraits/raw/
 # local wrangler dev secrets (ADMIN_SECRET for scripts/admin.mjs against the local server); never commit
 .dev.vars
 worker/.dev.vars
+art/anim/out/**/f_*
+art/anim/out/**/*_mask.png

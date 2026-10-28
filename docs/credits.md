@@ -14,6 +14,11 @@ restrictions, e.g. no illegal or harmful use; they do not claim the outputs).
 | BiRefNet background removal (`birefnet.safetensors`), ComfyUI repack of ZhengPeng7/BiRefNet | huggingface.co/Comfy-Org/BiRefNet (original: huggingface.co/ZhengPeng7/BiRefNet) | MIT | 444 MB |
 | ControlNet OpenPose SDXL 1.0 by xinsir | huggingface.co/xinsir/controlnet-openpose-sdxl-1.0 | Apache-2.0 | 2.5 GB |
 | comfyui_controlnet_aux (OpenPose preprocessor nodes) by Fannovel16 | github.com/Fannovel16/comfyui_controlnet_aux | Apache-2.0 | code |
+| Wan 2.2 TI2V-5B (image → short video, `wan2.2_ti2v_5B_fp16.safetensors`) by Wan-AI (Alibaba), ComfyUI repack; test only (`art/anim/`), nothing in the game | huggingface.co/Comfy-Org/Wan-2.2 (original: huggingface.co/Wan-AI/Wan2.2-TI2V-5B; code: github.com/Wan-Video/Wan2.2) | Apache-2.0 (weights and code; the model card claims no rights over generated content) | 10.0 GB |
+| Wan 2.2 VAE + UMT5-XXL text encoder fp8 (`wan2.2_vae.safetensors`, `umt5_xxl_fp8_e4m3fn_scaled.safetensors`), same repack | huggingface.co/Comfy-Org/Wan-2.2 (UMT5 original: huggingface.co/google/umt5-xxl, Apache-2.0) | Apache-2.0 | 1.4 GB + 6.7 GB |
+| Qwen-Image 2512, fp8 (`qwen_image_2512_fp8_e4m3fn.safetensors`) by Qwen (Alibaba), ComfyUI repack; test only (`art/portraits/qwen_test.py`), nothing in the game | huggingface.co/Comfy-Org/Qwen-Image_ComfyUI (original: huggingface.co/Qwen/Qwen-Image-2512) | Apache-2.0 | 20.4 GB |
+| Qwen-Image-Edit 2511, fp8 mixed (`qwen_image_edit_2511_fp8mixed.safetensors`), ComfyUI repack; test only | huggingface.co/Comfy-Org/Qwen-Image-Edit_ComfyUI (original: huggingface.co/Qwen/Qwen-Image-Edit-2511) | Apache-2.0 | 20.5 GB |
+| Qwen2.5-VL 7B text encoder fp8 + Qwen-Image VAE (`qwen_2.5_vl_7b_fp8_scaled.safetensors`, `qwen_image_vae.safetensors`), same repack | huggingface.co/Comfy-Org/Qwen-Image_ComfyUI (original: huggingface.co/Qwen/Qwen2.5-VL-7B-Instruct, Apache-2.0) | Apache-2.0 | 9.4 GB + 0.25 GB |
 | FLUX.1 schnell / dev (GGUF Q4_K_S), already installed | black-forest-labs | schnell: Apache-2.0; dev: FLUX.1 [dev] Non-Commercial License (not re-checked in this test: read its terms on outputs before shipping dev-made art) | 6.8 GB each |
 
 **NoobAI-XL** (Laxhar, v-pred 1.0 and eps 1.1): **not used** (decision; not downloaded).
