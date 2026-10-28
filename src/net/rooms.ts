@@ -48,6 +48,58 @@ export function nextCloseAt(rooms: Rooms): number {
   return at;
 }
 
+/**
+ * A room object's own close check - its alarm (persisted: it survives a deploy / restart / eviction), or a wake-up
+ * with nobody connected. `emptyAt`: when it last became empty (stored; 0 = unknown, e.g. lost): keep = a game runs or
+ * someone is connected; wait = not 30 s yet; close = empty and no game: close and tell the lobby.
+ */
+export function roomWakeAction(st: { started: boolean; connected: number; emptyAt: number }, now: number): 'keep' | 'wait' | 'close' {
+  if (st.started || st.connected > 0) return 'keep';
+  if (st.emptyAt && now - st.emptyAt < EMPTY_CLOSE_MS) return 'wait';
+  return 'close';
+}
+
+/**
+ * The lobby after asking room n to close: closed -> its entry goes; busy (someone is there) -> listed, the room's
+ * own close timer tells the lobby later; unreachable (restarting, failed) -> its entry goes too (a room in use reports
+ * again and is listed again), never left behind with no timer.
+ */
+export function afterCloseAsk(rooms: Rooms, n: number, result: 'closed' | 'busy' | 'error'): Rooms {
+  const out = { ...rooms };
+  if (!out[n]) return out;
+  if (result === 'busy') {
+    const { emptySince: _, ...rest } = out[n];
+    out[n] = rest;
+  } else delete out[n];
+  return out;
+}
+
+/** A room shown with nobody in it this long is asked once whether it is really alive (when the list is requested). */
+export const STALE_EMPTY_MS = 60_000;
+
+/**
+ * Lobby self-heal on a room-list request: the rooms shown empty (no player, spectator or game) for over
+ * STALE_EMPTY_MS, not asked in the last STALE_EMPTY_MS. `seen`: when each room first looked empty here (memory),
+ * `asked`: when it was last asked (memory); both updated. At most MAX_ROOMS tiny checks, only on a request.
+ */
+export function staleEmpty(rooms: Rooms, now: number, seen: Map<number, number>, asked: Map<number, number>): number[] {
+  const out: number[] = [];
+  for (const k of [...seen.keys()]) if (!rooms[k]) seen.delete(k);
+  for (const r of Object.values(rooms)) {
+    if (!isEmptyRoom(r)) {
+      seen.delete(r.room);
+      continue;
+    }
+    const since = Math.min(seen.get(r.room) ?? now, r.emptySince ?? now);
+    seen.set(r.room, since);
+    if (now - since > STALE_EMPTY_MS && now - (asked.get(r.room) ?? -Infinity) > STALE_EMPTY_MS) {
+      asked.set(r.room, now);
+      out.push(r.room);
+    }
+  }
+  return out;
+}
+
 /** 방 만들기: '' = allowed, else the reason. Over the daily budget only one room may exist. */
 export function createRefusal(rooms: Rooms, budgetOpen: boolean): string {
   if (!freeSlot(rooms)) return ROOMS_FULL;

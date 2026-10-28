@@ -39,7 +39,7 @@ import { BUILD_ID, isNewerBuild } from '../../src/net/version';
 import { BALANCE } from '../../config/balance';
 import { agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof4Key, hofKey, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, type Profile, pubId, recordGames, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
-import { createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, newRoom, nextCloseAt, roomList, withEmptySince, type Rooms } from '../../src/net/rooms';
+import { afterCloseAsk, createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, newRoom, nextCloseAt, roomList, roomWakeAction, ROOMS_FULL, staleEmpty, withEmptySince, type Rooms } from '../../src/net/rooms';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
 import { lolcastLogIn, readNickname, verifyIdToken } from '../../src/net/lolcast';
 import type { Command } from '../../src/sim';
@@ -591,6 +591,38 @@ export class Room extends DurableObject<Env> {
     this.recomputeSpeed(ws);
     this.changed(ws);
     this.checkAwake();
+    void this.armEmpty(ws);
+  }
+
+  /**
+   * The last person left and no game runs: the room's own close timer, a storage alarm (it survives a deploy,
+   * restart or eviction, unlike a timer in memory) with the room number and the time it emptied.
+   */
+  private async armEmpty(except?: WebSocket) {
+    if (this.started || this.sockets().some((w) => w !== except)) return;
+    const at = Date.now();
+    await this.ctx.storage.put({ empty: { no: this.roomNo, at }, no: this.roomNo });
+    await this.ctx.storage.setAlarm(at + EMPTY_CLOSE_MS);
+  }
+
+  /** The close check (the alarm, or a wake-up with nobody here): closes an empty room and tells the lobby. */
+  private async closeCheck() {
+    const st = await this.ctx.storage.get<{ no: number; at: number }>('empty');
+    const no = st?.no || (await this.ctx.storage.get<number>('no')) || 0;
+    if (no) this.roomNo = no;
+    const act = roomWakeAction({ started: this.started, connected: this.sockets().length, emptyAt: st?.at ?? 0 }, Date.now());
+    if (act === 'keep') {
+      if (st) await this.ctx.storage.delete('empty');
+      return;
+    }
+    if (act === 'wait') return void (await this.ctx.storage.setAlarm(st!.at + EMPTY_CLOSE_MS));
+    await this.ctx.storage.delete('empty');
+    if (!no) return; // which room this is is unknown here: the lobby's own checks close it
+    await this.closeIfEmpty();
+    console.log(`room ${no}: empty (no game), closed`);
+    await this.lobby()
+      .roomClosed(no)
+      .catch(() => {});
   }
 
   private leaveSeat(pid: string, except?: WebSocket) {
@@ -618,8 +650,10 @@ export class Room extends DurableObject<Env> {
     this.nextVotes.clear();
     this.surrendered = false;
     this.reported = 0;
-    // watchdog alarm: also catches a game lost with the object's memory (the sockets survive)
+    // watchdog alarm: also catches a game lost with the object's memory (the sockets survive); the room number kept
+    // for it (a restart with nobody connected forgets it)
     void this.ctx.storage.setAlarm(Date.now() + 60_000);
+    void this.ctx.storage.put('no', this.roomNo);
     this.tickF = 0;
     this.upTo = -1;
     this.log = [];
@@ -733,11 +767,12 @@ export class Room extends DurableObject<Env> {
       this.broadcast({ t: 'ended', won: false, round: 0, reason: 'stuck' });
       this.sync();
       this.changed();
-    } else {
-      // nobody connected while the memory was lost: the lobby must not keep showing "게임 중"
+    } else if (this.sockets().length) {
       this.load();
       this.changed();
     }
+    // nobody here and no game: close (after the 30 s), and tell the lobby - also after a restart that lost the memory
+    await this.closeCheck();
   }
 
   private ending = false;
@@ -812,6 +847,7 @@ export class Room extends DurableObject<Env> {
     this.broadcast({ t: 'ended', won, ...(conquered ? { conquered } : {}), round, reason });
     this.sync();
     this.changed();
+    await this.armEmpty();
     // one result row here; the players' records (one write each + the hall of fame) in the Lobby DO
     await this.ctx.storage.put(`result:${Date.now()}`, { won, round, castleHp, ticks, players, reason: reason ?? '' });
     if (summary) {
@@ -1189,25 +1225,56 @@ export class Lobby extends DurableObject<Env> {
     const ask = Date.now() >= this.verifyAt ? [...this.verify].filter((n) => rooms[n]) : [];
     if (ask.length) this.verify.clear();
     for (const n of [...new Set([...dueToClose(rooms, Date.now()), ...ask])]) {
-      const ok = await roomOf(this.env, n)
-        .closeIfEmpty()
-        .catch(() => false);
-      if (ok) {
-        delete rooms[n];
-        await this.ctx.storage.delete(`room:${n}`);
-      } else {
-        const { emptySince: _, ...rest } = rooms[n];
-        rooms[n] = rest; // someone is there after all: its next status report decides
-      }
+      await this.askClose(n);
       changed = true;
     }
     if (changed) await this.push();
     await this.armClose();
   }
 
+  /** Ask room n to close if it is empty: closed or unreachable -> its entry goes; someone there -> it stays (the
+   *  room's own close timer tells us later). Never left listed without a timer (a ghost room). */
+  private async askClose(n: number) {
+    const rooms = await this.load();
+    const res = await roomOf(this.env, n)
+      .closeIfEmpty()
+      .then((ok): 'closed' | 'busy' => (ok ? 'closed' : 'busy'))
+      .catch((): 'error' => 'error');
+    const next = afterCloseAsk(rooms, n, res);
+    if (next[n]) rooms[n] = next[n];
+    else if (rooms[n]) {
+      delete rooms[n];
+      await this.ctx.storage.delete(`room:${n}`);
+      if (res === 'error') console.log(`lobby: room ${n} unreachable, removed from the list`);
+    }
+  }
+
+  /** A room closed itself (its own close timer): remove its entry. */
+  async roomClosed(n: number): Promise<void> {
+    const rooms = await this.load();
+    if (!rooms[n]) return;
+    delete rooms[n];
+    await this.ctx.storage.delete(`room:${n}`);
+    await this.push();
+    await this.armClose();
+  }
+
+  private seen = new Map<number, number>(); // rooms shown empty since (memory)
+  private asked = new Map<number, number>(); // rooms asked by heal() (memory)
+  /** Self-heal when the room list is requested: a room shown empty for over 60 s is asked once if it is alive. */
+  private async heal() {
+    const ask = staleEmpty(await this.load(), Date.now(), this.seen, this.asked);
+    for (const n of ask) await this.askClose(n);
+    if (ask.length) {
+      await this.push();
+      await this.armClose();
+    }
+  }
+
   /** 방 만들기: the lowest free number with the chosen mode (one write), or why not. */
   private async create(mode: 2 | 4): Promise<{ room: number } | { error: string }> {
-    const rooms = await this.load();
+    let rooms = await this.load();
+    if (createRefusal(rooms, true) === ROOMS_FULL) ((await this.heal()), (rooms = await this.load())); // a ghost room may hold a slot
     const no = createRefusal(rooms, secondRoomOpen((await this.usage()).gbs));
     if (no) return { error: no };
     const info = newRoom(freeSlot(rooms), mode, Date.now());
@@ -1278,6 +1345,8 @@ export class Lobby extends DurableObject<Env> {
     const pair = new WebSocketPair();
     this.ctx.acceptWebSocket(pair[1]);
     pair[1].send(await this.msg());
+    // the start screen opened (or 새로고침): rooms that looked empty a while are checked once (after the reply)
+    this.ctx.waitUntil(this.heal().catch(() => {}));
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
