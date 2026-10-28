@@ -1963,3 +1963,8 @@ body.on-title #hud, body.on-title .chatpanel { display: none; }
 .synlines .syn-wei { color: #1a2f78; }
 .synlines .syn-wu { color: #c0261b; }
 .synlines .syn-gun { color: #7a5a24; }
+
+/* 2배속 vote / toggle, just left of the damage meter (src/game/ui.ts sets its right) */
+.x2btn { position: absolute; top: 42px; height: 26px; padding: 0 10px; font-size: 12.5px; white-space: nowrap; }
+.x2btn b { margin-left: 2px; }
+.wbtn.x2btn.on { box-shadow: 0 0 0 2px #ffd54f; }

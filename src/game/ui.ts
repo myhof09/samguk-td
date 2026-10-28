@@ -333,6 +333,14 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   let seenChat = 0;
 
   // ---------------- team damage meter (top right, under the top bar): 홍군 / 청군, no per-player credit
+  // 2배속 next to the damage meter: in a room a vote (x2 once every seated player votes), solo a toggle
+  const x2Btn = el('button', 'wbtn x2btn');
+  x2Btn.title = '게임 속도 2배: 앉은 플레이어가 모두 누르면 2배속이 됩니다 (다시 누르면 취소)';
+  x2Btn.onclick = () => {
+    const net = client.net;
+    if (net) net.send({ t: 'speed', x2: !net.me?.x2 });
+    else client.speed = client.speed === 2 ? 1 : 2;
+  };
   const meter = el('div', 'meter wood');
   const meterHead = el('div', 'mhead');
   const meterBody = el('div', 'mbody');
@@ -557,7 +565,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
 
   // who is playing (everyone, players and spectators): from the seat list the room already pushes
   const namebar = el('div', 'namebar');
-  hud.append(top, namebar, meter, card, synLines, bar, mergePop, other, chatDock, modal);
+  hud.append(top, namebar, meter, x2Btn, card, synLines, bar, mergePop, other, chatDock, modal);
   mountStorage(client, hud); // 4-player map: 공동 창고
   document.addEventListener('pointerdown', (e) => {
     const t = e.target as HTMLElement;
@@ -735,6 +743,16 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const paused = net ? net.paused : client.paused;
     const speed = net ? net.speed : client.speed;
     synergyNews(s);
+    {
+      x2Btn.style.display = spectating || s.phase === 'lost' || s.phase === 'won' ? 'none' : '';
+      const seated = net ? net.players.filter((p) => p.seat > 0 && p.online) : [];
+      const votes = seated.filter((p) => p.x2).length;
+      const fast = (net ? net.speed : client.speed) === 2;
+      const mine = net ? !!net.me?.x2 : fast;
+      setHtml(x2Btn, net ? `${fast ? '2배속 중' : '2배속 투표'} <b>${votes}/${seated.length}</b>${mine ? ' ✓' : ''}` : fast ? '2배속 끄기' : '2배속');
+      x2Btn.classList.toggle('on', mine);
+      x2Btn.style.right = `${8 + meter.offsetWidth + 6}px`; // just left of the meter (its width changes when folded)
+    }
     setHtml(
       synLines,
       activeSynergies(s)
