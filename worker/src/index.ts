@@ -35,7 +35,7 @@ import {
 import { NET, ROOM_CODE, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID } from '../../src/net/version';
 import { BALANCE } from '../../config/balance';
-import { agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof4Key, hofKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, type Profile, pubId, recordGames, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo } from '../../src/net/records';
+import { agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof4Key, hofKey, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, type Profile, pubId, recordGames, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
 import { lolcastLogIn, readNickname, verifyIdToken } from '../../src/net/lolcast';
@@ -73,7 +73,7 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     // admin (scripts/season.mjs, scripts/backup-lobby.mjs): the lobby's storage as JSON, or end the season
-    if (url.pathname === '/admin/export' || url.pathname === '/admin/season/end' || url.pathname === '/admin/maintenance') {
+    if (url.pathname === '/admin/export' || url.pathname === '/admin/season/end' || url.pathname === '/admin/season/wipe' || url.pathname === '/admin/maintenance') {
       if (!isAdmin(req, env)) return new Response('forbidden', { status: 403 });
       if (url.pathname === '/admin/maintenance' && req.method === 'POST') {
         const b = (await req.json().catch(() => ({}))) as { on?: boolean; msg?: string };
@@ -85,6 +85,12 @@ export default {
       }
       if (url.pathname === '/admin/export' && req.method === 'GET') return Response.json(await lobbyOf(env).exportAll(), { headers: { 'Cache-Control': 'no-store' } });
       if (url.pathname === '/admin/season/end' && req.method === 'POST') return Response.json(await lobbyOf(env).endSeason());
+      if (url.pathname === '/admin/season/wipe' && req.method === 'POST') {
+        const b = (await req.json().catch(() => ({}))) as { season?: unknown };
+        const no = Number(b.season);
+        if (!Number.isInteger(no) || no < 1) return Response.json({ error: 'season must be 1 or more' }, { status: 400 });
+        return Response.json(await lobbyOf(env).wipeSeason(no));
+      }
       return new Response(null, { status: 405 });
     }
     const room = url.pathname === '/room';
@@ -1155,6 +1161,15 @@ export class Lobby extends DurableObject<Env> {
     console.log('season', cur.no, '->', this.seasonInfo.no);
     await this.push();
     return { ended: cur.no, started: this.seasonInfo.no, archived: !!past };
+  }
+
+  /** Admin: delete one season's records (profiles + rankings); back up first (scripts/admin.mjs backup). */
+  async wipeSeason(no: number): Promise<{ season: number; deleted: number }> {
+    const keys = [...(await this.ctx.storage.list({ start: `p${no}:`, end: `p${no};` })).keys(), hofKey(no), hof4Key(no)].filter((k) => isSeasonRecordKey(k, no));
+    let deleted = 0;
+    for (let i = 0; i < keys.length; i += 128) deleted += await this.ctx.storage.delete(keys.slice(i, i + 128));
+    console.log('season wipe', no, deleted, 'keys');
+    return { season: no, deleted };
   }
 
   /** Admin: every key of this object's storage (backup before a season reset). */

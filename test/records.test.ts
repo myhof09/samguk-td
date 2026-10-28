@@ -1,6 +1,6 @@
 // Team damage meter (sim) and personal records (10-round rule, one write per player, hall of fame).
 import { describe, expect, it } from 'vitest';
-import { addGame, agreedSummary, archiveSeason, nameKey, eligible, emptyHof, emptyProfile, updateHof, gameRecords, HOF_KEY, hofKey, nemesisRound, profileKey, recordGames, bestMate, type EndPlayer, type GameSummary, type KV } from '../src/net/records';
+import { addGame, agreedSummary, archiveSeason, nameKey, eligible, emptyHof, emptyProfile, updateHof, gameRecords, HOF_KEY, hofKey, isSeasonRecordKey, nemesisRound, profileKey, recordGames, bestMate, type EndPlayer, type GameSummary, type KV } from '../src/net/records';
 import { botCommand, createSim, step, type Command, type SimState } from '../src/sim';
 import { BALANCE } from '../config/balance';
 import { back, drop, expired, newBook, RULES, sit, startGame } from '../src/net/seats';
@@ -111,6 +111,12 @@ describe('records', () => {
 });
 
 describe('seasons', () => {
+  it('a season wipe takes only that season: its profiles and both rankings', () => {
+    const keys = ['p1:ab12', 'p1:cd34', 'hof:1', 'hof4:1', 'p:ab12', 'hof', 'hof4', 'p2:ab12', 'hof:2', 'p10:ab12', 'hof:10', 'a:조자룡', 'n:조자룡', 'lc:uid', 'season', 'seasons'];
+    expect(keys.filter((k) => isSeasonRecordKey(k, 1))).toEqual(['p1:ab12', 'p1:cd34', 'hof:1', 'hof4:1']);
+    expect(keys.filter((k) => isSeasonRecordKey(k, 0))).toEqual([]);
+  });
+
   it('keeps each season under its own keys; season 0 is the data from before seasons', () => {
     expect(profileKey('ab', 0)).toBe('p:ab');
     expect(profileKey('ab', 1)).toBe('p1:ab');

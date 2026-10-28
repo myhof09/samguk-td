@@ -310,6 +310,10 @@ export const hofKey = (season = 0) => (season > 0 ? `hof:${season}` : 'hof');
 export const hof4Key = (season = 0) => (season > 0 ? `hof4:${season}` : 'hof4');
 export const HOF_KEY = 'hof';
 
+/** Admin wipe of one season (N >= 1): its profiles and both rankings. Accounts, names and other seasons stay. */
+export const isSeasonRecordKey = (key: string, season: number) =>
+  season > 0 && (key.startsWith(`p${season}:`) || key === hofKey(season) || key === hof4Key(season));
+
 /** End a season: its top 3 of each ranking for the 지난 시즌 view (season 0, from before seasons, is not shown). */
 export function archiveSeason(cur: SeasonInfo, hof: Hof, now: number): PastSeason | null {
   if (cur.no <= 0) return null;

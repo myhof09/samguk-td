@@ -3,6 +3,7 @@
 //   node scripts/admin.mjs backup        the lobby's whole storage (records, profiles, rankings AND accounts:
 //                                        private) -> D:/ai-game/samguk-td-private/backups/lobby-<UTC time>.json
 //   node scripts/admin.mjs season-end    archive this season's top 3 of each ranking (지난 시즌), start the next
+//   node scripts/admin.mjs season-wipe N delete season N's records (profiles + rankings); run backup first
 //   node scripts/admin.mjs maintenance on [message] | off    서버 패치 중: start screens show it, rooms take nobody
 //                                        new, players in a game get the notice
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -29,6 +30,12 @@ if (cmd === 'backup') {
   const r = await fetch(`${BASE}/admin/season/end`, { method: 'POST', headers: auth });
   if (!r.ok) throw new Error(`season-end failed: ${r.status}`);
   console.log(JSON.stringify(await r.json()));
+} else if (cmd === 'season-wipe') {
+  const season = Number(process.argv[3]);
+  if (!Number.isInteger(season) || season < 1) throw new Error('usage: season-wipe <season number>');
+  const r = await fetch(`${BASE}/admin/season/wipe`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ season }) });
+  if (!r.ok) throw new Error(`season-wipe failed: ${r.status}`);
+  console.log(JSON.stringify(await r.json()));
 } else if (cmd === 'maintenance') {
   const on = process.argv[3] === 'on';
   const msg = process.argv.slice(4).join(' ');
@@ -36,5 +43,5 @@ if (cmd === 'backup') {
   if (!r.ok) throw new Error(`maintenance failed: ${r.status}`);
   console.log(JSON.stringify(await r.json()));
 } else {
-  console.log('usage: node scripts/admin.mjs backup | season-end | maintenance on [message] | maintenance off');
+  console.log('usage: node scripts/admin.mjs backup | season-end | season-wipe N | maintenance on [message] | maintenance off');
 }
