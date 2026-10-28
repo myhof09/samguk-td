@@ -29,6 +29,21 @@ function botGame4(seed: number, maxTicks: number): SimState {
 }
 
 describe('4-player co-op map (sim)', () => {
+  it('a round lasts coop4.roundSeconds (35 s) on the 4-player map, rounds.seconds (40 s) on the 2-player one', () => {
+    for (const [mode, secs] of [[4, BALANCE.coop4.roundSeconds], [2, BALANCE.rounds.seconds]] as const) {
+      const s = createSim(3, mode === 4 ? 4 : undefined);
+      while (s.round < 2) step(s);
+      const t0 = s.tick;
+      while (s.round < 3) {
+        step(s);
+        s.castleHp = BALANCE.castle.hp;
+      }
+      // ends at the round's time (or earlier when the wave is cleared: not here, nobody fights)
+      expect((s.tick - t0) / BALANCE.ticksPerSecond).toBeCloseTo(secs, 0);
+    }
+    expect(BALANCE.coop4.roundSeconds).toBe(35);
+  });
+
   it('createSim(seed, 4): four teams, the 4-player map; the 2-player state has no mode field', () => {
     const s = createSim(1, 4);
     expect(s.teams.length).toBe(4);

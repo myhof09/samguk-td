@@ -335,6 +335,7 @@ export const BALANCE = {
   coop4: {
     waveShare: 1,
     allowance: 10,
+    roundSeconds: 35, // a round (wave) of the 4-player map; 2-player games: rounds.seconds (2026-10-28)
     // 공동 창고: deposits any time; a player takes only gold the OTHER players put in, at most takePerRound a round
     takePerRound: 10,
   },

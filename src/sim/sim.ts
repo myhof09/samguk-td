@@ -439,6 +439,11 @@ export function hpCurveAt(round: number): number {
   return pts[pts.length - 1][1];
 }
 
+/** Seconds of a round: the 4-player map has its own (BALANCE.coop4.roundSeconds). */
+export function roundSeconds(s: { mode?: 4 }): number {
+  return s.mode === 4 ? BALANCE.coop4.roundSeconds : BALANCE.rounds.seconds;
+}
+
 export function roundAllowance(round: number, mode?: number): number {
   if (mode === 4) return BALANCE.coop4.allowance; // 4-player map: each player's round income
   return BALANCE.rounds.allowanceBase + BALANCE.rounds.allowancePerRound * (round - 1);
@@ -1849,7 +1854,7 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
     }
   } else if (
     s.round < BALANCE.rounds.total &&
-    ((s.roundTick >= BALANCE.rounds.seconds * TPS && s.round !== BALANCE.rounds.clearRound) || (s.advanceAt >= 0 && s.tick >= s.advanceAt))
+    ((s.roundTick >= roundSeconds(s) * TPS && s.round !== BALANCE.rounds.clearRound) || (s.advanceAt >= 0 && s.tick >= s.advanceAt))
   ) {
     // the round's time is up, or its wave was cleared a moment ago (auto-advance); round 60 (추악) has no time
     // limit: it ends when its wave is gone (the CLEAR), then the 몽고군 come
@@ -1886,7 +1891,7 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
 export function ticksLeft(s: SimState): number {
   if (s.phase === 'prep') return BALANCE.rounds.prepSeconds * TPS - s.tick;
   if (s.advanceAt >= 0) return Math.max(0, s.advanceAt - s.tick); // 다음 웨이브 countdown
-  return Math.max(0, BALANCE.rounds.seconds * TPS - s.roundTick);
+  return Math.max(0, roundSeconds(s) * TPS - s.roundTick);
 }
 
 /** FNV-1a hash of the full state, for determinism checks / desync detection. */
