@@ -11,6 +11,7 @@ export const FX_COLOR: Record<string, number> = {
   caocao: 0xffc83a,
   guanyu: 0x37e070,
   lubu: 0xff2e2e,
+  xiangyu: 0xff6a3d, // crimson-gold
   zhouyu: 0xff7a1a,
   zhugeliang: 0x3cd2ff,
   yisunsin: 0xc8a070, // dirt / gunpowder
@@ -273,6 +274,14 @@ export class SkillFx {
         const rot = Math.atan2(t.y - y, t.x - x);
         v.fx('guanyu', (x + t.x) / 2, (y + t.y) / 2, { dur: 380, rot, s0: 0.45, s1: 0.95, a0: 1 });
         v.burst(t.x, t.y, c, 1.3);
+        break;
+      }
+      case 'xiangyu': {
+        // 역발산기개세: a wide crimson crescent toward the target, over his whole reach, on every hit
+        const t = pts[0] ?? { x, y };
+        const rot = Math.atan2(t.y - y, t.x - x);
+        v.fx('guanyu', x + Math.cos(rot) * r * 0.5, y + Math.sin(rot) * r * 0.5, { dur: 300, rot, s0: 0.6, s1: 1.25, a0: 0.9, tint: c });
+        v.burst(t.x, t.y, c, 1.1);
         break;
       }
       case 'lubu_charge': {

@@ -171,5 +171,20 @@ export const FIVE_SCENARIO = `
   }
   return sim.hashState(s) + ' five ' + s.five.join(',') + ' oath ' + s.oath.join(',');`;
 
+// 항우: two by the road against a dense stream (the cone sweep), the castle dropping from full to low (파부침주)
+export const XIANGYU_SCENARIO = `
+  const s = sim.createSim(2020);
+  for (const [def, cell] of [['g:항우', 1], ['g:항우', 8], ['s:bow:2', 7]]) s.units.push({ id: s.nextId++, team: 0, def, cell, slot: -1, cooldown: 0, born: 0 });
+  const cats = ['sword', 'spear', 'cavalry', 'bow', 'strategist'];
+  for (let i = 0; i < 900; i++) {
+    if (i % 6 === 0) {
+      const p = sim.pointAt(sim.GEO.paths[0], 0);
+      s.enemies.push({ id: s.nextId++, side: 0, tier: i % 48 === 0 ? 'elite' : 'normal', category: cats[i % 5], faction: 0, hp: 5e8, maxHp: 5e8, dist: 0, x: p.x, y: p.y, area: p.area, slowTicks: 0, slow: 0 });
+    }
+    sim.step(s);
+    s.castleHp = Math.max(5, 100 - Math.floor(i / 10));
+  }
+  return sim.hashState(s);`;
+
 const sim = { createSim, step, hashState, pointAt, GEO };
-for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO, NEW22_SCENARIO, COOP4_SCENARIO, OATH_SCENARIO, GUARD_SCENARIO, TIGER_SCENARIO, FIVE_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));
+for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO, NEW22_SCENARIO, COOP4_SCENARIO, OATH_SCENARIO, GUARD_SCENARIO, TIGER_SCENARIO, FIVE_SCENARIO, XIANGYU_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));

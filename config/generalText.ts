@@ -26,6 +26,11 @@ export const GENERAL_TEXT: Record<string, GeneralText> = {
     ko: `청룡언월도 (${K.guanyu.every}번째 공격마다): 앞쪽 부채꼴 범위의 적 전부에게 ${K.guanyu.mult}배 피해`,
     fx: 'a green crescent slash shaped like a flying dragon, green sparks',
   },
+  xiangyu: {
+    en: `역발산기개세 (passive): every hit sweeps ALL enemies in his range in a 90-degree cone; 파부침주 (passive): the lower the castle HP, the harder he hits (up to +${Math.round(K.xiangyu.lowCastle * 100)}% at 0)`,
+    ko: `역발산기개세 (상시): 공격마다 사거리 안 앞쪽 부채꼴의 적 전부를 벱니다 · 파부침주 (상시): 성 체력이 낮을수록 피해 증가 (성이 비면 +${Math.round(K.xiangyu.lowCastle * 100)}%)`,
+    fx: 'a wide crescent sweep of steel and red wind in front of him on every hit',
+  },
   lubu: {
     en: `천하무쌍 (passive + active ${K.lubu.cooldown}s): normal hits strike ${K.lubu.targets} targets; active = charge along the road (${K.lubu.chargeRange} tiles) for x${K.lubu.chargeMult} damage`,
     ko: `천하무쌍 (상시 + ${K.lubu.cooldown}초마다): 일반 공격이 적 ${K.lubu.targets}명을 동시에 공격, 발동 시 길을 따라 돌진해 ${K.lubu.chargeMult}배 피해`,

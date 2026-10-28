@@ -114,6 +114,9 @@ export const BALANCE = {
     caocao: { cooldown: 12, haste: 0.37, seconds: 5 }, // allies in his zone attack `haste` faster
     guanyu: { every: 3, mult: 1.6, reach: 0.5 }, // every 3rd hit: 90-degree cone, range + reach
     lubu: { targets: 3, cooldown: 10, chargeMult: 6, chargeRange: 3.5 },
+    // 항우 (2026-10-28): 역발산기개세 = every hit sweeps ALL enemies in his range in the 90-degree cone toward the target
+    // (instead of a spear's 2), x mult each; 파부침주 = +lowCastle x (1 - castle HP share) (full castle +0, empty +lowCastle)
+    xiangyu: { mult: 1.3, lowCastle: 0.4 },
     zhouyu: { cooldown: 15, mult: 2.3, radius: 0.9, step: 1.0, burnSeconds: 4, burnDps: 0.5 }, // 3 bursts along the road
     zhugeliang: { cooldown: 11, radius: 2.5, seconds: 2.5 }, // freeze
     // 천자총통 every `cooldown` s: an iron ball on the densest group in range (splash); every chargeEvery-th shot also
@@ -367,6 +370,7 @@ export const GENERALS: Record<'rare' | 'legend' | 'ancient', GeneralDef[]> = {
     { id: 'caocao', name: '조조', short: '조조', category: 'sword', faction: '위' },
     { id: 'guanyu', name: '관우', short: '관우', category: 'spear', faction: '촉' },
     { id: 'lubu', name: '여포', short: '여포', category: 'cavalry', faction: '군웅' },
+    { id: 'xiangyu', name: '항우', short: '항우', category: 'spear', faction: '군웅' },
     { id: 'zhouyu', name: '주유', short: '주유', category: 'bow', faction: '오' },
     { id: 'zhugeliang', name: '제갈량', short: '제갈', category: 'strategist', faction: '촉' },
     { id: 'yisunsin', name: '이순신', short: '순신', category: 'bow', faction: '조선' },

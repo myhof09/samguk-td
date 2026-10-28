@@ -1063,6 +1063,7 @@ function updateTrios(s: SimState, ev: SimEvent[]) {
 /** Flat damage factors of some generals' kits (the rest of their skill is an effect). */
 const OWN_MULT: Record<string, number> = {
   sunquan: SK.sunquan.mult,
+  xiangyu: SK.xiangyu.mult,
   jiaxu: SK.jiaxu.mult,
   caoren: SK.caoren.mult,
   xunyu: SK.xunyu.mult,
@@ -1166,6 +1167,7 @@ function hitBase(s: SimState, u: Unit, def: UnitDef): number {
   if (def.skill === 'zhangliao' && s.roundTick < secs(SK.zhangliao.seconds)) m *= SK.zhangliao.mult;
   m *= OWN_MULT[def.skill ?? ''] ?? 1;
   if (def.skill === 'pangde') m *= 1 + SK.pangde.base + SK.pangde.max * Math.max(0, 1 - s.castleHp / BALANCE.castle.hp);
+  if (def.skill === 'xiangyu') m *= 1 + SK.xiangyu.lowCastle * Math.min(1, Math.max(0, 1 - s.castleHp / BALANCE.castle.hp)); // 파부침주
   if (def.skill === 'huaxiong' && u.stackTarget === -s.round) m *= 1 + Math.min(SK.huaxiong.max, SK.huaxiong.perKill * (u.stacks ?? 0));
   if (def.category === 'bow' && sunquanZone(s, u)) m *= 1 + SK.sunquan.bowBonus;
   m *= 1 + synergy(s).atk; // 촉
@@ -1608,6 +1610,11 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
     }
     case 'taishici':
       for (const e of byDistance(inRange, target.x, target.y).filter((e) => e !== target).slice(0, SK.taishici.extra)) add(e, SK.taishici.mult);
+      break;
+    case 'xiangyu':
+      // 역발산기개세: every hit sweeps all enemies in his range in the cone toward the target
+      victims = coneHits(s, area, pos.x, pos.y, target, range).map((e) => [e, 1] as [Enemy, number]);
+      ev.push({ e: 'skill', unit: u.id, id: 'xiangyu', x: pos.x, y: pos.y, pts: [target.x, target.y], r: range });
       break;
     case 'guanyu':
       u.hits = ((u.hits ?? 0) + 1) % SK.guanyu.every;

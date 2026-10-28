@@ -19,7 +19,7 @@ RAW = os.path.join(HERE, "raw")
 OUT = os.path.join(ROOT, "src", "assets", "portraits")
 SIZE = 144  # shown at ~88 css px; the stage scales up to ~1.6x at 1920x1080
 
-IDS = {"조조": "caocao", "관우": "guanyu", "여포": "lubu", "주유": "zhouyu", "제갈량": "zhugeliang",
+IDS = {"조조": "caocao", "관우": "guanyu", "여포": "lubu", "항우": "xiangyu", "주유": "zhouyu", "제갈량": "zhugeliang",
        "유비": "liubei", "장료": "zhangliao", "장비": "zhangfei", "손책": "sunce", "조운": "zhaoyun", "마초": "machao",
        "사마의": "simayi", "육손": "luxun",
        "하후돈": "xiahoudun", "허저": "xuchu", "위연": "weiyan", "감녕": "ganning", "전위": "dianwei", "장합": "zhanghe",
