@@ -411,7 +411,7 @@ export function enemyMaxHp(round: number, tier: EnemyTier): number {
   if (round >= M.from) return Math.round(enemyMaxHp(round - M.mirror, tier) * M.hpMult); // 몽고군: round r - 10 x1.5
   const r = round - 1;
   const b = BALANCE.enemies;
-  return Math.round(b.baseHp * (1 + b.hpLinear * r + b.hpQuad * r * r) * b.tierHp[tier] * b.hpMult * hpCurveAt(round) * (b.hpFinal[round] ?? 1) * (round >= b.hpLateFrom ? b.hpLateMult : 1) * (round >= b.hpRampFrom ? 1 + b.hpRampStep * (round - b.hpRampFrom + 1) : 1));
+  return Math.round(b.baseHp * (1 + b.hpLinear * r + b.hpQuad * r * r) * b.tierHp[tier] * b.hpMult * hpCurveAt(round) * (b.hpFinal[round] ?? 1) * (round >= b.hpLateFrom ? b.hpLateMult : 1) * (round >= b.hpRampFrom ? 1 + b.hpRampStep * (round - b.hpRampFrom + 1) : 1) * (round >= b.midFrom ? b.midHpMult : 1));
 }
 
 /** Per-round HP shaping (BALANCE.enemies.hpCurve: [round, multiplier] points, linear in between, ends held). */
@@ -440,11 +440,12 @@ export function enemySpeed(e: Pick<Enemy, 'tier' | 'pace'>): number {
   return (BALANCE.enemies.speed[e.tier] * (e.pace ?? 1)) / TPS;
 }
 
-/** Speed factor of the enemies of a round (late rounds faster; 1 = base speed). */
+/** Speed factor of the enemies of a round (late rounds faster; 1 = base speed; x midSpeedMult from midFrom). */
 export function roundPace(round: number): number {
-  if (round >= BALANCE.mongol.from) return BALANCE.mongol.speedMult;
-  for (const [from, to, k] of BALANCE.enemies.speedByRound) if (round >= from && round <= to) return k;
-  return 1;
+  const mid = round >= BALANCE.enemies.midFrom ? BALANCE.enemies.midSpeedMult : 1;
+  if (round >= BALANCE.mongol.from) return BALANCE.mongol.speedMult * mid;
+  for (const [from, to, k] of BALANCE.enemies.speedByRound) if (round >= from && round <= to) return k * mid;
+  return mid;
 }
 
 /** 2-player games: enemy HP factor of a round (BALANCE.duo.hpSteps; not for bosses). */

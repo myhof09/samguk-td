@@ -246,6 +246,10 @@ export const BALANCE = {
     // and from round 40 on: x(1 + hpRampStep x (round - 39)), 40: x1.03 ... 60: x1.63 (bosses and 추악 included)
     hpRampFrom: 40,
     hpRampStep: 0.03,
+    // and from round 31 on (2-player and 4-player, bosses and 몽고군 included): HP and speed x1.05 (2026-10-28)
+    midFrom: 31,
+    midHpMult: 1.05,
+    midSpeedMult: 1.05,
     tierHp: { normal: 1, rare: 3, elite: 7, legend: 16, boss: 11 } as Record<EnemyTier, number>,
     speed: { normal: 2.0, rare: 1.9, elite: 1.8, legend: 1.7, boss: 1.3 } as Record<EnemyTier, number>, // tiles/s
     // faster late rounds (bosses too): [from, to, factor]; the 몽고군 (61-70) use mongol.speedMult instead

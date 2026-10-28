@@ -43,13 +43,16 @@ describe('몽고군 rounds 61-70', () => {
     expect(BALANCE.factions[at(58).faction]).not.toBe('몽고군');
   });
 
-  it('late rounds faster: 40-50 x1.1, 51-60 x1.2 (bosses too), before 40 base speed', () => {
-    expect([1, 39, 40, 50, 51, 60, 61, 70].map(roundPace)).toEqual([1, 1, 1.1, 1.1, 1.2, 1.2, 1.5, 1.5]);
+  it('late rounds faster: 31+ x1.05, 40-50 x1.1, 51-60 x1.2 (bosses too), before 31 base speed', () => {
+    // x midSpeedMult from round 31 on (1.05), on top of everything else
+    const mid = BALANCE.enemies.midSpeedMult;
+    expect([1, 30, 31, 39, 40, 50, 51, 60, 61, 70].map(roundPace)).toEqual([1, 1, mid, mid, 1.1 * mid, 1.1 * mid, 1.2 * mid, 1.2 * mid, 1.5 * mid, 1.5 * mid]);
     for (const [r, k] of [[39, 1], [45, 1.1], [55, 1.2]] as const) {
       const s = at(r);
       spawnAll(s);
       const e = s.enemies[0];
-      const kk = r >= BALANCE.duo.speedFrom ? k * BALANCE.duo.speedMult : k; // 2-player game: x1.1 from 51
+      const km = r >= BALANCE.enemies.midFrom ? k * mid : k;
+      const kk = r >= BALANCE.duo.speedFrom ? km * BALANCE.duo.speedMult : km; // 2-player game: x1.1 from 51
       expect(e.pace ?? 1).toBeCloseTo(kk, 9);
       expect(gamePace(s, r)).toBeCloseTo(kk, 9);
       expect(enemySpeed(e) * TPS).toBeCloseTo(BALANCE.enemies.speed[e.tier] * kk, 9);
@@ -60,8 +63,8 @@ describe('몽고군 rounds 61-70', () => {
     const s = at(62);
     spawnAll(s);
     const e = s.enemies.find((x) => x.tier === 'normal' && x.slowTicks === 0)!;
-    expect(e.pace).toBeCloseTo(1.5 * BALANCE.duo.speedMult, 9); // 2-player game
-    expect(enemySpeed(e) * TPS).toBeCloseTo(BALANCE.enemies.speed.normal * 1.5 * BALANCE.duo.speedMult, 9);
+    expect(e.pace).toBeCloseTo(1.5 * BALANCE.enemies.midSpeedMult * BALANCE.duo.speedMult, 9); // 2-player game
+    expect(enemySpeed(e) * TPS).toBeCloseTo(BALANCE.enemies.speed.normal * 1.5 * BALANCE.enemies.midSpeedMult * BALANCE.duo.speedMult, 9);
     const d0 = e.dist;
     step(s);
     expect(e.dist - d0).toBeCloseTo(enemySpeed(e), 9);
@@ -95,7 +98,7 @@ describe('몽고군 rounds 61-70', () => {
     expect(s.wave.length).toBe(1);
     spawnAll(s);
     const boss = s.enemies.find((e) => e.tier === 'boss')!;
-    expect(boss.pace).toBeCloseTo(1.5 * BALANCE.duo.speedMult, 9);
+    expect(boss.pace).toBeCloseTo(1.5 * BALANCE.enemies.midSpeedMult * BALANCE.duo.speedMult, 9);
     expect(boss.maxHp).toBe(enemyMaxHp(70, 'boss') * 2);
     const ev = killEnemyForTest(s, 1, boss);
     expect(ev.some((e) => e.e === 'reward')).toBe(false);
