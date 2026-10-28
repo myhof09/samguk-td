@@ -34,7 +34,7 @@ import {
   type SeatBook,
 } from '../../src/net/seats';
 import { NET, ROOM_CODE, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
-import { BUILD_ID } from '../../src/net/version';
+import { BUILD_ID, isNewerBuild } from '../../src/net/version';
 import { BALANCE } from '../../config/balance';
 import { agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof4Key, hofKey, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, type Profile, pubId, recordGames, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
@@ -59,6 +59,7 @@ function isAdmin(req: Request, env: Env): boolean {
 }
 
 const TPS = 20;
+const RESTART_AFTER_MS = 10_000; // an object restarts onto a newer build only if it is older than this (no restart loop)
 const CMD_TYPES = new Set(['draw', 'place', 'store', 'merge', 'keep', 'sell', 'upgrade', 'mergeTier', 'refund', 'deposit', 'withdraw']);
 const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?samguk-td\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const teamOf = (seat: number) => seat - 1; // one player per team (2인용 2 teams, 4인용 4)
@@ -210,6 +211,8 @@ export class Room extends DurableObject<Env> {
   private reported = 0; // the round the seated players report (rounds can end early: the room has no sim)
   private reports = new Map<string, GameSummary>(); // end-of-game summaries by pid (records; 2 must agree)
   private sumWait: (() => void) | null = null;
+  private newerSeen = false; // a client of a later deploy came while a game ran: restart once the game is over
+  private bornAt = Date.now(); // a restarted object still on the old code (the deploy not everywhere yet) restarts no more
 
   private get started() {
     return this.book.started;
@@ -271,6 +274,16 @@ export class Room extends DurableObject<Env> {
     this.load();
     const pid = (url.searchParams.get('pid') || crypto.randomUUID()).slice(0, 40);
     this.roomNo = roomParam(url.searchParams.get('room'));
+    // a client of a later deploy: this object still runs the code it started with (Cloudflare keeps an object in use
+    // on its old code). No game: restart now onto the new code (the sockets drop, everyone reconnects; older clients
+    // are then told to reload). A game: it plays on here; the restart follows its end.
+    if (isNewerBuild(url.searchParams.get('v') ?? '', BUILD_ID)) {
+      this.newerSeen = true;
+      if (!this.started && Date.now() - this.bornAt > RESTART_AFTER_MS) {
+        console.log(`room ${this.roomNo}: a newer build connected, restarting onto it (was ${BUILD_ID})`);
+        this.ctx.abort('newer build');
+      }
+    }
     const fresh = !this.started && this.sockets().length === 0; // nobody here yet: the mode comes from 방 만들기
     let nick = (url.searchParams.get('nick') || '').replace(/[<>&"]/g, '').trim().slice(0, 12) || '무명';
     let pub = await pubId((url.searchParams.get('u') || '').slice(0, 64) || pid);
@@ -318,7 +331,8 @@ export class Room extends DurableObject<Env> {
     // another build: refuse (protocol / sim must match), except a player of the running game (keeps playing it)
     const v = url.searchParams.get('v') ?? '';
     if (v !== BUILD_ID && !(holder && this.started)) {
-      this.send(server, { t: 'err', code: 'version', msg: '새 버전이 있습니다. 새로고침해 주세요' });
+      if (isNewerBuild(v, BUILD_ID)) this.send(server, { t: 'err', code: 'oldroom', msg: '이 방은 이전 버전으로 게임 중이에요. 이 게임이 끝나면 들어올 수 있어요 (다른 방을 이용하거나 방을 만들어 주세요)' });
+      else this.send(server, { t: 'err', code: 'version', msg: '새 버전이 있습니다. 새로고침해 주세요' });
       server.close(4004, 'version');
       return new Response(null, { status: 101, webSocket: client });
     }
@@ -803,6 +817,13 @@ export class Room extends DurableObject<Env> {
       const games = gameRecords(summary, atEnd.filter((p) => p.pub), now);
       if (games.length) await lobbyOf(this.env).record(games, mode4 ? 4 : 2).catch((e) => console.log('records failed', String(e)));
     }
+    // a later deploy came meanwhile: the game is over and recorded, now restart onto the new code
+    if (this.newerSeen && Date.now() - this.bornAt > RESTART_AFTER_MS) {
+      await new Promise((r) => setTimeout(r, 2000)); // the 'ended' message reaches everyone first
+      if (this.started) return; // a new game began meanwhile: it plays on (the next end restarts)
+      console.log(`room ${this.roomNo}: game over, restarting onto the newer build (was ${BUILD_ID})`);
+      this.ctx.abort('newer build');
+    }
   }
 
   private recomputeSpeed(except?: WebSocket) {
@@ -1017,6 +1038,7 @@ export class Room extends DurableObject<Env> {
  */
 export class Lobby extends DurableObject<Env> {
   private rooms: Rooms | null = null;
+  private bornAt = Date.now(); // see Room.bornAt
   private today: { key: string; gbs: number } | null = null; // the daily duration estimate (src/net/budget.ts)
   private secret: CryptoKey | null = null; // token signing key (one storage read per wake-up)
   private fails = new FailLimiter(); // failed log-ins per nickname / IP (memory only)
@@ -1226,6 +1248,11 @@ export class Lobby extends DurableObject<Env> {
       return Response.json(withSeason(p ? await this.ctx.storage.get<Profile>(profileKey(p, season)) : undefined));
     }
     if (url.pathname.startsWith('/account/')) return this.account(req, url.pathname);
+    // a start screen of a later deploy: restart onto the new code (the feeds reconnect; rooms' calls retry)
+    if (isNewerBuild(url.searchParams.get('v') ?? '', BUILD_ID) && Date.now() - this.bornAt > RESTART_AFTER_MS) {
+      console.log(`lobby: a newer build connected, restarting onto it (was ${BUILD_ID})`);
+      this.ctx.abort('newer build');
+    }
     if (url.pathname === '/create') {
       const b = (await req.json().catch(() => ({}))) as { mode?: unknown };
       return Response.json(await this.create(b.mode === 4 ? 4 : 2));

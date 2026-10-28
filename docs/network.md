@@ -187,6 +187,14 @@ Realistic (chat a few hundred lines per game): ≈ 12,000–15,000 requests/day.
 - Cost: alarms add 1 storage write per game minute (≤ ~1,500/day, free 100,000).
 
 ## Version guard
+- Cloudflare keeps a Durable Object that is in use (a game: messages every 150 ms) on the code it started with after a
+  deploy; an idle one hibernates and wakes on the new code. So (since 2026-10-28): a room / the lobby that a client of a
+  later build (`isNewerBuild`, the deploy time in the build id) reaches restarts itself (`ctx.abort`) when no game runs;
+  a room in a game tells that client `oldroom` (this room plays an older build's game) and restarts 2 s after the
+  game's end (after the 'ended' message). An object younger than 10 s never restarts (no loop if the deploy has not
+  reached it yet). `scripts/deploy-all.mjs` puts the patch screen on for the deploy (no game can start in the gap
+  between its check and the deploy; one already on stays on), checks again under it, and afterwards asks every
+  listed room with the new build id and reports rooms still on an older game. Check: `scripts/restartcheck.ts`.
 
 - `npm run deploy` (scripts/deploy-all.mjs) builds Pages and deploys the room Worker with one build id
   (`<git hash>-<UTC yyyymmddhhmm>`): Vite define for the client, a wrangler define for the Worker. Locally both are `dev`.

@@ -100,7 +100,7 @@ export type ClientMsg =
 export type TurnCmd = [tick: number, cmd: Command];
 
 export type ServerMsg =
-  | { t: 'err'; code: 'full' | 'bad' | 'version' | 'maintenance' | 'gone'; msg: string } // version: an older / newer build; gone: the room closed
+  | { t: 'err'; code: 'full' | 'bad' | 'version' | 'maintenance' | 'gone' | 'oldroom'; msg: string } // version: my build is older (reload); oldroom: this room still plays an older build's game; gone: the room closed
   | { t: 'notice'; text: string } // server notice to everyone in the room (서버 패치 예고)
   | { t: 'chat'; line: ChatLine }
   | { t: 'chat_log'; lines: ChatLine[] }
