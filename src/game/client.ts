@@ -8,6 +8,7 @@ import type { GameSummary } from '../net/records';
 import { packState } from '../net/snapshot';
 import { NET, type ChatLine, type TurnCmd } from '../net/protocol';
 import type { RoomLink } from '../net/link';
+import { ticker } from '../net/ticker';
 import { botCommand, createSim, hashState, seatTeam, smartBotCommand, step, TPS, type Command, type Seat, type SimEvent, type SimState } from '../sim';
 
 export const TICK_MS = 1000 / TPS;
@@ -28,6 +29,8 @@ const MAX_STEPS = 4000; // per update call (catching up: also limited to CATCH_U
 const CATCH_UP_MS = 8; // replaying a late join / reconnect: at most this much sim work per update (the page stays smooth)
 const QUIET_BEHIND = 60; // no visual events while this far behind (fast-forward)
 const CATCHING_UP = 40; // this far behind: catching up (no events at all, commands wait, 따라잡는 중 n%)
+const STALL_MS = 5000; // catching up without progress this long: ask the room for the log again
+const ENDED_OVERRUN = 400; // my sim ended this many sealed ticks ago and the room plays on (x1): a wrong replay
 
 export interface LogLine {
   text: string;
@@ -67,7 +70,11 @@ export class Client {
   private endSent = false;
   private queue: Command[] = [];
   private listeners: ((ev: SimEvent[]) => void)[] = [];
-  private timer: ReturnType<typeof setInterval> | null = null;
+  private timer: { stop: () => void } | null = null;
+  /** The session asks the room for the whole log again (catch-up stalled, or the replay ended a running game). */
+  onStall: ((why: string) => void) | null = null;
+  private progressTick = -1;
+  private progressAt = 0;
 
   constructor(seed: number) {
     this.reset(seed);
@@ -109,14 +116,20 @@ export class Client {
     return !!this.net && !this.net.seated;
   }
 
-  /** Ticks still to replay before the view is live (late join / reconnect). */
+  /** The game is decided in my sim (the castle fell, or 완전 정복): no tick runs after this. */
+  get simEnded(): boolean {
+    return this.sim.phase === 'lost' || this.sim.phase === 'won';
+  }
+
+  /** Ticks still to replay before the view is live (late join / reconnect). Nothing once my sim ended: the ticks the
+   * room seals until it hears of the end change nothing. */
   get behind() {
-    return this.net && this.netStarted ? Math.max(0, this.upTo - this.sim.tick) : 0;
+    return this.net && this.netStarted && !this.simEnded ? Math.max(0, this.upTo - this.sim.tick) : 0;
   }
 
   /** Replaying a late join / reconnect: far behind the room. */
   get catchingUp(): boolean {
-    return !!this.net && this.netStarted && this.upTo - this.sim.tick > CATCHING_UP;
+    return this.behind > CATCHING_UP;
   }
 
   /** 따라잡는 중 progress (0..1) from where the catch-up started. */
@@ -150,21 +163,22 @@ export class Client {
   }
 
   /**
-   * Drive the sim from a timer, not from the render loop, so it keeps ticking
-   * when frames are throttled (background tab).
+   * Drive the sim from a timer, not from the render loop, so it keeps ticking when frames are throttled: a Web
+   * Worker's timer (src/net/ticker.ts), since a background tab throttles page timers to once a second or less (a
+   * hidden host would report the game's end late; a hidden late joiner would not catch up).
    */
   start() {
     if (this.timer) return;
     let last = performance.now();
-    this.timer = setInterval(() => {
+    this.timer = ticker(16, () => {
       const now = performance.now();
       this.update(now - last);
       last = now;
-    }, 16); // about one display frame: catch-up gets ~8 ms of sim work per frame (CATCH_UP_MS)
+    }); // about one display frame: catch-up gets ~8 ms of sim work per frame (CATCH_UP_MS)
   }
 
   stop() {
-    if (this.timer) clearInterval(this.timer);
+    this.timer?.stop();
     this.timer = null;
   }
 
@@ -223,6 +237,7 @@ export class Client {
   /** Load an authoritative state (desync repair) or replay from the seed (null: late join / reconnect). */
   netLoad(state: SimState | null, seed: number, cmds: TurnCmd[], upTo?: number, mode?: 2 | 4) {
     if (mode) this.mode = mode;
+    this.progressTick = -1;
     this.sim = state ?? createSim(seed, this.mode);
     this.mode = this.sim.mode === 4 ? 4 : 2;
     this.seed = seed;
@@ -271,6 +286,25 @@ export class Client {
     if (this.pendingCmds.length && performance.now() - this.pendingCmds[0].at > 3000) this.pendingCmds = this.pendingCmds.filter((p) => performance.now() - p.at <= 3000);
     // waiting for the room: do not bank time (it would make a burst later)
     if (this.sim.tick > this.upTo) this.acc = Math.min(this.acc, TICK_MS);
+    this.watchdog(net.speed);
+  }
+
+  /**
+   * Safety net: catching up without progress for STALL_MS (paused rooms excepted), or my sim ended a game the room keeps
+   * sealing far past the end (a wrong replay: the room would have ended it within seconds) -> the log again.
+   */
+  private watchdog(speed: number) {
+    const now = performance.now();
+    if (this.sim.tick !== this.progressTick || this.net?.paused) {
+      this.progressTick = this.sim.tick;
+      this.progressAt = now;
+      return;
+    }
+    const overrun = this.simEnded && this.upTo - this.sim.tick > ENDED_OVERRUN * speed;
+    if ((this.catchingUp || overrun) && now - this.progressAt > STALL_MS) {
+      this.progressAt = now;
+      this.onStall?.(overrun ? 'ended early' : 'no progress');
+    }
   }
 
   private afterTick() {

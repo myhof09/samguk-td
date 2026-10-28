@@ -7,6 +7,7 @@ import type { Client } from '../game/client';
 import type { SimState } from '../sim';
 import { RoomLink } from './link';
 import { NET, type ServerMsg, type TurnCmd } from './protocol';
+import { ticker } from './ticker';
 
 export interface SessionHooks {
   onLobby?: () => void;
@@ -34,13 +35,17 @@ export class Session {
   private beat: { stop: () => void } | null = null;
   private lastBeat = 0;
   private lastTurn = 0;
-  private held: { upTo: number; cmds: TurnCmd[] }[] | null = null; // turns that came while a snapshot was unpacking // a turn came in: the backup beaters (non-host, spectators) wait while turns keep coming
+  private held: { from?: number; upTo: number; cmds: TurnCmd[] }[] | null = null; // turns that came while a snapshot was unpacking
+  // the game ended while this client was still catching up: the replay finishes first, then the result
+  private endPending: { m: Extract<ServerMsg, { t: 'ended' }>; at: number } | null = null;
+  private lastResync = 0;
 
   constructor(private client: Client, opt: SessionOptions, private hooks: SessionHooks = {}) {
     this.link = new RoomLink({ server: opt.server, nick: opt.nick, pid: opt.pid, uid: opt.uid, token: opt.token, room: opt.room });
     this.link.onMessage = (m) => this.onMessage(m);
     this.link.onClose = (reason) => this.onClose(reason);
     client.attach(this.link);
+    client.onStall = (why) => this.resync(why);
     this.link.connect();
     this.beat = ticker(50, () => this.heartbeat());
   }
@@ -59,6 +64,7 @@ export class Session {
    * spectators after NET.specHeartbeatMs, only while no seated player is online.
    */
   private heartbeat() {
+    if (this.endPending) this.checkEnd();
     const l = this.link;
     if (!this.client.netStarted || !l.open) return;
     const now = Date.now();
@@ -102,7 +108,7 @@ export class Session {
         if (me && me.seat > 0) c.seat = me.seat as 1 | 2;
         // back after a drop, but the room has no game any more (it restarted: a deploy): the game is over, or the
         // view would wait for turns forever
-        if (c.netStarted && !m.started && !this.held) {
+        if (c.netStarted && !m.started && !this.held && !this.endPending) {
           c.netStarted = false;
           this.log('서버가 다시 시작되어 게임이 끝났습니다', 'warn');
           this.hooks.onEnded?.(false, c.sim.round, 'restart');
@@ -112,6 +118,7 @@ export class Session {
         return;
       }
       case 'start':
+        this.endPending = null; // a new game: the old one's end is moot
         c.netStart(m.seed, m.mode === 4 ? 4 : 2);
         this.hooks.onStart?.();
         this.log(this.link.seated ? '게임 시작!' : '게임 시작 — 관전 중', 'round');
@@ -121,8 +128,9 @@ export class Session {
         // else replay the whole game from the seed. Turns arriving while the snapshot unpacks wait for it.
         const done = (state: SimState | null) => {
           c.netLoad(state, m.seed, m.cmds, m.upTo, m.mode === 4 ? 4 : 2);
-          for (const t of this.held ?? []) c.netTurn(t.upTo, t.cmds);
+          const held = this.held ?? [];
           this.held = null;
+          for (const t of held) this.turn(t);
           this.hooks.onStart?.();
           this.log(this.link.seated ? '재접속: 게임을 따라잡는 중' : '관전 입장: 게임을 따라잡는 중', 'good');
         };
@@ -135,8 +143,8 @@ export class Session {
       }
       case 'turn':
         this.lastTurn = Date.now();
-        if (this.held) return void this.held.push({ upTo: m.upTo, cmds: m.cmds });
-        c.netTurn(m.upTo, m.cmds);
+        if (this.held) return void this.held.push({ from: m.from, upTo: m.upTo, cmds: m.cmds });
+        this.turn(m);
         return;
       case 'chat_log':
         c.chat = m.lines.slice(-NET.chatKeep);
@@ -174,22 +182,55 @@ export class Session {
       case 'status':
         if (m.paused) this.log(`${m.pausedBy} 님이 일시정지 (최대 ${Math.round(m.pauseLeftMs / 1000)}초)`, 'warn');
         return;
-      case 'ended': {
-        c.netStarted = false;
-        const why: Record<string, string> = {
-          abandoned: '플레이어가 모두 나가 게임이 끝났습니다',
-          surrender: `항복 (라운드 ${m.round})`,
-          timeout: '게임 시간이 80분을 넘어 종료되었습니다',
-          stuck: '서버 진행이 멈춰 게임을 종료했습니다',
-        };
-        this.log(m.reason ? why[m.reason] : m.conquered ? '완전 정복!' : m.won ? `클리어! (라운드 ${m.round})` : `패배 (라운드 ${m.round})`, m.won ? 'good' : 'bad');
-        this.hooks.onEnded?.(m.won, m.round, m.reason ?? '');
+      case 'ended':
+        // run every sealed tick first (a late joiner's whole replay, a player's last few ticks), then the result:
+        // checkEnd, now and on every beat
+        this.endPending = { m, at: Date.now() };
+        this.checkEnd();
         return;
-      }
       case 'afk':
         this.log('자리 비움 경고: 15초 안에 행동하지 않으면 자리가 비워져요', 'warn');
         return;
     }
+  }
+
+  /** A sealed turn. `from` = the room's sealed edge before it: a gap (a missed turn) means asking for the log again. */
+  private turn(t: { from?: number; upTo: number; cmds: TurnCmd[] }) {
+    const c = this.client;
+    if (t.from !== undefined && c.netStarted && t.from > c.upTo) return this.resync('missing turns');
+    c.netTurn(t.upTo, t.cmds);
+  }
+
+  /** The game is over: the end shows once every sealed tick ran or my sim ended (30 s at most). */
+  private checkEnd() {
+    const p = this.endPending!;
+    const c = this.client;
+    const done = !this.held && (c.simEnded || c.sim.tick > c.upTo || !c.netStarted);
+    if (!done && Date.now() - p.at < 30_000) return;
+    this.endPending = null;
+    this.finishEnd(p.m);
+  }
+
+  private finishEnd(m: Extract<ServerMsg, { t: 'ended' }>) {
+    const c = this.client;
+    c.netStarted = false;
+    const why: Record<string, string> = {
+      abandoned: '플레이어가 모두 나가 게임이 끝났습니다',
+      surrender: `항복 (라운드 ${m.round})`,
+      timeout: '게임 시간이 80분을 넘어 종료되었습니다',
+      stuck: '서버 진행이 멈춰 게임을 종료했습니다',
+    };
+    this.log(m.reason ? why[m.reason] : m.conquered ? '완전 정복!' : m.won ? `클리어! (라운드 ${m.round})` : `패배 (라운드 ${m.round})`, m.won ? 'good' : 'bad');
+    this.hooks.onEnded?.(m.won, m.round, m.reason ?? '');
+  }
+
+  /** Catch-up stalled, a turn went missing or the replay ended a game the room still runs: the whole log again. */
+  private resync(why: string) {
+    const now = Date.now();
+    if (now - this.lastResync < 10_000 || !this.link.open) return;
+    this.lastResync = now;
+    this.log(`동기화를 다시 받는 중 (${why})`, 'warn');
+    this.link.send({ t: 'resume_full' });
   }
 
   private onClose(reason: string) {
@@ -205,23 +246,4 @@ export class Session {
       if (!this.gaveUp) this.link.connect();
     }, wait);
   }
-}
-
-/**
- * A steady callback, also in a background tab: browsers throttle page timers there (down to once a minute), not a
- * Web Worker's, so the beat comes from a tiny worker when there is one (Node scripts: a plain interval).
- */
-function ticker(ms: number, fn: () => void): { stop: () => void } {
-  if (typeof Worker !== 'undefined' && typeof Blob !== 'undefined' && typeof URL !== 'undefined') {
-    try {
-      const url = URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${ms});`], { type: 'text/javascript' }));
-      const w = new Worker(url);
-      w.onmessage = fn;
-      return { stop: () => (w.terminate(), URL.revokeObjectURL(url)) };
-    } catch {
-      /* no workers (CSP): fall through */
-    }
-  }
-  const iv = setInterval(fn, ms);
-  return { stop: () => clearInterval(iv) };
 }

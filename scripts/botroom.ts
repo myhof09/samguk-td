@@ -21,19 +21,21 @@ const join = (name: string) => {
 };
 const p1 = join('관우팬');
 const p2 = join('조조군');
-await until(() => p1.s.link.open && p2.s.link.open && !!p1.s.link.players.length);
+await until(() => p1.s.link.open && p2.s.link.open);
+await sleep(300);
 p1.s.link.send({ t: 'seat', seat: 1 });
 await until(() => p1.s.link.me?.seat === 1);
 p2.s.link.send({ t: 'seat', seat: 2 });
 await until(() => p2.s.link.me?.seat === 2);
-p1.s.link.send({ t: 'ready', on: true });
 p2.s.link.send({ t: 'ready', on: true });
+await sleep(400);
+p1.s.link.send({ t: 'start' }); // the host starts once the other pressed 출진 준비
 await until(() => p1.c.netStarted && p2.c.netStarted);
 p1.c.start();
 p2.c.start();
 console.log('started');
 const iv = setInterval(() => {
-  for (const [p, seat] of [[p1, 1], [p2, 3]] as [typeof p1, Seat][]) {
+  for (const [p, seat] of [[p1, 1], [p2, 2]] as [typeof p1, Seat][]) {
     const cmd = botCommand(p.c.sim, seatTeam(seat), seat);
     if (cmd) p.c.send(cmd);
   }

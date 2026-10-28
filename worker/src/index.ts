@@ -636,10 +636,11 @@ export class Room extends DurableObject<Env> {
     if (sealed <= this.upTo) return;
     const batch = this.pending.filter((p) => p.tick <= sealed).sort((x, y) => x.tick - y.tick || x.seq - y.seq);
     this.pending = this.pending.filter((p) => p.tick > sealed);
+    const from = this.upTo;
     this.upTo = sealed;
     const cmds: TurnCmd[] = batch.map((p) => [p.tick, p.cmd]);
     this.log.push(...cmds);
-    this.broadcast({ t: 'turn', upTo: sealed, cmds }); // one message per turn to players and spectators
+    this.broadcast({ t: 'turn', from, upTo: sealed, cmds }); // one message per turn to players and spectators
     this.lastProgressAt = Date.now();
     if (roundAtTick(sealed) !== this.lastRound) this.changed(); // the start screen shows the round
   }

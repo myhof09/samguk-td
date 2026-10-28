@@ -119,7 +119,7 @@ export type ServerMsg =
       mode?: 4; // 4인용 room
     }
   | { t: 'start'; seed: number; mode?: 4 } // mode: the 4-player map
-  | { t: 'turn'; upTo: number; cmds: TurnCmd[] }
+  | { t: 'turn'; from?: number; upTo: number; cmds: TurnCmd[] } // from: the sealed edge before it (a gap = a missed turn)
   | { t: 'status'; speed: number; paused: boolean; pausedBy: string; pausedByPid: string; pauseLeftMs: number }
   | { t: 'snap_req' }
   | { t: 'sum_req' } // the game ended without a castle result: send the summary for the records
