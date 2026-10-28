@@ -435,9 +435,10 @@ export function roundAllowance(round: number, mode?: number): number {
 
 export const isBossRound = (round: number) => round % BALANCE.rounds.bossEvery === 0;
 
-/** Enemy speed in tiles per tick (몽고군 faster), before slows / stuns. */
-export function enemySpeed(e: Pick<Enemy, 'tier' | 'pace'>): number {
-  return (BALANCE.enemies.speed[e.tier] * (e.pace ?? 1)) / TPS;
+/** Enemy speed in tiles per tick (몽고군 faster, cavalry faster), before slows / stuns. */
+export function enemySpeed(e: Pick<Enemy, 'tier' | 'pace'> & { category?: Category }): number {
+  const cat = e.category ? (BALANCE.enemies.categorySpeed[e.category] ?? 1) : 1;
+  return (BALANCE.enemies.speed[e.tier] * (e.pace ?? 1) * cat) / TPS;
 }
 
 /** Speed factor of the enemies of a round (late rounds faster; 1 = base speed; x midSpeedMult from midFrom). */

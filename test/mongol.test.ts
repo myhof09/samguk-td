@@ -69,6 +69,10 @@ describe('몽고군 rounds 61-70', () => {
     step(s);
     expect(e.dist - d0).toBeCloseTo(enemySpeed(e), 9);
     expect(enemySpeed({ tier: 'normal' }) * TPS).toBe(BALANCE.enemies.speed.normal);
+    // cavalry enemies x1.1 (every tier, bosses too); other categories unchanged
+    expect(enemySpeed({ tier: 'normal', category: 'cavalry' }) * TPS).toBeCloseTo(BALANCE.enemies.speed.normal * 1.1, 9);
+    expect(enemySpeed({ tier: 'boss', category: 'cavalry', pace: 1.5 }) * TPS).toBeCloseTo(BALANCE.enemies.speed.boss * 1.5 * 1.1, 9);
+    expect(enemySpeed({ tier: 'normal', category: 'sword' }) * TPS).toBe(BALANCE.enemies.speed.normal);
   });
 
   it('round 60 survived: CLEAR (no time limit while 추악 lives), the round-50 reward for each team, then round 61', () => {

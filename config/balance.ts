@@ -255,6 +255,8 @@ export const BALANCE = {
     hp41Mult: 1.05,
     tierHp: { normal: 1, rare: 3, elite: 7, legend: 16, boss: 11 } as Record<EnemyTier, number>,
     speed: { normal: 2.0, rare: 1.9, elite: 1.8, legend: 1.7, boss: 1.3 } as Record<EnemyTier, number>, // tiles/s
+    // per enemy category, on top of everything else (2-player and 4-player, bosses and 몽고군 included; 2026-10-28)
+    categorySpeed: { cavalry: 1.1 } as Partial<Record<Category, number>>,
     // faster late rounds (bosses too): [from, to, factor]; the 몽고군 (61-70) use mongol.speedMult instead
     speedByRound: [
       [40, 50, 1.1],
