@@ -76,12 +76,12 @@ packs stay local (`art/audio/kenney/`, `art/audio/oga/`, gitignored). CC0 = publ
 
 Not downloaded: the 1.7B / 4B language models for audio codes (3.7 / 8.4 GB; ComfyUI's blueprint uses the 4B,
 which would bring the set over 10 GB).
-Music candidates (not in the game yet): `art/audio/candidates/<track>/list.md`.
+Music candidates: `art/audio/candidates/<track>/list.md`.
 
 ## Music
 
 Built by `art/audio/build_music.py` from the picked candidates (trimmed, loudness-normalised, re-encoded; boss
-tracks made into seamless loops). Downloaded from the authors' OpenGameArt pages. Tracks marked ACE-Step are our
+tracks made into seamless loops). Downloaded from the authors' OpenGameArt pages and Kevin MacLeod's incompetech.com. Tracks marked ACE-Step are our
 own output of ACE-Step 1.5 (no attribution needed) and are not listed. CC-BY: attribution required (shown in the
 game's 크레딧 window).
 
@@ -123,6 +123,26 @@ game's 크레딧 window).
 | Epic Boss Battle | Juhani Junkala (SubspaceAudio) | opengameart.org/content/boss-battle-music | CC0 | boss50 |
 | Blackmoor Colossus (loop, vocals) | Matthew Pablo | opengameart.org/content/colossal-boss-battle-theme | CC-BY 3.0 | final |
 | Death of a Ninja (Game Over) | Joth | opengameart.org/content/death-of-a-ninja-game-over | CC0 | defeat |
+| Tribal Music (Endless Expanse, Green Forests, Life of the Tribe, The Great Oasis) | Alexandr Zhelanov | opengameart.org/content/tribal-music | CC-BY 4.0 | mongol |
+| Theme of Agrual | Matthew Pablo | opengameart.org/content/theme-of-agrual | CC-BY 3.0 | mongol |
+| Generic 2-Minute Asian Arrangement | Spring Spring | opengameart.org/content/generic-2-minute-asian-arrangement | CC-BY 3.0 | mongol |
+| Cartoon Battle | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | mongol |
+| Five Armies | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | mongol |
+| A Slave To No One | InspectorJ | opengameart.org/content/a-slave-to-no-one-rpg-orchestral-essentials-boss-music | CC-BY 3.0 | genghis |
+| Winter Legion | Kemono | opengameart.org/content/winter-legion | CC-BY 3.0 | genghis |
+| Stronghold | Tausdei | opengameart.org/content/stronghold-0 | CC-BY 4.0 | genghis |
+| Final Battle of the Dark Wizards | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | genghis |
+| Hitman | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | genghis |
+| Ancient Temple | Alexandr Zhelanov | opengameart.org/content/ancient-temple | CC-BY 4.0 | terracotta |
+| Dark Shrine Loop | qubodup | opengameart.org/content/dark-shrine-loop | CC0 | terracotta |
+| The Desecrated Temple | Insydnis | opengameart.org/content/the-descecrated-temple | CC-BY 3.0 | terracotta |
+| Oppressive Gloom | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | terracotta |
+| Mountain Emperor | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | terracotta |
+| Dream Raid (Part I, II, III) | Matthew Pablo | opengameart.org/content/dream-raid-cinematic-action-soundtrack | CC-BY 3.0 | qinshihuang |
+| Leap Into Eternity (Live Orchestra) | Matthew Pablo | opengameart.org/content/leap-into-eternity-live-orchestra | CC-BY 3.0 | qinshihuang |
+| Crusade | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | qinshihuang |
+| Rising Game | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | qinshihuang |
+| Truth of the Legend | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | qinshihuang |
 
 ## Fonts (title screen)
 

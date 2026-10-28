@@ -1,0 +1,6 @@
+terracotta_1: seed 141, 84 bpm, E minor, 150s, lyrics [Instrumental]
+  tags: ancient, heavy and ominous, ancient chinese bronze bells bianzhong, xun clay flute, slow approaching war drums, low strings, dark, solemn, tomb of the first emperor, suspense, loopable, cinematic game soundtrack, high quality, instrumental
+terracotta_2: seed 142, 84 bpm, E minor, 150s, lyrics [Instrumental]
+  tags: ancient, heavy and ominous, ancient chinese bronze bells bianzhong, xun clay flute, slow approaching war drums, low strings, dark, solemn, tomb of the first emperor, suspense, loopable, cinematic game soundtrack, high quality, instrumental
+terracotta_3: seed 143, 84 bpm, E minor, 150s, lyrics [Instrumental]
+  tags: ancient, heavy and ominous, ancient chinese bronze bells bianzhong, xun clay flute, slow approaching war drums, low strings, dark, solemn, tomb of the first emperor, suspense, loopable, cinematic game soundtrack, high quality, instrumental

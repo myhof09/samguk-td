@@ -16,3 +16,7 @@ One folder per track; each has list.md (name, author, source page, license, file
 | final_win | final boss win stinger | acestep (2) |
 | victory | victory stinger | 10-fanfares, victory-theme-for-rpg, acestep (2) |
 | defeat | defeat stinger | death-of-a-ninja-game-over, acestep (2) |
+| mongol | rounds 61-69, 몽고군 (steppe war) | tribal-music, theme-of-agrual, generic-2-minute-asian-arrangement, incompetech: Cartoon Battle, Five Armies, acestep (3) |
+| genghis | round 70, 징기스칸 (epic boss) | a-slave-to-no-one-rpg-orchestral-essentials-boss-music, winter-legion, stronghold-0, incompetech: Final Battle of the Dark Wizards, Hitman, acestep (3) |
+| terracotta | rounds 71-79, 병마용 (ancient, ominous) | ancient-temple, dark-shrine-loop, the-descecrated-temple, incompetech: Oppressive Gloom, Mountain Emperor, acestep (3) |
+| qinshihuang | round 80, 진시황 (imperial final boss) | dream-raid-cinematic-action-soundtrack, leap-into-eternity-live-orchestra, incompetech: Crusade, Rising Game, Truth of the Legend, acestep (3) |

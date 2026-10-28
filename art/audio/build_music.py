@@ -76,6 +76,44 @@ PICKS = {
     "boss50": ("boss/보스50/Juhani Junkala - Epic Boss Battle [Seamlessly Looping].wav", "Epic Boss Battle", "Juhani Junkala (SubspaceAudio)", "CC0", "loop!"),
     # round 60: 추악
     "final": ("final/colossal-boss-battle-theme/Blackmoor Colossus Loop.wav", "Blackmoor Colossus (loop, vocals)", "Matthew Pablo", "CC-BY 3.0", "loop!"),
+    # late game (every candidate, random rotation): 몽고군 61-69, 징기스칸 70, 병마용 71-79, 진시황 80
+    "mg_ace1": ("mongol/acestep/mongol_1.flac", "초원의 기마대 (ACE-Step)", "ACE-Step 1.5 (local)", "own", "track"),
+    "mg_ace2": ("mongol/acestep/mongol_2.flac", "초원의 기마대 II (ACE-Step)", "ACE-Step 1.5 (local)", "own", "track"),
+    "mg_ace3": ("mongol/acestep/mongol_3.flac", "초원의 기마대 III (ACE-Step)", "ACE-Step 1.5 (local)", "own", "track"),
+    "mg_endless": ("mongol/tribal-music/endless_expanse_3.ogg", "Tribal Music: Endless Expanse", "Alexandr Zhelanov", "CC-BY 4.0", "track"),
+    "mg_green": ("mongol/tribal-music/green_forests_1.ogg", "Tribal Music: Green Forests", "Alexandr Zhelanov", "CC-BY 4.0", "track"),
+    "mg_tribe": ("mongol/tribal-music/life_of_the_tribe_4.ogg", "Tribal Music: Life of the Tribe", "Alexandr Zhelanov", "CC-BY 4.0", "track"),
+    "mg_oasis": ("mongol/tribal-music/the_great_oasis_2.ogg", "Tribal Music: The Great Oasis", "Alexandr Zhelanov", "CC-BY 4.0", "track"),
+    "mg_agrual": ("mongol/theme-of-agrual/Theme of Agrual.mp3", "Theme of Agrual", "Matthew Pablo", "CC-BY 3.0", "track"),
+    "mg_asian": ("mongol/generic-2-minute-asian-arrangement/Generic Asian Arrangement.ogg", "Generic 2-Minute Asian Arrangement", "Spring Spring", "CC-BY 3.0", "track"),
+    "mg_cartoon": ("mongol/incompetech-cartoon-battle/Cartoon Battle.mp3", "Cartoon Battle", "Kevin MacLeod (incompetech.com)", "CC-BY 4.0", "track"),
+    "mg_five_armies": ("mongol/incompetech-five-armies/Five Armies.mp3", "Five Armies", "Kevin MacLeod (incompetech.com)", "CC-BY 4.0", "track"),
+    "gk_ace1": ("genghis/acestep/genghis_1.flac", "징기스칸 (ACE-Step)", "ACE-Step 1.5 (local)", "own", "loop"),
+    "gk_ace2": ("genghis/acestep/genghis_2.flac", "징기스칸 II (ACE-Step)", "ACE-Step 1.5 (local)", "own", "loop"),
+    "gk_ace3": ("genghis/acestep/genghis_3.flac", "징기스칸 III (ACE-Step)", "ACE-Step 1.5 (local)", "own", "loop"),
+    "gk_slave": ("genghis/a-slave-to-no-one-rpg-orchestral-essentials-boss-music/A Slave To No One MP3.mp3", "A Slave To No One", "InspectorJ", "CC-BY 3.0", "loop"),
+    "gk_winter": ("genghis/winter-legion/thewinterlegion.mp3", "Winter Legion", "Kemono", "CC-BY 3.0", "loop"),
+    "gk_stronghold": ("genghis/stronghold-0/stronghold.mp3", "Stronghold", "Tausdei", "CC-BY 4.0", "loop"),
+    "gk_dark_wizards": ("genghis/incompetech-final-battle-of-the-dark-wizards/Final Battle of the Dark Wizards.mp3", "Final Battle of the Dark Wizards", "Kevin MacLeod (incompetech.com)", "CC-BY 4.0", "loop"),
+    "gk_hitman": ("genghis/incompetech-hitman/Hitman.mp3", "Hitman", "Kevin MacLeod (incompetech.com)", "CC-BY 4.0", "loop"),
+    "tc_ace1": ("terracotta/acestep/terracotta_1.flac", "병마용 (ACE-Step)", "ACE-Step 1.5 (local)", "own", "track"),
+    "tc_ace2": ("terracotta/acestep/terracotta_2.flac", "병마용 II (ACE-Step)", "ACE-Step 1.5 (local)", "own", "track"),
+    "tc_ace3": ("terracotta/acestep/terracotta_3.flac", "병마용 III (ACE-Step)", "ACE-Step 1.5 (local)", "own", "track"),
+    "tc_temple": ("terracotta/ancient-temple/Ancient Temple.ogg", "Ancient Temple", "Alexandr Zhelanov", "CC-BY 4.0", "track"),
+    "tc_shrine": ("terracotta/dark-shrine-loop/qubodup-yd-DarkShrineLoop-OpenGameArt.flac", "Dark Shrine Loop", "qubodup", "CC0", "rep"),
+    "tc_desecrated": ("terracotta/the-descecrated-temple/The Desecrated Temple_1.mp3", "The Desecrated Temple", "Insydnis", "CC-BY 3.0", "track"),
+    "tc_gloom": ("terracotta/incompetech-oppressive-gloom/Oppressive Gloom.mp3", "Oppressive Gloom", "Kevin MacLeod (incompetech.com)", "CC-BY 4.0", "track"),
+    "tc_emperor": ("terracotta/incompetech-mountain-emperor/Mountain Emperor.mp3", "Mountain Emperor", "Kevin MacLeod (incompetech.com)", "CC-BY 4.0", "track"),
+    "qs_ace1": ("qinshihuang/acestep/qinshihuang_1.flac", "시황제 (ACE-Step)", "ACE-Step 1.5 (local)", "own", "loop"),
+    "qs_ace2": ("qinshihuang/acestep/qinshihuang_2.flac", "시황제 II (ACE-Step)", "ACE-Step 1.5 (local)", "own", "loop"),
+    "qs_ace3": ("qinshihuang/acestep/qinshihuang_3.flac", "시황제 III (ACE-Step)", "ACE-Step 1.5 (local)", "own", "loop"),
+    "qs_dream1": ("qinshihuang/dream-raid-cinematic-action-soundtrack/Dream Raid Part I.mp3", "Dream Raid: Part I", "Matthew Pablo", "CC-BY 3.0", "loop"),
+    "qs_dream2": ("qinshihuang/dream-raid-cinematic-action-soundtrack/Dream Raid Part II.mp3", "Dream Raid: Part II", "Matthew Pablo", "CC-BY 3.0", "loop"),
+    "qs_dream3": ("qinshihuang/dream-raid-cinematic-action-soundtrack/Dream Raid Part III.mp3", "Dream Raid: Part III", "Matthew Pablo", "CC-BY 3.0", "loop"),
+    "qs_leap": ("qinshihuang/leap-into-eternity-live-orchestra/Leap into Eternity (Live Orchestra).mp3", "Leap Into Eternity (Live Orchestra)", "Matthew Pablo", "CC-BY 3.0", "loop"),
+    "qs_crusade": ("qinshihuang/incompetech-crusade/Crusade.mp3", "Crusade", "Kevin MacLeod (incompetech.com)", "CC-BY 4.0", "loop"),
+    "qs_rising": ("qinshihuang/incompetech-rising-game/Rising Game.mp3", "Rising Game", "Kevin MacLeod (incompetech.com)", "CC-BY 4.0", "loop"),
+    "qs_truth": ("qinshihuang/incompetech-truth-of-the-legend/Truth of the Legend.mp3", "Truth of the Legend", "Kevin MacLeod (incompetech.com)", "CC-BY 4.0", "loop"),
     # stingers
     "victory": ("victory/acestep/victory_2.flac", "승전 (ACE-Step)", "ACE-Step 1.5 (local)", "own", "sting"),
     "defeat": ("defeat/death-of-a-ninja-game-over/Death of a Ninja (Game Over).mp3", "Death of a Ninja (Game Over)", "Joth", "CC0", "sting"),
@@ -118,6 +156,31 @@ SOURCES = {  # OpenGameArt pages (credits)
     "boss50": "opengameart.org/content/boss-battle-music",
     "final": "opengameart.org/content/colossal-boss-battle-theme",
     "defeat": "opengameart.org/content/death-of-a-ninja-game-over",
+    "mg_endless": "opengameart.org/content/tribal-music",
+    "mg_green": "opengameart.org/content/tribal-music",
+    "mg_tribe": "opengameart.org/content/tribal-music",
+    "mg_oasis": "opengameart.org/content/tribal-music",
+    "mg_agrual": "opengameart.org/content/theme-of-agrual",
+    "mg_asian": "opengameart.org/content/generic-2-minute-asian-arrangement",
+    "gk_slave": "opengameart.org/content/a-slave-to-no-one-rpg-orchestral-essentials-boss-music",
+    "gk_winter": "opengameart.org/content/winter-legion",
+    "gk_stronghold": "opengameart.org/content/stronghold-0",
+    "tc_temple": "opengameart.org/content/ancient-temple",
+    "tc_shrine": "opengameart.org/content/dark-shrine-loop",
+    "tc_desecrated": "opengameart.org/content/the-descecrated-temple",
+    "qs_dream1": "opengameart.org/content/dream-raid-cinematic-action-soundtrack",
+    "qs_dream2": "opengameart.org/content/dream-raid-cinematic-action-soundtrack",
+    "qs_dream3": "opengameart.org/content/dream-raid-cinematic-action-soundtrack",
+    "qs_leap": "opengameart.org/content/leap-into-eternity-live-orchestra",
+    "mg_cartoon": "incompetech.com/music/royalty-free/music.html",
+    "mg_five_armies": "incompetech.com/music/royalty-free/music.html",
+    "gk_dark_wizards": "incompetech.com/music/royalty-free/music.html",
+    "gk_hitman": "incompetech.com/music/royalty-free/music.html",
+    "tc_gloom": "incompetech.com/music/royalty-free/music.html",
+    "tc_emperor": "incompetech.com/music/royalty-free/music.html",
+    "qs_crusade": "incompetech.com/music/royalty-free/music.html",
+    "qs_rising": "incompetech.com/music/royalty-free/music.html",
+    "qs_truth": "incompetech.com/music/royalty-free/music.html",
 }
 PLAYLISTS = {
     "lobby": ["lobby_asianoriental1", "lobby_liyan", "lobby_orien", "lobby_peace_valley", "lobby_misty_mountains"],
@@ -133,6 +196,10 @@ PLAYLISTS = {
     "boss40": ["boss40"],
     "boss50": ["boss50"],
     "final": ["final"],
+    "mongol": ["mg_ace1", "mg_ace2", "mg_ace3", "mg_endless", "mg_green", "mg_tribe", "mg_oasis", "mg_agrual", "mg_asian", "mg_cartoon", "mg_five_armies"],
+    "genghis": ["gk_ace1", "gk_ace2", "gk_ace3", "gk_slave", "gk_winter", "gk_stronghold", "gk_dark_wizards", "gk_hitman"],
+    "terracotta": ["tc_ace1", "tc_ace2", "tc_ace3", "tc_temple", "tc_shrine", "tc_desecrated", "tc_gloom", "tc_emperor"],
+    "qinshihuang": ["qs_ace1", "qs_ace2", "qs_ace3", "qs_dream1", "qs_dream2", "qs_dream3", "qs_leap", "qs_crusade", "qs_rising", "qs_truth"],
     "victory": ["victory"],
     "defeat": ["defeat"],
     "final_win": ["final_win"],
@@ -234,12 +301,15 @@ def normalise(a):
     return a, rms
 
 
+LATE = ("mg_", "gk_", "tc_", "qs_")  # the late-game tracks: silent gaps over ~4 s inside are cut
+
+
 def build(tid):
     rel, title, author, lic, kind = PICKS[tid]
     a = load_stereo(os.path.join(C, rel))
     if kind != "loop!":
         a = trim(a)
-        a = squeeze_gaps(a)
+        a = squeeze_gaps(a, longest=4.0 if tid.startswith(LATE) else 3.0)
     if kind == "loop":
         a = loopify(a)
     elif kind == "rep":

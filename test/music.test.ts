@@ -25,8 +25,32 @@ describe('music plan', () => {
     expect(at(50)).toBe('boss50');
     expect(at(59)).toBe('block6');
     expect(at(60)).toBe('final');
-    expect(at(60, 'won')).toBe('');
+    expect(at(80, 'won')).toBe('');
     expect(at(23, 'lost')).toBe('');
+  });
+
+  it('late game: 몽고군 61-69, 징기스칸 70, 병마용 71-79, 진시황 80; after a boss round the next list', () => {
+    expect(at(60, 'prep')).toBe('mongol'); // 추악 beaten, waiting for 61
+    expect(at(61)).toBe('mongol');
+    expect(at(69)).toBe('mongol');
+    expect(at(70)).toBe('genghis');
+    expect(at(70, 'prep')).toBe('terracotta');
+    expect(at(71)).toBe('terracotta');
+    expect(at(79)).toBe('terracotta');
+    expect(at(80)).toBe('qinshihuang');
+    expect(upcoming(st(60), false)).toBe('mongol');
+    expect(upcoming(st(68), false)).toBe('genghis');
+    expect(upcoming(st(70), false)).toBe('terracotta');
+    expect(upcoming(st(78), false)).toBe('qinshihuang');
+    expect(upcoming(st(80), false)).toBe('');
+  });
+
+  it('the start-screen player lists every track of the game, each in one category', async () => {
+    const { MUSIC_CATEGORIES } = await import('../src/game/musicplan');
+    const lists = meta.playlists as Record<string, string[]>;
+    const used = MUSIC_CATEGORIES.flatMap((c) => c.lists);
+    expect(new Set(used)).toEqual(new Set(Object.keys(lists)));
+    expect(MUSIC_CATEGORIES[0].key).toBe('lobby');
   });
 
   it('fetch ahead: the boss in the last two rounds of a block, the next block during a boss round', () => {
@@ -35,11 +59,10 @@ describe('music plan', () => {
     expect(upcoming(st(19), false)).toBe('boss20');
     expect(upcoming(st(10), false)).toBe('block2');
     expect(upcoming(st(58), false)).toBe('final');
-    expect(upcoming(st(60), false)).toBe('');
   });
 
   it('every playlist the plan names exists, and no playlist lists a song twice', () => {
-    const names = ['lobby', 'block1', 'block2', 'block3', 'block4', 'block5', 'block6', 'boss10', 'boss20', 'boss30', 'boss40', 'boss50', 'final', 'victory', 'defeat', 'final_win'];
+    const names = ['lobby', 'block1', 'block2', 'block3', 'block4', 'block5', 'block6', 'boss10', 'boss20', 'boss30', 'boss40', 'boss50', 'final', 'mongol', 'genghis', 'terracotta', 'qinshihuang', 'victory', 'defeat', 'final_win'];
     const lists = meta.playlists as Record<string, string[]>;
     for (const n of names) {
       expect(lists[n]?.length, n).toBeGreaterThan(0);

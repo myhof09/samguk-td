@@ -29,6 +29,19 @@ SPECS = {
     "final_win": [("triumphant majestic victory ending, gong, brass fanfare, war drums, male choir, suona, short stinger, " + BASE, 90, "D major", 14, INSTR, [95, 96])],
     "victory": [("short triumphant victory fanfare, suona, gongs, drums, brass, celebration, " + BASE, 110, "C major", 10, INSTR, [101, 102])],
     "defeat": [("short sad defeat ending, solo erhu, slow, low gong, sorrowful, " + BASE, 60, "A minor", 10, INSTR, [111, 112])],
+    # late game (rounds 61-80): 몽고군, 징기스칸, 병마용, 진시황 - wordless vocals only (no words)
+    "mongol": [("galloping steppe war music, mongolian, morin khuur horsehead fiddle lead, wordless throat singing drone, "
+                "driving hoofbeat drums, galloping rhythm, fast, fierce, cavalry charge, loopable, cinematic game soundtrack, "
+                "high quality, instrumental", 138, "D minor", 150, INSTR, [121, 122, 123])],
+    "genghis": [("overwhelming epic boss battle, mongolian, huge war drums, low male choir, morin khuur lead, wordless "
+                 "throat singing, rising intensity, massive, relentless, cinematic game soundtrack, high quality",
+                 128, "C minor", 150, CHOIR, [131, 132, 133])],
+    "terracotta": [("ancient, heavy and ominous, ancient chinese bronze bells bianzhong, xun clay flute, slow approaching "
+                    "war drums, low strings, dark, solemn, tomb of the first emperor, suspense, loopable, cinematic game "
+                    "soundtrack, high quality, instrumental", 84, "E minor", 150, INSTR, [141, 142, 143])],
+    "qinshihuang": [("final boss, imperial majesty and final battle, massive choir, ancient chinese bronze bells bianzhong, "
+                     "huge war drums, brass, building to a climax, overwhelming, epic, solemn, ancient chinese, cinematic "
+                     "game soundtrack, high quality", 100, "D minor", 150, CHOIR, [151, 152, 153])],
 }
 
 

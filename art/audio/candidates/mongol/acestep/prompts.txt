@@ -1,0 +1,6 @@
+mongol_1: seed 121, 138 bpm, D minor, 150s, lyrics [Instrumental]
+  tags: galloping steppe war music, mongolian, morin khuur horsehead fiddle lead, wordless throat singing drone, driving hoofbeat drums, galloping rhythm, fast, fierce, cavalry charge, loopable, cinematic game soundtrack, high quality, instrumental
+mongol_2: seed 122, 138 bpm, D minor, 150s, lyrics [Instrumental]
+  tags: galloping steppe war music, mongolian, morin khuur horsehead fiddle lead, wordless throat singing drone, driving hoofbeat drums, galloping rhythm, fast, fierce, cavalry charge, loopable, cinematic game soundtrack, high quality, instrumental
+mongol_3: seed 123, 138 bpm, D minor, 150s, lyrics [Instrumental]
+  tags: galloping steppe war music, mongolian, morin khuur horsehead fiddle lead, wordless throat singing drone, driving hoofbeat drums, galloping rhythm, fast, fierce, cavalry charge, loopable, cinematic game soundtrack, high quality, instrumental

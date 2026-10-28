@@ -3,12 +3,16 @@
 // track to its end with a 2.5 s crossfade into the next. Boss rounds and round 60 loop one track seamlessly.
 // Stingers (victory, defeat, final win) play once over the ducked music. Lazy: only the current track is
 // fetched; the next one ~30 s before it is needed (and the next boss / block track during the round before).
-// Client-only; spectators hear the round they watch. Lobby: a small player (previous / next / pick / shuffle,
-// per viewer in localStorage).
+// Client-only; spectators hear the round they watch. Lobby: a small player over every track of the game, by category
+// (previous / next / pick / shuffle within the chosen category; the choice per viewer in localStorage). A boss list
+// with several tracks (징기스칸, 진시황) rotates them; a single boss track loops.
 
 import meta from '../assets/music/music.json';
 import { audio } from './audio';
+import { MUSIC_CATEGORIES } from './musicplan';
 import { prefs, savePrefs } from './prefs';
+
+export { MUSIC_CATEGORIES };
 
 const URLS = import.meta.glob('../assets/music/*.{ogg,mp3}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const FADE = 2.5; // s, every change
@@ -24,6 +28,10 @@ export interface TrackInfo {
 }
 const TRACKS = meta.tracks as Record<string, TrackInfo>;
 const LISTS = meta.playlists as Record<string, string[]>;
+
+const catTracks = (key: string) => [...new Set((MUSIC_CATEGORIES.find((c) => c.key === key) ?? MUSIC_CATEGORIES[0]).lists.flatMap((l) => LISTS[l] ?? []))];
+/** The category a track belongs to ('' = none). */
+export const categoryOf = (id: string) => MUSIC_CATEGORIES.find((c) => catTracks(c.key).includes(id))?.key ?? '';
 
 function url(id: string): string {
   const ogg = Object.entries(URLS).find(([p]) => p.endsWith(`/${id}.ogg`))?.[1] ?? '';
@@ -70,8 +78,14 @@ class Music {
     return this.current ? { id: this.current.id, ...TRACKS[this.current.id] } : null;
   }
 
+  /** A playlist's tracks; 'lobby' = the start-screen player's chosen category. */
   playlist(name: string): string[] {
-    return LISTS[name] ?? [];
+    return name === 'lobby' ? catTracks(prefs.lobbyCat) : (LISTS[name] ?? []);
+  }
+
+  /** The tracks of a start-screen player category (src/game/musicbox.ts). */
+  categoryTracks(key: string): string[] {
+    return catTracks(key);
   }
 
   info(id: string): TrackInfo | undefined {
@@ -91,8 +105,10 @@ class Music {
 
   /** The next track of a playlist: shuffled without an immediate repeat (lobby: in order unless shuffle is on). */
   peekNext(scene: string): string {
-    const list = LISTS[scene] ?? [];
+    const list = this.playlist(scene);
     const o = this.order.get(scene) ?? { last: '', next: '' };
+    // the player: the track picked last time first (per viewer)
+    if (scene === 'lobby' && !o.last && !o.next && list.includes(prefs.lobbyTrack)) o.next = prefs.lobbyTrack;
     if (!o.next) {
       const shuffle = scene !== 'lobby' || prefs.lobbyShuffle;
       if (list.length <= 1) o.next = list[0] ?? '';
@@ -142,7 +158,8 @@ class Music {
     const info = TRACKS[id];
     const src = ctx.createBufferSource();
     src.buffer = buf;
-    src.loop = info.loop;
+    const loop = info.loop && this.playlist(scene).length <= 1; // a lone boss track loops; a list of them rotates
+    src.loop = loop;
     const gain = ctx.createGain();
     // a stinger plays: the new music starts when it is over
     const t = Math.max(ctx.currentTime, this.stingUntil);
@@ -152,7 +169,7 @@ class Music {
     src.start(t);
     const p: Playing = { id, scene, src, gain, timers: [] };
     this.current = p;
-    if (!info.loop) {
+    if (!loop) {
       const left = buf.duration + (t - ctx.currentTime);
       const next = this.peekNext(scene);
       p.timers.push(setTimeout(() => this.preload(next), Math.max(0, left - PRELOAD_BEFORE) * 1000));
@@ -192,13 +209,19 @@ class Music {
 
   lobbyPrev() {
     if (this.scene !== 'lobby') return;
-    const list = LISTS.lobby;
+    const list = this.playlist('lobby');
     const cur = this.current?.id ?? list[0];
     void this.start(list[(list.indexOf(cur) - 1 + list.length) % list.length], 'lobby');
   }
 
+  /** The player: play this track; its category becomes the one prev / next / shuffle go through (remembered). */
   lobbyPick(id: string) {
-    if (this.scene !== 'lobby' || !LISTS.lobby.includes(id)) return;
+    const cat = categoryOf(id);
+    if (this.scene !== 'lobby' || !cat) return;
+    prefs.lobbyCat = cat;
+    prefs.lobbyTrack = id;
+    savePrefs();
+    this.order.delete('lobby');
     void this.start(id, 'lobby');
   }
 

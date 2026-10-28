@@ -16,6 +16,8 @@ interface Prefs {
   meterOpen: boolean; // team damage meter expanded
   meterAll: boolean; // meter tab: whole game (else this round)
   lobbyShuffle: boolean; // lobby music player: shuffle
+  lobbyCat: string; // ... the category it plays (src/game/music.ts MUSIC_CATEGORIES; default 로비)
+  lobbyTrack: string; // ... the last track picked in it ('' = none)
   reveal: boolean; // 장수 등장 연출 (src/game/announce.ts)
   revealShort: boolean; // ... 짧게
 }
@@ -23,9 +25,9 @@ interface Prefs {
 function load(): Prefs {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Prefs>;
-    return { generalNames: v.generalNames ?? true, reduceFx: v.reduceFx ?? false, reduceFlash: v.reduceFlash ?? true, specChat: v.specChat ?? true, sfx: v.sfx ?? 60, music: v.music ?? 45, sfxMute: v.sfxMute ?? false, musicMute: v.musicMute ?? false, chatOpen: v.chatOpen ?? true, infoOpen: v.infoOpen ?? true, meterOpen: v.meterOpen ?? true, meterAll: v.meterAll ?? false, lobbyShuffle: v.lobbyShuffle ?? true, reveal: v.reveal ?? true, revealShort: v.revealShort ?? false };
+    return { generalNames: v.generalNames ?? true, reduceFx: v.reduceFx ?? false, reduceFlash: v.reduceFlash ?? true, specChat: v.specChat ?? true, sfx: v.sfx ?? 60, music: v.music ?? 45, sfxMute: v.sfxMute ?? false, musicMute: v.musicMute ?? false, chatOpen: v.chatOpen ?? true, infoOpen: v.infoOpen ?? true, meterOpen: v.meterOpen ?? true, meterAll: v.meterAll ?? false, lobbyShuffle: v.lobbyShuffle ?? true, lobbyCat: v.lobbyCat ?? 'lobby', lobbyTrack: v.lobbyTrack ?? '', reveal: v.reveal ?? true, revealShort: v.revealShort ?? false };
   } catch {
-    return { generalNames: true, reduceFx: false, reduceFlash: true, specChat: true, sfx: 60, music: 45, sfxMute: false, musicMute: false, chatOpen: true, infoOpen: true, meterOpen: true, meterAll: false, lobbyShuffle: true, reveal: true, revealShort: false };
+    return { generalNames: true, reduceFx: false, reduceFlash: true, specChat: true, sfx: 60, music: 45, sfxMute: false, musicMute: false, chatOpen: true, infoOpen: true, meterOpen: true, meterAll: false, lobbyShuffle: true, lobbyCat: 'lobby', lobbyTrack: '', reveal: true, revealShort: false };
   }
 }
 

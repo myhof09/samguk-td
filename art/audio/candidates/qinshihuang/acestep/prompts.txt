@@ -1,0 +1,6 @@
+qinshihuang_1: seed 151, 100 bpm, D minor, 150s, lyrics [Intro]
+  tags: final boss, imperial majesty and final battle, massive choir, ancient chinese bronze bells bianzhong, huge war drums, brass, building to a climax, overwhelming, epic, solemn, ancient chinese, cinematic game soundtrack, high quality
+qinshihuang_2: seed 152, 100 bpm, D minor, 150s, lyrics [Intro]
+  tags: final boss, imperial majesty and final battle, massive choir, ancient chinese bronze bells bianzhong, huge war drums, brass, building to a climax, overwhelming, epic, solemn, ancient chinese, cinematic game soundtrack, high quality
+qinshihuang_3: seed 153, 100 bpm, D minor, 150s, lyrics [Intro]
+  tags: final boss, imperial majesty and final battle, massive choir, ancient chinese bronze bells bianzhong, huge war drums, brass, building to a climax, overwhelming, epic, solemn, ancient chinese, cinematic game soundtrack, high quality

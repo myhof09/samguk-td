@@ -360,6 +360,302 @@
    "dur": 117.65,
    "loop": true
   },
+  "mg_ace1": {
+   "title": "초원의 기마대 (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 145.81,
+   "loop": false
+  },
+  "mg_ace2": {
+   "title": "초원의 기마대 II (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 143.92,
+   "loop": false
+  },
+  "mg_ace3": {
+   "title": "초원의 기마대 III (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 130.19,
+   "loop": false
+  },
+  "mg_endless": {
+   "title": "Tribal Music: Endless Expanse",
+   "author": "Alexandr Zhelanov",
+   "license": "CC-BY 4.0",
+   "source": "opengameart.org/content/tribal-music",
+   "dur": 232.0,
+   "loop": false
+  },
+  "mg_green": {
+   "title": "Tribal Music: Green Forests",
+   "author": "Alexandr Zhelanov",
+   "license": "CC-BY 4.0",
+   "source": "opengameart.org/content/tribal-music",
+   "dur": 218.67,
+   "loop": false
+  },
+  "mg_tribe": {
+   "title": "Tribal Music: Life of the Tribe",
+   "author": "Alexandr Zhelanov",
+   "license": "CC-BY 4.0",
+   "source": "opengameart.org/content/tribal-music",
+   "dur": 168.0,
+   "loop": false
+  },
+  "mg_oasis": {
+   "title": "Tribal Music: The Great Oasis",
+   "author": "Alexandr Zhelanov",
+   "license": "CC-BY 4.0",
+   "source": "opengameart.org/content/tribal-music",
+   "dur": 218.67,
+   "loop": false
+  },
+  "mg_agrual": {
+   "title": "Theme of Agrual",
+   "author": "Matthew Pablo",
+   "license": "CC-BY 3.0",
+   "source": "opengameart.org/content/theme-of-agrual",
+   "dur": 442.74,
+   "loop": false
+  },
+  "mg_asian": {
+   "title": "Generic 2-Minute Asian Arrangement",
+   "author": "Spring Spring",
+   "license": "CC-BY 3.0",
+   "source": "opengameart.org/content/generic-2-minute-asian-arrangement",
+   "dur": 115.2,
+   "loop": false
+  },
+  "mg_cartoon": {
+   "title": "Cartoon Battle",
+   "author": "Kevin MacLeod (incompetech.com)",
+   "license": "CC-BY 4.0",
+   "source": "incompetech.com/music/royalty-free/music.html",
+   "dur": 94.34,
+   "loop": false
+  },
+  "mg_five_armies": {
+   "title": "Five Armies",
+   "author": "Kevin MacLeod (incompetech.com)",
+   "license": "CC-BY 4.0",
+   "source": "incompetech.com/music/royalty-free/music.html",
+   "dur": 152.35,
+   "loop": false
+  },
+  "gk_ace1": {
+   "title": "징기스칸 (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 144.03,
+   "loop": true
+  },
+  "gk_ace2": {
+   "title": "징기스칸 II (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 144.32,
+   "loop": true
+  },
+  "gk_ace3": {
+   "title": "징기스칸 III (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 140.65,
+   "loop": true
+  },
+  "gk_slave": {
+   "title": "A Slave To No One",
+   "author": "InspectorJ",
+   "license": "CC-BY 3.0",
+   "source": "opengameart.org/content/a-slave-to-no-one-rpg-orchestral-essentials-boss-music",
+   "dur": 338.64,
+   "loop": true
+  },
+  "gk_winter": {
+   "title": "Winter Legion",
+   "author": "Kemono",
+   "license": "CC-BY 3.0",
+   "source": "opengameart.org/content/winter-legion",
+   "dur": 111.31,
+   "loop": true
+  },
+  "gk_stronghold": {
+   "title": "Stronghold",
+   "author": "Tausdei",
+   "license": "CC-BY 4.0",
+   "source": "opengameart.org/content/stronghold-0",
+   "dur": 135.33,
+   "loop": true
+  },
+  "gk_dark_wizards": {
+   "title": "Final Battle of the Dark Wizards",
+   "author": "Kevin MacLeod (incompetech.com)",
+   "license": "CC-BY 4.0",
+   "source": "incompetech.com/music/royalty-free/music.html",
+   "dur": 267.89,
+   "loop": true
+  },
+  "gk_hitman": {
+   "title": "Hitman",
+   "author": "Kevin MacLeod (incompetech.com)",
+   "license": "CC-BY 4.0",
+   "source": "incompetech.com/music/royalty-free/music.html",
+   "dur": 194.65,
+   "loop": true
+  },
+  "tc_ace1": {
+   "title": "병마용 (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 142.35,
+   "loop": false
+  },
+  "tc_ace2": {
+   "title": "병마용 II (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 136.4,
+   "loop": false
+  },
+  "tc_ace3": {
+   "title": "병마용 III (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 140.8,
+   "loop": false
+  },
+  "tc_temple": {
+   "title": "Ancient Temple",
+   "author": "Alexandr Zhelanov",
+   "license": "CC-BY 4.0",
+   "source": "opengameart.org/content/ancient-temple",
+   "dur": 95.57,
+   "loop": false
+  },
+  "tc_shrine": {
+   "title": "Dark Shrine Loop",
+   "author": "qubodup",
+   "license": "CC0",
+   "source": "opengameart.org/content/dark-shrine-loop",
+   "dur": 109.42,
+   "loop": false
+  },
+  "tc_desecrated": {
+   "title": "The Desecrated Temple",
+   "author": "Insydnis",
+   "license": "CC-BY 3.0",
+   "source": "opengameart.org/content/the-descecrated-temple",
+   "dur": 196.95,
+   "loop": false
+  },
+  "tc_gloom": {
+   "title": "Oppressive Gloom",
+   "author": "Kevin MacLeod (incompetech.com)",
+   "license": "CC-BY 4.0",
+   "source": "incompetech.com/music/royalty-free/music.html",
+   "dur": 197.27,
+   "loop": false
+  },
+  "tc_emperor": {
+   "title": "Mountain Emperor",
+   "author": "Kevin MacLeod (incompetech.com)",
+   "license": "CC-BY 4.0",
+   "source": "incompetech.com/music/royalty-free/music.html",
+   "dur": 196.31,
+   "loop": false
+  },
+  "qs_ace1": {
+   "title": "시황제 (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 112.21,
+   "loop": true
+  },
+  "qs_ace2": {
+   "title": "시황제 II (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 139.62,
+   "loop": true
+  },
+  "qs_ace3": {
+   "title": "시황제 III (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 143.69,
+   "loop": true
+  },
+  "qs_dream1": {
+   "title": "Dream Raid: Part I",
+   "author": "Matthew Pablo",
+   "license": "CC-BY 3.0",
+   "source": "opengameart.org/content/dream-raid-cinematic-action-soundtrack",
+   "dur": 146.39,
+   "loop": true
+  },
+  "qs_dream2": {
+   "title": "Dream Raid: Part II",
+   "author": "Matthew Pablo",
+   "license": "CC-BY 3.0",
+   "source": "opengameart.org/content/dream-raid-cinematic-action-soundtrack",
+   "dur": 70.68,
+   "loop": true
+  },
+  "qs_dream3": {
+   "title": "Dream Raid: Part III",
+   "author": "Matthew Pablo",
+   "license": "CC-BY 3.0",
+   "source": "opengameart.org/content/dream-raid-cinematic-action-soundtrack",
+   "dur": 14.31,
+   "loop": true
+  },
+  "qs_leap": {
+   "title": "Leap Into Eternity (Live Orchestra)",
+   "author": "Matthew Pablo",
+   "license": "CC-BY 3.0",
+   "source": "opengameart.org/content/leap-into-eternity-live-orchestra",
+   "dur": 103.5,
+   "loop": true
+  },
+  "qs_crusade": {
+   "title": "Crusade",
+   "author": "Kevin MacLeod (incompetech.com)",
+   "license": "CC-BY 4.0",
+   "source": "incompetech.com/music/royalty-free/music.html",
+   "dur": 194.95,
+   "loop": true
+  },
+  "qs_rising": {
+   "title": "Rising Game",
+   "author": "Kevin MacLeod (incompetech.com)",
+   "license": "CC-BY 4.0",
+   "source": "incompetech.com/music/royalty-free/music.html",
+   "dur": 105.52,
+   "loop": true
+  },
+  "qs_truth": {
+   "title": "Truth of the Legend",
+   "author": "Kevin MacLeod (incompetech.com)",
+   "license": "CC-BY 4.0",
+   "source": "incompetech.com/music/royalty-free/music.html",
+   "dur": 84.12,
+   "loop": true
+  },
   "victory": {
    "title": "승전 (ACE-Step)",
    "author": "ACE-Step 1.5 (local)",
@@ -456,6 +752,51 @@
   ],
   "final": [
    "final"
+  ],
+  "mongol": [
+   "mg_ace1",
+   "mg_ace2",
+   "mg_ace3",
+   "mg_endless",
+   "mg_green",
+   "mg_tribe",
+   "mg_oasis",
+   "mg_agrual",
+   "mg_asian",
+   "mg_cartoon",
+   "mg_five_armies"
+  ],
+  "genghis": [
+   "gk_ace1",
+   "gk_ace2",
+   "gk_ace3",
+   "gk_slave",
+   "gk_winter",
+   "gk_stronghold",
+   "gk_dark_wizards",
+   "gk_hitman"
+  ],
+  "terracotta": [
+   "tc_ace1",
+   "tc_ace2",
+   "tc_ace3",
+   "tc_temple",
+   "tc_shrine",
+   "tc_desecrated",
+   "tc_gloom",
+   "tc_emperor"
+  ],
+  "qinshihuang": [
+   "qs_ace1",
+   "qs_ace2",
+   "qs_ace3",
+   "qs_dream1",
+   "qs_dream2",
+   "qs_dream3",
+   "qs_leap",
+   "qs_crusade",
+   "qs_rising",
+   "qs_truth"
   ],
   "victory": [
    "victory"

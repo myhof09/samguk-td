@@ -1,29 +1,51 @@
 // Music plan: which playlist plays for the watched game state, and which one to fetch ahead (pure: tested in
 // test/music.test.ts). Playlists are in src/assets/music/music.json.
 
+import { BALANCE } from '../../config/balance';
 import { isBossRound, type SimState } from '../sim';
 
+/** The start-screen player's categories (every playlist of the game, in game order). */
+export const MUSIC_CATEGORIES: { key: string; label: string; lists: string[] }[] = [
+  { key: 'lobby', label: '로비', lists: ['lobby'] },
+  ...[1, 2, 3, 4, 5, 6].map((n) => ({ key: `block${n}`, label: `블록 ${n} (${n * 10 - 9}~${n === 6 ? 59 : n * 10 - 1}라운드)`, lists: [`block${n}`] })),
+  { key: 'boss', label: '보스 (10~50라운드)', lists: ['boss10', 'boss20', 'boss30', 'boss40', 'boss50'] },
+  { key: 'final', label: '추악 (60라운드)', lists: ['final'] },
+  { key: 'mongol', label: '몽고군 (61~69라운드)', lists: ['mongol'] },
+  { key: 'genghis', label: '징기스칸 (70라운드)', lists: ['genghis'] },
+  { key: 'terracotta', label: '병마용 (71~79라운드)', lists: ['terracotta'] },
+  { key: 'qinshihuang', label: '진시황 (80라운드)', lists: ['qinshihuang'] },
+  { key: 'jingle', label: '승리 · 패배', lists: ['victory', 'defeat', 'final_win'] },
+];
+
+/** The playlist of a boss round: boss10..boss50, final (60, 추악), genghis (70), qinshihuang (80). */
+const bossList = (round: number) => (round === 60 ? 'final' : round === 70 ? 'genghis' : round === 80 ? 'qinshihuang' : `boss${round}`);
+
+/** The playlist of a normal round: block1..6 (1-10 ... 51-59), mongol (61-69), terracotta (71-79). */
+function roundList(round: number): string {
+  if (round >= BALANCE.terracotta.from) return 'terracotta';
+  if (round >= BALANCE.mongol.from) return 'mongol';
+  return `block${Math.min(6, Math.max(1, Math.ceil(round / 10)))}`;
+}
+
 /**
- * lobby, block1..6 (rounds 1-10 ... 51-59), boss10..boss50, final (round 60 and the 몽고군 rounds 61-70: the 추악
- * track); '' = silence (game over: stinger).
+ * lobby, block1..6, boss10..boss50, final (round 60, 추악), mongol (61-69), genghis (70), terracotta (71-79),
+ * qinshihuang (80); '' = silence (game over: stinger).
  */
 export function musicFor(s: SimState, inLobby: boolean): string {
   if (inLobby) return 'lobby';
   if (s.phase === 'won' || s.phase === 'lost') return '';
-  if (s.round > 60) return 'final';
-  if (s.round > 0 && isBossRound(s.round) && s.phase === 'running') return s.round === 60 ? 'final' : `boss${s.round}`;
   if (s.round <= 0) return 'block1';
-  // a boss round that is over (waiting for the next round): the next block already
-  return `block${Math.min(6, Math.ceil(s.round / 10) + (isBossRound(s.round) ? 1 : 0))}`;
+  if (isBossRound(s.round)) {
+    if (s.phase === 'running') return bossList(s.round);
+    return roundList(s.round + 1); // a boss round that is over (waiting for the next round): the next list already
+  }
+  return roundList(s.round);
 }
 
-/** The playlist to fetch ahead: the coming boss in a block's last two rounds, the next block during a boss round. */
+/** The playlist to fetch ahead: the coming boss in a block's last two rounds, the next list during a boss round. */
 export function upcoming(s: SimState, inLobby: boolean): string {
-  if (inLobby || s.phase === 'won' || s.phase === 'lost' || s.round <= 0 || s.round >= 60) return ''; // 60-70: 'final' plays on
-  if (isBossRound(s.round)) return s.round < 60 ? `block${s.round / 10 + 1}` : '';
-  if (s.round % 10 >= 8) {
-    const boss = Math.ceil(s.round / 10) * 10;
-    return boss === 60 ? 'final' : `boss${boss}`;
-  }
+  if (inLobby || s.phase === 'won' || s.phase === 'lost' || s.round <= 0) return '';
+  if (isBossRound(s.round)) return s.round < BALANCE.rounds.total ? roundList(s.round + 1) : '';
+  if (s.round % 10 >= 8) return bossList(Math.ceil(s.round / 10) * 10);
   return '';
 }
