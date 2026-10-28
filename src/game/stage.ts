@@ -1,9 +1,11 @@
 // The stage: map canvas + HUD in one fixed 1200x720 box, scaled as a whole to fit the window (aspect kept,
-// centered). Integer scale when it costs little (crisp pixels), otherwise the exact fit. Phaser maps clicks
+// centered). Integer scale when it costs little, otherwise the exact fit. The canvas renders at the screen's own
+// resolution (src/game/res.ts). Phaser maps clicks
 // through the scaled canvas bounds (scale.refresh after every change).
 
 import type Phaser from 'phaser';
 import { CANVAS_H, CANVAS_W } from './scene';
+import { RES, setRes } from './res';
 
 export function mountStage(game: Phaser.Game) {
   const stage = document.getElementById('stage')!;
@@ -20,6 +22,15 @@ export function mountStage(game: Phaser.Game) {
     document.documentElement.style.setProperty('--stage-k', String(k));
     // a small stage on a touch screen (a phone held sideways): bigger frequent buttons (style.css html.tight)
     document.documentElement.classList.toggle('tight', k < 0.8 && matchMedia('(pointer: coarse)').matches);
+    // render at the screen's resolution: the canvas backing store is RES x the stage, its CSS size stays the stage's
+    const res = Math.max(1, Math.min(3, Math.round(k * (window.devicePixelRatio || 1) * 4) / 4));
+    if (res !== RES) {
+      setRes(res);
+      game.scale.resize(Math.round(CANVAS_W * res), Math.round(CANVAS_H * res));
+      game.events.emit('renderres', res);
+    }
+    game.canvas.style.width = `${CANVAS_W}px`;
+    game.canvas.style.height = `${CANVAS_H}px`;
     game.scale.refresh();
   };
   window.addEventListener('resize', fit);

@@ -2981,3 +2981,5 @@ html.tight #hud .mybar.upsopen .up .upby { font-size: 14px; }
 #title .tsmall { grid-template-columns: repeat(5, auto); }
 #title .tsmall .tbtn { padding: 4px 6px; }
 @media (max-width: 600px) { #title .tsmall { grid-template-columns: 1fr 1fr; } }
+/* the GPT sprites are 2x (192 px): shown smaller, smooth downscale instead of pixelated */
+.manualmodal .mspr, .ann-band img, .ann-glow img, .rf-item img.px { image-rendering: auto; }

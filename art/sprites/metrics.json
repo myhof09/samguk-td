@@ -1,342 +1,342 @@
 {
  "generals/caocao": {
-  "cx": -4.0,
-  "h": 60,
-  "w": 46
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/caoren": {
-  "cx": 0.5,
-  "h": 59,
-  "w": 41
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/chengong": {
-  "cx": 0.5,
-  "h": 55,
-  "w": 27
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/dianwei": {
-  "cx": 0.5,
-  "h": 63,
-  "w": 55
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/fazheng": {
-  "cx": 1.5,
-  "h": 55,
-  "w": 25
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/ganning": {
-  "cx": 0.0,
-  "h": 57,
-  "w": 46
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/gaoshun": {
-  "cx": 0.0,
-  "h": 58,
-  "w": 32
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/gongsunzan": {
-  "cx": 0.5,
-  "h": 56,
-  "w": 37
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/guanyu": {
-  "cx": 3.0,
-  "h": 59,
-  "w": 58
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/guojia": {
-  "cx": 0.0,
-  "h": 58,
-  "w": 32
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/huanggai": {
-  "cx": 1.5,
-  "h": 57,
-  "w": 43
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/huangzhong": {
-  "cx": 2.5,
-  "h": 57,
-  "w": 43
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/huangzu": {
-  "cx": 2.0,
-  "h": 58,
-  "w": 42
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/huaxiong": {
-  "cx": 1.0,
-  "h": 60,
-  "w": 48
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/jiangwei": {
-  "cx": 0.0,
-  "h": 59,
-  "w": 64
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/jiaxu": {
-  "cx": -1.0,
-  "h": 56,
-  "w": 38
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/lingtong": {
-  "cx": 1.0,
-  "h": 57,
-  "w": 42
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/liubei": {
-  "cx": 3.5,
-  "h": 59,
-  "w": 51
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/lubu": {
-  "cx": 5.5,
-  "h": 54,
-  "w": 51
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/lumeng": {
-  "cx": -3.5,
-  "h": 58,
-  "w": 47
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/lusu": {
-  "cx": 0.0,
-  "h": 60,
-  "w": 38
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/luxun": {
-  "cx": 0.5,
-  "h": 60,
-  "w": 47
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/machao": {
-  "cx": -4.5,
-  "h": 56,
-  "w": 55
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/madai": {
-  "cx": 0.0,
-  "h": 57,
-  "w": 42
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/mateng": {
-  "cx": -1.5,
-  "h": 55,
-  "w": 43
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/pangde": {
-  "cx": 0.5,
-  "h": 57,
-  "w": 41
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/pangtong": {
-  "cx": 0.0,
-  "h": 57,
-  "w": 30
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/simayi": {
-  "cx": -1.0,
-  "h": 56,
-  "w": 38
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/sunce": {
-  "cx": 3.0,
-  "h": 59,
-  "w": 58
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/sunjian": {
-  "cx": 0.0,
-  "h": 55,
-  "w": 42
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/sunquan": {
-  "cx": 0.0,
-  "h": 63,
-  "w": 60
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/sunshangxiang": {
-  "cx": 2.0,
-  "h": 59,
-  "w": 40
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/taishici": {
-  "cx": 2.0,
-  "h": 57,
-  "w": 36
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/weiyan": {
-  "cx": 6.5,
-  "h": 56,
-  "w": 51
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/wenchou": {
-  "cx": 4.5,
-  "h": 56,
-  "w": 51
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/xiahoudun": {
-  "cx": 1.0,
-  "h": 58,
-  "w": 40
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/xiahouyuan": {
-  "cx": 0.5,
-  "h": 58,
-  "w": 39
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/xiangyu": {
-  "cx": 3.5,
-  "h": 58,
-  "w": 57
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/xuchu": {
-  "cx": 0.5,
-  "h": 57,
-  "w": 51
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/xuhuang": {
-  "cx": -0.5,
-  "h": 63,
-  "w": 49
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/xunyu": {
-  "cx": -0.5,
-  "h": 56,
-  "w": 31
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/yanliang": {
-  "cx": 0.0,
-  "h": 56,
-  "w": 38
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/yanyan": {
-  "cx": 4.0,
-  "h": 60,
-  "w": 42
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/yisunsin": {
-  "cx": 3.5,
-  "h": 61,
-  "w": 57
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/zhangfei": {
-  "cx": 3.5,
-  "h": 57,
-  "w": 57
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/zhanghe": {
-  "cx": 0.0,
-  "h": 58,
-  "w": 40
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/zhangliao": {
-  "cx": -1.0,
-  "h": 60,
-  "w": 52
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/zhangren": {
-  "cx": 1.0,
-  "h": 61,
-  "w": 38
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/zhangxiu": {
-  "cx": 0.5,
-  "h": 58,
-  "w": 39
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/zhaoyun": {
-  "cx": -3.5,
-  "h": 56,
-  "w": 53
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/zhoutai": {
-  "cx": 1.0,
-  "h": 57,
-  "w": 34
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/zhouyu": {
-  "cx": 2.5,
-  "h": 58,
-  "w": 49
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "generals/zhugeliang": {
-  "cx": -0.5,
-  "h": 56,
-  "w": 39
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "soldiers/bow_0": {
-  "cx": 4.0,
-  "h": 57,
-  "w": 40
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "soldiers/bow_1": {
-  "cx": 7.0,
-  "h": 60,
-  "w": 44
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "soldiers/bow_2": {
-  "cx": 4.0,
-  "h": 59,
-  "w": 42
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "soldiers/cavalry_0": {
-  "cx": -0.5,
-  "h": 58,
-  "w": 49
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "soldiers/cavalry_1": {
-  "cx": 0.5,
-  "h": 56,
-  "w": 47
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "soldiers/cavalry_2": {
-  "cx": 2.0,
-  "h": 56,
-  "w": 52
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "soldiers/spear_0": {
-  "cx": 5.0,
-  "h": 57,
-  "w": 54
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "soldiers/spear_1": {
-  "cx": 5.0,
-  "h": 56,
-  "w": 54
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "soldiers/spear_2": {
-  "cx": 0.5,
-  "h": 58,
-  "w": 33
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "soldiers/strategist_0": {
-  "cx": 2.0,
-  "h": 56,
-  "w": 28
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "soldiers/strategist_1": {
-  "cx": 0.5,
-  "h": 56,
-  "w": 31
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "soldiers/strategist_2": {
-  "cx": 2.5,
-  "h": 56,
-  "w": 25
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "soldiers/sword_0": {
-  "cx": -4.5,
-  "h": 60,
-  "w": 51
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "soldiers/sword_1": {
-  "cx": 1.5,
-  "h": 57,
-  "w": 49
+  "cx": 0,
+  "h": 104,
+  "w": 192
  },
  "soldiers/sword_2": {
-  "cx": -4.0,
-  "h": 60,
-  "w": 50
+  "cx": 0,
+  "h": 104,
+  "w": 192
  }
 }

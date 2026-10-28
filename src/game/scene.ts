@@ -1,5 +1,6 @@
 // Phaser renderer + map input. Reads sim state, sends commands; never mutates the sim.
 
+import { RES } from './res';
 import spriteMetrics from '../../art/sprites/metrics.json';
 import Phaser from 'phaser';
 import { CastleBar } from './castlebar';
@@ -64,7 +65,8 @@ const STAND_IN: Record<string, { frame: (f: string) => string; tint: number }> =
 const WALK_MS = 110; // a boss with walk frames (<frame>_0 .. _3: 진시황's horses and wheels) changes frame this often
 
 // on-screen scale of the 48 px enemy sprites (bosses: 96 px) by tier: a bit smaller than our units; bosses ~1.9x
-const ENEMY_SCALE: Record<string, number> = { normal: 0.78, rare: 0.82, elite: 0.86, legend: 0.94, boss: 0.74 };
+// the enemy atlas is 2x (art/enemies/build_enemies.py: enemies 96 px, bosses 192 px): half of the 1x factors
+const ENEMY_SCALE: Record<string, number> = { normal: 0.39, rare: 0.41, elite: 0.43, legend: 0.47, boss: 0.37 };
 // enemy base ring: red family = enemy; tier by shade (legend gold, boss crimson)
 const ENEMY_RING: Record<string, number> = { normal: 0xd32f2f, rare: 0xff8f00, elite: 0xab47bc, legend: 0xffd54f, boss: 0xb71c1c };
 
@@ -109,8 +111,7 @@ const CENTER_ZONE = 100; // spotAt(): zone id for the shared center cells (4-pla
 const MAX_FLOATS = 40; // floating damage numbers on screen at once
 const CHIBI_FLAMES = 100; // 적벽대화: flame sprites per wave over the whole map (the vfx pool holds 160)
 // unit sprites (64 px canvas, figure 50-52 px) are drawn so the figure fills ~85% of the cell height
-const UNIT_FILL = 0.85;
-const FIGURE_PX = 52; // head top -> feet in the 64 px sprite
+const UNIT_FILL = 0.9; // character height (head -> feet) / cell height, the same for every unit
 const PULSE_UP = 60; // attack pulse: 1.0 -> 1.10 in 60 ms, back in 120 ms (ease-out), anchored bottom-center
 const PULSE_DOWN = 120;
 const PULSE_PEAK = 1.1;
@@ -365,8 +366,16 @@ export class GameScene extends Phaser.Scene {
     this.castleBar = undefined;
     this.camView = '';
     this.pan = null;
-    this.cameras.main.setZoom(1).setScroll(0, 0).removeBounds();
-    for (const def of this.hasSprite) this.textures.get(spriteKey(def)).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    this.cameras.main.setZoom(RES).centerOn(CANVAS_W / 2, CANVAS_H / 2).removeBounds(); // RES: src/game/res.ts
+    const onRes = () => {
+      this.cameras.main.setSize(this.scale.width, this.scale.height);
+      if (MODE4) this.camView = ''; // frameCamera fits it again
+      else this.cameras.main.setZoom(RES).centerOn(CANVAS_W / 2, CANVAS_H / 2);
+    };
+    onRes();
+    this.game.events.on('renderres', onRes);
+    this.events.once('shutdown', () => this.game.events.off('renderres', onRes));
+    for (const def of this.hasSprite) this.textures.get(spriteKey(def)).setFilter(Phaser.Textures.FilterMode.LINEAR); // 2x art, drawn smaller
     this.art = MODE4
       ? new MapArt4(this, MAP4, { T, M: MARGIN.left, W: WORLD_W, H: WORLD_H, px, py, barY, sea: 40 * T })
       : new MapArt(this, { T, px, py, barY: BAR_Y, margin: MARGIN });
@@ -576,7 +585,7 @@ ${procCritLine(this.client.sim, u, false)}` : '') +
   private onMove(p: Phaser.Input.Pointer) {
     const pan = this.pan;
     if (pan && !this.press && p.isDown) {
-      if (!pan.on && Math.hypot(p.x - pan.x, p.y - pan.y) > DRAG_PX) {
+      if (!pan.on && Math.hypot(p.x - pan.x, p.y - pan.y) > DRAG_PX * RES) {
         pan.on = true;
         this.input.setDefaultCursor('grabbing');
       }
@@ -587,7 +596,7 @@ ${procCritLine(this.client.sim, u, false)}` : '') +
       return;
     }
     if (!this.press || !p.isDown) return;
-    if (!this.press.dragging && Math.hypot(p.x - this.press.x, p.y - this.press.y) > DRAG_PX) {
+    if (!this.press.dragging && Math.hypot(p.x - this.press.x, p.y - this.press.y) > DRAG_PX * RES) {
       this.press.dragging = true;
       this.client.selected = this.press.unit;
     }
@@ -1142,7 +1151,7 @@ ${procCritLine(this.client.sim, u, false)}` : '') +
   frameCamera() {
     if (!MODE4) return;
     const c = this.client;
-    const key = `${c.view4All ? 'all' : c.team}`;
+    const key = `${c.view4All ? 'all' : c.team}@${RES}`;
     if (key === this.camView) return;
     this.camView = key;
     const cam = this.cameras.main;
@@ -1163,7 +1172,7 @@ ${procCritLine(this.client.sim, u, false)}` : '') +
     // the free space: under the top bar, left of the right-hand panels (236 wide), above the bottom-left unit card
     const room = c.view4All ? { x: 8, y: 44, w: 940, h: 440 } : { x: MX, y: MY, w: GEO.width * T, h: BAR_Y + T - MY };
     const zoom = Math.min(room.w / box.w, room.h / box.h);
-    cam.setZoom(zoom);
+    cam.setZoom(zoom * RES);
     cam.centerOn(box.x + box.w / 2 + (CANVAS_W / 2 - (room.x + room.w / 2)) / zoom, box.y + box.h / 2 + (CANVAS_H / 2 - (room.y + room.h / 2)) / zoom);
   }
 
@@ -1317,13 +1326,10 @@ ${procCritLine(this.client.sim, u, false)}` : '') +
           if (GLOW_STRENGTH[tier] && img.preFX) img.preFX.addGlow(tc, GLOW_STRENGTH[tier], 0, false, 0.1, GLOW_PAD);
           this.unitSprite.set(u.id, img);
         }
-        // one scale for every unit (faces match): the figure fills ~85% of the cell; only a sprite whose old 64 px
-        // drawing would leave the cell at the attack-pulse peak (wide weapons, horses) is scaled down to fit. The
-        // sprites are uncropped now (hats, plumes, blades past the old frame may leave the cell); size and place
-        // come from the old frame's box (SPRITE_METRICS), so bodies keep their size and spot.
+        // every character (head -> feet; riders: rider + horse) is UNIT_FILL of the cell high, one scale in x and y;
+        // weapons, capes and tails may stick out of the cell rather than the figure shrinking (SPRITE_METRICS.h)
         const mt = this.metric.get(img.texture.key) ?? this.oldBox(img.texture.key);
-        const inner = T - 4;
-        const k = Math.min((UNIT_FILL * T) / FIGURE_PX, inner / (mt.w * PULSE_PEAK), (inner - 2) / (mt.h * PULSE_PEAK));
+        const k = (UNIT_FILL * T) / mt.h; // mt.h: the character's height in sprite px (art/units/build_gpt_sprites.py)
         const p = this.pulse(u.id, now);
         // anchor: the feet (sprite bottom, the pulse grows from there) under the old box's center
         // facing: a flipped sprite mirrors the drawing, so the anchor offset flips with it (ring, marks, name stay)

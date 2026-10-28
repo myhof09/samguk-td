@@ -3,7 +3,8 @@ enemy id: the same cutter as the generals (art/units/cut_gpt_sheets.py: BiRefNet
 character, reading order). Each faction row is sword -> spear -> cavalry -> bow -> strategist; one picture serves both
 armor kinds (<id>_s and <id>_a: the game tells the tiers apart by tints and outlines). 진시황 (boss_80) is not on a sheet.
     python cut_gpt_enemies.py      (ComfyUI running)
-Writes raw/<fac>_<cat>_gpt.png / raw/boss_<r>_gpt.png (cutout on white, square) + their mask caches, and picks.json.
+Writes raw/<id>_cut.png (transparent, the sheet's resolution: build_enemies.py builds from it), raw/<id>_gpt.png
+(cutout on white, square) + their mask caches, and picks.json.
 """
 import json, os, sys
 import numpy as np
@@ -35,6 +36,7 @@ def main():
         rgb = np.asarray(Image.open(path).convert("RGB"))
         for uid, (y0, y1, x0, x1, cm) in zip(ids, characters(sheet_mask(path), len(ids))):
             cut = np.dstack([rgb, cm.astype(np.uint8) * 255])[y0:y1 + 1, x0:x1 + 1]
+            Image.fromarray(cut, "RGBA").save(os.path.join(RAW, f"{uid}_cut.png"))  # transparent, sheet resolution
             s = int(max(cut.shape[:2]) * 1.15)
             sq = Image.new("RGB", (s, s), (255, 255, 255))
             mk = Image.new("L", (s, s), 0)

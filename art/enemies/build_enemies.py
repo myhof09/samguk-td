@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-sys.path.insert(0, os.path.join(os.path.dirname(HERE), "units"))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "units"))  # build_units, build_gpt_sprites
 sys.path.insert(0, HERE)
 from build_units import cutout, dark_eyes, downscale, stray  # noqa: E402
 from gen_enemies import BOSSES, CATS, FACTIONS, ids, mounted  # noqa: E402
@@ -51,31 +51,15 @@ def build(uid, pick):
 
 
 def build_gpt(uid, pick):
-    """The user's GPT cutouts (cut_gpt_enemies.py): body height (rows at least a quarter as wide as the widest, so a
-    raised spear or a plume does not count) -> the same target rows as before, feet on the same row above the canvas
-    bottom, body centered; the frame grows past the canvas (wider / taller, bottom-centered) where a weapon or a mount
-    reaches further, so nothing is cut."""
+    """The user's GPT cutouts (raw/<id>_cut.png, cut_gpt_enemies.py) at 2x (enemies 96 px, bosses 192 px): every
+    character the same height (head -> feet; riders: rider + mount), one scale in x and y (Lanczos), weapons and
+    mounts may widen the frame (art/units/build_gpt_sprites.py)."""
+    import build_gpt_sprites as G
+    base = uid[: uid.rfind("_")] if not uid.startswith("boss_") else uid
+    path = os.path.join(RAW, f"{base}_cut.png")
     boss = uid.startswith("boss_")
-    n, feet = (BN, BFEET) if boss else (N, FEET)
-    cav = "_cavalry_" in uid or uid in ("boss_50", "boss_60") or mounted(uid)
-    target = (78 if cav else 84) if boss else (38 if cav else 40)
-    rgb, m = cutout(os.path.join(RAW, pick["file"]), pick)
-    w = m.sum(axis=1)
-    body = np.where(w >= w.max() * 0.25)[0]
-    bot = np.where(m.any(axis=1))[0].max()
-    s = (bot + 1 - body.min()) / target * pick.get("sk", 1.0)
-    hc = float(np.median(np.where(m[body.min():bot + 1])[1]))
-    S = 3 * n  # a big square work canvas: feet (bottom margin as before) and body center at its middle column
-    fy = S - (n - feet)
-    import build_units as B
-    B.N = S
-    a = stray(downscale(rgb, m, s, bot + 1 - (fy + 1) * s, hc - (S / 2) * s))
-    B.N = 64
-    op = a[..., 3] > 0
-    ys, xs = np.where(op)
-    half = max(n // 2, int(max(S / 2 - xs.min(), xs.max() + 1 - S / 2)) + 1)
-    h = max(n, S - ys.min() + 1)
-    return a[S - h:, S // 2 - half:S // 2 + half].copy()
+    ch = 168 if boss else 80  # 2x the old 84 / 40
+    return np.asarray(G.sprite(path, ch=ch, base=2 * (BN if boss else N), feet_rows=8 if boss else 6)).copy()
 
 
 def clay(a, name):
@@ -118,7 +102,7 @@ def clay(a, name):
     return out
 
 
-def pack(frames, width=1024):
+def pack(frames, width=2048):
     items = sorted(frames.items(), key=lambda kv: -kv[1].shape[0])
     x = y = shelf = 0
     pos = {}
@@ -186,7 +170,10 @@ def main():
         for k, v in json.load(open(os.path.join(ROOT, "art", "enemies_atlas.json")))["frames"].items():
             f = v["frame"]
             if add or k.startswith("boss_80"):
-                frames[k] = at[f["y"]:f["y"] + f["h"], f["x"]:f["x"] + f["w"]].copy()
+                fr = at[f["y"]:f["y"] + f["h"], f["x"]:f["x"] + f["w"]].copy()
+                if keep and k.startswith("boss_80") and fr.shape[1] < 200:  # 진시황 (1x art): 2x like the rest
+                    fr = np.asarray(Image.fromarray(fr, "RGBA").resize((fr.shape[1] * 2, fr.shape[0] * 2), Image.NEAREST)).copy()
+                frames[k] = fr
     for uid in ids():
         if uid in frames or (keep and uid == "boss_80"):
             continue
