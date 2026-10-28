@@ -472,9 +472,11 @@ export function duoHpMult(round: number): number {
   return k;
 }
 
-/** Speed factor of a round's enemies in a game (2-player games: x BALANCE.duo.speedMult from duo.speedFrom). */
+/** Speed factor of a round's enemies in a game (2-player games: x BALANCE.duo.speedMult from duo.speedFrom; the
+ *  4-player map: x coop4.speedMult every round). */
 export function gamePace(s: { mode?: 4 }, round: number): number {
   const k = roundPace(round);
+  if (s.mode === 4) return k * BALANCE.coop4.speedMult;
   return s.mode !== 4 && round >= BALANCE.duo.speedFrom ? k * BALANCE.duo.speedMult : k;
 }
 

@@ -38,12 +38,12 @@ describe('2인용 rules', () => {
     expect([1, 20, 21, 40, 41, 60, 61, 70].map(duoHpMult)).toEqual([1, 1, 1.5, 1.5, 2, 2, 2.5, 2.5]);
   });
 
-  it('speed: 2-player x1.1 from 51 on top of the round pace; 4-player the plain pace', () => {
+  it('speed: 2-player x1.1 from 51 on top of the round pace; 4-player x coop4.speedMult every round', () => {
     const two = createSim(1);
     const four = createSim(1, 4);
-    for (const r of [40, 50, 51, 60, 61, 70]) {
+    for (const r of [1, 40, 50, 51, 60, 61, 70]) {
       expect(gamePace(two, r)).toBeCloseTo(roundPace(r) * (r >= 51 ? BALANCE.duo.speedMult : 1), 9);
-      expect(gamePace(four, r)).toBe(roundPace(r));
+      expect(gamePace(four, r)).toBeCloseTo(roundPace(r) * BALANCE.coop4.speedMult, 9);
     }
   });
 
