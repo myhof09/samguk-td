@@ -69,8 +69,11 @@ const APAC = { locationHint: 'apac' } as const;
 const LOBBY_NAME = 'main-apac';
 const OLD_LOBBY_NAME = 'main';
 const lobbyOf = (env: Env) => env.LOBBY.get(env.LOBBY.idFromName(LOBBY_NAME), APAC);
-// 방 1 keeps the original object name, 방 2-4 are more objects of the same class (made on demand: src/net/rooms.ts)
-const roomOf = (env: Env, no: number) => env.ROOM.get(env.ROOM.idFromName(no > 1 ? `${ROOM_CODE}-${no}-apac` : `${ROOM_CODE}-apac`), APAC);
+// 방 1-4: objects of the same class (made on demand: src/net/rooms.ts). An object is placed for good near its first
+// request (within the hint's region): every request must come through the site's /api (Seoul edge), never the
+// workers.dev host (served from LAX: 방 3 / 방 4 landed in Osaka / Singapore that way, so they have new names).
+const ROOM_NAMES = ['', `${ROOM_CODE}-apac`, `${ROOM_CODE}-2-apac`, `${ROOM_CODE}-3-seoul`, `${ROOM_CODE}-4-seoul`];
+const roomOf = (env: Env, no: number) => env.ROOM.get(env.ROOM.idFromName(ROOM_NAMES[no] ?? ROOM_NAMES[1]), APAC);
 const roomParam = (v: string | null) => {
   const n = Number(v);
   return Number.isInteger(n) && n >= 1 && n <= MAX_ROOMS ? n : 1;

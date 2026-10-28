@@ -4,7 +4,8 @@
 import { execSync, spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 
-const ROOM = 'wss://samguk-td-room.samguk-td.workers.dev/lobby';
+// through the site's /api (Seoul edge): a request via workers.dev (LAX) could create a room object far away
+const ROOM = 'wss://samguk-td.pages.dev/api/lobby';
 const force = process.argv.includes('--force');
 
 /** Every room's status from the lobby feed (push socket: the first message is the status). */
@@ -34,7 +35,7 @@ async function roomsDirect() {
   const out = [];
   for (const n of [1, 2, 3, 4]) { // 방 1-4 (rooms on demand)
     try {
-      const r = await fetch(`https://samguk-td-room.samguk-td.workers.dev/room?where=1&room=${n}`);
+      const r = await fetch(`https://samguk-td.pages.dev/api/room?where=1&room=${n}`);
       const j = await r.json();
       if (typeof j.started === 'boolean') out.push({ room: n, playing: j.started, seated: j.seated ?? 0, spectators: Math.max(0, (j.sockets ?? 0) - (j.seated ?? 0)) });
     } catch {

@@ -261,7 +261,9 @@ restarting): retry.
   the Lobby DO takes the lowest free number (방 1-4) and the maker enters and sits in seat 1 (host). With 4 rooms:
   "방이 모두 만들어졌습니다. 빈 방이 생기면 다시 시도해 주세요." and nothing is made. The host can still switch 2인용 / 4인용
   before a game (4 → 2: seats 3-4 become spectators).
-- Room N = Durable Object `MAIN-apac` (방 1) / `MAIN-N-apac`. A room asks the Lobby on each connect (`admit`: patch
+- Room N = Durable Object `MAIN-apac` (방 1), `MAIN-2-apac`, `MAIN-3-seoul`, `MAIN-4-seoul`. An object stays where its
+  first request created it (inside the `apac` hint): every request must come through the site's `/api` (Seoul edge);
+  the deploy check once asked 방 3 / 방 4 via workers.dev (LAX) and they landed in Osaka / Singapore, hence the new names. A room asks the Lobby on each connect (`admit`: patch
   notice + whether it exists + its mode, one RPC as before); a closed room refuses newcomers (`err gone`), a running game
   keeps its room.
 - Registry: one storage key per room (`room:N`), written on create / close and when its stored status changes (seats,

@@ -1,7 +1,7 @@
 // Round trips from this machine to the room server: the Cloudflare edge it reaches (colo), where the room objects run,
 // and warm request times (keep-alive): edge only (cdn-cgi/trace) and edge -> Worker -> Lobby object (/hof).
 //   node scripts/rtt.mjs [https base, default the live Worker]
-const base = process.argv[2] ?? 'https://samguk-td-room.samguk-td.workers.dev';
+const base = process.argv[2] ?? 'https://samguk-td.pages.dev/api'; // the Seoul edge (workers.dev goes through LAX)
 const origin = new URL(base).origin;
 const ms = async (url, n = 12) => {
   const t = [];
