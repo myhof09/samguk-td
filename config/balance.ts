@@ -68,9 +68,9 @@ export const BALANCE = {
     // past 고대 counts as 고대
     tierGainByTier: [
       [0, 90, 9, 1],
-      [10, 80, 9, 1],
-      [20, 70, 9, 1],
-    ] as number[][],
+      [0, 90, 9, 1],
+      [0, 90, 9, 1],
+    ] as number[][], // (2026-10-28: no "same tier" result any more; that share moved to +1)
     keepCategory: true, // false = result category fully random
     // any 3 units of the SAME TIER merge, soldiers and generals, whatever their category; the result's category is
     // the most common one among the 3 (all different: one of them, a seeded roll). 합성 panel row: every set of one

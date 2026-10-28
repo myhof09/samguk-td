@@ -103,10 +103,10 @@ describe('merge odds', () => {
   it('result tier odds per material tier (capped at 고대)', () => {
     const pc = (t: number) => mergeOdds(t).map((p) => Math.round(p * 100));
     expect(pc(0)).toEqual([0, 90, 9, 1, 0, 0]);
-    expect(pc(1)).toEqual([0, 10, 80, 9, 1, 0]);
-    expect(pc(2)).toEqual([0, 0, 20, 70, 9, 1]);
-    expect(pc(3)).toEqual([0, 0, 0, 20, 70, 10]);
-    expect(pc(4)).toEqual([0, 0, 0, 0, 20, 80]);
+    expect(pc(1)).toEqual([0, 0, 90, 9, 1, 0]);
+    expect(pc(2)).toEqual([0, 0, 0, 90, 9, 1]);
+    expect(pc(3)).toEqual([0, 0, 0, 0, 90, 10]);
+    expect(pc(4)).toEqual([0, 0, 0, 0, 0, 100]); // never the same tier again
   });
 
   it('caps at ancient', () => {
