@@ -237,6 +237,70 @@ export function unitCardHtml(s: SimState, u: Unit, opt: { mergeable: number; loc
   );
 }
 
+/** A unit's numbers now: attack per hit, seconds per attack, crit chance (2x crits), DPS (skills' own procs aside). */
+function unitNumbers(s: SimState, u: Unit) {
+  const d = getDef(u.def);
+  const b = bonusParts(s, u);
+  const atk = unitAttack(s, u, d);
+  const secs = cooldownTicks(d) / TPS;
+  const crit = PROC_CRIT.includes(d.skill ?? '') ? 0 : Math.min(1, critBonus(s, u));
+  const dps = (atk * prod(b.atk) * prod(b.speed) * (1 + crit * (BALANCE.synergy.critMult - 1))) / secs;
+  return { d, b, atk, secs, crit, dps };
+}
+
+/** One short skill line: the text without its parenthetical notes (their numbers are in the live rows). */
+export function shortSkill(desc: string): string {
+  return desc.replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+}
+
+const tipRow = (label: string, value: string, cls = '') => `<div class="tiprow ${cls}"><i>${label}</i><b>${value}</b></div>`;
+
+/** Hover tooltip of a unit (general or soldier, board or barracks): header, skill in one line, live numbers. */
+export function unitTipHtml(s: SimState, u: Unit): string {
+  const { d, b, atk, secs, crit, dps } = unitNumbers(s, u);
+  const info = d.skill ? GENERAL_INFO[d.name] : undefined;
+  const sk = info ? splitSkill(info.skill) : null;
+  const pct = (v: number) => Math.round(v * 100);
+  const rows: string[] = [tipRow('공격력', fmtDmg(Math.round(atk)) + bonus(b.atk)), tipRow('공격 속도', `${secs.toFixed(2)}초` + bonus(b.speed))];
+  if (PROC_CRIT.includes(d.skill ?? '')) {
+    const p = procCritParts(s, u);
+    rows.push(tipRow('현재 치명타 확률', `${+(p.base * 100).toFixed(1)}%${p.bonus.length ? ` <em class="pbon">+${+((p.total - p.base) * 100).toFixed(1)}%</em>` : ''}`));
+  } else if (crit > 0) rows.push(tipRow('치명타 확률', `${pct(crit)}%`));
+  rows.push(tipRow('초당 피해', fmtDmg(Math.round(dps)), 'dps'));
+  const ev: string[] = [];
+  if (oathOn(s, u)) ev.push(`❀ 도원결의 공격력 +${pct(BALANCE.oath.atk)}%`);
+  if (guardOn(s, u)) ev.push(`⚔ 악래와 호치 공격 속도 +${pct(BALANCE.guard.speed)}%`);
+  if (tigerOn(s, u)) ev.push(`🐯 강동의 호랑이 치명타 +${pct(BALANCE.tiger.crit)}%`);
+  if (fiveOn(s, u)) ev.push(`五 오호대장군 ${fiveBuffText(d.skill ?? '')}`);
+  return (
+    `<div class="tiphead"><b class="tname tier-${d.tier}">${esc(d.name)}</b><span class="ttier tier-${d.tier}">${tierMark(d.tier)} ${TIER_KO[d.tier]}</span></div>` +
+    `<div class="tiptags">${catSpan(d.category)}${d.faction ? flagHtml(d.faction) : ''}<span>${BALANCE.units.byCategory[d.category].melee ? '근접' : '원거리'}</span></div>` +
+    (sk ? `<div class="tipskill"><b>${esc(sk.name)}</b>${sk.when ? `<small>${esc(sk.when)}</small>` : ''}<p>${esc(shortSkill(sk.desc))}</p></div>` : '') +
+    `<div class="tiprows">${rows.join('')}</div>` +
+    (ev.length ? `<div class="tipev">${ev.map((e) => `<span>${e}</span>`).join('')}</div>` : '')
+  );
+}
+
+const ENEMY_TIER_KO: Record<string, string> = { normal: '일반', rare: '희귀', elite: '정예', legend: '전설', boss: '보스' };
+
+/** Hover tooltip of an enemy or a boss: name, tier, category; HP, speed, castle damage; the category that beats it. */
+export function enemyTipHtml(e: { tier: string; category: Category; faction: number; hp: number; maxHp: number }, name: string, speed: number): string {
+  const beat = CATEGORIES.find((c) => counterLine(c).good === e.category)!;
+  const pct = Math.round((BALANCE.counter[1] - 1) * 100);
+  const hpPct = Math.max(0, Math.min(1, e.hp / e.maxHp));
+  return (
+    `<div class="tiphead"><b class="tname etier-${e.tier}">${esc(name)}</b><span class="ttier etier-${e.tier}">${ENEMY_TIER_KO[e.tier] ?? ''}</span></div>` +
+    `<div class="tiptags">${catSpan(e.category)}<span>${esc(BALANCE.factions[e.faction % BALANCE.factions.length])}</span></div>` +
+    `<div class="tiphp"><span style="width:${(hpPct * 100).toFixed(1)}%"></span></div>` +
+    `<div class="tiprows">` +
+    tipRow('체력', `${fmtDmg(Math.ceil(e.hp))} / ${fmtDmg(Math.ceil(e.maxHp))}`) +
+    tipRow('이동 속도', `${speed.toFixed(2)}칸/초`) +
+    tipRow('성 피해', `${BALANCE.castle.damageByEnemyTier[e.tier as keyof typeof BALANCE.castle.damageByEnemyTier] ?? 1}`) +
+    tipRow('강한 병종', `${catSpan(beat)} <em class="pbon">+${pct}%</em>`) +
+    `</div>`
+  );
+}
+
 // ---------------------------------------------------------------- portrait (canvas, redrawn only when the def changes)
 const images = new Map<string, HTMLImageElement>();
 function image(url: string, then: () => void): HTMLImageElement | null {

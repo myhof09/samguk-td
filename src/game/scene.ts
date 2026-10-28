@@ -38,7 +38,7 @@ import {
   type Unit,
 } from '../sim';
 import type { Client } from './client';
-import { fiveBuffText, procCritLine } from './unitcard';
+import { enemyTipHtml, unitTipHtml } from './unitcard';
 import { KINGDOM, kingdomColor } from './kingdoms';
 import { MapArt, PX_OVAL } from './mapart';
 import { MapArt4, preloadArt4, TEAM4 } from '../map4/art4';
@@ -292,7 +292,13 @@ export class GameScene extends Phaser.Scene {
   private starText = new Map<number, Phaser.GameObjects.Text>();
   private nameText = new Map<number, Phaser.GameObjects.Text>(); // generals' name labels
   private kingdomText = new Map<number, Phaser.GameObjects.Text>(); // generals' kingdom mark (촉 in a circle)
-  private tip?: Phaser.GameObjects.Container; // hover tooltip for generals
+  private tipEl?: HTMLDivElement; // hover tooltip for generals (DOM)
+  private tipHtml = '';
+  private mouseX = 0;
+  private mouseY = 0;
+  private pressAt = 0; // touch: when the finger went down (0 = none / moved)
+  private pressX = 0;
+  private pressY = 0;
   private resistShown = new Map<number, number>(); // boss id -> time the next "보스 저항" may show
   private unitOvals = new Map<number, [Phaser.GameObjects.Image, Phaser.GameObjects.Image]>(); // shadow, tier base
   private coinFloat: ({ t: Phaser.GameObjects.Text; sum: number; born: number } | null)[] = [null, null];
@@ -358,7 +364,9 @@ export class GameScene extends Phaser.Scene {
     this.starText = new Map();
     this.nameText = new Map();
     this.kingdomText = new Map();
-    this.tip = undefined;
+    this.tipEl?.remove();
+    this.tipEl = undefined;
+    this.tipHtml = '';
     this.resistShown = new Map();
     this.unitOvals = new Map();
     this.coinFloat = [null, null];
@@ -490,45 +498,75 @@ export class GameScene extends Phaser.Scene {
     return this.slotPos(u.team, u.slot);
   }
 
-  /** Hover tooltip for a general on the board or in the barracks: name, tier, category, skill line. */
+  /**
+   * Hover tooltip (DOM, crisp at any scale) for a unit (board or barracks) or an enemy / boss under the mouse; on a
+   * touch screen a long press (held still) shows it until the finger lifts. Flips at the window's edges.
+   */
   private hoverTip(dragging: unknown) {
     const ptr = this.input.activePointer;
-    const sp = dragging || ptr.isDown ? null : this.spotAt(ptr.worldX, ptr.worldY);
-    const u = sp ? this.unitAtSpot(sp) : undefined;
-    const def = u ? getDef(u.def) : undefined;
-    const info = def && def.tier >= 3 ? GENERAL_INFO[def.name] : undefined;
-    if (!def || !info) {
-      this.tip?.setVisible(false);
+    if (!this.tipEl) {
+      this.tipEl = document.createElement('div');
+      this.tipEl.className = 'unittip';
+      document.body.append(this.tipEl);
+      const move = (e: PointerEvent) => {
+        this.mouseX = e.clientX;
+        this.mouseY = e.clientY;
+        if (this.pressAt && Math.hypot(e.clientX - this.pressX, e.clientY - this.pressY) > 10) this.pressAt = 0; // moved: no long press
+      };
+      const down = (e: PointerEvent) => ((this.pressAt = e.pointerType === 'mouse' ? 0 : performance.now()), (this.pressX = e.clientX), (this.pressY = e.clientY), move(e));
+      const up = () => (this.pressAt = 0);
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerdown', down);
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);
+      this.events.once('shutdown', () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerdown', down);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+        this.tipEl?.remove();
+        this.tipEl = undefined;
+      });
+    }
+    const touch = this.pressAt > 0 && performance.now() - this.pressAt > 450;
+    const show = !dragging && (touch || (!ptr.isDown && !this.pressAt));
+    let html = '';
+    let cls = 'unittip';
+    if (show) {
+      const sp = this.spotAt(ptr.worldX, ptr.worldY);
+      const u = sp ? this.unitAtSpot(sp) : undefined;
+      if (u) {
+        html = unitTipHtml(this.client.sim, u);
+        cls += ` ptier-${getDef(u.def).tier}`;
+      } else {
+        // the nearest enemy within ~half a tile of the pointer (bosses: a tile)
+        let best: Enemy | undefined;
+        let bd = Infinity;
+        for (const e of this.client.sim.enemies) {
+          const p = enemyPos(e);
+          const d = Math.hypot(px(p.x) - ptr.worldX, py(p.y) - 10 - ptr.worldY);
+          if (d < (e.tier === 'boss' ? T : T * 0.5) && d < bd) ((best = e), (bd = d));
+        }
+        if (best) {
+          const bossRound = Math.min(BALANCE.rounds.total, Math.max(10, Math.round(this.client.sim.round / 10) * 10));
+          const name = best.tier === 'boss' ? (BOSS_NAME[bossRound] ?? '보스') : `${BALANCE.factions[best.faction % BALANCE.factions.length]} ${CATEGORY_KO[best.category]}병`;
+          html = enemyTipHtml(best, name, enemySpeed(best));
+          cls += ` etip etier-${best.tier}`;
+        }
+      }
+    }
+    if (!html) {
+      this.tipEl.style.display = 'none';
       return;
     }
-    if (!this.tip) {
-      const bg = this.add.graphics();
-      const head = this.add.text(8, 6, '', { fontSize: '12px', fontStyle: 'bold', color: '#fff', resolution: textRes() });
-      const body = this.add.text(8, 24, '', { fontSize: '11px', color: '#e0e0e0', wordWrap: { width: 230 }, resolution: textRes() });
-      this.tip = this.add.container(0, 0, [bg, head, body]).setDepth(50);
-    }
-    const [bg, head, body] = this.tip.list as [Phaser.GameObjects.Graphics, Phaser.GameObjects.Text, Phaser.GameObjects.Text];
-    head.setText(`${def.name} · ${TIER_KO[def.tier]} · ${CATEGORY_KO[def.category]}${def.faction ? ` · ${def.faction} 진영` : ''}`).setColor(NAME_COLOR[def.tier]);
-    body.setText(
-      info.skill +
-        (u && procCritLine(this.client.sim, u, false) ? `
-${procCritLine(this.client.sim, u, false)}` : '') +
-        (u && oathOn(this.client.sim, u) ? `
-❀ 도원결의: 유비·관우·장비가 한 필드에 모여 공격력 +${Math.round(BALANCE.oath.atk * 100)}%` : '') +
-        (u && guardOn(this.client.sim, u) ? `
-⚔ 악래와 호치: 조조·전위·허저가 한 필드에 모여 공격 속도 +${Math.round(BALANCE.guard.speed * 100)}%` : '') +
-        (u && tigerOn(this.client.sim, u) ? `
-🐯 강동의 호랑이: 손견·손책·손권이 한 필드에 모여 치명타 확률 +${Math.round(BALANCE.tiger.crit * 100)}%` : '') +
-        (u && fiveOn(this.client.sim, u) ? `
-五 오호대장군: 다섯 장수가 한 필드에 모여 ${def.name} ${fiveBuffText(def.skill ?? '')}` : ''),
-    );
-    const w = Math.max(head.width, body.width) + 16;
-    const h = 24 + body.height + 8;
-    bg.clear().fillStyle(0x10161a, 0.92).fillRoundedRect(0, 0, w, h, 6).lineStyle(1, TIER_COLOR[def.tier], 0.9).strokeRoundedRect(0, 0, w, h, 6);
-    const view = this.cameras.main.worldView;
-    const x = Phaser.Math.Clamp(ptr.worldX + 14, view.x + 4, view.right - w - 4);
-    const y = ptr.worldY + 18 + h > view.bottom - 4 ? ptr.worldY - h - 10 : ptr.worldY + 18;
-    this.tip.setPosition(Math.round(x), Math.round(y)).setVisible(true);
+    if (html !== this.tipHtml) this.tipEl.innerHTML = this.tipHtml = html;
+    this.tipEl.className = cls;
+    this.tipEl.style.display = 'block';
+    const r = this.tipEl.getBoundingClientRect();
+    const gap = touch ? 36 : 16; // a finger covers the spot: further away
+    const x = this.mouseX + gap + r.width > window.innerWidth - 6 ? this.mouseX - gap - r.width : this.mouseX + gap;
+    const y = this.mouseY + gap + r.height > window.innerHeight - 6 ? this.mouseY - gap - r.height : this.mouseY + gap;
+    this.tipEl.style.transform = `translate(${Math.round(Math.max(6, x))}px, ${Math.round(Math.max(6, y))}px)`;
   }
 
   // ------------------------------------------------------------ input

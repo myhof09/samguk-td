@@ -3013,3 +3013,30 @@ html.tight #hud .mybar.upsopen .up .upby { font-size: 14px; }
 #hud .infocard.unitmode { grid-template-columns: 82px 1fr 126px; width: 620px; }
 .infocard.unitmode .uskill p { display: block; max-height: none; overflow: visible; white-space: normal; -webkit-line-clamp: unset; opacity: 1; }
 .infocard.unitmode .usyn, .infocard.unitmode .usyn.buffs { display: block; white-space: normal; overflow: visible; text-overflow: clip; opacity: 1; color: #4a3a26; }
+/* hover tooltip (unit / enemy / boss; src/game/unitcard.ts unitTipHtml, enemyTipHtml): the info card's skin -
+   hanji paper, a dark wood edge with a gold line, the tier color down the left; the UI font, crisp DOM text */
+.unittip { position: fixed; left: 0; top: 0; z-index: 60; display: none; pointer-events: none; width: max-content; max-width: 260px; padding: 7px 10px 8px 12px; border-radius: 8px; background: #efe4cb url('../art/ui/hanji.webp'); background-size: 128px; border: 2px solid #3a220e; box-shadow: inset 4px 0 0 var(--tc, #9e9e9e), inset 0 0 0 1px #fff4d8, 0 0 0 1px #c9a25a, 0 4px 14px rgba(0, 0, 0, 0.5); color: #2a1c10; font-family: var(--font-ui); font-size: 12.5px; line-height: 1.4; }
+.unittip.ptier-0 { --tc: #9e9e9e; } .unittip.ptier-1 { --tc: #43a047; } .unittip.ptier-2 { --tc: #1e88e5; } .unittip.ptier-3 { --tc: #8e24aa; } .unittip.ptier-4 { --tc: #f9a825; } .unittip.ptier-5 { --tc: #d81b9e; }
+.unittip.etier-normal { --tc: #d32f2f; } .unittip.etier-rare { --tc: #ff8f00; } .unittip.etier-elite { --tc: #ab47bc; } .unittip.etier-legend { --tc: #ffb300; } .unittip.etier-boss { --tc: #8e0000; }
+.unittip .tiphead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.unittip .tname { font-size: 16px; font-weight: 800; }
+.unittip .ttier { font-size: 12px; font-weight: 700; white-space: nowrap; }
+.unittip .tier-0 { color: #616161; } .unittip .tier-1 { color: #2e7d32; } .unittip .tier-2 { color: #1565c0; } .unittip .tier-3 { color: #7b1fa2; } .unittip .tier-4 { color: #a85c00; } .unittip .tier-5 { color: #ad1457; }
+.unittip .etier-normal { color: #b71c1c; } .unittip .etier-rare { color: #c56000; } .unittip .etier-elite { color: #7b1fa2; } .unittip .etier-legend { color: #a87400; } .unittip .etier-boss { color: #7a0000; }
+.unittip .tiptags { display: flex; align-items: center; gap: 6px; margin: 2px 0 5px; padding-bottom: 5px; border-bottom: 1px solid rgba(90, 60, 30, 0.25); font-size: 12px; color: #5a4630; white-space: nowrap; }
+.unittip .tiptags .cat { font-weight: 700; }
+.unittip .tipskill { margin-bottom: 5px; }
+.unittip .tipskill b { color: #6a120c; font-size: 13px; }
+.unittip .tipskill small { margin-left: 6px; font-size: 11px; color: #6b553b; }
+.unittip .tipskill p { margin: 1px 0 0; }
+.unittip .tiprows { display: flex; flex-direction: column; gap: 1px; }
+.unittip .tiprow { display: flex; justify-content: space-between; gap: 14px; padding: 0 3px; border-radius: 3px; }
+.unittip .tiprow:nth-child(odd) { background: rgba(120, 90, 50, 0.08); }
+.unittip .tiprow i { font-style: normal; color: #5a4630; }
+.unittip .tiprow b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.unittip .tiprow.dps { margin-top: 2px; background: rgba(163, 35, 26, 0.12); }
+.unittip .tiprow.dps b { color: #8e1a12; font-size: 14px; }
+.unittip .pbon { font-style: normal; font-weight: 700; color: #1e7a2c; }
+.unittip .tipev { display: flex; flex-direction: column; gap: 1px; margin-top: 5px; font-size: 11.5px; color: #b3261e; }
+.unittip .tiphp { height: 6px; margin: 0 0 5px; border-radius: 3px; background: #2a170a; overflow: hidden; }
+.unittip .tiphp span { display: block; height: 100%; background: linear-gradient(#ef5350, #b71c1c); }
