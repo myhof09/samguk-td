@@ -366,6 +366,8 @@ export class GameScene extends Phaser.Scene {
     this.badgeSeen = new Set();
     this.castleBar = undefined;
     this.camView = '';
+    this.zoneTag = undefined; // (the scene's objects are new after a restart)
+    this.zoneKey = '';
     this.pan = null;
     this.cameras.main.setZoom(RES).centerOn(CANVAS_W / 2, CANVAS_H / 2).removeBounds(); // RES: src/game/res.ts
     // canvas text at the screen's resolution (the camera zooms by RES): every text gets resolution textRes() unless set
@@ -457,14 +459,14 @@ export class GameScene extends Phaser.Scene {
   /** Barracks slots and labels (drawn over the map art or the placeholder shapes). */
   private drawBarracks() {
     const s = this.add.graphics();
-    for (const zone of ZONES) {
+    this.barLabels = ZONES.map((zone) =>
       this.add.text(px(G.zoneOffsetX[zone]) + 4, barY(zone) - 13, `${TEAM_NAMES[zone]} 병영`, {
         fontSize: '11px',
         color: '#eceff1',
         stroke: '#000',
         strokeThickness: 3,
-      });
-    }
+      }),
+    );
     for (const zone of ZONES) {
       for (let i = 0; i < BALANCE.team.barracksSlots; i++) {
         if (this.art.ready) continue; // the map art paints woven mats there
@@ -1151,6 +1153,45 @@ ${procCritLine(this.client.sim, u, false)}` : '') +
 
   /** 4-player map: the camera on my zone (its board, barracks and exit road), or the whole map (전체 보기). */
   private camView = '';
+  private barLabels: Phaser.GameObjects.Text[] = [];
+  private zoneKey = '';
+  private zoneFrom = -1e9;
+  private zoneTag?: Phaser.GameObjects.Text;
+
+  /**
+   * My zone: no lasting outline. At a game's start, a seat change and after a late join's catch-up, a soft glow over
+   * my loop with a small "내 진영" label for ~3 s (fading); my barracks label always reads "… 병영 (나)".
+   */
+  private myZone(g: Phaser.GameObjects.Graphics, now: number) {
+    const c = this.client;
+    const mine = c.spectating ? -1 : c.team;
+    const key = `${c.seed}|${mine}|${c.catchingUp ? 'catch' : 'live'}`;
+    if (key !== this.zoneKey) {
+      this.zoneKey = key;
+      if (mine >= 0 && !c.catchingUp) this.zoneFrom = now;
+      this.barLabels.forEach((t, i) => t.setText(`${TEAM_NAMES[ZONES[i]]} 병영${ZONES[i] === mine ? ' (나)' : ''}`));
+    }
+    const t = (now - this.zoneFrom) / 3000;
+    const a = t < 0 || t >= 1 || mine < 0 ? 0 : t < 0.15 ? t / 0.15 : t > 0.7 ? (1 - t) / 0.3 : 1;
+    this.zoneTag?.setVisible(a > 0);
+    if (!a) return;
+    const x = px(G.zoneOffsetX[mine]);
+    const y = py(G.zoneOffsetY?.[mine] ?? 0);
+    const w = (G.gridW + 2) * T;
+    const h = barY(mine) + T + 4 - y;
+    const pulse = 0.85 + 0.15 * Math.sin(now / 160);
+    for (let i = 0; i < 4; i++) {
+      g.lineStyle(12 - i * 3, 0xffe28a, 0.16 * a * pulse * (i + 1));
+      g.strokeRoundedRect(x - 6 + i * 2, y - 6 + i * 2, w + 12 - i * 4, h + 12 - i * 4, 14);
+    }
+    g.fillStyle(0xfff3c4, 0.16 * a);
+    g.fillRoundedRect(x, y, w, h, 10);
+    this.zoneTag ??= this.add
+      .text(0, 0, '내 진영', { fontSize: '14px', fontStyle: 'bold', color: '#fff6d6', stroke: '#3a2205', strokeThickness: 4 })
+      .setOrigin(0.5, 1)
+      .setDepth(40);
+    this.zoneTag.setPosition(Math.round(x + w / 2), Math.round(y + T * 0.75)).setAlpha(a); // on the top road, under the panels
+  }
   private pan: { x: number; y: number; sx: number; sy: number; on: boolean } | null = null; // camera drag (4-player map)
   private listening = false;
   frameCamera() {
@@ -1228,10 +1269,7 @@ ${procCritLine(this.client.sim, u, false)}` : '') +
         g.fillRect(px(p.x - 0.5) + 1, py(p.y - 0.5) + 1, T - 2, T - 2);
       }
     }
-    const ox = G.zoneOffsetX[c.team];
-    const oy = G.zoneOffsetY?.[c.team] ?? 0;
-    g.lineStyle(3, 0xffeb3b, 0.6);
-    g.strokeRect(px(ox), py(oy), (G.gridW + 2) * T, barY(c.team) + T + 4 - py(oy));
+    this.myZone(g, now);
 
     // units: each one fits inside its own cell (sprite, tier base, marks, glow, particles)
     // valid merge partners of the selected unit (lossless ones = same tier, brighter)
