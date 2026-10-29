@@ -23,6 +23,8 @@ import {
   enemySpeed,
   GEO,
   GEO4,
+  GEOVS,
+  type GameMode,
   getDef,
   mergeCandidates,
   mergeTwins,
@@ -42,6 +44,7 @@ import { setPlayRects } from './hudfit';
 import { enemyTipHtml, unitTipHtml } from './unitcard';
 import { KINGDOM, kingdomColor } from './kingdoms';
 import { MapArt, PX_OVAL } from './mapart';
+import { MapArtVs } from './mapartvs';
 import { MapArt4, preloadArt4, TEAM4 } from '../map4/art4';
 import { MAP4 } from '../map4/geo4';
 import { GENERAL_INFO } from './generalInfo';
@@ -93,7 +96,9 @@ export const CANVAS_H = MY + (GEO.height + MARGIN.bottom) * T;
 // map), so the HUD around it is the same.
 // The map of the current game: the scene switches (and rebuilds) when a game of the other mode starts.
 let MODE4 = typeof location !== 'undefined' && new URLSearchParams(location.search).has('coop4');
-let G: MapGeo = MODE4 ? GEO4 : GEO;
+// 2인 경쟁 (?vs practice, or a room's 경쟁 game): the 2-player canvas, two separate halves (src/sim/map.ts buildMapVs)
+let MODEVS = !MODE4 && typeof location !== 'undefined' && new URLSearchParams(location.search).has('vs');
+let G: MapGeo = MODE4 ? GEO4 : MODEVS ? GEOVS : GEO;
 let ZONES = MODE4 ? [0, 1, 2, 3] : [0, 1];
 export const TEAM_NAMES = ['홍군', '청군', '황군', '녹군'];
 /** Barracks row top (px) of a zone: under its loop. */
@@ -101,10 +106,11 @@ const barY = (zone: number) => (MODE4 ? MY + ((G.zoneOffsetY?.[zone] ?? 0) + G.g
 /** The world (px): the map with its margins (the 2-player map = the canvas). */
 let WORLD_W = MX + (G.width + MARGIN.right) * T;
 let WORLD_H = MY + (G.height + MARGIN.bottom) * T;
-function setMapMode(four: boolean) {
-  MODE4 = four;
-  G = four ? GEO4 : GEO;
-  ZONES = four ? [0, 1, 2, 3] : [0, 1];
+function setMapMode(mode: GameMode) {
+  MODE4 = mode === 4;
+  MODEVS = mode === 'vs';
+  G = MODE4 ? GEO4 : MODEVS ? GEOVS : GEO;
+  ZONES = MODE4 ? [0, 1, 2, 3] : [0, 1];
   WORLD_W = MX + (G.width + MARGIN.right) * T;
   WORLD_H = MY + (G.height + MARGIN.bottom) * T;
 }
@@ -308,8 +314,9 @@ export class GameScene extends Phaser.Scene {
   private marks!: Phaser.GameObjects.Graphics;
   private badgeText = new Map<number, Phaser.GameObjects.Text>();
   private badgeSeen = new Set<number>();
-  private art!: MapArt | MapArt4;
+  private art!: MapArt | MapArt4 | MapArtVs;
   private castleBar?: CastleBar;
+  private castleBars: CastleBar[] = []; // 2인 경쟁: one per player's castle
   private vfx!: Vfx;
   private skillFx!: SkillFx;
   private sounds!: SoundDirector;
@@ -346,6 +353,7 @@ export class GameScene extends Phaser.Scene {
       this.metric.set(spriteKey(`g:${name}`), SPRITE_METRICS[`generals/${id}`]);
     }
     MapArt.preload(this);
+    MapArtVs.preload(this); // 2인 경쟁 map
     preloadArt4(this); // the 4-player map's GPT art (its atlas is the same arena atlas)
     Vfx.preload(this);
     const ei = Object.entries(ENEMY_URLS).find(([p]) => p.endsWith('.webp'))?.[1];
@@ -378,6 +386,7 @@ export class GameScene extends Phaser.Scene {
     this.badgeText = new Map();
     this.badgeSeen = new Set();
     this.castleBar = undefined;
+    this.castleBars = [];
     this.camView = '';
     this.zoneTag = undefined; // (the scene's objects are new after a restart)
     this.zoneKey = '';
@@ -398,7 +407,9 @@ export class GameScene extends Phaser.Scene {
     for (const def of this.hasSprite) this.textures.get(spriteKey(def)).setFilter(Phaser.Textures.FilterMode.LINEAR); // 2x art, drawn smaller
     this.art = MODE4
       ? new MapArt4(this, MAP4, { T, M: MARGIN.left, W: WORLD_W, H: WORLD_H, px, py, barY, sea: 40 * T })
-      : new MapArt(this, { T, px, py, barY: BAR_Y, margin: MARGIN });
+      : MODEVS
+        ? new MapArtVs(this, { T, px, py, barY: BAR_Y, margin: MARGIN })
+        : new MapArt(this, { T, px, py, barY: BAR_Y, margin: MARGIN });
     if (MODE4) this.frameCamera();
     if (!this.art.draw()) this.drawShapes(); // no atlas: placeholder shapes
     this.drawBarracks();
@@ -1025,8 +1036,11 @@ export class GameScene extends Phaser.Scene {
         this.floatText(px(e.x), py(e.y) - 30, '보스 저항', '#80deea', 11);
       }
     } else if (e.e === 'leak') {
-      this.art.hit(now);
-      const cb = this.art.castleBounds();
+      // 2인 경쟁: the castle of that enemy's player
+      const side = MODEVS ? e.side : 0;
+      if (this.art instanceof MapArtVs) this.art.hit(now, side);
+      else this.art.hit(now);
+      const cb = this.art instanceof MapArtVs ? this.art.castleBounds(side) : this.art.castleBounds();
       this.floatText(cb ? cb.centerX : px(G.castle.x), cb ? cb.top + 30 : py(G.castle.y), `-${e.damage}`, '#ff5252', 18);
     } else if (e.e === 'kill') {
       this.floatCoins(e.team, px(e.x), py(e.y) + 4, e.coins);
@@ -1326,18 +1340,29 @@ export class GameScene extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     // a game of the other mode started (a room's 4인용 / 2인용): switch the map and rebuild the scene
-    if ((this.client.mode === 4) !== MODE4) {
-      setMapMode(this.client.mode === 4);
+    if ((this.client.mode === 4) !== MODE4 || (this.client.mode === 'vs') !== MODEVS) {
+      setMapMode(this.client.mode);
       this.scene.restart();
       return;
     }
     this.frameCamera();
     this.alpha = this.client.alpha();
     this.art.update(this.time.now, this.client.sim.castleHp, this.client.sim.faction);
+    if (this.art instanceof MapArtVs) {
+      // 2인 경쟁: each player's castle and its HP bar
+      const hp = this.client.sim.castles ?? [];
+      this.art.updateVs(this.time.now, hp);
+      hp.forEach((v, i) => {
+        const bar = (this.castleBars[i] ??= new CastleBar(this, BALANCE.castle.hp));
+        const cb = (this.art as MapArtVs).castleBounds(i);
+        bar.update(this.time.now, delta, v, cb ? cb.centerX : px(G.castles?.[i]?.x ?? 0), (this.art as MapArtVs).castleBarTop(i) ?? (cb ? cb.top + 6 : 0));
+      });
+    } else {
     // castle HP bar over the gate (src/game/castlebar.ts)
     this.castleBar ??= new CastleBar(this, BALANCE.castle.hp);
     const cb = this.art.castleBounds();
     this.castleBar.update(this.time.now, delta, this.client.sim.castleHp, cb ? cb.centerX : px(G.castle.x), ('castleBarTop' in this.art ? this.art.castleBarTop() : null) ?? (cb ? cb.top + 6 : py(G.castle.y - 0.5) - 20));
+    }
     this.render();
     this.sounds.update(document.body.classList.contains('in-lobby'));
     if (this.time.now >= this.hitStopUntil) this.vfx.update(this.time.now); // hit-stop: effects hold for a moment

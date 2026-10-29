@@ -50,7 +50,7 @@ export function mountRewardFx(client: Client, stage: HTMLElement) {
     for (const e of ev) {
       if (e.e !== 'reward') continue;
       // a player sees their own team's roll (the 4-player practice too: three bots); spectators / 2P solo every team
-      const mineOnly = (!!client.net && !client.spectating) || client.mode === 4;
+      const mineOnly = (!!client.net && !client.spectating) || client.mode === 4 || client.mode === 'vs'; // 2인 경쟁: never the opponent's
       if (mineOnly && e.team !== client.team) continue;
       spin(e.team, e.def, e.round, e.waiting);
     }

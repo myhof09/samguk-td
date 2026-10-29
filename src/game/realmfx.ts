@@ -32,6 +32,8 @@ export function mountRealmFx(client: Client, stage: HTMLElement) {
   client.onEvents((ev: SimEvent[]) => {
     for (const e of ev) {
       if (e.e !== 'realm') continue;
+      // 2인 경쟁: each player's own 진영 통일 (a player sees only their own)
+      if (e.team !== undefined && !client.spectating && e.team !== client.team) continue;
       const k = R.kingdoms[e.kingdom];
       if (e.first) queueCard(SHOW_MS, () => band(k));
       else toast(k);

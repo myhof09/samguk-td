@@ -17,6 +17,7 @@ export interface ResultInfo {
   reason?: string; // abandoned / surrender / timeout / stuck ('' = played out)
   names?: string[]; // player names by team (room games)
   notRecorded?: boolean; // I joined mid-game: this game is not recorded for me
+  me?: number; // my team (2인 경쟁: 승리 / 패배 is mine; -1 or absent = spectating)
 }
 
 export interface ResultActions {
@@ -57,14 +58,23 @@ export function showResult(s: SimState, info: ResultInfo, act: ResultActions) {
   m.className = 'modal creditsmodal resultmodal';
   const conquered = s.phase === 'won';
   const cleared = info.won || conquered || !!s.cleared;
+  // 2인 경쟁: who won (decided when the first castle fell; the winner may have played on)
+  const vs = s.mode === 'vs' && s.vsWinner !== undefined;
+  const vsMine = vs && info.me !== undefined && info.me >= 0;
+  const vsTitle = !vs ? '' : s.vsWinner === -1 ? '무승부' : vsMine ? (s.vsWinner === info.me ? '승리' : '패배') : `${TEAM_NAME[s.vsWinner!]} 승리`;
+  const vsHead = !vs
+    ? ''
+    : s.vsWinner === -1
+      ? '두 성이 동시에 무너졌습니다'
+      : `${TEAM_NAME[s.vsWinner!]}${info.names?.[s.vsWinner!] ? ` ${esc(info.names[s.vsWinner!])}` : ''} 승리 · 상대의 성이 ${(s.fellAt ?? []).filter((t) => t >= 0).length ? '먼저' : ''} 무너졌습니다${conquered ? ' · 진시황까지 물리쳤습니다!' : ''}`;
   const head = conquered
     ? '진시황까지 물리쳤습니다! 완전 정복!'
     : cleared
       ? `60라운드를 지켜냈습니다! (클리어)${s.mongolBeaten ? ` · 몽고 격퇴, 병마용과 싸워 ${info.round}라운드까지` : info.round > BALANCE.rounds.clearRound ? ` · 몽고군과 싸워 ${info.round}라운드까지` : ''}`
       : `${info.round}라운드에서 성이 무너졌습니다`;
-  m.innerHTML = `<div class="win hanji"><div class="winhead wood"><b>${conquered ? '완전 정복' : cleared ? '클리어' : '패배'}</b></div>
+  m.innerHTML = `<div class="win hanji"><div class="winhead wood"><b>${vs ? vsTitle : conquered ? '완전 정복' : cleared ? '클리어' : '패배'}</b></div>
     <div class="winbody">
-      <p class="rhead ${cleared ? 'good' : 'bad'}">${head}</p>
+      <p class="rhead ${vs ? (vsTitle === '패배' ? 'bad' : 'good') : cleared ? 'good' : 'bad'}">${vs ? vsHead : head}</p>
       ${info.reason && WHY[info.reason] ? `<p class="dim">${WHY[info.reason]}</p>` : ''}
       ${info.notRecorded ? '<p class="warn">중간 참여한 판은 기록되지 않습니다</p>' : ''}
       <p>도달 라운드 <b>${info.round}</b>${info.names && seasonLabel() ? ` · <span class="seasonchip">${seasonLabel()}</span>` : ''}</p>

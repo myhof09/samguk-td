@@ -275,4 +275,15 @@ export const ROUTE4_SCENARIO = `
   for (let i = 0; i < 1500; i++) { s.castleHp = 100; for (const e of sim.step(s)) if (e.e === 'leak') leaks++; }
   return sim.hashState(s) + ' route4 leaks ' + leaks + ' r' + s.round;`;
 
-for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO, NEW22_SCENARIO, COOP4_SCENARIO, OATH_SCENARIO, GUARD_SCENARIO, TIGER_SCENARIO, FIVE_SCENARIO, XIANGYU_SCENARIO, REALM_SCENARIO, REALM4_SCENARIO, COMBO_SCENARIO, COMBO4_SCENARIO, SHARED_SCENARIO, TERRACOTTA_SCENARIO, SOLO_SCENARIO, UPMODE_SCENARIO, ROUTE4_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));
+// 2인 경쟁: own roads, castles, gold, draws, upgrades and synergies; a castle falls (the winner plays on), 11 rounds
+export const VS_SCENARIO = `
+  const s = sim.createSim(7373, 'vs');
+  s.teams[0].coins = s.teams[1].coins = 200;
+  ['g:관우','g:장비','g:유비','s:bow:2','g:조운'].forEach((d, i) => s.units.push({ id: s.nextId++, team: 0, def: d, cell: i, slot: -1, cooldown: 0, born: 0 }));
+  ['s:spear:1','s:bow:1'].forEach((d, i) => s.units.push({ id: s.nextId++, team: 1, def: d, cell: i, slot: -1, cooldown: 0, born: 0 }));
+  sim.step(s, [{ t: 'upgrade', seat: 1, group: 0 }, { t: 'upgrade', seat: 2, group: 1 }, { t: 'draw', seat: 1 }, { t: 'draw', seat: 2 }]);
+  let leaks = 0;
+  for (let i = 0; i < 9000 && s.phase !== 'lost'; i++) for (const e of sim.step(s)) if (e.e === 'leak') leaks += e.damage;
+  return sim.hashState(s) + ' vs ' + s.castles.join('/') + ' winner ' + s.vsWinner + ' r' + s.round + ' leaks ' + leaks;`;
+
+for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO, NEW22_SCENARIO, COOP4_SCENARIO, OATH_SCENARIO, GUARD_SCENARIO, TIGER_SCENARIO, FIVE_SCENARIO, XIANGYU_SCENARIO, REALM_SCENARIO, REALM4_SCENARIO, COMBO_SCENARIO, COMBO4_SCENARIO, SHARED_SCENARIO, TERRACOTTA_SCENARIO, SOLO_SCENARIO, UPMODE_SCENARIO, ROUTE4_SCENARIO, VS_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));

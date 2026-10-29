@@ -34,10 +34,10 @@ import {
   watchdogReason,
   type SeatBook,
 } from '../../src/net/seats';
-import { NET, ROOM_CODE, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
+import { modeField, NET, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID, isNewerBuild } from '../../src/net/version';
 import { BALANCE } from '../../config/balance';
-import { agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof4Key, hofKey, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, type Profile, pubId, recordGames, buildRankAll, myRanks, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary } from '../../src/net/records';
+import { agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof4Key, hofKey, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, type Profile, pubId, recordGames, buildRankAll, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
 import { afterCloseAsk, createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, newRoom, nextCloseAt, roomList, roomWakeAction, ROOMS_FULL, staleEmpty, withEmptySince, type Rooms } from '../../src/net/rooms';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
@@ -158,7 +158,7 @@ interface Att {
   ready: boolean;
   pub: string; // public profile id (hash of the browser's secret id)
   room?: number; // 1-4 (the object does not know its name after a wake-up)
-  mode?: 4; // the room's mode (4인용), rebuilt after a wake-up
+  mode?: 4 | 'vs'; // the room's mode (4인용 / 2인 경쟁), rebuilt after a wake-up
   joinRound?: number; // the round they sat down in the running game (records: from the start only)
 }
 
@@ -225,7 +225,8 @@ export class Room extends DurableObject<Env> {
     this.loaded = true;
     this.roomNo = this.online().find((a) => a.room)?.room ?? this.roomNo;
     this.book = newBook();
-    if (this.online().some((a) => a.mode === 4)) this.book.mode = 4;
+    const m = this.online().find((a) => a.mode)?.mode;
+    if (m) this.book.mode = m;
     for (const a of this.online())
       if (a.seat) this.book.seats.push({ pid: a.pid, nick: a.nick, seat: a.seat, seatedAt: a.seatedAt, ready: a.ready, goneAt: 0, pauses: 0, inGame: false, pub: a.pub, joinRound: a.joinRound ?? 0 });
   }
@@ -249,6 +250,7 @@ export class Room extends DurableObject<Env> {
   private sweep() {
     this.load();
     for (const { pid, why } of expired(this.book, Date.now())) {
+      if (why === 'gone') this.vsLeave(pid); // 2인 경쟁: gone for 30 s = a loss
       stand(this.book, pid);
       this.lastCmd.delete(pid);
       this.afkUntil.delete(pid);
@@ -318,7 +320,7 @@ export class Room extends DurableObject<Env> {
     // (they may reconnect) until it ends or a deploy ends it. One lobby call: the patch notice and the room's entry.
     const adm = await this.lobby()
       .admit(this.roomNo)
-      .catch(() => ({ maint: '', exists: true, mode: (this.book.mode === 4 ? 4 : 2) as 2 | 4 }));
+      .catch(() => ({ maint: '', exists: true, mode: roomMode(this.book.mode) }));
     if (adm.maint && !this.started) {
       this.send(server, { t: 'err', code: 'maintenance', msg: adm.maint });
       server.close(4005, 'maintenance');
@@ -357,7 +359,7 @@ export class Room extends DurableObject<Env> {
       ready: holder?.ready ?? false,
       pub: holder?.pub ?? pub,
       room: this.roomNo,
-      ...(this.book.mode === 4 ? { mode: 4 as const } : {}),
+      ...modeField(roomMode(this.book.mode)),
     };
     server.serializeAttachment(att);
     this.send(server, { t: 'hello', pid, code: ROOM_CODE });
@@ -428,6 +430,8 @@ export class Room extends DurableObject<Env> {
           if (me) this.leaveSeat(a.pid);
           return;
         }
+        // 2인 경쟁: nobody joins a running game (spectate only)
+        if (this.started && this.book.mode === 'vs' && !me) return this.send(ws, { t: 'reject', reason: '경쟁 게임 중에는 관전만 할 수 있어요' });
         // first click wins: messages are handled one at a time, the second click finds the seat taken
         const why = sit(this.book, a.pid, a.nick, seat, now, this.curRound());
         if (why) return this.send(ws, { t: 'reject', reason: why });
@@ -444,13 +448,13 @@ export class Room extends DurableObject<Env> {
       case 'mode': {
         // the host, before a game: 2인용 / 4인용 (4 -> 2: seats 3-4 become spectators)
         if (!me || a.pid !== hostOf(this.book) || this.started) return this.send(ws, { t: 'reject', reason: '방장만 게임 전에 바꿀 수 있어요' });
-        const moved = setMode(this.book, m.mode === 4 ? 4 : 2);
+        const moved = setMode(this.book, roomMode(m.mode));
         if (!moved) return;
         for (const p of moved) {
           const w = this.socketOf(p.pid);
           if (w) this.send(w, { t: 'reject', reason: '2인용으로 바뀌어 관전으로 옮겨졌어요' });
         }
-        for (const w of this.sockets()) if (this.att(w)?.pid) this.update(w, { mode: this.book.mode === 4 ? 4 : undefined });
+        for (const w of this.sockets()) if (this.att(w)?.pid) this.update(w, { mode: this.book.mode });
         this.sync();
         return this.changed();
       }
@@ -472,6 +476,7 @@ export class Room extends DurableObject<Env> {
         // the voter's round first: a vote right at a round's start belongs to that round (not cleared by it)
         if (m.t === 'next') this.onRound(m.r, true);
         const surrender = m.t === 'surrender';
+        if (surrender && m.on && this.book.mode === 'vs') return this.sealRoomCmd({ t: 'surrender', seat: me.seat as 1 | 2 });
         if (surrender) {
           if (m.on) this.surrender.set(a.pid, Date.now());
           else this.surrender.delete(a.pid);
@@ -555,8 +560,10 @@ export class Room extends DurableObject<Env> {
         }
         return this.endGame(!!m.won, m.round | 0, m.castleHp | 0, this.surrendered ? 'surrender' : undefined, !!m.conquered && !!m.won);
       case 'summary': {
-        // a player of the ending game (still in the book until the reset)
-        const sum = this.sumWait && seatOf(this.book, a.pid) ? validSummary(m.sum, -1, seatCount(this.book)) : null;
+        // a player of the ending game (still in the book until the reset); 2인 경쟁: a player's result report the moment
+        // the first castle falls (the game may go on: the winner plays on)
+        const vsReport = this.started && this.book.mode === 'vs' && this.vsPlayers.some((p) => p.pub === a.pub);
+        const sum = (this.sumWait && seatOf(this.book, a.pid)) || vsReport ? validSummary(m.sum, -1, seatCount(this.book)) : null;
         if (sum) this.reports.set(a.pid, sum);
         this.sumWait?.();
         return;
@@ -625,7 +632,15 @@ export class Room extends DurableObject<Env> {
       .catch(() => {});
   }
 
+  /** 2인 경쟁: a player who leaves their seat during the game (나가기, AFK, the 30 s hold ran out) loses (nothing for
+   *  one who already fell or won and leaves). */
+  private vsLeave(pid: string) {
+    const s = seatOf(this.book, pid);
+    if (this.started && this.book.mode === 'vs' && s) this.sealRoomCmd({ t: 'surrender', seat: s.seat as 1 | 2 });
+  }
+
   private leaveSeat(pid: string, except?: WebSocket) {
+    this.vsLeave(pid);
     stand(this.book, pid);
     this.lastCmd.delete(pid);
     this.afkUntil.delete(pid);
@@ -641,6 +656,7 @@ export class Room extends DurableObject<Env> {
 
   private startGame() {
     startGame(this.book);
+    this.vsPlayers = this.book.mode === 'vs' ? this.book.seats.map((s) => ({ pub: s.pub ?? '', nick: s.nick, seat: s.seat })) : [];
     this.seed = crypto.getRandomValues(new Uint32Array(1))[0];
     for (const w of this.sockets()) if (this.att(w)?.pid) this.update(w, { inGame: true });
     this.startedAt = this.lastProgressAt = Date.now();
@@ -662,9 +678,9 @@ export class Room extends DurableObject<Env> {
     this.snap = this.snapWaiting = this.agreed = null; // snapshots belong to one game
     this.last = Date.now();
     this.emptySince = 0;
-    this.broadcast({ t: 'start', seed: this.seed, ...(this.book.mode === 4 ? { mode: 4 as const } : {}) });
+    this.broadcast({ t: 'start', seed: this.seed, ...modeField(roomMode(this.book.mode)) });
     // the upgrade mode, once for the whole game: started alone -> individual upgrades at the base prices (tick 0)
-    if (this.book.mode !== 4 && alone(this.book)) this.pending.push({ tick: 0, seq: this.seq++, cmd: { t: 'upmode', seat: this.book.seats[0].seat as 1 | 2, solo: true } });
+    if (this.book.mode === undefined && alone(this.book)) this.pending.push({ tick: 0, seq: this.seq++, cmd: { t: 'upmode', seat: this.book.seats[0].seat as 1 | 2, solo: true } });
     this.sync();
     this.changed();
     this.turn();
@@ -778,6 +794,7 @@ export class Room extends DurableObject<Env> {
   }
 
   private ending = false;
+  private vsPlayers: { pub: string; nick: string; seat: number }[] = []; // 2인 경쟁: who played (the result is theirs)
 
   private async endGame(won: boolean, round: number, castleHp: number, reason?: EndReason, conquered = false) {
     const mode4 = this.book.mode === 4; // 4인용: recorded apart
@@ -809,7 +826,10 @@ export class Room extends DurableObject<Env> {
     // 'end'); with 2+ seated clients at least 2 must agree, a lone seated client counts by itself
     let summary: GameSummary | null = null;
     const seatedOnline = this.book.seats.filter((s) => !s.goneAt && this.socketOf(s.pid));
-    if (atEnd.some((p) => eligible(p, round))) {
+    const vs = this.book.mode === 'vs';
+    // 2인 경쟁: the result the players reported when the first castle fell (two reports must agree, one counts alone)
+    const vsSum = vs ? agreedSummary([...this.reports.values()], Math.min(2, this.reports.size)) : null;
+    if (!vs && atEnd.some((p) => eligible(p, round))) {
       const ask = seatedOnline.filter((s) => !this.reports.has(s.pid));
       for (const s of ask) this.send(this.socketOf(s.pid)!, { t: 'sum_req' });
       if (ask.length) {
@@ -856,6 +876,11 @@ export class Room extends DurableObject<Env> {
       const games = gameRecords(summary, atEnd.filter((p) => p.pub), now);
       if (games.length) await lobbyOf(this.env).record(games, mode4 ? 4 : 2).catch((e) => console.log('records failed', String(e)));
     }
+    if (vsSum?.vs) {
+      const rows = vsResults(vsSum.vs.winner, this.vsPlayers.filter((p) => p.pub));
+      if (rows.length) await lobbyOf(this.env).recordVs(rows).catch((e) => console.log('vs records failed', String(e)));
+    }
+    this.vsPlayers = [];
     // a later deploy came meanwhile: the game is over and recorded, now restart onto the new code
     if (this.newerSeen && Date.now() - this.bornAt > RESTART_AFTER_MS) {
       await new Promise((r) => setTimeout(r, 2000)); // the 'ended' message reaches everyone first
@@ -881,7 +906,7 @@ export class Room extends DurableObject<Env> {
   /** A late joiner / reconnect: the latest confirmed snapshot + the commands after it, else the whole log. */
   private sendResume(ws: WebSocket, full = false) {
     const s = !full && this.snap && this.snap.tick <= this.upTo + 1 ? this.snap : null;
-    this.send(ws, { t: 'resume', seed: this.seed, upTo: this.upTo, cmds: s ? this.log.filter(([t]) => t >= s.tick) : this.log, snap: s ?? undefined, ...(this.book.mode === 4 ? { mode: 4 as const } : {}) });
+    this.send(ws, { t: 'resume', seed: this.seed, upTo: this.upTo, cmds: s ? this.log.filter(([t]) => t >= s.tick) : this.log, snap: s ?? undefined, ...modeField(roomMode(this.book.mode)) });
   }
 
   /** Keep the waiting snapshot once every seated player's hash for its tick agrees with it. */
@@ -1066,14 +1091,14 @@ export class Room extends DurableObject<Env> {
     const next = [...this.nextVotes];
     const priorityUntil = b.priorityUntil > Date.now() ? b.priorityUntil : 0;
     this.broadcast(
-      { t: 'lobby', code: ROOM_CODE, host: hostOf(b), started: this.started, players, spectators, priorityUntil, priority: priorityUntil ? b.priorityPids : [], surrender, next, ...(b.mode === 4 ? { mode: 4 as const } : {}) },
+      { t: 'lobby', code: ROOM_CODE, host: hostOf(b), started: this.started, players, spectators, priorityUntil, priority: priorityUntil ? b.priorityPids : [], surrender, next, ...modeField(roomMode(b.mode)) },
       except,
     );
     const round = this.started ? Math.max(1, this.curRound()) : 0;
     this.lastRound = this.started ? this.curRound() : -1;
     const nameAt = (seat: number) => b.seats.find((x) => x.seat === seat)?.nick ?? '';
     const n = seatCount(b);
-    const info: RoomInfo = { room: this.roomNo, round, playing: this.started, seated: b.seats.length, freeSeats: n - b.seats.length, spectators, names: Array.from({ length: n }, (_, k) => nameAt(k + 1)), ...(b.mode === 4 ? { mode: 4 as const } : {}) };
+    const info: RoomInfo = { room: this.roomNo, round, playing: this.started, seated: b.seats.length, freeSeats: n - b.seats.length, spectators, names: Array.from({ length: n }, (_, k) => nameAt(k + 1)), ...modeField(roomMode(b.mode)) };
     const key = JSON.stringify(info);
     if (key === this.lastNotice) return;
     this.lastNotice = key;
@@ -1274,7 +1299,7 @@ export class Lobby extends DurableObject<Env> {
   }
 
   /** 방 만들기: the lowest free number with the chosen mode (one write), or why not. */
-  private async create(mode: 2 | 4): Promise<{ room: number } | { error: string }> {
+  private async create(mode: RoomMode): Promise<{ room: number } | { error: string }> {
     let rooms = await this.load();
     if (createRefusal(rooms, true) === ROOMS_FULL) ((await this.heal()), (rooms = await this.load())); // a ghost room may hold a slot
     const no = createRefusal(rooms, secondRoomOpen((await this.usage()).gbs));
@@ -1288,9 +1313,9 @@ export class Lobby extends DurableObject<Env> {
   }
 
   /** Called by a room when someone connects: the patch notice, whether the room exists and its mode. */
-  async admit(room: number): Promise<{ maint: string; exists: boolean; mode: 2 | 4 }> {
+  async admit(room: number): Promise<{ maint: string; exists: boolean; mode: RoomMode }> {
     const r = (await this.load())[room];
-    return { maint: await this.maintenance(), exists: !!r, mode: r?.mode === 4 ? 4 : 2 };
+    return { maint: await this.maintenance(), exists: !!r, mode: roomMode(r?.mode) };
   }
 
   private async usage(): Promise<{ key: string; gbs: number }> {
@@ -1324,6 +1349,13 @@ export class Lobby extends DurableObject<Env> {
       const p = (url.searchParams.get('p') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16);
       return Response.json(withSeason(p ? await this.ctx.storage.get<Profile>(profileKey(p, season)) : undefined));
     }
+    if (url.pathname === '/hof' && url.searchParams.get('mode') === 'vs') {
+      // 2인 경쟁 rankings (승수, 승률) and my row in each
+      const { all, ...h } = await this.vsReady(season);
+      const me = (url.searchParams.get('me') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16);
+      const pr = me ? await this.ctx.storage.get<Profile>(profileKey(me, season)) : undefined;
+      return Response.json({ ...h, season, me: myVsRanks(all, pr?.vs) ?? undefined });
+    }
     if (url.pathname === '/hof') {
       const past = (await this.ctx.storage.get<PastSeason[]>(PAST_SEASONS_KEY)) ?? [];
       const four = url.searchParams.get('mode') === '4'; // 2인 / 4인 rankings
@@ -1346,7 +1378,7 @@ export class Lobby extends DurableObject<Env> {
     }
     if (url.pathname === '/create') {
       const b = (await req.json().catch(() => ({}))) as { mode?: unknown };
-      return Response.json(await this.create(b.mode === 4 ? 4 : 2));
+      return Response.json(await this.create(roomMode(b.mode)));
     }
     const pair = new WebSocketPair();
     this.ctx.acceptWebSocket(pair[1]);
@@ -1357,6 +1389,26 @@ export class Lobby extends DurableObject<Env> {
   }
 
   /** Called by the room (RPC) at a game's end: one profile write per recorded player + the hall of fame. */
+  /** Called by a room at a 2인 경쟁 game's end: one profile write per player + the 경쟁 rankings. */
+  async recordVs(rows: VsRow[]): Promise<number> {
+    const season = (await this.season()).no;
+    if (!this.rankBuilt.has(hofVsKey(season))) await this.vsReady(season);
+    return recordVs(this.ctx.storage, rows, season);
+  }
+
+  /** The 경쟁 rankings with their `all` lists (built once from every profile of the season when missing). */
+  private async vsReady(season: number): Promise<HofVs> {
+    const key = hofVsKey(season);
+    const h: HofVs = { ...emptyHofVs(), ...((await this.ctx.storage.get<HofVs>(key)) ?? {}) };
+    if (!h.all) {
+      const profiles = await this.ctx.storage.list<Profile>({ prefix: profileKey('', season) });
+      h.all = buildVsAll(profiles.values());
+      await this.ctx.storage.put(key, h);
+    }
+    this.rankBuilt.add(key);
+    return h;
+  }
+
   async record(games: PlayerGame[], mode: 2 | 4 = 2): Promise<number> {
     const season = (await this.season()).no;
     if (!this.rankBuilt.has(mode === 4 ? hof4Key(season) : hofKey(season))) await this.rankReady(season, mode === 4);
@@ -1412,7 +1464,7 @@ export class Lobby extends DurableObject<Env> {
 
   /** Admin: delete one season's records (profiles + rankings); back up first (scripts/admin.mjs backup). */
   async wipeSeason(no: number): Promise<{ season: number; deleted: number }> {
-    const keys = [...(await this.ctx.storage.list({ start: `p${no}:`, end: `p${no};` })).keys(), hofKey(no), hof4Key(no)].filter((k) => isSeasonRecordKey(k, no));
+    const keys = [...(await this.ctx.storage.list({ start: `p${no}:`, end: `p${no};` })).keys(), hofKey(no), hof4Key(no), hofVsKey(no)].filter((k) => isSeasonRecordKey(k, no));
     let deleted = 0;
     for (let i = 0; i < keys.length; i += 128) deleted += await this.ctx.storage.delete(keys.slice(i, i + 128));
     console.log('season wipe', no, deleted, 'keys');

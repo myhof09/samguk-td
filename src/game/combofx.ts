@@ -51,6 +51,7 @@ export function mountComboFx(client: Client, stage: HTMLElement) {
       const c = CB[e.id];
       if (!c) continue;
       const mine = !client.spectating && e.team === client.team;
+      if (!mine && client.mode === 'vs' && !client.spectating) continue; // 2인 경쟁: nothing about the opponent's field
       if (mine && e.first) queueCard(SHOW_MS, () => big(e.id));
       else toast(e.id, mine ? `${c.name}! ${COMBO_EFFECT[e.id]}` : `${nameOf(e.team)} ${c.name}!`);
     }

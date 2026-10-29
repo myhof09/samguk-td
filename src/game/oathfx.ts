@@ -26,6 +26,7 @@ export function mountOathFx(client: Client, stage: HTMLElement) {
     for (const e of ev) {
       if (e.e !== 'oath') continue;
       const mine = !client.spectating && e.team === client.team;
+      if (!mine && client.mode === 'vs' && !client.spectating) continue; // 2인 경쟁: nothing about the opponent's field
       if (mine && e.first) queueCard(SHOW_MS, big);
       else toast(mine ? `도원결의! 유비·관우·장비 공격력 +${pct}%` : `${nameOf(e.team)} 도원결의!`);
     }

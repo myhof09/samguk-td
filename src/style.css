@@ -3132,3 +3132,18 @@ body.unitdrag .unittip { display: none !important; }
 #hud .infocard.unitmode.short .usrow i { font-size: 11.5px; }
 html.tight #hud .infocard.unitmode.short { grid-template-columns: 56px 1fr 200px; }
 html.tight #hud .infocard.unitmode.short .uportrait { width: 56px; height: 56px; }
+
+/* ---------- 2인 경쟁 */
+.topbar .chip.hp.teamA i { color: #ff9a8a; }
+.topbar .chip.hp.teamB i { color: #9cc4ff; }
+.otherbox .vsnick { color: #fff3d6; font-weight: bold; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#lobby .rmode.vs { color: #ffb4a0; }
+.vsmodal .winhead b { font-size: var(--fs-xl, 28px); letter-spacing: 6px; }
+.vsmodal.vs-win .winhead b { color: #ffd56b; }
+.vsmodal.vs-lose .winhead b { color: #e0a090; }
+.recmodal .pvs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 6px 0; padding: 6px 10px; border: 1px solid rgba(125, 94, 54, 0.45); border-left: 4px solid #a3170f; border-radius: var(--r, 4px); background: rgba(255, 250, 235, 0.5); }
+.recmodal .pvs i { flex-basis: 100%; font-style: normal; font-size: 11px; color: #6d5a45; }
+.recmodal .pvs b { font-size: 17px; }
+.recmodal .pvs span { margin-left: auto; font-size: 12.5px; }
+.recmodal .hofcols.vscols { grid-template-columns: 1fr 1fr; }
+@media (max-width: 640px) { .recmodal .hofcols.vscols { grid-template-columns: 1fr; } }

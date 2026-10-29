@@ -5,7 +5,7 @@
 import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, GENERALS, TIERS, type Category, type EnemyTier } from '../../config/balance';
 import { counterIndex, counterMultiplier, GENERALS_BY_TIER, getDef, soldierKey, type UnitDef } from './defs';
 import { MAP4 } from '../map4/geo4';
-import { AREA_CORRIDOR, areaOfZone, buildMap, buildMap4Geo, cellNextToRoad, cellPos, isCenterCell, isValidCell, pointAt, type Area, type MapGeo } from './map';
+import { AREA_CORRIDOR, areaOfZone, buildMap, buildMap4Geo, buildMapVs, cellNextToRoad, cellPos, isCenterCell, isValidCell, pointAt, type Area, type MapGeo } from './map';
 import { pickWeighted, rand, randInt } from './rng';
 
 export const TPS = BALANCE.ticksPerSecond;
@@ -148,7 +148,14 @@ export interface SimState {
   faction: number;
   cleared?: true; // round 60 survived: a CLEAR for the records, the game goes on into the 몽고군 rounds
   mongolBeaten?: true; // 몽고 격퇴: a round-70 boss (징기스칸) killed; the game goes on into the 병마용 rounds (71-80)
-  mode?: 4; // the 4-player co-op map (src/map4): 4 teams, 4 zones, shared roads (absent = the 2-player map)
+  mode?: 4 | 'vs'; // 4: the 4-player co-op map (src/map4); 'vs': 2인 경쟁 (buildMapVs); absent = the 2-player co-op map
+  // 2인 경쟁 only (absent otherwise): each player's own castle HP, the tick each player fell (-1 = standing), the result
+  // (the winning team, or -1 = 무승부) once the first castle fell, each player's own draw RNG, 적벽대화 per player
+  castles?: number[];
+  fellAt?: number[];
+  vsWinner?: number;
+  drawRng?: number[];
+  chibiVs?: number[];
   storage?: Storage; // 4-player map: 공동 창고
   oath?: number[]; // 도원결의 per team: 0 = never yet, 1 = on now, 2 = was on (absent until it first happens)
   guard?: number[]; // 악래와 호치 per team, the same way
@@ -161,6 +168,7 @@ export interface SimState {
   comboAt?: Record<string, number[]>; // the next action tick per "id.member" timer per team (-1: off)
   realm?: number[]; // 진영 통일 per kingdom (BALANCE.realm.kingdoms order), the whole team: 0 / 1 / 2 as above
   chibiAt?: number; // 적벽대화: the tick of the next fire wave (-1 = off; absent until 오 first turns on)
+  realmVs?: number[][]; // 2인 경쟁: 진영 통일 per player (each player's own field), per kingdom as `realm`
   kills: number[];
   leaks: number;
   // team damage meter: HP actually removed by each team's units (basic hits, skills, burning), per game and
@@ -229,20 +237,29 @@ export type SimEvent =
   | { e: 'combo'; id: string; team: TeamId; first: boolean } // a 조합 turned on (first: in this game for that player)
   // a 조합's effect, for the view (local): kind = the timer ('zhouyu', 'act', ...); pts = x, y pairs; x0, y0 = the source
   | { e: 'comboFx'; id: string; kind: string; team: TeamId; x0: number; y0: number; pts: number[]; r?: number }
-  | { e: 'realm'; kingdom: number; first: boolean } // 진영 통일 turned on (BALANCE.realm.kingdoms index; first: in this game)
+  | { e: 'realm'; kingdom: number; first: boolean; team?: TeamId } // 진영 통일 turned on (BALANCE.realm.kingdoms index; first: in this game; team: 2인 경쟁, that player's)
   | { e: 'chibi'; team: TeamId; dmg: number }; // 적벽대화: a fire wave (before its burn events); dmg = one normal enemy's hit
 
 export const GEO: MapGeo = buildMap();
 /** The 4-player co-op map (src/map4/geo4.ts) as a MapGeo. */
 export const GEO4: MapGeo = buildMap4Geo(MAP4);
+/** 2인 경쟁: two separate halves, each player's own road and castle (src/sim/map.ts buildMapVs). */
+export const GEOVS: MapGeo = buildMapVs();
+/** The game modes: 2-player co-op, 4-player co-op, 2인 경쟁. */
+export type GameMode = 2 | 4 | 'vs';
+export const modeOf = (s: { mode?: 4 | 'vs' }): GameMode => s.mode ?? 2;
 /** The map a game is played on. */
-export const geoOf = (s: { mode?: 4 }): MapGeo => (s.mode === 4 ? GEO4 : GEO);
+export const geoOf = (s: { mode?: 4 | 'vs' }): MapGeo => (s.mode === 4 ? GEO4 : s.mode === 'vs' ? GEOVS : GEO);
+/** 2인 경쟁: this player's castle has fallen (they play no more). */
+export const hasFallen = (s: SimState, team: TeamId): boolean => (s.fellAt?.[team] ?? -1) >= 0;
+/** The castle HP a unit of `team` defends (2인 경쟁: its own player's; else the one castle). */
+export const castleHpOf = (s: SimState, team: TeamId): number => s.castles?.[team] ?? s.castleHp;
 /** Team ids of a game (2 or 4). */
 export const teamIds = (s: SimState): TeamId[] => s.teams.map((_, i) => i);
 
 // ---------------------------------------------------------------- setup
 
-export function createSim(seed: number, mode: 2 | 4 = 2): SimState {
+export function createSim(seed: number, mode: GameMode = 2): SimState {
   const n = mode === 4 ? 4 : 2;
   const per = <T>(f: () => T): T[] => Array.from({ length: n }, f);
   const s: SimState = {
@@ -274,6 +291,13 @@ export function createSim(seed: number, mode: 2 | 4 = 2): SimState {
     s.mode = 4;
     s.storage = { held: per(() => 0), round: 0, taken: per(() => 0), put: per(() => 0), took: per(() => 0), log: [] };
   }
+  if (mode === 'vs') {
+    // 2인 경쟁: own castles; each player's draws from their own RNG (from the seed itself: no draw of the main RNG)
+    s.mode = 'vs';
+    s.castles = per(() => BALANCE.castle.hp);
+    s.fellAt = per(() => -1);
+    s.drawRng = [0, 1].map((t) => Math.imul((seed ^ Math.imul(t + 1, 0x9e3779b9)) >>> 0, 0x85ebca6b) >>> 0);
+  }
   for (let r = BALANCE.rounds.bossEvery; r <= BALANCE.rounds.clearRound; r += BALANCE.rounds.bossEvery) s.bossCategory[r] = CATEGORIES[randInt(s, CATEGORIES.length)];
   // the 몽고군 boss rounds from the seed itself (no RNG draw: rounds 1-60 play exactly as before)
   for (let r = BALANCE.rounds.clearRound + BALANCE.rounds.bossEvery; r <= BALANCE.rounds.total; r += BALANCE.rounds.bossEvery)
@@ -283,7 +307,7 @@ export function createSim(seed: number, mode: 2 | 4 = 2): SimState {
   return s;
 }
 
-function newTeam(mode: 2 | 4): Team {
+function newTeam(mode: GameMode): Team {
   return { coins: mode === 4 ? BALANCE.team.startCoins : BALANCE.duo.startCoins, coinFrac: 0, upgrades: [0, 0, 0] };
 }
 
@@ -337,7 +361,7 @@ export const DRAW_VALUE = BALANCE.draw.tierWeights.reduce((a, w, i) => a + (w / 
 
 /** 2-player games started with two seated players: the upgrade lines are the team's (BALANCE.upgrades.sharedPriceMult).
  *  Decided once at the start (upmode at tick 0) and kept for the whole game. */
-export const sharedUpgrades = (s: Pick<SimState, 'mode' | 'upSolo'>) => s.mode !== 4 && !s.upSolo;
+export const sharedUpgrades = (s: Pick<SimState, 'mode' | 'upSolo'>) => s.mode === undefined && !s.upSolo; // 2인 경쟁: each player's own
 
 /** Attack an upgrade level of `group` adds per coin right now (shared: both players' field units gain it). */
 export function upgradeValue(s: SimState, team: TeamId, group: number): number {
@@ -483,12 +507,14 @@ export function hpCurveAt(round: number): number {
 }
 
 /** Seconds of a round: the 4-player map has its own (BALANCE.coop4.roundSeconds). */
-export function roundSeconds(s: { mode?: 4 }): number {
+export function roundSeconds(s: { mode?: 4 | 'vs' }): number {
   return s.mode === 4 ? BALANCE.coop4.roundSeconds : BALANCE.rounds.seconds;
 }
 
-export function roundAllowance(round: number, mode?: number): number {
+export function roundAllowance(round: number, mode?: number | string): number {
   if (mode === 4) return BALANCE.coop4.allowance; // 4-player map: each player's round income
+  // 2인 경쟁: each player gets the whole co-op wave, so both sides' shares (2 x the co-op side's)
+  if (mode === 'vs') return 2 * (BALANCE.rounds.allowanceBase + BALANCE.rounds.allowancePerRound * (round - 1));
   return BALANCE.rounds.allowanceBase + BALANCE.rounds.allowancePerRound * (round - 1);
 }
 
@@ -524,10 +550,10 @@ export function duoHpMult(round: number): number {
 
 /** Speed factor of a round's enemies in a game (2-player games: x BALANCE.duo.speedMult from duo.speedFrom; the
  *  4-player map: x coop4.speedMult every round). */
-export function gamePace(s: { mode?: 4 }, round: number): number {
+export function gamePace(s: { mode?: 4 | 'vs' }, round: number): number {
   const k = roundPace(round);
   if (s.mode === 4) return k * BALANCE.coop4.speedMult;
-  return s.mode !== 4 && round >= BALANCE.duo.speedFrom ? k * BALANCE.duo.speedMult : k;
+  return round >= BALANCE.duo.speedFrom ? k * BALANCE.duo.speedMult : k;
 }
 
 /** The round whose wave plan (counts, density, tier chances) a round uses: 몽고군 rounds mirror r - 10. */
@@ -548,6 +574,17 @@ export function bossAhead(s: SimState, within = 1): { round: number; category: C
 }
 
 // ---------------------------------------------------------------- random rolls (exported for tests)
+
+/** A draw for `team`: 2인 경쟁 rolls on that player's own RNG (the other player's draws never change it). */
+function drawFor(s: SimState, team: TeamId): string {
+  if (!s.drawRng) return rollDrawDef(s);
+  const keep = s.rng;
+  s.rng = s.drawRng[team];
+  const def = rollDrawDef(s);
+  s.drawRng[team] = s.rng;
+  s.rng = keep;
+  return def;
+}
 
 export function rollDrawDef(s: SimState): string {
   const tier = pickWeighted(s, BALANCE.draw.tierWeights);
@@ -626,6 +663,7 @@ function ownUnit(s: SimState, seat: Seat, id: number): Unit | undefined {
 function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
   if (s.phase === 'lost' || s.phase === 'won') return;
   const team = seatTeam(c.seat);
+  if (s.mode === 'vs' && hasFallen(s, team)) return; // 2인 경쟁: a fallen player's commands do nothing
   const T = s.teams[team];
   switch (c.t) {
     case 'draw': {
@@ -633,7 +671,7 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
       const slot = freeSlot(s, team);
       if (slot < 0) return reject(ev, c.seat, '병영이 가득 참');
       T.coins -= BALANCE.draw.cost;
-      const def = rollDrawDef(s);
+      const def = drawFor(s, team);
       s.units.push({ id: s.nextId++, team, def, cell: -1, slot, cooldown: 0, born: s.round });
       ev.push({ e: 'draw', team, def });
       s.stats.draws[team]++;
@@ -734,13 +772,14 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
     }
     case 'upmode':
       // only before anything happened (the room sends it with the start); 4-player stays per player anyway
-      if (s.tick > 0 || s.mode === 4 || s.upBuyers) return;
+      if (s.tick > 0 || s.mode !== undefined || s.upBuyers) return;
       s.upSolo = 1;
       return;
     case 'advance':
       if (s.phase === 'running' && s.round < BALANCE.rounds.total) startRound(s, ev);
       return;
     case 'surrender':
+      if (s.mode === 'vs') return fall(s, team); // 2인 경쟁: this player loses now (the other plays on)
       s.phase = 'lost';
       return;
     case 'deposit': {
@@ -954,6 +993,16 @@ function buildWave(s: SimState, round: number, main: Category): Spawn[] {
   const income = round > BALANCE.rounds.flatAllowanceRounds ? roundAllowance(round, s.mode) * 100 : 0;
   const withShares = (w: Spawn[]) => w.map((x, k) => ({ ...x, share: splitInt(income, w.length, k) }));
   if (isBossRound(round)) return withShares([one('boss', main, 0)]);
+  if (s.mode === 'vs') {
+    // 2인 경쟁: each player gets BOTH sides of the co-op wave: the co-op wave twice, the second copy half a spawn
+    // interval later (counts, HP, tiers, density as co-op; both copies drawn from one co-op wave of the same RNG)
+    s.mode = undefined;
+    const coop = buildWave(s, round, main);
+    s.mode = 'vs';
+    const half = Math.round((BALANCE.rounds.spawnIntervalSeconds * TPS) / 2);
+    const both = [...coop, ...coop.map((x) => ({ ...x, at: x.at + half }))].sort((a, b) => a.at - b.at);
+    return withShares(both);
+  }
   const R = BALANCE.rounds;
   const plan = planRound(round); // 몽고군 rounds: the counts, density and tier chances of round r - 10
   const n2 = R.enemiesBase + Math.floor(R.enemiesPerRound * (plan - 1));
@@ -1010,8 +1059,10 @@ function spawnOne(s: SimState, w: Spawn) {
   // that (one side's HP), x coop4.bossHpMult and faster by coop4.bossSpeedMult
   const boss = w.tier === 'boss';
   const four = s.mode === 4;
-  const sides = boss && !four ? [0] : geoOf(s).paths.map((_, i) => i);
+  const vs = s.mode === 'vs';
+  const sides = boss && !four && !vs ? [0] : geoOf(s).paths.map((_, i) => i);
   for (const side of sides) {
+    if (vs && hasFallen(s, side)) continue; // 2인 경쟁: a fallen player's road stays empty
     const hp = boss ? (four ? Math.round(w.hp * BALANCE.coop4.bossHpMult) : w.hp * 2) : w.hp;
     const pace = gamePace(s, s.round) * (boss && four ? BALANCE.coop4.bossSpeedMult : 1);
     const start = geoOf(s).paths[side].points[0];
@@ -1399,24 +1450,44 @@ const REALM_ROSTER: Record<string, string[]> = Object.fromEntries(
 
 /** How many different generals of a kingdom stand on the fields of the whole team (every player, center line and
  *  4-player shared road included), and who is missing. */
-export function realmCount(s: SimState, kingdom: string): { n: number; of: number; missing: string[] } {
+export function realmCount(s: SimState, kingdom: string, team?: TeamId): { n: number; of: number; missing: string[] } {
   const roster = REALM_ROSTER[kingdom] ?? [];
   const got = new Set<string>();
+  const only = team === undefined ? undefined : ownScope(s, team); // 2인 경쟁: that player's field only
   for (const o of s.units) {
-    if (o.cell < 0) continue;
+    if (o.cell < 0 || (only !== undefined && o.team !== only)) continue;
     const k = unitDef(o).skill ?? '';
     if (roster.includes(k)) got.add(k);
   }
   return { n: got.size, of: roster.length, missing: roster.filter((k) => !got.has(k)) };
 }
 
-/** 진영 통일 of this kingdom in effect (every unit of every player). */
-export function realmOn(s: SimState, kingdom: (typeof BALANCE.realm.kingdoms)[number]): boolean {
-  return s.realm?.[BALANCE.realm.kingdoms.indexOf(kingdom)] === 1;
+/** 진영 통일 of this kingdom in effect (co-op: every unit of every player; 2인 경쟁: that player's units, by their own
+ *  field). */
+export function realmOn(s: SimState, kingdom: (typeof BALANCE.realm.kingdoms)[number], team: TeamId = 0): boolean {
+  const i = BALANCE.realm.kingdoms.indexOf(kingdom);
+  if (s.mode === 'vs') return s.realmVs?.[team]?.[i] === 1;
+  return s.realm?.[i] === 1;
 }
 
 /** Turn the 진영 통일 on / off after the field changed; 적벽대화 starts / stops its fire-wave clock. */
 function updateRealms(s: SimState, ev: SimEvent[]) {
+  if (s.mode === 'vs') {
+    // 2인 경쟁: each player's own 13 on their own field; 적벽대화 burns that player's road
+    for (const team of teamIds(s)) {
+      BALANCE.realm.kingdoms.forEach((k, i) => {
+        const c = realmCount(s, k, team);
+        const on = c.n === c.of && c.of > 0;
+        const was = s.realmVs?.[team]?.[i] ?? 0;
+        if (on === (was === 1)) return;
+        const all = (s.realmVs ??= teamIds(s).map(() => BALANCE.realm.kingdoms.map(() => 0)));
+        all[team][i] = on ? 1 : 2;
+        if (on) ev.push({ e: 'realm', kingdom: i, first: was === 0, team });
+        if (k === '오') (s.chibiVs ??= teamIds(s).map(() => -1))[team] = on ? s.tick + secs(BALANCE.realm.fire.first) : -1;
+      });
+    }
+    return;
+  }
   BALANCE.realm.kingdoms.forEach((k, i) => {
     const c = realmCount(s, k);
     const on = c.n === c.of && c.of > 0;
@@ -1433,12 +1504,12 @@ function updateRealms(s: SimState, ev: SimEvent[]) {
  * 적벽대화: one fire wave over every enemy on the map: BALANCE.realm.fire.mult x a 주유 skill hit (his own hit, every
  * factor on him, no counters), bosses x bossMult; credited to 주유 (the meter, the kill coins: his player).
  */
-function chibiWave(s: SimState, ev: SimEvent[]) {
-  const z = s.units.find((o) => o.cell >= 0 && unitDef(o).skill === 'zhouyu');
+function chibiWave(s: SimState, ev: SimEvent[], only?: TeamId) {
+  const z = s.units.find((o) => o.cell >= 0 && unitDef(o).skill === 'zhouyu' && (only === undefined || o.team === only));
   if (!z) return;
   const dmg = hitBase(s, z, unitDef(z)) * SK.zhouyu.mult * BALANCE.realm.fire.mult;
   ev.push({ e: 'chibi', team: z.team, dmg: Math.round(dmg) });
-  for (const e of [...s.enemies]) burn(s, e, e.tier === 'boss' ? dmg * BALANCE.realm.fire.bossMult : dmg, z.team, z.def, ev);
+  for (const e of [...s.enemies]) if (only === undefined || e.side === only) burn(s, e, e.tier === 'boss' ? dmg * BALANCE.realm.fire.bossMult : dmg, z.team, z.def, ev);
 }
 
 /** Flat damage factors of some generals' kits (the rest of their skill is an effect). */
@@ -1498,12 +1569,13 @@ export interface ActiveSynergy {
  * The 진영 시너지 in effect, one per kingdom: when several players' fields switch the same kingdom on, only the
  * highest count applies (ties: the lower team). Kingdom order of BALANCE.synergy.kingdoms.
  */
-export function activeSynergies(s: SimState): ActiveSynergy[] {
+export function activeSynergies(s: SimState, only?: TeamId): ActiveSynergy[] {
   const S = BALANCE.synergy;
   const out: ActiveSynergy[] = [];
   for (const kingdom of S.kingdoms) {
     let best: ActiveSynergy | undefined;
     for (const team of teamIds(s)) {
+      if (only !== undefined && team !== only) continue;
       const n = kingdomCount(s, team, kingdom);
       if (n >= S.from && (!best || n > best.n)) best = { team, kingdom, n, effect: S.effect[kingdom], value: n * S.perGeneral };
     }
@@ -1512,21 +1584,25 @@ export function activeSynergies(s: SimState): ActiveSynergy[] {
   return out;
 }
 
-/** 진영 시너지 in effect on the map (every unit of every player): each kingdom's highest, the kingdoms added up. */
-export function synergy(s: SimState): Synergy {
+/** The player whose field alone counts for a unit of `team` (2인 경쟁: their own; co-op: everyone's, undefined). */
+export const ownScope = (s: SimState, team: TeamId): TeamId | undefined => (s.mode === 'vs' ? team : undefined);
+
+/** 진영 시너지 in effect for a unit of `team` (co-op: the map's, every player; 2인 경쟁: that player's own field):
+ *  each kingdom's highest, the kingdoms added up. */
+export function synergy(s: SimState, team: TeamId = 0): Synergy {
   const out: Synergy = { atk: 0, speed: 0, skill: 0, crit: 0 };
-  for (const a of activeSynergies(s)) out[a.effect] += a.value;
+  for (const a of activeSynergies(s, ownScope(s, team))) out[a.effect] += a.value;
   return out;
 }
 
 /** A proc chance with 오's synergy. */
-function procChance(s: SimState, chance: number): number {
-  return Math.min(1, chance * (1 + synergy(s).skill));
+function procChance(s: SimState, chance: number, team: TeamId): number {
+  return Math.min(1, chance * (1 + synergy(s, team).skill));
 }
 
 /** Every critical-hit chance bonus this unit has, added: 군웅 synergy, 강동의 호랑이, 오호대장군 (장비), 군웅할거. */
 export function critBonus(s: SimState, u: Unit): number {
-  return synergy(s).crit + (tigerOn(s, u) ? BALANCE.tiger.crit : 0) + fiveBuff(s, u, BALANCE.five.crit) + (realmOn(s, '군웅') ? BALANCE.realm.crit : 0);
+  return synergy(s, u.team).crit + (tigerOn(s, u) ? BALANCE.tiger.crit : 0) + fiveBuff(s, u, BALANCE.five.crit) + (realmOn(s, '군웅', u.team) ? BALANCE.realm.crit : 0);
 }
 
 /** The proc-crit generals (손책 소패왕, 황충 백보천양): their crit chance in ONE roll - the skill's chance (x 오 synergy)
@@ -1534,19 +1610,19 @@ export function critBonus(s: SimState, u: Unit): number {
 export const PROC_CRIT = ['sunce', 'huangzhong'];
 export function procCritChance(s: SimState, u: Unit): number {
   const skill = unitDef(u).skill === 'sunce' ? SK.sunce : SK.huangzhong;
-  return Math.min(1, procChance(s, skill.chance) + critBonus(s, u));
+  return Math.min(1, procChance(s, skill.chance, u.team) + critBonus(s, u));
 }
 
 /** procCritChance in parts (the info card / tooltip): the skill's base chance, then each bonus that applies now. */
 export function procCritParts(s: SimState, u: Unit): { base: number; total: number; bonus: { what: string; v: number }[] } {
   const base = (unitDef(u).skill === 'sunce' ? SK.sunce : SK.huangzhong).chance;
-  const syn = synergy(s);
+  const syn = synergy(s, u.team);
   const bonus = [
-    { what: '오 시너지', v: procChance(s, base) - base },
+    { what: '오 시너지', v: procChance(s, base, u.team) - base },
     { what: '군웅 시너지', v: syn.crit },
     { what: '강동의 호랑이', v: tigerOn(s, u) ? BALANCE.tiger.crit : 0 },
     { what: '오호대장군', v: fiveBuff(s, u, BALANCE.five.crit) },
-    { what: '군웅할거', v: realmOn(s, '군웅') ? BALANCE.realm.crit : 0 },
+    { what: '군웅할거', v: realmOn(s, '군웅', u.team) ? BALANCE.realm.crit : 0 },
   ].filter((b) => b.v > 0);
   return { base, total: procCritChance(s, u), bonus };
 }
@@ -1625,14 +1701,14 @@ function hitBase(s: SimState, u: Unit, def: UnitDef): number {
   if (def.skill === 'lumeng') m *= 1 + Math.min(SK.lumeng.max, SK.lumeng.perRound * Math.max(0, s.round - (u.born ?? s.round)));
   if (def.skill === 'zhangliao' && s.roundTick < secs(SK.zhangliao.seconds)) m *= SK.zhangliao.mult;
   m *= OWN_MULT[def.skill ?? ''] ?? 1;
-  if (def.skill === 'pangde') m *= 1 + SK.pangde.base + SK.pangde.max * Math.max(0, 1 - s.castleHp / BALANCE.castle.hp);
-  if (def.skill === 'xiangyu') m *= 1 + SK.xiangyu.lowCastle * Math.min(1, Math.max(0, 1 - s.castleHp / BALANCE.castle.hp)); // 파부침주
+  if (def.skill === 'pangde') m *= 1 + SK.pangde.base + SK.pangde.max * Math.max(0, 1 - castleHpOf(s, u.team) / BALANCE.castle.hp);
+  if (def.skill === 'xiangyu') m *= 1 + SK.xiangyu.lowCastle * Math.min(1, Math.max(0, 1 - castleHpOf(s, u.team) / BALANCE.castle.hp)); // 파부침주
   if (def.skill === 'huaxiong' && u.stackTarget === -s.round) m *= 1 + Math.min(SK.huaxiong.max, SK.huaxiong.perKill * (u.stacks ?? 0));
   if (def.category === 'bow' && sunquanZone(s, u)) m *= 1 + SK.sunquan.bowBonus;
-  m *= 1 + synergy(s).atk; // 촉
+  m *= 1 + synergy(s, u.team).atk; // 촉
   if (oathOn(s, u)) m *= 1 + BALANCE.oath.atk; // 도원결의
   m *= 1 + fiveBuff(s, u, BALANCE.five.atk); // 오호대장군 (관우)
-  if (realmOn(s, '촉')) m *= 1 + BALANCE.realm.atk; // 한실 부흥
+  if (realmOn(s, '촉', u.team)) m *= 1 + BALANCE.realm.atk; // 한실 부흥
   return unitAttack(s, u, def) * m;
 }
 
@@ -1718,6 +1794,8 @@ function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent
       const got = addGold(s, owner, (e.coins ?? BALANCE.enemies.killCoins.boss) * 100 + share);
       if (got) side = { team: owner, coins: got };
     }
+  } else if (e.tier === 'boss' && s.mode === 'vs') {
+    coins = addGold(s, team, tierCoins * 100 + bonus + share); // 2인 경쟁: each player's own boss, all of it theirs
   } else if (e.tier === 'boss') {
     coins = addGold(s, team, tierCoins * 100 + bonus + share);
     const other = (1 - team) as TeamId;
@@ -1735,7 +1813,7 @@ function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent
   if (e.tier === 'boss') {
     // 4-player map: the zone's player gets the reward of their zone's boss; a helper who killed it (on the shared
     // road) rolls one too
-    for (const t of s.mode === 4 ? (team === e.side ? [e.side] : [e.side, team]) : teamIds(s)) {
+    for (const t of s.mode === 4 ? (team === e.side ? [e.side] : [e.side, team]) : s.mode === 'vs' ? [team] : teamIds(s)) {
       const def = rollBossReward(s, s.round);
       if (!def) break;
       const placed = giveUnit(s, t, def);
@@ -2007,7 +2085,7 @@ function castActive(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
       break;
     }
   }
-  if (cast) u.skillCd = Math.max(1, Math.round(secs(cfg.cooldown) / (1 + synergy(s).skill))); // 오
+  if (cast) u.skillCd = Math.max(1, Math.round(secs(cfg.cooldown) / (1 + synergy(s, u.team).skill))); // 오
 }
 
 /** Enemies within `width` of the line from (x, y) through t, up to `len` tiles from (x, y). */
@@ -2056,7 +2134,7 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
   // 악래와 호치 / 오호대장군 (조운, 황충): exactly x(1 + haste) attacks: the cooldown in whole ticks, the rounding made up
   // for in this hit's damage
   let rate = 1;
-  const haste = (guardOn(s, u) ? BALANCE.guard.speed : 0) + fiveBuff(s, u, BALANCE.five.speed) + (realmOn(s, '위') ? BALANCE.realm.speed : 0); // (+ 천하통일의 패업)
+  const haste = (guardOn(s, u) ? BALANCE.guard.speed : 0) + fiveBuff(s, u, BALANCE.five.speed) + (realmOn(s, '위', u.team) ? BALANCE.realm.speed : 0); // (+ 천하통일의 패업)
   if (haste) {
     const c0 = u.cooldown;
     u.cooldown = Math.max(1, Math.round(c0 / (1 + haste)));
@@ -2203,25 +2281,25 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
       }
       break;
     case 'mateng':
-      if (rand(s) < procChance(s, SK.mateng.chance) && target.hp > 0) {
+      if (rand(s) < procChance(s, SK.mateng.chance, u.team) && target.hp > 0) {
         hit(s, u, def, base, target, versus(u, def, target), false, ev);
         ev.push({ e: 'skill', unit: u.id, id: 'mateng', x: target.x, y: target.y });
       }
       break;
     case 'ganning':
-      if (rand(s) < procChance(s, SK.ganning.chance) && target.hp > 0) {
+      if (rand(s) < procChance(s, SK.ganning.chance, u.team) && target.hp > 0) {
         applyControl(target, 1, secs(SK.ganning.seconds), ev, 'stun');
         ev.push({ e: 'skill', unit: u.id, id: 'ganning', x: target.x, y: target.y });
       }
       break;
     case 'xuhuang':
-      if (rand(s) < procChance(s, SK.xuhuang.chance) && target.hp > 0) {
+      if (rand(s) < procChance(s, SK.xuhuang.chance, u.team) && target.hp > 0) {
         target.breakTicks = secs(SK.xuhuang.seconds);
         ev.push({ e: 'skill', unit: u.id, id: 'xuhuang', x: target.x, y: target.y });
       }
       break;
     case 'luxun':
-      if (rand(s) < procChance(s, SK.luxun.chance)) {
+      if (rand(s) < procChance(s, SK.luxun.chance, u.team)) {
         const chain: Enemy[] = [];
         let at: Enemy = target;
         if (target.hp > 0) chain.push(target);
@@ -2354,13 +2432,31 @@ function moveEnemies(s: SimState, ev: SimEvent[]) {
       const full = e.leak ?? BALANCE.castle.damageByEnemyTier[e.tier];
       let damage = e.guarded && e.tier !== 'boss' ? Math.ceil(full * (1 - SK.zhoutai.guard)) : full; // 주태
       if (e.loyal) damage = Math.ceil(damage * (1 - CB.zhongchen.leak)); // 강동의 충신
-      s.castleHp = Math.max(0, s.castleHp - damage);
+      if (s.castles) s.castles[e.side] = Math.max(0, s.castles[e.side] - damage); // 2인 경쟁: that player's castle
+      else s.castleHp = Math.max(0, s.castleHp - damage);
       s.leaks++;
       ev.push({ e: 'leak', damage, side: e.side, tier: e.tier });
     } else keep.push(e);
   }
   s.enemies = keep;
-  if (s.castleHp <= 0) s.phase = 'lost';
+  if (s.castles) {
+    // 2인 경쟁: every castle that reached 0 this tick falls together (both at once = 무승부)
+    for (const t of teamIds(s)) if (s.castles[t] <= 0 && !hasFallen(s, t)) fall(s, t);
+  } else if (s.castleHp <= 0) s.phase = 'lost';
+}
+
+/**
+ * 2인 경쟁: a player's castle fell (or they surrendered / left): they play no more, their road empties. The first fall
+ * decides the game - the other player wins; both on the same tick = 무승부 (-1). The game ends when nobody stands.
+ */
+function fall(s: SimState, team: TeamId) {
+  if (!s.fellAt || hasFallen(s, team)) return;
+  s.fellAt[team] = s.tick;
+  s.enemies = s.enemies.filter((e) => e.side !== team);
+  const standing = teamIds(s).filter((t) => !hasFallen(s, t));
+  if (s.vsWinner === undefined) s.vsWinner = standing.length === 1 ? standing[0] : -1;
+  else if (s.vsWinner !== -1 && s.fellAt.every((t) => t === s.tick)) s.vsWinner = -1; // both this same tick
+  if (!standing.length) s.phase = 'lost';
 }
 
 // ---------------------------------------------------------------- step
@@ -2402,6 +2498,13 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
       s.chibiAt = s.chibiAt! + secs(BALANCE.realm.fire.every);
       chibiWave(s, ev);
     }
+    // 2인 경쟁: each player's own 적벽대화 on their own road
+    if (s.phase === 'running' && s.chibiVs)
+      for (const t of teamIds(s))
+        if (s.chibiVs[t] >= 0 && s.tick >= s.chibiVs[t]) {
+          s.chibiVs[t] += secs(BALANCE.realm.fire.every);
+          chibiWave(s, ev, t);
+        }
     s.roundTick++;
     if (
       s.phase === 'running' &&

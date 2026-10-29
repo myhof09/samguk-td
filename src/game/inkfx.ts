@@ -49,6 +49,7 @@ export function mountInkFx(client: Client, stage: HTMLElement) {
       if (e.e !== 'guard' && e.e !== 'tiger' && e.e !== 'five') continue;
       const c = CARDS[e.e];
       const mine = !client.spectating && e.team === client.team;
+      if (!mine && client.mode === 'vs' && !client.spectating) continue; // 2인 경쟁: nothing about the opponent's field
       if (mine && e.first) queueCard(c.list ? LONG_MS : SHOW_MS, () => big(c));
       else toast(c, mine ? `${c.name}! ${c.effect}` : `${nameOf(e.team)} ${c.name}!`);
     }

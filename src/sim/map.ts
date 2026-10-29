@@ -51,6 +51,8 @@ export interface MapGeo {
   zoneOffsetY?: number[];
   sharedArea?: Area;
   zones?: number;
+  // 2인 경쟁 only: each player's own castle (castle = the left one), path i ends at castles[i]
+  castles?: Pt[];
 }
 
 /** Cell ids >= CENTER_BASE are shared center cells; below are per-team zone cells. */
@@ -131,6 +133,50 @@ export function buildMap(gridW = BALANCE.map.gridW, gridH = BALANCE.map.gridH, g
     paths: [pathA, pathB],
     cellCount: gridW * gridH,
     centerCells,
+  };
+}
+
+/**
+ * 2인 경쟁: the 2-player layout (the same boards, barracks rows and canvas), but two separate halves. Each player's
+ * enemies come in from the map edge on their side, walk about two laps of that player's loop, then the outer road
+ * down to that player's OWN castle (left: bottom-left, right: bottom-right). No bridge, corridor or center cells;
+ * every segment is the zone's own area.
+ *
+ *   >-[ loop A ]   ~river~   [ loop B ]-<
+ *   | [ barracks ]          [ barracks ] |
+ *   +->castle A                castle B<-+
+ */
+export function buildMapVs(gridW = BALANCE.map.gridW, gridH = BALANCE.map.gridH, gap = BALANCE.map.zoneGap): MapGeo {
+  const base = buildMap(gridW, gridH, gap);
+  const ringW = gridW + 2;
+  const bx = ringW + gap;
+  const midY = Math.floor((gridH + 1) / 2) + 0.5;
+  const top = 0.5;
+  const bottom = gridH + 1 + 0.5;
+  const castleY = base.height; // under the barracks row (the 2-player castle row is height - 0.5)
+  const p = (x: number, y: number): Pt => ({ x, y });
+  // one zone's path; mirror = the right half (x reflected around the zone's ring)
+  const zonePath = (ox: number, mirror: boolean, area: Area) => {
+    const X = (x: number) => (mirror ? ox + ringW - x : ox + x); // x in ring-local tiles (0.5 .. ringW - 0.5)
+    const L = 0.5;
+    const R = ringW - 0.5;
+    return makePath(p(X(-1.5), midY), [
+      [p(X(L), midY), area],
+      // lap 1 (clockwise on the left, mirrored on the right) and most of lap 2
+      [p(X(L), top), area], [p(X(R), top), area], [p(X(R), bottom), area], [p(X(L), bottom), area], [p(X(L), midY), area],
+      [p(X(L), top), area], [p(X(R), top), area], [p(X(R), bottom), area], [p(X(L), bottom), area],
+      // out to the side road, down past the barracks, in to the castle
+      [p(X(-0.5), bottom), area], [p(X(-0.5), castleY), area], [p(X(1.5), castleY), area],
+    ]);
+  };
+  const pathA = zonePath(0, false, AREA_A);
+  const pathB = zonePath(bx, true, AREA_B);
+  return {
+    ...base,
+    paths: [pathA, pathB],
+    centerCells: [],
+    castle: pathA.points[pathA.points.length - 1],
+    castles: [pathA.points[pathA.points.length - 1], pathB.points[pathB.points.length - 1]],
   };
 }
 

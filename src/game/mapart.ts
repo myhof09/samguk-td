@@ -674,7 +674,7 @@ export class MapArt {
   }
 
   /** Hard-edged white oval (unit bases and shadows are this, tinted). */
-  private makeOvalTexture() {
+  makeOvalTexture() {
     if (this.scene.textures.exists(PX_OVAL)) return;
     const w = 32;
     const h = 10;

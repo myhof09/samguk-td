@@ -52,6 +52,13 @@ export interface LobbyPlayer {
 }
 
 /** Room status pushed to the lobby screen (Lobby DO). Rooms are made on demand: 방 1-4 (src/net/rooms.ts). */
+/** A room's game: 2 = 2인 협동, 4 = 4인 협동, 'vs' = 2인 경쟁. */
+export type RoomMode = 2 | 4 | 'vs';
+export const roomMode = (m: unknown): RoomMode => (m === 4 ? 4 : m === 'vs' ? 'vs' : 2);
+/** The optional `mode` field of a message / record for a room mode (2 = absent). */
+export const modeField = (m: RoomMode): { mode?: 4 | 'vs' } => (m === 2 ? {} : { mode: m });
+export const MODE_NAME: Record<string, string> = { 2: '2인 협동', 4: '4인 협동', vs: '2인 경쟁' };
+
 export interface RoomInfo {
   room: number; // 1-4
   round: number; // current round of a running game (0 = none)
@@ -60,7 +67,7 @@ export interface RoomInfo {
   freeSeats: number; // empty seats (anyone may click one, also during a game)
   spectators: number;
   names?: string[]; // players by seat (홍군, 청군, 4인용 also 황군, 녹군; '' = 빈 자리): sent with the status (seat changes only)
-  mode?: 4; // 4인용 room (absent = 2인용)
+  mode?: 4 | 'vs'; // 4인용 / 2인 경쟁 room (absent = 2인 협동)
   emptySince?: number; // nobody in it since (ms): the Lobby closes it EMPTY_CLOSE_MS later
 }
 
@@ -84,8 +91,8 @@ export type ClientMsg =
   | { t: 'seat'; seat: number } // click an empty seat (first click wins), 0 = leave the seat
   | { t: 'ready'; on: boolean } // 출진 준비 (seated non-hosts, before a game)
   | { t: 'start' } // host: 출진하기 (all seated non-hosts ready)
-  | { t: 'mode'; mode: 2 | 4 } // host, before a game: 2인용 / 4인용 (4 -> 2: seats 3-4 become spectators)
-  | { t: 'surrender'; on: boolean } // vote; passes when every connected player voted (votes clear after 15 s)
+  | { t: 'mode'; mode: RoomMode } // host, before a game: 2인 협동 / 2인 경쟁 / 4인 협동 (4 -> 2: seats 3-4 become spectators)
+  | { t: 'surrender'; on: boolean } // vote; passes when every connected player voted (votes clear after 15 s); 2인 경쟁: that player loses at once
   | { t: 'next'; on: boolean; r?: number } // 다음 웨이브 vote for round r; passes when every connected player voted (resets each round)
   | { t: 'afk_ok' } // "여기 있어요" after an AFK warning
   | { t: 'cmd'; tick: number; cmd: Command; r?: number } // r: the sender's round (rounds can end early)
@@ -116,9 +123,9 @@ export type ServerMsg =
       priority: string[]; // those players' pids
       surrender: string[]; // pids that voted to surrender
       next?: string[]; // pids that voted for 다음 웨이브
-      mode?: 4; // 4인용 room
+      mode?: 4 | 'vs'; // 4인용 / 2인 경쟁 room
     }
-  | { t: 'start'; seed: number; mode?: 4 } // mode: the 4-player map
+  | { t: 'start'; seed: number; mode?: 4 | 'vs' } // mode: the 4-player map / 2인 경쟁
   | { t: 'turn'; from?: number; upTo: number; cmds: TurnCmd[] } // from: the sealed edge before it (a gap = a missed turn)
   | { t: 'status'; speed: number; paused: boolean; pausedBy: string; pausedByPid: string; pauseLeftMs: number }
   | { t: 'snap_req' }
@@ -126,7 +133,7 @@ export type ServerMsg =
   | { t: 'load'; tick: number; state: string; cmds: TurnCmd[] }
   // late join / reconnect: the seed and every sealed command of the game (no snapshot needed)
   // late join / reconnect: the seed and every command, or (snap) the latest confirmed snapshot + the commands after it
-  | { t: 'resume'; seed: number; upTo: number; cmds: TurnCmd[]; snap?: { tick: number; data: string }; mode?: 4 }
+  | { t: 'resume'; seed: number; upTo: number; cmds: TurnCmd[]; snap?: { tick: number; data: string }; mode?: 4 | 'vs' }
   | { t: 'reject'; reason: string }
   | { t: 'desync'; tick: number }
   | { t: 'afk'; until: number } // you sent no command for 3 rounds: act before `until` or lose the seat

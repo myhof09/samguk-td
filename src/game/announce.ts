@@ -52,7 +52,9 @@ export function mountAnnouncer(client: Client, stage: HTMLElement, game: HTMLEle
     // a reset (new game / solo restart) clears what is left from the last one
     if (client.sim.tick < lastTick) queue.length = 0;
     lastTick = client.sim.tick;
-    const items = planAnnouncements(revealsFromEvents(ev), prefs.revealShort);
+    // 2인 경쟁: a player sees only their own reveals (nothing about the opponent's draws); spectators see both
+    const own = client.mode === 'vs' && !client.spectating;
+    const items = planAnnouncements(revealsFromEvents(ev).filter((r) => !own || r.team === client.team), prefs.revealShort);
     if (!items.length) return;
     enqueue(queue, items);
     while (queue.length > MAX_QUEUE) queue.splice(queue.findIndex((q) => q.kind !== 'ancient'), 1);

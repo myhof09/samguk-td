@@ -2,7 +2,7 @@
 
 import type { Command } from '../sim';
 import { BUILD_ID } from './version';
-import { NET, ROOM_CODE, type ClientMsg, type LobbyPlayer, type ServerMsg } from './protocol';
+import { NET, ROOM_CODE, type ClientMsg, type LobbyPlayer, type ServerMsg, roomMode, type RoomMode } from './protocol';
 
 export interface LinkOptions {
   server: string; // ws(s)://host
@@ -25,7 +25,7 @@ export class RoomLink {
   afkUntil = 0; // AFK warning: act before this or lose the seat
   host = '';
   started = false;
-  mode: 2 | 4 = 2; // 2인용 / 4인용 (the host sets it before a game)
+  mode: RoomMode = 2; // 2인 협동 / 2인 경쟁 / 4인 협동 (the host sets it before a game)
   players: LobbyPlayer[] = [];
   speed = 1;
   paused = false;
@@ -55,7 +55,7 @@ export class RoomLink {
         this.priority = m.priority;
         this.surrender = m.surrender;
         this.next = m.next ?? [];
-        this.mode = m.mode === 4 ? 4 : 2;
+        this.mode = roomMode(m.mode);
         if (!this.seated) this.afkUntil = 0;
       } else if (m.t === 'status') {
         this.speed = m.speed;

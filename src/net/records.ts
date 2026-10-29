@@ -29,6 +29,7 @@ export interface GameSummary {
   dmg: TeamDamage;
   stats: TeamStats;
   field?: string[][]; // per team: the generals (def keys) on the field at the end
+  vs?: { winner: number }; // 2인 경쟁: the winning team (-1 = 무승부), sent when the first castle fell
 }
 
 /** A player seated at the end, as the room knows them. */
@@ -77,6 +78,7 @@ export interface Profile {
   mains?: Record<string, [number, number]>; // general on the field at the end: games, sum of those games' team damage (all modes, top-level profile only; from 2026-10-29)
   last: GameRow[];
   four?: Profile; // 4인용 games: the same record, kept apart (its own rankings)
+  vs?: [number, number, number]; // 2인 경쟁: wins, losses, draws (never in the co-op numbers above; top-level profile only)
 }
 
 export interface HofRow {
@@ -163,7 +165,7 @@ export const teamOfSeat = (seat: number): number => seat - 1; // one player per 
 
 /** What must match between clients for a record to count: the deterministic part of the summary. */
 export function summaryKey(s: GameSummary): string {
-  return JSON.stringify({ kills: s.kills, dmg: s.dmg, stats: s.stats, field: s.field });
+  return JSON.stringify({ kills: s.kills, dmg: s.dmg, stats: s.stats, field: s.field, vs: s.vs });
 }
 
 /**
@@ -176,6 +178,7 @@ export function validSummary(x: unknown, round: number, teams: number): GameSumm
   if (!s || typeof s !== 'object' || !perTeam(s.kills) || !s.dmg || !perTeam(s.dmg.total) || !s.stats || !perTeam(s.stats.draws)) return null;
   const keys = (v: unknown) => Array.isArray(v) && v.length <= 40 && v.every((k) => typeof k === 'string' && k.length <= 40);
   if (s.field !== undefined && !(Array.isArray(s.field) && s.field.length === teams && s.field.every(keys))) return null;
+  if (s.vs !== undefined && !(s.vs && typeof s.vs === 'object' && [-1, 0, 1].includes(s.vs.winner))) return null;
   if (round >= 0 && Math.abs((s.round | 0) - round) > 1) return null;
   if (JSON.stringify(s).length > 20_000) return null;
   return s;
@@ -443,11 +446,121 @@ export const nameKey = (nick: string) => `n:${nick.toLowerCase()}`;
 export const hofKey = (season = 0) => (season > 0 ? `hof:${season}` : 'hof');
 /** 4인용 rankings (separate from the 2-player ones). */
 export const hof4Key = (season = 0) => (season > 0 ? `hof4:${season}` : 'hof4');
+/** 2인 경쟁 rankings (apart from the co-op ones). */
+export const hofVsKey = (season = 0) => (season > 0 ? `hofvs:${season}` : 'hofvs');
+
+// ---------------------------------------------------------------- 2인 경쟁
+
+export const VS = {
+  rateMin: 10, // games before a player shows in the 승률 ranking
+};
+
+/** 경쟁 rankings: 승수 (ties: fewer games) and 승률 (players with VS.rateMin+ games; v = rate in 0.1 %, ties: more games). */
+export interface HofVs {
+  wins: HofRow[]; // v = wins, n = games
+  rate: HofRow[]; // v = win rate x 1000, n = games
+  all?: { wins: number[]; rate: number[] }; // every player's values, highest first (my rank outside the top 10)
+}
+export const emptyHofVs = (): HofVs => ({ wins: [], rate: [] });
+
+export interface VsRow {
+  pub: string;
+  nick: string;
+  res: 0 | 1 | 2; // 0 = 승, 1 = 패, 2 = 무
+}
+
+/** The result rows of a 2인 경쟁 game: its players (by seat: team = seat - 1) and the winning team (-1 = 무승부). */
+export function vsResults(winner: number, players: { pub: string; nick: string; seat: number }[]): VsRow[] {
+  return players.map((p) => ({ pub: p.pub, nick: p.nick, res: winner === -1 ? 2 : teamOfSeat(p.seat) === winner ? 0 : 1 }));
+}
+
+const vsGames = (v: [number, number, number]) => v[0] + v[1] + v[2];
+/** A player's 경쟁 ranking values (rate only with VS.rateMin+ games). */
+export function vsValues(v: [number, number, number] | undefined): { wins: number[]; rate: number[] } | null {
+  if (!v || !vsGames(v)) return null;
+  const n = vsGames(v);
+  return { wins: [v[0]], rate: n >= VS.rateMin ? [Math.round((v[0] / n) * 1000)] : [] };
+}
+
+/** My row in each 경쟁 ranking (rank 0 = not in it yet). */
+export function myVsRanks(all: HofVs['all'], v: [number, number, number] | undefined): { wins: MyRank; rate: MyRank } | null {
+  const val = vsValues(v);
+  if (!val || !v) return null;
+  const rank = (k: 'wins' | 'rate') => (val[k].length ? 1 + (all?.[k] ?? []).filter((x) => x > val[k][0]).length : 0);
+  return { wins: { v: v[0], n: vsGames(v), rank: rank('wins') }, rate: { v: val.rate[0] ?? 0, n: vsGames(v), rank: rank('rate') } };
+}
+
+/** The 경쟁 rankings after a player's record changed (one row per player, top RECORDS.hof each). */
+export function updateHofVs(h: HofVs, pub: string, nick: string, v: [number, number, number], before: [number, number, number] | undefined): HofVs {
+  const n = vsGames(v);
+  const put = (list: HofRow[], row: HofRow | null, order: (a: HofRow, b: HofRow) => number) =>
+    [...list.filter((x) => x.pub !== pub), ...(row ? [row] : [])].sort(order).slice(0, RECORDS.hof);
+  h.wins = put(h.wins ?? [], { pub, nick, v: v[0], n }, (a, b) => b.v - a.v || a.n - b.n);
+  h.rate = put(h.rate ?? [], n >= VS.rateMin ? { pub, nick, v: Math.round((v[0] / n) * 1000), n } : null, (a, b) => b.v - a.v || b.n - a.n);
+  if (h.all) {
+    const from = vsValues(before);
+    const to = vsValues(v);
+    for (const k of ['wins', 'rate'] as const) {
+      const list = h.all[k];
+      for (const x of from?.[k] ?? []) {
+        const i = list.indexOf(x);
+        if (i >= 0) list.splice(i, 1);
+      }
+      for (const x of to?.[k] ?? []) {
+        let i = list.findIndex((y) => y < x);
+        if (i < 0) i = list.length;
+        list.splice(i, 0, x);
+      }
+      if (list.length > RECORDS.rankAll) list.length = RECORDS.rankAll;
+    }
+  }
+  return h;
+}
+
+/** The lists built from every profile (once, for a 경쟁 ranking key that has none yet). */
+export function buildVsAll(profiles: Iterable<Profile>): NonNullable<HofVs['all']> {
+  const all = { wins: [] as number[], rate: [] as number[] };
+  for (const p of profiles) {
+    const v = vsValues(p.vs);
+    if (v) ((all.wins.push(...v.wins)), all.rate.push(...v.rate));
+  }
+  all.wins.sort((a, b) => b - a);
+  all.rate.sort((a, b) => b - a);
+  return all;
+}
+
+/**
+ * Fold a 2인 경쟁 result into the store: per player one read + exactly one write of their profile (+ a name-index
+ * write for a new name), then one read + one write of the 경쟁 rankings. The co-op numbers are not touched.
+ */
+export async function recordVs(kv: KV, rows: VsRow[], season = 0): Promise<number> {
+  if (!rows.length) return 0;
+  let writes = 0;
+  const key = hofVsKey(season);
+  const hof = { ...emptyHofVs(), ...((await kv.get<HofVs>(key)) ?? {}) };
+  for (const r of rows) {
+    const old = await kv.get<Profile>(profileKey(r.pub, season));
+    const pr = old ?? emptyProfile(r.pub, r.nick);
+    const before = pr.vs ? ([...pr.vs] as [number, number, number]) : undefined;
+    pr.nick = r.nick;
+    const v = (pr.vs ??= [0, 0, 0]);
+    v[r.res]++;
+    await kv.put(profileKey(r.pub, season), pr);
+    writes++;
+    if (old?.nick !== pr.nick) {
+      await kv.put(nameKey(pr.nick), pr.pub);
+      writes++;
+    }
+    updateHofVs(hof, pr.pub, pr.nick, v, before);
+  }
+  await kv.put(key, hof);
+  return writes + 1;
+}
 export const HOF_KEY = 'hof';
 
 /** Admin wipe of one season (N >= 1): its profiles and both rankings. Accounts, names and other seasons stay. */
 export const isSeasonRecordKey = (key: string, season: number) =>
-  season > 0 && (key.startsWith(`p${season}:`) || key === hofKey(season) || key === hof4Key(season));
+  season > 0 && (key.startsWith(`p${season}:`) || key === hofKey(season) || key === hof4Key(season) || key === hofVsKey(season));
 
 /** End a season: its top 3 of each ranking for the 지난 시즌 view (season 0, from before seasons, is not shown). */
 export function archiveSeason(cur: SeasonInfo, hof: Hof, now: number): PastSeason | null {

@@ -9,7 +9,7 @@ import { packState } from '../net/snapshot';
 import { NET, type ChatLine, type TurnCmd } from '../net/protocol';
 import type { RoomLink } from '../net/link';
 import { ticker } from '../net/ticker';
-import { botCommand, createSim, hashState, seatTeam, smartBotCommand, step, TPS, type Command, type Seat, type SimEvent, type SimState } from '../sim';
+import { botCommand, createSim, hashState, modeOf, seatTeam, smartBotCommand, step, TPS, type Command, type GameMode, type Seat, type SimEvent, type SimState } from '../sim';
 
 export const TICK_MS = 1000 / TPS;
 // Playback of sealed ticks (turns come with every command and, while nobody acts, every NET.heartbeatMs: one beat
@@ -42,8 +42,10 @@ export class Client {
   sim!: SimState;
   seed = 0;
   seat: Seat = 1;
-  /** ?coop4: the 4-player co-op map (practice: bots play the other three zones). */
-  mode: 2 | 4 = typeof location !== 'undefined' && new URLSearchParams(location.search).has('coop4') ? 4 : 2;
+  /** ?coop4: the 4-player co-op map (practice: bots play the other three zones); ?vs: 2인 경쟁 practice (a smart bot
+   *  plays the other side). */
+  mode: GameMode =
+    typeof location !== 'undefined' && new URLSearchParams(location.search).has('coop4') ? 4 : typeof location !== 'undefined' && new URLSearchParams(location.search).has('vs') ? 'vs' : 2;
   /** 4-player map: the camera shows the whole map instead of my zone. */
   view4All = false;
   selected: number | null = null;
@@ -69,6 +71,8 @@ export class Client {
   /** My commands sent to the room and not run yet: view-only (instant feedback); the sim changes only when sealed. */
   pendingCmds: { cmd: Command; at: number }[] = [];
   private endSent = false;
+  private vsSent = false; // 2인 경쟁: my result report went to the room
+  vsMe = -1; // 2인 경쟁: my team in this game (kept after a fallen player stands up to watch)
   private queue: Command[] = [];
   private listeners: ((ev: SimEvent[]) => void)[] = [];
   private timer: { stop: () => void } | null = null;
@@ -85,6 +89,7 @@ export class Client {
     this.seed = seed >>> 0;
     this.sim = createSim(this.seed, this.mode);
     if (this.mode === 4) this.auto = [false, true, true, true];
+    if (this.mode === 'vs') this.auto = [false, true]; // 2인 경쟁 practice: a smart bot is the other player
     this.queue = [];
     this.selected = null;
     this.acc = 0;
@@ -96,8 +101,10 @@ export class Client {
     this.pendingCmds = [];
     this.upTo = -1;
     this.endSent = false;
+    this.vsSent = false;
+    this.vsMe = -1;
     // practice (no room, 2-player map): one player -> individual upgrades at the base prices, decided at the start
-    if (!this.net && this.mode !== 4) this.queue.push({ t: 'upmode', seat: 1, solo: true });
+    if (!this.net && this.mode === 2) this.queue.push({ t: 'upmode', seat: 1, solo: true });
   }
 
   /** End-of-game summary for the records (deterministic state: the same on every client). */
@@ -105,7 +112,7 @@ export class Client {
     const s = this.sim;
     // 궁합: each team's generals on the field at the end
     const field = s.teams.map((_, t) => [...new Set(s.units.filter((u) => u.team === t && u.cell >= 0 && u.def.startsWith('g:')).map((u) => u.def))].sort());
-    return { round: s.round, won: s.phase === 'won' || !!s.cleared, ...(s.phase === 'won' ? { conquered: true } : {}), ...(s.mongolBeaten ? { mongol: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats, field };
+    return { round: s.round, won: s.phase === 'won' || !!s.cleared, ...(s.phase === 'won' ? { conquered: true } : {}), ...(s.mongolBeaten ? { mongol: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats, field, ...(s.vsWinner !== undefined ? { vs: { winner: s.vsWinner } } : {}) };
   }
 
   get team() {
@@ -201,7 +208,7 @@ export class Client {
       if (this.sim.tick % 5 === 0) {
         for (let team = 0; team < this.sim.teams.length; team++) {
           if (!this.auto[team]) continue;
-          const c = this.sim.mode === 4 ? smartBotCommand(this.sim, team, team + 1) : botCommand(this.sim, team);
+          const c = this.sim.mode !== undefined ? smartBotCommand(this.sim, team, team + 1) : botCommand(this.sim, team);
           if (c) cmds.push(c);
         }
       }
@@ -223,7 +230,7 @@ export class Client {
   }
 
   /** Room started the game: everyone builds the same sim from the shared seed. */
-  netStart(seed: number, mode: 2 | 4 = 2) {
+  netStart(seed: number, mode: GameMode = 2) {
     this.mode = mode;
     this.reset(seed);
     this.auto = this.sim.teams.map(() => false); // a room game: no local bots
@@ -240,11 +247,11 @@ export class Client {
   }
 
   /** Load an authoritative state (desync repair) or replay from the seed (null: late join / reconnect). */
-  netLoad(state: SimState | null, seed: number, cmds: TurnCmd[], upTo?: number, mode?: 2 | 4) {
+  netLoad(state: SimState | null, seed: number, cmds: TurnCmd[], upTo?: number, mode?: GameMode) {
     if (mode) this.mode = mode;
     this.progressTick = -1;
     this.sim = state ?? createSim(seed, this.mode);
-    this.mode = this.sim.mode === 4 ? 4 : 2;
+    this.mode = modeOf(this.sim);
     this.seed = seed;
     const from = this.sim.tick;
     for (const t of [...this.cmdLog.keys()]) if (t >= from) this.cmdLog.delete(t);
@@ -325,6 +332,11 @@ export class Client {
         const json = JSON.stringify(this.sim);
         void packState(json).then((data) => net.send({ t: 'snapshot', tick: t, h, data }));
       }
+    }
+    // 2인 경쟁: the first castle fell -> every player reports the result now (the winner may play on, or leave)
+    if (!this.vsSent && this.sim.vsWinner !== undefined) {
+      this.vsSent = true;
+      net.send({ t: 'summary', sum: this.summary() });
     }
     if (net.isHost && !this.endSent && (this.sim.phase === 'won' || this.sim.phase === 'lost')) {
       this.endSent = true;

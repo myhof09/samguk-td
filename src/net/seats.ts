@@ -7,7 +7,7 @@
 // players have RULES.priorityMs to sit down again before the seats open to everyone.
 
 import { BALANCE } from '../../config/balance';
-import { NET } from './protocol';
+import { NET, type RoomMode } from './protocol';
 
 export interface Seated {
   pid: string;
@@ -27,7 +27,7 @@ export interface SeatBook {
   started: boolean;
   priorityPids: string[]; // the last game's players
   priorityUntil: number; // ms; until then only they may sit
-  mode?: 4; // 4인용 room: four seats (홍 청 황 녹) on the 4-player map
+  mode?: 4 | 'vs'; // 4인용 room: four seats (홍 청 황 녹) on the 4-player map; 'vs': 2인 경쟁 (two seats)
 }
 
 export const RULES = {
@@ -50,14 +50,16 @@ export const seatOf = (b: SeatBook, pid: string) => b.seats.find((s) => s.pid ==
 /** Seats of the room: 2인용 2, 4인용 4. */
 export const seatCount = (b: SeatBook) => (b.mode === 4 ? NET.seats4 : NET.seats);
 
-/** Host, before a game: 2인용 / 4인용. Going back to 2 frees seats 3-4 (those players become spectators: returned). */
-export function setMode(b: SeatBook, mode: number): Seated[] | null {
-  if (b.started || (mode !== 2 && mode !== 4)) return null;
+/** Host, before a game: 2인 협동 / 2인 경쟁 / 4인 협동. Going back to 2 seats frees seats 3-4 (those players become
+ *  spectators: returned). */
+export function setMode(b: SeatBook, mode: RoomMode): Seated[] | null {
+  if (b.started || (mode !== 2 && mode !== 4 && mode !== 'vs')) return null;
   if (mode === 4) {
     b.mode = 4;
     return [];
   }
-  delete b.mode;
+  if (mode === 'vs') b.mode = 'vs';
+  else delete b.mode;
   const out = b.seats.filter((s) => s.seat > NET.seats);
   b.seats = b.seats.filter((s) => s.seat <= NET.seats);
   return out;
