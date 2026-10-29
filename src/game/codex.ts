@@ -1,0 +1,252 @@
+// 장수 도감 (title screen): every general, every general event / 조합 and the kingdoms' synergies. Everything comes from
+// the build itself (the roster, the skill text built from BALANCE, the event / synergy config, portraits, sprites and
+// the event art): no server request. The numbers are always the live config's.
+//   tab 장수: a filterable grid (kingdom, tier, category, name) -> a general's page (art, portrait, skill, base numbers,
+//            counters, its events / 조합)
+//   tab 조합 이벤트: each event with its art, members (-> their page), effect and rule
+//   tab 진영 시너지: per kingdom the N-general synergy, the 13-general 진영 통일 and its 13 members
+// "써 봄" marks: the generals of my own profile when it was loaded this visit (기록지), else none.
+
+import { BALANCE, CATEGORIES, GENERALS, type Category } from '../../config/balance';
+import { createSim, getDef, unitRangeOf, type UnitDef } from '../sim';
+import { CATEGORY_ICON, counterLine, fiveBuffText, portraitUrl, shortSkill, splitSkill, unitNumbers } from './unitcard';
+import { GENERAL_INFO } from './generalInfo';
+import { CATEGORY_KO, TIER_KO } from './scene';
+import { flagHtml, kingdomColor } from './kingdoms';
+import { COMBO_EFFECT } from './combofx';
+import { REALM_EFFECT } from './realmfx';
+import { fmtDmg } from './fmt';
+import { myProfileCache } from './records-ui';
+import OATH_ART from '../../art/events/도원결의.webp?url';
+import GUARD_ART from '../../art/events/악래호치.webp?url';
+import TIGER_ART from '../../art/events/강동의호랑이.webp?url';
+import FIVE_ART from '../../art/events/오호대장군.png?url';
+
+const SPRITES = import.meta.glob('../../art/sprites/generals/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const COMBO_ART = import.meta.glob('../../art/events/combo_*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const find = (urls: Record<string, string>, file: string) => Object.entries(urls).find(([p]) => p.endsWith(`/${file}`))?.[1] ?? '';
+const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+const TIERS: [string, string][] = [['rare', '희귀'], ['legend', '전설'], ['ancient', '고대']];
+const ALL: UnitDef[] = TIERS.flatMap(([t]) => GENERALS[t as 'rare' | 'legend' | 'ancient'].map((g) => getDef(`g:${g.name}`)));
+const byId = new Map(ALL.map((d) => [d.skill!, d]));
+const KINGDOMS = ['위', '촉', '오', '군웅', '조선'];
+const nameOf = (id: string) => byId.get(id)?.name ?? id;
+
+/** Every general event and 조합: its art, members, effect (one line, or per member) and title. */
+interface Ev {
+  id: string;
+  name: string;
+  han?: string;
+  art: string;
+  members: string[];
+  effect: string;
+  per?: [string, string][]; // per member, when they differ
+}
+const CB = BALANCE.combos as Record<string, { name: string; han: string; members: readonly string[] }>;
+const EVENTS: Ev[] = [
+  { id: 'oath', name: '도원결의', han: '桃園結義', art: OATH_ART, members: BALANCE.oath.generals, effect: `세 장수 공격력 +${pct(BALANCE.oath.atk)}` },
+  { id: 'guard', name: '악래와 호치', han: '惡來虎癡', art: GUARD_ART, members: BALANCE.guard.generals, effect: `세 장수 공격 속도 +${pct(BALANCE.guard.speed)}` },
+  { id: 'tiger', name: '강동의 호랑이', han: '江東之虎', art: TIGER_ART, members: BALANCE.tiger.generals, effect: `세 장수 치명타 확률 +${pct(BALANCE.tiger.crit)} (피해 ${BALANCE.synergy.critMult}배)` },
+  {
+    id: 'five',
+    name: '오호대장군',
+    han: '五虎大將軍',
+    art: FIVE_ART,
+    members: BALANCE.five.generals,
+    effect: '다섯 장수가 각자 강해져요',
+    per: BALANCE.five.generals.map((m) => [m, fiveBuffText(m)]),
+  },
+  ...Object.entries(CB).map(([id, c]) => ({ id, name: c.name, han: c.han, art: find(COMBO_ART, `combo_${id}.png`), members: [...c.members], effect: COMBO_EFFECT[id] ?? '' })),
+];
+/** The events a general is in. */
+const eventsOf = (id: string) => EVENTS.filter((e) => e.members.includes(id));
+
+/** The base numbers of a general alone (no upgrades, synergies or events): from a fresh sim. */
+function baseNumbers(d: UnitDef) {
+  const s = createSim(1);
+  const u = { id: 1, team: 0 as const, def: d.key, cell: 0, slot: -1, cooldown: 0 };
+  s.units.push(u);
+  const n = unitNumbers(s, u);
+  return { atk: n.atk, secs: n.secs, dps: n.dps, range: unitRangeOf(s, u, d) };
+}
+
+const stars = (tier: number) => `<span class="tmark tier-${tier}">${'★'.repeat(tier + 1)}</span>`;
+const catChip = (c: Category) => `<span class="cat cat-${c}">${CATEGORY_ICON[c]}${CATEGORY_KO[c]}</span>`;
+const kchip = (k: string | undefined) => (k ? flagHtml(k, 'm') : '');
+const face = (d: UnitDef, cls = '') => {
+  const url = portraitUrl(d);
+  return `<span class="cxface ptier-${d.tier} ${cls}">${url ? `<img src="${url}" alt="" loading="lazy">` : ''}</span>`;
+};
+
+/** My generals from my own profile loaded this visit (기록지 / 내 기록): top-3 and field generals, every mode. */
+function usedSet(): Set<string> {
+  const pr = myProfileCache();
+  const out = new Set<string>();
+  if (!pr) return out;
+  for (const p of [pr, pr.four]) {
+    if (!p) continue;
+    for (const k of [...Object.keys(p.gens ?? {}), ...Object.keys(p.mains ?? {})]) out.add(k);
+  }
+  return out;
+}
+
+export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn'; general?: string; event?: string }) {
+  document.querySelector('.codexmodal')?.remove();
+  const m = document.createElement('div');
+  m.className = 'modal creditsmodal codexmodal';
+  m.innerHTML = `<div class="win hanji"><div class="winhead wood"><b>장수 도감</b><button class="icon">✕</button></div><div class="winbody">
+    <div class="modetabs cxtabs"><button class="wbtn" data-t="gen">장수</button><button class="wbtn" data-t="ev">조합 이벤트</button><button class="wbtn" data-t="syn">진영 시너지</button></div>
+    <div class="cxbody"></div></div></div>`;
+  const body = m.querySelector<HTMLDivElement>('.cxbody')!;
+  const close = () => m.remove();
+  m.querySelector<HTMLButtonElement>('.winhead button')!.onclick = close;
+  m.onclick = (e) => {
+    if (e.target === m) close();
+  };
+  document.body.append(m);
+  const used = usedSet();
+  const filter = { k: '', t: '', c: '', q: '' };
+
+  const setTab = (t: 'gen' | 'ev' | 'syn') => m.querySelectorAll<HTMLButtonElement>('.cxtabs [data-t]').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
+  m.querySelectorAll<HTMLButtonElement>('.cxtabs [data-t]').forEach((b) => {
+    b.onclick = () => (b.dataset.t === 'gen' ? grid() : b.dataset.t === 'ev' ? events() : synergies());
+  });
+  /** Links inside a tab: a general's page, an event. */
+  const wire = () => {
+    body.querySelectorAll<HTMLElement>('[data-gen]').forEach((a) => (a.onclick = () => general(a.dataset.gen!)));
+    body.querySelectorAll<HTMLElement>('[data-ev]').forEach((a) => (a.onclick = () => events(a.dataset.ev)));
+  };
+
+  // ---------------------------------------------------------------- 장수
+  function grid() {
+    setTab('gen');
+    const btn = (key: 'k' | 't' | 'c', v: string, label: string) => `<button class="wbtn cxf ${filter[key] === v ? 'on' : ''}" data-f="${key}" data-v="${v}">${label}</button>`;
+    body.innerHTML = `
+      <div class="cxfilters">
+        <div class="cxrow">${btn('k', '', '전체')}${KINGDOMS.map((k) => btn('k', k, k === '조선' ? '조선' : flagHtml(k, 's') + k)).join('')}</div>
+        <div class="cxrow">${btn('t', '', '전체')}${TIERS.map(([, ko], i) => btn('t', String(i + 3), `${stars(i + 3)} ${ko}`)).join('')}</div>
+        <div class="cxrow">${btn('c', '', '전체')}${CATEGORIES.map((c) => btn('c', c, catChip(c))).join('')}</div>
+        <input class="cxsearch" placeholder="이름으로 찾기" value="${esc(filter.q)}" maxlength="8">
+      </div>
+      <div class="cxgrid"></div>
+      ${used.size ? '<p class="dim small">✔ 써 봄: 내 기록에 남은 장수 (팀 상위 3명 / 끝날 때 필드)</p>' : ''}`;
+    const cards = body.querySelector<HTMLDivElement>('.cxgrid')!;
+    const draw = () => {
+      const list = ALL.filter(
+        (d) => (!filter.k || d.faction === filter.k) && (!filter.t || String(d.tier) === filter.t) && (!filter.c || d.category === filter.c) && (!filter.q || d.name.includes(filter.q)),
+      );
+      cards.innerHTML =
+        list
+          .map(
+            (d) => `<button class="cxcard ptier-${d.tier}" data-gen="${d.skill}">
+              ${face(d)}
+              <span class="cxname">${esc(d.name)}${used.has(d.key) ? ' <i class="cxused" title="써 봄">✔</i>' : ''}</span>
+              <span class="cxmeta">${stars(d.tier)}${CATEGORY_ICON[d.category]}${kchip(d.faction)}</span>
+            </button>`,
+          )
+          .join('') || '<p class="dim">조건에 맞는 장수가 없어요</p>';
+      cards.querySelectorAll<HTMLElement>('[data-gen]').forEach((a) => (a.onclick = () => general(a.dataset.gen!)));
+    };
+    body.querySelectorAll<HTMLButtonElement>('[data-f]').forEach((b) => {
+      b.onclick = () => {
+        filter[b.dataset.f as 'k' | 't' | 'c'] = b.dataset.v!;
+        grid();
+      };
+    });
+    const q = body.querySelector<HTMLInputElement>('.cxsearch')!;
+    q.oninput = () => {
+      filter.q = q.value.trim();
+      draw();
+    };
+    draw();
+  }
+
+  function general(id: string) {
+    const d = byId.get(id);
+    if (!d) return grid();
+    setTab('gen');
+    const info = GENERAL_INFO[d.name];
+    const sk = splitSkill(info?.skill ?? '');
+    const n = baseNumbers(d);
+    const c = counterLine(d.category);
+    const evs = eventsOf(id);
+    const sprite = find(SPRITES, `${id}.png`);
+    const anyKingdom = d.faction && BALANCE.synergy.anyKingdom.includes(d.faction);
+    body.innerHTML = `
+      <button class="linkbtn cxback">← 장수 목록</button>
+      <div class="cxdetail ptier-${d.tier}">
+        <div class="cxart">${sprite ? `<img src="${sprite}" alt="${esc(d.name)}">` : ''}</div>
+        <div class="cxinfo">
+          <div class="cxhead">${face(d, 'big')}<div><b class="cxbig">${esc(d.name)}</b>${used.has(d.key) ? ' <i class="cxused">✔ 써 봄</i>' : ''}
+            <div class="cxmeta">${stars(d.tier)} <b class="tier-${d.tier}">${TIER_KO[d.tier]}</b> ${catChip(d.category)} ${kchip(d.faction)}${d.faction ? ` <span>${esc(d.faction)}</span>` : ''}</div></div></div>
+          <div class="cxskill"><b>${esc(sk.name)}</b>${sk.when ? ` <small>${esc(sk.when)}</small>` : ''}<p>${esc(shortSkill(sk.desc))}</p></div>
+          <div class="cxstats">
+            <div><i>공격력</i><b>${fmtDmg(Math.round(n.atk))}</b></div>
+            <div><i>공격 속도</i><b>${n.secs.toFixed(2)}초</b></div>
+            <div><i>사거리</i><b>${n.range.toFixed(1)}칸</b></div>
+            <div class="dps"><i>초당 피해</i><b>${fmtDmg(Math.round(n.dps))}</b></div>
+          </div>
+          <p class="dim small">기본값 (강화·시너지·이벤트 없이)</p>
+          <div class="cxcounter"><span class="cgood">강한 상대 ${catChip(c.good)}</span><span class="cbad">약한 상대 ${catChip(c.bad)}</span></div>
+          ${anyKingdom ? '<p class="small">모든 진영 시너지에 +1명으로 셉니다 (진영 통일에는 세지 않아요)</p>' : ''}
+          <div class="cxchips">${evs.length ? `<i>소속 조합</i>${evs.map((e) => `<button class="wbtn cxchip" data-ev="${e.id}">${esc(e.name)}</button>`).join('')}` : '<i class="dim">소속 조합 없음</i>'}</div>
+        </div>
+      </div>`;
+    body.querySelector<HTMLButtonElement>('.cxback')!.onclick = () => grid();
+    wire();
+  }
+
+  // ---------------------------------------------------------------- 조합 이벤트
+  function events(focus?: string) {
+    setTab('ev');
+    body.innerHTML = `
+      <p class="small cxrule">멤버가 <b>한 플레이어의 필드</b>에 모두 있으면 켜져요 (등급 무관, 4인용은 공유 통로에 둔 자기 유닛 포함). 하나라도 빠지면 꺼지고, 다시 모이면 또 켜져요. <b>2인 경쟁</b>: 자기 필드만 세고, 자기 장수에게만 적용돼요.</p>
+      <div class="cxevents">${EVENTS.map(
+        (e) => `<div class="cxev" id="cxev-${e.id}">
+          ${e.art ? `<img class="cxevart" src="${e.art}" alt="" loading="lazy">` : ''}
+          <div class="cxevbody">
+            <b class="cxevname">${esc(e.name)}${e.han ? ` <small>${esc(e.han)}</small>` : ''}</b>
+            <div class="cxmembers">${e.members.map((mid) => { const d = byId.get(mid); return d ? `<button class="cxmember" data-gen="${mid}" title="${esc(d.name)}">${face(d)}<span>${esc(d.name)}</span></button>` : ''; }).join('')}</div>
+            ${e.per ? `<ul class="cxper">${e.per.map(([mid, t]) => `<li><b>${esc(nameOf(mid))}</b> ${esc(t)}</li>`).join('')}</ul>` : `<p>${esc(e.effect)}</p>`}
+          </div>
+        </div>`,
+      ).join('')}</div>`;
+    wire();
+    if (focus) {
+      const el = body.querySelector<HTMLElement>(`#cxev-${focus}`);
+      el?.classList.add('focus');
+      el?.scrollIntoView({ block: 'center' });
+    }
+  }
+
+  // ---------------------------------------------------------------- 진영 시너지
+  function synergies() {
+    setTab('syn');
+    const S = BALANCE.synergy;
+    const R = BALANCE.realm;
+    const WHAT: Record<string, string> = { atk: '공격력', speed: '공격 속도', skill: '스킬 쿨다운·발동률', crit: '치명타 확률' };
+    const any = ALL.filter((d) => d.faction && S.anyKingdom.includes(d.faction));
+    body.innerHTML = `
+      <p class="small cxrule"><b>진영 시너지</b>: 한 플레이어 필드에 같은 진영 장수가 <b>${S.from}명 이상</b>이면 N명 × ${pct(S.perGeneral)}가 <b>맵의 모든 유닛</b>에 적용돼요 (${any.map((d) => esc(d.name)).join('·')}은 모든 진영에 +1명). <b>진영 통일</b>: 한 진영 장수 <b>13명 전원</b>이 팀 필드를 합쳐 동시에 있으면 켜져요. <b>2인 경쟁</b>: 둘 다 자기 필드만 세고 자기 유닛에만 적용돼요.</p>
+      <div class="cxkingdoms">${R.kingdoms
+        .map((k) => {
+          const members = ALL.filter((d) => d.faction === k);
+          const eff = WHAT[S.effect[k]];
+          return `<div class="cxkingdom" style="--kc:${kingdomColor(k)}">
+            <div class="cxkhead">${flagHtml(k, 'l')}<b>${esc(k)}</b></div>
+            <p><b>${esc(k)} 시너지</b>: ${S.from}명부터 · N명 → ${eff} +N% (예: ${S.from}명 +${Math.round(S.from * S.perGeneral * 100)}%, 9명 +${Math.round(9 * S.perGeneral * 100)}%)${S.effect[k] === 'crit' ? ` · 치명타 피해 ${S.critMult}배` : ''}</p>
+            <p><b>${esc(R.names[k])}</b> (13명 전원): ${esc(REALM_EFFECT[k])}</p>
+            <div class="cxmembers">${members.map((d) => `<button class="cxmember" data-gen="${d.skill}" title="${esc(d.name)}">${face(d)}<span>${esc(d.name)}</span></button>`).join('')}</div>
+          </div>`;
+        })
+        .join('')}</div>`;
+    wire();
+  }
+
+  if (start?.general) general(start.general);
+  else if (start?.tab === 'ev') events(start.event);
+  else if (start?.tab === 'syn') synergies();
+  else grid();
+}

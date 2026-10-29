@@ -10,6 +10,7 @@ import { showCredits } from './credits';
 import { showManual } from './manual';
 import { prefs, savePrefs } from './prefs';
 import { showRecordBook } from './records-ui';
+import { showCodex } from './codex';
 import { ACCOUNTS, NICK_RE } from '../net/accounts';
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -197,6 +198,7 @@ export function mountTitle(server: string, onEnter: () => void) {
           }
           <div class="tsmall">
             <button class="tbtn" id="trec">랭킹</button>
+            <button class="tbtn" id="tcodex">장수 도감</button>
             <button class="tbtn" id="thelp">게임 방법</button>
             <button class="tbtn" id="tset">설정</button>
             <button class="tbtn" id="tcred">크레딧</button>
@@ -219,6 +221,7 @@ export function mountTitle(server: string, onEnter: () => void) {
       lolcastButton(server, lc, root.querySelector<HTMLParagraphElement>('#tlcerr')!, enter);
     }
     root.querySelector<HTMLButtonElement>('#trec')!.onclick = () => showRecordBook(server);
+    root.querySelector<HTMLButtonElement>('#tcodex')!.onclick = () => showCodex();
     root.querySelector<HTMLButtonElement>('#thelp')!.onclick = showManual;
     root.querySelector<HTMLButtonElement>('#tcred')!.onclick = showCredits;
     root.querySelector<HTMLButtonElement>('#tpatch')!.onclick = () => showPatchNotes(() => root.querySelector('#tpatch .tnew')?.remove());

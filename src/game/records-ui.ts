@@ -36,6 +36,9 @@ export function myUid(): string {
 }
 
 let myPubCache = '';
+let myProfile: Profile | null = null; // my own profile as last loaded this visit (장수 도감's "써 봄" marks)
+/** My profile if it was loaded this visit (no request of its own). */
+export const myProfileCache = () => myProfile;
 /** My profile id: the account's when signed in, else this browser's. */
 export async function myPub(): Promise<string> {
   return validAccount()?.pub ?? (myPubCache ||= await pubId(myUid()));
@@ -175,6 +178,7 @@ export async function showProfile(server: string, pub: string) {
   try {
     const pr = (await (await fetch(`${httpBase(server)}/profile?p=${encodeURIComponent(pub)}`)).json()) as (Profile & { season?: number }) | null;
     if (pr?.season) setSeason(pr.season);
+    if (mine && pr) myProfile = pr;
     body.innerHTML = pr ? profileTabs(pr, mine) : `<p>${seasonLabel() ? `${seasonLabel()} ` : ''}기록이 아직 없어요.</p><p class="dim small">시작부터 끝까지 앉아서 플레이한 10라운드 이상 게임이 기록됩니다 (중간 참여한 판은 제외). 기록은 이 브라우저에 연결됩니다.</p>`;
     wireProfileTabs(body);
     body.querySelectorAll<HTMLAnchorElement>('a[data-pub]').forEach((a) => {
@@ -310,7 +314,8 @@ export function showRecordBook(server: string) {
       const data = await (await fetch(`${httpBase(server)}${url}`)).json();
       if (data?.season) setSeason(data.season);
       if (path.startsWith('/hof')) body.innerHTML = hofHtml(data as SeasonHof, path.includes('mode=4') ? 4 : path.includes('mode=vs') ? 'vs' : 2, me);
-      else body.innerHTML = data ? profileTabs(data as Profile, mine) : `<p>${seasonLabel() ? `${seasonLabel()} ` : ''}${path.startsWith('/find') ? '그 이름의 기록이 없어요.' : '기록이 아직 없어요.'}</p><p class="dim small">시작부터 끝까지 앉아서 플레이한 10라운드 이상 게임이 기록됩니다 (중간 참여한 판은 제외).</p>`;
+      else if (mine && data) myProfile = data as Profile;
+      if (!path.startsWith('/hof')) body.innerHTML = data ? profileTabs(data as Profile, mine) : `<p>${seasonLabel() ? `${seasonLabel()} ` : ''}${path.startsWith('/find') ? '그 이름의 기록이 없어요.' : '기록이 아직 없어요.'}</p><p class="dim small">시작부터 끝까지 앉아서 플레이한 10라운드 이상 게임이 기록됩니다 (중간 참여한 판은 제외).</p>`;
       links();
       wireProfileTabs(body);
       wireTips(body);

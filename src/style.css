@@ -2973,7 +2973,7 @@ html.tight #hud .mybar.upsopen .up .upby { font-size: 14px; }
 .patchmodal li { font-size: var(--fs-m); line-height: 1.5; color: var(--paper-ink); }
 .patchmodal .sum li { color: var(--paper-dim); }
 @media (max-height: 480px) { .patchmodal .win { max-height: 92vh; } .patchmodal li { font-size: 13px; line-height: 1.4; } }
-#title .tsmall { grid-template-columns: repeat(5, auto); }
+#title .tsmall { grid-template-columns: repeat(6, auto); }
 #title .tsmall .tbtn { padding: 4px 6px; }
 @media (max-width: 600px) { #title .tsmall { grid-template-columns: 1fr 1fr; } }
 /* the GPT sprites are 2x (192 px): shown smaller, smooth downscale instead of pixelated */
@@ -3147,3 +3147,65 @@ html.tight #hud .infocard.unitmode.short .uportrait { width: 56px; height: 56px;
 .recmodal .pvs span { margin-left: auto; font-size: 12.5px; }
 .recmodal .hofcols.vscols { grid-template-columns: 1fr 1fr; }
 @media (max-width: 640px) { .recmodal .hofcols.vscols { grid-template-columns: 1fr; } }
+
+/* ---------- 장수 도감 (src/game/codex.ts) */
+.codexmodal .win { width: min(880px, calc(100vw - 32px)); }
+@media (max-width: 640px) { .codexmodal .win { width: calc(100vw - 16px); } }
+.codexmodal .cxfilters { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.codexmodal .cxrow { display: flex; flex-wrap: wrap; gap: 4px; }
+.codexmodal .cxf { min-width: 0; padding: 2px 9px; font-size: 13px; display: inline-flex; align-items: center; gap: 3px; }
+.codexmodal .cxf .ico { width: 13px; height: 13px; }
+.codexmodal .cxsearch { width: min(260px, 100%); padding: 5px 8px; border: 1px solid rgba(125, 94, 54, 0.6); border-radius: 6px; background: rgba(255, 252, 240, 0.9); font: 14px var(--font-ui); }
+.codexmodal .cxgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.codexmodal .cxcard { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border: 1px solid rgba(125, 94, 54, 0.45); border-top: 3px solid var(--tc, #9e9e9e); border-radius: 6px; background: rgba(255, 250, 235, 0.55); cursor: pointer; font: inherit; color: #2a1c10; }
+.codexmodal .cxcard:hover { background: rgba(255, 244, 210, 0.9); }
+.codexmodal .ptier-3 { --tc: #8e24aa; } .codexmodal .ptier-4 { --tc: #f9a825; } .codexmodal .ptier-5 { --tc: #d81b9e; }
+.codexmodal .cxface { width: 64px; height: 64px; display: block; border: 2px solid var(--tc, #9e9e9e); border-radius: 6px; overflow: hidden; background: radial-gradient(circle at 50% 40%, #fff7e2, #d9c49a); }
+.codexmodal .cxface img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.codexmodal .cxface.big { width: 88px; height: 88px; flex: none; }
+.codexmodal .cxname { font: 700 14px var(--font-ui); white-space: nowrap; }
+.codexmodal .cxmeta { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; flex-wrap: wrap; }
+.codexmodal .cxmeta .ico { width: 13px; height: 13px; }
+.codexmodal .cxused { font-style: normal; color: #2e7d32; font-weight: 700; font-size: 12px; }
+.codexmodal .cxdetail { display: grid; grid-template-columns: 220px 1fr; gap: 14px; margin-top: 6px; }
+@media (max-width: 640px) { .codexmodal .cxdetail { grid-template-columns: 1fr; } }
+.codexmodal .cxart { display: grid; place-items: end center; min-height: 220px; border: 1px solid rgba(125, 94, 54, 0.45); border-top: 3px solid var(--tc); border-radius: 8px; background: radial-gradient(ellipse at 50% 80%, rgba(120, 90, 50, 0.25), transparent 60%), rgba(255, 250, 235, 0.5); }
+.codexmodal .cxart img { max-width: 100%; max-height: 240px; image-rendering: auto; }
+.codexmodal .cxhead { display: flex; gap: 10px; align-items: center; }
+.codexmodal .cxbig { font: 700 22px var(--font-ui); }
+.codexmodal .cxskill { margin: 10px 0 6px; padding: 6px 10px; border-left: 3px solid #a07a3c; background: rgba(160, 122, 60, 0.12); border-radius: 0 6px 6px 0; }
+.codexmodal .cxskill small { color: #7a6040; }
+.codexmodal .cxskill p { margin: 3px 0 0; }
+.codexmodal .cxstats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+@media (max-width: 640px) { .codexmodal .cxstats { grid-template-columns: 1fr 1fr; } }
+.codexmodal .cxstats div { display: flex; flex-direction: column; padding: 4px 8px; border: 1px solid rgba(125, 94, 54, 0.45); border-radius: 6px; background: rgba(255, 250, 235, 0.5); }
+.codexmodal .cxstats i { font-style: normal; font-size: 11px; color: #6d5a45; }
+.codexmodal .cxstats b { font-size: 16px; }
+.codexmodal .cxstats .dps { background: rgba(163, 35, 26, 0.1); }
+.codexmodal .cxstats .dps b { color: #8e1a12; }
+.codexmodal .cxcounter { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0; font-size: 13px; }
+.codexmodal .cxchips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
+.codexmodal .cxchips i { font-style: normal; font-size: 12px; color: #6d5a45; margin-right: 4px; }
+.codexmodal .cxchip { padding: 2px 10px; font-size: 13px; min-width: 0; }
+.codexmodal .cxrule { margin: 0 0 10px; color: #4a3a26; }
+.codexmodal .cxevents, .codexmodal .cxkingdoms { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 720px) { .codexmodal .cxevents, .codexmodal .cxkingdoms { grid-template-columns: 1fr; } }
+.codexmodal .cxev, .codexmodal .cxkingdom { border: 1px solid rgba(125, 94, 54, 0.45); border-radius: 8px; background: rgba(255, 250, 235, 0.55); overflow: hidden; }
+.codexmodal .cxev.focus { box-shadow: 0 0 0 3px #c9a25a; }
+.codexmodal .cxevart { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; display: block; }
+.codexmodal .cxevbody, .codexmodal .cxkingdom { padding: 8px 10px; }
+.codexmodal .cxkingdom { border-left: 5px solid var(--kc); }
+.codexmodal .cxevname { font: 700 16px var(--font-ui); }
+.codexmodal .cxevname small { color: #7a6040; font-weight: 400; }
+.codexmodal .cxev p, .codexmodal .cxkingdom p { margin: 6px 0 0; font-size: 13px; }
+.codexmodal .cxper { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+.codexmodal .cxmembers { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.codexmodal .cxmember { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 0; border: 0; background: none; cursor: pointer; font: 12px var(--font-ui); color: #2a1c10; }
+.codexmodal .cxmember .cxface { width: 44px; height: 44px; }
+.codexmodal .cxkhead { display: flex; align-items: center; gap: 8px; font: 700 18px var(--font-ui); }
+.codexmodal .cxcard:hover:not(:disabled) { background: rgba(255, 244, 210, 0.95); color: #2a1c10; }
+.codexmodal .cxmember:hover:not(:disabled) { background: none; color: #8e1a12; }
+.codexmodal .ico { width: 14px; height: 14px; vertical-align: -2px; }
+.codexmodal .cxart img { height: 230px; width: auto; max-width: 100%; object-fit: contain; }
+.codexmodal .cxback { color: #8e1a12; font-weight: 700; padding: 0; background: none; border: 0; }
+.codexmodal .cxback:hover:not(:disabled) { background: none; text-decoration: underline; }

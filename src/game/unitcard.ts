@@ -238,7 +238,7 @@ export function unitCardHtml(s: SimState, u: Unit, opt: { mergeable: number; loc
 }
 
 /** A unit's numbers now: attack per hit, seconds per attack, crit chance (2x crits), DPS (skills' own procs aside). */
-function unitNumbers(s: SimState, u: Unit) {
+export function unitNumbers(s: SimState, u: Unit) {
   const d = getDef(u.def);
   const b = bonusParts(s, u);
   const atk = unitAttack(s, u, d);
