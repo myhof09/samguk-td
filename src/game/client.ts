@@ -102,7 +102,9 @@ export class Client {
   /** End-of-game summary for the records (deterministic state: the same on every client). */
   summary(): GameSummary {
     const s = this.sim;
-    return { round: s.round, won: s.phase === 'won' || !!s.cleared, ...(s.phase === 'won' ? { conquered: true } : {}), ...(s.mongolBeaten ? { mongol: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats };
+    // 궁합: each team's generals on the field at the end
+    const field = s.teams.map((_, t) => [...new Set(s.units.filter((u) => u.team === t && u.cell >= 0 && u.def.startsWith('g:')).map((u) => u.def))].sort());
+    return { round: s.round, won: s.phase === 'won' || !!s.cleared, ...(s.phase === 'won' ? { conquered: true } : {}), ...(s.mongolBeaten ? { mongol: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats, field };
   }
 
   get team() {

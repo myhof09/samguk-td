@@ -14,6 +14,9 @@ export const RECORDS = {
   last: 10, // games kept in a profile
   mates: 10, // other players kept in a profile (the opponents: one player per team)
   hof: 10, // rows per ranking
+  mains: 60, // generals kept in a profile's 궁합 map (`mains`)
+  matchMin: 3, // games with a general before it can be the 궁합 장수
+  rankAll: 3000, // values kept per ranking for "my rank" outside the top 10
 };
 
 /** What the host's client reports at the end (deterministic state, same on every client). */
@@ -25,6 +28,7 @@ export interface GameSummary {
   kills: number[];
   dmg: TeamDamage;
   stats: TeamStats;
+  field?: string[][]; // per team: the generals (def keys) on the field at the end
 }
 
 /** A player seated at the end, as the room knows them. */
@@ -70,6 +74,7 @@ export interface Profile {
   lossAt: Record<string, number>; // losses by round reached
   boss: Record<string, [number, number]>; // boss round: reached, passed
   mates: Record<string, [string, number, number]>; // other player's pub: nick, games together, clears in them
+  mains?: Record<string, [number, number]>; // general on the field at the end: games, sum of those games' team damage (all modes, top-level profile only; from 2026-10-29)
   last: GameRow[];
   four?: Profile; // 4인용 games: the same record, kept apart (its own rankings)
 }
@@ -86,6 +91,70 @@ export interface Hof {
   avg: HofRow[]; // 평균 피해량 (1+ recorded game)
   round: HofRow[]; // 최고 도달 라운드 (ties: reached first)
   clears: HofRow[]; // 클리어 횟수 (ties: higher clear rate)
+  all?: RankAll; // every player's ranking value, for "my rank" (server side; not sent with /hof)
+}
+
+/** Every player's value per ranking, highest first (RECORDS.rankAll at most): a rank is 1 + the values above it. */
+export interface RankAll {
+  avg: number[];
+  round: number[];
+  clears: number[];
+}
+type RankName = keyof RankAll;
+const RANKS: RankName[] = ['avg', 'round', 'clears'];
+
+/** A profile's sort value in each ranking (clears: the clear rate breaks ties; 0 clears = not in that ranking). */
+export function rankValues(pr: Profile | undefined): RankAll | null {
+  if (!pr?.games) return null;
+  return { avg: [Math.round(pr.dmgSum / pr.games)], round: [pr.bestRound], clears: pr.clears ? [pr.clears * 1000 + Math.floor((pr.clears / pr.games) * 999)] : [] };
+}
+
+/** Replace one player's values (old -> new) in the sorted lists. */
+export function moveRank(all: RankAll, from: RankAll | null, to: RankAll | null): RankAll {
+  for (const k of RANKS) {
+    const list = all[k];
+    for (const v of from?.[k] ?? []) {
+      const i = list.indexOf(v);
+      if (i >= 0) list.splice(i, 1);
+    }
+    for (const v of to?.[k] ?? []) {
+      let i = list.findIndex((x) => x < v);
+      if (i < 0) i = list.length;
+      list.splice(i, 0, v);
+    }
+    if (list.length > RECORDS.rankAll) list.length = RECORDS.rankAll;
+  }
+  return all;
+}
+
+/** The lists built from every profile (once, for a ranking key that has none yet). */
+export function buildRankAll(profiles: Iterable<Profile>, four: boolean): RankAll {
+  const all: RankAll = { avg: [], round: [], clears: [] };
+  for (const p of profiles) {
+    const v = rankValues(four ? p.four : p);
+    if (v) for (const k of RANKS) all[k].push(...v[k]);
+  }
+  for (const k of RANKS) all[k] = all[k].sort((a, b) => b - a).slice(0, RECORDS.rankAll);
+  return all;
+}
+
+export interface MyRank {
+  v: number; // the value shown (average damage / best round / clears)
+  n: number; // games (avg, clears) / when the round was reached (round)
+  rank: number; // 0 = not ranked (no clear yet)
+}
+export type MyRanks = Record<RankName, MyRank>;
+
+/** A player's own row in each ranking (the line under each column). */
+export function myRanks(all: RankAll | undefined, pr: Profile | undefined): MyRanks | null {
+  const v = rankValues(pr);
+  if (!v || !pr) return null;
+  const rank = (k: RankName) => (v[k].length ? 1 + (all?.[k] ?? []).filter((x) => x > v[k][0]).length : 0);
+  return {
+    avg: { v: v.avg[0], n: pr.games, rank: rank('avg') },
+    round: { v: pr.bestRound, n: pr.bestRoundAt, rank: rank('round') },
+    clears: { v: pr.clears, n: pr.games, rank: rank('clears') },
+  };
 }
 
 export const emptyHof = (): Hof => ({ avg: [], round: [], clears: [] });
@@ -94,7 +163,7 @@ export const teamOfSeat = (seat: number): number => seat - 1; // one player per 
 
 /** What must match between clients for a record to count: the deterministic part of the summary. */
 export function summaryKey(s: GameSummary): string {
-  return JSON.stringify({ kills: s.kills, dmg: s.dmg, stats: s.stats });
+  return JSON.stringify({ kills: s.kills, dmg: s.dmg, stats: s.stats, field: s.field });
 }
 
 /**
@@ -105,6 +174,8 @@ export function validSummary(x: unknown, round: number, teams: number): GameSumm
   const s = x as GameSummary | undefined;
   const perTeam = (v: unknown) => Array.isArray(v) && v.length === teams && v.every((n) => Number.isFinite(n) && n >= 0);
   if (!s || typeof s !== 'object' || !perTeam(s.kills) || !s.dmg || !perTeam(s.dmg.total) || !s.stats || !perTeam(s.stats.draws)) return null;
+  const keys = (v: unknown) => Array.isArray(v) && v.length <= 40 && v.every((k) => typeof k === 'string' && k.length <= 40);
+  if (s.field !== undefined && !(Array.isArray(s.field) && s.field.length === teams && s.field.every(keys))) return null;
   if (round >= 0 && Math.abs((s.round | 0) - round) > 1) return null;
   if (JSON.stringify(s).length > 20_000) return null;
   return s;
@@ -136,6 +207,15 @@ export function eligible(p: EndPlayer, round: number): boolean {
   return p.joinRound <= RECORDS.joinBy && roundsPlayed(p, round) >= RECORDS.minRounds;
 }
 
+/** A unit def, or undefined for a key this build does not know (a summary from another version). */
+function knownDef(k: string) {
+  try {
+    return getDef(k);
+  } catch {
+    return undefined;
+  }
+}
+
 /** Generals of a team by damage, highest first. */
 export function topGenerals(byDef: Record<string, number>, n: number): string[] {
   return Object.entries(byDef)
@@ -151,6 +231,7 @@ export interface PlayerGame {
   row: GameRow;
   cat: Record<string, number>;
   top3: string[];
+  field: string[]; // the team's generals on the field at the end (궁합)
   kills: number;
   draws: number;
   firstAncient: number; // 0 = none
@@ -176,6 +257,7 @@ export function gameRecords(sum: GameSummary, players: EndPlayer[], at: number):
       row: { at, round: sum.round, won: sum.won, ...(sum.conquered ? { conquered: true as const } : {}), ...(sum.mongol ? { mongol: true as const } : {}), dmg: sum.dmg.total[t], team: t, top: topGenerals(byDef, 1)[0] ?? '' },
       cat,
       top3: topGenerals(byDef, 3),
+      field: [...new Set(sum.field?.[t] ?? [])].filter((k) => k.startsWith('g:') && knownDef(k)).slice(0, 40),
       kills: Math.max(0, sum.kills[t] - at0(sum.stats.killsAt[t])),
       draws: Math.max(0, sum.stats.draws[t] - at0(sum.stats.drawsAt[t])),
       firstAncient: sum.stats.firstAncient[t],
@@ -262,6 +344,41 @@ export function addGame(pr: Profile, g: PlayerGame): Profile {
   }
   pr.last = [r, ...pr.last].slice(0, RECORDS.last);
   return pr;
+}
+
+/** 궁합: the game's team damage for each general on the field at the end (all modes; at most RECORDS.mains kept). */
+export function addMains(pr: Profile, g: PlayerGame): Profile {
+  if (!g.field?.length) return pr;
+  const m = (pr.mains ??= {});
+  for (const k of g.field) {
+    const v = (m[k] ??= [0, 0]);
+    v[0]++;
+    v[1] += g.row.dmg;
+  }
+  const list = Object.entries(m);
+  if (list.length > RECORDS.mains) {
+    const now = new Set(g.field);
+    list.sort((a, b) => b[1][0] - a[1][0] || +now.has(b[0]) - +now.has(a[0]) || b[1][1] - a[1][1]);
+    pr.mains = Object.fromEntries(list.slice(0, RECORDS.mains));
+  }
+  return pr;
+}
+
+/** 나와 궁합이 좋은 장수: the highest average team damage among generals with RECORDS.matchMin+ games. */
+export function bestMatch(pr: Profile): { key: string; games: number; avg: number } | null {
+  let best: { key: string; games: number; avg: number } | null = null;
+  for (const [key, [games, sum]] of Object.entries(pr.mains ?? {})) {
+    if (games < RECORDS.matchMin) continue;
+    const avg = sum / games;
+    if (!best || avg > best.avg || (avg === best.avg && games > best.games)) best = { key, games, avg };
+  }
+  return best;
+}
+
+/** Games still needed before a 궁합 장수 shows (for the general closest to RECORDS.matchMin). */
+export function matchGamesLeft(pr: Profile): number {
+  const most = Math.max(0, ...Object.values(pr.mains ?? {}).map((v) => v[0]));
+  return Math.max(0, RECORDS.matchMin - most);
 }
 
 /** Rankings after a profile changed (one row per player per ranking, top RECORDS.hof each). */
@@ -352,6 +469,7 @@ export async function recordGames(kv: KV, games: PlayerGame[], season = 0, mode:
   for (const g of games) {
     const old = await kv.get<Profile>(profileKey(g.p.pub, season));
     const oldNick = old?.nick;
+    const before = rankValues(four ? old?.four : old);
     // 4인용: the game folds into the profile's `four` record (one profile key per player, still one write)
     const base = old ?? emptyProfile(g.p.pub, g.p.nick);
     let pr: Profile;
@@ -360,6 +478,8 @@ export async function recordGames(kv: KV, games: PlayerGame[], season = 0, mode:
       base.four = addGame(base.four ?? emptyProfile(g.p.pub, g.p.nick), g);
       pr = base;
     } else pr = addGame(base, g);
+    addMains(pr, g); // 궁합: on the top-level profile for every mode, in the same write
+    if (hof.all) moveRank(hof.all, before, rankValues(four ? pr.four : pr));
     await kv.put(profileKey(g.p.pub, season), pr);
     writes++;
     if (oldNick !== pr.nick) {

@@ -301,6 +301,11 @@ export function enemyTipHtml(e: { tier: string; category: Category; faction: num
   );
 }
 
+/** A general's portrait image (the pixel sprite when it has none; '' = neither). */
+export function portraitUrl(def: UnitDef): string {
+  return def.skill ? find(PORTRAITS, `${def.skill}.webp`) || find(GENERALS, `${def.skill}.png`) : '';
+}
+
 // ---------------------------------------------------------------- portrait (canvas, redrawn only when the def changes)
 const images = new Map<string, HTMLImageElement>();
 function image(url: string, then: () => void): HTMLImageElement | null {

@@ -3040,3 +3040,43 @@ html.tight #hud .mybar.upsopen .up .upby { font-size: 14px; }
 .unittip .tipev { display: flex; flex-direction: column; gap: 1px; margin-top: 5px; font-size: 11.5px; color: #b3261e; }
 .unittip .tiphp { height: 6px; margin: 0 0 5px; border-radius: 3px; background: #2a170a; overflow: hidden; }
 .unittip .tiphp span { display: block; height: 100%; background: linear-gradient(#ef5350, #b71c1c); }
+
+/* ---------- 명예의 전당: tidy columns (rank | name | small grey | value), medals, my row under each */
+.recmodal .hofcols { gap: 12px; align-items: start; }
+.recmodal .hcol { min-width: 0; display: flex; flex-direction: column; }
+.recmodal .hcol h2 { margin: 0 0 6px; }
+.recmodal .htab { border: 1px solid rgba(125, 94, 54, 0.45); border-radius: var(--r, 4px); background: rgba(255, 250, 235, 0.45); overflow: hidden; }
+.recmodal .hrow { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto auto; align-items: center; gap: 6px; padding: 4px 8px; min-height: 30px; font-family: var(--font-ui); font-size: 13px; white-space: nowrap; }
+.recmodal .htab .hrow + .hrow { border-top: 1px solid rgba(125, 94, 54, 0.2); }
+.recmodal .hrk { width: 22px; height: 22px; display: grid; place-items: center; font-size: 12px; font-weight: bold; color: #6d5a45; border-radius: 50%; }
+.recmodal .hrk.medal { color: #2a1c10; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3), 0 1px 1px rgba(0, 0, 0, 0.25); }
+.recmodal .hrk.m1 { background: radial-gradient(circle at 35% 30%, #fff1b0, #e0b02a 60%, #a67a0c); }
+.recmodal .hrk.m2 { background: radial-gradient(circle at 35% 30%, #ffffff, #c4c8cc 60%, #8b9096); }
+.recmodal .hrk.m3 { background: radial-gradient(circle at 35% 30%, #ffd9b0, #c27c3e 60%, #8a4f1e); color: #fff6ea; }
+.recmodal .hnm { overflow: hidden; text-overflow: ellipsis; color: #2a1c10; font-weight: bold; text-decoration: none; }
+.recmodal a.hnm:hover { text-decoration: underline; }
+.recmodal .hsub { font-size: 11px; color: #8a7760; }
+.recmodal .hv { text-align: right; font-size: 14px; color: #2a1c10; min-width: 44px; }
+.recmodal .hrow.me { background: rgba(240, 212, 136, 0.45); }
+.recmodal .hempty { margin: 0; padding: 10px; font-size: 12.5px; color: #6d5a45; white-space: normal; }
+.recmodal .hme { margin-top: 6px; font-size: 12.5px; }
+.recmodal .hme.dim { padding: 6px 8px; }
+.recmodal .hmelabel { display: block; font-size: 11px; color: #6d5a45; margin: 0 0 2px 2px; }
+.recmodal .hme .hrow { border: 1px solid #c9a25a; border-radius: var(--r, 4px); background: rgba(240, 212, 136, 0.55); box-shadow: inset 3px 0 0 #a3170f; }
+
+/* 기록지: 나와 궁합이 좋은 장수 */
+.recmodal .pmatch { display: flex; align-items: center; gap: 10px; margin: 8px 0; padding: 6px 10px; border: 1px solid rgba(125, 94, 54, 0.45); border-left: 4px solid var(--tc, #b59a72); border-radius: var(--r, 4px); background: rgba(255, 250, 235, 0.5); }
+.recmodal .pmatch.ptier-0 { --tc: #9e9e9e; } .recmodal .pmatch.ptier-1 { --tc: #43a047; } .recmodal .pmatch.ptier-2 { --tc: #1e88e5; }
+.recmodal .pmatch.ptier-3 { --tc: #8e24aa; } .recmodal .pmatch.ptier-4 { --tc: #f9a825; } .recmodal .pmatch.ptier-5 { --tc: #d81b9e; }
+.recmodal .pmimg { flex: none; width: 52px; height: 52px; border: 2px solid var(--tc, #b59a72); border-radius: 4px; background: rgba(0, 0, 0, 0.12); overflow: hidden; }
+.recmodal .pmimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.recmodal .pmatch > div:last-child { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; }
+.recmodal .pmatch i { flex-basis: 100%; font-style: normal; font-size: 11px; color: #6d5a45; }
+.recmodal .pmatch b { font-size: 17px; color: var(--tc); text-shadow: 0 0 1px rgba(0, 0, 0, 0.35); }
+.recmodal .pmtier { font-size: 11px; color: var(--tc); font-weight: bold; }
+.recmodal .pmatch span { flex-basis: 100%; font-size: 12.5px; }
+.recmodal .pmatch.empty span { color: #6d5a45; }
+.recmodal .win { width: min(780px, calc(100vw - 32px)); }
+@media (max-width: 640px) { .recmodal .win { width: calc(100vw - 16px); } }
+.recmodal .hrow[data-tip] { cursor: default; }
+.recmodal .hrow.tipon::after { content: attr(data-tip); grid-column: 2 / -1; font-size: 11px; color: #6d5a45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

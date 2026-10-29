@@ -37,7 +37,7 @@ import {
 import { NET, ROOM_CODE, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID, isNewerBuild } from '../../src/net/version';
 import { BALANCE } from '../../config/balance';
-import { agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof4Key, hofKey, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, type Profile, pubId, recordGames, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary } from '../../src/net/records';
+import { agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof4Key, hofKey, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, type Profile, pubId, recordGames, buildRankAll, myRanks, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
 import { afterCloseAsk, createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, newRoom, nextCloseAt, roomList, roomWakeAction, ROOMS_FULL, staleEmpty, withEmptySince, type Rooms } from '../../src/net/rooms';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
@@ -1326,8 +1326,12 @@ export class Lobby extends DurableObject<Env> {
     }
     if (url.pathname === '/hof') {
       const past = (await this.ctx.storage.get<PastSeason[]>(PAST_SEASONS_KEY)) ?? [];
-      const key = url.searchParams.get('mode') === '4' ? hof4Key(season) : hofKey(season); // 2인 / 4인 rankings
-      return Response.json({ ...emptyHof(), ...((await this.ctx.storage.get<Hof>(key)) ?? {}), season, past });
+      const four = url.searchParams.get('mode') === '4'; // 2인 / 4인 rankings
+      const { all, ...h } = await this.rankReady(season, four);
+      // my row under each column (?me=<pub>): one more read, my profile
+      const me = (url.searchParams.get('me') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16);
+      const pr = me ? await this.ctx.storage.get<Profile>(profileKey(me, season)) : undefined;
+      return Response.json({ ...h, season, past, me: myRanks(all, four ? pr?.four : pr) ?? undefined });
     }
     if (url.pathname === '/find') {
       const n = (url.searchParams.get('n') ?? '').trim().slice(0, 13);
@@ -1354,7 +1358,24 @@ export class Lobby extends DurableObject<Env> {
 
   /** Called by the room (RPC) at a game's end: one profile write per recorded player + the hall of fame. */
   async record(games: PlayerGame[], mode: 2 | 4 = 2): Promise<number> {
-    return recordGames(this.ctx.storage, games, (await this.season()).no, mode);
+    const season = (await this.season()).no;
+    if (!this.rankBuilt.has(mode === 4 ? hof4Key(season) : hofKey(season))) await this.rankReady(season, mode === 4);
+    return recordGames(this.ctx.storage, games, season, mode);
+  }
+
+  private rankBuilt = new Set<string>(); // ranking keys known to have their `all` lists (this wake-up)
+  /** A ranking key with its `all` lists ("my rank"): built once from every profile of the season when missing. */
+  private async rankReady(season: number, four: boolean): Promise<Hof> {
+    const key = four ? hof4Key(season) : hofKey(season);
+    const h: Hof = { ...emptyHof(), ...((await this.ctx.storage.get<Hof>(key)) ?? {}) };
+    if (!h.all) {
+      const profiles = await this.ctx.storage.list<Profile>({ prefix: profileKey('', season) });
+      h.all = buildRankAll(profiles.values(), four);
+      await this.ctx.storage.put(key, h);
+      console.log(`records: built the rank lists of ${key} from ${profiles.size} profiles`);
+    }
+    this.rankBuilt.add(key);
+    return h;
   }
 
   private maint: string | null = null; // 서버 패치 중 message ('' = off), one read per wake-up
