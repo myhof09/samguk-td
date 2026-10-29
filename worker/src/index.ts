@@ -877,7 +877,7 @@ export class Room extends DurableObject<Env> {
       if (games.length) await lobbyOf(this.env).record(games, mode4 ? 4 : 2).catch((e) => console.log('records failed', String(e)));
     }
     if (vsSum?.vs) {
-      const rows = vsResults(vsSum.vs.winner, this.vsPlayers.filter((p) => p.pub));
+      const rows = vsResults(vsSum.vs.winner, this.vsPlayers.filter((p) => p.pub)); // (started alone: nothing)
       if (rows.length) await lobbyOf(this.env).recordVs(rows).catch((e) => console.log('vs records failed', String(e)));
     }
     this.vsPlayers = [];

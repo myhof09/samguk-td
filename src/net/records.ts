@@ -469,8 +469,10 @@ export interface VsRow {
   res: 0 | 1 | 2; // 0 = 승, 1 = 패, 2 = 무
 }
 
-/** The result rows of a 2인 경쟁 game: its players (by seat: team = seat - 1) and the winning team (-1 = 무승부). */
+/** The result rows of a 2인 경쟁 game: its players (by seat: team = seat - 1) and the winning team (-1 = 무승부).
+ *  A game started by one player alone (the other castle undefended) records nothing: it is practice. */
 export function vsResults(winner: number, players: { pub: string; nick: string; seat: number }[]): VsRow[] {
+  if (players.length < 2) return [];
   return players.map((p) => ({ pub: p.pub, nick: p.nick, res: winner === -1 ? 2 : teamOfSeat(p.seat) === winner ? 0 : 1 }));
 }
 

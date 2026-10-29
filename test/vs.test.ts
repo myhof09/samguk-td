@@ -190,7 +190,9 @@ describe('2인 경쟁 records and room', () => {
     expect(h.wins.map((r) => [r.pub, r.v])).toEqual([['a', 1], ['b', 0]]);
     expect(h.rate).toEqual([]); // 10 games first
     expect(myVsRanks(h.all, a.vs)!.wins.rank).toBe(1);
-    expect(vsResults(-1, [{ pub: 'a', nick: 'A', seat: 1 }]).map((r) => r.res)).toEqual([2]);
+    expect(vsResults(-1, [{ pub: 'a', nick: 'A', seat: 1 }, { pub: 'b', nick: 'B', seat: 2 }]).map((r) => r.res)).toEqual([2, 2]);
+    // started alone (the other castle undefended): practice, no 승패
+    expect(vsResults(0, [{ pub: 'a', nick: 'A', seat: 1 }])).toEqual([]);
   });
 
   it('a 경쟁 room has two seats; the host can pick it before a game', () => {
