@@ -214,6 +214,11 @@ export const BALANCE = {
     allowanceBase: 5,
     allowancePerRound: 0,
     advanceSeconds: 3, // a cleared wave: the next round starts this long after the last enemy is gone
+    // 2인 경쟁: the next round starts (for both) advanceSeconds after EITHER player cleared their current wave, but
+    // never earlier than vsMinSeconds into the round; while a player has vsMaxBacklog or more unfinished waves on
+    // their road, no round starts (the timer included) until they are down to one
+    vsMinSeconds: 15,
+    vsMaxBacklog: 2,
     flatAllowanceRounds: 5, // rounds 1-5: the round's income is paid at round start (an early leak must not snowball)
     // enemies per side per normal round = base + perRound * (round - 1)
     enemiesBase: 10,

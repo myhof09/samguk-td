@@ -67,6 +67,7 @@ export interface Enemy {
   burnDps?: number;
   burnTeam?: TeamId;
   hitBy?: number[]; // 안량 / 마대: unit ids that already landed their first hit
+  r?: number; // 2인 경쟁: the round it came in (each player's waves are counted apart)
   burnDef?: string; // who set it burning (육손, 황개, 가후): the damage meter
   guarded?: true; // 주태 hit it: half castle damage if it gets through (not bosses)
   coins?: number; // kill reward (dense waves split it); default BALANCE.enemies.killCoins[tier]
@@ -223,6 +224,7 @@ export type SimEvent =
   | { e: 'draw'; team: TeamId; def: string }
   | { e: 'reject'; seat: Seat; reason: string }
   | { e: 'round'; round: number }
+  | { e: 'raceClear'; team: number; round: number } // 2인 경쟁: this player (-1: both at once) cleared the round's wave first
   | { e: 'cleared'; round: number } // round 60 survived (CLEAR): the 몽고군 come next
   | { e: 'mongolBeaten' } // 징기스칸 killed: 몽고 격퇴 (the record), the 병마용 come next
   | { e: 'crumble'; enemy: number; x: number; y: number; rise: boolean } // 병마용: crumbled (rise false) / rose again (true)
@@ -776,6 +778,7 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
       s.upSolo = 1;
       return;
     case 'advance':
+      if (s.mode === 'vs') return; // 2인 경쟁: the rounds follow the race (no 다음 웨이브)
       if (s.phase === 'running' && s.round < BALANCE.rounds.total) startRound(s, ev);
       return;
     case 'surrender':
@@ -1079,6 +1082,7 @@ function spawnOne(s: SimState, w: Spawn) {
       x: start.x,
       y: start.y,
       area: geoOf(s).paths[side].areas[0],
+      ...(vs ? { r: s.round } : {}),
       slowTicks: 0,
       slow: 0,
       coins: w.coins,
@@ -2481,7 +2485,9 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
     }
   } else if (
     s.round < BALANCE.rounds.total &&
-    ((s.roundTick >= roundSeconds(s) * TPS && s.round !== BALANCE.rounds.clearRound) || (s.advanceAt >= 0 && s.tick >= s.advanceAt))
+    ((s.roundTick >= roundSeconds(s) * TPS && s.round !== BALANCE.rounds.clearRound) ||
+      (s.advanceAt >= 0 && s.tick >= s.advanceAt && (s.mode !== 'vs' || s.roundTick >= Math.round(BALANCE.rounds.vsMinSeconds * TPS)))) &&
+    !vsPaused(s)
   ) {
     // the round's time is up, or its wave was cleared a moment ago (auto-advance); round 60 (추악) has no time
     // limit: it ends when its wave is gone (the CLEAR), then the 몽고군 come
@@ -2522,15 +2528,50 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
     // auto-advance: every enemy of the round spawned and gone -> the next round after a short pause
     if (s.phase === 'running' && s.round < BALANCE.rounds.total && s.advanceAt < 0 && s.waveSpawned >= s.wave.length && s.enemies.length === 0)
       s.advanceAt = s.tick + Math.round(BALANCE.rounds.advanceSeconds * TPS);
+    // 2인 경쟁: the race: as soon as EITHER player still standing has cleared this round's wave, the next round comes
+    // for both (round 60 keeps its rule: it ends when everything is gone)
+    if (s.phase === 'running' && s.mode === 'vs' && s.round < BALANCE.rounds.total && s.round !== BALANCE.rounds.clearRound && s.advanceAt < 0 && s.waveSpawned >= s.wave.length) {
+      const first = teamIds(s).filter((t) => !hasFallen(s, t) && vsWaveLeft(s, t) === 0);
+      if (first.length) {
+        s.advanceAt = s.tick + Math.round(BALANCE.rounds.advanceSeconds * TPS);
+        ev.push({ e: 'raceClear', team: first.length > 1 ? -1 : first[0], round: s.round });
+      }
+    }
   }
   s.tick++;
   return ev;
 }
 
+// ---------------------------------------------------------------- 2인 경쟁: the round race
+
+/** Enemies of the current round still to deal with on a player's road (spawned and not yet killed or leaked, plus
+ *  the ones still to come). A fallen player: 0. */
+export function vsWaveLeft(s: SimState, team: TeamId): number {
+  if (hasFallen(s, team) || s.round < 1) return 0;
+  let n = s.wave.length - s.waveSpawned;
+  for (const e of s.enemies) if (e.side === team && e.r === s.round) n++;
+  return n;
+}
+
+/** Unfinished waves on a player's road: the rounds its enemies came in (the current one while it still spawns). */
+export function vsBacklog(s: SimState, team: TeamId): number {
+  if (hasFallen(s, team)) return 0;
+  const rounds = new Set<number>();
+  if (s.round >= 1 && s.waveSpawned < s.wave.length) rounds.add(s.round);
+  for (const e of s.enemies) if (e.side === team && e.r !== undefined) rounds.add(e.r);
+  return rounds.size;
+}
+
+/** No round may start: a player still on the road has too many unfinished waves (상대 정리 대기). */
+export const vsPaused = (s: SimState): boolean => s.mode === 'vs' && teamIds(s).some((t) => vsBacklog(s, t) >= BALANCE.rounds.vsMaxBacklog);
+
 /** Ticks left in the current round (or prep). */
 export function ticksLeft(s: SimState): number {
   if (s.phase === 'prep') return BALANCE.rounds.prepSeconds * TPS - s.tick;
-  if (s.advanceAt >= 0) return Math.max(0, s.advanceAt - s.tick); // 다음 웨이브 countdown
+  if (s.advanceAt >= 0) {
+    const left = Math.max(0, s.advanceAt - s.tick); // 다음 웨이브 countdown
+    return s.mode === 'vs' ? Math.max(left, Math.round(BALANCE.rounds.vsMinSeconds * TPS) - s.roundTick) : left;
+  }
   return Math.max(0, roundSeconds(s) * TPS - s.roundTick);
 }
 

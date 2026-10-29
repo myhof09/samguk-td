@@ -2,13 +2,25 @@
 // own upgrades at the base prices, synergies on their own field; the first castle to fall loses (same tick: 무승부).
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../config/balance';
-import { activeSynergies, createSim, GEO, GEOVS, gamePace, hashState, roundAllowance, smartBotCommand, step, synergy, upgradeCost, type Command, type SimState, type TeamId } from '../src/sim';
+import { activeSynergies, createSim, GEO, GEOVS, gamePace, hashState, roundAllowance, smartBotCommand, step, synergy, TPS, upgradeCost, vsBacklog, vsPaused, vsWaveLeft, type Command, type SimEvent, type SimState, type TeamId } from '../src/sim';
 import { emptyProfile, recordVs, vsResults, hofVsKey, profileKey, myVsRanks, type HofVs, type KV, type Profile } from '../src/net/records';
 import { newBook, setMode, sit, startGame, seatCount } from '../src/net/seats';
 
-/** Step until round r has started (the wave of round r is s.wave). */
+/** Step until round r has started (the wave of round r is s.wave). 2인 경쟁 has no 다음 웨이브: every enemy is
+ *  cleared at once, so the race moves the rounds on. */
 function toRound(s: SimState, r: number) {
-  while (s.round < r) step(s, [{ t: 'advance', seat: 1 }]);
+  while (s.round < r) {
+    if (s.mode === 'vs') s.enemies = [];
+    step(s, s.mode === 'vs' ? [] : [{ t: 'advance', seat: 1 }]);
+  }
+}
+
+/** One tick; `clear`: the sides whose enemies all die at once (a perfect defence); castles kept up. */
+function tickVs(s: SimState, clear: TeamId[]): SimEvent[] {
+  s.enemies = s.enemies.filter((e) => !clear.includes(e.side as TeamId));
+  const ev = step(s);
+  s.castles = [100, 100];
+  return ev;
 }
 
 describe('2인 경쟁 sim', () => {
@@ -138,6 +150,64 @@ describe('2인 경쟁 sim', () => {
       return mine;
     };
     expect(play(true)).toEqual(play(false));
+  });
+
+  it('the race: the first player to clear their wave brings the next round for both, after the short pause', () => {
+    const s = createSim(11, 'vs');
+    toRound(s, 3);
+    const start = s.tick;
+    let race: SimEvent | undefined;
+    // player 1 kills everything, player 2 does nothing
+    while (s.round === 3) {
+      const ev = tickVs(s, [0]);
+      race ??= ev.find((e) => e.e === 'raceClear');
+    }
+    expect(race).toEqual({ e: 'raceClear', team: 0, round: 3 });
+    const took = s.tick - start;
+    expect(took).toBeLessThan(BALANCE.rounds.seconds * TPS); // well before the round timer
+    expect(took).toBeGreaterThanOrEqual(BALANCE.rounds.vsMinSeconds * TPS); // never before the floor
+    // the slower player keeps their leftovers of round 3 while round 4 comes
+    expect(s.enemies.some((e) => e.side === 1 && e.r === 3)).toBe(true);
+    expect(vsWaveLeft(s, 0)).toBe(s.wave.length);
+  });
+
+  it('no round before vsMinSeconds, even when a wave is cleared at once', () => {
+    const s = createSim(12, 'vs');
+    toRound(s, 2);
+    const start = s.tick;
+    while (s.round === 2) tickVs(s, [0, 1]);
+    expect(s.tick - start).toBeGreaterThanOrEqual(BALANCE.rounds.vsMinSeconds * TPS);
+  });
+
+  it('two unfinished waves on a road: no round starts (the timer neither) until that player is down to one', () => {
+    const s = createSim(13, 'vs');
+    toRound(s, 3);
+    while (s.round === 3) tickVs(s, [0]); // player 2 lets round 3 pile up
+    expect(s.round).toBe(4);
+    while (s.wave.length > s.waveSpawned) tickVs(s, [0]);
+    // stop player 2's enemies walking (they would leak and clear the road): hold them where they are
+    const hold = () => s.enemies.forEach((e) => e.side === 1 && (e.stunTicks = 10));
+    hold();
+    expect(vsBacklog(s, 1)).toBe(2);
+    expect(vsPaused(s)).toBe(true);
+    for (let i = 0; i < (BALANCE.rounds.seconds + 10) * TPS; i++) {
+      hold();
+      tickVs(s, [0]);
+    }
+    expect(s.round).toBe(4); // well past the 40 s timer: still round 4
+    // player 2 clears round 3's leftovers: down to one wave, so the waiting round starts at once (its timer ran out)
+    s.enemies = s.enemies.filter((e) => !(e.side === 1 && e.r === 3));
+    expect(vsPaused(s)).toBe(false);
+    tickVs(s, [0]);
+    expect(s.round).toBe(5);
+  });
+
+  it('다음 웨이브 does nothing in 경쟁', () => {
+    const s = createSim(14, 'vs');
+    toRound(s, 2);
+    const r = s.round;
+    step(s, [{ t: 'advance', seat: 1 }]);
+    expect(s.round).toBe(r);
   });
 
   it('two smart bots play a whole game deterministically; someone wins', () => {

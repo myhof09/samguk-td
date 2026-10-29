@@ -2010,6 +2010,9 @@ body.on-title #hud, body.on-title .chatpanel { display: none; }
 .syntoast { padding: 6px 16px; border-radius: 16px; font-size: 15px; font-weight: bold; white-space: nowrap; animation: oath-toast 3200ms ease both; }
 .syntoast.on { background: rgba(48, 36, 6, 0.92); border: 1.5px solid #ffd54f; color: #ffe9a0; box-shadow: 0 0 14px rgba(255, 213, 79, 0.45); }
 .syntoast.off { background: rgba(30, 30, 34, 0.88); border: 1.5px solid #888; color: #ccc; }
+.syntoast.race { font-size: 17px; background: rgba(28, 22, 18, 0.92); color: #fff; }
+.syntoast.race.t0 { border: 1.5px solid #e0584a; box-shadow: 0 0 14px rgba(224, 88, 74, 0.5); }
+.syntoast.race.t1 { border: 1.5px solid #4f8fe0; box-shadow: 0 0 14px rgba(79, 143, 224, 0.5); }
 
 /* 진영 시너지 in effect: small colored lines above the info card (src/game/ui.ts) */
 .synlines { position: absolute; left: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; pointer-events: none; font-size: 12px; font-weight: bold; }

@@ -36,6 +36,10 @@ import {
   activeSynergies,
   hasFallen,
   ownScope,
+  vsBacklog,
+  vsPaused,
+  vsWaveLeft,
+  roundSeconds,
   type ActiveSynergy,
   realmCount,
   realmOn,
@@ -764,6 +768,16 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
           'round',
         );
       else if (e.e === 'cleared') client.addLog('60라운드 클리어! 천하를 지켰습니다 — 몽고군이 몰려옵니다', 'good');
+      else if (e.e === 'raceClear') {
+        // 2인 경쟁: a player cleared the wave first: the next round comes for both
+        const msg = e.team < 0 ? '둘 다 정리! 다음 웨이브' : `${TEAM_NAME[e.team]}이 먼저 정리! 다음 웨이브`;
+        client.addLog(msg, 'round');
+        if (!client.catchingUp) {
+          const t = el('div', `syntoast race t${Math.max(0, e.team)}`, msg);
+          synToast.append(t);
+          setTimeout(() => t.remove(), 3200);
+        }
+      }
       else if (e.e === 'mongolBeaten') client.addLog('징기스칸 격파! 몽고 격퇴 — 이제 진시황의 병마용이 옵니다', 'good');
       else if (e.e === 'draw' && getDef(e.def).tier >= 3) client.addLog(`${teamLabel(e.team, client.mode === 4)} 뽑기: ${TIER_KO[getDef(e.def).tier]} ${getDef(e.def).name}!`, 'good');
       else if (e.e === 'refund' && e.team === client.team) {
@@ -873,6 +887,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       giveUpBtn.title = client.mode === 'vs' ? '바로 패배합니다 (상대 승리)' : mySur ? '다시 누르면 항복 투표를 취소합니다' : '패배로 끝냅니다 (앉은 플레이어 모두 동의해야 함, 15초 안에)';
       // 2인 경쟁: a fallen player has nothing to vote on or give up
       if (s.mode === 'vs' && hasFallen(s, team)) nextBtn.style.display = giveUpBtn.style.display = 'none';
+      if (s.mode === 'vs') nextBtn.style.display = 'none'; // 2인 경쟁: the rounds follow the race (no 다음 웨이브 vote)
       // the other side asked to surrender: tell this player
       const asker = net && !mySur ? net.players.find((p) => p.seat > 0 && net.surrender.includes(p.pid)) : undefined;
       client.notice = asker ? { text: `${asker.seat === 1 ? '홍군' : '청군'}이 항복을 원합니다 (${net!.surrender.length}/${seatedOn}) — ☰ 메뉴의 항복으로 동의`, until: Date.now() + 500 } : client.notice?.text.includes('항복을 원합니다') ? null : client.notice;
@@ -888,9 +903,12 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
           ? '<span class="bad">패배</span>'
           : s.phase === 'won'
             ? '<span class="good">승리!</span>'
-            : s.advanceAt >= 0
-              ? `<span class="good">다음 웨이브 ${secs}</span>`
-              : `${secs}초`;
+            : s.mode === 'vs' && vsPaused(s) && (s.advanceAt >= 0 || s.roundTick >= roundSeconds(s) * TPS)
+              ? // 2인 경쟁: a player has two waves on the road: no round until they are down to one
+                `<span class="warn">${!spectating && vsBacklog(s, team) >= BALANCE.rounds.vsMaxBacklog ? '밀린 웨이브 정리' : '상대 정리 대기'}</span>`
+              : s.advanceAt >= 0
+                ? `<span class="good">다음 웨이브 ${secs}</span>`
+                : `${secs}초`;
     const hpFrac = s.castleHp / BALANCE.castle.hp;
     const hpCls = hpFrac > 0.5 ? 'hpok' : hpFrac > 0.25 ? 'hpmid' : 'hplow';
     const paused = net ? net.paused : client.paused;
@@ -920,7 +938,11 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       (s.castles
         ? s.castles.map((hp, t) => castleChip(`${TEAM_NAME[t].slice(0, 1)} 성`, hp, teamCls(t))).join('')
         : `<span class="chip key hp"><i>성</i><span class="hpbar"><span class="${hpCls}" style="width:${Math.max(0, hpFrac) * 100}%"></span></span><b>${s.castleHp}/${BALANCE.castle.hp}</b></span>`) +
-      chip('남은 적', `${s.enemies.length}`) +
+      (s.mode === 'vs'
+        ? `<span class="chip" title="이번 웨이브에서 각자 길에 남은 적 (먼저 다 정리한 쪽이 나오면 두 사람 모두 다음 웨이브)"><i>남은 적</i>${s.teams
+            .map((_, t) => `<b class="${teamCls(t)}">${TEAM_NAME[t].slice(0, 1)} ${hasFallen(s, t) ? '-' : vsWaveLeft(s, t)}</b>`)
+            .join(' ')}</span>`
+        : chip('남은 적', `${s.enemies.length}`)) +
       (s.round < BALANCE.rounds.total && !isBossRound(s.round + 1) ? `<span class="chip"><i>다음</i>${catSpan(s.nextCategory)}</span>` : '') +
       ((b) =>
         b && b.inRounds > 0

@@ -105,6 +105,13 @@ function pages(): { title: string; html: string }[] {
         <p>중앙에 들어간 유닛은 <b>${B.center.lockSeconds}초</b> 동안 옮기거나 합성·판매할 수 없습니다.</p>`,
     },
     {
+      title: '2인 경쟁',
+      html: `<p><span class="teamA">홍군</span>과 <span class="teamB">청군</span>이 각자 자기 길과 성을 지킵니다. 두 사람에게 <b>같은 웨이브</b>가 나오고, 먼저 성이 무너지는 쪽이 집니다. 이긴 사람은 혼자 계속할 수 있어요.</p>
+        <p><b>먼저 정리한 사람이 판을 당깁니다</b>: 둘 중 한 명이라도 이번 웨이브를 다 정리하면(모두 처치하거나 성에 닿아 사라지면) <b>${B.rounds.advanceSeconds}초 뒤 두 사람 모두</b> 다음 웨이브가 시작됩니다. 늦은 쪽은 남은 적과 싸우면서 새 웨이브를 맞습니다. 위쪽 <b>남은 적</b>에 두 사람의 이번 웨이브 남은 적 수가 보입니다.</p>
+        <p>라운드는 시작하고 <b>${B.rounds.vsMinSeconds}초</b>가 지나야 넘어가고, 아무도 정리하지 못하면 ${B.rounds.seconds}초에 넘어갑니다. 한쪽 길에 끝나지 않은 웨이브가 <b>${B.rounds.vsMaxBacklog}개</b> 쌓이면 하나로 줄 때까지 다음 웨이브가 나오지 않습니다 (<b>상대 정리 대기</b>).</p>
+        <p>경쟁에는 다음 웨이브 버튼이 없고, 항복하면 바로 패배입니다.</p>`,
+    },
+    {
       title: '관전과 합류',
       html: `<p>앉지 않으면 관전합니다 (최대 ${NET.maxSpectators}명). 게임 중에도 빈 자리를 누르면 바로 합류합니다.</p>
         <p>${RULES.afkRounds}라운드 동안 명령이 없으면 경고 뒤 자리가 비워집니다. 일시정지는 한 사람당 ${NET.pausesPerGame}번입니다.</p>
