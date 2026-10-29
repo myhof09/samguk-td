@@ -38,6 +38,7 @@ import {
   type Unit,
 } from '../sim';
 import type { Client } from './client';
+import { setPlayRects } from './hudfit';
 import { enemyTipHtml, unitTipHtml } from './unitcard';
 import { KINGDOM, kingdomColor } from './kingdoms';
 import { MapArt, PX_OVAL } from './mapart';
@@ -288,6 +289,8 @@ export class GameScene extends Phaser.Scene {
   private metric = new Map<string, { w: number; h: number; cx: number } | undefined>(); // texture key -> SPRITE_METRICS
   private alpha = 0;
   private press: Press | null = null;
+  private lastTouch = false; // the last press was a finger (no hover tooltips then)
+  private longPressed = false; // a touch long press opened a unit's info card: its lift is not a click
   private hasSprite = new Set<string>();
   private starText = new Map<number, Phaser.GameObjects.Text>();
   private nameText = new Map<number, Phaser.GameObjects.Text>(); // generals' name labels
@@ -351,6 +354,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
+    setPlayRects(() => this.playRects()); // the HUD keeps clear of these (src/game/hudfit.ts)
+    (window as unknown as { __playRects: () => unknown }).__playRects = () => this.playRects(); // tests / layout checks
     // a restart (map switch) keeps this instance: forget the old game objects
     this.unitText = new Map();
     this.unitSprite = new Map();
@@ -486,6 +491,48 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Where the game needs input, in stage px (the 1200x720 box the HUD lives in; src/game/hudfit.ts keeps the HUD
+   * clear of these): every board cell, barracks slot, shared cell and road tile, each with its kind. Off-screen ones
+   * (4-player zoom) are left out.
+   */
+  playRects(): { kind: 'cell' | 'slot' | 'shared' | 'road'; zone: number; i: number; x: number; y: number; w: number; h: number }[] {
+    const cam = this.cameras.main;
+    const k = CANVAS_W / this.game.canvas.width; // backing store px -> stage px (the canvas fills the stage)
+    const view = cam.worldView;
+    const r = { left: 0, top: 0, right: CANVAS_W, bottom: CANVAS_H };
+    const out: ReturnType<GameScene['playRects']> = [];
+    const add = (kind: (typeof out)[number]['kind'], zone: number, i: number, wx: number, wy: number) => {
+      const x = r.left + (wx - view.x) * cam.zoom * k;
+      const y = r.top + (wy - view.y) * cam.zoom * k;
+      const w = T * cam.zoom * k;
+      if (x + w <= r.left || y + w <= r.top || x >= r.right || y >= r.bottom) return;
+      // the visible part only (4-player zoom: cells cut by the canvas edge)
+      const x0 = Math.max(x, r.left);
+      const y0 = Math.max(y, r.top);
+      out.push({ kind, zone, i, x: x0, y: y0, w: Math.min(x + w, r.right) - x0, h: Math.min(y + w, r.bottom) - y0 });
+    };
+    for (const zone of ZONES) {
+      for (let c = 0; c < G.cellCount; c++) {
+        const p = cellPos(G, zone, c);
+        add('cell', zone, c, px(p.x - 0.5), py(p.y - 0.5));
+      }
+      for (let i = 0; i < BALANCE.team.barracksSlots; i++) add('slot', zone, i, px(G.zoneOffsetX[zone] + i), barY(zone));
+    }
+    G.centerCells.forEach((c, i) => add('shared', CENTER_ZONE, i, px(c.x - 0.5), py(c.y - 0.5)));
+    const seen = new Set<string>();
+    G.paths.forEach((path, zone) => {
+      for (let d = 0; d <= path.length; d += 0.5) {
+        const p = pointAt(path, Math.min(d, path.length));
+        const key = `${Math.floor(p.x)},${Math.floor(p.y)}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        add('road', zone, seen.size, px(Math.floor(p.x)), py(Math.floor(p.y)));
+      }
+    });
+    return out;
+  }
+
   private slotPos(zone: number, slot: number) {
     return { x: px(G.zoneOffsetX[zone] + slot + 0.5), y: barY(zone) + T / 2 };
   }
@@ -513,7 +560,7 @@ export class GameScene extends Phaser.Scene {
         this.mouseY = e.clientY;
         if (this.pressAt && Math.hypot(e.clientX - this.pressX, e.clientY - this.pressY) > 10) this.pressAt = 0; // moved: no long press
       };
-      const down = (e: PointerEvent) => ((this.pressAt = e.pointerType === 'mouse' ? 0 : performance.now()), (this.pressX = e.clientX), (this.pressY = e.clientY), move(e));
+      const down = (e: PointerEvent) => ((this.lastTouch = e.pointerType !== 'mouse'), (this.pressAt = this.lastTouch ? performance.now() : 0), (this.pressX = e.clientX), (this.pressY = e.clientY), move(e));
       const up = () => (this.pressAt = 0);
       window.addEventListener('pointermove', move);
       window.addEventListener('pointerdown', down);
@@ -529,13 +576,21 @@ export class GameScene extends Phaser.Scene {
       });
     }
     const touch = this.pressAt > 0 && performance.now() - this.pressAt > 450;
-    const show = !dragging && (touch || (!ptr.isDown && !this.pressAt));
+    // a mouse: on hover; a finger: only while held (a tap leaves no tooltip behind)
+    const show = !dragging && (touch || (!this.lastTouch && !ptr.isDown && !this.pressAt));
     let html = '';
     let cls = 'unittip';
     if (show) {
       const sp = this.spotAt(ptr.worldX, ptr.worldY);
       const u = sp ? this.unitAtSpot(sp) : undefined;
-      if (u) {
+      if (u && touch) {
+        // a long press on a unit (phone): the full info card instead of the tooltip; the lift is not a click
+        this.client.selected = u.id;
+        this.client.detail = true;
+        this.pressAt = 0;
+        this.longPressed = true;
+        this.cancelPress();
+      } else if (u) {
         html = unitTipHtml(this.client.sim, u);
         cls += ` ptier-${getDef(u.def).tier}`;
       } else {
@@ -592,6 +647,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private cancelPress() {
+    document.body.classList.remove('unitdrag');
 
     this.press = null;
   }
@@ -602,9 +658,12 @@ export class GameScene extends Phaser.Scene {
     if (MODE4) this.pan = { x: p.x, y: p.y, sx: this.cameras.main.scrollX, sy: this.cameras.main.scrollY, on: false };
     const sp = this.spotAt(p.worldX, p.worldY);
     const there = sp ? this.unitAtSpot(sp) : undefined;
+    this.longPressed = false;
     if (p.rightButtonDown()) {
-      // right-click only deselects (selling: the info card's 판매 button or S, so a stray click never sells)
-      c.selected = null;
+      // right-click on a unit: its full info card (selling: the card's 판매 button or S, so a stray click never
+      // sells); elsewhere: deselect
+      c.selected = there ? there.id : null;
+      c.detail = !!there;
       return;
     }
     if (!sp) {
@@ -644,6 +703,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.press.dragging && Math.hypot(p.x - this.press.x, p.y - this.press.y) > DRAG_PX * RES) {
       this.press.dragging = true;
       this.client.selected = this.press.unit;
+      document.body.classList.add('unitdrag'); // the HUD fades and lets the pointer through (style.css)
     }
   }
 
@@ -657,6 +717,10 @@ export class GameScene extends Phaser.Scene {
       return; // the end of a camera drag is not a click
     }
     if (p.rightButtonReleased()) return;
+    if (this.longPressed) {
+      this.longPressed = false;
+      return; // the long press opened the info card
+    }
     const press = this.press;
     this.cancelPress();
     const sp = this.spotAt(p.worldX, p.worldY);

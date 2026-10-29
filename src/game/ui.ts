@@ -7,6 +7,7 @@ import { mountAnnouncer } from './announce';
 import { mountRewardFx } from './rewardfx';
 import { mountOathFx } from './oathfx';
 import { mountInkFx } from './inkfx';
+import { mountHudFit } from './hudfit';
 import { mountRealmFx } from './realmfx';
 import { mountComboFx } from './combofx';
 import { drawPortrait, ICON, unitCardHtml } from './unitcard';
@@ -357,8 +358,16 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   bar.append(left, mid, specCol, right, upInfo);
 
   const card = el('div', 'infocard hanji');
-  // 진영 시너지 in effect: small lines in the kingdom's color just above the info card (촉 green, 위 navy, 오 red)
-  const synLines = el('div', 'synlines');
+  // 진영 시너지 in effect: one row of small chips (魏 +3% · 蜀 +4% ...) in a free margin (src/game/hudfit.ts); hover
+  // or tap a chip for its full line
+  const synLines = el('div', 'synchips');
+  const synRow = el('div', 'synrow');
+  const synFull = el('div', 'synfull');
+  synLines.append(synRow, synFull);
+  synRow.onclick = (e) => {
+    const chip = (e.target as HTMLElement).closest<HTMLElement>('.synchip');
+    synFull.textContent = chip && synFull.textContent !== chip.title ? chip.title : '';
+  };
   const cardText = el('div', 'cardtext');
   const selRow = el('div', 'selrow');
   // selected unit: a portrait in the tier color (src/game/unitcard.ts), action buttons with icons and small hotkeys
@@ -388,8 +397,12 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const cardToggle = el('button', 'cardtoggle');
   cardToggle.title = '정보 접기 / 펼치기';
   cardToggle.onclick = () => {
-    prefs.infoOpen = !prefs.infoOpen;
-    savePrefs();
+    // a selected unit: its full card opens / closes here (a plain click on a unit never opens it)
+    if (client.selected !== null) client.detail = !client.detail;
+    else {
+      prefs.infoOpen = !prefs.infoOpen;
+      savePrefs();
+    }
   };
   card.append(cardToggle, portrait, cardText, selRow);
 
@@ -641,7 +654,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
 
   // who is playing (everyone, players and spectators): from the seat list the room already pushes
   const namebar = el('div', 'namebar');
-  hud.append(top, namebar, meter, x2Btn, card, synLines, bar, mergePop, other, chatDock, menu, modal, askModal);
+  hud.append(top, namebar, meter, card, synLines, bar, mergePop, other, chatDock, menu, modal, askModal);
   // a phone held upright in a game: ask to turn it (the boards need the width); "그래도 보기" keeps it upright
   const rotate = el('div', 'rotatehint');
   rotate.innerHTML = '<div class="rotico">▯</div><b>화면을 가로로 돌려 주세요</b><p>전장이 넓어서 가로 화면에서 잘 보여요</p><button class="wbtn">그래도 보기</button>';
@@ -655,6 +668,21 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     if (bar.classList.contains('upsopen') && !bar.contains(t)) bar.classList.remove('upsopen');
   });
   if (dev) hud.append(devBox);
+  // no panel covers a board cell, barracks slot, shared cell or road (src/game/hudfit.ts); 2배속 in the top strip
+  const fit = mountHudFit(hud, {
+    card,
+    far: () => (client.mode !== 4 && client.team === 1 ? 'left' : 'right'),
+    fixed: () => [top, bar, dev ? devBox : null],
+    panels: [
+      { el: () => synLines, tab: '시너지' },
+      { el: () => chatDock, tab: '채팅' },
+      { el: () => other, tab: '다른 진영' },
+      { el: () => meter, tab: '피해량' },
+      { el: () => hud.querySelector<HTMLElement>('.storebox'), tab: '공동 창고' },
+    ],
+  });
+  fit.tabs.append(x2Btn);
+  let fitAt = 0;
   game.append(banner, catchUp);
 
   const cmdUnit = async (t: 'merge' | 'sell' | 'store' | 'keep') => {
@@ -758,6 +786,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   // 진영 시너지 in effect (BALANCE.synergy.from+ generals of one kingdom on a player's field, 이순신 counting in every
   // kingdom; the same kingdom twice: the higher): every unit on the map gets it (mine too). Shown as colored lines
   // above the info card; a toast and a log line when one switches on or off
+  const SYN_HAN: Record<string, string> = { 위: '魏', 촉: '蜀', 오: '吳', 군웅: '群雄' };
   const SYN_WHAT: Record<string, string> = { atk: '공격력', speed: '공격 속도', skill: '스킬 쿨다운·발동률', crit: '치명타 확률' };
   const synWhat = (a: ActiveSynergy) => `${SYN_WHAT[a.effect]} ${a.effect === 'crit' ? '' : '+'}${Math.round(a.value * 100)}%`;
   const synToast = el('div', 'syntoasts');
@@ -839,15 +868,16 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const mine = net ? !!net.me?.x2 : fast;
       setHtml(x2Btn, net ? `${fast ? '2배속 중' : '2배속 투표'} <b>${votes}/${seated.length}</b>${mine ? ' ✓' : ''}` : fast ? '2배속 끄기' : '2배속');
       x2Btn.classList.toggle('on', mine);
-      x2Btn.style.right = `${8 + meter.offsetWidth + 6}px`; // just left of the meter (its width changes when folded)
     }
+    const syns = activeSynergies(s);
     setHtml(
-      synLines,
-      activeSynergies(s)
-        .map((a) => `<div style="--kc:${kingdomColor(a.kingdom)}">${flagHtml(a.kingdom)}${a.kingdom} 시너지 : ${synWhat(a)} 시너지 발동중</div>`)
+      synRow,
+      syns
+        .map((a) => `<span class="synchip" style="--kc:${kingdomColor(a.kingdom)}" title="${a.kingdom} 시너지: ${synWhat(a)} (모든 유닛)">${SYN_HAN[a.kingdom] ?? a.kingdom} ${a.effect === 'crit' ? '' : '+'}${Math.round(a.value * 100)}%</span>`)
         .join(''),
     );
-    synLines.style.bottom = `${(parseFloat(getComputedStyle(card).bottom) || 0) + card.offsetHeight + 3}px`; // just above the card (its height varies)
+    synLines.style.display = syns.length ? '' : 'none';
+    if (!syns.length) synFull.textContent = '';
     chips.innerHTML =
       chip('라운드', `${s.round}/${BALANCE.rounds.total}`, '', 'key') +
       chip(isBossRound(s.round) && s.phase === 'running' ? '보스' : '시간', phase, '', 'key') +
@@ -968,8 +998,12 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       chatDock.classList.toggle('closed', !prefs.chatOpen);
     }
 
-    // info card: selected unit, else next wave + recent events
-    const u = client.selected !== null ? s.units.find((x) => x.id === client.selected) : undefined;
+    // info card: the selected unit when its card was asked for (정보 button, right-click, long press), else next wave +
+    // recent events. A selected unit without its card: the card and the chips fade and let the pointer through.
+    const selU = client.selected !== null ? s.units.find((x) => x.id === client.selected) : undefined;
+    if (!selU) client.detail = false;
+    const u = client.detail ? selU : undefined;
+    document.body.classList.toggle('unitsel', !!selU && !client.detail);
     let html: string;
     if (u) {
       const d = getDef(u.def);
@@ -1018,7 +1052,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const collapsed = !prefs.infoOpen && !u;
     card.classList.toggle('collapsed', collapsed);
     card.classList.toggle('unitmode', !!u);
-    cardToggle.textContent = collapsed ? '정보 ▴' : '▾';
+    cardToggle.textContent = u ? '✕' : selU ? '유닛 정보 ▴' : collapsed || card.classList.contains('nofit') ? '정보 ▴' : '▾';
 
     // name bar: 홍군: name · 청군: name ("(나)", 빈 자리, (연결 끊김))
     let names = '';
@@ -1061,6 +1095,11 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     if (behind > 40) catchUp.textContent = `따라잡는 중... (${Math.round(client.catchUpProgress * 100)}%)`;
 
     renderMeter();
+    const nowFit = performance.now();
+    if (nowFit - fitAt > 200) {
+      fitAt = nowFit;
+      fit.run();
+    }
     if (openWin === 'settings') refreshSettings();
     if (dev) {
       for (const b of [...seatBtns, ...botBtns, newBtn, ...testSpeed]) b.style.display = net ? 'none' : '';

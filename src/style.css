@@ -3080,3 +3080,55 @@ html.tight #hud .mybar.upsopen .up .upby { font-size: 14px; }
 @media (max-width: 640px) { .recmodal .win { width: calc(100vw - 16px); } }
 .recmodal .hrow[data-tip] { cursor: default; }
 .recmodal .hrow.tipon::after { content: attr(data-tip); grid-column: 2 / -1; font-size: 11px; color: #6d5a45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- HUD layout guard (src/game/hudfit.ts): panels never cover a cell, slot or road */
+/* 진영 시너지: one row of small chips in a free margin; only the chips catch the pointer (hover / tap: the full line) */
+#hud > .synchips { position: absolute; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; pointer-events: none; background: none; }
+.synchips .synrow { display: flex; gap: 4px; }
+.synchips .synchip { pointer-events: auto; cursor: help; padding: 1px 8px; border-radius: 10px; font: 700 12px/18px var(--font-ui); white-space: nowrap; color: #fff8e6; background: color-mix(in srgb, var(--kc, #6a4416) 78%, #000); border: 1px solid rgba(255, 228, 170, 0.75); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5); }
+.synchips .synfull:empty { display: none; }
+.synchips .synfull { pointer-events: none; padding: 2px 8px; border-radius: 6px; background: rgba(24, 14, 6, 0.88); color: #f4e6c4; font: 12px/1.4 var(--font-ui); white-space: nowrap; }
+html.tight .synchips .synchip { font-size: 16px; line-height: 26px; padding: 2px 12px; }
+/* a selected unit without its card (moving it): the wave card and the chips fade and let the pointer through */
+body.unitsel #hud > .infocard:not(.unitmode), body.unitsel #hud > .synchips { opacity: 0.35; transition: opacity 0.12s; }
+body.unitsel #hud > .infocard:not(.unitmode) *, body.unitsel #hud > .synchips * { pointer-events: none !important; }
+body.unitsel #hud > .infocard .cardtoggle { pointer-events: auto !important; }
+/* the unit card closes with its ✕ */
+#hud .infocard.unitmode .cardtoggle { display: block; z-index: 2; left: 3px; right: auto; top: 3px; width: 20px; height: 20px; padding: 0; border-radius: 50%; background: rgba(40, 24, 10, 0.85); color: #fff3d6; font-size: 12px; line-height: 20px; text-align: center; }
+html.tight #hud .infocard.unitmode .cardtoggle { width: 32px; height: 32px; line-height: 32px; font-size: 18px; }
+/* no room above my bar: the card folds to its tab */
+#hud .infocard.nofit { width: auto !important; height: auto !important; max-height: none !important; padding: 3px 8px 3px 18px; }
+#hud .infocard.nofit > :not(.cardtoggle) { display: none !important; }
+#hud .infocard.nofit .cardtoggle { display: block; position: static; }
+/* the unit card in a short room: the text scrolls, the buttons stay */
+#hud .infocard.unitmode.short { grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+#hud .infocard.unitmode.short .cardtext { min-height: 0; overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; }
+#hud .infocard.unitmode.short .uportrait { align-self: start; }
+#hud .infocard.unitmode.short .selrow { align-self: start; }
+#hud .infocard.unitmode.short .ubody { display: block; }
+#hud .infocard.unitmode.short .ulist { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 6px; margin-bottom: 4px; }
+#hud .infocard.unitmode.short .usrow.dps { grid-column: 1 / -1; margin-top: 0; }
+#hud .infocard.unitmode.short .usrow b { font-size: 13px; }
+#hud .infocard.unitmode.short .uhead { margin-bottom: 2px; padding-bottom: 2px; }
+/* the top strip: 2배속 and the tabs of folded panels */
+.hudtabs { position: absolute; top: 42px; right: 8px; display: flex; flex-direction: row-reverse; gap: 4px; align-items: center; z-index: 30; }
+#hud .hudtabs { pointer-events: none; }
+#hud .hudtabs > * { pointer-events: auto; }
+.hudtabs .x2btn { position: static; }
+.hudtabs .hudtab { height: 26px; padding: 0 10px; font-size: 12.5px; white-space: nowrap; }
+html.tight .hudtabs .hudtab, html.tight .hudtabs .x2btn { height: 40px; font-size: 16px; }
+#hud > .hudfold { display: none !important; }
+#hud > .hudpeek { z-index: 44; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6); }
+/* purely informational: the pointer goes through to the map (only real buttons and hover hints catch it) */
+#hud > .otherbox, #hud > .namebar, #hud > .meter, #hud > .storebox, #hud > .infocard:not(.unitmode) { pointer-events: none; }
+#hud > .meter .mhead, #hud > .storebox button, #hud > .storebox .stall, #hud > .infocard button, #hud > .infocard [title], #hud > .otherbox [title] { pointer-events: auto; }
+/* dragging a unit: every panel but the top bar and my bar fades and lets the pointer through */
+body.unitdrag #hud > :not(.topbar):not(.mybar) { opacity: 0.25; pointer-events: none !important; transition: opacity 0.12s; }
+body.unitdrag #hud > :not(.topbar):not(.mybar) * { pointer-events: none !important; }
+body.unitdrag .unittip { display: none !important; }
+#hud .infocard.unitmode.short { grid-template-columns: 64px 1fr 118px; }
+#hud .infocard.unitmode.short .uportrait { width: 64px; height: 64px; }
+#hud .infocard.unitmode.short .usrow { grid-template-columns: 14px auto 1fr; gap: 3px; white-space: nowrap; }
+#hud .infocard.unitmode.short .usrow i { font-size: 11.5px; }
+html.tight #hud .infocard.unitmode.short { grid-template-columns: 56px 1fr 200px; }
+html.tight #hud .infocard.unitmode.short .uportrait { width: 56px; height: 56px; }

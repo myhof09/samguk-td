@@ -47,6 +47,7 @@ export class Client {
   /** 4-player map: the camera shows the whole map instead of my zone. */
   view4All = false;
   selected: number | null = null;
+  detail = false; // the selected unit's full info card is open (정보 button, right-click, long press; never a plain click)
   speed = 1;
   paused = false;
   auto: boolean[] = [false, false];
