@@ -5,3 +5,5 @@
 - Every deploy: first add that day's player-facing notes to [src/data/patchnotes.json](src/data/patchnotes.json) (newest
   day first; friendly Korean, no dev terms; categories graphics / new / map / fix / music; NO balance changes or numbers unless the user says to publish them,
   e.g. 장수 상향 under the `buff` category), then deploy.
+
+- Before any art/animation/audio task, read D:\ai-game\_tools\TOOLS.md and follow it.

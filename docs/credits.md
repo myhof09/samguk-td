@@ -15,12 +15,17 @@ restrictions, e.g. no illegal or harmful use; they do not claim the outputs).
 | ControlNet OpenPose SDXL 1.0 by xinsir | huggingface.co/xinsir/controlnet-openpose-sdxl-1.0 | Apache-2.0 | 2.5 GB |
 | comfyui_controlnet_aux (OpenPose preprocessor nodes) by Fannovel16 | github.com/Fannovel16/comfyui_controlnet_aux | Apache-2.0 | code |
 | Wan 2.2 TI2V-5B (image → short video, `wan2.2_ti2v_5B_fp16.safetensors`) by Wan-AI (Alibaba), ComfyUI repack; test only (`art/anim/`), nothing in the game | huggingface.co/Comfy-Org/Wan-2.2 (original: huggingface.co/Wan-AI/Wan2.2-TI2V-5B; code: github.com/Wan-Video/Wan2.2) | Apache-2.0 (weights and code; the model card claims no rights over generated content) | 10.0 GB |
+| TRELLIS image-large (image → 3D mesh) by Microsoft, own venv at `D:\ai-game\_tools\TRELLIS` (mesh only; `gen_one.py`, `render8.py` for 8-direction test renders); test only, nothing in the game | huggingface.co/JeffreyXiang/TRELLIS-image-large (code: github.com/microsoft/TRELLIS) | MIT (weights and code) | 3.1 GB |
+| Blender 5.2.2 LTS (rig, walk cycle, 8-direction renders: `D:\ai-game\_tools\TRELLIS\bl_walk.py`); test only | blender.org, installed by the user at `D:\blender` | GPL-3.0 (the tool; renders and files made with it belong to us) | tool |
+| DINOv2 ViT-L/14 with registers (TRELLIS's image encoder, fetched by torch.hub) by Meta | github.com/facebookresearch/dinov2 | Apache-2.0 | 1.2 GB |
 | Wan 2.2 VAE + UMT5-XXL text encoder fp8 (`wan2.2_vae.safetensors`, `umt5_xxl_fp8_e4m3fn_scaled.safetensors`), same repack | huggingface.co/Comfy-Org/Wan-2.2 (UMT5 original: huggingface.co/google/umt5-xxl, Apache-2.0) | Apache-2.0 | 1.4 GB + 6.7 GB |
 | Qwen-Image 2512, fp8 (`qwen_image_2512_fp8_e4m3fn.safetensors`) by Qwen (Alibaba), ComfyUI repack; test only (`art/portraits/qwen_test.py`), nothing in the game | huggingface.co/Comfy-Org/Qwen-Image_ComfyUI (original: huggingface.co/Qwen/Qwen-Image-2512) | Apache-2.0 | 20.4 GB |
 | Qwen-Image-Edit 2511, fp8 mixed (`qwen_image_edit_2511_fp8mixed.safetensors`), ComfyUI repack; test only | huggingface.co/Comfy-Org/Qwen-Image-Edit_ComfyUI (original: huggingface.co/Qwen/Qwen-Image-Edit-2511) | Apache-2.0 | 20.5 GB |
 | Qwen2.5-VL 7B text encoder fp8 + Qwen-Image VAE (`qwen_2.5_vl_7b_fp8_scaled.safetensors`, `qwen_image_vae.safetensors`), same repack | huggingface.co/Comfy-Org/Qwen-Image_ComfyUI (original: huggingface.co/Qwen/Qwen2.5-VL-7B-Instruct, Apache-2.0) | Apache-2.0 | 9.4 GB + 0.25 GB |
 | Anime face detector `face_detect_v1.4_n` (YOLOv8, ONNX) by deepghs; finds the faces for the portrait crops (`art/portraits/detect_faces.py`), in `D:/ai-game/_tools/anime-face` with its own Python venv | huggingface.co/deepghs/anime_face_detection | MIT (model card) | 12 MB |
 | FLUX.1 schnell / dev (GGUF Q4_K_S), already installed | black-forest-labs | schnell: Apache-2.0; dev: FLUX.1 [dev] Non-Commercial License (not re-checked in this test: read its terms on outputs before shipping dev-made art) | 6.8 GB each |
+| FLUX.1-Turbo-Alpha LoRA (`FLUX.1-Turbo-Alpha.safetensors`) by Alimama Creative, already installed | huggingface.co/alimama-creative/FLUX.1-Turbo-Alpha | FLUX.1 [dev] Non-Commercial License (a LoRA for FLUX.1 dev): experiments only, never in a shipped asset (D:\ai-game\_tools\TOOLS.md) | 0.66 GB |
+| RealESRGAN x4plus (`RealESRGAN_x4plus.pth`) by Xintao Wang et al., already installed (upscale_models) | github.com/xinntao/Real-ESRGAN | BSD-3-Clause | 64 MB |
 
 **NoobAI-XL** (Laxhar, v-pred 1.0 and eps 1.1): **not used** (decision; not downloaded).
 samguk-td is meant to stay a free, non-commercial web game (no ads, donations, paid items, sponsorships or sales).
@@ -79,9 +84,10 @@ packs stay local (`art/audio/kenney/`, `art/audio/oga/`, gitignored). CC0 = publ
 | ACE-Step 1.5 turbo (`acestep_v1.5_turbo.safetensors`), ComfyUI repack | huggingface.co/Comfy-Org/ACE-Step-1.5 (original: huggingface.co/ACE-Step/Ace-Step1.5, MIT) | Apache-2.0 (repack card) / MIT (original) | 4.79 GB |
 | ACE-Step 1.5 text encoder Qwen3 0.6B (`qwen_0.6b_ace15.safetensors`) | same repo | same | 1.19 GB |
 | ACE-Step 1.5 VAE (`ace_1.5_vae.safetensors`) | same repo | same | 0.34 GB |
+| ACE-Step 1.5 audio-code LM Qwen3 1.7B (`qwen_1.7b_ace15.safetensors`), installed | same repo | same | 3.5 GB |
 
-Not downloaded: the 1.7B / 4B language models for audio codes (3.7 / 8.4 GB; ComfyUI's blueprint uses the 4B,
-which would bring the set over 10 GB).
+Installed: the 1.7B language model for audio codes (above). Not downloaded: the 4B one (8.4 GB; ComfyUI's blueprint
+uses it, which would bring the set over 10 GB).
 Music candidates: `art/audio/candidates/<track>/list.md`.
 
 ## Music
