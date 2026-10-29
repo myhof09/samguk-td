@@ -5,7 +5,7 @@ import NOTES from '../data/patchnotes.json';
 
 type Day = { date: string; summary?: boolean; items: [string, string][] };
 const DAYS = NOTES as Day[];
-const CATS: Record<string, string> = { graphics: '🎨 그래픽', new: '🆕 새 기능', map: '🗺️ 맵·라운드', fix: '🐞 버그 수정', music: '🎵 음악' };
+const CATS: Record<string, string> = { graphics: '🎨 그래픽', new: '🆕 새 기능', map: '🗺️ 맵·라운드', fix: '🐞 버그 수정', music: '🎵 음악', buff: '⬆️ 장수 상향' }; // buff: only when the user says to publish it
 const KEY = 'samguk.patchSeen';
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 

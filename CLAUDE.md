@@ -3,4 +3,5 @@
 - Art requests: follow the art-tool rule in [docs/art-tools.md](docs/art-tools.md) (which tool for which art; other
   people's art = words only; no models that exclude South Korea; every license in docs/credits.md).
 - Every deploy: first add that day's player-facing notes to [src/data/patchnotes.json](src/data/patchnotes.json) (newest
-  day first; friendly Korean, no dev terms; categories graphics / new / map / fix / music; NO balance changes or numbers), then deploy.
+  day first; friendly Korean, no dev terms; categories graphics / new / map / fix / music; NO balance changes or numbers unless the user says to publish them,
+  e.g. 장수 상향 under the `buff` category), then deploy.
