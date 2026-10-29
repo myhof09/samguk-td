@@ -118,7 +118,7 @@ export const BALANCE = {
     // (instead of a spear's 2), x mult each; 파부침주 = +lowCastle x (1 - castle HP share) (full castle +0, empty +lowCastle)
     xiangyu: { mult: 1.3, lowCastle: 0.4 },
     zhouyu: { cooldown: 15, mult: 2.3, radius: 0.9, step: 1.0, burnSeconds: 4, burnDps: 0.5 }, // 3 bursts along the road
-    zhugeliang: { cooldown: 11, radius: 2.5, seconds: 2.5 }, // freeze
+    zhugeliang: { cooldown: 5, radius: 2.5, seconds: 2.5 }, // freeze (2026-10-29: cooldown 11 -> 5)
     // 천자총통 every `cooldown` s: an iron ball on the densest group in range (splash); every chargeEvery-th shot also
     // 거북선 돌격: the ship rams down the road (enemies within chargeRange) and pushes them back
     yisunsin: { cooldown: 4, cannonMult: 2.1, cannonRadius: 0.9, chargeEvery: 3, chargeMult: 3, chargeRange: 3, knockback: 0.4 },
@@ -127,16 +127,16 @@ export const BALANCE = {
     zhangfei: { cooldown: 12, seconds: 1.5 }, // stun in his attack range
     sunce: { chance: 0.45, mult: 3.5 },
     zhaoyun: { width: 0.45 }, // pierce: everything within this distance of the line through the target
-    machao: { mult: 3 }, // vs elite, legend, boss
+    machao: { mult: 9 }, // vs elite, legend, boss (2026-10-29: 3 -> 9, generals balance pass)
     simayi: { cooldown: 10, radius: 1.8, vuln: 0.25, seconds: 6 },
     luxun: { chance: 0.25, chain: 4, jump: 1.5, burnSeconds: 3, burnDps: 0.4 },
     xiahoudun: { below: 0.09 }, // execute (not bosses)
     xuchu: { cooldownMult: 2, mult: 2.5, knockback: 0.3 },
-    weiyan: { mult: 1.05 }, // targets the highest HP, x mult vs rare and above
+    weiyan: { mult: 1.8 }, // targets the highest HP, x mult vs rare and above (2026-10-29: 1.05 -> 1.8)
     ganning: { chance: 0.1, seconds: 0.5 }, // stun
     dianwei: { hits: 2, second: 0.4 }, // every attack hits twice; the second hit deals this share
     zhanghe: { perStack: 0.4, maxStacks: 3 },
-    xuhuang: { chance: 0.25, vuln: 0.2, seconds: 4 },
+    xuhuang: { chance: 0.8, vuln: 0.2, seconds: 4 }, // 2026-10-29: chance 0.25 -> 0.8 (vuln is also 고순 / 강유's armor break: unchanged)
     xiahouyuan: { speed: 1.2 },
     huangzhong: { chance: 0.85, mult: 3, range: 2 },
     taishici: { extra: 2, mult: 0.85 },
@@ -149,24 +149,24 @@ export const BALANCE = {
     // ---- 2026-10-27: 22 more generals, tuned so each is within +-15% of its tier average against a dummy wave
     // (scripts/dummy-tiers.ts at 20000 and 200000 HP, averaged; only the cells each general may stand on)
     jiangwei: { cooldown: 6, mult: 8, len: 3.5, width: 0.45, breakSeconds: 3 }, // 강유: line thrust + armor break
-    sunquan: { bowBonus: 0.15, mult: 1.2 }, // 손권: every bow ally in his zone hits harder (him too)
+    sunquan: { bowBonus: 0.15, mult: 1.7 }, // 2026-10-29: mult 1.2 -> 1.7; 손권: every bow ally in his zone hits harder (him too)
     jiaxu: { cooldown: 10, radius: 1.8, seconds: 5, burnDps: 0.5, mult: 1.8 }, // 가후: poison cloud (mark + poison)
-    pangde: { base: 1.2, max: 0.5 }, // 방덕: + base, + up to max as the castle loses HP
+    pangde: { base: 1.8, max: 0.5 }, // 2026-10-29: base 1.2 -> 1.8; 방덕: + base, + up to max as the castle loses HP
     caoren: { slow: 0.3, seconds: 1, mult: 1.4 }, // 조인: every hit slows
     xunyu: { haste: 0.12, mult: 3.6 }, // 순욱: 8 neighbours attack faster
     pangtong: { link: 3, share: 0.5, jump: 2, base: 1.5 }, // 방통: hits spread to linked enemies
-    madai: { seconds: 0.5, mult: 2.1 }, // 마대: first hit on each enemy stuns
+    madai: { seconds: 0.5, mult: 2.8 }, // 2026-10-29: mult 2.1 -> 2.8; 마대: first hit on each enemy stuns
     yanyan: { range: 1.5, mult: 1.4 }, // 엄안: longer range
     fazheng: { cooldown: 8, radius: 1.5, mult: 4, armor: 0.3, seconds: 5, base: 1.5 }, // 법정: burst + armor down
     zhoutai: { guard: 0.5, mult: 0.8 }, // 주태: enemies he hit deal half castle damage (not bosses)
-    huanggai: { burnSeconds: 3, burnDps: 0.15, base: 0.6 }, // 황개: every hit sets the target on fire
+    huanggai: { burnSeconds: 3, burnDps: 0.15, base: 0.85 }, // 2026-10-29: base 0.6 -> 0.85; 황개: every hit sets the target on fire
     lingtong: { mult: 1.3 }, // 능통: no counter penalty
-    sunshangxiang: { every: 4, extra: 3, mult: 0.4 }, // 손상향: every 4th shot also hits 3 more enemies
-    huaxiong: { perKill: 0.03, max: 0.3, base: 0.8 }, // 화웅: + per kill this round
+    sunshangxiang: { every: 4, extra: 3, mult: 1.2 }, // 2026-10-29: mult 0.4 -> 1.2; 손상향: every 4th shot also hits 3 more enemies
+    huaxiong: { perKill: 0.03, max: 0.3, base: 1.05 }, // 2026-10-29: base 0.8 -> 1.05; 화웅: + per kill this round
     gaoshun: { pierce: 2, breakSeconds: 1.5, mult: 1.0 }, // 고순: 함진영 pierce + armor break
     zhangxiu: { below: 0.6, mult: 1.6, base: 1.4 }, // 장수: vs wounded enemies
-    wenchou: { radius: 1.0, mult: 0.8, base: 2.1 }, // 문추: a kill bursts around the fallen enemy
-    mateng: { chance: 0.5, base: 1.6 }, // 마등: a second full hit
+    wenchou: { radius: 1.0, mult: 0.8, base: 2.45 }, // 2026-10-29: base 2.1 -> 2.45; 문추: a kill bursts around the fallen enemy
+    mateng: { chance: 0.5, base: 1.9 }, // 2026-10-29: base 1.6 -> 1.9; 마등: a second full hit
     zhangren: { mult: 2.2, base: 1.2 }, // 장임: vs strategist enemies
     huangzu: { mult: 1.8, base: 1.5 }, // 황조: vs cavalry enemies
     chengong: { splash: 1.6, mult: 1.35 }, // 진궁: wider splash
