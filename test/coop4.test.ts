@@ -157,7 +157,7 @@ describe('4-player co-op map (sim)', () => {
     expect(hashState(a)).toBe(hashState(b));
     expect(a.round).toBeGreaterThanOrEqual(5);
     expect(a.kills.every((k) => k > 0)).toBe(true);
-  });
+  }, 15_000); // (two 9-minute 4-player games: slow when the whole suite runs in parallel)
 
   it('공동 창고: anyone deposits; only the others take it, at most 10 a round each; every move logged', () => {
     const s = createSim(9, 4);

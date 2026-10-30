@@ -258,6 +258,8 @@ export const BALANCE = {
     // 80 x1.1 too, so 81 is not weaker than 79; 81-90 (제천대성, 손오공 included) x1.1 x1.2 = x1.32). The 몽고군 / 병마용 /
     // 제천대성 rounds built from earlier rounds use those rounds' HP WITHOUT the band, so each band applies once.
     hpBand: [[30, 1.1], [40, 1.0], [50, 1.1], [60, 1.13], [70, 1.1], [81, 1.32]] as [number, number][],
+    // 2026-10-30 (later): every enemy of every round and mode x hpAll, on top of everything (applied once, like the band)
+    hpAll: 1.05,
     // hp = baseHp * (1 + linear*(r-1) + quad*(r-1)^2) * tierHp * hpMult
     baseHp: 10000,
     // single difficulty: overall enemy HP multiplier, set by `npm run tune` (greedy bot clear rate ~5%, hell level)

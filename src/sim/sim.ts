@@ -506,9 +506,7 @@ export function canExecute(e: Enemy): boolean {
 }
 
 export function enemyMaxHp(round: number, tier: EnemyTier): number {
-  const band = hpBandAt(round);
-  const hp = enemyBaseHp(round, tier);
-  return band === 1 ? hp : Math.round(hp * band);
+  return Math.round(enemyBaseHp(round, tier) * hpBandAt(round) * BALANCE.enemies.hpAll);
 }
 
 /** BALANCE.enemies.hpBand: the HP multiplier of a round (1 before the first band). */
