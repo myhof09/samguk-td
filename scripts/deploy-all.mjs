@@ -157,8 +157,10 @@ const p = (n) => String(n).padStart(2, '0');
 const id = `${hash}-${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}`;
 console.log('build id', id);
 
+// (this repo's wrangler also when run as plain `node scripts/deploy-all.mjs`, and from the onestore Pages folder)
+const binPath = `${fileURLToPath(new URL('../node_modules/.bin', import.meta.url))}${process.platform === 'win32' ? ';' : ':'}${process.env.PATH ?? process.env.Path ?? ''}`;
 const run = (args, cwd) => {
-  const r = spawnSync('node', [cfMjs, ...args], { stdio: 'inherit', cwd });
+  const r = spawnSync('node', [cfMjs, ...args], { stdio: 'inherit', cwd, env: { ...process.env, PATH: binPath, Path: binPath } });
   if (r.status !== 0) throw Object.assign(new Error(`${args[1]} ${args[2] ?? ''} failed`), { code: r.status ?? 1 });
 };
 
@@ -195,12 +197,12 @@ try {
     const names = ((await cf(`/workers/scripts/${t.worker}/secrets`)).body?.result ?? []).map((s) => s.name);
     if (!names.includes('ADMIN_SECRET')) {
       const r = await cf(`/workers/scripts/${t.worker}/secrets`, { method: 'PUT', body: JSON.stringify({ name: 'ADMIN_SECRET', text: secret, type: 'secret_text' }) });
-      if (r.status !== 200) throw new Error(`${t.edition}: setting ADMIN_SECRET failed (${r.status})`);
+      if (r.status < 200 || r.status > 299) throw new Error(`${t.edition}: setting ADMIN_SECRET failed (${r.status})`);
       console.log(`${t.edition}: ADMIN_SECRET set on ${t.worker}`);
     }
     if ((await cf(`/pages/projects/${t.pages}`)).status === 404) {
       const r = await cf('/pages/projects', { method: 'POST', body: JSON.stringify({ name: t.pages, production_branch: 'main' }) });
-      if (r.status !== 200) throw new Error(`${t.edition}: creating the Pages project failed (${r.status})`);
+      if (r.status < 200 || r.status > 299) throw new Error(`${t.edition}: creating the Pages project failed (${r.status})`);
       console.log(`${t.edition}: Pages project ${t.pages} created`);
     }
     const dir = pagesDir(t);
