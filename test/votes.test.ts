@@ -82,7 +82,7 @@ describe('강화 환불 for a player alone (2-player shared upgrades)', () => {
     const ev = step(s, [{ t: 'refund', seat: 1, group: 0, solo: true }]);
     expect(ev.find((e) => e.e === 'reject')).toBeUndefined();
     expect(s.teams.map((t) => t.upgrades[0])).toEqual([1, 1]);
-    expect(s.teams[0].coins).toBe(coins + Math.floor(8 * BALANCE.upgrades.refundRate));
+    expect(s.teams[0].coins).toBe(coins + Math.floor(7 * BALANCE.upgrades.refundRate));
     step(s, [{ t: 'refund', seat: 1, group: 0, solo: true }]);
     expect(s.teams.map((t) => t.upgrades[0])).toEqual([0, 0]);
     expect(upgradeBuyers(s, 0)).toEqual([]);

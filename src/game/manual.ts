@@ -90,7 +90,7 @@ function pages(): { title: string; html: string }[] {
       title: '강화와 되돌리기',
       html: `<p>강화는 등급 묶음별로 팀 전체에 적용됩니다: 일반~정예 / 희귀~전설 / 고대. 한 단계마다 공격력 +${Math.round(B.upgrades.atkPerLevel[0] * 100)}%, 최대 ${B.upgrades.maxLevel}단계.</p>
         <p>비용(4인용, 플레이어마다 따로): ${B.upgrades.baseCost.map((c, i) => `${c}원 + 단계당 ${B.upgrades.costPerLevel[i]}원`).join(' / ')}.</p>
-        <p><b>2인용은 공동 강화</b>입니다: 세 묶음이 두 사람 것이라, 누구든 <b>자기 금으로</b> 다음 단계를 사면 <b>두 사람 유닛 모두</b> 강해집니다. 가격은 위 비용의 ${(B.upgrades.sharedPriceMult).toFixed(2).replace(/0+$/, '')}배(${B.upgrades.baseCost.map((c, i) => `${Math.round(c * B.upgrades.sharedPriceMult)}원 + 단계당 약 ${(B.upgrades.costPerLevel[i] * B.upgrades.sharedPriceMult).toFixed(1)}원`).join(' / ')}, 원 단위 반올림)입니다. 강화 버튼에 단계별로 누가 샀는지(예: Lv3 · 홍군 2 / 청군 1)가 보이고, 상대가 사면 알림이 뜹니다.</p>
+        <p><b>2인용은 공동 강화</b>입니다: 세 묶음이 두 사람 것이라, 누구든 <b>자기 금으로</b> 다음 단계를 사면 <b>두 사람 유닛 모두</b> 강해집니다. ${B.upgrades.sharedPriceMult === 1 ? '가격은 혼자 할 때와 똑같습니다 (위 비용 그대로).' : `가격은 위 비용의 ${(B.upgrades.sharedPriceMult).toFixed(2).replace(/0+$/, '')}배(${B.upgrades.baseCost.map((c, i) => `${Math.round(c * B.upgrades.sharedPriceMult)}원 + 단계당 약 ${(B.upgrades.costPerLevel[i] * B.upgrades.sharedPriceMult).toFixed(1)}원`).join(' / ')}, 원 단위 반올림)입니다.`} 강화 버튼에 단계별로 누가 샀는지(예: Lv3 · 홍군 2 / 청군 1)가 보이고, 상대가 사면 알림이 뜹니다.</p>
         <p><b>요령</b>: 한 단계는 그 묶음 <b>기본 공격력의 ${Math.round(B.upgrades.atkPerLevel[0] * 100)}%</b>를 더하므로, 필드에 강한 유닛이 많은 묶음(보통 고대나 희귀~전설)을 강화할수록 같은 돈으로 뽑기보다 강해집니다. 필드가 약할 때는 뽑기가 낫습니다.</p>
         <p>↩ 버튼으로 가장 높은 단계를 되돌리면 그 단계 비용의 <b>${Math.round(B.upgrades.refundRate * 100)}%</b>를 돌려받습니다 (팀 전체 유닛이 약해집니다). 2인용 공동 강화는 <b>맨 위 단계를 산 사람만</b> 되돌릴 수 있고, 돈도 그 사람에게 돌아갑니다.</p>`,
     },

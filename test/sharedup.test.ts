@@ -1,4 +1,4 @@
-// 2-player shared upgrades: either player buys the team's next level with their own gold (x1.1, rounded), both
+// 2-player shared upgrades: either player buys the team's next level with their own gold (the solo price), both
 // players' units get it, the buyer is remembered; only the top level's buyer refunds it (the coins back to them); one
 // level per line per tick. 4-player: every player's own lines at the old prices.
 import { describe, expect, it } from 'vitest';
@@ -8,12 +8,12 @@ import { createSim, refundValue, step, unitAttack, upgradeBuyers, upgradeCost } 
 const U = BALANCE.upgrades;
 
 describe('2-player shared upgrades', () => {
-  it('prices x1.1 rounded: 6/11/22 at level 0, then +2.2/+4.4/+8.8 a level; 4-player unchanged', () => {
+  it('prices = the solo price: 5/10/20 at level 0, then +2/+4/+8 a level; 4-player the same', () => {
     const s = createSim(1);
-    expect([0, 1, 2].map((g) => upgradeCost(s, 0, g))).toEqual([6, 11, 22]);
-    for (const [g, lvl, want] of [[0, 1, 8], [1, 1, 15], [2, 1, 31], [0, 3, 12], [2, 10, 110]] as const) {
+    expect([0, 1, 2].map((g) => upgradeCost(s, 0, g))).toEqual([5, 10, 20]);
+    for (const [g, lvl, want] of [[0, 1, 7], [1, 1, 14], [2, 1, 28], [0, 3, 11], [2, 10, 100]] as const) {
       s.teams[0].upgrades[g] = lvl;
-      expect(upgradeCost(s, 0, g)).toBe(Math.round((U.baseCost[g] + U.costPerLevel[g] * lvl) * 1.1));
+      expect(upgradeCost(s, 0, g)).toBe(U.baseCost[g] + U.costPerLevel[g] * lvl);
       expect(upgradeCost(s, 0, g)).toBe(want);
     }
     const four = createSim(1, 4);
@@ -28,13 +28,13 @@ describe('2-player shared upgrades', () => {
     s.units.push(unit);
     const atk0 = unitAttack(s, unit);
     const ev = step(s, [{ t: 'upgrade', seat: 1, group: 0 }]);
-    expect(s.teams[0].coins).toBe(500 - 6);
+    expect(s.teams[0].coins).toBe(500 - 5);
     expect(s.teams[1].coins).toBe(500);
     expect(s.teams.map((t) => t.upgrades[0])).toEqual([1, 1]);
     expect(unitAttack(s, unit)).toBeCloseTo(atk0 * (1 + U.atkPerLevel[0]), 6); // 청군's unit got 홍군's level
     expect(ev.find((e) => e.e === 'upgraded')).toEqual({ e: 'upgraded', team: 0, group: 0, level: 1, shared: true });
     step(s, [{ t: 'upgrade', seat: 2, group: 0 }]);
-    expect(s.teams[1].coins).toBe(500 - 8);
+    expect(s.teams[1].coins).toBe(500 - 7);
     step(s, [{ t: 'upgrade', seat: 1, group: 0 }]);
     expect(upgradeBuyers(s, 0)).toEqual([0, 1, 0]);
     expect(s.teams.map((t) => t.upgrades[0])).toEqual([3, 3]);
@@ -62,14 +62,14 @@ describe('2-player shared upgrades', () => {
     expect(ev.some((e) => e.e === 'reject' && e.seat === 1)).toBe(true);
     expect(s.teams[0].upgrades[2]).toBe(2);
     const c1 = s.teams[1].coins;
-    expect(refundValue(s, 1, 2)).toBe(Math.floor(31 * U.refundRate));
+    expect(refundValue(s, 1, 2)).toBe(Math.floor(28 * U.refundRate));
     step(s, [{ t: 'refund', seat: 2, group: 2 }]);
-    expect(s.teams[1].coins).toBe(c1 + Math.floor(31 * U.refundRate));
+    expect(s.teams[1].coins).toBe(c1 + Math.floor(28 * U.refundRate));
     expect(s.teams.map((t) => t.upgrades[2])).toEqual([1, 1]);
     expect(upgradeBuyers(s, 2)).toEqual([0]);
     const c0 = s.teams[0].coins;
     step(s, [{ t: 'refund', seat: 1, group: 2 }]); // now 홍군's own level is the top one
-    expect(s.teams[0].coins).toBe(c0 + Math.floor(22 * U.refundRate));
+    expect(s.teams[0].coins).toBe(c0 + Math.floor(20 * U.refundRate));
     expect(s.teams.map((t) => t.upgrades[2])).toEqual([0, 0]);
   });
 });
