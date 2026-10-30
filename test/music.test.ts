@@ -42,8 +42,23 @@ describe('music plan', () => {
     expect(upcoming(st(68), false)).toBe('genghis');
     expect(upcoming(st(70), false)).toBe('terracotta');
     expect(upcoming(st(78), false)).toBe('qinshihuang');
-    expect(upcoming(st(80), false)).toBe('terracotta'); // 진시황 beaten: the 제천대성 rounds (81-89) come next
+    expect(upcoming(st(80), false)).toBe('wukong'); // 진시황 beaten: the 제천대성 rounds (81-89) come next (first fetched now)
     expect(upcoming(st(90), false)).toBe(''); // the last round
+  });
+
+  it('제천대성: 81-89 the wukong list, 90 손오공 (wukong_boss); fetched ahead only from round 80 / 88', () => {
+    expect(at(81)).toBe('wukong');
+    expect(at(89)).toBe('wukong');
+    expect(at(80, 'prep')).toBe('wukong'); // 진시황 beaten, waiting for 81
+    expect(at(90)).toBe('wukong_boss');
+    expect(upcoming(st(88), false)).toBe('wukong_boss');
+    for (let r = 1; r < 80; r++) {
+      expect(at(r)).not.toMatch(/^wukong/);
+      expect(upcoming(st(r), false)).not.toMatch(/^wukong/);
+    }
+    const lists = meta.playlists as Record<string, string[]>;
+    expect(lists.wukong.length).toBe(6);
+    expect(lists.wukong_boss.length).toBe(6);
   });
 
   it('the start-screen player lists every track of the game, each in one category', async () => {
@@ -63,7 +78,7 @@ describe('music plan', () => {
   });
 
   it('every playlist the plan names exists, and no playlist lists a song twice', () => {
-    const names = ['lobby', 'block1', 'block2', 'block3', 'block4', 'block5', 'block6', 'boss10', 'boss20', 'boss30', 'boss40', 'boss50', 'final', 'mongol', 'genghis', 'terracotta', 'qinshihuang', 'victory', 'defeat', 'final_win'];
+    const names = ['lobby', 'block1', 'block2', 'block3', 'block4', 'block5', 'block6', 'boss10', 'boss20', 'boss30', 'boss40', 'boss50', 'final', 'mongol', 'genghis', 'terracotta', 'qinshihuang', 'wukong', 'wukong_boss', 'victory', 'defeat', 'final_win'];
     const lists = meta.playlists as Record<string, string[]>;
     for (const n of names) {
       expect(lists[n]?.length, n).toBeGreaterThan(0);

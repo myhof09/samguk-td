@@ -77,6 +77,16 @@ packs stay local (`art/audio/kenney/`, `art/audio/oga/`, gitignored). CC0 = publ
 | opengameart.org/content/fire-crackling | Antum Deluge | CC0 | fire-1 (sk_zhouyu, sk_luxun) |
 | opengameart.org/content/classic-fanfare-lick | fvcalderan | CC0 | fanfare_3 (victory) |
 
+### 제천대성 (rounds 81-90) credit lines
+
+The authors' own wording, as their pages ask:
+
+- Music: Imperial China Cinematic by Shane Ivers - https://www.silvermansound.com (CC BY 4.0)
+- "Big Mojo", "Tabuk", "Killers", "Magistar" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0 License, http://creativecommons.org/licenses/by/4.0/
+- "Fantasy Choir 2" by cesisco (opengameart.org), CC0 (attribution optional)
+- 제천대성 I-III and 齊天大聖 I-II / 제천대성 손오공 (wk_ace4-6, wb_ace1 / 4 / 5): generated locally with ACE-Step 1.5 (MIT;
+  our own output, no attribution needed; prompts in `art/audio/gen_music.py`)
+
 ## Music tools
 
 | What | Source | License | Size |
@@ -155,6 +165,12 @@ game's 크레딧 window).
 | Crusade | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | qinshihuang |
 | Rising Game | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | qinshihuang |
 | Truth of the Legend | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | qinshihuang |
+| Imperial China Cinematic | Shane Ivers | silvermansound.com/free-music/imperial-china-cinematic | CC-BY 4.0 | wukong (81-89) |
+| Big Mojo | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | wukong (81-89) |
+| Tabuk | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | wukong (81-89) |
+| Killers | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | wukong_boss (90) |
+| Magistar | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | wukong_boss (90) |
+| Fantasy Choir 2 | cesisco | opengameart.org/content/fantasy-choir-3-orchestral-pieces | CC0 | wukong_boss (90) |
 
 ## Fonts (title screen)
 

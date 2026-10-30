@@ -15,6 +15,7 @@ from audiolib import encode, load  # noqa: E402
 
 SR = 48000
 C = os.path.join(HERE, "candidates")
+ARC = "D:/ai-game/_archive/samguk-td/audio"  # (candidates kept outside the repo; an absolute path in PICKS wins over C)
 OUT = os.path.join(HERE, "..", "..", "src", "assets", "music")
 TARGET_DB = -17.0  # gated RMS of every track (dBFS)
 LIMIT = 0.89  # soft limiter threshold
@@ -114,6 +115,20 @@ PICKS = {
     "qs_crusade": ("qinshihuang/incompetech-crusade/Crusade.mp3", "Crusade", "Kevin MacLeod (incompetech.com)", "CC-BY 4.0", "loop"),
     "qs_rising": ("qinshihuang/incompetech-rising-game/Rising Game.mp3", "Rising Game", "Kevin MacLeod (incompetech.com)", "CC-BY 4.0", "loop"),
     "qs_truth": ("qinshihuang/incompetech-truth-of-the-legend/Truth of the Legend.mp3", "Truth of the Legend", "Kevin MacLeod (incompetech.com)", "CC-BY 4.0", "loop"),
+    # 제천대성 (2026-10-30, the user's 12 picks; candidates kept outside the repo in ARC): 81-89 random tracks,
+    # 90 손오공 one random loop
+    "wk_ace5": (ARC + "/wukong/acestep/wukong_5.flac", "제천대성 (ACE-Step)", "ACE-Step 1.5 (local)", "own", "track"),
+    "wk_ace4": (ARC + "/wukong/acestep/wukong_4.flac", "제천대성 II (ACE-Step)", "ACE-Step 1.5 (local)", "own", "track"),
+    "wk_ace6": (ARC + "/wukong/acestep/wukong_6.flac", "제천대성 III (ACE-Step)", "ACE-Step 1.5 (local)", "own", "track"),
+    "wk_imperial": (ARC + "/found/wukong/silverman-imperial-china-cinematic/Imperial China Cinematic.mp3", "Imperial China Cinematic", "Shane Ivers (silvermansound.com)", "CC-BY 4.0", "track"),
+    "wk_big_mojo": (ARC + "/found/wukong/incompetech-big-mojo/Big Mojo.mp3", "Big Mojo", "Kevin MacLeod (incompetech.com)", "CC-BY 4.0", "track"),
+    "wk_tabuk": (ARC + "/found/wukong/incompetech-tabuk/Tabuk.mp3", "Tabuk", "Kevin MacLeod (incompetech.com)", "CC-BY 4.0", "track"),
+    "wb_ace1": (ARC + "/wukong_boss/acestep/wukong_boss_1.flac", "齊天大聖 (ACE-Step)", "ACE-Step 1.5 (local)", "own", "loop"),
+    "wb_ace4": (ARC + "/wukong_boss/acestep/wukong_boss_4.flac", "齊天大聖 II (ACE-Step)", "ACE-Step 1.5 (local)", "own", "loop"),
+    "wb_ace5": (ARC + "/wukong_boss/acestep/wukong_boss_5.flac", "제천대성 손오공 (ACE-Step)", "ACE-Step 1.5 (local)", "own", "loop"),
+    "wb_killers": (ARC + "/found/wukong_boss/incompetech-killers/Killers.mp3", "Killers", "Kevin MacLeod (incompetech.com)", "CC-BY 4.0", "loop"),
+    "wb_magistar": (ARC + "/found/wukong_boss/incompetech-magistar/Magistar.mp3", "Magistar", "Kevin MacLeod (incompetech.com)", "CC-BY 4.0", "loop"),
+    "wb_fantasy_choir": (ARC + "/found/wukong_boss/fantasy-choir-3-orchestral-pieces/Fantasy Choir 2.mp3", "Fantasy Choir 2", "cesisco", "CC0", "loop"),
     # stingers
     "victory": ("victory/acestep/victory_2.flac", "승전 (ACE-Step)", "ACE-Step 1.5 (local)", "own", "sting"),
     "defeat": ("defeat/death-of-a-ninja-game-over/Death of a Ninja (Game Over).mp3", "Death of a Ninja (Game Over)", "Joth", "CC0", "sting"),
@@ -181,6 +196,12 @@ SOURCES = {  # OpenGameArt pages (credits)
     "qs_crusade": "incompetech.com/music/royalty-free/music.html",
     "qs_rising": "incompetech.com/music/royalty-free/music.html",
     "qs_truth": "incompetech.com/music/royalty-free/music.html",
+    "wk_imperial": "silvermansound.com/free-music/imperial-china-cinematic",
+    "wk_big_mojo": "incompetech.com/music/royalty-free/music.html",
+    "wk_tabuk": "incompetech.com/music/royalty-free/music.html",
+    "wb_killers": "incompetech.com/music/royalty-free/music.html",
+    "wb_magistar": "incompetech.com/music/royalty-free/music.html",
+    "wb_fantasy_choir": "opengameart.org/content/fantasy-choir-3-orchestral-pieces",
 }
 PLAYLISTS = {
     "lobby": ["lobby_asianoriental1", "lobby_liyan", "lobby_orien", "lobby_peace_valley", "lobby_misty_mountains"],
@@ -203,6 +224,8 @@ PLAYLISTS = {
     "victory": ["victory"],
     "defeat": ["defeat"],
     "final_win": ["final_win"],
+    "wukong": ["wk_ace5", "wk_ace4", "wk_ace6", "wk_imperial", "wk_big_mojo", "wk_tabuk"],
+    "wukong_boss": ["wb_ace1", "wb_ace4", "wb_ace5", "wb_killers", "wb_magistar", "wb_fantasy_choir"]
 }
 
 
@@ -301,7 +324,7 @@ def normalise(a):
     return a, rms
 
 
-LATE = ("mg_", "gk_", "tc_", "qs_")  # the late-game tracks: silent gaps over ~4 s inside are cut
+LATE = ("mg_", "gk_", "tc_", "qs_", "wk_", "wb_")  # the late-game tracks: silent gaps over ~4 s inside are cut
 
 
 def build(tid):

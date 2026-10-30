@@ -2,10 +2,13 @@
 ComfyUI's own "Text to Audio (ACE-Step 1.5)" blueprint (8 steps, euler, AuraFlow shift 3), with the 0.6B text
 encoder + the 1.7B language model for the audio codes (the blueprint's 4B LM is not downloaded).
     python gen_music.py [track ...]     -> candidates/<track>/acestep/<track>_<n>.flac (+ rows in candidates/<track>/list.md)
+MUSIC_CANDIDATES=<dir>: write the candidates there instead (e.g. D:/ai-game/_archive/samguk-td/audio, outside the repo).
+A spec's optional 7th field is the lyrics language (default en).
 """
 import json, os, shutil, sys, time, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+CAND = os.environ.get("MUSIC_CANDIDATES") or os.path.join(HERE, "candidates")
 URL = "http://127.0.0.1:8188"
 OUT = r"D:\ai-game\_tools\ComfyUI\ComfyUI_windows_portable\ComfyUI\output"
 INSTR = "[Instrumental]"
@@ -42,6 +45,30 @@ SPECS = {
     "qinshihuang": [("final boss, imperial majesty and final battle, massive choir, ancient chinese bronze bells bianzhong, "
                      "huge war drums, brass, building to a climax, overwhelming, epic, solemn, ancient chinese, cinematic "
                      "game soundtrack, high quality", 100, "D minor", 150, CHOIR, [151, 152, 153])],
+    # 제천대성 (rounds 81-90): A = the 81-89 stage, B = 손오공 (round 90), the grand finale; wordless choir + a short chant
+    "wukong": [
+        ("epic orchestral battle music, chinese instruments, erhu lead, dizi flute, guzheng, big war drums, gongs, rising "
+         "tension, heroic, mythical journey to the west, monkey king, loopable, cinematic game soundtrack, high quality, "
+         "instrumental", 132, "D minor", 150, INSTR, [161, 162, 163]),
+        ("epic orchestral battle music, chinese instruments, erhu and dizi melody, guzheng, big war drums, gongs, rising "
+         "tension, light wordless choir in the background, heroic, mythical monkey king, loopable, cinematic game soundtrack, "
+         "high quality", 128, "E minor", 150, "[Intro]\n\n[Verse]\nAh ah ah, oh oh oh\n\n[Chorus]\nAh ah ah ah\n\n[Outro]", [164, 165, 166]),
+    ],
+    "wukong_boss": [
+        ("grand finale boss battle, full symphony orchestra, huge wordless choir, strong male lead vocal chant, heroic, "
+         "overwhelming, massive war drums, gongs, brass, erhu, suona, monkey king qi tian da sheng, epic, powerful intro, "
+         "loopable, cinematic game soundtrack, high quality", 140, "D minor", 150,
+         "[Intro]\nQi tian da sheng!\n\n[Chorus]\nOh oh oh, ah ah ah\nQi tian da sheng! Qi tian da sheng!\n\n[Verse]\nAh ah ah, oh oh oh\n\n"
+         "[Chorus]\nQi tian da sheng! Qi tian da sheng!\nOh oh oh\n\n[Outro]", [171, 172], "en"),
+        ("grand finale boss battle, full symphony orchestra, huge wordless choir, strong male lead vocal chant, heroic, "
+         "overwhelming, massive war drums, gongs, brass, erhu, suona, chinese epic, powerful intro, loopable, cinematic game "
+         "soundtrack, high quality", 136, "C minor", 150,
+         "[Intro]\n齊天大聖!\n\n[Chorus]\n啊 啊 啊, 哦 哦 哦\n齊天大聖! 齊天大聖!\n\n[Verse]\n啊 啊 啊\n\n[Chorus]\n齊天大聖! 齊天大聖!\n\n[Outro]", [173, 174], "zh"),
+        ("grand finale boss battle, full symphony orchestra, huge wordless choir, strong male lead vocal chant, heroic, "
+         "overwhelming, massive war drums, gongs, brass, erhu, epic, powerful intro, loopable, cinematic game soundtrack, "
+         "high quality", 138, "D minor", 150,
+         "[Intro]\n제천대성!\n\n[Chorus]\n아 아 아, 오 오 오\n제천대성! 제천대성!\n\n[Verse]\n아 아 아\n\n[Chorus]\n제천대성! 제천대성!\n\n[Outro]", [175, 176], "ko"),
+    ],
 }
 
 
@@ -49,7 +76,7 @@ def post(path, body):
     return json.load(urllib.request.urlopen(urllib.request.Request(URL + path, json.dumps(body).encode(), {"Content-Type": "application/json"})))
 
 
-def graph(tags, bpm, key, seconds, lyrics, seed, prefix):
+def graph(tags, bpm, key, seconds, lyrics, seed, prefix, lang="en"):
     return {
         "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "acestep_v1.5_turbo.safetensors", "weight_dtype": "default"}},
         "2": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["1", 0], "shift": 3.0}},
@@ -57,7 +84,7 @@ def graph(tags, bpm, key, seconds, lyrics, seed, prefix):
         "4": {"class_type": "VAELoader", "inputs": {"vae_name": "ace_1.5_vae.safetensors"}},
         "5": {"class_type": "TextEncodeAceStepAudio1.5", "inputs": {
             "clip": ["3", 0], "tags": tags, "lyrics": lyrics, "seed": seed, "bpm": bpm, "duration": float(seconds),
-            "timesignature": "4", "language": "en", "keyscale": key, "generate_audio_codes": True, "cfg_scale": 2.0,
+            "timesignature": "4", "language": lang, "keyscale": key, "generate_audio_codes": True, "cfg_scale": 2.0,
             "temperature": 0.85, "top_p": 0.9, "top_k": 0, "min_p": 0.0}},
         "6": {"class_type": "ConditioningZeroOut", "inputs": {"conditioning": ["5", 0]}},
         "7": {"class_type": "EmptyAceStep1.5LatentAudio", "inputs": {"seconds": float(seconds), "batch_size": 1}},
@@ -114,8 +141,8 @@ def list_rows(track, d):
 
 
 def update_list(track):
-    d = os.path.join(HERE, "candidates", track, "acestep")
-    lp = os.path.join(HERE, "candidates", track, "list.md")
+    d = os.path.join(CAND, track, "acestep")
+    lp = os.path.join(CAND, track, "list.md")
     old = open(lp, encoding="utf-8").read().splitlines() if os.path.exists(lp) else [
         f"# {track} candidates", "", "Generated locally with ACE-Step 1.5 (art/audio/gen_music.py).", "",
         "| Name | Author | Source | License | Files (length) |", "|---|---|---|---|---|"]
@@ -125,15 +152,15 @@ def update_list(track):
 
 def main():
     for track in sys.argv[1:] or SPECS:
-        d = os.path.join(HERE, "candidates", track, "acestep")
+        d = os.path.join(CAND, track, "acestep")
         os.makedirs(d, exist_ok=True)
         n = 0
-        for tags, bpm, key, secs, lyrics, seeds in SPECS[track]:
+        for tags, bpm, key, secs, lyrics, seeds, *lang in SPECS[track]:
             for seed in seeds:
                 n += 1
                 if os.path.exists(os.path.join(d, f"{track}_{n}.flac")):  # resume after a crash
                     continue
-                run(graph(tags, bpm, key, secs, lyrics, seed, f"music/{track}_{n}"), os.path.join(d, f"{track}_{n}.flac"))
+                run(graph(tags, bpm, key, secs, lyrics, seed, f"music/{track}_{n}", *lang), os.path.join(d, f"{track}_{n}.flac"))
                 with open(os.path.join(d, "prompts.txt"), "a", encoding="utf-8") as w:
                     w.write(f"{track}_{n}: seed {seed}, {bpm} bpm, {key}, {secs}s, lyrics {lyrics.splitlines()[0]}\n  tags: {tags}\n")
         update_list(track)

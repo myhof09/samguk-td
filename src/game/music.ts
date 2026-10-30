@@ -5,7 +5,9 @@
 // fetched; the next one ~30 s before it is needed (and the next boss / block track during the round before).
 // Client-only; spectators hear the round they watch. Lobby: a small player over every track of the game, by category
 // (previous / next / pick / shuffle within the chosen category; the choice per viewer in localStorage). A boss list
-// with several tracks (징기스칸, 진시황) rotates them; a single boss track loops.
+// with several tracks (징기스칸, 진시황) rotates them; a single boss track loops; LOOP_ONE lists (손오공) pick one track
+// at random and loop it. The random picks use Math.random (client-only, never the sim's RNG).
+const LOOP_ONE = new Set(['wukong_boss']);
 
 import meta from '../assets/music/music.json';
 import { audio } from './audio';
@@ -158,7 +160,7 @@ class Music {
     const info = TRACKS[id];
     const src = ctx.createBufferSource();
     src.buffer = buf;
-    const loop = info.loop && this.playlist(scene).length <= 1; // a lone boss track loops; a list of them rotates
+    const loop = info.loop && (this.playlist(scene).length <= 1 || LOOP_ONE.has(scene)); // a lone boss track loops; a list rotates (손오공: one random, looped)
     src.loop = loop;
     const gain = ctx.createGain();
     // a stinger plays: the new music starts when it is over

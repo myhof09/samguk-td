@@ -656,6 +656,102 @@
    "dur": 84.12,
    "loop": true
   },
+  "wk_ace5": {
+   "title": "제천대성 (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 146.14,
+   "loop": false
+  },
+  "wk_ace4": {
+   "title": "제천대성 II (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 142.68,
+   "loop": false
+  },
+  "wk_ace6": {
+   "title": "제천대성 III (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 142.64,
+   "loop": false
+  },
+  "wk_imperial": {
+   "title": "Imperial China Cinematic",
+   "author": "Shane Ivers (silvermansound.com)",
+   "license": "CC-BY 4.0",
+   "source": "silvermansound.com/free-music/imperial-china-cinematic",
+   "dur": 196.89,
+   "loop": false
+  },
+  "wk_big_mojo": {
+   "title": "Big Mojo",
+   "author": "Kevin MacLeod (incompetech.com)",
+   "license": "CC-BY 4.0",
+   "source": "incompetech.com/music/royalty-free/music.html",
+   "dur": 155.55,
+   "loop": false
+  },
+  "wk_tabuk": {
+   "title": "Tabuk",
+   "author": "Kevin MacLeod (incompetech.com)",
+   "license": "CC-BY 4.0",
+   "source": "incompetech.com/music/royalty-free/music.html",
+   "dur": 155.57,
+   "loop": false
+  },
+  "wb_ace1": {
+   "title": "齊天大聖 (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 144.68,
+   "loop": true
+  },
+  "wb_ace4": {
+   "title": "齊天大聖 II (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 146.34,
+   "loop": true
+  },
+  "wb_ace5": {
+   "title": "제천대성 손오공 (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 143.63,
+   "loop": true
+  },
+  "wb_killers": {
+   "title": "Killers",
+   "author": "Kevin MacLeod (incompetech.com)",
+   "license": "CC-BY 4.0",
+   "source": "incompetech.com/music/royalty-free/music.html",
+   "dur": 297.34,
+   "loop": true
+  },
+  "wb_magistar": {
+   "title": "Magistar",
+   "author": "Kevin MacLeod (incompetech.com)",
+   "license": "CC-BY 4.0",
+   "source": "incompetech.com/music/royalty-free/music.html",
+   "dur": 187.26,
+   "loop": true
+  },
+  "wb_fantasy_choir": {
+   "title": "Fantasy Choir 2",
+   "author": "cesisco",
+   "license": "CC0",
+   "source": "opengameart.org/content/fantasy-choir-3-orchestral-pieces",
+   "dur": 122.54,
+   "loop": true
+  },
   "victory": {
    "title": "승전 (ACE-Step)",
    "author": "ACE-Step 1.5 (local)",
@@ -806,6 +902,22 @@
   ],
   "final_win": [
    "final_win"
+  ],
+  "wukong": [
+   "wk_ace5",
+   "wk_ace4",
+   "wk_ace6",
+   "wk_imperial",
+   "wk_big_mojo",
+   "wk_tabuk"
+  ],
+  "wukong_boss": [
+   "wb_ace1",
+   "wb_ace4",
+   "wb_ace5",
+   "wb_killers",
+   "wb_magistar",
+   "wb_fantasy_choir"
   ]
  }
 }
