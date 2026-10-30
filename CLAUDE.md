@@ -7,3 +7,7 @@
   e.g. 장수 상향 under the `buff` category), then deploy.
 
 - Before any art/animation/audio task, read D:\ai-game\_tools\TOOLS.md and follow it.
+- Any tuned number (probabilities, rates, HP, rewards): after implementing, ALWAYS verify end-to-end by running the real
+  sim / game and measuring the actual outcome against the target (e.g. real rounds-to-awaken, real awakenings per
+  game). Report target vs measured. Also sanity-check intermediate measurements (e.g. kills / rolls per round) against
+  common sense before using them.
