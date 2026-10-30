@@ -222,6 +222,54 @@ describe('제천대성 손오공 (81-90)', () => {
     void boss;
   });
 
+  it('여의봉 comes down over the generals: on the general whose circle catches the most of them', () => {
+    const s = at(90, 15);
+    const geo = geoOf(s);
+    s.units = s.units.filter((u) => !u.def.startsWith('g:'));
+    // a lone general at the first cell, a pack of four around the last row's middle
+    const W = geo.gridW, H = geo.gridH;
+    const pack = [(H - 1) * W + 3, (H - 1) * W + 4, (H - 2) * W + 3, (H - 2) * W + 4];
+    s.units.push({ id: 9300, team: 0, def: 'g:관우', cell: 0, slot: -1, cooldown: 0, born: 0 });
+    pack.forEach((c, i) => s.units.push({ id: 9301 + i, team: 0, def: 'g:장비', cell: c, slot: -1, cooldown: 0, born: 0 }));
+    let warn: Extract<SimEvent, { e: 'staffWarn' }> | undefined;
+    for (let i = 0; i < 400 && !warn; i++) {
+      warn = step(s).find((e) => e.e === 'staffWarn') as typeof warn;
+      keepCastle(s);
+    }
+    expect(warn).toBeTruthy();
+    const centres = pack.map((c) => cellPos(geo, 0, c));
+    expect(centres.some((p) => p.x === warn!.x && p.y === warn!.y)).toBe(true); // over one of the pack's heads
+  });
+
+  it('여의봉: at most 9 generals sealed, the nearest to the centre', () => {
+    const s = at(90, 14);
+    let warn: Extract<SimEvent, { e: 'staffWarn' }> | undefined;
+    for (let i = 0; i < 400 && !warn; i++) {
+      warn = step(s).find((e) => e.e === 'staffWarn') as typeof warn;
+      keepCastle(s);
+    }
+    // generals on every board cell of both teams, the circle on a cell in the middle of team 0's board
+    const geo = geoOf(s);
+    s.units = s.units.filter((u) => !u.def.startsWith('g:'));
+    let id = 9200;
+    for (const team of [0, 1] as const)
+      for (let c = 0; c < geo.gridW * geo.gridH; c++) s.units.push({ id: id++, team, def: 'g:관우', cell: c, slot: -1, cooldown: 0, born: 0 });
+    const mid = cellPos(geo, 0, Math.floor(geo.gridH / 2) * geo.gridW + Math.floor(geo.gridW / 2));
+    const boss = s.enemies.find((e) => e.id === warn!.enemy)!;
+    boss.staff = { x: mid.x, y: mid.y, strike: s.tick };
+    const strike = step(s).find((e) => e.e === 'staffStrike') as Extract<SimEvent, { e: 'staffStrike' }>;
+    expect(strike.units.length).toBe(BALANCE.wukong.staff.max);
+    expect(BALANCE.wukong.staff.max).toBe(9);
+    const d = (uid: number) => {
+      const u = s.units.find((x) => x.id === uid)!;
+      const p = cellPos(geo, u.team, u.cell);
+      return Math.hypot(p.x - mid.x, p.y - mid.y);
+    };
+    const worstHit = Math.max(...strike.units.map(d));
+    for (const u of s.units) if (u.def.startsWith('g:') && !strike.units.includes(u.id)) expect(d(u.id)).toBeGreaterThanOrEqual(worstHit);
+    expect(s.units.filter((u) => u.sealTicks).length).toBe(9);
+  });
+
   it('반도 복숭아: the first time below 30 % HP he heals 15 % of his max HP, once', () => {
     const s = at(90, 12);
     spawnAll(s);

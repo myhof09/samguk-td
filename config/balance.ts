@@ -312,8 +312,8 @@ export const BALANCE = {
   // Tier rolls: normal -> 화과산 원숭이병 or 소머리 요괴병 (half each), rare -> 둔갑 요괴, elite / legend -> 우마왕 (elite).
   // 둔갑 요괴 killed: splits into imp.count 작은 요괴 at its spot, each imp.hpShare of its max HP, no coins, castle
   // damage imp.leak. Round 90's boss 손오공: 진시황's HP x bossMult at 진시황's speed; 여의봉 every staff.every s after he
-  // spawns (a staff.warn s warning on a circle of staff.radius tiles fixed where he stood, then every general whose
-  // tile centre is inside cannot attack for staff.seal s); 반도 복숭아: the first time his HP falls below peach.below,
+  // spawns (a staff.warn s warning on a circle of staff.radius tiles over the generals' heads, then every general whose
+  // tile centre is inside cannot attack for staff.seal s; at most staff.max, the nearest to the centre); 반도 복숭아: the first time his HP falls below peach.below,
   // he heals peach.heal of his max HP (once)
   wukong: {
     from: 81,
@@ -327,7 +327,7 @@ export const BALANCE = {
     } as Record<string, { tier: 'normal' | 'rare' | 'elite'; hp: number; speed: number }>,
     imp: { count: 2, hpShare: 0.3, leak: 1 }, // 작은 요괴 (from a 둔갑 요괴)
     bossMult: 1.4, // 손오공's HP / 진시황's
-    staff: { every: 10, warn: 1, radius: 2, seal: 1.5 }, // 여의봉
+    staff: { every: 10, warn: 1, radius: 2, seal: 1.5, max: 9 }, // 여의봉 (max: generals sealed at most, the nearest)
     peach: { below: 0.3, heal: 0.15 }, // 반도 복숭아
   },
 

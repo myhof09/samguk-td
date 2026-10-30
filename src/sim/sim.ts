@@ -1898,7 +1898,7 @@ function split(s: SimState, e: Enemy, ev: SimEvent[]) {
 
 /**
  * 손오공 (boss 90), every tick: 반도 복숭아 (the first time his HP is below peach.below: heal peach.heal of his max HP,
- * once) and 여의봉 (every staff.every s after he spawned: a warning on a circle fixed where he stands, staff.warn s
+ * once) and 여의봉 (every staff.every s after he spawned: a warning on a circle over the generals (staffAim), staff.warn s
  * later the strike: every general on the field whose tile centre is inside cannot attack for staff.seal s; in 2인 경쟁
  * only his player's own generals).
  */
@@ -1913,27 +1913,60 @@ function wukongActs(s: SimState, ev: SimEvent[]) {
       ev.push({ e: 'peach', enemy: e.id, x: e.x, y: e.y, amount });
     }
     if (e.staffAt !== undefined && s.tick >= e.staffAt && !e.staff) {
-      e.staff = { x: e.x, y: e.y, strike: s.tick + secs(W.staff.warn) };
+      const at = staffAim(s, e);
+      e.staff = { x: at.x, y: at.y, strike: s.tick + secs(W.staff.warn) };
       e.staffAt += secs(W.staff.every);
-      ev.push({ e: 'staffWarn', enemy: e.id, x: e.x, y: e.y, r: W.staff.radius });
+      ev.push({ e: 'staffWarn', enemy: e.id, x: at.x, y: at.y, r: W.staff.radius });
     }
     if (e.staff && s.tick >= e.staff.strike) {
       const { x, y } = e.staff;
       e.staff = undefined;
-      const geo = geoOf(s);
       const r2 = W.staff.radius * W.staff.radius;
+      const inside: { u: Unit; d2: number }[] = [];
+      for (const g of staffTargets(s, e)) {
+        const d2 = (g.x - x) * (g.x - x) + (g.y - y) * (g.y - y);
+        if (d2 <= r2) inside.push({ u: g.u, d2 });
+      }
+      // at most staff.max generals: the nearest to the centre (ties: the older unit)
+      inside.sort((a, b) => a.d2 - b.d2 || a.u.id - b.u.id);
       const hit: number[] = [];
-      for (const u of s.units) {
-        if (u.cell < 0 || !u.def.startsWith('g:')) continue;
-        if (s.mode === 'vs' && u.team !== e.side) continue; // 2인 경쟁: his player's board only
-        const p = cellPos(geo, u.team, u.cell);
-        if ((p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) > r2) continue;
+      for (const { u } of inside.slice(0, W.staff.max)) {
         u.sealTicks = secs(W.staff.seal);
         hit.push(u.id);
       }
       ev.push({ e: 'staffStrike', enemy: e.id, x, y, r: W.staff.radius, units: hit });
     }
   }
+}
+
+/** The generals 손오공's 여의봉 may hit (on the board; in 2인 경쟁 his player's only), with their tile centres. */
+function staffTargets(s: SimState, e: Enemy): { u: Unit; x: number; y: number }[] {
+  const geo = geoOf(s);
+  const out: { u: Unit; x: number; y: number }[] = [];
+  for (const u of s.units) {
+    if (u.cell < 0 || !u.def.startsWith('g:')) continue;
+    if (s.mode === 'vs' && u.team !== e.side) continue;
+    const p = cellPos(geo, u.team, u.cell);
+    out.push({ u, x: p.x, y: p.y });
+  }
+  return out;
+}
+
+/**
+ * Where 여의봉 comes down: over a general's head, the one whose circle catches the most generals (ties: the nearest
+ * to him, then the older unit); no general on the field: where he stands.
+ */
+function staffAim(s: SimState, e: Enemy): { x: number; y: number } {
+  const gs = staffTargets(s, e);
+  const r2 = BALANCE.wukong.staff.radius ** 2;
+  let best: { x: number; y: number; n: number; d: number; id: number } | null = null;
+  for (const c of gs) {
+    let n = 0;
+    for (const o of gs) if ((o.x - c.x) ** 2 + (o.y - c.y) ** 2 <= r2) n++;
+    const d = (c.x - e.x) ** 2 + (c.y - e.y) ** 2;
+    if (!best || n > best.n || (n === best.n && (d < best.d || (d === best.d && c.u.id < best.id)))) best = { x: c.x, y: c.y, n, d, id: c.u.id };
+  }
+  return best ?? { x: e.x, y: e.y };
 }
 
 /** One hit: counters, vulnerability (strategist armor, 사마의 mark, 서황 armor break), category side effects. */
