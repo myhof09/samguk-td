@@ -332,11 +332,11 @@ function drawBadge(id: string, cv: HTMLCanvasElement) {
   g.addColorStop(1, '#9a6a10');
   c.fillStyle = g;
   c.beginPath();
-  c.arc(m, m, m - 3, 0, Math.PI * 2);
+  c.arc(m, m, m - 2.5, 0, Math.PI * 2);
   c.fill();
-  c.fillStyle = '#2a1a06';
+  c.fillStyle = '#2a1a06'; // (a 6 px gold ring at 48 px: ~3 px on screen)
   c.beginPath();
-  c.arc(m, m, m - 7, 0, Math.PI * 2);
+  c.arc(m, m, m - 8.5, 0, Math.PI * 2);
   c.fill();
   const size = BADGE_PX * 0.92;
   const tmp = document.createElement('canvas');
@@ -361,7 +361,7 @@ function drawBadge(id: string, cv: HTMLCanvasElement) {
   s.fillRect(0, 0, BADGE_PX, BADGE_PX);
   c.save();
   c.beginPath();
-  c.arc(m, m, m - 4, 0, Math.PI * 2);
+  c.arc(m, m, m - 7, 0, Math.PI * 2);
   c.clip();
   for (let i = 0; i < 8; i++) c.drawImage(sil, Math.round(Math.cos((i * Math.PI) / 4) * 2), Math.round(Math.sin((i * Math.PI) / 4) * 2));
   c.drawImage(tmp, 0, 0);

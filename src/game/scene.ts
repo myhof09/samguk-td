@@ -105,6 +105,8 @@ const MARGIN = { left: 2, right: 2, top: 2, bottom: 3 }; // tiles of scenery aro
 const MX = MARGIN.left * T;
 const MY = MARGIN.top * T;
 const BAR_Y = MY + (GEO.gridH + 2) * T + 14; // barracks row top (under each loop; 2-player map)
+/** The 무기 각성 badge on a tile (stage px: ~24-26 px on screen at 1366 x 768 and up). */
+const BADGE = 24;
 export const CANVAS_W = MX + (GEO.width + MARGIN.right) * T;
 export const CANVAS_H = MY + (GEO.height + MARGIN.bottom) * T;
 // ?coop4: the 4-player co-op map (src/map4). The canvas keeps the 2-player size; the camera shows my zone (or the whole
@@ -1785,10 +1787,12 @@ export class GameScene extends Phaser.Scene {
           b = this.add.image(0, 0, key).setDepth(13);
           this.wBadge.set(u.id, b);
         }
-        const bs = Math.round(T / 3);
-        b.setDisplaySize(bs, bs).setPosition(Math.round(left + T - 2 - bs / 2), Math.round(top + T - 2 - bs / 2)).setVisible(true);
+        // 24 px (on screen at 1366 x 768), at the right edge just above the bottom row (the name and the event marks stay
+        // readable); the tier crown, kingdom flag (top left) and category icon (top right) stay clear. An image: clicks
+        // go through to the tile.
+        b.setDisplaySize(BADGE, BADGE).setPosition(Math.round(left + T - 1 - BADGE / 2), Math.round(top + T - 2 - 12 - BADGE / 2)).setVisible(true);
       } else this.wBadge.get(u.id)?.setVisible(false);
-      const bx = woke ? Math.round(T / 3) : 0; // the badge takes the corner: the trio marks move left of it
+      const bx = 0; // (the event marks keep the bottom-right corner under the badge)
       if (oathOn(c.sim, u)) blossom(marks, left + T - 2 - 7 - bx, top + T - 2 - 7, now); // 도원결의 (bottom-right)
       if (guardOn(c.sim, u)) guardMark(marks, left + T - 2 - 7 - bx, top + T - 2 - 7, now); // 악래와 호치 (the same spot: never both)
       if (tigerOn(c.sim, u)) tigerMark(marks, left + T - 2 - 7 - bx, top + T - 2 - 7, now); // 강동의 호랑이 (the same spot)
