@@ -50,7 +50,7 @@ export class Client {
   view4All = false;
   selected: number | null = null;
   detail = false; // the selected unit's full info card is open (정보 button, right-click, long press; never a plain click)
-  speed = 1;
+  speed = NET.speedBase; // real-time factor (NET.speedBase = x1 on the speed buttons)
   paused = false;
   auto: boolean[] = [false, false];
   acc = 0;
@@ -112,7 +112,7 @@ export class Client {
     const s = this.sim;
     // 궁합: each team's generals on the field at the end
     const field = s.teams.map((_, t) => [...new Set(s.units.filter((u) => u.team === t && u.cell >= 0 && u.def.startsWith('g:')).map((u) => u.def))].sort());
-    return { round: s.round, won: s.phase === 'won' || !!s.cleared, ...(s.phase === 'won' ? { conquered: true } : {}), ...(s.qinBeaten ? { qin: true } : {}), ...(s.mongolBeaten ? { mongol: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats, field, ...(s.vsWinner !== undefined ? { vs: { winner: s.vsWinner } } : {}) };
+    return { round: s.round, won: s.phase === 'won' || !!s.cleared, ...(s.phase === 'won' ? { conquered: true } : {}), ...(s.qinBeaten ? { qin: true } : {}), ...(s.mongolBeaten ? { mongol: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats, field, awk: s.teams.map((T) => [...(T.awakened ?? [])]), ...(s.vsWinner !== undefined ? { vs: { winner: s.vsWinner } } : {}) };
   }
 
   get team() {
@@ -226,7 +226,7 @@ export class Client {
   attach(link: RoomLink) {
     this.net = link;
     this.paused = false;
-    this.speed = 1;
+    this.speed = NET.speedBase;
   }
 
   /** Room started the game: everyone builds the same sim from the shared seed. */

@@ -27,7 +27,7 @@ export class RoomLink {
   started = false;
   mode: RoomMode = 2; // 2인 협동 / 2인 경쟁 / 4인 협동 (the host sets it before a game)
   players: LobbyPlayer[] = [];
-  speed = 1;
+  speed = NET.speedBase;
   paused = false;
   pausedBy = '';
   pausedByPid = '';

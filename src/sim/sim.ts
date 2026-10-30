@@ -7,6 +7,7 @@ import { counterIndex, counterMultiplier, GENERALS_BY_TIER, getDef, soldierKey, 
 import { MAP4 } from '../map4/geo4';
 import { AREA_CORRIDOR, areaOfZone, buildMap, buildMap4Geo, buildMapVs, cellNextToRoad, cellPos, isCenterCell, isValidCell, pointAt, type Area, type MapGeo } from './map';
 import { pickWeighted, rand, randInt } from './rng';
+import { AWAKEN, type Awaken } from '../../config/weapons';
 
 export const TPS = BALANCE.ticksPerSecond;
 const MAX_TIER = TIERS.length - 1;
@@ -35,6 +36,9 @@ export interface Unit {
   stacks?: number;
   hasteTicks?: number; // 조조's 호령: attacks faster while > 0
   sealTicks?: number; // 손오공's 여의봉: a general hit cannot attack (nor cast) while > 0
+  awk?: number; // 무기 각성: attacks counted for an every-N-th-attack awakened skill
+  awkAt?: number; // 무기 각성: the tick a timed awakened skill is next ready
+  awkBuff?: { atk: number; haste: number; ticks: number }; // an awakened ally's aura on this unit
 }
 
 export interface Enemy {
@@ -75,6 +79,7 @@ export interface Enemy {
   peached?: boolean; // 손오공: 반도 복숭아 used
   burnDef?: string; // who set it burning (육손, 황개, 가후): the damage meter
   guarded?: true; // 주태 hit it: half castle damage if it gets through (not bosses)
+  supBy?: Record<string, number>; // 무기 각성: "team:name" of a support general whose slow / debuff is on it -> until tick
   coins?: number; // kill reward (dense waves split it); default BALANCE.enemies.killCoins[tier]
   share?: number; // part of the round's income (hundredths of a coin): to the killer; a boss's to its side's team
   leak?: number; // castle damage when it gets through; default BALANCE.castle.damageByEnemyTier[tier]
@@ -98,6 +103,7 @@ export interface Team {
   upgrades: [number, number, number];
   sunjianRound?: number; // 손견: the round of sunjianGot (absent until a 손견 of this team first kills)
   sunjianGot?: number; // 손견: bonus coins (hundredths) this team got this round, from all its 손견 together
+  awakened?: string[]; // 무기 각성: this player's awakened generals (by name: merges keep it), in order
 }
 
 /**
@@ -181,6 +187,7 @@ export interface SimState {
   chibiAt?: number; // 적벽대화: the tick of the next fire wave (-1 = off; absent until 오 first turns on)
   realmVs?: number[][]; // 2인 경쟁: 진영 통일 per player (each player's own field), per kingdom as `realm`
   kills: number[];
+  awRng?: number; // 무기 각성 rolls: their own RNG stream (from the seed), so they never shift the main one
   leaks: number;
   // team damage meter: HP actually removed by each team's units (basic hits, skills, burning), per game and
   // per round, and per unit type (top general at the end). Integers: part of the deterministic state.
@@ -239,6 +246,8 @@ export type SimEvent =
   | { e: 'mongolBeaten' } // 징기스칸 killed: 몽고 격퇴 (the record), the 병마용 come next
   | { e: 'qinBeaten' } // 진시황 killed: 진시황 격파 (the record), the 제천대성 rounds come next
   | { e: 'split'; enemy: number; x: number; y: number } // a 둔갑 요괴 split into 작은 요괴
+  | { e: 'awaken'; team: TeamId; name: string } // 무기 각성: a player's general (every copy of that name) awakened
+  | { e: 'awkSkill'; unit: number; id: string; x0: number; y0: number; x: number; y: number; pts: number[] } // an awakened skill went off (pts: enemies hit)
   | { e: 'staffWarn'; enemy: number; x: number; y: number; r: number } // 손오공's 여의봉: the warning circle (tiles)
   | { e: 'staffStrike'; enemy: number; x: number; y: number; r: number; units: number[] } // the strike: the sealed generals
   | { e: 'peach'; enemy: number; x: number; y: number; amount: number } // 손오공's 반도 복숭아: healed
@@ -300,6 +309,7 @@ export function createSim(seed: number, mode: GameMode = 2): SimState {
     bossCategory: {},
     faction: 0,
     kills: per(() => 0),
+    awRng: Math.imul((seed ^ 0x7f4a7c15) >>> 0, 0x2c1b3c6d) >>> 0,
     leaks: 0,
     dmg: { total: per(() => 0), round: per(() => 0), byDef: per(() => ({})) },
     stats: { draws: per(() => 0), firstAncient: per(() => 0), killsAt: per(() => [0]), drawsAt: per(() => [0]) },
@@ -496,21 +506,35 @@ export function canExecute(e: Enemy): boolean {
 }
 
 export function enemyMaxHp(round: number, tier: EnemyTier): number {
+  const band = hpBandAt(round);
+  const hp = enemyBaseHp(round, tier);
+  return band === 1 ? hp : Math.round(hp * band);
+}
+
+/** BALANCE.enemies.hpBand: the HP multiplier of a round (1 before the first band). */
+export function hpBandAt(round: number): number {
+  let m = 1;
+  for (const [from, k] of BALANCE.enemies.hpBand) if (round >= from) m = k;
+  return m;
+}
+
+/** An enemy's HP before the round band (the later eras are built from earlier rounds' base HP). */
+export function enemyBaseHp(round: number, tier: EnemyTier): number {
   const WK = BALANCE.wukong;
   if (round >= WK.from) {
     // 제천대성: round 80's HP x (1 + 0.05 x (round - 80)) (the kind's factor is applied in buildWave); 손오공 (90) =
     // 진시황 x bossMult
-    if (tier === 'boss') return Math.round(enemyMaxHp(WK.from - 1, 'boss') * WK.bossMult);
-    return Math.round(enemyMaxHp(WK.from - 1, tier) * (1 + WK.hpStep * (round - (WK.from - 1))));
+    if (tier === 'boss') return Math.round(enemyBaseHp(WK.from - 1, 'boss') * WK.bossMult);
+    return Math.round(enemyBaseHp(WK.from - 1, tier) * (1 + WK.hpStep * (round - (WK.from - 1))));
   }
   const X = BALANCE.terracotta;
   if (round >= X.from) {
     // 병마용: round 69's HP x (1 + 0.05 x (round - 70)); 진시황 (80) = 징기스칸 (70) x bossMult
-    if (tier === 'boss') return Math.round(enemyMaxHp(X.from - 1, 'boss') * X.bossMult); // (징기스칸: round 70)
-    return Math.round(enemyMaxHp(X.base, tier) * (1 + X.hpStep * (round - (X.from - 1))));
+    if (tier === 'boss') return Math.round(enemyBaseHp(X.from - 1, 'boss') * X.bossMult); // (징기스칸: round 70)
+    return Math.round(enemyBaseHp(X.base, tier) * (1 + X.hpStep * (round - (X.from - 1))));
   }
   const M = BALANCE.mongol;
-  if (round >= M.from) return Math.round(enemyMaxHp(round - M.mirror, tier) * M.hpMult); // 몽고군: round r - 10 x1.5
+  if (round >= M.from) return Math.round(enemyBaseHp(round - M.mirror, tier) * M.hpMult); // 몽고군: round r - 10 x1.5
   const r = round - 1;
   const b = BALANCE.enemies;
   return Math.round(b.baseHp * (1 + b.hpLinear * r + b.hpQuad * r * r) * b.tierHp[tier] * b.hpMult * hpCurveAt(round) * (b.hpFinal[round] ?? 1) * (round >= b.hpLateFrom ? b.hpLateMult : 1) * (round >= b.hpRampFrom ? 1 + b.hpRampStep * (round - b.hpRampFrom + 1) : 1) * (round >= b.midFrom ? b.midHpMult : 1) * (round >= b.hp41From ? b.hp41Mult : 1));
@@ -1735,6 +1759,8 @@ function hitBase(s: SimState, u: Unit, def: UnitDef): number {
   if (def.skill === 'lumeng') m *= 1 + Math.min(SK.lumeng.max, SK.lumeng.perRound * Math.max(0, s.round - (u.born ?? s.round)));
   if (def.skill === 'zhangliao' && s.roundTick < secs(SK.zhangliao.seconds)) m *= SK.zhangliao.mult;
   m *= OWN_MULT[def.skill ?? ''] ?? 1;
+  if (awakenedOn(s, u.team, def)) m *= 1 + BALANCE.awaken.atk[TIERS[def.tier] as 'rare']; // 무기 각성
+  if (u.awkBuff) m *= 1 + u.awkBuff.atk; // an awakened ally's aura
   if (def.skill === 'pangde') m *= 1 + SK.pangde.base + SK.pangde.max * Math.max(0, 1 - castleHpOf(s, u.team) / BALANCE.castle.hp);
   if (def.skill === 'xiangyu') m *= 1 + SK.xiangyu.lowCastle * Math.min(1, Math.max(0, 1 - castleHpOf(s, u.team) / BALANCE.castle.hp)); // 파부침주
   if (def.skill === 'huaxiong' && u.stackTarget === -s.round) m *= 1 + Math.min(SK.huaxiong.max, SK.huaxiong.perKill * (u.stacks ?? 0));
@@ -1803,7 +1829,7 @@ function crumbles(e: Enemy): boolean {
   return e.faction === BALANCE.terracotta.faction && e.tier !== 'boss' && !e.revived;
 }
 
-function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent[]) {
+function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent[], by?: string) {
   if (crumbles(e)) {
     // no coins, no kill yet: it lies there (no target) and rises after reviveSeconds
     e.revived = true;
@@ -1838,6 +1864,7 @@ function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent
   } else coins = addGold(s, team, tierCoins * 100 + bonus + share);
   s.kills[team]++;
   ev.push({ e: 'kill', x: e.x, y: e.y, coins, team, tier: e.tier, ...(side ? { side } : {}) });
+  if (e.kind !== 'imp' && tierCoins + share > 0) awakenRolls(s, team, e, by, ev); // (split children, 0-gold enemies: no roll)
   // 징기스칸 killed: 몽고 격퇴 (the game goes on into the 병마용 rounds)
   if (e.tier === 'boss' && s.round === BALANCE.terracotta.from - 1 && !s.mongolBeaten) {
     s.mongolBeaten = true;
@@ -1970,6 +1997,127 @@ function staffAim(s: SimState, e: Enemy): { x: number; y: number } {
 }
 
 /** One hit: counters, vulnerability (strategist armor, 사마의 mark, 서황 armor break), category side effects. */
+// ---------------------------------------------------------------- 무기 각성 (config/weapons.ts, BALANCE.awaken)
+
+const AWK = new Map<string, Awaken>(AWAKEN.map((a) => [a.id, a]));
+
+/** This player's general (by name) is awakened. */
+export function awakenedOn(s: SimState, team: TeamId, def: UnitDef): boolean {
+  return def.tier >= FIRST_GENERAL_TIER && !!s.teams[team]?.awakened?.includes(def.name);
+}
+
+/** A support general's hit leaves its mark: an enemy dying while it lasts gives that general a roll too. */
+function markSupport(s: SimState, u: Unit, def: UnitDef, e: Enemy) {
+  const A = BALANCE.awaken;
+  const sec = def.category === 'strategist' ? A.supportStrategist : (A.support as Record<string, number>)[def.skill ?? ''];
+  if (!sec || e.hp <= 0) return;
+  (e.supBy ??= {})[`${u.team}:${def.name}`] = s.tick + secs(sec);
+}
+
+/**
+ * A kill: the killer (a rare / legend / ancient general) and every support general whose mark is on the enemy roll
+ * once each for their awakening (BALANCE.awaken.chance, per general; their own RNG stream); once per game per name
+ * per player.
+ */
+function awakenRolls(s: SimState, team: TeamId, e: Enemy, by: string | undefined, ev: SimEvent[]) {
+  const who: string[] = [];
+  const d = by?.startsWith('g:') ? getDef(by) : undefined;
+  if (d && d.tier >= FIRST_GENERAL_TIER) who.push(`${team}:${d.name}`);
+  if (e.supBy) for (const [k, until] of Object.entries(e.supBy)) if (until >= s.tick && !who.includes(k)) who.push(k);
+  for (const k of who) {
+    const t = Number(k.slice(0, k.indexOf(':'))) as TeamId;
+    const name = k.slice(k.indexOf(':') + 1);
+    const T = s.teams[t];
+    if (!T || T.awakened?.includes(name)) continue;
+    const p = (BALANCE.awaken.chance as Record<string, number>)[name] ?? 0;
+    if (!p) continue;
+    const r = { rng: s.awRng ?? (s.awRng = (s.rng ^ 0x7f4a7c15) >>> 0) };
+    const roll = rand(r);
+    s.awRng = r.rng;
+    if (roll >= p) continue;
+    (T.awakened ??= []).push(name);
+    ev.push({ e: 'awaken', team: t, name });
+  }
+}
+
+/** A timed awakened skill: when ready, on the densest group in his range (it waits while nothing is in range). */
+function awakenTimer(s: SimState, u: Unit, def: UnitDef, aw: Awaken, ev: SimEvent[]) {
+  if (u.awkAt === undefined) u.awkAt = s.tick + secs(aw.trig.t!);
+  if (s.tick < u.awkAt) return;
+  const pos = cellPos(geoOf(s), u.team, u.cell);
+  const area = unitArea(u);
+  const t = densest(s, area, enemiesNear(s, area, pos.x, pos.y, unitRangeOf(s, u, def)), 1.2);
+  if (!t) return;
+  u.awkAt = s.tick + secs(aw.trig.t!);
+  awakenFire(s, u, def, aw, t, ev);
+}
+
+/** An awakened skill on target t: armor break and slow first, then the damage, burning, the execute, the knockback. */
+function awakenFire(s: SimState, u: Unit, def: UnitDef, aw: Awaken, t: Enemy, ev: SimEvent[]) {
+  const fx = aw.fx;
+  const pos = cellPos(geoOf(s), u.team, u.cell);
+  const area = unitArea(u);
+  const base = hitBase(s, u, def);
+  const hitSet: Enemy[] = [];
+  const dmg: [Enemy, number][] = [];
+  const add = (e: Enemy, m: number) => {
+    if (!hitSet.includes(e)) hitSet.push(e);
+    dmg.push([e, m]);
+  };
+  if (fx.area) for (const e of enemiesNear(s, area, t.x, t.y, fx.area.r)) add(e, fx.area.mult);
+  if (fx.line) {
+    const d = Math.sqrt(d2(t, pos.x, pos.y));
+    for (const e of lineHits(s, area, pos.x, pos.y, t, d + fx.line.len, fx.line.w)) add(e, fx.line.mult);
+  }
+  if (fx.chain) {
+    let at = t;
+    const got: Enemy[] = [t];
+    add(t, fx.chain.mult);
+    for (let i = 1; i <= fx.chain.n; i++) {
+      const next = byDistance(enemiesNear(s, area, at.x, at.y, fx.chain.jump), at.x, at.y).find((e) => !got.includes(e));
+      if (!next) break;
+      got.push(next);
+      add(next, fx.chain.mult * fx.chain.decay ** i);
+      at = next;
+    }
+  }
+  if (fx.multi) for (let i = 0; i < fx.multi.hits; i++) add(t, fx.multi.mult);
+  if (!hitSet.length && t.hp > 0) hitSet.push(t);
+  const zone = (r?: number) => (r ? enemiesNear(s, area, t.x, t.y, r) : hitSet);
+  if (fx.brk)
+    for (const e of zone(fx.brk.r)) {
+      if (e.hp <= 0 || ((e.vulnTicks ?? 0) > 0 && (e.vuln ?? 0) > fx.brk.pct)) continue;
+      e.vuln = fx.brk.pct;
+      e.vulnTicks = Math.max(e.vulnTicks ?? 0, secs(fx.brk.sec));
+    }
+  if (fx.slow) for (const e of zone(fx.slow.r)) if (e.hp > 0) applyControl(e, fx.slow.pct, secs(fx.slow.sec), ev);
+  for (const [e, m] of dmg) hit(s, u, def, base, e, m, false, ev);
+  if (fx.burn)
+    for (const e of hitSet) {
+      if (e.hp <= 0 || ((e.burnTicks ?? 0) > 0 && (e.burnDps ?? 0) > base * fx.burn.dps)) continue;
+      e.burnTicks = secs(fx.burn.sec);
+      e.burnDps = base * fx.burn.dps;
+      e.burnTeam = u.team;
+      e.burnDef = u.def;
+    }
+  if (fx.exec)
+    for (const e of hitSet) {
+      if (e.hp <= 0 || !canExecute(e) || e.hp >= e.maxHp * fx.exec.below) continue;
+      ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: e.hp, dealt: e.hp, counter: 0, crit: true, category: def.category });
+      credit(s, u.team, u.def, e.hp);
+      e.hp = 0;
+      killed(s, u.team, e, 0, ev, u.def);
+    }
+  if (fx.knock) for (const e of hitSet) if (e.hp > 0) knockback(s, e, fx.knock.tiles, ev);
+  if (fx.aura) {
+    const center = isCenterCell(u.cell);
+    for (const o of s.units)
+      if (o !== u && o.team === u.team && o.cell >= 0 && isCenterCell(o.cell) === center && unitDef(o).tier >= FIRST_GENERAL_TIER)
+        o.awkBuff = { atk: fx.aura.atk ?? 0, haste: fx.aura.haste ?? 0, ticks: secs(fx.aura.sec) };
+  }
+  ev.push({ e: 'awkSkill', unit: u.id, id: aw.id, x0: pos.x, y0: pos.y, x: t.x, y: t.y, pts: hitSet.flatMap((e) => [e.x, e.y]) });
+}
+
 function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: number, crit: boolean, ev: SimEvent[]) {
   if (e.hp <= 0) return;
   const ci = counterIndex(def.category, e.category);
@@ -2000,7 +2148,8 @@ function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: 
     credit(s, u.team, u.def, e.hp);
     e.hp = 0;
   }
-  if (e.hp <= 0) killed(s, u.team, e, def.skill === 'sunjian' ? sunjianBonus(s, u, e) : 0, ev);
+  if (def.tier >= FIRST_GENERAL_TIER) markSupport(s, u, def, e);
+  if (e.hp <= 0) killed(s, u.team, e, def.skill === 'sunjian' ? sunjianBonus(s, u, e) : 0, ev, u.def);
 }
 
 /** Damage over time (burning, burning ground): no counters, credited to the team (and `def` on the meter). */
@@ -2011,7 +2160,7 @@ function burn(s: SimState, e: Enemy, amount: number, team: TeamId, def: string, 
   e.hp -= dmg;
   credit(s, team, def, dealt);
   ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: dmg, dealt, counter: 0, crit: false, category: 'bow' });
-  if (e.hp <= 0) killed(s, team, e, 0, ev);
+  if (e.hp <= 0) killed(s, team, e, 0, ev, def);
 }
 
 /**
@@ -2271,11 +2420,12 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
   const range = unitRangeOf(s, u, def); // (오호대장군: 마초 longer)
   const area = unitArea(u); // zone units shoot only their own loop, center units only the corridor
   const inRange = enemiesNear(s, area, pos.x, pos.y, range);
-  if (!inRange.length) return;
+  if (!inRange.length) return undefined;
   let target = byDistance(inRange, pos.x, pos.y)[0];
   if (def.skill === 'weiyan') target = inRange.reduce((a, e) => (e.hp > a.hp ? e : a));
   u.cooldown = cooldownTicks(def, u);
   if (xunyuNear(s, u)) u.cooldown = Math.max(1, Math.round(u.cooldown / (1 + SK.xunyu.haste))); // 순욱
+  if (u.awkBuff?.haste) u.cooldown = Math.max(1, Math.round(u.cooldown / (1 + u.awkBuff.haste))); // an awakened ally's aura
   const syn = synergy(s);
   if (syn.speed) u.cooldown = Math.max(1, Math.round(u.cooldown / (1 + syn.speed))); // 위
   // 악래와 호치 / 오호대장군 (조운, 황충): exactly x(1 + haste) attacks: the cooldown in whole ticks, the rounding made up
@@ -2487,6 +2637,7 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
       if (target.hp > 0) knockback(s, target, SK.xuchu.knockback, ev);
       break;
   }
+  return target;
 }
 
 /** Burning enemies (육손) and burning ground (주유) deal damage every BURN_EVERY ticks. */
@@ -2514,6 +2665,7 @@ function unitsAct(s: SimState, ev: SimEvent[]) {
   for (const u of s.units) {
     if (u.cell < 0) continue;
     if (u.hasteTicks) u.hasteTicks--;
+    if (u.awkBuff && --u.awkBuff.ticks <= 0) delete u.awkBuff;
     if (u.sealTicks) {
       u.sealTicks--;
       if (u.cooldown > 0) u.cooldown--;
@@ -2521,9 +2673,13 @@ function unitsAct(s: SimState, ev: SimEvent[]) {
     }
     const def = unitDef(u);
     if (def.skill) castActive(s, u, def, ev);
+    const aw = awakenedOn(s, u.team, def) ? AWK.get(def.skill!) : undefined;
+    if (aw?.trig.t) awakenTimer(s, u, def, aw, ev);
     if (u.cooldown > 0) u.cooldown--;
     if (u.cooldown > 0) continue;
-    attack(s, u, def, ev);
+    const target = attack(s, u, def, ev);
+    // every N-th attack: the awakened skill on the attack's target
+    if (target && aw?.trig.n && (u.awk = (u.awk ?? 0) + 1) % aw.trig.n === 0) awakenFire(s, u, def, aw, target, ev);
   }
   burnTick(s, ev);
   s.enemies = s.enemies.filter((e) => e.hp > 0 || (e.reviveTicks ?? 0) > 0); // (a crumbled 병마용 stays)

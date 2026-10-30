@@ -35,6 +35,7 @@ import {
   unitRangeOf,
   pointAt,
   unitAtCell,
+  awakenedOn,
   type SimEvent,
   type Enemy,
   type Unit,
@@ -54,6 +55,10 @@ import { SoundDirector } from './sound';
 import { fmtDmg } from './fmt';
 import { Vfx } from './vfx';
 import { screenPulse } from './screenfx';
+import { WeaponFx } from './weaponfx';
+import { weaponColorNum, weaponOf } from './weaponArt';
+import { rememberAwakened } from './awakenLog';
+import { TEAM_NAME } from './teams';
 
 export const CATEGORY_KO: Record<Category, string> = { sword: '검', spear: '창', cavalry: '기병', bow: '궁', strategist: '책략' };
 export const TIER_KO = ['일반', '숙련', '정예', '희귀', '전설', '고대'];
@@ -300,6 +305,8 @@ export class GameScene extends Phaser.Scene {
   // flash), the skill names over his head. Visual only: driven by the sim's staffWarn / staffStrike / peach events.
   private staff = new Map<number, { warnAt: number; strikeAt: number; x: number; y: number; fx?: Phaser.GameObjects.Image }>();
   private peachAt = new Map<number, number>();
+  private wfx!: WeaponFx; // 무기 각성: the awakening moment, weapon spirits, trails
+  private wBadge = new Map<number, Phaser.GameObjects.Image>(); // 무기 각성: the weapon badge (bottom-right of the tile)
   private wkLabels: { text: Phaser.GameObjects.Text; enemy: number; born: number }[] = [];
   private staffG!: Phaser.GameObjects.Graphics;
   private enemyImg = new Map<number, { img: Phaser.GameObjects.Image; base: Phaser.GameObjects.Image; x: number; y: number; nx: number; ny: number; flip: boolean; round: number; name?: Phaser.GameObjects.Text }>();
@@ -435,6 +442,8 @@ export class GameScene extends Phaser.Scene {
     this.g = this.add.graphics();
     this.over = this.add.graphics().setDepth(30);
     this.staffG = this.add.graphics().setDepth(5); // 여의봉's warning circle, on the ground under the units
+    this.wfx = new WeaponFx(this, T);
+    this.wBadge = new Map();
     this.marks = this.add.graphics().setDepth(11);
     // castle HP and the center counters live in the HUD top / bottom bars (src/game/ui.ts)
     this.input.mouse?.disableContextMenu();
@@ -981,6 +990,12 @@ export class GameScene extends Phaser.Scene {
         if (!this.vfx.ready) this.shots.push({ x0: px(e.x0), y0: py(e.y0), x1: px(e.x1), y1: py(e.y1), color: LOOK.categoryColor[e.category], until: now + 90 });
         this.attackAt.set(e.unit, now);
         this.face(e.unit, e.x1 - e.x0, now);
+        {
+          const u = c.sim.units.find((o) => o.id === e.unit);
+          const d = u && getDef(u.def);
+          const w = d && awakenedOn(c.sim, u!.team, d) ? weaponOf(d.skill) : undefined;
+          if (w) this.wfx.trail({ x: px(e.x0), y: py(e.y0) }, { x: px(e.x1), y: py(e.y1) }, weaponColorNum(w), now);
+        }
         this.sounds.shot(e);
         // the rest of this attack: events up to the next shot (procs of the same unit, hits on its targets)
         let j = i + 1;
@@ -1043,6 +1058,28 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Where an enemy is drawn now (tiles): alive, or its dying copy. */
+  /** 무기 각성: the moment over the general (every copy of that name on that player's field; else in the barracks), and
+   *  the notice everyone in the room sees. */
+  private awakenShow(team: number, name: string, now: number) {
+    const s = this.client.sim;
+    const mine = s.units.filter((u) => u.team === team && getDef(u.def).name === name);
+    const def = mine[0] ? getDef(mine[0].def) : undefined;
+    const w = weaponOf(def?.skill);
+    if (!w) return;
+    const on = mine.filter((u) => u.cell >= 0);
+    for (const u of on.length ? on : mine.slice(0, 1)) {
+      const at = () => {
+        const v = this.client.sim.units.find((o) => o.id === u.id);
+        return v ? this.unitScreenPos(v) : null;
+      };
+      this.wfx.awaken(w, name, this.unitScreenPos(u), at, now);
+    }
+    const net = this.client.net;
+    const who = net?.players.find((p) => p.seat === team + 1)?.nick ?? TEAM_NAME[team] ?? '';
+    this.client.notice = { text: `${who}님 ${name} 무기 각성! (${w.weapon})`, until: Date.now() + 3500 };
+    rememberAwakened(this.client, team, w.id);
+  }
+
   /** A skill name over 손오공 (bold, dark outline; positioned by drawEnemy, gone after 1.2 s). */
   private wkLabel(enemy: number, text: string, color: string, now: number) {
     const t = this.add.text(0, -100, text, { fontSize: '15px', fontStyle: 'bold', color, stroke: '#1a0a00', strokeThickness: 4 }).setOrigin(0.5, 1).setDepth(34);
@@ -1126,6 +1163,18 @@ export class GameScene extends Phaser.Scene {
       this.peachAt.set(e.enemy, now);
       this.wkLabel(e.enemy, '반도 복숭아!', '#7dff9a', now);
       this.vfx.fx('ring', px(e.x), py(e.y) - 30, { dur: 500, s0: 0.3, s1: 1.4, tint: 0x7dff9a, a0: 0.9 });
+    }
+    if (e.e === 'awaken') this.awakenShow(e.team, e.name, now);
+    if (e.e === 'awkSkill') {
+      const u = this.client.sim.units.find((o) => o.id === e.unit);
+      const d = u && getDef(u.def);
+      const w = weaponOf(d?.skill);
+      if (u && d && w) {
+        const pts: { x: number; y: number }[] = [];
+        for (let i = 0; i < e.pts.length; i += 2) pts.push({ x: px(e.pts[i]), y: py(e.pts[i + 1]) });
+        const ranged = !BALANCE.units.byCategory[d.category].melee;
+        this.wfx.skill(w, ranged, { x: px(e.x0), y: py(e.y0) }, { x: px(e.x), y: py(e.y) }, pts, u.team === this.client.team && !this.client.spectating, now);
+      }
     }
     if (e.e === 'split') this.vfx.fx('smoke', px(e.x), py(e.y), { dur: 500, s0: 0.3, s1: 0.8, a0: 0.8, tint: 0xc8a8ff, normal: true, vy: -10 }); // 둔갑 요괴: a puff of violet smoke
     if (e.e === 'crumble') this.vfx.fx('smoke', px(e.x), py(e.y), { dur: 600, s0: 0.3, s1: 0.7, a0: 0.75, tint: e.rise ? 0xd8b07a : 0x9a7a5a, normal: true, vy: e.rise ? -14 : -4 });
@@ -1472,6 +1521,7 @@ export class GameScene extends Phaser.Scene {
     this.render();
     this.sounds.update(document.body.classList.contains('in-lobby'));
     this.wukongFx(this.time.now);
+    this.wfx.update(this.time.now);
     if (this.time.now >= this.hitStopUntil) this.vfx.update(this.time.now); // hit-stop: effects hold for a moment
     this.skillFx.ambient(this.time.now, this.client.sim, (id) => this.unitFx(id));
   }
@@ -1717,10 +1767,30 @@ export class GameScene extends Phaser.Scene {
         crown(marks, left + 3, top + 3, tc);
       }
       if (u.keep) padlock(marks, left + 3, top + T - 2 - 12);
-      if (oathOn(c.sim, u)) blossom(marks, left + T - 2 - 7, top + T - 2 - 7, now); // 도원결의 (bottom-right)
-      if (guardOn(c.sim, u)) guardMark(marks, left + T - 2 - 7, top + T - 2 - 7, now); // 악래와 호치 (the same spot: never both)
-      if (tigerOn(c.sim, u)) tigerMark(marks, left + T - 2 - 7, top + T - 2 - 7, now); // 강동의 호랑이 (the same spot)
-      if (fiveOn(c.sim, u)) fiveMark(marks, left + T - 2 - 7 - (oathOn(c.sim, u) ? 14 : 0), top + T - 2 - 7, now); // 오호대장군 (beside 도원결의)
+      // 무기 각성: a soft gold glow (pulsing, rising sparks: never green like the buffs) and the weapon badge
+      const woke = tier >= 3 && awakenedOn(c.sim, u.team, def) ? weaponOf(def.skill) : undefined;
+      if (woke) {
+        g.fillStyle(0xffc840, 0.16 + 0.1 * slow).fillEllipse(x, feet - box * 0.35, box * 0.95, box * 0.9);
+        g.lineStyle(2, 0xffd76a, 0.35 + 0.35 * slow).strokeEllipse(x, feet, box * 0.8, box * 0.26);
+        for (let i = 0; i < 3; i++) {
+          const t = (now / 1100 + i / 3) % 1;
+          marks.fillStyle(0xffe58a, 0.9 * Math.sin(t * Math.PI)).fillRect(x + Math.sin(now / 500 + i * 2.1) * (box / 2 - 6) - 1, feet - 4 - t * box * 0.8, 2, 2);
+        }
+        let b = this.wBadge.get(u.id);
+        const key = this.wfx.keys(woke.id).badge;
+        if (!b || b.texture.key !== key) {
+          b?.destroy();
+          b = this.add.image(0, 0, key).setDepth(13);
+          this.wBadge.set(u.id, b);
+        }
+        const bs = Math.round(T / 3);
+        b.setDisplaySize(bs, bs).setPosition(Math.round(left + T - 2 - bs / 2), Math.round(top + T - 2 - bs / 2)).setVisible(true);
+      } else this.wBadge.get(u.id)?.setVisible(false);
+      const bx = woke ? Math.round(T / 3) : 0; // the badge takes the corner: the trio marks move left of it
+      if (oathOn(c.sim, u)) blossom(marks, left + T - 2 - 7 - bx, top + T - 2 - 7, now); // 도원결의 (bottom-right)
+      if (guardOn(c.sim, u)) guardMark(marks, left + T - 2 - 7 - bx, top + T - 2 - 7, now); // 악래와 호치 (the same spot: never both)
+      if (tigerOn(c.sim, u)) tigerMark(marks, left + T - 2 - 7 - bx, top + T - 2 - 7, now); // 강동의 호랑이 (the same spot)
+      if (fiveOn(c.sim, u)) fiveMark(marks, left + T - 2 - 7 - bx - (oathOn(c.sim, u) ? 14 : 0), top + T - 2 - 7, now); // 오호대장군 (beside 도원결의)
       // category icon (top-right)
       categoryIcon(marks, def.category, left + T - 2 - 7, top + 7, LOOK.categoryColor[def.category]);
     }
@@ -1732,6 +1802,7 @@ export class GameScene extends Phaser.Scene {
     for (const [id, t] of this.badgeText) if (!seenU.has(id) || !this.badgeSeen.has(id)) (t.destroy(), this.badgeText.delete(id));
     this.badgeSeen.clear();
     for (const [id, t] of this.unitSprite) if (!seenU.has(id)) (t.destroy(), this.unitSprite.delete(id));
+    for (const [id, t] of this.wBadge) if (!seenU.has(id)) (t.destroy(), this.wBadge.delete(id));
     for (const id of this.facing.keys()) if (!seenU.has(id)) this.facing.delete(id);
     for (const [id, o] of this.unitOvals) if (!seenU.has(id)) (o.forEach((i) => i.destroy()), this.unitOvals.delete(id));
 

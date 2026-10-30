@@ -192,3 +192,10 @@ before the KCC font arrived, is no longer used.
 | 손오공 (boss 90: walking sprite, 여의봉 poses wind-up / impact / recover) | the user's GPT sheets (`f23432d5-….png`, `6fa69de7-….png`) | the poses share one scale and anchor; the walking sprite sized to the same face width (anime face detector) |
 | 손오공 info-card portrait (`src/assets/portraits/boss_90.webp`) | the user's GPT sheet (`f23432d5-….png`, right square) | framed like the generals' portraits (`art/portraits/build_portraits.py` rule) |
 | 여의봉 ground-impact effect (`fx_slam_0..2`) | the user's GPT sheet (`60d3b679-….png`) | cut by alpha, scaled |
+
+## 무기 각성 (2026-10-30)
+
+| Art | Made from | Notes |
+|---|---|---|
+| 53 weapon icons and their badges (`src/game/weaponArt.ts`) | placeholders drawn in code by weapon type (ours) | replaced by the user's GPT sheets (`art/ref/gpt-weapons/w1..w6.png`, cut by `art/weapons/cut_weapons.py`, no redraw) once they are supplied |
+| awakening moment, weapon spirits, trails, gold glow (`src/game/weaponfx.ts`) | drawn in code (Phaser graphics; the spirit is the weapon icon tinted gold) | |

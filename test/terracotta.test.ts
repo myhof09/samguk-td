@@ -3,7 +3,7 @@
 // 진시황 (80) = 징기스칸 HP x1.4 at his speed, no revive; killing him = 완전 정복.
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../config/balance';
-import { createSim, enemyMaxHp, gamePace, killEnemyForTest, planRound, roundPace, step, type Enemy, type SimEvent, type SimState } from '../src/sim';
+import { createSim, enemyBaseHp, hpBandAt, gamePace, killEnemyForTest, planRound, roundPace, step, type Enemy, type SimEvent, type SimState } from '../src/sim';
 
 const X = BALANCE.terracotta;
 
@@ -30,8 +30,8 @@ describe('진시황의 병마용 (71-80)', () => {
   it('90 rounds; HP of 71..79 = round 69 x 1.05 .. 1.45; 진시황 = 징기스칸 x1.4', () => {
     expect(BALANCE.rounds.total).toBe(90);
     for (const t of ['normal', 'rare', 'elite', 'legend'] as const)
-      for (let r = 71; r <= 79; r++) expect(enemyMaxHp(r, t)).toBe(Math.round(enemyMaxHp(69, t) * (1 + 0.05 * (r - 70))));
-    expect(enemyMaxHp(80, 'boss')).toBe(Math.round(enemyMaxHp(70, 'boss') * 1.4));
+      for (let r = 71; r <= 79; r++) expect(enemyBaseHp(r, t)).toBe(Math.round(enemyBaseHp(69, t) * (1 + 0.05 * (r - 70))));
+    expect(enemyBaseHp(80, 'boss')).toBe(Math.round(enemyBaseHp(70, 'boss') * 1.4));
   });
 
   it("counts, density, tier chances and speed are round 69's; the faction is 병마용 (2- and 4-player)", () => {
@@ -82,7 +82,7 @@ describe('진시황의 병마용 (71-80)', () => {
     spawnAll(s);
     const boss = s.enemies.find((x) => x.tier === 'boss') as Enemy;
     expect(boss.pace).toBe(khan.pace); // (the same seed: the same pace factors)
-    expect(Math.abs(boss.maxHp / khan.maxHp - 1.4)).toBeLessThan(0.001); // (each factor rounded on its own)
+    expect(Math.abs(boss.maxHp / khan.maxHp - 1.4 / hpBandAt(70))).toBeLessThan(0.001); // (each factor rounded on its own)
     boss.hp = 0;
     const ev = killEnemyForTest(s, 0, boss);
     expect(ev.some((x) => x.e === 'kill')).toBe(true);

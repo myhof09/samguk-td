@@ -434,7 +434,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   x2Btn.onclick = () => {
     const net = client.net;
     if (net) net.send({ t: 'speed', x2: !net.me?.x2 });
-    else client.speed = client.speed === 2 ? 1 : 2;
+    else client.speed = client.speed === 2 * NET.speedBase ? NET.speedBase : 2 * NET.speedBase;
   };
   const meter = el('div', 'meter wood');
   const meterHead = el('div', 'mhead');
@@ -594,7 +594,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       speedBtns = [1, 2].map((sp) => {
         const b = el('button', 'wbtn', `x${sp}`);
         // net: speed is a vote; x2 only when every seated player votes for it
-        b.onclick = () => (client.net ? client.net.send({ t: 'speed', x2: sp === 2 }) : (client.speed = sp));
+        b.onclick = () => (client.net ? client.net.send({ t: 'speed', x2: sp === 2 }) : (client.speed = sp * NET.speedBase));
         return b;
       });
       setRow(net ? '게임 속도 (투표)' : '게임 속도', ...speedBtns);
@@ -609,8 +609,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     if (net) {
       const seated = net.players.filter((p) => p.seat > 0 && p.online);
       const votes = seated.filter((p) => p.x2).length;
-      speedBtns[0]?.classList.toggle('on', net.speed === 1);
-      speedBtns[1]?.classList.toggle('on', net.speed === 2);
+      speedBtns[0]?.classList.toggle('on', net.speed === NET.speedBase);
+      speedBtns[1]?.classList.toggle('on', net.speed === 2 * NET.speedBase);
       if (speedBtns[1]) speedBtns[1].textContent = `x2 투표 ${votes}/${seated.length}${net.me?.x2 ? ' ✓' : ''}`;
       if (pauseBtn) {
         const left = net.me?.pausesLeft ?? NET.pausesPerGame;
@@ -626,7 +626,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
         surrenderBtn.textContent = `항복 투표 ${net.surrender.length}/${voters}${mine ? ' ✓' : ''}`;
       }
     } else {
-      speedBtns.forEach((b, i) => b.classList.toggle('on', client.speed === [1, 2][i]));
+      speedBtns.forEach((b, i) => b.classList.toggle('on', client.speed === [1, 2][i] * NET.speedBase));
       if (pauseBtn) {
         pauseBtn.classList.toggle('on', client.paused);
         pauseBtn.textContent = client.paused ? '재개' : '일시정지';
@@ -654,7 +654,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   newBtn.onclick = newGame;
   const testSpeed = [1, 2, 4].map((sp) => {
     const b = el('button', '', `x${sp}`);
-    b.onclick = () => (client.speed = sp);
+    b.onclick = () => (client.speed = sp * NET.speedBase);
     return b;
   });
   const seedChip = el('span', 'dim');
@@ -898,7 +898,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     }
 
     // top bar
-    const secs = Math.ceil(ticksLeft(s) / TPS);
+    const secs = Math.ceil(ticksLeft(s) / TPS / (net ? net.speed : client.speed)); // real seconds
     const phase =
       s.phase === 'prep'
         ? `준비 ${secs}초`
@@ -915,13 +915,13 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const hpFrac = s.castleHp / BALANCE.castle.hp;
     const hpCls = hpFrac > 0.5 ? 'hpok' : hpFrac > 0.25 ? 'hpmid' : 'hplow';
     const paused = net ? net.paused : client.paused;
-    const speed = net ? net.speed : client.speed;
+    const speed = (net ? net.speed : client.speed) / NET.speedBase; // x1 = the normal speed
     synergyNews(s);
     {
       x2Btn.style.display = spectating || s.phase === 'lost' || s.phase === 'won' ? 'none' : '';
       const seated = net ? net.players.filter((p) => p.seat > 0 && p.online) : [];
       const votes = seated.filter((p) => p.x2).length;
-      const fast = (net ? net.speed : client.speed) === 2;
+      const fast = (net ? net.speed : client.speed) === 2 * NET.speedBase;
       const mine = net ? !!net.me?.x2 : fast;
       setHtml(x2Btn, net ? `${fast ? '2배속 중' : '2배속 투표'} <b>${votes}/${seated.length}</b>${mine ? ' ✓' : ''}` : fast ? '2배속 끄기' : '2배속');
       x2Btn.classList.toggle('on', mine);
@@ -1084,7 +1084,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const n = mergeCandidates(s, u).length;
       const mine = u.team === client.team && !spectating;
       const locked = isLocked(s, u);
-      const lockLeft = locked ? Math.ceil(((u.lockUntil ?? 0) - s.tick) / TPS) : 0;
+      const lockLeft = locked ? Math.ceil(((u.lockUntil ?? 0) - s.tick) / TPS / (net ? net.speed : client.speed)) : 0; // real seconds
       html = unitCardHtml(s, u, { mergeable: n, locked, lockLeft, mine });
       if (portraitDef !== u.def) {
         portraitDef = u.def;
@@ -1180,7 +1180,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       for (const b of [...seatBtns, ...botBtns, newBtn, ...testSpeed]) b.style.display = net ? 'none' : '';
       seatBtns.forEach((b, i) => b.classList.toggle('on', client.seat === i + 1));
       botBtns.forEach((b, i) => b.classList.toggle('on', client.auto[i]));
-      testSpeed.forEach((b, i) => b.classList.toggle('on', client.speed === [1, 2, 4][i]));
+      testSpeed.forEach((b, i) => b.classList.toggle('on', client.speed === [1, 2, 4][i] * NET.speedBase));
       seedChip.textContent = `seed ${client.seed}${net ? ` · ${SEAT_NAMES[client.seat]}${net.isHost ? ' (방장)' : ''}${client.desyncs ? ` · 동기화 복구 ${client.desyncs}회` : ''}` : ''}`;
     }
   }

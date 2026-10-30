@@ -317,4 +317,25 @@ export const WUKONG_BOSS_SCENARIO = `
   };
   return run(9090) + ' | ' + run(9191, 'vs');`;
 
-for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO, NEW22_SCENARIO, COOP4_SCENARIO, OATH_SCENARIO, GUARD_SCENARIO, TIGER_SCENARIO, FIVE_SCENARIO, XIANGYU_SCENARIO, REALM_SCENARIO, REALM4_SCENARIO, COMBO_SCENARIO, COMBO4_SCENARIO, SHARED_SCENARIO, TERRACOTTA_SCENARIO, SOLO_SCENARIO, UPMODE_SCENARIO, ROUTE4_SCENARIO, VS_SCENARIO, WUKONG_SCENARIO, WUKONG_BOSS_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));
+// 무기 각성: generals of every awakened-skill kind start awakened on one side (their skills, auras, marks), the other
+// side's generals awaken by themselves (kill and support rolls on their own RNG stream); co-op, 4-player, 2인 경쟁
+export const AWAKEN_SCENARIO = `
+  const pre = ['관우','제갈량','주유','조조','유비','순욱','노숙','강유','사마의','가후','하후돈','곽가','허저','황충','태사자','손상향','조인','주태','항우','여포','하후연','장합'];
+  const own = ['하후돈','허저','서황','황충','장합','곽가','법정','여몽','고순','조인','위연','감녕'];
+  const run = (seed, mode) => {
+    const s = sim.createSim(seed, mode);
+    const teams = s.teams.length;
+    pre.forEach((n, i) => s.units.push({ id: s.nextId++, team: 0, def: 'g:' + n, cell: i, slot: -1, cooldown: 0, born: 0 }));
+    s.teams[0].awakened = pre.slice();
+    for (let t = 1; t < teams; t++) own.forEach((n, i) => s.units.push({ id: s.nextId++, team: t, def: 'g:' + n, cell: i * 2, slot: -1, cooldown: 0, born: 0 }));
+    s.phase = 'running'; s.round = 18; s.advanceAt = s.tick; sim.step(s); s.enemies = []; s.advanceAt = s.tick; sim.step(s);
+    let woke = 0, skills = 0;
+    for (let i = 0; i < 2600; i++) {
+      if (s.castles) s.castles = s.castles.map(() => 100); else s.castleHp = 100;
+      for (const e of sim.step(s)) { if (e.e === 'awaken') woke++; if (e.e === 'awkSkill') skills++; }
+    }
+    return sim.hashState(s) + ' r' + s.round + ' woke ' + woke + ' skills ' + skills + ' [' + s.teams.map((T) => (T.awakened || []).length).join(',') + ']';
+  };
+  return run(7070) + ' | ' + run(7171, 4) + ' | ' + run(7272, 'vs');`;
+
+for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO, NEW22_SCENARIO, COOP4_SCENARIO, OATH_SCENARIO, GUARD_SCENARIO, TIGER_SCENARIO, FIVE_SCENARIO, XIANGYU_SCENARIO, REALM_SCENARIO, REALM4_SCENARIO, COMBO_SCENARIO, COMBO4_SCENARIO, SHARED_SCENARIO, TERRACOTTA_SCENARIO, SOLO_SCENARIO, UPMODE_SCENARIO, ROUTE4_SCENARIO, VS_SCENARIO, WUKONG_SCENARIO, WUKONG_BOSS_SCENARIO, AWAKEN_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));

@@ -172,6 +172,20 @@ export const BALANCE = {
     chengong: { splash: 1.6, mult: 1.35 }, // 진궁: wider splash
   },
 
+  // 무기 각성 (2026-10-30; docs/awakening-skills.md, the weapons and skills in config/weapons.ts): a rare / legend /
+  // ancient general's killing blow on a gold-paying enemy (not a split child) rolls `chance` (per general, its own RNG
+  // stream); support generals (every strategist: supportStrategist s; `support`: s) also roll when an enemy dies
+  // while their hit's mark lasts (once per enemy per general). Once per game per general name per player (merges keep
+  // it), no pity. Awakened: attack x (1 + atk) and the awakened skill on top of the old one. `chance` = 1 / (target
+  // rounds x that general's rolls per round on the field), target 40 / 55 / 100 rounds from placement (영웅 / 전설 /
+  // 고대); rolls per round from scripts/awaken-kills.ts (40 smart-bot games; fewer than 100 rounds seen: the tier's).
+  awaken: {
+    atk: { rare: 0.3, legend: 0.25, ancient: 0.25 },
+    supportStrategist: 3,
+    support: { caoren: 1, xuhuang: 4, gaoshun: 1.5, jiangwei: 3, zhangliao: 1.5 },
+    chance: { '하후돈': 0.0416, '허저': 0.0503, '위연': 0.0481, '감녕': 0.0577, '전위': 0.0758, '장합': 0.0948, '서황': 0.0601, '하후연': 0.0598, '황충': 0.0545, '태사자': 0.0928, '안량': 0.0789, '공손찬': 0.0858, '손견': 0.0490, '여몽': 0.0176, '노숙': 0.0212, '곽가': 0.0203, '방덕': 0.1485, '조인': 0.0413, '순욱': 0.0242, '방통': 0.0369, '마대': 0.1254, '엄안': 0.0792, '법정': 0.0202, '주태': 0.0903, '황개': 0.1566, '능통': 0.0481, '손상향': 0.0675, '화웅': 0.0924, '고순': 0.0490, '장수': 0.0481, '문추': 0.0630, '마등': 0.0640, '장임': 0.0531, '황조': 0.0827, '진궁': 0.0481, '유비': 0.0259, '장료': 0.0131, '장비': 0.0341, '손책': 0.0277, '조운': 0.0379, '마초': 0.0213, '사마의': 0.0115, '육손': 0.0122, '강유': 0.0141, '손권': 0.0264, '가후': 0.0094, '조조': 0.0092, '관우': 0.0049, '여포': 0.0069, '항우': 0.0044, '주유': 0.0257, '제갈량': 0.0043, '이순신': 0.0095 } as Record<string, number>,
+  },
+
   // 진영 시너지: N generals of one kingdom on a player's field (N >= from, units not names) -> EVERY unit on the map
   // (both players, soldiers too) gets the kingdom's bonus, N x perGeneral (5 -> 5%, 9 -> 9%); two players' bonuses of
   // one kingdom add up. All four are worth about +N% damage:
@@ -239,6 +253,11 @@ export const BALANCE = {
   },
 
   enemies: {
+    // 2026-10-30 difficulty: every enemy's HP (every tier, bosses too; co-op, 4-player and 2인 경쟁 alike) x the band's
+    // multiplier, on top of everything below: [first round, multiplier], the last one that applies (rounds 1-29 x1;
+    // 80-90 unchanged). The 몽고군 / 병마용 / 제천대성 rounds built from earlier rounds use those rounds' HP WITHOUT
+    // the band, so each band applies once.
+    hpBand: [[30, 1.1], [40, 1.0], [50, 1.1], [60, 1.13], [70, 1.1], [80, 1.0]] as [number, number][],
     // hp = baseHp * (1 + linear*(r-1) + quad*(r-1)^2) * tierHp * hpMult
     baseHp: 10000,
     // single difficulty: overall enemy HP multiplier, set by `npm run tune` (greedy bot clear rate ~5%, hell level)

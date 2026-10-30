@@ -17,6 +17,9 @@ import { COMBO_EFFECT } from './combofx';
 import { REALM_EFFECT } from './realmfx';
 import { fmtDmg } from './fmt';
 import { myProfileCache } from './records-ui';
+import { everAwakened, noteAwakened } from './awakenLog';
+import { weaponIconUrl, weaponOf } from './weaponArt';
+import { awakenNums, awakenPlain, awakenTrigger } from './weaponText';
 import OATH_ART from '../../art/events/도원결의.webp?url';
 import GUARD_ART from '../../art/events/악래호치.webp?url';
 import TIGER_ART from '../../art/events/강동의호랑이.webp?url';
@@ -92,6 +95,22 @@ function usedSet(): Set<string> {
   return out;
 }
 
+/** The generals (ids) I have ever awakened: this browser's list + my record's, when it was loaded this visit. */
+function awakenedSet(): Set<string> {
+  const pr = myProfileCache();
+  if (pr) for (const p of [pr, pr.four]) if (p?.awk) noteAwakened(Object.keys(p.awk).map((n) => ALL.find((d) => d.name === n)?.skill ?? '').filter(Boolean));
+  return everAwakened();
+}
+
+/** 무기 각성 on a general's page: the weapon (its art once I have awakened him), the awakened skill. */
+function weaponHtml(d: UnitDef, woke: boolean): string {
+  const w = weaponOf(d.skill);
+  if (!w) return '';
+  return `<div class="cxweapon ${woke ? 'woke' : 'locked'}"><img src="${weaponIconUrl(w.id)}" alt="">
+    <div><b>${woke ? esc(w.weapon) : '???'}</b> ${woke ? `<small>${esc(w.hanja ?? '')} · ${esc(w.type)}</small>` : '<small>각성하면 무기 그림이 열려요</small>'}${woke ? ' <i class="cxused">⚔ 각성함</i>' : ''}
+    <div class="cxskill"><b>각성 · ${esc(w.skill)}</b> <small>${esc(awakenTrigger(w))}</small><p>${esc(awakenPlain(w.fx))}</p><p class="dim small">${esc(awakenNums(w.fx))} · 공격력 +${Math.round(BALANCE.awaken.atk[(['rare', 'legend', 'ancient'] as const)[d.tier - 3]] * 100)}%</p></div></div></div>`;
+}
+
 export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn'; general?: string; event?: string }) {
   document.querySelector('.codexmodal')?.remove();
   const m = document.createElement('div');
@@ -107,6 +126,7 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn'; general?: string
   };
   document.body.append(m);
   const used = usedSet();
+  const woke = awakenedSet();
   const filter = { k: '', t: '', c: '', q: '' };
 
   const setTab = (t: 'gen' | 'ev' | 'syn') => m.querySelectorAll<HTMLButtonElement>('.cxtabs [data-t]').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
@@ -142,7 +162,7 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn'; general?: string
           .map(
             (d) => `<button class="cxcard ptier-${d.tier}" data-gen="${d.skill}">
               ${face(d)}
-              <span class="cxname">${esc(d.name)}${used.has(d.key) ? ' <i class="cxused" title="써 봄">✔</i>' : ''}</span>
+              <span class="cxname">${esc(d.name)}${used.has(d.key) ? ' <i class="cxused" title="써 봄">✔</i>' : ''}${woke.has(d.skill!) ? ' <i class="cxwoke" title="무기 각성함">⚔</i>' : ''}</span>
               <span class="cxmeta">${stars(d.tier)}${CATEGORY_ICON[d.category]}${kchip(d.faction)}</span>
             </button>`,
           )
@@ -182,6 +202,7 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn'; general?: string
           <div class="cxhead">${face(d, 'big')}<div><b class="cxbig">${esc(d.name)}</b>${used.has(d.key) ? ' <i class="cxused">✔ 써 봄</i>' : ''}
             <div class="cxmeta">${stars(d.tier)} <b class="tier-${d.tier}">${TIER_KO[d.tier]}</b> ${catChip(d.category)} ${kchip(d.faction)}${d.faction ? ` <span>${esc(d.faction)}</span>` : ''}</div></div></div>
           <div class="cxskill"><b>${esc(sk.name)}</b>${sk.when ? ` <small>${esc(sk.when)}</small>` : ''}<p>${esc(shortSkill(sk.desc))}</p></div>
+          ${weaponHtml(d, woke.has(id))}
           <div class="cxstats">
             <div><i>공격력</i><b>${fmtDmg(Math.round(n.atk))}</b></div>
             <div><i>공격 속도</i><b>${n.secs.toFixed(2)}초</b></div>

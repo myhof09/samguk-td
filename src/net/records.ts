@@ -31,6 +31,7 @@ export interface GameSummary {
   stats: TeamStats;
   field?: string[][]; // per team: the generals (def keys) on the field at the end
   vs?: { winner: number }; // 2인 경쟁: the winning team (-1 = 무승부), sent when the first castle fell
+  awk?: string[][]; // 무기 각성: per team, the generals (names) awakened this game (from 2026-10-30)
 }
 
 /** A player seated at the end, as the room knows them. */
@@ -51,6 +52,7 @@ export interface GameRow {
   dmg: number; // team damage
   team: number; // 0 = 홍군 (A), 1 = 청군 (B)
   top: string; // team's top general (def key, '' = none)
+  awk?: number; // 무기 각성: generals this player awakened in the game (from 2026-10-30)
 }
 
 export interface Profile {
@@ -80,6 +82,7 @@ export interface Profile {
   last: GameRow[];
   four?: Profile; // 4인용 games: the same record, kept apart (its own rankings)
   vs?: [number, number, number]; // 2인 경쟁: wins, losses, draws (never in the co-op numbers above; top-level profile only)
+  awk?: Record<string, number>; // 무기 각성: general name -> games it awakened in (the 장수 도감 unlocks its weapon art)
 }
 
 export interface HofRow {
@@ -166,7 +169,7 @@ export const teamOfSeat = (seat: number): number => seat - 1; // one player per 
 
 /** What must match between clients for a record to count: the deterministic part of the summary. */
 export function summaryKey(s: GameSummary): string {
-  return JSON.stringify({ kills: s.kills, dmg: s.dmg, stats: s.stats, field: s.field, vs: s.vs });
+  return JSON.stringify({ kills: s.kills, dmg: s.dmg, stats: s.stats, field: s.field, vs: s.vs, awk: s.awk });
 }
 
 /**
@@ -180,6 +183,7 @@ export function validSummary(x: unknown, round: number, teams: number): GameSumm
   const keys = (v: unknown) => Array.isArray(v) && v.length <= 40 && v.every((k) => typeof k === 'string' && k.length <= 40);
   if (s.field !== undefined && !(Array.isArray(s.field) && s.field.length === teams && s.field.every(keys))) return null;
   if (s.vs !== undefined && !(s.vs && typeof s.vs === 'object' && [-1, 0, 1].includes(s.vs.winner))) return null;
+  if (s.awk !== undefined && !(Array.isArray(s.awk) && s.awk.length === teams && s.awk.every(keys))) return null;
   if (round >= 0 && Math.abs((s.round | 0) - round) > 1) return null;
   if (JSON.stringify(s).length > 20_000) return null;
   return s;
@@ -241,6 +245,7 @@ export interface PlayerGame {
   firstAncient: number; // 0 = none
   bosses: [number, boolean][]; // boss rounds seated through: round, passed
   mates: { pub: string; nick: string }[];
+  awk: string[]; // 무기 각성: this player's generals awakened in the game (names)
 }
 
 /** The rows to record for a finished game (eligible players only). */
@@ -258,7 +263,7 @@ export function gameRecords(sum: GameSummary, players: EndPlayer[], at: number):
     const at0 = (arr: number[]) => arr[p.joinRound] ?? 0;
     out.push({
       p,
-      row: { at, round: sum.round, won: sum.won, ...(sum.conquered ? { conquered: true as const } : {}), ...(sum.mongol ? { mongol: true as const } : {}), dmg: sum.dmg.total[t], team: t, top: topGenerals(byDef, 1)[0] ?? '' },
+      row: { at, round: sum.round, won: sum.won, ...(sum.conquered ? { conquered: true as const } : {}), ...(sum.mongol ? { mongol: true as const } : {}), dmg: sum.dmg.total[t], team: t, top: topGenerals(byDef, 1)[0] ?? '', ...(sum.awk?.[t]?.length ? { awk: sum.awk[t].length } : {}) },
       cat,
       top3: topGenerals(byDef, 3),
       field: [...new Set(sum.field?.[t] ?? [])].filter((k) => k.startsWith('g:') && knownDef(k)).slice(0, 40),
@@ -270,6 +275,7 @@ export function gameRecords(sum: GameSummary, players: EndPlayer[], at: number):
       // 격퇴, 60 = the CLEAR
       bosses: BOSS_ROUNDS.filter((r) => r > p.joinRound && r <= sum.round).map((r) => [r, r < sum.round || (r === BALANCE.rounds.total ? !!sum.conquered : r === BALANCE.wukong.from - 1 ? !!sum.qin : r === BALANCE.terracotta.from - 1 ? !!sum.mongol : sum.won)] as [number, boolean]),
       mates: players.filter((o) => o !== p).map((o) => ({ pub: o.pub, nick: o.nick })), // one player per team: the other side
+      awk: (sum.awk?.[t] ?? []).filter((n) => knownDef(`g:${n}`)).slice(0, 60),
     });
   }
   return out;
@@ -348,6 +354,7 @@ export function addGame(pr: Profile, g: PlayerGame): Profile {
     pr.mates = Object.fromEntries(mates.slice(0, RECORDS.mates));
   }
   pr.last = [r, ...pr.last].slice(0, RECORDS.last);
+  for (const n of g.awk ?? []) (pr.awk ??= {})[n] = (pr.awk[n] ?? 0) + 1;
   return pr;
 }
 

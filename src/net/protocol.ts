@@ -16,12 +16,16 @@ export const NET = {
   // Every incoming message is a billed request (20:1): beats are ~80% of a game's ~23,000 an hour (scripts/msgrate.ts);
   // 300 / 500 ms would cut that to ~60% / ~40% but slow every reaction (own command 91 -> 136 / 210 ms): kept at 150.
   heartbeatMs: 150,
+  // game speed (2026-10-30): the sim runs this many times real time (20 ticks of game time -> 26 ticks a real second);
+  // the 2배속 vote doubles it. Balance numbers and sim results do not change (ticks are ticks); real-time things
+  // (votes, pauses, the heartbeat) stay in real seconds.
+  speedBase: 1.3,
   backupHeartbeatMs: 1500, // no turn for this long (host stalled: suspended tab): another seated player beats
   specHeartbeatMs: 500,
   inputDelay: 3, // commands are tagged for (client tick + inputDelay)
   maxAhead: 40, // a command tick further ahead than this is clamped
-  hashEvery: 600, // every seated player sends a state hash at ticks divisible by this (every 30 s)
-  snapEveryRounds: 5, // the host sends a compressed state snapshot (at a hash tick) this often: late joiners start there
+  hashEvery: 780, // every seated player sends a state hash at ticks divisible by this (every 30 real s at x1.3)
+  snapEveryRounds: 7, // (5 before the x1.3 speed: about as often in real time) the host sends a compressed state snapshot (at a hash tick) this often: late joiners start there
   pauseMaxMs: 60_000,
   pausesPerGame: 3, // per player; the host can always unpause
   seats: 2, // one player per team: seat 1 = 홍군, seat 2 = 청군 (4인용 room: seats 3 = 황군, 4 = 녹군 too)

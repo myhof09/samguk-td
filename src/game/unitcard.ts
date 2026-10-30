@@ -4,8 +4,8 @@
 // their pixel sprite at 3x, nearest-neighbor, framed in the tier color (a general
 // without a portrait falls back to the pixel sprite).
 
-import { BALANCE, CATEGORIES, type Category } from '../../config/balance';
-import { allyBuffs, buffGiven, comboOn, combosOf, critBonus, fiveBuff, PROC_CRIT, procCritParts, counterIndex, cooldownTicks, fiveOn, getDef, guardOn, isCenterCell, kingdomCount, oathOn, realmOn, synergy, tigerOn, unitRangeOf, TPS, unitAttack, type SimState, type Unit, type UnitDef } from '../sim';
+import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, TIERS, type Category } from '../../config/balance';
+import { awakenedOn, allyBuffs, buffGiven, comboOn, combosOf, critBonus, fiveBuff, PROC_CRIT, procCritParts, counterIndex, cooldownTicks, fiveOn, getDef, guardOn, isCenterCell, kingdomCount, oathOn, realmOn, synergy, tigerOn, unitRangeOf, TPS, unitAttack, type SimState, type Unit, type UnitDef } from '../sim';
 import { COMBO_EFFECT } from './combofx';
 import { GENERALS as GENERAL_LIST } from '../../config/balance';
 
@@ -14,6 +14,8 @@ import { GENERAL_INFO } from './generalInfo';
 import { flagHtml } from './kingdoms';
 import { fmtDmg } from './records-ui';
 import { CATEGORY_KO, TIER_KO } from './scene';
+import { weaponIconUrl, weaponOf } from './weaponArt';
+import { awakenNums, awakenPlain, awakenTrigger } from './weaponText';
 
 const PORTRAITS = import.meta.glob('../assets/portraits/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const GENERALS = import.meta.glob('../../art/sprites/generals/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -170,6 +172,8 @@ function bonusParts(s: SimState, u: Unit): { atk: Part[]; speed: Part[]; range: 
       { what: '도원결의', v: oathOn(s, u) ? BALANCE.oath.atk : 0 },
       { what: '오호대장군', v: fiveBuff(s, u, BALANCE.five.atk) },
       { what: R.names['촉'], v: realmOn(s, '촉') ? R.atk : 0 },
+      { what: '무기 각성', v: awakenedOn(s, u.team, getDef(u.def)) ? BALANCE.awaken.atk[TIERS[getDef(u.def).tier] as 'rare'] : 0 },
+      { what: '각성 장수의 기운', v: u.awkBuff?.atk ?? 0 },
     ]),
     speed: on([
       ...ally.filter((b) => b.kind === 'speed'),
@@ -177,6 +181,7 @@ function bonusParts(s: SimState, u: Unit): { atk: Part[]; speed: Part[]; range: 
       { what: '악래와 호치', v: guardOn(s, u) ? BALANCE.guard.speed : 0 },
       { what: '오호대장군', v: fiveBuff(s, u, BALANCE.five.speed) },
       { what: R.names['위'], v: realmOn(s, '위') ? R.speed : 0 },
+      { what: '각성 장수의 기운', v: u.awkBuff?.haste ?? 0 },
     ]),
     range: on([{ what: '오호대장군', v: fiveBuff(s, u, BALANCE.five.range) }]),
     crit: on([
@@ -193,6 +198,20 @@ const sum = (p: Part[]) => p.reduce((a, b) => a + b.v, 0);
 const prod = (p: Part[]) => p.reduce((a, b) => a * (1 + b.v), 1);
 /** The green +% next to a value; the sources on hover / tap (title). */
 const bonus = (p: Part[]) => (p.length ? ` <em class="pbon" title="${esc(p.map((b) => `+${pct(b.v)} ${b.what}`).join(' · '))}">+${pct(sum(p))}</em>` : '');
+
+/** 무기 각성: the general's weapon (big icon, name, awakened skill and its effect, 각성 전 / 각성 완료). */
+function weaponRow(s: SimState, u: Unit, d: ReturnType<typeof getDef>): string {
+  const w = d.tier >= FIRST_GENERAL_TIER ? weaponOf(d.skill) : undefined;
+  if (!w) return '';
+  const on = awakenedOn(s, u.team, d);
+  const bonus = Math.round(BALANCE.awaken.atk[TIERS[d.tier] as 'rare'] * 100);
+  return (
+    `<div class="uweapon ${on ? 'woke' : ''}"><img class="uwicon" src="${weaponIconUrl(w.id)}" alt="">` +
+    `<div class="uwtext"><div class="uwhead"><b>${esc(w.weapon)}</b> <small>${esc(w.hanja ?? '')}</small><span class="uwstate">${on ? '각성 완료' : '각성 전'}</span></div>` +
+    `<div class="uwskill"><b>${esc(w.skill)}</b> <small>${esc(awakenTrigger(w))}</small></div>` +
+    `<p>${esc(awakenPlain(w.fx))}</p><p class="uwnums">${esc(awakenNums(w.fx))} · 공격력 +${bonus}%</p></div></div>`
+  );
+}
 
 export function unitCardHtml(s: SimState, u: Unit, opt: { mergeable: number; locked: boolean; lockLeft: number; mine: boolean }): string {
   const d = getDef(u.def);
@@ -230,6 +249,7 @@ export function unitCardHtml(s: SimState, u: Unit, opt: { mergeable: number; loc
     (isCenterCell(u.cell) ? `<span class="cat-strategist">중앙: 통로만 공격${opt.locked ? ` · 고정 ${opt.lockLeft}초` : ''}</span>` : '') +
     `</div>` +
     (sk ? `<div class="uskill"><div class="uskhead"><b>${esc(sk.name)}</b>${sk.when ? ` <small>${esc(sk.when)}</small>` : ''}</div><p>${esc(sk.desc)}</p>${pc ? `<p class="pcrit" title="${esc(procCritLine(s, u, false))}">${pc}</p>` : ''}</div>` : '') +
+    weaponRow(s, u, d) +
     synergyRow(s, u, d) +
     eventRow(s, u, d) +
     buffRows(s, u) +

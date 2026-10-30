@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../config/balance';
 import { addGame, emptyProfile, gameRecords, type EndPlayer, type GameSummary } from '../src/net/records';
-import { createSim, enemyMaxHp, enemySpeed, gamePace, killEnemyForTest, roundPace, step, TPS, type SimEvent, type SimState } from '../src/sim';
+import { createSim, enemyBaseHp, enemyMaxHp, enemySpeed, gamePace, killEnemyForTest, roundPace, step, TPS, type SimEvent, type SimState } from '../src/sim';
 
 const M = BALANCE.mongol;
 
@@ -37,7 +37,7 @@ describe('몽고군 rounds 61-70', () => {
       expect(s.waveCategory).toBe('cavalry');
       const cav = s.wave.filter((w) => w.category === 'cavalry').length / s.wave.length;
       expect(cav).toBeGreaterThan(0.6);
-      for (const t of ['normal', 'rare', 'elite', 'legend', 'boss'] as const) expect(enemyMaxHp(r, t)).toBe(Math.round(enemyMaxHp(r - 10, t) * M.hpMult));
+      for (const t of ['normal', 'rare', 'elite', 'legend', 'boss'] as const) expect(enemyBaseHp(r, t)).toBe(Math.round(enemyBaseHp(r - 10, t) * M.hpMult)); // (before the round band);
     }
     // rounds up to 60 untouched by it
     expect(BALANCE.factions[at(58).faction]).not.toBe('몽고군');
@@ -97,7 +97,7 @@ describe('몽고군 rounds 61-70', () => {
   });
 
   it('round 70: 징기스칸 = 추악 x1.2 HP; killed = 몽고 격퇴 (a reward each), the game goes on into the 병마용 rounds', () => {
-    expect(enemyMaxHp(70, 'boss')).toBe(Math.round(enemyMaxHp(60, 'boss') * 1.2));
+    expect(enemyBaseHp(70, 'boss')).toBe(Math.round(enemyBaseHp(60, 'boss') * 1.2));
     const s = at(70);
     expect(s.wave.length).toBe(1);
     spawnAll(s);

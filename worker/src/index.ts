@@ -175,7 +175,7 @@ export class Room extends DurableObject<Env> {
   private tickF = 0;
   private upTo = -1;
   private last = 0;
-  private speed = 1;
+  private speed = NET.speedBase;
   private paused = false;
   private pausedBy = '';
   private pausedByPid = '';
@@ -857,7 +857,7 @@ export class Room extends DurableObject<Env> {
     this.hashes.clear();
     this.snap = this.snapWaiting = this.agreed = null; // snapshots belong to one game
     this.paused = false;
-    this.speed = 1;
+    this.speed = NET.speedBase;
     this.resyncing = false;
     this.afkUntil.clear();
     this.surrender.clear();
@@ -892,7 +892,7 @@ export class Room extends DurableObject<Env> {
 
   private recomputeSpeed(except?: WebSocket) {
     const seated = this.online(except).filter((o) => seatOf(this.book, o.pid));
-    const want = seated.length > 0 && seated.every((o) => o.x2) ? 2 : 1;
+    const want = (seated.length > 0 && seated.every((o) => o.x2) ? 2 : 1) * NET.speedBase;
     if (want !== this.speed) {
       if (this.started && !this.paused) this.tickF += ((Date.now() - this.last) * TPS * this.speed) / 1000;
       this.last = Date.now();

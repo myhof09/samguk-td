@@ -1,7 +1,7 @@
 // The proc-crit generals (손책 소패왕 45% x3.5, 황충 백보천양 85% x3): ONE roll per attack - the skill's chance (x 오
 // synergy) plus every crit bonus (군웅 synergy, 강동의 호랑이, 군웅할거 ...), at most 100%; a hit deals the skill's
 // multiplier, never a separate x2. Other units keep the x2 crit roll; non-crit procs get no crit bonus.
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BALANCE } from '../config/balance';
 import { cellPos, createSim, GEO, pointAt, procCritChance, procCritParts, step, synergy, type Enemy, type SimState } from '../src/sim';
 
@@ -39,6 +39,12 @@ describe('proc-crit chance', () => {
 });
 
 describe('one roll, the skill multiplier', () => {
+  // (no 무기 각성 mid-test: its attack bonus would change the measured hit ratio)
+  const chance = { ...BALANCE.awaken.chance };
+  beforeAll(() => {
+    for (const k of Object.keys(BALANCE.awaken.chance)) BALANCE.awaken.chance[k] = 0;
+  });
+  afterAll(() => Object.assign(BALANCE.awaken.chance, chance));
   // 손책 archers by the road shoot one tough enemy held in place, with 강동의 호랑이 and a 군웅 synergy on
   const run = (shooter: string) => {
     const s = createSim(5);
