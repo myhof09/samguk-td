@@ -2748,7 +2748,7 @@ html.tight #hud .topbar .icons .wbtn { height: 30px; font-size: 15px; }
 /* kingdom flags (src/game/kingdoms.ts): a swallowtail flag with the big traditional hanja, in muted
    flag tones (never a team chip: teams are plain chips / board colors) */
 @font-face {
-  font-family: 'KingdomHanja'; /* 魏 蜀 吳 群雄 only: Noto Sans KR Black (OFL), art/fonts/subset.py */
+  font-family: 'KingdomHanja'; /* 위 촉 오 군 (and 魏 蜀 吳 群雄) only: Noto Sans KR Black (OFL), art/fonts/subset.py */
   src: url('./assets/fonts/kingdom-hanja.woff') format('woff');
   font-display: block;
 }

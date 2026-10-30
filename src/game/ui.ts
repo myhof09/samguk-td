@@ -403,7 +403,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   bar.append(left, mid, specCol, right, upInfo);
 
   const card = el('div', 'infocard hanji');
-  // 진영 시너지 in effect: one row of small chips (魏 +3% · 蜀 +4% ...) in a free margin (src/game/hudfit.ts); hover
+  // 진영 시너지 in effect: one row of small chips (위 +3% · 촉 +4% ...) in a free margin (src/game/hudfit.ts); hover
   // or tap a chip for its full line
   const synLines = el('div', 'synchips');
   const synRow = el('div', 'synrow');
@@ -852,7 +852,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   // 진영 시너지 in effect (BALANCE.synergy.from+ generals of one kingdom on a player's field, 이순신 counting in every
   // kingdom; the same kingdom twice: the higher): every unit on the map gets it (mine too). Shown as colored lines
   // above the info card; a toast and a log line when one switches on or off
-  const SYN_HAN: Record<string, string> = { 위: '魏', 촉: '蜀', 오: '吳', 군웅: '群雄' };
+  const SYN_KO: Record<string, string> = { 위: '위', 촉: '촉', 오: '오', 군웅: '군' }; // (the flags' letters, src/game/kingdoms.ts)
   const SYN_WHAT: Record<string, string> = { atk: '공격력', speed: '공격 속도', skill: '스킬 쿨다운·발동률', crit: '치명타 확률' };
   const synWhat = (a: ActiveSynergy) => `${SYN_WHAT[a.effect]} ${a.effect === 'crit' ? '' : '+'}${Math.round(a.value * 100)}%`;
   const synToast = el('div', 'syntoasts');
@@ -967,7 +967,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     setHtml(
       synRow,
       syns
-        .map((a) => `<span class="synchip" style="--kc:${kingdomColor(a.kingdom)}" title="${a.kingdom} 시너지: ${synWhat(a)} (모든 유닛)">${SYN_HAN[a.kingdom] ?? a.kingdom} ${a.effect === 'crit' ? '' : '+'}${Math.round(a.value * 100)}%</span>`)
+        .map((a) => `<span class="synchip" style="--kc:${kingdomColor(a.kingdom)}" title="${a.kingdom} 시너지: ${synWhat(a)} (모든 유닛)">${SYN_KO[a.kingdom] ?? a.kingdom} ${a.effect === 'crit' ? '' : '+'}${Math.round(a.value * 100)}%</span>`)
         .join(''),
     );
     synLines.style.display = syns.length ? '' : 'none';

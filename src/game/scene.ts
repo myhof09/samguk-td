@@ -1749,10 +1749,10 @@ export class GameScene extends Phaser.Scene {
         }
         let t = this.kingdomText.get(u.id);
         if (!t) {
-          t = this.add.text(0, 0, '', { fontSize: '10px', fontFamily: "'KingdomHanja', 'Noto Sans KR', 'Malgun Gothic', sans-serif", fontStyle: '900', color: '#f6efdc', resolution: textRes() }).setOrigin(0.5).setDepth(12);
+          t = this.add.text(0, 0, '', { fontSize: '11px', fontFamily: "'KingdomHanja', 'Noto Sans KR', 'Malgun Gothic', sans-serif", fontStyle: '900', color: '#fffaf0', stroke: '#140c05', strokeThickness: 2, resolution: textRes() }).setOrigin(0.5).setDepth(12);
           this.kingdomText.set(u.id, t);
         }
-        const label = look ? look.han.slice(0, 1) : def.faction.slice(0, 1); // 魏 蜀 吳 群(雄); 조선 -> 조
+        const label = look ? look.ko : def.faction.slice(0, 1); // 위 촉 오 군; 조선 -> 조
         if (t.text !== label) t.setText(label);
         t.setVisible(true).setPosition(look ? kx - 0.5 : kx, ky);
       } else this.kingdomText.get(u.id)?.setVisible(false);
