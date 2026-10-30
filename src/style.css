@@ -3231,3 +3231,228 @@ html.tight #hud .infocard.unitmode.short .uportrait { width: 56px; height: 56px;
 .cxweapon.locked img { filter: brightness(0) opacity(0.45); }
 .cxweapon.woke { border-color: #e8b830; background: rgba(232, 184, 48, 0.08); }
 .cxwoke { color: #e8b830; font-style: normal; }
+
+/* ---------- 대문 (2026-10-30 mockup): full background, logo, one ornate 출진, the account line, the icon row.
+   The user's GPT art (art/ref/gpt-ui/) is used when it exists: title_bg.png (--tbg), logo.png, icon_*.png. */
+#title.hasbg {
+  background: var(--ink) var(--tbg) center / cover no-repeat;
+  image-rendering: auto;
+}
+#title .tvig {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.45) 100%);
+}
+#title .tbox {
+  gap: clamp(14px, 3.2vh, 34px);
+  margin-bottom: clamp(90px, 16vh, 170px); /* room for the icon row */
+}
+#title .tlogo { margin: 0; line-height: 0; }
+#title .tlogo img { width: min(620px, 78vw); max-height: 38vh; object-fit: contain; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.6)); }
+#title .tbtns {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(440px, calc(100vw - 32px));
+}
+/* the main button: red lacquer, a gold double frame, gold corner ornaments, a glow on hover */
+#title .tgo {
+  position: relative;
+  width: 100%;
+  min-height: clamp(64px, 9vh, 84px);
+  padding: 10px 28px;
+  font-family: var(--font-title);
+  font-weight: normal;
+  font-size: clamp(30px, 4.4vh, 44px);
+  letter-spacing: 0.12em;
+  color: #fff3d6;
+  text-shadow: 0 2px 0 #3a0500, 0 0 10px rgba(255, 190, 120, 0.35);
+  background: radial-gradient(ellipse at 50% 30%, #d8483a 0%, #a8231a 45%, #6e120c 100%);
+  border: 2px solid #f2cf7a;
+  border-radius: 6px;
+  outline: 2px solid #8a5a18;
+  outline-offset: 3px;
+  box-shadow: inset 0 0 0 3px #3a0a04, inset 0 0 0 4px rgba(242, 207, 122, 0.55), inset 0 0 24px rgba(0, 0, 0, 0.45), 0 0 0 6px rgba(20, 10, 4, 0.75), 0 8px 22px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  transition: box-shadow 0.15s, transform 0.06s, filter 0.15s;
+}
+#title .tgo::before {
+  content: '';
+  position: absolute;
+  inset: -11px;
+  pointer-events: none;
+  /* gold L-brackets on the four corners of the outer frame */
+  --c: #f2cf7a;
+  background:
+    linear-gradient(var(--c), var(--c)) 0 0 / 18px 3px no-repeat,
+    linear-gradient(var(--c), var(--c)) 0 0 / 3px 18px no-repeat,
+    linear-gradient(var(--c), var(--c)) 100% 0 / 18px 3px no-repeat,
+    linear-gradient(var(--c), var(--c)) 100% 0 / 3px 18px no-repeat,
+    linear-gradient(var(--c), var(--c)) 0 100% / 18px 3px no-repeat,
+    linear-gradient(var(--c), var(--c)) 0 100% / 3px 18px no-repeat,
+    linear-gradient(var(--c), var(--c)) 100% 100% / 18px 3px no-repeat,
+    linear-gradient(var(--c), var(--c)) 100% 100% / 3px 18px no-repeat;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
+}
+#title .tgo::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -17px;
+  right: -17px;
+  height: 10px;
+  margin-top: -5px;
+  pointer-events: none;
+  /* a small gold stud at the middle of each side */
+  background:
+    radial-gradient(circle, #fff0b8 0 2px, #f2cf7a 2.5px 4px, transparent 4.5px) 0 50% / 10px 10px no-repeat,
+    radial-gradient(circle, #fff0b8 0 2px, #f2cf7a 2.5px 4px, transparent 4.5px) 100% 50% / 10px 10px no-repeat;
+  transform: none;
+}
+#title .tgo span { position: relative; }
+#title .tgo:hover:not(:disabled) {
+  background: radial-gradient(ellipse at 50% 30%, #e45a48 0%, #b82a1e 45%, #7a160e 100%);
+  border-color: #ffe29a;
+  filter: none;
+  box-shadow: inset 0 0 0 3px #3a0a04, inset 0 0 0 4px rgba(255, 226, 150, 0.85), inset 0 0 20px rgba(0, 0, 0, 0.35), 0 0 0 6px rgba(20, 10, 4, 0.75), 0 0 26px rgba(255, 190, 90, 0.55), 0 8px 22px rgba(0, 0, 0, 0.6);
+}
+#title .tgo:active:not(:disabled) { transform: translateY(1px); }
+#title .tgo:disabled { opacity: 0.6; cursor: wait; }
+/* the account line (and, signed out, 로그인 / 손님): a smaller dark panel */
+#title .tacctline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: min(360px, 100%);
+  min-height: 40px;
+  padding: 6px 16px;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  background: rgba(14, 10, 7, 0.82);
+  border: 1px solid rgba(207, 169, 86, 0.55);
+  border-radius: 6px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+}
+#title .tacctline small { font-size: 12px; color: var(--text-dim); font-weight: 600; }
+#title .tacctline .tnick { font-size: 17px; color: #fff4dc; }
+#title .tsubrow { display: flex; gap: 10px; width: 100%; }
+#title .tsubrow .tacctline { flex: 1; width: auto; }
+/* the icon row at the bottom: icon above text */
+#title .tdock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(10px, 2.5vh, 26px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0 12px;
+}
+#title .tdockrow {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: clamp(6px, 1vw, 12px);
+}
+#title .tdockbtn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: clamp(76px, 8.4vw, 112px);
+  height: clamp(70px, 9vh, 92px);
+  padding: 6px 4px;
+  font-family: var(--font-ui);
+  font-size: clamp(12px, 1.5vh, 15px);
+  font-weight: 700;
+  color: #f7ead0;
+  background: linear-gradient(180deg, rgba(48, 36, 26, 0.92), rgba(18, 13, 9, 0.94));
+  border: 1px solid rgba(207, 169, 86, 0.65);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.55);
+  white-space: nowrap;
+}
+#title .tdockbtn:hover:not(:disabled) { border-color: var(--gold-hi); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 14px rgba(255, 190, 90, 0.35); }
+#title .ticon { display: block; width: clamp(28px, 4vh, 40px); height: clamp(28px, 4vh, 40px); color: #e8c46a; }
+#title img.ticon { object-fit: contain; }
+#title .ticon svg { width: 100%; height: 100%; filter: drop-shadow(0 1px 0 #000); }
+#title .tdock .tlink { min-height: 28px; font-size: 12px; padding: 2px 10px; }
+@media (max-width: 560px) {
+  #title .tdockbtn { width: 72px; height: 64px; }
+  #title .tsubrow { flex-direction: column; }
+}
+@media (max-height: 560px) {
+  #title .tbox { margin-bottom: 120px; }
+}
+
+/* ---------- top-right buttons (2026-10-30 mockup): 다음 웨이브, 전체 보기, 메뉴, 2배속 투표 and the panel tabs (피해량,
+   채팅 ...) in one look: the same height, font, padding and border, aligned rows */
+#hud .topbar .icons .wbtn,
+#hud .hudtabs .wbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  min-height: 0;
+  padding: 0 12px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text);
+  background: linear-gradient(180deg, #3b3027, #1f1813);
+  border: 1px solid rgba(207, 169, 86, 0.7);
+  border-radius: 5px;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.12), 0 2px 0 rgba(0, 0, 0, 0.55);
+}
+#hud .topbar .icons .wbtn:hover:not(:disabled),
+#hud .hudtabs .wbtn:hover:not(:disabled) { border-color: var(--gold-hi); }
+#hud .topbar .icons .wbtn.on,
+#hud .hudtabs .wbtn.on { background: linear-gradient(180deg, var(--gold-hi), var(--gold)); color: #2a1800; text-shadow: none; }
+#hud .hudtabs { gap: 6px; }
+#hud .topbar .menubtn { min-width: 74px; }
+html.tight #hud .topbar .icons .wbtn,
+html.tight #hud .hudtabs .wbtn { height: 40px; font-size: 16px; padding: 0 14px; }
+/* the drop-down: one dark panel, items = gold icon + text with a thin gold border */
+#hud .hmenu {
+  position: absolute;
+  z-index: 40;
+  width: 236px;
+  padding: 8px;
+  gap: 6px;
+  background: rgba(16, 12, 9, 0.94);
+  border: 1px solid rgba(207, 169, 86, 0.75);
+  border-radius: 7px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+}
+#hud .hmenu .wbtn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 12px;
+  text-align: left;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  color: var(--text);
+  background: linear-gradient(180deg, #2c231b, #17110d);
+  border: 1px solid rgba(207, 169, 86, 0.55);
+  border-radius: 5px;
+}
+#hud .hmenu .wbtn:hover:not(:disabled) { border-color: var(--gold-hi); background: linear-gradient(180deg, #3a2e23, #1d1610); }
+#hud .hmenu .wbtn i { display: inline-flex; width: 20px; height: 20px; flex: none; color: #e8c46a; }
+#hud .hmenu .wbtn i svg { width: 100%; height: 100%; }
+#hud .hmenu .wbtn.danger i { color: #ff9a86; }
+html.tight #hud .hmenu { width: 300px; }
+html.tight #hud .hmenu .wbtn { min-height: 64px; font-size: 20px; }
+html.tight #hud .hmenu .wbtn i { width: 26px; height: 26px; }

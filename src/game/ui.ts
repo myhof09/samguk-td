@@ -214,14 +214,22 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const chips = el('div', 'chips');
   const icons = el('div', 'icons');
   // rare actions (항복, 설정, 도움말, 전체 화면, 나가기): a drop-down under ☰ 메뉴
-  const menuItem = (glyph: string, label: string, cls = '') => {
+  // each item: a gold line icon + the text
+  const MENU_ICON: Record<string, string> = {
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.7-.9 1.3v.6M12 16.8v.1"/>',
+    full: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+    exit: '<path d="M14 4h5v16h-5"/><path d="M10 8l-4 4 4 4M6 12h10"/>',
+    flag: '<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>',
+  };
+  const menuItem = (icon: string, label: string, cls = '') => {
     const b = el('button', `wbtn ${cls}`);
-    b.innerHTML = `<i>${glyph}</i>${label}`;
+    b.innerHTML = `<i><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${MENU_ICON[icon]}</svg></i><span>${label}</span>`;
     return b;
   };
-  const gearBtn = menuItem('⚙', '설정');
-  const helpBtn = menuItem('?', '도움말 (상성 · 합성 · 등급)');
-  const fullBtn = menuItem('⛶', '전체 화면');
+  const gearBtn = menuItem('gear', '설정');
+  const helpBtn = menuItem('help', '도움말 (상성 · 합성 · 등급)');
+  const fullBtn = menuItem('full', '전체 화면');
   fullBtn.onclick = toggleFullscreen;
   // 확인 창, drawn by the game (not window.confirm: a browser told to block this site's dialogs answers "cancel" at
   // once, and 항복 / 강화 환불 / 장수 판매 / 나가기 then did nothing)
@@ -256,7 +264,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       ok.focus();
     });
   askModal.style.display = 'none';
-  const leaveBtn = menuItem('⎋', '나가기');
+  const leaveBtn = menuItem('exit', '나가기');
   // players: confirm (the seat is freed for anyone); spectators just go
   leaveBtn.onclick = async () => {
     if (client.net?.seated && !(await ask('정말 나갈까요? 자리가 비워집니다', '나가기'))) return;
@@ -269,7 +277,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     if (client.net) client.net.send({ t: 'next', on: !client.net.next.includes(client.net.pid), r: client.sim.round });
     else client.send({ t: 'advance', seat: client.seat });
   };
-  const giveUpBtn = menuItem('⚑', '항복', 'danger');
+  const giveUpBtn = menuItem('flag', '항복', 'danger');
   giveUpBtn.onclick = async () => {
     const net = client.net;
     const mine = !!net && net.surrender.includes(net.pid);
@@ -291,7 +299,25 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const menu = el('div', 'hmenu wood');
   menu.style.display = 'none';
   menu.append(giveUpBtn, gearBtn, helpBtn, fullBtn, leaveBtn);
-  menuBtn.onclick = () => (menu.style.display = menu.style.display === 'none' ? '' : 'none');
+  // the drop-down opens below the whole top-right button group (메뉴's row and, on that side, the 2배속 / panel-tab
+  // row under it), right-aligned with 메뉴: it never covers those buttons. Placed again every frame while open.
+  const placeMenu = () => {
+    const h = hud.getBoundingClientRect();
+    const k = h.width / (hud.offsetWidth || 1) || 1; // (the stage is scaled)
+    const r = menuBtn.getBoundingClientRect();
+    const mw = menu.getBoundingClientRect().width || 220 * k;
+    let bottom = top.getBoundingClientRect().bottom;
+    for (const b of fit.tabs.querySelectorAll<HTMLElement>('button')) {
+      const q = b.getBoundingClientRect();
+      if (q.width > 0 && q.right > r.right - mw - 4 && q.left < r.right + 4) bottom = Math.max(bottom, q.bottom);
+    }
+    menu.style.top = `${Math.round((bottom - h.top) / k + 6)}px`;
+    menu.style.right = `${Math.max(4, Math.round((h.right - r.right) / k))}px`;
+  };
+  menuBtn.onclick = () => {
+    menu.style.display = menu.style.display === 'none' ? '' : 'none';
+    if (menu.style.display !== 'none') placeMenu();
+  };
   menu.addEventListener('click', (e) => {
     if ((e.target as HTMLElement).closest('button')) menu.style.display = 'none'; // an item was chosen
   });
@@ -1176,6 +1202,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       fit.run();
     }
     if (openWin === 'settings') refreshSettings();
+    if (menu.style.display !== 'none') placeMenu();
     if (dev) {
       for (const b of [...seatBtns, ...botBtns, newBtn, ...testSpeed]) b.style.display = net ? 'none' : '';
       seatBtns.forEach((b, i) => b.classList.toggle('on', client.seat === i + 1));

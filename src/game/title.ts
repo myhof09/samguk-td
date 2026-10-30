@@ -15,6 +15,25 @@ import { ACCOUNTS, NICK_RE } from '../net/accounts';
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
+// The user's GPT title art (art/ref/gpt-ui/): title_bg.png, logo.png, icon_<ranking|codex|howto|settings|credits|patch>.png,
+// each used as soon as the file exists; until then the stone background, the text logo and the drawn icons below.
+const UI_ART = import.meta.glob('../../art/ref/gpt-ui/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const uiArt = (file: string) => Object.entries(UI_ART).find(([p]) => p.endsWith(`/${file}`))?.[1];
+// simple gold line icons (24 x 24) for the bottom row
+const SVG = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICONS: Record<string, string> = {
+  ranking: SVG('<path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8 21h8M9.5 17h5v4h-5z"/>'),
+  codex: SVG('<path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M18 19v2H6"/><path d="M9 8h6M9 11h4"/>'),
+  howto: SVG('<path d="M6 3h9l3 3v15H6z"/><path d="M15 3v3h3"/><path d="M10 10a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6 1v.6M12 16.5v.1"/>'),
+  settings: SVG('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'),
+  credits: SVG('<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M9 8h6"/>'),
+  patch: SVG('<path d="M7 3h10v18l-5-3-5 3z"/><path d="M10 8h4M10 11h4"/>'),
+};
+const iconHtml = (key: string) => {
+  const url = uiArt(`icon_${key}.png`);
+  return url ? `<img class="ticon" src="${url}" alt="">` : `<span class="ticon">${ICONS[key]}</span>`;
+};
+
 function win(title: string, body: string, cls = ''): HTMLDivElement {
   const m = document.createElement('div');
   m.className = `modal creditsmodal ${cls}`;
@@ -178,34 +197,40 @@ function showSettings() {
 export function mountTitle(server: string, onEnter: () => void) {
   const root = document.createElement('div');
   root.id = 'title';
+  const bg = uiArt('title_bg.png');
+  if (bg) {
+    root.classList.add('hasbg');
+    root.style.setProperty('--tbg', `url("${bg}")`);
+  }
   document.body.append(root);
   document.body.classList.add('on-title');
   const render = () => {
     const a = account();
+    const dock = (id: string, key: string, label: string, extra = '') => `<button class="tdockbtn" id="${id}">${iconHtml(key)}<span>${label}</span>${extra}</button>`;
     root.innerHTML = `
-      <div class="tmist"></div><div class="tmist b"></div>
+      ${bg ? '' : '<div class="tmist"></div><div class="tmist b"></div>'}<div class="tvig"></div>
       <div class="tbox">
-        <h1 class="ttitle"><span class="tk">삼국지(</span><span class="th">三國志</span><span class="tk">)</span><br><span class="tsub">랜덤타워디펜스</span></h1>
+        ${
+          uiArt('logo.png')
+            ? `<h1 class="tlogo"><img src="${uiArt('logo.png')}" alt="삼국지(三國志) 랜덤타워디펜스"></h1>`
+            : `<h1 class="ttitle"><span class="tk">삼국지(</span><span class="th">三國志</span><span class="tk">)</span><br><span class="tsub">랜덤타워디펜스</span></h1>`
+        }
         <div class="tbtns">
           ${
             a
-              ? `<button class="tbtn main" id="tgo">출진</button>
-                 <button class="tbtn acct" id="tacct" title="계정 (로그아웃)"><span class="tnick">${esc(a.nick)}</span><small>계정</small></button>`
-              : `<button class="tbtn main" id="tlc">롤캐 계정으로 시작</button>
+              ? `<button class="tgo" id="tgo"><span>출진</span></button>
+                 <button class="tacctline" id="tacct" title="계정 (로그아웃)"><span class="tnick">${esc(a.nick)}</span><small>계정</small></button>`
+              : `<button class="tgo" id="tlc"><span>롤캐 계정으로 시작</span></button>
                  <p class="lcerr" id="tlcerr" role="status"></p>
-                 <button class="tbtn" id="tacct">로그인 / 회원가입</button>
-                 <button class="tbtn" id="tgo">손님으로 출진</button>`
+                 <div class="tsubrow"><button class="tacctline" id="tacct">로그인 / 회원가입</button><button class="tacctline" id="tgo">손님으로 출진</button></div>`
           }
-          <div class="tsmall">
-            <button class="tbtn" id="trec">랭킹</button>
-            <button class="tbtn" id="tcodex">장수 도감</button>
-            <button class="tbtn" id="thelp">게임 방법</button>
-            <button class="tbtn" id="tset">설정</button>
-            <button class="tbtn" id="tcred">크레딧</button>
-            <button class="tbtn" id="tpatch">패치 내역${hasNewNotes() ? '<i class="tnew">NEW</i>' : ''}</button>
-          </div>
-          <button class="tlink" id="tmap4">4인 협동 맵 미리보기</button>
         </div>
+      </div>
+      <div class="tdock">
+        <div class="tdockrow">
+          ${dock('trec', 'ranking', '랭킹')}${dock('tcodex', 'codex', '장수 도감')}${dock('thelp', 'howto', '게임 방법')}${dock('tset', 'settings', '설정')}${dock('tcred', 'credits', '크레딧')}${dock('tpatch', 'patch', '패치 내역', hasNewNotes() ? '<i class="tnew">NEW</i>' : '')}
+        </div>
+        <button class="tlink" id="tmap4">4인 협동 맵 미리보기</button>
       </div>`;
     const enter = () => {
       root.remove();
