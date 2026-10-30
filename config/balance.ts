@@ -214,7 +214,7 @@ export const BALANCE = {
     // 2-player games: the three lines are the team's (both players' units get every level); either player buys the
     // next level with their own gold at this x the price above (rounded to a whole coin); only the buyer of the top
     // level may refund it (the coins back to them). One level per line per tick (no double buy). 4-player: per player.
-    sharedPriceMult: 5 / 3,
+    sharedPriceMult: 1.1, // (was 5 / 3)
   },
 
   rounds: {
