@@ -61,7 +61,17 @@ const ENEMY_LETTER: Record<Category, string> = { sword: '검', spear: '창', cav
 // Enemy sprites (art/enemies): <faction>_<category>_<s|a> (s: normal / rare, a: armored elite / legend), boss_<round>
 const ENEMY_URLS = import.meta.glob('../../art/enemies_atlas.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const ENEMY_ATLAS = 'enemies';
-const FACTION_IDS = ['yellow', 'dong', 'yuan', 'nanman', 'wuhuan', 'mongol', 'terracotta']; // BALANCE.factions order
+const FACTION_IDS = ['yellow', 'dong', 'yuan', 'nanman', 'wuhuan', 'mongol', 'terracotta', 'wukong']; // BALANCE.factions order
+// 제천대성 (81-90): the user's GPT art, one frame per kind (wukong_<kind>, art/enemies/cut_wukong.py); without it (an
+// old atlas): another faction's frame, tinted
+const KIND_STAND_IN: Record<string, { faction: string; armored: boolean; tint: number }> = {
+  monkey: { faction: 'nanman', armored: false, tint: 0xe0a85a }, // 화과산 원숭이병: golden fur
+  ox: { faction: 'dong', armored: false, tint: 0x9c7a62 }, // 소머리 요괴병: ox brown
+  trick: { faction: 'wuhuan', armored: false, tint: 0xb894ff }, // 둔갑 요괴: violet
+  imp: { faction: 'wuhuan', armored: false, tint: 0xd2bcff }, // 작은 요괴: paler, smaller
+  bull: { faction: 'mongol', armored: true, tint: 0xa0503c }, // 우마왕: dark red
+};
+export const KIND_KO: Record<string, string> = { monkey: '화과산 원숭이병', ox: '소머리 요괴병', trick: '둔갑 요괴', imp: '작은 요괴', bull: '우마왕' };
 // until a faction / boss has its own frames: another's frame, tinted (병마용: the 몽고군's in clay; 진시황: 징기스칸's)
 const STAND_IN: Record<string, { frame: (f: string) => string; tint: number }> = {
   terracotta: { frame: (f) => f.replace(/^terracotta_/, 'mongol_'), tint: 0xc8915c },
@@ -286,6 +296,12 @@ export class GameScene extends Phaser.Scene {
   private enemyText = new Map<number, Phaser.GameObjects.Text>();
   private enemyPool: { img: Phaser.GameObjects.Image; base: Phaser.GameObjects.Image }[] = []; // reused enemy sprites
   private hitStopUntil = 0; // big AoE kill: effects freeze for a moment
+  // 손오공 (boss 90): 여의봉 (warning -> strike -> recover poses, the circle, the impact frames), 반도 복숭아 (a green
+  // flash), the skill names over his head. Visual only: driven by the sim's staffWarn / staffStrike / peach events.
+  private staff = new Map<number, { warnAt: number; strikeAt: number; x: number; y: number; fx?: Phaser.GameObjects.Image }>();
+  private peachAt = new Map<number, number>();
+  private wkLabels: { text: Phaser.GameObjects.Text; enemy: number; born: number }[] = [];
+  private staffG!: Phaser.GameObjects.Graphics;
   private enemyImg = new Map<number, { img: Phaser.GameObjects.Image; base: Phaser.GameObjects.Image; x: number; y: number; nx: number; ny: number; flip: boolean; round: number; name?: Phaser.GameObjects.Text }>();
   private shots: Shot[] = [];
   private attackAt = new Map<number, number>(); // unit id -> time of its last attack (pulse restarts, never stacks)
@@ -370,6 +386,9 @@ export class GameScene extends Phaser.Scene {
     this.enemyText = new Map();
     this.enemyPool = [];
     this.enemyImg = new Map();
+    this.staff = new Map();
+    this.peachAt = new Map();
+    this.wkLabels = [];
     this.shots = [];
     this.attackAt = new Map();
     this.facing = new Map();
@@ -415,6 +434,7 @@ export class GameScene extends Phaser.Scene {
     this.drawBarracks();
     this.g = this.add.graphics();
     this.over = this.add.graphics().setDepth(30);
+    this.staffG = this.add.graphics().setDepth(5); // 여의봉's warning circle, on the ground under the units
     this.marks = this.add.graphics().setDepth(11);
     // castle HP and the center counters live in the HUD top / bottom bars (src/game/ui.ts)
     this.input.mouse?.disableContextMenu();
@@ -615,7 +635,7 @@ export class GameScene extends Phaser.Scene {
         }
         if (best) {
           const bossRound = Math.min(BALANCE.rounds.total, Math.max(10, Math.round(this.client.sim.round / 10) * 10));
-          const name = best.tier === 'boss' ? (BOSS_NAME[bossRound] ?? '보스') : `${BALANCE.factions[best.faction % BALANCE.factions.length]} ${CATEGORY_KO[best.category]}병`;
+          const name = best.tier === 'boss' ? (BOSS_NAME[bossRound] ?? '보스') : best.kind ? KIND_KO[best.kind] : `${BALANCE.factions[best.faction % BALANCE.factions.length]} ${CATEGORY_KO[best.category]}병`;
           html = enemyTipHtml(best, name, enemySpeed(best));
           cls += ` etip etier-${best.tier}`;
         }
@@ -795,9 +815,26 @@ export class GameScene extends Phaser.Scene {
     const bossRound = Math.min(BALANCE.rounds.total, Math.max(10, Math.round(o.round / 10) * 10));
     let frame = boss ? `boss_${bossRound}` : `${fac}_${e.category}_${armored ? 'a' : 's'}`;
     let standIn = 0; // a tint while the frame is another's
+    const ks = e.kind ? KIND_STAND_IN[e.kind] : undefined;
+    if (ks && !this.textures.get(ENEMY_ATLAS).has(`wukong_${e.kind}`)) {
+      frame = `${ks.faction}_${e.category}_${ks.armored ? 'a' : 's'}`;
+      standIn = ks.tint;
+    } else if (ks) frame = `wukong_${e.kind}`;
     const atlas = this.textures.get(ENEMY_ATLAS);
+    let rise = 0;
+    if (e.kind === 'wukong') {
+      const st = this.staff.get(e.id);
+      if (st && st.strikeAt < 0) {
+        frame = 'boss_90_windup'; // the warning: winding up, rising a little
+        rise = 8 * Math.min(1, (now - st.warnAt) / 350);
+      } else if (st) {
+        const d = now - st.strikeAt;
+        if (d < 400) frame = 'boss_90_impact';
+        else if (d < 700) frame = 'boss_90_recover';
+      }
+    }
     if (atlas.has(`${frame}_0`)) frame = `${frame}_${!e.stunTicks && !this.client.paused ? Math.floor(now / WALK_MS + e.id) % 4 : 0}`; // walk frames
-    else if (!atlas.has(frame)) {
+    else if (!atlas.has(frame) && !ks) {
       const si = STAND_IN[boss ? frame : fac];
       if (si) ((frame = si.frame(frame)), (standIn = si.tint));
     }
@@ -812,16 +849,17 @@ export class GameScene extends Phaser.Scene {
     const step = moving ? Math.floor(now / 170 + e.id * 0.37) % 2 : 0; // 2-frame walk: up / down
     // bosses: the elephant (50R) and the final boss 추악 (60R) are drawn larger
     // (진시황 at 징기스칸's factor: his canvas is 1.5x as wide, so he is 1.5x the size)
-    const k = (ENEMY_SCALE[e.tier] ?? 0.8) * (boss ? ({ 50: 1.12, 60: 1.2, 70: 1.25, 80: 1.25 } as Record<number, number>)[bossRound] ?? 1 : 1);
+    const k = (ENEMY_SCALE[e.tier] ?? 0.8) * (e.kind === 'imp' ? 0.75 : e.kind === 'bull' ? 1.12 : 1) * (boss ? ({ 50: 1.12, 60: 1.2, 70: 1.25, 80: 1.25, 90: 1.25 } as Record<number, number>)[bossRound] ?? 1 : 1);
     const feet = Math.round(y + (boss ? 16 : 10));
     o.img
-      .setPosition(Math.round(x), feet - step)
+      .setPosition(Math.round(x), feet - step - Math.round(rise))
       .setScale(k * (o.flip ? -1 : 1), k * (step ? 0.97 : 1))
       .setDepth(20 + y / 1000);
     const hit = (this.hitFlash.get(e.id) ?? 0) > now;
     o.img.setAlpha(e.reviveTicks ? 0.55 : 1); // 병마용 crumbled: rising again soon
     if (e.reviveTicks) o.img.setTint(clay ? 0xb0a090 : 0x8a7a6a);
     else if (hit) o.img.setTintFill(0xffffff);
+    else if ((this.peachAt.get(e.id) ?? -1e9) > now - 350) o.img.setTint(0x8dffa8); // 반도 복숭아: a green flash
     else if (e.stunTicks) o.img.setTint(0x9fe8ff);
     else if (e.burnTicks) o.img.setTint(Math.sin(now / 60 + e.id) > 0 ? 0xffb080 : 0xffd0a0);
     else if (standIn) o.img.setTint(standIn);
@@ -846,6 +884,12 @@ export class GameScene extends Phaser.Scene {
     if (boss) {
       if (!o.name) o.name = this.add.text(0, 0, BOSS_NAME[bossRound] ?? '보스', { fontSize: '11px', fontStyle: 'bold', color: '#ffcdd2', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(33);
       o.name.setPosition(Math.round(x), hy - 2);
+      // 손오공's skill names follow him: rising a little, fading over 1.2 s
+      for (const l of this.wkLabels) {
+        if (l.enemy !== e.id) continue;
+        const kk = Math.min(1, (now - l.born) / 1200);
+        l.text.setPosition(Math.round(x), hy - 14 - 14 * kk).setAlpha(kk < 0.6 ? 1 : 1 - (kk - 0.6) / 0.4);
+      }
     }
     if (e.markTicks) {
       eg.fillStyle(0xc04dff, 0.9);
@@ -999,6 +1043,49 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Where an enemy is drawn now (tiles): alive, or its dying copy. */
+  /** A skill name over 손오공 (bold, dark outline; positioned by drawEnemy, gone after 1.2 s). */
+  private wkLabel(enemy: number, text: string, color: string, now: number) {
+    const t = this.add.text(0, -100, text, { fontSize: '15px', fontStyle: 'bold', color, stroke: '#1a0a00', strokeThickness: 4 }).setOrigin(0.5, 1).setDepth(34);
+    this.wkLabels.push({ text: t, enemy, born: now });
+  }
+
+  /** 여의봉: the red warning circle (1 s, filling up), the impact frames 1 -> 3 (0.4 s); old labels removed. */
+  private wukongFx(now: number) {
+    const g = this.staffG;
+    g.clear();
+    const r = BALANCE.wukong.staff.radius * T;
+    for (const [id, st] of this.staff) {
+      if (st.strikeAt < 0) {
+        const k = Math.min(1, (now - st.warnAt) / 1000);
+        const cx = px(st.x);
+        const cy = py(st.y);
+        g.fillStyle(0xd32f2f, 0.12 + 0.08 * Math.sin(now / 70));
+        g.fillCircle(cx, cy, r);
+        g.fillStyle(0xff5252, 0.25);
+        g.fillCircle(cx, cy, r * k); // fills up as the strike comes
+        g.lineStyle(2.5, 0xff3d3d, 0.95);
+        g.strokeCircle(cx, cy, r);
+        if (!this.enemyImg.has(id) && now - st.warnAt > 1500) this.staff.delete(id);
+        continue;
+      }
+      const d = now - st.strikeAt;
+      if (st.fx) {
+        if (d < 400) st.fx.setFrame(`fx_slam_${Math.min(2, Math.floor(d / 134))}`).setAlpha(1);
+        else if (d < 600) st.fx.setAlpha(1 - (d - 400) / 200);
+        else {
+          st.fx.destroy();
+          st.fx = undefined;
+        }
+      }
+      if (d > 800) this.staff.delete(id);
+    }
+    this.wkLabels = this.wkLabels.filter((l) => {
+      if (now - l.born < 1200 && this.enemyImg.has(l.enemy)) return true;
+      l.text.destroy();
+      return false;
+    });
+  }
+
   private enemyNow(id: number): { x: number; y: number } | null {
     const g = this.ghosts.get(id);
     if (g) return this.ghostPos(g, this.time.now);
@@ -1022,6 +1109,25 @@ export class GameScene extends Phaser.Scene {
     this.skillFx.handle(e);
     if (e.e === 'chibi') this.chibiSweep();
     if (e.e === 'comboFx') this.comboFx(e);
+    if (e.e === 'staffWarn') {
+      this.staff.set(e.enemy, { warnAt: now, strikeAt: -1, x: e.x, y: e.y });
+      this.wkLabel(e.enemy, '여의봉!', '#ffd54f', now);
+    }
+    if (e.e === 'staffStrike') {
+      const st = this.staff.get(e.enemy) ?? { warnAt: now - 1000, strikeAt: -1, x: e.x, y: e.y };
+      st.strikeAt = now;
+      st.fx?.destroy();
+      // the impact frames 1 -> 3 at the circle's centre, the effect's ring the size of the circle (radius 2 tiles)
+      st.fx = this.add.image(px(e.x), py(e.y), ENEMY_ATLAS, 'fx_slam_0').setDepth(25).setScale((2 * e.r * T) / 240);
+      this.staff.set(e.enemy, st);
+      if (!prefs.reduceFx) this.cameras.main.shake(180, 0.004);
+    }
+    if (e.e === 'peach') {
+      this.peachAt.set(e.enemy, now);
+      this.wkLabel(e.enemy, '반도 복숭아!', '#7dff9a', now);
+      this.vfx.fx('ring', px(e.x), py(e.y) - 30, { dur: 500, s0: 0.3, s1: 1.4, tint: 0x7dff9a, a0: 0.9 });
+    }
+    if (e.e === 'split') this.vfx.fx('smoke', px(e.x), py(e.y), { dur: 500, s0: 0.3, s1: 0.8, a0: 0.8, tint: 0xc8a8ff, normal: true, vy: -10 }); // 둔갑 요괴: a puff of violet smoke
     if (e.e === 'crumble') this.vfx.fx('smoke', px(e.x), py(e.y), { dur: 600, s0: 0.3, s1: 0.7, a0: 0.75, tint: e.rise ? 0xd8b07a : 0x9a7a5a, normal: true, vy: e.rise ? -14 : -4 });
     if (e.e === 'dmg') {
       this.hitFlash.set(e.enemy, now + 34); // white for ~1-2 frames
@@ -1365,6 +1471,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.render();
     this.sounds.update(document.body.classList.contains('in-lobby'));
+    this.wukongFx(this.time.now);
     if (this.time.now >= this.hitStopUntil) this.vfx.update(this.time.now); // hit-stop: effects hold for a moment
     this.skillFx.ambient(this.time.now, this.client.sim, (id) => this.unitFx(id));
   }
@@ -1507,6 +1614,15 @@ export class GameScene extends Phaser.Scene {
         const ox = mt.cx * k * (left ? -1 : 1);
         // lower rows in front: hats and blades of the row below overlap the row above
         img.setFlipX(left).setScale(k * p).setPosition(Math.round(x - ox * p), Math.round(y + T / 2 - 4)).setDepth(isDrag ? 31 : 6 + y / 100000);
+        if (u.sealTicks) {
+          // 여의봉: cannot attack: three little stars circling over the head
+          const hy = y + T / 2 - 4 - UNIT_FILL * T - 2;
+          this.over.lineStyle(1.5, 0x5a3a10, 0.9).strokeEllipse(x, hy, 18, 6);
+          for (let i = 0; i < 3; i++) {
+            const a = now / 220 + (i * Math.PI * 2) / 3;
+            this.over.fillStyle(0xffe066, 1).fillCircle(x + Math.cos(a) * 9, hy + Math.sin(a) * 3, 2.2);
+          }
+        }
         const wait = waiting.get(u.id);
         img.setAlpha(wait ? 0.45 + 0.2 * Math.sin(now / 90) : 1);
         if (wait === 'sell') img.setTint(0xff8a80);

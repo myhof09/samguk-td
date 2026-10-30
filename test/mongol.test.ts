@@ -140,8 +140,13 @@ describe('몽고군 rounds 61-70', () => {
     addGame(pr, lost75);
     expect(pr.mongols).toBe(1);
     expect(pr.conquests ?? 0).toBe(0);
-    const won80 = gameRecords(sum(80, true, true, true), [p], 4)[0];
+    // 진시황 (80) beaten, lost in the 제천대성 rounds: no conquest yet; 손오공 (90) beaten = 완전 정복
+    const lost85 = gameRecords({ ...sum(85, true, false, true), qin: true }, [p], 4)[0];
+    expect(lost85.bosses).toContainEqual([80, true]);
+    expect(lost85.row.conquered).toBeUndefined();
+    const won80 = gameRecords({ ...sum(90, true, true, true), qin: true }, [p], 5)[0];
     expect(won80.bosses).toContainEqual([80, true]);
+    expect(won80.bosses).toContainEqual([90, true]);
     expect(won80.row.conquered).toBe(true);
     addGame(pr, won80);
     expect(pr.conquests).toBe(1);

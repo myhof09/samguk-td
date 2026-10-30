@@ -56,7 +56,7 @@ export function showResult(s: SimState, info: ResultInfo, act: ResultActions) {
   };
   const m = document.createElement('div');
   m.className = 'modal creditsmodal resultmodal';
-  const conquered = s.phase === 'won';
+  const conquered = s.phase === 'won'; // 완전 정복: 손오공 (90) beaten, the end
   const cleared = info.won || conquered || !!s.cleared;
   // 2인 경쟁: who won (decided when the first castle fell; the winner may have played on)
   const vs = s.mode === 'vs' && s.vsWinner !== undefined;
@@ -66,11 +66,11 @@ export function showResult(s: SimState, info: ResultInfo, act: ResultActions) {
     ? ''
     : s.vsWinner === -1
       ? '두 성이 동시에 무너졌습니다'
-      : `${TEAM_NAME[s.vsWinner!]}${info.names?.[s.vsWinner!] ? ` ${esc(info.names[s.vsWinner!])}` : ''} 승리 · 상대의 성이 ${(s.fellAt ?? []).filter((t) => t >= 0).length ? '먼저' : ''} 무너졌습니다${conquered ? ' · 진시황까지 물리쳤습니다!' : ''}`;
+      : `${TEAM_NAME[s.vsWinner!]}${info.names?.[s.vsWinner!] ? ` ${esc(info.names[s.vsWinner!])}` : ''} 승리 · 상대의 성이 ${(s.fellAt ?? []).filter((t) => t >= 0).length ? '먼저' : ''} 무너졌습니다${conquered ? ' · 손오공까지 물리쳤습니다!' : ''}`;
   const head = conquered
-    ? '진시황까지 물리쳤습니다! 완전 정복!'
+    ? '손오공까지 물리쳤습니다! 완전 정복!'
     : cleared
-      ? `60라운드를 지켜냈습니다! (클리어)${s.mongolBeaten ? ` · 몽고 격퇴, 병마용과 싸워 ${info.round}라운드까지` : info.round > BALANCE.rounds.clearRound ? ` · 몽고군과 싸워 ${info.round}라운드까지` : ''}`
+      ? `60라운드를 지켜냈습니다! (클리어)${s.qinBeaten ? ` · 진시황 격파, 제천대성의 요괴들과 싸워 ${info.round}라운드까지` : s.mongolBeaten ? ` · 몽고 격퇴, 병마용과 싸워 ${info.round}라운드까지` : info.round > BALANCE.rounds.clearRound ? ` · 몽고군과 싸워 ${info.round}라운드까지` : ''}`
       : `${info.round}라운드에서 성이 무너졌습니다`;
   m.innerHTML = `<div class="win hanji"><div class="winhead wood"><b>${vs ? vsTitle : conquered ? '완전 정복' : cleared ? '클리어' : '패배'}</b></div>
     <div class="winbody">

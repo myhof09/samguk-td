@@ -764,6 +764,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
             ? `라운드 ${e.round} 시작 — 몽고군 침입! (빠르고 단단합니다)`
             : e.round === BALANCE.terracotta.from
               ? `라운드 ${e.round} 시작 — 진시황의 병마용이 깨어납니다! (쓰러져도 한 번 다시 일어섭니다)`
+              : e.round === BALANCE.wukong.from
+                ? `라운드 ${e.round} 시작 — 제천대성 손오공의 요괴들이 몰려옵니다! (둔갑 요괴는 쓰러지면 작은 요괴 둘로 갈라집니다)`
               : `라운드 ${e.round} 시작${isBossRound(e.round) ? ` — 보스 ${BOSS_NAME[e.round] ?? ''}!` : ''}`,
           'round',
         );
@@ -779,6 +781,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
         }
       }
       else if (e.e === 'mongolBeaten') client.addLog('징기스칸 격파! 몽고 격퇴 — 이제 진시황의 병마용이 옵니다', 'good');
+      else if (e.e === 'qinBeaten') client.addLog('진시황 격파! — 이제 제천대성 손오공의 요괴들이 옵니다', 'good');
       else if (e.e === 'draw' && getDef(e.def).tier >= 3) client.addLog(`${teamLabel(e.team, client.mode === 4)} 뽑기: ${TIER_KO[getDef(e.def).tier]} ${getDef(e.def).name}!`, 'good');
       else if (e.e === 'refund' && e.team === client.team) {
         const who = client.net?.players.find((p) => p.seat === e.seat)?.nick ?? SEAT_NAMES[e.seat];

@@ -183,3 +183,12 @@ before the KCC font arrived, is no longer used.
 | 도원결의, 악래와 호치, 강동의 호랑이 | FLUX (shared ComfyUI), words only; `art/tools/genevent.py` | the red seals drawn in code (KCC안중근체 / Yuji Boku) |
 | 오호대장군 | five paintings of 황충, 조운, 관우, 장비, 마초 supplied by the user (`art/ref/five/`), cut out and set side by side by `art/tools/five_card.py` | the user said on 2026-10-28 that these paintings may be used ("이거 그대로 쓰라고 괜찮아"); the artist is not named in the files. The 五虎大將 seal is drawn in code (Yuji Boku) |
 | 조합 11종 (오자양장 … 조씨·하후씨 종친) | FLUX dev (shared ComfyUI), words only, no people (objects, landscapes, animals); `art/tools/gencombo.py`, candidates 1 picked by the user on 2026-10-29 | the red seals with each event's hanja drawn in code (Yuji Boku; Noto Sans KR Black where Yuji Boku lacks a character: 邳, 吳) |
+
+## 제천대성 손오공 (rounds 81-90)
+
+| Art | Made from | Notes |
+|---|---|---|
+| 화과산 원숭이병, 소머리 요괴병, 둔갑 요괴, 작은 요괴, 우마왕 (`wukong_<kind>` in `art/enemies_atlas`) | the user's own GPT sheet (`art/ref/gpt-sheets/f3f2bec9-….png`), supplied 2026-10-30 | cut by alpha and scaled only (`art/enemies/cut_wukong.py`), no redraw |
+| 손오공 (boss 90: walking sprite, 여의봉 poses wind-up / impact / recover) | the user's GPT sheets (`f23432d5-….png`, `6fa69de7-….png`) | the poses share one scale and anchor; the walking sprite sized to the same face width (anime face detector) |
+| 손오공 info-card portrait (`src/assets/portraits/boss_90.webp`) | the user's GPT sheet (`f23432d5-….png`, right square) | framed like the generals' portraits (`art/portraits/build_portraits.py` rule) |
+| 여의봉 ground-impact effect (`fx_slam_0..2`) | the user's GPT sheet (`60d3b679-….png`) | cut by alpha, scaled |

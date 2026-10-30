@@ -27,8 +27,8 @@ const spawnAll = (s: SimState) => {
 };
 
 describe('진시황의 병마용 (71-80)', () => {
-  it('80 rounds; HP of 71..79 = round 69 x 1.05 .. 1.45; 진시황 = 징기스칸 x1.4', () => {
-    expect(BALANCE.rounds.total).toBe(80);
+  it('90 rounds; HP of 71..79 = round 69 x 1.05 .. 1.45; 진시황 = 징기스칸 x1.4', () => {
+    expect(BALANCE.rounds.total).toBe(90);
     for (const t of ['normal', 'rare', 'elite', 'legend'] as const)
       for (let r = 71; r <= 79; r++) expect(enemyMaxHp(r, t)).toBe(Math.round(enemyMaxHp(69, t) * (1 + 0.05 * (r - 70))));
     expect(enemyMaxHp(80, 'boss')).toBe(Math.round(enemyMaxHp(70, 'boss') * 1.4));
@@ -74,7 +74,7 @@ describe('진시황의 병마용 (71-80)', () => {
     expect(s.kills[0]).toBe(kills + 1);
   });
 
-  it('진시황 (80): no revive, at the speed of 징기스칸; killed = 완전 정복', () => {
+  it('진시황 (80): no revive, at the speed of 징기스칸; killed = 완전 정복 and the game goes on (81-90)', () => {
     const g = at(70, 80);
     spawnAll(g);
     const khan = g.enemies.find((x) => x.tier === 'boss') as Enemy;
@@ -86,9 +86,11 @@ describe('진시황의 병마용 (71-80)', () => {
     boss.hp = 0;
     const ev = killEnemyForTest(s, 0, boss);
     expect(ev.some((x) => x.e === 'kill')).toBe(true);
-    expect(ev.some((x) => x.e === 'crumble' || x.e === 'reward')).toBe(false);
+    expect(ev.some((x) => x.e === 'crumble')).toBe(false);
+    expect(ev.some((x) => x.e === 'qinBeaten')).toBe(true);
+    expect(s.qinBeaten).toBe(true);
     s.enemies = s.enemies.filter((x) => x !== boss);
     step(s);
-    expect(s.phase).toBe('won');
+    expect(s.phase).toBe('running');
   });
 });

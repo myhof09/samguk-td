@@ -18,7 +18,8 @@ export const MUSIC_CATEGORIES: { key: string; label: string; lists: string[] }[]
 ];
 
 /** The playlist of a boss round: boss10..boss50, final (60, 추악), genghis (70), qinshihuang (80). */
-const bossList = (round: number) => (round === 60 ? 'final' : round === 70 ? 'genghis' : round === 80 ? 'qinshihuang' : `boss${round}`);
+// (90, 손오공: 진시황's list until he has his own music)
+const bossList = (round: number) => (round === 60 ? 'final' : round === 70 ? 'genghis' : round >= 80 ? 'qinshihuang' : `boss${round}`);
 
 /** The playlist of a normal round: block1..6 (1-10 ... 51-59), mongol (61-69), terracotta (71-79). */
 function roundList(round: number): string {

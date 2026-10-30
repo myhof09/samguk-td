@@ -286,4 +286,35 @@ export const VS_SCENARIO = `
   for (let i = 0; i < 9000 && s.phase !== 'lost'; i++) for (const e of sim.step(s)) if (e.e === 'leak') leaks += e.damage;
   return sim.hashState(s) + ' vs ' + s.castles.join('/') + ' winner ' + s.vsWinner + ' r' + s.round + ' leaks ' + leaks;`;
 
-for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO, NEW22_SCENARIO, COOP4_SCENARIO, OATH_SCENARIO, GUARD_SCENARIO, TIGER_SCENARIO, FIVE_SCENARIO, XIANGYU_SCENARIO, REALM_SCENARIO, REALM4_SCENARIO, COMBO_SCENARIO, COMBO4_SCENARIO, SHARED_SCENARIO, TERRACOTTA_SCENARIO, SOLO_SCENARIO, UPMODE_SCENARIO, ROUTE4_SCENARIO, VS_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));
+// 제천대성 (81-90): the four kinds, 둔갑 요괴 splitting into 작은 요괴 (killed by units, not by the test), co-op then 4-player
+export const WUKONG_SCENARIO = `
+  const run = (seed, mode) => {
+    const s = sim.createSim(seed, mode);
+    ['g:황충','s:bow:2','s:bow:2','g:주유','s:spear:2','g:관우'].forEach((d, i) => s.units.push({ id: s.nextId++, team: i % 2, def: d, cell: i, slot: -1, cooldown: 0, born: 0 }));
+    s.phase = 'running'; s.round = 82; s.advanceAt = s.tick; sim.step(s); s.enemies = []; s.advanceAt = s.tick; sim.step(s);
+    let splits = 0, imps = 0;
+    // (weak enough to die here: every split and every imp happens)
+    for (let i = 0; i < 1800; i++) { s.castleHp = 100; for (const e of s.enemies) if (e.hp > 15000) e.hp = 15000; for (const e of sim.step(s)) if (e.e === 'split') splits++; imps = Math.max(imps, s.enemies.filter((e) => e.kind === 'imp').length); }
+    return sim.hashState(s) + ' r' + s.round + ' splits ' + splits + ' imps ' + imps;
+  };
+  return run(8181) + ' | ' + run(8282, 4);`;
+
+// 손오공 (90): 여의봉 (warnings, strikes, sealed generals) and 반도 복숭아, co-op then 2인 경쟁 (his own board only)
+export const WUKONG_BOSS_SCENARIO = `
+  const run = (seed, mode) => {
+    const s = sim.createSim(seed, mode);
+    const gens = ['g:관우','s:bow:1','s:spear:1','g:황충','s:sword:1','s:bow:1','g:주유','s:strategist:1'];
+    for (let c = 0; c < 16; c++) s.units.push({ id: s.nextId++, team: c % 2, def: gens[c % gens.length], cell: c * 3, slot: -1, cooldown: 0, born: 0 });
+    s.phase = 'running'; s.round = 88;
+    for (let i = 0; i < 2000 && s.round < 90; i++) { s.enemies = []; if (s.advanceAt < 0) s.advanceAt = s.tick; sim.step(s); }
+    let warns = 0, strikes = 0, sealed = 0, peach = 0;
+    for (let i = 0; i < 1400 && s.phase === 'running'; i++) {
+      if (s.castles) s.castles = s.castles.map(() => 100); else s.castleHp = 100;
+      for (const e of s.enemies) if (e.kind === 'wukong' && !e.cut) { e.cut = 1; e.hp = Math.round(e.maxHp * 0.32); } // (the units then push him under 30 %)
+      for (const e of sim.step(s)) { if (e.e === 'staffWarn') warns++; if (e.e === 'staffStrike') { strikes++; sealed += e.units.length; } if (e.e === 'peach') peach++; }
+    }
+    return sim.hashState(s) + ' warns ' + warns + ' strikes ' + strikes + ' sealed ' + sealed + ' peach ' + peach + ' ' + s.phase;
+  };
+  return run(9090) + ' | ' + run(9191, 'vs');`;
+
+for (const code of [SCENARIO, BOSS_SCENARIO, YISUNSIN_SCENARIO, HEROES_SCENARIO, MONGOL_SCENARIO, NEW22_SCENARIO, COOP4_SCENARIO, OATH_SCENARIO, GUARD_SCENARIO, TIGER_SCENARIO, FIVE_SCENARIO, XIANGYU_SCENARIO, REALM_SCENARIO, REALM4_SCENARIO, COMBO_SCENARIO, COMBO4_SCENARIO, SHARED_SCENARIO, TERRACOTTA_SCENARIO, SOLO_SCENARIO, UPMODE_SCENARIO, ROUTE4_SCENARIO, VS_SCENARIO, WUKONG_SCENARIO, WUKONG_BOSS_SCENARIO]) console.log((new Function('sim', code) as (sim: unknown) => string)(sim));

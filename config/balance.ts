@@ -204,7 +204,7 @@ export const BALANCE = {
   rounds: {
     // 70 rounds: surviving round 60 (추악) is a CLEAR (records as before), then the 몽고군 invade (61-70); the
     // round-70 boss 징기스칸 defeated = 완전 정복
-    total: 80, // 61-70 몽고군, 71-80 진시황의 병마용 (80: 완전 정복)
+    total: 90, // 61-70 몽고군, 71-80 진시황의 병마용 (80 진시황: 완전 정복), 81-90 제천대성 손오공
     clearRound: 60,
     seconds: 40,
     prepSeconds: 5, // before round 1
@@ -287,7 +287,9 @@ export const BALANCE = {
     40: [0, 0, 60, 30, 5, 5],
     50: [0, 0, 60, 30, 5, 5],
     60: [0, 0, 60, 30, 5, 5], // 추악: the game goes on into the 몽고군 rounds
-    70: [0, 0, 60, 30, 5, 5], // 징기스칸 (몽고 격퇴): the game goes on into the 병마용 rounds; 진시황 (80) gives none (the end)
+    70: [0, 0, 60, 30, 5, 5], // 징기스칸 (몽고 격퇴): the game goes on into the 병마용 rounds
+    80: [0, 0, 60, 30, 5, 5], // 진시황: the game goes on into the 제천대성 rounds
+    90: [0, 0, 60, 30, 5, 5], // 손오공 (완전 정복: the end of the game)
   } as Record<number, number[]>,
 
   // rounds 61-70, the 몽고군 invasion: each round = the enemies of round r - mirror (counts, density, tier chances)
@@ -303,6 +305,30 @@ export const BALANCE = {
     revive: 0.3,
     reviveSeconds: 1,
     faction: 6, // index in factions
+  },
+
+  // rounds 81-90, 제천대성 손오공 (Journey to the West): round 80's enemies (counts, density, tier chances, speed: the
+  // 병마용 plan) with HP = round 80's x (1 + hpStep x (round - 80)), as four kinds with their own HP / speed factors.
+  // Tier rolls: normal -> 화과산 원숭이병 or 소머리 요괴병 (half each), rare -> 둔갑 요괴, elite / legend -> 우마왕 (elite).
+  // 둔갑 요괴 killed: splits into imp.count 작은 요괴 at its spot, each imp.hpShare of its max HP, no coins, castle
+  // damage imp.leak. Round 90's boss 손오공: 진시황's HP x bossMult at 진시황's speed; 여의봉 every staff.every s after he
+  // spawns (a staff.warn s warning on a circle of staff.radius tiles fixed where he stood, then every general whose
+  // tile centre is inside cannot attack for staff.seal s); 반도 복숭아: the first time his HP falls below peach.below,
+  // he heals peach.heal of his max HP (once)
+  wukong: {
+    from: 81,
+    hpStep: 0.05,
+    faction: 7, // index in factions
+    kinds: {
+      monkey: { tier: 'normal', hp: 0.7, speed: 1.3 }, // 화과산 원숭이병
+      ox: { tier: 'normal', hp: 1.0, speed: 1.0 }, // 소머리 요괴병
+      trick: { tier: 'rare', hp: 0.6, speed: 1.0 }, // 둔갑 요괴
+      bull: { tier: 'elite', hp: 1.5, speed: 0.9 }, // 우마왕
+    } as Record<string, { tier: 'normal' | 'rare' | 'elite'; hp: number; speed: number }>,
+    imp: { count: 2, hpShare: 0.3, leak: 1 }, // 작은 요괴 (from a 둔갑 요괴)
+    bossMult: 1.4, // 손오공's HP / 진시황's
+    staff: { every: 10, warn: 1, radius: 2, seal: 1.5 }, // 여의봉
+    peach: { below: 0.3, heal: 0.15 }, // 반도 복숭아
   },
 
   mongol: {
@@ -421,7 +447,7 @@ export const BALANCE = {
     xiliang: { name: '서량의 바람', han: '西涼之風', kingdom: '군웅', members: ['jiaxu', 'zhangxiu', 'mateng'], every: 15, slow: 0.3, seconds: 3, mult: 0.4 },
   },
 
-  factions: ['황건적', '동탁군', '원소군', '남만', '오환', '몽고군', '병마용'] as const,
+  factions: ['황건적', '동탁군', '원소군', '남만', '오환', '몽고군', '병마용', '제천대성'] as const,
   factionCycle: 5, // rounds 1-60 cycle through the first five; 몽고군 only in 61-70
 };
 
@@ -514,7 +540,7 @@ export const LOOK = {
     strategist: 0x9a52d6,
   } as Record<Category, number>,
   tierRingColor: [0x9e9e9e, 0xe0e0e0, 0x6fd3ff, 0xffd34d, 0xff7a3d, 0xff3df0],
-  factionColor: [0xc9a227, 0x6b4a3a, 0x3a5a8c, 0x2f7d5b, 0x8c3a6a, 0x4a5a78, 0xa0703f], // 몽고군: deep blue-grey (gold trim on the sprites); 병마용: clay
+  factionColor: [0xc9a227, 0x6b4a3a, 0x3a5a8c, 0x2f7d5b, 0x8c3a6a, 0x4a5a78, 0xa0703f, 0xd9a03a], // 몽고군: deep blue-grey (gold trim on the sprites); 병마용: clay; 제천대성: gold
   // generals' special factions (GeneralDef.faction): badge color on the unit card
   generalFaction: { 위: '#3b5478', 촉: '#4b7552', 오: '#8e3a2f', 군웅: '#77746c', 조선: '#1f8f9f' } as Record<string, string>, // = src/game/kingdoms.ts
   // damage number color by counter index (same order as BALANCE.counter)

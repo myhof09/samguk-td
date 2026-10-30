@@ -281,6 +281,7 @@ export function unitTipHtml(s: SimState, u: Unit): string {
   );
 }
 
+const BOSS_PORTRAIT: Record<string, string> = { 손오공: 'boss_90' };
 const ENEMY_TIER_KO: Record<string, string> = { normal: '일반', rare: '희귀', elite: '정예', legend: '전설', boss: '보스' };
 
 /** Hover tooltip of an enemy or a boss: name, tier, category; HP, speed, castle damage; the category that beats it. */
@@ -288,7 +289,10 @@ export function enemyTipHtml(e: { tier: string; category: Category; faction: num
   const beat = CATEGORIES.find((c) => counterLine(c).good === e.category)!;
   const pct = Math.round((BALANCE.counter[1] - 1) * 100);
   const hpPct = Math.max(0, Math.min(1, e.hp / e.maxHp));
+  // a boss with an info-card portrait (손오공: src/assets/portraits/boss_90.webp)
+  const port = e.tier === 'boss' ? find(PORTRAITS, `${BOSS_PORTRAIT[name] ?? '-'}.webp`) : '';
   return (
+    (port ? `<img class="tipport" src="${port}" alt="">` : '') +
     `<div class="tiphead"><b class="tname etier-${e.tier}">${esc(name)}</b><span class="ttier etier-${e.tier}">${ENEMY_TIER_KO[e.tier] ?? ''}</span></div>` +
     `<div class="tiptags">${catSpan(e.category)}<span>${esc(BALANCE.factions[e.faction % BALANCE.factions.length])}</span></div>` +
     `<div class="tiphp"><span style="width:${(hpPct * 100).toFixed(1)}%"></span></div>` +

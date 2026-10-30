@@ -42,7 +42,8 @@ describe('music plan', () => {
     expect(upcoming(st(68), false)).toBe('genghis');
     expect(upcoming(st(70), false)).toBe('terracotta');
     expect(upcoming(st(78), false)).toBe('qinshihuang');
-    expect(upcoming(st(80), false)).toBe('');
+    expect(upcoming(st(80), false)).toBe('terracotta'); // 진시황 beaten: the 제천대성 rounds (81-89) come next
+    expect(upcoming(st(90), false)).toBe(''); // the last round
   });
 
   it('the start-screen player lists every track of the game, each in one category', async () => {
