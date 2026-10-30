@@ -73,7 +73,7 @@ const SIZES = [
     await (phone ? p.tap('#tgo') : p.click('#tgo'));
     await p.waitForSelector('#ohsolo');
     await (phone ? p.tap('#ohsolo') : p.click('#ohsolo'));
-    await p.waitForFunction(() => window.td && window.td.sim && document.querySelector('#game canvas'));
+    await p.waitForFunction(() => window.td && window.td.sim && document.querySelector('#game canvas') && typeof window.__playRects === 'function', null, { timeout: 30000 });
     await sleep(700);
     await p.evaluate(() => {
       const td = window.td;
