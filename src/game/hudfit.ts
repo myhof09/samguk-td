@@ -8,6 +8,8 @@
 //    and bottom of the far side, top of the near side); with no free spot a panel folds to a tab in the top strip,
 //    and the tab shows it on top until clicked again.
 
+import { PHONE_CAM, STAGE_WIDTH } from './res';
+
 export interface PlayRect {
   x: number;
   y: number;
@@ -15,7 +17,7 @@ export interface PlayRect {
   h: number;
 }
 
-export const STAGE_W = 1200;
+export const STAGE_W = 1200; // (phones in the onestore edition: wider, STAGE_WIDTH)
 export const STAGE_H = 720;
 const GAP = 4;
 
@@ -24,9 +26,7 @@ let playRects: () => PlayRect[] = () => [];
 export const setPlayRects = (f: () => PlayRect[]) => (playRects = f);
 /** The scene's input areas now (src/game/stage.ts: how far the phone side columns may reach over the map). */
 export const currentPlayRects = () => playRects();
-/** Phones: the side columns reach this far over the map's edges (stage px, src/game/stage.ts): panels keep clear. */
-let inset = 0;
-export const setHudInset = (n: number) => (inset = n);
+
 
 const overlaps = (a: PlayRect, b: PlayRect, pad = 1) => a.x + pad < b.x + b.w && a.x + a.w - pad > b.x && a.y + pad < b.y + b.h && a.y + a.h - pad > b.y;
 const rectOf = (el: HTMLElement): PlayRect => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
@@ -83,15 +83,16 @@ export function mountHudFit(
     card.style.width = '';
     card.classList.remove('nofit', 'short');
     if (!shown(card)) return;
+    if (PHONE_CAM) return; // (phones: the card lies over the board at the top, its CSS size; src/style.css html.phonecam)
     const unit = card.classList.contains('unitmode');
     const bottom = card.offsetTop + card.offsetHeight;
     const right = opt.far() === 'left'; // anchored at the right edge (2-player team B)
     const want = card.offsetWidth; // the CSS width of this mode
-    const edge = right ? STAGE_W - (card.offsetLeft + card.offsetWidth) : card.offsetLeft;
+    const edge = right ? STAGE_WIDTH - (card.offsetLeft + card.offsetWidth) : card.offsetLeft;
     // widest first; the width that leaves the most height wins when none fits the whole card
     let best = { w: want, h: -1 };
     for (const w of [want, 560, 512, 456, 400].filter((w) => w <= want)) {
-      const h = freeHeight(rects, right ? STAGE_W - edge - w : edge, w, bottom);
+      const h = freeHeight(rects, right ? STAGE_WIDTH - edge - w : edge, w, bottom);
       if (h > best.h + 8) best = { w, h };
       if (h >= card.scrollHeight) break;
     }
@@ -110,8 +111,8 @@ export function mountHudFit(
     if (shown(opt.card)) placed.push(rectOf(opt.card));
     // the tab strip: top of the far side, under the top bar
     const far = opt.far();
-    tabs.style.left = far === 'left' ? `${8 + inset}px` : '';
-    tabs.style.right = far === 'left' ? '' : `${8 + inset}px`;
+    tabs.style.left = far === 'left' ? '8px' : '';
+    tabs.style.right = far === 'left' ? '' : '8px';
     const top0 = Math.max(42, ...opt.fixed().filter(shown).filter((e) => e.offsetTop < 60).map((e) => e.offsetTop + e.offsetHeight + GAP));
     tabs.style.top = `${top0}px`;
     const tabsRect = () => rectOf(tabs);
@@ -137,7 +138,7 @@ export function mountHudFit(
       const h = el.offsetHeight;
       let spot: PlayRect | null = null;
       for (const st of stacks) {
-        const x = st.side === 'left' ? 8 + inset : STAGE_W - 8 - inset - w;
+        const x = st.side === 'left' ? 8 : STAGE_WIDTH - 8 - w;
         const y = st.top ? (st.at || tabsRect().y + tabsRect().h + GAP) : STAGE_H - st.at - h;
         const r = { x, y, w, h };
         if (y < 0 || y + h > STAGE_H) continue;
@@ -163,8 +164,8 @@ export function mountHudFit(
         if (peek === p) {
           // on top, under the tab strip (opened by hand: it may cover the map until closed)
           el.style.top = `${tabsRect().y + tabsRect().h + GAP}px`;
-          el.style.left = far === 'left' ? `${8 + inset}px` : 'auto';
-          el.style.right = far === 'left' ? 'auto' : `${8 + inset}px`;
+          el.style.left = far === 'left' ? '8px' : 'auto';
+          el.style.right = far === 'left' ? 'auto' : '8px';
           el.style.bottom = 'auto';
         }
       }

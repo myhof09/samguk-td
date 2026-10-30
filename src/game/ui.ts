@@ -305,7 +305,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     else client.send({ t: 'surrender', seat: client.seat });
   };
   // 4-player map: my zone / the whole map
-  const viewBtn = el('button', 'wbtn flowbtn', '전체 보기');
+  const viewBtn = el('button', 'wbtn flowbtn viewbtn4', '전체 보기');
   viewBtn.title = '내 구역 / 맵 전체';
   viewBtn.onclick = () => {
     client.view4All = !client.view4All;

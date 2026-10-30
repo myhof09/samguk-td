@@ -1,6 +1,6 @@
 // Phaser renderer + map input. Reads sim state, sends commands; never mutates the sim.
 
-import { RES, textRes } from './res';
+import { PHONE_CAM, RES, STAGE_WIDTH, textRes } from './res';
 import spriteMetrics from '../../art/sprites/metrics.json';
 import Phaser from 'phaser';
 import { CastleBar } from './castlebar';
@@ -430,13 +430,15 @@ export class GameScene extends Phaser.Scene {
     this.zoneKey = '';
     this.pan = null;
     this.cameras.main.setZoom(RES).centerOn(CANVAS_W / 2, CANVAS_H / 2).removeBounds(); // RES: src/game/res.ts
+    this.pcam.key = ''; // (phones: framePhone frames my camp again)
     // canvas text at the screen's resolution (the camera zooms by RES): every text gets resolution textRes() unless set
     const addText = this.add.text.bind(this.add);
     this.add.text = ((x: number, y: number, t: string | string[], st: Phaser.Types.GameObjects.Text.TextStyle = {}) =>
       addText(x, y, t, { resolution: textRes(), ...st })) as typeof this.add.text;
     const onRes = () => {
       this.cameras.main.setSize(this.scale.width, this.scale.height);
-      if (MODE4) this.camView = ''; // frameCamera fits it again
+      if (PHONE_CAM) this.pcam.key = ''; // framePhone fits it again
+      else if (MODE4) this.camView = ''; // frameCamera fits it again
       else this.cameras.main.setZoom(RES).centerOn(CANVAS_W / 2, CANVAS_H / 2);
     };
     onRes();
@@ -448,7 +450,8 @@ export class GameScene extends Phaser.Scene {
       : MODEVS
         ? new MapArtVs(this, { T, px, py, barY: BAR_Y, margin: MARGIN })
         : new MapArt(this, { T, px, py, barY: BAR_Y, margin: MARGIN });
-    if (MODE4) this.frameCamera();
+    if (PHONE_CAM) this.framePhone(0);
+    else if (MODE4) this.frameCamera();
     if (!this.art.draw()) this.drawShapes(); // no atlas: placeholder shapes
     this.drawBarracks();
     this.g = this.add.graphics();
@@ -462,7 +465,8 @@ export class GameScene extends Phaser.Scene {
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onDown(p));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onMove(p));
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.onUp(p));
-    this.input.on('gameout', () => this.cancelPress());
+    // the mouse left the canvas: no press. (Not a finger: a card opening under it reads as leaving, and the drag died)
+    this.input.on('gameout', () => !this.lastTouch && this.cancelPress());
     // 4-player map: the mouse wheel scrolls the view over the whole map (Shift + wheel: sideways; touchpads both ways)
     this.input.on('wheel', (p: Phaser.Input.Pointer, _o: unknown, dx: number, dy: number) => {
       if (!MODE4) return;
@@ -552,9 +556,9 @@ export class GameScene extends Phaser.Scene {
    */
   playRects(): { kind: 'cell' | 'slot' | 'shared' | 'road'; zone: number; i: number; x: number; y: number; w: number; h: number }[] {
     const cam = this.cameras.main;
-    const k = CANVAS_W / this.game.canvas.width; // backing store px -> stage px (the canvas fills the stage)
+    const k = STAGE_WIDTH / this.game.canvas.width; // backing store px -> stage px (the canvas fills the stage)
     const view = cam.worldView;
-    const r = { left: 0, top: 0, right: CANVAS_W, bottom: CANVAS_H };
+    const r = { left: 0, top: 0, right: STAGE_WIDTH, bottom: CANVAS_H };
     const out: ReturnType<GameScene['playRects']> = [];
     const add = (kind: (typeof out)[number]['kind'], zone: number, i: number, wx: number, wy: number) => {
       const x = r.left + (wx - view.x) * cam.zoom * k;
@@ -735,7 +739,8 @@ export class GameScene extends Phaser.Scene {
     const c = this.client;
     this.downOnMap = true;
     // 4-player map: a drag that does not start on one of my units pans the camera (players and spectators)
-    if (MODE4) this.pan = { x: p.x, y: p.y, sx: this.cameras.main.scrollX, sy: this.cameras.main.scrollY, on: false };
+    if (MODE4 || PHONE_CAM) this.pan = { x: p.x, y: p.y, sx: this.cameras.main.scrollX, sy: this.cameras.main.scrollY, on: false };
+    if (PHONE_CAM && this.pan) ((this.pan.sx = this.pcam.cx), (this.pan.sy = this.pcam.cy), (this.pcam.tx = null)); // (a finger stops the snap)
     const touch = this.isTouch(p);
     const mine = (q: Spot) => this.unitAtSpot(q)?.team === c.team;
     // (only off every slot / cell: an exact tap on an empty tile stays that tile - tap the general, then the tile)
@@ -785,7 +790,8 @@ export class GameScene extends Phaser.Scene {
       }
       if (pan.on) {
         const z = this.cameras.main.zoom;
-        this.scrollCam(pan.sx - (p.x - pan.x) / z, pan.sy - (p.y - pan.y) / z);
+        if (PHONE_CAM) this.phoneLook(pan.sx - (p.x - pan.x) / z, pan.sy - (p.y - pan.y) / z);
+        else this.scrollCam(pan.sx - (p.x - pan.x) / z, pan.sy - (p.y - pan.y) / z);
       }
       return;
     }
@@ -805,10 +811,12 @@ export class GameScene extends Phaser.Scene {
     // would deselect / move the selected general before the button's click (합성 on the card over the barracks)
     if (!this.downOnMap) return;
     this.downOnMap = false;
-    const panned = this.pan?.on;
+    const pan = this.pan;
+    const panned = pan?.on;
     this.pan = null;
     if (panned) {
       this.input.setDefaultCursor('default');
+      if (PHONE_CAM && pan) this.phoneSnap(pan.sx, pan.sy);
       return; // the end of a camera drag is not a click
     }
     if (p.rightButtonReleased()) return;
@@ -1158,7 +1166,7 @@ export class GameScene extends Phaser.Scene {
   /** World px -> stage px (the 1200x720 box the HUD and the DOM effects live in). */
   private toStage(wx: number, wy: number) {
     const cam = this.cameras.main;
-    const k = CANVAS_W / this.game.canvas.width;
+    const k = STAGE_WIDTH / this.game.canvas.width;
     return { x: (wx - cam.worldView.x) * cam.zoom * k, y: (wy - cam.worldView.y) * cam.zoom * k };
   }
 
@@ -1170,7 +1178,7 @@ export class GameScene extends Phaser.Scene {
   /** The weapon badge's size on the stage (stage px). */
   private badgeStagePx() {
     const cam = this.cameras.main;
-    return Math.min(BADGE, BADGE_MAX / this.stageScale) * cam.zoom * (CANVAS_W / this.game.canvas.width);
+    return Math.min(BADGE, BADGE_MAX / this.stageScale) * cam.zoom * (STAGE_WIDTH / this.game.canvas.width);
   }
 
   /** A skill name over 손오공 (bold, dark outline; positioned by drawEnemy, gone after 1.2 s). */
@@ -1567,8 +1575,108 @@ export class GameScene extends Phaser.Scene {
   }
   private pan: { x: number; y: number; sx: number; sy: number; on: boolean } | null = null; // camera drag (4-player map)
   private listening = false;
+
+  // ---- phones (onestore): the camera on my camp, edge to edge; a drag on empty ground looks at another camp
+  private pcam = { key: '', zoom: 1, cx: 0, cy: 0, tx: null as number | null, ty: 0, anchors: [] as { x: number; y: number }[], mine: 0 };
+
+  /** Each camp's frame (world px): its board with the roads around it and its barracks. */
+  private camps(): { x: number; y: number; w: number; h: number }[] {
+    return ZONES.map((z) => {
+      const ox = G.zoneOffsetX[z];
+      if (MODE4) {
+        const oy = G.zoneOffsetY?.[z] ?? 0;
+        const left = ox < G.corridorX;
+        const x0 = left ? ox - 1 : G.corridorX - 1;
+        const x1 = left ? G.corridorX + 2 : ox + G.gridW + 3;
+        return { x: px(x0), y: py(oy - 0.5), w: (x1 - x0) * T, h: barY(z) + T + 8 - py(oy - 0.5) };
+      }
+      const y0 = MY - 12; // the top road, where the enemies come
+      return { x: px(ox - 1), y: y0, w: (G.gridW + 2) * T, h: barY(z) + T + 16 - y0 };
+    });
+  }
+
+  /**
+   * The zoom by the screen's shape: my camp's height fills the screen (20:9, 19.5:9, 16:9: the top road, board and
+   * barracks; tablets 4:3 - 16:10: down to the castle too), at least my camp's width fits, and the view never leaves
+   * the map (no empty space). Each camp's view center (kept so the view stays on the map) is a snap point.
+   */
+  private framePhone(delta: number) {
+    const c = this.client;
+    const cam = this.cameras.main;
+    const sw = STAGE_WIDTH;
+    const sh = CANVAS_H;
+    const key = `${c.team}@${RES}@${sw}@${MODE4}@${MODEVS}`;
+    if (key !== this.pcam.key) {
+      this.pcam.key = key;
+      const camps = this.camps();
+      const mine = Math.max(0, Math.min(camps.length - 1, c.team));
+      const box = camps[mine];
+      const tablet = sw / sh < 1.6 && !MODE4;
+      const h = tablet ? WORLD_H - box.y : box.h;
+      let zoom = Math.min(sh / h, sw / box.w);
+      zoom = Math.max(zoom, sw / WORLD_W, sh / WORLD_H); // never past the map's edges
+      this.pcam.zoom = zoom;
+      const vw = sw / zoom;
+      const vh = sh / zoom;
+      const clampX = (x: number) => Math.max(vw / 2, Math.min(WORLD_W - vw / 2, x));
+      const clampY = (y: number) => Math.max(vh / 2, Math.min(WORLD_H - vh / 2, y));
+      this.pcam.anchors = camps.map((b) => ({ x: clampX(b.x + b.w / 2), y: clampY(tablet ? b.y + (WORLD_H - b.y) / 2 : b.y + b.h / 2) }));
+      this.pcam.mine = mine;
+      const a = this.pcam.anchors[mine];
+      this.pcam.cx = a.x;
+      this.pcam.cy = a.y;
+      this.pcam.tx = null;
+    }
+    // the snap after a drag: ease to the chosen camp
+    if (this.pcam.tx !== null && !this.pan?.on) {
+      const f = 1 - Math.exp(-delta / 90);
+      this.pcam.cx += (this.pcam.tx - this.pcam.cx) * f;
+      this.pcam.cy += (this.pcam.ty - this.pcam.cy) * f;
+      if (Math.abs(this.pcam.tx - this.pcam.cx) < 0.5 && Math.abs(this.pcam.ty - this.pcam.cy) < 0.5) {
+        this.pcam.cx = this.pcam.tx;
+        this.pcam.cy = this.pcam.ty;
+        this.pcam.tx = null;
+      }
+    }
+    cam.setZoom(this.pcam.zoom * RES);
+    cam.centerOn(this.pcam.cx, this.pcam.cy);
+  }
+
+  /** Look at (x, y) during a drag, kept on the map. */
+  private phoneLook(x: number, y: number) {
+    const vw = STAGE_WIDTH / this.pcam.zoom;
+    const vh = CANVAS_H / this.pcam.zoom;
+    this.pcam.cx = Math.max(vw / 2, Math.min(WORLD_W - vw / 2, x));
+    this.pcam.cy = Math.max(vh / 2, Math.min(WORLD_H - vh / 2, y));
+    this.cameras.main.centerOn(this.pcam.cx, this.pcam.cy);
+  }
+
+  /** After a drag from (sx, sy): ease to the nearest camp; the camps the drag left pull less (a drag ~40% of the way
+   *  over is enough to go there, both ways). */
+  private phoneSnap(sx: number, sy: number) {
+    const { cx, cy, anchors } = this.pcam;
+    const near = (x: number, y: number) => anchors.reduce((b, a, i) => (Math.hypot(a.x - x, a.y - y) < Math.hypot(anchors[b].x - x, anchors[b].y - y) ? i : b), 0);
+    const from = near(sx, sy);
+    let best = from;
+    let bd = Infinity;
+    anchors.forEach((a, i) => {
+      const d = Math.hypot(a.x - cx, a.y - cy) * (i === from ? 1 : 0.6);
+      if (d < bd) ((bd = d), (best = i));
+    });
+    this.pcam.tx = anchors[best].x;
+    this.pcam.ty = anchors[best].y;
+  }
+
   frameCamera() {
-    if (!MODE4) return;
+    if (!MODE4) {
+      // (back from the phone camera, e.g. a phone turned upright: the plain 2-player view)
+      if (this.pcam.key) {
+        this.pcam.key = '';
+        this.cameras.main.setZoom(RES).centerOn(CANVAS_W / 2, CANVAS_H / 2);
+      }
+      return;
+    }
+    if (this.pcam.key) ((this.pcam.key = ''), (this.camView = ''));
     const c = this.client;
     const key = `${c.view4All ? 'all' : c.team}@${RES}`;
     if (key === this.camView) return;
@@ -1602,7 +1710,8 @@ export class GameScene extends Phaser.Scene {
       this.scene.restart();
       return;
     }
-    this.frameCamera();
+    if (PHONE_CAM) this.framePhone(delta);
+    else this.frameCamera();
     this.alpha = this.client.alpha();
     this.art.update(this.time.now, this.client.sim.castleHp, this.client.sim.faction);
     if (this.art instanceof MapArtVs) {
@@ -1631,7 +1740,7 @@ export class GameScene extends Phaser.Scene {
   private stageScale = 1; // screen px per stage px (the whole stage is scaled to the window)
   private render() {
     const c = this.client;
-    this.stageScale = this.game.canvas.getBoundingClientRect().width / CANVAS_W || 1;
+    this.stageScale = this.game.canvas.getBoundingClientRect().width / STAGE_WIDTH || 1;
     const s = c.sim;
     const g = this.g;
     const now = this.time.now;

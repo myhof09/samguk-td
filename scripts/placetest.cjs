@@ -51,7 +51,7 @@ const SIZES = [
     const rects = () =>
       p.evaluate(() => {
         const c = document.querySelector('#game canvas').getBoundingClientRect();
-        const k = c.width / 1200;
+        const k = c.width / (parseFloat(document.querySelector('#game canvas').style.width) || 1200); // (phones: the stage is as wide as the screen)
         return window.__playRects().map((r) => ({ ...r, cx: c.left + (r.x + r.w / 2) * k, cy: c.top + (r.y + r.h / 2) * k, ph: r.h * k }));
       });
     const at = (rs, kind, i) => {
