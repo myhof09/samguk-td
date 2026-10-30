@@ -12,13 +12,13 @@ import { prefs, savePrefs } from './prefs';
 import { showRecordBook } from './records-ui';
 import { showCodex } from './codex';
 import { ACCOUNTS, NICK_RE } from '../net/accounts';
+import { uiArtUrl } from './uiart';
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 // The user's GPT title art (art/ref/gpt-ui/): title_bg.png, logo.png, icon_<ranking|codex|howto|settings|credits|patch>.png,
 // each used as soon as the file exists; until then the stone background, the text logo and the drawn icons below.
-const UI_ART = import.meta.glob('../../art/ref/gpt-ui/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const uiArt = (file: string) => Object.entries(UI_ART).find(([p]) => p.endsWith(`/${file}`))?.[1];
+const uiArt = uiArtUrl;
 // simple gold line icons (24 x 24) for the bottom row
 const SVG = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const ICONS: Record<string, string> = {

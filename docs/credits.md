@@ -199,3 +199,9 @@ before the KCC font arrived, is no longer used.
 |---|---|---|
 | 53 weapon icons (`src/assets/weapons/<id>.png`) and their badges | GPT image generation by 매드라이프, contributed via the GitHub repo myhof09/lc-madlife (`results/`), allowed for use in this game; the originals are kept in `art/ref/gpt-weapons/<장수명>.png` (1024 px) | trimmed and centered by `art/weapons/cut_weapons.py`, no redraw. The badge (`weaponBadge`) adds a bold outline and a gold frame; a long thin weapon's badge shows its head end. A general without a file falls back to a placeholder drawn in code |
 | awakening moment, weapon spirits, trails, gold glow (`src/game/weaponfx.ts`) | drawn in code (Phaser graphics; the spirit is the weapon icon tinted gold) | |
+
+## Title screen and menu art (2026-10-30)
+
+| Art | Made from | Notes |
+|---|---|---|
+| Title background, logo (삼국지 (三國志) 랜덤 타워 디펜스), the six title icons (랭킹, 장수 도감, 게임 방법, 설정, 크레딧, 패치 내역; 설정 / 도움말 also in the in-game menu) | GPT image generation by 매드라이프, allowed for use in this game; originals in `art/ref/gpt-ui/` | light WebP copies by `art/ui/build_gpt_ui.py` (scaled only, no redraw) in `src/assets/ui/gpt/` |
