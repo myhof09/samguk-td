@@ -49,7 +49,7 @@ import {
 } from '../sim';
 import { NET, SEAT_NAMES } from '../net/protocol';
 import { uiArtUrl } from './uiart';
-import { mountHudKit } from './hudkit';
+import { kitUrl, mountHudKit } from './hudkit';
 import { TEAM_NAME, teamCls, teamLabel } from './teams';
 import { flagHtml, kingdomColor } from './kingdoms';
 import { mountStorage } from './storage-ui';
@@ -227,10 +227,16 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     exit: '<path d="M14 4h5v16h-5"/><path d="M10 8l-4 4 4 4M6 12h10"/>',
     flag: '<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>',
   };
-  const MENU_ART: Record<string, string> = { gear: 'icon_settings.png', help: 'icon_howto.png' }; // the GPT icons, when present
+  // the GPT icons, when present: the title set's (설정, 도움말), the HUD kit's (전체 화면, 나가기)
+  const MENU_ART: Record<string, () => string | undefined> = {
+    gear: () => uiArtUrl('icon_settings.png'),
+    help: () => uiArtUrl('icon_howto.png'),
+    full: () => kitUrl('icon_fullscreen'),
+    exit: () => kitUrl('icon_exit'),
+  };
   const menuItem = (icon: string, label: string, cls = '') => {
     const b = el('button', `wbtn ${cls}`);
-    const art = MENU_ART[icon] && uiArtUrl(MENU_ART[icon]);
+    const art = MENU_ART[icon]?.();
     if (art) {
       b.innerHTML = `<i class="art"><img src="${art}" alt=""></i><span>${label}</span>`;
       return b;

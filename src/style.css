@@ -3487,12 +3487,13 @@ html.tight #hud .hmenu .wbtn i { width: 26px; height: 26px; }
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
   image-rendering: auto;
 }
+/* (9-slice values for the trimmed, halved copies of art/ui/build_gpt_ui.py: panel 462 x 452, corners ~105 px) */
 html.kit-panel_frame #hud .wood,
 html.kit-panel_frame #hud .mergepop {
-  background: var(--hud-lacquer);
-  background-clip: padding-box;
-  border-image: var(--kit-panel_frame) 34 fill / 12px / 2px stretch;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  background: none;
+  border: 1px solid transparent;
+  border-image: var(--kit-panel_frame) 105 fill / 14px / 3px stretch;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 }
 /* ---- the info card: the card frame, light text (it was dark ink on parchment) */
 #hud .infocard,
@@ -3507,14 +3508,24 @@ html.kit-panel_frame #hud .mergepop {
   background: linear-gradient(90deg, #8e1a12 0 7px, #e0b25e 7px 8px, transparent 8px), var(--hud-corners), linear-gradient(180deg, rgba(42, 31, 23, 0.95), rgba(18, 13, 9, 0.96));
   color: var(--hud-cream);
 }
-html.kit-card_frame #hud .infocard {
-  background: linear-gradient(180deg, rgba(42, 31, 23, 0.95), rgba(18, 13, 9, 0.96));
-  background-clip: padding-box;
-  border-image: var(--kit-card_frame) 40 fill / 14px / 2px stretch;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+html.kit-card_frame #hud .infocard,
+html.kit-card_frame #hud .infocard:not(.unitmode) {
+  background: none;
+  border: 1px solid transparent;
+  border-image: var(--kit-card_frame) 85 fill / 16px / 3px stretch;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
 }
+html.kit-card_frame #hud .infocard:not(.unitmode) { background: linear-gradient(90deg, #8e1a12 0 7px, #e0b25e 7px 8px, transparent 8px); }
 #hud .infocard .uportrait { border-radius: 4px; box-shadow: 0 0 0 1px #e8c46a, 0 0 0 3px #1a120c, 0 0 0 4px rgba(214, 176, 96, 0.55); }
-html.kit-portrait_frame #hud .infocard .uportrait { box-shadow: none; border: 2px solid transparent; border-image: var(--kit-portrait_frame) 30 fill / 10px / 4px stretch; }
+/* the portrait frame: the whole ornate square laid over the portrait (its mid-edge diamonds would smear in a 9-slice) */
+html.kit-portrait_frame #hud .infocard .uportrait { position: relative; box-shadow: none; overflow: visible; }
+html.kit-portrait_frame #hud .infocard .uportrait::after {
+  content: '';
+  position: absolute;
+  inset: -9%;
+  pointer-events: none;
+  background: var(--kit-portrait_frame) center / 100% 100% no-repeat;
+}
 #hud .infocard.hanji :is(.dim, .uchip, .uteam, .usyn, .unote) { color: var(--hud-dim); }
 #hud .infocard.hanji .uskill small { color: var(--hud-dim); }
 #hud .infocard.hanji .good { color: #9be39f; }
@@ -3591,19 +3602,19 @@ html.kit-btn_normal #hud .wbtn:not(.draw):not(:disabled):not(.on),
 html.kit-btn_normal #hud .wbtn.mergebtn:not(:disabled) {
   background: none;
   border: 1px solid transparent;
-  border-image: var(--kit-btn_normal) 0 32 fill / 0 12px stretch;
+  border-image: var(--kit-btn_normal) 0 45 fill / 0 15px stretch; /* (394 x 78, decorative ends ~45 px) */
   box-shadow: none;
 }
 html.kit-btn_primary #hud .wbtn.draw:not(.mergebtn):not(:disabled) {
   background: none;
   border: 2px solid transparent;
-  border-image: var(--kit-btn_primary) 0 40 fill / 0 16px stretch;
+  border-image: var(--kit-btn_primary) 0 45 fill / 0 16px stretch;
   box-shadow: none;
 }
 html.kit-btn_disabled #hud .wbtn:disabled {
   background: none;
   border: 1px solid transparent;
-  border-image: var(--kit-btn_disabled) 0 32 fill / 0 12px stretch;
+  border-image: var(--kit-btn_disabled) 0 45 fill / 0 15px stretch;
   box-shadow: none;
 }
 /* ---- kit icons in front (only when that icon file exists; the old drawn icon of the same button then hides) */
@@ -3673,3 +3684,7 @@ html.kit-icon_damage #hud .meter .mhead::before { background-image: var(--kit-ic
 #hud .mybar .stats b,
 #hud .topbar .chip b { font-weight: 800; color: #fff4dc; }
 #hud .otherbox { color: var(--hud-cream); }
+/* kit icons in the two-line 강화 buttons: pinned at the left, the text beside it (not pushed onto its own line) */
+html.kit-icon_upgrade #hud .mybar .up[data-kit] { position: relative; padding-left: 30px; }
+html.kit-icon_upgrade #hud .mybar .up[data-kit]::before { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); margin: 0; width: 15px; height: 15px; }
+html.kit-btn_primary #hud .wbtn.draw:not(.mergebtn) { padding-left: 18px; padding-right: 18px; }

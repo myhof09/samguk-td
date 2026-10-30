@@ -1,0 +1,271 @@
+{
+  "prompt_file": "ingame-prompts.md",
+  "references": [
+    "ui/mockup_title.png",
+    "results/ui/icon_settings.png"
+  ],
+  "generator": "Built-in image_gen",
+  "postprocessing": "Proportional resizing with transparent canvas padding to exact requested dimensions.",
+  "assets": [
+    {
+      "file": "btn_normal.png",
+      "width": 1024,
+      "height": 320,
+      "mode": "RGBA",
+      "content_bounds": [
+        115,
+        8,
+        909,
+        305
+      ],
+      "sha256": "50e3a5abc0646b9b1b18cc1b77857da9cf27391a32518ff8fe747accdd0b9d7f"
+    },
+    {
+      "file": "panel_frame.png",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGBA",
+      "content_bounds": [
+        0,
+        16,
+        985,
+        1024
+      ],
+      "sha256": "ecac5e8ba448c74ad46ed12bd0d7f81b578f825a6eb279aed6b5dff3de2794c7"
+    },
+    {
+      "file": "card_frame.png",
+      "width": 1024,
+      "height": 640,
+      "mode": "RGBA",
+      "content_bounds": [
+        0,
+        52,
+        1023,
+        574
+      ],
+      "sha256": "2efc55c1131483d0f3d46990e7d28e3fd3a6dd67be8cf2736156f2fdc63ce783"
+    },
+    {
+      "file": "btn_primary.png",
+      "width": 1024,
+      "height": 320,
+      "mode": "RGBA",
+      "content_bounds": [
+        112,
+        8,
+        912,
+        307
+      ],
+      "sha256": "d2e18fc8864873826970cdba4e4016e503a71ae9e7a9c6a1e555319093233d49"
+    },
+    {
+      "file": "btn_disabled.png",
+      "width": 1024,
+      "height": 320,
+      "mode": "RGBA",
+      "content_bounds": [
+        115,
+        3,
+        909,
+        297
+      ],
+      "sha256": "430c1a3e1e5edd0f9b63c2fdea2e8cff32d1880ed17bcb87b3fb4b1566212494"
+    },
+    {
+      "file": "portrait_frame.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "content_bounds": [
+        20,
+        26,
+        501,
+        509
+      ],
+      "sha256": "a927345bd178fd6622d983971e84154148a7c1dec4d472b699f2a9f6a505a01e"
+    },
+    {
+      "file": "icon_draw.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "content_bounds": [
+        0,
+        16,
+        477,
+        487
+      ],
+      "sha256": "4212ee8eb329fc26f470d8a77ba7b0b153ae284d745351ec40805d23c465459d"
+    },
+    {
+      "file": "icon_merge.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "content_bounds": [
+        25,
+        13,
+        487,
+        502
+      ],
+      "sha256": "eb04a507f3d97848ab4d6acacc323cb05f8935e5e3a20a42709be4bf1b24a6d7"
+    },
+    {
+      "file": "icon_upgrade.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "content_bounds": [
+        31,
+        17,
+        494,
+        507
+      ],
+      "sha256": "c11ca7646d5ce0cc0e47bbcf46ebdd6e92dfc7c87d8ec702e02d96509d0cae53"
+    },
+    {
+      "file": "icon_lock.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "content_bounds": [
+        25,
+        21,
+        486,
+        504
+      ],
+      "sha256": "3c5700067cbae5b15f2ec5ff5c78906e7ceb4be1c97da7a926b0af77b7f0cb66"
+    },
+    {
+      "file": "icon_sell.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "content_bounds": [
+        11,
+        2,
+        504,
+        488
+      ],
+      "sha256": "796ca29d20db66297a743788d1101b40c534e27908e5b8ef89605ae39b641084"
+    },
+    {
+      "file": "icon_barracks.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "content_bounds": [
+        10,
+        16,
+        502,
+        512
+      ],
+      "sha256": "48691f470267cdf727528b128590047671af14e317eba7fcba6387e41297fe16"
+    },
+    {
+      "file": "icon_coin.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "content_bounds": [
+        20,
+        20,
+        504,
+        504
+      ],
+      "sha256": "e1de7e969c3c66509ec9b2e75f9ff5e2ef4849603a22e42e2a3a72d73acb06c9"
+    },
+    {
+      "file": "icon_castle.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "content_bounds": [
+        0,
+        21,
+        502,
+        505
+      ],
+      "sha256": "93bc2555021fd8f1a7ab4ec17172f4d5611a6457b83f9b9432e6a98ce14e8701"
+    },
+    {
+      "file": "icon_kill.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "content_bounds": [
+        0,
+        31,
+        500,
+        501
+      ],
+      "sha256": "4b97b01735915945416bca811aed32b0cad1ac5b342c0d6d77179115024d9d48"
+    },
+    {
+      "file": "icon_damage.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "content_bounds": [
+        13,
+        9,
+        499,
+        492
+      ],
+      "sha256": "ab6fe17eb9dbf33602aefaa2b23e3abd540fdc8dfb1ddb5a646b9d786a45fd6f"
+    },
+    {
+      "file": "icon_wave.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "content_bounds": [
+        9,
+        4,
+        501,
+        507
+      ],
+      "sha256": "2b4fc71f2abae77d66134c5ee76dc9a8610e5644254db2e094139bae8094229f"
+    },
+    {
+      "file": "icon_menu.png",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "content_bounds": [
+        25,
+        28,
+        484,
+        495
+      ],
+      "sha256": "c096b3d7749fe4b381439631ae3d70804fe786174e2a7e68326e525d2093e6e9"
+    }
+  ],
+  "nine_slice": {
+    "panel_frame.png": {
+      "border_pixels": {
+        "left": 280,
+        "top": 280,
+        "right": 280,
+        "bottom": 280
+      },
+      "preview_checked_at": [
+        1600,
+        900
+      ]
+    },
+    "card_frame.png": {
+      "border_pixels": {
+        "left": 224,
+        "top": 224,
+        "right": 224,
+        "bottom": 224
+      },
+      "preview_checked_at": [
+        1600,
+        800
+      ]
+    }
+  }
+}

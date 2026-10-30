@@ -1,7 +1,7 @@
 # The user's GPT UI art -> light WebP copies for the game, kept as drawn (scaled only):
 #   art/ref/gpt-ui/  (title_bg, logo, icon_*)  -> src/assets/ui/gpt/   background 1920 px wide, logo 1200 px, icons 160 px
-#   art/ref/gpt-ui2/ (the HUD kit: frames, buttons, icon_*) -> src/assets/ui/gpt2/   frames / buttons at full size
-#                    (9-slice: no resampling of the corners), icons 96 px
+#   art/ref/gpt-ui2/ (the HUD kit: frames, buttons, icon_*) -> src/assets/ui/gpt2/   frames / buttons trimmed to their
+#                    pixels and halved (the 9-slice values in src/style.css "HUD kit" are for these), icons 96 px
 # The game uses these copies, or the raw PNGs when a copy is missing (src/game/uiart.ts, src/game/hudkit.ts).
 #   python art/ui/build_gpt_ui.py
 from pathlib import Path
@@ -24,9 +24,13 @@ for src, out, sizes, icon in SETS:
             jobs.append((p, out, w))
 for p, OUT, w in jobs:
     im = Image.open(p)
+    if OUT.name == 'gpt2' and not p.stem.startswith('icon_'):
+        im = im.convert('RGBA')
+        im = im.crop(im.getchannel('A').point(lambda a: 255 if a > 30 else 0).getbbox())
+        im = im.resize((round(im.width / 2), round(im.height / 2)), Image.LANCZOS)
+        w = im.width
     if im.width > w:
         im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
     out = OUT / f'{p.stem}.webp'
-    lossless = OUT.name == 'gpt2' and not p.stem.startswith('icon_')  # (frame edges stay exact for the 9-slice)
-    im.save(out, 'WEBP', quality=88 if p.stem == 'title_bg' else 92, method=6, lossless=lossless)
+    im.save(out, 'WEBP', quality=88 if p.stem == 'title_bg' else 92, method=6)
     print(f'{out.name}: {im.size}, {out.stat().st_size // 1024} KB')
