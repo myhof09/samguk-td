@@ -226,4 +226,4 @@ before the KCC font arrived, is no longer used.
 
 | Art | Made from | Notes |
 |---|---|---|
-| Panel frame, card frame, portrait frame, buttons (primary / normal / disabled) and 12 HUD icons (뽑기, 합성, 강화, 잠금, 판매, 병영, 금, 성, 처치, 피해량, 웨이브, 메뉴) | GPT image generation by 매드라이프, allowed for use in this game; originals in `art/ref/gpt-ui2/` | `art/ui/build_gpt_ui.py`: frames and buttons trimmed and halved, icons 96 px, WebP (`src/assets/ui/gpt2/`), no redraw; used as 9-slice border-images and button icons (`src/game/hudkit.ts`, `src/style.css` "HUD kit") |
+| Panel frame, card frame, portrait frame, buttons (primary / normal / disabled) and 14 HUD icons (뽑기, 합성, 강화, 잠금, 판매, 병영, 금, 성, 처치, 피해량, 웨이브, 메뉴, 전체 화면, 나가기) | GPT image generation by 매드라이프, allowed for use in this game; originals in `art/ref/gpt-ui2/` | `art/ui/build_gpt_ui.py`: frames and buttons trimmed and halved, icons 96 px, WebP (`src/assets/ui/gpt2/`), no redraw; used as 9-slice border-images and button icons (`src/game/hudkit.ts`, `src/style.css` "HUD kit") |
