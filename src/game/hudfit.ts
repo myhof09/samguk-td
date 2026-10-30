@@ -71,7 +71,7 @@ export function mountHudFit(
     tabBtn.set(p, b);
   }
 
-  /** The info card: as tall and wide as the free room above my bar allows. */
+  /** The info card: as tall and wide as the free room above my bar allows (cardFit). */
   function fitCard(rects: PlayRect[]) {
     const card = opt.card;
     card.style.maxHeight = card.style.height = '';
@@ -91,11 +91,11 @@ export function mountHudFit(
       if (h >= card.scrollHeight) break;
     }
     if (best.w !== want) card.style.width = `${best.w}px`;
-    card.style.maxHeight = `${Math.max(0, best.h)}px`;
-    // the unit card: a fixed height, its text scrolls (the buttons stay in view)
-    if (unit && card.scrollHeight > best.h) card.style.height = `${Math.max(0, best.h)}px`;
-    card.classList.toggle('short', unit && best.h < 200);
-    if (best.h < 40) card.classList.add('nofit'); // folds to its tab (style.css)
+    const fit = cardFit(unit, best.h, card.scrollHeight);
+    card.style.maxHeight = `${fit.maxHeight}px`;
+    if (fit.height !== null) card.style.height = `${fit.height}px`;
+    card.classList.toggle('short', fit.short);
+    if (fit.fold) card.classList.add('nofit'); // folds to its tab (style.css)
   }
 
   function run() {
@@ -168,4 +168,18 @@ export function mountHudFit(
   }
 
   return { run, tabs };
+}
+
+/** A unit card opened on purpose is never folded or squeezed below this (its text scrolls; it may then overlap a
+ *  side panel rather than show an empty strip). */
+export const UNIT_CARD_MIN = 156;
+
+/**
+ * The info card's size for `free` px of room above my bar: the wave card folds to its tab when there is under 40 px;
+ * a unit card keeps at least UNIT_CARD_MIN (a fixed height, its text scrolling, when its content is taller).
+ */
+export function cardFit(unit: boolean, free: number, content: number): { maxHeight: number; height: number | null; short: boolean; fold: boolean } {
+  if (!unit) return { maxHeight: Math.max(0, free), height: null, short: false, fold: free < 40 };
+  const h = Math.max(UNIT_CARD_MIN, free);
+  return { maxHeight: h, height: content > h ? h : null, short: h < 200, fold: false };
 }

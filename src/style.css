@@ -3688,3 +3688,8 @@ html.kit-icon_damage #hud .meter .mhead::before { background-image: var(--kit-ic
 html.kit-icon_upgrade #hud .mybar .up[data-kit] { position: relative; padding-left: 30px; }
 html.kit-icon_upgrade #hud .mybar .up[data-kit]::before { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); margin: 0; width: 15px; height: 15px; }
 html.kit-btn_primary #hud .wbtn.draw:not(.mergebtn) { padding-left: 18px; padding-right: 18px; }
+
+/* the card frame's ornate corners stay off the content (the frame is drawn behind it; the padding keeps it clear) */
+html.kit-card_frame #hud .infocard { padding: 10px 12px; }
+html.kit-card_frame #hud .infocard:not(.unitmode) { padding-left: 20px; }
+html.kit-card_frame #hud .infocard.nofit { padding: 4px 10px 4px 20px; }
