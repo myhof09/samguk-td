@@ -434,8 +434,9 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     return b;
   };
   const setAct = (b: HTMLButtonElement, label: string) => {
-    const html = `${b.dataset.icon}<span>${label}</span><kbd>${b.dataset.key}</kbd>`;
-    if (b.innerHTML !== html) b.innerHTML = html;
+    // (setHtml compares with the last string written: the browser re-serializes the icon's SVG, so comparing with
+    // innerHTML never matched and the button was rebuilt every update, eating any click held longer than ~0.1 s)
+    setHtml(b, `${b.dataset.icon}<span>${label}</span><kbd>${b.dataset.key}</kbd>`);
   };
   const mergeBtn = kit(actBtn(ICON.merge, 'M'), 'merge');
   const keepBtn = kit(actBtn(ICON.lock, 'L'), 'lock');
@@ -1023,7 +1024,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const drawing = client.pendingCmds.some((p) => p.cmd.t === 'draw');
     draw.classList.toggle('pending', drawing);
     const drawHtml = drawing ? `뽑는 중… <kbd>D</kbd>` : `뽑기 <small>${BALANCE.draw.cost}원</small><kbd>D</kbd>`;
-    if (draw.innerHTML !== drawHtml) draw.innerHTML = drawHtml;
+    setHtml(draw, drawHtml);
     draw.disabled = T.coins < BALANCE.draw.cost || barN >= BALANCE.team.barracksSlots;
     // 합성 button: total sets (badge hidden at 0); pop-up rows per tier with sets (never ancient)
     const groups = spectating ? new Map<number, unknown[][]>() : mergeSets(s, team);
@@ -1182,7 +1183,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       };
       names = s.teams.map((_, t) => `<span class="${teamCls(t)}">${SEAT_NAMES[t + 1]}: ${who(t + 1)}</span>`).join('<i>·</i>');
     }
-    if (namebar.innerHTML !== names) namebar.innerHTML = names;
+    setHtml(namebar, names);
     namebar.style.display = names ? '' : 'none';
 
     // banner over the board: AFK warning (player)
