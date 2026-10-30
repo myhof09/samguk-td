@@ -257,17 +257,18 @@ export function weaponIcon(id: string): HTMLCanvasElement {
   const a = BY_ID.get(id)!;
   cv = document.createElement('canvas');
   cv.width = cv.height = ICON_PX;
-  drawPlaceholder(cv.getContext('2d')!, a);
   icons.set(id, cv);
   const url = artUrl(id);
-  if (url) {
+  if (!url) drawPlaceholder(cv.getContext('2d')!, a); // (the real art: blank for the moment it takes to load)
+  else {
     const im = new Image();
     im.onload = () => {
       const c = cv!.getContext('2d')!;
       c.clearRect(0, 0, ICON_PX, ICON_PX);
       const k = Math.min(ICON_PX / im.width, ICON_PX / im.height);
       c.drawImage(im, (ICON_PX - im.width * k) / 2, (ICON_PX - im.height * k) / 2, im.width * k, im.height * k);
-      badges.delete(id);
+      const b = badges.get(id);
+      if (b) drawBadge(id, b); // (the same canvas: textures made from it refresh)
       urls.delete(id);
       for (const fn of listeners) fn();
     };
@@ -276,15 +277,49 @@ export function weaponIcon(id: string): HTMLCanvasElement {
   return cv;
 }
 
+const HEAD_CROP = 0.58; // the top-right share of a thin weapon's icon that its badge shows
+
+/** A long thin weapon (less than THIN of its opaque bounding box filled): which end is its head ('tr' top right /
+ *  'bl' bottom left: the corner with more of the weapon); null for a compact one. */
+const THIN = 0.3;
+function thinWeapon(icon: HTMLCanvasElement): 'tr' | 'bl' | null {
+  const d = icon.getContext('2d')!.getImageData(0, 0, ICON_PX, ICON_PX).data;
+  const c = ICON_PX * HEAD_CROP;
+  let tr = 0;
+  let bl = 0;
+  let n = 0;
+  let x0 = ICON_PX, y0 = ICON_PX, x1 = -1, y1 = -1;
+  for (let y = 0; y < ICON_PX; y++)
+    for (let x = 0; x < ICON_PX; x++)
+      if (d[(y * ICON_PX + x) * 4 + 3] > 40) {
+        n++;
+        if (x >= ICON_PX - c && y < c) tr++;
+        if (x < c && y >= ICON_PX - c) bl++;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+  if (x1 < 0 || n / ((x1 - x0 + 1) * (y1 - y0 + 1)) >= THIN) return null;
+  return bl > tr * 1.15 ? 'bl' : 'tr';
+}
+
 /** The badge: the icon (diagonal: the GPT art is drawn so, the placeholder too) with a bold dark outline, in a round gold
  *  frame (48 px). */
 export function weaponBadge(id: string): HTMLCanvasElement {
   let cv = badges.get(id);
   if (cv) return cv;
-  const icon = weaponIcon(id);
   cv = document.createElement('canvas');
   cv.width = cv.height = BADGE_PX;
+  badges.set(id, cv);
+  drawBadge(id, cv);
+  return cv;
+}
+
+function drawBadge(id: string, cv: HTMLCanvasElement) {
+  const icon = weaponIcon(id);
   const c = cv.getContext('2d')!;
+  c.clearRect(0, 0, BADGE_PX, BADGE_PX);
   const m = BADGE_PX / 2;
   // gold frame
   c.fillStyle = '#3a2408';
@@ -303,12 +338,19 @@ export function weaponBadge(id: string): HTMLCanvasElement {
   c.beginPath();
   c.arc(m, m, m - 7, 0, Math.PI * 2);
   c.fill();
-  const size = BADGE_PX * 0.86;
+  const size = BADGE_PX * 0.92;
   const tmp = document.createElement('canvas');
   tmp.width = tmp.height = BADGE_PX;
   const t = tmp.getContext('2d')!;
   t.translate(m, m);
-  t.drawImage(icon, -size / 2, -size / 2, size, size);
+  // a long thin weapon (polearm, sword, bow: little of its box is filled) would be a hairline at badge size: the badge
+  // shows its head end (the art runs diagonally; the head: the heavier of the top-right and bottom-left corners);
+  // compact ones (fans, mace, scroll) whole
+  const end = thinWeapon(icon);
+  const head = end ? HEAD_CROP : 1;
+  const sx = end === 'bl' ? 0 : ICON_PX * (1 - head);
+  const sy = end === 'bl' ? ICON_PX * (1 - head) : 0;
+  t.drawImage(icon, sx, sy, ICON_PX * head, ICON_PX * head, -size / 2, -size / 2, size, size);
   // bold outline: the silhouette in dark, drawn around in 8 directions, then the icon on top
   const sil = document.createElement('canvas');
   sil.width = sil.height = BADGE_PX;
@@ -324,8 +366,6 @@ export function weaponBadge(id: string): HTMLCanvasElement {
   for (let i = 0; i < 8; i++) c.drawImage(sil, Math.round(Math.cos((i * Math.PI) / 4) * 2), Math.round(Math.sin((i * Math.PI) / 4) * 2));
   c.drawImage(tmp, 0, 0);
   c.restore();
-  badges.set(id, cv);
-  return cv;
 }
 
 /** Data URL of the icon (HTML cards). */

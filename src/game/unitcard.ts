@@ -249,11 +249,11 @@ export function unitCardHtml(s: SimState, u: Unit, opt: { mergeable: number; loc
     (isCenterCell(u.cell) ? `<span class="cat-strategist">중앙: 통로만 공격${opt.locked ? ` · 고정 ${opt.lockLeft}초` : ''}</span>` : '') +
     `</div>` +
     (sk ? `<div class="uskill"><div class="uskhead"><b>${esc(sk.name)}</b>${sk.when ? ` <small>${esc(sk.when)}</small>` : ''}</div><p>${esc(sk.desc)}</p>${pc ? `<p class="pcrit" title="${esc(procCritLine(s, u, false))}">${pc}</p>` : ''}</div>` : '') +
-    weaponRow(s, u, d) +
     synergyRow(s, u, d) +
     eventRow(s, u, d) +
     buffRows(s, u) +
-    `</div></div>`
+    `</div></div>` +
+    weaponRow(s, u, d)
   );
 }
 

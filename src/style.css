@@ -3217,7 +3217,7 @@ html.tight #hud .infocard.unitmode.short .uportrait { width: 56px; height: 56px;
 /* 무기 각성: the weapon slot on the info card, the codex's weapon section */
 .uweapon { display: flex; gap: 8px; align-items: flex-start; margin-top: 6px; padding: 6px; border-radius: 6px; background: rgba(40, 28, 10, 0.35); border: 1px solid rgba(200, 160, 80, 0.35); }
 .uweapon.woke { border-color: #e8b830; box-shadow: 0 0 8px rgba(232, 184, 48, 0.45) inset; }
-.uwicon { width: 56px; height: 56px; flex: none; filter: grayscale(0.65) brightness(0.8); }
+.uwicon { width: 64px; height: 64px; flex: none; object-fit: contain; filter: grayscale(0.65) brightness(0.8); }
 .uweapon.woke .uwicon { filter: drop-shadow(0 0 4px #ffd76a); }
 .uwtext { min-width: 0; font-size: 12px; }
 .uwtext p { margin: 2px 0 0; }
