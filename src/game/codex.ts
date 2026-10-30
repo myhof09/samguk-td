@@ -16,7 +16,8 @@ import { flagHtml, kingdomColor } from './kingdoms';
 import { COMBO_EFFECT } from './combofx';
 import { REALM_EFFECT } from './realmfx';
 import { fmtDmg } from './fmt';
-import { myProfileCache } from './records-ui';
+import { myProfileCache, season1Of } from './records-ui';
+import { account } from './auth';
 import { everAwakened, noteAwakened } from './awakenLog';
 import { weaponIconUrl, weaponOf } from './weaponArt';
 import { awakenNums, awakenPlain, awakenTrigger } from './weaponText';
@@ -98,7 +99,10 @@ function usedSet(): Set<string> {
 /** The generals (ids) I have ever awakened: this browser's list + my record's, when it was loaded this visit. */
 function awakenedSet(): Set<string> {
   const pr = myProfileCache();
-  if (pr) for (const p of [pr, pr.four]) if (p?.awk) noteAwakened(Object.keys(p.awk).map((n) => ALL.find((d) => d.name === n)?.skill ?? '').filter(Boolean));
+  const ids = (names: string[]) => names.map((n) => ALL.find((d) => d.name === n)?.skill ?? '').filter(Boolean);
+  if (pr) for (const p of [pr, pr.four]) if (p?.awk) noteAwakened(ids(Object.keys(p.awk)));
+  const s1 = season1Of(account()?.nick ?? pr?.nick); // (season 1's unlocks stay: the frozen file, no request)
+  if (s1?.awk) noteAwakened(ids(s1.awk));
   return everAwakened();
 }
 

@@ -1,6 +1,7 @@
 # 무기 각성: the user's GPT weapon art, one file per general: art/ref/gpt-weapons/<장수명>.png (e.g. 관우.png; 1024 x 1024,
 # transparent, the weapon drawn diagonally; from the user's repo myhof09/lc-madlife results/ or from the user directly)
-# -> src/assets/weapons/<id>.png (128 px, transparent, the weapon trimmed to its pixels and centered). The art is kept
+# -> src/assets/weapons/<id>.png (128 px, transparent, the weapon trimmed to its pixels and centered) and
+# src/assets/weapons/large/<id>.webp (512 px, for the big awakening moment; fetched only when it plays). The art is kept
 # as it is (no redraw). A general without a file keeps the placeholder drawn in code (src/game/weaponArt.ts), which
 # also builds the badge (bold outline, gold frame) from whichever icon it has.
 #   python art/weapons/cut_weapons.py
@@ -12,6 +13,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / 'art' / 'ref' / 'gpt-weapons'
 OUT = ROOT / 'src' / 'assets' / 'weapons'
+LARGE = OUT / 'large'
 SIZE = 128
 PAD = 4
 
@@ -50,6 +52,10 @@ for gid in ids:
         print(f'{path.name}: empty')
         continue
     art = art.crop(box)
+    big = art.copy()
+    big.thumbnail((512, 512), Image.LANCZOS)
+    LARGE.mkdir(parents=True, exist_ok=True)
+    big.save(LARGE / f'{gid}.webp', 'WEBP', quality=88, method=6)
     k = (SIZE - 2 * PAD) / max(art.size)
     art = art.resize((max(1, round(art.width * k)), max(1, round(art.height * k))), Image.LANCZOS)
     out = Image.new('RGBA', (SIZE, SIZE))

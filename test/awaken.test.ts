@@ -74,6 +74,23 @@ describe('무기 각성', () => {
     expect(awakenedOn(s, 1, d)).toBe(false);
   });
 
+  it('copies of one general share one roll: a kill rolls once for the name, never once per copy', () => {
+    only('하후돈', 1e-12);
+    let rolls = 0;
+    const real = BALANCE.awaken.chance;
+    (BALANCE.awaken as { chance: Record<string, number> }).chance = new Proxy(real, { get: (t, k) => (k === '하후돈' && rolls++, Reflect.get(t, k)) });
+    try {
+      const { run } = field(['하후돈', '하후돈', '하후돈']);
+      let kills = 0;
+      run(40 * TPS, (ev) => (kills += ev.filter((e) => e.e === 'kill').length));
+      expect(kills).toBeGreaterThan(3);
+      expect(rolls).toBeGreaterThan(0);
+      expect(rolls).toBeLessThanOrEqual(kills);
+    } finally {
+      (BALANCE.awaken as { chance: Record<string, number> }).chance = real;
+    }
+  });
+
   it('chance 0: never; the rolls use their own RNG stream (the main one does not move)', () => {
     only('하후돈', 0);
     const a = field(['하후돈']);

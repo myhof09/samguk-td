@@ -56,6 +56,7 @@ import { fmtDmg } from './fmt';
 import { Vfx } from './vfx';
 import { screenPulse } from './screenfx';
 import { WeaponFx } from './weaponfx';
+import { awakenLayer, primeWeapon } from './awakenMoment';
 import { weaponColorNum, weaponOf } from './weaponArt';
 import { rememberAwakened } from './awakenLog';
 import { TEAM_NAME } from './teams';
@@ -310,6 +311,8 @@ export class GameScene extends Phaser.Scene {
   private peachAt = new Map<number, number>();
   private wfx!: WeaponFx; // 무기 각성: the awakening moment, weapon spirits, trails
   private wBadge = new Map<number, Phaser.GameObjects.Image>(); // 무기 각성: the weapon badge (bottom-right of the tile)
+  private badgeHold = new Set<string>(); // 무기 각성: "team:name" whose badge waits for the big moment's weapon to land
+  private primed = new Set<string>(); // weapon ids whose art is fetched (before any awakening)
   private wkLabels: { text: Phaser.GameObjects.Text; enemy: number; born: number }[] = [];
   private staffG!: Phaser.GameObjects.Graphics;
   private enemyImg = new Map<number, { img: Phaser.GameObjects.Image; base: Phaser.GameObjects.Image; x: number; y: number; nx: number; ny: number; flip: boolean; round: number; name?: Phaser.GameObjects.Text }>();
@@ -1065,24 +1068,62 @@ export class GameScene extends Phaser.Scene {
   /** Where an enemy is drawn now (tiles): alive, or its dying copy. */
   /** 무기 각성: the moment over the general (every copy of that name on that player's field; else in the barracks), and
    *  the notice everyone in the room sees. */
-  private awakenShow(team: number, name: string, now: number) {
+  private awakenShow(team: number, name: string) {
     const s = this.client.sim;
     const mine = s.units.filter((u) => u.team === team && getDef(u.def).name === name);
     const def = mine[0] ? getDef(mine[0].def) : undefined;
     const w = weaponOf(def?.skill);
     if (!w) return;
     const on = mine.filter((u) => u.cell >= 0);
-    for (const u of on.length ? on : mine.slice(0, 1)) {
-      const at = () => {
-        const v = this.client.sim.units.find((o) => o.id === u.id);
-        return v ? this.unitScreenPos(v) : null;
-      };
-      this.wfx.awaken(w, name, this.unitScreenPos(u), at, now);
-    }
+    const all = on.length ? on : mine.slice(0, 1);
+    const tileNow = (id: number) => {
+      const v = this.client.sim.units.find((o) => o.id === id);
+      if (!v) return null;
+      const p = this.unitScreenPos(v);
+      return this.toStage(p.x + T / 2 - 9, p.y - T / 2 + 21); // (the badge spot: under the class icon)
+    };
+    const key = `${team}:${name}`;
+    const owner = team === this.client.team && !this.client.spectating;
+    const z = this.zoneCenter(team);
+    this.badgeHold.add(key);
+    awakenLayer().play({
+      id: w.id,
+      name,
+      weapon: w.weapon,
+      center: this.toStage(z.x, z.y),
+      target: () => (all[0] ? tileNow(all[0].id) : null),
+      badge: this.badgeStagePx(),
+      full: owner,
+      onLand: () => {
+        this.badgeHold.delete(key);
+        for (const u of all.slice(1)) {
+          const p = tileNow(u.id);
+          if (p) awakenLayer().pop(w.id, p, this.badgeStagePx());
+        }
+      },
+    });
     const net = this.client.net;
     const who = net?.players.find((p) => p.seat === team + 1)?.nick ?? TEAM_NAME[team] ?? '';
     this.client.notice = { text: `${who}님 ${name} 무기 각성! (${w.weapon})`, until: Date.now() + 3500 };
     rememberAwakened(this.client, team, w.id);
+  }
+
+  /** World px -> stage px (the 1200x720 box the HUD and the DOM effects live in). */
+  private toStage(wx: number, wy: number) {
+    const cam = this.cameras.main;
+    const k = CANVAS_W / this.game.canvas.width;
+    return { x: (wx - cam.worldView.x) * cam.zoom * k, y: (wy - cam.worldView.y) * cam.zoom * k };
+  }
+
+  /** The center of a player's board (world px). */
+  private zoneCenter(zone: number) {
+    return { x: px(G.zoneOffsetX[zone] + 1 + G.gridW / 2), y: py((G.zoneOffsetY?.[zone] ?? 0) + 1 + G.gridH / 2) };
+  }
+
+  /** The weapon badge's size on the stage (stage px). */
+  private badgeStagePx() {
+    const cam = this.cameras.main;
+    return Math.min(BADGE, BADGE_MAX / this.stageScale) * cam.zoom * (CANVAS_W / this.game.canvas.width);
   }
 
   /** A skill name over 손오공 (bold, dark outline; positioned by drawEnemy, gone after 1.2 s). */
@@ -1169,7 +1210,16 @@ export class GameScene extends Phaser.Scene {
       this.wkLabel(e.enemy, '반도 복숭아!', '#7dff9a', now);
       this.vfx.fx('ring', px(e.x), py(e.y) - 30, { dur: 500, s0: 0.3, s1: 1.4, tint: 0x7dff9a, a0: 0.9 });
     }
-    if (e.e === 'awaken') this.awakenShow(e.team, e.name, now);
+    if (e.e === 'awaken') this.awakenShow(e.team, e.name);
+    if (e.e === 'merge') {
+      const d = getDef(e.to);
+      const w = d.tier >= 3 && awakenedOn(this.client.sim, e.team, d) ? weaponOf(d.skill) : undefined;
+      const u = w && [...this.client.sim.units].reverse().find((o) => o.team === e.team && o.def === e.to);
+      if (w && u) {
+        const p = this.unitScreenPos(u);
+        awakenLayer().pop(w.id, this.toStage(p.x + T / 2 - 9, p.y - T / 2 + 21), this.badgeStagePx());
+      }
+    }
     if (e.e === 'awkSkill') {
       const u = this.client.sim.units.find((o) => o.id === e.unit);
       const d = u && getDef(u.def);
@@ -1775,7 +1825,12 @@ export class GameScene extends Phaser.Scene {
       }
       if (u.keep) padlock(marks, left + 3, top + T - 2 - 12);
       // 무기 각성: a soft gold glow (pulsing, rising sparks: never green like the buffs) and the weapon badge
-      const woke = tier >= 3 && awakenedOn(c.sim, u.team, def) ? weaponOf(def.skill) : undefined;
+      if (tier >= 3 && def.skill && !this.primed.has(def.skill)) {
+        this.primed.add(def.skill);
+        const pw = weaponOf(def.skill);
+        if (pw) (primeWeapon(pw.id), this.wfx.keys(pw.id)); // (the big art and the icon / badge, loaded before any awakening)
+      }
+      const woke = tier >= 3 && awakenedOn(c.sim, u.team, def) && !this.badgeHold.has(`${u.team}:${def.name}`) ? weaponOf(def.skill) : undefined;
       if (woke) {
         g.fillStyle(0xffc840, 0.16 + 0.1 * slow).fillEllipse(x, feet - box * 0.35, box * 0.95, box * 0.9);
         g.lineStyle(2, 0xffd76a, 0.35 + 0.35 * slow).strokeEllipse(x, feet, box * 0.8, box * 0.26);

@@ -176,14 +176,15 @@ export const BALANCE = {
   // ancient general's killing blow on a gold-paying enemy (not a split child) rolls `chance` (per general, its own RNG
   // stream); support generals (every strategist: supportStrategist s; `support`: s) also roll when an enemy dies
   // while their hit's mark lasts (once per enemy per general). Once per game per general name per player (merges keep
-  // it), no pity. Awakened: attack x (1 + atk) and the awakened skill on top of the old one. `chance` = 1 / (target
-  // rounds x that general's rolls per round on the field), target 40 / 55 / 100 rounds from placement (영웅 / 전설 /
-  // 고대); rolls per round from scripts/awaken-kills.ts (40 smart-bot games; fewer than 100 rounds seen: the tier's).
+  // it), no pity. Awakened: attack x (1 + atk) and the awakened skill on top of the old one. `chance` = 0.65 / (target
+  // rounds x that general's real rolls per round on the field), target 40 / 55 / 100 rounds (영웅 / 전설 / 고대), x 0.65
+  // so a whole 90-round game gives 3-5 awakenings per player (scripts/awaken-game.ts); rolls per round counted in the
+  // real sim by scripts/awaken-kills.ts (40 smart-bot games; fewer than 100 rounds seen: the tier's).
   awaken: {
     atk: { rare: 0.3, legend: 0.25, ancient: 0.25 },
     supportStrategist: 3,
     support: { caoren: 1, xuhuang: 4, gaoshun: 1.5, jiangwei: 3, zhangliao: 1.5 },
-    chance: { '하후돈': 0.0416, '허저': 0.0503, '위연': 0.0481, '감녕': 0.0577, '전위': 0.0758, '장합': 0.0948, '서황': 0.0601, '하후연': 0.0598, '황충': 0.0545, '태사자': 0.0928, '안량': 0.0789, '공손찬': 0.0858, '손견': 0.0490, '여몽': 0.0176, '노숙': 0.0212, '곽가': 0.0203, '방덕': 0.1485, '조인': 0.0413, '순욱': 0.0242, '방통': 0.0369, '마대': 0.1254, '엄안': 0.0792, '법정': 0.0202, '주태': 0.0903, '황개': 0.1566, '능통': 0.0481, '손상향': 0.0675, '화웅': 0.0924, '고순': 0.0490, '장수': 0.0481, '문추': 0.0630, '마등': 0.0640, '장임': 0.0531, '황조': 0.0827, '진궁': 0.0481, '유비': 0.0259, '장료': 0.0131, '장비': 0.0341, '손책': 0.0277, '조운': 0.0379, '마초': 0.0213, '사마의': 0.0115, '육손': 0.0122, '강유': 0.0141, '손권': 0.0264, '가후': 0.0094, '조조': 0.0092, '관우': 0.0049, '여포': 0.0069, '항우': 0.0044, '주유': 0.0257, '제갈량': 0.0043, '이순신': 0.0095 } as Record<string, number>,
+    chance: { '하후돈': 0.0031, '허저': 0.0061, '위연': 0.0098, '감녕': 0.0080, '전위': 0.0049, '장합': 0.0144, '서황': 0.0019, '하후연': 0.0047, '황충': 0.0031, '태사자': 0.0039, '안량': 0.0055, '공손찬': 0.0045, '손견': 0.0031, '여몽': 0.0011, '노숙': 0.0015, '곽가': 0.0016, '방덕': 0.0147, '조인': 0.0035, '순욱': 0.0011, '방통': 0.0019, '마대': 0.0052, '엄안': 0.0060, '법정': 0.0015, '주태': 0.0127, '황개': 0.0036, '능통': 0.0049, '손상향': 0.0029, '화웅': 0.0065, '고순': 0.0025, '장수': 0.0044, '문추': 0.0072, '마등': 0.0068, '장임': 0.0049, '황조': 0.0035, '진궁': 0.0031, '유비': 0.0019, '장료': 0.0012, '장비': 0.0022, '손책': 0.0021, '조운': 0.0030, '마초': 0.0037, '사마의': 0.0009, '육손': 0.0010, '강유': 0.0006, '손권': 0.0022, '가후': 0.0008, '조조': 0.0011, '관우': 0.0005, '여포': 0.0005, '항우': 0.0003, '주유': 0.0007, '제갈량': 0.0005, '이순신': 0.0006 } as Record<string, number>,
   },
 
   // 진영 시너지: N generals of one kingdom on a player's field (N >= from, units not names) -> EVERY unit on the map

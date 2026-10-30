@@ -21,6 +21,8 @@ import { ChatPanel } from './chat';
 import type { Client } from './client';
 import { validAccount } from './auth';
 import { mountTitle } from './title';
+import { uiArtUrl } from './uiart';
+import { kitUrl } from './hudkit';
 import { closeResult, showResult } from './result';
 import { RECORDS } from '../net/records';
 
@@ -259,7 +261,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
     const status = root.querySelector<HTMLSpanElement>('#feedstatus');
     if (!box || !status) return;
     status.innerHTML = feed.open
-      ? '<span class="good">● 실시간</span> <button id="refeed" title="방 목록 다시 받기">↻ 새로고침</button>'
+      ? '<span class="good">● 실시간</span> <button id="refeed" class="lkbtn" title="방 목록 다시 받기"><i class="lkico">↻</i>새로고침</button>'
       : idleStopped
         ? '갱신 멈춤 (5분 동안 조작 없음) <button id="refeed">다시 연결</button>'
         : '<button id="refeed">상태 보기</button>';
@@ -338,6 +340,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
   let warned = 0; // readyBy we already played the 3 s warning for
 
   function renderRoom() {
+    root.classList.remove('kitbg'); // (the room itself keeps its own look)
     const link = session!.link;
     const now = Date.now();
     const me = link.me;
@@ -418,9 +421,15 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
         return renderStatus();
       }
       menuMounted = true;
+      // the room select in the title's GPT art (title_bg, panel_frame, logo, the kit buttons and icons)
+      const bg = uiArtUrl('title_bg.png');
+      root.classList.toggle('kitbg', !!bg);
+      if (bg) root.style.setProperty('--lbg', `url("${bg}")`);
+      const logo = uiArtUrl('logo.png');
+      const dock = (id: string, icon: string | undefined, label: string) => `<button id="${id}" class="ldock">${icon ? `<img src="${icon}" alt="">` : ''}<span>${label}</span></button>`;
       root.innerHTML = `
-        <div class="lobbybox">
-          <header class="lhead"><h1 class="ltitle">三國志</h1><div class="lsub">출진할 방을 고르세요</div></header>
+        <div class="lobbybox kitlobby">
+          <header class="lhead">${logo ? `<h1 class="ltitle llogo"><img src="${logo}" alt="삼국지(三國志)"></h1>` : '<h1 class="ltitle">三國志</h1>'}<div class="lsub">출진할 방을 고르세요</div></header>
           <div class="lme">${validAccount() ? `<span class="dim small">계정</span> <b class="acctnick">${esc(validAccount()!.nick)}</b> <span class="dim small">· 기록은 계정에 남습니다</span>` : `<label>닉네임 (손님) <input id="nick" maxlength="12" value="${esc(store.get('samguk-nick') || '')}" placeholder="닉네임을 적어 주세요"></label>`}</div>
           <div class="listhead"><b>방</b><span id="feedstatus"></span></div>
           <div id="roomstatus" class="roomlist"></div>
@@ -430,7 +439,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
           <div id="reloadbox" class="noticebox" style="display:none"><b>새 버전이 나왔어요</b><p>새로고침하면 바로 이어서 플레이할 수 있어요.</p><button id="reload" class="lgo">새로고침</button></div>
           <button id="solo" class="lleave wide">혼자 연습 (한 화면에서 두 팀)</button>
           <div id="lmusic"></div>
-          <div class="lrec"><button id="myrec" class="linkbtn">내 기록</button><button id="hof" class="linkbtn">랭킹</button><button id="credits" class="linkbtn">크레딧</button><button id="totitle" class="linkbtn">대문으로</button></div>
+          <div class="lrec ldockrow">${dock('myrec', uiArtUrl('icon_howto.png'), '내 기록')}${dock('hof', uiArtUrl('icon_ranking.png'), '랭킹')}${dock('credits', uiArtUrl('icon_credits.png'), '크레딧')}${dock('totitle', kitUrl('icon_exit'), '대문으로')}</div>
         </div>`;
       root.querySelector<HTMLButtonElement>('#reload')!.onclick = () => location.reload();
       const pick = root.querySelector<HTMLSpanElement>('#mkpick')!;

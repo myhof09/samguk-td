@@ -1,5 +1,5 @@
 // 무기 각성 on the field (visual only, driven by the sim's 'awaken' / 'awkSkill' / 'shot' events):
-//   awakening  the weapon appears big over the general, flies onto him, a golden flash, "<장수> — <무기>!" (~1.5 s)
+//   awakening  the big moment is src/game/awakenMoment.ts (DOM, over the board); this keeps the textures
 //   spirits    each awakened skill: a big translucent golden weapon spirit doing the skill's motion (slash, pierce,
 //              whirlwind, chain lightning, arrows...), at most MAX_SPIRITS at once (more: a trail instead); other
 //              players' generals get smaller ones. The effects themselves are drawn in code.
@@ -32,7 +32,6 @@ export class WeaponFx {
   private trails: { x0: number; y0: number; x1: number; y1: number; color: number; t0: number; dur: number }[] = [];
   private bolts: { pts: P[]; t0: number; dur: number; color: number }[] = [];
   private flashes: { x: number; y: number; t0: number; dur: number; r: number }[] = [];
-  private shows: { img: Phaser.GameObjects.Image; text: Phaser.GameObjects.Text; t0: number; at: () => P | null; start: P; done: boolean }[] = [];
 
   constructor(
     private scene: Phaser.Scene,
@@ -52,18 +51,6 @@ export class WeaponFx {
     if (!tx.exists(icon)) tx.addCanvas(icon, weaponIcon(id));
     if (!tx.exists(badge)) tx.addCanvas(badge, weaponBadge(id));
     return { icon, badge };
-  }
-
-  /** The awakening moment over a general (at(): where he is now; null when gone). */
-  awaken(a: Awaken, name: string, start: P, at: () => P | null, now: number) {
-    const { icon } = this.keys(a.id);
-    const img = this.scene.add.image(start.x, start.y - this.T * 1.6, icon).setDepth(40).setAlpha(0);
-    const text = this.scene.add
-      .text(start.x, start.y - this.T, `${name} — ${a.weapon}!`, { fontSize: '15px', fontStyle: 'bold', color: '#ffe58a', stroke: '#2a1600', strokeThickness: 4 })
-      .setOrigin(0.5, 1)
-      .setDepth(41)
-      .setAlpha(0);
-    this.shows.push({ img, text, t0: now, at, start, done: false });
   }
 
   /** An awakened skill: its spirit (or a trail when MAX_SPIRITS are already up). */
@@ -137,38 +124,6 @@ export class WeaponFx {
         return false;
       }
       this.moveSpirit(s, Math.max(0, k), now);
-      return true;
-    });
-    // awakening moments
-    this.shows = this.shows.filter((s) => {
-      const k = (now - s.t0) / 1500;
-      const at = s.at() ?? s.start;
-      if (k >= 1) {
-        s.img.destroy();
-        s.text.destroy();
-        return false;
-      }
-      const big = (this.T * 2.4) / ICON_PX;
-      const small = (this.T * 0.4) / ICON_PX;
-      if (k < 0.3) {
-        // appears big over him, a slow turn
-        const f = k / 0.3;
-        s.img.setPosition(at.x, at.y - this.T * 1.6).setScale(big * (0.6 + 0.4 * f)).setAlpha(f).setAngle(-20 + 20 * f);
-      } else if (k < 0.6) {
-        // flies down onto him, shrinking
-        const f = (k - 0.3) / 0.3;
-        const e = f * f;
-        s.img.setPosition(at.x, at.y - this.T * 1.6 * (1 - e)).setScale(big + (small - big) * e).setAlpha(1).setAngle(0);
-      } else {
-        if (!s.done) {
-          s.done = true;
-          this.flashes.push({ x: at.x, y: at.y, t0: now, dur: 600, r: this.T * 0.9 });
-          if (!prefs.reduceFx) this.scene.cameras.main.flash(120, 255, 220, 120, false);
-        }
-        s.img.setPosition(at.x, at.y).setAlpha(Math.max(0, 1 - (k - 0.6) / 0.15));
-      }
-      const tk = Math.max(0, (k - 0.55) / 0.45);
-      s.text.setPosition(at.x, at.y - this.T * 0.7 - 16 * tk).setAlpha(k < 0.55 ? 0 : tk < 0.75 ? 1 : 1 - (tk - 0.75) / 0.25);
       return true;
     });
   }

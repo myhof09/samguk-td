@@ -3693,3 +3693,76 @@ html.kit-btn_primary #hud .wbtn.draw:not(.mergebtn) { padding-left: 18px; paddin
 html.kit-card_frame #hud .infocard { padding: 10px 12px; }
 html.kit-card_frame #hud .infocard:not(.unitmode) { padding-left: 20px; }
 html.kit-card_frame #hud .infocard.nofit { padding: 4px 10px 4px 20px; }
+
+/* 시즌 2 / 시즌 1 tabs (the rankings), the season-1 line in 내 기록 */
+.seasontabs { margin-bottom: 4px; }
+.s1line { margin: 0 0 8px; padding: 4px 8px; border-radius: 4px; background: rgba(160, 122, 60, 0.12); font-size: var(--fs-s); }
+
+/* 무기 각성: the big moment (src/game/awakenMoment.ts): above the board, below the menus; never takes clicks */
+.awkfx { position: absolute; inset: 0; pointer-events: none; z-index: 38; overflow: hidden; }
+.awk-box { position: absolute; width: 0; height: 0; }
+.awk-rays { position: absolute; left: calc(var(--sz) * -0.95); top: calc(var(--sz) * -0.95); width: calc(var(--sz) * 1.9); height: calc(var(--sz) * 1.9); border-radius: 50%; background: repeating-conic-gradient(from 0deg, rgba(255, 214, 110, 0.55) 0deg 7deg, rgba(255, 214, 110, 0) 7deg 20deg); -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 68%); mask-image: radial-gradient(circle, #000 18%, transparent 68%); animation: awk-spin 7s linear infinite, awk-in 0.45s ease-out both; transition: opacity 0.3s; }
+.awk-burst { position: absolute; left: calc(var(--sz) * -0.7); top: calc(var(--sz) * -0.7); width: calc(var(--sz) * 1.4); height: calc(var(--sz) * 1.4); border-radius: 50%; background: radial-gradient(circle, rgba(255, 246, 200, 0.95) 0%, rgba(255, 200, 80, 0.55) 30%, rgba(255, 170, 40, 0) 68%); animation: awk-burst 0.7s ease-out both; transition: opacity 0.3s; }
+.awk-out .awk-rays, .awk-out .awk-burst { opacity: 0; }
+.awk-wpn { position: absolute; left: calc(var(--sz) / -2); top: calc(var(--sz) / -2); width: var(--sz); height: var(--sz); opacity: 0; }
+.awk-wpn img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 0 10px rgba(255, 210, 100, 0.95)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.6)); }
+.awk-shine { position: absolute; inset: 0; background: linear-gradient(110deg, rgba(255, 255, 240, 0) 38%, rgba(255, 255, 240, 0.95) 50%, rgba(255, 255, 240, 0) 62%) no-repeat; background-size: 300% 100%; -webkit-mask: var(--mask) center / contain no-repeat; mask: var(--mask) center / contain no-repeat; mix-blend-mode: screen; animation: awk-shine 0.9s 0.38s ease-in-out both; }
+.awk-banner { position: absolute; left: 0; top: calc(var(--sz) / 2 + 2px); transform: translateX(-50%); white-space: nowrap; font-family: var(--font-ui); font-size: 34px; font-weight: 900; color: #ffe58a; letter-spacing: 1px; text-shadow: 0 0 8px rgba(255, 190, 60, 0.8), 0 2px 0 #3a1e00, 2px 0 0 #3a1e00, -2px 0 0 #3a1e00, 0 -2px 0 #3a1e00, 0 4px 12px rgba(0, 0, 0, 0.7); }
+.awk-banner b { color: #fff6d8; }
+.awk-banner span { color: #ffd24a; }
+.awk-half .awk-banner { font-size: 18px; letter-spacing: 0; }
+.awk-flash { position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); border-radius: 50%; background: radial-gradient(circle, rgba(255, 250, 215, 0.95) 0%, rgba(255, 205, 90, 0.6) 40%, rgba(255, 190, 60, 0) 70%); box-shadow: 0 0 0 3px rgba(255, 215, 106, 0.8); }
+.awk-pop { position: absolute; object-fit: contain; filter: drop-shadow(0 0 6px rgba(255, 210, 100, 0.95)); }
+@keyframes awk-spin { to { rotate: 360deg; } }
+@keyframes awk-in { from { opacity: 0; scale: 0.4; } to { opacity: 1; scale: 1; } }
+@keyframes awk-burst { 0% { opacity: 0; scale: 0.2; } 25% { opacity: 1; scale: 1.05; } 100% { opacity: 0.55; scale: 1; } }
+@keyframes awk-shine { from { background-position: 120% 0; } to { background-position: -20% 0; } }
+
+/* ---- the room select in the GPT title / HUD kit art (src/game/lobby.ts: .kitlobby; the kit files: html.kit-*) */
+#lobby.kitbg { background: #0d0905 var(--lbg) center / cover no-repeat; }
+#lobby.kitbg::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.55) 100%); }
+#lobby .lobbybox.kitlobby { position: relative; max-width: 760px; gap: 10px; padding: 26px 34px 22px; background: rgba(22, 14, 8, 0.9); border: 2px solid #8a6634; border-radius: 6px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7); image-rendering: auto; }
+html.kit-panel_frame #lobby .lobbybox.kitlobby { background: none; border: 2px solid transparent; border-radius: 0; border-image: var(--kit-panel_frame) 105 fill / 30px / 4px stretch; }
+#lobby .kitlobby .lhead { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+#lobby .kitlobby .llogo { line-height: 0; }
+#lobby .kitlobby .llogo img { height: 96px; width: auto; max-width: 100%; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.7)); }
+#lobby .kitlobby .lsub { font-family: var(--font-ui); font-size: 17px; color: #f0d9a8; letter-spacing: 1px; }
+/* the dark panels: rooms, the notice / patch boxes */
+#lobby .kitlobby .roomcard,
+#lobby .kitlobby .maintbox,
+#lobby .kitlobby .noticebox { background: linear-gradient(180deg, rgba(43, 38, 33, 0.92), rgba(25, 21, 18, 0.92)); border: 1px solid rgba(201, 162, 90, 0.45); border-left: 3px solid #c9a25a; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.4); }
+#lobby .kitlobby .roomcard.playing { border-left-color: #b8402e; }
+#lobby .kitlobby .maintbox { border-left-width: 1px; border-color: #c98a1b; }
+#lobby .kitlobby .roomlist > p { margin: 0; padding: 14px 16px; text-align: center; background: rgba(20, 16, 12, 0.75); border: 1px dashed rgba(201, 162, 90, 0.35); border-radius: 4px; }
+/* buttons: 방 만들기 / 입장 = btn_primary, 혼자 연습 / 새로고침 / the music buttons = btn_normal */
+#lobby .kitlobby .lgo { min-height: 48px; padding: 6px 30px; font-size: 18px; font-weight: 700; color: #fff4d6; text-shadow: 0 1px 2px #000; }
+html.kit-btn_primary #lobby .kitlobby .lgo:not(:disabled) { background: none; border: 2px solid transparent; border-radius: 0; border-image: var(--kit-btn_primary) 0 45 fill / 0 18px stretch; box-shadow: none; }
+html.kit-btn_disabled #lobby .kitlobby .lgo:disabled { background: none; border: 2px solid transparent; border-radius: 0; border-image: var(--kit-btn_disabled) 0 45 fill / 0 18px stretch; box-shadow: none; }
+#lobby .kitlobby #solo { min-height: 46px; font-size: 16px; font-weight: 700; color: #f3e2bd; }
+html.kit-btn_normal #lobby .kitlobby #solo,
+html.kit-btn_normal #lobby .kitlobby .lkbtn,
+html.kit-btn_normal #lobby .kitlobby .lmusic button,
+html.kit-btn_normal #lobby .kitlobby .mkroom .wbtn { background: none; border: 1px solid transparent; border-radius: 0; border-image: var(--kit-btn_normal) 0 45 fill / 0 14px stretch; box-shadow: none; color: #f3e2bd; text-shadow: 0 1px 1px #000; }
+#lobby .kitlobby .lkbtn { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 2px 14px; font-size: var(--fs-s); }
+#lobby .kitlobby .lkico { font-style: normal; font-size: 15px; color: #ffd56b; }
+/* the music player: small kit buttons, the select in the same dark-and-gold */
+#lobby .kitlobby .lmusic { background: rgba(20, 16, 12, 0.75); border: 1px solid rgba(201, 162, 90, 0.35); border-radius: 4px; }
+#lobby .kitlobby .lmusic button { min-width: 60px; min-height: 32px; padding: 2px 18px; font-size: 13px; }
+#lobby .kitlobby .lmusic button.on { color: #ffd56b; text-shadow: 0 0 6px rgba(255, 200, 80, 0.8), 0 1px 1px #000; }
+#lobby .kitlobby .lme input { background: rgba(20, 16, 12, 0.85); color: #f7ead0; border: 1px solid #8a6634; border-radius: 3px; }
+#lobby .kitlobby .lmusic select { min-height: 30px; background: linear-gradient(180deg, #2b2621, #191512); color: #f3e2bd; border: 1px solid #8a6634; border-radius: 3px; }
+/* the bottom row: icon above text */
+#lobby .kitlobby .ldockrow { display: flex; justify-content: center; gap: 14px; padding-top: 10px; border-top: 1px solid rgba(201, 162, 90, 0.3); }
+#lobby .kitlobby .ldock { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 84px; padding: 4px 6px; background: none; border: 0; box-shadow: none; color: #f0d9a8; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; }
+#lobby .kitlobby .ldock img { width: 48px; height: 48px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7)); transition: transform 0.12s; }
+#lobby .kitlobby .ldock:hover img { transform: translateY(-2px) scale(1.06); }
+#lobby .kitlobby .ldock:hover span { color: #ffe08a; }
+@media (max-height: 860px) {
+  #lobby .lobbybox.kitlobby { gap: 6px; padding: 16px 30px 12px; }
+  #lobby .kitlobby .llogo img { height: 64px; }
+  #lobby .kitlobby .roomcard { padding: 7px 14px; }
+  #lobby .kitlobby .roomcard .rgo { min-height: 40px; }
+  #lobby .kitlobby .lgo, #lobby .kitlobby #solo { min-height: 40px; }
+  #lobby .kitlobby .ldock img { width: 40px; height: 40px; }
+  #lobby .kitlobby .ldockrow { padding-top: 6px; }
+}
