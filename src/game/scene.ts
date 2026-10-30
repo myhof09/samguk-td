@@ -267,7 +267,8 @@ function categoryIcon(g: Phaser.GameObjects.Graphics, cat: Category, x: number, 
       break;
   }
 }
-const DRAG_PX = 8;
+const DRAG_PX = 8; // a drag starts past this many screen px (a tap stays a tap; a phone's scaled-down stage too)
+const LONG_PRESS_MS = 400; // a finger held still this long: the info card
 
 const px = (tx: number) => MX + tx * T;
 const py = (ty: number) => MY + ty * T;
@@ -393,6 +394,10 @@ export class GameScene extends Phaser.Scene {
   create() {
     setPlayRects(() => this.playRects()); // the HUD keeps clear of these (src/game/hudfit.ts)
     (window as unknown as { __playRects: () => unknown }).__playRects = () => this.playRects(); // tests / layout checks
+    (window as unknown as { __canStand: (unit: number, cell: number) => boolean }).__canStand = (unit, cell) => { // tests: may this general stand there
+      const u = this.client.sim.units.find((x) => x.id === unit);
+      return !!u && canStandOn(getDef(u.def), cell);
+    };
     // a restart (map switch) keeps this instance: forget the old game objects
     this.unitText = new Map();
     this.unitSprite = new Map();
@@ -623,7 +628,7 @@ export class GameScene extends Phaser.Scene {
         this.tipEl = undefined;
       });
     }
-    const touch = this.pressAt > 0 && performance.now() - this.pressAt > 450;
+    const touch = this.pressAt > 0 && performance.now() - this.pressAt > LONG_PRESS_MS;
     // a mouse: on hover; a finger: only while held (a tap leaves no tooltip behind)
     const show = !dragging && (touch || (!this.lastTouch && !ptr.isDown && !this.pressAt));
     let html = '';
@@ -734,10 +739,15 @@ export class GameScene extends Phaser.Scene {
     cam.setScroll(Math.max(0, Math.min(WORLD_W, sx + hw)) - hw, Math.max(0, Math.min(WORLD_H, sy + hh)) - hh);
   }
 
+  /** DRAG_PX screen px in pointer px (the canvas is scaled to the window: on a phone 8 game px is ~5 screen px). */
+  private dragPx() {
+    return (DRAG_PX * this.game.canvas.width) / (this.game.canvas.getBoundingClientRect().width || this.game.canvas.width);
+  }
+
   private onMove(p: Phaser.Input.Pointer) {
     const pan = this.pan;
     if (pan && !this.press && p.isDown) {
-      if (!pan.on && Math.hypot(p.x - pan.x, p.y - pan.y) > DRAG_PX * RES) {
+      if (!pan.on && Math.hypot(p.x - pan.x, p.y - pan.y) > this.dragPx()) {
         pan.on = true;
         this.input.setDefaultCursor('grabbing');
       }
@@ -748,7 +758,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (!this.press || !p.isDown) return;
-    if (!this.press.dragging && Math.hypot(p.x - this.press.x, p.y - this.press.y) > DRAG_PX * RES) {
+    if (!this.press.dragging && Math.hypot(p.x - this.press.x, p.y - this.press.y) > this.dragPx()) {
       this.press.dragging = true;
       this.client.selected = this.press.unit;
       document.body.classList.add('unitdrag'); // the HUD fades and lets the pointer through (style.css)
@@ -1612,6 +1622,21 @@ export class GameScene extends Phaser.Scene {
     }
     this.myZone(g, now);
 
+    // the drop target under the pointer while dragging: a bright frame on that cell / barracks slot
+    if (dragging) {
+      const ptr = this.input.activePointer;
+      const sp = this.spotAt(ptr.worldX, ptr.worldY);
+      if (sp && (sp.zone === c.team || sp.zone === CENTER_ZONE)) {
+        const p = sp.zone === CENTER_ZONE ? G.centerCells[sp.cell] : sp.cell >= 0 ? cellPos(G, sp.zone, sp.cell) : null;
+        const [x0, y0] = p ? [px(p.x - 0.5), py(p.y - 0.5)] : [px(G.zoneOffsetX[sp.zone] + sp.slot), barY(sp.zone)];
+        const ok = sp.cell < 0 || sp.zone === CENTER_ZONE || canStandOn(getDef(dragging.def), sp.cell);
+        g.fillStyle(ok ? 0xfff176 : 0xe57373, 0.28);
+        g.fillRect(x0 + 1, y0 + 1, T - 2, T - 2);
+        g.lineStyle(3, ok ? 0xfff176 : 0xe57373, 0.95);
+        g.strokeRect(x0 + 2, y0 + 2, T - 4, T - 4);
+      }
+    }
+
     // units: each one fits inside its own cell (sprite, tier base, marks, glow, particles)
     // valid merge partners of the selected unit (lossless ones = same tier, brighter)
     const partners = new Set(sel ? mergeCandidates(s, sel).map((o) => o.id) : []);
@@ -1645,7 +1670,8 @@ export class GameScene extends Phaser.Scene {
       if (isDrag) {
         const ptr = this.input.activePointer;
         x = ptr.worldX;
-        y = ptr.worldY;
+        // a finger: the general is drawn above it (not hidden under the finger); the drop is where the finger is
+        y = ptr.worldY - (this.lastTouch ? T * 0.85 : 0);
       }
       if (u === sel && u.cell >= 0) {
         g.lineStyle(1, 0xffffff, 0.5);

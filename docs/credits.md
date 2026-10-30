@@ -196,9 +196,9 @@ before the KCC font arrived, is no longer used.
 
 | Card | Made from | Notes |
 |---|---|---|
-| 도원결의, 악래와 호치, 강동의 호랑이 | FLUX (shared ComfyUI), words only; `art/tools/genevent.py` | the red seals drawn in code (KCC안중근체 / Yuji Boku) |
+| 도원결의, 악래와 호치, 강동의 호랑이 | the user's GPT paintings (v2, 3:2, `art/events/*_v2.png` -> 1152x768 WebP), since 2026-10-29; the older FLUX drafts (`art/tools/genevent.py`) are only in `art/events/_old/` | the red seals drawn in code (KCC안중근체 / Yuji Boku) |
 | 오호대장군 | five paintings of 황충, 조운, 관우, 장비, 마초 supplied by the user (`art/ref/five/`), cut out and set side by side by `art/tools/five_card.py` | the user said on 2026-10-28 that these paintings may be used ("이거 그대로 쓰라고 괜찮아"); the artist is not named in the files. The 五虎大將 seal is drawn in code (Yuji Boku) |
-| 조합 11종 (오자양장 … 조씨·하후씨 종친) | FLUX dev (shared ComfyUI), words only, no people (objects, landscapes, animals); `art/tools/gencombo.py`, candidates 1 picked by the user on 2026-10-29 | the red seals with each event's hanja drawn in code (Yuji Boku; Noto Sans KR Black where Yuji Boku lacks a character: 邳, 吳) |
+| 조합 11종 (오자양장 … 조씨·하후씨 종친) | **Temporary, not for release:** FLUX dev (FLUX.1 [dev] Non-Commercial License), words only, no people; `art/tools/gencombo.py`, picked by the user on 2026-10-29. To be replaced by GPT paintings (prompts: `D:/ai-game/_art_tests/lc-madlife/samguk-events/`, words only, our 도원결의 painting as the style reference; build: `gencombo.py gpt`) before the ONE store release | the red seals with each event's hanja drawn in code (Yuji Boku; Noto Sans KR Black where Yuji Boku lacks a character: 邳, 吳) |
 
 ## 제천대성 손오공 (rounds 81-90)
 
@@ -227,3 +227,10 @@ before the KCC font arrived, is no longer used.
 | Art | Made from | Notes |
 |---|---|---|
 | Panel frame, card frame, portrait frame, buttons (primary / normal / disabled) and 14 HUD icons (뽑기, 합성, 강화, 잠금, 판매, 병영, 금, 성, 처치, 피해량, 웨이브, 메뉴, 전체 화면, 나가기) | GPT image generation by 매드라이프, allowed for use in this game; originals in `art/ref/gpt-ui2/` | `art/ui/build_gpt_ui.py`: frames and buttons trimmed and halved, icons 96 px, WebP (`src/assets/ui/gpt2/`), no redraw; used as 9-slice border-images and button icons (`src/game/hudkit.ts`, `src/style.css` "HUD kit") |
+
+## ONE store listing (`store/onestore/`)
+
+| Asset | Made from | Notes |
+|---|---|---|
+| App icon (`icon_512.png`, `icon_192.png`) | the user's GPT title background and logo (`art/ref/gpt-ui/`), cropped, darkened toward the bottom and placed (`store/onestore/build_icon.py`) | no redraw |
+| 5 screenshots | the game itself (onestore build), captured by `scripts/storeshots.cjs` | the bots play; no event-card art in a shot |

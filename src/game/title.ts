@@ -13,6 +13,7 @@ import { showRecordBook } from './records-ui';
 import { showCodex } from './codex';
 import { ACCOUNTS, NICK_RE } from '../net/accounts';
 import { uiArtUrl } from './uiart';
+import { ONESTORE } from '../edition';
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
@@ -217,7 +218,9 @@ export function mountTitle(server: string, onEnter: () => void) {
         }
         <div class="tbtns">
           ${
-            a
+            ONESTORE
+              ? `<button class="tgo" id="tgo"><span>시작하기</span></button><p class="dim small tguest">기록은 이 기기에 남아요 · <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></p>`
+              : a
               ? `<button class="tgo" id="tgo"><span>출진</span></button>
                  <button class="tacctline" id="tacct" title="계정 (로그아웃)"><span class="tnick">${esc(a.nick)}</span><small>계정</small></button>`
               : `<button class="tgo" id="tlc"><span>롤캐 계정으로 시작</span></button>
@@ -230,7 +233,7 @@ export function mountTitle(server: string, onEnter: () => void) {
         <div class="tdockrow">
           ${dock('trec', 'ranking', '랭킹')}${dock('tcodex', 'codex', '장수 도감')}${dock('thelp', 'howto', '게임 방법')}${dock('tset', 'settings', '설정')}${dock('tcred', 'credits', '크레딧')}${dock('tpatch', 'patch', '패치 내역', hasNewNotes() ? '<i class="tnew">NEW</i>' : '')}
         </div>
-        <button class="tlink" id="tmap4">4인 협동 맵 미리보기</button>
+        ${ONESTORE ? '' : '<button class="tlink" id="tmap4">4인 협동 맵 미리보기</button>'}
       </div>`;
     const enter = () => {
       root.remove();
@@ -238,7 +241,8 @@ export function mountTitle(server: string, onEnter: () => void) {
       onEnter();
     };
     root.querySelector<HTMLButtonElement>('#tgo')!.onclick = enter;
-    root.querySelector<HTMLButtonElement>('#tacct')!.onclick = () => showAccount(server, render, enter);
+    const acct = root.querySelector<HTMLButtonElement>('#tacct');
+    if (acct) acct.onclick = () => showAccount(server, render, enter); // (onestore: guest only, no login)
     // 롤캐 계정으로 시작: the lolcast.kr chat's account, then straight into the lobby
     const lc = root.querySelector<HTMLButtonElement>('#tlc');
     if (lc) {
@@ -252,7 +256,8 @@ export function mountTitle(server: string, onEnter: () => void) {
     root.querySelector<HTMLButtonElement>('#tpatch')!.onclick = () => showPatchNotes(() => root.querySelector('#tpatch .tnew')?.remove());
     root.querySelector<HTMLButtonElement>('#tset')!.onclick = showSettings;
     // the 4-player co-op map: a preview page (map only, no game yet)
-    root.querySelector<HTMLButtonElement>('#tmap4')!.onclick = () => (location.href = `${location.pathname}?map4`);
+    const map4 = root.querySelector<HTMLButtonElement>('#tmap4');
+    if (map4) map4.onclick = () => (location.href = `${location.pathname}?map4`);
   };
   render();
 }

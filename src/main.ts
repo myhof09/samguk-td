@@ -6,8 +6,12 @@ import { CANVAS_H, CANVAS_W, GameScene } from './game/scene';
 import { mountSandbox } from './game/sandbox';
 import { mountStage } from './game/stage';
 import { mountUi } from './game/ui';
+import { mountTouchGuards } from './game/touch';
+import { initOnestore } from './platform/onestore';
 
 const params = new URLSearchParams(location.search);
+mountTouchGuards(); // phones: the browser never scrolls / zooms the game under a finger
+initOnestore(); // (the ONE store app: SDK placeholder; nothing on the web edition)
 // ?map4: the 4-player co-op map prototype (its own page; the game below is not started)
 if (params.has('map4')) void import('./map4/main4').then((m) => m.startMap4());
 else startGame();
@@ -49,8 +53,9 @@ function startGame() {
     mountSandbox(client);
     (window as unknown as { __game: Phaser.Game }).__game = game; // sandbox only: frame stepping for captures / timing
   } else {
-    const lobby = mountLobby(client, () => {
-      client.mode = 2; // 혼자 연습: the 2-player map (a room's 4인용 game may have left mode 4)
+    const lobby = mountLobby(client, (mode) => {
+      client.mode = mode; // 혼자 연습: the 2-player map (a room's 4인용 game may have left mode 4); onestore 경쟁 alone: vs the bot
+      client.holdUntil = 0;
       client.reset(seedParam !== null ? Number(seedParam) : randomSeed());
       client.start();
     });

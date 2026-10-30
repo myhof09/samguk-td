@@ -3766,3 +3766,44 @@ html.kit-btn_normal #lobby .kitlobby .mkroom .wbtn { background: none; border: 1
   #lobby .kitlobby .ldock img { width: 40px; height: 40px; }
   #lobby .kitlobby .ldockrow { padding-top: 6px; }
 }
+
+/* ---------------------------------------------------------------- onestore edition: the home (phone first, landscape) */
+.onehome { width: min(980px, 96vw); margin: auto; display: flex; flex-direction: column; gap: 14px; color: #f7ecd2; padding: 12px; box-sizing: border-box; }
+.ohhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ohhead h1 { margin: 0; font-size: clamp(26px, 5vw, 40px); color: #ffd98a; text-shadow: 0 2px 0 #3a1a08; }
+.ohhead h1 small { font-size: 0.45em; color: #e8d7b0; }
+.ohnick { font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.ohnick input, .ohfriend input { font-size: 18px; padding: 10px 12px; border-radius: 10px; border: 2px solid #8a6a3a; background: #1c140c; color: #fff; width: 9em; }
+.ohgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.ohbtn { min-height: 96px; border-radius: 16px; border: 3px solid #c9a45c; background: linear-gradient(#5a3a1c, #3a2410); color: #fff3d6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px; cursor: pointer; touch-action: manipulation; }
+.ohbtn b { font-size: clamp(20px, 3.4vw, 28px); }
+.ohbtn span { font-size: 14px; color: #e8d7b0; }
+.ohbtn.quick { background: linear-gradient(#7a4a16, #4a2a0a); }
+.ohbtn.vs { background: linear-gradient(#6a1c1c, #3e0e0e); }
+.ohbtn.solo { background: linear-gradient(#2a4a2a, #142814); }
+.ohbtn.friend { background: linear-gradient(#22385a, #101c30); }
+.ohbtn.small { min-height: 56px; font-size: 18px; flex-direction: row; padding: 8px 18px; }
+.ohbtn.ghost { background: transparent; border-color: #8a7a5a; }
+.ohbtn:active { transform: scale(0.97); }
+.ohdock { display: flex; gap: 10px; justify-content: center; }
+.ohdock button { min-height: 48px; padding: 8px 18px; font-size: 16px; border-radius: 12px; background: #2a1e12; color: #f2e2c0; border: 2px solid #6a5232; }
+.ohrow { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: center; }
+.ohfriend { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.ohfriend > div { background: rgba(20, 12, 6, 0.85); border: 2px solid #6a5232; border-radius: 14px; padding: 14px; text-align: center; }
+.ohhold { position: fixed; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 900; display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 12px; background: rgba(20, 16, 10, 0.92); color: #f3e6c4; font-size: 16px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); }
+.ohsearch, .ohoffer { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; z-index: 900; }
+.ohcard { background: #241810; border: 3px solid #c9a45c; border-radius: 18px; padding: 22px 28px; min-width: min(420px, 90vw); text-align: center; color: #f7ecd2; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.ohcard > b { font-size: 22px; }
+.ohtime { font-size: 40px; margin: 0; font-variant-numeric: tabular-nums; color: #ffd98a; }
+.ohask { border-top: 1px solid #5a4528; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.lnote.roomcode b { font-size: 1.6em; color: #ffd98a; }
+.tguest { margin: 6px 0 0; }
+@media (max-height: 460px) { .ohbtn { min-height: 74px; } .ohgrid { gap: 10px; } .onehome { gap: 8px; } }
+
+/* ---------------------------------------------------------------- touch (phones, both editions): the game area never
+   scrolls, zooms, pulls to refresh, selects text or opens the long-press menu; every drag is a pointer drag */
+html, body { overscroll-behavior: none; }
+#stage, #stage canvas, #game, #game canvas { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#stage * { -webkit-touch-callout: none; }
+button, .lseat, .ohbtn, [role='button'] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+input[type='range'] { touch-action: pan-y; }

@@ -1,0 +1,39 @@
+// Phones (both editions): the browser must not take a finger on the game for itself. CSS sets touch-action: none on
+// the stage (style.css); this adds what CSS cannot: no default for touch moves on the game area (iOS Safari still
+// scrolls / bounces without it), no long-press menu, no iOS pinch gestures, no double-tap zoom on the stage. Panels
+// that scroll inside (info card text, windows) keep their own scrolling.
+
+const SCROLLERS = '.cardtext, .winbody, .roomlist, .chatlog, .scroll, .codexlist, [data-scroll]';
+
+export function mountTouchGuards() {
+  const inGame = (t: EventTarget | null) => t instanceof Element && !!t.closest('#stage');
+  const scrolls = (t: EventTarget | null) => t instanceof Element && !!t.closest(SCROLLERS);
+  document.addEventListener(
+    'touchmove',
+    (e) => {
+      // (range sliders and text fields keep their own finger handling)
+      if (inGame(e.target) && !scrolls(e.target) && !(e.target instanceof HTMLInputElement)) e.preventDefault();
+    },
+    { passive: false },
+  );
+  document.addEventListener('contextmenu', (e) => {
+    if (inGame(e.target)) e.preventDefault();
+  });
+  // iOS Safari pinch: gesture events (not standard; ignored elsewhere)
+  for (const ev of ['gesturestart', 'gesturechange'] as const) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false } as AddEventListenerOptions);
+  // double-tap zoom on the stage (where touch-action alone is not honoured)
+  let last = 0;
+  document.addEventListener(
+    'touchend',
+    (e) => {
+      if (!inGame(e.target) || scrolls(e.target)) return;
+      const now = Date.now();
+      if (now - last < 300 && e.cancelable && !(e.target instanceof HTMLButtonElement) && !(e.target instanceof HTMLInputElement)) e.preventDefault();
+      last = now;
+    },
+    { passive: false },
+  );
+  document.addEventListener('selectstart', (e) => {
+    if (inGame(e.target) && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement)) e.preventDefault();
+  });
+}

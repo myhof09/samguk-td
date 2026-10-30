@@ -43,10 +43,13 @@ import { afterCloseAsk, createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
 import { lolcastLogIn, readNickname, verifyIdToken } from '../../src/net/lolcast';
 import type { Command } from '../../src/sim';
+import { MATCH, offerReady, pairs, type MatchClientMsg, type MatchKind, type MatchServerMsg, type Waiter } from '../../src/net/match';
+import { ONESTORE } from '../../src/edition';
 
 interface Env {
   ROOM: DurableObjectNamespace<Room>;
   LOBBY: DurableObjectNamespace<Lobby>;
+  MATCH: DurableObjectNamespace<Match>; // (the onestore edition: matchmaking)
   ADMIN_SECRET?: string; // Worker secret (wrangler secret put): admin actions (scripts/season.mjs); never logged
 }
 
@@ -62,7 +65,7 @@ function isAdmin(req: Request, env: Env): boolean {
 const TPS = 20;
 const RESTART_AFTER_MS = 10_000; // an object restarts onto a newer build only if it is older than this (no restart loop)
 const CMD_TYPES = new Set(['draw', 'place', 'store', 'merge', 'keep', 'sell', 'upgrade', 'mergeTier', 'refund', 'deposit', 'withdraw']);
-const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?samguk-td\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
+const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?samguk-td(-one)?\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/]; // (web and onestore sites)
 const teamOf = (seat: number) => seat - 1; // one player per team (2인용 2 teams, 4인용 4)
 
 // Objects live in Asia-Pacific (players are in Korea): a location hint only applies when an object is first created,
@@ -71,11 +74,14 @@ const APAC = { locationHint: 'apac' } as const;
 const LOBBY_NAME = 'main-apac';
 const OLD_LOBBY_NAME = 'main';
 const lobbyOf = (env: Env) => env.LOBBY.get(env.LOBBY.idFromName(LOBBY_NAME), APAC);
+const matchOf = (env: Env) => env.MATCH.get(env.MATCH.idFromName('match-apac'), APAC);
 // 방 1-4: objects of the same class (made on demand: src/net/rooms.ts). An object is placed for good near its first
 // request (within the hint's region): every request must come through the site's /api (Seoul edge), never the
 // workers.dev host (served from LAX: 방 3 / 방 4 landed in Osaka / Singapore that way, so they have new names).
 const ROOM_NAMES = ['', `${ROOM_CODE}-apac`, `${ROOM_CODE}-2-apac`, `${ROOM_CODE}-3-seoul`, `${ROOM_CODE}-4-seoul`];
-const roomOf = (env: Env, no: number) => env.ROOM.get(env.ROOM.idFromName(ROOM_NAMES[no] ?? ROOM_NAMES[1]), APAC);
+// (the onestore edition's own Worker has its own namespaces: the same names there are other objects; rooms past 4 too)
+const roomName = (no: number) => (no >= 1 && no < ROOM_NAMES.length ? ROOM_NAMES[no] : no > 4 && no <= MAX_ROOMS ? `${ROOM_CODE}-${no}-seoul` : ROOM_NAMES[1]);
+const roomOf = (env: Env, no: number) => env.ROOM.get(env.ROOM.idFromName(roomName(no)), APAC);
 const roomParam = (v: string | null) => {
   const n = Number(v);
   return Number.isInteger(n) && n >= 1 && n <= MAX_ROOMS ? n : 1;
@@ -91,8 +97,9 @@ export default {
         const b = (await req.json().catch(() => ({}))) as { on?: boolean; msg?: string };
         const msg = b.on ? String(b.msg || '서버 패치 중입니다. 잠시 후 다시 접속해 주세요').slice(0, 120) : '';
         await lobbyOf(env).setMaintenance(msg);
+        if (ONESTORE) await matchOf(env).setMaintenance(msg);
         // players in a game get a notice: their game goes on (no new game starts until the patch is over)
-        if (msg) for (let n = 1; n <= MAX_ROOMS; n++) await roomOf(env, n).notice('곧 서버 패치가 있습니다. 지금 게임은 계속할 수 있어요 (새 게임은 패치 뒤에)').catch(() => {});
+        if (msg) for (const n of ONESTORE ? await lobbyOf(env).roomNumbers() : [1, 2, 3, 4]) await roomOf(env, n).notice('곧 서버 패치가 있습니다. 지금 게임은 계속할 수 있어요 (새 게임은 패치 뒤에)').catch(() => {});
         return Response.json({ maintenance: msg || null });
       }
       if (url.pathname === '/admin/export' && req.method === 'GET') return Response.json(await lobbyOf(env).exportAll(), { headers: { 'Cache-Control': 'no-store' } });
@@ -107,6 +114,7 @@ export default {
     }
     const room = url.pathname === '/room';
     const lobby = url.pathname === '/lobby';
+    const match = ONESTORE && url.pathname === '/match';
     // records: one profile, a name search or the hall of fame (GET, one or two storage reads each);
     // accounts: sign-up / log-in / 롤캐 계정 (POST JSON); 방 만들기 (POST {mode})
     const post = url.pathname === '/account/signup' || url.pathname === '/account/login' || url.pathname === '/account/lolcast' || url.pathname === '/create';
@@ -121,12 +129,13 @@ export default {
       const res = url.pathname === '/account/lolcast' ? await lolcast(req, env) : await lobbyOf(env).fetch(req);
       return new Response(res.body, { status: res.status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors } });
     }
-    if (!room && !lobby) return new Response('samguk-td room server', { status: 404 });
+    if (!room && !lobby && !match) return new Response('samguk-td room server', { status: 404 });
     const where = room && url.searchParams.get('where') === '1'; // diagnostics (Room.fetch): where the room runs
     if (!where && req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
     const origin = req.headers.get('Origin');
     if (origin && !ORIGINS.some((r) => r.test(origin))) return new Response('forbidden', { status: 403 });
     if (lobby) return lobbyOf(env).fetch(req);
+    if (match) return matchOf(env).fetch(req);
     return roomOf(env, roomParam(url.searchParams.get('room'))).fetch(req);
   },
 };
@@ -1131,6 +1140,8 @@ export class Lobby extends DurableObject<Env> {
 
   /** First start of the Asia-Pacific lobby: copy every key of the old one (accounts, records, signing key, budget). */
   private async migrate() {
+    if (ONESTORE) return; // its own new lobby: nothing to copy
+    if (this.ctx.id.equals(this.env.LOBBY.idFromName(OLD_LOBBY_NAME))) return; // the old lobby itself (else it calls itself)
     if (await this.ctx.storage.get('migratedFrom')) return;
     if ((await this.ctx.storage.list({ limit: 1 })).size) return; // has data: the old lobby itself (or already copied)
     const old = this.env.LOBBY.get(this.env.LOBBY.idFromName(OLD_LOBBY_NAME));
@@ -1310,6 +1321,16 @@ export class Lobby extends DurableObject<Env> {
     await this.push();
     await this.armClose();
     return { room: info.room };
+  }
+
+  /** Matchmaking (onestore): a room for a matched pair (the same as 방 만들기). */
+  async createRoom(mode: RoomMode): Promise<{ room: number } | { error: string }> {
+    return this.create(mode);
+  }
+
+  /** The rooms that exist (onestore: the patch notice goes only to them). */
+  async roomNumbers(): Promise<number[]> {
+    return Object.keys(await this.load()).map(Number);
   }
 
   /** Called by a room when someone connects: the patch notice, whether the room exists and its mode. */
@@ -1516,5 +1537,201 @@ export class Lobby extends DurableObject<Env> {
     } catch {
       /* already closed */
     }
+  }
+}
+
+/**
+ * Matchmaking (onestore edition): one object, hibernating WebSockets. A browser connects to /match and sends one
+ * `join`; everything after is pushed: the searching count when it changes, an offer (to a player who started alone),
+ * the match (a room made by the Lobby, each player's seat). The waiting state lives in the sockets' attachments
+ * (it survives hibernation). An alarm runs only while 2+ 경쟁 players wait unmatched (the rating gap widens) or an
+ * offer is pending; nothing polls. Costs per match: docs/network.md "Matchmaking".
+ */
+export class Match extends DurableObject<Env> {
+  private maint = '';
+
+  async fetch(_req: Request): Promise<Response> {
+    const pair = new WebSocketPair();
+    if (this.maint) {
+      pair[1].accept();
+      pair[1].send(JSON.stringify({ t: 'err', msg: `서버 패치 중: ${this.maint}` } satisfies MatchServerMsg));
+      pair[1].close(1000, 'maintenance');
+      return new Response(null, { status: 101, webSocket: pair[0] });
+    }
+    this.ctx.acceptWebSocket(pair[1]);
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+
+  /** The patch screen (admin): new searches are refused while it is on. */
+  async setMaintenance(msg: string): Promise<void> {
+    this.maint = msg;
+  }
+
+  private waiter(ws: WebSocket): (Waiter & { n?: number }) | null {
+    try {
+      return (ws.deserializeAttachment() as (Waiter & { n?: number }) | null) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  private waiting(kind?: MatchKind): { ws: WebSocket; w: Waiter & { n?: number } }[] {
+    const out: { ws: WebSocket; w: Waiter & { n?: number } }[] = [];
+    for (const ws of this.ctx.getWebSockets()) {
+      const w = this.waiter(ws);
+      if (w && (!kind || w.kind === kind)) out.push({ ws, w });
+    }
+    return out;
+  }
+
+  private send(ws: WebSocket, m: MatchServerMsg) {
+    try {
+      ws.send(JSON.stringify(m));
+    } catch {
+      /* gone */
+    }
+  }
+
+  /** The searching count of a kind to everyone in it (only to those who have not seen this count yet). */
+  private counts(kind: MatchKind) {
+    const list = this.waiting(kind);
+    for (const { ws, w } of list) {
+      if (w.n === list.length) continue;
+      ws.serializeAttachment({ ...w, n: list.length });
+      this.send(ws, { t: 'wait', n: list.length });
+    }
+  }
+
+  async webSocketMessage(ws: WebSocket, data: string | ArrayBuffer) {
+    let m: MatchClientMsg;
+    try {
+      m = JSON.parse(String(data)) as MatchClientMsg;
+    } catch {
+      return;
+    }
+    const now = Date.now();
+    const w = this.waiter(ws);
+    if (m.t === 'join' && !w) {
+      const kind: MatchKind = m.kind === 'vs' ? 'vs' : 'coop';
+      const rating = Number.isFinite(m.rating) ? Math.max(0, Math.min(4000, Math.round(m.rating))) : MATCH.ratingStart;
+      ws.serializeAttachment({ pid: String(m.pid).slice(0, 40), nick: String(m.nick || '무명').slice(0, 12), kind, rating, since: now } satisfies Waiter);
+      await this.tryPair(kind, now);
+      this.counts(kind);
+      return;
+    }
+    if (!w) return;
+    if (m.t === 'soft') {
+      ws.serializeAttachment({ ...w, soft: true });
+      await this.tryPair(w.kind, now);
+    } else if (m.t === 'accept' && w.offer) {
+      ws.serializeAttachment({ ...w, accepted: true });
+      await this.settle(w.offer, now);
+    } else if (m.t === 'decline' && w.offer) {
+      this.unoffer(w.offer);
+      ws.serializeAttachment(null);
+      ws.close(1000, 'declined'); // (declined: this player keeps playing alone and leaves the queue)
+      this.counts(w.kind);
+    }
+  }
+
+  /** Make the pairs that may be made now; a pair with a player who started alone becomes an offer first. */
+  private async tryPair(kind: MatchKind, now: number) {
+    const list = this.waiting(kind);
+    for (const [a, b] of pairs(list.map((x) => x.w), now)) {
+      const wa = list.find((x) => x.w.pid === a.pid)!;
+      const wb = list.find((x) => x.w.pid === b.pid)!;
+      if (!a.soft && !b.soft) {
+        await this.makeRoom(wa, wb);
+        continue;
+      }
+      const until = now + MATCH.offerMs;
+      wa.ws.serializeAttachment({ ...a, offer: b.pid, offerUntil: until });
+      wb.ws.serializeAttachment({ ...b, offer: a.pid, offerUntil: until });
+      if (a.soft) this.send(wa.ws, { t: 'offer', opp: { nick: b.nick, rating: b.rating } });
+      if (b.soft) this.send(wb.ws, { t: 'offer', opp: { nick: a.nick, rating: a.rating } });
+    }
+    await this.arm(now);
+  }
+
+  /** An offer partner answered: if every soft one accepted, the room. */
+  private async settle(pid: string, now: number) {
+    const all = this.waiting();
+    const b = all.find((x) => x.w.pid === pid);
+    const a = b && all.find((x) => x.w.pid === b.w.offer);
+    if (!a || !b) return;
+    if (offerReady(a.w, b.w)) await this.makeRoom(a, b);
+    else await this.arm(now);
+  }
+
+  /** An offer fell through: both free again (the one waiting at the screen keeps its place). */
+  private unoffer(pid: string) {
+    for (const { ws, w } of this.waiting()) {
+      if (w.pid !== pid && w.offer !== pid) continue;
+      const { offer: _o, offerUntil: _u, accepted: _a, ...rest } = w;
+      ws.serializeAttachment(rest);
+      if (!w.soft) this.send(ws, { t: 'requeue' });
+    }
+  }
+
+  private async makeRoom(a: { ws: WebSocket; w: Waiter }, b: { ws: WebSocket; w: Waiter }) {
+    // taken while the Lobby makes the room (other messages / the alarm may run during the call)
+    a.ws.serializeAttachment({ ...a.w, offer: b.w.pid });
+    b.ws.serializeAttachment({ ...b.w, offer: a.w.pid });
+    let r: { room: number } | { error: string };
+    try {
+      r = await this.env.LOBBY.get(this.env.LOBBY.idFromName(LOBBY_NAME), APAC).createRoom(a.w.kind === 'vs' ? 'vs' : 2);
+    } catch (e) {
+      r = { error: '방을 만들지 못했어요. 잠시 후 다시 해 주세요.' };
+      console.log('match createRoom', String(e));
+    }
+    if (!('room' in r)) {
+      for (const x of [a, b]) {
+        this.send(x.ws, { t: 'err', msg: r.error });
+        x.ws.serializeAttachment(null);
+        x.ws.close(1000, 'error');
+      }
+      this.counts(a.w.kind);
+      return;
+    }
+    // the longer waiter is the host (seat 1)
+    const [first, second] = a.w.since <= b.w.since ? [a, b] : [b, a];
+    this.send(first.ws, { t: 'matched', room: r.room, seat: 1, opp: { nick: second.w.nick, rating: second.w.rating } });
+    this.send(second.ws, { t: 'matched', room: r.room, seat: 2, opp: { nick: first.w.nick, rating: first.w.rating } });
+    for (const x of [first, second]) {
+      x.ws.serializeAttachment(null);
+      x.ws.close(1000, 'matched');
+    }
+    this.counts(a.w.kind);
+  }
+
+  /** The alarm: only while an offer is pending or 2+ 경쟁 players wait unmatched (their gap widens). */
+  private async arm(now: number) {
+    const list = this.waiting();
+    const offers = list.filter((x) => x.w.offerUntil).map((x) => x.w.offerUntil!);
+    const vsFree = list.filter((x) => x.w.kind === 'vs' && !x.w.offer).length;
+    const at = Math.min(...offers, vsFree >= 2 ? now + MATCH.recheckMs : Infinity);
+    if (Number.isFinite(at)) await this.ctx.storage.setAlarm(at);
+    else await this.ctx.storage.deleteAlarm();
+  }
+
+  async alarm() {
+    const now = Date.now();
+    for (const { w } of this.waiting()) if (w.offerUntil && w.offerUntil <= now && !w.soft) this.unoffer(w.pid);
+    await this.tryPair('vs', now);
+    await this.tryPair('coop', now);
+  }
+
+  async webSocketClose(ws: WebSocket) {
+    const w = this.waiter(ws);
+    try {
+      ws.close(1000, 'bye');
+    } catch {
+      /* already closed */
+    }
+    if (!w) return;
+    if (w.offer) this.unoffer(w.offer);
+    ws.serializeAttachment(null);
+    this.counts(w.kind);
+    await this.arm(Date.now());
   }
 }

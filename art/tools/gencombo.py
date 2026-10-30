@@ -6,6 +6,9 @@ Run with ComfyUI's embedded python (PIL is there):
     python art/tools/gencombo.py draft [id ...]   # FLUX dev, 2 candidates each -> art/raw/combos/
     python art/tools/gencombo.py sheet            # every candidate with the seal on one contact sheet
     python art/tools/gencombo.py card id N        # the picked candidate N (1/2) -> art/events/combo_<id>.png
+    python art/tools/gencombo.py gpt [id ...]     # the GPT paintings (art/ref/gpt-events/combo_<id>.png, prompts in
+                                                  # D:/ai-game/_art_tests/lc-madlife/samguk-events/) -> art/events/
+The FLUX dev cards are not for release (FLUX.1 [dev] is non-commercial): the GPT paintings replace them.
 """
 import glob, os, sys
 
@@ -80,15 +83,19 @@ def font_for(text, size):
     raise SystemExit(f"no seal font has every character of {text}")
 
 
-def card(cid, src):
+def card(cid, src, clean=True):
     """The card (575x421) with a carved red seal (white characters in a red square, 2x2: right column first) at the lower right."""
     from PIL import Image, ImageDraw, ImageFilter
     import random
-    im = Image.open(src).convert("RGB").resize(CARD, Image.LANCZOS)
+    im = Image.open(src).convert("RGB")
+    # the card's shape from the middle (a 3:2 painting loses a little at the sides)
+    k = min(im.width / CARD[0], im.height / CARD[1])
+    w, h = round(CARD[0] * k), round(CARD[1] * k)
+    im = im.crop(((im.width - w) // 2, (im.height - h) // 2, (im.width - w) // 2 + w, (im.height - h) // 2 + h)).resize(CARD, Image.LANCZOS)
     # the model sometimes stamps its own tiny red seal in a bottom corner: only those red marks are painted over with
-    # the tone around them (the rest of the corner - ground, mist - stays as it is)
+    # the tone around them (the rest of the corner - ground, mist - stays as it is). Not for the GPT paintings (red capes).
     px = im.load()
-    for x0, y0, x1, y1 in [(0, 0.80, 0.10, 1), (0.84, 0.78, 1, 1)]:
+    for x0, y0, x1, y1 in [(0, 0.80, 0.10, 1), (0.84, 0.78, 1, 1)] if clean else []:
         box = (int(CARD[0] * x0), int(CARD[1] * y0), int(CARD[0] * x1), int(CARD[1] * y1))
         red = [(x, y) for x in range(box[0], box[2]) for y in range(box[1], box[3]) if (lambda c: c[0] > 120 and c[0] > c[1] + 45 and c[0] > c[2] + 45)(px[x, y])]
         if len(red) < 12:
@@ -164,3 +171,13 @@ if __name__ == "__main__":
         out = os.path.join(OUT, f"combo_{cid}.png")
         card(cid, candidates(cid)[int(n) - 1]).save(out, optimize=True)
         print("saved", out)
+    elif cmd == "gpt":
+        src_dir = os.path.join(ROOT, "ref", "gpt-events")
+        for cid in rest or list(COMBOS):
+            src = os.path.join(src_dir, f"combo_{cid}.png")
+            if not os.path.exists(src):
+                print("missing", src)
+                continue
+            out = os.path.join(OUT, f"combo_{cid}.png")
+            card(cid, src, clean=False).save(out, optimize=True)
+            print("saved", out)

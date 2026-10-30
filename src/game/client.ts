@@ -52,6 +52,8 @@ export class Client {
   detail = false; // the selected unit's full info card is open (정보 button, right-click, long press; never a plain click)
   speed = NET.speedBase; // real-time factor (NET.speedBase = x1 on the speed buttons)
   paused = false;
+  /** Alone while still in the match queue (onestore): prep does not end before then (performance.now; sim.prepHold). */
+  holdUntil = 0;
   auto: boolean[] = [false, false];
   acc = 0;
   log: LogLine[] = [];
@@ -198,6 +200,10 @@ export class Client {
   update(deltaMs: number) {
     if (this.net) return this.updateNet(deltaMs);
     if (this.paused) return;
+    if (this.sim.prepHold || this.holdUntil) {
+      if (performance.now() < this.holdUntil && this.sim.phase === 'prep') this.sim.prepHold = true;
+      else ((this.holdUntil = 0), delete this.sim.prepHold);
+    }
     this.acc += Math.min(deltaMs, 1000) * this.speed;
     let steps = 0;
     while (this.acc >= TICK_MS && steps < 100) {

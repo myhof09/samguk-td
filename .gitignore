@@ -55,3 +55,6 @@ art/portraits/raw/
 worker/.dev.vars
 art/anim/out/**/f_*
 art/anim/out/**/*_mask.png
+dist-one/
+.deploy-one/
+shots/

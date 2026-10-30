@@ -284,3 +284,41 @@ restarting): retry.
   while no other room is playing (was: 방 2 closed).
 - Cost per room: make = 1 Pages Function call + 1 Lobby request + 2 writes (key + alarm); close = 1 Lobby alarm + 1
   room RPC + 1 delete (+ 1 alarm write if another room waits). Checks: `scripts/roomscheck.ts` (local room server).
+
+## ONE store edition and matchmaking (since 2026-10-31)
+
+The same code builds two editions (`EDITION=web|onestore`, `src/edition.ts`; the Worker gets `__EDITION__` as a
+define): **web** = samguk-td.pages.dev + samguk-td-room (unchanged: 롤캐 login, the public room list), **onestore** =
+samguk-td-one.pages.dev + samguk-td-one-room, its own Worker, so its own Durable Objects (rooms, lobby, records,
+rankings) in the same account. `npm run deploy` builds and deploys both; the "no game running" check and the patch
+screen cover both servers (`scripts/deploy-all.mjs`). The onestore Lobby never copies the old lobby (it has none).
+
+Onestore home: 빠른 매칭 (2인 협동, any two), 경쟁 매칭 (1:1, rating), 혼자 하기, 친구와 하기 (room number; the only way to
+4인). No public room list, so no lobby feed socket. Matchmaking is one `Match` DO (`match-apac`, APAC) with hibernating
+WebSockets: the browser sends one `join`; the server pushes the searching count (only when it changes), an offer, or
+the match. The waiting state is in the socket attachments (survives hibernation). An alarm runs only while 2+ 경쟁
+players wait unmatched (every 3 s; the allowed rating gap is 150 + 25 per second of the longer wait, up to 1200) or an
+offer is pending. After 25 s alone the client offers 혼자 시작; that solo game's round 1 waits up to 15 s more for a
+partner (바로 시작 skips it) and an offer (수락 / 혼자 계속) can still come until round 1. A match = the Lobby makes the
+room (the same call as 방 만들기), both clients get its number and seat, sit, ready and start by themselves. Ratings
+(Elo, K 32, start 1000) are kept on the device and only used for matching.
+
+### Requests per match (onestore)
+
+| Step | Worker requests | DO requests | Storage |
+|---|---|---|---|
+| 2 players open `/match` (Pages Function -> Service binding -> Match DO WebSocket) | 2 | 2 | - |
+| 2 `join` messages (incoming WS messages are billed 20:1) | - | 0.1 | - |
+| the Match DO asks the Lobby for a room (RPC) | - | 1 | 1 write (the room) |
+| **빠른 매칭 total** | **2** | **≈ 3.1** | **1 write** |
+| 경쟁, while 2+ wait unmatched: one alarm per 3 s (e.g. a 450 gap: ~12 s = 4 alarms) | - | +1 per alarm | - |
+| started alone, then an offer: `soft` + `accept` messages, one alarm for the offer's end | - | +0.1 + 1 | - |
+
+Pushes (count, offer, matched) are outgoing messages: free. Nothing polls; an idle searcher costs nothing (the DO
+hibernates). After the match each player joins the room as before (the room's own costs, sections above). The
+cancelled search: 1 Worker + 1 DO request. A rough day of 1,000 matches: ~2,000 Worker + ~3,100-7,000 DO requests,
+well inside the paid plan's included 10M / 1M.
+
+**Web edition: no extra requests from the split.** `/match` exists only in the onestore Worker; the web client never
+opens it; the web Lobby and rooms do exactly what they did (the edition checks are build-time constants). The web Worker
+has the `Match` class bound (one config for both) but nothing ever creates one.

@@ -147,6 +147,8 @@ export interface SimState {
   rng: number;
   phase: Phase;
   round: number; // 0 during prep
+  /** Alone while still in the match queue (onestore, solo only; never set in a room): prep does not end yet. */
+  prepHold?: boolean;
   roundTick: number;
   castleHp: number;
   teams: Team[];
@@ -2781,7 +2783,7 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
   updateRealms(s, ev);
 
   if (s.phase === 'prep') {
-    if (s.tick >= BALANCE.rounds.prepSeconds * TPS) {
+    if (s.tick >= BALANCE.rounds.prepSeconds * TPS && !s.prepHold) {
       s.phase = 'running';
       startRound(s, ev);
     }
@@ -2870,7 +2872,7 @@ export const vsPaused = (s: SimState): boolean => s.mode === 'vs' && teamIds(s).
 
 /** Ticks left in the current round (or prep). */
 export function ticksLeft(s: SimState): number {
-  if (s.phase === 'prep') return BALANCE.rounds.prepSeconds * TPS - s.tick;
+  if (s.phase === 'prep') return Math.max(0, BALANCE.rounds.prepSeconds * TPS - s.tick);
   if (s.advanceAt >= 0) {
     const left = Math.max(0, s.advanceAt - s.tick); // 다음 웨이브 countdown
     return s.mode === 'vs' ? Math.max(left, Math.round(BALANCE.rounds.vsMinSeconds * TPS) - s.roundTick) : left;

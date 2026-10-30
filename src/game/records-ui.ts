@@ -5,6 +5,7 @@
 import { TEAM_NAME } from './teams';
 import { seasonLabel, seasonNo, setSeason } from '../net/season';
 import SEASON1 from '../data/season1.json';
+import { ONESTORE } from '../edition';
 import { account } from './auth';
 import { BOSS_NAME, BOSS_ROUNDS } from '../../config/bosses';
 import { CATEGORIES } from '../../config/balance';
@@ -264,12 +265,13 @@ type HofMode = 2 | 4 | 'vs';
 // ---------------------------------------------------------------- 시즌 1 (frozen: src/data/season1.json, no request)
 type S1Row = { nick: string; v: number; n: number };
 type S1Player = { games: number; clears: number; best: number; games4?: number; best4?: number; vs?: [number, number, number]; awk?: string[] };
-const S1 = SEASON1 as unknown as { no: number; startedAt: number; endedAt: number; hof: Record<string, S1Row[]> | null; hof4: Record<string, S1Row[]> | null; hofvs: Record<string, S1Row[]> | null; players: Record<string, S1Player> };
+// (onestore: its own server and records from the start: no season 1)
+const S1 = (ONESTORE ? { no: 1, startedAt: 0, endedAt: 0, hof: null, hof4: null, hofvs: null, players: {} } : SEASON1) as unknown as { no: number; startedAt: number; endedAt: number; hof: Record<string, S1Row[]> | null; hof4: Record<string, S1Row[]> | null; hofvs: Record<string, S1Row[]> | null; players: Record<string, S1Player> };
 /** A player's season-1 summary (by nickname), if they played then. */
 export const season1Of = (nick: string | undefined): S1Player | undefined => (nick ? S1.players[nick] : undefined);
 /** 시즌 N (live) / 시즌 1 tabs, once a later season runs. */
 const seasonTabs = (on: 'live' | 's1', live = seasonNo()) =>
-  live > 1 ? `<div class="modetabs seasontabs"><button class="wbtn ${on === 'live' ? 'on' : ''}" data-hs="live">시즌 ${live}</button><button class="wbtn ${on === 's1' ? 'on' : ''}" data-hs="1">시즌 1</button></div>` : '';
+  live > 1 && !ONESTORE ? `<div class="modetabs seasontabs"><button class="wbtn ${on === 'live' ? 'on' : ''}" data-hs="live">시즌 ${live}</button><button class="wbtn ${on === 's1' ? 'on' : ''}" data-hs="1">시즌 1</button></div>` : '';
 /** The frozen season-1 rankings (read-only: no links, no "my rank"). */
 function s1Html(mode: HofMode): string {
   const rows = (r: S1Row[] | undefined) => (r ?? []).map((x) => ({ ...x, pub: '' })) as unknown as HofRow[];

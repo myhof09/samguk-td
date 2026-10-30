@@ -25,6 +25,10 @@ import { uiArtUrl } from './uiart';
 import { kitUrl } from './hudkit';
 import { closeResult, showResult } from './result';
 import { RECORDS } from '../net/records';
+import { ONESTORE } from '../edition';
+import { renderOneHome } from './onehome';
+import { updateRating } from '../net/matchclient';
+import type { MatchKind } from '../net/match';
 
 const ROOM_SERVER: string =
   (import.meta.env.VITE_ROOM_URL as string | undefined) ??
@@ -65,7 +69,7 @@ function myPid(): string {
   return pid;
 }
 
-export function mountLobby(client: Client, onSolo: () => void): { session: () => Session | null; leave: () => void; chat: ChatPanel; showRoom: () => void } {
+export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs') => void): { session: () => Session | null; leave: () => void; chat: ChatPanel; showRoom: () => void } {
   const root = document.getElementById('lobby')!;
   const chat = new ChatPanel(client);
   const musicBox = new MusicBox();
@@ -97,6 +101,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
     if (l && !client.netStarted && (l.players.some((p) => p.readyBy) || l.priorityUntil > Date.now())) render();
   }, 250);
   const openFeed = () => {
+    if (ONESTORE) return; // (no public room list in the onestore edition: no status socket either)
     idleStopped = false;
     lastInput = Date.now();
     feed.connect();
@@ -110,6 +115,9 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
   const savedNo = Number(store.get('samguk-roomno', sessionStorage));
   let roomNo = savedNo >= 1 && savedNo <= MAX_ROOMS ? savedNo : 1; // the room this tab is in
   let sitOnJoin = false; // 방 만들기: take seat 1 (the host) as soon as the room's seats arrive
+  // onestore matchmaking: the seat the match gave (sit, get ready and start by ourselves) and the opponent (rating)
+  let matched: { seat: number; opp: { nick: string; rating: number }; kind: MatchKind } | null = null;
+  let oneHome: ReturnType<typeof renderOneHome> | null = null;
 
   /** 방 만들기: the Lobby makes the room (or says why not); then enter it and sit in seat 1. */
   async function createRoom(mode: RoomMode) {
@@ -119,16 +127,20 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
       const j = (await r.json()) as { room?: number; error?: string };
       if (j.room) {
         sitOnJoin = true;
-        return enter(j.room);
+        enter(j.room);
+        return j.room;
       }
       error = j.error ?? '방을 만들지 못했어요';
     } catch {
       error = '서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요';
     }
     if (errBox) errBox.textContent = error;
+    return error;
   }
 
-  function enter(room = roomNo) {
+  function enter(room = roomNo, match: typeof matched = null) {
+    matched = match;
+    oneHome?.stop();
     roomNo = room;
     store.set('samguk-roomno', String(room), sessionStorage);
     const acct = validAccount();
@@ -156,6 +168,13 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
             sitOnJoin = false;
             if (!l.players.some((p) => p.seat === 1)) l.send({ t: 'seat', seat: 1 });
           }
+          // a match: our seat, ready, and the host starts once both are in (no buttons to press)
+          if (matched && l && !client.netStarted) {
+            const me = l.me;
+            if (!me && !l.players.some((p) => p.seat === matched!.seat)) l.send({ t: 'seat', seat: matched.seat });
+            else if (me && !l.isHost && !me.ready) l.send({ t: 'ready', on: true });
+            else if (me && l.isHost && l.players.length >= 2 && l.players.every((p) => p.online && (p.pid === l.host || p.ready))) l.send({ t: 'start' });
+          }
           render();
         },
         onStart: () => {
@@ -174,6 +193,11 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
           // the result screen over the finished board; the room screen waits under it
           const players = session?.link.players ?? [];
           const mySeat = session?.link.me?.seat ?? 0;
+          // a matched 경쟁 game: this device's rating moves (Elo against the opponent's)
+          if (matched?.kind === 'vs' && mySeat && client.sim.vsWinner !== undefined) {
+            const w = client.sim.vsWinner as number;
+            updateRating(matched.opp.rating, w === mySeat - 1 ? 1 : w < 0 ? 0.5 : 0);
+          }
           // records count only players seated from the start (round 1)
           const notRecorded = mySeat > 0 && (session?.link.me?.joinRound ?? 0) > RECORDS.joinBy;
           const name = (seat: number) => players.find((p) => p.seat === seat)?.nick ?? '';
@@ -219,8 +243,8 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
 
   /** Solo practice (local sim): the same result screen when the game ends. */
   let soloWatch: ReturnType<typeof setInterval> | null = null;
-  function startSolo() {
-    onSolo();
+  function startSolo(kind: MatchKind | 'free' = 'free') {
+    onSolo(kind === 'vs' ? 'vs' : 2);
     if (soloWatch) clearInterval(soloWatch);
     soloWatch = setInterval(() => {
       const s = client.sim;
@@ -234,7 +258,7 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
         render();
       };
       showResult(s, { won: s.phase === 'won' || !!s.cleared, round: s.round, me: 0 }, {
-        again: startSolo,
+        again: () => startSolo(kind),
         lobby: back,
         title: () => {
           back();
@@ -367,6 +391,8 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
       <div class="lobbybox">
         <header class="lhead"><h1 class="ltitle">三國志</h1><div class="lsub">방 ${roomNo} · ${MODE_NAME[link.mode]}</div></header>
         <div class="lpill">전장 ${link.mode === 4 ? '4인 협동 맵' : link.mode === 'vs' ? '경쟁 (각자의 성)' : '적벽'} · 플레이어 ${seated}/${nSeats} · 관전 ${link.spectators}/${NET.maxSpectators}${prio ? ` · 지난 판 플레이어 우선 ${prio}초` : ''}${link.open ? '' : ' · 연결 중…'}</div>
+        ${ONESTORE && !matched ? `<p class="lnote roomcode">방 번호 <b>${roomNo}</b> · 친구에게 알려 주세요</p>` : ''}
+        ${ONESTORE && matched ? `<p class="lnote">상대: <b>${esc(matched.opp.nick)}</b>${matched.kind === 'vs' ? ` (점수 ${matched.opp.rating})` : ''} · 곧 시작해요</p>` : ''}
         ${note ? `<p class="lnote">${esc(note)}</p>` : ''}
         ${note && lastPlayers.length ? `<p class="lsmall">지난 판: ${lastPlayers.map((p) => `<a href="#" class="plink" data-pub="${p.pub}">${esc(p.nick)}</a> <span class="${teamCls(p.seat - 1)}">(${SEAT_NAMES[p.seat]})</span>`).join(' · ')}</p>` : ''}
         ${isHost ? `<div class="lmodes" role="group" aria-label="모드"><span class="dim small">방장: 모드</span>${(['2', 'vs', '4'] as const).map((m) => `<button class="wbtn ${String(link.mode) === m ? 'on' : ''}" data-mode="${m}">${MODE_NAME[m]}</button>`).join('')}</div>` : ''}
@@ -414,6 +440,39 @@ export function mountLobby(client: Client, onSolo: () => void): { session: () =>
   }
 
   function render() {
+    if (!session && ONESTORE) {
+      if (menuMounted && oneHome) return;
+      menuMounted = true;
+      root.classList.remove('kitbg');
+      oneHome = renderOneHome(root, {
+        server: ROOM_SERVER,
+        nick: () => store.get('samguk-nick') || '',
+        setNick: (n) => store.set('samguk-nick', n || null),
+        pid: myPid,
+        enter: (room, m) => enter(room, m ?? null),
+        createRoom: async (mode) => {
+          const r = await createRoom(mode);
+          return typeof r === 'number' ? r : r || '방을 만들지 못했어요';
+        },
+        solo: (kind) => {
+          show(false);
+          startSolo(kind);
+        },
+        soloRound: () => (soloWatch && !client.net ? client.sim.round : -1),
+        holdSolo: (ms) => (client.holdUntil = ms ? performance.now() + ms : 0),
+        stopSolo: () => {
+          client.holdUntil = 0;
+          if (soloWatch) clearInterval(soloWatch);
+          soloWatch = null;
+          client.stop();
+        },
+        records: async () => showProfile(ROOM_SERVER, await myPub()),
+        ranking: () => showHallOfFame(ROOM_SERVER),
+        title: () => mountTitle(ROOM_SERVER, () => ((menuMounted = false), (oneHome = null), render())),
+        error: () => error,
+      });
+      return;
+    }
     if (!session) {
       if (menuMounted) {
         root.querySelector('#lobbyerr')!.textContent = outdated ? '' : error; // 새 버전: the notice box says it

@@ -27,7 +27,7 @@ export class CastleBar {
 
   /** cx, top: where the bar goes (center x, top y of the frame). */
   update(now: number, dt: number, hp: number, cx: number, top: number) {
-    hp = Math.max(0, hp);
+    hp = Math.min(this.max, Math.max(0, hp)); // (never past the bar)
     if (this.shown < 0 || hp > this.last) this.shown = hp; // start / new game / heal: no white part
     else if (hp < this.last) this.holdUntil = now + HOLD_MS; // a new hit restarts the hold
     this.last = hp;
