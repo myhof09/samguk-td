@@ -305,7 +305,7 @@ const BOSS_PORTRAIT: Record<string, string> = { 손오공: 'boss_90' };
 const ENEMY_TIER_KO: Record<string, string> = { normal: '일반', rare: '희귀', elite: '정예', legend: '전설', boss: '보스' };
 
 /** Hover tooltip of an enemy or a boss: name, tier, category; HP, speed, castle damage; the category that beats it. */
-export function enemyTipHtml(e: { tier: string; category: Category; faction: number; hp: number; maxHp: number }, name: string, speed: number): string {
+export function enemyTipHtml(e: { tier: string; category: Category; faction: number; hp: number; maxHp: number; leak?: number }, name: string, speed: number): string {
   const beat = CATEGORIES.find((c) => counterLine(c).good === e.category)!;
   const pct = Math.round((BALANCE.counter[1] - 1) * 100);
   const hpPct = Math.max(0, Math.min(1, e.hp / e.maxHp));
@@ -319,7 +319,7 @@ export function enemyTipHtml(e: { tier: string; category: Category; faction: num
     `<div class="tiprows">` +
     tipRow('체력', `${fmtDmg(Math.ceil(e.hp))} / ${fmtDmg(Math.ceil(e.maxHp))}`) +
     tipRow('이동 속도', `${speed.toFixed(2)}칸/초`) +
-    tipRow('성 피해', `${BALANCE.castle.damageByEnemyTier[e.tier as keyof typeof BALANCE.castle.damageByEnemyTier] ?? 1}`) +
+    tipRow('성 피해', `${e.leak ?? BALANCE.castle.damageByEnemyTier[e.tier as keyof typeof BALANCE.castle.damageByEnemyTier] ?? 1}`) +
     tipRow('강한 병종', `${catSpan(beat)} <em class="pbon">+${pct}%</em>`) +
     `</div>`
   );

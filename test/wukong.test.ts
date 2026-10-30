@@ -1,6 +1,6 @@
 // Rounds 81-90, 제천대성 손오공: round 80's enemies (the 병마용 plan) with HP = round 80's x (1 + 0.05 x (r - 80)), as
 // four kinds (화과산 원숭이병 x0.7 HP x1.3 speed, 소머리 요괴병 x1, 둔갑 요괴 rare x0.6, 우마왕 elite x1.5 x0.9 speed);
-// a 둔갑 요괴 killed splits into two 작은 요괴 (30% of its max HP each, no coins, castle damage 1) that count toward the
+// a 둔갑 요괴 killed splits into two 작은 요괴 (30% of its max HP each, no coins, castle damage wukong.imp.leak = 2) that count toward the
 // wave; the same in co-op, the 4-player map and 2인 경쟁.
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../config/balance';
@@ -74,7 +74,7 @@ describe('제천대성 손오공 (81-90)', () => {
     }
   });
 
-  it('a 둔갑 요괴 killed: two 작은 요괴 at its spot, 30% HP each, no coins, castle damage 1', () => {
+  it('a 둔갑 요괴 killed: two 작은 요괴 at its spot, 30% HP each, no coins, castle damage 2', () => {
     const s = at(84);
     spawnAll(s);
     const trick: Enemy =
@@ -94,7 +94,7 @@ describe('제천대성 손오공 (81-90)', () => {
     expect(s.enemies.length).toBe(before + 2);
     for (const i of imps) {
       expect(i.maxHp).toBe(Math.max(1, Math.round(trick.maxHp * 0.3)));
-      expect(i.leak).toBe(1);
+      expect(i.leak).toBe(2);
       expect(i.coins).toBe(0);
       expect(i.share).toBe(0);
       expect(i.side).toBe(trick.side);
@@ -179,6 +179,11 @@ describe('제천대성 손오공 (81-90)', () => {
     expect(wk.kind).toBe('wukong');
     expect(wk.pace).toBe(qin.pace);
     expect(wk.leak).toBe(BALANCE.castle.damageByEnemyTier.boss);
+  });
+
+  it('castle damage (2026-10-30): every non-boss enemy x2, the bosses as before', () => {
+    expect(BALANCE.castle.damageByEnemyTier).toEqual({ normal: 2, rare: 4, elite: 4, legend: 8, boss: 60 });
+    expect(BALANCE.wukong.imp.leak).toBe(2);
   });
 
   it('여의봉: every 10 s a 1 s warning on a fixed 2-tile circle, then the generals inside cannot attack for 1.5 s', () => {

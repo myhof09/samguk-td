@@ -32,8 +32,9 @@ export const BALANCE = {
 
   castle: {
     hp: 100,
-    // every enemy that reaches the castle deals its tier's full amount (clumps are not split: 5 normals = 5)
-    damageByEnemyTier: { normal: 1, rare: 2, elite: 2, legend: 4, boss: 60 } as Record<EnemyTier, number>,
+    // every enemy that reaches the castle deals its tier's full amount (clumps are not split: 5 normals = 10).
+    // 2026-10-30: every non-boss x2 (was 1 / 2 / 2 / 4); bosses unchanged
+    damageByEnemyTier: { normal: 2, rare: 4, elite: 4, legend: 8, boss: 60 } as Record<EnemyTier, number>,
   },
 
   // Bosses resist control and cannot be executed (applies to every current and future effect).
@@ -176,15 +177,15 @@ export const BALANCE = {
   // ancient general's killing blow on a gold-paying enemy (not a split child) rolls `chance` (per general, its own RNG
   // stream); support generals (every strategist: supportStrategist s; `support`: s) also roll when an enemy dies
   // while their hit's mark lasts (once per enemy per general). Once per game per general name per player (merges keep
-  // it), no pity. Awakened: attack x (1 + atk) and the awakened skill on top of the old one. `chance` = 0.65 / (target
+  // it), no pity. Awakened: attack x (1 + atk) and the awakened skill on top of the old one. `chance` = 0.65 / 3 / (target
   // rounds x that general's real rolls per round on the field), target 40 / 55 / 100 rounds (영웅 / 전설 / 고대), x 0.65
-  // so a whole 90-round game gives 3-5 awakenings per player (scripts/awaken-game.ts); rolls per round counted in the
+  // (a whole 90-round game: 3-5 awakenings per player); 2026-10-30: every value / 3 (the 4-decimal ones of bd19b62); rolls per round counted in the
   // real sim by scripts/awaken-kills.ts (40 smart-bot games; fewer than 100 rounds seen: the tier's).
   awaken: {
     atk: { rare: 0.3, legend: 0.25, ancient: 0.25 },
     supportStrategist: 3,
     support: { caoren: 1, xuhuang: 4, gaoshun: 1.5, jiangwei: 3, zhangliao: 1.5 },
-    chance: { '하후돈': 0.0031, '허저': 0.0061, '위연': 0.0098, '감녕': 0.0080, '전위': 0.0049, '장합': 0.0144, '서황': 0.0019, '하후연': 0.0047, '황충': 0.0031, '태사자': 0.0039, '안량': 0.0055, '공손찬': 0.0045, '손견': 0.0031, '여몽': 0.0011, '노숙': 0.0015, '곽가': 0.0016, '방덕': 0.0147, '조인': 0.0035, '순욱': 0.0011, '방통': 0.0019, '마대': 0.0052, '엄안': 0.0060, '법정': 0.0015, '주태': 0.0127, '황개': 0.0036, '능통': 0.0049, '손상향': 0.0029, '화웅': 0.0065, '고순': 0.0025, '장수': 0.0044, '문추': 0.0072, '마등': 0.0068, '장임': 0.0049, '황조': 0.0035, '진궁': 0.0031, '유비': 0.0019, '장료': 0.0012, '장비': 0.0022, '손책': 0.0021, '조운': 0.0030, '마초': 0.0037, '사마의': 0.0009, '육손': 0.0010, '강유': 0.0006, '손권': 0.0022, '가후': 0.0008, '조조': 0.0011, '관우': 0.0005, '여포': 0.0005, '항우': 0.0003, '주유': 0.0007, '제갈량': 0.0005, '이순신': 0.0006 } as Record<string, number>,
+    chance: { '하후돈': 0.001033, '허저': 0.002033, '위연': 0.003267, '감녕': 0.002667, '전위': 0.001633, '장합': 0.0048, '서황': 0.000633, '하후연': 0.001567, '황충': 0.001033, '태사자': 0.0013, '안량': 0.001833, '공손찬': 0.0015, '손견': 0.001033, '여몽': 0.000367, '노숙': 0.0005, '곽가': 0.000533, '방덕': 0.0049, '조인': 0.001167, '순욱': 0.000367, '방통': 0.000633, '마대': 0.001733, '엄안': 0.002, '법정': 0.0005, '주태': 0.004233, '황개': 0.0012, '능통': 0.001633, '손상향': 0.000967, '화웅': 0.002167, '고순': 0.000833, '장수': 0.001467, '문추': 0.0024, '마등': 0.002267, '장임': 0.001633, '황조': 0.001167, '진궁': 0.001033, '유비': 0.000633, '장료': 0.0004, '장비': 0.000733, '손책': 0.0007, '조운': 0.001, '마초': 0.001233, '사마의': 0.0003, '육손': 0.000333, '강유': 0.0002, '손권': 0.000733, '가후': 0.000267, '조조': 0.000367, '관우': 0.000167, '여포': 0.000167, '항우': 0.0001, '주유': 0.000233, '제갈량': 0.000167, '이순신': 0.0002 } as Record<string, number>,
   },
 
   // 진영 시너지: N generals of one kingdom on a player's field (N >= from, units not names) -> EVERY unit on the map
@@ -347,7 +348,7 @@ export const BALANCE = {
       trick: { tier: 'rare', hp: 0.6, speed: 1.0 }, // 둔갑 요괴
       bull: { tier: 'elite', hp: 1.5, speed: 0.9 }, // 우마왕
     } as Record<string, { tier: 'normal' | 'rare' | 'elite'; hp: number; speed: number }>,
-    imp: { count: 2, hpShare: 0.3, leak: 1 }, // 작은 요괴 (from a 둔갑 요괴)
+    imp: { count: 2, hpShare: 0.3, leak: 2 }, // 작은 요괴 (from a 둔갑 요괴); 2026-10-30: leak 1 -> 2
     bossMult: 1.4, // 손오공's HP / 진시황's
     staff: { every: 10, warn: 1, radius: 2, seal: 1.5, max: 9 }, // 여의봉 (max: generals sealed at most, the nearest)
     peach: { below: 0.3, heal: 0.15 }, // 반도 복숭아
