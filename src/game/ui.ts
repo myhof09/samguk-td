@@ -49,6 +49,7 @@ import {
 } from '../sim';
 import { NET, SEAT_NAMES } from '../net/protocol';
 import { uiArtUrl } from './uiart';
+import { mountHudKit } from './hudkit';
 import { TEAM_NAME, teamCls, teamLabel } from './teams';
 import { flagHtml, kingdomColor } from './kingdoms';
 import { mountStorage } from './storage-ui';
@@ -195,6 +196,9 @@ function realmLine(s: SimState): string {
 }
 
 export function mountUi(client: Client, newGame: () => void, leaveRoom: () => void, chat: ChatPanel, dev = false) {
+  mountHudKit(); // the GPT HUD kit's files, when they exist (frames, buttons, icons)
+  // `data-kit`: which kit icon a button / box shows in front (CSS, only when that icon file exists)
+  const kit = <T extends HTMLElement>(e: T, icon: string): T => ((e.dataset.kit = icon), e);
   const hud = document.getElementById('hud')!;
   const game = document.getElementById('game')!;
   mountAnnouncer(client, document.getElementById('stage')!, game);
@@ -278,7 +282,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     leaveRoom();
   };
   // round flow: 다음 웨이브 and 항복 (room: every seated player must agree; solo: at once). Spectators: hidden.
-  const nextBtn = el('button', 'wbtn flowbtn', '다음 웨이브');
+  const nextBtn = kit(el('button', 'wbtn flowbtn', '다음 웨이브'), 'wave');
   nextBtn.title = '다음 라운드를 지금 시작합니다 (남은 적은 그대로 걸어옵니다). 앉은 플레이어가 모두 눌러야 합니다';
   nextBtn.onclick = () => {
     if (client.net) client.net.send({ t: 'next', on: !client.net.next.includes(client.net.pid), r: client.sim.round });
@@ -302,7 +306,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     viewBtn.textContent = client.view4All ? '내 구역' : '전체 보기';
   };
   viewBtn.style.display = 'none'; // shown while a 4-player game runs (render)
-  const menuBtn = el('button', 'wbtn menubtn', '☰ 메뉴');
+  const menuBtn = kit(el('button', 'wbtn menubtn', '☰ 메뉴'), 'menu');
   const menu = el('div', 'hmenu wood');
   menu.style.display = 'none';
   menu.append(giveUpBtn, gearBtn, helpBtn, fullBtn, leaveBtn);
@@ -334,14 +338,14 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   // ---------------- my team's bar (under my board), info card above it
   const bar = el('div', 'mybar wood');
   const barHead = el('div', 'barhead');
-  const coins = el('div', 'coins');
+  const coins = kit(el('div', 'coins'), 'coin');
   const stats = el('div', 'stats');
   const left = el('div', 'col');
   left.append(barHead, coins, stats);
-  const draw = el('button', 'wbtn draw');
+  const draw = kit(el('button', 'wbtn draw'), 'draw');
   draw.onclick = () => client.send({ t: 'draw', seat: client.seat });
   // 합성: one button with the number of mergeable sets; a pop-up lists them by tier, a row merges one set
-  const mergeAll = el('button', 'wbtn draw mergebtn');
+  const mergeAll = kit(el('button', 'wbtn draw mergebtn'), 'merge');
   mergeAll.title = '합성할 수 있는 묶음 보기 (유닛을 골라 짝을 눌러 합성할 수도 있어요)';
   const mergePop = el('div', 'mergepop hanji');
   mergePop.style.display = 'none';
@@ -357,7 +361,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   upToggle.onclick = () => bar.classList.toggle('upsopen');
   mid.append(draw, midRow, upToggle);
   const ups = [0, 1, 2].map((group) => {
-    const b = el('button', 'wbtn up');
+    const b = kit(el('button', 'wbtn up'), 'upgrade');
     b.onclick = () => client.send({ t: 'upgrade', seat: client.seat, group });
     return b;
   });
@@ -427,11 +431,11 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const html = `${b.dataset.icon}<span>${label}</span><kbd>${b.dataset.key}</kbd>`;
     if (b.innerHTML !== html) b.innerHTML = html;
   };
-  const mergeBtn = actBtn(ICON.merge, 'M');
-  const keepBtn = actBtn(ICON.lock, 'L');
+  const mergeBtn = kit(actBtn(ICON.merge, 'M'), 'merge');
+  const keepBtn = kit(actBtn(ICON.lock, 'L'), 'lock');
   keepBtn.title = '잠긴 유닛은 합성 재료로 쓰이지 않아요 (수동·자동 모두)';
-  const sellBtn = actBtn(ICON.sell, 'S');
-  const storeBtn = actBtn(ICON.store, 'B');
+  const sellBtn = kit(actBtn(ICON.sell, 'S'), 'sell');
+  const storeBtn = kit(actBtn(ICON.store, 'B'), 'barracks');
   setAct(storeBtn, '병영으로');
   selRow.append(mergeBtn, keepBtn, sellBtn, storeBtn);
   // collapsible (the wave / event lines): a small tab stays; a selected unit always shows

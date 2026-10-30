@@ -3457,3 +3457,219 @@ html.tight #hud .hmenu { width: 300px; }
 html.tight #hud .hmenu .wbtn { min-height: 64px; font-size: 20px; }
 html.tight #hud .hmenu .wbtn i { width: 26px; height: 26px; }
 #hud .hmenu .wbtn i.art img { width: 100%; height: 100%; object-fit: contain; transform: scale(1.25); }
+
+/* ================================================================== HUD kit (2026-10-30): the HUD in the GPT title
+   art's style. Every HUD panel the same frame, the info card in a card frame (no more parchment), three button kinds
+   (primary 뽑기 / normal / disabled), cream text in one font, 12 px at least. The user's kit files (art/ref/gpt-ui2,
+   src/game/hudkit.ts) take over when they exist (html.kit-<name>, var(--kit-<name>)): 9-slice border-image frames and
+   buttons, icons in front of the buttons; until then this CSS imitation (dark lacquer, a thin gold border, gold
+   corners). Layout, positions and click areas are as before (frames are drawn over the old 1-2 px borders). */
+:root {
+  --hud-cream: #f3e7cc;
+  --hud-dim: #c8b893;
+  --hud-gold: rgba(214, 176, 96, 0.85);
+  --hud-corners:
+    linear-gradient(#e8c46a, #e8c46a) 0 0 / 9px 2px no-repeat, linear-gradient(#e8c46a, #e8c46a) 0 0 / 2px 9px no-repeat,
+    linear-gradient(#e8c46a, #e8c46a) 100% 0 / 9px 2px no-repeat, linear-gradient(#e8c46a, #e8c46a) 100% 0 / 2px 9px no-repeat,
+    linear-gradient(#e8c46a, #e8c46a) 0 100% / 9px 2px no-repeat, linear-gradient(#e8c46a, #e8c46a) 0 100% / 2px 9px no-repeat,
+    linear-gradient(#e8c46a, #e8c46a) 100% 100% / 9px 2px no-repeat, linear-gradient(#e8c46a, #e8c46a) 100% 100% / 2px 9px no-repeat;
+  --hud-lacquer: linear-gradient(180deg, rgba(38, 28, 21, 0.95), rgba(16, 11, 8, 0.96));
+}
+#hud { font-family: var(--font-ui); color: var(--hud-cream); }
+/* ---- panels: top bar, my info + 강화 row, 피해량, the team line, chat, 공동 창고, the merge pop-up, the 메뉴 drop-down */
+#hud .wood,
+#hud .mergepop {
+  background: var(--hud-corners), var(--hud-lacquer);
+  border: 1px solid var(--hud-gold);
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.7), inset 0 0 0 2px rgba(214, 176, 96, 0.18), 0 4px 14px rgba(0, 0, 0, 0.5);
+  color: var(--hud-cream);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
+  image-rendering: auto;
+}
+html.kit-panel_frame #hud .wood,
+html.kit-panel_frame #hud .mergepop {
+  background: var(--hud-lacquer);
+  background-clip: padding-box;
+  border-image: var(--kit-panel_frame) 34 fill / 12px / 2px stretch;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+/* ---- the info card: the card frame, light text (it was dark ink on parchment) */
+#hud .infocard,
+#hud .infocard.unitmode {
+  background: var(--hud-corners), linear-gradient(180deg, rgba(42, 31, 23, 0.95), rgba(18, 13, 9, 0.96));
+  border: 1px solid var(--hud-gold);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.7), inset 0 0 0 3px rgba(214, 176, 96, 0.22), 0 4px 16px rgba(0, 0, 0, 0.55);
+  color: var(--hud-cream);
+}
+#hud .infocard:not(.unitmode) {
+  background: linear-gradient(90deg, #8e1a12 0 7px, #e0b25e 7px 8px, transparent 8px), var(--hud-corners), linear-gradient(180deg, rgba(42, 31, 23, 0.95), rgba(18, 13, 9, 0.96));
+  color: var(--hud-cream);
+}
+html.kit-card_frame #hud .infocard {
+  background: linear-gradient(180deg, rgba(42, 31, 23, 0.95), rgba(18, 13, 9, 0.96));
+  background-clip: padding-box;
+  border-image: var(--kit-card_frame) 40 fill / 14px / 2px stretch;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+}
+#hud .infocard .uportrait { border-radius: 4px; box-shadow: 0 0 0 1px #e8c46a, 0 0 0 3px #1a120c, 0 0 0 4px rgba(214, 176, 96, 0.55); }
+html.kit-portrait_frame #hud .infocard .uportrait { box-shadow: none; border: 2px solid transparent; border-image: var(--kit-portrait_frame) 30 fill / 10px / 4px stretch; }
+#hud .infocard.hanji :is(.dim, .uchip, .uteam, .usyn, .unote) { color: var(--hud-dim); }
+#hud .infocard.hanji .uskill small { color: var(--hud-dim); }
+#hud .infocard.hanji .good { color: #9be39f; }
+#hud .infocard.hanji .bad { color: #ff9a8e; }
+#hud .infocard.hanji .warn { color: #ffc46b; }
+#hud .infocard.hanji .round { color: #8cc4ff; }
+#hud .infocard.hanji .tier-3 { color: #e0a4f0; }
+#hud .infocard.hanji .tier-4 { color: #ffbe5c; }
+#hud .infocard.hanji .tier-5 { color: #ff8fc3; }
+#hud .infocard.hanji .cat-sword { color: #ffaa5a; }
+#hud .infocard.hanji .cat-spear { color: #7fd88a; }
+#hud .infocard.hanji .cat-cavalry { color: #ff8478; }
+#hud .infocard.hanji .cat-bow { color: #8ab6ff; }
+#hud .infocard.hanji .cat-strategist { color: #c79bff; }
+#hud .infocard.hanji .up2,
+#hud .infocard.hanji .up1 { color: #ff9a7a; }
+#hud .infocard.hanji .even { color: var(--hud-dim); }
+#hud .infocard.hanji .down1,
+#hud .infocard.hanji .down2 { color: #8ab6ff; }
+#hud .infocard.hanji .teamA { color: #ffc46b; }
+#hud .infocard.hanji .teamB { color: #8cc4ff; }
+#hud .infocard .cardtoggle,
+#hud .infocard .cardtext,
+#hud .infocard .uskill p,
+#hud .infocard .uskill .pcrit,
+#hud .infocard .usrow i { color: var(--hud-cream); }
+#hud .infocard .uhead { border-bottom-color: rgba(214, 176, 96, 0.3); }
+#hud .infocard .uskill,
+#hud .infocard .ucounter { background: rgba(255, 236, 190, 0.06); border-color: rgba(214, 176, 96, 0.3); }
+#hud .infocard .usrow.dps { background: rgba(160, 40, 30, 0.35); border-color: rgba(255, 140, 120, 0.4); }
+#hud .infocard .usrow b { color: #fff4dc; }
+#hud .infocard.hanji .wbtn:not(.draw):not(.on) { color: var(--hud-cream); }
+/* ---- buttons: primary (뽑기), normal (everything else), disabled */
+#hud .wbtn {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  color: var(--hud-cream);
+  background: linear-gradient(180deg, #3d3026, #1d1510);
+  border: 1px solid var(--hud-gold);
+  border-radius: 5px;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.14), inset 0 0 0 1px rgba(0, 0, 0, 0.55), 0 2px 0 rgba(0, 0, 0, 0.55);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
+  filter: none;
+}
+#hud .wbtn:hover:not(:disabled) { background: linear-gradient(180deg, #4a3a2c, #241a13); border-color: #f0d488; }
+#hud .wbtn.draw:not(.mergebtn) {
+  color: #fff4dc;
+  background: linear-gradient(180deg, #d0432f 0%, #9c2017 55%, #661009 100%);
+  border: 2px solid #e8c46a;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px #4a0a05, inset 0 2px 0 rgba(255, 210, 170, 0.35), 0 3px 0 #2a0602, 0 6px 12px rgba(0, 0, 0, 0.35);
+}
+#hud .wbtn.draw:not(.mergebtn):hover:not(:disabled) { background: linear-gradient(180deg, #e0513c 0%, #ac2a1f 55%, #761410 100%); border-color: #ffe29a; }
+/* 합성 is a normal button now (only 뽑기 is primary) */
+#hud .wbtn.mergebtn {
+  border-width: 1px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #3d3026, #1d1510);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.14), inset 0 0 0 1px rgba(0, 0, 0, 0.55), 0 2px 0 rgba(0, 0, 0, 0.55);
+}
+#hud .mybar .up { padding-left: 8px; background: linear-gradient(180deg, #3d3026, #1d1510); }
+#hud .wbtn:disabled,
+#hud .wbtn.draw:disabled,
+#hud .wbtn.mergebtn:disabled {
+  opacity: 1;
+  color: #8f8573;
+  background: linear-gradient(180deg, #2b2621, #191512);
+  border: 1px solid rgba(150, 132, 100, 0.4);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5);
+  text-shadow: none;
+}
+#hud .wbtn.on { background: linear-gradient(180deg, #f0d488, #cfa956); color: #2a1800; text-shadow: none; }
+html.kit-btn_normal #hud .wbtn:not(.draw):not(:disabled):not(.on),
+html.kit-btn_normal #hud .wbtn.mergebtn:not(:disabled) {
+  background: none;
+  border: 1px solid transparent;
+  border-image: var(--kit-btn_normal) 0 32 fill / 0 12px stretch;
+  box-shadow: none;
+}
+html.kit-btn_primary #hud .wbtn.draw:not(.mergebtn):not(:disabled) {
+  background: none;
+  border: 2px solid transparent;
+  border-image: var(--kit-btn_primary) 0 40 fill / 0 16px stretch;
+  box-shadow: none;
+}
+html.kit-btn_disabled #hud .wbtn:disabled {
+  background: none;
+  border: 1px solid transparent;
+  border-image: var(--kit-btn_disabled) 0 32 fill / 0 12px stretch;
+  box-shadow: none;
+}
+/* ---- kit icons in front (only when that icon file exists; the old drawn icon of the same button then hides) */
+#hud [data-kit]::before {
+  display: inline-block;
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  margin-right: 4px;
+  vertical-align: -0.25em;
+  background: center / contain no-repeat;
+}
+html.kit-icon_draw #hud [data-kit='draw']::before { content: ''; background-image: var(--kit-icon_draw); }
+html.kit-icon_merge #hud [data-kit='merge']::before { content: ''; background-image: var(--kit-icon_merge); }
+html.kit-icon_upgrade #hud [data-kit='upgrade']::before { content: ''; background-image: var(--kit-icon_upgrade); }
+html.kit-icon_lock #hud [data-kit='lock']::before { content: ''; background-image: var(--kit-icon_lock); }
+html.kit-icon_sell #hud [data-kit='sell']::before { content: ''; background-image: var(--kit-icon_sell); }
+html.kit-icon_barracks #hud [data-kit='barracks']::before { content: ''; background-image: var(--kit-icon_barracks); }
+html.kit-icon_coin #hud [data-kit='coin']::before { content: ''; background-image: var(--kit-icon_coin); }
+html.kit-icon_wave #hud [data-kit='wave']::before { content: ''; background-image: var(--kit-icon_wave); }
+html.kit-icon_menu #hud [data-kit='menu']::before { content: ''; background-image: var(--kit-icon_menu); }
+html.kit-icon_lock #hud [data-kit='lock'] > svg,
+html.kit-icon_sell #hud [data-kit='sell'] > svg,
+html.kit-icon_barracks #hud [data-kit='barracks'] > svg,
+html.kit-icon_merge #hud .ubtn[data-kit='merge'] > svg { display: none; }
+html.kit-icon_castle #hud .topbar .chip.hp::before,
+html.kit-icon_damage #hud .meter .mhead::before {
+  content: '';
+  display: inline-block;
+  width: 1.2em;
+  height: 1.2em;
+  margin-right: 3px;
+  vertical-align: -0.25em;
+  background: center / contain no-repeat;
+}
+html.kit-icon_castle #hud .topbar .chip.hp::before { background-image: var(--kit-icon_castle); }
+html.kit-icon_damage #hud .meter .mhead::before { background-image: var(--kit-icon_damage); }
+/* ---- text: cream on dark, one font, 12 px at least; numbers bold */
+#hud .topbar .chip i,
+#hud .otherbox,
+#hud .otherbox *,
+#hud .storebox,
+#hud .storebox button,
+#hud .mybar .up,
+#hud .mybar .up .upcost,
+#hud .mybar .up .upby,
+#hud .infocard .uchip,
+#hud .infocard .tmark,
+#hud .infocard .utier,
+#hud .infocard .uteam,
+#hud .infocard .ucounter,
+#hud .infocard .uskill small,
+#hud .infocard .uskill p,
+#hud .infocard .unote,
+#hud .infocard .usyn,
+#hud .infocard .realmrow,
+#hud .infocard .ubtn,
+#hud .infocard.unitmode .cardtext,
+#hud .infocard.unitmode.short .usrow i,
+#hud .hudtabs .wbtn,
+#hud .meter,
+.uwnums,
+.uwstate { font-size: max(12px, 1em); }
+#hud .infocard .ubtn { height: 21px; }
+#hud .otherbox b,
+#hud .meter b,
+#hud .mybar .stats b,
+#hud .topbar .chip b { font-weight: 800; color: #fff4dc; }
+#hud .otherbox { color: var(--hud-cream); }

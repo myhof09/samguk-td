@@ -513,11 +513,13 @@ export class GameScene extends Phaser.Scene {
   private drawBarracks() {
     const s = this.add.graphics();
     this.barLabels = ZONES.map((zone) =>
-      this.add.text(px(G.zoneOffsetX[zone]) + 4, barY(zone) - 13, `${TEAM_NAMES[zone]} 병영`, {
-        fontSize: '11px',
-        color: '#eceff1',
-        stroke: '#000',
+      this.add.text(px(G.zoneOffsetX[zone]) + 4, barY(zone) - 15, `${TEAM_NAMES[zone]} 병영`, {
+        fontSize: '13px',
+        fontStyle: 'bold',
+        color: '#f7ecd2',
+        stroke: '#1a0f06',
         strokeThickness: 3,
+        resolution: textRes(),
       }),
     );
     for (const zone of ZONES) {
@@ -891,7 +893,7 @@ export class GameScene extends Phaser.Scene {
     eg.fillStyle(LOOK.categoryColor[e.category], 1);
     eg.fillRect(x - hw / 2 - 5, hy - 1, 3, boss ? 6 : 4); // category color tick
     if (boss) {
-      if (!o.name) o.name = this.add.text(0, 0, BOSS_NAME[bossRound] ?? '보스', { fontSize: '11px', fontStyle: 'bold', color: '#ffcdd2', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(33);
+      if (!o.name) o.name = this.add.text(0, 0, BOSS_NAME[bossRound] ?? '보스', { fontSize: '12px', fontStyle: 'bold', color: '#ffcdd2', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(33);
       o.name.setPosition(Math.round(x), hy - 2);
       // 손오공's skill names follow him: rising a little, fading over 1.2 s
       for (const l of this.wkLabels) {

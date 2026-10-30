@@ -20,7 +20,7 @@ export class CastleBar {
   constructor(scene: Phaser.Scene, private max: number) {
     this.g = scene.add.graphics().setDepth(45);
     this.text = scene.add
-      .text(0, 0, '', { fontSize: '12px', fontStyle: 'bold', color: '#fff8e1', stroke: '#2b1a0e', strokeThickness: 3, resolution: textRes() })
+      .text(0, 0, '', { fontSize: '14px', fontStyle: 'bold', color: '#fff8e1', stroke: '#2b1a0e', strokeThickness: 3, resolution: textRes() })
       .setOrigin(0.5)
       .setDepth(46);
   }
