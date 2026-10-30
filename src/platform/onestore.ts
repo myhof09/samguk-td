@@ -39,6 +39,18 @@ export function initOnestore() {
   document.documentElement.classList.add('onestore');
   // until the SDK's own lifecycle callbacks are wired: the page's visibility (the WebView hides the page in the
   // background)
+  // the first tap on a phone: the whole screen (no browser bars) and landscape where the browser allows it. Inside the
+  // ONE store app the page already has the whole view: these just fail quietly (iOS Safari has no page fullscreen)
+  const first = () => {
+    document.removeEventListener('pointerdown', first, true);
+    if (!matchMedia('(pointer: coarse)').matches || document.fullscreenElement) return;
+    const lock = () => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> })?.lock?.('landscape').catch(() => {});
+    void document.documentElement
+      .requestFullscreen?.({ navigationUI: 'hide' })
+      .then(lock)
+      .catch(() => {});
+  };
+  document.addEventListener('pointerdown', first, true);
   document.addEventListener('visibilitychange', () => {
     const e: Lifecycle = document.hidden ? 'pause' : 'resume';
     for (const f of listeners) f(e);

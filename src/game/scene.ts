@@ -326,6 +326,7 @@ export class GameScene extends Phaser.Scene {
   private alpha = 0;
   private press: Press | null = null;
   private lastTouch = false; // the last press was a finger (no hover tooltips then)
+  private downOnMap = false; // the press began on the map (not on a HUD button: its lift is not a map tap)
   private longPressed = false; // a touch long press opened a unit's info card: its lift is not a click
   private hasSprite = new Set<string>();
   private starText = new Map<number, Phaser.GameObjects.Text>();
@@ -635,14 +636,16 @@ export class GameScene extends Phaser.Scene {
     let cls = 'unittip';
     if (show) {
       const sp = this.spotAt(ptr.worldX, ptr.worldY);
-      const u = sp ? this.unitAtSpot(sp) : undefined;
+      const pressed = touch && this.press ? this.client.sim.units.find((x) => x.id === this.press!.unit) : undefined;
+      const u = pressed ?? (sp ? this.unitAtSpot(sp) : undefined);
       if (u && touch) {
-        // a long press on a unit (phone): the full info card instead of the tooltip; the lift is not a click
+        // a long press on a unit (phone): the full info card instead of the tooltip; the lift is not a click. The
+        // press stays: moving the finger on from there still drags the general (people hold, then move; the card
+        // closes then)
         this.client.selected = u.id;
         this.client.detail = true;
         this.pressAt = 0;
         this.longPressed = true;
-        this.cancelPress();
       } else if (u) {
         html = unitTipHtml(this.client.sim, u);
         cls += ` ptier-${getDef(u.def).tier}`;
@@ -693,6 +696,29 @@ export class GameScene extends Phaser.Scene {
     return null;
   }
 
+  /**
+   * A finger is bigger than a barracks slot (~23 screen px on a phone) and lands a little off: on touch, no spot
+   * right under it (or not one that `want` accepts) = the nearest one within ~0.6 tile. A mouse: the exact spot.
+   */
+  private spotNear(x: number, y: number, touch: boolean, want?: (sp: Spot) => boolean): Spot | null {
+    const exact = this.spotAt(x, y);
+    if (!touch || (exact && (!want || want(exact)))) return exact;
+    const r = T * 0.6;
+    let best: Spot | null = null;
+    let bd = Infinity;
+    for (let dy = -r; dy <= r + 0.01; dy += r / 3)
+      for (let dx = -r; dx <= r + 0.01; dx += r / 3) {
+        const sp = this.spotAt(x + dx, y + dy);
+        const d = dx * dx + dy * dy;
+        if (sp && d < bd && d <= r * r && (!want || want(sp))) ((best = sp), (bd = d));
+      }
+    return best ?? exact;
+  }
+
+  private isTouch(p: Phaser.Input.Pointer) {
+    return this.lastTouch || p.wasTouch;
+  }
+
   private unitAtSpot(sp: Spot): Unit | undefined {
     const s = this.client.sim;
     if (sp.zone === CENTER_ZONE) return s.units.find((u) => u.cell === sp.cell);
@@ -707,11 +733,17 @@ export class GameScene extends Phaser.Scene {
 
   private onDown(p: Phaser.Input.Pointer) {
     const c = this.client;
+    this.downOnMap = true;
     // 4-player map: a drag that does not start on one of my units pans the camera (players and spectators)
     if (MODE4) this.pan = { x: p.x, y: p.y, sx: this.cameras.main.scrollX, sy: this.cameras.main.scrollY, on: false };
-    const sp = this.spotAt(p.worldX, p.worldY);
+    const touch = this.isTouch(p);
+    const mine = (q: Spot) => this.unitAtSpot(q)?.team === c.team;
+    // (only off every slot / cell: an exact tap on an empty tile stays that tile - tap the general, then the tile)
+    const sp = this.spotAt(p.worldX, p.worldY) ?? this.spotNear(p.worldX, p.worldY, touch, mine);
     const there = sp ? this.unitAtSpot(sp) : undefined;
     this.longPressed = false;
+    // tests / bug reports: where the finger landed and what it hit
+    (window as unknown as { __lastPress: unknown }).__lastPress = { client: [Math.round(this.pressX), Math.round(this.pressY)], world: [Math.round(p.worldX), Math.round(p.worldY)], touch, exact: this.spotAt(p.worldX, p.worldY), hit: sp, unit: there?.id ?? null };
     if (p.rightButtonDown()) {
       // right-click on a unit: its full info card (selling: the card's 판매 button or S, so a stray click never
       // sells); elsewhere: deselect
@@ -761,6 +793,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.press.dragging && Math.hypot(p.x - this.press.x, p.y - this.press.y) > this.dragPx()) {
       this.press.dragging = true;
       this.client.selected = this.press.unit;
+      if (this.longPressed) ((this.longPressed = false), (this.client.detail = false)); // held, then moved: a drag after all
       document.body.classList.add('unitdrag'); // the HUD fades and lets the pointer through (style.css)
     }
   }
@@ -768,6 +801,10 @@ export class GameScene extends Phaser.Scene {
   private onUp(p: Phaser.Input.Pointer) {
     const c = this.client;
     const s = c.sim;
+    // Phaser also reports the lift of a press that began on a HUD button (the window's pointer up): not a map tap. It
+    // would deselect / move the selected general before the button's click (합성 on the card over the barracks)
+    if (!this.downOnMap) return;
+    this.downOnMap = false;
     const panned = this.pan?.on;
     this.pan = null;
     if (panned) {
@@ -781,7 +818,7 @@ export class GameScene extends Phaser.Scene {
     }
     const press = this.press;
     this.cancelPress();
-    const sp = this.spotAt(p.worldX, p.worldY);
+    const sp = this.spotNear(p.worldX, p.worldY, this.isTouch(p));
 
     if (press?.dragging) {
       if (sp && (sp.zone === c.team || sp.zone === CENTER_ZONE)) {
@@ -1611,12 +1648,12 @@ export class GameScene extends Phaser.Scene {
       const def = getDef(focus.def);
       for (let cell = 0; cell < G.cellCount; cell++) {
         const p = cellPos(G, focus.team, cell);
-        g.fillStyle(canStandOn(def, cell) ? 0x81c784 : 0xe57373, 0.14);
+        g.fillStyle(canStandOn(def, cell) ? 0x81c784 : 0xe57373, this.lastTouch ? 0.26 : 0.14); // (a phone: tap the general, then a lit tile)
         g.fillRect(px(p.x - 0.5) + 1, py(p.y - 0.5) + 1, T - 2, T - 2);
       }
       const full = !MODE4 && !isCenterCell(focus.cell) && centerCount(s, focus.team) >= BALANCE.center.maxUnitsPerTeam;
       for (const p of G.centerCells) {
-        g.fillStyle(full ? 0xe57373 : 0x81c784, 0.14);
+        g.fillStyle(full ? 0xe57373 : 0x81c784, this.lastTouch ? 0.26 : 0.14);
         g.fillRect(px(p.x - 0.5) + 1, py(p.y - 0.5) + 1, T - 2, T - 2);
       }
     }
@@ -1625,7 +1662,7 @@ export class GameScene extends Phaser.Scene {
     // the drop target under the pointer while dragging: a bright frame on that cell / barracks slot
     if (dragging) {
       const ptr = this.input.activePointer;
-      const sp = this.spotAt(ptr.worldX, ptr.worldY);
+      const sp = this.spotNear(ptr.worldX, ptr.worldY, this.lastTouch);
       if (sp && (sp.zone === c.team || sp.zone === CENTER_ZONE)) {
         const p = sp.zone === CENTER_ZONE ? G.centerCells[sp.cell] : sp.cell >= 0 ? cellPos(G, sp.zone, sp.cell) : null;
         const [x0, y0] = p ? [px(p.x - 0.5), py(p.y - 0.5)] : [px(G.zoneOffsetX[sp.zone] + sp.slot), barY(sp.zone)];

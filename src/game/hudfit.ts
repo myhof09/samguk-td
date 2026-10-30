@@ -22,6 +22,11 @@ const GAP = 4;
 /** The scene's input areas in stage px (set by the game scene, src/game/scene.ts playRects). */
 let playRects: () => PlayRect[] = () => [];
 export const setPlayRects = (f: () => PlayRect[]) => (playRects = f);
+/** The scene's input areas now (src/game/stage.ts: how far the phone side columns may reach over the map). */
+export const currentPlayRects = () => playRects();
+/** Phones: the side columns reach this far over the map's edges (stage px, src/game/stage.ts): panels keep clear. */
+let inset = 0;
+export const setHudInset = (n: number) => (inset = n);
 
 const overlaps = (a: PlayRect, b: PlayRect, pad = 1) => a.x + pad < b.x + b.w && a.x + a.w - pad > b.x && a.y + pad < b.y + b.h && a.y + a.h - pad > b.y;
 const rectOf = (el: HTMLElement): PlayRect => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
@@ -105,8 +110,8 @@ export function mountHudFit(
     if (shown(opt.card)) placed.push(rectOf(opt.card));
     // the tab strip: top of the far side, under the top bar
     const far = opt.far();
-    tabs.style.left = far === 'left' ? '8px' : '';
-    tabs.style.right = far === 'left' ? '' : '8px';
+    tabs.style.left = far === 'left' ? `${8 + inset}px` : '';
+    tabs.style.right = far === 'left' ? '' : `${8 + inset}px`;
     const top0 = Math.max(42, ...opt.fixed().filter(shown).filter((e) => e.offsetTop < 60).map((e) => e.offsetTop + e.offsetHeight + GAP));
     tabs.style.top = `${top0}px`;
     const tabsRect = () => rectOf(tabs);
@@ -132,7 +137,7 @@ export function mountHudFit(
       const h = el.offsetHeight;
       let spot: PlayRect | null = null;
       for (const st of stacks) {
-        const x = st.side === 'left' ? 8 : STAGE_W - 8 - w;
+        const x = st.side === 'left' ? 8 + inset : STAGE_W - 8 - inset - w;
         const y = st.top ? (st.at || tabsRect().y + tabsRect().h + GAP) : STAGE_H - st.at - h;
         const r = { x, y, w, h };
         if (y < 0 || y + h > STAGE_H) continue;
@@ -158,8 +163,8 @@ export function mountHudFit(
         if (peek === p) {
           // on top, under the tab strip (opened by hand: it may cover the map until closed)
           el.style.top = `${tabsRect().y + tabsRect().h + GAP}px`;
-          el.style.left = far === 'left' ? '8px' : 'auto';
-          el.style.right = far === 'left' ? 'auto' : '8px';
+          el.style.left = far === 'left' ? `${8 + inset}px` : 'auto';
+          el.style.right = far === 'left' ? 'auto' : `${8 + inset}px`;
           el.style.bottom = 'auto';
         }
       }

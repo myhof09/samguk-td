@@ -3807,3 +3807,79 @@ html, body { overscroll-behavior: none; }
 #stage * { -webkit-touch-callout: none; }
 button, .lseat, .ohbtn, [role='button'] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 input[type='range'] { touch-action: pan-y; }
+
+/* ---- phones, wide screens (onestore; src/game/stage.ts html.phonewide): the stage is as wide as the screen, the map
+   stays 1200 wide in the middle (--mapx), the action buttons sit in a column on each side (--colw; src/game/ui.ts) */
+.phcol { display: none; }
+html.phonewide #stage > * { left: var(--mapx); right: auto; width: 1200px; }
+html.phonewide #hud .phcol {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--colw);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 8px;
+  z-index: 6;
+  border-radius: 0;
+}
+html.phonewide #hud .phcol.l { left: calc(-1 * var(--mapx)); }
+html.phonewide #hud .phcol.r { left: calc(1200px + var(--mapx) - var(--colw)); }
+html.phonewide body:not(.spectating) #hud .mybar { display: none; }
+html.phonewide #hud .infocard { bottom: 8px; }
+html.phonewide #hud .mergepop { left: 8px; bottom: 8px; }
+/* left: gold on top, a big 뽑기, 합성 */
+html.phonewide #hud .phcol .col:not(.ups) { flex: none; width: auto; gap: 2px; }
+html.phonewide #hud .phcol .barhead { font-size: 18px; }
+html.phonewide #hud .phcol .coins { font-size: 30px; }
+html.phonewide #hud .phcol .coins b { font-size: 40px; }
+html.phonewide #hud .phcol .stats { display: none; }
+html.phonewide #hud .phcol .draw { flex: 1.6; min-height: 0; width: 100%; font-size: 34px; flex-direction: column; gap: 2px; }
+html.phonewide #hud .phcol .draw kbd { display: none; }
+html.phonewide #hud .phcol .midrow { flex: 1; display: flex; }
+html.phonewide #hud .phcol .midrow .wbtn { flex: 1; width: 100%; height: auto; font-size: 28px; }
+/* right: 3 강화 lines (each with its ↩), then 다음 웨이브, 2배속, 메뉴 */
+html.phonewide #hud .phcol .ups { display: flex; flex: 1; flex-direction: column; gap: 6px; width: auto; }
+html.phonewide #hud .phcol .uprow { flex: 1; display: flex; gap: 4px; height: auto; min-height: 0; }
+html.phonewide #hud .phcol .uprow .up { flex: 1; min-width: 0; height: auto; font-size: 19px; padding: 2px 4px; }
+html.phonewide #hud .phcol .uprow .up small { font-size: 15px; }
+html.phonewide #hud .phcol .uprow .refund { width: 40px; height: auto; font-size: 22px; padding: 0; }
+html.phonewide #hud .phcol .flowbtn,
+html.phonewide #hud .phcol .x2btn,
+html.phonewide #hud .phcol .menubtn { flex: none; width: 100%; height: 58px; font-size: 20px; padding: 0 6px; }
+html.phonewide #hud .topbar .icons:empty { display: none; }
+
+/* a phone held upright (onestore): turn it */
+.rotatehint { display: none; }
+html.portrait .rotatehint {
+  display: flex;
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  align-items: center;
+  justify-content: center;
+  background: #14100c;
+  color: #f3e6c4;
+  text-align: center;
+  font-size: 20px;
+}
+html.portrait .rotatehint b { display: block; font-size: 64px; line-height: 1; margin-bottom: 12px; animation: rotatehint 1.6s ease-in-out infinite; }
+@keyframes rotatehint { 50% { transform: rotate(90deg); } }
+html.phonewide #hud .phcol .x2btn { position: static; inset: auto; }
+html.phonewide #hud .phcol .uprow .up { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; white-space: normal; line-height: 1.15; text-align: center; }
+html.phonewide #hud .phcol .uprow .up .upname { font-size: 18px; }
+html.phonewide #hud .phcol .uprow .up .upcost { font-size: 16px; }
+/* 16:9 - 18:9: a column reaches over the map's free margin (--colin): the edge panels keep clear of it */
+html.phonewide #hud .topbar { left: calc(4px + var(--colin)); right: calc(4px + var(--colin)); width: auto; }
+html.phonewide #hud .infocard { left: calc(8px + var(--colin)); }
+html.phonewide #hud.teamB .infocard { left: auto; right: calc(8px + var(--colin)); }
+html.phonewide #hud .mergepop { left: calc(8px + var(--colin)); }
+html.phonewide #hud .phcol .draw { height: auto; max-height: none; }
+html.phonewide #hud .phcol .draw { display: flex; align-items: center; justify-content: center; font-size: 32px; }
+html.phonewide #hud .phcol .draw small { font-size: 18px; }
+html.phonewide #hud .phcol .uprow .up .upname { font-size: min(18px, calc(var(--colw) * 0.115)); }
+html.phonewide #hud .phcol .uprow .up .upcost { font-size: min(16px, calc(var(--colw) * 0.105)); }
+html.phonewide #hud .phcol .coins b { font-size: min(40px, calc(var(--colw) * 0.27)); }
+html.phonewide #hud .phcol .coins { white-space: nowrap; }

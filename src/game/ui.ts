@@ -58,7 +58,7 @@ import type { Client } from './client';
 import { requestMerge } from './merge';
 import { prefs, savePrefs } from './prefs';
 import { CATEGORY_KO, TIER_KO } from './scene';
-import { toggleFullscreen } from './stage';
+import { onPhoneLayout, toggleFullscreen } from './stage';
 import { showCredits } from './credits';
 import { fmtDmg } from './records-ui';
 import { showVsOutcome } from './vsresult';
@@ -734,6 +734,24 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     ],
   });
   fit.tabs.append(x2Btn);
+  // phones (onestore, wide screens, src/game/stage.ts): the action buttons in a column on each side of the map - left:
+  // gold, 뽑기, 합성; right: the 3 강화 lines, 다음 웨이브, 2배속, 메뉴 - and back into their bars on any other screen
+  const lcol = el('div', 'phcol l wood');
+  const rcol = el('div', 'phcol r wood');
+  hud.append(lcol, rcol);
+  onPhoneLayout((l) => {
+    if (l.on) {
+      lcol.append(left, draw, midRow);
+      rcol.append(right, nextBtn, x2Btn, viewBtn, menuBtn);
+    } else if (lcol.childElementCount) {
+      bar.prepend(left);
+      mid.prepend(draw);
+      mid.insertBefore(midRow, upToggle);
+      bar.insertBefore(right, upInfo);
+      icons.append(viewBtn, nextBtn, menuBtn);
+      fit.tabs.append(x2Btn);
+    }
+  });
   let fitAt = 0;
   game.append(banner, catchUp);
 
