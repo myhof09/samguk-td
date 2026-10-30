@@ -1,7 +1,8 @@
-# 무기 각성: cut the user's GPT weapon sheets (art/ref/gpt-weapons/w1.png .. w6.png, 1536 x 1024, a 5 x 2 grid, slots
-# in the order of docs/weapon-prompts.md = the order of config/weapons.ts) into src/assets/weapons/<id>.png (128 px,
-# transparent, the weapon trimmed to its pixels and centered). The art is kept as it is (no redraw). Sheets that do not
-# exist yet are skipped: the game draws a placeholder for those weapons (src/game/weaponArt.ts).
+# 무기 각성: the user's GPT weapon art, one file per general: art/ref/gpt-weapons/<장수명>.png (e.g. 관우.png; 1024 x 1024,
+# transparent, the weapon drawn diagonally; from the user's repo myhof09/lc-madlife results/ or from the user directly)
+# -> src/assets/weapons/<id>.png (128 px, transparent, the weapon trimmed to its pixels and centered). The art is kept
+# as it is (no redraw). A general without a file keeps the placeholder drawn in code (src/game/weaponArt.ts), which
+# also builds the badge (bold outline, gold frame) from whichever icon it has.
 #   python art/weapons/cut_weapons.py
 import re
 from pathlib import Path
@@ -9,19 +10,21 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-SHEETS = ROOT / 'art' / 'ref' / 'gpt-weapons'
+SRC = ROOT / 'art' / 'ref' / 'gpt-weapons'
 OUT = ROOT / 'src' / 'assets' / 'weapons'
 SIZE = 128
-PAD = 6
+PAD = 4
 
+# general name -> id (config/balance.ts GENERALS), every general that has a weapon (config/weapons.ts)
+names = dict(re.findall(r"\{ id: '(\w+)', name: '([^']+)'", (ROOT / 'config' / 'balance.ts').read_text(encoding='utf-8')))
 ids = re.findall(r"\{ id: '(\w+)'", (ROOT / 'config' / 'weapons.ts').read_text(encoding='utf-8'))
 
 
 def background_to_alpha(im: Image.Image) -> Image.Image:
-    """A sheet without transparency: the corner color (and near it) becomes transparent."""
+    """A file without transparency: the corner color (and near it) becomes transparent."""
     im = im.convert('RGBA')
     if im.getextrema()[3][0] < 250:
-        return im  # already has transparency
+        return im  # already transparent
     px = im.load()
     bg = px[2, 2]
     w, h = im.size
@@ -34,29 +37,25 @@ def background_to_alpha(im: Image.Image) -> Image.Image:
 
 
 OUT.mkdir(parents=True, exist_ok=True)
-done = 0
-for n in range(1, (len(ids) + 9) // 10 + 1):
-    path = SHEETS / f'w{n}.png'
+done, missing = [], []
+for gid in ids:
+    name = names[gid]
+    path = SRC / f'{name}.png'
     if not path.exists():
-        print(f'{path.name}: not there yet (placeholders stay)')
+        missing.append(name)
         continue
-    sheet = background_to_alpha(Image.open(path))
-    W, H = sheet.size
-    cw, ch = W / 5, H / 2
-    for slot in range(10):
-        i = (n - 1) * 10 + slot
-        if i >= len(ids):
-            break
-        cell = sheet.crop((round(slot % 5 * cw), round(slot // 5 * ch), round((slot % 5 + 1) * cw), round((slot // 5 + 1) * ch)))
-        box = cell.getchannel('A').point(lambda a: 255 if a > 24 else 0).getbbox()
-        if not box:
-            print(f'{path.name} slot {slot + 1} ({ids[i]}): empty')
-            continue
-        art = cell.crop(box)
-        k = (SIZE - 2 * PAD) / max(art.size)
-        art = art.resize((max(1, round(art.width * k)), max(1, round(art.height * k))), Image.LANCZOS)
-        out = Image.new('RGBA', (SIZE, SIZE))
-        out.paste(art, ((SIZE - art.width) // 2, (SIZE - art.height) // 2), art)
-        out.save(OUT / f'{ids[i]}.png')
-        done += 1
-print(f'{done} weapon icons in {OUT}')
+    art = background_to_alpha(Image.open(path))
+    box = art.getchannel('A').point(lambda a: 255 if a > 24 else 0).getbbox()
+    if not box:
+        print(f'{path.name}: empty')
+        continue
+    art = art.crop(box)
+    k = (SIZE - 2 * PAD) / max(art.size)
+    art = art.resize((max(1, round(art.width * k)), max(1, round(art.height * k))), Image.LANCZOS)
+    out = Image.new('RGBA', (SIZE, SIZE))
+    out.paste(art, ((SIZE - art.width) // 2, (SIZE - art.height) // 2), art)
+    out.save(OUT / f'{gid}.png')
+    done.append(name)
+print(f'{len(done)} weapon icons -> {OUT}')
+if missing:
+    print(f'{len(missing)} without a file (placeholder stays): {", ".join(missing)}')

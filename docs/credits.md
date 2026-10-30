@@ -197,5 +197,5 @@ before the KCC font arrived, is no longer used.
 
 | Art | Made from | Notes |
 |---|---|---|
-| 53 weapon icons and their badges (`src/game/weaponArt.ts`) | placeholders drawn in code by weapon type (ours) | replaced by the user's GPT sheets (`art/ref/gpt-weapons/w1..w6.png`, cut by `art/weapons/cut_weapons.py`, no redraw) once they are supplied |
+| 53 weapon icons and their badges (`src/game/weaponArt.ts`) | placeholders drawn in code by weapon type (ours) | replaced, general by general, by the user's own GPT art (`art/ref/gpt-weapons/<장수명>.png`, one 1024 px file each, from the user's repo myhof09/lc-madlife `results/` or from the user; trimmed and centered by `art/weapons/cut_weapons.py`, no redraw) as the files come |
 | awakening moment, weapon spirits, trails, gold glow (`src/game/weaponfx.ts`) | drawn in code (Phaser graphics; the spirit is the weapon icon tinted gold) | |

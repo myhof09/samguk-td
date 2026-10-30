@@ -82,7 +82,7 @@ describe('진시황의 병마용 (71-80)', () => {
     spawnAll(s);
     const boss = s.enemies.find((x) => x.tier === 'boss') as Enemy;
     expect(boss.pace).toBe(khan.pace); // (the same seed: the same pace factors)
-    expect(Math.abs(boss.maxHp / khan.maxHp - 1.4 / hpBandAt(70))).toBeLessThan(0.001); // (each factor rounded on its own)
+    expect(Math.abs(boss.maxHp / khan.maxHp - (1.4 * hpBandAt(80)) / hpBandAt(70))).toBeLessThan(0.001); // (each factor rounded on its own)
     boss.hp = 0;
     const ev = killEnemyForTest(s, 0, boss);
     expect(ev.some((x) => x.e === 'kill')).toBe(true);

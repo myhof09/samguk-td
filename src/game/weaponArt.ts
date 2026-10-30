@@ -1,6 +1,7 @@
 // 무기 각성 art: each weapon's icon and its badge (bold outline, diagonal, in a gold frame) as canvases, shared by the
-// Phaser scene (textures) and the HTML cards (data URLs). The user's GPT sheets, cut by art/weapons/cut_weapons.py into
-// src/assets/weapons/<id>.png, are used when they exist; until then a placeholder drawn in code by weapon type.
+// Phaser scene (textures) and the HTML cards (data URLs). The user's GPT art (one file per general,
+// art/ref/gpt-weapons/<장수명>.png, cut by art/weapons/cut_weapons.py into src/assets/weapons/<id>.png) is used when it
+// exists; a general without one keeps a placeholder drawn in code by weapon type.
 import { AWAKEN, type Awaken } from '../../config/weapons';
 
 const ART = import.meta.glob('../assets/weapons/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -275,7 +276,8 @@ export function weaponIcon(id: string): HTMLCanvasElement {
   return cv;
 }
 
-/** The badge: the icon turned diagonal with a bold dark outline, in a round gold frame (48 px). */
+/** The badge: the icon (diagonal: the GPT art is drawn so, the placeholder too) with a bold dark outline, in a round gold
+ *  frame (48 px). */
 export function weaponBadge(id: string): HTMLCanvasElement {
   let cv = badges.get(id);
   if (cv) return cv;
@@ -301,14 +303,11 @@ export function weaponBadge(id: string): HTMLCanvasElement {
   c.beginPath();
   c.arc(m, m, m - 7, 0, Math.PI * 2);
   c.fill();
-  // the icon: the real art is drawn upright, so it is turned 45 degrees (the placeholder is diagonal already)
-  const real = !!artUrl(id);
   const size = BADGE_PX * 0.86;
   const tmp = document.createElement('canvas');
   tmp.width = tmp.height = BADGE_PX;
   const t = tmp.getContext('2d')!;
   t.translate(m, m);
-  if (real) t.rotate(Math.PI / 4);
   t.drawImage(icon, -size / 2, -size / 2, size, size);
   // bold outline: the silhouette in dark, drawn around in 8 directions, then the icon on top
   const sil = document.createElement('canvas');

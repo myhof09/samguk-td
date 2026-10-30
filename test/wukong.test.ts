@@ -4,7 +4,7 @@
 // wave; the same in co-op, the 4-player map and 2인 경쟁.
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../config/balance';
-import { cellPos, createSim, enemyMaxHp, geoOf, hashState, killEnemyForTest, planRound, step, TPS, vsWaveLeft, type Enemy, type SimEvent, type SimState } from '../src/sim';
+import { cellPos, createSim, enemyBaseHp, geoOf, hashState, killEnemyForTest, planRound, step, TPS, vsWaveLeft, type Enemy, type SimEvent, type SimState } from '../src/sim';
 
 const WK = BALANCE.wukong;
 
@@ -46,7 +46,7 @@ const spawnAll = (s: SimState) => {
 describe('제천대성 손오공 (81-90)', () => {
   it('HP = round 80 x (1 + 0.05 x (r - 80)) per tier; the plan and speed of round 80', () => {
     for (const t of ['normal', 'rare', 'elite'] as const)
-      for (let r = 81; r <= 89; r++) expect(enemyMaxHp(r, t)).toBe(Math.round(enemyMaxHp(80, t) * (1 + 0.05 * (r - 80))));
+      for (let r = 81; r <= 89; r++) expect(enemyBaseHp(r, t)).toBe(Math.round(enemyBaseHp(80, t) * (1 + 0.05 * (r - 80))));
     expect(planRound(85)).toBe(planRound(75));
     expect(BALANCE.rounds.total).toBe(90);
   });
@@ -169,7 +169,7 @@ describe('제천대성 손오공 (81-90)', () => {
   });
 
   it('손오공 (90): 진시황 x1.4 HP at 진시황 speed, the boss castle damage', () => {
-    expect(enemyMaxHp(90, 'boss')).toBe(Math.round(enemyMaxHp(80, 'boss') * 1.4));
+    expect(enemyBaseHp(90, 'boss')).toBe(Math.round(enemyBaseHp(80, 'boss') * 1.4)) // (before the round band);
     const q = at(80, 7);
     spawnAll(q);
     const qin = q.enemies.find((e) => e.tier === 'boss')!;

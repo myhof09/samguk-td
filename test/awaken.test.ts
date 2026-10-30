@@ -163,11 +163,27 @@ describe('무기 각성', () => {
 });
 
 describe('enemy HP bands (2026-10-30)', () => {
-  it('x1.1 at 30-39, x1 at 40-49, x1.1 at 50-59, x1.13 at 60-69, x1.1 at 70-79, x1 from 80; every tier, applied once', () => {
-    const want: [number, number][] = [[29, 1], [30, 1.1], [39, 1.1], [40, 1], [49, 1], [50, 1.1], [59, 1.1], [60, 1.13], [69, 1.13], [70, 1.1], [79, 1.1], [80, 1], [90, 1]];
+  it('x1.1 at 30-39, x1 at 40-49, x1.1 at 50-59, x1.13 at 60-69, x1.1 from 70 (to 90); every tier, applied once', () => {
+    const want: [number, number][] = [[29, 1], [30, 1.1], [39, 1.1], [40, 1], [49, 1], [50, 1.1], [59, 1.1], [60, 1.13], [69, 1.13], [70, 1.1], [79, 1.1], [80, 1.1], [81, 1.1], [90, 1.1]];
     for (const [r, k] of want) {
       expect(hpBandAt(r)).toBe(k);
       for (const t of ['normal', 'rare', 'elite', 'legend', 'boss'] as const) expect(enemyMaxHp(r, t)).toBe(k === 1 ? enemyBaseHp(r, t) : Math.round(enemyBaseHp(r, t) * k));
     }
+  });
+
+  it('no round weaker than the one before it (normal enemies; boss rounds against the last boss), except 61 (몽고군 start)', () => {
+    const weaker: number[] = [];
+    let lastBoss = 0;
+    let last = 0;
+    for (let r = 1; r <= 90; r++) {
+      if (r % BALANCE.rounds.bossEvery === 0) {
+        if (enemyMaxHp(r, 'boss') < lastBoss) weaker.push(r);
+        lastBoss = enemyMaxHp(r, 'boss');
+        continue;
+      }
+      if (enemyMaxHp(r, 'normal') < last && r !== 11 && r !== 21) weaker.push(r); // (2-19 / 21-29: shaped by hpCurve)
+      last = enemyMaxHp(r, 'normal');
+    }
+    expect(weaker).toEqual([61]);
   });
 });
