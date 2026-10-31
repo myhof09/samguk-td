@@ -11,3 +11,6 @@
   sim / game and measuring the actual outcome against the target (e.g. real rounds-to-awaken, real awakenings per
   game). Report target vs measured. Also sanity-check intermediate measurements (e.g. kills / rolls per round) against
   common sense before using them.
+- Reports to the user: Korean, at most ~10 short lines: what changed, what's live, anything I must decide. No
+  step-by-step narration, no full test lists, no long tables unless I ask. Screenshots/GIFs only when visual changes
+  need my review.
