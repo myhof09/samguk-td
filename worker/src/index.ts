@@ -37,7 +37,7 @@ import {
 import { modeField, NET, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID, isNewerBuild } from '../../src/net/version';
 import { BALANCE } from '../../config/balance';
-import { agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof4Key, hofKey, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, type Profile, pubId, recordGames, buildRankAll, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary } from '../../src/net/records';
+import { forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof4Key, hofKey, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, type Profile, pubId, recordGames, buildRankAll, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
 import { afterCloseAsk, createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, newRoom, nextCloseAt, roomList, roomWakeAction, ROOMS_FULL, staleEmpty, withEmptySince, type Rooms } from '../../src/net/rooms';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
@@ -91,7 +91,7 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     // admin (scripts/season.mjs, scripts/backup-lobby.mjs): the lobby's storage as JSON, or end the season
-    if (url.pathname === '/admin/export' || url.pathname === '/admin/season/end' || url.pathname === '/admin/season/wipe' || url.pathname === '/admin/maintenance') {
+    if (url.pathname === '/admin/export' || url.pathname === '/admin/season/end' || url.pathname === '/admin/season/wipe' || url.pathname === '/admin/maintenance' || url.pathname === '/admin/forget') {
       if (!isAdmin(req, env)) return new Response('forbidden', { status: 403 });
       if (url.pathname === '/admin/maintenance' && req.method === 'POST') {
         const b = (await req.json().catch(() => ({}))) as { on?: boolean; msg?: string };
@@ -104,6 +104,16 @@ export default {
       }
       if (url.pathname === '/admin/export' && req.method === 'GET') return Response.json(await lobbyOf(env).exportAll(), { headers: { 'Cache-Control': 'no-store' } });
       if (url.pathname === '/admin/season/end' && req.method === 'POST') return Response.json(await lobbyOf(env).endSeason());
+      // 삭제 요청 (the privacy policy): one player's records, name and ranking rows, and their nickname in the rooms' results
+      if (url.pathname === '/admin/forget' && req.method === 'POST') {
+        const b = (await req.json().catch(() => ({}))) as { nick?: unknown };
+        const nick = String(b.nick ?? '').trim();
+        if (!nick) return Response.json({ error: 'nick is required' }, { status: 400 });
+        const lobby = await lobbyOf(env).forget(nick);
+        let rooms = 0;
+        for (let n = 1; n <= MAX_ROOMS; n++) rooms += await roomOf(env, n).forgetNick(nick).catch(() => 0);
+        return Response.json({ ...lobby, roomResults: rooms });
+      }
       if (url.pathname === '/admin/season/wipe' && req.method === 'POST') {
         const b = (await req.json().catch(() => ({}))) as { season?: unknown };
         const no = Number(b.season);
@@ -1061,6 +1071,22 @@ export class Room extends DurableObject<Env> {
     if (this.sockets().length) this.broadcast({ t: 'notice', text });
   }
 
+  /** 삭제 요청: this nickname out of the room's result rows ("seat:nick" -> "seat:(삭제됨)"); how many rows changed. */
+  async forgetNick(nick: string): Promise<number> {
+    const rows = await this.ctx.storage.list<{ players: string }>({ prefix: 'result:' });
+    const low = nick.toLowerCase();
+    const next: Record<string, unknown> = {};
+    for (const [k, r] of rows) {
+      const players = r.players
+        .split(',')
+        .map((p) => (p.slice(p.indexOf(':') + 1).toLowerCase() === low ? `${p.slice(0, p.indexOf(':'))}:(삭제됨)` : p))
+        .join(',');
+      if (players !== r.players) next[k] = { ...r, players };
+    }
+    if (Object.keys(next).length) await this.ctx.storage.put(next);
+    return Object.keys(next).length;
+  }
+
   /** The Lobby closes this room (empty for 30 s): only if nobody is here and no game runs; then a clean slate. */
   async closeIfEmpty(): Promise<boolean> {
     this.load();
@@ -1484,6 +1510,18 @@ export class Lobby extends DurableObject<Env> {
   }
 
   /** Admin: delete one season's records (profiles + rankings); back up first (scripts/admin.mjs backup). */
+  /** 삭제 요청: everything kept about the player with this nickname (records.ts forgetPlayer). */
+  async forget(nick: string): Promise<{ pub: string | null; deleted: number; updated: number }> {
+    const pub = await this.ctx.storage.get<string>(nameKey(nick));
+    if (!pub) return { pub: null, deleted: 0, updated: 0 };
+    const { put, del } = forgetPlayer(await this.ctx.storage.list(), pub);
+    for (let i = 0; i < del.length; i += 128) await this.ctx.storage.delete(del.slice(i, i + 128));
+    const entries = [...put.entries()];
+    for (let i = 0; i < entries.length; i += 128) await this.ctx.storage.put(Object.fromEntries(entries.slice(i, i + 128)));
+    console.log('forget: a player removed', del.length, 'keys deleted', put.size, 'updated');
+    return { pub, deleted: del.length, updated: put.size };
+  }
+
   async wipeSeason(no: number): Promise<{ season: number; deleted: number }> {
     const keys = [...(await this.ctx.storage.list({ start: `p${no}:`, end: `p${no};` })).keys(), hofKey(no), hof4Key(no), hofVsKey(no)].filter((k) => isSeasonRecordKey(k, no));
     let deleted = 0;

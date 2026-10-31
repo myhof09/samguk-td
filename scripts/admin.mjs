@@ -6,6 +6,9 @@
 //   node scripts/admin.mjs season-wipe N delete season N's records (profiles + rankings); run backup first
 //   node scripts/admin.mjs maintenance on [message] | off    서버 패치 중: start screens show it, rooms take nobody
 //                                        new, players in a game get the notice
+//   node scripts/admin.mjs forget <nickname>   삭제 요청 (privacy policy): that player's records in every season,
+//                                        name, ranking rows, others' 함께한 사람 entries, and the nickname in rooms' results
+// ROOM_HTTP=https://samguk-td-one.pages.dev/api for the onestore server (default: the web one)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const BASE = process.env.ROOM_HTTP ?? 'https://samguk-td.pages.dev/api';
@@ -42,6 +45,12 @@ if (cmd === 'backup') {
   const r = await fetch(`${BASE}/admin/maintenance`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ on, msg }) });
   if (!r.ok) throw new Error(`maintenance failed: ${r.status}`);
   console.log(JSON.stringify(await r.json()));
+} else if (cmd === 'forget') {
+  const nick = process.argv.slice(3).join(' ').trim();
+  if (!nick) throw new Error('usage: forget <nickname>');
+  const r = await fetch(`${BASE}/admin/forget`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ nick }) });
+  if (!r.ok) throw new Error(`forget failed: ${r.status}`);
+  console.log(JSON.stringify(await r.json()));
 } else {
-  console.log('usage: node scripts/admin.mjs backup | season-end | season-wipe N | maintenance on [message] | maintenance off');
+  console.log('usage: node scripts/admin.mjs backup | season-end | season-wipe N | maintenance on [message] | maintenance off | forget <nickname>');
 }

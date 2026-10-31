@@ -20,7 +20,9 @@ const onestoreSdk = (): Plugin => ({
       const at = html.indexOf('<script type="module"');
       if (at < 0) throw new Error('onestore-sdk: no module script in index.html');
       const tag = `<script type="module">import { createSDK } from "${ONESTORE_SDK}"; createSDK();</script>`;
-      return `${html.slice(0, at)}${tag}\n  ${html.slice(at)}`;
+      // (no Google Fonts: the page contacts no third party but ONE store's SDK, as public-one/privacy.html says; the
+      // title's 三國志 has its own bundled font, Noto Serif KR was only a fallback)
+      return `${html.slice(0, at)}${tag}\n  ${html.slice(at)}`.replace(/\s*<link rel="(preconnect|stylesheet)" href="https:\/\/fonts\.googleapis\.com[^>]*>/g, '');
     },
   },
 });

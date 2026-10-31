@@ -570,6 +570,48 @@ export async function recordVs(kv: KV, rows: VsRow[], season = 0): Promise<numbe
 export const HOF_KEY = 'hof';
 
 /** Admin wipe of one season (N >= 1): its profiles and both rankings. Accounts, names and other seasons stay. */
+/**
+ * 삭제 요청 (the privacy policy): everything the lobby keeps about one player (pub), given its whole store. Their
+ * profiles in every season and their name entries go; their rows leave the rankings (also the past seasons' top 3);
+ * other players' 함께한 사람 lists drop them. The rank lists' bare numbers stay (no name in them). Pure.
+ */
+export function forgetPlayer(store: Map<string, unknown>, pub: string): { put: Map<string, unknown>; del: string[] } {
+  const put = new Map<string, unknown>();
+  const del: string[] = [];
+  const dropRows = (o: Record<string, unknown>, fields: string[]) => {
+    let changed = false;
+    for (const f of fields) {
+      const rows = o[f] as HofRow[] | undefined;
+      if (rows?.some((r) => r.pub === pub)) ((o[f] = rows.filter((r) => r.pub !== pub)), (changed = true));
+    }
+    return changed;
+  };
+  const RANK_FIELDS = ['avg', 'round', 'clears', 'wins', 'rate'];
+  for (const [k, v] of store) {
+    if (/^p\d*:/.test(k)) {
+      if (k.endsWith(`:${pub}`)) {
+        del.push(k);
+        continue;
+      }
+      const pr = structuredClone(v) as Profile;
+      let changed = false;
+      for (const p of [pr, pr.four]) if (p?.mates && pub in p.mates) ((delete p.mates[pub]), (changed = true));
+      if (changed) put.set(k, pr);
+    } else if (k.startsWith('n:')) {
+      if (v === pub) del.push(k);
+    } else if (/^hof(4|vs)?(:\d+)?$/.test(k)) {
+      const h = structuredClone(v) as Record<string, unknown>;
+      if (dropRows(h, RANK_FIELDS)) put.set(k, h);
+    } else if (k === PAST_SEASONS_KEY) {
+      const past = structuredClone(v) as PastSeason[];
+      let changed = false;
+      for (const s of past) if (dropRows(s.top as unknown as Record<string, unknown>, RANK_FIELDS)) changed = true;
+      if (changed) put.set(k, past);
+    }
+  }
+  return { put, del };
+}
+
 export const isSeasonRecordKey = (key: string, season: number) =>
   season > 0 && (key.startsWith(`p${season}:`) || key === hofKey(season) || key === hof4Key(season) || key === hofVsKey(season));
 
