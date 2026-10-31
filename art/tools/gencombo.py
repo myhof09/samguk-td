@@ -132,6 +132,28 @@ def card(cid, src, clean=True):
     return im
 
 
+# The GPT paintings that came as sheets (the user's, 2026-10-31): each card's cell, cut out once into
+# art/ref/gpt-events/combo_<id>.png (a file there already wins). sheet-9.png = prompts/03-nine-cards.md in its table
+# order (3x3, white 1-2 px gutters); e8b41730-....png = an earlier 10-cell sheet of which only two cells fit (the user
+# approved this pairing): a throne hall under lightning with blue (魏) banners, and warships burning on a river.
+_COLS3, _ROWS3 = [(0, 510), (513, 1022), (1026, 1536)], [(0, 340), (343, 681), (684, 1024)]
+CELLS = {cid: ("sheet-9.png", (_COLS3[i % 3][0], _ROWS3[i // 3][0], _COLS3[i % 3][1], _ROWS3[i // 3][1]))
+         for i, cid in enumerate(["wuzi", "weimou", "zhinang", "beifa", "zhongchen", "haojie", "xiapi", "hebei", "xiliang"])}
+CELLS["zongqin"] = (os.path.join("..", "e8b41730-8795-48b9-bd0e-80b0d24cb8e8.png"), (0, 752, 625, 998))
+CELLS["dudu"] = (os.path.join("..", "e8b41730-8795-48b9-bd0e-80b0d24cb8e8.png"), (0, 1001, 625, 1254))
+
+
+def cut_cells(src_dir):
+    from PIL import Image
+    for cid, (sheet_file, box) in CELLS.items():
+        dst = os.path.join(src_dir, f"combo_{cid}.png")
+        src = os.path.join(src_dir, sheet_file)
+        if os.path.exists(dst) or not os.path.exists(src):
+            continue
+        Image.open(src).convert("RGB").crop(box).save(dst)
+        print("cut", os.path.basename(dst), "from", os.path.basename(src), box)
+
+
 def sheet():
     from PIL import Image, ImageDraw, ImageFont
     cw, ch = 400, 293
@@ -173,6 +195,7 @@ if __name__ == "__main__":
         print("saved", out)
     elif cmd == "gpt":
         src_dir = os.path.join(ROOT, "ref", "gpt-events")
+        cut_cells(src_dir)
         for cid in rest or list(COMBOS):
             src = os.path.join(src_dir, f"combo_{cid}.png")
             if not os.path.exists(src):

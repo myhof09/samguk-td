@@ -1,13 +1,13 @@
 // The ink-wash event cards on screen (client only: the sim decided them): 악래와 호치 (art/events/악래호치.webp),
-// 강동의 호랑이 (art/events/강동의호랑이.webp) and 오호대장군 (art/events/오호대장군.png, ~4 s, the five buffs listed),
+// 강동의 호랑이 (art/events/강동의호랑이.webp) and 오호대장군 (art/events/오호대장군.webp, ~4 s, the five buffs listed),
 // shown the way 도원결의 is (src/game/oathfx.ts). The first time one happens to my team in a game: the art for ~3 s,
 // revealed by an ink splash, with the title, the effect and a sound. Later in
 // the game: a small toast. Other players' (and everything a spectator sees): a toast "{name} {title}!". The game keeps
 // running; a catch-up replay emits no events, so nothing plays then.
 
-import GUARD_ART from '../../art/events/악래호치.webp?url'; // the user's _v2 paintings at 1152x768 (old art: art/events/_old/)
+import GUARD_ART from '../../art/events/악래호치.webp?url'; // the user's _v2 paintings at 1152x768
 import TIGER_ART from '../../art/events/강동의호랑이.webp?url';
-import FIVE_ART from '../../art/events/오호대장군.png?url';
+import FIVE_ART from '../../art/events/오호대장군.webp?url';
 import { BALANCE, GENERALS } from '../../config/balance';
 import type { SimEvent } from '../sim';
 import { audio, type SfxName } from './audio';
@@ -35,7 +35,7 @@ interface InkCard {
 const CARDS: Record<'guard' | 'tiger' | 'five', InkCard> = {
   guard: { art: GUARD_ART, title: '악래와 호치!', name: '악래와 호치', effect: `조조·전위·허저 공격 속도 +${Math.round(BALANCE.guard.speed * 100)}%`, icon: '⚔', sound: 'rev_ancient' },
   tiger: { art: TIGER_ART, title: '강동의 호랑이', name: '강동의 호랑이', effect: `손견·손책·손권 치명타 확률 +${Math.round(BALANCE.tiger.crit * 100)}%`, icon: '🐯', sound: 'tiger_roar' },
-  five: { art: FIVE_ART, title: '오호대장군<span>(五虎大將軍)</span>', name: '오호대장군', effect: '관우·장비·조운·마초·황충 각자 강화', icon: '五', sound: 'five_charge', list: ['huangzhong', 'zhaoyun', 'guanyu', 'zhangfei', 'machao'] }, // (the art's order)
+  five: { art: FIVE_ART, title: '오호대장군<span>(五虎大將軍)</span>', name: '오호대장군', effect: '관우·장비·조운·마초·황충 각자 강화', icon: '五', sound: 'five_charge', list: ['machao', 'zhangfei', 'guanyu', 'zhaoyun', 'huangzhong'] }, // (the art's order, left to right)
 };
 
 export function mountInkFx(client: Client, stage: HTMLElement) {

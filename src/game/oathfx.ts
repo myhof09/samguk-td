@@ -1,5 +1,5 @@
 // 도원결의 on screen (client only: the sim decided it). The first time it happens to my team in a game: the art
-// (art/events/도원결의.webp, the user's 도원결의_v2.png at 1152x768; the old art in art/events/_old/) centered for ~3 s with a fade in / out, falling peach petals, the title and the effect,
+// (art/events/도원결의.webp, the user's 도원결의_v2.png at 1152x768) centered for ~3 s with a fade in / out, falling peach petals, the title and the effect,
 // a short sound. Later in the game: a small toast only. Other players' oaths (and everything a spectator sees): a
 // small toast "{name} 도원결의!". The game keeps running; a catch-up replay emits no events, so nothing plays then.
 

@@ -24,7 +24,7 @@ import { awakenNums, awakenPlain, awakenTrigger } from './weaponText';
 import OATH_ART from '../../art/events/도원결의.webp?url';
 import GUARD_ART from '../../art/events/악래호치.webp?url';
 import TIGER_ART from '../../art/events/강동의호랑이.webp?url';
-import FIVE_ART from '../../art/events/오호대장군.png?url';
+import FIVE_ART from '../../art/events/오호대장군.webp?url';
 
 const SPRITES = import.meta.glob('../../art/sprites/generals/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const COMBO_ART = import.meta.glob('../../art/events/combo_*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;

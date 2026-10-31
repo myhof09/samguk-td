@@ -196,9 +196,12 @@ before the KCC font arrived, is no longer used.
 
 | Card | Made from | Notes |
 |---|---|---|
-| 도원결의, 악래와 호치, 강동의 호랑이 | the user's GPT paintings (v2, 3:2, `art/events/*_v2.png` -> 1152x768 WebP), since 2026-10-29; the older FLUX drafts (`art/tools/genevent.py`) are only in `art/events/_old/` | the red seals drawn in code (KCC안중근체 / Yuji Boku) |
-| 오호대장군 | five paintings of 황충, 조운, 관우, 장비, 마초 supplied by the user (`art/ref/five/`), cut out and set side by side by `art/tools/five_card.py` | the user said on 2026-10-28 that these paintings may be used ("이거 그대로 쓰라고 괜찮아"); the artist is not named in the files. The 五虎大將 seal is drawn in code (Yuji Boku) |
-| 조합 11종 (오자양장 … 조씨·하후씨 종친) | **Temporary, not for release:** FLUX dev (FLUX.1 [dev] Non-Commercial License), words only, no people; `art/tools/gencombo.py`, picked by the user on 2026-10-29. To be replaced by GPT paintings (prompts: `D:/ai-game/_art_tests/lc-madlife/samguk-events/`, words only, our 도원결의 painting as the style reference; build: `gencombo.py gpt`) before the ONE store release | the red seals with each event's hanja drawn in code (Yuji Boku; Noto Sans KR Black where Yuji Boku lacks a character: 邳, 吳) |
+| 도원결의, 악래와 호치, 강동의 호랑이 | the user's GPT paintings (v2, 3:2, `art/events/*_v2.png` -> 1152x768 WebP), since 2026-10-29 | the red seals drawn in code (KCC안중근체 / Yuji Boku) |
+| 오호대장군 | the user's GPT painting (`art/ref/gpt-events/five_gpt.png`, 2026-10-31) with the five names 張飛 趙雲 關羽 馬超 黃忠 in it (correct, kept) | the five small red stamps under the names held garbled pseudo-characters: painted out with FLUX.2 klein 4B (Apache-2.0), only each stamp's box pasted back, every other pixel original (`art/tools/five_gpt.py`); 960x640 WebP. The earlier card (five paintings of unrecorded origin, `art/ref/five/`) is no longer in the game |
+| 조합 9종: 오자양장, 위의 모사, 촉한의 지낭, 북벌의 선봉, 강동의 충신, 강동의 호걸, 하비성의 맹세, 하북 제패, 서량의 바람 | the user's GPT sheet (`art/ref/gpt-events/sheet-9.png`, 2026-10-31) from our prompt pack (`D:/ai-game/_art_tests/lc-madlife/samguk-events/prompts/03-nine-cards.md`, words only, our 도원결의 painting as the style reference), cut in its table order | `art/tools/gencombo.py gpt`: the card shape from the middle, the red seal with each event's hanja drawn in code (Yuji Boku; Noto Sans KR Black where Yuji Boku lacks a character: 邳, 吳) |
+| 동오 4대 도독, 조씨·하후씨 종친 | the user's earlier GPT sheet (`art/ref/e8b41730-….png`, 10 cells): the burning warships cell and the throne hall under lightning (blue 魏 banners), the pairing approved by the user on 2026-10-31 | the same build (a 625x250 cell: the card is cut from its middle and upscaled ~1.7x, slightly soft) |
+
+No FLUX.1 dev art is in the game or in this project's art folders any more (checked 2026-10-31): the FLUX dev combo cards (2026-10-29), the old FLUX event drafts (`art/events/_old`), the FLUX dev drafts and tests (`art/raw/combos`, `art/raw/events`, the `dev` / `final_` renders in `art/raw/soldiers` and `art/raw/map`, the `_d_` arena textures) were moved to `D:/ai-game/_art_tests/samguk-flux-dev/` (experiments only, never shipped).
 
 ## 제천대성 손오공 (rounds 81-90)
 
