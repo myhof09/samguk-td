@@ -39,11 +39,13 @@ class Audio {
   private playing = new Map<SfxName, { until: number }[]>();
   private lastStart = new Map<SfxName, number>();
   private unlockHooks: (() => void)[] = [];
+  private held = false; // the app is in the background (ONE store pause): every sound stops
+  private ringerSilent = false; // the device is in silent mode (ONE store): no BGM
 
   /** Create the context on the first user gesture (autoplay rules), then load the SFX sprite. */
   unlock() {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') void this.ctx.resume();
+      if (this.ctx.state === 'suspended' && !this.held) void this.ctx.resume();
       return;
     }
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -54,6 +56,7 @@ class Audio {
     this.sfxGain.connect(this.ctx.destination);
     this.musicGain.connect(this.ctx.destination);
     this.applyVolumes();
+    if (this.held) void this.ctx.suspend();
     void this.decode(this.pick(sfxOgg, sfxMp3)).then((b) => (this.sprite = b));
     for (const f of this.unlockHooks) f();
   }
@@ -87,7 +90,19 @@ class Audio {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     this.sfxGain.gain.setTargetAtTime(prefs.sfxMute ? 0 : (prefs.sfx / 100) ** 2, t, 0.05);
-    this.musicGain.gain.setTargetAtTime(prefs.musicMute ? 0 : (prefs.music / 100) ** 2, t, 0.05);
+    this.musicGain.gain.setTargetAtTime(prefs.musicMute || this.ringerSilent ? 0 : (prefs.music / 100) ** 2, t, 0.05);
+  }
+
+  /** The app went to the background (true) / came back (false): every sound (BGM and effects) stops / goes on. */
+  hold(on: boolean) {
+    this.held = on;
+    if (this.ctx) void (on ? this.ctx.suspend() : this.ctx.resume()).catch(() => {});
+  }
+
+  /** The device's silent mode (the ONE store app tells): the BGM is off while it is on (the effects follow 설정). */
+  setRingerSilent(on: boolean) {
+    this.ringerSilent = on;
+    this.applyVolumes();
   }
 
   /** Play one sound (subject to its group's limits). vol: extra factor. */

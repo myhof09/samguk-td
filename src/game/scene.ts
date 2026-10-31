@@ -1,6 +1,7 @@
 // Phaser renderer + map input. Reads sim state, sends commands; never mutates the sim.
 
 import { PHONE_CAM, RES, STAGE_WIDTH, textRes } from './res';
+import { loadingDone, loadingProgress } from '../platform/onestore';
 import spriteMetrics from '../../art/sprites/metrics.json';
 import Phaser from 'phaser';
 import { CastleBar } from './castlebar';
@@ -366,6 +367,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   preload() {
+    this.load.on('progress', (v: number) => loadingProgress(v)); // the ONE store app's loading screen (src/platform/onestore.ts)
     // the kingdom flags' hanja font (CSS @font-face): load it now, canvas text does not wait for it
     if (typeof document !== 'undefined') void document.fonts?.load("900 10px 'KingdomHanja'").catch(() => {});
     for (const [path, url] of Object.entries(SPRITE_URLS)) {
@@ -395,6 +397,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
+    loadingDone(); // (every asset is in: the ONE store app may show the game)
     setPlayRects(() => this.playRects()); // the HUD keeps clear of these (src/game/hudfit.ts)
     (window as unknown as { __playRects: () => unknown }).__playRects = () => this.playRects(); // tests / layout checks
     (window as unknown as { __canStand: (unit: number, cell: number) => boolean }).__canStand = (unit, cell) => { // tests: may this general stand there

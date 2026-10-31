@@ -3,13 +3,16 @@
 
 import creditsMd from '../../docs/credits.md?raw';
 import { parseCredits, type Credit } from './creditsdata';
+import { sdkInfo } from '../platform/onestore';
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 function rows(list: Credit[]) {
   return list
     .map((c) => {
-      const src = c.source ? `<a href="https://${esc(c.source.replace(/^https?:\/\//, ''))}" target="_blank" rel="noopener">${esc(c.source.replace(/^https?:\/\//, ''))}</a>` : '';
+      // (inside the ONE store app no page opens beside the game: the source site as text)
+      const site = esc(c.source.replace(/^https?:\/\//, ''));
+      const src = !c.source ? '' : sdkInfo() ? site : `<a href="https://${site}" target="_blank" rel="noopener">${site}</a>`;
       return `<li><b>${esc(c.work)}</b> — ${esc(c.author)} · ${esc(c.license)}<br><span class="dim small">${src}</span></li>`;
     })
     .join('');

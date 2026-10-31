@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "onestore-web-sdk": {
+      "source": "ONE-store/onestore_web_sdk_skills",
+      "sourceType": "github",
+      "skillPath": "skills/onestore-web-sdk/SKILL.md",
+      "computedHash": "bf26333eb92c9c5dda93d312288d282381e2581090f1c7cdbb22288ac53ecce1"
+    }
+  }
+}

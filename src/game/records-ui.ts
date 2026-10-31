@@ -6,6 +6,7 @@ import { TEAM_NAME } from './teams';
 import { seasonLabel, seasonNo, setSeason } from '../net/season';
 import SEASON1 from '../data/season1.json';
 import { ONESTORE } from '../edition';
+import { sdkInfo } from '../platform/onestore';
 import { account } from './auth';
 import { BOSS_NAME, BOSS_ROUNDS } from '../../config/bosses';
 import { CATEGORIES } from '../../config/balance';
@@ -25,6 +26,9 @@ const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '-'
 
 /** The browser's secret id (localStorage; blocked storage = a new id per visit, records still work for it). */
 export function myUid(): string {
+  // inside the ONE store app: its per-game player id (the records come back after a reinstall or on another phone)
+  const player = sdkInfo()?.playerId;
+  if (player) return `os-${player}`;
   let id = '';
   try {
     id = localStorage.getItem('samguk-uid') ?? '';

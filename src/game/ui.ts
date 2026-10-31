@@ -64,6 +64,7 @@ import { fmtDmg } from './records-ui';
 import { showVsOutcome } from './vsresult';
 import { topGenerals } from '../net/records';
 import { audio } from './audio';
+import { onBack, sdkInfo } from '../platform/onestore';
 import { BOSS_NAME } from '../../config/bosses';
 
 const GROUP_KO = ['일반~정예', '희귀~전설', '고대'];
@@ -248,6 +249,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const helpBtn = menuItem('help', '도움말 (상성 · 합성 · 등급)');
   const fullBtn = menuItem('full', '전체 화면');
   fullBtn.onclick = toggleFullscreen;
+  // (inside the ONE store app the game already has the whole screen, and the page may not go full screen there)
+  const fullOk = () => (fullBtn.style.display = sdkInfo() ? 'none' : '');
   // 확인 창, drawn by the game (not window.confirm: a browser told to block this site's dialogs answers "cancel" at
   // once, and 항복 / 강화 환불 / 장수 판매 / 나가기 then did nothing)
   const askModal = el('div', 'modal askmodal');
@@ -332,6 +335,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     menu.style.right = `${Math.max(4, Math.round((h.right - r.right) / k))}px`;
   };
   menuBtn.onclick = () => {
+    fullOk();
     menu.style.display = menu.style.display === 'none' ? '' : 'none';
     if (menu.style.display !== 'none') placeMenu();
   };
@@ -557,6 +561,16 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   gearBtn.onclick = () => show('settings');
   helpBtn.onclick = () => show('help');
   modal.style.display = 'none';
+  // the phone's back key (the ONE store app): the in-game menu, the settings / help window, the 합성 list, a general's
+  // card or selection close, newest first (the dialogs and windows over these: src/game/backkey.ts)
+  onBack(() => {
+    if (menu.style.display !== 'none') return (menu.style.display = 'none'), true;
+    if (openWin) return show(''), true;
+    if (mergePop.style.display !== 'none') return (mergePop.style.display = 'none'), true;
+    if (client.detail) return (client.detail = false), true;
+    if (client.selected !== null) return (client.selected = null), true;
+    return false;
+  });
 
   const togglePause = () => {
     if (client.net) client.net.send({ t: 'pause', on: !client.net.paused });

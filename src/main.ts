@@ -7,11 +7,14 @@ import { mountSandbox } from './game/sandbox';
 import { mountStage } from './game/stage';
 import { mountUi } from './game/ui';
 import { mountTouchGuards } from './game/touch';
-import { initOnestore } from './platform/onestore';
+import { initOnestore, onExit, onLifecycle, onRinger } from './platform/onestore';
+import { audio } from './game/audio';
+import { mountBackKey } from './game/backkey';
+import { savePrefs } from './game/prefs';
 
 const params = new URLSearchParams(location.search);
 mountTouchGuards(); // phones: the browser never scrolls / zooms the game under a finger
-initOnestore(); // (the ONE store app: SDK placeholder; nothing on the web edition)
+initOnestore(); // the ONE store app: its SDK (lifecycle, back key, safe area, player id); nothing on the web edition
 // ?map4: the 4-player co-op map prototype (its own page; the game below is not started)
 if (params.has('map4')) void import('./map4/main4').then((m) => m.startMap4());
 else startGame();
@@ -62,6 +65,24 @@ function startGame() {
     mountUi(client, () => client.reset(randomSeed()), () => lobby.leave(), lobby.chat, dev);
   }
   mountStage(game);
+  mountBackKey(); // (after mountUi: the dialogs and windows close before the in-game menu / card)
+  // the ONE store app in the background (or showing its own screen): every sound stops; a solo game pauses, a room's
+  // game cannot (the others play on) - it runs on and catches up when the app comes back, like a short disconnect
+  let held = false;
+  let wasPaused = false;
+  onLifecycle((e) => {
+    if (e === 'pause' && !held) {
+      held = true;
+      audio.hold(true);
+      if (!client.net) ((wasPaused = client.paused), (client.paused = true));
+    } else if (e === 'resume' && held) {
+      held = false;
+      audio.hold(false);
+      if (!client.net) client.paused = wasPaused;
+    }
+  });
+  onRinger((silent) => audio.setRingerSilent(silent)); // the device's silent mode: no BGM
+  onExit(savePrefs); // (synchronous: settings; the rest is saved as it changes - nick, rating, records on the server)
 
   // debug handle for testing in the console
   (window as unknown as { td: Client }).td = client;

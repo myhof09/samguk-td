@@ -11,6 +11,7 @@ import { showManual } from './manual';
 import { prefs, savePrefs } from './prefs';
 import { showRecordBook } from './records-ui';
 import { showCodex } from './codex';
+import { sdkInfo } from '../platform/onestore';
 import { ACCOUNTS, NICK_RE } from '../net/accounts';
 import { uiArtUrl } from './uiart';
 import { ONESTORE } from '../edition';
@@ -219,7 +220,7 @@ export function mountTitle(server: string, onEnter: () => void) {
         <div class="tbtns">
           ${
             ONESTORE
-              ? `<button class="tgo" id="tgo"><span>시작하기</span></button><p class="dim small tguest">기록은 이 기기에 남아요 · <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></p>`
+              ? `<button class="tgo" id="tgo"><span>시작하기</span></button><p class="dim small tguest">기록은 이 기기에 남아요 · <a href="privacy.html" target="_blank" rel="noopener" id="tprivacy">개인정보 처리방침</a></p>`
               : a
               ? `<button class="tgo" id="tgo"><span>출진</span></button>
                  <button class="tacctline" id="tacct" title="계정 (로그아웃)"><span class="tnick">${esc(a.nick)}</span><small>계정</small></button>`
@@ -253,6 +254,19 @@ export function mountTitle(server: string, onEnter: () => void) {
     root.querySelector<HTMLButtonElement>('#tcodex')!.onclick = () => showCodex();
     root.querySelector<HTMLButtonElement>('#thelp')!.onclick = showManual;
     root.querySelector<HTMLButtonElement>('#tcred')!.onclick = showCredits;
+    // 개인정보 처리방침: a new tab in a browser; inside the ONE store app (no page beside the game) a window over it
+    const privacy = root.querySelector<HTMLAnchorElement>('#tprivacy');
+    if (privacy)
+      privacy.onclick = (e) => {
+        if (!sdkInfo()) return;
+        e.preventDefault();
+        const m = document.createElement('div');
+        m.className = 'modal creditsmodal recmodal';
+        m.innerHTML = `<div class="win hanji"><div class="winhead wood"><b>개인정보 처리방침</b><button class="icon">✕</button></div><div class="winbody"><iframe src="privacy.html" title="개인정보 처리방침" style="width:100%;height:60vh;border:0;background:#faf6ee"></iframe></div></div>`;
+        m.querySelector<HTMLButtonElement>('.icon')!.onclick = () => m.remove();
+        m.onclick = (ev) => ev.target === m && m.remove();
+        document.body.append(m);
+      };
     root.querySelector<HTMLButtonElement>('#tpatch')!.onclick = () => showPatchNotes(() => root.querySelector('#tpatch .tnew')?.remove());
     root.querySelector<HTMLButtonElement>('#tset')!.onclick = showSettings;
     // the 4-player co-op map: a preview page (map only, no game yet)

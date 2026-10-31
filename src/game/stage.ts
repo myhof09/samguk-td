@@ -13,6 +13,7 @@ import type Phaser from 'phaser';
 import { CANVAS_H, CANVAS_W } from './scene';
 import { setRes, setStageShape, STAGE_WIDTH } from './res';
 import { ONESTORE } from '../edition';
+import { sdkInfo } from '../platform/onestore';
 
 export interface PhoneLayout {
   on: boolean;
@@ -29,6 +30,8 @@ export function onPhoneLayout(f: (l: PhoneLayout) => void) {
 /** Safe-area insets in screen px (a notch or the home bar), read from a probe that uses env(). */
 let probe: HTMLDivElement | null = null;
 function insets() {
+  const sa = sdkInfo()?.safeArea; // inside the ONE store app: its own insets (px)
+  if (sa) return { l: sa.left || 0, r: sa.right || 0, t: sa.top || 0, b: sa.bottom || 0 };
   if (!probe) {
     probe = document.createElement('div');
     probe.style.cssText =

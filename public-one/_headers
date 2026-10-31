@@ -1,0 +1,4 @@
+# ONE store: the app and its review tool show the game in an iframe from these two domains (both are needed; ONE store
+# H5 Game SDK guide, 사전준비 > iframe 임베드 요건). No X-Frame-Options anywhere (Cloudflare Pages adds none).
+/*
+  Content-Security-Policy: frame-ancestors https://*.onestore.co.kr https://*.onestore.net
