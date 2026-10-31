@@ -3884,3 +3884,33 @@ html.phonecam #hud.teamB .infocard { top: calc(var(--sat) + 46px); bottom: auto;
 /* the stacks from the top down: the barracks (bottom of my camp) stay free on every screen shape */
 html.phonecam #hud .phcol { justify-content: flex-start; top: calc(var(--sat) + 52px); }
 html.phonecam #hud .infocard:not(.unitmode) { max-height: 64px; overflow: hidden; }
+
+/* phones: 내 진영 (the view is away from my camp), bottom center inside the safe area */
+#hud .homecam { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--sab, 0px) + 14px); height: 56px; padding: 0 22px; font-size: 22px; z-index: 7; }
+/* the castle hit while off the screen: the screen's edge flashes red */
+.edgeflash { position: fixed; inset: 0; pointer-events: none; z-index: 9000; opacity: 0; box-shadow: inset 0 0 70px 18px rgba(230, 20, 20, 0.85); }
+.edgeflash.on { animation: edgeflash 0.7s ease-out; }
+@keyframes edgeflash { 0% { opacity: 1; } 100% { opacity: 0; } }
+/* the castle HP change in the top bar */
+#hud .topbar .hpdelta { position: absolute; top: 100%; font-weight: 800; font-size: 18px; color: #ff5a4a; text-shadow: 0 1px 2px #000, 0 0 6px #000; opacity: 0; pointer-events: none; white-space: nowrap; }
+#hud .topbar .hpdelta.on { animation: hpdelta 1.2s ease-out; }
+@keyframes hpdelta { 0% { opacity: 1; transform: translateY(0); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
+#hud .topbar .chip.hp.hit { animation: hpchiphit 0.6s ease-out; }
+@keyframes hpchiphit { 0% { background: rgba(230, 40, 30, 0.85); } 100% { background: transparent; } }
+html.phonecam #hud .phcol .uprow .up .uptag { display: block; font-size: 12px; line-height: 1; margin: 0; }
+/* the left stack flush against the screen's left edge (only the safe area kept) */
+html.phonecam #hud .phcol.l { left: var(--sal); }
+html.phonecam #hud .phcol.l .col:not(.ups), html.phonecam #hud .phcol.l .wbtn { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+html.phonecam #hud .phcol.r { right: var(--sar); }
+/* the panel tabs at the top of the right stack (hudfit's own placement does not apply there) */
+html.phonecam #hud .phcol .hudtabs { position: static; inset: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; width: 100%; }
+html.phonecam #hud .phcol .hudtabs:not(.hastabs) { display: none; }
+html.phonecam #hud .phcol .hudtabs .hudtab { height: 34px; font-size: 15px; padding: 0 8px; flex: 1 1 auto; }
+html.phonecam #hud .hudpeek { left: auto !important; right: calc(var(--sar) + 172px) !important; top: calc(var(--sat) + 52px) !important; }
+/* iOS (no page fullscreen in a browser tab): a one-time tip to add the game to the home screen */
+.iostip { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 10px); transform: translateX(-50%); z-index: 9500; display: flex; align-items: center; gap: 10px; max-width: min(92vw, 560px); padding: 10px 12px 10px 16px; border-radius: 14px; background: rgba(24, 16, 10, 0.94); color: #f3e6c4; font-size: 15px; line-height: 1.4; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5); border: 1px solid #8a6a36; }
+.iostip button { flex: none; width: 34px; height: 34px; border-radius: 50%; border: none; background: #4a3420; color: #f3e6c4; font-size: 18px; }
+/* the players' name bar (rooms): under the wave card (capped at 64 px above), beside the left stack */
+html.phonecam #hud .namebar { top: calc(var(--sat) + 120px); left: calc(var(--sal) + 172px); right: auto; transform: none; }
+html.phonecam #hud.teamB .namebar { left: auto; right: calc(var(--sar) + 172px); }
+html.phonecam #hud .phcol .flowbtn, html.phonecam #hud .phcol .x2btn { font-size: 17px; white-space: nowrap; overflow: hidden; }

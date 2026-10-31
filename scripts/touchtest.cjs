@@ -28,7 +28,24 @@ const PHONES = {
     const cdp = await ctx.newCDPSession(p);
     const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y]) => ({ x, y })) });
     /** A finger drag in steps (a real swipe), pausing on the way for a screenshot if asked. */
-    const drag = async (a, z, shot) => {
+    /**
+     * Where a finger must stop so the dragged general (drawn LIFT tiles above the finger, less near the screen's
+     * bottom edge: src/game/scene.ts lift) is over the screen point z. Mouse: z itself.
+     */
+    const fingerFor = async (z) => {
+      const g = await p.evaluate(() => {
+        const c = document.querySelector('#game canvas').getBoundingClientRect();
+        const k = c.width / (parseFloat(document.querySelector('#game canvas').style.width) || 1200);
+        const cell = window.__playRects().find((r) => r.kind === 'cell');
+        return { tile: cell.h * k, bottom: c.bottom };
+      });
+      const lift = (fy) => 0.85 * g.tile * Math.max(0, Math.min(1, (g.bottom - fy) / (1.5 * g.tile)));
+      let fy = z[1];
+      for (let i = 0; i < 30; i++) fy = z[1] + lift(fy);
+      return [z[0], Math.min(fy, g.bottom - 1)];
+    };
+    const drag = async (a, z0, shot, raw = false) => {
+      const z = raw ? z0 : await fingerFor(z0);
       await touch('touchStart', [a]);
       const n = 12;
       for (let i = 1; i <= n; i++) {
@@ -161,7 +178,7 @@ const PHONES = {
       const sl = p.locator('input[type=range]').first();
       const box = await sl.boundingBox();
       const before = await sl.inputValue();
-      await drag([box.x + box.width * 0.9, box.y + box.height / 2], [box.x + box.width * 0.15, box.y + box.height / 2]);
+      await drag([box.x + box.width * 0.9, box.y + box.height / 2], [box.x + box.width * 0.15, box.y + box.height / 2], undefined, true);
       const after = await sl.inputValue();
       ok(name, 'settings slider dragged by finger', Number(after) < Number(before) - 30, `${before} -> ${after}`);
       await p.keyboard.press('Escape');
@@ -178,7 +195,7 @@ const PHONES = {
     const c0 = await cam();
     const vw = dev.viewport.width;
     const vh = dev.viewport.height;
-    await drag([vw * 0.5, vh * 0.25], [vw * 0.2, vh * 0.25], 'pan4');
+    await drag([vw * 0.5, vh * 0.25], [vw * 0.2, vh * 0.25], 'pan4', true);
     const c1 = await cam();
     ok(name, '4인 맵: one-finger pan moves the board', c1[0] !== c0[0] || c1[1] !== c0[1], `camera ${c0} -> ${c1}`);
     await ctx.close();

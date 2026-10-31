@@ -269,6 +269,8 @@ function categoryIcon(g: Phaser.GameObjects.Graphics, cat: Category, x: number, 
 }
 const DRAG_PX = 8; // a drag starts past this many screen px (a tap stays a tap; a phone's scaled-down stage too)
 const LONG_PRESS_MS = 400; // a finger held still this long: the info card
+const LIFT = 0.85; // a finger drag: the general is drawn this many tiles above the finger (not under it), and it
+// lands on the tile it is drawn over (the highlighted one), not the one under the finger
 
 const px = (tx: number) => MX + tx * T;
 const py = (ty: number) => MY + ty * T;
@@ -719,6 +721,17 @@ export class GameScene extends Phaser.Scene {
     return best ?? exact;
   }
 
+  /**
+   * How far (world px) a dragged general is drawn above the pointer: a finger would hide it. Near the screen's bottom
+   * edge it fades out, so a general can still be put over the bottom row (the barracks) - the finger cannot go lower.
+   */
+  private lift() {
+    if (!this.lastTouch) return 0;
+    const ptr = this.input.activePointer;
+    const room = (this.cameras.main.worldView.bottom - ptr.worldY) / (T * 1.5);
+    return T * LIFT * Math.max(0, Math.min(1, room));
+  }
+
   private isTouch(p: Phaser.Input.Pointer) {
     return this.lastTouch || p.wasTouch;
   }
@@ -816,7 +829,6 @@ export class GameScene extends Phaser.Scene {
     this.pan = null;
     if (panned) {
       this.input.setDefaultCursor('default');
-      if (PHONE_CAM && pan) this.phoneSnap(pan.sx, pan.sy);
       return; // the end of a camera drag is not a click
     }
     if (p.rightButtonReleased()) return;
@@ -826,7 +838,8 @@ export class GameScene extends Phaser.Scene {
     }
     const press = this.press;
     this.cancelPress();
-    const sp = this.spotNear(p.worldX, p.worldY, this.isTouch(p));
+    // a drag drops where the general is drawn (lifted above a finger); a tap is where the finger is
+    const sp = this.spotNear(p.worldX, p.worldY - (press?.dragging ? this.lift() : 0), this.isTouch(p));
 
     if (press?.dragging) {
       if (sp && (sp.zone === c.team || sp.zone === CENTER_ZONE)) {
@@ -1307,6 +1320,8 @@ export class GameScene extends Phaser.Scene {
       else this.art.hit(now);
       const cb = this.art instanceof MapArtVs ? this.art.castleBounds(side) : this.art.castleBounds();
       this.floatText(cb ? cb.centerX : px(G.castle.x), cb ? cb.top + 30 : py(G.castle.y), `-${e.damage}`, '#ff5252', 18);
+      // (2인 경쟁: only my own castle)
+      if (!MODEVS || side === this.client.team) this.castleHitOffscreen(cb ? cb.centerX : px(G.castle.x), cb ? cb.top + 30 : py(G.castle.y));
     } else if (e.e === 'kill') {
       this.floatCoins(e.team, px(e.x), py(e.y) + 4, e.coins);
       if (e.side) this.floatCoins(e.side.team, px(e.x), py(e.y) - 10, e.side.coins); // a boss: the other team's round
@@ -1576,7 +1591,8 @@ export class GameScene extends Phaser.Scene {
   private pan: { x: number; y: number; sx: number; sy: number; on: boolean } | null = null; // camera drag (4-player map)
   private listening = false;
 
-  // ---- phones (onestore): the camera on my camp, edge to edge; a drag on empty ground looks at another camp
+  // ---- phones (onestore): the camera on my camp, edge to edge; one finger on empty ground looks anywhere on the map
+  // (every direction, kept on the map; the view stays where it is left; 내 진영 brings it back)
   private pcam = { key: '', zoom: 1, cx: 0, cy: 0, tx: null as number | null, ty: 0, anchors: [] as { x: number; y: number }[], mine: 0 };
 
   /** Each camp's frame (world px): its board with the roads around it and its barracks. */
@@ -1640,6 +1656,9 @@ export class GameScene extends Phaser.Scene {
     }
     cam.setZoom(this.pcam.zoom * RES);
     cam.centerOn(this.pcam.cx, this.pcam.cy);
+    this.showHomeBtn();
+    // tests: where the phone camera looks (world px) and my camp's spot
+    (window as unknown as { __cam: unknown }).__cam = { cx: Math.round(this.pcam.cx), cy: Math.round(this.pcam.cy), zoom: this.pcam.zoom, home: this.pcam.anchors[this.pcam.mine], world: [WORLD_W, WORLD_H] };
   }
 
   /** Look at (x, y) during a drag, kept on the map. */
@@ -1651,20 +1670,47 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.centerOn(this.pcam.cx, this.pcam.cy);
   }
 
-  /** After a drag from (sx, sy): ease to the nearest camp; the camps the drag left pull less (a drag ~40% of the way
-   *  over is enough to go there, both ways). */
-  private phoneSnap(sx: number, sy: number) {
-    const { cx, cy, anchors } = this.pcam;
-    const near = (x: number, y: number) => anchors.reduce((b, a, i) => (Math.hypot(a.x - x, a.y - y) < Math.hypot(anchors[b].x - x, anchors[b].y - y) ? i : b), 0);
-    const from = near(sx, sy);
-    let best = from;
-    let bd = Infinity;
-    anchors.forEach((a, i) => {
-      const d = Math.hypot(a.x - cx, a.y - cy) * (i === from ? 1 : 0.6);
-      if (d < bd) ((bd = d), (best = i));
-    });
-    this.pcam.tx = anchors[best].x;
-    this.pcam.ty = anchors[best].y;
+  /** 내 진영: ease back to my camp (the button shown while the view is away from it). */
+  private phoneHome() {
+    const a = this.pcam.anchors[this.pcam.mine];
+    if (!a) return;
+    this.pcam.tx = a.x;
+    this.pcam.ty = a.y;
+  }
+
+  /** The 내 진영 button: only while the view is away from my camp (more than ~half a tile). */
+  private homeBtn?: HTMLButtonElement;
+  private showHomeBtn() {
+    const a = this.pcam.anchors[this.pcam.mine];
+    const away = PHONE_CAM && !!a && this.pcam.tx === null && Math.hypot(this.pcam.cx - a.x, this.pcam.cy - a.y) > T / 2;
+    if (!this.homeBtn) {
+      if (!away) return;
+      const b = document.createElement('button');
+      b.className = 'wbtn homecam';
+      b.textContent = '내 진영';
+      b.onclick = () => this.phoneHome();
+      document.getElementById('hud')?.append(b);
+      this.homeBtn = b;
+      this.events.once('shutdown', () => ((this.homeBtn?.remove(), (this.homeBtn = undefined))));
+    }
+    const d = away ? '' : 'none';
+    if (this.homeBtn.style.display !== d) this.homeBtn.style.display = d;
+  }
+
+  /** The castle was hit while it is off the screen (phones): the screen's edge flashes red. */
+  private edgeEl?: HTMLDivElement;
+  private castleHitOffscreen(x: number, y: number) {
+    if (!PHONE_CAM || this.cameras.main.worldView.contains(x, y)) return;
+    if (!this.edgeEl) {
+      this.edgeEl = document.createElement('div');
+      this.edgeEl.className = 'edgeflash';
+      document.body.append(this.edgeEl);
+      this.events.once('shutdown', () => ((this.edgeEl?.remove(), (this.edgeEl = undefined))));
+    }
+    const el = this.edgeEl;
+    el.classList.remove('on');
+    void el.offsetWidth; // (restart the animation)
+    el.classList.add('on');
   }
 
   frameCamera() {
@@ -1771,7 +1817,8 @@ export class GameScene extends Phaser.Scene {
     // the drop target under the pointer while dragging: a bright frame on that cell / barracks slot
     if (dragging) {
       const ptr = this.input.activePointer;
-      const sp = this.spotNear(ptr.worldX, ptr.worldY, this.lastTouch);
+      const sp = this.spotNear(ptr.worldX, ptr.worldY - this.lift(), this.lastTouch);
+      (window as unknown as { __dragSpot: unknown }).__dragSpot = sp; // tests: the highlighted drop tile
       if (sp && (sp.zone === c.team || sp.zone === CENTER_ZONE)) {
         const p = sp.zone === CENTER_ZONE ? G.centerCells[sp.cell] : sp.cell >= 0 ? cellPos(G, sp.zone, sp.cell) : null;
         const [x0, y0] = p ? [px(p.x - 0.5), py(p.y - 0.5)] : [px(G.zoneOffsetX[sp.zone] + sp.slot), barY(sp.zone)];
@@ -1816,8 +1863,8 @@ export class GameScene extends Phaser.Scene {
       if (isDrag) {
         const ptr = this.input.activePointer;
         x = ptr.worldX;
-        // a finger: the general is drawn above it (not hidden under the finger); the drop is where the finger is
-        y = ptr.worldY - (this.lastTouch ? T * 0.85 : 0);
+        // a finger: the general is drawn above it (not hidden under the finger); it lands where it is drawn (lift)
+        y = ptr.worldY - this.lift();
       }
       if (u === sel && u.cell >= 0) {
         g.lineStyle(1, 0xffffff, 0.5);

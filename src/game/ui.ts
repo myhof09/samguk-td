@@ -734,16 +734,19 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     ],
   });
   fit.tabs.append(x2Btn);
-  // phones (onestore, wide screens, src/game/stage.ts): the action buttons in a column on each side of the map - left:
-  // gold, 뽑기, 합성; right: the 3 강화 lines, 다음 웨이브, 2배속, 메뉴 - and back into their bars on any other screen
+  // phones (onestore, src/game/stage.ts): the action buttons in a stack at each screen edge over the board - left:
+  // gold, 뽑기, 합성; right: the panel tabs, the 3 강화 lines, 다음 웨이브, 2배속, 메뉴 - and back into their bars on any
+  // other screen
   const lcol = el('div', 'phcol l wood');
   const rcol = el('div', 'phcol r wood');
   hud.append(lcol, rcol);
   onPhoneLayout((l) => {
     if (l.on) {
       lcol.append(left, draw, midRow);
-      rcol.append(right, nextBtn, x2Btn, viewBtn, menuBtn);
+      // (the folded panels' tabs - 피해량, 다른 진영, 채팅 - head the right stack: nothing overlaps the 강화 buttons)
+      rcol.append(fit.tabs, right, nextBtn, x2Btn, viewBtn, menuBtn);
     } else if (lcol.childElementCount) {
+      hud.append(fit.tabs);
       bar.prepend(left);
       mid.prepend(draw);
       mid.insertBefore(midRow, upToggle);
@@ -753,6 +756,26 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     }
   });
   let fitAt = 0;
+  // 성 피해: a red "-N" that rises from the top bar's castle chip (summed while one is still showing)
+  const hpDelta = el('div', 'hpdelta');
+  top.append(hpDelta);
+  let dropSum = 0;
+  let dropAt = 0;
+  const hpDrop = (n: number) => {
+    const chip = top.querySelector<HTMLElement>('.chip.hp');
+    if (!chip) return;
+    const now = performance.now();
+    dropSum = now - dropAt < 1200 ? dropSum + n : n;
+    dropAt = now;
+    hpDelta.textContent = `성 -${dropSum}`;
+    hpDelta.style.left = `${chip.offsetLeft + chip.offsetWidth - 10}px`;
+    hpDelta.classList.remove('on');
+    void hpDelta.offsetWidth;
+    hpDelta.classList.add('on');
+    chip.classList.remove('hit');
+    void chip.offsetWidth;
+    chip.classList.add('hit');
+  };
   game.append(banner, catchUp);
 
   const cmdUnit = async (t: 'merge' | 'sell' | 'store' | 'keep') => {
@@ -863,7 +886,11 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
         client.addLog(`${TIER_KO[e.tier]} 합성: ${e.results.length}쌍 → ${out}`, 'good');
       } else if (e.e === 'merge') client.addLog(`${teamLabel(e.team, client.mode === 4)} 합성: ${getDef(e.from).name} → ${TIER_KO[getDef(e.to).tier]} ${getDef(e.to).name}`, 'good');
       else if (e.e === 'reject') client.addLog(`좌석 ${e.seat}: ${e.reason}`, 'warn');
-      else if (e.e === 'leak') client.addLog(`성 피해 -${e.damage}`, 'bad');
+      else if (e.e === 'leak') {
+        client.addLog(`성 피해 -${e.damage}`, 'bad');
+        // the change beside the castle chip in the top bar (2인 경쟁: my own castle)
+        if (client.mode !== 'vs' || e.side === client.team) hpDrop(e.damage);
+      }
     }
   });
 

@@ -31,7 +31,24 @@ const SIZES = [
     const down = (a) => (phone ? touch('touchStart', [a]) : p.mouse.move(a[0], a[1]).then(() => p.mouse.down()));
     const move = (a) => (phone ? touch('touchMove', [a]) : p.mouse.move(a[0], a[1]));
     const up = () => (phone ? touch('touchEnd', []) : p.mouse.up());
-    const drag = async (a, z, holdMs = 0) => {
+    /**
+     * Where a finger must stop so the dragged general (drawn LIFT tiles above the finger, less near the screen's
+     * bottom edge: src/game/scene.ts lift) is over the screen point z. Mouse: z itself.
+     */
+    const fingerFor = async (z) => {
+      const g = await p.evaluate(() => {
+        const c = document.querySelector('#game canvas').getBoundingClientRect();
+        const k = c.width / (parseFloat(document.querySelector('#game canvas').style.width) || 1200);
+        const cell = window.__playRects().find((r) => r.kind === 'cell');
+        return { tile: cell.h * k, bottom: c.bottom };
+      });
+      const lift = (fy) => 0.85 * g.tile * Math.max(0, Math.min(1, (g.bottom - fy) / (1.5 * g.tile)));
+      let fy = z[1];
+      for (let i = 0; i < 30; i++) fy = z[1] + lift(fy);
+      return [z[0], Math.min(fy, g.bottom - 1)];
+    };
+    const drag = async (a, z0, holdMs = 0) => {
+      const z = phone ? await fingerFor(z0) : z0;
       await down(a);
       await sleep(holdMs);
       for (let i = 1; i <= 12; i++) {
@@ -39,9 +56,11 @@ const SIZES = [
         await sleep(16);
       }
       await sleep(100);
+      lastSpot = await p.evaluate(() => window.__dragSpot ?? null); // the tile lit under the dragged general
       await up();
       await sleep(350);
     };
+    let lastSpot = null;
     const tap = async (a) => {
       await down(a);
       await sleep(80);
@@ -95,6 +114,7 @@ const SIZES = [
     // 1) quick drag barracks -> board
     await drag(at(rs, 'slot', await slotOf(u1.id)), at(rs, 'cell', CA));
     ok(name, 'drag barracks -> board (quick)', (await unit(u1.id)).cell === CA);
+    ok(name, 'it lands on the tile lit while dragging (drawn above the finger)', !!lastSpot && lastSpot.cell === CA && (await unit(u1.id)).cell === lastSpot.cell, `lit ${JSON.stringify(lastSpot)}`);
     await reset();
     await sleep(300);
     // 2) held ~0.55 s first, then dragged (a long press must not swallow the drag)
