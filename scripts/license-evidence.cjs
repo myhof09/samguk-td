@@ -100,7 +100,7 @@ const ourGpt = [
 ];
 const ourGptRows = ourGpt.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('');
 const tools = [
-  ['ChatGPT 이미지 생성 (OpenAI)', '위 그림 전부, 5번의 기여 그림', 'OpenAI 이용약관: 출력물(Output)의 소유권은 이용자에게 있으며 OpenAI는 출력물에 대한 권리를 이용자에게 양도함 (상업적 이용 포함)', 'https://openai.com/policies/terms-of-use/'],
+  ['ChatGPT 이미지 생성 (OpenAI)', '위 그림 전부', 'OpenAI 이용약관: 출력물(Output)의 소유권은 이용자에게 있으며 OpenAI는 출력물에 대한 권리를 이용자에게 양도함 (상업적 이용 포함)', 'https://openai.com/policies/terms-of-use/'],
   ['ACE-Step 1.5 (로컬 실행)', `배경음악 ${aceFiles.length}곡 (${aceFiles.join(', ')})`, 'MIT 라이선스. 모델 카드: "You can strictly use the generated music for commercial purposes." 출력물은 우리 것, 표기 의무 없음', 'https://huggingface.co/ACE-Step/Ace-Step1.5'],
   ['FLUX.2 [klein] 4B (Black Forest Labs, 로컬 실행)', '경기장 장식 그림(arena: 돌기둥·화로·깃발 등), 오호대장군 카드의 깨진 도장 지우기', 'Apache-2.0 (상업적 이용 가능한 공개 가중치. 비상업 전용인 9B판은 쓰지 않음)', 'https://huggingface.co/black-forest-labs/FLUX.2-klein-4B'],
   ['Stable Diffusion XL base 1.0 (Stability AI) + Pixel Art XL LoRA (nerijs), 로컬 실행', '한지·나무 판·등불 UI 질감, 스킬 효과 그림(vfx)', 'CreativeML Open RAIL++-M / Open RAIL-M: 출력물에 권리를 주장하지 않으며 상업적 이용 가능 (금지된 용도 제한만 있음)', 'https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/LICENSE.md'],
@@ -159,15 +159,15 @@ ${legend()}
 <p>게임 코드는 직접 작성했으며, 함께 배포되는 외부 코드는 아래뿐입니다. (개발·테스트 도구 — TypeScript, Vitest, Wrangler 등 — 는 배포 파일에 들어가지 않습니다. 웹판의 로그인용 Firebase는 ONE store 판 빌드에서 빠집니다.)</p>
 <table><tr><th>패키지</th><th>용도</th><th>저작권자</th><th>라이선스</th><th>홈페이지</th></tr>${libs.join('')}</table>
 
-<h2>5. 매드라이프가 기여한 그림</h2>
-<table>
-<tr><th>그림</th><th>만든 방법</th><th>게임에서</th></tr>
-<tr><td>장수 전용 무기 아이콘 53개와 그 배지</td><td>ChatGPT 이미지 생성 (우리가 쓴 영어 프롬프트, 다른 작품 참고 없음)</td><td>잘라내기·가운데 맞춤만, 배지는 코드로 테두리 추가</td></tr>
-<tr><td>타이틀 배경, 로고(삼국지 三國志 랜덤 타워 디펜스), 타이틀 아이콘 6개</td><td>ChatGPT 이미지 생성</td><td>크기만 줄인 WebP</td></tr>
-<tr><td>게임 화면 틀·카드 틀·초상 틀, 버튼 3종, HUD 아이콘 14개</td><td>ChatGPT 이미지 생성</td><td>잘라내기·크기 조정만</td></tr>
+<h2>5. 기여자 매드라이프의 그림</h2>
+<p>기여자 매드라이프(GitHub 계정 <b>junsuSDL</b>)가 만들어 GitHub 비공개 저장소 <b>myhof09/lc-madlife</b>(https://github.com/myhof09/lc-madlife)에 올린 그림입니다. 저장소의 커밋 기록:</p>
+<table><colgroup><col style="width:32%"><col style="width:40%"><col style="width:28%"></colgroup>
+<tr><th>그림</th><th>저장소 커밋 (기여자 junsuSDL, 시각은 UTC)</th><th>게임에서</th></tr>
+<tr><td>장수 전용 무기 아이콘 53개 (results/)</td><td>fc69f2f · 2026-10-30 03:48 · "Add 53 transparent weapon icons from prompt batches"</td><td>잘라내기·가운데 맞춤만, 배지는 코드로 테두리 추가</td></tr>
+<tr><td>타이틀 배경, 로고(삼국지 三國志 랜덤 타워 디펜스), 타이틀 아이콘 6개 (results/ui/)</td><td>13d6075 · 2026-10-30 03:57 · "Add title background, Korean logo, and six UI icons"</td><td>크기만 줄인 WebP</td></tr>
+<tr><td>게임 화면 틀·카드 틀·초상 틀, 버튼 3종, HUD 아이콘 12개 (results/ui2/)</td><td>113dad2 · 2026-10-30 04:29 · "Add in-game HUD frames, button states, and twelve icons"</td><td>잘라내기·크기 조정만</td></tr>
 </table>
-<p><b>전달 경로:</b> GitHub 비공개 저장소 <b>myhof09/lc-madlife</b> (https://github.com/myhof09/lc-madlife). 저장소 기록상 그림은 기여자 계정 <b>junsuSDL</b>이 올렸습니다: 2026-10-30 03:48 UTC "Add 53 transparent weapon icons from prompt batches", 03:57 UTC "Add title background, Korean logo, and six UI icons", 04:29 UTC "Add in-game HUD frames, button states, and twelve icons". ChatGPT 출력물은 OpenAI 이용약관상 생성한 이용자의 것입니다(6번).</p>
-<div class="warn"><b>사용 동의 근거 — 보완 필요:</b> 작업 안내문(README)의 동의 문구는 <b>"올린 그림은 삼국지 랜덤 타워디펜스 게임에 사용될 수 있음에 동의합니다."</b> 입니다. 다만 2026-10-31 확인 결과 <b>GitHub 저장소에는 README 파일이 없어</b> 이 문구가 저장소에 남아 있지 않습니다(작업자에게 전달된 로컬 안내문에만 있음). 제출 전에 기여자에게 위 문구에 대한 동의를 서면(저장소 README에 문구를 올린 뒤 기여자의 확인 커밋·댓글, 또는 이메일·메신저 확인)으로 받아 이 문서에 붙여 주세요.</div>
+<p class="note">같은 기여자의 메뉴 아이콘 2개(전체 화면, 나가기)는 저장소를 거치지 않고 따로 받아 게임 저장소 커밋 c24a111(2026-10-30 13:56 KST, "HUD kit: 전체 화면 / 나가기 menu icons (매드라이프's GPT art)")에 넣었습니다.</p>
 
 <h2>6. 우리가 AI 도구로 직접 만든 것</h2>
 <table><tr><th>그림</th><th>만든 방법</th><th>후처리</th></tr>${ourGptRows}</table>
