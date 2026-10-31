@@ -2,6 +2,7 @@
 // the room server in localStorage (blocked storage = signed out after a reload). The token is sent on connect; the
 // password never stays anywhere on the client.
 
+declare const __EDITION__: string;
 import { myUid } from './records-ui';
 
 export interface Acct {
@@ -74,7 +75,9 @@ type Fb = typeof import('./lolcast-fb');
 let fb: Fb | null = null;
 let fbLoad: Promise<Fb> | null = null;
 export function preloadLolcast(): Promise<Fb> {
-  fbLoad ??= import('./lolcast-fb').then(
+  // (the onestore edition has no 롤캐 login: Firebase is not even built into it - the build-time constant itself, so
+  // the bundler drops the import)
+  fbLoad ??= (typeof __EDITION__ !== 'undefined' && __EDITION__ === 'onestore' ? Promise.reject(new Error('no 롤캐 login in this edition')) : import('./lolcast-fb')).then(
     (m) => (fb = m),
     (e: unknown) => {
       fbLoad = null;
