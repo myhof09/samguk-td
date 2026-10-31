@@ -9,7 +9,7 @@
 |---|---|---|
 | 아이콘 | `icon_512.png` (+ `icon_192.png`) | 512×512 PNG, 사용자의 GPT 타이틀 그림(배경 + 로고)을 잘라 배치만 함 (`build_icon.py`) |
 | 스크린샷 5장 (가로) | `screenshots/1_title.png` … `5_late.png` | 1920×1080 PNG (`scripts/storeshots.cjs`) |
-| 개인정보 처리방침 | https://samguk-td-one.pages.dev/privacy.html (`public-one/privacy.html`) | 운영자 이름 · 문의 이메일 칸을 채워 주세요 |
+| 개인정보 처리방침 | https://samguk-td-one.pages.dev/privacy (`public-one/privacy.html`) | 운영자 · 개인정보 보호책임자: 김동휘, 문의: myhof09@naver.com |
 
 스크린샷: 1 타이틀 · 2 첫 화면(매칭 버튼) · 3 라운드 22 전투 · 4 라운드 50 보스 · 5 라운드 82 몽고군·제천대성 웨이브.
 
@@ -55,7 +55,6 @@
 
 ## 확인이 필요한 것 (등록 전)
 
-- 개인정보 처리방침의 운영자 이름 · 문의 이메일.
 - 조합 이벤트 카드 11장: FLUX dev 임시 그림 → GPT 그림으로 교체 (`D:\ai-game\_art_tests\lc-madlife\samguk-events\`). 교체 전에는 스토어 판에 내보내면 안 됩니다.
 - 게임 이름 "삼국지": 같은 이름의 다른 회사 시리즈가 있어 상표 문제가 생길 수 있어요. 스토어 이름은 "삼국지 랜덤 타워 디펜스"처럼 장르까지 붙여 쓰는 것을 권장합니다.
 - 오호대장군 카드의 다섯 그림: 사용자가 쓰라고 한 그림이지만 그린 사람이 기록에 없어요. 직접 만든 그림인지 확인해 주세요.
