@@ -57,12 +57,14 @@ export interface Enemy {
   area: Area; // loop A / loop B / bridge / corridor (units only shoot their own area)
   slowTicks: number;
   slow: number;
-  armorDown?: number; // extra damage taken (strategist), while armorDownTicks > 0
+  // 받는 피해 증가 (damage taken x(1 + x)): ONE mechanic for the player (enemies have no armor stat); kept as four
+  // fields because each source has its own size, duration and stacking (each multiplies on top of the others)
+  armorDown?: number; // 받는 피해 증가 from 책략 hits / 법정, while armorDownTicks > 0
   armorDownTicks?: number;
   stunTicks?: number; // stun / freeze: does not move
-  markTicks?: number; // 사마의: takes more damage from everyone
-  breakTicks?: number; // 서황: armor broken
-  vuln?: number; // 조합 (노숙, 하비성의 맹세): extra damage taken while vulnTicks > 0
+  markTicks?: number; // 받는 피해 증가 from 사마의's mark (SK.simayi.vuln)
+  breakTicks?: number; // 받는 피해 증가 from 서황 / 고순 / 강유 (SK.xuhuang.vuln)
+  vuln?: number; // 받는 피해 증가 from 조합 / kits / awakened skills (노숙, 하비성의 맹세, ...), while vulnTicks > 0
   vulnTicks?: number;
   backTicks?: number; // 위의 모사: walks backward while > 0
   revived?: boolean; // 병마용: already rose again once
@@ -2334,7 +2336,7 @@ function shanhaiActs(s: SimState, ev: SimEvent[]) {
   }
 }
 
-/** One hit: counters, vulnerability (strategist armor, 사마의 mark, 서황 armor break), category side effects. */
+/** One hit: counters, 받는 피해 증가 (책략 / 법정, 사마의's mark, 서황 / 고순 / 강유, vuln), category side effects. */
 // ---------------------------------------------------------------- 무기 각성 (config/weapons.ts, BALANCE.awaken)
 
 const AWK = new Map<string, Awaken>(AWAKEN.map((a) => [a.id, a]));
@@ -2390,7 +2392,7 @@ function awakenTimer(s: SimState, u: Unit, def: UnitDef, aw: Awaken, ev: SimEven
   awakenFire(s, u, def, aw, t, ev);
 }
 
-/** An awakened skill on target t: armor break and slow first, then the damage, burning, the execute, the knockback. */
+/** An awakened skill on target t: 받는 피해 증가 (brk) and slow first, then the damage, burning, the execute, the knockback. */
 function awakenFire(s: SimState, u: Unit, def: UnitDef, aw: Pick<Awaken, 'id' | 'fx'>, t: Enemy, ev: SimEvent[], asSkill = false) {
   const fx = aw.fx;
   const pos = cellPos(geoOf(s), u.team, u.cell);
@@ -2632,7 +2634,7 @@ function castActive(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
       break;
     }
     case 'fazheng': {
-      // 정군산 계책: a burst on the thickest spot near his target, armor down there
+      // 정군산 계책: a burst on the thickest spot near his target, 받는 피해 증가 there
       const list = byDistance(near(range), pos.x, pos.y);
       if (!list.length) break;
       const c = list[0];
@@ -2651,7 +2653,7 @@ function castActive(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
       break;
     }
     case 'jiangwei': {
-      // 일기당천: a spear thrust along a line through the nearest enemy, armor broken
+      // 일기당천: a spear thrust along a line through the nearest enemy, 받는 피해 증가 on them
       const list = byDistance(near(range), pos.x, pos.y);
       if (!list.length) break;
       const K = SK.jiangwei;

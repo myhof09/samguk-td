@@ -20,7 +20,7 @@ export function awakenPlain(fx: Fx): string {
   if (fx.exec) p.push('거의 쓰러진 적은 바로 처치 (보스 제외)');
   if (fx.slow) p.push(fx.slow.r ? '주변 적을 느리게 함' : '맞은 적을 느리게 함');
   if (fx.knock) p.push('맞은 적을 길 뒤로 밀어냄');
-  if (fx.brk) p.push(fx.brk.r ? '주변 적의 방어를 깨뜨려 모두에게 더 아프게 맞게 함' : '맞은 적의 방어를 깨뜨려 모두에게 더 아프게 맞게 함');
+  if (fx.brk) p.push(fx.brk.r ? '주변 적이 받는 피해 증가 (모든 공격에)' : '맞은 적이 받는 피해 증가 (모든 공격에)');
   if (fx.aura) p.push(fx.aura.haste ? '자기 구역 아군 장수의 공격이 빨라짐' : '자기 구역 아군 장수의 공격력이 오름');
   return p.join(', ');
 }
@@ -36,7 +36,7 @@ export function awakenNums(fx: Fx): string {
   if (fx.exec) p.push(`처치선 체력 ${pct(fx.exec.below)}`);
   if (fx.slow) p.push(`감속 ${pct(fx.slow.pct)} ${fx.slow.sec}초${fx.slow.r ? ` (반경 ${fx.slow.r}칸)` : ''}`);
   if (fx.knock) p.push(`밀어냄 ${fx.knock.tiles}칸`);
-  if (fx.brk) p.push(`방어 파괴 +${pct(fx.brk.pct)} ${fx.brk.sec}초${fx.brk.r ? ` (반경 ${fx.brk.r}칸)` : ''}`);
+  if (fx.brk) p.push(`받는 피해 증가 +${pct(fx.brk.pct)} ${fx.brk.sec}초${fx.brk.r ? ` (반경 ${fx.brk.r}칸)` : ''}`);
   if (fx.aura) p.push(`아군 ${fx.aura.haste ? '공격 속도' : '공격력'} +${pct((fx.aura.atk ?? fx.aura.haste)!)} ${fx.aura.sec}초`);
   return p.join(' · ');
 }

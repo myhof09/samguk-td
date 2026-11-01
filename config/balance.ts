@@ -97,7 +97,7 @@ export const BALANCE = {
       spear: { cooldown: 1.2, range: 1.8, melee: true, dpsRatio: 1.35, pierce: 2 }, // slow hits that pierce 2 enemies
       cavalry: { cooldown: 0.4, range: 2.5, melee: false, dpsRatio: 1.2 }, // medium range, very fast attacks
       bow: { cooldown: 1.0, range: 3.8, melee: false, dpsRatio: 1.0 }, // longest range, medium DPS
-      strategist: { cooldown: 1.5, range: 3.0, melee: false, dpsRatio: 0.6, splash: 0.9, slow: 0.3 }, // area + slow (+armor down)
+      strategist: { cooldown: 1.5, range: 3.0, melee: false, dpsRatio: 0.6, splash: 0.9, slow: 0.3 }, // area + slow (+받는 피해 증가: units.armorDownByTier)
     } as Record<Category, { cooldown: number; range: number; melee: boolean; dpsRatio: number; pierce?: number; splash?: number; slow?: number }>,
     // Per-category damage multiplier, set by `npm run tune-categories` (balance tests in the simulator).
     categoryMult: { sword: 1.9, spear: 0.8, cavalry: 0.72, bow: 1.4, strategist: 0.6 } as Record<Category, number>,
@@ -137,7 +137,7 @@ export const BALANCE = {
     ganning: { chance: 0.1, seconds: 0.5 }, // stun
     dianwei: { hits: 2, second: 0.4 }, // every attack hits twice; the second hit deals this share
     zhanghe: { perStack: 0.4, maxStacks: 3 },
-    xuhuang: { chance: 0.8, vuln: 0.2, seconds: 4 }, // 2026-10-29: chance 0.25 -> 0.8 (vuln is also 고순 / 강유's armor break: unchanged)
+    xuhuang: { chance: 0.8, vuln: 0.2, seconds: 4 }, // 2026-10-29: chance 0.25 -> 0.8 (vuln = 받는 피해 증가, also 고순 / 강유's: unchanged)
     xiahouyuan: { speed: 1.2 },
     huangzhong: { chance: 0.85, mult: 3, range: 2 },
     taishici: { extra: 2, mult: 0.85 },
@@ -149,7 +149,7 @@ export const BALANCE = {
     guojia: { slow: 0.25 }, // aura in his range; next-wave preview with exact counts
     // ---- 2026-10-27: 22 more generals, tuned so each is within +-15% of its tier average against a dummy wave
     // (scripts/dummy-tiers.ts at 20000 and 200000 HP, averaged; only the cells each general may stand on)
-    jiangwei: { cooldown: 6, mult: 8, len: 3.5, width: 0.45, breakSeconds: 3 }, // 강유: line thrust + armor break
+    jiangwei: { cooldown: 6, mult: 8, len: 3.5, width: 0.45, breakSeconds: 3 }, // 강유: line thrust + 받는 피해 증가 (xuhuang.vuln)
     sunquan: { bowBonus: 0.15, mult: 1.7 }, // 2026-10-29: mult 1.2 -> 1.7; 손권: every bow ally in his zone hits harder (him too)
     jiaxu: { cooldown: 10, radius: 1.8, seconds: 5, burnDps: 0.5, mult: 1.8 }, // 가후: poison cloud (mark + poison)
     pangde: { base: 1.8, max: 0.5 }, // 2026-10-29: base 1.2 -> 1.8; 방덕: + base, + up to max as the castle loses HP
@@ -158,13 +158,13 @@ export const BALANCE = {
     pangtong: { link: 3, share: 0.5, jump: 2, base: 1.5 }, // 방통: hits spread to linked enemies
     madai: { seconds: 0.5, mult: 2.8 }, // 2026-10-29: mult 2.1 -> 2.8; 마대: first hit on each enemy stuns
     yanyan: { range: 1.5, mult: 1.4 }, // 엄안: longer range
-    fazheng: { cooldown: 8, radius: 1.5, mult: 4, armor: 0.3, seconds: 5, base: 1.5 }, // 법정: burst + armor down
+    fazheng: { cooldown: 8, radius: 1.5, mult: 4, armor: 0.3, seconds: 5, base: 1.5 }, // 법정: burst + 받는 피해 증가 (armor = its size)
     zhoutai: { guard: 0.5, mult: 0.8 }, // 주태: enemies he hit deal half castle damage (not bosses)
     huanggai: { burnSeconds: 3, burnDps: 0.15, base: 0.85 }, // 2026-10-29: base 0.6 -> 0.85; 황개: every hit sets the target on fire
     lingtong: { mult: 1.3 }, // 능통: no counter penalty
     sunshangxiang: { every: 4, extra: 3, mult: 1.2 }, // 2026-10-29: mult 0.4 -> 1.2; 손상향: every 4th shot also hits 3 more enemies
     huaxiong: { perKill: 0.03, max: 0.3, base: 1.05 }, // 2026-10-29: base 0.8 -> 1.05; 화웅: + per kill this round
-    gaoshun: { pierce: 2, breakSeconds: 1.5, mult: 1.0 }, // 고순: 함진영 pierce + armor break
+    gaoshun: { pierce: 2, breakSeconds: 1.5, mult: 1.0 }, // 고순: 함진영 pierce + 받는 피해 증가 (xuhuang.vuln)
     zhangxiu: { below: 0.6, mult: 1.6, base: 1.4 }, // 장수: vs wounded enemies
     wenchou: { radius: 1.0, mult: 0.8, base: 2.45 }, // 2026-10-29: base 2.1 -> 2.45; 문추: a kill bursts around the fallen enemy
     mateng: { chance: 0.5, base: 1.9 }, // 2026-10-29: base 1.6 -> 1.9; 마등: a second full hit

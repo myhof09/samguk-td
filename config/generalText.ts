@@ -85,7 +85,7 @@ export const GENERAL_TEXT: Record<string, GeneralText> = {
   },
   simayi: {
     en: `응시낭고 (active ${K.simayi.cooldown}s): marks enemies in area (radius ${K.simayi.radius}); marked take +${pct(K.simayi.vuln)} damage from everyone for ${K.simayi.seconds}s`,
-    ko: `응시낭고 (${K.simayi.cooldown}초마다): 범위의 적에게 표식, 표식 대상은 ${K.simayi.seconds}초 동안 모든 피해 +${pct(K.simayi.vuln)}`,
+    ko: `응시낭고 (${K.simayi.cooldown}초마다): 범위의 적에게 표식, 표식 대상은 ${K.simayi.seconds}초 동안 받는 피해 증가 +${pct(K.simayi.vuln)}`,
     fx: 'purple wolf-eye glyph floating above marked enemies',
   },
   luxun: {
@@ -125,8 +125,8 @@ export const GENERAL_TEXT: Record<string, GeneralText> = {
     fx: 'stacking green spear marks on the target',
   },
   xuhuang: {
-    en: `장구직입 (proc ${pct(K.xuhuang.chance)}): armor break, target takes +${pct(K.xuhuang.vuln)} damage for ${K.xuhuang.seconds}s`,
-    ko: `장구직입 (${pct(K.xuhuang.chance)} 확률): 방어 파괴, 대상이 ${K.xuhuang.seconds}초 동안 받는 피해 +${pct(K.xuhuang.vuln)}`,
+    en: `장구직입 (proc ${pct(K.xuhuang.chance)}): target takes +${pct(K.xuhuang.vuln)} damage for ${K.xuhuang.seconds}s`,
+    ko: `장구직입 (${pct(K.xuhuang.chance)} 확률): 대상이 ${K.xuhuang.seconds}초 동안 받는 피해 증가 +${pct(K.xuhuang.vuln)}`,
     fx: 'axe crack with flying shards',
   },
   xiahouyuan: {
@@ -177,8 +177,8 @@ export const GENERAL_TEXT: Record<string, GeneralText> = {
   // ---- 2026-10-27: 22 more generals
   // legend
   jiangwei: {
-    en: `일기당천 (active ${K.jiangwei.cooldown}s): a spear thrust along a line (${K.jiangwei.len} tiles) for x${K.jiangwei.mult} damage, armor broken for ${K.jiangwei.breakSeconds}s`,
-    ko: `일기당천 (${K.jiangwei.cooldown}초마다): 창으로 한 줄(${K.jiangwei.len}칸)을 꿰뚫어 ${K.jiangwei.mult}배 피해, ${K.jiangwei.breakSeconds}초 방어 파괴`,
+    en: `일기당천 (active ${K.jiangwei.cooldown}s): a spear thrust along a line (${K.jiangwei.len} tiles) for x${K.jiangwei.mult} damage, +${pct(K.xuhuang.vuln)} damage taken for ${K.jiangwei.breakSeconds}s`,
+    ko: `일기당천 (${K.jiangwei.cooldown}초마다): 창으로 한 줄(${K.jiangwei.len}칸)을 꿰뚫어 ${K.jiangwei.mult}배 피해, ${K.jiangwei.breakSeconds}초 동안 받는 피해 증가 +${pct(K.xuhuang.vuln)}`,
     fx: 'a long blue spear streak through the line, cracked armor marks',
   },
   sunquan: {
@@ -188,7 +188,7 @@ export const GENERAL_TEXT: Record<string, GeneralText> = {
   },
   jiaxu: {
     en: `독계 (active ${K.jiaxu.cooldown}s): a poison cloud on the thickest group (radius ${K.jiaxu.radius}): they take +${pct(K.simayi.vuln)} damage and lose ${pct(K.jiaxu.burnDps)} of his attack per second for ${K.jiaxu.seconds}s`,
-    ko: `독계 (${K.jiaxu.cooldown}초마다): 적이 가장 몰린 곳에 독안개 (반경 ${K.jiaxu.radius}): ${K.jiaxu.seconds}초 동안 받는 피해 +${pct(K.simayi.vuln)}, 초당 공격력의 ${pct(K.jiaxu.burnDps)} 독 피해`,
+    ko: `독계 (${K.jiaxu.cooldown}초마다): 적이 가장 몰린 곳에 독안개 (반경 ${K.jiaxu.radius}): ${K.jiaxu.seconds}초 동안 받는 피해 증가 +${pct(K.simayi.vuln)}, 초당 공격력의 ${pct(K.jiaxu.burnDps)} 독 피해`,
     fx: 'a sickly green cloud, skull wisps',
   },
   // rare
@@ -223,8 +223,8 @@ export const GENERAL_TEXT: Record<string, GeneralText> = {
     fx: 'long arrows',
   },
   fazheng: {
-    en: `정군산 계책 (active ${K.fazheng.cooldown}s): a burst on the nearest enemy's spot (radius ${K.fazheng.radius}) for x${K.fazheng.mult} damage, armor down ${pct(K.fazheng.armor)} for ${K.fazheng.seconds}s; his hits x${K.fazheng.base}`,
-    ko: `정군산 계책 (${K.fazheng.cooldown}초마다): 가장 가까운 적 주변 (반경 ${K.fazheng.radius})에 ${K.fazheng.mult}배 피해, ${K.fazheng.seconds}초 동안 받는 피해 +${pct(K.fazheng.armor)}, 평소 피해 ${K.fazheng.base}배`,
+    en: `정군산 계책 (active ${K.fazheng.cooldown}s): a burst on the nearest enemy's spot (radius ${K.fazheng.radius}) for x${K.fazheng.mult} damage, +${pct(K.fazheng.armor)} damage taken for ${K.fazheng.seconds}s; his hits x${K.fazheng.base}`,
+    ko: `정군산 계책 (${K.fazheng.cooldown}초마다): 가장 가까운 적 주변 (반경 ${K.fazheng.radius})에 ${K.fazheng.mult}배 피해, ${K.fazheng.seconds}초 동안 받는 피해 증가 +${pct(K.fazheng.armor)}, 평소 피해 ${K.fazheng.base}배`,
     fx: 'a signal-flag flash and a purple burst',
   },
   zhoutai: {
@@ -253,8 +253,8 @@ export const GENERAL_TEXT: Record<string, GeneralText> = {
     fx: 'a growing red aura',
   },
   gaoshun: {
-    en: `함진영 (passive): his spear goes through ${K.gaoshun.pierce} more enemies, and every hit breaks armor for ${K.gaoshun.breakSeconds}s (+${pct(K.xuhuang.vuln)} damage taken); hits x${K.gaoshun.mult}`,
-    ko: `함진영 (상시): 창이 적 ${K.gaoshun.pierce}명을 더 꿰뚫고, 맞힌 적은 ${K.gaoshun.breakSeconds}초 방어 파괴 (받는 피해 +${pct(K.xuhuang.vuln)}), 피해 ${K.gaoshun.mult}배`,
+    en: `함진영 (passive): his spear goes through ${K.gaoshun.pierce} more enemies, and every hit: +${pct(K.xuhuang.vuln)} damage taken for ${K.gaoshun.breakSeconds}s; hits x${K.gaoshun.mult}`,
+    ko: `함진영 (상시): 창이 적 ${K.gaoshun.pierce}명을 더 꿰뚫고, 맞힌 적은 ${K.gaoshun.breakSeconds}초 동안 받는 피해 증가 +${pct(K.xuhuang.vuln)}, 피해 ${K.gaoshun.mult}배`,
     fx: 'shield-wall spear thrust, cracked armor',
   },
   zhangxiu: {

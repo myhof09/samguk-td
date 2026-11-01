@@ -23,7 +23,7 @@ const pct = (x: unknown) => Math.round(Number(x) * 100);
 export const COMBO_EFFECT: Record<string, string> = (() => {
   const c = BALANCE.combos;
   return {
-    dudu: `주유 ${c.dudu.zhouyu.every}초마다 길을 따라 불 회오리 · 노숙 ${c.dudu.lusu.every}초마다 가장 강한 적 ${c.dudu.lusu.n}명 표식(받는 피해 +${pct(c.dudu.lusu.vuln)}% ${c.dudu.lusu.seconds}초) · 여몽 ${c.dudu.lumeng.every}초마다 사거리 안 가장 강한 적에게 돌진 일격 · 육손 일반 공격의 불이 주변 ${c.dudu.luxun.chain}명에게 번짐`,
+    dudu: `주유 ${c.dudu.zhouyu.every}초마다 길을 따라 불 회오리 · 노숙 ${c.dudu.lusu.every}초마다 가장 강한 적 ${c.dudu.lusu.n}명 표식(받는 피해 증가 +${pct(c.dudu.lusu.vuln)}% ${c.dudu.lusu.seconds}초) · 여몽 ${c.dudu.lumeng.every}초마다 사거리 안 가장 강한 적에게 돌진 일격 · 육손 일반 공격의 불이 주변 ${c.dudu.luxun.chain}명에게 번짐`,
     zongqin: `조조 ${c.zongqin.caocao.every}초마다 구역의 체력 높은 적 ${c.zongqin.caocao.n}명에게 낙뢰 · 하후돈 처형 기준 ${pct(BALANCE.skills.xiahoudun.below)}% → ${pct(c.zongqin.xiahoudun.below)}% (보스 제외) · 하후연 ${c.zongqin.xiahouyuan.every}초마다 가장 밀집한 무리에 화살비 · 조인 ${c.zongqin.caoren.every}초마다 팔괘진으로 그 위의 적 ${c.zongqin.caoren.seconds}초 묶기 (보스 ${c.zongqin.caoren.bossSeconds}초)`,
     wuzi: `${c.wuzi.every}초마다 셋이 함께 돌진, 길을 따라 금빛 일섬`,
     weimou: `${c.weimou.every}초마다 가장 밀집한 무리가 ${c.weimou.seconds}초 뒤로 걸음 (보스 제외)`,
@@ -31,14 +31,14 @@ export const COMBO_EFFECT: Record<string, string> = (() => {
     beifa: `${c.beifa.every}초마다 길을 따라 연노 ${c.beifa.bolts}발`,
     zhongchen: `셋에게 맞은 적은 성에 주는 피해 −${pct(c.zhongchen.leak)}%`,
     haojie: `${c.haojie.every}초마다 유령 기병이 길을 휩쓸기`,
-    xiapi: `${c.xiapi.every}초마다 여포 사거리 안의 적이 받는 피해 +${pct(c.xiapi.vuln)}% ${c.xiapi.seconds}초`,
+    xiapi: `${c.xiapi.every}초마다 여포 사거리 안의 적이 받는 피해 증가 +${pct(c.xiapi.vuln)}% ${c.xiapi.seconds}초`,
     hebei: `${c.hebei.every}초마다 가장 밀집한 무리에 백마 화살 일제 사격`,
     imjin: `${c.imjin.every}초마다 셋이 함께 포격, 길을 따라 대포알 세례`,
     haengju: `권율 ${c.haengju.gwonyul.every}초마다 돌 일제 · 변이중 ${c.haengju.byeonijung.every}초마다 화차 일제사 · 이장손 ${c.haengju.ijangson.every}초마다 진천뢰 폭발 · 김시민 ${c.haengju.gimsimin.every}초마다 현자총통, 모두 가장 밀집한 무리에`,
-    uibyeong: `${c.uibyeong.every}초마다 의병 매복: 가장 밀집한 무리가 ${c.uibyeong.seconds}초 동안 −${pct(c.uibyeong.slow)}% 느려지고 받는 피해 +${pct(c.uibyeong.vuln)}%`,
+    uibyeong: `${c.uibyeong.every}초마다 의병 매복: 가장 밀집한 무리가 ${c.uibyeong.seconds}초 동안 −${pct(c.uibyeong.slow)}% 느려지고 받는 피해 증가 +${pct(c.uibyeong.vuln)}%`,
     samdo: `${c.samdo.every}초마다 판옥선 함대가 길을 따라 포격`,
     kawanakajima: `${c.kawanakajima.every}초마다 구역의 체력 높은 적 ${c.kawanakajima.n}명을 셋이 함께 내려침`,
-    tokugawa: `이에야스 ${c.tokugawa.ieyasu.every}초마다 가장 강한 적 ${c.tokugawa.ieyasu.n}명 표식(받는 피해 +${pct(c.tokugawa.ieyasu.vuln)}%) · 다다카쓰 ${c.tokugawa.tadakatsu.every}초마다 · 나오마사 ${c.tokugawa.naomasa.every}초마다 밀집한 무리에 일격 · 한조 ${c.tokugawa.hanzo.every}초마다 연막 기절 (보스 ${c.tokugawa.hanzo.bossSeconds}초)`,
+    tokugawa: `이에야스 ${c.tokugawa.ieyasu.every}초마다 가장 강한 적 ${c.tokugawa.ieyasu.n}명 표식(받는 피해 증가 +${pct(c.tokugawa.ieyasu.vuln)}%) · 다다카쓰 ${c.tokugawa.tadakatsu.every}초마다 · 나오마사 ${c.tokugawa.naomasa.every}초마다 밀집한 무리에 일격 · 한조 ${c.tokugawa.hanzo.every}초마다 연막 기절 (보스 ${c.tokugawa.hanzo.bossSeconds}초)`,
     nagashino: `${c.nagashino.every}초마다 길을 따라 철포 ${c.nagashino.bolts}발`,
     sengoku: `${c.sengoku.every}초마다 셋이 함께 창 돌격, 길을 따라 일섬`,
     xiliang: `${c.xiliang.every}초마다 모래 폭풍: 셋의 사거리 안 적 이동 속도 −${pct(c.xiliang.slow)}% ${c.xiliang.seconds}초 (보스 제외) + 약한 피해`,

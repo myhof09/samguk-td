@@ -3,8 +3,8 @@
 // of every category; 20000 and 200000 HP, averaged). The awakened skill is not in the game: this script plays it on
 // top of the real sim, from his own attacks ('shot' events), with the shared mechanics of scripts/awaken-data.ts.
 //
-//   own      = the skill's extra damage on the dummy, his normal attacks included (armor break, slow: more time in range)
-//   team     = what his slow / knockback / armor break gives 3 allies of his tier (tier-average damage each), in the
+//   own      = the skill's extra damage on the dummy, his normal attacks included (받는 피해 증가, slow: more time in range)
+//   team     = what his slow / knockback / 받는 피해 증가 gives 3 allies of his tier (tier-average damage each), in the
 //              same proportion as it gave him
 //   aura     = aura x uptime x 3 allies of his tier (tier-average damage)
 //   skill %  = (own + team + aura) / his damage;  total % = (1 + stat) x (1 + skill %) - 1
@@ -44,7 +44,7 @@ function damageMult(e: Enemy): number {
   return m;
 }
 
-/** One dummy run: 'base' (no skill), 'ctrl' (only the skill's slow / knockback / armor break), 'full'. */
+/** One dummy run: 'base' (no skill), 'ctrl' (only the skill's slow / knockback / 받는 피해 증가), 'full'. */
 function run(name: string, cell: number, hp: number, aw: Awaken | null, mode: 'base' | 'ctrl' | 'full', x: number): Run {
   const s = createSim(3);
   s.phase = 'running';
@@ -218,8 +218,8 @@ function evalSkill(b: Base, aw: Awaken, tierAvg: number) {
   return { own, team, aura, skill, stat, total: (1 + stat) * (1 + skill) - 1 };
 }
 
-// ---- a tune scales the skill's damage; its slow / knockback / armor break stay as designed. A skill without damage
-// (support): the strength of its aura / armor break / slow (capped)
+// ---- a tune scales the skill's damage; its slow / knockback / 받는 피해 증가 stay as designed. A skill without damage
+// (support): the strength of its aura / 받는 피해 증가 / slow (capped)
 function scaled(fx: Fx, k: number): Fx {
   const f: Fx = JSON.parse(JSON.stringify(fx));
   if (f.area || f.line || f.chain || f.multi || f.burn) {

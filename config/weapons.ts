@@ -11,7 +11,7 @@
 //   burn  {sec, dps}           enemies hit burn for sec s, dps x X per second
 //   slow  {pct, sec, r?}       enemies hit (or within r of the target) move pct slower for sec s
 //   knock {tiles}              enemies hit are pushed back along the road
-//   brk   {pct, sec, r?}       armor break: enemies hit (or within r) take pct more damage from everyone
+//   brk   {pct, sec, r?}       받는 피해 증가: enemies hit (or within r) take pct more damage from everyone
 //   aura  {atk?|haste?, sec}   his allied generals on the same field part attack harder / faster for sec s
 // Trigger: n = every n-th attack, t = every t seconds (on the densest group in his range).
 

@@ -10,7 +10,7 @@
 //        (a cell next to the road holding a unit of the tested tier when there is one) gets general X, or stays empty
 //        (the baseline). Recorded: castle damage from A's road (the castle kept alive: a continuous measure), the
 //        rounds a 100-HP castle would have lasted, the castle HP left, team damage, gold. Score = castle damage
-//        prevented vs the empty slot. Slows, stuns, armor break, castle-damage cuts all show up there.
+//        prevented vs the empty slot. Slows, stuns, 받는 피해 증가, castle-damage cuts all show up there.
 //     c) 손견 / 노숙: their extra gold (vs the empty slot) x the castle damage one draw's unit prevents per gold
 //        (measured the same way: a random draw in a free road-side cell), added to the score.
 //     d) 장합: also scored on the boss rounds only (the leaks of the boss rounds in the window).

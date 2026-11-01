@@ -7,7 +7,7 @@
 //   mine    a mine planted ahead of the front enemy on the road; goes off on contact (trigger tiles) or after `fuse` s
 //   volley  `n` enemies (the strongest in range) each take the fx (a line through them)
 //   bolts   `n` enemies (the strongest in range) each take the fx (strikes from the sky)
-//   smoke   a smoke bomb: a stun and an armor break in a circle
+//   smoke   a smoke bomb: a stun and 받는 피해 증가 in a circle
 //   decoy   a decoy: a circle of enemies stops and takes more damage
 //   cycle   every cast the next fx of the list, round and round
 // `base` = the multiplier of his own normal hits (the tuning knob: scripts/dummy-tiers.ts keeps each one within +-15% of the tier average).
@@ -89,7 +89,7 @@ function fxText(fx: Fx): { en: string; ko: string } {
   if (fx.exec) add(`execute below ${pct(fx.exec.below)} (not bosses)`, `체력 ${pct(fx.exec.below)} 이하 처치 (보스 제외)`);
   if (fx.slow) add(`slow ${pct(fx.slow.pct)} ${fx.slow.sec}s`, `${pct(fx.slow.pct)} 감속 ${fx.slow.sec}초`);
   if (fx.knock) add(`knockback ${fx.knock.tiles}`, `${fx.knock.tiles}칸 밀어냄`);
-  if (fx.brk) add(`armor break +${pct(fx.brk.pct)} ${fx.brk.sec}s`, `방어 파괴 (받는 피해 +${pct(fx.brk.pct)}, ${fx.brk.sec}초)`);
+  if (fx.brk) add(`+${pct(fx.brk.pct)} damage taken ${fx.brk.sec}s`, `받는 피해 증가 +${pct(fx.brk.pct)} (${fx.brk.sec}초)`);
   if (fx.aura) add(`zone allies ${fx.aura.haste ? 'attack speed' : 'attack'} +${pct((fx.aura.haste ?? fx.aura.atk)!)} ${fx.aura.sec}s`, `같은 구역 아군 ${fx.aura.haste ? '공격 속도' : '공격력'} +${pct((fx.aura.haste ?? fx.aura.atk)!)} (${fx.aura.sec}초)`);
   return { en: en.join(', '), ko: ko.join(', ') };
 }
@@ -120,11 +120,11 @@ export function kitText(k: Kit): { en: string; ko: string } {
       return head(`${k.n} strikes on the strongest enemies in range, each: ${f.en}`, `사거리 안 가장 강한 적 ${k.n}명에게 각각 낙뢰: ${f.ko}`);
     case 'smoke': {
       const s = k.smoke!;
-      return head(`smoke bomb (radius ${s.r}): stun ${s.sec}s (bosses 30%), armor break +${pct(s.vuln)} ${s.vsec}s`, `연막탄 (반경 ${s.r}칸): ${s.sec}초 기절 (보스는 30%) + 방어 파괴 (받는 피해 +${pct(s.vuln)}, ${s.vsec}초)`);
+      return head(`smoke bomb (radius ${s.r}): stun ${s.sec}s (bosses 30%), +${pct(s.vuln)} damage taken ${s.vsec}s`, `연막탄 (반경 ${s.r}칸): ${s.sec}초 기절 (보스는 30%) + 받는 피해 증가 +${pct(s.vuln)} (${s.vsec}초)`);
     }
     case 'decoy': {
       const d = k.decoy!;
-      return head(`a decoy: enemies within ${d.r} stop for ${d.sec}s (bosses 30%) and take +${pct(d.vuln)} damage for ${d.vsec}s`, `미끼를 세움: 반경 ${d.r}칸 적이 ${d.sec}초 멈춤 (보스는 30%) + 받는 피해 +${pct(d.vuln)} (${d.vsec}초)`);
+      return head(`a decoy: enemies within ${d.r} stop for ${d.sec}s (bosses 30%) and take +${pct(d.vuln)} damage for ${d.vsec}s`, `미끼를 세움: 반경 ${d.r}칸 적이 ${d.sec}초 멈춤 (보스는 30%) + 받는 피해 증가 +${pct(d.vuln)} (${d.vsec}초)`);
     }
     case 'cycle': {
       const parts = (k.cycle ?? []).map((x) => fxText(x));
