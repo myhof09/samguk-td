@@ -24,6 +24,7 @@ import {
   getDef,
   isBossRound,
   mergeCandidates,
+  mergePickable,
   mergeSets,
   ticksLeft,
   TPS,
@@ -55,7 +56,7 @@ import { flagHtml, kingdomColor } from './kingdoms';
 import { mountStorage } from './storage-ui';
 import type { ChatPanel } from './chat';
 import type { Client } from './client';
-import { requestMerge } from './merge';
+import { cancelMerge, confirmMerge, enterMerge, mergeBusy, mergePickReadyNow, requestMerge } from './merge';
 import { prefs, savePrefs } from './prefs';
 import { CATEGORY_KO, TIER_KO } from './scene';
 import { onPhoneLayout, toggleFullscreen } from './stage';
@@ -365,11 +366,25 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   draw.onclick = () => client.send({ t: 'draw', seat: client.seat });
   // 합성: one button with the number of mergeable sets; a pop-up lists them by tier, a row merges one set
   const mergeAll = kit(el('button', 'wbtn draw mergebtn'), 'merge');
-  mergeAll.title = '합성할 수 있는 묶음 보기 (유닛을 골라 짝을 눌러 합성할 수도 있어요)';
+  mergeAll.title = '합성: 같은 등급 3명을 직접 골라 합성합니다 (다시 누르면 취소)';
+  // 합성 by hand: this panel is open while the select mode is on (client.mergePick): the count, 확인 (when 3 are picked),
+  // 취소 and, below, the quick 한 번에 합성 rows (every set of a tier at once, as before)
   const mergePop = el('div', 'mergepop hanji');
   mergePop.style.display = 'none';
   mergeAll.onclick = () => {
-    mergePop.style.display = mergePop.style.display === 'none' ? '' : 'none';
+    if (client.mergePick) cancelMerge(client);
+    else enterMerge(client);
+    mergeKey = '';
+  };
+  mergePop.onclick = (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+    if (!b) return;
+    if (b.dataset.a === 'ok') confirmMerge(client);
+    else if (b.dataset.a === 'no') cancelMerge(client);
+    else if (b.dataset.tier) {
+      client.send({ t: 'mergeTier', seat: client.seat, tier: Number(b.dataset.tier) });
+      client.mergePick = [];
+    }
     mergeKey = '';
   };
   let mergeKey = '';
@@ -582,7 +597,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   onBack(() => {
     if (menu.style.display !== 'none') return (menu.style.display = 'none'), true;
     if (openWin) return show(''), true;
-    if (mergePop.style.display !== 'none') return (mergePop.style.display = 'none'), true;
+    if (client.mergePick) return cancelMerge(client), true;
     if (client.detail) return (client.detail = false), true;
     if (client.selected !== null) return (client.selected = null), true;
     return false;
@@ -745,7 +760,6 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   mountStorage(client, hud); // 4-player map: 공동 창고
   document.addEventListener('pointerdown', (e) => {
     const t = e.target as HTMLElement;
-    if (mergePop.style.display !== 'none' && !mergePop.contains(t) && !mergeAll.contains(t)) mergePop.style.display = 'none';
     if (menu.style.display !== 'none' && !menu.contains(t) && !menuBtn.contains(t)) menu.style.display = 'none';
     if (bar.classList.contains('upsopen') && !bar.contains(t)) bar.classList.remove('upsopen');
   });
@@ -855,7 +869,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     else if (k === 'l') cmdUnit('keep');
     else if (k === 'escape') {
       if (openWin) show('');
+      else if (client.mergePick) cancelMerge(client);
       else client.selected = null;
+    } else if (k === 'enter' && client.mergePick) {
+      if (confirmMerge(client)) e.preventDefault();
     } else if (k === ' ') {
       togglePause();
       e.preventDefault();
@@ -1102,21 +1119,37 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     // 합성 button: total sets (badge hidden at 0); pop-up rows per tier with sets (never ancient)
     const groups = spectating ? new Map<number, unknown[][]>() : mergeSets(s, team);
     const total = [...groups.values()].reduce((n, g) => n + g.length, 0);
-    setHtml(mergeAll, `합성${total ? `<b class="badge">${total}</b>` : ''}`);
-    mergeAll.disabled = total === 0;
-    if (!total) mergePop.style.display = 'none';
-    const key = [...groups].map(([t, g]) => `${t}:${g.length}`).join(',') + mergePop.style.display;
-    if (key !== mergeKey && mergePop.style.display !== 'none') {
-      mergeKey = key;
-      mergePop.innerHTML = '<div class="mphead">합성</div>';
-      for (const [tier, sets] of [...groups].sort((a, b) => a[0] - b[0])) {
-        const row = el('button', 'wbtn mprow');
-        row.innerHTML = `<span class="tier-${tier}">${TIER_KO[tier]} 합성</span><b>${sets.length}쌍</b>`;
-        row.title = `${TIER_KO[tier]} 묶음을 모두 합성 (한 번에)`;
-        row.onclick = () => client.send({ t: 'mergeTier', seat: client.seat, tier });
-        mergePop.append(row);
-      }
+    // 합성 by hand: leave the mode when there is nothing to merge (and nothing picked), a spectator, or the game ended; drop picks
+    // that are no longer valid (a unit sold / locked / already in a merge on its way)
+    if (client.mergePick && (spectating || s.phase === 'lost' || s.phase === 'won' || (total === 0 && !client.mergePick.length))) cancelMerge(client);
+    if (client.mergePick?.length) {
+      const first = s.units.find((u) => u.id === client.mergePick![0]);
+      const ok = first ? mergePickable(s, team, [first.id], mergeBusy(client)) : new Set<number>();
+      if (!client.mergePick.every((id) => ok.has(id))) client.mergePick = [];
     }
+    const picking = !!client.mergePick;
+    setHtml(mergeAll, picking ? '합성 ✕' : `합성${total ? `<b class="badge">${total}</b>` : ''}`);
+    mergeAll.disabled = total === 0 && !picking;
+    mergeAll.classList.toggle('merging', picking); // (not `.on`: that one turns the text dark)
+    mergePop.style.display = picking ? '' : 'none';
+    if (picking) {
+      const pick = client.mergePick!;
+      const ready = mergePickReadyNow(client);
+      const firstDef = pick.length ? getDef(s.units.find((u) => u.id === pick[0])!.def) : null;
+      const key = `${pick.join(',')}|${ready}|` + [...groups].map(([t, g]) => `${t}:${g.length}`).join(',');
+      if (key !== mergeKey) {
+        mergeKey = key;
+        const hint = ready ? '확인을 누르면 합성돼요' : firstDef ? `${TIER_KO[firstDef.tier]} 등급 ${BALANCE.merge.count - pick.length}명 더 골라 주세요` : `같은 등급 ${BALANCE.merge.count}명을 눌러 고르세요 (흐린 유닛은 고를 수 없어요)`;
+        mergePop.innerHTML =
+          `<div class="mphead">합성 <b>${pick.length}/${BALANCE.merge.count}</b></div><p class="mphint">${hint}</p>` +
+          `<div class="mpbtns">${ready ? '<button class="wbtn mpgo" data-a="ok">확인</button>' : ''}<button class="wbtn mpno" data-a="no">취소</button></div>` +
+          (groups.size ? '<div class="mpsub">한 번에 합성</div>' : '') +
+          [...groups]
+            .sort((a, b) => a[0] - b[0])
+            .map(([tier, sets]) => `<button class="wbtn mprow" data-tier="${tier}" title="${TIER_KO[tier]} 묶음을 모두 합성 (한 번에)"><span class="tier-${tier}">${TIER_KO[tier]} 합성</span><b>${sets.length}쌍</b></button>`)
+            .join('');
+      }
+    } else mergeKey = '';
     const shared = sharedUpgrades(s);
     ups.forEach((b, g) => {
       const cost = upgradeCost(s, team, g);

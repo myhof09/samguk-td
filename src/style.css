@@ -3975,3 +3975,22 @@ html #hud .sidebox > .meter.closed { padding-bottom: 4px; }
 #hud .infocard .waveline .mu { margin-right: 2px; }
 /* 2배속 in the top bar, left of 다음 웨이브 (the same button look) */
 #hud .topbar .icons .x2btn { position: static; inset: auto; }
+
+/* ---- 합성 by hand: the select panel (client.mergePick). On the side AWAY from my board (under the top bar), so it
+   never covers a cell or a barracks slot I may pick; big buttons; the unit cells dim / check on the map itself */
+#hud .mergepop { left: auto; right: 8px; top: 44px; bottom: auto; width: 214px; padding: 8px; gap: 6px; z-index: 8; }
+#hud.teamB .mergepop { right: auto; left: 8px; }
+#hud .mergepop .mphead { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; }
+#hud .mergepop .mphead b { color: #ffd56b; font-size: 17px; }
+#hud .mergepop .mphint { margin: 0; font-size: 12.5px; line-height: 1.3; color: #e8d7b0; }
+#hud .mergepop .mpbtns { display: flex; gap: 6px; }
+#hud .mergepop .mpbtns .wbtn { flex: 1; min-height: 46px; font-size: 17px; font-weight: 800; }
+#hud .mergepop .mpgo { background: linear-gradient(#3f9a5a, #1f6a3a); border-color: #8fe0a8; color: #fff; }
+#hud .mergepop .mpsub { font-size: 11.5px; color: #c8b893; margin-top: 2px; }
+#hud .mergepop .mprow { min-height: 40px; font-size: 14px; }
+html.tight #hud .mergepop .mpbtns .wbtn { min-height: 56px; font-size: 20px; }
+html.tight #hud .mergepop .mprow { min-height: 48px; font-size: 16px; }
+html.tight #hud .mergepop .mphint { font-size: 14px; }
+html.tight #hud .mergepop { width: 250px; }
+html.phonecam #hud .mergepop, html.phonecam #hud.teamB .mergepop { left: auto; right: calc(var(--sar) + 8px); top: calc(var(--sat) + var(--phbar) + 6px); bottom: auto; }
+#hud .mergebtn.merging { color: #e8fff0; box-shadow: 0 0 0 3px #69f0ae, 0 0 12px rgba(105, 240, 174, 0.7); }

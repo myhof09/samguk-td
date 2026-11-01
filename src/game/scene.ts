@@ -43,6 +43,7 @@ import {
 } from '../sim';
 import type { Client } from './client';
 import { setPlayRects } from './hudfit';
+import { cancelMerge, mergePickableNow, toggleMergePick } from './merge';
 import { enemyTipHtml, unitTipHtml } from './unitcard';
 import { KINGDOM, kingdomColor } from './kingdoms';
 import { MapArt, PX_OVAL } from './mapart';
@@ -651,7 +652,7 @@ export class GameScene extends Phaser.Scene {
       const sp = this.spotAt(ptr.worldX, ptr.worldY);
       const pressed = touch && this.press ? this.client.sim.units.find((x) => x.id === this.press!.unit) : undefined;
       const u = pressed ?? (sp ? this.unitAtSpot(sp) : undefined);
-      if (u && touch) {
+      if (u && touch && !this.client.mergePick) {
         // a long press on a unit (phone): the full info card instead of the tooltip; the lift is not a click. The
         // press stays: moving the finger on from there still drags the general (people hold, then move; the card
         // closes then)
@@ -767,6 +768,12 @@ export class GameScene extends Phaser.Scene {
     const sp = this.spotAt(p.worldX, p.worldY) ?? this.spotNear(p.worldX, p.worldY, touch, mine);
     const there = sp ? this.unitAtSpot(sp) : undefined;
     this.longPressed = false;
+    if (c.mergePick) {
+      // 합성 by hand: a tap picks / unpicks (decided on release, so a camera drag is not a pick); no drags of units
+      this.mergeTap = !p.rightButtonDown() && sp && there ? there.id : -1;
+      this.press = null;
+      return;
+    }
     // tests / bug reports: where the finger landed and what it hit
     (window as unknown as { __lastPress: unknown }).__lastPress = { client: [Math.round(this.pressX), Math.round(this.pressY)], world: [Math.round(p.worldX), Math.round(p.worldY)], touch, exact: this.spotAt(p.worldX, p.worldY), hit: sp, unit: there?.id ?? null };
     if (p.rightButtonDown()) {
@@ -824,6 +831,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  private mergeTap = -1; // 합성 by hand: the unit the press began on (-1 = none)
   private onUp(p: Phaser.Input.Pointer) {
     const c = this.client;
     const s = c.sim;
@@ -837,6 +845,14 @@ export class GameScene extends Phaser.Scene {
     if (panned) {
       this.input.setDefaultCursor('default');
       return; // the end of a camera drag is not a click
+    }
+    if (c.mergePick) {
+      // 합성 by hand: a tap on a unit picks / unpicks it (a dimmed one does nothing); a tap on anything else cancels
+      const id = this.mergeTap;
+      this.mergeTap = -1;
+      if (id < 0) cancelMerge(c);
+      else toggleMergePick(c, id);
+      return;
     }
     if (p.rightButtonReleased()) return;
     if (this.longPressed) {
@@ -1846,6 +1862,10 @@ export class GameScene extends Phaser.Scene {
     const pulse = 0.5 + 0.5 * Math.sin(now / 150);
     const slow = 0.5 + 0.5 * Math.sin(now / 420);
     const boss = bossAhead(s, 3); // my units that counter a boss within 3 rounds (or the live one) get a red-gold frame
+    // 합성 by hand: the units that can be picked now, the picked ones (checkmark); the rest dim
+    const mergeOn = !!c.mergePick;
+    const pickable = mergeOn ? mergePickableNow(c) : new Set<number>();
+    const picked = new Set(c.mergePick ?? []);
     const seenU = new Set<number>();
     const marks = this.marks;
     marks.clear();
@@ -1915,6 +1935,19 @@ export class GameScene extends Phaser.Scene {
           gr.strokeRoundedRect(...inset(m >= 2 ? 0 : 1), 7);
         }
       }
+      if (mergeOn && (picked.has(u.id) || pickable.has(u.id))) {
+        const on = picked.has(u.id);
+        gr.lineStyle(on ? 3 : 2, on ? 0x69f0ae : 0xfff59d, on ? 1 : 0.35 + 0.4 * pulse);
+        gr.strokeRoundedRect(...inset(on ? 0 : 1), 6);
+        if (on) {
+          // a checkmark badge at the corner (big enough for a finger's eye)
+          const bx = x + T / 2 - 11;
+          const by = y - T / 2 + 11;
+          this.over.fillStyle(0x1b8a4b, 1).fillCircle(bx, by, 10);
+          this.over.lineStyle(2, 0xffffff, 1).strokeCircle(bx, by, 10);
+          this.over.lineStyle(3, 0xffffff, 1).beginPath().moveTo(bx - 5, by).lineTo(bx - 1, by + 4).lineTo(bx + 6, by - 4).strokePath();
+        }
+      }
       if (u === sel || partners.has(u.id)) {
         const strong = u === sel || lossless.has(u.id);
         gr.lineStyle(2, strong ? 0xffffff : 0xffcc80, u === sel ? 1 : (strong ? 0.45 : 0.25) + 0.45 * pulse);
@@ -1959,7 +1992,7 @@ export class GameScene extends Phaser.Scene {
           }
         }
         const wait = waiting.get(u.id);
-        img.setAlpha(wait ? 0.45 + 0.2 * Math.sin(now / 90) : 1);
+        img.setAlpha(wait ? 0.45 + 0.2 * Math.sin(now / 90) : mergeOn && !pickable.has(u.id) && !picked.has(u.id) ? 0.3 : 1);
         if (wait === 'sell') img.setTint(0xff8a80);
         else if (wait === 'merge') img.setTint(0xfff59d);
         else img.clearTint();
