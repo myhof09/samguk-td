@@ -16,12 +16,13 @@ export const MUSIC_CATEGORIES: { key: string; label: string; lists: string[] }[]
   { key: 'qinshihuang', label: '진시황 (80라운드)', lists: ['qinshihuang'] },
   { key: 'wukong', label: '제천대성 (81~89라운드)', lists: ['wukong'] },
   { key: 'wukong_boss', label: '손오공 (90라운드)', lists: ['wukong_boss'] },
+  // 산해경 (91-100) has no music of its own yet: 91-99 play the wukong list, 치우천왕 (100) the wukong_boss one
   { key: 'jingle', label: '승리 · 패배', lists: ['victory', 'defeat', 'final_win'] },
 ];
 
 /** The playlist of a boss round: boss10..boss50, final (60, 추악), genghis (70), qinshihuang (80), wukong_boss (90, 손오공). */
 const bossList = (round: number) =>
-  round === 60 ? 'final' : round === 70 ? 'genghis' : round === 80 ? 'qinshihuang' : round >= BALANCE.rounds.total ? 'wukong_boss' : `boss${round}`;
+  round === 60 ? 'final' : round === 70 ? 'genghis' : round === 80 ? 'qinshihuang' : round >= BALANCE.wukong.from ? 'wukong_boss' : `boss${round}`; // (90 손오공, 100 치우천왕)
 
 /** The playlist of a normal round: block1..6 (1-10 ... 51-59), mongol (61-69), terracotta (71-79), wukong (81-89). */
 function roundList(round: number): string {

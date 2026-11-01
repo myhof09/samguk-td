@@ -36,7 +36,7 @@ export interface Unit {
   stackTarget?: number; // 장합: enemy id of the current streak
   stacks?: number;
   hasteTicks?: number; // 조조's 호령: attacks faster while > 0
-  sealTicks?: number; // 손오공's 여의봉: a general hit cannot attack (nor cast) while > 0
+  sealTicks?: number; // 손오공's 여의봉 / 치우천왕's 안개: a general hit cannot attack (nor cast) while > 0
   awk?: number; // 무기 각성: attacks counted for an every-N-th-attack awakened skill
   awkAt?: number; // 무기 각성: the tick a timed awakened skill is next ready
   awkBuff?: { atk: number; haste: number; ticks: number }; // an awakened ally's aura on this unit
@@ -74,10 +74,14 @@ export interface Enemy {
   burnTeam?: TeamId;
   hitBy?: number[]; // 안량 / 마대: unit ids that already landed their first hit
   r?: number; // 2인 경쟁: the round it came in (each player's waves are counted apart)
-  kind?: EnemyKind; // 제천대성 rounds (81-90): which of the four (and 'imp': a 작은 요괴 from a 둔갑 요괴; 'wukong': 손오공)
+  kind?: EnemyKind; // 제천대성 (81-90) and 산해경 (91-100) rounds: which kind (EnemyKind)
   staffAt?: number; // 손오공: the tick his next 여의봉 warning starts
   staff?: { x: number; y: number; strike: number }; // 손오공: the warned circle (fixed) and its strike tick
   peached?: boolean; // 손오공: 반도 복숭아 used
+  fogAt?: number; // 치우천왕: the tick his next 안개 warning starts
+  fog?: { x: number; y: number; on: number; off: number }; // 치우천왕: the fog circle, from tick on (warned before) to off
+  bros?: number; // 치우천왕: 청동 형제 calls used (BALANCE.shanhai.brothers.at)
+  enraged?: true; // 치우천왕: 격노
   burnDef?: string; // who set it burning (육손, 황개, 가후): the damage meter
   guarded?: true; // 주태 hit it: half castle damage if it gets through (not bosses)
   supBy?: Record<string, number>; // 무기 각성: "team:name" of a support general whose slow / debuff is on it -> until tick
@@ -151,8 +155,16 @@ export function storageTakeable(s: SimState, team: TeamId): number {
   return Math.max(0, Math.min(others, BALANCE.coop4.takePerRound - taken));
 }
 
-/** 제천대성 enemies: 화과산 원숭이병, 소머리 요괴병, 둔갑 요괴, 우마왕, 작은 요괴 (BALANCE.wukong). */
-export type EnemyKind = 'monkey' | 'ox' | 'trick' | 'bull' | 'imp' | 'wukong';
+/** 제천대성 enemies: 화과산 원숭이병, 소머리 요괴병, 둔갑 요괴, 우마왕, 작은 요괴 (BALANCE.wukong); 산해경: 구미호,
+ *  삼족오, 필방, 상류, 불씨, 사흉 (도철 · 혼돈 · 도올 · 궁기), 치우천왕 and his 청동 형제 (BALANCE.shanhai). */
+export type EnemyKind =
+  | 'monkey' | 'ox' | 'trick' | 'bull' | 'imp' | 'wukong'
+  | 'fox' | 'crow' | 'bifang' | 'xiangliu' | 'ember' | 'taotie' | 'hundun' | 'taowu' | 'qiongqi' | 'chiyou' | 'brother';
+
+/** The 81-100 kinds rolled from the tier (HP / speed factors), 81-90's or 91-100's. */
+export const kindDef = (k: EnemyKind | undefined) => (k ? BALANCE.wukong.kinds[k] ?? BALANCE.shanhai.kinds[k] : undefined);
+/** 사흉: the four mini-bosses of 91-99. */
+export const isFiend = (e: { kind?: EnemyKind }) => e.kind === 'taotie' || e.kind === 'hundun' || e.kind === 'taowu' || e.kind === 'qiongqi';
 
 export interface Spawn {
   tier: EnemyTier;
@@ -191,6 +203,7 @@ export interface SimState {
   cleared?: true; // round 60 survived: a CLEAR for the records, the game goes on into the 몽고군 rounds
   mongolBeaten?: true; // 몽고 격퇴: a round-70 boss (징기스칸) killed; the game goes on into the 병마용 rounds (71-80)
   qinBeaten?: true; // 진시황 격파: a round-80 boss killed; the game goes on into the 제천대성 rounds (81-90)
+  wukongBeaten?: true; // 손오공 격파: a round-90 boss killed; the game goes on into the 산해경 rounds (91-100)
   mode?: SimMode; // 4: the 4-player co-op map (src/map4); 'vs': 2인 경쟁 (buildMapVs); 'solo': 1인 (buildMapSolo); absent = the 2-player co-op map
   // 1인 only: the enemies that the 2-player map sends in from the far end, spawned here at the tick they would have
   // reached this field (spawn tick + crossTicks), whatever round it is by then
@@ -275,6 +288,11 @@ export type SimEvent =
   | { e: 'cleared'; round: number } // round 60 survived (CLEAR): the 몽고군 come next
   | { e: 'mongolBeaten' } // 징기스칸 killed: 몽고 격퇴 (the record), the 병마용 come next
   | { e: 'qinBeaten' } // 진시황 killed: 진시황 격파 (the record), the 제천대성 rounds come next
+  | { e: 'wukongBeaten' } // 손오공 killed: 손오공 격파 (the record), the 산해경 rounds come next
+  | { e: 'fogWarn'; enemy: number; x: number; y: number; r: number } // 치우천왕's 안개: the warning circle (tiles)
+  | { e: 'fog'; enemy: number; units: number[] } // the fog falls: the generals blinded now
+  | { e: 'brothers'; enemy: number; x: number; y: number; n: number } // 치우천왕 calls his 청동 형제
+  | { e: 'enrage'; enemy: number; x: number; y: number } // 치우천왕: 격노
   | { e: 'split'; enemy: number; x: number; y: number } // a 둔갑 요괴 split into 작은 요괴
   | { e: 'awaken'; team: TeamId; name: string } // 무기 각성: a player's general (every copy of that name) awakened
   | { e: 'awkSkill'; unit: number; id: string; x0: number; y0: number; x: number; y: number; pts: number[] } // an awakened skill went off (pts: enemies hit)
@@ -595,7 +613,7 @@ export function mergePartners(s: SimState, u: Unit): Unit[] {
 
 /** Execute effects must check this: bosses are immune. */
 export function canExecute(e: Enemy): boolean {
-  return !(e.tier === 'boss' && BALANCE.boss.executeImmune);
+  return !((e.tier === 'boss' || isFiend(e)) && BALANCE.boss.executeImmune);
 }
 
 export function enemyMaxHp(round: number, tier: EnemyTier): number {
@@ -612,6 +630,12 @@ export function hpBandAt(round: number): number {
 
 /** An enemy's HP before the round band (the later eras are built from earlier rounds' base HP). */
 export function enemyBaseHp(round: number, tier: EnemyTier): number {
+  const SH = BALANCE.shanhai;
+  if (round >= SH.from) {
+    // 산해경: round r - 10's HP x hpMult; 치우천왕 (100) = 손오공 (90) x bossMult
+    if (tier === 'boss') return Math.round(enemyBaseHp(SH.from - 1, 'boss') * SH.bossMult);
+    return Math.round(enemyBaseHp(round - SH.mirror, tier) * SH.hpMult);
+  }
   const WK = BALANCE.wukong;
   if (round >= WK.from) {
     // 제천대성: round 80's HP x (1 + 0.05 x (round - 80)) (the kind's factor is applied in buildWave); 손오공 (90) =
@@ -1089,7 +1113,7 @@ function startRound(s: SimState, ev: SimEvent[]) {
   if (s.round + 1 >= BALANCE.mongol.from && s.round + 1 < BALANCE.terracotta.from) s.nextCategory = BALANCE.mongol.mainCategory; // 몽고군: cavalry
   if (isBossRound(s.round + 1)) s.nextCategory = s.bossCategory[s.round + 1] ?? s.nextCategory; // rolled at game start
   s.nextWave = s.round < BALANCE.rounds.total ? buildWave(s, s.round + 1, s.nextCategory) : [];
-  s.faction = s.round >= BALANCE.wukong.from ? BALANCE.wukong.faction : s.round >= BALANCE.terracotta.from ? BALANCE.terracotta.faction : s.round >= BALANCE.mongol.from ? BALANCE.mongol.faction : (s.round - 1) % BALANCE.factionCycle;
+  s.faction = s.round >= BALANCE.shanhai.from ? BALANCE.shanhai.faction : s.round >= BALANCE.wukong.from ? BALANCE.wukong.faction : s.round >= BALANCE.terracotta.from ? BALANCE.terracotta.faction : s.round >= BALANCE.mongol.from ? BALANCE.mongol.faction : (s.round - 1) % BALANCE.factionCycle;
   // early rounds: the round's income at its start (later rounds pay it with the kills, see buildWave)
   if (s.round <= BALANCE.rounds.flatAllowanceRounds) for (const t of teamIds(s)) addGold(s, t, roundAllowance(s.round, s.mode) * 100);
   if (s.round > 1) {
@@ -1134,7 +1158,7 @@ function buildWave(s: SimState, round: number, main: Category): Spawn[] {
   // the round's income (hundredths) spread over its spawns: every spawn is one enemy per side
   const income = round > BALANCE.rounds.flatAllowanceRounds ? roundAllowance(round, s.mode) * 100 : 0;
   const withShares = (w: Spawn[]) => w.map((x, k) => ({ ...x, share: splitInt(income, w.length, k) }));
-  if (isBossRound(round)) return withShares([{ ...one('boss', main, 0), ...(round >= BALANCE.wukong.from ? { kind: 'wukong' as EnemyKind } : {}) }]);
+  if (isBossRound(round)) return withShares([{ ...one('boss', main, 0), ...(round >= BALANCE.shanhai.from ? { kind: 'chiyou' as EnemyKind } : round >= BALANCE.wukong.from ? { kind: 'wukong' as EnemyKind } : {}) }]);
   if (s.mode === 'vs') {
     // 2인 경쟁: each player gets BOTH sides of the co-op wave: the co-op wave twice, the second copy half a spawn
     // interval later (counts, HP, tiers, density as co-op; both copies drawn from one co-op wave of the same RNG)
@@ -1165,7 +1189,11 @@ function buildWave(s: SimState, round: number, main: Category): Spawn[] {
       }
     }
     // 제천대성: the tier roll picks the kind (normal: 원숭이병 / 소머리 half each, rare: 둔갑 요괴, elite and legend: 우마왕)
-    if (round >= BALANCE.wukong.from) {
+    // 산해경 the same way (normal: 구미호 / 삼족오, rare: 필방, elite and legend: 상류)
+    if (round >= BALANCE.shanhai.from) {
+      const kind: EnemyKind = tier === 'normal' ? (rand(s) < 0.5 ? 'fox' : 'crow') : tier === 'rare' ? 'bifang' : 'xiangliu';
+      base.push({ tier: BALANCE.shanhai.kinds[kind].tier, category, kind });
+    } else if (round >= BALANCE.wukong.from) {
       const kind: EnemyKind = tier === 'normal' ? (rand(s) < 0.5 ? 'monkey' : 'ox') : tier === 'rare' ? 'trick' : 'bull';
       base.push({ tier: BALANCE.wukong.kinds[kind].tier, category, kind });
     } else base.push({ tier, category });
@@ -1180,7 +1208,7 @@ function buildWave(s: SimState, round: number, main: Category): Spawn[] {
     const size = Math.floor(((i + 1) * total) / n) - Math.floor((i * total) / n);
     const gap = Math.max(1, Math.min(R.clumpGapTicks, Math.floor(interval / size)));
     const full = one(b.tier, b.category, 0);
-    if (b.kind) full.hp = Math.round(full.hp * BALANCE.wukong.kinds[b.kind].hp);
+    if (b.kind) full.hp = Math.round(full.hp * kindDef(b.kind)!.hp);
     for (let j = 0; j < size; j++) {
       wave.push({
         tier: b.tier,
@@ -1194,6 +1222,18 @@ function buildWave(s: SimState, round: number, main: Category): Spawn[] {
       });
     }
   });
+  // 사흉: this round's mini-boss, one (per road), after fiend.at of the wave: the round's legend HP x fiend.hp, with
+  // enemies.hpBoss in place of hpNormal (no RNG draw: the wave plays as it did)
+  const fiend = BALANCE.shanhai.fiends[round] as EnemyKind | undefined;
+  if (fiend) {
+    const F = BALANCE.shanhai.fiend;
+    const leg = one('legend', main, 0);
+    const at = wave.length ? wave[Math.min(wave.length - 1, Math.floor(wave.length * F.at))].at : 0;
+    const hp = Math.round((leg.hp / BALANCE.enemies.hpNormal) * BALANCE.enemies.hpBoss * F.hp);
+    const leak = F.leak * (fiend === 'taotie' ? F.taotieLeak : 1);
+    wave.push({ tier: 'legend', category: main, kind: fiend, at, hp, coins: BALANCE.enemies.killCoins.boss, leak, share: 0 });
+    wave.sort((a, b) => a.at - b.at);
+  }
   return withShares(wave);
 }
 
@@ -1224,7 +1264,7 @@ function spawnOne(s: SimState, w: Spawn, late?: NonNullable<SimState['delayed']>
   for (const side of sides) {
     if (vs && hasFallen(s, side)) continue; // 2인 경쟁: a fallen player's road stays empty
     const hp = boss ? (four ? Math.round(w.hp * BALANCE.coop4.bossHpMult) : w.hp * 2) : w.hp;
-    const pace = late ? late.pace : gamePace(s, s.round) * (boss && four ? BALANCE.coop4.bossSpeedMult : 1) * (w.kind && BALANCE.wukong.kinds[w.kind] ? BALANCE.wukong.kinds[w.kind].speed : 1);
+    const pace = late ? late.pace : gamePace(s, s.round) * (boss && four ? BALANCE.coop4.bossSpeedMult : 1) * (kindDef(w.kind)?.speed ?? 1) * (w.kind === 'qiongqi' ? BALANCE.shanhai.fiend.qiongqiSpeed : 1);
     const start = geoOf(s).paths[side].points[0];
     s.enemies.push({
       id: s.nextId++,
@@ -1242,6 +1282,7 @@ function spawnOne(s: SimState, w: Spawn, late?: NonNullable<SimState['delayed']>
       ...(vs || solo ? { r: late ? late.r : s.round } : {}),
       ...(w.kind ? { kind: w.kind } : {}),
       ...(w.kind === 'wukong' ? { staffAt: s.tick + secs(BALANCE.wukong.staff.every) } : {}),
+      ...(w.kind === 'chiyou' ? { fogAt: s.tick + secs(BALANCE.shanhai.fog.every) } : {}),
       slowTicks: 0,
       slow: 0,
       coins: w.coins,
@@ -2076,7 +2117,13 @@ function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent
     s.qinBeaten = true;
     ev.push({ e: 'qinBeaten' });
   }
+  // 손오공 killed: the game goes on into the 산해경 rounds
+  if (e.tier === 'boss' && s.round === BALANCE.shanhai.from - 1 && !s.wukongBeaten) {
+    s.wukongBeaten = true;
+    ev.push({ e: 'wukongBeaten' });
+  }
   if (e.kind === 'trick') split(s, e, ev);
+  if (e.kind === 'bifang') split(s, e, ev, 'ember');
   // boss of a boss round: each team rolls one free unit (sim RNG: the same on every client)
   if (e.tier === 'boss') {
     // 4-player map: the zone's player gets the reward of their zone's boss; a helper who killed it (on the shared
@@ -2095,8 +2142,8 @@ function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent
  * of its max HP, no coins or round share, castle damage imp.leak. They are on s.enemies at once, so a wave is not
  * cleared (and 경쟁's race not won) until they are gone too.
  */
-function split(s: SimState, e: Enemy, ev: SimEvent[]) {
-  const I = BALANCE.wukong.imp;
+function split(s: SimState, e: Enemy, ev: SimEvent[], kind: 'imp' | 'ember' = 'imp') {
+  const I = kind === 'ember' ? BALANCE.shanhai.ember : BALANCE.wukong.imp; // 필방: 불씨, the same way
   const hp = Math.max(1, Math.round(e.maxHp * I.hpShare));
   for (let k = 0; k < I.count; k++) {
     s.enemies.push({
@@ -2113,7 +2160,7 @@ function split(s: SimState, e: Enemy, ev: SimEvent[]) {
       y: e.y,
       area: e.area,
       ...(e.r !== undefined ? { r: e.r } : {}),
-      kind: 'imp',
+      kind,
       slowTicks: 0,
       slow: 0,
       coins: 0,
@@ -2184,9 +2231,9 @@ function staffTargets(s: SimState, e: Enemy): { u: Unit; x: number; y: number }[
  * Where 여의봉 comes down: over a general's head, the one whose circle catches the most generals (ties: the nearest
  * to him, then the older unit); no general on the field: where he stands.
  */
-function staffAim(s: SimState, e: Enemy): { x: number; y: number } {
+function staffAim(s: SimState, e: Enemy, radius: number = BALANCE.wukong.staff.radius): { x: number; y: number } {
   const gs = staffTargets(s, e);
-  const r2 = BALANCE.wukong.staff.radius ** 2;
+  const r2 = radius ** 2;
   let best: { x: number; y: number; n: number; d: number; id: number } | null = null;
   for (const c of gs) {
     let n = 0;
@@ -2195,6 +2242,80 @@ function staffAim(s: SimState, e: Enemy): { x: number; y: number } {
     if (!best || n > best.n || (n === best.n && (d < best.d || (d === best.d && c.u.id < best.id)))) best = { x: c.x, y: c.y, n, d, id: c.u.id };
   }
   return best ?? { x: e.x, y: e.y };
+}
+
+/**
+ * 산해경 (91-100), every tick: 상류 regrows (regen of its max HP, once a second); 치우천왕 (boss 100): 병장기 안개
+ * (every fog.every s after he spawned: a warning on a circle over the generals (staffAim), fog.warn s later the fog
+ * lies there fog.seconds: no general whose tile centre is inside can attack, at most fog.max, the nearest to the
+ * centre; 2인 경쟁: his player's own), 청동 형제 (the first time his HP falls below each brothers.at: brothers.count
+ * 청동 형제 where he stands, each brothers.hpShare of his max HP, no coins), 격노 (below enrage.below, once: speed x
+ * enrage.speed and the fog every enrage.fogEvery s).
+ */
+function shanhaiActs(s: SimState, ev: SimEvent[]) {
+  const H = BALANCE.shanhai;
+  if (s.round < H.from) return;
+  const second = s.roundTick % TPS === 0;
+  for (const e of [...s.enemies]) {
+    if (e.hp <= 0 || e.reviveTicks) continue;
+    if (e.kind === 'xiangliu' && second) e.hp = Math.min(e.maxHp, e.hp + Math.max(1, Math.round(e.maxHp * H.regen)));
+    if (e.kind !== 'chiyou') continue;
+    if (!e.enraged && e.hp < e.maxHp * H.enrage.below) {
+      e.enraged = true;
+      e.pace = (e.pace ?? 1) * H.enrage.speed;
+      if (e.fogAt !== undefined) e.fogAt = Math.min(e.fogAt, s.tick + secs(H.enrage.fogEvery));
+      ev.push({ e: 'enrage', enemy: e.id, x: e.x, y: e.y });
+    }
+    const B = H.brothers;
+    while ((e.bros ?? 0) < B.at.length && e.hp < e.maxHp * B.at[e.bros ?? 0]) {
+      e.bros = (e.bros ?? 0) + 1;
+      const hp = Math.max(1, Math.round(e.maxHp * B.hpShare));
+      for (let k = 0; k < B.count; k++)
+        s.enemies.push({
+          id: s.nextId++,
+          side: e.side,
+          tier: 'elite',
+          category: e.category,
+          faction: e.faction,
+          ...(e.pace !== undefined ? { pace: e.pace } : {}),
+          hp,
+          maxHp: hp,
+          dist: Math.max(0, e.dist - (k + 1) * 0.2), // just behind him, in a file
+          x: e.x,
+          y: e.y,
+          area: e.area,
+          ...(e.r !== undefined ? { r: e.r } : {}),
+          kind: 'brother',
+          slowTicks: 0,
+          slow: 0,
+          coins: 0,
+          leak: B.leak,
+          share: 0,
+        });
+      ev.push({ e: 'brothers', enemy: e.id, x: e.x, y: e.y, n: B.count });
+    }
+    const F = H.fog;
+    if (e.fogAt !== undefined && s.tick >= e.fogAt && !e.fog) {
+      const at = staffAim(s, e, F.radius);
+      const on = s.tick + secs(F.warn);
+      e.fog = { x: at.x, y: at.y, on, off: on + secs(F.seconds) };
+      e.fogAt += secs(e.enraged ? H.enrage.fogEvery : F.every);
+      ev.push({ e: 'fogWarn', enemy: e.id, x: at.x, y: at.y, r: F.radius });
+    }
+    if (e.fog && s.tick >= e.fog.off) e.fog = undefined;
+    else if (e.fog && s.tick >= e.fog.on) {
+      const { x, y } = e.fog;
+      const inside: { u: Unit; d2: number }[] = [];
+      for (const g of staffTargets(s, e)) {
+        const d2 = (g.x - x) * (g.x - x) + (g.y - y) * (g.y - y);
+        if (d2 <= F.radius * F.radius) inside.push({ u: g.u, d2 });
+      }
+      inside.sort((a, b) => a.d2 - b.d2 || a.u.id - b.u.id);
+      const hit = inside.slice(0, F.max).map(({ u }) => u);
+      for (const u of hit) u.sealTicks = Math.max(u.sealTicks ?? 0, 2); // blind while it lies there
+      if (s.tick === e.fog.on) ev.push({ e: 'fog', enemy: e.id, units: hit.map((u) => u.id) });
+    }
+  }
 }
 
 /** One hit: counters, vulnerability (strategist armor, 사마의 mark, 서황 armor break), category side effects. */
@@ -2331,6 +2452,7 @@ function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: 
   if ((e.breakTicks ?? 0) > 0) dmg *= 1 + SK.xuhuang.vuln;
   if ((e.vulnTicks ?? 0) > 0) dmg *= 1 + (e.vuln ?? 0); // 노숙 / 하비성의 맹세
   if (e.tier !== 'normal') dmg *= 1 + huntOf(s, u.team); // 일본
+  if (e.kind === 'taowu') dmg *= BALANCE.shanhai.fiend.taowuArmor; // 도올: hard to hurt
   dmg = Math.max(1, Math.round(dmg));
   const dealt = Math.min(dmg, Math.max(0, e.hp));
   e.hp -= dmg;
@@ -2358,7 +2480,7 @@ function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: 
 /** Damage over time (burning, burning ground): no counters, credited to the team (and `def` on the meter). */
 function burn(s: SimState, e: Enemy, amount: number, team: TeamId, def: string, ev: SimEvent[]) {
   if (e.hp <= 0) return;
-  const dmg = Math.max(1, Math.round(amount));
+  const dmg = Math.max(1, Math.round(amount * (e.kind === 'taowu' ? BALANCE.shanhai.fiend.taowuArmor : 1)));
   const dealt = Math.min(dmg, e.hp);
   e.hp -= dmg;
   credit(s, team, def, dealt);
@@ -2388,6 +2510,7 @@ export function applyControl(e: Enemy, strength: number, ticks: number, ev: SimE
 
 /** Move an enemy back along its path (허저); a boss is pushed only controlFactor as far. */
 function knockback(s: SimState, e: Enemy, tiles: number, ev: SimEvent[]) {
+  if (e.kind === 'hundun') return; // 혼돈: nothing holds it
   if (e.tier === 'boss') {
     tiles *= BALANCE.boss.controlFactor;
     ev.push({ e: 'resist', enemy: e.id, x: e.x, y: e.y });
@@ -3053,6 +3176,7 @@ function moveEnemies(s: SimState, ev: SimEvent[]) {
     if (e.markTicks) e.markTicks--;
     if (e.breakTicks) e.breakTicks--;
     if (e.vulnTicks) e.vulnTicks--;
+    if (e.kind === 'hundun') ((e.stunTicks = 0), (e.slowTicks = 0), (e.backTicks = 0), (e.mazeTicks = 0)); // 혼돈: nothing holds it
     if (e.stunTicks) {
       e.stunTicks--; // stunned / frozen: does not move
       keep.push(e);
@@ -3143,6 +3267,7 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
     spawn(s);
     moveEnemies(s, ev);
     if (s.phase === 'running') wukongActs(s, ev);
+    if (s.phase === 'running') shanhaiActs(s, ev);
     if (s.phase === 'running') unitsAct(s, ev);
     if (s.phase === 'running') comboActs(s, ev); // 조합 timers
     // 적벽대화: the fire wave on its clock
@@ -3163,7 +3288,7 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
       s.round === BALANCE.rounds.total &&
       waveGone(s)
     ) {
-      s.phase = 'won'; // round 90: 손오공 defeated, 완전 정복 (the end of the game)
+      s.phase = 'won'; // round 100: 치우천왕 defeated, 완전 정복 (the end of the game)
     }
     // round 60 survived (추악's wave gone, castle standing): a CLEAR; the game goes on
     if (s.phase === 'running' && !s.cleared && s.round === BALANCE.rounds.clearRound && waveGone(s)) {

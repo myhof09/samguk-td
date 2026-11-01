@@ -24,7 +24,8 @@ export const RECORDS = {
 export interface GameSummary {
   round: number;
   won: boolean; // CLEAR: round 60 survived (the game may have gone on into the 몽고군 rounds)
-  conquered?: boolean; // 완전 정복: round 90 (손오공) won, the end (before 2026-10-30: round 80)
+  conquered?: boolean; // 완전 정복: round 100 (치우천왕) won, the end (before 2026-11-01: round 90; before 2026-10-30: 80)
+  wukong?: boolean; // 손오공 격파: 손오공 (round 90) killed
   qin?: boolean; // 진시황 격파: 진시황 (round 80) killed
   mongol?: boolean; // 몽고 격퇴: 징기스칸 (round 70) killed
   kills: number[];
@@ -48,7 +49,7 @@ export interface GameRow {
   at: number; // ms
   round: number; // round reached
   won: boolean;
-  conquered?: true; // 완전 정복 (round 90 won; before 2026-10-30: round 80)
+  conquered?: true; // 완전 정복 (round 100 won; before 2026-11-01: round 90; before 2026-10-30: 80)
   mongol?: true; // 몽고 격퇴 (징기스칸 killed)
   dmg: number; // team damage
   team: number; // 0 = 홍군 (A), 1 = 청군 (B)
@@ -280,9 +281,9 @@ export function gameRecords(sum: GameSummary, players: EndPlayer[], at: number):
       draws: Math.max(0, sum.stats.draws[t] - at0(sum.stats.drawsAt[t])),
       firstAncient: sum.stats.firstAncient[t],
       // passed: a later round was reached, or the game was won at it (60: the CLEAR, 70: 완전 정복)
-      // the boss of the last round reached: 90 (손오공) = 완전 정복, 80 (진시황) = 진시황 격파, 70 (징기스칸) = 몽고
+      // the boss of the last round reached: 100 (치우천왕) = 완전 정복, 90 (손오공) = 손오공 격파, 80 (진시황) = 진시황 격파, 70 (징기스칸) = 몽고
       // 격퇴, 60 = the CLEAR
-      bosses: BOSS_ROUNDS.filter((r) => r > p.joinRound && r <= sum.round).map((r) => [r, r < sum.round || (r === BALANCE.rounds.total ? !!sum.conquered : r === BALANCE.wukong.from - 1 ? !!sum.qin : r === BALANCE.terracotta.from - 1 ? !!sum.mongol : sum.won)] as [number, boolean]),
+      bosses: BOSS_ROUNDS.filter((r) => r > p.joinRound && r <= sum.round).map((r) => [r, r < sum.round || (r === BALANCE.rounds.total ? !!sum.conquered : r === BALANCE.shanhai.from - 1 ? !!sum.wukong : r === BALANCE.wukong.from - 1 ? !!sum.qin : r === BALANCE.terracotta.from - 1 ? !!sum.mongol : sum.won)] as [number, boolean]),
       mates: players.filter((o) => o !== p).map((o) => ({ pub: o.pub, nick: o.nick })), // one player per team: the other side
       awk: (sum.awk?.[t] ?? []).filter((n) => knownDef(`g:${n}`)).slice(0, 60),
     });
@@ -307,7 +308,7 @@ export function soloGame(sum: unknown, playMs: unknown, who: { pub: string; nick
   if (typeof playMs !== 'number' || !Number.isFinite(playMs) || playMs < round * SOLO.minMsPerRound) return null;
   if (s.kills[0] > SOLO.maxKills || s.dmg.total[0] > 1e13) return null;
   if (s.won && round < BALANCE.rounds.clearRound) return null; // a CLEAR needs round 60
-  if (s.conquered && round < BALANCE.rounds.total) return null; // 완전 정복 is round 90
+  if (s.conquered && round < BALANCE.rounds.total) return null; // 완전 정복 is round 100
   return gameRecords(s, [{ pub: who.pub, nick: who.nick, seat: 1, joinRound: 0, playMs: Math.round(playMs) }], at)[0] ?? null;
 }
 

@@ -48,7 +48,7 @@ describe('제천대성 손오공 (81-90)', () => {
     for (const t of ['normal', 'rare', 'elite'] as const)
       for (let r = 81; r <= 89; r++) expect(enemyBaseHp(r, t)).toBe(Math.round(enemyBaseHp(80, t) * (1 + 0.05 * (r - 80))));
     expect(planRound(85)).toBe(planRound(75));
-    expect(BALANCE.rounds.total).toBe(90);
+    expect(BALANCE.rounds.total).toBe(100);
   });
 
   it('a wave of the four kinds with their HP / speed factors (and the 제천대성 faction)', () => {
@@ -307,8 +307,8 @@ describe('제천대성 손오공 (81-90)', () => {
     expect(strike.units).not.toContain(9101);
   });
 
-  it('victory moves to 90: 진시황 (80) killed goes on; the end at 90', () => {
-    expect(BALANCE.rounds.total).toBe(90);
+  it('진시황 (80) killed goes on into 81-90; 손오공 (90) has his reward (the end is 100 now)', () => {
+    expect(BALANCE.rounds.total).toBe(100); // (from 2026-11-01 the 산해경 rounds follow; test/shanhai.test.ts)
     expect(BALANCE.bossReward[90]).toEqual([0, 0, 60, 30, 5, 5]);
   });
 });

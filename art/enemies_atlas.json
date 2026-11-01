@@ -280,9 +280,29 @@
     "h": 192
    }
   },
-  "boss_80_0": {
+  "boss_100": {
    "frame": {
     "x": 965,
+    "y": 265,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "boss_80_0": {
+   "frame": {
+    "x": 1158,
     "y": 265,
     "w": 288,
     "h": 190
@@ -302,7 +322,7 @@
   },
   "boss_80_1": {
    "frame": {
-    "x": 1254,
+    "x": 1447,
     "y": 265,
     "w": 288,
     "h": 190
@@ -322,7 +342,7 @@
   },
   "boss_80_2": {
    "frame": {
-    "x": 1543,
+    "x": 1736,
     "y": 265,
     "w": 288,
     "h": 190
@@ -360,9 +380,89 @@
     "h": 190
    }
   },
-  "yellow_spear_s": {
+  "shanhai_taotie": {
    "frame": {
     "x": 289,
+    "y": 458,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "shanhai_hundun": {
+   "frame": {
+    "x": 430,
+    "y": 458,
+    "w": 140,
+    "h": 137
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 137
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 137
+   }
+  },
+  "shanhai_qiongqi": {
+   "frame": {
+    "x": 571,
+    "y": 458,
+    "w": 132,
+    "h": 134
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 132,
+    "h": 134
+   },
+   "sourceSize": {
+    "w": 132,
+    "h": 134
+   }
+  },
+  "shanhai_taowu": {
+   "frame": {
+    "x": 704,
+    "y": 458,
+    "w": 134,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 134,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 134,
+    "h": 128
+   }
+  },
+  "yellow_spear_s": {
+   "frame": {
+    "x": 839,
     "y": 458,
     "w": 96,
     "h": 101
@@ -382,7 +482,7 @@
   },
   "yellow_spear_a": {
    "frame": {
-    "x": 386,
+    "x": 936,
     "y": 458,
     "w": 96,
     "h": 101
@@ -402,7 +502,7 @@
   },
   "terracotta_spear_s": {
    "frame": {
-    "x": 483,
+    "x": 1033,
     "y": 458,
     "w": 96,
     "h": 101
@@ -422,7 +522,7 @@
   },
   "terracotta_spear_a": {
    "frame": {
-    "x": 580,
+    "x": 1130,
     "y": 458,
     "w": 96,
     "h": 101
@@ -442,7 +542,7 @@
   },
   "terracotta_spear_s_c": {
    "frame": {
-    "x": 677,
+    "x": 1227,
     "y": 458,
     "w": 96,
     "h": 101
@@ -462,7 +562,7 @@
   },
   "terracotta_spear_a_c": {
    "frame": {
-    "x": 774,
+    "x": 1324,
     "y": 458,
     "w": 96,
     "h": 101
@@ -482,7 +582,7 @@
   },
   "wuhuan_spear_s": {
    "frame": {
-    "x": 871,
+    "x": 1421,
     "y": 458,
     "w": 96,
     "h": 100
@@ -502,7 +602,7 @@
   },
   "wuhuan_spear_a": {
    "frame": {
-    "x": 968,
+    "x": 1518,
     "y": 458,
     "w": 96,
     "h": 100
@@ -522,7 +622,7 @@
   },
   "yuan_spear_s": {
    "frame": {
-    "x": 1065,
+    "x": 1615,
     "y": 458,
     "w": 96,
     "h": 99
@@ -542,7 +642,7 @@
   },
   "yuan_spear_a": {
    "frame": {
-    "x": 1162,
+    "x": 1712,
     "y": 458,
     "w": 96,
     "h": 99
@@ -560,9 +660,29 @@
     "h": 99
    }
   },
+  "shanhai_brother": {
+   "frame": {
+    "x": 1809,
+    "y": 458,
+    "w": 96,
+    "h": 98
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 98
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 98
+   }
+  },
   "yellow_sword_s": {
    "frame": {
-    "x": 1259,
+    "x": 1906,
     "y": 458,
     "w": 96,
     "h": 96
@@ -582,8 +702,8 @@
   },
   "yellow_sword_a": {
    "frame": {
-    "x": 1356,
-    "y": 458,
+    "x": 0,
+    "y": 649,
     "w": 96,
     "h": 96
    },
@@ -602,8 +722,8 @@
   },
   "yellow_cavalry_s": {
    "frame": {
-    "x": 1453,
-    "y": 458,
+    "x": 97,
+    "y": 649,
     "w": 96,
     "h": 96
    },
@@ -622,8 +742,8 @@
   },
   "yellow_cavalry_a": {
    "frame": {
-    "x": 1550,
-    "y": 458,
+    "x": 194,
+    "y": 649,
     "w": 96,
     "h": 96
    },
@@ -642,8 +762,8 @@
   },
   "yellow_bow_s": {
    "frame": {
-    "x": 1647,
-    "y": 458,
+    "x": 291,
+    "y": 649,
     "w": 96,
     "h": 96
    },
@@ -662,8 +782,8 @@
   },
   "yellow_bow_a": {
    "frame": {
-    "x": 1744,
-    "y": 458,
+    "x": 388,
+    "y": 649,
     "w": 96,
     "h": 96
    },
@@ -682,8 +802,8 @@
   },
   "yellow_strategist_s": {
    "frame": {
-    "x": 1841,
-    "y": 458,
+    "x": 485,
+    "y": 649,
     "w": 96,
     "h": 96
    },
@@ -702,8 +822,8 @@
   },
   "yellow_strategist_a": {
    "frame": {
-    "x": 1938,
-    "y": 458,
+    "x": 582,
+    "y": 649,
     "w": 96,
     "h": 96
    },
@@ -722,7 +842,7 @@
   },
   "dong_sword_s": {
    "frame": {
-    "x": 0,
+    "x": 679,
     "y": 649,
     "w": 96,
     "h": 96
@@ -742,7 +862,7 @@
   },
   "dong_sword_a": {
    "frame": {
-    "x": 97,
+    "x": 776,
     "y": 649,
     "w": 96,
     "h": 96
@@ -762,7 +882,7 @@
   },
   "dong_spear_s": {
    "frame": {
-    "x": 194,
+    "x": 873,
     "y": 649,
     "w": 96,
     "h": 96
@@ -782,7 +902,7 @@
   },
   "dong_spear_a": {
    "frame": {
-    "x": 291,
+    "x": 970,
     "y": 649,
     "w": 96,
     "h": 96
@@ -802,7 +922,7 @@
   },
   "dong_cavalry_s": {
    "frame": {
-    "x": 388,
+    "x": 1067,
     "y": 649,
     "w": 96,
     "h": 96
@@ -822,7 +942,7 @@
   },
   "dong_cavalry_a": {
    "frame": {
-    "x": 485,
+    "x": 1164,
     "y": 649,
     "w": 96,
     "h": 96
@@ -842,7 +962,7 @@
   },
   "dong_bow_s": {
    "frame": {
-    "x": 582,
+    "x": 1261,
     "y": 649,
     "w": 96,
     "h": 96
@@ -862,7 +982,7 @@
   },
   "dong_bow_a": {
    "frame": {
-    "x": 679,
+    "x": 1358,
     "y": 649,
     "w": 96,
     "h": 96
@@ -882,7 +1002,7 @@
   },
   "dong_strategist_s": {
    "frame": {
-    "x": 776,
+    "x": 1455,
     "y": 649,
     "w": 96,
     "h": 96
@@ -902,7 +1022,7 @@
   },
   "dong_strategist_a": {
    "frame": {
-    "x": 873,
+    "x": 1552,
     "y": 649,
     "w": 96,
     "h": 96
@@ -922,7 +1042,7 @@
   },
   "yuan_sword_s": {
    "frame": {
-    "x": 970,
+    "x": 1649,
     "y": 649,
     "w": 96,
     "h": 96
@@ -942,7 +1062,7 @@
   },
   "yuan_sword_a": {
    "frame": {
-    "x": 1067,
+    "x": 1746,
     "y": 649,
     "w": 96,
     "h": 96
@@ -962,7 +1082,7 @@
   },
   "yuan_cavalry_s": {
    "frame": {
-    "x": 1164,
+    "x": 1843,
     "y": 649,
     "w": 96,
     "h": 96
@@ -982,7 +1102,7 @@
   },
   "yuan_cavalry_a": {
    "frame": {
-    "x": 1261,
+    "x": 1940,
     "y": 649,
     "w": 96,
     "h": 96
@@ -1002,8 +1122,8 @@
   },
   "yuan_bow_s": {
    "frame": {
-    "x": 1358,
-    "y": 649,
+    "x": 0,
+    "y": 746,
     "w": 96,
     "h": 96
    },
@@ -1022,8 +1142,8 @@
   },
   "yuan_bow_a": {
    "frame": {
-    "x": 1455,
-    "y": 649,
+    "x": 97,
+    "y": 746,
     "w": 96,
     "h": 96
    },
@@ -1042,8 +1162,8 @@
   },
   "yuan_strategist_s": {
    "frame": {
-    "x": 1552,
-    "y": 649,
+    "x": 194,
+    "y": 746,
     "w": 96,
     "h": 96
    },
@@ -1062,8 +1182,8 @@
   },
   "yuan_strategist_a": {
    "frame": {
-    "x": 1649,
-    "y": 649,
+    "x": 291,
+    "y": 746,
     "w": 96,
     "h": 96
    },
@@ -1082,8 +1202,8 @@
   },
   "nanman_sword_s": {
    "frame": {
-    "x": 1746,
-    "y": 649,
+    "x": 388,
+    "y": 746,
     "w": 96,
     "h": 96
    },
@@ -1102,8 +1222,8 @@
   },
   "nanman_sword_a": {
    "frame": {
-    "x": 1843,
-    "y": 649,
+    "x": 485,
+    "y": 746,
     "w": 96,
     "h": 96
    },
@@ -1122,8 +1242,8 @@
   },
   "nanman_spear_s": {
    "frame": {
-    "x": 1940,
-    "y": 649,
+    "x": 582,
+    "y": 746,
     "w": 96,
     "h": 96
    },
@@ -1142,7 +1262,7 @@
   },
   "nanman_spear_a": {
    "frame": {
-    "x": 0,
+    "x": 679,
     "y": 746,
     "w": 96,
     "h": 96
@@ -1162,7 +1282,7 @@
   },
   "nanman_cavalry_s": {
    "frame": {
-    "x": 97,
+    "x": 776,
     "y": 746,
     "w": 96,
     "h": 96
@@ -1182,7 +1302,7 @@
   },
   "nanman_cavalry_a": {
    "frame": {
-    "x": 194,
+    "x": 873,
     "y": 746,
     "w": 96,
     "h": 96
@@ -1202,7 +1322,7 @@
   },
   "nanman_bow_s": {
    "frame": {
-    "x": 291,
+    "x": 970,
     "y": 746,
     "w": 96,
     "h": 96
@@ -1222,7 +1342,7 @@
   },
   "nanman_bow_a": {
    "frame": {
-    "x": 388,
+    "x": 1067,
     "y": 746,
     "w": 96,
     "h": 96
@@ -1242,7 +1362,7 @@
   },
   "nanman_strategist_s": {
    "frame": {
-    "x": 485,
+    "x": 1164,
     "y": 746,
     "w": 96,
     "h": 96
@@ -1262,7 +1382,7 @@
   },
   "nanman_strategist_a": {
    "frame": {
-    "x": 582,
+    "x": 1261,
     "y": 746,
     "w": 96,
     "h": 96
@@ -1282,7 +1402,7 @@
   },
   "wuhuan_sword_s": {
    "frame": {
-    "x": 679,
+    "x": 1358,
     "y": 746,
     "w": 96,
     "h": 96
@@ -1302,7 +1422,7 @@
   },
   "wuhuan_sword_a": {
    "frame": {
-    "x": 776,
+    "x": 1455,
     "y": 746,
     "w": 96,
     "h": 96
@@ -1322,7 +1442,7 @@
   },
   "wuhuan_cavalry_s": {
    "frame": {
-    "x": 873,
+    "x": 1552,
     "y": 746,
     "w": 96,
     "h": 96
@@ -1342,7 +1462,7 @@
   },
   "wuhuan_cavalry_a": {
    "frame": {
-    "x": 970,
+    "x": 1649,
     "y": 746,
     "w": 96,
     "h": 96
@@ -1362,7 +1482,7 @@
   },
   "wuhuan_bow_s": {
    "frame": {
-    "x": 1067,
+    "x": 1746,
     "y": 746,
     "w": 96,
     "h": 96
@@ -1382,7 +1502,7 @@
   },
   "wuhuan_bow_a": {
    "frame": {
-    "x": 1164,
+    "x": 1843,
     "y": 746,
     "w": 96,
     "h": 96
@@ -1402,7 +1522,7 @@
   },
   "wuhuan_strategist_s": {
    "frame": {
-    "x": 1261,
+    "x": 1940,
     "y": 746,
     "w": 96,
     "h": 96
@@ -1422,146 +1542,6 @@
   },
   "wuhuan_strategist_a": {
    "frame": {
-    "x": 1358,
-    "y": 746,
-    "w": 96,
-    "h": 96
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 96,
-    "h": 96
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   }
-  },
-  "mongol_sword_s": {
-   "frame": {
-    "x": 1455,
-    "y": 746,
-    "w": 96,
-    "h": 96
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 96,
-    "h": 96
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   }
-  },
-  "mongol_sword_a": {
-   "frame": {
-    "x": 1552,
-    "y": 746,
-    "w": 96,
-    "h": 96
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 96,
-    "h": 96
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   }
-  },
-  "mongol_spear_s": {
-   "frame": {
-    "x": 1649,
-    "y": 746,
-    "w": 96,
-    "h": 96
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 96,
-    "h": 96
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   }
-  },
-  "mongol_spear_a": {
-   "frame": {
-    "x": 1746,
-    "y": 746,
-    "w": 96,
-    "h": 96
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 96,
-    "h": 96
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   }
-  },
-  "mongol_cavalry_s": {
-   "frame": {
-    "x": 1843,
-    "y": 746,
-    "w": 96,
-    "h": 96
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 96,
-    "h": 96
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   }
-  },
-  "mongol_cavalry_a": {
-   "frame": {
-    "x": 1940,
-    "y": 746,
-    "w": 96,
-    "h": 96
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 96,
-    "h": 96
-   },
-   "sourceSize": {
-    "w": 96,
-    "h": 96
-   }
-  },
-  "mongol_bow_s": {
-   "frame": {
     "x": 0,
     "y": 843,
     "w": 96,
@@ -1580,7 +1560,7 @@
     "h": 96
    }
   },
-  "mongol_bow_a": {
+  "mongol_sword_s": {
    "frame": {
     "x": 97,
     "y": 843,
@@ -1600,7 +1580,7 @@
     "h": 96
    }
   },
-  "mongol_strategist_s": {
+  "mongol_sword_a": {
    "frame": {
     "x": 194,
     "y": 843,
@@ -1620,7 +1600,7 @@
     "h": 96
    }
   },
-  "mongol_strategist_a": {
+  "mongol_spear_s": {
    "frame": {
     "x": 291,
     "y": 843,
@@ -1640,7 +1620,7 @@
     "h": 96
    }
   },
-  "terracotta_sword_s": {
+  "mongol_spear_a": {
    "frame": {
     "x": 388,
     "y": 843,
@@ -1660,7 +1640,7 @@
     "h": 96
    }
   },
-  "terracotta_sword_a": {
+  "mongol_cavalry_s": {
    "frame": {
     "x": 485,
     "y": 843,
@@ -1680,7 +1660,7 @@
     "h": 96
    }
   },
-  "terracotta_cavalry_s": {
+  "mongol_cavalry_a": {
    "frame": {
     "x": 582,
     "y": 843,
@@ -1700,7 +1680,7 @@
     "h": 96
    }
   },
-  "terracotta_cavalry_a": {
+  "mongol_bow_s": {
    "frame": {
     "x": 679,
     "y": 843,
@@ -1720,7 +1700,7 @@
     "h": 96
    }
   },
-  "terracotta_bow_s": {
+  "mongol_bow_a": {
    "frame": {
     "x": 776,
     "y": 843,
@@ -1740,7 +1720,7 @@
     "h": 96
    }
   },
-  "terracotta_bow_a": {
+  "mongol_strategist_s": {
    "frame": {
     "x": 873,
     "y": 843,
@@ -1760,7 +1740,7 @@
     "h": 96
    }
   },
-  "terracotta_strategist_s": {
+  "mongol_strategist_a": {
    "frame": {
     "x": 970,
     "y": 843,
@@ -1780,7 +1760,7 @@
     "h": 96
    }
   },
-  "terracotta_strategist_a": {
+  "terracotta_sword_s": {
    "frame": {
     "x": 1067,
     "y": 843,
@@ -1800,7 +1780,7 @@
     "h": 96
    }
   },
-  "terracotta_sword_s_c": {
+  "terracotta_sword_a": {
    "frame": {
     "x": 1164,
     "y": 843,
@@ -1820,7 +1800,7 @@
     "h": 96
    }
   },
-  "terracotta_sword_a_c": {
+  "terracotta_cavalry_s": {
    "frame": {
     "x": 1261,
     "y": 843,
@@ -1840,7 +1820,7 @@
     "h": 96
    }
   },
-  "terracotta_cavalry_s_c": {
+  "terracotta_cavalry_a": {
    "frame": {
     "x": 1358,
     "y": 843,
@@ -1860,7 +1840,7 @@
     "h": 96
    }
   },
-  "terracotta_cavalry_a_c": {
+  "terracotta_bow_s": {
    "frame": {
     "x": 1455,
     "y": 843,
@@ -1880,7 +1860,7 @@
     "h": 96
    }
   },
-  "terracotta_bow_s_c": {
+  "terracotta_bow_a": {
    "frame": {
     "x": 1552,
     "y": 843,
@@ -1900,7 +1880,7 @@
     "h": 96
    }
   },
-  "terracotta_bow_a_c": {
+  "terracotta_strategist_s": {
    "frame": {
     "x": 1649,
     "y": 843,
@@ -1920,7 +1900,7 @@
     "h": 96
    }
   },
-  "terracotta_strategist_s_c": {
+  "terracotta_strategist_a": {
    "frame": {
     "x": 1746,
     "y": 843,
@@ -1940,7 +1920,7 @@
     "h": 96
    }
   },
-  "terracotta_strategist_a_c": {
+  "terracotta_sword_s_c": {
    "frame": {
     "x": 1843,
     "y": 843,
@@ -1960,7 +1940,7 @@
     "h": 96
    }
   },
-  "wukong_monkey": {
+  "terracotta_sword_a_c": {
    "frame": {
     "x": 1940,
     "y": 843,
@@ -1980,7 +1960,7 @@
     "h": 96
    }
   },
-  "wukong_ox": {
+  "terracotta_cavalry_s_c": {
    "frame": {
     "x": 0,
     "y": 940,
@@ -2000,7 +1980,7 @@
     "h": 96
    }
   },
-  "wukong_trick": {
+  "terracotta_cavalry_a_c": {
    "frame": {
     "x": 97,
     "y": 940,
@@ -2020,7 +2000,7 @@
     "h": 96
    }
   },
-  "wukong_imp": {
+  "terracotta_bow_s_c": {
    "frame": {
     "x": 194,
     "y": 940,
@@ -2040,9 +2020,229 @@
     "h": 96
    }
   },
-  "wukong_bull": {
+  "terracotta_bow_a_c": {
    "frame": {
     "x": 291,
+    "y": 940,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "terracotta_strategist_s_c": {
+   "frame": {
+    "x": 388,
+    "y": 940,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "terracotta_strategist_a_c": {
+   "frame": {
+    "x": 485,
+    "y": 940,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "wukong_monkey": {
+   "frame": {
+    "x": 582,
+    "y": 940,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "wukong_ox": {
+   "frame": {
+    "x": 679,
+    "y": 940,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "wukong_trick": {
+   "frame": {
+    "x": 776,
+    "y": 940,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "wukong_imp": {
+   "frame": {
+    "x": 873,
+    "y": 940,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "wukong_bull": {
+   "frame": {
+    "x": 970,
+    "y": 940,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "shanhai_fox": {
+   "frame": {
+    "x": 1067,
+    "y": 940,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "shanhai_bifang": {
+   "frame": {
+    "x": 1164,
+    "y": 940,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "shanhai_xiangliu": {
+   "frame": {
+    "x": 1261,
+    "y": 940,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "shanhai_crow": {
+   "frame": {
+    "x": 1358,
     "y": 940,
     "w": 96,
     "h": 96

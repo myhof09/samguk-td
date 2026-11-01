@@ -37,6 +37,7 @@ import {
   pointAt,
   unitAtCell,
   awakenedOn,
+  isFiend,
   type SimEvent,
   type Enemy,
   type Unit,
@@ -69,7 +70,7 @@ const ENEMY_LETTER: Record<Category, string> = { sword: '검', spear: '창', cav
 // Enemy sprites (art/enemies): <faction>_<category>_<s|a> (s: normal / rare, a: armored elite / legend), boss_<round>
 const ENEMY_URLS = import.meta.glob('../../art/enemies_atlas.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const ENEMY_ATLAS = 'enemies';
-const FACTION_IDS = ['yellow', 'dong', 'yuan', 'nanman', 'wuhuan', 'mongol', 'terracotta', 'wukong']; // BALANCE.factions order
+const FACTION_IDS = ['yellow', 'dong', 'yuan', 'nanman', 'wuhuan', 'mongol', 'terracotta', 'wukong', 'shanhai']; // BALANCE.factions order
 // 제천대성 (81-90): the user's GPT art, one frame per kind (wukong_<kind>, art/enemies/cut_wukong.py); without it (an
 // old atlas): another faction's frame, tinted
 const KIND_STAND_IN: Record<string, { faction: string; armored: boolean; tint: number }> = {
@@ -78,11 +79,29 @@ const KIND_STAND_IN: Record<string, { faction: string; armored: boolean; tint: n
   trick: { faction: 'wuhuan', armored: false, tint: 0xb894ff }, // 둔갑 요괴: violet
   imp: { faction: 'wuhuan', armored: false, tint: 0xd2bcff }, // 작은 요괴: paler, smaller
   bull: { faction: 'mongol', armored: true, tint: 0xa0503c }, // 우마왕: dark red
+  // 산해경 (91-100): the user's GPT art (shanhai_<kind>, art/enemies/cut_shanhai.py; 불씨 = a small 필방); these only
+  // with an old atlas
+  fox: { faction: 'nanman', armored: false, tint: 0xffd9a0 }, // 구미호: pale gold
+  crow: { faction: 'wuhuan', armored: false, tint: 0xff7a3c }, // 삼족오: sun orange
+  bifang: { faction: 'wuhuan', armored: false, tint: 0x7fd0ff }, // 필방: blue-green fire bird
+  ember: { faction: 'wuhuan', armored: false, tint: 0xffb74d }, // 불씨
+  xiangliu: { faction: 'mongol', armored: true, tint: 0x6fbf73 }, // 상류: serpent green
+  taotie: { faction: 'dong', armored: true, tint: 0xb08a3e }, // 도철: bronze
+  hundun: { faction: 'yuan', armored: true, tint: 0x9e9ec8 }, // 혼돈: blur grey
+  taowu: { faction: 'mongol', armored: true, tint: 0x8a6e5a }, // 도올: boar brown
+  qiongqi: { faction: 'nanman', armored: true, tint: 0xd06464 }, // 궁기: red tiger
+  brother: { faction: 'terracotta', armored: true, tint: 0xc9a26a }, // 청동 형제: bronze
 };
-export const KIND_KO: Record<string, string> = { monkey: '화과산 원숭이병', ox: '소머리 요괴병', trick: '둔갑 요괴', imp: '작은 요괴', bull: '우마왕' };
+const SHANHAI_KINDS = new Set(['fox', 'crow', 'bifang', 'ember', 'xiangliu', 'taotie', 'hundun', 'taowu', 'qiongqi', 'brother']);
+export const KIND_KO: Record<string, string> = {
+  monkey: '화과산 원숭이병', ox: '소머리 요괴병', trick: '둔갑 요괴', imp: '작은 요괴', bull: '우마왕',
+  fox: '구미호', crow: '삼족오', bifang: '필방', ember: '불씨', xiangliu: '상류', brother: '청동 형제',
+  taotie: '사흉 도철', hundun: '사흉 혼돈', taowu: '사흉 도올', qiongqi: '사흉 궁기',
+};
 // until a faction / boss has its own frames: another's frame, tinted (병마용: the 몽고군's in clay; 진시황: 징기스칸's)
 const STAND_IN: Record<string, { frame: (f: string) => string; tint: number }> = {
   terracotta: { frame: (f) => f.replace(/^terracotta_/, 'mongol_'), tint: 0xc8915c },
+  boss_100: { frame: () => 'boss_90', tint: 0xd4a85a }, // 치우천왕 with an old atlas: 손오공's frame in bronze
 };
 const WALK_MS = 110; // a boss with walk frames (<frame>_0 .. _3: 진시황's horses and wheels) changes frame this often
 
@@ -924,10 +943,11 @@ export class GameScene extends Phaser.Scene {
     let frame = boss ? `boss_${bossRound}` : `${fac}_${e.category}_${armored ? 'a' : 's'}`;
     let standIn = 0; // a tint while the frame is another's
     const ks = e.kind ? KIND_STAND_IN[e.kind] : undefined;
-    if (ks && !this.textures.get(ENEMY_ATLAS).has(`wukong_${e.kind}`)) {
+    const kf = `${SHANHAI_KINDS.has(e.kind ?? '') ? 'shanhai' : 'wukong'}_${e.kind === 'ember' ? 'bifang' : e.kind}`;
+    if (ks && !this.textures.get(ENEMY_ATLAS).has(kf)) {
       frame = `${ks.faction}_${e.category}_${ks.armored ? 'a' : 's'}`;
       standIn = ks.tint;
-    } else if (ks) frame = `wukong_${e.kind}`;
+    } else if (ks) frame = kf;
     const atlas = this.textures.get(ENEMY_ATLAS);
     let rise = 0;
     if (e.kind === 'wukong') {
@@ -957,7 +977,8 @@ export class GameScene extends Phaser.Scene {
     const step = moving ? Math.floor(now / 170 + e.id * 0.37) % 2 : 0; // 2-frame walk: up / down
     // bosses: the elephant (50R) and the final boss 추악 (60R) are drawn larger
     // (진시황 at 징기스칸's factor: his canvas is 1.5x as wide, so he is 1.5x the size)
-    const k = (ENEMY_SCALE[e.tier] ?? 0.8) * (e.kind === 'imp' ? 0.75 : e.kind === 'bull' ? 1.12 : 1) * (boss ? ({ 50: 1.12, 60: 1.2, 70: 1.25, 80: 1.25, 90: 1.25 } as Record<number, number>)[bossRound] ?? 1 : 1);
+    const fiend = isFiend(e); // 사흉: mini-bosses with their name; their frames are 1.5x a soldier's, shown at a soldier's scale
+    const k = (ENEMY_SCALE[e.tier] ?? 0.8) * (e.kind === 'imp' || e.kind === 'ember' ? 0.75 : e.kind === 'bull' || e.kind === 'xiangliu' ? 1.12 : fiend ? ENEMY_SCALE.normal / ENEMY_SCALE.legend : 1) * (boss ? ({ 50: 1.12, 60: 1.2, 70: 1.25, 80: 1.25, 90: 1.25, 100: 1.25 } as Record<number, number>)[bossRound] ?? 1 : 1);
     const feet = Math.round(y + (boss ? 16 : 10));
     o.img
       .setPosition(Math.round(x), feet - step - Math.round(rise))
@@ -989,6 +1010,10 @@ export class GameScene extends Phaser.Scene {
     eg.fillRect(x - hw / 2, hy, hw * Math.max(0, e.hp / e.maxHp), boss ? 4 : 2);
     eg.fillStyle(LOOK.categoryColor[e.category], 1);
     eg.fillRect(x - hw / 2 - 5, hy - 1, 3, boss ? 6 : 4); // category color tick
+    if (fiend) {
+      if (!o.name) o.name = this.add.text(0, 0, KIND_KO[e.kind!], { fontSize: '11px', fontStyle: 'bold', color: '#ffe0a0', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(33);
+      o.name.setPosition(Math.round(x), hy - 2);
+    }
     if (boss) {
       if (!o.name) o.name = this.add.text(0, 0, BOSS_NAME[bossRound] ?? '보스', { fontSize: '12px', fontStyle: 'bold', color: '#ffcdd2', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(33);
       o.name.setPosition(Math.round(x), hy - 2);
@@ -1253,6 +1278,29 @@ export class GameScene extends Phaser.Scene {
       }
       if (d > 800) this.staff.delete(id);
     }
+    // 치우천왕's 병장기 안개 (from the sim state): a grey ring while warned, then the fog lying there
+    const sim = this.client.sim;
+    const F = BALANCE.shanhai.fog;
+    for (const e of sim.enemies) {
+      if (!e.fog) continue;
+      const cx = px(e.fog.x);
+      const cy = py(e.fog.y);
+      const fr = F.radius * T;
+      if (sim.tick < e.fog.on) {
+        g.fillStyle(0x9e9e9e, 0.12 + 0.06 * Math.sin(now / 80));
+        g.fillCircle(cx, cy, fr);
+        g.lineStyle(2.5, 0xd0d0d0, 0.9);
+        g.strokeCircle(cx, cy, fr);
+      } else {
+        for (let i = 0; i < 5; i++) {
+          const a = now / 900 + i * 1.256;
+          g.fillStyle(0x8a8f96, 0.22);
+          g.fillCircle(cx + Math.cos(a) * fr * 0.35, cy + Math.sin(a) * fr * 0.35, fr * 0.7);
+        }
+        g.lineStyle(1.5, 0xbdbdbd, 0.6);
+        g.strokeCircle(cx, cy, fr);
+      }
+    }
     this.wkLabels = this.wkLabels.filter((l) => {
       if (now - l.born < 1200 && this.enemyImg.has(l.enemy)) return true;
       l.text.destroy();
@@ -1295,6 +1343,15 @@ export class GameScene extends Phaser.Scene {
       st.fx = this.add.image(px(e.x), py(e.y), ENEMY_ATLAS, 'fx_slam_0').setDepth(25).setScale((2 * e.r * T) / 240);
       this.staff.set(e.enemy, st);
       if (!prefs.reduceFx) this.cameras.main.shake(180, 0.004);
+    }
+    if (e.e === 'fogWarn') this.wkLabel(e.enemy, '병장기 안개!', '#e0e0e0', now);
+    if (e.e === 'brothers') {
+      this.wkLabel(e.enemy, '청동 형제!', '#ffcc80', now);
+      this.vfx.fx('ring', px(e.x), py(e.y) - 20, { dur: 500, s0: 0.3, s1: 1.6, tint: 0xd4a85a, a0: 0.9 });
+    }
+    if (e.e === 'enrage') {
+      this.wkLabel(e.enemy, '격노!', '#ff5252', now);
+      if (!prefs.reduceFx) this.cameras.main.shake(260, 0.006);
     }
     if (e.e === 'peach') {
       this.peachAt.set(e.enemy, now);

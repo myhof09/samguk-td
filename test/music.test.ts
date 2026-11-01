@@ -43,7 +43,8 @@ describe('music plan', () => {
     expect(upcoming(st(70), false)).toBe('terracotta');
     expect(upcoming(st(78), false)).toBe('qinshihuang');
     expect(upcoming(st(80), false)).toBe('wukong'); // 진시황 beaten: the 제천대성 rounds (81-89) come next (first fetched now)
-    expect(upcoming(st(90), false)).toBe(''); // the last round
+    expect(upcoming(st(90), false)).toBe('wukong'); // 손오공 beaten: 91-99 (산해경, the wukong list for now)
+    expect(upcoming(st(100), false)).toBe(''); // the last round
   });
 
   it('제천대성: 81-89 the wukong list, 90 손오공 (wukong_boss); fetched ahead only from round 80 / 88', () => {

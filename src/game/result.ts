@@ -9,7 +9,7 @@ import { buildSummary, summaryHtml } from './summary';
 import type { GameStats } from './gamestats';
 
 export interface ResultInfo {
-  won: boolean; // CLEAR (round 60 survived); 완전 정복 = the sim ended 'won' (round 90)
+  won: boolean; // CLEAR (round 60 survived); 완전 정복 = the sim ended 'won' (round 100)
   round: number;
   reason?: string; // abandoned / surrender / timeout / stuck / quit ('' = played out)
   names?: string[]; // player names by team (room games)
@@ -43,7 +43,7 @@ export function closeResult() {
 
 export function showResult(s: SimState, info: ResultInfo, act: ResultActions, stats: GameStats) {
   closeResult();
-  const conquered = s.phase === 'won'; // 완전 정복: 손오공 (90) beaten, the end
+  const conquered = s.phase === 'won'; // 완전 정복: 치우천왕 (100) beaten, the end
   const cleared = info.won || conquered || !!s.cleared;
   // 2인 경쟁: who won (decided when the first castle fell; the winner may have played on)
   const vs = s.mode === 'vs' && s.vsWinner !== undefined;

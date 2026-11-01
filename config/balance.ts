@@ -222,7 +222,7 @@ export const BALANCE = {
   rounds: {
     // 70 rounds: surviving round 60 (추악) is a CLEAR (records as before), then the 몽고군 invade (61-70); the
     // round-70 boss 징기스칸 defeated = 완전 정복
-    total: 90, // 61-70 몽고군, 71-80 진시황의 병마용 (80 진시황: 완전 정복), 81-90 제천대성 손오공
+    total: 100, // 61-70 몽고군, 71-80 진시황의 병마용, 81-90 제천대성 손오공, 91-100 산해경 (100 치우천왕: 완전 정복)
     clearRound: 60,
     seconds: 40,
     prepSeconds: 5, // before round 1
@@ -317,7 +317,8 @@ export const BALANCE = {
     60: [0, 0, 60, 30, 5, 5], // 추악: the game goes on into the 몽고군 rounds
     70: [0, 0, 60, 30, 5, 5], // 징기스칸 (몽고 격퇴): the game goes on into the 병마용 rounds
     80: [0, 0, 60, 30, 5, 5], // 진시황: the game goes on into the 제천대성 rounds
-    90: [0, 0, 60, 30, 5, 5], // 손오공 (완전 정복: the end of the game)
+    90: [0, 0, 60, 30, 5, 5], // 손오공: the game goes on into the 산해경 rounds
+    100: [0, 0, 60, 30, 5, 5], // 치우천왕 (완전 정복: the end of the game)
   } as Record<number, number[]>,
 
   // rounds 61-70, the 몽고군 invasion: each round = the enemies of round r - mirror (counts, density, tier chances)
@@ -357,6 +358,38 @@ export const BALANCE = {
     bossMult: 1.4, // 손오공's HP / 진시황's
     staff: { every: 10, warn: 1, radius: 2, seal: 1.5, max: 9 }, // 여의봉 (max: generals sealed at most, the nearest)
     peach: { below: 0.3, heal: 0.15 }, // 반도 복숭아
+  },
+
+  // rounds 91-100, 산해경 (Shan Hai Jing myths): round r's enemies = round r - 10's (the 제천대성 plan, counts, density,
+  // tier chances, speed) with HP x hpMult; four kinds by the tier roll like 81-90: normal -> 구미호 or 삼족오 (half
+  // each), rare -> 필방 (killed: ember.count 불씨, each ember.hpShare of its max HP, no coins), elite / legend -> 상류
+  // (regrows regen of its max HP a second). 사흉 (mini-bosses, one per round in fiends): HP = the round's legend x
+  // fiend.hp, x enemies.hpBoss instead of hpNormal, execute-immune, castle damage fiend.leak, each its own trait.
+  // Round 100's boss 치우천왕: 손오공's HP x bossMult at his speed: 병장기 안개 (fog: every fog.every s, warned
+  // fog.warn s on a circle over the generals, then for fog.seconds no general inside can attack; at most fog.max),
+  // 청동 형제 (the first time his HP falls below each brothers.at: brothers.count brothers, each brothers.hpShare of his
+  // max HP), 격노 (below enrage.below: speed x enrage.speed, fog every enrage.fogEvery s)
+  shanhai: {
+    from: 91,
+    mirror: 10,
+    hpMult: 1.2,
+    faction: 8, // index in factions
+    kinds: {
+      fox: { tier: 'normal', hp: 0.7, speed: 1.3 }, // 구미호
+      crow: { tier: 'normal', hp: 1.0, speed: 1.0 }, // 삼족오
+      bifang: { tier: 'rare', hp: 0.6, speed: 1.0 }, // 필방
+      xiangliu: { tier: 'elite', hp: 1.5, speed: 0.9 }, // 상류 (아홉 머리 뱀)
+    } as Record<string, { tier: 'normal' | 'rare' | 'elite'; hp: number; speed: number }>,
+    ember: { count: 2, hpShare: 0.3, leak: 2 }, // 불씨 (from a 필방)
+    regen: 0.02, // 상류: of its max HP per second while alive
+    // 사흉: round -> fiend; 도철 eats the castle (leak x2), 혼돈 ignores slows / stuns, 도올 takes x armor damage,
+    // 궁기 runs (speed x)
+    fiends: { 92: 'taotie', 94: 'hundun', 96: 'taowu', 98: 'qiongqi' } as Record<number, string>,
+    fiend: { hp: 0.5, leak: 30, at: 0.5, taotieLeak: 2, taowuArmor: 0.7, qiongqiSpeed: 1.5 }, // at: share of the wave before it comes
+    bossMult: 1.5, // 치우천왕's HP / 손오공's
+    fog: { every: 12, warn: 1.5, seconds: 4, radius: 2.5, max: 9 },
+    brothers: { at: [0.7, 0.4], count: 4, hpShare: 0.02, leak: 8 }, // 청동 형제 (elite)
+    enrage: { below: 0.3, speed: 1.4, fogEvery: 7 },
   },
 
   mongol: {
@@ -500,7 +533,7 @@ export const BALANCE = {
     sengoku: { name: '전국의 창', han: '戰國之槍', kingdom: '일본', members: ['tadakatsu', 'yukimura', 'katsuie'], every: 12, mult: 0.3, len: 3.5, width: 0.7 },
   },
 
-  factions: ['황건적', '동탁군', '원소군', '남만', '오환', '몽고군', '병마용', '제천대성'] as const,
+  factions: ['황건적', '동탁군', '원소군', '남만', '오환', '몽고군', '병마용', '제천대성', '산해경'] as const,
   factionCycle: 5, // rounds 1-60 cycle through the first five; 몽고군 only in 61-70
 };
 

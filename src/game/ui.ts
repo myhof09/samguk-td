@@ -58,7 +58,7 @@ import type { ChatPanel } from './chat';
 import type { Client } from './client';
 import { cancelMerge, confirmMerge, enterMerge, mergeBusy, mergePickReadyNow, requestMerge } from './merge';
 import { prefs, savePrefs } from './prefs';
-import { CATEGORY_KO, TIER_KO } from './scene';
+import { CATEGORY_KO, KIND_KO, TIER_KO } from './scene';
 import { onPhoneLayout, toggleFullscreen } from './stage';
 import { PHONE_CAM } from './res';
 import { showCredits } from './credits';
@@ -896,6 +896,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
               ? `라운드 ${e.round} 시작 — 진시황의 병마용이 깨어납니다! (쓰러져도 한 번 다시 일어섭니다)`
               : e.round === BALANCE.wukong.from
                 ? `라운드 ${e.round} 시작 — 제천대성 손오공의 요괴들이 몰려옵니다! (둔갑 요괴는 쓰러지면 작은 요괴 둘로 갈라집니다)`
+                : e.round === BALANCE.shanhai.from
+                  ? `라운드 ${e.round} 시작 — 산해경의 신수들이 깨어납니다! (필방은 쓰러지면 불씨 둘로 흩어지고, 상류는 상처가 다시 아뭅니다)`
+                  : BALANCE.shanhai.fiends[e.round]
+                    ? `라운드 ${e.round} 시작 — ${KIND_KO[BALANCE.shanhai.fiends[e.round]]} 등장! (흉수: 체력이 매우 높습니다)`
               : `라운드 ${e.round} 시작${isBossRound(e.round) ? ` — 보스 ${BOSS_NAME[e.round] ?? ''}!` : ''}`,
           'round',
         );
@@ -912,6 +916,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       }
       else if (e.e === 'mongolBeaten') client.addLog('징기스칸 격파! 몽고 격퇴 — 이제 진시황의 병마용이 옵니다', 'good');
       else if (e.e === 'qinBeaten') client.addLog('진시황 격파! — 이제 제천대성 손오공의 요괴들이 옵니다', 'good');
+      else if (e.e === 'wukongBeaten') client.addLog('손오공 격파! — 이제 산해경의 신수들과 치우천왕이 옵니다', 'good');
       else if (e.e === 'draw' && getDef(e.def).tier >= 3) client.addLog(`${teamLabel(e.team, client.mode === 4)} 뽑기: ${TIER_KO[getDef(e.def).tier]} ${getDef(e.def).name}!`, 'good');
       else if (e.e === 'refund' && e.team === client.team) {
         const who = client.net?.players.find((p) => p.seat === e.seat)?.nick ?? SEAT_NAMES[e.seat];

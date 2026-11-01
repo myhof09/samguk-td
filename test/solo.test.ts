@@ -147,15 +147,16 @@ describe('1인 records', () => {
     expect(ok(11)!.bosses).toEqual([[10, true]]);
   });
 
-  it('implausible reports are refused: too fast, absurd numbers, a CLEAR below round 60, 완전 정복 below 90', () => {
+  it('implausible reports are refused: too fast, absurd numbers, a CLEAR below round 60, 완전 정복 below 100', () => {
     expect(soloGame(report(40), 40 * SOLO.minMsPerRound - 1, who, 1)).toBeNull(); // 40 rounds in under 2 minutes
     expect(soloGame(report(40, 1e14), 1e7, who, 1)).toBeNull();
     expect(soloGame(report(30, 5e9, { won: true }), 1e7, who, 1)).toBeNull();
     expect(soloGame(report(80, 5e9, { won: true, conquered: true }), 1e7, who, 1)).toBeNull();
-    expect(soloGame(report(91), 1e8, who, 1)).toBeNull();
+    expect(soloGame(report(101), 1e8, who, 1)).toBeNull();
+    expect(soloGame(report(90, 5e9, { won: true, conquered: true }), 1e8, who, 1)).toBeNull();
     expect(soloGame(report(10.5), 1e7, who, 1)).toBeNull();
     expect(soloGame(report(40, 5e9, { kills: [-1] }), 1e7, who, 1)).toBeNull();
-    expect(soloGame(report(90, 5e9, { won: true, conquered: true }), 1e8, who, 1)).not.toBeNull();
+    expect(soloGame(report(100, 5e9, { won: true, conquered: true }), 1e8, who, 1)).not.toBeNull();
   });
 
   it('folds into its own `one` record and the 1인 ranking only; one profile write + name + ranking', async () => {

@@ -30,7 +30,15 @@
 - **Earlier today** (already committed): 합성 by hand (select mode, 확인), end-of-game summary screen, 1인 (solo) mode
   (sim + client + its own records / ranking), records rule (every game counts from round 1; rankings need 10 games).
 
+- **Rounds 91-100, 산해경** (`BALANCE.shanhai`, sim `shanhaiActs`, `test/shanhai.test.ts`): round r = round r - 10 x1.2
+  (plan, speed, kinds by tier like 81-90: 구미호 / 삼족오, 필방 -> 2 불씨, 상류 regen 2%/s); 사흉 on 92/94/96/98 (one per
+  road, round legend clump x0.5 with hpBoss = ~0.47 of a 손오공; 도철 leak x2, 혼돈 no control, 도올 x0.7 damage, 궁기 x1.5
+  speed); 치우천왕 (100) = 손오공 x1.5: 병장기 안개 (seal zone), 청동 형제 at 70/40%, 격노 under 30%. Game end = 100.
+  Records: `wukong` flag for boss 90. Measured spawned HP: x1.200 / x1.500 in co-op, solo, vs, 4p.
+  Art: the user's 3 GPT sheets -> `art/enemies/cut_shanhai.py` (BiRefNet). Music: 91-99 reuse wukong, 100 wukong_boss.
+
 ## Open / next
+- 산해경 has no own music, no 치우천왕 info-card portrait and no fog / brothers effect art (code-drawn fog only).
 - Awakening chances of the new generals were matched from a 20-game sample (rare generals stood on the field only 25-116
   rounds): re-measure with more games if awakenings feel off.
 - 오다 노부나가 is +18% at low HP (1.04 averaged over both HPs); the dummy test rewards area damage at low HP.
