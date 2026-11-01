@@ -1024,15 +1024,11 @@ export class GameScene extends Phaser.Scene {
         l.text.setPosition(Math.round(x), hy - 14 - 14 * kk).setAlpha(kk < 0.6 ? 1 : 1 - (kk - 0.6) / 0.4);
       }
     }
-    if (e.markTicks) {
+    // 받는 피해 증가 on it (any source): the purple diamond
+    if (e.amp) {
       eg.fillStyle(0xc04dff, 0.9);
       eg.fillTriangle(x, hy - 12, x - 4, hy - 7, x + 4, hy - 7);
       eg.fillTriangle(x, hy - 2, x - 4, hy - 7, x + 4, hy - 7);
-    }
-    if (e.breakTicks) {
-      eg.lineStyle(1, 0xffffff, 0.9);
-      eg.lineBetween(x + hw / 2 + 2, hy - 2, x + hw / 2 + 6, hy + 2);
-      eg.lineBetween(x + hw / 2 + 6, hy - 2, x + hw / 2 + 2, hy + 2);
     }
   }
 

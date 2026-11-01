@@ -72,7 +72,7 @@ describe('the 22 generals of 2026-10-27', () => {
     list.forEach(hold);
     run(t, 2);
     expect(list.filter((x) => x.hp < x.maxHp).length).toBeGreaterThanOrEqual(3);
-    expect(list.filter((x) => (x.breakTicks ?? 0) > 0).length).toBeGreaterThanOrEqual(3);
+    expect(list.filter((x) => x.amp?.[g('고순')]).length).toBeGreaterThanOrEqual(3);
   });
 
   it('주태: an enemy he hit deals half castle damage', () => {
@@ -104,7 +104,7 @@ describe('the 22 generals of 2026-10-27', () => {
     hold(f);
     const ev = run(t, 2);
     expect(skills(ev, 'jiaxu').length).toBe(1);
-    expect(f.markTicks).toBeGreaterThan(0);
+    expect(f.amp?.[g('가후')]?.[1]).toBeGreaterThan(0);
     expect(f.burnDef).toBe(g('가후'));
   });
 
@@ -217,13 +217,13 @@ describe('the 22 generals of 2026-10-27', () => {
     const e = foe(s, distsNear(q.x, q.y, 0.5, 2)[0]);
     hold(e);
     expect(skills(run(s, 2), 'fazheng').length).toBe(1);
-    expect(e.armorDown).toBeCloseTo(SK.fazheng.armor, 9);
+    expect(e.amp?.[g('법정')]?.[0]).toBeCloseTo(SK.fazheng.armor, 9);
     const t = sim();
     put(t, g('강유'), 0);
     const list = near(3).map((d) => foe(t, d));
     list.forEach(hold);
     expect(skills(run(t, 2), 'jiangwei').length).toBe(1);
-    expect(list.some((x) => (x.breakTicks ?? 0) > 0)).toBe(true);
+    expect(list.some((x) => x.amp?.[g('강유')])).toBe(true);
     const m = sim();
     const mu = put(m, g('마등'), 0);
     hold(foe(m, near()[0]));

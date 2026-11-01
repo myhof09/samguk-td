@@ -57,15 +57,11 @@ export interface Enemy {
   area: Area; // loop A / loop B / bridge / corridor (units only shoot their own area)
   slowTicks: number;
   slow: number;
-  // 받는 피해 증가 (damage taken x(1 + x)): ONE mechanic for the player (enemies have no armor stat); kept as four
-  // fields because each source has its own size, duration and stacking (each multiplies on top of the others)
-  armorDown?: number; // 받는 피해 증가 from 책략 hits / 법정, while armorDownTicks > 0
-  armorDownTicks?: number;
+  // 받는 피해 증가 (enemies have no armor stat): per source (a general's def key; every 책략병 together = one), its
+  // [size, ticks left]. One general: only its strongest counts. Several: the strongest x1, the next x0.5, then x0.25
+  // ... (each half the one before), added (ampOf, BALANCE.amp)
+  amp?: Record<string, [number, number]>;
   stunTicks?: number; // stun / freeze: does not move
-  markTicks?: number; // 받는 피해 증가 from 사마의's mark (SK.simayi.vuln)
-  breakTicks?: number; // 받는 피해 증가 from 서황 / 고순 / 강유 (SK.xuhuang.vuln)
-  vuln?: number; // 받는 피해 증가 from 조합 / kits / awakened skills (노숙, 하비성의 맹세, ...), while vulnTicks > 0
-  vulnTicks?: number;
   backTicks?: number; // 위의 모사: walks backward while > 0
   revived?: boolean; // 병마용: already rose again once
   reviveTicks?: number; // 병마용: crumbled (0 HP, no target, not moving) until it rises with BALANCE.terracotta.revive of its HP
@@ -1542,10 +1538,7 @@ function comboAction(s: SimState, team: TeamId, id: ComboId, kind: string, ev: S
       const K = CB.dudu.lusu;
       const u = member(s, team, 'lusu')!;
       const marked = strongest(inZone(u), K.n);
-      for (const e of marked) {
-        e.vuln = Math.max(e.vuln ?? 0, K.vuln);
-        e.vulnTicks = secs(K.seconds);
-      }
+      for (const e of marked) addAmp(e, u.def, K.vuln, secs(K.seconds));
       if (!marked.length) return false;
       fx(u, marked.flatMap((e) => [e.x, e.y]));
       return true;
@@ -1621,10 +1614,7 @@ function comboAction(s: SimState, team: TeamId, id: ComboId, kind: string, ev: S
       const K = CB.tokugawa.ieyasu;
       const u = member(s, team, 'ieyasu')!;
       const marked = strongest(inZone(u), K.n);
-      for (const e of marked) {
-        e.vuln = Math.max(e.vuln ?? 0, K.vuln);
-        e.vulnTicks = secs(K.seconds);
-      }
+      for (const e of marked) addAmp(e, u.def, K.vuln, secs(K.seconds));
       if (!marked.length) return false;
       fx(u, marked.flatMap((e) => [e.x, e.y]));
       return true;
@@ -1646,8 +1636,7 @@ function comboAction(s: SimState, team: TeamId, id: ComboId, kind: string, ev: S
       if (!c) return false;
       for (const e of alive(enemiesNear(s, c.area, c.x, c.y, K.radius))) {
         applyControl(e, K.slow, secs(K.seconds), ev);
-        e.vuln = Math.max(e.vuln ?? 0, K.vuln);
-        e.vulnTicks = secs(K.seconds);
+        addAmp(e, u.def, K.vuln, secs(K.seconds));
       }
       fx(u, [c.x, c.y], K.radius);
       return true;
@@ -1712,10 +1701,7 @@ function comboAction(s: SimState, team: TeamId, id: ComboId, kind: string, ev: S
       const K = CB.xiapi;
       const u = member(s, team, 'lubu')!;
       const marked = inRange(u);
-      for (const e of marked) {
-        e.vuln = Math.max(e.vuln ?? 0, K.vuln);
-        e.vulnTicks = secs(K.seconds);
-      }
+      for (const e of marked) addAmp(e, u.def, K.vuln, secs(K.seconds));
       if (!marked.length) return false;
       fx(u, marked.flatMap((e) => [e.x, e.y]), unitRangeOf(s, u, unitDef(u)));
       return true;
@@ -2336,7 +2322,40 @@ function shanhaiActs(s: SimState, ev: SimEvent[]) {
   }
 }
 
-/** One hit: counters, 받는 피해 증가 (책략 / 법정, 사마의's mark, 서황 / 고순 / 강유, vuln), category side effects. */
+/**
+ * 받는 피해 증가 from one source (a general's def key; 책략병 all one): that source keeps only its strongest (the same
+ * size: the longer time).
+ */
+export function addAmp(e: Enemy, src: string, v: number, ticks: number) {
+  if (!(v > 0) || ticks <= 0) return;
+  const a = (e.amp ??= {});
+  const o = a[src];
+  if (!o || v > o[0] || (v === o[0] && ticks > o[1])) a[src] = [v, ticks];
+}
+
+/** The 받는 피해 증가 on an enemy: its sources strongest first, x1, x0.5, x0.25, ... (BALANCE.amp.falloff), added. */
+export function ampOf(e: Enemy): number {
+  if (!e.amp) return 0;
+  const vs = Object.values(e.amp)
+    .map((x) => x[0])
+    .sort((a, b) => b - a);
+  let total = 0;
+  let w = 1;
+  for (const v of vs) {
+    total += v * w;
+    w *= BALANCE.amp.falloff;
+  }
+  return total;
+}
+
+/** One tick of every 받는 피해 증가 on an enemy (gone when its time is up). */
+function ampTick(e: Enemy) {
+  const a = e.amp!;
+  for (const k of Object.keys(a)) if (--a[k][1] <= 0) delete a[k];
+  if (!Object.keys(a).length) delete e.amp;
+}
+
+/** One hit: counters, 받는 피해 증가 (ampOf), category side effects. */
 // ---------------------------------------------------------------- 무기 각성 (config/weapons.ts, BALANCE.awaken)
 
 const AWK = new Map<string, Awaken>(AWAKEN.map((a) => [a.id, a]));
@@ -2425,11 +2444,7 @@ function awakenFire(s: SimState, u: Unit, def: UnitDef, aw: Pick<Awaken, 'id' | 
   if (!hitSet.length && t.hp > 0) hitSet.push(t);
   const zone = (r?: number) => (r ? enemiesNear(s, area, t.x, t.y, r) : hitSet);
   if (fx.brk)
-    for (const e of zone(fx.brk.r)) {
-      if (e.hp <= 0 || ((e.vulnTicks ?? 0) > 0 && (e.vuln ?? 0) > fx.brk.pct)) continue;
-      e.vuln = fx.brk.pct;
-      e.vulnTicks = Math.max(e.vulnTicks ?? 0, secs(fx.brk.sec));
-    }
+    for (const e of zone(fx.brk.r)) if (e.hp > 0) addAmp(e, u.def, fx.brk.pct, secs(fx.brk.sec));
   if (fx.slow) for (const e of zone(fx.slow.r)) if (e.hp > 0) applyControl(e, fx.slow.pct, secs(fx.slow.sec), ev);
   for (const [e, m] of dmg) hit(s, u, def, base, e, m, false, ev);
   if (fx.burn)
@@ -2465,10 +2480,7 @@ function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: 
   let cm = counterMultiplier(def.category, e.category, e.tier === 'boss');
   if (def.skill === 'lingtong') cm = Math.max(1, cm); // 능통: never at a disadvantage
   let dmg = base * cm * scale;
-  if ((e.armorDownTicks ?? 0) > 0) dmg *= 1 + (e.armorDown ?? 0);
-  if ((e.markTicks ?? 0) > 0) dmg *= 1 + SK.simayi.vuln;
-  if ((e.breakTicks ?? 0) > 0) dmg *= 1 + SK.xuhuang.vuln;
-  if ((e.vulnTicks ?? 0) > 0) dmg *= 1 + (e.vuln ?? 0); // 노숙 / 하비성의 맹세
+  dmg *= 1 + ampOf(e); // 받는 피해 증가
   if (e.tier !== 'normal') dmg *= 1 + huntOf(s, u.team); // 일본
   if (e.kind === 'taowu') dmg *= BALANCE.shanhai.fiend.taowuArmor; // 도올: hard to hurt
   dmg = Math.max(1, Math.round(dmg));
@@ -2478,10 +2490,7 @@ function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: 
   if (s.combo?.zhongchen && comboOnUnit(s, u, 'zhongchen') && comboEffect('zhongchen.act')) e.loyal = true; // 강동의 충신
   ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: dmg, dealt, counter: ci, crit, category: def.category, team: u.team, by: u.def });
   const armor = def.category === 'strategist' ? BALANCE.units.armorDownByTier[def.tier] : 0;
-  if (armor > 0 && armor >= (e.armorDown ?? 0)) {
-    e.armorDown = armor;
-    e.armorDownTicks = BALANCE.units.armorDownTicks;
-  }
+  if (armor > 0) addAmp(e, def.tier < FIRST_GENERAL_TIER ? 's:strategist' : u.def, armor, BALANCE.units.armorDownTicks); // (every 책략병: one source)
   const slow = BALANCE.units.byCategory[def.category].slow ?? 0;
   if (slow > 0 && e.hp > 0) applyControl(e, slow, BALANCE.units.strategistSlowTicks, ev);
   const below = s.combo?.zongqin && comboOnUnit(s, u, 'zongqin') && comboEffect('zongqin.xiahoudun') ? CB.zongqin.xiahoudun.below : SK.xiahoudun.below; // 종친
@@ -2643,10 +2652,7 @@ function castActive(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
       const b = base();
       for (const e of hits) {
         hit(s, u, def, b, e, K.mult, false, ev);
-        if (e.hp > 0 && K.armor >= (e.armorDown ?? 0)) {
-          e.armorDown = K.armor;
-          e.armorDownTicks = secs(K.seconds);
-        }
+        if (e.hp > 0) addAmp(e, u.def, K.armor, secs(K.seconds));
       }
       ev.push({ e: 'skill', unit: u.id, id, x: c.x, y: c.y, r: K.radius, pts: flat(hits) });
       cast = true;
@@ -2661,7 +2667,7 @@ function castActive(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
       const b = base();
       for (const e of line) {
         hit(s, u, def, b, e, K.mult * versus(u, def, e), false, ev);
-        if (e.hp > 0) e.breakTicks = Math.max(e.breakTicks ?? 0, secs(K.breakSeconds));
+        if (e.hp > 0) addAmp(e, u.def, SK.xuhuang.vuln, secs(K.breakSeconds));
       }
       ev.push({ e: 'skill', unit: u.id, id, x: pos.x, y: pos.y, pts: flat(line), r: K.len });
       cast = true;
@@ -2684,7 +2690,7 @@ function castActive(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
       const hits = enemiesNear(s, area, c.x, c.y, K.radius);
       const b = base();
       for (const e of hits) {
-        e.markTicks = Math.max(e.markTicks ?? 0, secs(K.seconds));
+        addAmp(e, u.def, SK.simayi.vuln, secs(K.seconds));
         e.burnTicks = secs(K.seconds);
         e.burnDps = b * K.burnDps;
         e.burnTeam = u.team;
@@ -2703,7 +2709,7 @@ function castActive(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
       const hits = enemiesNear(s, area, c.x, c.y, r);
       for (const e of hits) {
         if (id === 'zhugeliang') applyControl(e, 1, secs(SK.zhugeliang.seconds), ev, 'stun');
-        else e.markTicks = secs(SK.simayi.seconds);
+        else addAmp(e, u.def, SK.simayi.vuln, secs(SK.simayi.seconds));
       }
       ev.push({ e: 'skill', unit: u.id, id, x: c.x, y: c.y, r, pts: flat(hits) });
       cast = true;
@@ -2876,7 +2882,7 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
   // effects on everything this attack hit
   for (const [e] of victims) {
     if (def.skill === 'caoren' && e.hp > 0) applyControl(e, SK.caoren.slow, secs(SK.caoren.seconds), ev);
-    if (def.skill === 'gaoshun' && e.hp > 0) e.breakTicks = Math.max(e.breakTicks ?? 0, secs(SK.gaoshun.breakSeconds));
+    if (def.skill === 'gaoshun' && e.hp > 0) addAmp(e, u.def, SK.xuhuang.vuln, secs(SK.gaoshun.breakSeconds));
     if (def.skill === 'zhoutai') e.guarded = true;
   }
   if (def.skill === 'huaxiong') {
@@ -2937,7 +2943,7 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
       break;
     case 'xuhuang':
       if (rand(s) < procChance(s, SK.xuhuang.chance, u.team) && target.hp > 0) {
-        target.breakTicks = secs(SK.xuhuang.seconds);
+        addAmp(target, u.def, SK.xuhuang.vuln, secs(SK.xuhuang.seconds));
         ev.push({ e: 'skill', unit: u.id, id: 'xuhuang', x: target.x, y: target.y });
       }
       break;
@@ -3058,8 +3064,7 @@ function kitFire(s: SimState, u: Unit, def: UnitDef, k: Kit, t: Enemy, ev: SimEv
       const hits = enemiesNear(s, area, t.x, t.y, C.r);
       for (const e of hits) {
         applyControl(e, 1, secs(C.sec), ev, 'stun');
-        e.vuln = Math.max(e.vuln ?? 0, C.vuln);
-        e.vulnTicks = Math.max(e.vulnTicks ?? 0, secs(C.vsec));
+        addAmp(e, u.def, C.vuln, secs(C.vsec));
       }
       ev.push({ e: 'skill', unit: u.id, id: k.id, x: t.x, y: t.y, r: C.r, pts: hits.flatMap((e) => [e.x, e.y]) });
       return true;
@@ -3190,10 +3195,7 @@ function moveEnemies(s: SimState, ev: SimEvent[]) {
       keep.push(e);
       continue;
     }
-    if (e.armorDownTicks && e.armorDownTicks > 0 && --e.armorDownTicks === 0) e.armorDown = 0;
-    if (e.markTicks) e.markTicks--;
-    if (e.breakTicks) e.breakTicks--;
-    if (e.vulnTicks) e.vulnTicks--;
+    if (e.amp) ampTick(e);
     if (e.kind === 'hundun') ((e.stunTicks = 0), (e.slowTicks = 0), (e.backTicks = 0), (e.mazeTicks = 0)); // 혼돈: nothing holds it
     if (e.stunTicks) {
       e.stunTicks--; // stunned / frozen: does not move

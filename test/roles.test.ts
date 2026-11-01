@@ -35,8 +35,8 @@ describe('category roles', () => {
     const s = scene(soldierKey('strategist', 2));
     const e = enemy(s, 4.0);
     step(s);
-    expect(e.armorDown).toBe(BALANCE.units.armorDownByTier[2]);
-    expect(e.armorDownTicks).toBeGreaterThan(0);
+    expect(e.amp?.['s:strategist']?.[0]).toBe(BALANCE.units.armorDownByTier[2]); // (every 책략병: one source)
+    expect(e.amp?.['s:strategist']?.[1]).toBeGreaterThan(0);
     expect(e.slowTicks).toBeGreaterThan(0);
   });
 

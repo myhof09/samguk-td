@@ -254,7 +254,7 @@ describe('generals: legend', () => {
     const e = foe(s, distsNear(P0.x, P0.y, 0.5, 1.2)[0]);
     hold(e);
     run(s, 1);
-    expect(e.markTicks).toBe(SK.simayi.seconds * TPS);
+    expect(e.amp?.[g('사마의')]).toEqual([SK.simayi.vuln, SK.simayi.seconds * TPS]);
     const s2 = sim();
     put(s2, soldierKey('sword', 2), 0);
     const plain = foe(s2, e.dist);
@@ -264,7 +264,7 @@ describe('generals: legend', () => {
     put(s3, soldierKey('sword', 2), 0);
     const marked = foe(s3, e.dist);
     hold(marked);
-    marked.markTicks = 100;
+    marked.amp = { [g('사마의')]: [SK.simayi.vuln, 100] };
     expect(dmgs(run(s3, 1))[0].amount / base).toBeCloseTo(1 + SK.simayi.vuln, 1);
   });
 
@@ -363,11 +363,11 @@ describe('generals: rare', () => {
     const u = put(s, g('서황'), 0);
     const e = foe(s, distsNear(P0.x, P0.y, 0.4, 1.0)[0]);
     hold(e);
-    for (let i = 0; i < 100 && !e.breakTicks; i++) {
+    for (let i = 0; i < 100 && !e.amp?.[g('서황')]; i++) {
       u.cooldown = 0;
       run(s, 1);
     }
-    expect(e.breakTicks).toBeGreaterThan(0);
+    expect(e.amp?.[g('서황')]?.[0]).toBe(SK.xuhuang.vuln);
   });
 
   it('하후연 신속: much faster attacks', () => {

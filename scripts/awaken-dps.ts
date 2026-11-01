@@ -12,7 +12,7 @@
 //   npx tsx scripts/awaken-dps.ts [--tune target=0.2] [--cells 3]   (writes scripts/awaken-result.json)
 import { writeFileSync } from 'node:fs';
 import { CATEGORIES, GENERALS } from '../config/balance';
-import { applyControl, canStandOn, cellPos, createSim, GEO, getDef, pointAt, step, TPS, unitArea, unitRangeOf, type Enemy, type Unit } from '../src/sim';
+import { addAmp, ampOf, applyControl, canStandOn, cellPos, createSim, GEO, getDef, pointAt, step, TPS, unitArea, unitRangeOf, type Enemy, type Unit } from '../src/sim';
 import { AWAKEN, type Awaken, type Fx } from './awaken-data';
 
 const argv = process.argv.slice(2);
@@ -39,8 +39,7 @@ const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.
 
 function damageMult(e: Enemy): number {
   let m = 1;
-  if ((e.armorDownTicks ?? 0) > 0) m *= 1 + (e.armorDown ?? 0);
-  if ((e.vulnTicks ?? 0) > 0) m *= 1 + (e.vuln ?? 0);
+  m *= 1 + ampOf(e); // 받는 피해 증가 (the sim's own rule)
   return m;
 }
 
@@ -114,7 +113,7 @@ function run(name: string, cell: number, hp: number, aw: Awaken | null, mode: 'b
     if (!hit.size) hit.add(t);
     const zone = (r?: number) => (r ? new Set(near(t, r)) : hit);
     // control first (the break counts for the skill's own hits too), then damage, burn, execute
-    if (fx.brk) for (const e of zone(fx.brk.r)) if (alive(e) && (e.vuln ?? 0) <= fx.brk.pct) ((e.vuln = fx.brk.pct), (e.vulnTicks = Math.round(fx.brk.sec * TPS)));
+    if (fx.brk) for (const e of zone(fx.brk.r)) if (alive(e)) addAmp(e, 'awk', fx.brk.pct, Math.round(fx.brk.sec * TPS));
     if (fx.slow) for (const e of zone(fx.slow.r)) if (alive(e)) applyControl(e, fx.slow.pct, Math.round(fx.slow.sec * TPS), []);
     if (dmgOn) for (const [e, m] of dmg) hurt(e, m * x);
     if (dmgOn && fx.burn) for (const e of hit) if (alive(e)) burns.set(e.id, { left: Math.round(fx.burn.sec * TPS), perTick: (fx.burn.dps * x) / TPS });

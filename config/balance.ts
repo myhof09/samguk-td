@@ -412,6 +412,10 @@ export const BALANCE = {
   // 2-player games only (the 4-player map keeps team.startCoins and the plain enemy HP / speed): start gold, enemy HP x
   // the last hpSteps entry reached (bosses excluded; on top of every other HP factor, 몽고군 included) and enemy speed
   // x speedMult from round speedFrom (bosses included; on top of speedByRound / 몽고군)
+  // 받는 피해 증가 (2026-11-01): one general's own effects never stack (its strongest only); different generals' do,
+  // the strongest x1, the next x falloff, the next x falloff^2 ... (0.5: 100% / 50% / 25% / ...), added
+  amp: { falloff: 0.5 },
+
   duo: {
     // 2026-11-01: the start gold comes in parts, at the start of rounds 1, 2, ... (index 0 = round 1: given as the game
     // starts, so prep has it): every mode but the 4-player map (1인, 2인 협동, 2인 경쟁), each player their own

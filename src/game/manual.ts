@@ -76,7 +76,8 @@ function pages(): { title: string; html: string }[] {
       html: `<div class="mrow">${CATEGORIES.map((c) => img(soldier(c, 0), CATEGORY_KO[c])).join('')}</div>
         <p class="mcycle">${cycle}</p>
         <p>화살표 방향으로 강합니다. 바로 다음 병과에게 <b>${signed(counterMultiplier('sword', 'spear'))}</b>, 두 칸 다음에게 ${signed(counterMultiplier('sword', 'cavalry'))}, 반대로는 ${signed(counterMultiplier('sword', 'bow'))} / ${signed(counterMultiplier('sword', 'strategist'))}.</p>
-        <p>병과마다 특징도 다릅니다: ${CATEGORIES.map((c) => `${CATEGORY_KO[c]}(${SOLDIERS[c][0]})`).join(' · ')}. 다음 웨이브의 병과는 한 라운드 전에 알려 줍니다.</p>`,
+        <p>병과마다 특징도 다릅니다: ${CATEGORIES.map((c) => `${CATEGORY_KO[c]}(${SOLDIERS[c][0]})`).join(' · ')}. 다음 웨이브의 병과는 한 라운드 전에 알려 줍니다.</p>
+        <p><b>받는 피해 증가</b> (적 머리 위 보라색 표식): <b>같은 장수</b>의 효과는 겹치지 않고 가장 센 것 하나만 적용됩니다 (그 장수의 스킬 · 각성 스킬 · 조합 효과도 하나로 칩니다. 책략병은 모두 합쳐 하나). <b>다른 장수</b>끼리는 겹치며, 센 순서대로 첫째는 100%, 둘째는 ${Math.round(B.amp.falloff * 100)}%, 셋째는 ${Math.round(B.amp.falloff * B.amp.falloff * 100)}%만 더해집니다 (그다음도 절반씩). 효과마다 남은 시간은 따로 흐릅니다.</p>`,
     },
     {
       title: '보스',

@@ -145,7 +145,8 @@ describe('조합', () => {
     e.slowTicks = 1e6;
     e.slow = 1;
     run(s, CB.xiapi.every * 20 + 1);
-    expect(e.vuln).toBe(CB.xiapi.vuln);
-    expect(e.vulnTicks ?? 0).toBeGreaterThan(50);
+    const amp = Object.values(e.amp ?? {});
+    expect(amp.map((x) => x[0])).toEqual([CB.xiapi.vuln]); // (from 여포: one source)
+    expect(amp[0][1]).toBeGreaterThan(50);
   });
 });
