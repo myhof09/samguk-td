@@ -2,6 +2,7 @@
 // own signature effect, line / road skills as a chain of bursts, plus ambient effects (fires, auras).
 
 import type { Category } from '../../config/balance';
+import { KIT, type Kit } from '../../config/kits';
 import type { SimEvent, SimState, UnitDef } from '../sim';
 import { prefs } from './prefs';
 import type { Vfx } from './vfx';
@@ -15,6 +16,31 @@ export const FX_COLOR: Record<string, number> = {
   zhouyu: 0xff7a1a,
   zhugeliang: 0x3cd2ff,
   yisunsin: 0xc8a070, // dirt / gunpowder
+  yiseonggye: 0xf4f1e6,
+  gwonyul: 0xd9503a,
+  gwakjaeu: 0xe8352e,
+  gimsimin: 0xb08a50,
+  yieokgi: 0x4aa0d8,
+  byeonijung: 0xff8a2a,
+  gimdeokryeong: 0x9a9aa6,
+  jeongun: 0xd04a4a,
+  samyeong: 0xe0c060,
+  jeonggiryong: 0xe0b070,
+  ryuseongnyong: 0x6a8ed8,
+  ijangson: 0xff6a20,
+  nobunaga: 0xe8e8f0,
+  kenshin: 0x9ad0ff,
+  shingen: 0xe05a30,
+  tadakatsu: 0xdfe6ee,
+  yukimura: 0xd0352f,
+  motonari: 0x8ad07a,
+  ieyasu: 0xe8c040,
+  hanzo: 0x7a6aa8,
+  masakage: 0xc8302a,
+  naomasa: 0xa82828,
+  magoichi: 0x4a4a52,
+  katsuie: 0xb87a40,
+  kansuke: 0x7ad060,
   liubei: 0xffa8cc,
   zhangliao: 0x3d7dff,
   zhangfei: 0x9a5cff,
@@ -261,7 +287,7 @@ export class SkillFx {
     const pts: { x: number; y: number }[] = [];
     for (let i = 0; i + 1 < (e.pts?.length ?? 0); i += 2) pts.push({ x: P(e.pts![i]), y: Q(e.pts![i + 1]) });
     const r = (e.r ?? 1) * (P(1) - P(0)); // tiles -> px
-    const c = FX_COLOR[e.id.replace('_charge', '')] ?? 0xffffff;
+    const c = FX_COLOR[e.id.replace(/_(charge|hit|boom|\d)$/, '')] ?? 0xffffff;
     switch (e.id) {
       case 'caocao':
         v.fx('caocao', x, y - 18, { dur: 800, s0: 0.25, s1: 0.5, vy: -14, a0: 1, a1: 0 });
@@ -421,7 +447,82 @@ export class SkillFx {
         pts.forEach((p, i) => v.fx('gongsunzan', p.x, p.y, { dur: 420, delay: i * 80, s0: 0.45, s1: 0.5, vx: 60, a0: 0.9 }));
         v.chain(pts, c, 'burst', 80, 0.9);
         break;
+      default:
+        this.kitSkill(e, x, y, pts, r, c);
     }
+  }
+
+  /** 조선 / 일본 skills (config/kits.ts): the effect from what the skill is, with the shared atlas frames and code particles. */
+  private kitSkill(e: Ev<'skill'>, x: number, y: number, pts: { x: number; y: number }[], r: number, c: number) {
+    const v = this.v;
+    const low = prefs.reduceFx;
+    const m = /^(\w+?)(?:_(hit|boom|\d))?$/.exec(e.id);
+    const k: Kit | undefined = m ? KIT.get(m[1]) : undefined;
+    if (!k) return;
+    const ring = (rx: number, ry: number, rad: number, a = 0.8, dur = 420) => v.fx('ring', rx, ry, { dur, s0: 0.2, s1: Math.max(0.4, (rad * 2) / 96), tint: c, a0: a });
+    const origin = this.view.unit(e.unit);
+    switch (k.kind) {
+      case 'cloud':
+        // 안개 독운: the first puff; the cloud itself is drawn by ambient() while the zone lasts
+        for (let i = 0; i < (low ? 2 : 5); i++) v.fx('smoke', x + Math.cos(i * 1.3) * r * 0.5, y + Math.sin(i * 1.3) * r * 0.4, { dur: 800, delay: i * 60, s0: 0.4, s1: 0.9, a0: 0.7, tint: c, normal: true });
+        ring(x, y, r, 0.6, 500);
+        return;
+      case 'rain':
+        if (e.id.endsWith('_hit')) {
+          // 화차 화살비: a few fire arrows fall on the marked circle, one barrage
+          for (let i = 0; i < (low ? 2 : 4); i++) {
+            const ax = x + Math.cos(i * 2.1 + x) * r * 0.55;
+            const ay = y + Math.sin(i * 2.1 + y) * r * 0.4;
+            v.arrow('proj_arrow', ax - 14, ay - 60, ax, ay, 150 / this.timeScale, 6, c, 0.8, () => v.tap(ax, ay, c, 1.2));
+          }
+          v.fx('fire', x, y, { dur: 300, s0: 0.35, s1: 0.55, a0: 0.8, vy: -10 });
+        } else ring(x, y, r, 0.9, 900); // the mark
+        return;
+      case 'mine':
+        if (e.id.endsWith('_boom')) {
+          v.fx('burst', x, y, { dur: 280, s0: 0.35, s1: 0.8, tint: 0xff9a40 });
+          ring(x, y, r, 0.9, 360);
+          v.fx('fire', x, y - 4, { dur: 420, s0: 0.5, s1: 0.8, vy: -14 });
+          v.sparks(x, y, 0x3a3a40, low ? 6 : 12, 140, 460, 2, 240); // iron shards
+          v.shake(140, 0.004);
+        } else {
+          v.fx('flash', x, y, { dur: 160, s0: 0.3, tint: c });
+          ring(x, y, 0.5, 0.6, 300);
+        }
+        return;
+      case 'smoke':
+      case 'decoy':
+        for (let i = 0; i < (low ? 2 : 4); i++) v.fx('smoke', x + (i - 1.5) * 8, y - 2, { dur: 600, delay: i * 40, s0: 0.3, s1: 0.8, a0: 0.8, tint: k.kind === 'smoke' ? 0xcfcfd8 : c, normal: true });
+        ring(x, y, r, 0.7, 400);
+        for (const p of pts) v.sparks(p.x, p.y, c, 3, 70);
+        return;
+      case 'bolts':
+        // 낙뢰 / 삼시: a white bolt falls on every struck enemy, the jumps joined by sparks
+        pts.forEach((p, i) => {
+          v.fx('flash', p.x, p.y - 8, { dur: 120, delay: i * 50, s0: 0.5, tint: 0xffffff });
+          v.fx('streak', p.x, p.y - 26, { dur: 160, delay: i * 50, rot: Math.PI / 2, s0: 0.6, s1: 0.9, tint: c });
+        });
+        v.chain(pts, c, 'spark', 40, 0.7);
+        v.shake(80, 0.002);
+        return;
+    }
+    // fx / volley / cycle: by the pieces of the effect
+    const fx = k.kind === 'cycle' ? k.cycle![Number(m![2])] ?? {} : (k.fx ?? {});
+    if (fx.line) {
+      const from = origin ? { x: origin.x, y: origin.y - 10 } : undefined;
+      const chain = from ? [from, ...pts] : pts;
+      v.chain(chain, c, k.skill.includes('총') || k.skill.includes('포') || k.id === 'gimsimin' ? 'burst' : 'streak', 40, 0.7);
+      for (const p of pts) v.sparks(p.x, p.y, c, 3, 80);
+    }
+    if (fx.area) {
+      v.fx('burst', x, y, { dur: 240, s0: 0.25, s1: 0.5 + fx.area.r * 0.2, tint: c });
+      ring(x, y, fx.area.r * (this.view.px(1) - this.view.px(0)), 0.8, 360);
+    }
+    if (fx.chain) v.chain([{ x, y }, ...pts], c, 'spark', 60, 0.7);
+    if (fx.multi && !fx.line && !fx.area) pts.forEach((p, i) => v.fx('slash', p.x, p.y, { dur: 150, delay: i * 70, s0: 0.4, s1: 0.55, tint: c }));
+    if (fx.burn) v.fx('fire', x, y, { dur: 380, s0: 0.4, s1: 0.6, vy: -12, a0: 0.8 });
+    if (fx.aura || (fx.slow && fx.slow.r) || (fx.brk && fx.brk.r)) ring(x, y, (fx.aura ? 2.5 : (fx.slow?.r ?? fx.brk?.r ?? 1.5)) * (this.view.px(1) - this.view.px(0)), 0.6, 600);
+    if (fx.knock) v.shake(70, 0.002);
   }
 
   private bonus(e: Ev<'bonus'>) {
@@ -463,6 +564,17 @@ export class SkillFx {
           break;
       }
     }
+    // 조선 / 일본: the lingering ones (독 안개, the marked rain, a planted mine)
+    (s.zones ?? []).forEach((z, i) => {
+      const k = KIT.get(z.id);
+      const c = FX_COLOR[z.id] ?? 0xffffff;
+      const R = z.r * (this.view.px(1) - this.view.px(0));
+      const x = this.view.px(z.x);
+      const y = this.view.py(z.y);
+      if (z.k === 'cloud' && every('zc' + i + ':' + z.x, 350)) v.fx('smoke', x + (Math.random() - 0.5) * R, y + (Math.random() - 0.5) * R * 0.6, { dur: 900, s0: 0.4, s1: 0.8, a0: 0.55, tint: c, normal: true });
+      else if (z.k === 'rain' && z.at !== undefined && s.tick < z.at && every('zr' + i + ':' + z.x, 300)) v.fx('ring', x, y, { dur: 300, s0: 0.2, s1: Math.max(0.4, (R * 2) / 96), tint: c, a0: 0.5 });
+      else if (z.k === 'mine' && every('zm' + i + ':' + z.x, 500)) v.fx('flash', x, y, { dur: 200, s0: 0.2, tint: k ? 0xffa040 : c, a0: 0.7 });
+    });
     s.fires.forEach((f, i) => {
       if (!every('fire' + i + ':' + f.x + ',' + f.y, 150)) return;
       const R = f.r * (this.view.px(1) - this.view.px(0));

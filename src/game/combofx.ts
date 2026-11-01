@@ -33,6 +33,14 @@ export const COMBO_EFFECT: Record<string, string> = (() => {
     haojie: `${c.haojie.every}초마다 유령 기병이 길을 휩쓸기`,
     xiapi: `${c.xiapi.every}초마다 여포 사거리 안의 적이 받는 피해 +${pct(c.xiapi.vuln)}% ${c.xiapi.seconds}초`,
     hebei: `${c.hebei.every}초마다 가장 밀집한 무리에 백마 화살 일제 사격`,
+    imjin: `${c.imjin.every}초마다 셋이 함께 포격, 길을 따라 대포알 세례`,
+    haengju: `권율 ${c.haengju.gwonyul.every}초마다 돌 일제 · 변이중 ${c.haengju.byeonijung.every}초마다 화차 일제사 · 이장손 ${c.haengju.ijangson.every}초마다 진천뢰 폭발 · 김시민 ${c.haengju.gimsimin.every}초마다 현자총통, 모두 가장 밀집한 무리에`,
+    uibyeong: `${c.uibyeong.every}초마다 의병 매복: 가장 밀집한 무리가 ${c.uibyeong.seconds}초 동안 −${pct(c.uibyeong.slow)}% 느려지고 받는 피해 +${pct(c.uibyeong.vuln)}%`,
+    samdo: `${c.samdo.every}초마다 판옥선 함대가 길을 따라 포격`,
+    kawanakajima: `${c.kawanakajima.every}초마다 구역의 체력 높은 적 ${c.kawanakajima.n}명을 셋이 함께 내려침`,
+    tokugawa: `이에야스 ${c.tokugawa.ieyasu.every}초마다 가장 강한 적 ${c.tokugawa.ieyasu.n}명 표식(받는 피해 +${pct(c.tokugawa.ieyasu.vuln)}%) · 다다카쓰 ${c.tokugawa.tadakatsu.every}초마다 · 나오마사 ${c.tokugawa.naomasa.every}초마다 밀집한 무리에 일격 · 한조 ${c.tokugawa.hanzo.every}초마다 연막 기절 (보스 ${c.tokugawa.hanzo.bossSeconds}초)`,
+    nagashino: `${c.nagashino.every}초마다 길을 따라 철포 ${c.nagashino.bolts}발`,
+    sengoku: `${c.sengoku.every}초마다 셋이 함께 창 돌격, 길을 따라 일섬`,
     xiliang: `${c.xiliang.every}초마다 모래 폭풍: 셋의 사거리 안 적 이동 속도 −${pct(c.xiliang.slow)}% ${c.xiliang.seconds}초 (보스 제외) + 약한 피해`,
   };
 })();

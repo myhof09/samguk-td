@@ -4,7 +4,7 @@
 //   tab 장수: a filterable grid (kingdom, tier, category, name) -> a general's page (art, portrait, skill, base numbers,
 //            counters, its events / 조합)
 //   tab 조합 이벤트: each event with its art, members (-> their page), effect and rule
-//   tab 진영 시너지: per kingdom the N-general synergy, the 13-general 진영 통일 and its 13 members
+//   tab 진영 시너지: per kingdom the N-general synergy, the 12-of-13 진영 통일 and its 13 members
 // "써 봄" marks: the generals of my own profile when it was loaded this visit (기록지), else none.
 
 import { BALANCE, CATEGORIES, GENERALS, type Category } from '../../config/balance';
@@ -35,7 +35,7 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
 const TIERS: [string, string][] = [['rare', '희귀'], ['legend', '전설'], ['ancient', '고대']];
 const ALL: UnitDef[] = TIERS.flatMap(([t]) => GENERALS[t as 'rare' | 'legend' | 'ancient'].map((g) => getDef(`g:${g.name}`)));
 const byId = new Map(ALL.map((d) => [d.skill!, d]));
-const KINGDOMS = ['위', '촉', '오', '군웅', '조선'];
+const KINGDOMS = ['위', '촉', '오', '군웅', '조선', '일본'];
 const nameOf = (id: string) => byId.get(id)?.name ?? id;
 
 /** Every general event and 조합: its art, members, effect (one line, or per member) and title. */
@@ -149,7 +149,7 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn'; general?: string
     const btn = (key: 'k' | 't' | 'c', v: string, label: string) => `<button class="wbtn cxf ${filter[key] === v ? 'on' : ''}" data-f="${key}" data-v="${v}">${label}</button>`;
     body.innerHTML = `
       <div class="cxfilters">
-        <div class="cxrow">${btn('k', '', '전체')}${KINGDOMS.map((k) => btn('k', k, k === '조선' ? '조선' : flagHtml(k, 's') + k)).join('')}</div>
+        <div class="cxrow">${btn('k', '', '전체')}${KINGDOMS.map((k) => btn('k', k, flagHtml(k, 's') + k)).join('')}</div>
         <div class="cxrow">${btn('t', '', '전체')}${TIERS.map(([, ko], i) => btn('t', String(i + 3), `${stars(i + 3)} ${ko}`)).join('')}</div>
         <div class="cxrow">${btn('c', '', '전체')}${CATEGORIES.map((c) => btn('c', c, catChip(c))).join('')}</div>
         <input class="cxsearch" placeholder="이름으로 찾기" value="${esc(filter.q)}" maxlength="8">
@@ -251,10 +251,10 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn'; general?: string
     setTab('syn');
     const S = BALANCE.synergy;
     const R = BALANCE.realm;
-    const WHAT: Record<string, string> = { atk: '공격력', speed: '공격 속도', skill: '스킬 쿨다운·발동률', crit: '치명타 확률' };
+    const WHAT: Record<string, string> = { atk: '공격력', speed: '공격 속도', skill: '스킬 쿨다운·발동률', crit: '치명타 확률', range: '사거리', hunt: '희귀 이상 적에게 주는 피해' };
     const any = ALL.filter((d) => d.faction && S.anyKingdom.includes(d.faction));
     body.innerHTML = `
-      <p class="small cxrule"><b>진영 시너지</b>: 한 플레이어 필드에 같은 진영 장수가 <b>${S.from}명 이상</b>이면 N명 × ${pct(S.perGeneral)}가 <b>맵의 모든 유닛</b>에 적용돼요 (${any.map((d) => esc(d.name)).join('·')}은 모든 진영에 +1명). <b>진영 통일</b>: 한 진영 장수 <b>13명 전원</b>이 팀 필드를 합쳐 동시에 있으면 켜져요. <b>2인 경쟁</b>: 둘 다 자기 필드만 세고 자기 유닛에만 적용돼요.</p>
+      <p class="small cxrule"><b>진영 시너지</b>: 한 플레이어 필드에 같은 진영 장수가 <b>${S.from}명 이상</b>이면 N명 × ${pct(S.perGeneral)}가 <b>맵의 모든 유닛</b>에 적용돼요${any.length ? ` (${any.map((d) => esc(d.name)).join('·')}은 모든 진영에 +1명)` : ''}. <b>진영 통일</b>: 한 진영 장수 13명 중 <b>${R.need}명 이상</b>이 팀 필드를 합쳐 동시에 있으면 켜져요. <b>2인 경쟁</b>: 둘 다 자기 필드만 세고 자기 유닛에만 적용돼요.</p>
       <div class="cxkingdoms">${R.kingdoms
         .map((k) => {
           const members = ALL.filter((d) => d.faction === k);
@@ -262,7 +262,7 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn'; general?: string
           return `<div class="cxkingdom" style="--kc:${kingdomColor(k)}">
             <div class="cxkhead">${flagHtml(k, 'l')}<b>${esc(k)}</b></div>
             <p><b>${esc(k)} 시너지</b>: ${S.from}명부터 · N명 → ${eff} +N% (예: ${S.from}명 +${Math.round(S.from * S.perGeneral * 100)}%, 9명 +${Math.round(9 * S.perGeneral * 100)}%)${S.effect[k] === 'crit' ? ` · 치명타 피해 ${S.critMult}배` : ''}</p>
-            <p><b>${esc(R.names[k])}</b> (13명 전원): ${esc(REALM_EFFECT[k])}</p>
+            <p><b>${esc(R.names[k])}</b> (13명 중 ${R.need}명): ${esc(REALM_EFFECT[k])}</p>
             <div class="cxmembers">${members.map((d) => `<button class="cxmember" data-gen="${d.skill}" title="${esc(d.name)}">${face(d)}<span>${esc(d.name)}</span></button>`).join('')}</div>
           </div>`;
         })

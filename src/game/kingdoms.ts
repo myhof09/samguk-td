@@ -18,6 +18,8 @@ export const KINGDOM: Record<string, KingdomLook> = {
   촉: { ko: '촉', han: String.fromCodePoint(0x8700), color: '#4b7552', edge: '#2c4631' }, // 蜀 green
   오: { ko: '오', han: String.fromCodePoint(0x5433), color: '#8e3a2f', edge: '#55211b' }, // 吳 red (U+5433, not 吴 U+5434)
   군웅: { ko: '군', han: String.fromCodePoint(0x7fa4, 0x96c4), color: '#77746c', edge: '#47453f' }, // 群雄 grey
+  조선: { ko: '조', han: String.fromCodePoint(0x671d, 0x9bae), color: '#1f8f9f', edge: '#0f525c' }, // 朝鮮 teal (2026-11-01: a kingdom of its own)
+  일본: { ko: '일', han: String.fromCodePoint(0x65e5, 0x672c), color: '#9b3b4e', edge: '#5c1f2b' }, // 日本 crimson
 };
 
 /** A kingdom's color (조선 and unknown: LOOK.generalFaction as before). */

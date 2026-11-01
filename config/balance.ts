@@ -17,7 +17,7 @@ export interface GeneralDef {
   name: string;
   short: string; // 1-2 letter label
   category: Category;
-  faction?: string; // 위 / 촉 / 오 / 군웅 (BALANCE.synergy), or 조선 (이순신); badge color LOOK.generalFaction
+  faction?: string; // 위 / 촉 / 오 / 군웅 / 조선 / 일본 (BALANCE.synergy); badge color LOOK.generalFaction
 }
 
 export const BALANCE = {
@@ -185,19 +185,21 @@ export const BALANCE = {
     atk: { rare: 0.3, legend: 0.25, ancient: 0.25 },
     supportStrategist: 3,
     support: { caoren: 1, xuhuang: 4, gaoshun: 1.5, jiangwei: 3, zhangliao: 1.5 },
-    chance: { '하후돈': 0.001033, '허저': 0.002033, '위연': 0.003267, '감녕': 0.002667, '전위': 0.001633, '장합': 0.0048, '서황': 0.000633, '하후연': 0.001567, '황충': 0.001033, '태사자': 0.0013, '안량': 0.001833, '공손찬': 0.0015, '손견': 0.001033, '여몽': 0.000367, '노숙': 0.0005, '곽가': 0.000533, '방덕': 0.0049, '조인': 0.001167, '순욱': 0.000367, '방통': 0.000633, '마대': 0.001733, '엄안': 0.002, '법정': 0.0005, '주태': 0.004233, '황개': 0.0012, '능통': 0.001633, '손상향': 0.000967, '화웅': 0.002167, '고순': 0.000833, '장수': 0.001467, '문추': 0.0024, '마등': 0.002267, '장임': 0.001633, '황조': 0.001167, '진궁': 0.001033, '유비': 0.000633, '장료': 0.0004, '장비': 0.000733, '손책': 0.0007, '조운': 0.001, '마초': 0.001233, '사마의': 0.0003, '육손': 0.000333, '강유': 0.0002, '손권': 0.000733, '가후': 0.000267, '조조': 0.000367, '관우': 0.000167, '여포': 0.000167, '항우': 0.0001, '주유': 0.000233, '제갈량': 0.000167, '이순신': 0.0002 } as Record<string, number>,
+    chance: { '하후돈': 0.001033, '허저': 0.002033, '위연': 0.003267, '감녕': 0.002667, '전위': 0.001633, '장합': 0.0048, '서황': 0.000633, '하후연': 0.001567, '황충': 0.001033, '태사자': 0.0013, '안량': 0.001833, '공손찬': 0.0015, '손견': 0.001033, '여몽': 0.000367, '노숙': 0.0005, '곽가': 0.000533, '방덕': 0.0049, '조인': 0.001167, '순욱': 0.000367, '방통': 0.000633, '마대': 0.001733, '엄안': 0.002, '법정': 0.0005, '주태': 0.004233, '황개': 0.0012, '능통': 0.001633, '손상향': 0.000967, '화웅': 0.002167, '고순': 0.000833, '장수': 0.001467, '문추': 0.0024, '마등': 0.002267, '장임': 0.001633, '황조': 0.001167, '진궁': 0.001033, '유비': 0.000633, '장료': 0.0004, '장비': 0.000733, '손책': 0.0007, '조운': 0.001, '마초': 0.001233, '사마의': 0.0003, '육손': 0.000333, '강유': 0.0002, '손권': 0.000733, '가후': 0.000267, '조조': 0.000367, '관우': 0.000167, '여포': 0.000167, '항우': 0.0001, '주유': 0.000233, '제갈량': 0.000167, '이순신': 0.0002, '오다 노부나가': 0.0002, '우에스기 겐신': 0.000367, '이성계': 0.0007, '권율': 0.000633, '곽재우': 0.00028, '다케다 신겐': 0.0011, '혼다 다다카쓰': 0.0005, '사나다 유키무라': 0.0005, '모리 모토나리': 0.0003, '도쿠가와 이에야스': 0.0003, '김시민': 0.0013, '이억기': 0.0013, '변이중': 0.0013, '김덕령': 0.0015, '정운': 0.0015, '사명대사': 0.0015, '정기룡': 0.0018, '류성룡': 0.0005, '이장손': 0.0005, '핫토리 한조': 0.0015, '야마가타 마사카게': 0.0018, '이이 나오마사': 0.0018, '사이카 마고이치': 0.0013, '시바타 가쓰이에': 0.0015, '야마모토 간스케': 0.0005 } as Record<string, number>,
   },
 
   // 진영 시너지: N generals of one kingdom on a player's field (N >= from, units not names) -> EVERY unit on the map
   // (both players, soldiers too) gets the kingdom's bonus, N x perGeneral (5 -> 5%, 9 -> 9%); two players' bonuses of
   // one kingdom add up. All four are worth about +N% damage:
   //   촉 공격력 +N% · 위 공격 속도 +N% · 오 스킬 쿨다운 N% 빠름 + 확률 스킬 발동률 x(1+N%) · 군웅 N% 확률로 치명타 x2
+  //   조선 사거리 +N% · 일본 희귀 이상 적에게 주는 피해 +N%
   synergy: {
     from: 3,
     perGeneral: 0.01,
-    kingdoms: ['위', '촉', '오', '군웅'],
-    anyKingdom: ['조선'], // 이순신: counts +1 in every kingdom's count
-    effect: { 촉: 'atk', 위: 'speed', 오: 'skill', 군웅: 'crit' } as Record<string, 'atk' | 'speed' | 'skill' | 'crit'>,
+    kingdoms: ['위', '촉', '오', '군웅', '조선', '일본'],
+    anyKingdom: [] as string[], // (이순신 was +1 in every kingdom until 2026-11-01: now 조선 only)
+    // 조선 사거리 +N% · 일본 정예 이상 적에게 피해 +N% (rare / elite / legend / boss enemies)
+    effect: { 촉: 'atk', 위: 'speed', 오: 'skill', 군웅: 'crit', 조선: 'range', 일본: 'hunt' } as Record<string, 'atk' | 'speed' | 'skill' | 'crit' | 'range' | 'hunt'>,
     critMult: 2,
   },
 
@@ -423,12 +425,16 @@ export const BALANCE = {
     takePerRound: 10,
   },
 
-  // 진영 통일 (2-player and 4-player): all 13 generals of one kingdom on the fields of the whole team at once (every
+  // 진영 통일 (2-player and 4-player): 12 of the 13 generals of one kingdom (realm.need) on the fields of the whole team at once (every
   // player's field, 4-player shared-road units too; 이순신 does not count) -> every unit of every player, soldiers too,
   // while it lasts. Stacks with the 진영 시너지 and the other events.
   realm: {
-    kingdoms: ['위', '촉', '오', '군웅'] as const,
-    names: { 위: '천하통일의 패업', 촉: '한실 부흥', 오: '적벽대화', 군웅: '군웅할거' } as Record<string, string>,
+    // 2026-11-01: 6 kingdoms; a kingdom is united with `need` of its 13 generals (was all 13, with four kingdoms)
+    kingdoms: ['위', '촉', '오', '군웅', '조선', '일본'] as const,
+    need: 12,
+    names: { 위: '천하통일의 패업', 촉: '한실 부흥', 오: '적벽대화', 군웅: '군웅할거', 조선: '임진대첩', 일본: '천하포무' } as Record<string, string>,
+    range: 0.2, // 조선: attack range
+    hunt: 0.25, // 일본: damage to rare / elite / legend / boss enemies
     speed: 0.2, // 위: attack speed (exact: whole-tick cooldown, the rounding made up for in the hit)
     atk: 0.2, // 촉: attack damage
     crit: 0.2, // 군웅: critical-hit chance (synergy.critMult damage), added to the others
@@ -468,6 +474,27 @@ export const BALANCE = {
     xiapi: { name: '하비성의 맹세', han: '下邳之盟', kingdom: '군웅', members: ['lubu', 'gaoshun', 'chengong'], every: 15, vuln: 0.25, seconds: 3 },
     hebei: { name: '하북 제패', han: '河北制霸', kingdom: '군웅', members: ['yanliang', 'wenchou', 'gongsunzan'], every: 12, mult: 1.4, radius: 1.2 },
     xiliang: { name: '서량의 바람', han: '西涼之風', kingdom: '군웅', members: ['jiaxu', 'zhangxiu', 'mateng'], every: 15, slow: 0.3, seconds: 3, mult: 0.4 },
+    // ---- 2026-11-01: 조선 and 일본 (an event-sized trio + three 조합 each; the 4-member ones: each member the same kind of burst)
+    imjin: { name: '임진 3대첩', han: '壬辰三大捷', kingdom: '조선', members: ['yisunsin', 'gwonyul', 'gimsimin'], every: 16, mult: 0.3, len: 3, width: 0.7 },
+    haengju: {
+      name: '행주의 화약', han: '幸州火藥', kingdom: '조선', members: ['gwonyul', 'byeonijung', 'ijangson', 'gimsimin'],
+      gwonyul: { every: 12, mult: 0.8, radius: 1.0 }, // 돌 던지기: a rock volley on the densest group
+      byeonijung: { every: 14, mult: 0.7, radius: 1.1 }, // 화차 일제사
+      ijangson: { every: 10, mult: 1.0, radius: 0.9 }, // 진천뢰 폭발
+      gimsimin: { every: 16, mult: 0.9, radius: 1.2 }, // 현자총통
+    },
+    uibyeong: { name: '홍의장군과 의병', han: '紅衣將軍義兵', kingdom: '조선', members: ['gwakjaeu', 'gimdeokryeong', 'samyeong'], every: 15, vuln: 0.2, slow: 0.35, seconds: 3, radius: 1.3 },
+    samdo: { name: '삼도 수군', han: '三道水軍', kingdom: '조선', members: ['yisunsin', 'yieokgi', 'jeongun'], every: 15, mult: 0.25, len: 4, width: 0.8 },
+    kawanakajima: { name: '가와나카지마', han: '川中島', kingdom: '일본', members: ['shingen', 'kenshin', 'kansuke'], every: 15, n: 3, mult: 0.7 },
+    tokugawa: {
+      name: '도쿠가와 가신단', han: '德川家臣', kingdom: '일본', members: ['ieyasu', 'tadakatsu', 'naomasa', 'hanzo'],
+      ieyasu: { every: 14, vuln: 0.15, seconds: 4, n: 3 }, // 인내: the 3 strongest enemies take more damage
+      tadakatsu: { every: 10, mult: 1.1, radius: 0.9 },
+      naomasa: { every: 12, mult: 0.9, radius: 1.0 },
+      hanzo: { every: 13, radius: 1.0, seconds: 0.8, bossSeconds: 0.25 }, // 닌자 연막: a stun
+    },
+    nagashino: { name: '나가시노', han: '長篠', kingdom: '일본', members: ['nobunaga', 'ieyasu', 'masakage'], every: 12, bolts: 9, mult: 0.55 },
+    sengoku: { name: '전국의 창', han: '戰國之槍', kingdom: '일본', members: ['tadakatsu', 'yukimura', 'katsuie'], every: 12, mult: 0.3, len: 3.5, width: 0.7 },
   },
 
   factions: ['황건적', '동탁군', '원소군', '남만', '오환', '몽고군', '병마용', '제천대성'] as const,
@@ -499,6 +526,8 @@ export const GENERALS: Record<'rare' | 'legend' | 'ancient', GeneralDef[]> = {
     { id: 'zhouyu', name: '주유', short: '주유', category: 'bow', faction: '오' },
     { id: 'zhugeliang', name: '제갈량', short: '제갈', category: 'strategist', faction: '촉' },
     { id: 'yisunsin', name: '이순신', short: '순신', category: 'bow', faction: '조선' },
+    { id: 'nobunaga', name: '오다 노부나가', short: '노부', category: 'bow', faction: '일본' },
+    { id: 'kenshin', name: '우에스기 겐신', short: '겐신', category: 'sword', faction: '일본' },
   ],
   legend: [
     { id: 'liubei', name: '유비', short: '유비', category: 'sword', faction: '촉' },
@@ -512,6 +541,14 @@ export const GENERALS: Record<'rare' | 'legend' | 'ancient', GeneralDef[]> = {
     { id: 'jiangwei', name: '강유', short: '강유', category: 'spear', faction: '촉' },
     { id: 'sunquan', name: '손권', short: '손권', category: 'bow', faction: '오' },
     { id: 'jiaxu', name: '가후', short: '가후', category: 'strategist', faction: '군웅' },
+    { id: 'yiseonggye', name: '이성계', short: '성계', category: 'bow', faction: '조선' },
+    { id: 'gwonyul', name: '권율', short: '권율', category: 'sword', faction: '조선' },
+    { id: 'gwakjaeu', name: '곽재우', short: '재우', category: 'strategist', faction: '조선' },
+    { id: 'shingen', name: '다케다 신겐', short: '신겐', category: 'cavalry', faction: '일본' },
+    { id: 'tadakatsu', name: '혼다 다다카쓰', short: '다다', category: 'spear', faction: '일본' },
+    { id: 'yukimura', name: '사나다 유키무라', short: '유키', category: 'spear', faction: '일본' },
+    { id: 'motonari', name: '모리 모토나리', short: '모토', category: 'strategist', faction: '일본' },
+    { id: 'ieyasu', name: '도쿠가와 이에야스', short: '이에', category: 'strategist', faction: '일본' },
   ],
   rare: [
     { id: 'xiahoudun', name: '하후돈', short: '돈', category: 'sword', faction: '위' },
@@ -549,6 +586,21 @@ export const GENERALS: Record<'rare' | 'legend' | 'ancient', GeneralDef[]> = {
     { id: 'zhangren', name: '장임', short: '임', category: 'bow', faction: '군웅' },
     { id: 'huangzu', name: '황조', short: '조', category: 'bow', faction: '군웅' },
     { id: 'chengong', name: '진궁', short: '진', category: 'strategist', faction: '군웅' },
+    { id: 'gimsimin', name: '김시민', short: '시민', category: 'bow', faction: '조선' },
+    { id: 'yieokgi', name: '이억기', short: '억기', category: 'bow', faction: '조선' },
+    { id: 'byeonijung', name: '변이중', short: '이중', category: 'bow', faction: '조선' },
+    { id: 'gimdeokryeong', name: '김덕령', short: '덕령', category: 'sword', faction: '조선' },
+    { id: 'jeongun', name: '정운', short: '정운', category: 'sword', faction: '조선' },
+    { id: 'samyeong', name: '사명대사', short: '사명', category: 'spear', faction: '조선' },
+    { id: 'jeonggiryong', name: '정기룡', short: '기룡', category: 'cavalry', faction: '조선' },
+    { id: 'ryuseongnyong', name: '류성룡', short: '성룡', category: 'strategist', faction: '조선' },
+    { id: 'ijangson', name: '이장손', short: '장손', category: 'strategist', faction: '조선' },
+    { id: 'hanzo', name: '핫토리 한조', short: '한조', category: 'sword', faction: '일본' },
+    { id: 'masakage', name: '야마가타 마사카게', short: '마사', category: 'cavalry', faction: '일본' },
+    { id: 'naomasa', name: '이이 나오마사', short: '나오', category: 'cavalry', faction: '일본' },
+    { id: 'magoichi', name: '사이카 마고이치', short: '마고', category: 'bow', faction: '일본' },
+    { id: 'katsuie', name: '시바타 가쓰이에', short: '가쓰', category: 'spear', faction: '일본' },
+    { id: 'kansuke', name: '야마모토 간스케', short: '간스', category: 'strategist', faction: '일본' },
   ],
 };
 
@@ -565,7 +617,7 @@ export const LOOK = {
   tierRingColor: [0x9e9e9e, 0xe0e0e0, 0x6fd3ff, 0xffd34d, 0xff7a3d, 0xff3df0],
   factionColor: [0xc9a227, 0x6b4a3a, 0x3a5a8c, 0x2f7d5b, 0x8c3a6a, 0x4a5a78, 0xa0703f, 0xd9a03a], // 몽고군: deep blue-grey (gold trim on the sprites); 병마용: clay; 제천대성: gold
   // generals' special factions (GeneralDef.faction): badge color on the unit card
-  generalFaction: { 위: '#3b5478', 촉: '#4b7552', 오: '#8e3a2f', 군웅: '#77746c', 조선: '#1f8f9f' } as Record<string, string>, // = src/game/kingdoms.ts
+  generalFaction: { 위: '#3b5478', 촉: '#4b7552', 오: '#8e3a2f', 군웅: '#77746c', 조선: '#1f8f9f', 일본: '#9b3b4e' } as Record<string, string>, // = src/game/kingdoms.ts
   // damage number color by counter index (same order as BALANCE.counter)
   damageColor: ['#ffffff', '#ff4d4d', '#ffb347', '#9ec5ff', '#7a8aa0'],
 };

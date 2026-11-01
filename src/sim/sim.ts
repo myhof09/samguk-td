@@ -8,6 +8,7 @@ import { MAP4 } from '../map4/geo4';
 import { AREA_A, AREA_CORRIDOR, areaOfZone, buildMap, buildMap4Geo, buildMapSolo, buildMapVs, cellNextToRoad, cellPos, isCenterCell, isValidCell, pointAt, type Area, type MapGeo } from './map';
 import { pickWeighted, rand, randInt } from './rng';
 import { AWAKEN, type Awaken } from '../../config/weapons';
+import { KIT, type Kit } from '../../config/kits';
 
 export const TPS = BALANCE.ticksPerSecond;
 const MAX_TIER = TIERS.length - 1;
@@ -96,6 +97,28 @@ export interface Fire {
   team: TeamId;
 }
 
+/** A skill that stays on the road (config/kits.ts): a cloud (damage over time + slow), a marked rain of arrows, a mine. */
+export interface Zone {
+  k: 'cloud' | 'rain' | 'mine';
+  id: string; // the general's id (the view's effect)
+  area: Area;
+  x: number;
+  y: number;
+  r: number;
+  team: TeamId;
+  uid: number; // the unit that made it
+  by: string; // its def key (the damage meter)
+  ticks: number; // cloud: left; mine: fuse left
+  dps?: number; // cloud: per second
+  slow?: number; // cloud
+  at?: number; // rain: the tick of the next barrage
+  left?: number; // rain: barrages left
+  gap?: number; // rain: ticks between barrages
+  mult?: number; // rain / mine: x his hit
+  trig?: number; // mine: goes off when an enemy is this close
+  done?: true;
+}
+
 export interface Team {
   coins: number; // whole coins (what draws and upgrades spend)
   coinFrac: number; // + hundredths of a coin not yet whole (0..99): kill income is fixed point (addGold)
@@ -158,6 +181,7 @@ export interface SimState {
   wave: Spawn[]; // current wave composition (spawned identically at both ends)
   nextWave: Spawn[]; // built one round ahead (곽가 shows its exact counts)
   fires: Fire[];
+  zones?: Zone[]; // 조선 / 일본 skills that stay on the road: 독 안개, 화차 화살비, 진천뢰 (absent until the first)
   waveSpawned: number;
   advanceAt: number; // the round's wave is cleared: the next round starts at this tick (-1 = not yet)
   waveCategory: Category;
@@ -454,9 +478,21 @@ export function unitRange(def: UnitDef): number {
   return BALANCE.units.byCategory[def.category].range + extra;
 }
 
-/** A unit's attack range now (오호대장군: 마초 longer). */
+/** A unit's attack range now (오호대장군: 마초 longer; 조선's synergy and 임진대첩: everyone's). */
 export function unitRangeOf(s: SimState, u: Unit, def = unitDef(u)): number {
-  return unitRange(def) * (1 + fiveBuff(s, u, BALANCE.five.range));
+  const extra = synFor(s, u.team).range + (realmOn(s, '조선', u.team) ? BALANCE.realm.range : 0);
+  return unitRange(def) * (1 + fiveBuff(s, u, BALANCE.five.range)) * (1 + extra);
+}
+
+// The 진영 시너지 of the units' turn is worked out once per team (the field cannot change in the middle of it).
+let ACTING: SimState | null = null;
+let SYN: Synergy[] = [];
+function synFor(s: SimState, team: TeamId): Synergy {
+  return ACTING === s ? (SYN[team] ??= synergy(s, team)) : synergy(s, team);
+}
+/** 일본: extra damage to rare / elite / legend / boss enemies (the synergy and 천하포무). */
+function huntOf(s: SimState, team: TeamId): number {
+  return synFor(s, team).hunt + (realmOn(s, '일본', team) ? BALANCE.realm.hunt : 0);
 }
 
 export function unitAttack(s: SimState, u: Unit, def = unitDef(u)): number {
@@ -1490,9 +1526,13 @@ function comboAction(s: SimState, team: TeamId, id: ComboId, kind: string, ev: S
       return true;
     }
     case 'wuzi.act':
-    case 'haojie.act': {
-      // 오자양장: a golden slash down the road behind the front enemy; 강동의 호걸: ghost cavalry sweeping it
-      const K = id === 'wuzi' ? CB.wuzi : CB.haojie;
+    case 'haojie.act':
+    case 'imjin.act':
+    case 'samdo.act':
+    case 'sengoku.act': {
+      // 오자양장: a golden slash down the road behind the front enemy; 강동의 호걸: ghost cavalry sweeping it;
+      // 임진 3대첩 / 삼도 수군: a broadside of cannons; 전국의 창: a spear charge
+      const K = CB[id] as unknown as { len: number; width: number; mult: number };
       const lead = members.reduce((a, u) => (unitRangeOf(s, u, unitDef(u)) > unitRangeOf(s, a, unitDef(a)) ? u : a));
       const list = inRange(lead);
       if (!list.length) return false;
@@ -1500,6 +1540,80 @@ function comboAction(s: SimState, team: TeamId, id: ComboId, kind: string, ev: S
       const { hit: victims, pts } = stretch(s, unitArea(lead), t.side, t.dist - K.len, t.dist + 0.5, K.width);
       for (const e of victims) for (const u of members) memberHit(s, u, e, K.mult, ev);
       fx(lead, pts, K.width);
+      return true;
+    }
+    case 'haengju.gwonyul':
+    case 'haengju.byeonijung':
+    case 'haengju.ijangson':
+    case 'haengju.gimsimin':
+    case 'tokugawa.tadakatsu':
+    case 'tokugawa.naomasa': {
+      // 4-member 조합 of 조선 / 일본: each member bursts on the thickest group in his range
+      const K = (CB[id] as unknown as Record<string, { mult: number; radius: number }>)[kind];
+      const u = member(s, team, kind)!;
+      const c = densest(s, unitArea(u), inRange(u), K.radius);
+      if (!c) return false;
+      for (const e of alive(enemiesNear(s, unitArea(u), c.x, c.y, K.radius))) memberHit(s, u, e, K.mult, ev);
+      fx(u, [c.x, c.y], K.radius);
+      return true;
+    }
+    case 'tokugawa.ieyasu': {
+      const K = CB.tokugawa.ieyasu;
+      const u = member(s, team, 'ieyasu')!;
+      const marked = strongest(inZone(u), K.n);
+      for (const e of marked) {
+        e.vuln = Math.max(e.vuln ?? 0, K.vuln);
+        e.vulnTicks = secs(K.seconds);
+      }
+      if (!marked.length) return false;
+      fx(u, marked.flatMap((e) => [e.x, e.y]));
+      return true;
+    }
+    case 'tokugawa.hanzo': {
+      const K = CB.tokugawa.hanzo;
+      const u = member(s, team, 'hanzo')!;
+      const c = densest(s, unitArea(u), inRange(u), K.radius);
+      if (!c) return false;
+      for (const e of alive(enemiesNear(s, unitArea(u), c.x, c.y, K.radius))) e.stunTicks = Math.max(e.stunTicks ?? 0, secs(e.tier === 'boss' ? K.bossSeconds : K.seconds));
+      fx(u, [c.x, c.y], K.radius);
+      return true;
+    }
+    case 'uibyeong.act': {
+      // 홍의장군과 의병: an ambush on the thickest group: slowed, they take more damage
+      const K = CB.uibyeong;
+      const u = member(s, team, 'gwakjaeu')!;
+      const c = densest(s, unitArea(u), members.flatMap(inRange), K.radius);
+      if (!c) return false;
+      for (const e of alive(enemiesNear(s, c.area, c.x, c.y, K.radius))) {
+        applyControl(e, K.slow, secs(K.seconds), ev);
+        e.vuln = Math.max(e.vuln ?? 0, K.vuln);
+        e.vulnTicks = secs(K.seconds);
+      }
+      fx(u, [c.x, c.y], K.radius);
+      return true;
+    }
+    case 'kawanakajima.act': {
+      // 가와나카지마: the three highest-HP enemies in the zone are struck by all three
+      const K = CB.kawanakajima;
+      const u = member(s, team, 'shingen')!;
+      const struck = strongest(inZone(u), K.n);
+      for (const e of struck) for (const m of members) memberHit(s, m, e, K.mult, ev);
+      if (!struck.length) return false;
+      fx(u, struck.flatMap((e) => [e.x, e.y]));
+      return true;
+    }
+    case 'nagashino.act': {
+      // 나가시노: matchlock volleys down the road
+      const K = CB.nagashino;
+      const targets = [...new Set(members.flatMap(inRange))].sort((a, b) => b.dist - a.dist || a.id - b.id);
+      if (!targets.length) return false;
+      const pts: number[] = [];
+      for (let i = 0; i < K.bolts; i++) {
+        const e = targets[i % targets.length];
+        memberHit(s, members[i % members.length], e, K.mult, ev);
+        pts.push(e.x, e.y);
+      }
+      fx(members[0], pts);
       return true;
     }
     case 'weimou.act': {
@@ -1572,7 +1686,7 @@ function comboAction(s: SimState, team: TeamId, id: ComboId, kind: string, ev: S
   return false;
 }
 
-/** 진영 통일: the generals of a kingdom in the roster (every tier; 이순신's 조선 is no kingdom here). */
+/** 진영 통일: the generals of a kingdom in the roster (every tier; BALANCE.realm.need of them unite it). */
 const REALM_ROSTER: Record<string, string[]> = Object.fromEntries(
   BALANCE.realm.kingdoms.map((k) => [k, Object.values(GENERALS).flat().filter((g) => g.faction === k).map((g) => g.id)]),
 );
@@ -1606,7 +1720,7 @@ function updateRealms(s: SimState, ev: SimEvent[]) {
     for (const team of teamIds(s)) {
       BALANCE.realm.kingdoms.forEach((k, i) => {
         const c = realmCount(s, k, team);
-        const on = c.n === c.of && c.of > 0;
+        const on = c.n >= Math.min(BALANCE.realm.need, c.of) && c.of > 0;
         const was = s.realmVs?.[team]?.[i] ?? 0;
         if (on === (was === 1)) return;
         const all = (s.realmVs ??= teamIds(s).map(() => BALANCE.realm.kingdoms.map(() => 0)));
@@ -1619,7 +1733,7 @@ function updateRealms(s: SimState, ev: SimEvent[]) {
   }
   BALANCE.realm.kingdoms.forEach((k, i) => {
     const c = realmCount(s, k);
-    const on = c.n === c.of && c.of > 0;
+    const on = c.n >= Math.min(BALANCE.realm.need, c.of) && c.of > 0;
     const was = s.realm?.[i] ?? 0;
     if (on === (was === 1)) return;
     const list = (s.realm ??= BALANCE.realm.kingdoms.map(() => 0));
@@ -1665,7 +1779,7 @@ const OWN_MULT: Record<string, number> = {
   huaxiong: SK.huaxiong.base,
 };
 
-/** Generals of one kingdom on a team's field (center line included); 이순신 (조선) counts in every kingdom. */
+/** Generals of one kingdom on a team's field (center line included); BALANCE.synergy.anyKingdom count in every kingdom. */
 export function kingdomCount(s: SimState, team: TeamId, faction: string): number {
   const any = BALANCE.synergy.anyKingdom;
   const wild = BALANCE.synergy.kingdoms.includes(faction);
@@ -1683,6 +1797,8 @@ export interface Synergy {
   speed: number; // 위: + attack speed
   skill: number; // 오: active skills come back this much faster, proc chances x (1 + skill)
   crit: number; // 군웅: chance of a x critMult hit
+  range: number; // 조선: attack range + this
+  hunt: number; // 일본: damage to rare / elite / legend / boss enemies + this
 }
 
 /** One 진영 시너지 switched on: a player's field with BALANCE.synergy.from+ generals of a kingdom (이순신 included). */
@@ -1701,11 +1817,24 @@ export interface ActiveSynergy {
 export function activeSynergies(s: SimState, only?: TeamId): ActiveSynergy[] {
   const S = BALANCE.synergy;
   const out: ActiveSynergy[] = [];
+  // one pass over the units per team (a kingdom's count = kingdomCount())
+  const counts = new Map<TeamId, Map<string, number>>();
+  for (const team of teamIds(s)) {
+    if (only !== undefined && team !== only) continue;
+    const c = new Map<string, number>();
+    for (const o of s.units) {
+      if (o.team !== team || o.cell < 0) continue;
+      const f = unitDef(o).faction;
+      if (f) c.set(f, (c.get(f) ?? 0) + 1);
+    }
+    counts.set(team, c);
+  }
   for (const kingdom of S.kingdoms) {
     let best: ActiveSynergy | undefined;
     for (const team of teamIds(s)) {
       if (only !== undefined && team !== only) continue;
-      const n = kingdomCount(s, team, kingdom);
+      const c = counts.get(team)!;
+      const n = (c.get(kingdom) ?? 0) + S.anyKingdom.reduce((a, f) => a + (c.get(f) ?? 0), 0);
       if (n >= S.from && (!best || n > best.n)) best = { team, kingdom, n, effect: S.effect[kingdom], value: n * S.perGeneral };
     }
     if (best) out.push(best);
@@ -1719,7 +1848,7 @@ export const ownScope = (s: SimState, team: TeamId): TeamId | undefined => (s.mo
 /** 진영 시너지 in effect for a unit of `team` (co-op: the map's, every player; 2인 경쟁: that player's own field):
  *  each kingdom's highest, the kingdoms added up. */
 export function synergy(s: SimState, team: TeamId = 0): Synergy {
-  const out: Synergy = { atk: 0, speed: 0, skill: 0, crit: 0 };
+  const out: Synergy = { atk: 0, speed: 0, skill: 0, crit: 0, range: 0, hunt: 0 };
   for (const a of activeSynergies(s, ownScope(s, team))) out[a.effect] += a.value;
   return out;
 }
@@ -1829,7 +1958,7 @@ function hitBase(s: SimState, u: Unit, def: UnitDef): number {
   let m = 1 + allyBonus(s, u);
   if (def.skill === 'lumeng') m *= 1 + Math.min(SK.lumeng.max, SK.lumeng.perRound * Math.max(0, s.round - (u.born ?? s.round)));
   if (def.skill === 'zhangliao' && s.roundTick < secs(SK.zhangliao.seconds)) m *= SK.zhangliao.mult;
-  m *= OWN_MULT[def.skill ?? ''] ?? 1;
+  m *= OWN_MULT[def.skill ?? ''] ?? KIT.get(def.skill ?? '')?.base ?? 1; // (조선 / 일본: config/kits.ts)
   if (awakenedOn(s, u.team, def)) m *= 1 + BALANCE.awaken.atk[TIERS[def.tier] as 'rare']; // 무기 각성
   if (u.awkBuff) m *= 1 + u.awkBuff.atk; // an awakened ally's aura
   if (def.skill === 'pangde') m *= 1 + SK.pangde.base + SK.pangde.max * Math.max(0, 1 - castleHpOf(s, u.team) / BALANCE.castle.hp);
@@ -2124,7 +2253,7 @@ function awakenTimer(s: SimState, u: Unit, def: UnitDef, aw: Awaken, ev: SimEven
 }
 
 /** An awakened skill on target t: armor break and slow first, then the damage, burning, the execute, the knockback. */
-function awakenFire(s: SimState, u: Unit, def: UnitDef, aw: Awaken, t: Enemy, ev: SimEvent[]) {
+function awakenFire(s: SimState, u: Unit, def: UnitDef, aw: Pick<Awaken, 'id' | 'fx'>, t: Enemy, ev: SimEvent[], asSkill = false) {
   const fx = aw.fx;
   const pos = cellPos(geoOf(s), u.team, u.cell);
   const area = unitArea(u);
@@ -2186,7 +2315,8 @@ function awakenFire(s: SimState, u: Unit, def: UnitDef, aw: Awaken, t: Enemy, ev
       if (o !== u && o.team === u.team && o.cell >= 0 && isCenterCell(o.cell) === center && unitDef(o).tier >= FIRST_GENERAL_TIER)
         o.awkBuff = { atk: fx.aura.atk ?? 0, haste: fx.aura.haste ?? 0, ticks: secs(fx.aura.sec) };
   }
-  ev.push({ e: 'awkSkill', unit: u.id, id: aw.id, x0: pos.x, y0: pos.y, x: t.x, y: t.y, pts: hitSet.flatMap((e) => [e.x, e.y]) });
+  if (asSkill) ev.push({ e: 'skill', unit: u.id, id: aw.id, x: t.x, y: t.y, pts: hitSet.flatMap((e) => [e.x, e.y]), r: fx.line?.len ?? fx.area?.r ?? fx.slow?.r ?? fx.brk?.r ?? 1 });
+  else ev.push({ e: 'awkSkill', unit: u.id, id: aw.id, x0: pos.x, y0: pos.y, x: t.x, y: t.y, pts: hitSet.flatMap((e) => [e.x, e.y]) });
 }
 
 function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: number, crit: boolean, ev: SimEvent[]) {
@@ -2199,6 +2329,7 @@ function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: 
   if ((e.markTicks ?? 0) > 0) dmg *= 1 + SK.simayi.vuln;
   if ((e.breakTicks ?? 0) > 0) dmg *= 1 + SK.xuhuang.vuln;
   if ((e.vulnTicks ?? 0) > 0) dmg *= 1 + (e.vuln ?? 0); // 노숙 / 하비성의 맹세
+  if (e.tier !== 'normal') dmg *= 1 + huntOf(s, u.team); // 일본
   dmg = Math.max(1, Math.round(dmg));
   const dealt = Math.min(dmg, Math.max(0, e.hp));
   e.hp -= dmg;
@@ -2272,6 +2403,8 @@ function knockback(s: SimState, e: Enemy, tiles: number, ev: SimEvent[]) {
 /** Active skills on cooldown (they wait at 0 until there is something to hit). */
 function castActive(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
   const id = def.skill!;
+  const kit = KIT.get(id);
+  if (kit?.trig.t) return kitTimer(s, u, def, kit, ev);
   const cfg = (SK as Record<string, { cooldown?: number }>)[id];
   if (!cfg?.cooldown) return;
   if ((u.skillCd ?? 0) > 0) {
@@ -2280,7 +2413,7 @@ function castActive(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
   }
   const pos = cellPos(geoOf(s), u.team, u.cell);
   const area = unitArea(u);
-  const range = unitRange(def);
+  const range = unitRangeOf(s, u, def); // (조선: longer)
   const near = (r: number) => enemiesNear(s, area, pos.x, pos.y, r);
   const base = () => hitBase(s, u, def);
   const flat = (list: Enemy[]) => list.flatMap((e) => [e.x, e.y]);
@@ -2711,6 +2844,128 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
   return target;
 }
 
+
+// ---------------------------------------------------------------- 조선 / 일본 skills (config/kits.ts)
+
+/** A timed kit skill: when ready and something is in range, on the densest group (a mine: ahead of the front enemy). */
+function kitTimer(s: SimState, u: Unit, def: UnitDef, k: Kit, ev: SimEvent[]) {
+  if ((u.skillCd ?? 0) > 0) {
+    u.skillCd!--;
+    return;
+  }
+  const pos = cellPos(geoOf(s), u.team, u.cell);
+  const area = unitArea(u);
+  const list = enemiesNear(s, area, pos.x, pos.y, unitRangeOf(s, u, def));
+  if (!list.length) return;
+  const t = densest(s, area, list, 1.2) ?? list[0];
+  if (!kitFire(s, u, def, k, t, ev)) return;
+  u.skillCd = Math.max(1, Math.round(secs(k.trig.t!) / (1 + synFor(s, u.team).skill))); // 오
+}
+
+/** One kit skill on target t; false when it could not go off (a mine: his limit is out). */
+function kitFire(s: SimState, u: Unit, def: UnitDef, k: Kit, t: Enemy, ev: SimEvent[]): boolean {
+  const pos = cellPos(geoOf(s), u.team, u.cell);
+  const area = unitArea(u);
+  const inRange = () => enemiesNear(s, area, pos.x, pos.y, unitRangeOf(s, u, def));
+  const strongest = (n: number) => inRange().sort((a, b) => b.hp - a.hp || a.id - b.id).slice(0, n);
+  switch (k.kind) {
+    case 'fx':
+      awakenFire(s, u, def, { id: k.id, fx: k.fx! }, t, ev, true);
+      return true;
+    case 'cycle': {
+      // 풍림화산: the next of the four each time
+      const i = (u.stacks ?? 0) % k.cycle!.length;
+      u.stacks = i + 1;
+      awakenFire(s, u, def, { id: `${k.id}_${i}`, fx: k.cycle![i] }, t, ev, true);
+      return true;
+    }
+    case 'volley':
+    case 'bolts': {
+      const list = strongest(k.n ?? 3);
+      for (const e of list) awakenFire(s, u, def, { id: k.id, fx: k.fx! }, e, ev, true);
+      return list.length > 0;
+    }
+    case 'cloud': {
+      const C = k.cloud!;
+      (s.zones ??= []).push({ k: 'cloud', id: k.id, area, x: t.x, y: t.y, r: C.r, team: u.team, uid: u.id, by: u.def, ticks: secs(C.sec), dps: hitBase(s, u, def) * C.dps, slow: C.slow });
+      ev.push({ e: 'skill', unit: u.id, id: k.id, x: t.x, y: t.y, r: C.r });
+      return true;
+    }
+    case 'rain': {
+      const R = k.rain!;
+      (s.zones ??= []).push({ k: 'rain', id: k.id, area, x: t.x, y: t.y, r: R.r, team: u.team, uid: u.id, by: u.def, ticks: 0, at: s.tick + secs(R.warn), left: R.pulses, gap: secs(R.gap), mult: R.mult });
+      ev.push({ e: 'skill', unit: u.id, id: k.id, x: t.x, y: t.y, r: R.r });
+      return true;
+    }
+    case 'mine': {
+      // 비격진천뢰: planted on the road just ahead of the front enemy; one more cannot be planted past his limit
+      const M = k.mine!;
+      if ((s.zones ?? []).filter((z) => z.k === 'mine' && z.uid === u.id).length >= M.max) return false;
+      const list = inRange();
+      if (!list.length) return false;
+      const front = list.reduce((a, e) => (e.dist > a.dist ? e : a));
+      const p = pointAt(geoOf(s).paths[front.side], front.dist + 1);
+      const at = p.area === area ? p : front;
+      (s.zones ??= []).push({ k: 'mine', id: k.id, area, x: at.x, y: at.y, r: M.r, team: u.team, uid: u.id, by: u.def, ticks: secs(M.fuse), mult: M.mult, trig: M.trigger });
+      ev.push({ e: 'skill', unit: u.id, id: k.id, x: at.x, y: at.y, r: M.r });
+      return true;
+    }
+    case 'smoke':
+    case 'decoy': {
+      const C = k.kind === 'smoke' ? k.smoke! : k.decoy!;
+      const hits = enemiesNear(s, area, t.x, t.y, C.r);
+      for (const e of hits) {
+        applyControl(e, 1, secs(C.sec), ev, 'stun');
+        e.vuln = Math.max(e.vuln ?? 0, C.vuln);
+        e.vulnTicks = Math.max(e.vulnTicks ?? 0, secs(C.vsec));
+      }
+      ev.push({ e: 'skill', unit: u.id, id: k.id, x: t.x, y: t.y, r: C.r, pts: hits.flatMap((e) => [e.x, e.y]) });
+      return true;
+    }
+  }
+}
+
+/** The clouds, the marked rains and the mines on the road, every tick. */
+function zoneTick(s: SimState, ev: SimEvent[]) {
+  if (!s.zones?.length) return;
+  const pulse = s.tick % BURN_EVERY === 0;
+  const k = BURN_EVERY / TPS;
+  for (const z of s.zones) {
+    const u = s.units.find((o) => o.id === z.uid);
+    if (!u || u.cell < 0) {
+      z.done = true; // his unit was sold or sent back: the skill is gone
+      continue;
+    }
+    const def = unitDef(u);
+    if (z.k === 'cloud') {
+      z.ticks--;
+      if (pulse)
+        for (const e of enemiesNear(s, z.area, z.x, z.y, z.r)) {
+          burn(s, e, z.dps! * k, z.team, z.by, ev);
+          if (e.hp > 0) applyControl(e, z.slow!, BURN_EVERY * 2, ev);
+        }
+      if (z.ticks <= 0) z.done = true;
+    } else if (z.k === 'rain') {
+      if (s.tick < z.at!) continue;
+      const base = hitBase(s, u, def);
+      const hits = enemiesNear(s, z.area, z.x, z.y, z.r);
+      for (const e of hits) hit(s, u, def, base, e, z.mult! * versus(u, def, e), false, ev);
+      ev.push({ e: 'skill', unit: u.id, id: `${z.id}_hit`, x: z.x, y: z.y, r: z.r, pts: hits.flatMap((e) => [e.x, e.y]) });
+      z.at = s.tick + z.gap!;
+      if (--z.left! <= 0) z.done = true;
+    } else {
+      z.ticks--;
+      if (z.ticks > 0 && !enemiesNear(s, z.area, z.x, z.y, z.trig!).length) continue;
+      const base = hitBase(s, u, def);
+      const hits = enemiesNear(s, z.area, z.x, z.y, z.r);
+      for (const e of hits) hit(s, u, def, base, e, z.mult! * versus(u, def, e), false, ev);
+      ev.push({ e: 'skill', unit: u.id, id: `${z.id}_boom`, x: z.x, y: z.y, r: z.r, pts: hits.flatMap((e) => [e.x, e.y]) });
+      z.done = true;
+    }
+  }
+  s.zones = s.zones.filter((z) => !z.done);
+}
+
 /** Burning enemies (육손) and burning ground (주유) deal damage every BURN_EVERY ticks. */
 function burnTick(s: SimState, ev: SimEvent[]) {
   const pulse = s.tick % BURN_EVERY === 0;
@@ -2733,6 +2988,16 @@ function burnTick(s: SimState, ev: SimEvent[]) {
 }
 
 function unitsAct(s: SimState, ev: SimEvent[]) {
+  ACTING = s;
+  SYN = [];
+  try {
+    unitsActInner(s, ev);
+  } finally {
+    ACTING = null;
+  }
+}
+
+function unitsActInner(s: SimState, ev: SimEvent[]) {
   for (const u of s.units) {
     if (u.cell < 0) continue;
     if (u.hasteTicks) u.hasteTicks--;
@@ -2751,7 +3016,11 @@ function unitsAct(s: SimState, ev: SimEvent[]) {
     const target = attack(s, u, def, ev);
     // every N-th attack: the awakened skill on the attack's target
     if (target && aw?.trig.n && (u.awk = (u.awk ?? 0) + 1) % aw.trig.n === 0) awakenFire(s, u, def, aw, target, ev);
+    // 조선 / 일본: every N-th attack
+    const kit = def.skill ? KIT.get(def.skill) : undefined;
+    if (target && kit?.trig.n && (u.hits = (u.hits ?? 0) + 1) % kit.trig.n === 0) kitFire(s, u, def, kit, target, ev);
   }
+  zoneTick(s, ev);
   burnTick(s, ev);
   s.enemies = s.enemies.filter((e) => e.hp > 0 || (e.reviveTicks ?? 0) > 0); // (a crumbled 병마용 stays)
 }

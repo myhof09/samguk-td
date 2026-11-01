@@ -5,11 +5,13 @@
 //   cap a strong general at low HP, area damage piles up at high HP; the check uses the average of both)
 
 import { CATEGORIES, GENERALS } from '../config/balance';
+import { KITS } from '../config/kits';
 import { canStandOn, createSim, GEO, getDef, pointAt, step, TPS, type Enemy } from '../src/sim';
 
 const tiers = (process.argv[2] ?? 'rare,legend').split(',') as ('rare' | 'legend' | 'ancient')[];
 const seconds = Number(process.argv[3] ?? 40);
 const hp = Number(process.argv[4] ?? 20000);
+const NEWGEN = new Set(KITS.map((k) => k.id)); // 2026-11-01: 조선 / 일본: judged against the average of the OLD generals of the tier
 const NEW = new Set(['jiangwei', 'sunquan', 'jiaxu', 'pangde', 'caoren', 'xunyu', 'pangtong', 'madai', 'yanyan', 'fazheng', 'zhoutai', 'huanggai', 'lingtong', 'sunshangxiang', 'huaxiong', 'gaoshun', 'zhangxiu', 'wenchou', 'mateng', 'zhangren', 'huangzu', 'chengong']);
 
 function run(name: string, cell: number): number {
@@ -45,7 +47,8 @@ for (const tier of tiers) {
     }
     return { id: g.id, name: g.name, dmg: sum / n };
   });
-  const avg = rows.reduce((a, r) => a + r.dmg, 0) / rows.length;
-  console.log(`== ${tier}: average ${Math.round(avg)}`);
-  for (const r of rows.sort((a, b) => b.dmg - a.dmg)) console.log(`${NEW.has(r.id) ? '*' : ' '} ${r.name.padEnd(4)} ${r.id.padEnd(14)} ${((r.dmg / avg - 1) * 100).toFixed(0).padStart(4)}%`);
+  const olds = rows.filter((r) => !NEWGEN.has(r.id));
+  const avg = olds.reduce((a, r) => a + r.dmg, 0) / olds.length;
+  console.log(`== ${tier}: average ${Math.round(avg)} (old generals; + = 조선 / 일본)`);
+  for (const r of rows.sort((a, b) => b.dmg - a.dmg)) console.log(`${NEWGEN.has(r.id) ? '+' : NEW.has(r.id) ? '*' : ' '} ${r.name.padEnd(4)} ${r.id.padEnd(14)} ${((r.dmg / avg - 1) * 100).toFixed(0).padStart(4)}%`);
 }

@@ -211,6 +211,7 @@ No FLUX.1 dev art is in the game or in this project's art folders any more (chec
 | 손오공 (boss 90: walking sprite, 여의봉 poses wind-up / impact / recover) | the user's GPT sheets (`f23432d5-….png`, `6fa69de7-….png`) | the poses share one scale and anchor; the walking sprite sized to the same face width (anime face detector) |
 | 손오공 info-card portrait (`src/assets/portraits/boss_90.webp`) | the user's GPT sheet (`f23432d5-….png`, right square) | framed like the generals' portraits (`art/portraits/build_portraits.py` rule) |
 | 여의봉 ground-impact effect (`fx_slam_0..2`) | the user's GPT sheet (`60d3b679-….png`) | cut by alpha, scaled |
+| 조선 12 + 일본 13 generals (portraits `src/assets/portraits/<id>.webp`, in-field sprites `art/sprites/generals/<id>.png`): 이성계 권율 곽재우 김시민 이억기 변이중 김덕령 정운 사명대사 정기룡 류성룡 이장손 / 오다 노부나가 우에스기 겐신 다케다 신겐 혼다 다다카쓰 사나다 유키무라 모리 모토나리 도쿠가와 이에야스 핫토리 한조 야마가타 마사카게 이이 나오마사 사이카 마고이치 시바타 가쓰이에 야마모토 간스케 | **GPT image (user-generated)**: the user's four GPT sheets `art/ref/조선1.png`, `조선2.png`, `일본1.png`, `일본2.png` (supplied 2026-11-01, 7 + 5 + 7 + 6 figures, left to right, top row first) | `art/portraits/cut_new_sheets.py`: cells found from the sheets' border lines, each cut out with BiRefNet (ComfyUI, MIT-class model already listed above), then the same detector / framing / scaling as every portrait (`detect_faces.py`, `build_portraits.py`, `art/units/build_gpt_sprites.py`); no redraw, no generative step. The originals in `art/ref/` are never imported, so they are not in the deployed bundle |
 
 ## 무기 각성 (2026-10-30)
 

@@ -45,9 +45,9 @@ function near(): number {
 }
 
 describe('조합', () => {
-  it('11 combinations: 2 of four members, 9 of three; every member a real general; a general can be in several', () => {
-    expect(Object.keys(CB).length).toBe(11);
-    expect(Object.values(CB).filter((c) => c.members.length === 4).length).toBe(2);
+  it('19 combinations: 4 of four members, 15 of three; every member a real general; a general can be in several', () => {
+    expect(Object.keys(CB).length).toBe(19);
+    expect(Object.values(CB).filter((c) => c.members.length === 4).length).toBe(4);
     for (const c of Object.values(CB)) for (const m of c.members) expect(NAME[m]).toBeTruthy();
     expect(combosOf('zhouyu')).toEqual(['dudu']);
     expect(combosOf('guanyu')).toEqual([]);

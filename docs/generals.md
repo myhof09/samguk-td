@@ -27,6 +27,8 @@ VFX rule: each skill gets 1-3 effect illustrations made with FLUX (512x512, blac
 | zhouyu | 주유 | bow | 적벽 화공 (active 15s): 3 volleys of fire arrows along the road (x2.3 damage), burning ground for 4s (50% of his attack per second) | 적벽 화공 (15초마다): 길 한 구간에 불화살 일제 사격 (2.3배 피해), 4초 동안 불타는 땅 | arc of flaming arrows, the road catches fire (flame tiles) |
 | zhugeliang | 제갈량 | strategist | 팔진도 (active 5s): freezes all enemies in a large area (radius 2.5) for 2.5s | 팔진도 (5초마다): 넓은 범위의 적 전부를 2.5초 동안 얼림 | a glowing blue octagonal bagua diagram on the ground, rotating, enemies tinted blue |
 | yisunsin | 이순신 | bow | 천자총통 · 거북선 돌격 (active 4s): an iron cannonball on the densest group in range (x2.1 damage, radius 0.9); every 3th shot the turtle ship also rams down the road (3 tiles, x3 damage, pushes enemies back 0.4 tiles) | 천자총통 · 거북선 돌격 (4초마다): 적이 가장 몰린 곳에 쇠 포탄 (2.1배 범위 피해), 3번째마다 거북선이 길을 따라 돌격해 3배 피해 + 뒤로 밀침 | a dark iron cannonball arcs from the ship and lands with a boom, smoke and dirt; the ship charge leaves a wake of spray and dust |
+| nobunaga | 오다 노부나가 | bow | 철포 3단 사격 (active 9s): 3 strongest enemies in range each take: piercing line 6 tiles x1.4 | 철포 3단 사격 (9초마다): 사거리 안 가장 강한 적 3명에게 각각: 일직선 6칸 관통 1.4배 피해 | three matchlock volleys in a row, white gun smoke and long tracer lines |
+| kenshin | 우에스기 겐신 | sword | 비사문천의 낙뢰 (active 8s): 3 strikes on the strongest enemies in range, each: chain 2 jumps x1.2 | 비사문천의 낙뢰 (8초마다): 사거리 안 가장 강한 적 3명에게 각각 낙뢰: 2번 튀는 연쇄 1.2배 피해 | three bolts from the sky, each jumping on to two more enemies |
 
 ## Legend (gold ring)
 
@@ -43,6 +45,14 @@ VFX rule: each skill gets 1-3 effect illustrations made with FLUX (512x512, blac
 | jiangwei | 강유 | spear | 일기당천 (active 6s): a spear thrust along a line (3.5 tiles) for x8 damage, armor broken for 3s | 일기당천 (6초마다): 창으로 한 줄(3.5칸)을 꿰뚫어 8배 피해, 3초 방어 파괴 | a long blue spear streak through the line, cracked armor marks |
 | sunquan | 손권 | bow | 강동의 주인 (passive): every bow ally in his zone (him too) +15% damage; his own hits x1.7 | 강동의 주인 (상시): 같은 구역의 궁병·궁 장수 전원 피해 +15% (본인 포함), 본인 피해 1.7배 | purple-gold arrows |
 | jiaxu | 가후 | strategist | 독계 (active 10s): a poison cloud on the thickest group (radius 1.8): they take +25% damage and lose 50% of his attack per second for 5s | 독계 (10초마다): 적이 가장 몰린 곳에 독안개 (반경 1.8): 5초 동안 받는 피해 +25%, 초당 공격력의 50% 독 피해 | a sickly green cloud, skull wisps |
+| yiseonggye | 이성계 | bow | 대우전 관통 (active 7s): piercing line 6 tiles x5, armor break +15% 3s on the densest group in range | 대우전 관통 (7초마다): 일직선 6칸 관통 5배 피해, 방어 파괴 (받는 피해 +15%, 3초) | one huge arrow shot in a straight line through the whole road, a white streak |
+| gwonyul | 권율 | sword | 행주 독전 (active 10s): blast radius 1.3 x1.5, zone allies attack speed +15% 4s on the densest group in range | 행주 독전 (10초마다): 반경 1.3칸 1.5배 범위 피해, 같은 구역 아군 공격 속도 +15% (4초) | a war-drum shockwave, allies glow with a faint red banner |
+| gwakjaeu | 곽재우 | strategist | 홍의 기만 (active 11s): a decoy: enemies within 1.3 stop for 1.5s (bosses 30%) and take +15% damage for 4s | 홍의 기만 (11초마다): 미끼를 세움: 반경 1.3칸 적이 1.5초 멈춤 (보스는 30%) + 받는 피해 +15% (4초) | a red-robed decoy appears on the road, enemies around it stop |
+| shingen | 다케다 신겐 | cavalry | 풍림화산 (active 5s): each cast the next of four: 風 zone allies attack speed +15% 4s / 林 zone allies attack +15% 4s / 火 blast radius 1.2 x1.2, burn 3s / 山 slow 50% 1.5s | 풍림화산 (5초마다): 쏠 때마다 네 가지가 차례로: 風 같은 구역 아군 공격 속도 +15% (4초) / 林 같은 구역 아군 공격력 +15% (4초) / 火 반경 1.2칸 1.2배 범위 피해, 3초 화상 / 山 50% 감속 1.5초 | a banner of four colors: wind, forest, fire, mountain, one after the other |
+| tadakatsu | 혼다 다다카쓰 | spear | 톤보키리 일섬 (active 7s): piercing line 3.5 tiles x4.5, execute below 10% (not bosses) on the densest group in range | 톤보키리 일섬 (7초마다): 일직선 3.5칸 관통 4.5배 피해, 체력 10% 이하 처치 (보스 제외) | one clean spear flash, a thin white line |
+| yukimura | 사나다 유키무라 | spear | 십문자 돌파 (proc: every 4 hits): blast radius 1.3 x0.7, piercing line 4 tiles x1.3 on the densest group in range | 십문자 돌파 (4번째 공격마다): 반경 1.3칸 0.7배 범위 피해, 일직선 4칸 관통 1.3배 피해 | a cross-shaped thrust, red sparks |
+| motonari | 모리 모토나리 | strategist | 삼시의 가르침 (active 9s): 3 strikes on the strongest enemies in range, each: 1 hit(s) x1.6, armor break +12% 4s | 삼시의 가르침 (9초마다): 사거리 안 가장 강한 적 3명에게 각각 낙뢰: 1번 1.6배 타격, 방어 파괴 (받는 피해 +12%, 4초) | three arrows fly together and none breaks |
+| ieyasu | 도쿠가와 이에야스 | strategist | 인내의 맹주 (active 12s): slow 25% 3s, zone allies attack +15% 6s on the densest group in range | 인내의 맹주 (12초마다): 25% 감속 3초, 같은 구역 아군 공격력 +15% (6초) | a gold fan banner, a heavy calm ring that slows the field |
 
 ## Rare (purple ring)
 
@@ -83,6 +93,21 @@ VFX rule: each skill gets 1-3 effect illustrations made with FLUX (512x512, blac
 | zhangren | 장임 | bow | 낙봉파 매복 (passive): x2.2 damage to strategist enemies; his hits x1.2 | 낙봉파 매복 (상시): 책략 적에게 2.2배 피해, 평소 피해 1.2배 | dark ambush arrows |
 | huangzu | 황조 | bow | 현산 매복 (passive): x1.8 damage to cavalry enemies; his hits x1.5 | 현산 매복 (상시): 기병 적에게 1.8배 피해, 평소 피해 1.5배 | arrows from cover |
 | chengong | 진궁 | strategist | 지략 (passive): his splash is 60% wider; hits x1.35 | 지략 (상시): 범위 공격 반경 +60%, 피해 1.35배 | a wide purple burst |
+| gimsimin | 김시민 | bow | 현자총통 일제 (proc: every 4 hits): piercing line 5 tiles x1.5, knockback 0.3 on the densest group in range | 현자총통 일제 (4번째 공격마다): 일직선 5칸 관통 1.5배 피해, 0.3칸 밀어냄 | a cannon blast down the road, smoke and a short knockback |
+| yieokgi | 이억기 | bow | 수군 연환사 (proc: every 5 hits): chain 3 jumps x0.5, slow 20% 1.5s on the densest group in range | 수군 연환사 (5번째 공격마다): 3번 튀는 연쇄 0.5배 피해, 20% 감속 1.5초 | arrows leaping from enemy to enemy |
+| byeonijung | 변이중 | bow | 화차 일제사 (active 10s): marks a circle (radius 1.4); 1s later 5 barrages of x0.35 | 화차 일제사 (10초마다): 반경 1.4칸을 표시하고 1초 뒤 5연속 화살비 (매번 0.35배) | a red circle on the ground, then a rain of fire arrows from the 화차 |
+| gimdeokryeong | 김덕령 | sword | 비호 철퇴 (proc: every 4 hits): 2 hit(s) x0.6, knockback 0.4 on the densest group in range | 비호 철퇴 (4번째 공격마다): 2번 0.6배 타격, 0.4칸 밀어냄 | two heavy iron-mace blows, the enemy is knocked back |
+| jeongun | 정운 | sword | 정충보국 (active 8s): blast radius 1.2 x0.9, armor break +15% 3s on the densest group in range | 정충보국 (8초마다): 반경 1.2칸 0.9배 범위 피해, 방어 파괴 (받는 피해 +15%, 3초) | a loyal sword sweep, a red ring cracks the enemies guard |
+| samyeong | 사명대사 | spear | 선장 호법 (proc: every 5 hits): piercing line 3 tiles x1.1, slow 25% 1.5s on the densest group in range | 선장 호법 (5번째 공격마다): 일직선 3칸 관통 1.1배 피해, 25% 감속 1.5초 | a monk staff thrust, a gold ring slows the enemy |
+| jeonggiryong | 정기룡 | cavalry | 상주 돌격 (active 7s): piercing line 4 tiles x3, knockback 0.3 on the densest group in range | 상주 돌격 (7초마다): 일직선 4칸 관통 3배 피해, 0.3칸 밀어냄 | a cavalry charge down the road, dust and sparks |
+| ryuseongnyong | 류성룡 | strategist | 징비 책략 (active 10s): armor break +10% 4s, zone allies attack speed +12% 5s on the densest group in range | 징비 책략 (10초마다): 방어 파괴 (받는 피해 +10%, 4초), 같은 구역 아군 공격 속도 +12% (5초) | a scroll unrolls over the field, a calm blue ring |
+| ijangson | 이장손 | strategist | 비격진천뢰 (active 8s): plants a mine ahead of the front enemy (up to 2); it goes off on contact or after 3s: radius 1.2, x2.5 | 비격진천뢰 (8초마다): 맨 앞 적 앞 길에 진천뢰를 묻음 (최대 2개): 닿거나 3초 뒤 폭발, 반경 1.2칸 2.5배 피해 | a round iron bomb sits on the road and bursts into fire and iron shards |
+| hanzo | 핫토리 한조 | sword | 닌자 연막 (active 10s): smoke bomb (radius 1): stun 0.8s (bosses 30%), armor break +20% 3s | 닌자 연막 (10초마다): 연막탄 (반경 1칸): 0.8초 기절 (보스는 30%) + 방어 파괴 (받는 피해 +20%, 3초) | a smoke bomb bursts, shuriken glints inside the cloud |
+| masakage | 야마가타 마사카게 | cavalry | 적비 돌격 (active 8s): piercing line 3.5 tiles x2.2 on the densest group in range | 적비 돌격 (8초마다): 일직선 3.5칸 관통 2.2배 피해 | a red-armored cavalry charge, a crimson streak |
+| naomasa | 이이 나오마사 | cavalry | 적귀 일섬 (proc: every 4 hits): blast radius 1 x0.9, armor break +12% 3s on the densest group in range | 적귀 일섬 (4번째 공격마다): 반경 1칸 0.9배 범위 피해, 방어 파괴 (받는 피해 +12%, 3초) | a red demon slash, the guard breaks |
+| magoichi | 사이카 마고이치 | bow | 철포대 일제사격 (proc: every 5 hits): piercing line 6 tiles x1.1 on the densest group in range | 철포대 일제사격 (5번째 공격마다): 일직선 6칸 관통 1.1배 피해 | a matchlock volley, thin piercing tracer lines |
+| katsuie | 시바타 가쓰이에 | spear | 병할 (proc: every 4 hits): blast radius 1 x0.9, knockback 0.5, armor break +12% 3s on the densest group in range | 병할 (4번째 공격마다): 반경 1칸 0.9배 범위 피해, 0.5칸 밀어냄, 방어 파괴 (받는 피해 +12%, 3초) | a jar-smashing spear blow, a shock ring |
+| kansuke | 야마모토 간스케 | strategist | 안개 독운 (active 9s): a lingering cloud on the densest group (radius 1.3) for 4s: 40% of his attack per second and slow 25% | 안개 독운 (9초마다): 적이 몰린 길에 독 안개가 4초 남음 (반경 1.3칸): 초당 공격력의 40% 피해 + 25% 감속 | a green mist rolls onto the road and lingers, enemies inside stagger |
 <!-- /generated -->
 
 ## Soldiers (basic attacks, by category)

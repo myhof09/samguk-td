@@ -192,7 +192,7 @@ function helpHtml(): string {
 
 const GENERAL_NAME: Record<string, string> = Object.fromEntries(Object.values(GENERALS).flat().map((g) => [g.id, g.name]));
 
-/** 진영 통일 progress (the whole team's fields): a flag and n/13 per kingdom that has any; the missing ones on hover. */
+/** 진영 통일 progress (the whole team's fields): a flag and n/12 per kingdom that has any; the missing ones on hover. */
 function realmLine(s: SimState): string {
   const parts = BALANCE.realm.kingdoms
     .map((k) => {
@@ -200,7 +200,7 @@ function realmLine(s: SimState): string {
       if (!c.n) return '';
       const on = realmOn(s, k);
       const tip = on ? `${BALANCE.realm.names[k]} 발동 중` : `${BALANCE.realm.names[k]}까지 없는 장수: ${c.missing.map((id) => GENERAL_NAME[id] ?? id).join(', ')}`;
-      return `<span class="rk ${on ? 'on' : ''}" title="${tip}">${flagHtml(k, 's', tip)}${k} ${c.n}/${c.of}</span>`;
+      return `<span class="rk ${on ? 'on' : ''}" title="${tip}">${flagHtml(k, 's', tip)}${k} ${Math.min(c.n, BALANCE.realm.need)}/${BALANCE.realm.need}</span>`;
     })
     .filter(Boolean);
   return parts.length ? `<div class="realmrow">진영 통일 ${parts.join('')}</div>` : '';
@@ -949,8 +949,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   // 진영 시너지 in effect (BALANCE.synergy.from+ generals of one kingdom on a player's field, 이순신 counting in every
   // kingdom; the same kingdom twice: the higher): every unit on the map gets it (mine too). Shown as colored lines
   // above the info card; a toast and a log line when one switches on or off
-  const SYN_KO: Record<string, string> = { 위: '위', 촉: '촉', 오: '오', 군웅: '군' }; // (the flags' letters, src/game/kingdoms.ts)
-  const SYN_WHAT: Record<string, string> = { atk: '공격력', speed: '공격 속도', skill: '스킬 쿨다운·발동률', crit: '치명타 확률' };
+  const SYN_KO: Record<string, string> = { 위: '위', 촉: '촉', 오: '오', 군웅: '군', 조선: '조', 일본: '일' }; // (the flags' letters, src/game/kingdoms.ts)
+  const SYN_WHAT: Record<string, string> = { atk: '공격력', speed: '공격 속도', skill: '스킬 쿨다운·발동률', crit: '치명타 확률', range: '사거리', hunt: '희귀 이상 적 피해' };
   const synWhat = (a: ActiveSynergy) => `${SYN_WHAT[a.effect]} ${a.effect === 'crit' ? '' : '+'}${Math.round(a.value * 100)}%`;
   const synToast = el('div', 'syntoasts');
   document.getElementById('stage')!.append(synToast);

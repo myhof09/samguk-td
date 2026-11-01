@@ -1,4 +1,4 @@
-// 진영 통일 on screen (client only: the sim decided it). The first time a kingdom's 13 stand together in a game: a
+// 진영 통일 on screen (client only: the sim decided it). The first time a kingdom's 12 of 13 stand together in a game: a
 // full-width band with its flag, the title and the effect (~3 s, the game keeps running; no white flash - only the
 // soft pulse of src/game/screenfx.ts, which 화면 번쩍임 줄이기 turns off). Later in the game: a small toast. It is the
 // whole team's, so everyone sees the same; a catch-up replay emits no events, so nothing plays then. 적벽대화's fire
@@ -22,6 +22,8 @@ export const REALM_EFFECT: Record<string, string> = {
   촉: `모든 유닛 공격력 +${pct(R.atk)}%`,
   오: `${R.fire.every}초마다 모든 길에 불길 (주유 스킬 ${R.fire.mult}배, 보스 절반)`,
   군웅: `모든 유닛 치명타 확률 +${pct(R.crit)}%`,
+  조선: `모든 유닛 사거리 +${pct(R.range)}%`,
+  일본: `희귀 이상 적에게 주는 피해 +${pct(R.hunt)}%`,
 };
 
 export function mountRealmFx(client: Client, stage: HTMLElement) {
@@ -45,7 +47,7 @@ export function mountRealmFx(client: Client, stage: HTMLElement) {
     box.className = 'realm-band';
     box.style.setProperty('--kc', kingdomColor(k));
     box.innerHTML = `${flagHtml(k, 'l', `${k} (${KINGDOM[k]?.han ?? ''})`)}
-      <div class="realm-text"><small>진영 통일 · ${k} 장수 13명</small><b>${R.names[k]}</b><i>${REALM_EFFECT[k]}</i></div>`;
+      <div class="realm-text"><small>진영 통일 · ${k} 장수 13명 중 ${R.need}명</small><b>${R.names[k]}</b><i>${REALM_EFFECT[k]}</i></div>`;
     layer.append(box);
     screenPulse(kingdomColor(k));
     audio.play('rev_ancient');

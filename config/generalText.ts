@@ -3,6 +3,7 @@
 // this file:  npx tsx scripts/gen-generals-doc.ts   (test/generals-doc.test.ts fails when the doc is stale)
 
 import { BALANCE } from './balance';
+import { KITS, kitText } from './kits';
 
 const K = BALANCE.skills;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -289,6 +290,9 @@ export const GENERAL_TEXT: Record<string, GeneralText> = {
 };
 
 /** Boss rules for the doc (same numbers as BALANCE.boss). */
+// 2026-11-01: the generals of 조선 and 일본 (config/kits.ts)
+for (const k of KITS) GENERAL_TEXT[k.id] = { ...kitText(k), fx: k.look };
+
 export const BOSS_RULES_EN = [
   `Bosses take only **${pct(B.controlFactor)}** of any stop / freeze / stun / slow — both the duration and the strength (\`BALANCE.boss.controlFactor = ${B.controlFactor}\`). In the sim every control effect must go through \`applyControl()\`; it applies the factor and emits a \`resist\` event, shown as a small "보스 저항" text.`,
   'Bosses are **immune to execute** effects (instant kill below an HP threshold, "처형"): check `canExecute(enemy)` first.',

@@ -27,7 +27,7 @@ describe('진영 시너지', () => {
     put(s, SHU[4], 4);
     expect(synergy(s).atk).toBeCloseTo(0.05, 9);
     for (let i = 0; i < 6; i++) put(s, WEI[i], i, 1); // the other player: 6 위
-    expect(synergy(s)).toEqual({ atk: expect.closeTo(0.05, 9), speed: expect.closeTo(0.06, 9), skill: 0, crit: 0 });
+    expect(synergy(s)).toEqual({ atk: expect.closeTo(0.05, 9), speed: expect.closeTo(0.06, 9), skill: 0, crit: 0, range: 0, hunt: 0 });
     for (let i = 0; i < 4; i++) put(s, SHU[i], 10 + i, 1); // 4 촉 on the other field: mine (5) is higher, 5% only
     expect(synergy(s).atk).toBeCloseTo(0.05, 9);
     put(s, SHU[4], 14, 1);
@@ -38,18 +38,22 @@ describe('진영 시너지', () => {
     expect(kingdomCount(s, 0, '위')).toBe(0);
   });
 
-  it('이순신 counts +1 in every kingdom: 2 촉 + 이순신 = 촉 3 (on); 2 위 + 2 오 + 이순신: both on', () => {
+  it('이순신 counts only for 조선 (no wildcard any more); 조선 gives range, 일본 damage to rare+ enemies', () => {
     const s = createSim(5);
     put(s, '유비', 0);
     put(s, '장비', 1);
-    expect(synergy(s).atk).toBe(0);
     put(s, '이순신', 2);
-    expect(kingdomCount(s, 0, '촉')).toBe(3);
-    expect(synergy(s).atk).toBeCloseTo(0.03, 9);
+    expect(kingdomCount(s, 0, '촉')).toBe(2);
+    expect(synergy(s).atk).toBe(0);
+    expect(kingdomCount(s, 0, '조선')).toBe(1);
     const t = createSim(6);
-    for (const [i, n] of ['조조', '하후돈', '손권', '주유', '이순신'].entries()) put(t, n, i);
-    expect(activeSynergies(t).map((a) => [a.kingdom, a.n])).toEqual([['위', 3], ['오', 3]]);
-    expect(kingdomCount(t, 0, '조선')).toBe(1); // 조선 itself is no kingdom of the synergy
+    for (const [i, n] of ['이순신', '이성계', '권율'].entries()) put(t, n, i);
+    expect(activeSynergies(t).map((a) => [a.kingdom, a.n, a.effect])).toEqual([['조선', 3, 'range']]);
+    expect(synergy(t).range).toBeCloseTo(0.03, 9);
+    const u = createSim(7);
+    for (const [i, n] of ['오다 노부나가', '우에스기 겐신', '다케다 신겐', '혼다 다다카쓰'].entries()) put(u, n, i);
+    expect(synergy(u).hunt).toBeCloseTo(0.04, 9);
+    expect(synergy(u).range).toBe(0);
   });
 
   it('it reaches every unit on the map: a soldier of the other player hits 5% harder with my 5 촉', () => {

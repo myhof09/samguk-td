@@ -32,7 +32,7 @@ KOREAN = (
 HANJA = "三國志五虎大將軍"  # the title, the 오호대장군 card
 # the kingdoms' flags (src/game/kingdoms.ts): traditional characters, by code point (吳 is U+5433, not 吴 U+5434 nor
 # the Japanese 呉 U+5449). Yuji Boku has no U+5433, KCC안중근체 none of them: Noto Sans KR (OFL) at its Black weight.
-KINGDOM_HANJA = "魏蜀吳群雄위촉오군"  # 魏 蜀 吳 群雄, and since 2026-10-30 the flags' Korean letters 위 촉 오 군 (the tiles, cards, 도감)
+KINGDOM_HANJA = "魏蜀吳群雄위촉오군조일朝日"  # 魏 蜀 吳 群雄 (2026-11-01: 조 일 朝 日 for 조선 / 일본), and since 2026-10-30 the flags' Korean letters 위 촉 오 군 (the tiles, cards, 도감)
 
 
 def korean_source():

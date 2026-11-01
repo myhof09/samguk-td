@@ -46,7 +46,33 @@ IDS = {"조조": "caocao", "관우": "guanyu", "여포": "lubu", "항우": "xian
        "장임": "zhangren",
        "황조": "huangzu",
        "진궁": "chengong",
-       "이순신": "yisunsin"}
+       "이순신": "yisunsin",
+       # 2026-11-01: 조선 and 일본
+       "오다 노부나가": "nobunaga",
+       "우에스기 겐신": "kenshin",
+       "이성계": "yiseonggye",
+       "권율": "gwonyul",
+       "곽재우": "gwakjaeu",
+       "다케다 신겐": "shingen",
+       "혼다 다다카쓰": "tadakatsu",
+       "사나다 유키무라": "yukimura",
+       "모리 모토나리": "motonari",
+       "도쿠가와 이에야스": "ieyasu",
+       "김시민": "gimsimin",
+       "이억기": "yieokgi",
+       "변이중": "byeonijung",
+       "김덕령": "gimdeokryeong",
+       "정운": "jeongun",
+       "사명대사": "samyeong",
+       "정기룡": "jeonggiryong",
+       "류성룡": "ryuseongnyong",
+       "이장손": "ijangson",
+       "핫토리 한조": "hanzo",
+       "야마가타 마사카게": "masakage",
+       "이이 나오마사": "naomasa",
+       "사이카 마고이치": "magoichi",
+       "시바타 가쓰이에": "katsuie",
+       "야마모토 간스케": "kansuke"}
 
 
 def source(name):

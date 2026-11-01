@@ -52,12 +52,12 @@ const catSpan = (c: Category) => `<span class="cat cat-${c}">${CATEGORY_ICON[c]}
 /** 진영 시너지 line of a general: its kingdom's count on this team's field and the bonus (from 5). */
 function synergyRow(s: SimState, u: Unit, d: UnitDef): string {
   const S = BALANCE.synergy;
-  if (d.faction && S.anyKingdom.includes(d.faction)) return `<div class="usyn on">모든 진영 시너지에 +1명으로 셉니다</div>`; // 이순신
+  if (d.faction && S.anyKingdom.includes(d.faction)) return `<div class="usyn on">모든 진영 시너지에 +1명으로 셉니다</div>`;
   if (!d.faction || !S.kingdoms.includes(d.faction)) return '';
   const n = kingdomCount(s, u.team, d.faction);
   const on = n >= S.from;
   const pct = Math.round(n * S.perGeneral * 100);
-  const what = { atk: `공격력 +${pct}%`, speed: `공격 속도 +${pct}%`, skill: `스킬 쿨다운·발동률 +${pct}%`, crit: `치명타 ${pct}% (${S.critMult}배)` }[S.effect[d.faction]];
+  const what = { atk: `공격력 +${pct}%`, speed: `공격 속도 +${pct}%`, skill: `스킬 쿨다운·발동률 +${pct}%`, crit: `치명타 ${pct}% (${S.critMult}배)`, range: `사거리 +${pct}%`, hunt: `희귀 이상 적에게 피해 +${pct}%` }[S.effect[d.faction]];
   return `<div class="usyn ${on ? 'on' : ''}">${flagHtml(d.faction)}${esc(d.faction)} 시너지: 필드 ${n}명${on ? ` → 적용 중, 맵 전체 ${what}` : ` (${S.from}명부터)`}</div>`;
 }
 

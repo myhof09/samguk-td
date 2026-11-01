@@ -373,5 +373,155 @@
   "name": "항우",
   "concept": "항우-공격.png",
   "look": "Xiang Yu: golden dragon-crest helmet with a red jewel, long flowing silver-white hair, stern young face, silver armor with gold trim and a golden lion-head pauldron, red cape and red sash, holding a long glaive with a broad cleaver blade"
+ },
+ "nobunaga": {
+  "cat": "bow",
+  "name": "오다 노부나가",
+  "concept": "오다 노부나가-공격.png",
+  "look": "오다 노부나가 (2026-11-01 sheet, art/ref/조선·일본*.png)"
+ },
+ "kenshin": {
+  "cat": "sword",
+  "name": "우에스기 겐신",
+  "concept": "우에스기 겐신-공격.png",
+  "look": "우에스기 겐신 (2026-11-01 sheet, art/ref/조선·일본*.png)"
+ },
+ "yiseonggye": {
+  "cat": "bow",
+  "name": "이성계",
+  "concept": "이성계-공격.png",
+  "look": "이성계 (2026-11-01 sheet, art/ref/조선·일본*.png)"
+ },
+ "gwonyul": {
+  "cat": "sword",
+  "name": "권율",
+  "concept": "권율-공격.png",
+  "look": "권율 (2026-11-01 sheet, art/ref/조선·일본*.png)"
+ },
+ "gwakjaeu": {
+  "cat": "strategist",
+  "name": "곽재우",
+  "concept": "곽재우-공격.png",
+  "look": "곽재우 (2026-11-01 sheet, art/ref/조선·일본*.png)"
+ },
+ "shingen": {
+  "cat": "cavalry",
+  "name": "다케다 신겐",
+  "concept": "다케다 신겐-공격.png",
+  "look": "다케다 신겐 (2026-11-01 sheet, art/ref/조선·일본*.png)"
+ },
+ "tadakatsu": {
+  "cat": "spear",
+  "name": "혼다 다다카쓰",
+  "concept": "혼다 다다카쓰-공격.png",
+  "look": "혼다 다다카쓰 (2026-11-01 sheet, art/ref/조선·일본*.png)"
+ },
+ "yukimura": {
+  "cat": "spear",
+  "name": "사나다 유키무라",
+  "concept": "사나다 유키무라-공격.png",
+  "look": "사나다 유키무라 (2026-11-01 sheet, art/ref/조선·일본*.png)"
+ },
+ "motonari": {
+  "cat": "strategist",
+  "name": "모리 모토나리",
+  "concept": "모리 모토나리-공격.png",
+  "look": "모리 모토나리 (2026-11-01 sheet, art/ref/조선·일본*.png)"
+ },
+ "ieyasu": {
+  "cat": "strategist",
+  "name": "도쿠가와 이에야스",
+  "concept": "도쿠가와 이에야스-공격.png",
+  "look": "도쿠가와 이에야스 (2026-11-01 sheet, art/ref/조선·일본*.png)"
+ },
+ "gimsimin": {
+  "cat": "bow",
+  "name": "김시민",
+  "concept": "김시민-공격.png",
+  "look": "김시민 (2026-11-01 sheet, art/ref/조선·일본*.png)"
+ },
+ "yieokgi": {
+  "cat": "bow",
+  "name": "이억기",
+  "concept": "이억기-공격.png",
+  "look": "이억기 (2026-11-01 sheet, art/ref/조선·일본*.png)"
+ },
+ "byeonijung": {
+  "cat": "bow",
+  "name": "변이중",
+  "concept": "변이중-공격.png",
+  "look": "변이중 (2026-11-01 sheet, art/ref/조선·일본*.png)"
+ },
+ "gimdeokryeong": {
+  "cat": "sword",
+  "name": "김덕령",
+  "concept": "김덕령-공격.png",
+  "look": "김덕령 (2026-11-01 sheet, art/ref/조선·일본*.png)"
+ },
+ "jeongun": {
+  "cat": "sword",
+  "name": "정운",
+  "concept": "정운-공격.png",
+  "look": "정운 (2026-11-01 sheet, art/ref/조선·일본*.png)"
+ },
+ "samyeong": {
+  "cat": "spear",
+  "name": "사명대사",
+  "concept": "사명대사-공격.png",
+  "look": "사명대사 (2026-11-01 sheet, art/ref/조선·일본*.png)"
+ },
+ "jeonggiryong": {
+  "cat": "cavalry",
+  "name": "정기룡",
+  "concept": "정기룡-공격.png",
+  "look": "정기룡 (2026-11-01 sheet, art/ref/조선·일본*.png)"
+ },
+ "ryuseongnyong": {
+  "cat": "strategist",
+  "name": "류성룡",
+  "concept": "류성룡-공격.png",
+  "look": "류성룡 (2026-11-01 sheet, art/ref/조선·일본*.png)"
+ },
+ "ijangson": {
+  "cat": "strategist",
+  "name": "이장손",
+  "concept": "이장손-공격.png",
+  "look": "이장손 (2026-11-01 sheet, art/ref/조선·일본*.png)"
+ },
+ "hanzo": {
+  "cat": "sword",
+  "name": "핫토리 한조",
+  "concept": "핫토리 한조-공격.png",
+  "look": "핫토리 한조 (2026-11-01 sheet, art/ref/조선·일본*.png)"
+ },
+ "masakage": {
+  "cat": "cavalry",
+  "name": "야마가타 마사카게",
+  "concept": "야마가타 마사카게-공격.png",
+  "look": "야마가타 마사카게 (2026-11-01 sheet, art/ref/조선·일본*.png)"
+ },
+ "naomasa": {
+  "cat": "cavalry",
+  "name": "이이 나오마사",
+  "concept": "이이 나오마사-공격.png",
+  "look": "이이 나오마사 (2026-11-01 sheet, art/ref/조선·일본*.png)"
+ },
+ "magoichi": {
+  "cat": "bow",
+  "name": "사이카 마고이치",
+  "concept": "사이카 마고이치-공격.png",
+  "look": "사이카 마고이치 (2026-11-01 sheet, art/ref/조선·일본*.png)"
+ },
+ "katsuie": {
+  "cat": "spear",
+  "name": "시바타 가쓰이에",
+  "concept": "시바타 가쓰이에-공격.png",
+  "look": "시바타 가쓰이에 (2026-11-01 sheet, art/ref/조선·일본*.png)"
+ },
+ "kansuke": {
+  "cat": "strategist",
+  "name": "야마모토 간스케",
+  "concept": "야마모토 간스케-공격.png",
+  "look": "야마모토 간스케 (2026-11-01 sheet, art/ref/조선·일본*.png)"
  }
 }
