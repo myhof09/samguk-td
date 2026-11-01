@@ -3,8 +3,9 @@
 ## Live
 - **OneStore** (samguk-td-one.pages.dev + samguk-td-one-room): build **fff6a40-202611011128** (season 3 since 2026-11-01; backup lobby-2026-11-01T11-13-11-036Z.json), deployed with
   `node scripts/deploy-all.mjs --only=onestore` (no `--force`).
-- **Web** (samguk-td.pages.dev): still **3b3c99c** (2026-10-30), on hold: a web deploy would ship the server / login changes
-  made since. Do not run `npm run deploy` or `--only=web` until the user OKs it.
+- **Web** (samguk-td.pages.dev + samguk-td-room): build **6afcfce-202611011132**, deployed 2026-11-01 with
+  `node scripts/deploy-all.mjs --only=web --force` (the user OKd cutting the one running game). Season 3 since then
+  (season-end 2 -> 3; backup lobby-2026-11-01T11-30-40-822Z.json). The web hold is over: both editions deploy normally.
 - Every deploy: add the day's player notes to `src/data/patchnotes.json` first (friendly Korean, no dev terms, no balance
   numbers unless the user says so).
 
@@ -47,11 +48,10 @@
   prev}`; `admin.mjs season-end [N]` freezes the ending season's rank lists and starts N. 기록 window rewritten
   (`records-ui.ts openRecords`: season row, 랭킹 | 내 기록, mode chips, 어려움/쉬움, lazy loads cached per visit,
   `recordsChanged()` after a game). The web's season-1 tab and past top-3 box are gone (season1.json still feeds the
-  codex). **Web: at its deploy run `node scripts/admin.mjs backup` then `season-end` (2 -> 3).**
+  codex). (Web: done at its 2026-11-01 deploy.)
 - **받는 피해 증가 stacking** (`Enemy.amp` per source = general def key, 책략병 one; `addAmp` / `ampOf`, `BALANCE.amp.falloff`
   0.5; `test/amp.test.ts`): one general = its strongest only; different generals strongest-first x1 / x0.5 / x0.25 ...
-- **Web rooms 4 -> 8** (`NET.webRooms`; 30 spectators per room kept): committed, ships with the pending web deploy (not
-  deployed). The maintenance notice now goes to the lobby's existing rooms in both editions.
+- **Web rooms 4 -> 8** (`NET.webRooms`; 30 spectators per room kept): live on web since 6afcfce. The maintenance notice now goes to the lobby's existing rooms in both editions.
 
 ## Open / next
 - 산해경 has no own music and no fog / brothers effect art (code-drawn fog only).
@@ -60,7 +60,7 @@
 - 오다 노부나가 is +18% at low HP (1.04 averaged over both HPs); the dummy test rewards area damage at low HP.
 - 신겐's horse tail tip and 나오마사's front hoof touch the sheet cell edge (source art), barely visible.
 - No unification banner art for any kingdom (text band only); 조선 / 일본 follow that.
-- Web deploy hold (above). Skill-sandbox for checks: `?sandbox=1` on the dev server.
+- Skill-sandbox for checks: `?sandbox=1` on the dev server.
 
 ## Tools / commands
 - ComfyUI python (has PIL, fontTools): `D:\ai-game\_tools\ComfyUI\ComfyUI_windows_portable\python_embeded\python.exe`; ComfyUI must be
