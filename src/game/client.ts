@@ -351,7 +351,8 @@ export class Client {
     if (!net.seated) return; // spectators only watch
     if (t % NET.hashEvery === 0) {
       const h = hashState(this.sim);
-      net.send({ t: 'hash', tick: t, h, r: this.sim.round });
+      // 1인 rooms: my summary rides along (no extra message): the record if I leave mid-game (the same rule as 1인 alone)
+      net.send({ t: 'hash', tick: t, h, r: this.sim.round, ...(this.mode === 'solo' ? { sum: this.summary() } : {}) });
       // every few rounds the host also sends the whole state (compressed): late joiners replay from there
       if (net.isHost && this.sim.phase === 'running' && this.sim.round >= this.snapRound + NET.snapEveryRounds) {
         this.snapRound = this.sim.round;

@@ -57,12 +57,14 @@ export interface LobbyPlayer {
 }
 
 /** Room status pushed to the lobby screen (Lobby DO). Rooms are made on demand: 방 1-N (src/net/rooms.ts MAX_ROOMS). */
-/** A room's game: 2 = 2인 협동, 4 = 4인 협동, 'vs' = 2인 경쟁. */
-export type RoomMode = 2 | 4 | 'vs';
-export const roomMode = (m: unknown): RoomMode => (m === 4 ? 4 : m === 'vs' ? 'vs' : 2);
+/** A room's game: 2 = 2인 협동, 4 = 4인 협동, 'vs' = 2인 경쟁, 'solo' = 1인 (web: one seat, spectators watch). */
+export type RoomMode = 2 | 4 | 'vs' | 'solo';
+export const roomMode = (m: unknown): RoomMode => (m === 4 ? 4 : m === 'vs' ? 'vs' : m === 'solo' ? 'solo' : 2);
 /** The optional `mode` field of a message / record for a room mode (2 = absent). */
-export const modeField = (m: RoomMode): { mode?: 4 | 'vs' } => (m === 2 ? {} : { mode: m });
-export const MODE_NAME: Record<string, string> = { 2: '2인 협동', 4: '4인 협동', vs: '2인 경쟁' };
+export const modeField = (m: RoomMode): { mode?: 4 | 'vs' | 'solo' } => (m === 2 ? {} : { mode: m });
+export const MODE_NAME: Record<string, string> = { 2: '2인 협동', 4: '4인 협동', vs: '2인 경쟁', solo: '1인' };
+/** Seats of a room mode: 4인 4, 1인 1, else 2. */
+export const seatsOfMode = (m: RoomMode | undefined): number => (m === 4 ? NET.seats4 : m === 'solo' ? 1 : NET.seats);
 /** 난이도: 쉬움 (enemy HP x BALANCE.enemies.easyHp, never ranked) or 어려움 (absent). */
 export const easyField = (easy: unknown): { easy?: true } => (easy === true ? { easy: true } : {});
 export const DIFF_NAME = (easy: boolean | undefined) => (easy ? '쉬움' : '어려움');
@@ -75,7 +77,7 @@ export interface RoomInfo {
   freeSeats: number; // empty seats (anyone may click one, also during a game)
   spectators: number;
   names?: string[]; // players by seat (홍군, 청군, 4인용 also 황군, 녹군; '' = 빈 자리): sent with the status (seat changes only)
-  mode?: 4 | 'vs'; // 4인용 / 2인 경쟁 room (absent = 2인 협동)
+  mode?: 4 | 'vs' | 'solo'; // 4인용 / 2인 경쟁 / 1인 room (absent = 2인 협동)
   easy?: true; // 난이도 쉬움 (absent = 어려움)
   emptySince?: number; // nobody in it since (ms): the Lobby closes it EMPTY_CLOSE_MS later
 }
@@ -106,7 +108,7 @@ export type ClientMsg =
   | { t: 'next'; on: boolean; r?: number } // 다음 웨이브 vote for round r; passes when every connected player voted (resets each round)
   | { t: 'afk_ok' } // "여기 있어요" after an AFK warning
   | { t: 'cmd'; tick: number; cmd: Command; r?: number } // r: the sender's round (rounds can end early)
-  | { t: 'hash'; tick: number; h: string; r?: number }
+  | { t: 'hash'; tick: number; h: string; r?: number; sum?: GameSummary } // sum: 1인 rooms (the record if the player leaves)
   | { t: 'snap'; tick: number; state: string }
   | { t: 'speed'; x2: boolean }
   | { t: 'pause'; on: boolean }
@@ -133,10 +135,10 @@ export type ServerMsg =
       priority: string[]; // those players' pids
       surrender: string[]; // pids that voted to surrender
       next?: string[]; // pids that voted for 다음 웨이브
-      mode?: 4 | 'vs'; // 4인용 / 2인 경쟁 room
+      mode?: 4 | 'vs' | 'solo'; // 4인용 / 2인 경쟁 / 1인 room
       easy?: true; // 난이도 쉬움
     }
-  | { t: 'start'; seed: number; mode?: 4 | 'vs'; easy?: true } // mode: the 4-player map / 2인 경쟁; easy: 난이도 쉬움
+  | { t: 'start'; seed: number; mode?: 4 | 'vs' | 'solo'; easy?: true } // mode: the 4-player map / 2인 경쟁; easy: 난이도 쉬움
   | { t: 'turn'; from?: number; upTo: number; cmds: TurnCmd[] } // from: the sealed edge before it (a gap = a missed turn)
   | { t: 'status'; speed: number; paused: boolean; pausedBy: string; pausedByPid: string; pauseLeftMs: number }
   | { t: 'snap_req' }
@@ -144,7 +146,7 @@ export type ServerMsg =
   | { t: 'load'; tick: number; state: string; cmds: TurnCmd[] }
   // late join / reconnect: the seed and every sealed command of the game (no snapshot needed)
   // late join / reconnect: the seed and every command, or (snap) the latest confirmed snapshot + the commands after it
-  | { t: 'resume'; seed: number; upTo: number; cmds: TurnCmd[]; snap?: { tick: number; data: string }; mode?: 4 | 'vs'; easy?: true }
+  | { t: 'resume'; seed: number; upTo: number; cmds: TurnCmd[]; snap?: { tick: number; data: string }; mode?: 4 | 'vs' | 'solo'; easy?: true }
   | { t: 'reject'; reason: string }
   | { t: 'desync'; tick: number }
   | { t: 'afk'; until: number } // you sent no command for 3 rounds: act before `until` or lose the seat

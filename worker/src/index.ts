@@ -191,7 +191,7 @@ interface Att {
   ready: boolean;
   pub: string; // public profile id (hash of the browser's secret id)
   room?: number; // 1-4 (the object does not know its name after a wake-up)
-  mode?: 4 | 'vs'; // the room's mode (4인용 / 2인 경쟁), rebuilt after a wake-up
+  mode?: 4 | 'vs' | 'solo'; // the room's mode (4인용 / 2인 경쟁 / 1인), rebuilt after a wake-up
   easy?: true; // the room's 난이도 쉬움, rebuilt after a wake-up
   joinRound?: number; // the round they sat down in the running game (records: from the start only)
 }
@@ -556,6 +556,8 @@ export class Room extends DurableObject<Env> {
       }
       case 'hash':
         this.onRound(m.r, !!me);
+        // 1인: the player's latest summary (every hash, ~30 s): the record when they leave mid-game
+        if (me && this.book.mode === 'solo' && this.started && m.sum !== undefined) this.soloSum = validSummary(m.sum, -1, 1) ?? this.soloSum;
         return this.onHash(a.pid, m.tick | 0, String(m.h).slice(0, 16));
       case 'snapshot': {
         // the host's state every few rounds (compressed); kept once the seated players' hashes confirm it
@@ -701,6 +703,9 @@ export class Room extends DurableObject<Env> {
   private startGame() {
     startGame(this.book);
     this.vsPlayers = this.book.mode === 'vs' ? this.book.seats.map((s) => ({ pub: s.pub ?? '', nick: s.nick, seat: s.seat })) : [];
+    // 1인: who plays (a game left mid-way is still theirs: the same rule as 1인 alone, no "quit and start over")
+    this.soloPlayer = this.book.mode === 'solo' && this.book.seats[0] ? { pub: this.book.seats[0].pub ?? '', nick: this.book.seats[0].nick } : null;
+    this.soloSum = null;
     this.seed = crypto.getRandomValues(new Uint32Array(1))[0];
     for (const w of this.sockets()) if (this.att(w)?.pid) this.update(w, { inGame: true });
     this.startedAt = this.lastProgressAt = Date.now();
@@ -839,9 +844,12 @@ export class Room extends DurableObject<Env> {
 
   private ending = false;
   private vsPlayers: { pub: string; nick: string; seat: number }[] = []; // 2인 경쟁: who played (the result is theirs)
+  private soloPlayer: { pub: string; nick: string } | null = null; // 1인: who played
+  private soloSum: GameSummary | null = null; // 1인: the player's latest summary (sent with the hashes)
 
   private async endGame(won: boolean, round: number, castleHp: number, reason?: EndReason, conquered = false) {
     const mode4 = this.book.mode === 4; // 4인용: recorded apart
+    const solo = this.book.mode === 'solo'; // 1인: recorded as 1인 (like a 1인 game alone)
     const easy = !!this.book.easy; // 쉬움: recorded apart, never ranked (the room's own setting, not the clients' word)
     if (!this.started || this.ending) return;
     this.ending = true;
@@ -867,6 +875,8 @@ export class Room extends DurableObject<Env> {
       joinRound: s.joinRound ?? 0,
       playMs: now - Math.max(s.seatedAt, this.startedAt),
     }));
+    // 1인: the player left mid-game (no seat any more): still their game, from round 1
+    if (solo && !atEnd.length && this.soloPlayer) atEnd.push({ ...this.soloPlayer, seat: 1, joinRound: 0, playMs: now - this.startedAt });
     // records (anti-cheat): every seated client reports its summary of the final state (the host's came with
     // 'end'); with 2+ seated clients at least 2 must agree, a lone seated client counts by itself
     let summary: GameSummary | null = null;
@@ -891,6 +901,7 @@ export class Room extends DurableObject<Env> {
       this.sumWait = null;
       const agreed = agreedSummary([...this.reports.values()], seatedOnline.length);
       if (agreed) summary = { ...agreed, round, won, conquered };
+      else if (solo && this.soloSum) summary = { ...this.soloSum, won: false, conquered: false }; // 1인, left mid-game: the last summary
       else console.log(`records skipped: ${this.reports.size} summaries from ${seatedOnline.length} seated clients did not agree`);
     }
     this.reports.clear();
@@ -919,13 +930,14 @@ export class Room extends DurableObject<Env> {
     await this.ctx.storage.put(`result:${Date.now()}`, { won, round, castleHp, ticks, players, reason: reason ?? '' });
     if (summary) {
       const games = gameRecords(summary, atEnd.filter((p) => p.pub), now);
-      if (games.length) await lobbyOf(this.env).record(games, mode4 ? 4 : 2, easy).catch((e) => console.log('records failed', String(e)));
+      if (games.length) await lobbyOf(this.env).record(games, mode4 ? 4 : solo ? 1 : 2, easy).catch((e) => console.log('records failed', String(e)));
     }
     if (vsSum?.vs) {
       const rows = vsResults(vsSum.vs.winner, this.vsPlayers.filter((p) => p.pub)); // (started alone: nothing)
       if (rows.length) await lobbyOf(this.env).recordVs(rows, easy).catch((e) => console.log('vs records failed', String(e)));
     }
     this.vsPlayers = [];
+    this.soloPlayer = this.soloSum = null;
     // a later deploy came meanwhile: the game is over and recorded, now restart onto the new code
     if (this.newerSeen && Date.now() - this.bornAt > RESTART_AFTER_MS) {
       await new Promise((r) => setTimeout(r, 2000)); // the 'ended' message reaches everyone first

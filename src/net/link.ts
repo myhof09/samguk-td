@@ -2,7 +2,7 @@
 
 import type { Command } from '../sim';
 import { BUILD_ID } from './version';
-import { NET, ROOM_CODE, type ClientMsg, type LobbyPlayer, type ServerMsg, roomMode, type RoomMode } from './protocol';
+import { NET, ROOM_CODE, type ClientMsg, type LobbyPlayer, type ServerMsg, roomMode, seatsOfMode, type RoomMode } from './protocol';
 
 export interface LinkOptions {
   server: string; // ws(s)://host
@@ -98,7 +98,7 @@ export class RoomLink {
   /** Empty seats I may click now (first click wins; the room has the last word). */
   freeSeats(now = Date.now()): number[] {
     if (now < this.priorityUntil && !this.priority.includes(this.pid)) return [];
-    return [1, 2, 3, 4].slice(0, this.mode === 4 ? NET.seats4 : NET.seats).filter((s) => !this.players.some((p) => p.seat === s));
+    return [1, 2, 3, 4].slice(0, seatsOfMode(this.mode)).filter((s) => !this.players.some((p) => p.seat === s));
   }
 
   get open() {
