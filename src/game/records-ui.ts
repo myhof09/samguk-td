@@ -11,7 +11,7 @@ import SEASON1 from '../data/season1.json';
 import { ONESTORE } from '../edition';
 import { sdkInfo } from '../platform/onestore';
 import { BOSS_NAME, BOSS_ROUNDS } from '../../config/bosses';
-import { CATEGORIES } from '../../config/balance';
+import { BALANCE, CATEGORIES } from '../../config/balance';
 import { bestMate, bestMatch, matchGamesLeft, nemesisRound, pubId, RECORDS, type Hof, type HofRow, type HofVs, VS, type MyRank, type MyRanks, type Profile } from '../net/records';
 import { getDef } from '../sim';
 import { CATEGORY_KO, TIER_KO } from './scene';
@@ -365,7 +365,7 @@ function hofCol(c: HofCol, myPub: string): string {
 }
 
 const findBox = `<div class="recfind"><input id="recfind" maxlength="13" placeholder="이름으로 찾기" aria-label="이름으로 찾기"><button id="recfindgo" class="wbtn">찾기</button></div>`;
-const rule = (past: boolean, extra: string) => `<p class="dim small">어려움 게임만 · ${RECORDS.rankMinGames}게임부터 순위 · ${extra}${past ? ' · 지난 시즌 (읽기 전용)' : ''} · 이름을 누르면 기록</p>`;
+const rule = (past: boolean, extra: string) => `<p class="dim small">어려움 게임만 · 평균 피해량은 ${RECORDS.rankMinGames}게임부터 순위 (최고 라운드 · 클리어는 바로) · 클리어 = ${BALANCE.rounds.recordClearRound}라운드 · ${extra}${past ? ' · 지난 시즌 (읽기 전용)' : ''} · 이름을 누르면 기록</p>`;
 
 /** 경쟁 rankings: 승수 and 승률 (10+ games), my row under each. */
 function hofVsHtml(h: HofVs & { me?: { wins: MyRank; rate: MyRank } }, me: string, past: boolean): string {
@@ -379,11 +379,11 @@ function hofVsHtml(h: HofVs & { me?: { wins: MyRank; rate: MyRank } }, me: strin
 function hofHtml(h: Hof & { me?: MyRanks }, mode: 1 | 2 | 4, me: string, past: boolean): string {
   const reached = (n: number) => (n < 9e15 && n > 0 ? new Date(n).toLocaleDateString('ko-KR') : '');
   const games = h.me?.avg?.n ?? 0;
-  const young = games > 0 && games < RECORDS.rankMinGames ? `순위는 ${RECORDS.rankMinGames}게임부터예요 (지금 ${games}게임)` : '';
+  const young = games > 0 && games < RECORDS.rankMinGames ? `평균 피해량 순위는 ${RECORDS.rankMinGames}게임부터예요 (지금 ${games}게임)` : '';
   const cols = [
     hofCol({ title: '평균 피해량', rows: h.avg ?? [], value: fmtDmg, sub: (r) => `${r.n}게임`, tip: (r) => `게임당 평균 팀 피해량 ${fmtDmg(r.v)} · ${r.n}게임`, empty: '아직 기록이 없어요', me: h.me?.avg, unranked: young }, me),
-    hofCol({ title: '최고 도달 라운드', rows: h.round ?? [], value: (v) => `${v}R`, sub: (r) => (reached(r.n) ? shortDate(r.n) : ''), tip: (r) => `${r.v}라운드${reached(r.n) ? ` · ${reached(r.n)} 도달` : ''}`, empty: '아직 기록이 없어요', me: h.me?.round, unranked: young }, me),
-    hofCol({ title: '클리어 횟수', rows: (h.clears ?? []).filter((r) => r.v >= 1), value: (v) => `${v}회`, sub: (r) => `${r.n}게임`, tip: (r) => `클리어율 ${pct(r.v, r.n)} · ${r.v}/${r.n}게임`, empty: '아직 클리어한 장수가 없습니다', me: h.me?.clears, unranked: young || '내 클리어: 아직 없어요' }, me),
+    hofCol({ title: '최고 도달 라운드', rows: h.round ?? [], value: (v) => `${v}R`, sub: (r) => (reached(r.n) ? shortDate(r.n) : ''), tip: (r) => `${r.v}라운드${reached(r.n) ? ` · ${reached(r.n)} 도달` : ''}`, empty: '아직 기록이 없어요', me: h.me?.round, unranked: '' }, me),
+    hofCol({ title: '클리어 횟수', rows: (h.clears ?? []).filter((r) => r.v >= 1), value: (v) => `${v}회`, sub: (r) => `${r.n}게임`, tip: (r) => `클리어율 ${pct(r.v, r.n)} · ${r.v}/${r.n}게임`, empty: '아직 클리어한 장수가 없습니다', me: h.me?.clears, unranked: `내 클리어: 아직 없어요 (${BALANCE.rounds.recordClearRound}라운드를 버티면 클리어)` }, me),
   ];
   return `<div class="hofcols">${cols.join('')}</div>${rule(past, mode === 1 ? '1인 플레이만' : '팀 피해량 기준')}${findBox}`;
 }

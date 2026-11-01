@@ -38,7 +38,7 @@ import {
 import { easyField, modeField, NET, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID, isNewerBuild } from '../../src/net/version';
 import { BALANCE } from '../../config/balance';
-import { forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, recordGames, buildRankAll, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary } from '../../src/net/records';
+import { forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, RANK_RULE, rebuildHof, recordGames, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
 import { afterCloseAsk, createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, newRoom, nextCloseAt, roomList, roomWakeAction, ROOMS_FULL, staleEmpty, withEmptySince, type Rooms } from '../../src/net/rooms';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
@@ -1526,10 +1526,11 @@ export class Lobby extends DurableObject<Env> {
   /** A ranking key with its `all` lists ("my rank"): built once from every profile of the season when missing. */
   private async rankReady(season: number, mode: CoopMode, readOnly = false): Promise<Hof> {
     const key = hofKeyOf(mode, season);
-    const h: Hof = { ...emptyHof(), ...((await this.ctx.storage.get<Hof>(key)) ?? {}) };
-    if (!h.all) {
+    let h: Hof = { ...emptyHof(), ...((await this.ctx.storage.get<Hof>(key)) ?? {}) };
+    if (!h.all || h.rule !== RANK_RULE) {
+      // no "my rank" lists yet, or built under an older rule (RANK_RULE): rows and lists again from every profile
       const profiles = await this.ctx.storage.list<Profile>({ prefix: profileKey('', season) });
-      h.all = buildRankAll(profiles.values(), mode);
+      h = rebuildHof(profiles.values(), mode);
       if (!readOnly) await this.ctx.storage.put(key, h);
       console.log(`records: built the rank lists of ${key} from ${profiles.size} profiles`);
     }

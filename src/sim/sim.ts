@@ -612,6 +612,9 @@ export function mergePartners(s: SimState, u: Unit): Unit[] {
     .slice(0, BALANCE.merge.count - 1);
 }
 
+/** CLEAR (records / results): round BALANCE.rounds.recordClearRound survived (the next round reached), or 완전 정복. */
+export const isClear = (s: { phase: Phase; round: number }) => s.phase === 'won' || s.round > BALANCE.rounds.recordClearRound;
+
 /** Execute effects must check this: bosses are immune. */
 export function canExecute(e: Enemy): boolean {
   return !((e.tier === 'boss' || isFiend(e)) && BALANCE.boss.executeImmune);

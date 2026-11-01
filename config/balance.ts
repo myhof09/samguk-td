@@ -223,7 +223,9 @@ export const BALANCE = {
     // 70 rounds: surviving round 60 (추악) is a CLEAR (records as before), then the 몽고군 invade (61-70); the
     // round-70 boss 징기스칸 defeated = 완전 정복
     total: 100, // 61-70 몽고군, 71-80 진시황의 병마용, 81-90 제천대성 손오공, 91-100 산해경 (100 치우천왕: 완전 정복)
-    clearRound: 60,
+    clearRound: 60, // the sim's round-60 rule (추악: no time limit, the wave must be gone); not the CLEAR any more
+    // CLEAR (records, rankings, the result screen; 2026-11-01): round 90 survived (손오공's round over, round 91 reached)
+    recordClearRound: 90,
     seconds: 40,
     prepSeconds: 5, // before round 1
     bossEvery: 10,

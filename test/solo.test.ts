@@ -3,7 +3,7 @@
 // the tick they would have reached my field there (spawn tick + crossTicks). So per round the same number of enemies
 // (bosses included) reach my field, with the same stats, at the same ticks after the round began.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { AREA_A, createSim, crossTicks, enemySpeed, GEO, GEOSOLO, step, TPS, type Enemy, type SimState } from '../src/sim';
+import { AREA_A, createSim, isClear, crossTicks, enemySpeed, GEO, GEOSOLO, step, TPS, type Enemy, type SimState } from '../src/sim';
 import { BALANCE } from '../config/balance';
 import { forgetPlayer, hof1Key, hof4Key, hofKey, isSeasonRecordKey, myRanks, profileKey, RECORDS, recordGames, SOLO, soloGame, subProfile, validSummary, type GameSummary, type Hof, type KV, type Profile } from '../src/net/records';
 
@@ -185,16 +185,27 @@ describe('1인 records', () => {
     expect((put.get(hof1Key()) as Hof).round).toEqual([]);
   });
 
-  it('ranking display needs RECORDS.rankMinGames (10) games; all of them count, the short ones too', async () => {
+  it('평균 피해량 needs RECORDS.rankMinGames (10) games (all of them count); 최고 라운드 / 클리어 rank from the first', async () => {
     RECORDS.rankMinGames = 10;
     const { map, kv } = store();
     for (let n = 1; n <= 9; n++) await recordGames(kv, [soloGame(report(2 + n), (2 + n) * 20_000, who, n)!], 0, 1);
     const pr = map.get(profileKey('aaaa')) as Profile;
     expect(pr.one).toMatchObject({ games: 9, bestRound: 11 }); // recorded, round 3 and up
-    expect((map.get(hof1Key()) as Hof).round).toEqual([]); // not ranked yet
-    expect(myRanks(undefined, pr.one)).toMatchObject({ round: { v: 11, rank: 0 } }); // my line: a record, no rank
+    expect((map.get(hof1Key()) as Hof).round[0]).toMatchObject({ pub: 'aaaa', v: 11 }); // ranked at once
+    expect((map.get(hof1Key()) as Hof).avg).toEqual([]); // the average: not yet
+    expect(myRanks(undefined, pr.one)).toMatchObject({ round: { v: 11, rank: 1 }, avg: { rank: 0 } });
     await recordGames(kv, [soloGame(report(40), 40 * 20_000, who, 10)!], 0, 1); // the 10th
     expect((map.get(hof1Key()) as Hof).round[0]).toMatchObject({ pub: 'aaaa', v: 40 });
     expect((map.get(hof1Key()) as Hof).avg[0]).toMatchObject({ n: 10 }); // the average counts all 10 games
+  });
+
+  it('CLEAR = round 90 survived (91 reached) or 완전 정복; a CLEAR report below that is refused', () => {
+    expect(BALANCE.rounds.recordClearRound).toBe(90);
+    expect(isClear({ phase: 'running', round: 90 })).toBe(false);
+    expect(isClear({ phase: 'running', round: 91 })).toBe(true);
+    expect(isClear({ phase: 'lost', round: 75 })).toBe(false);
+    expect(isClear({ phase: 'won', round: 100 })).toBe(true);
+    expect(soloGame(report(90, 5e9, { won: true }), 1e8, who, 1)).toBeNull();
+    expect(soloGame(report(91, 5e9, { won: true }), 1e8, who, 1)).not.toBeNull();
   });
 });

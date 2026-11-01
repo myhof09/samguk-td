@@ -10,7 +10,7 @@ import { getDef, type TeamDamage, type TeamStats } from '../sim';
 
 export const RECORDS = {
   minRounds: 1, // rounds played (seated) for a game to count: every game counts from round 1 (a quit game records the round reached)
-  rankMinGames: 10, // recorded games before a player shows in the 평균 / 최고 라운드 / 클리어 rankings
+  rankMinGames: 10, // recorded games before a player shows in the 평균 피해량 ranking (최고 라운드 / 클리어: from the first game)
   joinBy: 1, // seated by this round (the game's start): later joiners play, but the game is not recorded for them
   last: 10, // games kept in a profile
   mates: 10, // other players kept in a profile (the opponents: one player per team)
@@ -23,7 +23,7 @@ export const RECORDS = {
 /** What the host's client reports at the end (deterministic state, same on every client). */
 export interface GameSummary {
   round: number;
-  won: boolean; // CLEAR: round 60 survived (the game may have gone on into the 몽고군 rounds)
+  won: boolean; // CLEAR: round 90 survived (BALANCE.rounds.recordClearRound; before 2026-11-01: round 60)
   conquered?: boolean; // 완전 정복: round 100 (치우천왕) won, the end (before 2026-11-01: round 90; before 2026-10-30: 80)
   wukong?: boolean; // 손오공 격파: 손오공 (round 90) killed
   qin?: boolean; // 진시황 격파: 진시황 (round 80) killed
@@ -104,6 +104,21 @@ export interface Hof {
   round: HofRow[]; // 최고 도달 라운드 (ties: reached first)
   clears: HofRow[]; // 클리어 횟수 (ties: higher clear rate)
   all?: RankAll; // every player's ranking value, for "my rank" (server side; not sent with /hof)
+  rule?: number; // RANK_RULE the rows and lists were built under (another: rebuilt from the profiles)
+}
+/** 2: 평균 피해량 needs RECORDS.rankMinGames games, 최고 라운드 / 클리어 count from the first (2026-11-01); 1 (absent): all three needed them. */
+export const RANK_RULE = 2;
+
+/** The rankings of a mode rebuilt from every profile of a season (a new rule). */
+export function rebuildHof(profiles: Iterable<Profile>, mode: CoopMode): Hof {
+  const h: Hof = { ...emptyHof(), rule: RANK_RULE };
+  const list = [...profiles];
+  for (const p of list) {
+    const pr = subProfile(p, mode);
+    if (pr?.games) updateHof(h, { ...pr, pub: p.pub, nick: p.nick });
+  }
+  h.all = buildRankAll(list, mode);
+  return h;
 }
 
 /** Every player's value per ranking, highest first (RECORDS.rankAll at most): a rank is 1 + the values above it. */
@@ -117,8 +132,9 @@ const RANKS: RankName[] = ['avg', 'round', 'clears'];
 
 /** A profile's sort value in each ranking (clears: the clear rate breaks ties; 0 clears = not in that ranking). */
 export function rankValues(pr: Profile | undefined): RankAll | null {
-  if (!pr || pr.games < RECORDS.rankMinGames) return null; // (fewer games: recorded, not ranked yet)
-  return { avg: [Math.round(pr.dmgSum / pr.games)], round: [pr.bestRound], clears: pr.clears ? [pr.clears * 1000 + Math.floor((pr.clears / pr.games) * 999)] : [] };
+  if (!pr?.games) return null;
+  // 평균 피해량: from RECORDS.rankMinGames games; 최고 라운드 and 클리어 from the first game
+  return { avg: pr.games >= RECORDS.rankMinGames ? [Math.round(pr.dmgSum / pr.games)] : [], round: [pr.bestRound], clears: pr.clears ? [pr.clears * 1000 + Math.floor((pr.clears / pr.games) * 999)] : [] };
 }
 
 /** Replace one player's values (old -> new) in the sorted lists. */
@@ -166,11 +182,10 @@ export type MyRanks = Record<RankName, MyRank>;
 /** A player's own row in each ranking (the line under each column). */
 export function myRanks(all: RankAll | undefined, pr: Profile | undefined): MyRanks | null {
   if (!pr?.games) return null;
-  const v = rankValues(pr);
-  if (!v) return { avg: { v: Math.round(pr.dmgSum / pr.games), n: pr.games, rank: 0 }, round: { v: pr.bestRound, n: pr.bestRoundAt, rank: 0 }, clears: { v: pr.clears, n: pr.games, rank: 0 } }; // (under rankMinGames: no rank yet)
+  const v = rankValues(pr)!; // (a profile with games has values)
   const rank = (k: RankName) => (v[k].length ? 1 + (all?.[k] ?? []).filter((x) => x > v[k][0]).length : 0);
   return {
-    avg: { v: v.avg[0], n: pr.games, rank: rank('avg') },
+    avg: { v: Math.round(pr.dmgSum / pr.games), n: pr.games, rank: rank('avg') }, // (rank 0 under RECORDS.rankMinGames games)
     round: { v: pr.bestRound, n: pr.bestRoundAt, rank: rank('round') },
     clears: { v: pr.clears, n: pr.games, rank: rank('clears') },
   };
@@ -286,7 +301,7 @@ export function gameRecords(sum: GameSummary, players: EndPlayer[], at: number):
       // passed: a later round was reached, or the game was won at it (60: the CLEAR, 70: 완전 정복)
       // the boss of the last round reached: 100 (치우천왕) = 완전 정복, 90 (손오공) = 손오공 격파, 80 (진시황) = 진시황 격파, 70 (징기스칸) = 몽고
       // 격퇴, 60 = the CLEAR
-      bosses: BOSS_ROUNDS.filter((r) => r > p.joinRound && r <= sum.round).map((r) => [r, r < sum.round || (r === BALANCE.rounds.total ? !!sum.conquered : r === BALANCE.shanhai.from - 1 ? !!sum.wukong : r === BALANCE.wukong.from - 1 ? !!sum.qin : r === BALANCE.terracotta.from - 1 ? !!sum.mongol : sum.won)] as [number, boolean]),
+      bosses: BOSS_ROUNDS.filter((r) => r > p.joinRound && r <= sum.round).map((r) => [r, r < sum.round || (r === BALANCE.rounds.total ? !!sum.conquered : r === BALANCE.shanhai.from - 1 ? !!sum.wukong : r === BALANCE.wukong.from - 1 ? !!sum.qin : r === BALANCE.terracotta.from - 1 ? !!sum.mongol : false)] as [number, boolean]), // (lost at that boss)
       mates: players.filter((o) => o !== p).map((o) => ({ pub: o.pub, nick: o.nick })), // one player per team: the other side
       awk: (sum.awk?.[t] ?? []).filter((n) => knownDef(`g:${n}`)).slice(0, 60),
     });
@@ -310,7 +325,7 @@ export function soloGame(sum: unknown, playMs: unknown, who: { pub: string; nick
   if (!s || typeof round !== 'number' || !Number.isInteger(round) || round < 1 || round > BALANCE.rounds.total) return null;
   if (typeof playMs !== 'number' || !Number.isFinite(playMs) || playMs < round * SOLO.minMsPerRound) return null;
   if (s.kills[0] > SOLO.maxKills || s.dmg.total[0] > 1e13) return null;
-  if (s.won && round < BALANCE.rounds.clearRound) return null; // a CLEAR needs round 60
+  if (s.won && round <= BALANCE.rounds.recordClearRound && !s.conquered) return null; // a CLEAR needs round 90 survived
   if (s.conquered && round < BALANCE.rounds.total) return null; // 완전 정복 is round 100
   return gameRecords(s, [{ pub: who.pub, nick: who.nick, seat: 1, joinRound: 0, playMs: Math.round(playMs) }], at)[0] ?? null;
 }
@@ -429,15 +444,14 @@ export function matchGamesLeft(pr: Profile): number {
 
 /** Rankings after a profile changed (one row per player per ranking, top RECORDS.hof each). */
 export function updateHof(h: Hof, pr: Profile): Hof {
-  if (pr.games < RECORDS.rankMinGames) {
-    // not ranked yet (a row from before the rule goes)
-    for (const k of ['avg', 'round', 'clears'] as const) h[k] = (h[k] ?? []).filter((x) => x.pub !== pr.pub);
-    return h;
-  }
+  h.rule = RANK_RULE;
+  if (!pr.games) return h;
   const put = (list: HofRow[] | undefined, row: HofRow, order: (a: HofRow, b: HofRow) => number) =>
     [...(list ?? []).filter((x) => x.pub !== row.pub), row].sort(order).slice(0, RECORDS.hof);
   const base = { pub: pr.pub, nick: pr.nick };
-  h.avg = put(h.avg, { ...base, v: Math.round(pr.dmgSum / Math.max(1, pr.games)), n: pr.games }, (a, b) => b.v - a.v);
+  // 평균 피해량 from RECORDS.rankMinGames games (fewer: no row; one from before goes); the others from the first game
+  if (pr.games >= RECORDS.rankMinGames) h.avg = put(h.avg, { ...base, v: Math.round(pr.dmgSum / Math.max(1, pr.games)), n: pr.games }, (a, b) => b.v - a.v);
+  else h.avg = (h.avg ?? []).filter((x) => x.pub !== pr.pub);
   h.round = put(h.round, { ...base, v: pr.bestRound, n: pr.bestRoundAt || Number.MAX_SAFE_INTEGER }, (a, b) => b.v - a.v || a.n - b.n);
   h.clears = put(h.clears, { ...base, v: pr.clears, n: pr.games }, (a, b) => b.v - a.v || b.v / Math.max(1, b.n) - a.v / Math.max(1, a.n));
   return h;

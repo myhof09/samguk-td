@@ -55,6 +55,10 @@
 
 - **Not deployed yet (commit only, as asked)**: 관전 팀 보기 picker + zoom (pinch / wheel / + - 맞춤; scene.ts zoomBy,
   fitView, fitTeam; `client.teamViewSeq`), 4인 shared-road label (no cap there by design). Ships with the next deploy.
+  Also not deployed: rankings RANK_RULE 2 (평균 피해량 from 10 games, 최고 라운드 / 클리어 from the first; stored
+  rankings rebuild from the profiles on the first look after the deploy), CLEAR = round 90 survived
+  (`BALANCE.rounds.recordClearRound`, `isClear`; the round-60 추악 rule in the sim is unchanged). Clears already in season-3
+  profiles were counted at round 60 (a handful of games since the reset).
 
 ## Open / next
 - 산해경 has no own music and no fog / brothers effect art (code-drawn fog only).

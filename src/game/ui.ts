@@ -934,7 +934,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
               : `라운드 ${e.round} 시작${isBossRound(e.round) ? ` — 보스 ${BOSS_NAME[e.round] ?? ''}!` : ''}`,
           'round',
         );
-      else if (e.e === 'cleared') client.addLog('60라운드 클리어! 천하를 지켰습니다 — 몽고군이 몰려옵니다', 'good');
+      else if (e.e === 'cleared') client.addLog('추악 격파! 천하를 지켰습니다 — 몽고군이 몰려옵니다 (클리어는 90라운드)', 'good');
       else if (e.e === 'raceClear') {
         // 2인 경쟁: a player cleared the wave first: the next round comes for both
         const msg = e.team < 0 ? '둘 다 정리! 다음 웨이브' : `${TEAM_NAME[e.team]}이 먼저 정리! 다음 웨이브`;
@@ -947,7 +947,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       }
       else if (e.e === 'mongolBeaten') client.addLog('징기스칸 격파! 몽고 격퇴 — 이제 진시황의 병마용이 옵니다', 'good');
       else if (e.e === 'qinBeaten') client.addLog('진시황 격파! — 이제 제천대성 손오공의 요괴들이 옵니다', 'good');
-      else if (e.e === 'wukongBeaten') client.addLog('손오공 격파! — 이제 산해경의 신수들과 치우천왕이 옵니다', 'good');
+      else if (e.e === 'wukongBeaten') client.addLog('손오공 격파! 90라운드를 버티면 클리어 — 이제 산해경의 신수들과 치우천왕이 옵니다', 'good');
       else if (e.e === 'draw' && getDef(e.def).tier >= 3) client.addLog(`${teamLabel(e.team, client.mode === 4)} 뽑기: ${TIER_KO[getDef(e.def).tier]} ${getDef(e.def).name}!`, 'good');
       else if (e.e === 'startGold' && e.team === client.team && !client.spectating && !client.catchingUp) {
         // the start gold's part for this round: a small "+N" rising from my gold

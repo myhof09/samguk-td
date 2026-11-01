@@ -12,7 +12,7 @@ import { showCredits } from './credits';
 import { MusicBox } from './musicbox';
 import { fmtDmg, myUid, recordsChanged, showHallOfFame, showProfile, myPub } from './records-ui';
 import { topGenerals } from '../net/records';
-import { getDef } from '../sim';
+import { getDef, isClear } from '../sim';
 import lanternUrl from '../../art/ui/lantern.webp';
 import { LobbyFeed } from '../net/lobbyfeed';
 import { DIFF_NAME, MODE_NAME, NET, roomMode, SEAT_NAMES, type RoomMode } from '../net/protocol';
@@ -276,7 +276,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo') => 
       render();
     };
     recordsChanged(); // (the records changed: the next look loads again)
-    showResult(s, { won: s.phase === 'won' || !!s.cleared, round: s.round, me: 0, reason, modeName: soloModeName(kind) }, { again: () => startSolo(kind), lobby: back }, client.stats);
+    showResult(s, { won: isClear(s), round: s.round, me: 0, reason, modeName: soloModeName(kind) }, { again: () => startSolo(kind), lobby: back }, client.stats);
   }
   function startSolo(kind: MatchKind | 'free' | 'one' = 'free') {
     soloRec?.finish(); // (the game before this one: "한 판 더")
