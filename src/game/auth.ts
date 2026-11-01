@@ -76,9 +76,9 @@ type Fb = typeof import('./lolcast-fb');
 let fb: Fb | null = null;
 let fbLoad: Promise<Fb> | null = null;
 export function preloadLolcast(): Promise<Fb> {
-  // (the onestore edition has no 롤캐 login: Firebase is not even built into it - the build-time constant itself, so
+  // (the onestore and global editions have no 롤캐 login: Firebase is not even built into it - the build-time constant itself, so
   // the bundler drops the import)
-  fbLoad ??= (typeof __EDITION__ !== 'undefined' && __EDITION__ === 'onestore' ? Promise.reject(new Error(t('no 롤캐 login in this edition'))) : import('./lolcast-fb')).then(
+  fbLoad ??= (typeof __EDITION__ !== 'undefined' && (__EDITION__ === 'onestore' || __EDITION__ === 'global') ? Promise.reject(new Error(t('no 롤캐 login in this edition'))) : import('./lolcast-fb')).then(
     (m) => (fb = m),
     (e: unknown) => {
       fbLoad = null;

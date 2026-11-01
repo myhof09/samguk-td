@@ -1,14 +1,16 @@
-// Deploys BOTH editions from this codebase, each as its game (Pages) + room Worker with one build id, so a client of
+// Deploys the editions from this codebase, each as its game (Pages) + room Worker with one build id, so a client of
 // another build is refused by its room ("새 버전이 있습니다"):
-//   web      - samguk-td.pages.dev      + samguk-td-room      (dist)
-//   onestore - samguk-td-one.pages.dev  + samguk-td-one-room  (dist-one; its own rooms, matchmaking, records)
+//   web      - samguk-td.pages.dev        + samguk-td-room         (dist)
+//   onestore - samguk-td-one.pages.dev    + samguk-td-one-room     (dist-one; its own rooms, matchmaking, records)
+//   global   - samguk-td-global.pages.dev + samguk-td-global-room  (dist-global; language menu, its own rooms / records;
+//              OPT-IN: only with --only=global or --with-global - a plain run still deploys web + onestore only)
 // Refuses while a game is playing on EITHER server unless --force.
 // Cloudflare keeps a room object that is in use on the code it started with: a game started between the check and
 // the deploy would stay on the old build. So: the patch screen goes on for the deploy on both (no new game can start; a
 // patch screen that was already on stays on), the rooms are checked again under it, and after the deploy every
 // listed room is asked with the new build id (a room without a game restarts itself onto it; one still playing an
 // older build's game is reported - it restarts when that game is over).
-//   node scripts/deploy-all.mjs [--force] [--only=web|onestore]
+//   node scripts/deploy-all.mjs [--force] [--only=web|onestore|global] [--with-global]
 import { execSync, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -25,8 +27,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const TARGETS = [
   { edition: 'web', pages: 'samguk-td', worker: 'samguk-td-room', dist: 'dist' },
   { edition: 'onestore', pages: 'samguk-td-one', worker: 'samguk-td-one-room', dist: 'dist-one' },
+  { edition: 'global', pages: 'samguk-td-global', worker: 'samguk-td-global-room', dist: 'dist-global' },
 ]
-  .filter((t) => !only || t.edition === only)
+  .filter((t) => (only ? t.edition === only : t.edition !== 'global' || process.argv.includes('--with-global')))
   .map((t) => ({ ...t, api: `https://${t.pages}.pages.dev/api`, ws: `wss://${t.pages}.pages.dev/api` }));
 
 /** Cloudflare API (the token stays in this process). */
@@ -102,7 +105,7 @@ function roomStatus(t) {
  *  onestore: the rooms the lobby lists) */
 async function roomsDirect(t, listed) {
   const out = [];
-  for (const n of t.edition === 'web' ? [...new Set([1, 2, 3, 4, ...(listed ?? [])])] : (listed ?? [])) {
+  for (const n of t.edition !== 'onestore' ? [...new Set([1, 2, 3, 4, ...(listed ?? [])])] : (listed ?? [])) {
     try {
       const r = await fetch(`${t.api}/room?where=1&room=${n}`);
       const j = await r.json();
@@ -165,10 +168,10 @@ const run = (args, cwd) => {
   if (r.status !== 0) throw Object.assign(new Error(`${args[1]} ${args[2] ?? ''} failed`), { code: r.status ?? 1 });
 };
 
-/** The onestore Pages project: its own wrangler.toml (Service binding to its own room Worker) next to the Functions. */
+/** The onestore / global Pages projects: their own wrangler.toml (Service binding to its own room Worker) next to the Functions. */
 function pagesDir(t) {
   if (t.edition === 'web') return '.';
-  const dir = '.deploy-one';
+  const dir = t.edition === 'onestore' ? '.deploy-one' : `.deploy-${t.edition}`;
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir);
   cpSync('functions', `${dir}/functions`, { recursive: true });
@@ -183,15 +186,16 @@ function pagesDir(t) {
 // Worker: a copy of the config per edition with the build id (and the edition) as compile-time defines (removed afterwards)
 const cfg = 'worker/wrangler.deploy.jsonc';
 const base = JSON.parse(readFileSync('worker/wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/[^"\n]*$/gm, ''));
-// The web Worker never uses the matchmaking object (onestore only): without its binding and migration the deploy has no
-// Durable Object migration, so `wrangler rollback` to the previous web version stays possible (scripts/rollback-web.mjs).
+// The web and global Workers never use the matchmaking object (onestore only): without its binding and migration the deploy
+// has no Durable Object migration, so `wrangler rollback` to the previous version stays possible (scripts/rollback-web.mjs).
 const configFor = (t) =>
-  t.edition === 'web'
+  t.edition !== 'onestore'
     ? { ...base, durable_objects: { bindings: base.durable_objects.bindings.filter((b) => b.name !== 'MATCH') }, migrations: base.migrations.filter((m) => m.tag !== 'v3') }
     : base;
 const cleanup = () => {
   rmSync(cfg, { force: true });
   rmSync('.deploy-one', { recursive: true, force: true });
+  rmSync('.deploy-global', { recursive: true, force: true });
 };
 try {
   for (const t of TARGETS) {

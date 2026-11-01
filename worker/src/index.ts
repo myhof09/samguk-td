@@ -45,7 +45,9 @@ import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret
 import { lolcastLogIn, readNickname, verifyIdToken } from '../../src/net/lolcast';
 import type { Command } from '../../src/sim';
 import { group4, MATCH, offerReady, pairs, type MatchClientMsg, type MatchKind, type MatchServerMsg, type Waiter } from '../../src/net/match';
-import { ONESTORE } from '../../src/edition';
+import { GLOBAL, ONESTORE } from '../../src/edition';
+import { cleanNick } from '../../src/net/nickfilter';
+import { GLOBAL_DAILY, GLOBAL_LIMITS, RATE_LIMITED_MSG, RateLimiter } from '../../src/net/ratelimit';
 
 interface Env {
   ROOM: DurableObjectNamespace<Room>;
@@ -66,7 +68,8 @@ function isAdmin(req: Request, env: Env): boolean {
 const TPS = 20;
 const RESTART_AFTER_MS = 10_000; // an object restarts onto a newer build only if it is older than this (no restart loop)
 const CMD_TYPES = new Set(['draw', 'place', 'store', 'merge', 'keep', 'sell', 'upgrade', 'mergeTier', 'refund', 'deposit', 'withdraw']);
-const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?samguk-td(-one)?\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/]; // (web and onestore sites)
+const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?samguk-td(-one|-global)?\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/]; // (web, onestore and global sites)
+const GUEST = GLOBAL ? 'Guest' : '무명'; // a nickname that is empty (or, in the global edition, not allowed)
 const teamOf = (seat: number) => seat - 1; // one player per team (2인용 2 teams, 4인용 4)
 
 // Objects live in Asia-Pacific (players are in Korea): a location hint only applies when an object is first created,
@@ -143,6 +146,7 @@ export default {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
       if (req.method !== (post ? 'POST' : 'GET')) return new Response(null, { status: 405, headers: cors });
       if (post && origin && !cors['Access-Control-Allow-Origin']) return new Response('forbidden', { status: 403 });
+      if (GLOBAL && url.pathname === '/account/lolcast') return new Response(JSON.stringify({ error: 'not available' }), { status: 404, headers: { 'Content-Type': 'application/json', ...cors } }); // (no 롤캐 login in the global edition)
       const res = url.pathname === '/account/lolcast' ? await lolcast(req, env) : await lobbyOf(env).fetch(req);
       return new Response(res.body, { status: res.status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors } });
     }
@@ -318,7 +322,7 @@ export class Room extends DurableObject<Env> {
       }
     }
     const fresh = !this.started && this.sockets().length === 0; // nobody here yet: the mode comes from 방 만들기
-    let nick = (url.searchParams.get('nick') || '').replace(/[<>&"]/g, '').trim().slice(0, 12) || '무명';
+    let nick = cleanNick(url.searchParams.get('nick') || '', GUEST);
     let pub = await pubId((url.searchParams.get('u') || '').slice(0, 64) || pid);
     // an account (signed token): its nickname and records; a guest using an account's nickname gets a "~" in front
     const who = await lobbyOf(this.env)
@@ -1185,7 +1189,7 @@ export class Lobby extends DurableObject<Env> {
 
   /** First start of the Asia-Pacific lobby: copy every key of the old one (accounts, records, signing key, budget). */
   private async migrate() {
-    if (ONESTORE) return; // its own new lobby: nothing to copy
+    if (ONESTORE || GLOBAL) return; // its own new lobby: nothing to copy
     if (this.ctx.id.equals(this.env.LOBBY.idFromName(OLD_LOBBY_NAME))) return; // the old lobby itself (else it calls itself)
     if (await this.ctx.storage.get('migratedFrom')) return;
     if ((await this.ctx.storage.list({ limit: 1 })).size) return; // has data: the old lobby itself (or already copied)
@@ -1406,8 +1410,25 @@ export class Lobby extends DurableObject<Env> {
     }
   }
 
+  private limiter = new RateLimiter(); // (global edition) per hashed IP, in memory
+  private ipSalt = crypto.randomUUID(); // changes with every start of this object: a hashed IP cannot be matched later
+
+  /** The global edition: per-IP limits on 방 만들기, 1인 records and sign-up / log-in (src/net/ratelimit.ts). */
+  private async limited(req: Request, path: string): Promise<boolean> {
+    if (!GLOBAL || req.method !== 'POST') return false;
+    const lim = GLOBAL_LIMITS[path];
+    if (!lim) return false;
+    const ip = req.headers.get('CF-Connecting-IP') ?? 'local';
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${this.ipSalt}|${ip}`)));
+    const key = `${path}|${[...h.slice(0, 8)].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
+    const now = Date.now();
+    const day = GLOBAL_DAILY[path];
+    return !this.limiter.allow(key, lim, now) || (!!day && !this.limiter.allow(`d${key}`, day, now));
+  }
+
   async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);
+    if (await this.limited(req, url.pathname)) return Response.json({ ok: false, error: RATE_LIMITED_MSG }, { status: 429 });
     // records of the current season, or (?season=N, N = the 지난 시즌) the one before it, read only: every answer
     // carries `season` (the one shown), `cur` and `prev` (-1 = none) for the season selector
     const info = await this.season();
@@ -1505,7 +1526,7 @@ export class Lobby extends DurableObject<Env> {
     }
     const pid = typeof b.pid === 'string' ? b.pid.slice(0, 64) : '';
     if (!pid) return { ok: false, error: 'bad request' };
-    let nick = (typeof b.nick === 'string' ? b.nick : '').replace(/[<>&"]/g, '').trim().slice(0, 12) || '무명';
+    let nick = cleanNick(typeof b.nick === 'string' ? b.nick : '', GUEST);
     let pub = await pubId((typeof b.u === 'string' ? b.u.slice(0, 64) : '') || pid);
     const who = await this.identify(typeof b.t === 'string' ? b.t.slice(0, 400) : '', nick);
     if (who) {
@@ -1577,6 +1598,8 @@ export class Lobby extends DurableObject<Env> {
   /** Admin: delete one season's records (profiles + rankings); back up first (scripts/admin.mjs backup). */
   /** 삭제 요청: everything kept about the player with this nickname (records.ts forgetPlayer). */
   async forget(nick: string): Promise<{ pub: string | null; deleted: number; updated: number }> {
+    // (global edition: the sign-in account of that nickname goes too - nickname, salted password hash)
+    if (GLOBAL) await this.ctx.storage.delete(accountKey(nick));
     const pub = await this.ctx.storage.get<string>(nameKey(nick));
     if (!pub) return { pub: null, deleted: 0, updated: 0 };
     const { put, del } = forgetPlayer(await this.ctx.storage.list(), pub);
@@ -1717,7 +1740,7 @@ export class Match extends DurableObject<Env> {
     if (m.t === 'join' && !w) {
       const kind: MatchKind = m.kind === 'vs' ? 'vs' : m.kind === 'coop4' ? 'coop4' : 'coop';
       const rating = Number.isFinite(m.rating) ? Math.max(0, Math.min(4000, Math.round(m.rating))) : MATCH.ratingStart;
-      ws.serializeAttachment({ pid: String(m.pid).slice(0, 40), nick: String(m.nick || '무명').slice(0, 12), kind, ...easyField(m.easy), rating, since: now } satisfies Waiter);
+      ws.serializeAttachment({ pid: String(m.pid).slice(0, 40), nick: cleanNick(String(m.nick || ''), GUEST), kind, ...easyField(m.easy), rating, since: now } satisfies Waiter);
       if (kind === 'coop4') await this.tryGroup4(now);
       else await this.tryPair(kind, now);
       this.counts(kind);

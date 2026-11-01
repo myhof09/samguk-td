@@ -13,6 +13,7 @@ import { showRecordBook } from './records-ui';
 import { showCodex } from './codex';
 import { sdkInfo } from '../platform/onestore';
 import { ACCOUNTS, NICK_RE } from '../net/accounts';
+import { NICK_BLOCKED_MSG, nickBlocked } from '../net/nickfilter';
 import { uiArtUrl } from './uiart';
 import { GLOBAL, ONESTORE } from '../edition';
 import { langSelect, t, tt } from '../i18n';
@@ -128,6 +129,7 @@ function showAccount(server: string, onChange: () => void, enter: () => void) {
       const nick = body.querySelector<HTMLInputElement>('#acnick')!.value.trim();
       const pw = body.querySelector<HTMLInputElement>('#acpw')!.value;
       if (!NICK_RE.test(nick)) return render(t('닉네임은 한글·영문·숫자 2~12자입니다'));
+      if (GLOBAL && nickBlocked(nick)) return render(t(NICK_BLOCKED_MSG));
       if (mode === 'signup') {
         if (pw.length < ACCOUNTS.minPassword) return render(tt`비밀번호는 ${ACCOUNTS.minPassword}자 이상입니다`);
         if (pw !== body.querySelector<HTMLInputElement>('#acpw2')!.value) return render(t('비밀번호 확인이 다릅니다'));
@@ -223,9 +225,13 @@ export function mountTitle(server: string, onEnter: () => void) {
           ${
             ONESTORE
               ? t(`<button class="tgo" id="tgo"><span>시작하기</span></button><p class="dim small tguest">기록은 이 기기에 남아요 · <a href="privacy.html" target="_blank" rel="noopener" id="tprivacy">개인정보 처리방침</a></p>`)
+              : GLOBAL && !a
+              ? t(`<button class="tgo" id="tgo"><span>손님으로 출진</span></button>
+                 <div class="tsubrow"><button class="tacctline" id="tacct">로그인 / 회원가입</button></div>
+                 <p class="dim small tguest">기록은 계정이나 이 기기에 남아요 · <a href="privacy.html" target="_blank" rel="noopener" id="tprivacy">개인정보 처리방침</a></p>`)
               : a
               ? tt`<button class="tgo" id="tgo"><span>출진</span></button>
-                 <button class="tacctline" id="tacct" title="계정 (로그아웃)"><span class="tnick">${esc(a.nick)}</span><small>계정</small></button>`
+                 <button class="tacctline" id="tacct" title="계정 (로그아웃)"><span class="tnick">${esc(a.nick)}</span><small>계정</small></button>${GLOBAL ? t('<p class="dim small tguest"><a href="privacy.html" target="_blank" rel="noopener" id="tprivacy">개인정보 처리방침</a></p>') : ''}`
               : t(`<button class="tgo" id="tlc"><span>롤캐 계정으로 시작</span></button>
                  <p class="lcerr" id="tlcerr" role="status"></p>
                  <div class="tsubrow"><button class="tacctline" id="tacct">로그인 / 회원가입</button><button class="tacctline" id="tgo">손님으로 출진</button></div>`)

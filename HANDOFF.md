@@ -66,6 +66,8 @@
   room Worker is not set up. Web and onestore bundles are unchanged (DOM compared with the pre-i18n build: identical).
 - How it works, how to add text: [docs/i18n.md](docs/i18n.md). Catalogs: `src/i18n/lang/*.json` (1432 keys each),
   patch notes English: `src/data/patchnotes.en.json` (add it with every deploy day), fonts `art/fonts/subset_global.py`.
+- Global site prepared, NOT deployed: `deploy-all.mjs --only=global` (opt-in), `rollback-global.mjs`, `admin.mjs --edition=global`,
+  English privacy page, per-IP limits + nickname filter (docs/i18n.md "The global site"). Address: samguk-td-global.pages.dev.
 - Open: the soldier cell letters (`SOLDIER_SHORT`, only seen when a sprite is missing) and `UnitDef.short` stay Korean;
   Phaser canvas text uses the system font (not the CJK subsets); the records window / lobby with a live room server were
   checked only for keys, not by eye in zh / ja.

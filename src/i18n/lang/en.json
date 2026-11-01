@@ -359,7 +359,7 @@
  "회원가입": "Sign up",
  "회원가입하면 이 브라우저의 기록이 계정으로 옮겨집니다.": "When you sign up, this browser's records move to your account.",
  "손님 기록은 이 브라우저에 남습니다.": "Guest records stay in this browser.",
- "닉네임은 한글·영문·숫자 2~12자입니다": "Nickname must be 2-12 letters or digits (Korean, English, digits)",
+ "닉네임은 한글·영문·숫자 2~12자입니다": "Nickname must be 2-12 letters or digits (any language)",
  "비밀번호는 {0}자 이상입니다": "Password must be at least {0} characters",
  "비밀번호 확인이 다릅니다": "The password confirmation does not match",
  "설정": "Settings",
@@ -1333,7 +1333,7 @@
  "롤캐 계정으로 시작": "Start with an account",
  "또는 닉네임과 비밀번호로": "or with a nickname and password",
  "닉네임": "Nickname",
- "한글·영문·숫자 2~12자": "2-12 letters or digits (Korean, English, digits)",
+ "한글·영문·숫자 2~12자": "2-12 letters or digits",
  "비밀번호": "Password",
  "{4}자 이상": "{4} characters or more",
  "계정 없이 손님으로 시작": "Start as a guest without an account",
@@ -1430,5 +1430,9 @@
  "자오곡 기습 (상시): 체력이 가장 많은 적을 노림, 희귀 이상 적에게 피해 +{0}": "Ziwu Valley Raid (passive): targets the enemy with the most HP, damage to Rare+ enemies +{0}",
  "쌍": " sets",
  "희귀 장수 {0}명: {1}": "Rare generals ({0}): {1}",
- "도": "Saber"
+ "도": "Saber",
+ "기록은 계정이나 이 기기에 남아요 ·": "Records are kept on your account or this device ·",
+ "사용할 수 없는 닉네임입니다": "That nickname is not allowed",
+ "요청이 너무 잦아요. 잠시 뒤에 다시 해 주세요": "Too many requests. Please try again in a moment",
+ "<button class=\"tgo\" id=\"tgo\"><span>손님으로 출진</span></button>\n                 <div class=\"tsubrow\"><button class=\"tacctline\" id=\"tacct\">로그인 / 회원가입</button></div>\n                 <p class=\"dim small tguest\">기록은 계정이나 이 기기에 남아요 · <a href=\"privacy.html\" target=\"_blank\" rel=\"noopener\" id=\"tprivacy\">개인정보 처리방침</a></p>": "<button class=\"tgo\" id=\"tgo\"><span>Deploy as a guest</span></button>\n                 <div class=\"tsubrow\"><button class=\"tacctline\" id=\"tacct\">Log in / Sign up</button></div>\n                 <p class=\"dim small tguest\">Records are kept on your account or this device · <a href=\"privacy.html\" target=\"_blank\" rel=\"noopener\" id=\"tprivacy\">Privacy policy</a></p>"
 }

@@ -17,6 +17,9 @@ const onestoreSdk = (): Plugin => ({
   transformIndexHtml: {
     order: 'post',
     handler: (html) => {
+      // global: no Google Fonts either (its privacy page names Cloudflare only), no SDK
+      const noFonts = (h: string) => h.replace(/\s*<link rel="(preconnect|stylesheet)" href="https:\/\/fonts\.googleapis\.com[^>]*>/g, '');
+      if (GLOBAL) return noFonts(html);
       if (!ONESTORE) return html;
       const at = html.indexOf('<script type="module"');
       if (at < 0) throw new Error('onestore-sdk: no module script in index.html');
@@ -34,6 +37,6 @@ export default defineConfig({
   // the room refuses clients of another build (scripts/deploy-all.mjs sets BUILD_ID for Pages and the Worker)
   define: { __BUILD_ID__: JSON.stringify(process.env.BUILD_ID ?? 'dev'), __EDITION__: JSON.stringify(process.env.EDITION ?? 'web'), __GLOBAL__: JSON.stringify(GLOBAL) },
   // onestore: its own static files (the privacy page, the iframe header rules in _headers); the web edition has none
-  publicDir: ONESTORE ? 'public-one' : false,
+  publicDir: ONESTORE ? 'public-one' : GLOBAL ? 'public-global' : false, // (global: its English privacy page)
   build: { chunkSizeWarningLimit: 2000, outDir: ONESTORE ? 'dist-one' : GLOBAL ? 'dist-global' : 'dist' },
 });

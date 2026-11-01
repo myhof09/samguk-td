@@ -59,3 +59,4 @@ dist-one/
 .deploy-one/
 shots/
 dist-global/
+.deploy-global/

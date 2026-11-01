@@ -9,10 +9,15 @@
 //                                        new, players in a game get the notice
 //   node scripts/admin.mjs forget <nickname>   삭제 요청 (privacy policy): that player's records in every season,
 //                                        name, ranking rows, others' 함께한 사람 entries, and the nickname in rooms' results
-// ROOM_HTTP=https://samguk-td-one.pages.dev/api for the onestore server (default: the web one)
+// ROOM_HTTP=https://samguk-td-one.pages.dev/api for the onestore server (default: the web one); --edition=global (or
+// --edition=onestore) picks that edition's server, e.g.  node scripts/admin.mjs forget <nickname> --edition=global
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-const BASE = process.env.ROOM_HTTP ?? 'https://samguk-td.pages.dev/api';
+const ed = process.argv.find((a) => a.startsWith('--edition='))?.slice(10);
+process.argv = process.argv.filter((a) => !a.startsWith('--edition='));
+const SITES = { web: 'https://samguk-td.pages.dev/api', onestore: 'https://samguk-td-one.pages.dev/api', global: 'https://samguk-td-global.pages.dev/api' };
+if (ed && !SITES[ed]) throw new Error(`unknown edition ${ed}`);
+const BASE = process.env.ROOM_HTTP ?? SITES[ed ?? 'web'];
 const PRIVATE = 'D:/ai-game/samguk-td-private/backups'; // outside the repository: never committed
 const secret = readFileSync(new URL('../.admin_secret.txt', import.meta.url), 'utf8').trim();
 const auth = { Authorization: `Bearer ${secret}` };

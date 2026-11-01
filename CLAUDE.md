@@ -14,3 +14,9 @@
 - Reports to the user: Korean, at most ~10 short lines: what changed, what's live, anything I must decide. No
   step-by-step narration, no full test lists, no long tables unless I ask. Screenshots/GIFs only when visual changes
   need my review.
+- Global edition (en / 한국어 / 简体中文 / 日本語, `EDITION=global`, see [docs/i18n.md](docs/i18n.md)): every new or changed
+  player-facing text must also go into the en / zh / ja catalogs (`src/i18n/lang/*.json`; write it with `t` / `tt` / `td`),
+  and every deploy day's patch notes in Korean (`patchnotes.json`) AND English (`patchnotes.en.json`, same order).
+  `npx vitest run` (test/i18n.test.ts) fails when a catalog entry or an English note is missing. The global edition is
+  deployed only on the user's word (`node scripts/deploy-all.mjs --only=global`); a plain deploy is web + onestore.
+

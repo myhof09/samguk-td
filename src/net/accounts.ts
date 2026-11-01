@@ -4,6 +4,8 @@
 // profile, the hall-of-fame names, the name index). Log-in: one read. Sessions: a signed token (HMAC with a
 // secret kept in the store), so checking it on connect reads nothing.
 
+import { GLOBAL } from '../edition';
+import { NICK_BLOCKED_MSG, NICK_RE_ANY, nickBlocked } from './nickfilter';
 import { emptyHof, HOF_KEY, nameKey, profileKey, pubId, type Hof, type KV, type Profile } from './records';
 
 export { nameKey };
@@ -17,8 +19,8 @@ export const ACCOUNTS = {
   failWindowMs: 10 * 60_000, // ... in this window
 };
 
-/** 2-12 characters: Korean syllables, English letters, digits. */
-export const NICK_RE = /^[가-힣A-Za-z0-9]{2,12}$/;
+/** 2-12 characters: Korean syllables, English letters, digits (the global edition: letters and digits of any script, nickfilter.ts). */
+export const NICK_RE = GLOBAL ? NICK_RE_ANY : /^[가-힣A-Za-z0-9]{2,12}$/;
 
 export const accountKey = (nick: string) => `a:${nick.toLowerCase()}`;
 const SECRET_KEY = 'acct-secret';
@@ -57,6 +59,7 @@ function same(a: string, b: string): boolean {
 
 export function checkSignUp(nick: string, password: string): string | null {
   if (!NICK_RE.test(nick)) return '닉네임은 한글·영문·숫자 2~12자입니다';
+  if (GLOBAL && nickBlocked(nick)) return NICK_BLOCKED_MSG;
   if (password.length < ACCOUNTS.minPassword) return `비밀번호는 ${ACCOUNTS.minPassword}자 이상입니다`;
   if (password.length > ACCOUNTS.maxPassword) return `비밀번호는 ${ACCOUNTS.maxPassword}자 이하입니다`;
   return null;

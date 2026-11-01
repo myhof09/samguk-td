@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy · Three Kingdoms Random Tower Defense (Global)</title>
+<style>
+  :root { color-scheme: light dark; --bg: #faf6ee; --fg: #2b2118; --dim: #6b5d4f; --line: #e2d6c2; --head: #f1e8d8; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #17130f; --fg: #efe6d6; --dim: #b3a48f; --line: #3a3127; --head: #231d17; } }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.7 system-ui, -apple-system, 'Segoe UI', 'Noto Sans', 'Malgun Gothic', sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 28px 0 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+  p, li { margin: 6px 0; }
+  ul { padding-left: 20px; }
+  .table { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: var(--head); white-space: nowrap; }
+  .dim { color: var(--dim); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Privacy Policy</h1>
+<p class="dim">Three Kingdoms (三國志) Random Tower Defense · Global edition · Effective November 1, 2026</p>
+
+<p>Kim Donghwi (the "Operator") made this game so that it can be played without any sign-up, and processes only the minimum information the game needs. We do not ask for your real name, phone number, email address, postal address, location, contacts, photos, payment details or device identifiers (IMEI, advertising ID, etc.). There are no ads and no in-app purchases. The game has no Lolcast (롤캐) login in this edition.</p>
+
+<h2>1. What we process and why</h2>
+<div class="table"><table>
+<tr><th>Item</th><th>When and what</th><th>Purpose</th><th>Kept</th></tr>
+<tr><td>Nickname</td><td>The name you choose (up to 12 characters; letters and digits of any language). It is sent to the server when you join a room or save a record, stored with your records, rankings and room results, and shown to other players in the room, rankings and record screens. Nicknames containing abusive terms, links or look-alikes of staff names are replaced by "Guest" or refused.</td><td>Show you to the people you play with; records and rankings</td><td>Server, your device</td></tr>
+<tr><td>Player ID</td><td>A random value your browser creates. The server stores only an irreversible hash of it as the key of your records, never the original value.</td><td>Keep your records together</td><td>Server (hashed), your device</td></tr>
+<tr><td>Account (optional)</td><td>If you sign up: your nickname and a salted PBKDF2-SHA-256 hash of your password (we never store the password itself). Signing up moves this browser's records to the account so you can sign in from another device. We cannot recover a forgotten password.</td><td>Sign in on other devices</td><td>Server</td></tr>
+<tr><td>Game records</td><td>Games played, round reached, win / loss / clear, team damage, kills and draws, generals and factions used, a summary of recent games, players you played with (nickname and hashed ID), and season rankings. When a game ends, each player's game sends a result summary to the server, and it is recorded only if they match. Each room also keeps one line per game (round, win / loss, nicknames). Solo-practice games are not sent.</td><td>Your records, rankings, "played together" list</td><td>Server</td></tr>
+<tr><td>Temporary connection ID</td><td>A random number created on your device. It only tells seats apart in a room and finds your seat again when you reconnect.</td><td>Seats, reconnecting</td><td>Server memory while a room is open, your device</td></tr>
+<tr><td>Chat messages</td><td>Text you type in a room, with your nickname, delivered to the other people in the room (team chat only to your team).</td><td>Talk to the room</td><td>Not saved to files or a database; the last 50 lines are kept in server memory for late joiners and cleared when the room empties</td></tr>
+<tr><td>Abuse-protection counters</td><td>To limit creating rooms, saving records and signing up, the server counts requests per connection address. The address is turned into a salted hash (the salt changes whenever the server object restarts) and the counters live only in server memory for at most 24 hours.</td><td>Keep the service usable for everyone</td><td>Server memory, up to 24 hours</td></tr>
+</table></div>
+
+<h2>2. Information collected automatically</h2>
+<ul>
+<li>The game sends no error reports, performance reports or usage statistics. It uses no advertising or analytics tools and no third-party tracking, and it does not load fonts or scripts from other sites.</li>
+<li>The game server's request logging is switched off, and the game does not store your IP address. The IP address and browser information needed to connect are processed by Cloudflare for delivery and security (blocking attacks). See section 4. The only use the game makes of your address is the short-lived hashed counters described above.</li>
+</ul>
+
+<h2>3. Information stored only on your device</h2>
+<p>Your nickname, player ID, temporary connection ID, sound and other settings, your language choice and whether hints have been shown are stored in your browser's storage on this device. Clearing the site data removes them (records on the server remain; if you signed up, signing in again brings them back).</p>
+
+<h2>4. Service providers and international transfers</h2>
+<p>The game server and web pages run on the services of the following company, so your information is processed outside your country.</p>
+<div class="table"><table>
+<tr><th>Recipient</th><td>Cloudflare, Inc. (United States) · privacy questions: privacyquestions@cloudflare.com</td></tr>
+<tr><th>Where</th><td>The records and the room servers are placed in Cloudflare's Asia-Pacific data centers; the web page files are delivered from Cloudflare's worldwide network.</td></tr>
+<tr><th>What</th><td>Nickname, hashed player ID, account data, game records and rankings, room results, chat messages (relayed only, not saved), temporary connection ID, and the IP address and other connection information when you connect</td></tr>
+<tr><th>How</th><td>Sent over encrypted connections (HTTPS / WSS) whenever you connect and play</td></tr>
+<tr><th>Purpose</th><td>Hosting the server and pages, storing records and rankings, relaying rooms and chat, security</td></tr>
+<tr><th>Retention</th><td>As in section 5; connection information is handled under Cloudflare's own policies.</td></tr>
+<tr><th>If you object</th><td>Stop playing. The online features (rooms, records, rankings) cannot work without this server.</td></tr>
+</table></div>
+<p>We do not sell or give your information to anyone else.</p>
+
+<h2>5. Retention and deletion</h2>
+<ul>
+<li>Game records, rankings, room results and accounts: kept while the service runs, and deleted without delay when the service ends. When a new season starts, rankings and season records start fresh, and the final standings (nickname and score) of a past season may stay as a season record.</li>
+<li>Chat: not saved; gone from server memory when the room is empty.</li>
+<li>Abuse-protection counters: up to 24 hours, in memory only.</li>
+<li>Server data is deleted so that it cannot be recovered.</li>
+</ul>
+
+<h2>6. Your rights and how to ask for deletion</h2>
+<p>You may ask at any time to see, correct, delete or stop the processing of your records (for children, a parent or guardian may ask). Email the address below with your <b>nickname</b> and a <b>screenshot of your "My records" screen</b> in the game (so we can confirm the records are yours). After checking, we delete without delay (within 10 days): your records of every season, your ranking rows, your sign-in account (if any), your name in other players' "played together" lists, and we change your nickname in room results to "(deleted)", and then tell you the result. Information stored on your device is removed when you clear this site's data. The email address and screenshot you send are used only to handle and answer your request, and are deleted when it is done.</p>
+<p>Depending on where you live (for example in the EU / UK or California), you may also have the right to access, port, correct, erase and object, and to complain to your data-protection authority. We honour these requests through the same email address.</p>
+
+<h2>7. Children</h2>
+<p>This game is not directed at children under 13 and collects nothing from anyone beyond the information above. If a parent or guardian asks, we delete that child's records.</p>
+
+<h2>8. Security</h2>
+<ul>
+<li>All communication uses encrypted connections (HTTPS / WSS).</li>
+<li>Player IDs are stored only as irreversible hashes; passwords are stored only as salted hashes.</li>
+<li>Server administration is possible only with a separate secret key.</li>
+</ul>
+
+<h2>9. Contact</h2>
+<p>Controller and privacy contact: Kim Donghwi · email: <a href="mailto:myhof09@naver.com">myhof09@naver.com</a></p>
+<p class="dim">If this policy changes, we will say so on this page and in the game's patch notes.</p>
+</main>
+</body>
+</html>

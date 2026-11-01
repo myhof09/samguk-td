@@ -8,7 +8,7 @@
 import { TEAM_NAME } from './teams';
 import { setSeason } from '../net/season';
 import SEASON1 from '../data/season1.json';
-import { ONESTORE } from '../edition';
+import { GLOBAL, ONESTORE } from '../edition';
 import { sdkInfo } from '../platform/onestore';
 import { BOSS_NAME, BOSS_ROUNDS } from '../../config/bosses';
 import { BALANCE, CATEGORIES } from '../../config/balance';
@@ -56,7 +56,7 @@ export async function myPub(): Promise<string> {
 
 // ---------------------------------------------------------------- 시즌 1 (web only: the frozen file, no request)
 type S1Player = { games: number; clears: number; best: number; games4?: number; best4?: number; vs?: [number, number, number]; awk?: string[] };
-const S1 = (ONESTORE ? { players: {} } : SEASON1) as unknown as { players: Record<string, S1Player> };
+const S1 = (ONESTORE || GLOBAL ? { players: {} } : SEASON1) as unknown as { players: Record<string, S1Player> };
 /** A player's season-1 summary (by nickname), if they played then (장수 도감 unlocks). */
 export const season1Of = (nick: string | undefined): S1Player | undefined => (nick ? S1.players[nick] : undefined);
 
