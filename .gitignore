@@ -64,3 +64,5 @@ dist-global/
 .cf_token_global.txt
 dist-itch/
 samguk-td-global-itch.zip
+store/videos/
+store/itch/
