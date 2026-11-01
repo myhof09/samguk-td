@@ -15,11 +15,10 @@ import { execSync, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const ACCOUNT = '8861674856cba7606e97446feb13ec36';
+import { cfAccount } from './cfaccount.mjs';
 const force = process.argv.includes('--force');
 const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
 const secret = readFileSync(new URL('../.admin_secret.txt', import.meta.url), 'utf8').trim(); // never printed
-const token = readFileSync(new URL('../.cf_token.txt', import.meta.url), 'utf8').trim(); // never printed
 const cfMjs = fileURLToPath(new URL('./cf.mjs', import.meta.url));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -33,14 +32,15 @@ const TARGETS = [
   .map((t) => ({ ...t, api: `https://${t.pages}.pages.dev/api`, ws: `wss://${t.pages}.pages.dev/api` }));
 
 /** Cloudflare API (the token stays in this process). */
-async function cf(path, init = {}) {
-  const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}${path}`, { ...init, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(init.headers ?? {}) } });
+async function cf(path, init = {}, edition = 'web') {
+  const { account, token } = cfAccount(edition); // (the global edition has its own account)
+  const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}${path}`, { ...init, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(init.headers ?? {}) } });
   return { status: r.status, body: await r.json().catch(() => null) };
 }
 
 /** Already live (a first deploy has no server to check yet)? */
 async function live(t) {
-  return (await cf(`/workers/scripts/${t.worker}/settings`)).status === 200 && (await cf(`/pages/projects/${t.pages}`)).status === 200;
+  return (await cf(`/workers/scripts/${t.worker}/settings`, {}, t.edition)).status === 200 && (await cf(`/pages/projects/${t.pages}`, {}, t.edition)).status === 200;
 }
 
 /** 서버 패치 중 on (message) / off (''): the rooms take no new game while it is on. */
@@ -163,8 +163,8 @@ console.log('build id', id);
 
 // (this repo's wrangler also when run as plain `node scripts/deploy-all.mjs`, and from the onestore Pages folder)
 const binPath = `${fileURLToPath(new URL('../node_modules/.bin', import.meta.url))}${process.platform === 'win32' ? ';' : ':'}${process.env.PATH ?? process.env.Path ?? ''}`;
-const run = (args, cwd) => {
-  const r = spawnSync('node', [cfMjs, ...args], { stdio: 'inherit', cwd, env: { ...process.env, PATH: binPath, Path: binPath } });
+const run = (args, cwd, edition = 'web') => {
+  const r = spawnSync('node', [cfMjs, ...args], { stdio: 'inherit', cwd, env: { ...process.env, PATH: binPath, Path: binPath, CF_EDITION: edition } });
   if (r.status !== 0) throw Object.assign(new Error(`${args[1]} ${args[2] ?? ''} failed`), { code: r.status ?? 1 });
 };
 
@@ -202,22 +202,22 @@ try {
     console.log(`--- ${t.edition}`);
     const b = spawnSync('npx', ['vite', 'build'], { stdio: 'inherit', shell: process.platform === 'win32', env: { ...process.env, BUILD_ID: id, EDITION: t.edition } });
     if (b.status !== 0) throw Object.assign(new Error(`${t.edition}: vite build failed`), { code: b.status ?? 1 });
-    writeFileSync(cfg, JSON.stringify({ ...configFor(t), name: t.worker, define: { __BUILD_ID__: JSON.stringify(id), __EDITION__: JSON.stringify(t.edition) } }, null, 1));
-    run(['wrangler', 'deploy', '--config', cfg]);
+    writeFileSync(cfg, JSON.stringify({ ...configFor(t), name: t.worker, account_id: cfAccount(t.edition).account, define: { __BUILD_ID__: JSON.stringify(id), __EDITION__: JSON.stringify(t.edition) } }, null, 1));
+    run(['wrangler', 'deploy', '--config', cfg], undefined, t.edition);
     // the admin secret on a new Worker (set once; the value goes over the API, never onto a command line or a log)
-    const names = ((await cf(`/workers/scripts/${t.worker}/secrets`)).body?.result ?? []).map((s) => s.name);
+    const names = ((await cf(`/workers/scripts/${t.worker}/secrets`, {}, t.edition)).body?.result ?? []).map((s) => s.name);
     if (!names.includes('ADMIN_SECRET')) {
-      const r = await cf(`/workers/scripts/${t.worker}/secrets`, { method: 'PUT', body: JSON.stringify({ name: 'ADMIN_SECRET', text: secret, type: 'secret_text' }) });
+      const r = await cf(`/workers/scripts/${t.worker}/secrets`, { method: 'PUT', body: JSON.stringify({ name: 'ADMIN_SECRET', text: secret, type: 'secret_text' }) }, t.edition);
       if (r.status < 200 || r.status > 299) throw new Error(`${t.edition}: setting ADMIN_SECRET failed (${r.status})`);
       console.log(`${t.edition}: ADMIN_SECRET set on ${t.worker}`);
     }
-    if ((await cf(`/pages/projects/${t.pages}`)).status === 404) {
-      const r = await cf('/pages/projects', { method: 'POST', body: JSON.stringify({ name: t.pages, production_branch: 'main' }) });
+    if ((await cf(`/pages/projects/${t.pages}`, {}, t.edition)).status === 404) {
+      const r = await cf('/pages/projects', { method: 'POST', body: JSON.stringify({ name: t.pages, production_branch: 'main' }) }, t.edition);
       if (r.status < 200 || r.status > 299) throw new Error(`${t.edition}: creating the Pages project failed (${r.status})`);
       console.log(`${t.edition}: Pages project ${t.pages} created`);
     }
     const dir = pagesDir(t);
-    run(['wrangler', 'pages', 'deploy', t.dist, '--project-name', t.pages, '--branch', 'main', '--commit-dirty=true'], dir);
+    run(['wrangler', 'pages', 'deploy', t.dist, '--project-name', t.pages, '--branch', 'main', '--commit-dirty=true'], dir, t.edition);
   }
 } catch (e) {
   console.error(String(e));

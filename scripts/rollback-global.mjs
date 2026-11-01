@@ -1,19 +1,19 @@
 // Puts the global edition back on its previous version: the room Worker (wrangler rollback: the version before the
 // current one, or the version id you pass) and the Pages site (the production deployment before the current one, or
-// the deployment id you pass), both from one command. The token comes from .cf_token.txt (gitignored), never printed.
+// the deployment id you pass), both from one command. The account / token come from .cf_account_global.txt / .cf_token_global.txt (gitignored), never printed.
 //   node scripts/rollback-global.mjs [workerVersionId] [pagesDeploymentId]
 //   node scripts/rollback-global.mjs --list      the recent Pages deployments (id, time, commit) to pick from
 // (The global Worker has no matchmaking migration, like the web one - see scripts/deploy-all.mjs configFor - so a
 // Worker rollback is not blocked by a Durable Object migration.)
-import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const ACCOUNT = '8861674856cba7606e97446feb13ec36';
+import { cfAccount } from './cfaccount.mjs';
+
+const { account: ACCOUNT, token } = cfAccount('global'); // (its own Cloudflare account)
 const WORKER = 'samguk-td-global-room';
 const PAGES = 'samguk-td-global';
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
-const token = readFileSync(new URL('../.cf_token.txt', import.meta.url), 'utf8').trim();
 const cfMjs = fileURLToPath(new URL('./cf.mjs', import.meta.url));
 const binPath = `${fileURLToPath(new URL('../node_modules/.bin', import.meta.url))}${process.platform === 'win32' ? ';' : ':'}${process.env.PATH ?? process.env.Path ?? ''}`;
 const api = async (path, init = {}) => {
@@ -33,7 +33,7 @@ if (!pagesDeployment) {
   process.exit(1);
 }
 console.log(`Worker ${WORKER} -> ${workerVersion ?? 'the previous version'}`);
-const w = spawnSync('node', [cfMjs, 'wrangler', 'rollback', ...(workerVersion ? [workerVersion] : []), '--name', WORKER, '--yes', '--message', 'rollback-global'], { stdio: 'inherit', env: { ...process.env, PATH: binPath, Path: binPath } });
+const w = spawnSync('node', [cfMjs, 'wrangler', 'rollback', ...(workerVersion ? [workerVersion] : []), '--name', WORKER, '--yes', '--message', 'rollback-global'], { stdio: 'inherit', env: { ...process.env, PATH: binPath, Path: binPath, CF_EDITION: 'global' } });
 if (w.status !== 0) {
   console.error('Worker rollback failed (the Pages site was left as it is).');
   process.exit(w.status ?? 1);
