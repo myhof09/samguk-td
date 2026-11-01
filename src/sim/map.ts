@@ -180,6 +180,15 @@ export function buildMapVs(gridW = BALANCE.map.gridW, gridH = BALANCE.map.gridH,
   };
 }
 
+/**
+ * 1인: the 2인 경쟁 layout's left half only - one board, one road (in from the map edge, about two laps, the outer road
+ * down to the castle at the bottom left), no other field, bridge or corridor.
+ */
+export function buildMapSolo(gridW = BALANCE.map.gridW, gridH = BALANCE.map.gridH, gap = BALANCE.map.zoneGap): MapGeo {
+  const vs = buildMapVs(gridW, gridH, gap);
+  return { ...vs, zoneOffsetX: [vs.zoneOffsetX[0]], paths: [vs.paths[0]], castles: undefined, castle: vs.paths[0].points[vs.paths[0].points.length - 1] };
+}
+
 /** Position and area at a distance along a path. */
 export function pointAt(path: Path, dist: number): Pt & { area: Area } {
   const { points, cum } = path;

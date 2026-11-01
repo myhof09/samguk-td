@@ -5,7 +5,7 @@
 import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, GENERALS, TIERS, type Category, type EnemyTier } from '../../config/balance';
 import { counterIndex, counterMultiplier, GENERALS_BY_TIER, getDef, soldierKey, type UnitDef } from './defs';
 import { MAP4 } from '../map4/geo4';
-import { AREA_CORRIDOR, areaOfZone, buildMap, buildMap4Geo, buildMapVs, cellNextToRoad, cellPos, isCenterCell, isValidCell, pointAt, type Area, type MapGeo } from './map';
+import { AREA_A, AREA_CORRIDOR, areaOfZone, buildMap, buildMap4Geo, buildMapSolo, buildMapVs, cellNextToRoad, cellPos, isCenterCell, isValidCell, pointAt, type Area, type MapGeo } from './map';
 import { pickWeighted, rand, randInt } from './rng';
 import { AWAKEN, type Awaken } from '../../config/weapons';
 
@@ -167,7 +167,10 @@ export interface SimState {
   cleared?: true; // round 60 survived: a CLEAR for the records, the game goes on into the 몽고군 rounds
   mongolBeaten?: true; // 몽고 격퇴: a round-70 boss (징기스칸) killed; the game goes on into the 병마용 rounds (71-80)
   qinBeaten?: true; // 진시황 격파: a round-80 boss killed; the game goes on into the 제천대성 rounds (81-90)
-  mode?: 4 | 'vs'; // 4: the 4-player co-op map (src/map4); 'vs': 2인 경쟁 (buildMapVs); absent = the 2-player co-op map
+  mode?: SimMode; // 4: the 4-player co-op map (src/map4); 'vs': 2인 경쟁 (buildMapVs); 'solo': 1인 (buildMapSolo); absent = the 2-player co-op map
+  // 1인 only: the enemies that the 2-player map sends in from the far end, spawned here at the tick they would have
+  // reached this field (spawn tick + crossTicks), whatever round it is by then
+  delayed?: { at: number; w: Spawn; pace: number; r: number; faction: number }[];
   // 2인 경쟁 only (absent otherwise): each player's own castle HP, the tick each player fell (-1 = standing), the result
   // (the winning team, or -1 = 무승부) once the first castle fell, each player's own draw RNG, 적벽대화 per player
   castles?: number[];
@@ -273,11 +276,32 @@ export const GEO: MapGeo = buildMap();
 export const GEO4: MapGeo = buildMap4Geo(MAP4);
 /** 2인 경쟁: two separate halves, each player's own road and castle (src/sim/map.ts buildMapVs). */
 export const GEOVS: MapGeo = buildMapVs();
-/** The game modes: 2-player co-op, 4-player co-op, 2인 경쟁. */
-export type GameMode = 2 | 4 | 'vs';
-export const modeOf = (s: { mode?: 4 | 'vs' }): GameMode => s.mode ?? 2;
+/** 1인: one board and road (the left half of 2인 경쟁's layout). */
+export const GEOSOLO: MapGeo = buildMapSolo();
+/** The game modes: 2-player co-op, 4-player co-op, 2인 경쟁, 1인. */
+export type SimMode = 4 | 'vs' | 'solo';
+export type GameMode = 2 | SimMode;
+export const modeOf = (s: { mode?: SimMode }): GameMode => s.mode ?? 2;
 /** The map a game is played on. */
-export const geoOf = (s: { mode?: 4 | 'vs' }): MapGeo => (s.mode === 4 ? GEO4 : s.mode === 'vs' ? GEOVS : GEO);
+export const geoOf = (s: { mode?: SimMode }): MapGeo => (s.mode === 4 ? GEO4 : s.mode === 'vs' ? GEOVS : s.mode === 'solo' ? GEOSOLO : GEO);
+
+/**
+ * 1인: ticks after its spawn tick that an enemy the 2-player map spawns at the FAR end (path 1: its own field, the
+ * bridge, then ours) first stands on our field (area A), walking unhindered at its speed. The same running sum as
+ * moveEnemies, so it is the exact tick the 2-player game shows it there.
+ */
+export function crossTicks(e: Pick<Enemy, 'tier' | 'pace'> & { category?: Category }): number {
+  const far = GEO.paths[1];
+  const need = far.cum[far.areas.indexOf(AREA_A)]; // where our field's first segment begins
+  const speed = enemySpeed(e);
+  let dist = 0;
+  let k = 0;
+  do {
+    dist += speed;
+    k++;
+  } while (dist <= need);
+  return k - 1;
+}
 /** 2인 경쟁: this player's castle has fallen (they play no more). */
 export const hasFallen = (s: SimState, team: TeamId): boolean => (s.fellAt?.[team] ?? -1) >= 0;
 /** The castle HP a unit of `team` defends (2인 경쟁: its own player's; else the one castle). */
@@ -288,7 +312,7 @@ export const teamIds = (s: SimState): TeamId[] => s.teams.map((_, i) => i);
 // ---------------------------------------------------------------- setup
 
 export function createSim(seed: number, mode: GameMode = 2): SimState {
-  const n = mode === 4 ? 4 : 2;
+  const n = mode === 4 ? 4 : mode === 'solo' ? 1 : 2;
   const per = <T>(f: () => T): T[] => Array.from({ length: n }, f);
   const s: SimState = {
     tick: 0,
@@ -326,6 +350,10 @@ export function createSim(seed: number, mode: GameMode = 2): SimState {
     s.castles = per(() => BALANCE.castle.hp);
     s.fellAt = per(() => -1);
     s.drawRng = [0, 1].map((t) => Math.imul((seed ^ Math.imul(t + 1, 0x9e3779b9)) >>> 0, 0x85ebca6b) >>> 0);
+  }
+  if (mode === 'solo') {
+    s.mode = 'solo';
+    s.delayed = [];
   }
   for (let r = BALANCE.rounds.bossEvery; r <= BALANCE.rounds.clearRound; r += BALANCE.rounds.bossEvery) s.bossCategory[r] = CATEGORIES[randInt(s, CATEGORIES.length)];
   // the 몽고군 boss rounds from the seed itself (no RNG draw: rounds 1-60 play exactly as before)
@@ -555,7 +583,7 @@ export function hpCurveAt(round: number): number {
 }
 
 /** Seconds of a round: the 4-player map has its own (BALANCE.coop4.roundSeconds). */
-export function roundSeconds(s: { mode?: 4 | 'vs' }): number {
+export function roundSeconds(s: { mode?: SimMode }): number {
   return s.mode === 4 ? BALANCE.coop4.roundSeconds : BALANCE.rounds.seconds;
 }
 
@@ -586,19 +614,19 @@ export function roundPace(round: number): number {
 export function coop4HpStep(round: number): number {
   let k = 1;
   for (const [from, m] of BALANCE.coop4.hpSteps) if (round >= from) k = m;
-  return k;
+  return k - 1;
 }
 
 /** 2-player games: enemy HP factor of a round (BALANCE.duo.hpSteps; not for bosses). */
 export function duoHpMult(round: number): number {
   let k = 1;
   for (const [from, m] of BALANCE.duo.hpSteps) if (round >= from) k = m;
-  return k;
+  return k - 1;
 }
 
 /** Speed factor of a round's enemies in a game (2-player games: x BALANCE.duo.speedMult from duo.speedFrom; the
  *  4-player map: x coop4.speedMult every round). */
-export function gamePace(s: { mode?: 4 | 'vs' }, round: number): number {
+export function gamePace(s: { mode?: SimMode }, round: number): number {
   const k = roundPace(round);
   if (s.mode === 4) return k * BALANCE.coop4.speedMult;
   return round >= BALANCE.duo.speedFrom ? k * BALANCE.duo.speedMult : k;
@@ -1106,27 +1134,39 @@ function buildWave(s: SimState, round: number, main: Category): Spawn[] {
 
 function spawn(s: SimState) {
   while (s.waveSpawned < s.wave.length && s.wave[s.waveSpawned].at <= s.roundTick) spawnOne(s, s.wave[s.waveSpawned++]);
+  // 1인: the far end's enemies of the 2-player map arrive now (they come in whatever round it is)
+  const d = s.delayed;
+  if (d?.length) {
+    let k = 0;
+    for (const x of d) if (x.at <= s.tick) spawnOne(s, x.w, x);
+    else d[k++] = x;
+    d.length = k;
+  }
 }
 
-function spawnOne(s: SimState, w: Spawn) {
+/** 1인: all of this game's enemies are out and gone (the wave's spawns and the ones still on their way). */
+const waveGone = (s: SimState) => s.waveSpawned >= s.wave.length && s.enemies.length === 0 && !s.delayed?.length;
+
+function spawnOne(s: SimState, w: Spawn, late?: NonNullable<SimState['delayed']>[number]) {
   // a boss round has ONE boss: it enters at A and walks path 0 (A loop, the bridge, B loop, then the corridor),
   // with the HP of the two bosses there used to be (one per side). 4-player map: every zone its own boss with half of
   // that (one side's HP), x coop4.bossHpMult and faster by coop4.bossSpeedMult
   const boss = w.tier === 'boss';
   const four = s.mode === 4;
   const vs = s.mode === 'vs';
+  const solo = s.mode === 'solo';
   const sides = boss && !four && !vs ? [0] : geoOf(s).paths.map((_, i) => i);
   for (const side of sides) {
     if (vs && hasFallen(s, side)) continue; // 2인 경쟁: a fallen player's road stays empty
     const hp = boss ? (four ? Math.round(w.hp * BALANCE.coop4.bossHpMult) : w.hp * 2) : w.hp;
-    const pace = gamePace(s, s.round) * (boss && four ? BALANCE.coop4.bossSpeedMult : 1) * (w.kind && BALANCE.wukong.kinds[w.kind] ? BALANCE.wukong.kinds[w.kind].speed : 1);
+    const pace = late ? late.pace : gamePace(s, s.round) * (boss && four ? BALANCE.coop4.bossSpeedMult : 1) * (w.kind && BALANCE.wukong.kinds[w.kind] ? BALANCE.wukong.kinds[w.kind].speed : 1);
     const start = geoOf(s).paths[side].points[0];
     s.enemies.push({
       id: s.nextId++,
       side,
       tier: w.tier,
       category: w.category,
-      faction: s.faction,
+      faction: late ? late.faction : s.faction,
       ...(pace !== 1 ? { pace } : {}),
       hp,
       maxHp: hp,
@@ -1134,7 +1174,7 @@ function spawnOne(s: SimState, w: Spawn) {
       x: start.x,
       y: start.y,
       area: geoOf(s).paths[side].areas[0],
-      ...(vs ? { r: s.round } : {}),
+      ...(vs || solo ? { r: late ? late.r : s.round } : {}),
       ...(w.kind ? { kind: w.kind } : {}),
       ...(w.kind === 'wukong' ? { staffAt: s.tick + secs(BALANCE.wukong.staff.every) } : {}),
       slowTicks: 0,
@@ -1143,6 +1183,9 @@ function spawnOne(s: SimState, w: Spawn) {
       leak: w.leak,
       share: w.share,
     });
+    // 1인: the far end's twin of this enemy (not the boss: it only ever comes in at our end) shows up when it would
+    // have crossed over, with this enemy's own speed and faction
+    if (solo && !late && !boss) s.delayed!.push({ at: s.tick + crossTicks({ tier: w.tier, category: w.category, pace }), w, pace, r: s.round, faction: s.faction });
   }
 }
 
@@ -1854,8 +1897,8 @@ function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent
       const got = addGold(s, owner, (e.coins ?? BALANCE.enemies.killCoins.boss) * 100 + share);
       if (got) side = { team: owner, coins: got };
     }
-  } else if (e.tier === 'boss' && s.mode === 'vs') {
-    coins = addGold(s, team, tierCoins * 100 + bonus + share); // 2인 경쟁: each player's own boss, all of it theirs
+  } else if (e.tier === 'boss' && (s.mode === 'vs' || s.mode === 'solo')) {
+    coins = addGold(s, team, tierCoins * 100 + bonus + share); // 2인 경쟁 / 1인: your own boss, all of it yours
   } else if (e.tier === 'boss') {
     coins = addGold(s, team, tierCoins * 100 + bonus + share);
     const other = (1 - team) as TeamId;
@@ -2820,18 +2863,17 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
     if (
       s.phase === 'running' &&
       s.round === BALANCE.rounds.total &&
-      s.waveSpawned >= s.wave.length &&
-      s.enemies.length === 0
+      waveGone(s)
     ) {
       s.phase = 'won'; // round 90: 손오공 defeated, 완전 정복 (the end of the game)
     }
     // round 60 survived (추악's wave gone, castle standing): a CLEAR; the game goes on
-    if (s.phase === 'running' && !s.cleared && s.round === BALANCE.rounds.clearRound && s.waveSpawned >= s.wave.length && s.enemies.length === 0) {
+    if (s.phase === 'running' && !s.cleared && s.round === BALANCE.rounds.clearRound && waveGone(s)) {
       s.cleared = true;
       ev.push({ e: 'cleared', round: s.round });
     }
     // auto-advance: every enemy of the round spawned and gone -> the next round after a short pause
-    if (s.phase === 'running' && s.round < BALANCE.rounds.total && s.advanceAt < 0 && s.waveSpawned >= s.wave.length && s.enemies.length === 0)
+    if (s.phase === 'running' && s.round < BALANCE.rounds.total && s.advanceAt < 0 && waveGone(s))
       s.advanceAt = s.tick + Math.round(BALANCE.rounds.advanceSeconds * TPS);
     // 2인 경쟁: the race: as soon as EITHER player still standing has cleared this round's wave, the next round comes
     // for both (round 60 keeps its rule: it ends when everything is gone)
