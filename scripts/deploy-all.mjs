@@ -98,10 +98,11 @@ function roomStatus(t) {
   });
 }
 
-/** Each room's own word (authoritative): is a game running? (web: 방 1-4; onestore: the rooms the lobby lists) */
+/** Each room's own word (authoritative): is a game running? (web: 방 1-4 always + the rooms the lobby lists, up to 8;
+ *  onestore: the rooms the lobby lists) */
 async function roomsDirect(t, listed) {
   const out = [];
-  for (const n of t.edition === 'web' ? [1, 2, 3, 4] : (listed ?? [])) {
+  for (const n of t.edition === 'web' ? [...new Set([1, 2, 3, 4, ...(listed ?? [])])] : (listed ?? [])) {
     try {
       const r = await fetch(`${t.api}/room?where=1&room=${n}`);
       const j = await r.json();
