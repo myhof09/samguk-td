@@ -33,14 +33,19 @@ SHEETS = {
 
 
 def cuts(gray, n, axis):
-    """Cell borders along an axis: n equal parts, each inner border snapped to the darkest thin line within 14 px."""
+    """Cell borders along an axis: n equal parts, each inner border snapped (within 14 px) to the thin grey line that runs
+    the whole sheet: the darkest line whose pixels are all alike (a row / column through the art varies a lot, white is
+    not dark). (The first version took the darkest row, which cut straight through the horses' legs.)"""
     length = gray.shape[1] if axis == 0 else gray.shape[0]
-    prof = gray.mean(axis=0 if axis == 0 else 1)  # mean brightness per column (axis 0) / per row (axis 1)
     out = [0]
     for k in range(1, n):
         e = int(round(k * length / n))
-        lo, hi = max(1, e - 14), min(length - 2, e + 14)
-        out.append(lo + int(np.argmin(prof[lo:hi])))
+        best, at = 0.0, e
+        for p in range(max(1, e - 14), min(length - 2, e + 14)):
+            line = gray[:, p] if axis == 0 else gray[p, :]
+            if line.std() < 14 and 255 - line.mean() > best:
+                best, at = 255 - line.mean(), p
+        out.append(at)
     out.append(length)
     return out
 
@@ -55,6 +60,7 @@ def main():
         rgb = np.asarray(im)
         gray = rgb.mean(axis=2)
         xs, ys = cuts(gray, cols, 0), cuts(gray, rows, 1)
+        print(sheet, 'borders x', xs, 'y', ys)
         check = im.convert("RGBA")
         d = ImageDraw.Draw(check)
         k = 0

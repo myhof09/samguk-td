@@ -19,9 +19,7 @@ describe('장수 도감 data', () => {
 
   it('every event and 조합 has its art; the kingdoms have 13 generals each', () => {
     for (const f of ['도원결의.webp', '악래호치.webp', '강동의호랑이.webp', '오호대장군.webp']) expect(existsSync(`art/events/${f}`), f).toBe(true);
-    // (조선 / 일본's eight 조합: no card art yet, the band in the kingdom's color stands in; src/game/combofx.ts)
-    const NO_ART_YET = ['imjin', 'haengju', 'uibyeong', 'samdo', 'kawanakajima', 'tokugawa', 'nagashino', 'sengoku'];
-    for (const id of Object.keys(BALANCE.combos)) if (!NO_ART_YET.includes(id)) expect(existsSync(`art/events/combo_${id}.png`), id).toBe(true);
+    for (const id of Object.keys(BALANCE.combos)) expect(existsSync(`art/events/combo_${id}.png`), id).toBe(true);
     for (const k of BALANCE.realm.kingdoms) expect(all.filter((g) => g.faction === k).length, k).toBe(13);
   });
 

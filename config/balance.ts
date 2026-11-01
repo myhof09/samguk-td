@@ -475,7 +475,7 @@ export const BALANCE = {
     hebei: { name: '하북 제패', han: '河北制霸', kingdom: '군웅', members: ['yanliang', 'wenchou', 'gongsunzan'], every: 12, mult: 1.4, radius: 1.2 },
     xiliang: { name: '서량의 바람', han: '西涼之風', kingdom: '군웅', members: ['jiaxu', 'zhangxiu', 'mateng'], every: 15, slow: 0.3, seconds: 3, mult: 0.4 },
     // ---- 2026-11-01: 조선 and 일본 (an event-sized trio + three 조합 each; the 4-member ones: each member the same kind of burst)
-    imjin: { name: '임진 3대첩', han: '壬辰三大捷', kingdom: '조선', members: ['yisunsin', 'gwonyul', 'gimsimin'], every: 16, mult: 0.3, len: 3, width: 0.7 },
+    imjin: { name: '임진 3대첩', han: '壬辰大捷', kingdom: '조선', members: ['yisunsin', 'gwonyul', 'gimsimin'], every: 16, mult: 0.3, len: 3, width: 0.7 },
     haengju: {
       name: '행주의 화약', han: '幸州火藥', kingdom: '조선', members: ['gwonyul', 'byeonijung', 'ijangson', 'gimsimin'],
       gwonyul: { every: 12, mult: 0.8, radius: 1.0 }, // 돌 던지기: a rock volley on the densest group
@@ -483,9 +483,9 @@ export const BALANCE = {
       ijangson: { every: 10, mult: 1.0, radius: 0.9 }, // 진천뢰 폭발
       gimsimin: { every: 16, mult: 0.9, radius: 1.2 }, // 현자총통
     },
-    uibyeong: { name: '홍의장군과 의병', han: '紅衣將軍義兵', kingdom: '조선', members: ['gwakjaeu', 'gimdeokryeong', 'samyeong'], every: 15, vuln: 0.2, slow: 0.35, seconds: 3, radius: 1.3 },
+    uibyeong: { name: '홍의장군과 의병', han: '紅衣義兵', kingdom: '조선', members: ['gwakjaeu', 'gimdeokryeong', 'samyeong'], every: 15, vuln: 0.2, slow: 0.35, seconds: 3, radius: 1.3 },
     samdo: { name: '삼도 수군', han: '三道水軍', kingdom: '조선', members: ['yisunsin', 'yieokgi', 'jeongun'], every: 15, mult: 0.25, len: 4, width: 0.8 },
-    kawanakajima: { name: '가와나카지마', han: '川中島', kingdom: '일본', members: ['shingen', 'kenshin', 'kansuke'], every: 15, n: 3, mult: 0.7 },
+    kawanakajima: { name: '가와나카지마', han: '川中島戰', kingdom: '일본', members: ['shingen', 'kenshin', 'kansuke'], every: 15, n: 3, mult: 0.7 },
     tokugawa: {
       name: '도쿠가와 가신단', han: '德川家臣', kingdom: '일본', members: ['ieyasu', 'tadakatsu', 'naomasa', 'hanzo'],
       ieyasu: { every: 14, vuln: 0.15, seconds: 4, n: 3 }, // 인내: the 3 strongest enemies take more damage
@@ -493,7 +493,7 @@ export const BALANCE = {
       naomasa: { every: 12, mult: 0.9, radius: 1.0 },
       hanzo: { every: 13, radius: 1.0, seconds: 0.8, bossSeconds: 0.25 }, // 닌자 연막: a stun
     },
-    nagashino: { name: '나가시노', han: '長篠', kingdom: '일본', members: ['nobunaga', 'ieyasu', 'masakage'], every: 12, bolts: 9, mult: 0.55 },
+    nagashino: { name: '나가시노', han: '長篠合戰', kingdom: '일본', members: ['nobunaga', 'ieyasu', 'masakage'], every: 12, bolts: 9, mult: 0.55 },
     sengoku: { name: '전국의 창', han: '戰國之槍', kingdom: '일본', members: ['tadakatsu', 'yukimura', 'katsuie'], every: 12, mult: 0.3, len: 3.5, width: 0.7 },
   },
 
