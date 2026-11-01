@@ -1,7 +1,7 @@
 // Tunes config/kits.ts `base` (the multiplier of a 조선 / 일본 general's own hits): each one alone against the dummy wave of
 // scripts/dummy-tiers.ts, its damage averaged over HP 20000 and 200000, compared with the average of the tier's OLD generals
 // (the same two HPs). Damage is linear in `base`, so each pass sets base *= 1 / ratio; a few passes (kills cap a strong
-// general at low HP).    npx tsx scripts/kits-calibrate.ts [passes=3] [seconds=40]
+// general at low HP).    npx tsx scripts/kits-calibrate.ts [passes=3] [seconds=40] [id,id]
 import { CATEGORIES, GENERALS } from '../config/balance';
 import { KIT, KITS } from '../config/kits';
 import { canStandOn, createSim, GEO, getDef, pointAt, step, TPS, type Enemy } from '../src/sim';
@@ -10,7 +10,9 @@ const passes = Number(process.argv[2] ?? 3);
 const seconds = Number(process.argv[3] ?? 40);
 const HPS = [20000, 200000];
 const NEWGEN = new Set(KITS.map((k) => k.id));
+const ONLY = process.argv[4]?.split(',');
 const TIERS = ['rare', 'legend', 'ancient'] as const;
+const tierList = ONLY ? TIERS.filter((t) => GENERALS[t].some((g) => ONLY.includes(g.id))) : TIERS;
 
 function run(name: string, cell: number, hp: number): number {
   const s = createSim(3);
@@ -46,14 +48,14 @@ function dmgOf(name: string, hp: number): number {
 
 const tierOf = (id: string) => TIERS.find((t) => GENERALS[t].some((g) => g.id === id))!;
 const avgOld: Record<string, number[]> = {};
-for (const t of TIERS) {
+for (const t of tierList) {
   const olds = GENERALS[t].filter((g) => !NEWGEN.has(g.id));
   avgOld[t] = HPS.map((hp) => olds.reduce((a, g) => a + dmgOf(g.name, hp), 0) / olds.length);
   console.log(t, 'old average', avgOld[t].map(Math.round));
 }
 for (let pass = 1; pass <= passes; pass++) {
   const rows: string[] = [];
-  for (const k of KITS) {
+  for (const k of KITS.filter((x) => !ONLY || ONLY.includes(x.id))) {
     const g = Object.values(GENERALS).flat().find((x) => x.id === k.id)!;
     const t = tierOf(k.id);
     const r = HPS.map((hp, i) => dmgOf(g.name, hp) / avgOld[t][i]);

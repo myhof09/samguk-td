@@ -49,7 +49,7 @@ export const KITS: Kit[] = [
   e('ryuseongnyong', '징비 책략', { t: 10 }, 'fx', 3.65, { fx: { aura: { haste: 0.12, sec: 5 }, brk: { pct: 0.1, sec: 4, r: 2.5 } } }, 'a scroll unrolls over the field, a calm blue ring'),
   e('ijangson', '비격진천뢰', { t: 8 }, 'mine', 2.33, { mine: { max: 2, r: 1.2, fuse: 3, trigger: 0.5, mult: 2.5 } }, 'a round iron bomb sits on the road and bursts into fire and iron shards'),
   // ---------------- 일본
-  e('nobunaga', '철포 3단 사격', { t: 9 }, 'volley', 5.5, { n: 3, fx: { line: { len: 6, w: 0.4, mult: 1.4 } } }, 'three matchlock volleys in a row, white gun smoke and long tracer lines'),
+  e('nobunaga', '철포 3단 사격', { t: 6 }, 'volley', 0.29, { n: 8, fx: { line: { len: 6, w: 0.5, mult: 1.4 } } }, 'three matchlock volleys in a row, white gun smoke and long tracer lines'),
   e('kenshin', '비사문천의 낙뢰', { t: 8 }, 'bolts', 0.76, { n: 3, fx: { chain: { n: 2, jump: 1.5, mult: 1.2, decay: 0.8 } } }, 'three bolts from the sky, each jumping on to two more enemies'),
   e('shingen', '풍림화산', { t: 5 }, 'cycle', 1.29, {
     cycle: [
