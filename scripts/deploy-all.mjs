@@ -182,6 +182,12 @@ function pagesDir(t) {
 // Worker: a copy of the config per edition with the build id (and the edition) as compile-time defines (removed afterwards)
 const cfg = 'worker/wrangler.deploy.jsonc';
 const base = JSON.parse(readFileSync('worker/wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/[^"\n]*$/gm, ''));
+// The web Worker never uses the matchmaking object (onestore only): without its binding and migration the deploy has no
+// Durable Object migration, so `wrangler rollback` to the previous web version stays possible (scripts/rollback-web.mjs).
+const configFor = (t) =>
+  t.edition === 'web'
+    ? { ...base, durable_objects: { bindings: base.durable_objects.bindings.filter((b) => b.name !== 'MATCH') }, migrations: base.migrations.filter((m) => m.tag !== 'v3') }
+    : base;
 const cleanup = () => {
   rmSync(cfg, { force: true });
   rmSync('.deploy-one', { recursive: true, force: true });
@@ -191,7 +197,7 @@ try {
     console.log(`--- ${t.edition}`);
     const b = spawnSync('npx', ['vite', 'build'], { stdio: 'inherit', shell: process.platform === 'win32', env: { ...process.env, BUILD_ID: id, EDITION: t.edition } });
     if (b.status !== 0) throw Object.assign(new Error(`${t.edition}: vite build failed`), { code: b.status ?? 1 });
-    writeFileSync(cfg, JSON.stringify({ ...base, name: t.worker, define: { __BUILD_ID__: JSON.stringify(id), __EDITION__: JSON.stringify(t.edition) } }, null, 1));
+    writeFileSync(cfg, JSON.stringify({ ...configFor(t), name: t.worker, define: { __BUILD_ID__: JSON.stringify(id), __EDITION__: JSON.stringify(t.edition) } }, null, 1));
     run(['wrangler', 'deploy', '--config', cfg]);
     // the admin secret on a new Worker (set once; the value goes over the API, never onto a command line or a log)
     const names = ((await cf(`/workers/scripts/${t.worker}/secrets`)).body?.result ?? []).map((s) => s.name);
