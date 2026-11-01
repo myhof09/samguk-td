@@ -1,7 +1,7 @@
 # HANDOFF (samguk-td) — state at 2026-11-01
 
 ## Live
-- **OneStore** (samguk-td-one.pages.dev + samguk-td-one-room): build **195175e-202611011117** (season 3 since 2026-11-01; backup lobby-2026-11-01T11-13-11-036Z.json), deployed with
+- **OneStore** (samguk-td-one.pages.dev + samguk-td-one-room): build **fff6a40-202611011128** (season 3 since 2026-11-01; backup lobby-2026-11-01T11-13-11-036Z.json), deployed with
   `node scripts/deploy-all.mjs --only=onestore` (no `--force`).
 - **Web** (samguk-td.pages.dev): still **3b3c99c** (2026-10-30), on hold: a web deploy would ship the server / login changes
   made since. Do not run `npm run deploy` or `--only=web` until the user OKs it.
@@ -48,6 +48,8 @@
   (`records-ui.ts openRecords`: season row, 랭킹 | 내 기록, mode chips, 어려움/쉬움, lazy loads cached per visit,
   `recordsChanged()` after a game). The web's season-1 tab and past top-3 box are gone (season1.json still feeds the
   codex). **Web: at its deploy run `node scripts/admin.mjs backup` then `season-end` (2 -> 3).**
+- **받는 피해 증가 stacking** (`Enemy.amp` per source = general def key, 책략병 one; `addAmp` / `ampOf`, `BALANCE.amp.falloff`
+  0.5; `test/amp.test.ts`): one general = its strongest only; different generals strongest-first x1 / x0.5 / x0.25 ...
 - **Web rooms 4 -> 8** (`NET.webRooms`; 30 spectators per room kept): committed, ships with the pending web deploy (not
   deployed). The maintenance notice now goes to the lobby's existing rooms in both editions.
 
