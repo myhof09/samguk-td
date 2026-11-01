@@ -1,6 +1,6 @@
 // 1인 records (client side): the game runs on this device alone (no room, no socket), so the record is ONE request at
 // its end or when it was left: POST /solo/record {pid, u, t, nick, sum, playMs} (src/net/records.ts soloGame decides
-// what counts: from round 1, 10+ rounds, plausible numbers). To keep "quit and start over" from erasing a bad game, the
+// what counts: every game from round 1, plausible numbers). To keep "quit and start over" from erasing a bad game, the
 // summary is also kept in this browser (localStorage, no request) at every round; a game that was never finished
 // (closed tab, killed app) is sent from there the next time the game opens.
 import type { Client } from './client';
@@ -52,7 +52,7 @@ export function flushPendingSolo(url: string, who: () => SoloWho) {
 }
 
 export interface SoloRecorder {
-  /** The game is over or left: one request (when 10+ rounds), the saved copy is dropped. Safe to call twice. */
+  /** The game is over or left: one request (when round 1 was reached), the saved copy is dropped. Safe to call twice. */
   finish: () => void;
 }
 

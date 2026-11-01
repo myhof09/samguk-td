@@ -1490,7 +1490,7 @@ export class Lobby extends DurableObject<Env> {
     const now = Date.now();
     if (now - (this.soloAt.get(pub) ?? 0) < SOLO.minGapMs) return { ok: false, error: 'too soon' };
     const game = soloGame(b.sum, b.playMs, { pub, nick }, now);
-    if (!game) return { ok: true, counted: false }; // (under 10 rounds, or numbers that cannot be)
+    if (!game) return { ok: true, counted: false }; // (round 1 never reached, or numbers that cannot be)
     this.soloAt.set(pub, now);
     if (this.soloAt.size > 500) for (const [k, t] of this.soloAt) if (now - t > SOLO.minGapMs) this.soloAt.delete(k);
     await this.record([game], 1);

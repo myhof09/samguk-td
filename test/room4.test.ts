@@ -1,7 +1,7 @@
 // 4인용 rooms: the host's 2인용 / 4인용 choice (4 seats; 4 -> 2 sends seats 3-4 to spectating), a late joiner of a
 // 4-player game replays to the same hash, and 4-player games are recorded apart (profile.four, the hof4 rankings).
-import { describe, expect, it } from 'vitest';
-import { gameRecords, hof4Key, hofKey, profileKey, recordGames, validSummary, type EndPlayer, type GameSummary, type KV, type Profile } from '../src/net/records';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { gameRecords, hof4Key, hofKey, profileKey, RECORDS, recordGames, validSummary, type EndPlayer, type GameSummary, type KV, type Profile } from '../src/net/records';
 import { canStart, newBook, seatCount, setMode, setReady, sit, startGame } from '../src/net/seats';
 import { createSim, hashState, smartBotCommand, step, type Command } from '../src/sim';
 
@@ -46,6 +46,9 @@ describe('4인용 room: seats', () => {
 });
 
 describe('4인용 records', () => {
+  // (these tests are about the ranking logic: one game is enough to be ranked in them; the real minimum is tested in solo.test.ts)
+  beforeEach(() => void (RECORDS.rankMinGames = 1));
+  afterEach(() => void (RECORDS.rankMinGames = 10));
   it('a 4-player game goes into profile.four and the hof4 rankings; the 2-player record is untouched', async () => {
     const store = new Map<string, unknown>();
     const kv: KV = { get: async <T>(k: string) => store.get(k) as T | undefined, put: async (k, v) => void store.set(k, v) };

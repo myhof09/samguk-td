@@ -10,7 +10,7 @@ import { sdkInfo } from '../platform/onestore';
 import { account } from './auth';
 import { BOSS_NAME, BOSS_ROUNDS } from '../../config/bosses';
 import { CATEGORIES } from '../../config/balance';
-import { bestMate, bestMatch, matchGamesLeft, nemesisRound, pubId, type Hof, type HofRow, type HofVs, VS, type MyRank, type MyRanks, type PastSeason, type Profile } from '../net/records';
+import { bestMate, bestMatch, matchGamesLeft, nemesisRound, pubId, RECORDS, type Hof, type HofRow, type HofVs, VS, type MyRank, type MyRanks, type PastSeason, type Profile } from '../net/records';
 import { getDef } from '../sim';
 import { CATEGORY_KO, TIER_KO } from './scene';
 import { portraitUrl } from './unitcard';
@@ -180,7 +180,7 @@ function profileHtml(pr: Profile, mine: boolean, match = ''): string {
     }).join('')}</p>
     <h2>가장 많이 함께한 상대</h2>
     <p>${mate ? `<a href="#" data-pub="${mate.pub}">${esc(mate.nick)}</a> · 함께 ${mate.games}판 · 클리어율 ${pct(mate.clears, mate.games)}` : '-'}</p>
-    <p class="dim small">${validAccount() ? '기록은 계정에 연결됩니다' : '기록은 이 브라우저에 연결됩니다 (회원가입하면 계정으로 옮겨져요)'} · 시작부터 끝까지 앉아 있던 10라운드 이상 게임만 기록돼요</p>`;
+    <p class="dim small">${validAccount() ? '기록은 계정에 연결됩니다' : '기록은 이 브라우저에 연결됩니다 (회원가입하면 계정으로 옮겨져요)'} · 시작부터 앉아 있던 게임은 모두 기록돼요 (중간에 나가도 도달한 라운드가 남아요) · 랭킹은 10게임부터</p>`;
 }
 
 export async function showProfile(server: string, pub: string) {
@@ -191,7 +191,7 @@ export async function showProfile(server: string, pub: string) {
     const pr = (await (await fetch(`${httpBase(server)}/profile?p=${encodeURIComponent(pub)}`)).json()) as (Profile & { season?: number }) | null;
     if (pr?.season) setSeason(pr.season);
     if (mine && pr) myProfile = pr;
-    body.innerHTML = pr ? profileTabs(pr, mine) : `<p>${seasonLabel() ? `${seasonLabel()} ` : ''}기록이 아직 없어요.</p><p class="dim small">시작부터 끝까지 앉아서 플레이한 10라운드 이상 게임이 기록됩니다 (중간 참여한 판은 제외). 기록은 이 브라우저에 연결됩니다.</p>`;
+    body.innerHTML = pr ? profileTabs(pr, mine) : `<p>${seasonLabel() ? `${seasonLabel()} ` : ''}기록이 아직 없어요.</p><p class="dim small">시작부터 앉아서 플레이한 게임이 모두 기록됩니다 (중간 참여한 판은 제외). 기록은 이 브라우저에 연결됩니다.</p>`;
     wireProfileTabs(body);
     body.querySelectorAll<HTMLAnchorElement>('a[data-pub]').forEach((a) => {
       a.onclick = (e) => {
@@ -336,17 +336,20 @@ function hofVsHtml(h: HofVs & { season?: number; me?: { wins: MyRank; rate: MyRa
 function hofHtml(h: SeasonHof, mode: HofMode = 2, me = ''): string {
   if (mode === 'vs') return hofVsHtml(h as unknown as HofVs, me);
   const reached = (n: number) => (n < 9e15 && n > 0 ? new Date(n).toLocaleDateString('ko-KR') : '');
+  // fewer than RECORDS.rankMinGames recorded games: on record, not ranked yet
+  const games = h.me?.avg?.n ?? 0;
+  const young = games > 0 && games < RECORDS.rankMinGames ? `순위는 ${RECORDS.rankMinGames}게임부터예요 (지금 ${games}게임)` : '';
   const cols = [
-    hofCol({ title: '평균 피해량', rows: h.avg ?? [], value: fmtDmg, sub: (r) => `${r.n}게임`, tip: (r) => `게임당 평균 팀 피해량 ${fmtDmg(r.v)} · ${r.n}게임`, empty: '아직 기록이 없어요', me: h.me?.avg, unranked: '' }, me),
-    hofCol({ title: '최고 도달 라운드', rows: h.round ?? [], value: (v) => `${v}R`, sub: (r) => (reached(r.n) ? shortDate(r.n) : ''), tip: (r) => `${r.v}라운드${reached(r.n) ? ` · ${reached(r.n)} 도달` : ''}`, empty: '아직 기록이 없어요', me: h.me?.round, unranked: '' }, me),
-    hofCol({ title: '클리어 횟수', rows: (h.clears ?? []).filter((r) => r.v >= 1), value: (v) => `${v}회`, sub: (r) => `${r.n}게임`, tip: (r) => `클리어율 ${pct(r.v, r.n)} · ${r.v}/${r.n}게임`, empty: '아직 클리어한 장수가 없습니다 — 첫 클리어에 도전!', me: h.me?.clears, unranked: '내 클리어: 아직 없어요' }, me),
+    hofCol({ title: '평균 피해량', rows: h.avg ?? [], value: fmtDmg, sub: (r) => `${r.n}게임`, tip: (r) => `게임당 평균 팀 피해량 ${fmtDmg(r.v)} · ${r.n}게임`, empty: '아직 기록이 없어요', me: h.me?.avg, unranked: young }, me),
+    hofCol({ title: '최고 도달 라운드', rows: h.round ?? [], value: (v) => `${v}R`, sub: (r) => (reached(r.n) ? shortDate(r.n) : ''), tip: (r) => `${r.v}라운드${reached(r.n) ? ` · ${reached(r.n)} 도달` : ''}`, empty: '아직 기록이 없어요', me: h.me?.round, unranked: young }, me),
+    hofCol({ title: '클리어 횟수', rows: (h.clears ?? []).filter((r) => r.v >= 1), value: (v) => `${v}회`, sub: (r) => `${r.n}게임`, tip: (r) => `클리어율 ${pct(r.v, r.n)} · ${r.v}/${r.n}게임`, empty: '아직 클리어한 장수가 없습니다 — 첫 클리어에 도전!', me: h.me?.clears, unranked: young || '내 클리어: 아직 없어요' }, me),
   ];
   return `
     ${seasonTabs('live', h.season)}
     ${hofTabs(mode)}
     ${h.season ? `<p class="seasonhead"><span class="seasonchip">시즌 ${h.season}</span> ${mode === 4 ? '4인' : mode === 1 ? '1인' : '2인'} 랭킹</p>` : ''}
     <div class="hofcols">${cols.join('')}</div>
-    <p class="dim small">${mode === 1 ? '1인 플레이만 · 협동 랭킹과 따로 · 10라운드 이상 게임만 · 게임이 끝나거나 나갈 때 한 번 기록' : '팀 피해량 기준 · 시작부터 끝까지 앉아 있던 10라운드 이상 게임만 · 게임이 끝날 때 갱신'} · 이름을 누르면 기록 · 기록과 랭킹은 시즌마다 새로 시작</p>
+    <p class="dim small">${mode === 1 ? '1인 플레이만 · 협동 랭킹과 따로 · 10게임부터 순위 · 게임이 끝나거나 나갈 때 한 번 기록' : '팀 피해량 기준 · 시작부터 앉아 있던 게임은 모두 기록 · 10게임부터 순위 · 게임이 끝날 때 갱신'} · 이름을 누르면 기록 · 기록과 랭킹은 시즌마다 새로 시작</p>
     ${mode === 2 ? pastHtml(h.past) : ''}`;
 }
 
@@ -379,7 +382,7 @@ export function showRecordBook(server: string) {
       if (data?.season) setSeason(data.season);
       if (path.startsWith('/hof')) body.innerHTML = hofHtml(data as SeasonHof, path.includes('mode=4') ? 4 : path.includes('mode=vs') ? 'vs' : path.includes('mode=1') ? 1 : 2, me);
       else if (mine && data) myProfile = data as Profile;
-      if (!path.startsWith('/hof')) body.innerHTML = data ? profileTabs(data as Profile, mine) : `${mine ? s1Line(account()?.nick) : ''}<p>${seasonLabel() ? `${seasonLabel()} ` : ''}${path.startsWith('/find') ? '그 이름의 기록이 없어요.' : '기록이 아직 없어요.'}</p><p class="dim small">시작부터 끝까지 앉아서 플레이한 10라운드 이상 게임이 기록됩니다 (중간 참여한 판은 제외).</p>`;
+      if (!path.startsWith('/hof')) body.innerHTML = data ? profileTabs(data as Profile, mine) : `${mine ? s1Line(account()?.nick) : ''}<p>${seasonLabel() ? `${seasonLabel()} ` : ''}${path.startsWith('/find') ? '그 이름의 기록이 없어요.' : '기록이 아직 없어요.'}</p><p class="dim small">시작부터 앉아서 플레이한 게임이 모두 기록됩니다 (중간 참여한 판은 제외).</p>`;
       if (path.startsWith('/hof')) wireSeasonTabs(body, (mode) => void open(hofPath(mode === 2 ? undefined : String(mode))));
       links();
       wireProfileTabs(body);

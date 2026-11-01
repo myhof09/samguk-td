@@ -1,6 +1,6 @@
 // Team damage meter (sim) and personal records (10-round rule, one write per player, hall of fame).
-import { describe, expect, it } from 'vitest';
-import { addGame, agreedSummary, archiveSeason, nameKey, eligible, emptyHof, emptyProfile, updateHof, gameRecords, HOF_KEY, hofKey, isSeasonRecordKey, nemesisRound, profileKey, recordGames, bestMate, type EndPlayer, type GameSummary, type KV } from '../src/net/records';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { RECORDS, addGame, agreedSummary, archiveSeason, nameKey, eligible, emptyHof, emptyProfile, updateHof, gameRecords, HOF_KEY, hofKey, isSeasonRecordKey, nemesisRound, profileKey, recordGames, bestMate, type EndPlayer, type GameSummary, type KV } from '../src/net/records';
 import { botCommand, createSim, step, type Command, type SimState } from '../src/sim';
 import { BALANCE } from '../config/balance';
 import { back, drop, expired, newBook, RULES, sit, startGame } from '../src/net/seats';
@@ -36,11 +36,15 @@ describe('team damage meter', () => {
 });
 
 describe('records', () => {
+  // (these tests are about the ranking logic: one game is enough to be ranked in them; the real minimum is tested in solo.test.ts)
+  beforeEach(() => void (RECORDS.rankMinGames = 1));
+  afterEach(() => void (RECORDS.rankMinGames = 10));
   const { s } = botGame(14);
 
-  it('only players seated from the start (round 1) and for 10+ rounds are recorded', () => {
+  it('only players seated from the start (round 1) are recorded, every game from round 1 (a quit game too)', () => {
     expect(eligible(P('a', 1, 0), 10)).toBe(true);
-    expect(eligible(P('a', 1, 0), 9)).toBe(false);
+    expect(eligible(P('a', 1, 0), 1)).toBe(true); // left in round 1: the round reached is recorded
+    expect(eligible(P('a', 1, 0), 0)).toBe(false); // never got to round 1
     expect(eligible(P('a', 1, 1), 14)).toBe(true); // sat during round 1: from the start
     expect(eligible(P('b', 2, 2), 60)).toBe(false); // a mid-game joiner: never, however long they played
     expect(eligible(P('b', 2, 5), 14)).toBe(false);

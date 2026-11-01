@@ -2,10 +2,10 @@
 // 2-player map sends in from the far end (path 1: its own field, the bridge, then mine) spawn at MY end of the road at
 // the tick they would have reached my field there (spawn tick + crossTicks). So per round the same number of enemies
 // (bosses included) reach my field, with the same stats, at the same ticks after the round began.
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AREA_A, createSim, crossTicks, enemySpeed, GEO, GEOSOLO, step, TPS, type Enemy, type SimState } from '../src/sim';
 import { BALANCE } from '../config/balance';
-import { forgetPlayer, hof1Key, hof4Key, hofKey, isSeasonRecordKey, profileKey, recordGames, SOLO, soloGame, subProfile, validSummary, type GameSummary, type Hof, type KV, type Profile } from '../src/net/records';
+import { forgetPlayer, hof1Key, hof4Key, hofKey, isSeasonRecordKey, myRanks, profileKey, RECORDS, recordGames, SOLO, soloGame, subProfile, validSummary, type GameSummary, type Hof, type KV, type Profile } from '../src/net/records';
 
 interface Arrival {
   rel: number; // ticks after its round began, when it first stood on my field
@@ -125,6 +125,9 @@ const store = () => {
 };
 
 describe('1인 records', () => {
+  // (the first tests are about what is recorded and where; the real ranking minimum has its own test at the end)
+  beforeEach(() => void (RECORDS.rankMinGames = 1));
+  afterEach(() => void (RECORDS.rankMinGames = 10));
   const who = { pub: 'aaaa', nick: '혼자' };
   const ok = (round: number) => soloGame(report(round), round * 20_000, who, 1000);
 
@@ -133,8 +136,10 @@ describe('1인 records', () => {
     expect(validSummary(report(20), -1, 2)).toBeNull();
   });
 
-  it('counts from round 1 like every game: 10+ rounds recorded, fewer not', () => {
-    expect(ok(9)).toBeNull();
+  it('every game counts from round 1: a quit game records the round reached (round 0 = nothing)', () => {
+    expect(ok(0)).toBeNull();
+    expect(ok(1)).toMatchObject({ row: { round: 1 } });
+    expect(ok(3)).toMatchObject({ row: { round: 3, won: false } });
     const g = ok(10)!;
     expect(g.p).toMatchObject({ pub: 'aaaa', seat: 1, joinRound: 0 });
     expect(g.row).toMatchObject({ round: 10, team: 0, top: 'g:관우' });
@@ -177,5 +182,18 @@ describe('1인 records', () => {
     const { put, del } = forgetPlayer(map, 'aaaa');
     expect(del).toContain(profileKey('aaaa'));
     expect((put.get(hof1Key()) as Hof).round).toEqual([]);
+  });
+
+  it('ranking display needs RECORDS.rankMinGames (10) games; all of them count, the short ones too', async () => {
+    RECORDS.rankMinGames = 10;
+    const { map, kv } = store();
+    for (let n = 1; n <= 9; n++) await recordGames(kv, [soloGame(report(2 + n), (2 + n) * 20_000, who, n)!], 0, 1);
+    const pr = map.get(profileKey('aaaa')) as Profile;
+    expect(pr.one).toMatchObject({ games: 9, bestRound: 11 }); // recorded, round 3 and up
+    expect((map.get(hof1Key()) as Hof).round).toEqual([]); // not ranked yet
+    expect(myRanks(undefined, pr.one)).toMatchObject({ round: { v: 11, rank: 0 } }); // my line: a record, no rank
+    await recordGames(kv, [soloGame(report(40), 40 * 20_000, who, 10)!], 0, 1); // the 10th
+    expect((map.get(hof1Key()) as Hof).round[0]).toMatchObject({ pub: 'aaaa', v: 40 });
+    expect((map.get(hof1Key()) as Hof).avg[0]).toMatchObject({ n: 10 }); // the average counts all 10 games
   });
 });

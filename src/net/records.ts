@@ -1,6 +1,6 @@
 // Personal records without sign-up (pure; used by the room / lobby Durable Objects, tested in Node).
 // At a game's end the host's client sends a summary of the deterministic state (team damage, kills, draws,
-// first ancient). Every player seated at the end who played RECORDS.minRounds+ rounds gets one row; the
+// first ancient). Every player seated from round 1 who reached RECORDS.minRounds+ rounds gets one row; the
 // Lobby DO folds it into that player's profile (one storage key per player, one write per game) and into the
 // small hall-of-fame key. Nothing is written during a game.
 
@@ -9,7 +9,8 @@ import { BOSS_ROUNDS } from '../../config/bosses';
 import { getDef, type TeamDamage, type TeamStats } from '../sim';
 
 export const RECORDS = {
-  minRounds: 10, // rounds played (seated) for a game to count
+  minRounds: 1, // rounds played (seated) for a game to count: every game counts from round 1 (a quit game records the round reached)
+  rankMinGames: 10, // recorded games before a player shows in the 평균 / 최고 라운드 / 클리어 rankings
   joinBy: 1, // seated by this round (the game's start): later joiners play, but the game is not recorded for them
   last: 10, // games kept in a profile
   mates: 10, // other players kept in a profile (the opponents: one player per team)
@@ -112,7 +113,7 @@ const RANKS: RankName[] = ['avg', 'round', 'clears'];
 
 /** A profile's sort value in each ranking (clears: the clear rate breaks ties; 0 clears = not in that ranking). */
 export function rankValues(pr: Profile | undefined): RankAll | null {
-  if (!pr?.games) return null;
+  if (!pr || pr.games < RECORDS.rankMinGames) return null; // (fewer games: recorded, not ranked yet)
   return { avg: [Math.round(pr.dmgSum / pr.games)], round: [pr.bestRound], clears: pr.clears ? [pr.clears * 1000 + Math.floor((pr.clears / pr.games) * 999)] : [] };
 }
 
@@ -160,8 +161,9 @@ export type MyRanks = Record<RankName, MyRank>;
 
 /** A player's own row in each ranking (the line under each column). */
 export function myRanks(all: RankAll | undefined, pr: Profile | undefined): MyRanks | null {
+  if (!pr?.games) return null;
   const v = rankValues(pr);
-  if (!v || !pr) return null;
+  if (!v) return { avg: { v: Math.round(pr.dmgSum / pr.games), n: pr.games, rank: 0 }, round: { v: pr.bestRound, n: pr.bestRoundAt, rank: 0 }, clears: { v: pr.clears, n: pr.games, rank: 0 } }; // (under rankMinGames: no rank yet)
   const rank = (k: RankName) => (v[k].length ? 1 + (all?.[k] ?? []).filter((x) => x > v[k][0]).length : 0);
   return {
     avg: { v: v.avg[0], n: pr.games, rank: rank('avg') },
@@ -217,7 +219,7 @@ export function roundsPlayed(p: EndPlayer, round: number): number {
   return round - p.joinRound;
 }
 
-/** Recorded: seated from the start (round 1 at the latest) and still seated at the end, and 10+ rounds played. */
+/** Recorded: seated from the start (round 1 at the latest) and still seated at the end, and round 1 reached. */
 export function eligible(p: EndPlayer, round: number): boolean {
   return p.joinRound <= RECORDS.joinBy && roundsPlayed(p, round) >= RECORDS.minRounds;
 }
@@ -291,7 +293,7 @@ export function gameRecords(sum: GameSummary, players: EndPlayer[], at: number):
 /**
  * 1인: a game played on the player's own device, reported once at its end (or when it was left). The same summary
  * as a room's, for one team; only plausible numbers count (it feeds the records and decides nothing in a game).
- * Returns the row to record, or null: implausible, or under RECORDS.minRounds rounds (the same rule as every game).
+ * Returns the row to record, or null: implausible, or round 1 never reached (the same rule as every game).
  */
 export const SOLO = {
   minMsPerRound: 3000, // a round cannot be played faster than this even at double speed with a perfect defence
@@ -423,6 +425,11 @@ export function matchGamesLeft(pr: Profile): number {
 
 /** Rankings after a profile changed (one row per player per ranking, top RECORDS.hof each). */
 export function updateHof(h: Hof, pr: Profile): Hof {
+  if (pr.games < RECORDS.rankMinGames) {
+    // not ranked yet (a row from before the rule goes)
+    for (const k of ['avg', 'round', 'clears'] as const) h[k] = (h[k] ?? []).filter((x) => x.pub !== pr.pub);
+    return h;
+  }
   const put = (list: HofRow[] | undefined, row: HofRow, order: (a: HofRow, b: HofRow) => number) =>
     [...(list ?? []).filter((x) => x.pub !== row.pub), row].sort(order).slice(0, RECORDS.hof);
   const base = { pub: pr.pub, nick: pr.nick };

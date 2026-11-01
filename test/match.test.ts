@@ -1,5 +1,5 @@
 // 궁합 (generals on the field at the end -> games + team damage, in the same profile write) and "my rank" lists.
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { addMains, bestMatch, buildRankAll, emptyHof, emptyProfile, gameRecords, hof4Key, hofKey, matchGamesLeft, moveRank, myRanks, profileKey, rankValues, RECORDS, recordGames, summaryKey, validSummary, type EndPlayer, type GameSummary, type KV, type Profile } from '../src/net/records';
 import { createSim } from '../src/sim';
 
@@ -96,6 +96,9 @@ describe('궁합 장수', () => {
 });
 
 describe('my rank outside the top 10', () => {
+  // (these tests are about the ranking logic: one game is enough to be ranked in them; the real minimum is tested in solo.test.ts)
+  beforeEach(() => void (RECORDS.rankMinGames = 1));
+  afterEach(() => void (RECORDS.rankMinGames = 10));
   const pr = (pub: string, o: Partial<Profile>) => Object.assign(emptyProfile(pub, pub), o);
 
   it('a rank is 1 + the values above; a move replaces the old value; 0 clears = no clear rank', () => {
