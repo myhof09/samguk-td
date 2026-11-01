@@ -11,7 +11,7 @@
 
 import type Phaser from 'phaser';
 import { CANVAS_H, CANVAS_W } from './scene';
-import { PHONE_BAR, PHONE_COL, PHONE_VIEW, setRes, setStageShape, STAGE_WIDTH } from './res';
+import { PHONE_BAR, PHONE_COL, PHONE_VIEW, PHONE_ZOOM, setRes, setStageShape, STAGE_WIDTH } from './res';
 import { ONESTORE } from '../edition';
 import { sdkInfo } from '../platform/onestore';
 import { t } from '../i18n';
@@ -33,8 +33,6 @@ let probe: HTMLDivElement | null = null;
 function insets() {
   const fake = (window as unknown as { __insets?: { l: number; r: number; t: number; b: number } }).__insets; // tests: a notch
   if (fake) return fake;
-  const sa = sdkInfo()?.safeArea; // inside the ONE store app: its own insets (px)
-  if (sa) return { l: sa.left || 0, r: sa.right || 0, t: sa.top || 0, b: sa.bottom || 0 };
   if (!probe) {
     probe = document.createElement('div');
     probe.style.cssText =
@@ -42,7 +40,13 @@ function insets() {
     document.body.append(probe);
   }
   const cs = getComputedStyle(probe);
-  return { l: parseFloat(cs.paddingLeft) || 0, r: parseFloat(cs.paddingRight) || 0, t: parseFloat(cs.paddingTop) || 0, b: parseFloat(cs.paddingBottom) || 0 };
+  const env = { l: parseFloat(cs.paddingLeft) || 0, r: parseFloat(cs.paddingRight) || 0, t: parseFloat(cs.paddingTop) || 0, b: parseFloat(cs.paddingBottom) || 0 };
+  if (env.l || env.r || env.t || env.b) return env; // the browser knows the notch: only the side that has one
+  // inside the ONE store app without env(): its insets are device px (css px x dpr); at most a notch's width
+  const sa = sdkInfo()?.safeArea;
+  if (!sa) return env;
+  const css = (v: number) => Math.min(48, (v || 0) / (window.devicePixelRatio || 1));
+  return { l: css(sa.left), r: css(sa.right), t: css(sa.top), b: css(sa.bottom) };
 }
 
 export function mountStage(game: Phaser.Game) {
@@ -84,7 +88,7 @@ export function mountStage(game: Phaser.Game) {
       root.style.setProperty('--phbar', `${PHONE_BAR}px`);
       PHONE_VIEW.x = Math.round(ins.l / k) + PHONE_COL;
       PHONE_VIEW.y = Math.round(ins.t / k) + PHONE_BAR;
-      PHONE_VIEW.r = Math.round(ins.r / k);
+      PHONE_VIEW.r = Math.round(ins.r / k) + PHONE_ZOOM; // (my camp is framed clear of the zoom buttons)
     } else {
       const exact = Math.min(w / CANVAS_W, h / CANVAS_H);
       const whole = Math.floor(exact);

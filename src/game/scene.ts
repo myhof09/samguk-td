@@ -491,7 +491,7 @@ export class GameScene extends Phaser.Scene {
     if (PHONE_CAM) this.framePhone(0);
     else if (MODE4) this.frameCamera();
     if (!this.art.draw()) this.drawShapes(); // no atlas: placeholder shapes
-    else this.mirrorGround();
+    this.outsideFill();
     this.drawBarracks();
     this.g = this.add.graphics();
     this.over = this.add.graphics().setDepth(30);
@@ -851,7 +851,12 @@ export class GameScene extends Phaser.Scene {
     const cam = this.cameras.main;
     const hw = cam.width / 2;
     const hh = cam.height / 2;
-    cam.setScroll(Math.max(0, Math.min(WORLD_W, sx + hw)) - hw, Math.max(0, Math.min(WORLD_H, sy + hh)) - hh);
+    // the center kept so the whole view stays on the map (a view wider than the map: its middle)
+    const vw = hw / cam.zoom;
+    const vh = hh / cam.zoom;
+    const cx = vw * 2 >= WORLD_W ? WORLD_W / 2 : Math.max(vw, Math.min(WORLD_W - vw, sx + hw));
+    const cy = vh * 2 >= WORLD_H ? WORLD_H / 2 : Math.max(vh, Math.min(WORLD_H - vh, sy + hh));
+    cam.setScroll(cx - hw, cy - hh);
   }
 
   // ---- zoom (players and spectators, every map): two-finger pinch, the mouse wheel toward the cursor, the +/− / 맞춤
@@ -1874,23 +1879,20 @@ export class GameScene extends Phaser.Scene {
     const key = `${c.team}@${RES}@${STAGE_WIDTH}@${PHONE_VIEW.x},${PHONE_VIEW.y},${PHONE_VIEW.r}@${MODE4}@${MODEVS}@${MODESOLO}`;
     if (key !== this.pcam.key) {
       this.pcam.key = key;
-      // the viewport is the whole screen (the map shows behind the buttons and in the notch strips); the camp is framed in
-      // the free space (sw x sh) by shifting the camera center (phoneOff)
-      cam.setViewport(0, 0, Math.round(STAGE_WIDTH * RES), Math.round(CANVAS_H * RES));
+      // the viewport: right of the left column, under the top bar, to the screen's right edge (the map shows behind the
+      // zoom buttons and a right notch); my camp is framed in the space left of them (sw, phoneOff)
+      cam.setViewport(Math.round(PHONE_VIEW.x * RES), Math.round(PHONE_VIEW.y * RES), Math.round((STAGE_WIDTH - PHONE_VIEW.x) * RES), Math.round(sh * RES));
       const camps = this.camps();
       const mine = Math.max(0, Math.min(camps.length - 1, c.team));
       const box = camps[mine];
       const tablet = sw / sh < 1.6 && !MODE4;
       const h = tablet ? WORLD_H - box.y : box.h;
       let zoom = Math.min(sh / h, sw / box.w);
-      zoom = Math.max(zoom, sw / WORLD_W, sh / WORLD_H); // never past the map's edges
+      zoom = Math.max(zoom, (STAGE_WIDTH - PHONE_VIEW.x) / WORLD_W, sh / WORLD_H); // the whole viewport stays on the map
       this.pcam.zoom = zoom;
-      const vw = sw / zoom;
-      const vh = sh / zoom;
-      const clampX = (x: number) => Math.max(vw / 2, Math.min(WORLD_W - vw / 2, x));
-      const clampY = (y: number) => Math.max(vh / 2, Math.min(WORLD_H - vh / 2, y));
       const off = this.phoneOff(zoom);
-      this.pcam.anchors = camps.map((b) => ({ x: clampX(b.x + b.w / 2) + off.x, y: clampY(tablet ? b.y + (WORLD_H - b.y) / 2 : b.y + b.h / 2) + off.y }));
+      // my camp in the middle of the free space, then the view kept on the map
+      this.pcam.anchors = camps.map((b) => this.phoneClamp(b.x + b.w / 2 + off.x, (tablet ? b.y + (WORLD_H - b.y) / 2 : b.y + b.h / 2) + off.y, zoom));
       this.pcam.mine = mine;
       const a = this.pcam.anchors[mine];
       this.pcam.cx = a.x;
@@ -1916,21 +1918,28 @@ export class GameScene extends Phaser.Scene {
     (window as unknown as { __cam: unknown }).__cam = { cx: Math.round(this.pcam.cx), cy: Math.round(this.pcam.cy), zoom: this.pcam.zoom, home: this.pcam.anchors[this.pcam.mine], world: [WORLD_W, WORLD_H] };
   }
 
-  /** The camera center sits this far (world px) from the middle of the free space (right of the left column, under the
-   *  top bar, inside the right inset): the camera shows the whole screen, the camp is framed in that space. */
+  /** The camera center sits this far (world px) right of the middle of the free space (the viewport minus the zoom
+   *  buttons and a right notch, PHONE_VIEW.r), so my camp is framed clear of them. */
   private phoneOff(z: number) {
-    return { x: (PHONE_VIEW.r - PHONE_VIEW.x) / 2 / z, y: -PHONE_VIEW.y / 2 / z };
+    return { x: PHONE_VIEW.r / 2 / z, y: 0 };
   }
 
-  /** Look at (x, y) (the camera's center) during a drag, kept so the free space stays on the map (zoomed out past the
-   *  map's size: its middle on that axis). */
-  private phoneLook(x: number, y: number) {
-    const z = this.pcam.zoom * this.pcam.uz;
-    const vw = (STAGE_WIDTH - PHONE_VIEW.x - PHONE_VIEW.r) / z;
+  /** A camera center (world px) kept so the whole viewport stays on the map (wider than the map: its middle). */
+  private phoneClamp(x: number, y: number, z: number) {
+    const vw = (STAGE_WIDTH - PHONE_VIEW.x) / z;
     const vh = (CANVAS_H - PHONE_VIEW.y) / z;
-    const off = this.phoneOff(z);
-    this.pcam.cx = (vw >= WORLD_W ? WORLD_W / 2 : Math.max(vw / 2, Math.min(WORLD_W - vw / 2, x - off.x))) + off.x;
-    this.pcam.cy = (vh >= WORLD_H ? WORLD_H / 2 : Math.max(vh / 2, Math.min(WORLD_H - vh / 2, y - off.y))) + off.y;
+    return {
+      x: vw >= WORLD_W ? WORLD_W / 2 : Math.max(vw / 2, Math.min(WORLD_W - vw / 2, x)),
+      y: vh >= WORLD_H ? WORLD_H / 2 : Math.max(vh / 2, Math.min(WORLD_H - vh / 2, y)),
+    };
+  }
+
+  /** Look at (x, y) (the camera's center) during a drag or a pinch, the view kept on the map (zoomed out past the map's
+   *  size: its middle on that axis). */
+  private phoneLook(x: number, y: number) {
+    const c = this.phoneClamp(x, y, this.pcam.zoom * this.pcam.uz);
+    this.pcam.cx = c.x;
+    this.pcam.cy = c.y;
     this.cameras.main.centerOn(this.pcam.cx, this.pcam.cy);
   }
 
@@ -1978,22 +1987,12 @@ export class GameScene extends Phaser.Scene {
     el.classList.add('on');
   }
 
-  /** The baked ground mirrored on all sides: a phone's screen can be wider than the map's art (the camera shows the
-   *  whole screen), so past the map's edge the same ground continues instead of an empty color. 4-player: its own sea. */
-  private mirrorGround() {
+  /** Past the map's edges (a zoomed-out view, a screen wider than the map): plain forest green, no play field (the
+   *  4-player art has its own). */
+  private outsideFill() {
     if (MODE4) return;
-    const g = this.children.list.find((o): o is Phaser.GameObjects.Image => o instanceof Phaser.GameObjects.Image && (o.texture.key === 'arenaground' || o.texture.key === 'vsground'));
-    if (!g) return;
-    const { width: w, height: h } = g;
-    for (const dx of [-1, 0, 1])
-      for (const dy of [-1, 0, 1]) {
-        if (!dx && !dy) continue;
-        this.add
-          .image(dx > 0 ? w : 0, dy > 0 ? h : 0, g.texture.key)
-          .setOrigin(dx < 0 ? 1 : 0, dy < 0 ? 1 : 0)
-          .setFlip(dx !== 0, dy !== 0)
-          .setDepth(g.depth);
-      }
+    const pad = 40 * T;
+    this.add.rectangle(-pad, -pad, WORLD_W + 2 * pad, WORLD_H + 2 * pad, 0x1d3a18, 1).setOrigin(0, 0).setDepth(-40);
   }
 
   frameCamera() {

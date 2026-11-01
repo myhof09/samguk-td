@@ -3916,7 +3916,7 @@ html.portrait .rotatehint b { display: block; font-size: 64px; line-height: 1; m
 html.phonecam body:not(.spectating) #hud .mybar { display: none; }
 html.phonecam #hud .viewbtn4 { display: none; } /* (4인: drag to look around) */
 /* top bar */
-html.phonecam #hud .topbar { left: var(--sal); right: var(--sar); top: var(--sat); width: auto; height: calc(var(--phbar) - 6px); padding: 0 6px; gap: 6px; opacity: 1; border-radius: 0 0 8px 8px; border-top: 0; }
+html.phonecam #hud .topbar { left: 0; right: 0; top: 0; width: auto; box-sizing: content-box; height: calc(var(--phbar) - 6px); padding: var(--sat) calc(var(--sar) + 6px) 0 calc(var(--sal) + 6px); gap: 6px; opacity: 1; border-radius: 0 0 8px 8px; border-top: 0; }
 html.phonecam #hud .topbar .chips { flex: 0 1 auto; min-width: 0; gap: 4px; overflow: hidden; }
 html.phonecam #hud .topbar .chip { font-size: 19px; padding: 3px 7px; gap: 4px; }
 html.phonecam #hud .topbar .chip i { font-size: 15px; }
@@ -3938,7 +3938,7 @@ html.phonecam #hud .topbar > .infocard:not(.compact):not(.unitmode) { width: 560
 html.phonecam #hud .topbar > .infocard:not(.compact) .cardtext { white-space: normal; overflow: visible; }
 html.phonecam #hud .topbar > .infocard:not(.compact):not(.unitmode) .cardtoggle { position: absolute; right: 8px; top: 8px; }
 /* left column: gold, 뽑기, 합성, 3 강화 lines (each with its ↩ inside the column) */
-html.phonecam #hud .phcol.l { display: flex; position: absolute; left: var(--sal); top: calc(var(--sat) + var(--phbar)); bottom: calc(var(--sab) + 6px); width: calc(var(--phcol) - 6px); box-sizing: border-box; flex-direction: column; gap: 6px; padding: 6px 6px 6px 0; border-left: 0; border-radius: 0 10px 10px 0; z-index: 6; }
+html.phonecam #hud .phcol.l { display: flex; position: absolute; left: 0; top: calc(var(--sat) + var(--phbar)); bottom: calc(var(--sab) + 6px); width: calc(var(--sal) + var(--phcol) - 6px); box-sizing: border-box; flex-direction: column; gap: 6px; padding: 6px 6px 6px var(--sal); border-left: 0; border-radius: 0 10px 10px 0; z-index: 6; }
 html.phonecam #hud .phcol .col:not(.ups) { flex: none; width: auto; padding: 2px 8px; background: none; }
 html.phonecam #hud .phcol .barhead, html.phonecam #hud .phcol .stats { display: none; }
 html.phonecam #hud .phcol .coins { font-size: 22px; white-space: nowrap; }
