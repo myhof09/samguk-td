@@ -1,7 +1,7 @@
 # HANDOFF (samguk-td) — state at 2026-11-01
 
 ## Live
-- **OneStore** (samguk-td-one.pages.dev + samguk-td-one-room): build **c8a8e34-202611011054**, deployed with
+- **OneStore** (samguk-td-one.pages.dev + samguk-td-one-room): build **c686754-202611011113** (season 3 since 2026-11-01; backup lobby-2026-11-01T11-13-11-036Z.json), deployed with
   `node scripts/deploy-all.mjs --only=onestore` (no `--force`).
 - **Web** (samguk-td.pages.dev): still **3b3c99c** (2026-10-30), on hold: a web deploy would ship the server / login changes
   made since. Do not run `npm run deploy` or `--only=web` until the user OKs it.
