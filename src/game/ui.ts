@@ -418,21 +418,52 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       return row;
     }),
   );
-  // spectators: which team to follow, and the empty seats to join (instead of the action buttons)
-  const viewBtns = ([0, 1] as TeamId[]).map((team) => {
-    const b = el('button', 'wbtn', `${team === 0 ? 'A' : 'B'}팀 보기`);
-    b.onclick = () => {
-      client.seat = team === 0 ? 1 : 2;
-      client.selected = null;
-    };
-    return b;
+  // spectators: 팀 보기 (one button: a small picker of the game's teams, each in its color with its player's name;
+  // picking one shows that team's bar and moves the camera to its zone), and the empty seats to join
+  const teamViewBtn = el('button', 'wbtn teamviewbtn', '팀 보기');
+  const teamPick = el('div', 'teampick wood');
+  teamPick.style.display = 'none';
+  const pickTeam = (team: TeamId) => {
+    client.seat = (team + 1) as Seat;
+    client.selected = null;
+    client.view4All = false; // (4-player map: that team's zone, not the whole map)
+    client.teamViewSeq++; // the camera fits that team's zone (src/game/scene.ts)
+    viewBtn.textContent = '전체 보기';
+    teamPick.style.display = 'none';
+  };
+  teamViewBtn.onclick = (e) => {
+    e.stopPropagation();
+    if (teamPick.style.display !== 'none') return void (teamPick.style.display = 'none');
+    const s = client.sim;
+    const net = client.net;
+    teamPick.innerHTML =
+      `<div class="tphead"><b>팀 보기</b><button class="icon tpclose" aria-label="닫기">✕</button></div>` +
+      s.teams
+        .map((_, t) => {
+          const p = net?.players.find((x) => x.seat === t + 1);
+          const nick = p ? `${escName(p.nick)}${p.online ? '' : ' (끊김)'}` : client.auto[t] ? '봇' : '빈 자리';
+          return `<button class="wbtn tprow ${t === client.team ? 'cur' : ''}" data-team="${t}"><b class="${teamCls(t)}">${TEAM_NAME[t]}</b><span>${nick}</span></button>`;
+        })
+        .join('');
+    teamPick.style.display = '';
+  };
+  teamPick.onclick = (e) => {
+    e.stopPropagation();
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+    if (!b) return;
+    if (b.classList.contains('tpclose')) return void (teamPick.style.display = 'none');
+    if (b.dataset.team) pickTeam(Number(b.dataset.team) as TeamId);
+  };
+  document.addEventListener('pointerdown', (e) => {
+    if (teamPick.style.display !== 'none' && !teamPick.contains(e.target as Node) && e.target !== teamViewBtn) teamPick.style.display = 'none';
   });
   // empty seats: click to join the running game (first click wins; catch-up is already done: spectators are in step)
   const seatRow = el('div', 'rowx seatrow');
   const specCol = el('div', 'col mid spec');
   const viewRow = el('div', 'rowx');
-  viewRow.append(...viewBtns);
+  viewRow.append(teamViewBtn);
   specCol.append(viewRow, seatRow);
+  hud.append(teamPick);
   const upInfo = el('div', 'col ups upinfo'); // spectators: upgrade levels as text
   bar.append(left, mid, specCol, right, upInfo);
 
@@ -1109,11 +1140,9 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const field = s.units.filter((u) => u.team === team && u.cell >= 0 && !isCenterCell(u.cell)).length;
     const center = centerCount(s, team);
     const who = net
-      ? [1, 2]
-          .filter((seat) => seat - 1 === team)
-          .map((seat) => net.players.find((x) => x.seat === seat))
-          .filter(Boolean)
-          .map((p) => `${p!.nick}${p!.online ? '' : '(끊김)'}`)
+      ? net.players
+          .filter((p) => p.seat === team + 1)
+          .map((p) => `${p.nick}${p.online ? '' : '(끊김)'}`)
           .join(' · ')
       : '';
     barHead.innerHTML = `<b class="${teamCls(team)}">${teamLabel(team, client.mode === 4)}</b> <span class="dim">${who || (spectating ? '' : '내 팀')}</span>`;
@@ -1121,7 +1150,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     coins.title = `적을 처치하면 골드 획득 (다음 1원까지 ${100 - (T.coinFrac ?? 0)}%)`;
     const waiting = T.rewards ?? [];
     stats.innerHTML =
-      `중앙 <b class="${center >= BALANCE.center.maxUnitsPerTeam ? 'warn' : ''}">${center}/${BALANCE.center.maxUnitsPerTeam}</b> · 병영 ${barN}/${BALANCE.team.barracksSlots}<br>처치 ${s.kills[team]} · 필드 ${field}` +
+      (s.mode === 4
+        ? `<span title="공유 통로에 둔 이 팀 유닛 (4인용은 팀당 제한 없이 먼저 두는 사람이 차지)">공유 통로 <b>${center}</b></span>`
+        : `중앙 <b class="${center >= BALANCE.center.maxUnitsPerTeam ? 'warn' : ''}">${center}/${BALANCE.center.maxUnitsPerTeam}</b>`) +
+      ` · 병영 ${barN}/${BALANCE.team.barracksSlots}<br>처치 ${s.kills[team]} · 필드 ${field}` +
       (waiting.length ? `<br><span class="good" title="병영에 빈 칸이 생기면 저절로 들어옵니다">보상 보관함: ${waiting.map((d) => getDef(d).name).join(', ')}</span>` : '');
     // a draw on its way to the room: "뽑는 중" pulse until it has run (view only)
     const drawing = client.pendingCmds.some((p) => p.cmd.t === 'draw');
@@ -1190,7 +1222,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       refunds[g].title = `강화 1단계 되돌리기 (+${back}원)${shared ? ' · 내가 산 맨 위 단계' : ''}`;
     });
     upInfo.innerHTML = ups.map((_, g) => `<div>${GROUP_KO[g]} Lv${T.upgrades[g]}</div>`).join('');
-    viewBtns.forEach((b, i) => b.classList.toggle('on', team === i));
+    if (!spectating && teamPick.style.display !== 'none') teamPick.style.display = 'none';
     const free = net && spectating && client.mode !== 'vs' ? net.freeSeats() : []; // 2인 경쟁: no joining a running game
     const seatKey = free.join(',');
     if (seatRow.dataset.key !== seatKey) {

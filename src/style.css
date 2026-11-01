@@ -4083,3 +4083,23 @@ html.phonecam #hud .mergepop, html.phonecam #hud.teamB .mergepop { left: auto; r
   .recchips .wbtn, .recwin .rectabs .wbtn { padding: 3px 8px; font-size: 12px; }
   .recwin .hofcols { gap: 8px; }
 }
+
+/* 관전: 팀 보기 picker (the HUD's panel frame: .wood), one row per team in its color with its player */
+#hud .teampick { position: absolute; z-index: 9; left: 50%; bottom: 120px; transform: translateX(-50%); width: 220px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+#hud .teampick .tphead { display: flex; align-items: center; justify-content: space-between; font-size: 15px; padding: 0 2px 2px; border-bottom: 1px solid rgba(214, 176, 96, 0.35); }
+#hud .teampick .tphead b { color: #ffd56b; }
+#hud .teampick .tpclose { padding: 0 6px; min-width: 0; font-size: 13px; }
+#hud .teampick .tprow { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 38px; padding: 4px 10px; font-size: 14px; }
+#hud .teampick .tprow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #e8d7b0; font-weight: normal; }
+#hud .teampick .tprow.cur { outline: 2px solid #ffd56b; outline-offset: 1px; }
+html.phonecam #hud .teampick { left: calc(var(--sal) + var(--phcol) + 120px); bottom: auto; top: 56px; transform: none; }
+
+/* zoom: +, −, 맞춤 (scene.ts mountZoomCtl), the HUD's panel frame; at the right edge, a third down (clear of the chat,
+   the 피해량 / 공동 창고 buttons and the bars) */
+#hud .zoomctl { position: absolute; z-index: 7; right: 8px; top: 34%; display: flex; flex-direction: column; gap: 4px; padding: 5px; }
+#hud .zoomctl .wbtn { min-width: 0; width: 40px; height: 34px; padding: 0; font-size: 20px; font-weight: 800; line-height: 1; }
+#hud .zoomctl .wbtn[data-z='fit'] { font-size: 12px; }
+html.phonecam #hud .zoomctl { right: calc(var(--sar, 0px) + 8px); top: 30%; }
+html.phonecam #hud .zoomctl { gap: 6px; padding: 6px; }
+html.phonecam #hud .zoomctl .wbtn { width: 64px; height: 56px; font-size: 32px; }
+html.phonecam #hud .zoomctl .wbtn[data-z='fit'] { font-size: 19px; }

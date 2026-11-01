@@ -103,6 +103,8 @@ const STAND_IN: Record<string, { frame: (f: string) => string; tint: number }> =
   terracotta: { frame: (f) => f.replace(/^terracotta_/, 'mongol_'), tint: 0xc8915c },
   boss_100: { frame: () => 'boss_90', tint: 0xd4a85a }, // 치우천왕 with an old atlas: 손오공's frame in bronze
 };
+const ZOOM_STEP = 1.25; // one wheel notch / +/− press
+const ZOOM_MAX = 2; // x the usual view (the least: the whole map on the screen)
 const WALK_MS = 110; // a boss with walk frames (<frame>_0 .. _3: 진시황's horses and wheels) changes frame this often
 
 // on-screen scale of the 48 px enemy sprites (bosses: 96 px) by tier: a bit smaller than our units; bosses ~1.9x
@@ -468,6 +470,7 @@ export class GameScene extends Phaser.Scene {
       if (PHONE_CAM) this.pcam.key = ''; // framePhone fits it again
       else if (MODE4) this.camView = ''; // frameCamera fits it again
       else this.cameras.main.setZoom(RES).centerOn(CANVAS_W / 2, CANVAS_H / 2);
+      this.baseZoom = PHONE_CAM ? 0 : MODE4 ? 0 : RES;
     };
     onRes();
     this.game.events.on('renderres', onRes);
@@ -490,17 +493,23 @@ export class GameScene extends Phaser.Scene {
     this.marks = this.add.graphics().setDepth(11);
     // castle HP and the center counters live in the HUD top / bottom bars (src/game/ui.ts)
     this.input.mouse?.disableContextMenu();
+    if (this.input.manager.pointersTotal < 3) this.input.addPointer(1); // (two fingers: pinch zoom)
+    this.mountZoomCtl();
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onDown(p));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onMove(p));
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.onUp(p));
     // the mouse left the canvas: no press. (Not a finger: a card opening under it reads as leaving, and the drag died)
     this.input.on('gameout', () => !this.lastTouch && this.cancelPress());
-    // 4-player map: the mouse wheel scrolls the view over the whole map (Shift + wheel: sideways; touchpads both ways)
+    // the mouse wheel zooms toward the cursor; Shift + wheel or a touchpad's sideways swipe still scrolls the view
     this.input.on('wheel', (p: Phaser.Input.Pointer, _o: unknown, dx: number, dy: number) => {
-      if (!MODE4) return;
-      const cam = this.cameras.main;
-      const [mx, my] = p.event.shiftKey && !dx ? [dy, 0] : [dx, dy];
-      this.scrollCam(cam.scrollX + mx / cam.zoom, cam.scrollY + my / cam.zoom);
+      if (p.event.shiftKey || Math.abs(dx) > Math.abs(dy)) {
+        const cam = this.cameras.main;
+        const [mx, my] = p.event.shiftKey && !dx ? [dy, 0] : [dx, dy];
+        if (PHONE_CAM) this.phoneLook(this.pcam.cx + mx / cam.zoom, this.pcam.cy + my / cam.zoom);
+        else this.scrollCam(cam.scrollX + mx / cam.zoom, cam.scrollY + my / cam.zoom);
+        return;
+      }
+      if (dy) this.zoomBy(dy > 0 ? 1 / ZOOM_STEP : ZOOM_STEP, p.x, p.y);
     });
     this.vfx = new Vfx(this);
     this.sounds = new SoundDirector(this.client);
@@ -777,9 +786,21 @@ export class GameScene extends Phaser.Scene {
 
   private onDown(p: Phaser.Input.Pointer) {
     const c = this.client;
+    // a second finger: pinch zoom (the first finger's press, drag or pick is dropped; no tap comes of it)
+    const fingers = this.downFingers();
+    if (fingers.length >= 2) {
+      const [a, b] = fingers;
+      this.pinch = { d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
+      this.cancelPress();
+      this.pan = null;
+      this.mergeTap = -1;
+      this.downOnMap = false;
+      return;
+    }
+    if (this.pinch) return;
     this.downOnMap = true;
-    // 4-player map: a drag that does not start on one of my units pans the camera (players and spectators)
-    if (MODE4 || PHONE_CAM) this.pan = { x: p.x, y: p.y, sx: this.cameras.main.scrollX, sy: this.cameras.main.scrollY, on: false };
+    // 4-player map, phones and a zoomed-in view: a drag that does not start on one of my units pans the camera
+    if (MODE4 || PHONE_CAM || this.zoomedIn()) this.pan = { x: p.x, y: p.y, sx: this.cameras.main.scrollX, sy: this.cameras.main.scrollY, on: false };
     if (PHONE_CAM && this.pan) ((this.pan.sx = this.pcam.cx), (this.pan.sy = this.pcam.cy), (this.pcam.tx = null)); // (a finger stops the snap)
     const touch = this.isTouch(p);
     const mine = (q: Spot) => this.unitAtSpot(q)?.team === c.team;
@@ -814,12 +835,111 @@ export class GameScene extends Phaser.Scene {
     if (there) this.press = { unit: there.id, x: p.x, y: p.y, dragging: false };
   }
 
-  /** 4-player map: move the camera, keeping the view's center over the map. */
+  /** Move the camera (PC; phones: phoneLook), keeping the view's center over the map. (Phaser: the view's center is
+   *  scroll + half the viewport at any zoom.) */
   private scrollCam(sx: number, sy: number) {
     const cam = this.cameras.main;
-    const hw = cam.width / 2 / cam.zoom;
-    const hh = cam.height / 2 / cam.zoom;
+    const hw = cam.width / 2;
+    const hh = cam.height / 2;
     cam.setScroll(Math.max(0, Math.min(WORLD_W, sx + hw)) - hw, Math.max(0, Math.min(WORLD_H, sy + hh)) - hh);
+  }
+
+  // ---- zoom (players and spectators, every map): two-finger pinch, the mouse wheel toward the cursor, the +/− / 맞춤
+  // buttons. From the whole map on the screen up to ZOOM_MAX x the usual view; 맞춤 (and a new team view) goes back.
+  private pinch: { d: number } | null = null;
+  private baseZoom = 0; // PC: the usual view's camera zoom (0 = not framed yet)
+  private teamSeq = 0;
+
+  /** The fingers / mouse buttons down on the canvas now (touch: up to two). */
+  private downFingers(): Phaser.Input.Pointer[] {
+    return this.input.manager.pointers.filter((q) => q.isDown && q.wasTouch);
+  }
+
+  /** The view is closer than its usual framing (PC: a drag on empty ground pans it). */
+  private zoomedIn(): boolean {
+    return !PHONE_CAM && this.baseZoom > 0 && this.cameras.main.zoom > this.baseZoom * 1.001;
+  }
+
+  /** The zoom that shows the whole map in the view (PC: camera zoom; phones: pcam units). */
+  private fitAllZoom(): number {
+    const cam = this.cameras.main;
+    return Math.min(cam.width / WORLD_W, cam.height / WORLD_H);
+  }
+
+  /** Zoom by f, keeping the world point under the screen point (sx, sy) where it is. */
+  zoomBy(f: number, sx: number, sy: number) {
+    const cam = this.cameras.main;
+    if (PHONE_CAM) {
+      const base = this.pcam.zoom * RES;
+      const z0 = base * this.pcam.uz;
+      const z1 = Math.max(this.fitAllZoom(), Math.min(base * ZOOM_MAX, z0 * f));
+      if (Math.abs(z1 - z0) < 1e-6) return;
+      const ox = sx - cam.x - cam.width / 2;
+      const oy = sy - cam.y - cam.height / 2;
+      const wx = this.pcam.cx + ox / z0;
+      const wy = this.pcam.cy + oy / z0;
+      this.pcam.uz = z1 / base;
+      this.pcam.tx = null;
+      cam.setZoom(z1);
+      this.phoneLook(wx - ox / z1, wy - oy / z1);
+      return;
+    }
+    if (!this.baseZoom) this.baseZoom = cam.zoom;
+    const z0 = cam.zoom;
+    const z1 = Math.max(Math.min(this.fitAllZoom(), this.baseZoom), Math.min(this.baseZoom * ZOOM_MAX, z0 * f));
+    if (Math.abs(z1 - z0) < 1e-6) return;
+    const ox = sx - cam.x - cam.width / 2;
+    const oy = sy - cam.y - cam.height / 2;
+    const wx = cam.scrollX + cam.width / 2 + ox / z0;
+    const wy = cam.scrollY + cam.height / 2 + oy / z0;
+    cam.setZoom(z1);
+    this.scrollCam(wx - ox / z1 - cam.width / 2, wy - oy / z1 - cam.height / 2);
+  }
+
+  /** 맞춤: back to the usual view (my camp / zone; the 2-player map whole). */
+  fitView() {
+    if (PHONE_CAM) {
+      this.pcam.uz = 1;
+      this.pcam.key = ''; // framePhone frames the camp again
+    } else if (MODE4) this.camView = '';
+    else {
+      this.cameras.main.setZoom(RES).centerOn(CANVAS_W / 2, CANVAS_H / 2);
+      this.baseZoom = RES;
+    }
+  }
+
+  /** 관전 팀 보기: fit that team's zone (phones and the 4-player map: their usual framing of it). */
+  private fitTeam() {
+    const c = this.client;
+    if (PHONE_CAM || MODE4) return this.fitView();
+    const box = this.camps()[c.team];
+    if (!box) return this.fitView();
+    const cam = this.cameras.main;
+    this.baseZoom = RES;
+    const z = Math.max(RES, Math.min(RES * ZOOM_MAX, Math.min(cam.width / box.w, cam.height / box.h)));
+    cam.setZoom(z).centerOn(box.x + box.w / 2, box.y + box.h / 2);
+    this.scrollCam(cam.scrollX, cam.scrollY);
+  }
+
+  /** The +, −, 맞춤 buttons (the HUD's panel frame), left under the top bar. */
+  private zoomCtl?: HTMLDivElement;
+  private mountZoomCtl() {
+    this.zoomCtl?.remove();
+    const box = document.createElement('div');
+    box.className = 'zoomctl wood';
+    box.innerHTML = '<button class="wbtn" data-z="in" aria-label="확대" title="확대">+</button><button class="wbtn" data-z="out" aria-label="축소" title="축소">－</button><button class="wbtn" data-z="fit" aria-label="맞춤" title="원래 보기">맞춤</button>';
+    box.onclick = (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+      if (!b) return;
+      const cam = this.cameras.main;
+      const [cx, cy] = [cam.x + cam.width / 2, cam.y + cam.height / 2];
+      if (b.dataset.z === 'in') this.zoomBy(ZOOM_STEP, cx, cy);
+      else if (b.dataset.z === 'out') this.zoomBy(1 / ZOOM_STEP, cx, cy);
+      else this.fitView();
+    };
+    document.getElementById('hud')?.append(box);
+    this.zoomCtl = box;
+    this.events.once('shutdown', () => ((this.zoomCtl?.remove(), (this.zoomCtl = undefined))));
   }
 
   /** DRAG_PX screen px in pointer px (the canvas is scaled to the window: on a phone 8 game px is ~5 screen px). */
@@ -828,6 +948,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   private onMove(p: Phaser.Input.Pointer) {
+    if (this.pinch) {
+      const f = this.downFingers();
+      if (f.length < 2) return;
+      const [a, b] = f;
+      const d = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+      this.zoomBy(d / this.pinch.d, (a.x + b.x) / 2, (a.y + b.y) / 2);
+      this.pinch.d = d;
+      return;
+    }
     const pan = this.pan;
     if (pan && !this.press && p.isDown) {
       if (!pan.on && Math.hypot(p.x - pan.x, p.y - pan.y) > this.dragPx()) {
@@ -854,6 +983,11 @@ export class GameScene extends Phaser.Scene {
   private onUp(p: Phaser.Input.Pointer) {
     const c = this.client;
     const s = c.sim;
+    // pinch: no tap; it ends when every finger is up
+    if (this.pinch) {
+      if (!this.downFingers().length) this.pinch = null;
+      return;
+    }
     // Phaser also reports the lift of a press that began on a HUD button (the window's pointer up): not a map tap. It
     // would deselect / move the selected general before the button's click (합성 on the card over the barracks)
     if (!this.downOnMap) return;
@@ -1669,7 +1803,7 @@ export class GameScene extends Phaser.Scene {
 
   // ---- phones (onestore): the camera on my camp, edge to edge; one finger on empty ground looks anywhere on the map
   // (every direction, kept on the map; the view stays where it is left; 내 진영 brings it back)
-  private pcam = { key: '', zoom: 1, cx: 0, cy: 0, tx: null as number | null, ty: 0, anchors: [] as { x: number; y: number }[], mine: 0 };
+  private pcam = { key: '', zoom: 1, uz: 1, cx: 0, cy: 0, tx: null as number | null, ty: 0, anchors: [] as { x: number; y: number }[], mine: 0 }; // uz: the player's zoom on top
 
   /** Each camp's frame (world px): its board with the roads around it and its barracks. */
   private camps(): { x: number; y: number; w: number; h: number }[] {
@@ -1720,6 +1854,7 @@ export class GameScene extends Phaser.Scene {
       this.pcam.cx = a.x;
       this.pcam.cy = a.y;
       this.pcam.tx = null;
+      this.pcam.uz = 1; // (a new framing: the usual zoom)
     }
     // the snap after a drag: ease to the chosen camp
     if (this.pcam.tx !== null && !this.pan?.on) {
@@ -1732,19 +1867,20 @@ export class GameScene extends Phaser.Scene {
         this.pcam.tx = null;
       }
     }
-    cam.setZoom(this.pcam.zoom * RES);
+    cam.setZoom(this.pcam.zoom * this.pcam.uz * RES);
     cam.centerOn(this.pcam.cx, this.pcam.cy);
     this.showHomeBtn();
     // tests: where the phone camera looks (world px) and my camp's spot
     (window as unknown as { __cam: unknown }).__cam = { cx: Math.round(this.pcam.cx), cy: Math.round(this.pcam.cy), zoom: this.pcam.zoom, home: this.pcam.anchors[this.pcam.mine], world: [WORLD_W, WORLD_H] };
   }
 
-  /** Look at (x, y) during a drag, kept on the map. */
+  /** Look at (x, y) during a drag, kept on the map (zoomed out past the map's size: its middle on that axis). */
   private phoneLook(x: number, y: number) {
-    const vw = (STAGE_WIDTH - PHONE_VIEW.x - PHONE_VIEW.r) / this.pcam.zoom;
-    const vh = (CANVAS_H - PHONE_VIEW.y) / this.pcam.zoom;
-    this.pcam.cx = Math.max(vw / 2, Math.min(WORLD_W - vw / 2, x));
-    this.pcam.cy = Math.max(vh / 2, Math.min(WORLD_H - vh / 2, y));
+    const z = this.pcam.zoom * this.pcam.uz;
+    const vw = (STAGE_WIDTH - PHONE_VIEW.x - PHONE_VIEW.r) / z;
+    const vh = (CANVAS_H - PHONE_VIEW.y) / z;
+    this.pcam.cx = vw >= WORLD_W ? WORLD_W / 2 : Math.max(vw / 2, Math.min(WORLD_W - vw / 2, x));
+    this.pcam.cy = vh >= WORLD_H ? WORLD_H / 2 : Math.max(vh / 2, Math.min(WORLD_H - vh / 2, y));
     this.cameras.main.centerOn(this.pcam.cx, this.pcam.cy);
   }
 
@@ -1752,6 +1888,7 @@ export class GameScene extends Phaser.Scene {
   private phoneHome() {
     const a = this.pcam.anchors[this.pcam.mine];
     if (!a) return;
+    this.pcam.uz = 1;
     this.pcam.tx = a.x;
     this.pcam.ty = a.y;
   }
@@ -1760,7 +1897,7 @@ export class GameScene extends Phaser.Scene {
   private homeBtn?: HTMLButtonElement;
   private showHomeBtn() {
     const a = this.pcam.anchors[this.pcam.mine];
-    const away = PHONE_CAM && !!a && this.pcam.tx === null && Math.hypot(this.pcam.cx - a.x, this.pcam.cy - a.y) > T / 2;
+    const away = PHONE_CAM && !!a && this.pcam.tx === null && (Math.hypot(this.pcam.cx - a.x, this.pcam.cy - a.y) > T / 2 || Math.abs(this.pcam.uz - 1) > 0.01);
     if (!this.homeBtn) {
       if (!away) return;
       const b = document.createElement('button');
@@ -1798,6 +1935,7 @@ export class GameScene extends Phaser.Scene {
         this.pcam.key = '';
         this.cameras.main.setViewport(0, 0, this.scale.width, this.scale.height).setZoom(RES).centerOn(CANVAS_W / 2, CANVAS_H / 2);
       }
+      this.baseZoom = RES;
       return;
     }
     if (this.pcam.key) ((this.pcam.key = ''), (this.camView = ''), this.cameras.main.setViewport(0, 0, this.scale.width, this.scale.height));
@@ -1824,6 +1962,7 @@ export class GameScene extends Phaser.Scene {
     const room = c.view4All ? { x: 8, y: 44, w: 940, h: 440 } : { x: MX, y: MY, w: GEO.width * T, h: BAR_Y + T - MY };
     const zoom = Math.min(room.w / box.w, room.h / box.h);
     cam.setZoom(zoom * RES);
+    this.baseZoom = zoom * RES;
     cam.centerOn(box.x + box.w / 2 + (CANVAS_W / 2 - (room.x + room.w / 2)) / zoom, box.y + box.h / 2 + (CANVAS_H / 2 - (room.y + room.h / 2)) / zoom);
   }
 
@@ -1833,6 +1972,10 @@ export class GameScene extends Phaser.Scene {
       setMapMode(this.client.mode);
       this.scene.restart();
       return;
+    }
+    if (this.client.teamViewSeq !== this.teamSeq) {
+      this.teamSeq = this.client.teamViewSeq;
+      this.fitTeam();
     }
     if (PHONE_CAM) this.framePhone(delta);
     else this.frameCamera();

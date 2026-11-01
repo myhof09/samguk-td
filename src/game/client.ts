@@ -51,6 +51,8 @@ export class Client {
   easy = false;
   /** 4-player map: the camera shows the whole map instead of my zone. */
   view4All = false;
+  /** 관전 팀 보기: bumped on every pick (the camera fits that team's zone, also when it is the same team again). */
+  teamViewSeq = 0;
   selected: number | null = null;
   /** End-of-game summary data (src/game/gamestats.ts), gathered per round. */
   stats!: GameStats;
