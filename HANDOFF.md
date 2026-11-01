@@ -53,6 +53,9 @@
   0.5; `test/amp.test.ts`): one general = its strongest only; different generals strongest-first x1 / x0.5 / x0.25 ...
 - **Web rooms 4 -> 8** (`NET.webRooms`; 30 spectators per room kept): live on web since 6afcfce. The maintenance notice now goes to the lobby's existing rooms in both editions.
 
+- **Not deployed yet (commit only, as asked)**: 관전 팀 보기 picker + zoom (pinch / wheel / + - 맞춤; scene.ts zoomBy,
+  fitView, fitTeam; `client.teamViewSeq`), 4인 shared-road label (no cap there by design). Ships with the next deploy.
+
 ## Open / next
 - 산해경 has no own music and no fog / brothers effect art (code-drawn fog only).
 - Awakening chances of the new generals were matched from a 20-game sample (rare generals stood on the field only 25-116
