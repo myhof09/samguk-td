@@ -43,7 +43,7 @@ import { afterCloseAsk, createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
 import { lolcastLogIn, readNickname, verifyIdToken } from '../../src/net/lolcast';
 import type { Command } from '../../src/sim';
-import { MATCH, offerReady, pairs, type MatchClientMsg, type MatchKind, type MatchServerMsg, type Waiter } from '../../src/net/match';
+import { group4, MATCH, offerReady, pairs, type MatchClientMsg, type MatchKind, type MatchServerMsg, type Waiter } from '../../src/net/match';
 import { ONESTORE } from '../../src/edition';
 
 interface Env {
@@ -1650,10 +1650,11 @@ export class Match extends DurableObject<Env> {
     const now = Date.now();
     const w = this.waiter(ws);
     if (m.t === 'join' && !w) {
-      const kind: MatchKind = m.kind === 'vs' ? 'vs' : 'coop';
+      const kind: MatchKind = m.kind === 'vs' ? 'vs' : m.kind === 'coop4' ? 'coop4' : 'coop';
       const rating = Number.isFinite(m.rating) ? Math.max(0, Math.min(4000, Math.round(m.rating))) : MATCH.ratingStart;
       ws.serializeAttachment({ pid: String(m.pid).slice(0, 40), nick: String(m.nick || '무명').slice(0, 12), kind, rating, since: now } satisfies Waiter);
-      await this.tryPair(kind, now);
+      if (kind === 'coop4') await this.tryGroup4(now);
+      else await this.tryPair(kind, now);
       this.counts(kind);
       return;
     }
@@ -1688,6 +1689,16 @@ export class Match extends DurableObject<Env> {
       if (a.soft) this.send(wa.ws, { t: 'offer', opp: { nick: b.nick, rating: b.rating } });
       if (b.soft) this.send(wb.ws, { t: 'offer', opp: { nick: a.nick, rating: a.rating } });
     }
+    await this.arm(now);
+  }
+
+  /** 4인 협동: the first four waiting players make a 4-player room together (no offer: all are at the screen). */
+  private async tryGroup4(now: number) {
+    const list = this.waiting('coop4');
+    const g = group4(list.map((x) => x.w));
+    if (g.length < 4) return void (await this.arm(now));
+    const picked = g.map((w) => list.find((x) => x.w.pid === w.pid)!);
+    await this.makeRoom4(picked);
     await this.arm(now);
   }
 
@@ -1742,6 +1753,37 @@ export class Match extends DurableObject<Env> {
     this.counts(a.w.kind);
   }
 
+  /** 4인 협동: a 4-player room, the longest waiter in seat 1 (host), then the others in order. */
+  private async makeRoom4(g: { ws: WebSocket; w: Waiter }[]) {
+    for (const x of g) x.ws.serializeAttachment({ ...x.w, offer: 'group' }); // taken while the Lobby makes the room
+    let r: { room: number } | { error: string };
+    try {
+      r = await this.env.LOBBY.get(this.env.LOBBY.idFromName(LOBBY_NAME), APAC).createRoom(4);
+    } catch (e) {
+      r = { error: '방을 만들지 못했어요. 잠시 후 다시 해 주세요.' };
+      console.log('match createRoom4', String(e));
+    }
+    if (!('room' in r)) {
+      for (const x of g) {
+        this.send(x.ws, { t: 'err', msg: r.error });
+        x.ws.serializeAttachment(null);
+        x.ws.close(1000, 'error');
+      }
+      this.counts('coop4');
+      return;
+    }
+    const sorted = [...g].sort((a, b) => a.w.since - b.w.since);
+    sorted.forEach((x, i) => {
+      const mates = sorted.filter((y) => y !== x).map((y) => ({ nick: y.w.nick, rating: y.w.rating }));
+      this.send(x.ws, { t: 'matched', room: r.room, seat: i + 1, opp: mates[0], mates });
+    });
+    for (const x of sorted) {
+      x.ws.serializeAttachment(null);
+      x.ws.close(1000, 'matched');
+    }
+    this.counts('coop4');
+  }
+
   /** The alarm: only while an offer is pending or 2+ 경쟁 players wait unmatched (their gap widens). */
   private async arm(now: number) {
     const list = this.waiting();
@@ -1757,6 +1799,7 @@ export class Match extends DurableObject<Env> {
     for (const { w } of this.waiting()) if (w.offerUntil && w.offerUntil <= now && !w.soft) this.unoffer(w.pid);
     await this.tryPair('vs', now);
     await this.tryPair('coop', now);
+    await this.tryGroup4(now);
   }
 
   async webSocketClose(ws: WebSocket) {

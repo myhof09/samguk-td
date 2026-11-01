@@ -29,7 +29,7 @@ export function updateRating(opp: number, score: number): number {
 export interface MatchEvents {
   onWait?: (n: number) => void;
   onOffer?: (opp: { nick: string; rating: number }) => void;
-  onMatched?: (room: number, seat: number, opp: { nick: string; rating: number }) => void;
+  onMatched?: (room: number, seat: number, opp: { nick: string; rating: number }, mates?: { nick: string; rating: number }[]) => void;
   onRequeue?: () => void;
   onError?: (msg: string) => void;
   onClosed?: () => void; // the socket closed without a match (network, server)
@@ -62,7 +62,7 @@ export class MatchClient {
       else if (msg.t === 'err') ev.onError?.(msg.msg);
       else if (msg.t === 'matched') {
         this.done = true;
-        ev.onMatched?.(msg.room, msg.seat, msg.opp);
+        ev.onMatched?.(msg.room, msg.seat, msg.opp, msg.mates);
       }
     };
     ws.onclose = () => {

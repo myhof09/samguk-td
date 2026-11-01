@@ -20,7 +20,7 @@ import { Session } from '../net/session';
 import { ChatPanel } from './chat';
 import type { Client } from './client';
 import { validAccount } from './auth';
-import { mountTitle } from './title';
+import { mountTitle, showSettings } from './title';
 import { uiArtUrl } from './uiart';
 import { kitUrl } from './hudkit';
 import { closeResult, showResult } from './result';
@@ -116,18 +116,20 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs') => void): { 
   let roomNo = savedNo >= 1 && savedNo <= MAX_ROOMS ? savedNo : 1; // the room this tab is in
   let sitOnJoin = false; // 방 만들기: take seat 1 (the host) as soon as the room's seats arrive
   // onestore matchmaking: the seat the match gave (sit, get ready and start by ourselves) and the opponent (rating)
-  let matched: { seat: number; opp: { nick: string; rating: number }; kind: MatchKind } | null = null;
+  let matched: { seat: number; opp: { nick: string; rating: number }; kind: MatchKind; mates?: { nick: string; rating: number }[] } | null = null;
   let oneHome: ReturnType<typeof renderOneHome> | null = null;
 
   /** 방 만들기: the Lobby makes the room (or says why not); then enter it and sit in seat 1. */
-  async function createRoom(mode: RoomMode) {
+  async function createRoom(mode: RoomMode, enterAfter = true) {
     const errBox = root.querySelector<HTMLParagraphElement>('#lobbyerr');
     try {
       const r = await fetch(`${httpBase(ROOM_SERVER)}/create`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode }) });
       const j = (await r.json()) as { room?: number; error?: string };
       if (j.room) {
-        sitOnJoin = true;
-        enter(j.room);
+        if (enterAfter) {
+          sitOnJoin = true;
+          enter(j.room);
+        }
         return j.room;
       }
       error = j.error ?? '방을 만들지 못했어요';
@@ -138,8 +140,9 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs') => void): { 
     return error;
   }
 
-  function enter(room = roomNo, match: typeof matched = null) {
+  function enter(room = roomNo, match: typeof matched = null, sit = false) {
     matched = match;
+    if (sit) sitOnJoin = true;
     oneHome?.stop();
     roomNo = room;
     store.set('samguk-roomno', String(room), sessionStorage);
@@ -173,7 +176,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs') => void): { 
             const me = l.me;
             if (!me && !l.players.some((p) => p.seat === matched!.seat)) l.send({ t: 'seat', seat: matched.seat });
             else if (me && !l.isHost && !me.ready) l.send({ t: 'ready', on: true });
-            else if (me && l.isHost && l.players.length >= 2 && l.players.every((p) => p.online && (p.pid === l.host || p.ready))) l.send({ t: 'start' });
+            else if (me && l.isHost && l.players.length >= (matched.kind === 'coop4' ? 4 : 2) && l.players.every((p) => p.online && (p.pid === l.host || p.ready))) l.send({ t: 'start' });
           }
           render();
         },
@@ -392,7 +395,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs') => void): { 
         <header class="lhead"><h1 class="ltitle">三國志</h1><div class="lsub">방 ${roomNo} · ${MODE_NAME[link.mode]}</div></header>
         <div class="lpill">전장 ${link.mode === 4 ? '4인 협동 맵' : link.mode === 'vs' ? '경쟁 (각자의 성)' : '적벽'} · 플레이어 ${seated}/${nSeats} · 관전 ${link.spectators}/${NET.maxSpectators}${prio ? ` · 지난 판 플레이어 우선 ${prio}초` : ''}${link.open ? '' : ' · 연결 중…'}</div>
         ${ONESTORE && !matched ? `<p class="lnote roomcode">방 번호 <b>${roomNo}</b> · 친구에게 알려 주세요</p>` : ''}
-        ${ONESTORE && matched ? `<p class="lnote">상대: <b>${esc(matched.opp.nick)}</b>${matched.kind === 'vs' ? ` (점수 ${matched.opp.rating})` : ''} · 곧 시작해요</p>` : ''}
+        ${ONESTORE && matched ? `<p class="lnote">${matched.kind === 'coop4' ? `함께: <b>${(matched.mates ?? [matched.opp]).map((p) => esc(p.nick)).join(', ')}</b> 님과 4인 협동` : `상대: <b>${esc(matched.opp.nick)}</b>${matched.kind === 'vs' ? ` (점수 ${matched.opp.rating})` : ''}`} · 곧 시작해요</p>` : ''}
         ${note ? `<p class="lnote">${esc(note)}</p>` : ''}
         ${note && lastPlayers.length ? `<p class="lsmall">지난 판: ${lastPlayers.map((p) => `<a href="#" class="plink" data-pub="${p.pub}">${esc(p.nick)}</a> <span class="${teamCls(p.seat - 1)}">(${SEAT_NAMES[p.seat]})</span>`).join(' · ')}</p>` : ''}
         ${isHost ? `<div class="lmodes" role="group" aria-label="모드"><span class="dim small">방장: 모드</span>${(['2', 'vs', '4'] as const).map((m) => `<button class="wbtn ${String(link.mode) === m ? 'on' : ''}" data-mode="${m}">${MODE_NAME[m]}</button>`).join('')}</div>` : ''}
@@ -449,9 +452,9 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs') => void): { 
         nick: () => store.get('samguk-nick') || '',
         setNick: (n) => store.set('samguk-nick', n || null),
         pid: myPid,
-        enter: (room, m) => enter(room, m ?? null),
-        createRoom: async (mode) => {
-          const r = await createRoom(mode);
+        enter: (room, m, sit) => enter(room, m ?? null, sit),
+        createRoom: async (mode, enterAfter = true) => {
+          const r = await createRoom(mode, enterAfter);
           return typeof r === 'number' ? r : r || '방을 만들지 못했어요';
         },
         solo: (kind) => {
@@ -469,6 +472,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs') => void): { 
         records: async () => showProfile(ROOM_SERVER, await myPub()),
         ranking: () => showHallOfFame(ROOM_SERVER),
         title: () => mountTitle(ROOM_SERVER, () => ((menuMounted = false), (oneHome = null), render())),
+        settings: showSettings,
         error: () => error,
       });
       return;

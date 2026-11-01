@@ -148,7 +148,7 @@ function showAccount(server: string, onChange: () => void, enter: () => void) {
 }
 
 /** 설정 (same preferences as the in-game window: names, effects, volumes). */
-function showSettings() {
+export function showSettings() {
   const m = win('설정', '', 'setmodal');
   const body = m.querySelector<HTMLDivElement>('.winbody')!;
   const row = (label: string, ...ctl: HTMLElement[]) => {

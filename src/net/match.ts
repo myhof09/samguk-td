@@ -4,7 +4,7 @@
 // partner until their round 1: the offer waits for their 수락 (the other one waits too; no answer in time = back to
 // the queue). Everything is push-only: the queue tells the browsers when a count changes, an offer or a match happens.
 
-export type MatchKind = 'coop' | 'vs';
+export type MatchKind = 'coop' | 'vs' | 'coop4';
 
 /** One waiting player (a socket attachment in the Match DO: survives hibernation). */
 export interface Waiter {
@@ -34,7 +34,12 @@ export const MATCH = {
 export const vsGap = (waitMs: number) => Math.min(MATCH.vsGapMax, MATCH.vsGapStart + (MATCH.vsGapPerSec * waitMs) / 1000);
 
 export const canPair = (a: Waiter, b: Waiter, now: number) =>
-  a.kind === b.kind && a.pid !== b.pid && !a.offer && !b.offer && (a.kind === 'coop' || Math.abs(a.rating - b.rating) <= vsGap(now - Math.min(a.since, b.since)));
+  a.kind === b.kind &&
+  a.kind !== 'coop4' &&
+  a.pid !== b.pid &&
+  !a.offer &&
+  !b.offer &&
+  (a.kind === 'coop' || Math.abs(a.rating - b.rating) <= vsGap(now - Math.min(a.since, b.since)));
 
 /**
  * The pairs to make now among the free waiters of one kind: the longest waiting first, each with the closest rating
@@ -61,6 +66,12 @@ export function pairs(ws: Waiter[], now: number): [Waiter, Waiter][] {
   return out;
 }
 
+/** The first four free 4인 협동 waiters (longest waiting first); a player who started alone is not grouped. */
+export function group4(ws: Waiter[]): Waiter[] {
+  const free = ws.filter((w) => w.kind === 'coop4' && !w.offer && !w.soft).sort((a, b) => a.since - b.since);
+  return free.length >= 4 ? free.slice(0, 4) : [];
+}
+
 /** Whether a pending offer pair is ready (every soft one accepted). */
 export const offerReady = (a: Waiter, b: Waiter) => (!a.soft || !!a.accepted) && (!b.soft || !!b.accepted);
 
@@ -76,6 +87,6 @@ export type MatchClientMsg = { t: 'join'; kind: MatchKind; rating: number; nick:
 export type MatchServerMsg =
   | { t: 'wait'; n: number } // players searching this kind now (sent when it changes)
   | { t: 'offer'; opp: { nick: string; rating: number } } // (to a player who started alone) a partner: 수락?
-  | { t: 'matched'; room: number; seat: number; opp: { nick: string; rating: number } }
+  | { t: 'matched'; room: number; seat: number; opp: { nick: string; rating: number }; mates?: { nick: string; rating: number }[] }
   | { t: 'requeue' } // the offer lapsed: back in the queue
   | { t: 'err'; msg: string };

@@ -711,7 +711,7 @@ export class MapArt {
   update(now: number, castleHp: number, faction: number) {
     if (this.castle) {
       const state = castleHp > 60 ? 0 : castleHp >= 30 ? 1 : 2;
-      if (this.has(`castle_${state}`)) this.castle.setFrame(`castle_${state}`);
+      if (!this.gptGate && this.has(`castle_${state}`)) this.castle.setFrame(`castle_${state}`); // (the GPT castle is one picture)
       if (now < this.flashUntil) this.castle.setTint(0xff5a4a); // hit: a red flash
       else if (this.gptGate && state) this.castle.setTint(state === 1 ? 0xd9cbbd : 0xc09078); // GPT castle: one picture, darker when hurt
       else this.castle.clearTint();
