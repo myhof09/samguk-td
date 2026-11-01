@@ -1,0 +1,172 @@
+// End-of-game summary screen: header (mode, round, time, result, against my own average), MVP, damage ranking, DPS graph
+// per round (boss rounds marked) and a few highlights. Everything comes from this device: the finished sim, the per-round
+// rows of GameStats (src/game/gamestats.ts) and a small history of earlier games kept in localStorage (no request).
+
+import { BALANCE } from '../../config/balance';
+import { getDef, isBossRound, TPS, type SimState } from '../sim';
+import { fmtDmg } from './fmt';
+import { TEAM_NAME } from './teams';
+import { RECORDS } from '../net/records';
+import type { GameStats } from './gamestats';
+
+const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+
+export interface SummaryInfo {
+  mode: string; // 2인 협동 / 4인 협동 / 2인 경쟁 / 1인 플레이 / 혼자 연습
+  me: number; // my team (-1: watching: team 0 is shown)
+  round: number;
+  result: { text: string; good: boolean };
+  names?: string[]; // player names by team
+}
+
+export interface RankRow {
+  team: number;
+  key: string; // def key ('' = all soldiers together)
+  name: string;
+  dmg: number;
+  share: number; // of the team's damage, 0..1
+  kills: number;
+}
+
+export interface Summary {
+  head: { mode: string; round: number; clock: string; result: { text: string; good: boolean }; vs: string };
+  mvp: (RankRow & { tier: number }) | null;
+  rows: RankRow[];
+  chart: { teams: number[]; series: number[][]; rounds: number[]; boss: number[] };
+  lines: string[];
+}
+
+const HIST = 'samguk-gamehist';
+interface Past {
+  mode: string;
+  dmg: number;
+  at: number;
+}
+
+function readHist(): Past[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(HIST) ?? '[]') as Past[];
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+
+/** "내 평균 대비 +12%" from the games of this mode kept on this device; then this game is added to them (30 kept). */
+export function vsMyAverage(mode: string, dmg: number, save = true): string {
+  const hist = readHist();
+  const same = hist.filter((h) => h.mode === mode && h.dmg > 0);
+  let text = '첫 기록이에요 (다음 판부터 내 평균과 비교해요)';
+  if (same.length) {
+    const avg = same.reduce((a, h) => a + h.dmg, 0) / same.length;
+    const d = Math.round((dmg / avg - 1) * 100);
+    text = `내 평균(${same.length}판) 대비 ${d >= 0 ? '+' : ''}${d}%`;
+  }
+  if (save) {
+    try {
+      localStorage.setItem(HIST, JSON.stringify([...hist, { mode, dmg, at: Date.now() }].slice(-30)));
+    } catch {
+      /* storage blocked */
+    }
+  }
+  return text;
+}
+
+const clock = (ticks: number) => {
+  const sec = Math.floor(ticks / TPS);
+  return `${Math.floor(sec / 60)}분 ${String(sec % 60).padStart(2, '0')}초`;
+};
+
+/** The numbers of the screen. `save`: add this game to the local history (once). */
+export function buildSummary(s: SimState, stats: GameStats, info: SummaryInfo, save = true): Summary {
+  const me = info.me >= 0 && info.me < s.teams.length ? info.me : 0;
+  const coop = s.mode !== 'vs'; // 2인 경쟁: only my own generals (the opponent's are theirs)
+  const teams = coop ? s.teams.map((_, t) => t).sort((a, b) => (a === me ? -1 : b === me ? 1 : a - b)) : [me];
+  const rows: RankRow[] = [];
+  for (const t of teams) {
+    const total = s.dmg.total[t] || 1;
+    let soldiers = 0;
+    let soldierKills = 0;
+    for (const [key, dmg] of Object.entries(s.dmg.byDef[t])) {
+      if (!key.startsWith('g:')) {
+        soldiers += dmg;
+        continue;
+      }
+      rows.push({ team: t, key, name: getDef(key)?.name ?? key, dmg, share: dmg / total, kills: stats.killsBy[t]?.[key] ?? 0 });
+    }
+    for (const [key, n] of Object.entries(stats.killsBy[t] ?? {})) if (!key.startsWith('g:')) soldierKills += n;
+    if (soldiers > 0) rows.push({ team: t, key: '', name: '병사 전체', dmg: soldiers, share: soldiers / total, kills: soldierKills });
+  }
+  rows.sort((a, b) => b.dmg - a.dmg);
+  const mineG = rows.find((r) => r.team === me && r.key);
+  const mvp = mineG ? { ...mineG, tier: getDef(mineG.key).tier } : null;
+
+  const all = stats.all(s);
+  const chart = { teams, series: teams.map((t) => all.map((r) => r.dmg[t] / Math.max(1, r.ticks / TPS))), rounds: all.map((r) => r.r), boss: all.filter((r) => isBossRound(r.r)).map((r) => r.r) };
+
+  const lines: string[] = [];
+  const hit = stats.hit[me];
+  if (hit) lines.push(`최고의 한 방: ${esc(getDef(hit.by)?.name ?? hit.by)} ${fmtDmg(hit.dealt)} (${hit.round}라운드)`);
+  const topKill = Object.entries(stats.killsBy[me] ?? {})
+    .filter(([k]) => k.startsWith('g:'))
+    .sort((a, b) => b[1] - a[1])[0];
+  if (topKill) lines.push(`최다 처치: ${esc(getDef(topKill[0])?.name ?? topKill[0])} ${topKill[1].toLocaleString('ko-KR')}마리`);
+  const sets = stats.sets[me].size + stats.combos[me].size;
+  const parts = [sets ? `조합 ${sets}가지` : '', stats.realms[me].size ? `진영 통일 ${stats.realms[me].size}번` : '', stats.awakened[me].size ? `무기 각성 ${stats.awakened[me].size}명` : ''].filter(Boolean);
+  lines.push(parts.length ? `발동: ${parts.join(' · ')}` : '발동한 조합이나 진영 통일은 없었어요');
+  const hp = s.castles ? s.castles[me] : s.castleHp;
+  lines.push(`성 체력: ${Math.max(0, hp)}/${BALANCE.castle.hp} (잃은 체력 ${all.reduce((a, r) => a + (r.leak[me] ?? 0), 0)})`);
+  lines.push(stats.boss[me] ? `첫 보스 처치: ${stats.boss[me]}라운드` : '보스는 아직 못 잡았어요');
+
+  const myDmg = s.dmg.total[me];
+  return { head: { mode: info.mode, round: info.round, clock: clock(s.tick), result: info.result, vs: vsMyAverage(info.mode, myDmg, save && info.round >= RECORDS.minRounds) }, mvp, rows, chart, lines };
+}
+
+const TIER_COLOR = ['#8d8d8d', '#3fa34d', '#2f7fd0', '#8e3fc2', '#e0a300', '#e0389f'];
+
+/** The line chart: one polyline per shown team, dashed marks at boss rounds. */
+function chartSvg(c: Summary['chart']): string {
+  const W = 260;
+  const H = 96;
+  const L = 34;
+  const B = 14;
+  const T = 6;
+  const n = c.rounds.length;
+  if (n < 2) return '<p class="dim small">그래프를 그릴 만큼 진행하지 못했어요</p>';
+  const max = Math.max(1, ...c.series.flat());
+  const x = (i: number) => L + (i / (n - 1)) * (W - L - 4);
+  const y = (v: number) => H - B - (v / max) * (H - B - T);
+  const lines = c.series.map((ser, k) => `<polyline class="sc${c.teams[k]}" fill="none" stroke-width="1.8" stroke-linejoin="round" points="${ser.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}"/>`).join('');
+  const bosses = c.boss.map((r) => `<line class="sboss" x1="${x(c.rounds.indexOf(r)).toFixed(1)}" x2="${x(c.rounds.indexOf(r)).toFixed(1)}" y1="${T}" y2="${H - B}"/>`).join('');
+  const ticks = [0, Math.floor((n - 1) / 2), n - 1].map((i) => `<text x="${x(i).toFixed(1)}" y="${H - 2}" text-anchor="middle">${c.rounds[i]}R</text>`).join('');
+  return `<svg class="schart" viewBox="0 0 ${W} ${H}" role="img" aria-label="라운드별 초당 피해량">
+    <line class="saxis" x1="${L}" x2="${W - 4}" y1="${H - B}" y2="${H - B}"/><line class="saxis" x1="${L}" x2="${L}" y1="${T}" y2="${H - B}"/>
+    <text x="${L - 3}" y="${T + 7}" text-anchor="end">${fmtDmg(max)}</text><text x="${L - 3}" y="${H - B}" text-anchor="end">0</text>
+    ${bosses}${lines}${ticks}</svg>`;
+}
+
+/** The screen's inner HTML (the portrait canvas is drawn by the caller: canvas#smvp). */
+export function summaryHtml(m: Summary, names?: string[]): string {
+  const nm = (t: number) => (names?.[t] ? ` ${esc(names[t])}` : '');
+  const max = Math.max(1, ...m.rows.map((r) => r.dmg));
+  const rank = m.rows.length
+    ? m.rows
+        .map(
+          (r) =>
+            `<div class="srow"><i class="sdot sc${r.team}" title="${TEAM_NAME[r.team]}${nm(r.team)}"></i><span class="snm">${esc(r.name)}</span><span class="sbar"><span class="sc${r.team}" style="width:${Math.max(2, (r.dmg / max) * 100).toFixed(1)}%"></span></span><b>${fmtDmg(r.dmg)}</b><small>${(r.share * 100).toFixed(0)}%</small><small>처치 ${r.kills.toLocaleString('ko-KR')}</small></div>`,
+        )
+        .join('')
+    : '<p class="dim small">피해 기록이 없어요</p>';
+  const mvp = m.mvp
+    ? `<canvas id="smvp" width="128" height="128" style="border-color:${TIER_COLOR[m.mvp.tier] ?? '#888'}"></canvas>
+       <div class="mvptxt"><small>MVP</small><b>${esc(m.mvp.name)}</b><span>피해 ${fmtDmg(m.mvp.dmg)} · ${(m.mvp.share * 100).toFixed(0)}%</span><span>처치 ${m.mvp.kills.toLocaleString('ko-KR')}</span></div>`
+    : '<div class="mvptxt"><small>MVP</small><b>-</b><span>장수 기록이 없어요</span></div>';
+  const legend = m.chart.teams.length > 1 ? `<span class="slegend">${m.chart.teams.map((t) => `<i class="sdot sc${t}"></i>${TEAM_NAME[t]}`).join(' ')}</span>` : '';
+  return `<div class="shead"><b>${esc(m.head.mode)}</b><span>${m.head.round}라운드</span><span>${m.head.clock}</span><span class="sres ${m.head.result.good ? 'good' : 'bad'}">${esc(m.head.result.text)}</span><span class="svs">${esc(m.head.vs)}</span></div>
+    <div class="sgrid">
+      <section class="sbox smvp">${mvp}</section>
+      <section class="sbox srank"><h3>장수별 피해량</h3><div class="srows">${rank}</div></section>
+      <section class="sbox sdps"><h3>라운드별 초당 피해량 ${legend}<small>붉은 점선 = 보스</small></h3>${chartSvg(m.chart)}</section>
+      <section class="sbox shl"><h3>이번 판 하이라이트</h3><ul>${m.lines.map((l) => `<li>${l}</li>`).join('')}</ul></section>
+    </div>`;
+}

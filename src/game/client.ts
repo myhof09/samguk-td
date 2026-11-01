@@ -5,6 +5,7 @@
 // only simulate ticks the room has sealed (<= upTo).
 
 import type { GameSummary } from '../net/records';
+import { GameStats } from './gamestats';
 import { packState } from '../net/snapshot';
 import { NET, type ChatLine, type TurnCmd } from '../net/protocol';
 import type { RoomLink } from '../net/link';
@@ -49,6 +50,8 @@ export class Client {
   /** 4-player map: the camera shows the whole map instead of my zone. */
   view4All = false;
   selected: number | null = null;
+  /** End-of-game summary data (src/game/gamestats.ts), gathered per round. */
+  stats!: GameStats;
   /** 합성 by hand: null = off; else the unit ids picked so far (src/game/merge.ts). */
   mergePick: number[] | null = null;
   detail = false; // the selected unit's full info card is open (정보 button, right-click, long press; never a plain click)
@@ -92,6 +95,9 @@ export class Client {
   reset(seed: number) {
     this.seed = seed >>> 0;
     this.sim = createSim(this.seed, this.mode);
+    if (this.stats) this.stats.reset(this.sim);
+    else this.stats = new GameStats(this.sim);
+    this.mergePick = null;
     if (this.mode === 4) this.auto = [false, true, true, true];
     if (this.mode === 'vs') this.auto = [false, true]; // 2인 경쟁 practice: a smart bot is the other player
     if (this.mode === 'solo') this.auto = [false]; // 1인: just me
@@ -221,7 +227,9 @@ export class Client {
           if (c) cmds.push(c);
         }
       }
-      this.emit(step(this.sim, cmds));
+      const ev = step(this.sim, cmds);
+      this.stats.step(this.sim, ev);
+      this.emit(ev);
     }
     if (steps >= 100) this.acc = 0;
   }
@@ -260,6 +268,8 @@ export class Client {
     if (mode) this.mode = mode;
     this.progressTick = -1;
     this.sim = state ?? createSim(seed, this.mode);
+    if (state) this.stats.resync(state);
+    else this.stats.reset(this.sim);
     this.mode = modeOf(this.sim);
     this.seed = seed;
     const from = this.sim.tick;
@@ -300,6 +310,7 @@ export class Client {
         this.pendingCmds = this.pendingCmds.filter((p) => !ran.delete(JSON.stringify(p.cmd)));
       }
       const ev = step(this.sim, cmds);
+      this.stats.step(this.sim, ev);
       if (behind < QUIET_BEHIND) this.emit(ev); // catching up / fast-forward: no effects, no sounds
       this.afterTick();
     }

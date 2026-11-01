@@ -234,9 +234,10 @@ export type Command =
 
 export type SimEvent =
   | { e: 'shot'; unit: number; enemy: number; x0: number; y0: number; x1: number; y1: number; category: Category }
-  | { e: 'dmg'; enemy: number; x: number; y: number; amount: number; dealt: number; counter: number; crit: boolean; category: Category }
-  // coins: whole coins the killer gained (fixed-point gold: often 0); side: a boss's round share to the other team
-  | { e: 'kill'; x: number; y: number; coins: number; team: TeamId; tier: EnemyTier; side?: { team: TeamId; coins: number } }
+  // team / by: whose general (def key) dealt it (the end-of-game summary: the biggest hit)
+  | { e: 'dmg'; enemy: number; x: number; y: number; amount: number; dealt: number; counter: number; crit: boolean; category: Category; team: TeamId; by: string }
+  // coins: whole coins the killer gained (fixed-point gold: often 0); side: a boss's round share to the other team; by: the killer's def key
+  | { e: 'kill'; x: number; y: number; coins: number; team: TeamId; tier: EnemyTier; side?: { team: TeamId; coins: number }; by?: string }
   | { e: 'leak'; damage: number; side: number; tier: EnemyTier } // side: the path it came along (0 = A, 1 = B; 4P: the zone)
   | { e: 'resist'; enemy: number; x: number; y: number } // a boss shrugged off part of a control effect
   | { e: 'merge'; team: TeamId; from: string; to: string }
@@ -1933,7 +1934,7 @@ function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent
     if (got) side = { team: other, coins: got };
   } else coins = addGold(s, team, tierCoins * 100 + bonus + share);
   s.kills[team]++;
-  ev.push({ e: 'kill', x: e.x, y: e.y, coins, team, tier: e.tier, ...(side ? { side } : {}) });
+  ev.push({ e: 'kill', x: e.x, y: e.y, coins, team, tier: e.tier, ...(side ? { side } : {}), ...(by ? { by } : {}) });
   if (e.kind !== 'imp' && tierCoins + share > 0) awakenRolls(s, team, e, by, ev); // (split children, 0-gold enemies: no roll)
   // 징기스칸 killed: 몽고 격퇴 (the game goes on into the 병마용 rounds)
   if (e.tier === 'boss' && s.round === BALANCE.terracotta.from - 1 && !s.mongolBeaten) {
@@ -2173,7 +2174,7 @@ function awakenFire(s: SimState, u: Unit, def: UnitDef, aw: Awaken, t: Enemy, ev
   if (fx.exec)
     for (const e of hitSet) {
       if (e.hp <= 0 || !canExecute(e) || e.hp >= e.maxHp * fx.exec.below) continue;
-      ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: e.hp, dealt: e.hp, counter: 0, crit: true, category: def.category });
+      ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: e.hp, dealt: e.hp, counter: 0, crit: true, category: def.category, team: u.team, by: u.def });
       credit(s, u.team, u.def, e.hp);
       e.hp = 0;
       killed(s, u.team, e, 0, ev, u.def);
@@ -2203,7 +2204,7 @@ function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: 
   e.hp -= dmg;
   credit(s, u.team, u.def, dealt);
   if (s.combo?.zhongchen && comboOnUnit(s, u, 'zhongchen') && comboEffect('zhongchen.act')) e.loyal = true; // 강동의 충신
-  ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: dmg, dealt, counter: ci, crit, category: def.category });
+  ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: dmg, dealt, counter: ci, crit, category: def.category, team: u.team, by: u.def });
   const armor = def.category === 'strategist' ? BALANCE.units.armorDownByTier[def.tier] : 0;
   if (armor > 0 && armor >= (e.armorDown ?? 0)) {
     e.armorDown = armor;
@@ -2213,7 +2214,7 @@ function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: 
   if (slow > 0 && e.hp > 0) applyControl(e, slow, BALANCE.units.strategistSlowTicks, ev);
   const below = s.combo?.zongqin && comboOnUnit(s, u, 'zongqin') && comboEffect('zongqin.xiahoudun') ? CB.zongqin.xiahoudun.below : SK.xiahoudun.below; // 종친
   if (e.hp > 0 && def.skill === 'xiahoudun' && e.hp < e.maxHp * below && canExecute(e)) {
-    ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: e.hp, dealt: e.hp, counter: ci, crit: true, category: def.category });
+    ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: e.hp, dealt: e.hp, counter: ci, crit: true, category: def.category, team: u.team, by: u.def });
     ev.push({ e: 'skill', unit: u.id, id: 'xiahoudun', x: e.x, y: e.y });
     credit(s, u.team, u.def, e.hp);
     e.hp = 0;
@@ -2229,7 +2230,7 @@ function burn(s: SimState, e: Enemy, amount: number, team: TeamId, def: string, 
   const dealt = Math.min(dmg, e.hp);
   e.hp -= dmg;
   credit(s, team, def, dealt);
-  ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: dmg, dealt, counter: 0, crit: false, category: 'bow' });
+  ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: dmg, dealt, counter: 0, crit: false, category: 'bow', team, by: def });
   if (e.hp <= 0) killed(s, team, e, 0, ev, def);
 }
 

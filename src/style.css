@@ -3994,3 +3994,52 @@ html.tight #hud .mergepop .mphint { font-size: 14px; }
 html.tight #hud .mergepop { width: 250px; }
 html.phonecam #hud .mergepop, html.phonecam #hud.teamB .mergepop { left: auto; right: calc(var(--sar) + 8px); top: calc(var(--sat) + var(--phbar) + 6px); bottom: auto; }
 #hud .mergebtn.merging { color: #e8fff0; box-shadow: 0 0 0 3px #69f0ae, 0 0 12px rgba(105, 240, 174, 0.7); }
+
+/* ---- end-of-game summary (src/game/result.ts + summary.ts): fits a phone held sideways (640 x 360) */
+.resultmodal.sumry .win { max-width: min(680px, 97vw); max-height: 98vh; display: flex; flex-direction: column; }
+.resultmodal.sumry .winhead { padding: 4px 10px; }
+.resultmodal.sumry .winhead b { font-size: 17px; letter-spacing: 3px; }
+.sumry .winbody { overflow-y: auto; padding: 6px 10px 8px; }
+.sumry .swhy { margin: 0 0 2px; text-align: center; }
+.sumry .shead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; font-size: 13.5px; padding-bottom: 4px; border-bottom: 1px solid #b9a37a; }
+.sumry .shead b { font-size: 16px; }
+.sumry .sres { font-weight: 800; font-size: 14px; }
+.sumry .svs { margin-left: auto; font-size: 12px; color: #5a3a14; }
+.sumry .sgrid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 6px; margin-top: 6px; }
+.sumry .sbox { min-width: 0; padding: 4px 8px 5px; border: 1px solid #b9a37a; border-radius: 6px; background: rgba(255, 250, 235, 0.55); }
+.sumry .sbox h3 { margin: 0 0 3px; font-size: 12px; display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; }
+.sumry .sbox h3 small { font-weight: normal; color: #8a3a2a; font-size: 10.5px; margin-left: auto; }
+.sumry .smvp { display: flex; align-items: center; gap: 10px; }
+.sumry #smvp { width: 62px; height: 62px; flex: none; border: 3px solid; border-radius: 6px; background: #2a2018; }
+.sumry .mvptxt { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; font-size: 12px; }
+.sumry .mvptxt small { color: #a8342a; font-weight: 800; letter-spacing: 1px; }
+.sumry .mvptxt b { font-size: 17px; }
+.sumry .srows { max-height: 92px; overflow-y: auto; }
+.sumry .srow { display: grid; grid-template-columns: 8px 4.6em 1fr 3.6em 2.5em 4.6em; gap: 4px; align-items: center; height: 18px; font-size: 11.5px; white-space: nowrap; }
+.sumry .srow .snm { overflow: hidden; text-overflow: ellipsis; }
+.sumry .srow b { text-align: right; }
+.sumry .srow small { color: #5a3a14; font-size: 10.5px; text-align: right; }
+.sumry .sbar { height: 8px; border-radius: 4px; background: rgba(0, 0, 0, 0.13); overflow: hidden; }
+.sumry .sbar > span { display: block; height: 100%; border-radius: 4px; }
+.sumry .sdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+.sumry .sc0 { --sc: #c0392b; } .sumry .sc1 { --sc: #2f6fb5; } .sumry .sc2 { --sc: #c79a14; } .sumry .sc3 { --sc: #2e8b57; }
+.sumry .sdot[class*='sc'], .sumry .sbar > span[class*='sc'] { background: var(--sc); }
+.sumry .schart polyline[class*='sc'] { stroke: var(--sc); }
+.sumry .slegend { font-size: 10.5px; font-weight: normal; }
+.sumry .schart { display: block; width: 100%; height: auto; max-height: 96px; }
+.sumry .schart text { font-size: 8px; fill: #5a3a14; }
+.sumry .saxis { stroke: #8a6a46; stroke-width: 0.8; }
+.sumry .sboss { stroke: #d23a2a; stroke-width: 1; stroke-dasharray: 2 2; }
+.sumry .shl ul { margin: 0; padding-left: 15px; font-size: 12px; line-height: 1.5; }
+.sumry .win { overflow: hidden; }
+.sumry .winbody { flex: 1 1 auto; min-height: 0; }
+.sumry .rbtns { flex: none; display: flex; gap: 10px; justify-content: center; padding: 6px 10px 8px; border-top: 1px solid #b9a37a; }
+.sumry .rbtns button { min-width: 120px; min-height: 42px; font-size: 16px; }
+@media (max-width: 560px) { .sumry .sgrid { grid-template-columns: 1fr; } }
+@media (max-height: 400px) {
+  .sumry .srows { max-height: 74px; }
+  .sumry .schart { max-height: 78px; }
+  .resultmodal.sumry .winhead { display: none; } /* (the header line names the mode already) */
+  .sumry .rbtns { padding: 4px 10px 5px; }
+  .sumry .rbtns button { min-height: 38px; }
+}

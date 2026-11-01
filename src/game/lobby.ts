@@ -218,7 +218,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo') => 
               mountTitle(ROOM_SERVER, () => ((menuMounted = false), render()));
             },
             records: async () => showProfile(ROOM_SERVER, await myPub()),
-          });
+          }, client.stats);
         },
         onError: (code, msg) => {
           error = msg;
@@ -256,37 +256,42 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo') => 
 
   /** Solo practice (local sim): the same result screen when the game ends. 'one' = 1인 (my field only, recorded). */
   let soloWatch: ReturnType<typeof setInterval> | null = null;
+  let soloKind: MatchKind | 'free' | 'one' = 'free';
+  const soloModeName = (k: typeof soloKind) => (k === 'one' ? '1인 플레이' : k === 'vs' ? '경쟁 연습' : k === 'free' ? '혼자 연습' : k === 'coop4' ? '4인 협동' : '2인 협동');
+  /** The local game is over (or quit): its one record (1인), then the summary screen over the board. */
+  function endLocal(reason?: string) {
+    const s = client.sim;
+    const kind = soloKind;
+    if (soloWatch) clearInterval(soloWatch);
+    soloWatch = null;
+    soloRec?.finish();
+    soloRec = null;
+    if (reason) client.paused = true; // (quit: the game behind the screen stops)
+    const back = () => {
+      client.stop();
+      show(true);
+      openFeed();
+      render();
+    };
+    showResult(s, { won: s.phase === 'won' || !!s.cleared, round: s.round, me: 0, reason, modeName: soloModeName(kind) }, { again: () => startSolo(kind), lobby: back }, client.stats);
+  }
   function startSolo(kind: MatchKind | 'free' | 'one' = 'free') {
     soloRec?.finish(); // (the game before this one: "한 판 더")
     soloRec = null;
+    soloKind = kind;
     onSolo(kind === 'vs' ? 'vs' : kind === 'one' ? 'solo' : 2);
     if (kind === 'one') soloRec = startSoloRecorder(client, soloUrl, soloWho);
     if (soloWatch) clearInterval(soloWatch);
     soloWatch = setInterval(() => {
       const s = client.sim;
       if (client.net || (s.phase !== 'won' && s.phase !== 'lost')) return;
-      clearInterval(soloWatch!);
-      soloWatch = null;
-      soloRec?.finish();
-      soloRec = null;
-      const back = () => {
-        client.stop();
-        show(true);
-        openFeed();
-        render();
-      };
-      showResult(s, { won: s.phase === 'won' || !!s.cleared, round: s.round, me: 0 }, {
-        again: () => startSolo(kind),
-        lobby: back,
-        title: () => {
-          back();
-          mountTitle(ROOM_SERVER, () => ((menuMounted = false), render()));
-        },
-      });
+      endLocal();
     }, 500);
   }
 
   function leave() {
+    // a local game left while it runs (round 1 or later): the summary first (its record goes out with it)
+    if (!session && !client.net && soloWatch && client.sim.round >= 1 && !client.simEnded) return endLocal('quit');
     closeResult();
     soloRec?.finish(); // a 1인 game left: its one record
     soloRec = null;
