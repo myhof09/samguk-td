@@ -68,7 +68,10 @@ function isAdmin(req: Request, env: Env): boolean {
 const TPS = 20;
 const RESTART_AFTER_MS = 10_000; // an object restarts onto a newer build only if it is older than this (no restart loop)
 const CMD_TYPES = new Set(['draw', 'place', 'store', 'merge', 'keep', 'sell', 'upgrade', 'mergeTier', 'refund', 'deposit', 'withdraw']);
-const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?samguk-td(-one|-global)?\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/]; // (web, onestore and global sites)
+const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?samguk-td(-one|-global)?\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
+  // the global edition only: its itch.io embed (the game runs in an iframe from *.itch.zone / *.hwcdn.net; itch.io pages)
+  ...(GLOBAL ? [/^https:\/\/([a-z0-9-]+\.)*(itch\.zone|hwcdn\.net)$/, /^https:\/\/([a-z0-9-]+\.)?itch\.io$/] : []),
+]; // (web, onestore and global sites)
 const GUEST = GLOBAL ? 'Guest' : '무명'; // a nickname that is empty (or, in the global edition, not allowed)
 const teamOf = (seat: number) => seat - 1; // one player per team (2인용 2 teams, 4인용 4)
 

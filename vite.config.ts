@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 
 const ONESTORE = process.env.EDITION === 'onestore';
+const ITCH = process.env.ITCH === '1'; // the global edition as an itch.io HTML5 upload (scripts/build-itch.mjs): relative paths, own outDir
 const GLOBAL = process.env.EDITION === 'global'; // the web edition + the language menu (src/i18n), its own dist-global
 /** The ONE store H5 Game SDK (onestore edition only): the version from its release notes,
  *  onestore-dev.gitbook.io/dev/tools/web-sdk/releasenote (v1.1.0, 2026-09-17, the latest on 2026-10-31). */
@@ -38,5 +39,6 @@ export default defineConfig({
   define: { __BUILD_ID__: JSON.stringify(process.env.BUILD_ID ?? 'dev'), __EDITION__: JSON.stringify(process.env.EDITION ?? 'web'), __GLOBAL__: JSON.stringify(GLOBAL) },
   // onestore: its own static files (the privacy page, the iframe header rules in _headers); the web edition has none
   publicDir: ONESTORE ? 'public-one' : GLOBAL ? 'public-global' : false, // (global: its English privacy page)
-  build: { chunkSizeWarningLimit: 2000, outDir: ONESTORE ? 'dist-one' : GLOBAL ? 'dist-global' : 'dist' },
+  base: ITCH ? './' : '/',
+  build: { chunkSizeWarningLimit: 2000, outDir: ONESTORE ? 'dist-one' : ITCH ? 'dist-itch' : GLOBAL ? 'dist-global' : 'dist' },
 });

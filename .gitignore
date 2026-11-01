@@ -62,3 +62,5 @@ dist-global/
 .deploy-global/
 .cf_account_global.txt
 .cf_token_global.txt
+dist-itch/
+samguk-td-global-itch.zip

@@ -1,3 +1,4 @@
+import './storage-shim'; // (first: the global edition in a third-party iframe, e.g. itch.io, may have no storage)
 import { t } from './i18n';
 import Phaser from 'phaser';
 import { isEasyPref } from './game/difficulty';

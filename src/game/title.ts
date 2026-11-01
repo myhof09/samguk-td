@@ -264,6 +264,7 @@ export function mountTitle(server: string, onEnter: () => void) {
     root.querySelector<HTMLButtonElement>('#tcred')!.onclick = showCredits;
     // 개인정보 처리방침: a new tab in a browser; inside the ONE store app (no page beside the game) a window over it
     const privacy = root.querySelector<HTMLAnchorElement>('#tprivacy');
+    if (privacy && import.meta.env.VITE_PRIVACY_URL) privacy.href = import.meta.env.VITE_PRIVACY_URL as string; // (the itch.io package: the live site's page)
     if (privacy)
       privacy.onclick = (e) => {
         if (!sdkInfo()) return;
