@@ -56,6 +56,7 @@ export function mountHudFit(
     far: () => 'left' | 'right'; // the side away from my bar (2-player team B: left)
     fixed: () => (HTMLElement | null)[]; // panels that stay where they are (top bar, my bar, dev strip)
     panels: SidePanel[];
+    foldAll?: () => boolean; // every panel folds to its tab (phones: the tabs sit in the top bar, src/game/ui.ts)
   },
 ): HudFit {
   const tabs = document.createElement('div');
@@ -111,10 +112,11 @@ export function mountHudFit(
     if (shown(opt.card)) placed.push(rectOf(opt.card));
     // the tab strip: top of the far side, under the top bar
     const far = opt.far();
-    tabs.style.left = far === 'left' ? '8px' : '';
-    tabs.style.right = far === 'left' ? '' : '8px';
+    const foldAll = opt.foldAll?.() ?? false;
+    tabs.style.left = foldAll ? '' : far === 'left' ? '8px' : '';
+    tabs.style.right = foldAll ? '' : far === 'left' ? '' : '8px';
     const top0 = Math.max(42, ...opt.fixed().filter(shown).filter((e) => e.offsetTop < 60).map((e) => e.offsetTop + e.offsetHeight + GAP));
-    tabs.style.top = `${top0}px`;
+    tabs.style.top = foldAll ? '' : `${top0}px`;
     const tabsRect = () => rectOf(tabs);
     // stacks: [side, from the top (cursor y) or from the bottom (cursor = distance from the bottom)]
     const near = far === 'left' ? 'right' : 'left';
@@ -137,7 +139,7 @@ export function mountHudFit(
       const w = el.offsetWidth;
       const h = el.offsetHeight;
       let spot: PlayRect | null = null;
-      for (const st of stacks) {
+      for (const st of foldAll ? [] : stacks) {
         const x = st.side === 'left' ? 8 : STAGE_WIDTH - 8 - w;
         const y = st.top ? (st.at || tabsRect().y + tabsRect().h + GAP) : STAGE_H - st.at - h;
         const r = { x, y, w, h };
@@ -161,7 +163,7 @@ export function mountHudFit(
         btn.classList.toggle('on', peek === p);
         btn.textContent = `${p.tab} ${peek === p ? '▴' : '▾'}`;
         el.classList.add(peek === p ? 'hudpeek' : 'hudfold');
-        if (peek === p) {
+        if (peek === p && !foldAll) {
           // on top, under the tab strip (opened by hand: it may cover the map until closed)
           el.style.top = `${tabsRect().y + tabsRect().h + GAP}px`;
           el.style.left = far === 'left' ? '8px' : 'auto';

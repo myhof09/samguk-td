@@ -3,15 +3,15 @@
 // resolution (src/game/res.ts). Phaser maps clicks
 // through the scaled canvas bounds (scale.refresh after every change).
 //
-// Phones and tablets held sideways (onestore edition, a touch screen): the stage takes the screen's own shape and
-// fills it edge to edge (720 high, as wide as the screen's aspect needs); the game camera shows my camp up close and a
-// drag on empty ground looks at the other one (src/game/scene.ts framePhone); the buttons lie over the board at the
-// screen's edges, inside the safe area (notch / camera hole / home bar; the board itself runs under them).
+// Phones held sideways (both editions; onestore: tablets too, a touch screen): the stage takes the screen's own shape
+// and fills it edge to edge (720 high, as wide as the screen's aspect needs); the buttons sit in a top bar and a left
+// column inside the safe area (notch / camera hole / home bar), and the game camera draws the field in the space left
+// over, my camp up close; a drag on empty ground looks at the other one (src/game/scene.ts framePhone).
 // Desktop: the plain fit.
 
 import type Phaser from 'phaser';
 import { CANVAS_H, CANVAS_W } from './scene';
-import { setRes, setStageShape, STAGE_WIDTH } from './res';
+import { PHONE_BAR, PHONE_COL, PHONE_VIEW, setRes, setStageShape, STAGE_WIDTH } from './res';
 import { ONESTORE } from '../edition';
 import { sdkInfo } from '../platform/onestore';
 
@@ -61,7 +61,7 @@ export function mountStage(game: Phaser.Game) {
       hint.innerHTML = '<div><b>⟳</b><p>휴대폰을 가로로 돌려 주세요</p></div>';
       document.body.append(hint);
     }
-    const on = ONESTORE && coarse && w >= h;
+    const on = coarse && w >= h && (ONESTORE || h <= 520);
     let k: number;
     let sw = CANVAS_W;
     let x: number;
@@ -77,6 +77,11 @@ export function mountStage(game: Phaser.Game) {
       root.style.setProperty('--sar', `${Math.round(ins.r / k)}px`);
       root.style.setProperty('--sat', `${Math.round(ins.t / k)}px`);
       root.style.setProperty('--sab', `${Math.round(ins.b / k)}px`);
+      root.style.setProperty('--phcol', `${PHONE_COL}px`);
+      root.style.setProperty('--phbar', `${PHONE_BAR}px`);
+      PHONE_VIEW.x = Math.round(ins.l / k) + PHONE_COL;
+      PHONE_VIEW.y = Math.round(ins.t / k) + PHONE_BAR;
+      PHONE_VIEW.r = Math.round(ins.r / k);
     } else {
       const exact = Math.min(w / CANVAS_W, h / CANVAS_H);
       const whole = Math.floor(exact);

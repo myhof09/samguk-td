@@ -1,6 +1,6 @@
 // Phaser renderer + map input. Reads sim state, sends commands; never mutates the sim.
 
-import { PHONE_CAM, RES, STAGE_WIDTH, textRes } from './res';
+import { PHONE_CAM, PHONE_VIEW, RES, STAGE_WIDTH, textRes } from './res';
 import { loadingDone, loadingProgress } from '../platform/onestore';
 import spriteMetrics from '../../art/sprites/metrics.json';
 import Phaser from 'phaser';
@@ -441,7 +441,7 @@ export class GameScene extends Phaser.Scene {
     this.add.text = ((x: number, y: number, t: string | string[], st: Phaser.Types.GameObjects.Text.TextStyle = {}) =>
       addText(x, y, t, { resolution: textRes(), ...st })) as typeof this.add.text;
     const onRes = () => {
-      this.cameras.main.setSize(this.scale.width, this.scale.height);
+      this.cameras.main.setViewport(0, 0, this.scale.width, this.scale.height);
       if (PHONE_CAM) this.pcam.key = ''; // framePhone fits it again
       else if (MODE4) this.camView = ''; // frameCamera fits it again
       else this.cameras.main.setZoom(RES).centerOn(CANVAS_W / 2, CANVAS_H / 2);
@@ -563,7 +563,8 @@ export class GameScene extends Phaser.Scene {
     const cam = this.cameras.main;
     const k = STAGE_WIDTH / this.game.canvas.width; // backing store px -> stage px (the canvas fills the stage)
     const view = cam.worldView;
-    const r = { left: 0, top: 0, right: STAGE_WIDTH, bottom: CANVAS_H };
+    // the camera's viewport (phones: the field right of the left column, under the top bar)
+    const r = { left: cam.x * k, top: cam.y * k, right: (cam.x + cam.width) * k, bottom: (cam.y + cam.height) * k };
     const out: ReturnType<GameScene['playRects']> = [];
     const add = (kind: (typeof out)[number]['kind'], zone: number, i: number, wx: number, wy: number) => {
       const x = r.left + (wx - view.x) * cam.zoom * k;
@@ -1183,7 +1184,7 @@ export class GameScene extends Phaser.Scene {
   private toStage(wx: number, wy: number) {
     const cam = this.cameras.main;
     const k = STAGE_WIDTH / this.game.canvas.width;
-    return { x: (wx - cam.worldView.x) * cam.zoom * k, y: (wy - cam.worldView.y) * cam.zoom * k };
+    return { x: cam.x * k + (wx - cam.worldView.x) * cam.zoom * k, y: cam.y * k + (wy - cam.worldView.y) * cam.zoom * k };
   }
 
   /** The center of a player's board (world px). */
@@ -1622,11 +1623,13 @@ export class GameScene extends Phaser.Scene {
   private framePhone(delta: number) {
     const c = this.client;
     const cam = this.cameras.main;
-    const sw = STAGE_WIDTH;
-    const sh = CANVAS_H;
-    const key = `${c.team}@${RES}@${sw}@${MODE4}@${MODEVS}`;
+    // the field's space: right of the left column, under the top bar (src/game/res.ts PHONE_VIEW)
+    const sw = STAGE_WIDTH - PHONE_VIEW.x - PHONE_VIEW.r;
+    const sh = CANVAS_H - PHONE_VIEW.y;
+    const key = `${c.team}@${RES}@${STAGE_WIDTH}@${PHONE_VIEW.x},${PHONE_VIEW.y},${PHONE_VIEW.r}@${MODE4}@${MODEVS}`;
     if (key !== this.pcam.key) {
       this.pcam.key = key;
+      cam.setViewport(Math.round(PHONE_VIEW.x * RES), Math.round(PHONE_VIEW.y * RES), Math.round(sw * RES), Math.round(sh * RES));
       const camps = this.camps();
       const mine = Math.max(0, Math.min(camps.length - 1, c.team));
       const box = camps[mine];
@@ -1666,8 +1669,8 @@ export class GameScene extends Phaser.Scene {
 
   /** Look at (x, y) during a drag, kept on the map. */
   private phoneLook(x: number, y: number) {
-    const vw = STAGE_WIDTH / this.pcam.zoom;
-    const vh = CANVAS_H / this.pcam.zoom;
+    const vw = (STAGE_WIDTH - PHONE_VIEW.x - PHONE_VIEW.r) / this.pcam.zoom;
+    const vh = (CANVAS_H - PHONE_VIEW.y) / this.pcam.zoom;
     this.pcam.cx = Math.max(vw / 2, Math.min(WORLD_W - vw / 2, x));
     this.pcam.cy = Math.max(vh / 2, Math.min(WORLD_H - vh / 2, y));
     this.cameras.main.centerOn(this.pcam.cx, this.pcam.cy);
@@ -1721,11 +1724,11 @@ export class GameScene extends Phaser.Scene {
       // (back from the phone camera, e.g. a phone turned upright: the plain 2-player view)
       if (this.pcam.key) {
         this.pcam.key = '';
-        this.cameras.main.setZoom(RES).centerOn(CANVAS_W / 2, CANVAS_H / 2);
+        this.cameras.main.setViewport(0, 0, this.scale.width, this.scale.height).setZoom(RES).centerOn(CANVAS_W / 2, CANVAS_H / 2);
       }
       return;
     }
-    if (this.pcam.key) ((this.pcam.key = ''), (this.camView = ''));
+    if (this.pcam.key) ((this.pcam.key = ''), (this.camView = ''), this.cameras.main.setViewport(0, 0, this.scale.width, this.scale.height));
     const c = this.client;
     const key = `${c.view4All ? 'all' : c.team}@${RES}`;
     if (key === this.camView) return;

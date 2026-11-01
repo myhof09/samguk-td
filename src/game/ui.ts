@@ -59,6 +59,7 @@ import { requestMerge } from './merge';
 import { prefs, savePrefs } from './prefs';
 import { CATEGORY_KO, TIER_KO } from './scene';
 import { onPhoneLayout, toggleFullscreen } from './stage';
+import { PHONE_CAM } from './res';
 import { showCredits } from './credits';
 import { fmtDmg } from './records-ui';
 import { showVsOutcome } from './vsresult';
@@ -99,6 +100,14 @@ function matchupHtml(enemy: Category): string {
     const i = counterIndex(c, enemy);
     return `<span class="mu">${catSpan(c)}<b class="${MATCH_CLS[i]}">${MATCH_ICON[i]}</b></span>`;
   }).join(' ');
+}
+
+/** The categories that beat `enemy` (▲▲ / ▲), for the compact wave line: "검▲ 창▲▲". */
+function strongHtml(enemy: Category): string {
+  return CATEGORIES.map((c) => ({ c, i: counterIndex(c, enemy) }))
+    .filter((m) => m.i === 1 || m.i === 2)
+    .map((m) => `<span class="mu">${catSpan(m.c)}<b class="${MATCH_CLS[m.i]}">${MATCH_ICON[m.i]}</b></span>`)
+    .join(' ');
 }
 
 /** The coming boss (round before it) or the live one: name, category and the categories that counter it. */
@@ -455,11 +464,14 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   cardToggle.onclick = () => {
     // a selected unit: its full card opens / closes here (a plain click on a unit never opens it)
     if (client.selected !== null) client.detail = !client.detail;
-    else {
-      prefs.infoOpen = !prefs.infoOpen;
-      savePrefs();
-    }
+    else toggleWave();
   };
+  // the wave lines: one compact line by default ("다음: 기병 · 검▲ 창▲▲"); a tap on the card opens / closes them
+  const toggleWave = () => {
+    prefs.waveOpen = !prefs.waveOpen;
+    savePrefs();
+  };
+  cardText.onclick = () => !card.classList.contains('unitmode') && toggleWave();
   card.append(cardToggle, portrait, cardText, selRow);
 
   // ---------------- other team: compact box; chat above it
@@ -476,8 +488,9 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   let seenChat = 0;
 
   // ---------------- team damage meter (top right, under the top bar): 홍군 / 청군, no per-player credit
-  // 2배속 next to the damage meter: in a room a vote (x2 once every seated player votes), solo a toggle
+  // 2배속 in the top bar, left of 다음 웨이브: in a room a vote (x2 once every seated player votes), solo a toggle
   const x2Btn = el('button', 'wbtn x2btn');
+  icons.insertBefore(x2Btn, nextBtn);
   x2Btn.title = '게임 속도 2배: 앉은 플레이어가 모두 누르면 2배속이 됩니다 (다시 누르면 취소)';
   x2Btn.onclick = () => {
     const net = client.net;
@@ -495,6 +508,9 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     savePrefs();
     meterKey = '';
   };
+  // 피해량 and the other team's line (코인 / 처치 / 필드) in one panel (src/game/hudfit.ts places it as one)
+  const sidebox = el('div', 'sidebox wood');
+  sidebox.append(meter, other);
   let meterKey = '';
   let meterAt = 0;
   const hist: { tick: number; d: number[] }[] = []; // totals over the last 10 s (DPS)
@@ -720,7 +736,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
 
   // who is playing (everyone, players and spectators): from the seat list the room already pushes
   const namebar = el('div', 'namebar');
-  hud.append(top, namebar, meter, card, synLines, bar, mergePop, other, chatDock, menu, modal, askModal);
+  hud.append(top, namebar, sidebox, card, synLines, bar, mergePop, chatDock, menu, modal, askModal);
   // a phone held upright in a game: ask to turn it (the boards need the width); "그래도 보기" keeps it upright
   const rotate = el('div', 'rotatehint');
   rotate.innerHTML = '<div class="rotico">▯</div><b>화면을 가로로 돌려 주세요</b><p>전장이 넓어서 가로 화면에서 잘 보여요</p><button class="wbtn">그래도 보기</button>';
@@ -739,34 +755,32 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     card,
     far: () => (client.mode !== 4 && client.team === 1 ? 'left' : 'right'),
     fixed: () => [top, bar, dev ? devBox : null],
+    foldAll: () => PHONE_CAM, // phones: every panel is a toggle in the top bar, open over the field only when tapped
     panels: [
       { el: () => synLines, tab: '시너지' },
       { el: () => chatDock, tab: '채팅' },
-      { el: () => other, tab: '다른 진영' },
-      { el: () => meter, tab: '피해량' },
+      { el: () => sidebox, tab: '피해량' },
       { el: () => hud.querySelector<HTMLElement>('.storebox'), tab: '공동 창고' },
     ],
   });
-  fit.tabs.append(x2Btn);
-  // phones (onestore, src/game/stage.ts): the action buttons in a stack at each screen edge over the board - left:
-  // gold, 뽑기, 합성; right: the panel tabs, the 3 강화 lines, 다음 웨이브, 2배속, 메뉴 - and back into their bars on any
-  // other screen
+  // phones held sideways (src/game/stage.ts): nothing over the boards - the field is drawn in the space left of a
+  // full-width top bar and a left column (src/game/scene.ts framePhone). Left column, flush left: gold, 뽑기, 합성,
+  // the 3 강화 lines. Top bar: the chips, the one-line wave card, the panel toggles (the panels open over the field
+  // only when tapped), 2배속, 다음 웨이브, 메뉴. Back into their bars on any other screen.
   const lcol = el('div', 'phcol l wood');
-  const rcol = el('div', 'phcol r wood');
-  hud.append(lcol, rcol);
+  hud.append(lcol);
   onPhoneLayout((l) => {
     if (l.on) {
-      lcol.append(left, draw, midRow);
-      // (the folded panels' tabs - 피해량, 다른 진영, 채팅 - head the right stack: nothing overlaps the 강화 buttons)
-      rcol.append(fit.tabs, right, nextBtn, x2Btn, viewBtn, menuBtn);
+      lcol.append(left, draw, midRow, right);
+      icons.prepend(fit.tabs);
+      top.insertBefore(card, icons);
     } else if (lcol.childElementCount) {
       hud.append(fit.tabs);
+      hud.insertBefore(card, synLines);
       bar.prepend(left);
       mid.prepend(draw);
       mid.insertBefore(midRow, upToggle);
       bar.insertBefore(right, upInfo);
-      icons.append(viewBtn, nextBtn, menuBtn);
-      fit.tabs.append(x2Btn);
     }
   });
   let fitAt = 0;
@@ -1001,7 +1015,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     }
 
     // top bar
-    const secs = Math.ceil(ticksLeft(s) / TPS / (net ? net.speed : client.speed)); // real seconds
+    const secs = Math.ceil(ticksLeft(s) / TPS / ((net ? net.speed : client.speed) || NET.speedBase)); // real seconds (stopped: game seconds)
     const phase =
       s.phase === 'prep'
         ? `준비 ${secs}초`
@@ -1049,14 +1063,14 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
             .map((_, t) => `<b class="${teamCls(t)}">${TEAM_NAME[t].slice(0, 1)} ${hasFallen(s, t) ? '-' : vsWaveLeft(s, t)}</b>`)
             .join(' ')}</span>`
         : chip('남은 적', `${s.enemies.length}`)) +
-      (s.round < BALANCE.rounds.total && !isBossRound(s.round + 1) ? `<span class="chip"><i>다음</i>${catSpan(s.nextCategory)}</span>` : '') +
+      (s.round < BALANCE.rounds.total && !isBossRound(s.round + 1) ? `<span class="chip nextchip"><i>다음</i>${catSpan(s.nextCategory)}</span>` : '') +
       ((b) =>
         b && b.inRounds > 0
           ? `<span class="chip bosschip"><i>${bossLabel(b.inRounds)}</i>${BOSS_NAME[b.round] ?? ''} ${catSpan(b.category)}<i>유리</i>${countersOf(b.category).map(catSpan).join(' ')}</span>`
           : '')(bossAhead(s, BOSS_WARN_ROUNDS)) +
       (net ? chip('관전', `${net.spectators}명`) : '') +
       (paused ? '<span class="chip warnchip">일시정지</span>' : '') +
-      (speed !== 1 ? `<span class="chip">x${speed}</span>` : '') +
+      (speed > 0 && speed !== 1 ? `<span class="chip">x${+speed.toFixed(1)}</span>` : '') +
       (net && !net.open ? '<span class="chip warnchip">재접속 중</span>' : '') +
       (spectating ? `<span class="chip specchip">관전 중 · ${teamLabel(team, client.mode === 4)}</span>` : '');
 
@@ -1204,6 +1218,13 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       sellBtn.disabled = !mine || locked;
       storeBtn.disabled = !mine || locked || u.cell < 0;
       selRow.style.display = mine ? '' : 'none';
+    } else if (!prefs.waveOpen) {
+      // one compact line: the next wave and the categories that beat it ("다음: 기병 · 검▲ 창▲▲")
+      html =
+        s.round < BALANCE.rounds.total
+          ? `<div class="waveline">다음: ${catSpan(s.nextCategory)}${isBossRound(s.round + 1) ? ' <b class="bad">보스</b>' : ''} · ${strongHtml(s.nextCategory)}</div>`
+          : '<div class="waveline">마지막 라운드</div>';
+      selRow.style.display = 'none';
     } else {
       const nextBoss = isBossRound(s.round + 1);
       // at most CARD_LINES lines: wave info first, then the newest events (fade after LOG_FADE_MS, gone after LOG_KEEP_MS)
@@ -1226,10 +1247,11 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       selRow.style.display = 'none';
     }
     if (html !== lastCard) cardText.innerHTML = lastCard = html;
-    const collapsed = !prefs.infoOpen && !u;
-    card.classList.toggle('collapsed', collapsed);
+    const compact = !prefs.waveOpen && !u;
+    card.classList.remove('collapsed');
+    card.classList.toggle('compact', compact);
     card.classList.toggle('unitmode', !!u);
-    cardToggle.textContent = u ? '✕' : selU ? '유닛 정보 ▴' : collapsed || card.classList.contains('nofit') ? '정보 ▴' : '▾';
+    cardToggle.textContent = u ? '✕' : selU ? '유닛 정보 ▴' : card.classList.contains('nofit') ? '정보 ▴' : compact ? '▴' : '▾';
 
     // name bar: 홍군: name · 청군: name ("(나)", 빈 자리, (연결 끊김))
     let names = '';
