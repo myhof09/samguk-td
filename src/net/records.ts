@@ -81,6 +81,7 @@ export interface Profile {
   mains?: Record<string, [number, number]>; // general on the field at the end: games, sum of those games' team damage (all modes, top-level profile only; from 2026-10-29)
   last: GameRow[];
   four?: Profile; // 4인용 games: the same record, kept apart (its own rankings)
+  one?: Profile; // 1인 games (played on the player's own device, one record sent at the end): kept apart too (its own rankings)
   vs?: [number, number, number]; // 2인 경쟁: wins, losses, draws (never in the co-op numbers above; top-level profile only)
   awk?: Record<string, number>; // 무기 각성: general name -> games it awakened in (the 장수 도감 unlocks its weapon art)
 }
@@ -133,11 +134,17 @@ export function moveRank(all: RankAll, from: RankAll | null, to: RankAll | null)
   return all;
 }
 
+/** The co-op record kinds, each with its own profile part and rankings: 1인, 2인 (the profile itself), 4인. */
+export type CoopMode = 1 | 2 | 4;
+/** The part of a profile that holds a mode's record. */
+export const subProfile = (pr: Profile | undefined, mode: CoopMode): Profile | undefined => (mode === 4 ? pr?.four : mode === 1 ? pr?.one : pr);
+
 /** The lists built from every profile (once, for a ranking key that has none yet). */
-export function buildRankAll(profiles: Iterable<Profile>, four: boolean): RankAll {
+export function buildRankAll(profiles: Iterable<Profile>, mode: CoopMode | boolean): RankAll {
+  const m: CoopMode = mode === true ? 4 : mode === false ? 2 : mode;
   const all: RankAll = { avg: [], round: [], clears: [] };
   for (const p of profiles) {
-    const v = rankValues(four ? p.four : p);
+    const v = rankValues(subProfile(p, m));
     if (v) for (const k of RANKS) all[k].push(...v[k]);
   }
   for (const k of RANKS) all[k] = all[k].sort((a, b) => b - a).slice(0, RECORDS.rankAll);
@@ -279,6 +286,27 @@ export function gameRecords(sum: GameSummary, players: EndPlayer[], at: number):
     });
   }
   return out;
+}
+
+/**
+ * 1인: a game played on the player's own device, reported once at its end (or when it was left). The same summary
+ * as a room's, for one team; only plausible numbers count (it feeds the records and decides nothing in a game).
+ * Returns the row to record, or null: implausible, or under RECORDS.minRounds rounds (the same rule as every game).
+ */
+export const SOLO = {
+  minMsPerRound: 3000, // a round cannot be played faster than this even at double speed with a perfect defence
+  minGapMs: 20_000, // per player: no second record sooner (the server remembers it, in memory)
+  maxKills: 60_000,
+};
+export function soloGame(sum: unknown, playMs: unknown, who: { pub: string; nick: string }, at: number): PlayerGame | null {
+  const s = validSummary(sum, -1, 1);
+  const round = s?.round;
+  if (!s || typeof round !== 'number' || !Number.isInteger(round) || round < 1 || round > BALANCE.rounds.total) return null;
+  if (typeof playMs !== 'number' || !Number.isFinite(playMs) || playMs < round * SOLO.minMsPerRound) return null;
+  if (s.kills[0] > SOLO.maxKills || s.dmg.total[0] > 1e13) return null;
+  if (s.won && round < BALANCE.rounds.clearRound) return null; // a CLEAR needs round 60
+  if (s.conquered && round < BALANCE.rounds.total) return null; // 완전 정복 is round 90
+  return gameRecords(s, [{ pub: who.pub, nick: who.nick, seat: 1, joinRound: 0, playMs: Math.round(playMs) }], at)[0] ?? null;
 }
 
 export function emptyProfile(pub: string, nick: string): Profile {
@@ -455,6 +483,9 @@ export const nameKey = (nick: string) => `n:${nick.toLowerCase()}`;
 export const hofKey = (season = 0) => (season > 0 ? `hof:${season}` : 'hof');
 /** 4인용 rankings (separate from the 2-player ones). */
 export const hof4Key = (season = 0) => (season > 0 ? `hof4:${season}` : 'hof4');
+/** 1인 rankings (apart from the 2인 / 4인 ones). */
+export const hof1Key = (season = 0) => (season > 0 ? `hof1:${season}` : 'hof1');
+export const hofKeyOf = (mode: CoopMode, season = 0) => (mode === 4 ? hof4Key(season) : mode === 1 ? hof1Key(season) : hofKey(season));
 /** 2인 경쟁 rankings (apart from the co-op ones). */
 export const hofVsKey = (season = 0) => (season > 0 ? `hofvs:${season}` : 'hofvs');
 
@@ -595,11 +626,11 @@ export function forgetPlayer(store: Map<string, unknown>, pub: string): { put: M
       }
       const pr = structuredClone(v) as Profile;
       let changed = false;
-      for (const p of [pr, pr.four]) if (p?.mates && pub in p.mates) ((delete p.mates[pub]), (changed = true));
+      for (const p of [pr, pr.four, pr.one]) if (p?.mates && pub in p.mates) ((delete p.mates[pub]), (changed = true));
       if (changed) put.set(k, pr);
     } else if (k.startsWith('n:')) {
       if (v === pub) del.push(k);
-    } else if (/^hof(4|vs)?(:\d+)?$/.test(k)) {
+    } else if (/^hof(4|vs|1)?(:\d+)?$/.test(k)) {
       const h = structuredClone(v) as Record<string, unknown>;
       if (dropRows(h, RANK_FIELDS)) put.set(k, h);
     } else if (k === PAST_SEASONS_KEY) {
@@ -613,7 +644,7 @@ export function forgetPlayer(store: Map<string, unknown>, pub: string): { put: M
 }
 
 export const isSeasonRecordKey = (key: string, season: number) =>
-  season > 0 && (key.startsWith(`p${season}:`) || key === hofKey(season) || key === hof4Key(season) || key === hofVsKey(season));
+  season > 0 && (key.startsWith(`p${season}:`) || key === hofKey(season) || key === hof4Key(season) || key === hof1Key(season) || key === hofVsKey(season));
 
 /** End a season: its top 3 of each ranking for the 지난 시즌 view (season 0, from before seasons, is not shown). */
 export function archiveSeason(cur: SeasonInfo, hof: Hof, now: number): PastSeason | null {
@@ -626,33 +657,36 @@ export function archiveSeason(cur: SeasonInfo, hof: Hof, now: number): PastSeaso
  * name-index write when the profile is new or got a new name), then one read + one write of the hall of fame
  * (only when someone was recorded). Returns the writes.
  */
-export async function recordGames(kv: KV, games: PlayerGame[], season = 0, mode: 2 | 4 = 2): Promise<number> {
+export async function recordGames(kv: KV, games: PlayerGame[], season = 0, mode: CoopMode = 2): Promise<number> {
   if (!games.length) return 0;
   let writes = 0;
-  const four = mode === 4;
-  const key = four ? hof4Key(season) : hofKey(season);
+  const key = hofKeyOf(mode, season);
   const hof = { ...emptyHof(), ...((await kv.get<Hof>(key)) ?? {}) };
   for (const g of games) {
     const old = await kv.get<Profile>(profileKey(g.p.pub, season));
     const oldNick = old?.nick;
-    const before = rankValues(four ? old?.four : old);
-    // 4인용: the game folds into the profile's `four` record (one profile key per player, still one write)
+    const before = rankValues(subProfile(old, mode));
+    // 4인용 / 1인: the game folds into the profile's `four` / `one` record (one profile key per player, still one write)
     const base = old ?? emptyProfile(g.p.pub, g.p.nick);
     let pr: Profile;
-    if (four) {
+    if (mode === 4) {
       base.nick = g.p.nick;
       base.four = addGame(base.four ?? emptyProfile(g.p.pub, g.p.nick), g);
       pr = base;
+    } else if (mode === 1) {
+      base.nick = g.p.nick;
+      base.one = addGame(base.one ?? emptyProfile(g.p.pub, g.p.nick), g);
+      pr = base;
     } else pr = addGame(base, g);
     addMains(pr, g); // 궁합: on the top-level profile for every mode, in the same write
-    if (hof.all) moveRank(hof.all, before, rankValues(four ? pr.four : pr));
+    if (hof.all) moveRank(hof.all, before, rankValues(subProfile(pr, mode)));
     await kv.put(profileKey(g.p.pub, season), pr);
     writes++;
     if (oldNick !== pr.nick) {
       await kv.put(nameKey(pr.nick), pr.pub);
       writes++;
     }
-    updateHof(hof, four ? pr.four! : pr);
+    updateHof(hof, subProfile(pr, mode)!);
   }
   await kv.put(key, hof);
   return writes + 1;

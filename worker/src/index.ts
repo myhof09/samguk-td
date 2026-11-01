@@ -37,7 +37,7 @@ import {
 import { modeField, NET, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID, isNewerBuild } from '../../src/net/version';
 import { BALANCE } from '../../config/balance';
-import { forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof4Key, hofKey, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, type Profile, pubId, recordGames, buildRankAll, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary } from '../../src/net/records';
+import { forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, type Profile, pubId, recordGames, buildRankAll, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
 import { afterCloseAsk, createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, newRoom, nextCloseAt, roomList, roomWakeAction, ROOMS_FULL, staleEmpty, withEmptySince, type Rooms } from '../../src/net/rooms';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
@@ -127,7 +127,7 @@ export default {
     const match = ONESTORE && url.pathname === '/match';
     // records: one profile, a name search or the hall of fame (GET, one or two storage reads each);
     // accounts: sign-up / log-in / 롤캐 계정 (POST JSON); 방 만들기 (POST {mode})
-    const post = url.pathname === '/account/signup' || url.pathname === '/account/login' || url.pathname === '/account/lolcast' || url.pathname === '/create';
+    const post = url.pathname === '/account/signup' || url.pathname === '/account/login' || url.pathname === '/account/lolcast' || url.pathname === '/create' || url.pathname === '/solo/record';
     if (url.pathname === '/profile' || url.pathname === '/hof' || url.pathname === '/find' || post) {
       const origin = req.headers.get('Origin') ?? '';
       const cors: Record<string, string> = ORIGINS.some((r) => r.test(origin))
@@ -1405,18 +1405,20 @@ export class Lobby extends DurableObject<Env> {
     }
     if (url.pathname === '/hof') {
       const past = (await this.ctx.storage.get<PastSeason[]>(PAST_SEASONS_KEY)) ?? [];
-      const four = url.searchParams.get('mode') === '4'; // 2인 / 4인 rankings
-      const { all, ...h } = await this.rankReady(season, four);
+      const m = url.searchParams.get('mode');
+      const mode: CoopMode = m === '4' ? 4 : m === '1' ? 1 : 2; // 2인 / 4인 / 1인 rankings
+      const { all, ...h } = await this.rankReady(season, mode);
       // my row under each column (?me=<pub>): one more read, my profile
       const me = (url.searchParams.get('me') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16);
       const pr = me ? await this.ctx.storage.get<Profile>(profileKey(me, season)) : undefined;
-      return Response.json({ ...h, season, past, me: myRanks(all, four ? pr?.four : pr) ?? undefined });
+      return Response.json({ ...h, season, past, me: myRanks(all, subProfile(pr, mode)) ?? undefined });
     }
     if (url.pathname === '/find') {
       const n = (url.searchParams.get('n') ?? '').trim().slice(0, 13);
       const p = n && (await this.ctx.storage.get<string>(nameKey(n)));
       return Response.json(withSeason(p ? await this.ctx.storage.get<Profile>(profileKey(p, season)) : undefined));
     }
+    if (url.pathname === '/solo/record') return Response.json(await this.soloRecord(await req.text().catch(() => '')));
     if (url.pathname.startsWith('/account/')) return this.account(req, url.pathname);
     // a start screen of a later deploy: restart onto the new code (the feeds reconnect; rooms' calls retry)
     if (isNewerBuild(url.searchParams.get('v') ?? '', BUILD_ID) && Date.now() - this.bornAt > RESTART_AFTER_MS) {
@@ -1456,20 +1458,53 @@ export class Lobby extends DurableObject<Env> {
     return h;
   }
 
-  async record(games: PlayerGame[], mode: 2 | 4 = 2): Promise<number> {
+  async record(games: PlayerGame[], mode: CoopMode = 2): Promise<number> {
     const season = (await this.season()).no;
-    if (!this.rankBuilt.has(mode === 4 ? hof4Key(season) : hofKey(season))) await this.rankReady(season, mode === 4);
+    if (!this.rankBuilt.has(hofKeyOf(mode, season))) await this.rankReady(season, mode);
     return recordGames(this.ctx.storage, games, season, mode);
+  }
+
+  private soloAt = new Map<string, number>(); // per player: when their last 1인 record was taken (in memory)
+  /**
+   * 1인: the one record of a game played on the player's own device ({pid, u, t, nick, sum, playMs}): who they are (the
+   * same identity as in a room), plausible numbers (records.ts soloGame), not twice in a row (SOLO.minGapMs). One
+   * profile write + the 1인 ranking (+ a name write when new).
+   */
+  private async soloRecord(raw: string): Promise<{ ok: boolean; counted?: boolean; error?: string }> {
+    if (raw.length > 40_000) return { ok: false, error: 'too large' };
+    let b: { pid?: unknown; u?: unknown; t?: unknown; nick?: unknown; sum?: unknown; playMs?: unknown };
+    try {
+      b = JSON.parse(raw);
+    } catch {
+      return { ok: false, error: 'bad request' };
+    }
+    const pid = typeof b.pid === 'string' ? b.pid.slice(0, 64) : '';
+    if (!pid) return { ok: false, error: 'bad request' };
+    let nick = (typeof b.nick === 'string' ? b.nick : '').replace(/[<>&"]/g, '').trim().slice(0, 12) || '무명';
+    let pub = await pubId((typeof b.u === 'string' ? b.u.slice(0, 64) : '') || pid);
+    const who = await this.identify(typeof b.t === 'string' ? b.t.slice(0, 400) : '', nick);
+    if (who) {
+      nick = who.nick;
+      if (who.pub) pub = who.pub;
+    }
+    const now = Date.now();
+    if (now - (this.soloAt.get(pub) ?? 0) < SOLO.minGapMs) return { ok: false, error: 'too soon' };
+    const game = soloGame(b.sum, b.playMs, { pub, nick }, now);
+    if (!game) return { ok: true, counted: false }; // (under 10 rounds, or numbers that cannot be)
+    this.soloAt.set(pub, now);
+    if (this.soloAt.size > 500) for (const [k, t] of this.soloAt) if (now - t > SOLO.minGapMs) this.soloAt.delete(k);
+    await this.record([game], 1);
+    return { ok: true, counted: true };
   }
 
   private rankBuilt = new Set<string>(); // ranking keys known to have their `all` lists (this wake-up)
   /** A ranking key with its `all` lists ("my rank"): built once from every profile of the season when missing. */
-  private async rankReady(season: number, four: boolean): Promise<Hof> {
-    const key = four ? hof4Key(season) : hofKey(season);
+  private async rankReady(season: number, mode: CoopMode): Promise<Hof> {
+    const key = hofKeyOf(mode, season);
     const h: Hof = { ...emptyHof(), ...((await this.ctx.storage.get<Hof>(key)) ?? {}) };
     if (!h.all) {
       const profiles = await this.ctx.storage.list<Profile>({ prefix: profileKey('', season) });
-      h.all = buildRankAll(profiles.values(), four);
+      h.all = buildRankAll(profiles.values(), mode);
       await this.ctx.storage.put(key, h);
       console.log(`records: built the rank lists of ${key} from ${profiles.size} profiles`);
     }
@@ -1523,7 +1558,7 @@ export class Lobby extends DurableObject<Env> {
   }
 
   async wipeSeason(no: number): Promise<{ season: number; deleted: number }> {
-    const keys = [...(await this.ctx.storage.list({ start: `p${no}:`, end: `p${no};` })).keys(), hofKey(no), hof4Key(no), hofVsKey(no)].filter((k) => isSeasonRecordKey(k, no));
+    const keys = [...(await this.ctx.storage.list({ start: `p${no}:`, end: `p${no};` })).keys(), hofKey(no), hof4Key(no), hof1Key(no), hofVsKey(no)].filter((k) => isSeasonRecordKey(k, no));
     let deleted = 0;
     for (let i = 0; i < keys.length; i += 128) deleted += await this.ctx.storage.delete(keys.slice(i, i + 128));
     console.log('season wipe', no, deleted, 'keys');
