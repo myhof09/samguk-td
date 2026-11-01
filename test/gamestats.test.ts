@@ -39,7 +39,7 @@ describe('GameStats', () => {
   it('keeps little: a few numbers per round, not per hit', () => {
     const { s, stats, events } = play('solo', 30);
     const stored = JSON.stringify({ r: stats.rounds, k: stats.killsBy, h: stats.hit }).length;
-    expect(events).toBeGreaterThan(20_000); // lots of hits happened ...
+    expect(events).toBeGreaterThan(15_000); // lots of hits happened ...
     expect(stored).toBeLessThan(20_000); // ... and what is kept is a few KB
     expect(stats.rounds.length).toBe(s.round - 1);
   });

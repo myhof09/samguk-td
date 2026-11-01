@@ -37,7 +37,7 @@ describe('gold from kills', () => {
     expect(s.nextWave.reduce((a, x) => a + x.share, 0)).toBe(0); // round 1
     const c0 = s.teams[0].coins * 100 + s.teams[0].coinFrac;
     toRound(s, 1);
-    expect(s.teams[0].coins * 100 + s.teams[0].coinFrac - c0).toBe(income); // flat at round 1's start
+    expect(s.teams[0].coins * 100 + s.teams[0].coinFrac - c0).toBe(income + BALANCE.duo.startGold[0] * 100); // flat at round 1's start (+ round 1's start gold)
     toRound(s, BALANCE.rounds.flatAllowanceRounds);
     expect(s.nextWave.reduce((a, x) => a + x.share, 0)).toBe(income); // round 6: with the kills
   });
@@ -54,7 +54,8 @@ describe('gold from kills', () => {
       s.castleHp = BALANCE.castle.hp;
     }
     // only the flat payments of rounds 1-5 came in: every leaked enemy of round 6 paid nothing
-    expect(s.teams.map((T) => T.coins * 100 + T.coinFrac)).toEqual(c0.map((c) => c + BALANCE.rounds.flatAllowanceRounds * income));
+    const startGold = BALANCE.duo.startGold.slice(0, R - 1).reduce((a, n) => a + n, 0) * 100; // (rounds 1-6's start gold)
+    expect(s.teams.map((T) => T.coins * 100 + T.coinFrac)).toEqual(c0.map((c) => c + BALANCE.rounds.flatAllowanceRounds * income + startGold));
     // kill every enemy as it spawns (as if a unit of that side's team hit it): the round pays its income
     const before = s.teams.map((T) => T.coins * 100 + T.coinFrac);
     const tierCoins = [0, 0];

@@ -29,9 +29,28 @@ function clumpHp(wave: SimState['nextWave']) {
 }
 
 describe('2인용 rules', () => {
-  it('start gold: 2-player 100, 4-player 25', () => {
-    expect(createSim(1).teams.map((t) => t.coins)).toEqual([100, 100]);
-    expect(createSim(1, 4).teams.map((t) => t.coins)).toEqual([25, 25, 25, 25]);
+  it('start gold: 2-player (and 1인, 경쟁) 40 / 20 / 10 / 10 / 10 / 10 at rounds 1-6 (100 in all), each player; 4-player 25 at once', () => {
+    expect(BALANCE.duo.startGold).toEqual([40, 20, 10, 10, 10, 10]);
+    for (const mode of [2, 'solo', 'vs'] as const) {
+      const s = createSim(1, mode);
+      expect(s.teams.every((t) => t.coins === 0)).toBe(true);
+      const ev = step(s); // the game starts (prep): round 1's part
+      expect(s.teams.every((t) => t.coins === 40)).toBe(true);
+      expect(ev.filter((e) => e.e === 'startGold').map((e) => (e as { team: number; coins: number }).coins)).toEqual(s.teams.map(() => 40));
+      // rounds 2-6: their parts at their start; nothing after (round -> team 0's part)
+      const got: Record<number, number> = {};
+      s.phase = 'running';
+      for (let i = 0; i < 20000 && s.round < 8; i++) {
+        if (s.advanceAt < 0) s.advanceAt = s.tick;
+        s.enemies = [];
+        for (const e of step(s)) if (e.e === 'startGold' && e.team === 0) got[e.round] = (got[e.round] ?? 0) + e.coins;
+      }
+      expect(s.round).toBe(8);
+      expect(got).toEqual({ 2: 20, 3: 10, 4: 10, 5: 10, 6: 10 });
+    }
+    const four = createSim(1, 4);
+    expect(four.teams.map((t) => t.coins)).toEqual([25, 25, 25, 25]);
+    expect(step(four).some((e) => e.e === 'startGold')).toBe(false);
   });
 
   it('HP steps: x1 to 20, x1.5 21-40, x2 41-60, x2.5 61+', () => {

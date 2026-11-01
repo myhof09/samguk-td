@@ -410,7 +410,9 @@ export const BALANCE = {
   // the last hpSteps entry reached (bosses excluded; on top of every other HP factor, 몽고군 included) and enemy speed
   // x speedMult from round speedFrom (bosses included; on top of speedByRound / 몽고군)
   duo: {
-    startCoins: 100,
+    // 2026-11-01: the start gold comes in parts, at the start of rounds 1, 2, ... (index 0 = round 1: given as the game
+    // starts, so prep has it): every mode but the 4-player map (1인, 2인 협동, 2인 경쟁), each player their own
+    startGold: [40, 20, 10, 10, 10, 10],
     hpSteps: [[21, 1.5], [41, 2.0], [61, 2.5]] as [number, number][],
     speedFrom: 51,
     speedMult: 1.1,

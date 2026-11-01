@@ -22,6 +22,7 @@ describe('2-player shared upgrades', () => {
 
   it('either player buys with their own gold; both players get the level; who bought what is kept', () => {
     const s = createSim(2);
+    step(s); // (the game's first tick: round 1's start gold, BALANCE.duo.startGold)
     s.teams[0].coins = 500;
     s.teams[1].coins = 500;
     const unit = { id: s.nextId++, team: 1, def: 's:bow:0', cell: 0, slot: -1, cooldown: 0, born: 0 };
@@ -42,6 +43,7 @@ describe('2-player shared upgrades', () => {
 
   it('one level per line per tick: both press at once, one level (the second is refused, keeps its gold)', () => {
     const s = createSim(3);
+    step(s); // (the game's first tick: round 1's start gold, BALANCE.duo.startGold)
     s.teams[0].coins = 100;
     s.teams[1].coins = 100;
     const ev = step(s, [{ t: 'upgrade', seat: 1, group: 1 }, { t: 'upgrade', seat: 2, group: 1 }]);

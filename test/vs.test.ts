@@ -116,6 +116,7 @@ describe('2인 경쟁 sim', () => {
     const s = createSim(4, 'vs');
     const U = BALANCE.upgrades;
     expect(upgradeCost(s, 0, 0)).toBe(U.baseCost[0]);
+    step(s); // (the game's first tick: round 1's start gold, BALANCE.duo.startGold)
     s.teams[0].coins = 100;
     step(s, [{ t: 'upgrade', seat: 1, group: 0 }]);
     expect(s.teams.map((t) => t.upgrades[0])).toEqual([1, 0]);

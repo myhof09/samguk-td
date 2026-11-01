@@ -918,7 +918,15 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       else if (e.e === 'qinBeaten') client.addLog('진시황 격파! — 이제 제천대성 손오공의 요괴들이 옵니다', 'good');
       else if (e.e === 'wukongBeaten') client.addLog('손오공 격파! — 이제 산해경의 신수들과 치우천왕이 옵니다', 'good');
       else if (e.e === 'draw' && getDef(e.def).tier >= 3) client.addLog(`${teamLabel(e.team, client.mode === 4)} 뽑기: ${TIER_KO[getDef(e.def).tier]} ${getDef(e.def).name}!`, 'good');
-      else if (e.e === 'refund' && e.team === client.team) {
+      else if (e.e === 'startGold' && e.team === client.team && !client.spectating && !client.catchingUp) {
+        // the start gold's part for this round: a small "+N" rising from my gold
+        const r = coins.getBoundingClientRect();
+        const pop = el('div', 'goldpop', `+${e.coins}`);
+        pop.style.left = `${Math.round(r.left + r.width / 2)}px`;
+        pop.style.top = `${Math.round(r.top)}px`;
+        document.body.append(pop);
+        setTimeout(() => pop.remove(), 1300);
+      } else if (e.e === 'refund' && e.team === client.team) {
         const who = client.net?.players.find((p) => p.seat === e.seat)?.nick ?? SEAT_NAMES[e.seat];
         client.addLog(`${who}: ${GROUP_KO[e.group]} 강화 되돌림 Lv${e.level + 1}→${e.level} (+${e.coins}원)`, 'warn');
       } else if (e.e === 'upgraded' && e.shared && e.team !== client.team && !client.spectating) {

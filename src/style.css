@@ -4043,3 +4043,8 @@ html.phonecam #hud .mergepop, html.phonecam #hud.teamB .mergepop { left: auto; r
   .sumry .rbtns { padding: 4px 10px 5px; }
   .sumry .rbtns button { min-height: 38px; }
 }
+
+/* the start gold's part of a round (BALANCE.duo.startGold): "+N" rising from my gold */
+.goldpop { position: fixed; z-index: 60; transform: translate(-50%, 0); pointer-events: none; font: bold 15px/1 sans-serif; color: #ffd54f; text-shadow: 0 0 3px #000, 0 1px 2px #000; animation: goldpop 1300ms ease-out both; }
+@keyframes goldpop { 0% { opacity: 0; margin-top: 4px; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; margin-top: -26px; } }
+@media (prefers-reduced-motion: reduce) { .goldpop { animation-duration: 1ms; animation-delay: 0s; opacity: 1; } }

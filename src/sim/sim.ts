@@ -303,6 +303,7 @@ export type SimEvent =
   // a general's skill fired (active, proc or line/cone attack): position, optional points (x,y pairs) and radius
   | { e: 'skill'; unit: number; id: string; x: number; y: number; pts?: number[]; r?: number; target?: number } // target: aimed enemy (visual lead)
   | { e: 'bonus'; team: TeamId; coins: number; x: number; y: number } // 노숙's round-end coins
+  | { e: 'startGold'; team: TeamId; coins: number; round: number } // the start gold's part for this round (BALANCE.duo.startGold)
   | { e: 'reward'; team: TeamId; def: string; round: number; waiting: boolean } // boss reward (waiting: 보상 보관함)
   | { e: 'oath'; team: TeamId; first: boolean } // 도원결의 turned on (first: the first time in this game for that player)
   | { e: 'guard'; team: TeamId; first: boolean } // 악래와 호치 turned on (the same)
@@ -408,7 +409,7 @@ export function createSim(seed: number, mode: GameMode = 2): SimState {
 }
 
 function newTeam(mode: GameMode): Team {
-  return { coins: mode === 4 ? BALANCE.team.startCoins : BALANCE.duo.startCoins, coinFrac: 0, upgrades: [0, 0, 0] };
+  return { coins: mode === 4 ? BALANCE.team.startCoins : 0, coinFrac: 0, upgrades: [0, 0, 0] }; // (the rest: giveStartGold)
 }
 
 /**
@@ -1125,8 +1126,19 @@ function startRound(s: SimState, ev: SimEvent[]) {
       ev.push({ e: 'bonus', team: u.team, coins: SK.lusu.coins, x: p.x, y: p.y });
     }
   }
+  if (s.round > 1) giveStartGold(s, s.round, ev);
   s.waveSpawned = 0;
   ev.push({ e: 'round', round: s.round });
+}
+
+/** The start gold's part for `round` (BALANCE.duo.startGold; round 1's as the game starts), every team; not 4인. */
+function giveStartGold(s: SimState, round: number, ev: SimEvent[]) {
+  const n = s.mode === 4 ? 0 : (BALANCE.duo.startGold[round - 1] ?? 0);
+  if (n <= 0) return;
+  for (const t of teamIds(s)) {
+    s.teams[t].coins += n;
+    ev.push({ e: 'startGold', team: t, coins: n, round });
+  }
 }
 
 /** Enemies per base enemy in this round (config table, last value holds). */
@@ -3241,6 +3253,7 @@ function fall(s: SimState, team: TeamId) {
 export function step(s: SimState, commands: readonly Command[] = []): SimEvent[] {
   const ev: SimEvent[] = [];
   if (s.phase === 'lost' || s.phase === 'won') return ev;
+  if (s.tick === 0 && s.phase === 'prep') giveStartGold(s, 1, ev); // round 1's start gold: as the game starts, for the prep
   for (const c of commands) applyCommand(s, c, ev);
   enterRewards(s);
   updateTrios(s, ev); // the field changes by commands (and sandbox edits): check every tick

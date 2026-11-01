@@ -12,6 +12,7 @@ describe('upgrade mode by the seats at the start', () => {
   it('two seated players (no upmode): shared lines at the higher price', () => {
     const s = createSim(5);
     expect(sharedUpgrades(s)).toBe(true);
+    step(s); // (the game's first tick: round 1's start gold, BALANCE.duo.startGold)
     s.teams[0].coins = 1000;
     step(s, [{ t: 'upgrade', seat: 1, group: 0 }]);
     expect(s.teams.map((t) => t.upgrades[0])).toEqual([1, 1]);
