@@ -184,7 +184,7 @@ describe('enemy HP bands (2026-10-30)', () => {
     const want: [number, number][] = [[29, 1], [30, 1.1], [39, 1.1], [40, 1], [49, 1], [50, 1.1], [59, 1.1], [60, 1.13], [69, 1.13], [70, 1.1], [79, 1.1], [80, 1.1], [81, 1.32], [90, 1.32]];
     for (const [r, k] of want) {
       expect(hpBandAt(r)).toBe(k);
-      for (const t of ['normal', 'rare', 'elite', 'legend', 'boss'] as const) expect(enemyMaxHp(r, t)).toBe(Math.round(enemyBaseHp(r, t) * k * BALANCE.enemies.hpAll));
+      for (const t of ['normal', 'rare', 'elite', 'legend', 'boss'] as const) expect(enemyMaxHp(r, t)).toBe(Math.round(enemyBaseHp(r, t) * k * BALANCE.enemies.hpAll * (t === 'boss' ? BALANCE.enemies.hpBoss : BALANCE.enemies.hpNormal)));
     }
   });
 

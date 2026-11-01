@@ -599,7 +599,8 @@ export function canExecute(e: Enemy): boolean {
 }
 
 export function enemyMaxHp(round: number, tier: EnemyTier): number {
-  return Math.round(enemyBaseHp(round, tier) * hpBandAt(round) * BALANCE.enemies.hpAll);
+  const b = BALANCE.enemies;
+  return Math.round(enemyBaseHp(round, tier) * hpBandAt(round) * b.hpAll * (tier === 'boss' ? b.hpBoss : b.hpNormal));
 }
 
 /** BALANCE.enemies.hpBand: the HP multiplier of a round (1 before the first band). */

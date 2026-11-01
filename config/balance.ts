@@ -264,6 +264,9 @@ export const BALANCE = {
     hpBand: [[30, 1.1], [40, 1.0], [50, 1.1], [60, 1.13], [70, 1.1], [81, 1.32]] as [number, number][],
     // 2026-10-30 (later): every enemy of every round and mode x hpAll, on top of everything (applied once, like the band)
     hpAll: 1.05,
+    // 2026-11-01: on top of hpAll (applied once, every round and mode): non-boss enemies x hpNormal, bosses x hpBoss
+    hpNormal: 1.1,
+    hpBoss: 1.15,
     // hp = baseHp * (1 + linear*(r-1) + quad*(r-1)^2) * tierHp * hpMult
     baseHp: 10000,
     // single difficulty: overall enemy HP multiplier, set by `npm run tune` (greedy bot clear rate ~5%, hell level)
