@@ -181,8 +181,9 @@ export function buildMapVs(gridW = BALANCE.map.gridW, gridH = BALANCE.map.gridH,
 }
 
 /**
- * 1인: the 2인 경쟁 layout's left half only - one board, one road (in from the map edge, about two laps, the outer road
- * down to the castle at the bottom left), no other field, bridge or corridor.
+ * 1인 (the sim's side of it): the 2인 경쟁 layout's left half - my board, my one road (in from the map edge, about two
+ * laps, the outer road down to my castle at the bottom left). The game draws the whole 2인 경쟁 map (GEOVS: same
+ * coordinates, same cells); the other half is just empty.
  */
 export function buildMapSolo(gridW = BALANCE.map.gridW, gridH = BALANCE.map.gridH, gap = BALANCE.map.zoneGap): MapGeo {
   const vs = buildMapVs(gridW, gridH, gap);

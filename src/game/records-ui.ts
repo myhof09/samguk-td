@@ -95,13 +95,15 @@ function profileTabs(pr: Profile, mine: boolean): string {
 }
 function profileTabsInner(pr: Profile, mine: boolean): string {
   const four = pr.four;
-  if (!four) return vsHtml(pr) + (pr.games || !pr.vs ? profileHtml(pr, mine, matchHtml(pr)) : `<div class="ptop"><b class="pnick">${esc(pr.nick)}</b></div><p class="dim">협동 기록이 아직 없어요</p>`);
-  return `${vsHtml(pr)}${matchHtml(pr)}<div class="modetabs"><button class="wbtn on" data-pm="2">2인</button><button class="wbtn" data-pm="4">4인</button></div>
+  const one = pr.one;
+  if (!four && !one) return vsHtml(pr) + (pr.games || !pr.vs ? profileHtml(pr, mine, matchHtml(pr)) : `<div class="ptop"><b class="pnick">${esc(pr.nick)}</b></div><p class="dim">협동 기록이 아직 없어요</p>`);
+  return `${vsHtml(pr)}${matchHtml(pr)}<div class="modetabs"><button class="wbtn on" data-pm="2">2인</button>${four ? '<button class="wbtn" data-pm="4">4인</button>' : ''}${one ? '<button class="wbtn" data-pm="1">1인</button>' : ''}</div>
     <div data-pp="2">${pr.games ? profileHtml(pr, mine) : `<div class="ptop"><b class="pnick">${esc(pr.nick)}</b></div><p class="dim">2인 기록이 아직 없어요</p>`}</div>
-    <div data-pp="4" hidden>${profileHtml(four, mine)}</div>`;
+    ${four ? `<div data-pp="4" hidden>${profileHtml(four, mine)}</div>` : ''}
+    ${one ? `<div data-pp="1" hidden>${profileHtml(one, mine)}</div>` : ''}`;
 }
 
-/** Wire the 2인 / 4인 tabs of a profile shown in `root`. */
+/** Wire the 2인 / 4인 / 1인 tabs of a profile shown in `root`. */
 function wireProfileTabs(root: HTMLElement) {
   root.querySelectorAll<HTMLButtonElement>('[data-pm]').forEach((b) => {
     b.onclick = () => {
@@ -264,7 +266,7 @@ function pastHtml(past: PastSeason[] | undefined): string {
     .join('')}</details>`;
 }
 
-type HofMode = 2 | 4 | 'vs';
+type HofMode = 2 | 4 | 'vs' | 1;
 
 // ---------------------------------------------------------------- 시즌 1 (frozen: src/data/season1.json, no request)
 type S1Row = { nick: string; v: number; n: number };
@@ -279,7 +281,7 @@ const seasonTabs = (on: 'live' | 's1', live = seasonNo()) =>
 /** The frozen season-1 rankings (read-only: no links, no "my rank"). */
 function s1Html(mode: HofMode): string {
   const rows = (r: S1Row[] | undefined) => (r ?? []).map((x) => ({ ...x, pub: '' })) as unknown as HofRow[];
-  const head = `${seasonTabs('s1')}${hofTabs(mode)}<p class="seasonhead"><span class="seasonchip">시즌 1</span> ${mode === 'vs' ? '2인 경쟁' : mode === 4 ? '4인' : '2인'} 최종 랭킹 <span class="dim small">${new Date(S1.startedAt).toLocaleDateString('ko-KR')} ~ ${new Date(S1.endedAt).toLocaleDateString('ko-KR')} · 읽기 전용</span></p>`;
+  const head = `${seasonTabs('s1')}${hofTabs(mode)}<p class="seasonhead"><span class="seasonchip">시즌 1</span> ${mode === 'vs' ? '2인 경쟁' : mode === 4 ? '4인' : mode === 1 ? '1인' : '2인'} 최종 랭킹 <span class="dim small">${new Date(S1.startedAt).toLocaleDateString('ko-KR')} ~ ${new Date(S1.endedAt).toLocaleDateString('ko-KR')} · 읽기 전용</span></p>`;
   if (mode === 'vs') {
     const h = S1.hofvs;
     return `${head}<div class="hofcols vscols">${[
@@ -287,7 +289,7 @@ function s1Html(mode: HofMode): string {
       hofCol({ title: '승률', rows: rows(h?.rate), value: (v) => `${(v / 10).toFixed(1)}%`, sub: (r) => `${r.n}판`, tip: (r) => `승률 ${(v => (v / 10).toFixed(1))(r.v)}% · ${r.n}판`, empty: '기록 없음', me: null, unranked: '', noMe: true }, ''),
     ].join('')}</div>`;
   }
-  const h = mode === 4 ? S1.hof4 : S1.hof;
+  const h = mode === 4 ? S1.hof4 : mode === 1 ? null : S1.hof; // (1인 began after season 1)
   return `${head}<div class="hofcols">${[
     hofCol({ title: '평균 피해량', rows: rows(h?.avg), value: fmtDmg, sub: (r) => `${r.n}게임`, tip: (r) => `게임당 평균 팀 피해량 ${fmtDmg(r.v)} · ${r.n}게임`, empty: '기록 없음', me: null, unranked: '', noMe: true }, ''),
     hofCol({ title: '최고 도달 라운드', rows: rows(h?.round), value: (v) => `${v}R`, sub: (r) => (r.n > 0 && r.n < 9e15 ? shortDate(r.n) : ''), tip: (r) => `${r.v}라운드`, empty: '기록 없음', me: null, unranked: '', noMe: true }, ''),
@@ -313,9 +315,9 @@ function s1Line(nick: string | undefined): string {
   return `<p class="s1line"><span class="seasonchip">시즌 1</span> ${parts.join(' / ')}</p>`;
 }
 const hofTabs = (mode: HofMode) =>
-  `<div class="modetabs">${([[2, '2인'], [4, '4인'], ['vs', '경쟁']] as const).map(([m, t]) => `<button class="wbtn ${mode === m ? 'on' : ''}" data-hm="${m}">${t}</button>`).join('')}</div>`;
-const hofPath = (m: string | undefined) => (m === '4' ? '/hof?mode=4' : m === 'vs' ? '/hof?mode=vs' : '/hof');
-const hofModeOf = (m: string | undefined): HofMode => (m === '4' ? 4 : m === 'vs' ? 'vs' : 2);
+  `<div class="modetabs">${([[2, '2인'], [4, '4인'], ['vs', '경쟁'], [1, '1인']] as const).map(([m, t]) => `<button class="wbtn ${mode === m ? 'on' : ''}" data-hm="${m}">${t}</button>`).join('')}</div>`;
+const hofPath = (m: string | undefined) => (m === '4' ? '/hof?mode=4' : m === 'vs' ? '/hof?mode=vs' : m === '1' ? '/hof?mode=1' : '/hof');
+const hofModeOf = (m: string | undefined): HofMode => (m === '4' ? 4 : m === 'vs' ? 'vs' : m === '1' ? 1 : 2);
 
 /** 경쟁 rankings: 승수 and 승률 (10+ games), my row under each. */
 function hofVsHtml(h: HofVs & { season?: number; me?: { wins: MyRank; rate: MyRank } }, me: string): string {
@@ -342,9 +344,9 @@ function hofHtml(h: SeasonHof, mode: HofMode = 2, me = ''): string {
   return `
     ${seasonTabs('live', h.season)}
     ${hofTabs(mode)}
-    ${h.season ? `<p class="seasonhead"><span class="seasonchip">시즌 ${h.season}</span> ${mode === 4 ? '4인' : '2인'} 랭킹</p>` : ''}
+    ${h.season ? `<p class="seasonhead"><span class="seasonchip">시즌 ${h.season}</span> ${mode === 4 ? '4인' : mode === 1 ? '1인' : '2인'} 랭킹</p>` : ''}
     <div class="hofcols">${cols.join('')}</div>
-    <p class="dim small">팀 피해량 기준 · 시작부터 끝까지 앉아 있던 10라운드 이상 게임만 · 게임이 끝날 때 갱신 · 이름을 누르면 기록 · 기록과 랭킹은 시즌마다 새로 시작</p>
+    <p class="dim small">${mode === 1 ? '1인 플레이만 · 협동 랭킹과 따로 · 10라운드 이상 게임만 · 게임이 끝나거나 나갈 때 한 번 기록' : '팀 피해량 기준 · 시작부터 끝까지 앉아 있던 10라운드 이상 게임만 · 게임이 끝날 때 갱신'} · 이름을 누르면 기록 · 기록과 랭킹은 시즌마다 새로 시작</p>
     ${mode === 2 ? pastHtml(h.past) : ''}`;
 }
 
@@ -375,7 +377,7 @@ export function showRecordBook(server: string) {
       const url = pub === 'me' ? `/profile?p=${encodeURIComponent(me)}` : path.startsWith('/hof') ? `${path}${path.includes('?') ? '&' : '?'}me=${me}` : path;
       const data = await (await fetch(`${httpBase(server)}${url}`)).json();
       if (data?.season) setSeason(data.season);
-      if (path.startsWith('/hof')) body.innerHTML = hofHtml(data as SeasonHof, path.includes('mode=4') ? 4 : path.includes('mode=vs') ? 'vs' : 2, me);
+      if (path.startsWith('/hof')) body.innerHTML = hofHtml(data as SeasonHof, path.includes('mode=4') ? 4 : path.includes('mode=vs') ? 'vs' : path.includes('mode=1') ? 1 : 2, me);
       else if (mine && data) myProfile = data as Profile;
       if (!path.startsWith('/hof')) body.innerHTML = data ? profileTabs(data as Profile, mine) : `${mine ? s1Line(account()?.nick) : ''}<p>${seasonLabel() ? `${seasonLabel()} ` : ''}${path.startsWith('/find') ? '그 이름의 기록이 없어요.' : '기록이 아직 없어요.'}</p><p class="dim small">시작부터 끝까지 앉아서 플레이한 10라운드 이상 게임이 기록됩니다 (중간 참여한 판은 제외).</p>`;
       if (path.startsWith('/hof')) wireSeasonTabs(body, (mode) => void open(hofPath(mode === 2 ? undefined : String(mode))));
@@ -403,7 +405,7 @@ export async function showHallOfFame(server: string, mode: HofMode = 2, into?: H
   const body = into ?? m!.querySelector<HTMLDivElement>('.winbody')!;
   try {
     const me = await myPub();
-    const h = (await (await fetch(`${httpBase(server)}/hof?${mode === 4 ? 'mode=4&' : mode === 'vs' ? 'mode=vs&' : ''}me=${me}`)).json()) as SeasonHof;
+    const h = (await (await fetch(`${httpBase(server)}/hof?${mode === 4 ? 'mode=4&' : mode === 'vs' ? 'mode=vs&' : mode === 1 ? 'mode=1&' : ''}me=${me}`)).json()) as SeasonHof;
     if (h.season) setSeason(h.season);
     body.innerHTML = hofHtml(h, mode, me);
     wireSeasonTabs(body, (md) => void showHallOfFame(server, md, body));

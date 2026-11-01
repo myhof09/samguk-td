@@ -241,6 +241,7 @@ Rules in `src/net/seats.ts` (pure, tested in `test/room.test.ts`), applied by th
   using an account's nickname is shown as "~nickname".
 - Failed log-ins: 5 per 10 minutes per nickname and per IP (memory only, no writes).
 - 기록지: `GET /hof` (1 read), `/profile?p=` (1 read), `/find?n=` name search (2 reads: name index, profile).
+- 1인 (`?solo`, the 1인 button): the game runs on the player's own device (no room, no socket). One `POST /solo/record {pid, u, t, nick, sum, playMs}` at its end or when it was left (a copy of the summary is kept in localStorage every round and sent at the next start if the game was never finished). The Lobby checks the identity like a room does, `soloGame` (src/net/records.ts) the numbers (10+ rounds from round 1, pace >= 3 s/round, CLEAR needs round 60, 완전 정복 round 90), and takes one record per player per 20 s. Folded into `profile.one` and the `hof1` ranking; `GET /hof?mode=1` reads it.
 - Storage per event: sign-up 3 reads + 4 writes, log-in 1 read, connect 1 read for a guest (nickname check), 0 for
   an account, game end as before (+1 name-index write when a profile is new or renamed).
 - Estimate at 200 players a day (50 sign-ups, 200 log-ins, 1,000 connects, 300 기록지 opens, 100 recorded games):

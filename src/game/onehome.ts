@@ -22,8 +22,8 @@ export interface OneHomeApi {
   enter: (room: number, match?: { seat: number; opp: { nick: string; rating: number }; kind: MatchKind; mates?: { nick: string; rating: number }[] }, sit?: boolean) => void;
   /** Make a room; `enterAfter` false = stay on the room list (the room is joined from there). */
   createRoom: (mode: RoomMode, enterAfter?: boolean) => Promise<number | string>; // the room number, or why not
-  /** Play alone now (coop: the 2-player map alone; vs: against the bot). */
-  solo: (kind: MatchKind | 'free') => void;
+  /** Play alone now (coop: the 2-player map alone; vs: against the bot; 'one': 1인, my field only, recorded). */
+  solo: (kind: MatchKind | 'free' | 'one') => void;
   soloRound: () => number; // the alone game's round (0 = before round 1), -1 = not playing alone
   stopSolo: () => void;
   /** Hold the alone game's round 1 until ms from now (0 = let it start now). */
@@ -97,9 +97,10 @@ export function renderOneHome(root: HTMLElement, api: OneHomeApi) {
           <button class="ohmode" id="ohquick">${ico('quick')}<b>2인 협동</b><span>자동으로 짝지어요</span></button>
           <button class="ohmode" id="ohvs">${ico('vs')}<b>2인 경쟁</b><span>1:1 · 점수 ${myRating()}</span></button>
           <button class="ohmode" id="oh4">${ico('friend')}<b>4인 협동</b><span>4명이 모이면 시작</span></button>
+          <button class="ohmode" id="ohone">${ico('solo')}<b>1인 플레이</b><span>내 필드만 · 기록 · 랭킹</span></button>
           <button class="ohmode" id="ohsolo">${ico('solo')}<b>혼자 연습</b><span>기록에 남지 않아요</span></button>
           <button class="ohmode" id="ohfriend">${ico('quick')}<b>친구와 하기</b><span>방 번호로 참가</span></button>
-          <button class="ohmode" id="ohmake"><span class="ohplus">+</span><b>방 만들기</b><span>모든 모드</span></button>
+          <button class="ohmode" id="ohmake" style="grid-column: 1 / -1"><span class="ohplus">+</span><b>방 만들기</b><span>모든 모드</span></button>
         </div>
         <p class="bad" id="oherr" role="alert">${esc(api.error())}</p>
       </div>`;
@@ -107,6 +108,7 @@ export function renderOneHome(root: HTMLElement, api: OneHomeApi) {
     root.querySelector<HTMLButtonElement>('#ohquick')!.onclick = () => search('coop');
     root.querySelector<HTMLButtonElement>('#ohvs')!.onclick = () => search('vs');
     root.querySelector<HTMLButtonElement>('#oh4')!.onclick = () => search('coop4');
+    root.querySelector<HTMLButtonElement>('#ohone')!.onclick = () => api.solo('one');
     root.querySelector<HTMLButtonElement>('#ohsolo')!.onclick = () => api.solo('free');
     root.querySelector<HTMLButtonElement>('#ohfriend')!.onclick = friend;
     root.querySelector<HTMLButtonElement>('#ohmake')!.onclick = make;

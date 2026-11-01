@@ -118,7 +118,9 @@ export const CANVAS_H = MY + (GEO.height + MARGIN.bottom) * T;
 let MODE4 = typeof location !== 'undefined' && new URLSearchParams(location.search).has('coop4');
 // 2인 경쟁 (?vs practice, or a room's 경쟁 game): the 2-player canvas, two separate halves (src/sim/map.ts buildMapVs)
 let MODEVS = !MODE4 && typeof location !== 'undefined' && new URLSearchParams(location.search).has('vs');
-let G: MapGeo = MODE4 ? GEO4 : MODEVS ? GEOVS : GEO;
+// 1인 (?solo, or a game from the 1인 button): the 2인 경쟁 map as is, the other half empty (the sim has only my road)
+let MODESOLO = !MODE4 && !MODEVS && typeof location !== 'undefined' && new URLSearchParams(location.search).has('solo');
+let G: MapGeo = MODE4 ? GEO4 : MODEVS || MODESOLO ? GEOVS : GEO;
 let ZONES = MODE4 ? [0, 1, 2, 3] : [0, 1];
 export const TEAM_NAMES = ['홍군', '청군', '황군', '녹군'];
 /** Barracks row top (px) of a zone: under its loop. */
@@ -129,7 +131,8 @@ let WORLD_H = MY + (G.height + MARGIN.bottom) * T;
 function setMapMode(mode: GameMode) {
   MODE4 = mode === 4;
   MODEVS = mode === 'vs';
-  G = MODE4 ? GEO4 : MODEVS ? GEOVS : GEO;
+  MODESOLO = mode === 'solo';
+  G = MODE4 ? GEO4 : MODEVS || MODESOLO ? GEOVS : GEO;
   ZONES = MODE4 ? [0, 1, 2, 3] : [0, 1];
   WORLD_W = MX + (G.width + MARGIN.right) * T;
   WORLD_H = MY + (G.height + MARGIN.bottom) * T;
@@ -452,8 +455,8 @@ export class GameScene extends Phaser.Scene {
     for (const def of this.hasSprite) this.textures.get(spriteKey(def)).setFilter(Phaser.Textures.FilterMode.LINEAR); // 2x art, drawn smaller
     this.art = MODE4
       ? new MapArt4(this, MAP4, { T, M: MARGIN.left, W: WORLD_W, H: WORLD_H, px, py, barY, sea: 40 * T })
-      : MODEVS
-        ? new MapArtVs(this, { T, px, py, barY: BAR_Y, margin: MARGIN })
+      : MODEVS || MODESOLO
+        ? new MapArtVs(this, { T, px, py, barY: BAR_Y, margin: MARGIN }, MODESOLO)
         : new MapArt(this, { T, px, py, barY: BAR_Y, margin: MARGIN });
     if (PHONE_CAM) this.framePhone(0);
     else if (MODE4) this.frameCamera();
@@ -505,7 +508,7 @@ export class GameScene extends Phaser.Scene {
     }
     // bridge between the loops (top row of the gap) and the center corridor down to the castle
     s.fillStyle(0x7a6146, 1);
-    s.fillRect(px(G.gridW + 2), py(0), (G.zoneOffsetX[1] - G.gridW - 2) * T, T);
+    if (G.zoneOffsetX.length > 1) s.fillRect(px(G.gridW + 2), py(0), (G.zoneOffsetX[1] - G.gridW - 2) * T, T);
     s.fillStyle(0x86663f, 1);
     s.fillRect(px(G.corridorX), py(G.corridorTop), T, (G.corridorBottom - G.corridorTop + 1) * T);
     // shared center cells
@@ -1626,7 +1629,7 @@ export class GameScene extends Phaser.Scene {
     // the field's space: right of the left column, under the top bar (src/game/res.ts PHONE_VIEW)
     const sw = STAGE_WIDTH - PHONE_VIEW.x - PHONE_VIEW.r;
     const sh = CANVAS_H - PHONE_VIEW.y;
-    const key = `${c.team}@${RES}@${STAGE_WIDTH}@${PHONE_VIEW.x},${PHONE_VIEW.y},${PHONE_VIEW.r}@${MODE4}@${MODEVS}`;
+    const key = `${c.team}@${RES}@${STAGE_WIDTH}@${PHONE_VIEW.x},${PHONE_VIEW.y},${PHONE_VIEW.r}@${MODE4}@${MODEVS}@${MODESOLO}`;
     if (key !== this.pcam.key) {
       this.pcam.key = key;
       cam.setViewport(Math.round(PHONE_VIEW.x * RES), Math.round(PHONE_VIEW.y * RES), Math.round(sw * RES), Math.round(sh * RES));
@@ -1757,7 +1760,7 @@ export class GameScene extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     // a game of the other mode started (a room's 4인용 / 2인용): switch the map and rebuild the scene
-    if ((this.client.mode === 4) !== MODE4 || (this.client.mode === 'vs') !== MODEVS) {
+    if ((this.client.mode === 4) !== MODE4 || (this.client.mode === 'vs') !== MODEVS || (this.client.mode === 'solo') !== MODESOLO) {
       setMapMode(this.client.mode);
       this.scene.restart();
       return;
@@ -1768,7 +1771,7 @@ export class GameScene extends Phaser.Scene {
     this.art.update(this.time.now, this.client.sim.castleHp, this.client.sim.faction);
     if (this.art instanceof MapArtVs) {
       // 2인 경쟁: each player's castle and its HP bar
-      const hp = this.client.sim.castles ?? [];
+      const hp = this.client.sim.castles ?? (MODESOLO ? [this.client.sim.castleHp] : []);
       this.art.updateVs(this.time.now, hp);
       hp.forEach((v, i) => {
         const bar = (this.castleBars[i] ??= new CastleBar(this, BALANCE.castle.hp));

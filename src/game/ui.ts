@@ -1158,7 +1158,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       }
     }
 
-    // the other team(s): coins, kills, field only; 2인 경쟁: the opponent's name, castle HP, field, damage
+    // the other team(s): coins, kills, field only; 2인 경쟁: the opponent's name, castle HP, field, damage; 1인: none
     if (s.mode === 'vs') {
       other.innerHTML = s.teams
         .map((_, ot) => ot)
@@ -1178,6 +1178,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
         return `<div><b class="${teamCls(ot)}">${teamLabel(ot, client.mode === 4)}</b><span><i>코인</i> <b class="coin">${s.teams[ot].coins}</b></span><span><i>처치</i> ${s.kills[ot]}</span><span><i>필드</i> ${oField}</span></div>`;
       })
       .join('');
+    other.style.display = other.innerHTML ? '' : 'none'; // (1인: no other team)
 
     // chat (net only), collapsible
     chatDock.style.display = net ? '' : 'none';

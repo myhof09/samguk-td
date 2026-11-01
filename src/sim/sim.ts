@@ -741,6 +741,7 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
   const team = seatTeam(c.seat);
   if (s.mode === 'vs' && hasFallen(s, team)) return; // 2인 경쟁: a fallen player's commands do nothing
   const T = s.teams[team];
+  if (!T) return; // 1인: only seat 1
   switch (c.t) {
     case 'draw': {
       if (T.coins < BALANCE.draw.cost) return reject(ev, c.seat, '코인 부족');

@@ -22,7 +22,8 @@ export class MapArtVs {
   private flashUntil = [0, 0];
   private base: MapArt; // the 2-player art: its atlas (props, the enemy base oval) is loaded with it
 
-  constructor(private scene: Phaser.Scene, private L: MapLayout) {
+  /** `solo`: 1인 - the same map as 2인 경쟁, as is; the other player's half stays empty and is dimmed. */
+  constructor(private scene: Phaser.Scene, private L: MapLayout, private solo = false) {
     this.base = new MapArt(scene, L);
   }
 
@@ -59,6 +60,10 @@ export class MapArtVs {
     this.scene.add.image(0, 0, GROUND).setOrigin(0, 0).setDepth(-30);
     this.scene.textures.get(CASTLE).setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.castles = BOXES!.map((b) => this.scene.add.image(b.x, b.y, CASTLE).setOrigin(0, 0).setFlipX(b.flip).setDepth(-15));
+    if (this.solo) {
+      // nobody plays the right half: dimmed (over the art, under everything else)
+      this.scene.add.graphics().setDepth(-14).fillStyle(0x000000, 0.5).fillRect(W / 2, 0, W - W / 2, H);
+    }
     return true;
   }
 

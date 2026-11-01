@@ -45,7 +45,7 @@ export class Client {
   /** ?coop4: the 4-player co-op map (practice: bots play the other three zones); ?vs: 2인 경쟁 practice (a smart bot
    *  plays the other side). */
   mode: GameMode =
-    typeof location !== 'undefined' && new URLSearchParams(location.search).has('coop4') ? 4 : typeof location !== 'undefined' && new URLSearchParams(location.search).has('vs') ? 'vs' : 2;
+    typeof location !== 'undefined' && new URLSearchParams(location.search).has('coop4') ? 4 : typeof location !== 'undefined' && new URLSearchParams(location.search).has('vs') ? 'vs' : typeof location !== 'undefined' && new URLSearchParams(location.search).has('solo') ? 'solo' : 2;
   /** 4-player map: the camera shows the whole map instead of my zone. */
   view4All = false;
   selected: number | null = null;
@@ -92,6 +92,7 @@ export class Client {
     this.sim = createSim(this.seed, this.mode);
     if (this.mode === 4) this.auto = [false, true, true, true];
     if (this.mode === 'vs') this.auto = [false, true]; // 2인 경쟁 practice: a smart bot is the other player
+    if (this.mode === 'solo') this.auto = [false]; // 1인: just me
     this.queue = [];
     this.selected = null;
     this.acc = 0;

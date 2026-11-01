@@ -29,6 +29,7 @@ import { ONESTORE } from '../edition';
 import { renderOneHome } from './onehome';
 import { updateRating } from '../net/matchclient';
 import type { MatchKind } from '../net/match';
+import { flushPendingSolo, startSoloRecorder, type SoloRecorder, type SoloWho } from './solorec';
 
 const ROOM_SERVER: string =
   (import.meta.env.VITE_ROOM_URL as string | undefined) ??
@@ -69,7 +70,7 @@ function myPid(): string {
   return pid;
 }
 
-export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs') => void): { session: () => Session | null; leave: () => void; chat: ChatPanel; showRoom: () => void } {
+export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo') => void): { session: () => Session | null; leave: () => void; chat: ChatPanel; showRoom: () => void } {
   const root = document.getElementById('lobby')!;
   const chat = new ChatPanel(client);
   const musicBox = new MusicBox();
@@ -244,16 +245,30 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs') => void): { 
     render();
   }
 
-  /** Solo practice (local sim): the same result screen when the game ends. */
+  /** 1인: who sends the record (the same identity as a room: browser uid, or the account's token and nickname). */
+  const soloWho = (): SoloWho => {
+    const acct = validAccount();
+    return { pid: myPid(), u: myUid(), t: acct?.token, nick: acct?.nick ?? ((store.get('samguk-nick') || '').trim().slice(0, 12) || '무명') };
+  };
+  const soloUrl = `${httpBase(ROOM_SERVER)}/solo/record`;
+  let soloRec: SoloRecorder | null = null;
+  flushPendingSolo(soloUrl, soloWho); // a 1인 game left unfinished last time: its one record now
+
+  /** Solo practice (local sim): the same result screen when the game ends. 'one' = 1인 (my field only, recorded). */
   let soloWatch: ReturnType<typeof setInterval> | null = null;
-  function startSolo(kind: MatchKind | 'free' = 'free') {
-    onSolo(kind === 'vs' ? 'vs' : 2);
+  function startSolo(kind: MatchKind | 'free' | 'one' = 'free') {
+    soloRec?.finish(); // (the game before this one: "한 판 더")
+    soloRec = null;
+    onSolo(kind === 'vs' ? 'vs' : kind === 'one' ? 'solo' : 2);
+    if (kind === 'one') soloRec = startSoloRecorder(client, soloUrl, soloWho);
     if (soloWatch) clearInterval(soloWatch);
     soloWatch = setInterval(() => {
       const s = client.sim;
       if (client.net || (s.phase !== 'won' && s.phase !== 'lost')) return;
       clearInterval(soloWatch!);
       soloWatch = null;
+      soloRec?.finish();
+      soloRec = null;
       const back = () => {
         client.stop();
         show(true);
@@ -273,6 +288,8 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs') => void): { 
 
   function leave() {
     closeResult();
+    soloRec?.finish(); // a 1인 game left: its one record
+    soloRec = null;
     session?.leave();
     session = null;
     client.net = null;
@@ -501,6 +518,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs') => void): { 
           <p class="bad" id="lobbyerr" role="alert">${outdated ? '' : esc(error)}</p>
           <div id="reloadbox" class="noticebox" style="display:none"><b>새 버전이 나왔어요</b><p>새로고침하면 바로 이어서 플레이할 수 있어요.</p><button id="reload" class="lgo">새로고침</button></div>
           <button id="solo" class="lleave wide">혼자 연습 (한 화면에서 두 팀)</button>
+          <button id="solo1" class="lleave wide">1인 플레이 (내 필드만 · 기록 · 랭킹)</button>
           <div id="lmusic"></div>
           <div class="lrec ldockrow">${dock('myrec', uiArtUrl('icon_howto.png'), '내 기록')}${dock('hof', uiArtUrl('icon_ranking.png'), '랭킹')}${dock('credits', uiArtUrl('icon_credits.png'), '크레딧')}${dock('totitle', kitUrl('icon_exit'), '대문으로')}</div>
         </div>`;
@@ -536,6 +554,11 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs') => void): { 
         feed.close();
         show(false);
         startSolo();
+      };
+      root.querySelector<HTMLButtonElement>('#solo1')!.onclick = () => {
+        feed.close();
+        show(false);
+        startSolo('one');
       };
       renderStatus();
       return;
