@@ -58,3 +58,4 @@ art/anim/out/**/*_mask.png
 dist-one/
 .deploy-one/
 shots/
+dist-global/

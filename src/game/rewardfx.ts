@@ -10,13 +10,14 @@ import { getDef, GENERALS_BY_TIER, soldierKey, type SimEvent } from '../sim';
 import { audio } from './audio';
 import { revealGeneral } from './announce';
 import type { Client } from './client';
+import { t, td, tt } from '../i18n';
 
 const PORTRAITS = import.meta.glob('../assets/portraits/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const GENERAL_SPRITES = import.meta.glob('../../art/sprites/generals/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const SOLDIERS = import.meta.glob('../../art/sprites/soldiers/*_[0-9].png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const find = (urls: Record<string, string>, file: string) => Object.entries(urls).find(([p]) => p.endsWith(`/${file}`))?.[1] ?? '';
 const TIER_COLOR = ['#9e9e9e', '#3fa34d', '#2f7fd0', '#8e3fc2', '#e0a300', '#e0389f'];
-const TIER_KO = ['일반', '숙련', '정예', '희귀', '전설', '고대'];
+const TIER_KO = [t('일반'), t('숙련'), t('정예'), t('희귀'), t('전설'), t('고대')];
 const ITEM = 64; // px per portrait (stage pixels)
 const STOP_AT = 24; // the reward's index in the strip
 const SPIN_MS = 2900;
@@ -62,7 +63,7 @@ export function mountRewardFx(client: Client, stage: HTMLElement) {
     box.className = `rf-box ${team ? 'rf-b' : 'rf-a'}`;
     const items: string[] = [];
     for (let i = 0; i < STOP_AT + 4; i++) items.push(i === STOP_AT ? def : filler(round));
-    box.innerHTML = `<div class="rf-title">${TEAM_NAME[team]} 보스 처치 보상</div>
+    box.innerHTML = tt`<div class="rf-title">${TEAM_NAME[team]} 보스 처치 보상</div>
       <div class="rf-window"><div class="rf-strip">${items
         .map((k) => {
           const p = portraitOf(k);
@@ -83,7 +84,7 @@ export function mountRewardFx(client: Client, stage: HTMLElement) {
     strip.style.transform = `translateX(${end}px)`;
     const stopped = () => {
       strip.classList.remove('spinning');
-      box.querySelector<HTMLDivElement>('.rf-name')!.innerHTML = `<b style="color:${TIER_COLOR[d.tier]}">${TIER_KO[d.tier]} ${d.name}</b>${waiting ? ' <small>보상 보관함 (병영이 비면 들어옵니다)</small>' : ''}`;
+      box.querySelector<HTMLDivElement>('.rf-name')!.innerHTML = `<b style="color:${TIER_COLOR[d.tier]}">${TIER_KO[d.tier]} ${td(d.name)}</b>${waiting ? t(' <small>보상 보관함 (병영이 비면 들어옵니다)</small>') : ''}`;
       box.style.setProperty('--flash', TIER_COLOR[d.tier]);
       box.classList.add('rf-done');
       if (d.skill) revealGeneral(team, def); // the reveal announcement (and its sound)

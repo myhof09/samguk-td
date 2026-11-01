@@ -14,7 +14,8 @@ import { showCodex } from './codex';
 import { sdkInfo } from '../platform/onestore';
 import { ACCOUNTS, NICK_RE } from '../net/accounts';
 import { uiArtUrl } from './uiart';
-import { ONESTORE } from '../edition';
+import { GLOBAL, ONESTORE } from '../edition';
+import { langSelect, t, tt } from '../i18n';
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
@@ -82,7 +83,7 @@ function lolcastButton(server: string, btn: HTMLButtonElement, err: HTMLElement,
 function showAccount(server: string, onChange: () => void, enter: () => void) {
   const a = validAccount();
   if (a) {
-    const m = win('계정', `<p><b>${esc(a.nick)}</b> 님으로 로그인되어 있습니다.</p><p class="dim small">기록과 로비 이름이 이 계정으로 연결됩니다.</p>
+    const m = win(t('계정'), tt`<p><b>${esc(a.nick)}</b> 님으로 로그인되어 있습니다.</p><p class="dim small">기록과 로비 이름이 이 계정으로 연결됩니다.</p>
       <div class="acrow"><button id="aclogout" class="wbtn">로그아웃</button></div>`, 'acmodal');
     m.querySelector<HTMLButtonElement>('#aclogout')!.onclick = () => {
       logOut();
@@ -92,21 +93,21 @@ function showAccount(server: string, onChange: () => void, enter: () => void) {
     return;
   }
   let mode: 'login' | 'signup' = 'login';
-  const m = win('로그인', '', 'acmodal');
+  const m = win(t('로그인'), '', 'acmodal');
   const body = m.querySelector<HTMLDivElement>('.winbody')!;
   const render = (err = '') => {
-    body.innerHTML = `
+    body.innerHTML = tt`
       <button id="aclc" class="lgo lcgo">롤캐 계정으로 시작</button>
       <div class="acor">또는 닉네임과 비밀번호로</div>
       <div class="actabs"><button data-m="login" class="wbtn ${mode === 'login' ? 'on' : ''}">로그인</button><button data-m="signup" class="wbtn ${mode === 'signup' ? 'on' : ''}">회원가입</button></div>
       <label>닉네임 <input id="acnick" maxlength="12" autocomplete="username" placeholder="한글·영문·숫자 2~12자"></label>
       <label>비밀번호 <input id="acpw" type="password" maxlength="${ACCOUNTS.maxPassword}" autocomplete="${mode === 'signup' ? 'new-password' : 'current-password'}" placeholder="${ACCOUNTS.minPassword}자 이상"></label>
-      ${mode === 'signup' ? `<label>비밀번호 확인 <input id="acpw2" type="password" maxlength="${ACCOUNTS.maxPassword}" autocomplete="new-password"></label>
+      ${mode === 'signup' ? tt`<label>비밀번호 확인 <input id="acpw2" type="password" maxlength="${ACCOUNTS.maxPassword}" autocomplete="new-password"></label>
         <p class="acwarn">비밀번호를 잊으면 찾을 수 없습니다.</p>` : ''}
       <p class="bad" id="acerr" role="alert">${esc(err)}</p>
-      <div class="acrow"><button id="acgo" class="wbtn">${mode === 'signup' ? '회원가입' : '로그인'}</button>
+      <div class="acrow"><button id="acgo" class="wbtn">${mode === 'signup' ? t('회원가입') : t('로그인')}</button>
         <button id="acguest" class="linkbtn acguest">계정 없이 손님으로 시작</button></div>
-      <p class="acnote">${mode === 'signup' ? '회원가입하면 이 브라우저의 기록이 계정으로 옮겨집니다.' : '손님 기록은 이 브라우저에 남습니다.'}</p>`;
+      <p class="acnote">${mode === 'signup' ? t('회원가입하면 이 브라우저의 기록이 계정으로 옮겨집니다.') : t('손님 기록은 이 브라우저에 남습니다.')}</p>`;
     body.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => {
       b.onclick = () => {
         mode = b.dataset.m as typeof mode;
@@ -126,10 +127,10 @@ function showAccount(server: string, onChange: () => void, enter: () => void) {
     const submit = async () => {
       const nick = body.querySelector<HTMLInputElement>('#acnick')!.value.trim();
       const pw = body.querySelector<HTMLInputElement>('#acpw')!.value;
-      if (!NICK_RE.test(nick)) return render('닉네임은 한글·영문·숫자 2~12자입니다');
+      if (!NICK_RE.test(nick)) return render(t('닉네임은 한글·영문·숫자 2~12자입니다'));
       if (mode === 'signup') {
-        if (pw.length < ACCOUNTS.minPassword) return render(`비밀번호는 ${ACCOUNTS.minPassword}자 이상입니다`);
-        if (pw !== body.querySelector<HTMLInputElement>('#acpw2')!.value) return render('비밀번호 확인이 다릅니다');
+        if (pw.length < ACCOUNTS.minPassword) return render(tt`비밀번호는 ${ACCOUNTS.minPassword}자 이상입니다`);
+        if (pw !== body.querySelector<HTMLInputElement>('#acpw2')!.value) return render(t('비밀번호 확인이 다릅니다'));
       }
       go.disabled = true;
       const e = mode === 'signup' ? await signUp(server, nick, pw) : await logIn(server, nick, pw);
@@ -149,7 +150,7 @@ function showAccount(server: string, onChange: () => void, enter: () => void) {
 
 /** 설정 (same preferences as the in-game window: names, effects, volumes). */
 export function showSettings() {
-  const m = win('설정', '', 'setmodal');
+  const m = win(t('설정'), '', 'setmodal');
   const body = m.querySelector<HTMLDivElement>('.winbody')!;
   const row = (label: string, ...ctl: HTMLElement[]) => {
     const r = document.createElement('div');
@@ -188,11 +189,12 @@ export function showSettings() {
     };
     return i;
   };
-  row('장수 이름 표시', toggle('generalNames', '켜짐', '꺼짐'));
-  row('효과 줄이기', toggle('reduceFx', '켜짐', '꺼짐'));
-  row('화면 번쩍임 줄이기', toggle('reduceFlash', '켜짐', '꺼짐'));
-  row('효과음', slider('sfx'), toggle('sfxMute', '음소거', '소리 켬'));
-  row('배경음', slider('music'), toggle('musicMute', '음소거', '소리 켬'));
+  if (GLOBAL) row(t('언어'), langSelect());
+  row(t('장수 이름 표시'), toggle('generalNames', t('켜짐'), t('꺼짐')));
+  row(t('효과 줄이기'), toggle('reduceFx', t('켜짐'), t('꺼짐')));
+  row(t('화면 번쩍임 줄이기'), toggle('reduceFlash', t('켜짐'), t('꺼짐')));
+  row(t('효과음'), slider('sfx'), toggle('sfxMute', t('음소거'), t('소리 켬')));
+  row(t('배경음'), slider('music'), toggle('musicMute', t('음소거'), t('소리 켬')));
 }
 
 /** Shows the title over the lobby; 출진 removes it. */
@@ -214,27 +216,27 @@ export function mountTitle(server: string, onEnter: () => void) {
       <div class="tbox">
         ${
           uiArt('logo.png')
-            ? `<h1 class="tlogo"><img src="${uiArt('logo.png')}" alt="삼국지(三國志) 랜덤타워디펜스"></h1>`
-            : `<h1 class="ttitle"><span class="tk">삼국지(</span><span class="th">三國志</span><span class="tk">)</span><br><span class="tsub">랜덤타워디펜스</span></h1>`
+            ? tt`<h1 class="tlogo"><img src="${uiArt('logo.png')}" alt="삼국지(三國志) 랜덤타워디펜스"></h1>`
+            : t(`<h1 class="ttitle"><span class="tk">삼국지(</span><span class="th">三國志</span><span class="tk">)</span><br><span class="tsub">랜덤타워디펜스</span></h1>`)
         }
         <div class="tbtns">
           ${
             ONESTORE
-              ? `<button class="tgo" id="tgo"><span>시작하기</span></button><p class="dim small tguest">기록은 이 기기에 남아요 · <a href="privacy.html" target="_blank" rel="noopener" id="tprivacy">개인정보 처리방침</a></p>`
+              ? t(`<button class="tgo" id="tgo"><span>시작하기</span></button><p class="dim small tguest">기록은 이 기기에 남아요 · <a href="privacy.html" target="_blank" rel="noopener" id="tprivacy">개인정보 처리방침</a></p>`)
               : a
-              ? `<button class="tgo" id="tgo"><span>출진</span></button>
+              ? tt`<button class="tgo" id="tgo"><span>출진</span></button>
                  <button class="tacctline" id="tacct" title="계정 (로그아웃)"><span class="tnick">${esc(a.nick)}</span><small>계정</small></button>`
-              : `<button class="tgo" id="tlc"><span>롤캐 계정으로 시작</span></button>
+              : t(`<button class="tgo" id="tlc"><span>롤캐 계정으로 시작</span></button>
                  <p class="lcerr" id="tlcerr" role="status"></p>
-                 <div class="tsubrow"><button class="tacctline" id="tacct">로그인 / 회원가입</button><button class="tacctline" id="tgo">손님으로 출진</button></div>`
+                 <div class="tsubrow"><button class="tacctline" id="tacct">로그인 / 회원가입</button><button class="tacctline" id="tgo">손님으로 출진</button></div>`)
           }
         </div>
       </div>
       <div class="tdock">
         <div class="tdockrow">
-          ${dock('trec', 'ranking', '랭킹')}${dock('tcodex', 'codex', '장수 도감')}${dock('thelp', 'howto', '게임 방법')}${dock('tset', 'settings', '설정')}${dock('tcred', 'credits', '크레딧')}${dock('tpatch', 'patch', '패치 내역', hasNewNotes() ? '<i class="tnew">NEW</i>' : '')}
+          ${dock('trec', 'ranking', t('랭킹'))}${dock('tcodex', 'codex', t('장수 도감'))}${dock('thelp', 'howto', t('게임 방법'))}${dock('tset', 'settings', t('설정'))}${dock('tcred', 'credits', t('크레딧'))}${dock('tpatch', 'patch', t('패치 내역'), hasNewNotes() ? '<i class="tnew">NEW</i>' : '')}
         </div>
-        ${ONESTORE ? '' : '<button class="tlink" id="tmap4">4인 협동 맵 미리보기</button>'}
+        ${ONESTORE ? '' : t('<button class="tlink" id="tmap4">4인 협동 맵 미리보기</button>')}
       </div>`;
     const enter = () => {
       root.remove();
@@ -262,7 +264,7 @@ export function mountTitle(server: string, onEnter: () => void) {
         e.preventDefault();
         const m = document.createElement('div');
         m.className = 'modal creditsmodal recmodal';
-        m.innerHTML = `<div class="win hanji"><div class="winhead wood"><b>개인정보 처리방침</b><button class="icon">✕</button></div><div class="winbody"><iframe src="privacy.html" title="개인정보 처리방침" style="width:100%;height:60vh;border:0;background:#faf6ee"></iframe></div></div>`;
+        m.innerHTML = t(`<div class="win hanji"><div class="winhead wood"><b>개인정보 처리방침</b><button class="icon">✕</button></div><div class="winbody"><iframe src="privacy.html" title="개인정보 처리방침" style="width:100%;height:60vh;border:0;background:#faf6ee"></iframe></div></div>`);
         m.querySelector<HTMLButtonElement>('.icon')!.onclick = () => m.remove();
         m.onclick = (ev) => ev.target === m && m.remove();
         document.body.append(m);

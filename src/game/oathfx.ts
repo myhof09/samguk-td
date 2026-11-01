@@ -11,6 +11,7 @@ import { queueCard } from './cardqueue';
 import type { Client } from './client';
 import { TEAM_NAME } from './teams';
 import { screenPulse } from './screenfx';
+import { tt } from '../i18n';
 
 const SHOW_MS = 3000;
 const PETALS = 28;
@@ -28,14 +29,14 @@ export function mountOathFx(client: Client, stage: HTMLElement) {
       const mine = !client.spectating && e.team === client.team;
       if (!mine && client.mode === 'vs' && !client.spectating) continue; // 2인 경쟁: nothing about the opponent's field
       if (mine && e.first) queueCard(SHOW_MS, big);
-      else toast(mine ? `도원결의! 유비·관우·장비 공격력 +${pct}%` : `${nameOf(e.team)} 도원결의!`);
+      else toast(mine ? tt`도원결의! 유비·관우·장비 공격력 +${pct}%` : tt`${nameOf(e.team)} 도원결의!`);
     }
   });
 
   function big() {
     const box = document.createElement('div');
     box.className = 'oath-big';
-    box.innerHTML = `<div class="oath-card"><img src="${ART}" alt="">
+    box.innerHTML = tt`<div class="oath-card"><img src="${ART}" alt="">
       <div class="oath-title">도원결의<span>(桃園結義)</span></div><div class="oath-sub">유비·관우·장비 공격력 +${pct}%</div></div>`;
     for (let i = 0; i < PETALS; i++) {
       const p = document.createElement('i');

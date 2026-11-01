@@ -3,6 +3,7 @@
 
 import { isEasyPref } from '../game/difficulty';
 import { MATCH, elo, type MatchKind, type MatchServerMsg } from './match';
+import { td } from '../i18n';
 
 const RATING_KEY = 'samguk-rating';
 
@@ -60,7 +61,7 @@ export class MatchClient {
       if (msg.t === 'wait') ev.onWait?.(msg.n);
       else if (msg.t === 'offer') ev.onOffer?.(msg.opp);
       else if (msg.t === 'requeue') ev.onRequeue?.();
-      else if (msg.t === 'err') ev.onError?.(msg.msg);
+      else if (msg.t === 'err') ev.onError?.(td(msg.msg));
       else if (msg.t === 'matched') {
         this.done = true;
         ev.onMatched?.(msg.room, msg.seat, msg.opp, msg.mates);

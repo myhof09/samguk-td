@@ -60,6 +60,16 @@
   (`BALANCE.rounds.recordClearRound`, `isClear`; the round-60 추악 rule in the sim is unchanged). Clears already in season-3
   profiles were counted at round 60 (a handful of games since the reset).
 
+## Global edition (i18n), 2026-11-01 - committed, NOT deployed
+- Third build target `EDITION=global` (web + language menu en / 한국어 / 简体中文 / 日本語; `npm run dev:global` on :5197,
+  `npm run build:global` -> `dist-global`). `scripts/deploy-all.mjs` still knows only web and onestore; a global Pages project /
+  room Worker is not set up. Web and onestore bundles are unchanged (DOM compared with the pre-i18n build: identical).
+- How it works, how to add text: [docs/i18n.md](docs/i18n.md). Catalogs: `src/i18n/lang/*.json` (1432 keys each),
+  patch notes English: `src/data/patchnotes.en.json` (add it with every deploy day), fonts `art/fonts/subset_global.py`.
+- Open: the soldier cell letters (`SOLDIER_SHORT`, only seen when a sprite is missing) and `UnitDef.short` stay Korean;
+  Phaser canvas text uses the system font (not the CJK subsets); the records window / lobby with a live room server were
+  checked only for keys, not by eye in zh / ja.
+
 ## Open / next
 - 산해경 has no own music and no fog / brothers effect art (code-drawn fog only).
 - Awakening chances of the new generals were matched from a 20-game sample (rare generals stood on the field only 25-116

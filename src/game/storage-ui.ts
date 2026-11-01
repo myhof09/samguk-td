@@ -6,6 +6,7 @@ import { BALANCE } from '../../config/balance';
 import { storageTakeable, type SimState } from '../sim';
 import type { Client } from './client';
 import { TEAM_NAME, teamCls } from './teams';
+import { t, tt } from '../i18n';
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
@@ -14,14 +15,14 @@ function nameOf(client: Client, team: number): string {
   const p = client.net?.players.find((x) => x.seat === team + 1);
   if (p) return p.nick;
   if (client.net) return '';
-  return team === client.team ? '나' : '봇';
+  return team === client.team ? t('나') : t('봇');
 }
 
 /** "12R 홍군 동휘 넣음 +10" / "13R 청군 철수 가져감 −5". */
 export function storageLine(client: Client, e: { r: number; t: number; n: number }): string {
   const who = nameOf(client, e.t);
-  return `<span class="slr">${e.r ? `${e.r}R` : "준비"}</span> <b class="${teamCls(e.t)}">${TEAM_NAME[e.t]}</b>${who ? ` ${esc(who)}` : ''} ${
-    e.n > 0 ? `넣음 <b class="sin">+${e.n}</b>` : `가져감 <b class="sout">−${-e.n}</b>`
+  return `<span class="slr">${e.r ? `${e.r}R` : t("준비")}</span> <b class="${teamCls(e.t)}">${TEAM_NAME[e.t]}</b>${who ? ` ${esc(who)}` : ''} ${
+    e.n > 0 ? tt`넣음 <b class="sin">+${e.n}</b>` : tt`가져감 <b class="sout">−${-e.n}</b>`
   }`;
 }
 
@@ -53,15 +54,15 @@ export function mountStorage(client: Client, hud: HTMLElement) {
     const taken = st.round === s.round ? st.taken[client.team] : 0;
     const mine = s.teams[client.team]?.coins ?? 0;
     const lines = st.log.slice(-6).reverse();
-    const html = `<div class="sthead"><b>공동 창고</b> <span class="sttotal">${total}원</span></div>
+    const html = tt`<div class="sthead"><b>공동 창고</b> <span class="sttotal">${total}원</span></div>
       ${
         watching
           ? ''
-          : `<div class="strow"><i>가져갈 수 있음</i> <b>${takeable}원</b> <small>이번 라운드 ${taken}/${BALANCE.coop4.takePerRound}</small></div>
+          : tt`<div class="strow"><i>가져갈 수 있음</i> <b>${takeable}원</b> <small>이번 라운드 ${taken}/${BALANCE.coop4.takePerRound}</small></div>
       <div class="stbtns"><span>넣기</span>${[1, 5, 10].map((n) => `<button data-put="${n}" ${mine < n ? 'disabled' : ''}>+${n}</button>`).join('')}<button data-put="all" ${mine < 1 ? 'disabled' : ''}>전부</button></div>
       <div class="stbtns"><span>가져가기</span>${[1, 5, 10].map((n) => `<button data-take="${n}" ${takeable < 1 ? 'disabled' : ''}>+${n}</button>`).join('')}</div>`
       }
-      <div class="stlog">${lines.length ? lines.map((e) => `<div>${storageLine(client, e)}</div>`).join('') : '<div class="dim">아직 기록이 없어요</div>'}</div>
+      <div class="stlog">${lines.length ? lines.map((e) => `<div>${storageLine(client, e)}</div>`).join('') : t('<div class="dim">아직 기록이 없어요</div>')}</div>
       <button class="stall" data-log="1">전체 기록</button>`;
     if (html === key) return;
     key = html;
@@ -77,10 +78,10 @@ function showLog(client: Client, s: SimState) {
   if (!st) return;
   const m = document.createElement('div');
   m.className = 'modal creditsmodal storelogmodal';
-  m.innerHTML = `<div class="win hanji"><div class="winhead wood"><b>공동 창고 기록</b><button class="wx">✕</button></div>
+  m.innerHTML = tt`<div class="win hanji"><div class="winhead wood"><b>공동 창고 기록</b><button class="wx">✕</button></div>
     <div class="winbody">
-      <p>${s.teams.map((_, t) => `<b class="${teamCls(t)}">${TEAM_NAME[t]}</b> 넣음 ${st.put[t]} · 가져감 ${st.took[t]}`).join('<br>')}</p>
-      <div class="stfull">${st.log.length ? [...st.log].reverse().map((e) => `<div>${storageLine(client, e)}</div>`).join('') : '<p class="dim">아직 기록이 없어요</p>'}</div>
+      <p>${s.teams.map((_, t) => tt`<b class="${teamCls(t)}">${TEAM_NAME[t]}</b> 넣음 ${st.put[t]} · 가져감 ${st.took[t]}`).join('<br>')}</p>
+      <div class="stfull">${st.log.length ? [...st.log].reverse().map((e) => `<div>${storageLine(client, e)}</div>`).join('') : t('<p class="dim">아직 기록이 없어요</p>')}</div>
     </div></div>`;
   const close = () => m.remove();
   m.addEventListener('click', (e) => {

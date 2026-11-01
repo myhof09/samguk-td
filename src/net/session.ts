@@ -8,6 +8,7 @@ import type { SimState } from '../sim';
 import { RoomLink } from './link';
 import { NET, type ServerMsg, type TurnCmd, roomMode } from './protocol';
 import { ticker } from './ticker';
+import { t, td, tt } from '../i18n';
 
 export interface SessionHooks {
   onLobby?: () => void;
@@ -96,12 +97,12 @@ export class Session {
         this.hooks.onConnection?.(true);
         return;
       case 'notice':
-        c.notice = { text: m.text, until: Date.now() + 120_000 };
+        c.notice = { text: td(m.text), until: Date.now() + 120_000 };
         this.log(m.text, 'warn');
         return;
       case 'err':
         this.gaveUp = true;
-        this.hooks.onError?.(m.code, m.msg);
+        this.hooks.onError?.(m.code, td(m.msg));
         return;
       case 'lobby': {
         const me = this.link.me;
@@ -110,7 +111,7 @@ export class Session {
         // view would wait for turns forever
         if (c.netStarted && !m.started && !this.held && !this.endPending) {
           c.netStarted = false;
-          this.log('서버가 다시 시작되어 게임이 끝났습니다', 'warn');
+          this.log(t('서버가 다시 시작되어 게임이 끝났습니다'), 'warn');
           this.hooks.onEnded?.(false, c.sim.round, 'restart');
           return;
         }
@@ -121,7 +122,7 @@ export class Session {
         this.endPending = null; // a new game: the old one's end is moot
         c.netStart(m.seed, roomMode(m.mode), !!m.easy);
         this.hooks.onStart?.();
-        this.log(this.link.seated ? '게임 시작!' : '게임 시작 — 관전 중', 'round');
+        this.log(this.link.seated ? t('게임 시작!') : t('게임 시작 — 관전 중'), 'round');
         return;
       case 'resume': {
         // late join (spectator) or reconnect: from the room's latest confirmed snapshot (+ the commands after it),
@@ -132,7 +133,7 @@ export class Session {
           this.held = null;
           for (const t of held) this.turn(t);
           this.hooks.onStart?.();
-          this.log(this.link.seated ? '재접속: 게임을 따라잡는 중' : '관전 입장: 게임을 따라잡는 중', 'good');
+          this.log(this.link.seated ? t('재접속: 게임을 따라잡는 중') : t('관전 입장: 게임을 따라잡는 중'), 'good');
         };
         if (!m.snap) return done(null);
         this.held = [];
@@ -170,17 +171,17 @@ export class Session {
       }
       case 'load':
         c.netLoad(JSON.parse(m.state) as SimState, c.seed, m.cmds);
-        this.log(`동기화 복구 (틱 ${m.tick})`, 'warn');
+        this.log(tt`동기화 복구 (틱 ${m.tick})`, 'warn');
         return;
       case 'desync':
         c.desyncs++;
-        this.log(`상태 불일치 감지 (틱 ${m.tick}) — 방장 상태로 맞춥니다`, 'warn');
+        this.log(tt`상태 불일치 감지 (틱 ${m.tick}) — 방장 상태로 맞춥니다`, 'warn');
         return;
       case 'reject':
-        this.log(m.reason, 'warn');
+        this.log(td(m.reason), 'warn');
         return;
       case 'status':
-        if (m.paused) this.log(`${m.pausedBy} 님이 일시정지 (최대 ${Math.round(m.pauseLeftMs / 1000)}초)`, 'warn');
+        if (m.paused) this.log(tt`${m.pausedBy} 님이 일시정지 (최대 ${Math.round(m.pauseLeftMs / 1000)}초)`, 'warn');
         return;
       case 'ended':
         // run every sealed tick first (a late joiner's whole replay, a player's last few ticks), then the result:
@@ -189,7 +190,7 @@ export class Session {
         this.checkEnd();
         return;
       case 'afk':
-        this.log('자리 비움 경고: 15초 안에 행동하지 않으면 자리가 비워져요', 'warn');
+        this.log(t('자리 비움 경고: 15초 안에 행동하지 않으면 자리가 비워져요'), 'warn');
         return;
     }
   }
@@ -215,12 +216,12 @@ export class Session {
     const c = this.client;
     c.netStarted = false;
     const why: Record<string, string> = {
-      abandoned: '플레이어가 모두 나가 게임이 끝났습니다',
-      surrender: `항복 (라운드 ${m.round})`,
-      timeout: '게임 시간이 80분을 넘어 종료되었습니다',
-      stuck: '서버 진행이 멈춰 게임을 종료했습니다',
+      abandoned: t('플레이어가 모두 나가 게임이 끝났습니다'),
+      surrender: tt`항복 (라운드 ${m.round})`,
+      timeout: t('게임 시간이 80분을 넘어 종료되었습니다'),
+      stuck: t('서버 진행이 멈춰 게임을 종료했습니다'),
     };
-    this.log(m.reason ? why[m.reason] : m.conquered ? '완전 정복!' : m.won ? `클리어! (라운드 ${m.round})` : `패배 (라운드 ${m.round})`, m.won ? 'good' : 'bad');
+    this.log(m.reason ? why[m.reason] : m.conquered ? t('완전 정복!') : m.won ? tt`클리어! (라운드 ${m.round})` : tt`패배 (라운드 ${m.round})`, m.won ? 'good' : 'bad');
     this.hooks.onEnded?.(m.won, m.round, m.reason ?? '');
   }
 
@@ -229,7 +230,7 @@ export class Session {
     const now = Date.now();
     if (now - this.lastResync < 10_000 || !this.link.open) return;
     this.lastResync = now;
-    this.log(`동기화를 다시 받는 중 (${why})`, 'warn');
+    this.log(tt`동기화를 다시 받는 중 (${why})`, 'warn');
     this.link.send({ t: 'resume_full' });
   }
 
@@ -237,11 +238,11 @@ export class Session {
     this.hooks.onConnection?.(false);
     if (this.gaveUp || this.link.closed) return;
     if (this.retries >= 10) {
-      this.hooks.onError?.('lost', '서버 연결이 끊겼습니다');
+      this.hooks.onError?.('lost', t('서버 연결이 끊겼습니다'));
       return;
     }
     const wait = Math.min(8000, 500 * 2 ** this.retries++);
-    this.log(`연결 끊김 (${reason}) — ${(wait / 1000).toFixed(1)}초 후 재접속`, 'warn');
+    this.log(tt`연결 끊김 (${reason}) — ${(wait / 1000).toFixed(1)}초 후 재접속`, 'warn');
     setTimeout(() => {
       if (!this.gaveUp) this.link.connect();
     }, wait);

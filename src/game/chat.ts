@@ -4,6 +4,7 @@
 import { NET, SEAT_NAMES, type ChatLine } from '../net/protocol';
 import type { Client } from './client';
 import { prefs, savePrefs } from './prefs';
+import { t, td, tt } from '../i18n';
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
@@ -18,7 +19,7 @@ export class ChatPanel {
   constructor(private client: Client) {
     this.el = document.createElement('div');
     this.el.className = 'chat';
-    this.el.innerHTML = `
+    this.el.innerHTML = tt`
       <div class="chatlist"></div>
       <div class="chatrow">
         <button class="chatteam" title="팀 채팅 / 전체 채팅">전체</button>
@@ -66,7 +67,7 @@ export class ChatPanel {
     this.el.style.display = net ? '' : 'none';
     const seat = net?.me?.seat ?? 0;
     const team = seat ? (seat === 1 ? 'A' : 'B') : '';
-    this.teamBtn.textContent = this.teamOnly && team ? `${team}팀` : '전체';
+    this.teamBtn.textContent = this.teamOnly && team ? tt`${team}팀` : t('전체');
     this.teamBtn.classList.toggle('on', this.teamOnly && !!team);
     this.teamBtn.disabled = !team;
     // players may hide the spectators' chat; spectators always see it (it is their channel)
@@ -74,13 +75,13 @@ export class ChatPanel {
     this.specBtn.style.display = seated ? '' : 'none';
     this.specBtn.classList.toggle('on', prefs.specChat);
     this.input.maxLength = seated ? NET.chatMax : NET.specChatMax;
-    this.input.placeholder = seated ? '채팅 (Enter)' : `관전자 채팅 (Enter, ${NET.specChatEveryMs / 1000}초에 1번)`;
+    this.input.placeholder = seated ? t('채팅 (Enter)') : tt`관전자 채팅 (Enter, ${NET.specChatEveryMs / 1000}초에 1번)`;
     const atBottom = this.list.scrollTop + this.list.clientHeight >= this.list.scrollHeight - 4;
     this.list.innerHTML = this.client.chat
       .filter((l: ChatLine) => !l.spec || !seated || prefs.specChat)
       .map((l: ChatLine) => {
-        const tag = l.spec ? '<b class="spec">[관전]</b> ' : l.team < 0 ? '' : `<b class="team${l.team === 0 ? 'A' : 'B'}">[${l.team === 0 ? 'A' : 'B'}팀]</b> `;
-        const who = `${esc(l.nick)}${l.seat ? `(${SEAT_NAMES[l.seat]})` : ''}`;
+        const tag = l.spec ? t('<b class="spec">[관전]</b> ') : l.team < 0 ? '' : tt`<b class="team${l.team === 0 ? 'A' : 'B'}">[${l.team === 0 ? 'A' : 'B'}팀]</b> `;
+        const who = `${esc(l.nick)}${l.seat ? `(${td(SEAT_NAMES[l.seat])})` : ''}`;
         return `<div>${tag}<span class="dim">${who}:</span> ${esc(l.text)}</div>`;
       })
       .join('');

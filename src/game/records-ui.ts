@@ -22,8 +22,9 @@ const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`
 
 export { fmtDmg } from './fmt';
 import { fmtDmg } from './fmt';
+import { t, td, tt } from '../i18n';
 
-const genName = (k: string) => (k ? (getDef(k)?.name ?? k.replace(/^g:/, '')) : '-');
+const genName = (k: string) => (k ? (td(getDef(k)?.name) ?? k.replace(/^g:/, '')) : '-');
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '-');
 
 /** The browser's secret id (localStorage; blocked storage = a new id per visit, records still work for it). */
@@ -93,10 +94,10 @@ function load<T>(server: string, path: string): Promise<T> {
 
 type Mode = 1 | 2 | 4 | 'vs';
 const MODES: [Mode, string][] = [
-  [1, '1인'],
-  [2, '2인 협동'],
-  [4, '4인'],
-  ['vs', '경쟁'],
+  [1, t('1인')],
+  [2, t('2인 협동')],
+  [4, t('4인')],
+  ['vs', t('경쟁')],
 ];
 interface View {
   past: boolean; // 지난 시즌
@@ -123,7 +124,7 @@ function saveMode(m: Mode) {
 }
 
 function seasonName(no: number): string {
-  return no > 0 ? `시즌 ${no}` : '시즌 전';
+  return no > 0 ? tt`시즌 ${no}` : t('시즌 전');
 }
 
 /** Open the 기록 window. */
@@ -132,8 +133,8 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
   const v: View = { past: false, tab: 'rank', mode: savedMode(), easy: false, pub: me, ...start };
   const m = document.createElement('div');
   m.className = 'modal creditsmodal recmodal recwin';
-  m.innerHTML = `<div class="win hanji"><div class="winhead wood"><b>기록</b><button class="icon" aria-label="닫기">✕</button></div>
-    <div class="winbody"><div class="rechead"></div><div class="recbody"><p class="dim">불러오는 중…</p></div></div></div>`;
+  m.innerHTML = t(`<div class="win hanji"><div class="winhead wood"><b>기록</b><button class="icon" aria-label="닫기">✕</button></div>
+    <div class="winbody"><div class="rechead"></div><div class="recbody"><p class="dim">불러오는 중…</p></div></div></div>`);
   m.querySelector<HTMLButtonElement>('.winhead button')!.onclick = () => m.remove();
   m.onclick = (e) => {
     if (e.target === m) m.remove();
@@ -149,13 +150,13 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
   const drawHead = () => {
     const sz = seasons;
     const seasonRow = sz && sz.prev >= 0
-      ? chips('season', [['cur', `현재 시즌 · ${seasonName(sz.cur)}`], ['past', `지난 시즌 · ${seasonName(sz.prev)}`]], v.past ? 'past' : 'cur', 'recchips recseason')
-      : `<div class="recseason dim small">${sz ? `현재 시즌 · ${seasonName(sz.cur)}` : ''}</div>`;
+      ? chips('season', [['cur', tt`현재 시즌 · ${seasonName(sz.cur)}`], ['past', tt`지난 시즌 · ${seasonName(sz.prev)}`]], v.past ? 'past' : 'cur', 'recchips recseason')
+      : `<div class="recseason dim small">${sz ? tt`현재 시즌 · ${seasonName(sz.cur)}` : ''}</div>`;
     const mine = v.pub === me;
     head.innerHTML = `${seasonRow}
-      <div class="recrow">${chips('tab', [['rank', '랭킹'], ['me', mine ? '내 기록' : '기록']], v.tab, 'recchips rectabs')}
+      <div class="recrow">${chips('tab', [['rank', t('랭킹')], ['me', mine ? t('내 기록') : t('기록')]], v.tab, 'recchips rectabs')}
         ${chips('mode', MODES.map(([k, t]) => [String(k), t]), String(v.mode), 'recchips recmodes')}
-        ${v.tab === 'me' ? chips('diff', [['hard', '어려움'], ['easy', '쉬움']], v.easy ? 'easy' : 'hard', 'recchips recdiff') : ''}</div>`;
+        ${v.tab === 'me' ? chips('diff', [['hard', t('어려움')], ['easy', t('쉬움')]], v.easy ? 'easy' : 'hard', 'recchips recdiff') : ''}</div>`;
     head.querySelectorAll<HTMLButtonElement>('[data-season]').forEach((b) => (b.onclick = () => go({ past: b.dataset.season === 'past' })));
     head.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => (b.onclick = () => go({ tab: b.dataset.tab as View['tab'], pub: me })));
     head.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(
@@ -173,7 +174,7 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
     Object.assign(v, patch);
     const my = ++seq;
     drawHead();
-    body.innerHTML = '<p class="dim">불러오는 중…</p>';
+    body.innerHTML = t('<p class="dim">불러오는 중…</p>');
     try {
       const season = v.past && seasons ? `season=${seasons.prev}&` : '';
       if (v.tab === 'rank') {
@@ -202,7 +203,7 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
           if (!n) return;
           const pr = await load<(Profile & Tagged) | null>(server, `/find?${season}n=${encodeURIComponent(n)}`).catch(() => null);
           if (pr?.pub) void go({ tab: 'me', pub: pr.pub });
-          else find.setCustomValidity('그 이름의 기록이 없어요'), find.reportValidity(), find.setCustomValidity('');
+          else find.setCustomValidity(t('그 이름의 기록이 없어요')), find.reportValidity(), find.setCustomValidity('');
         };
         find.onkeydown = (e) => {
           if (e.key === 'Enter' && !e.isComposing) void run();
@@ -210,7 +211,7 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
         body.querySelector<HTMLButtonElement>('#recfindgo')!.onclick = () => void run();
       }
     } catch {
-      if (my === seq) body.innerHTML = '<p class="bad">불러오지 못했어요</p>';
+      if (my === seq) body.innerHTML = t('<p class="bad">불러오지 못했어요</p>');
     }
   };
   await go();
@@ -218,23 +219,23 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
 
 /** 내 기록 (or a player's): the mode's record on the chosen 난이도. */
 function myRecordHtml(pr: Profile | null, v: View, mine: boolean): string {
-  const none = (what: string) => `<p class="dim">${what}</p><p class="dim small">시작부터 앉아서 플레이한 게임이 모두 기록돼요 (중간 참여한 판은 제외)</p>`;
-  if (!pr) return none(mine ? '이 시즌 기록이 아직 없어요' : '이 시즌 기록이 없어요');
-  const who = `<div class="ptop"><b class="pnick">${esc(pr.nick)}</b>${mine ? ' <span class="dim small">(나)</span>' : ''}</div>`;
+  const none = (what: string) => tt`<p class="dim">${what}</p><p class="dim small">시작부터 앉아서 플레이한 게임이 모두 기록돼요 (중간 참여한 판은 제외)</p>`;
+  if (!pr) return none(mine ? t('이 시즌 기록이 아직 없어요') : t('이 시즌 기록이 없어요'));
+  const who = `<div class="ptop"><b class="pnick">${esc(pr.nick)}</b>${mine ? t(' <span class="dim small">(나)</span>') : ''}</div>`;
   if (v.mode === 'vs') {
     const r = v.easy ? pr.vsEasy : pr.vs;
-    return who + (r ? vsHtml(r) : none(`경쟁 ${v.easy ? '쉬움' : '어려움'} 기록이 아직 없어요`));
+    return who + (r ? vsHtml(r) : none(tt`경쟁 ${v.easy ? t('쉬움') : t('어려움')} 기록이 아직 없어요`));
   }
   const part = v.mode === 4 ? pr.four : v.mode === 1 ? pr.one : pr;
   const rec = v.easy ? part?.easy : part;
-  if (!rec?.games) return who + none(`${MODES.find(([k]) => k === v.mode)![1]} ${v.easy ? '쉬움' : '어려움'} 기록이 아직 없어요`);
+  if (!rec?.games) return who + none(tt`${MODES.find(([k]) => k === v.mode)![1]} ${v.easy ? t('쉬움') : t('어려움')} 기록이 아직 없어요`);
   return profileHtml(rec, mine, v.mode === 2 && !v.easy ? matchHtml(pr) : '', pr.nick, v.easy);
 }
 
 /** 2인 경쟁: wins, losses, draws and the win rate. */
 function vsHtml(v: [number, number, number]): string {
   const n = v[0] + v[1] + v[2];
-  return `<div class="pvs"><i>2인 경쟁</i><b class="good">${v[0]}승</b> <b class="bad">${v[1]}패</b> <b>${v[2]}무</b><span>승률 <b>${pct(v[0], n)}</b> · ${n}판</span></div>`;
+  return tt`<div class="pvs"><i>2인 경쟁</i><b class="good">${v[0]}승</b> <b class="bad">${v[1]}패</b> <b>${v[2]}무</b><span>승률 <b>${pct(v[0], n)}</b> · ${n}판</span></div>`;
 }
 
 /** Rounds reached in the last games (oldest left), red = defeat, gold = clear. */
@@ -244,11 +245,11 @@ function roundsGraph(last: Profile['last']): string {
   const bars = games
     .map((g, i) => {
       const h = Math.max(2, Math.round((Math.min(g.round, 100) / 100) * 70));
-      return `<rect x="${i * w + 4}" y="${80 - h}" width="${w - 8}" height="${h}" fill="${g.won ? '#c98a1b' : '#a3170f'}"><title>${g.round}라운드 ${g.won ? '클리어' : '패배'}</title></rect>
+      return tt`<rect x="${i * w + 4}" y="${80 - h}" width="${w - 8}" height="${h}" fill="${g.won ? '#c98a1b' : '#a3170f'}"><title>${g.round}라운드 ${g.won ? t('클리어') : t('패배')}</title></rect>
         <text x="${i * w + w / 2}" y="${76 - h}" text-anchor="middle" font-size="9" fill="#4a2c16">${g.round}</text>`;
     })
     .join('');
-  return `<svg class="rgraph" viewBox="0 0 ${Math.max(1, games.length) * w} 84" width="${Math.max(1, games.length) * w}" height="84" role="img" aria-label="최근 게임 도달 라운드">
+  return tt`<svg class="rgraph" viewBox="0 0 ${Math.max(1, games.length) * w} 84" width="${Math.max(1, games.length) * w}" height="84" role="img" aria-label="최근 게임 도달 라운드">
     <line x1="0" y1="80" x2="${games.length * w}" y2="80" stroke="#8a6a46"/>${bars}</svg>`;
 }
 
@@ -263,11 +264,11 @@ function matchHtml(pr: Profile): string {
   }
   if (!m || !def) {
     const left = matchGamesLeft(pr);
-    return `<div class="pmatch empty"><div class="pmimg"></div><div><i>나와 궁합이 좋은 장수</i><span>${left}판 더 하면 궁합 장수가 나와요</span></div></div>`;
+    return tt`<div class="pmatch empty"><div class="pmimg"></div><div><i>나와 궁합이 좋은 장수</i><span>${left}판 더 하면 궁합 장수가 나와요</span></div></div>`;
   }
   const url = portraitUrl(def);
-  return `<div class="pmatch ptier-${def.tier}"><div class="pmimg">${url ? `<img src="${url}" alt="">` : ''}</div>
-    <div><i>나와 궁합이 좋은 장수</i><b>${esc(def.name)}</b> <small class="pmtier">${TIER_KO[def.tier] ?? ''}</small><span>함께한 판 평균 ${fmtDmg(m.avg)} · ${m.games}판</span></div></div>`;
+  return tt`<div class="pmatch ptier-${def.tier}"><div class="pmimg">${url ? `<img src="${url}" alt="">` : ''}</div>
+    <div><i>나와 궁합이 좋은 장수</i><b>${esc(td(def.name))}</b> <small class="pmtier">${TIER_KO[def.tier] ?? ''}</small><span>함께한 판 평균 ${fmtDmg(m.avg)} · ${m.games}판</span></div></div>`;
 }
 
 /** A mode's record: the key numbers, the recent games first, then the details. */
@@ -284,9 +285,9 @@ function profileHtml(pr: Profile, mine: boolean, match: string, nick: string, ea
   const mate = bestMate(pr);
   const mins = Math.round(pr.playMs / 60000);
   const most = pr.side.reduce((b, v, t) => ((v ?? 0) > (pr.side[b] ?? 0) ? t : b), 0);
-  const side = pr.side.length > 2 || (pr.side[2] ?? 0) > 0 ? `${TEAM_NAME[most]} ${pr.side[most]}판` : most === 0 ? `홍군 (A팀) ${pr.side[0]}판` : `청군 (B팀) ${pr.side[1]}판`;
-  return `
-    <div class="ptop"><b class="pnick">${esc(nick)}</b>${mine ? ' <span class="dim small">(나)</span>' : ''}${easy ? ' <span class="easytag">쉬움 · 랭킹 제외</span>' : ''}</div>
+  const side = pr.side.length > 2 || (pr.side[2] ?? 0) > 0 ? tt`${TEAM_NAME[most]} ${pr.side[most]}판` : most === 0 ? tt`홍군 (A팀) ${pr.side[0]}판` : tt`청군 (B팀) ${pr.side[1]}판`;
+  return tt`
+    <div class="ptop"><b class="pnick">${esc(nick)}</b>${mine ? t(' <span class="dim small">(나)</span>') : ''}${easy ? t(' <span class="easytag">쉬움 · 랭킹 제외</span>') : ''}</div>
     ${match}
     <div class="pstats">
       <div><i>게임</i><b>${pr.games}</b></div>
@@ -297,34 +298,34 @@ function profileHtml(pr: Profile, mine: boolean, match: string, nick: string, ea
       <div><i>최고 팀 피해량</i><b>${fmtDmg(pr.bestDmg)}</b></div>
     </div>
     <h2>최근 ${pr.last.length}게임</h2>
-    ${pr.last.length ? roundsGraph(pr.last) : '<p class="dim">아직 기록이 없어요</p>'}
+    ${pr.last.length ? roundsGraph(pr.last) : t('<p class="dim">아직 기록이 없어요</p>')}
     <ul class="plast">${pr.last
-      .map((g) => `<li><span class="${g.won ? 'good' : 'bad'}">${g.won ? '클리어' : '패배'}</span> ${g.round}R · ${TEAM_NAME[g.team]} · 팀 피해량 ${fmtDmg(g.dmg)} · ${esc(genName(g.top))} · <span class="dim">${new Date(g.at).toLocaleDateString('ko-KR')}</span></li>`)
+      .map((g) => tt`<li><span class="${g.won ? 'good' : 'bad'}">${g.won ? t('클리어') : t('패배')}</span> ${g.round}R · ${TEAM_NAME[g.team]} · 팀 피해량 ${fmtDmg(g.dmg)} · ${esc(genName(g.top))} · <span class="dim">${new Date(g.at).toLocaleDateString('ko-KR')}</span></li>`)
       .join('')}</ul>
     <details class="pmore"><summary>자세히</summary>
     <div class="pstats">
       <div><i>몽고 격퇴</i><b>${pr.mongols ?? 0}</b><small>70라운드 징기스칸</small></div>
       <div><i>완전 정복</i><b>${pr.conquests ?? 0}</b><small>100라운드 치우천왕</small></div>
-      <div><i>총 플레이 시간</i><b>${mins >= 60 ? `${Math.floor(mins / 60)}시간 ${mins % 60}분` : `${mins}분`}</b></div>
+      <div><i>총 플레이 시간</i><b>${mins >= 60 ? tt`${Math.floor(mins / 60)}시간 ${mins % 60}분` : tt`${mins}분`}</b></div>
       <div><i>팀 처치 (앉아 있던 동안)</i><b>${pr.kills.toLocaleString()}</b></div>
       <div><i>뽑기</i><b>${pr.draws.toLocaleString()}</b></div>
       <div><i>첫 고대 장수 (평균)</i><b>${pr.ancN ? `${(pr.ancSum / pr.ancN).toFixed(1)}R` : '-'}</b></div>
       <div><i>주 진영</i><b>${pr.games ? side : '-'}</b></div>
-      <div><i>마의 라운드</i><b>${nem ? `${nem}R${BOSS_NAME[nem] ? ` (${BOSS_NAME[nem]})` : ''}` : '-'}</b></div>
+      <div><i>마의 라운드</i><b>${nem ? `${nem}R${BOSS_NAME[nem] ? ` (${td(BOSS_NAME[nem])})` : ''}` : '-'}</b></div>
     </div>
     <h2>병종 비중 (팀 피해량)</h2>
     <div class="pcats">${cats.map(([c, v]) => `<span class="cat cat-${c}" style="flex:${v}">${CATEGORY_KO[c]} ${pct(v, catTotal)}</span>`).join('') || '<span class="dim">-</span>'}</div>
     <h2>자주 쓴 장수 (팀 상위 3명)</h2>
-    <p>${gens.map(([k, [g, c]]) => `<b>${esc(genName(k))}</b> ${g}판 · 클리어율 ${pct(c, g)}`).join('<br>') || '-'}</p>
+    <p>${gens.map(([k, [g, c]]) => tt`<b>${esc(genName(k))}</b> ${g}판 · 클리어율 ${pct(c, g)}`).join('<br>') || '-'}</p>
     <h2>보스별 돌파율</h2>
     <p class="pboss">${BOSS_ROUNDS.map((r) => {
       const [n, ok] = pr.boss[r] ?? [0, 0];
-      return `<span>${r}R ${BOSS_NAME[r]} <b>${n ? pct(ok, n) : '-'}</b>${n ? ` <small>(${ok}/${n})</small>` : ''}</span>`;
+      return `<span>${r}R ${td(BOSS_NAME[r])} <b>${n ? pct(ok, n) : '-'}</b>${n ? ` <small>(${ok}/${n})</small>` : ''}</span>`;
     }).join('')}</p>
     <h2>가장 많이 함께한 상대</h2>
-    <p>${mate ? `<a href="#" data-pub="${mate.pub}">${esc(mate.nick)}</a> · 함께 ${mate.games}판 · 클리어율 ${pct(mate.clears, mate.games)}` : '-'}</p>
+    <p>${mate ? tt`<a href="#" data-pub="${mate.pub}">${esc(mate.nick)}</a> · 함께 ${mate.games}판 · 클리어율 ${pct(mate.clears, mate.games)}` : '-'}</p>
     </details>
-    <p class="dim small">${validAccount() ? '기록은 계정에 연결됩니다' : '기록은 이 기기에 연결됩니다 (회원가입하면 계정으로 옮겨져요)'} · 시작부터 앉아 있던 게임은 모두 기록돼요</p>`;
+    <p class="dim small">${validAccount() ? t('기록은 계정에 연결됩니다') : t('기록은 이 기기에 연결됩니다 (회원가입하면 계정으로 옮겨져요)')} · 시작부터 앉아 있던 게임은 모두 기록돼요</p>`;
 }
 
 /** Tap a ranking row (not its name) for its details: the hover text on a phone. */
@@ -360,32 +361,32 @@ function hofCol(c: HofCol, myPub: string): string {
       <small class="hsub">${c.sub(r)}</small><b class="hv">${c.value(r.v)}</b></div>`;
   const body = c.rows.length ? c.rows.map((r, i) => row(i + 1, r.nick, r.pub, r)).join('') : `<p class="hempty">${c.empty}</p>`;
   const me = c.me;
-  const mine = !me ? `<div class="hme dim">내 기록이 아직 없어요</div>` : me.rank ? `<div class="hme"><span class="hmelabel">내 순위</span>${row(me.rank, '나', '', me, 'mine')}</div>` : `<div class="hme dim">${c.unranked}</div>`;
+  const mine = !me ? t(`<div class="hme dim">내 기록이 아직 없어요</div>`) : me.rank ? tt`<div class="hme"><span class="hmelabel">내 순위</span>${row(me.rank, t('나'), '', me, 'mine')}</div>` : `<div class="hme dim">${c.unranked}</div>`;
   return `<div class="hcol"><h2>${c.title}</h2><div class="htab">${body}</div>${mine}</div>`;
 }
 
-const findBox = `<div class="recfind"><input id="recfind" maxlength="13" placeholder="이름으로 찾기" aria-label="이름으로 찾기"><button id="recfindgo" class="wbtn">찾기</button></div>`;
-const rule = (past: boolean, extra: string) => `<p class="dim small">어려움 게임만 · 평균 피해량은 ${RECORDS.rankMinGames}게임부터 순위 (최고 라운드 · 클리어는 바로) · 클리어 = ${BALANCE.rounds.recordClearRound}라운드 · ${extra}${past ? ' · 지난 시즌 (읽기 전용)' : ''} · 이름을 누르면 기록</p>`;
+const findBox = t(`<div class="recfind"><input id="recfind" maxlength="13" placeholder="이름으로 찾기" aria-label="이름으로 찾기"><button id="recfindgo" class="wbtn">찾기</button></div>`);
+const rule = (past: boolean, extra: string) => tt`<p class="dim small">어려움 게임만 · 평균 피해량은 ${RECORDS.rankMinGames}게임부터 순위 (최고 라운드 · 클리어는 바로) · 클리어 = ${BALANCE.rounds.recordClearRound}라운드 · ${extra}${past ? t(' · 지난 시즌 (읽기 전용)') : ''} · 이름을 누르면 기록</p>`;
 
 /** 경쟁 rankings: 승수 and 승률 (10+ games), my row under each. */
 function hofVsHtml(h: HofVs & { me?: { wins: MyRank; rate: MyRank } }, me: string, past: boolean): string {
   const cols = [
-    hofCol({ title: '승수', rows: (h.wins ?? []).filter((r) => r.v >= 1), value: (v) => `${v}승`, sub: (r) => `${r.n}판`, tip: (r) => `${r.v}승 · ${r.n}판 · 승률 ${pct(r.v, r.n)}`, empty: '아직 승리한 장수가 없습니다', me: h.me?.wins, unranked: '내 승리: 아직 없어요' }, me),
-    hofCol({ title: '승률', rows: h.rate ?? [], value: (v) => `${(v / 10).toFixed(1)}%`, sub: (r) => `${r.n}판`, tip: (r) => `승률 ${(r.v / 10).toFixed(1)}% · ${r.n}판`, empty: `${VS.rateMin}판 이상 한 장수가 아직 없어요`, me: h.me?.rate, unranked: `내 승률: ${VS.rateMin}판부터 올라가요` }, me),
+    hofCol({ title: t('승수'), rows: (h.wins ?? []).filter((r) => r.v >= 1), value: (v) => tt`${v}승`, sub: (r) => tt`${r.n}판`, tip: (r) => tt`${r.v}승 · ${r.n}판 · 승률 ${pct(r.v, r.n)}`, empty: t('아직 승리한 장수가 없습니다'), me: h.me?.wins, unranked: t('내 승리: 아직 없어요') }, me),
+    hofCol({ title: t('승률'), rows: h.rate ?? [], value: (v) => `${(v / 10).toFixed(1)}%`, sub: (r) => tt`${r.n}판`, tip: (r) => tt`승률 ${(r.v / 10).toFixed(1)}% · ${r.n}판`, empty: tt`${VS.rateMin}판 이상 한 장수가 아직 없어요`, me: h.me?.rate, unranked: tt`내 승률: ${VS.rateMin}판부터 올라가요` }, me),
   ];
-  return `<div class="hofcols vscols">${cols.join('')}</div>${rule(past, '협동 랭킹과 따로')}${findBox}`;
+  return `<div class="hofcols vscols">${cols.join('')}</div>${rule(past, t('협동 랭킹과 따로'))}${findBox}`;
 }
 
 function hofHtml(h: Hof & { me?: MyRanks }, mode: 1 | 2 | 4, me: string, past: boolean): string {
   const reached = (n: number) => (n < 9e15 && n > 0 ? new Date(n).toLocaleDateString('ko-KR') : '');
   const games = h.me?.avg?.n ?? 0;
-  const young = games > 0 && games < RECORDS.rankMinGames ? `평균 피해량 순위는 ${RECORDS.rankMinGames}게임부터예요 (지금 ${games}게임)` : '';
+  const young = games > 0 && games < RECORDS.rankMinGames ? tt`평균 피해량 순위는 ${RECORDS.rankMinGames}게임부터예요 (지금 ${games}게임)` : '';
   const cols = [
-    hofCol({ title: '평균 피해량', rows: h.avg ?? [], value: fmtDmg, sub: (r) => `${r.n}게임`, tip: (r) => `게임당 평균 팀 피해량 ${fmtDmg(r.v)} · ${r.n}게임`, empty: '아직 기록이 없어요', me: h.me?.avg, unranked: young }, me),
-    hofCol({ title: '최고 도달 라운드', rows: h.round ?? [], value: (v) => `${v}R`, sub: (r) => (reached(r.n) ? shortDate(r.n) : ''), tip: (r) => `${r.v}라운드${reached(r.n) ? ` · ${reached(r.n)} 도달` : ''}`, empty: '아직 기록이 없어요', me: h.me?.round, unranked: '' }, me),
-    hofCol({ title: '클리어 횟수', rows: (h.clears ?? []).filter((r) => r.v >= 1), value: (v) => `${v}회`, sub: (r) => `${r.n}게임`, tip: (r) => `클리어율 ${pct(r.v, r.n)} · ${r.v}/${r.n}게임`, empty: '아직 클리어한 장수가 없습니다', me: h.me?.clears, unranked: `내 클리어: 아직 없어요 (${BALANCE.rounds.recordClearRound}라운드를 버티면 클리어)` }, me),
+    hofCol({ title: t('평균 피해량'), rows: h.avg ?? [], value: fmtDmg, sub: (r) => tt`${r.n}게임`, tip: (r) => tt`게임당 평균 팀 피해량 ${fmtDmg(r.v)} · ${r.n}게임`, empty: t('아직 기록이 없어요'), me: h.me?.avg, unranked: young }, me),
+    hofCol({ title: t('최고 도달 라운드'), rows: h.round ?? [], value: (v) => `${v}R`, sub: (r) => (reached(r.n) ? shortDate(r.n) : ''), tip: (r) => tt`${r.v}라운드${reached(r.n) ? tt` · ${reached(r.n)} 도달` : ''}`, empty: t('아직 기록이 없어요'), me: h.me?.round, unranked: '' }, me),
+    hofCol({ title: t('클리어 횟수'), rows: (h.clears ?? []).filter((r) => r.v >= 1), value: (v) => tt`${v}회`, sub: (r) => tt`${r.n}게임`, tip: (r) => tt`클리어율 ${pct(r.v, r.n)} · ${r.v}/${r.n}게임`, empty: t('아직 클리어한 장수가 없습니다'), me: h.me?.clears, unranked: tt`내 클리어: 아직 없어요 (${BALANCE.rounds.recordClearRound}라운드를 버티면 클리어)` }, me),
   ];
-  return `<div class="hofcols">${cols.join('')}</div>${rule(past, mode === 1 ? '1인 플레이만' : '팀 피해량 기준')}${findBox}`;
+  return `<div class="hofcols">${cols.join('')}</div>${rule(past, mode === 1 ? t('1인 플레이만') : t('팀 피해량 기준'))}${findBox}`;
 }
 
 // ---------------------------------------------------------------- the ways in (kept names)

@@ -68,8 +68,10 @@ import { topGenerals } from '../net/records';
 import { audio } from './audio';
 import { onBack, sdkInfo } from '../platform/onestore';
 import { BOSS_NAME } from '../../config/bosses';
+import { langSelect, t, td, tt } from '../i18n';
+import { GLOBAL } from '../edition';
 
-const GROUP_KO = ['일반~정예', '희귀~전설', '고대'];
+const GROUP_KO = [t('일반~정예'), t('희귀~전설'), t('고대')];
 const CARD_LINES = 4; // info card: wave lines + newest events
 const LOG_FADE_MS = 6000;
 const LOG_KEEP_MS = 9000;
@@ -85,7 +87,7 @@ const escName = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0
 /** 을 after a final consonant, else 를 (하후돈을, 허저를). */
 const objectParticle = (word: string) => {
   const c = word.charCodeAt(word.length - 1) - 0xac00;
-  return c >= 0 && c < 11172 && c % 28 ? '을' : '를';
+  return c >= 0 && c < 11172 && c % 28 ? t('을') : t('를');
 };
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
@@ -114,7 +116,7 @@ function strongHtml(enemy: Category): string {
 /** The coming boss (round before it) or the live one: name, category and the categories that counter it. */
 const BOSS_WARN_ROUNDS = 3; // the boss line and the counter highlight start this many rounds before a boss
 /** "3라운드 뒤 보스", "2라운드 뒤 보스", "다음 보스", "보스" (alive). */
-const bossLabel = (inRounds: number) => (inRounds === 0 ? '보스' : inRounds === 1 ? '다음 보스' : `${inRounds}라운드 뒤 보스`);
+const bossLabel = (inRounds: number) => (inRounds === 0 ? t('보스') : inRounds === 1 ? t('다음 보스') : tt`${inRounds}라운드 뒤 보스`);
 
 /** Rewrite a button's content only when it changed: a rewrite between mouse down and up loses the click. */
 function setHtml(e: HTMLElement, html: string) {
@@ -124,19 +126,19 @@ function setHtml(e: HTMLElement, html: string) {
 /** "보스 처치 보상 (두 팀 각각 1명): 정예 60% · 희귀 30% · 전설 10%" (tooltip of the boss preview). */
 export function bossRewardText(round: number): string {
   const w = BALANCE.bossReward[round];
-  if (!w) return '보스 처치 보상: 없음 (마지막 보스)';
-  const names = ['일반', '숙련', '정예 병사', '희귀 장수', '전설 장수', '고대 장수'];
-  return `보스 처치 보상 (두 팀 각각 1명): ${w.map((p, t) => (p ? `${names[t]} ${p}%` : '')).filter(Boolean).join(' · ')}`;
+  if (!w) return t('보스 처치 보상: 없음 (마지막 보스)');
+  const names = [t('일반'), t('숙련'), t('정예 병사'), t('희귀 장수'), t('전설 장수'), t('고대 장수')];
+  return tt`보스 처치 보상 (두 팀 각각 1명): ${w.map((p, t) => (p ? `${names[t]} ${p}%` : '')).filter(Boolean).join(' · ')}`;
 }
 
 function bossLine(s: Client['sim']): string {
   const b = bossAhead(s, BOSS_WARN_ROUNDS);
   if (!b) return '';
   const good = countersOf(b.category).map((c) => `${catSpan(c)} <b class="up2">+${Math.round((counterMultiplier(c, b.category, true) - 1) * 100)}%</b>`);
-  return `<div class="bossline" title="${bossRewardText(b.round)}">${bossLabel(b.inRounds)}: <b>${BOSS_NAME[b.round] ?? ''}</b> (${catSpan(b.category)}) — 유리: ${good.join(', ')}</div>`;
+  return tt`<div class="bossline" title="${bossRewardText(b.round)}">${bossLabel(b.inRounds)}: <b>${td(BOSS_NAME[b.round] ?? '')}</b> (${catSpan(b.category)}) — 유리: ${good.join(', ')}</div>`;
 }
 
-const ENEMY_TIER_KO: Record<string, string> = { normal: '일반', rare: '희귀', elite: '정예', legend: '전설', boss: '보스' };
+const ENEMY_TIER_KO: Record<string, string> = { normal: t('일반'), rare: t('희귀'), elite: t('정예'), legend: t('전설'), boss: t('보스') };
 
 /** 곽가 on the team's field: exact composition of the next wave (per spawn gate), from the sim's prebuilt wave. */
 function guojiaPreview(s: Client['sim'], team: TeamId): string {
@@ -146,7 +148,7 @@ function guojiaPreview(s: Client['sim'], team: TeamId): string {
     .map((t) => [t, s.nextWave.filter((w) => w.tier === t).length] as const)
     .filter(([t, n]) => n > 0 && t !== 'normal');
   return (
-    `<div class="good">곽가 십승십패: 입구마다 ${s.nextWave.length}명 · ` +
+    tt`<div class="good">곽가 십승십패: 입구마다 ${s.nextWave.length}명 · ` +
     cats.map(([c, n]) => `${catSpan(c)}${n}`).join(' ') +
     (tiers.length ? ' · ' + tiers.map(([t, n]) => `${ENEMY_TIER_KO[t]} ${n}`).join(' ') : '') +
     '</div>'
@@ -167,7 +169,7 @@ function helpHtml(): string {
       }).join('')}</tr>`,
   ).join('');
   const tiers = TIER_KO.map((t, i) => `<span class="tierchip" style="--c:${TIER_CSS[i]}">${t}</span>`).join(' ');
-  return `
+  return tt`
     <h2>상성</h2>
     <p>${cycle}<br>화살표 방향으로 강해요: 앞의 병종이 다음 병종을 잘 잡아요.</p>
     <p class="legend"><b class="up2">▲▲ ${pct(C[1])}</b> · <b class="up1">▲ ${pct(C[2])}</b> · <b class="even">– 0%</b> · <b class="down1">▼ ${pct(C[3])}</b> · <b class="down2">▼▼ ${pct(C[4])}</b></p>
@@ -199,11 +201,11 @@ function realmLine(s: SimState): string {
       const c = realmCount(s, k);
       if (!c.n) return '';
       const on = realmOn(s, k);
-      const tip = on ? `${BALANCE.realm.names[k]} 발동 중` : `${BALANCE.realm.names[k]}까지 없는 장수: ${c.missing.map((id) => GENERAL_NAME[id] ?? id).join(', ')}`;
-      return `<span class="rk ${on ? 'on' : ''}" title="${tip}">${flagHtml(k, 's', tip)}${k} ${Math.min(c.n, BALANCE.realm.need)}/${BALANCE.realm.need}</span>`;
+      const tip = on ? tt`${td(BALANCE.realm.names[k])} 발동 중` : tt`${td(BALANCE.realm.names[k])}까지 없는 장수: ${c.missing.map((id) => GENERAL_NAME[id] ?? id).join(', ')}`;
+      return `<span class="rk ${on ? 'on' : ''}" title="${tip}">${flagHtml(k, 's', tip)}${td(k)} ${Math.min(c.n, BALANCE.realm.need)}/${BALANCE.realm.need}</span>`;
     })
     .filter(Boolean);
-  return parts.length ? `<div class="realmrow">진영 통일 ${parts.join('')}</div>` : '';
+  return parts.length ? tt`<div class="realmrow">진영 통일 ${parts.join('')}</div>` : '';
 }
 
 export function mountUi(client: Client, newGame: () => void, leaveRoom: () => void, chat: ChatPanel, dev = false) {
@@ -255,22 +257,22 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     b.innerHTML = `<i><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${MENU_ICON[icon]}</svg></i><span>${label}</span>`;
     return b;
   };
-  const gearBtn = menuItem('gear', '설정');
-  const helpBtn = menuItem('help', '도움말 (상성 · 합성 · 등급)');
-  const fullBtn = menuItem('full', '전체 화면');
+  const gearBtn = menuItem('gear', t('설정'));
+  const helpBtn = menuItem('help', t('도움말 (상성 · 합성 · 등급)'));
+  const fullBtn = menuItem('full', t('전체 화면'));
   fullBtn.onclick = toggleFullscreen;
   // (inside the ONE store app the game already has the whole screen, and the page may not go full screen there)
   const fullOk = () => (fullBtn.style.display = sdkInfo() ? 'none' : '');
   // 확인 창, drawn by the game (not window.confirm: a browser told to block this site's dialogs answers "cancel" at
   // once, and 항복 / 강화 환불 / 장수 판매 / 나가기 then did nothing)
   const askModal = el('div', 'modal askmodal');
-  const ask = (text: string, yes = '확인'): Promise<boolean> =>
+  const ask = (text: string, yes = t('확인')): Promise<boolean> =>
     new Promise((done) => {
       const box = el('div', 'win hanji');
       const body = el('div', 'winbody', text);
       const row = el('div', 'askrow');
       const ok = el('button', 'wbtn primary', yes);
-      const no = el('button', 'wbtn', '취소');
+      const no = el('button', 'wbtn', t('취소'));
       const close = (v: boolean) => {
         askModal.style.display = 'none';
         askModal.replaceChildren();
@@ -294,38 +296,38 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       ok.focus();
     });
   askModal.style.display = 'none';
-  const leaveBtn = menuItem('exit', '나가기');
+  const leaveBtn = menuItem('exit', t('나가기'));
   // players: confirm (the seat is freed for anyone); spectators just go
   leaveBtn.onclick = async () => {
-    if (client.net?.seated && !(await ask('정말 나갈까요? 자리가 비워집니다', '나가기'))) return;
+    if (client.net?.seated && !(await ask(t('정말 나갈까요? 자리가 비워집니다'), t('나가기')))) return;
     leaveRoom();
   };
   // round flow: 다음 웨이브 and 항복 (room: every seated player must agree; solo: at once). Spectators: hidden.
-  const nextBtn = kit(el('button', 'wbtn flowbtn', '다음 웨이브'), 'wave');
-  nextBtn.title = '다음 라운드를 지금 시작합니다 (남은 적은 그대로 걸어옵니다). 앉은 플레이어가 모두 눌러야 합니다';
+  const nextBtn = kit(el('button', 'wbtn flowbtn', t('다음 웨이브')), 'wave');
+  nextBtn.title = t('다음 라운드를 지금 시작합니다 (남은 적은 그대로 걸어옵니다). 앉은 플레이어가 모두 눌러야 합니다');
   nextBtn.onclick = () => {
     if (client.net) client.net.send({ t: 'next', on: !client.net.next.includes(client.net.pid), r: client.sim.round });
     else client.send({ t: 'advance', seat: client.seat });
   };
-  const giveUpBtn = menuItem('flag', '항복', 'danger');
+  const giveUpBtn = menuItem('flag', t('항복'), 'danger');
   giveUpBtn.onclick = async () => {
     const net = client.net;
     const mine = !!net && net.surrender.includes(net.pid);
     if (mine) return void net!.send({ t: 'surrender', on: false }); // take the vote back
     const vs = client.mode === 'vs';
-    if (!(await ask(vs ? '정말 항복할까요? 바로 패배하고 상대가 승리합니다.' : '정말 항복할까요? 지금까지의 라운드와 피해량으로 패배 처리됩니다.', '항복'))) return;
+    if (!(await ask(vs ? t('정말 항복할까요? 바로 패배하고 상대가 승리합니다.') : t('정말 항복할까요? 지금까지의 라운드와 피해량으로 패배 처리됩니다.'), t('항복')))) return;
     if (net) net.send({ t: 'surrender', on: true });
     else client.send({ t: 'surrender', seat: client.seat });
   };
   // 4-player map: my zone / the whole map
-  const viewBtn = el('button', 'wbtn flowbtn viewbtn4', '전체 보기');
-  viewBtn.title = '내 구역 / 맵 전체';
+  const viewBtn = el('button', 'wbtn flowbtn viewbtn4', t('전체 보기'));
+  viewBtn.title = t('내 구역 / 맵 전체');
   viewBtn.onclick = () => {
     client.view4All = !client.view4All;
-    viewBtn.textContent = client.view4All ? '내 구역' : '전체 보기';
+    viewBtn.textContent = client.view4All ? t('내 구역') : t('전체 보기');
   };
   viewBtn.style.display = 'none'; // shown while a 4-player game runs (render)
-  const menuBtn = kit(el('button', 'wbtn menubtn', '☰ 메뉴'), 'menu');
+  const menuBtn = kit(el('button', 'wbtn menubtn', t('☰ 메뉴')), 'menu');
   const menu = el('div', 'hmenu wood');
   menu.style.display = 'none';
   menu.append(giveUpBtn, gearBtn, helpBtn, fullBtn, leaveBtn);
@@ -366,7 +368,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   draw.onclick = () => client.send({ t: 'draw', seat: client.seat });
   // 합성: one button with the number of mergeable sets; a pop-up lists them by tier, a row merges one set
   const mergeAll = kit(el('button', 'wbtn draw mergebtn'), 'merge');
-  mergeAll.title = '합성: 같은 등급 3명을 직접 골라 합성합니다 (다시 누르면 취소)';
+  mergeAll.title = t('합성: 같은 등급 3명을 직접 골라 합성합니다 (다시 누르면 취소)');
   // 합성 by hand: this panel is open while the select mode is on (client.mergePick): the count, 확인 (when 3 are picked),
   // 취소 and, below, the quick 한 번에 합성 rows (every set of a tier at once, as before)
   const mergePop = el('div', 'mergepop hanji');
@@ -391,7 +393,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const mid = el('div', 'col mid');
   const midRow = el('div', 'rowx midrow');
   midRow.append(mergeAll);
-  const upToggle = el('button', 'wbtn uptoggle', '강화');
+  const upToggle = el('button', 'wbtn uptoggle', t('강화'));
   upToggle.onclick = () => bar.classList.toggle('upsopen');
   mid.append(draw, midRow, upToggle);
   const ups = [0, 1, 2].map((group) => {
@@ -404,9 +406,9 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const b = el('button', 'wbtn refund', '↩');
     b.onclick = async () => {
       const n = refundValue(client.sim, client.team, group);
-      if (n <= 0) return client.addLog('되돌릴 강화가 없어요', 'warn');
-      const both = sharedUpgrades(client.sim) ? ' (공동 강화: 두 플레이어 유닛 모두)' : '';
-      if (await ask(`강화를 1단계 되돌리고 ${n}원을 돌려받습니다. 팀 전체 유닛이 약해집니다${both}.`, '되돌리기')) client.send({ t: 'refund', seat: client.seat, group });
+      if (n <= 0) return client.addLog(t('되돌릴 강화가 없어요'), 'warn');
+      const both = sharedUpgrades(client.sim) ? t(' (공동 강화: 두 플레이어 유닛 모두)') : '';
+      if (await ask(tt`강화를 1단계 되돌리고 ${n}원을 돌려받습니다. 팀 전체 유닛이 약해집니다${both}.`, t('되돌리기'))) client.send({ t: 'refund', seat: client.seat, group });
     };
     return b;
   });
@@ -420,7 +422,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   );
   // spectators: 팀 보기 (one button: a small picker of the game's teams, each in its color with its player's name;
   // picking one shows that team's bar and moves the camera to its zone), and the empty seats to join
-  const teamViewBtn = el('button', 'wbtn teamviewbtn', '팀 보기');
+  const teamViewBtn = el('button', 'wbtn teamviewbtn', t('팀 보기'));
   const teamPick = el('div', 'teampick wood');
   teamPick.style.display = 'none';
   const pickTeam = (team: TeamId) => {
@@ -428,7 +430,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     client.selected = null;
     client.view4All = false; // (4-player map: that team's zone, not the whole map)
     client.teamViewSeq++; // the camera fits that team's zone (src/game/scene.ts)
-    viewBtn.textContent = '전체 보기';
+    viewBtn.textContent = t('전체 보기');
     teamPick.style.display = 'none';
   };
   teamViewBtn.onclick = (e) => {
@@ -437,12 +439,12 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const s = client.sim;
     const net = client.net;
     teamPick.innerHTML =
-      `<div class="tphead"><b>팀 보기</b><button class="icon tpclose" aria-label="닫기">✕</button></div>` +
+      t(`<div class="tphead"><b>팀 보기</b><button class="icon tpclose" aria-label="닫기">✕</button></div>`) +
       s.teams
-        .map((_, t) => {
-          const p = net?.players.find((x) => x.seat === t + 1);
-          const nick = p ? `${escName(p.nick)}${p.online ? '' : ' (끊김)'}` : client.auto[t] ? '봇' : '빈 자리';
-          return `<button class="wbtn tprow ${t === client.team ? 'cur' : ''}" data-team="${t}"><b class="${teamCls(t)}">${TEAM_NAME[t]}</b><span>${nick}</span></button>`;
+        .map((_, ti) => {
+          const p = net?.players.find((x) => x.seat === ti + 1);
+          const nick = p ? `${escName(p.nick)}${p.online ? '' : t(' (끊김)')}` : client.auto[ti] ? t('봇') : t('빈 자리');
+          return `<button class="wbtn tprow ${ti === client.team ? 'cur' : ''}" data-team="${ti}"><b class="${teamCls(ti as TeamId)}">${TEAM_NAME[ti]}</b><span>${nick}</span></button>`;
         })
         .join('');
     teamPick.style.display = '';
@@ -499,14 +501,14 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   };
   const mergeBtn = kit(actBtn(ICON.merge, 'M'), 'merge');
   const keepBtn = kit(actBtn(ICON.lock, 'L'), 'lock');
-  keepBtn.title = '잠긴 유닛은 합성 재료로 쓰이지 않아요 (수동·자동 모두)';
+  keepBtn.title = t('잠긴 유닛은 합성 재료로 쓰이지 않아요 (수동·자동 모두)');
   const sellBtn = kit(actBtn(ICON.sell, 'S'), 'sell');
   const storeBtn = kit(actBtn(ICON.store, 'B'), 'barracks');
-  setAct(storeBtn, '병영으로');
+  setAct(storeBtn, t('병영으로'));
   selRow.append(mergeBtn, keepBtn, sellBtn, storeBtn);
   // collapsible (the wave / event lines): a small tab stays; a selected unit always shows
   const cardToggle = el('button', 'cardtoggle');
-  cardToggle.title = '정보 접기 / 펼치기';
+  cardToggle.title = t('정보 접기 / 펼치기');
   cardToggle.onclick = () => {
     // a selected unit: its full card opens / closes here (a plain click on a unit never opens it)
     if (client.selected !== null) client.detail = !client.detail;
@@ -537,7 +539,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   // 2배속 in the top bar, left of 다음 웨이브: in a room a vote (x2 once every seated player votes), solo a toggle
   const x2Btn = el('button', 'wbtn x2btn');
   icons.insertBefore(x2Btn, nextBtn);
-  x2Btn.title = '게임 속도 2배: 앉은 플레이어가 모두 누르면 2배속이 됩니다 (다시 누르면 취소)';
+  x2Btn.title = t('게임 속도 2배: 앉은 플레이어가 모두 누르면 2배속이 됩니다 (다시 누르면 취소)');
   x2Btn.onclick = () => {
     const net = client.net;
     if (net) net.send({ t: 'speed', x2: !net.me?.x2 });
@@ -573,13 +575,13 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const dps = s.dmg.total.map((v, t) => (v - (old.d[t] ?? 0)) / secs);
     const val = prefs.meterAll ? s.dmg.total : s.dmg.round;
     const max = Math.max(1, ...val);
-    const head = `<b>피해량</b>${prefs.meterOpen ? `<span class="mtabs"><i data-tab="round" class="${prefs.meterAll ? '' : 'on'}">이번 라운드</i><i data-tab="all" class="${prefs.meterAll ? 'on' : ''}">전체</i></span>` : ''}<span class="mtog">${prefs.meterOpen ? '▾' : '▴'}</span>`;
+    const head = tt`<b>피해량</b>${prefs.meterOpen ? tt`<span class="mtabs"><i data-tab="round" class="${prefs.meterAll ? '' : 'on'}">이번 라운드</i><i data-tab="all" class="${prefs.meterAll ? 'on' : ''}">전체</i></span>` : ''}<span class="mtog">${prefs.meterOpen ? '▾' : '▴'}</span>`;
     const body = prefs.meterOpen
       ? s.dmg.total
           .map((_, t) => {
             const top = topGenerals(s.dmg.byDef[t], 1)[0];
             return `<div class="mrow t${t}"><span class="mname">${TEAM_NAME[t]}</span><span class="mbar"><span style="width:${(val[t] / max) * 100}%"></span></span><b>${fmtDmg(val[t])}</b><small>${fmtDmg(dps[t])}/s</small></div>${
-              s.phase === 'won' || s.phase === 'lost' ? `<div class="mtop">${TEAM_NAME[t]} 최고: ${top ? getDef(top).name : '-'}</div>` : ''
+              s.phase === 'won' || s.phase === 'lost' ? tt`<div class="mtop">${TEAM_NAME[t]} 최고: ${top ? td(getDef(top).name) : '-'}</div>` : ''
             }`;
           })
           .join('')
@@ -594,7 +596,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
 
   // ---------------- overlays: AFK / seat offer banner, catch-up
   const banner = el('div', 'catchup banner hanji');
-  const catchUp = el('div', 'catchup hanji', '따라잡는 중...');
+  const catchUp = el('div', 'catchup hanji', t('따라잡는 중...'));
 
   // ---------------- settings / help windows
   const modal = el('div', 'modal');
@@ -611,10 +613,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     openWin = openWin === w ? '' : w;
     modal.style.display = openWin ? '' : 'none';
     if (openWin === 'help') {
-      winTitle.textContent = '도움말';
+      winTitle.textContent = t('도움말');
       winBody.innerHTML = helpHtml();
     } else if (openWin === 'settings') {
-      winTitle.textContent = '설정';
+      winTitle.textContent = t('설정');
       buildSettings();
     }
   };
@@ -648,7 +650,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const b = el('button', 'wbtn toggle');
     const sync = () => {
       b.classList.toggle('on', prefs[key]);
-      b.textContent = prefs[key] ? '켜짐' : '꺼짐';
+      b.textContent = prefs[key] ? t('켜짐') : t('꺼짐');
     };
     b.title = title;
     b.onclick = () => {
@@ -677,7 +679,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const b = el('button', 'wbtn toggle');
     const sync = () => {
       b.classList.toggle('on', prefs[key]);
-      b.textContent = prefs[key] ? '음소거' : '소리 켬';
+      b.textContent = prefs[key] ? t('음소거') : t('소리 켬');
     };
     b.onclick = () => {
       prefs[key] = !prefs[key];
@@ -693,19 +695,20 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   let surrenderBtn: HTMLButtonElement | null = null;
   function buildSettings() {
     winBody.innerHTML = '';
-    setRow('장수 이름 표시', prefToggle('generalNames', '장수 칸 아래에 이름 표시 (이 브라우저에만 저장)'));
-    setRow('효과 줄이기', prefToggle('reduceFx', '파티클 절반, 화면 흔들림·번쩍임 없음 (이 브라우저에만 저장)'));
-    setRow('화면 번쩍임 줄이기', prefToggle('reduceFlash', '화면 전체가 번쩍이거나 흔들리는 효과를 모두 끕니다 (기본 켜짐, 이 브라우저에만 저장)'));
-    setRow('장수 등장 연출', prefToggle('reveal', '누군가 희귀 이상 장수를 얻으면 대사와 함께 알림 (이 브라우저에만 저장)'));
-    setRow('장수 등장 연출 짧게', prefToggle('revealShort', '켜면 장수 등장 연출 시간을 줄입니다'));
-    setRow('효과음', slider('sfx'), muteBtn('sfxMute'));
-    setRow('배경음', slider('music'), muteBtn('musicMute'));
-    const creditsBtn = el('button', 'wbtn', '보기');
+    if (GLOBAL) setRow(t('언어'), langSelect(() => ask(t('언어를 바꾸면 화면을 다시 불러옵니다. 진행 중인 게임에서 나가게 돼요. 바꿀까요?'), t('바꾸기'))));
+    setRow(t('장수 이름 표시'), prefToggle('generalNames', t('장수 칸 아래에 이름 표시 (이 브라우저에만 저장)')));
+    setRow(t('효과 줄이기'), prefToggle('reduceFx', t('파티클 절반, 화면 흔들림·번쩍임 없음 (이 브라우저에만 저장)')));
+    setRow(t('화면 번쩍임 줄이기'), prefToggle('reduceFlash', t('화면 전체가 번쩍이거나 흔들리는 효과를 모두 끕니다 (기본 켜짐, 이 브라우저에만 저장)')));
+    setRow(t('장수 등장 연출'), prefToggle('reveal', t('누군가 희귀 이상 장수를 얻으면 대사와 함께 알림 (이 브라우저에만 저장)')));
+    setRow(t('장수 등장 연출 짧게'), prefToggle('revealShort', t('켜면 장수 등장 연출 시간을 줄입니다')));
+    setRow(t('효과음'), slider('sfx'), muteBtn('sfxMute'));
+    setRow(t('배경음'), slider('music'), muteBtn('musicMute'));
+    const creditsBtn = el('button', 'wbtn', t('보기'));
     creditsBtn.onclick = () => {
       show('');
       showCredits();
     };
-    setRow('크레딧 (사용한 소리·음악)', creditsBtn);
+    setRow(t('크레딧 (사용한 소리·음악)'), creditsBtn);
     speedBtns = [];
     pauseBtn = surrenderBtn = null;
     const net = client.net;
@@ -717,10 +720,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
         b.onclick = () => (client.net ? client.net.send({ t: 'speed', x2: sp === 2 }) : (client.speed = sp * NET.speedBase));
         return b;
       });
-      setRow(net ? '게임 속도 (투표)' : '게임 속도', ...speedBtns);
+      setRow(net ? t('게임 속도 (투표)') : t('게임 속도'), ...speedBtns);
       pauseBtn = el('button', 'wbtn');
       pauseBtn.onclick = togglePause;
-      setRow('일시정지 (Space)', pauseBtn);
+      setRow(t('일시정지 (Space)'), pauseBtn);
     }
     refreshSettings();
   }
@@ -731,25 +734,25 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const votes = seated.filter((p) => p.x2).length;
       speedBtns[0]?.classList.toggle('on', net.speed === NET.speedBase);
       speedBtns[1]?.classList.toggle('on', net.speed === 2 * NET.speedBase);
-      if (speedBtns[1]) speedBtns[1].textContent = `x2 투표 ${votes}/${seated.length}${net.me?.x2 ? ' ✓' : ''}`;
+      if (speedBtns[1]) speedBtns[1].textContent = tt`x2 투표 ${votes}/${seated.length}${net.me?.x2 ? ' ✓' : ''}`;
       if (pauseBtn) {
         const left = net.me?.pausesLeft ?? NET.pausesPerGame;
         const canResume = net.pausedByPid === net.pid || net.isHost;
         pauseBtn.classList.toggle('on', net.paused);
-        pauseBtn.textContent = net.paused ? `재개 (${net.pausedBy})` : `일시정지 (${left}회 남음)`;
+        pauseBtn.textContent = net.paused ? tt`재개 (${net.pausedBy})` : tt`일시정지 (${left}회 남음)`;
         pauseBtn.disabled = net.paused ? !canResume : left <= 0;
       }
       if (surrenderBtn) {
         const voters = net.players.filter((p) => p.seat > 0 && p.online).length;
         const mine = net.surrender.includes(net.pid);
         surrenderBtn.classList.toggle('on', mine);
-        surrenderBtn.textContent = `항복 투표 ${net.surrender.length}/${voters}${mine ? ' ✓' : ''}`;
+        surrenderBtn.textContent = tt`항복 투표 ${net.surrender.length}/${voters}${mine ? ' ✓' : ''}`;
       }
     } else {
       speedBtns.forEach((b, i) => b.classList.toggle('on', client.speed === [1, 2][i] * NET.speedBase));
       if (pauseBtn) {
         pauseBtn.classList.toggle('on', client.paused);
-        pauseBtn.textContent = client.paused ? '재개' : '일시정지';
+        pauseBtn.textContent = client.paused ? t('재개') : t('일시정지');
         pauseBtn.disabled = false;
       }
     }
@@ -758,7 +761,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   // ---------------- developer strip (?dev=1): seat switch, bots, new game, seed, test speed
   const devBox = el('div', 'devstrip');
   const seatBtns = ([1, 2] as Seat[]).map((seat) => {
-    const b = el('button', '', `좌석${seat}`);
+    const b = el('button', '', tt`좌석${seat}`);
     b.onclick = () => {
       client.seat = seat;
       client.selected = null;
@@ -766,11 +769,11 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     return b;
   });
   const botBtns = client.sim.teams.map((_, team) => {
-    const b = el('button', '', `${client.mode === 4 ? TEAM_NAME[team].slice(0, 1) : team === 0 ? 'A' : 'B'}봇`);
+    const b = el('button', '', tt`${client.mode === 4 ? TEAM_NAME[team].slice(0, 1) : team === 0 ? 'A' : 'B'}봇`);
     b.onclick = () => (client.auto[team] = !client.auto[team]);
     return b;
   });
-  const newBtn = el('button', '', '새 게임');
+  const newBtn = el('button', '', t('새 게임'));
   newBtn.onclick = newGame;
   const testSpeed = [1, 2, 4].map((sp) => {
     const b = el('button', '', `x${sp}`);
@@ -785,7 +788,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   hud.append(top, namebar, sidebox, card, synLines, bar, mergePop, chatDock, menu, modal, askModal);
   // a phone held upright in a game: ask to turn it (the boards need the width); "그래도 보기" keeps it upright
   const rotate = el('div', 'rotatehint');
-  rotate.innerHTML = '<div class="rotico">▯</div><b>화면을 가로로 돌려 주세요</b><p>전장이 넓어서 가로 화면에서 잘 보여요</p><button class="wbtn">그래도 보기</button>';
+  rotate.innerHTML = t('<div class="rotico">▯</div><b>화면을 가로로 돌려 주세요</b><p>전장이 넓어서 가로 화면에서 잘 보여요</p><button class="wbtn">그래도 보기</button>');
   rotate.querySelector('button')!.onclick = () => document.body.classList.add('rot-ok');
   document.body.append(rotate);
   mountStorage(client, hud); // 4-player map: 공동 창고
@@ -802,10 +805,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     fixed: () => [top, bar, dev ? devBox : null],
     foldAll: () => PHONE_CAM, // phones: every panel is a toggle in the top bar, open over the field only when tapped
     panels: [
-      { el: () => synLines, tab: '시너지' },
-      { el: () => chatDock, tab: '채팅' },
-      { el: () => sidebox, tab: '피해량' },
-      { el: () => hud.querySelector<HTMLElement>('.storebox'), tab: '공동 창고' },
+      { el: () => synLines, tab: t('시너지') },
+      { el: () => chatDock, tab: t('채팅') },
+      { el: () => sidebox, tab: t('피해량') },
+      { el: () => hud.querySelector<HTMLElement>('.storebox'), tab: t('공동 창고') },
     ],
   });
   // phones held sideways (src/game/stage.ts): nothing over the boards - the field is drawn in the space left of a
@@ -840,7 +843,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const now = performance.now();
     dropSum = now - dropAt < 1200 ? dropSum + n : n;
     dropAt = now;
-    hpDelta.textContent = `성 -${dropSum}`;
+    hpDelta.textContent = tt`성 -${dropSum}`;
     hpDelta.style.left = `${chip.offsetLeft + chip.offsetWidth - 10}px`;
     hpDelta.classList.remove('on');
     void hpDelta.offsetWidth;
@@ -851,24 +854,24 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   };
   game.append(banner, catchUp);
 
-  const cmdUnit = async (t: 'merge' | 'sell' | 'store' | 'keep') => {
+  const cmdUnit = async (kind: 'merge' | 'sell' | 'store' | 'keep') => {
     const unit = client.selected; // (the selection may change while the 확인 창 is open)
     if (unit === null) return;
-    if (t === 'merge') return void requestMerge(client, unit);
-    if (t === 'keep') {
+    if (kind === 'merge') return void requestMerge(client, unit);
+    if (kind === 'keep') {
       const u = client.sim.units.find((x) => x.id === client.selected);
       if (u) client.send({ t: 'keep', seat: client.seat, unit: u.id, on: !u.keep });
       return;
     }
-    if (t === 'sell') {
+    if (kind === 'sell') {
       // rare and higher: confirm first (a general is hard to get back)
       const u = client.sim.units.find((x) => x.id === client.selected);
       if (!u) return;
       const d = getDef(u.def);
       const coins = BALANCE.units.sellRefundByTier[d.tier];
-      if (d.tier >= FIRST_GENERAL_TIER && !(await ask(`${d.name}${objectParticle(d.name)} 팔고 ${coins}원을 받을까요?`, '팔기'))) return;
+      if (d.tier >= FIRST_GENERAL_TIER && !(await ask(tt`${td(d.name)}${objectParticle(td(d.name))} 팔고 ${coins}원을 받을까요?`, t('팔기')))) return;
     }
-    client.send({ t, seat: client.seat, unit });
+    client.send({ t: kind, seat: client.seat, unit });
   };
   mergeBtn.onclick = () => cmdUnit('merge');
   keepBtn.onclick = () => cmdUnit('keep');
@@ -922,22 +925,22 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       if (e.e === 'round')
         client.addLog(
           e.round === BALANCE.mongol.from
-            ? `라운드 ${e.round} 시작 — 몽고군 침입! (빠르고 단단합니다)`
+            ? tt`라운드 ${e.round} 시작 — 몽고군 침입! (빠르고 단단합니다)`
             : e.round === BALANCE.terracotta.from
-              ? `라운드 ${e.round} 시작 — 진시황의 병마용이 깨어납니다! (쓰러져도 한 번 다시 일어섭니다)`
+              ? tt`라운드 ${e.round} 시작 — 진시황의 병마용이 깨어납니다! (쓰러져도 한 번 다시 일어섭니다)`
               : e.round === BALANCE.wukong.from
-                ? `라운드 ${e.round} 시작 — 제천대성 손오공의 요괴들이 몰려옵니다! (둔갑 요괴는 쓰러지면 작은 요괴 둘로 갈라집니다)`
+                ? tt`라운드 ${e.round} 시작 — 제천대성 손오공의 요괴들이 몰려옵니다! (둔갑 요괴는 쓰러지면 작은 요괴 둘로 갈라집니다)`
                 : e.round === BALANCE.shanhai.from
-                  ? `라운드 ${e.round} 시작 — 산해경의 신수들이 깨어납니다! (필방은 쓰러지면 불씨 둘로 흩어지고, 상류는 상처가 다시 아뭅니다)`
+                  ? tt`라운드 ${e.round} 시작 — 산해경의 신수들이 깨어납니다! (필방은 쓰러지면 불씨 둘로 흩어지고, 상류는 상처가 다시 아뭅니다)`
                   : BALANCE.shanhai.fiends[e.round]
-                    ? `라운드 ${e.round} 시작 — ${KIND_KO[BALANCE.shanhai.fiends[e.round]]} 등장! (흉수: 체력이 매우 높습니다)`
-              : `라운드 ${e.round} 시작${isBossRound(e.round) ? ` — 보스 ${BOSS_NAME[e.round] ?? ''}!` : ''}`,
+                    ? tt`라운드 ${e.round} 시작 — ${KIND_KO[BALANCE.shanhai.fiends[e.round]]} 등장! (흉수: 체력이 매우 높습니다)`
+              : tt`라운드 ${e.round} 시작${isBossRound(e.round) ? tt` — 보스 ${td(BOSS_NAME[e.round] ?? '')}!` : ''}`,
           'round',
         );
-      else if (e.e === 'cleared') client.addLog('추악 격파! 천하를 지켰습니다 — 몽고군이 몰려옵니다 (클리어는 90라운드)', 'good');
+      else if (e.e === 'cleared') client.addLog(t('추악 격파! 천하를 지켰습니다 — 몽고군이 몰려옵니다 (클리어는 90라운드)'), 'good');
       else if (e.e === 'raceClear') {
         // 2인 경쟁: a player cleared the wave first: the next round comes for both
-        const msg = e.team < 0 ? '둘 다 정리! 다음 웨이브' : `${TEAM_NAME[e.team]}이 먼저 정리! 다음 웨이브`;
+        const msg = e.team < 0 ? t('둘 다 정리! 다음 웨이브') : tt`${TEAM_NAME[e.team]}이 먼저 정리! 다음 웨이브`;
         client.addLog(msg, 'round');
         if (!client.catchingUp) {
           const t = el('div', `syntoast race t${Math.max(0, e.team)}`, msg);
@@ -945,10 +948,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
           setTimeout(() => t.remove(), 3200);
         }
       }
-      else if (e.e === 'mongolBeaten') client.addLog('징기스칸 격파! 몽고 격퇴 — 이제 진시황의 병마용이 옵니다', 'good');
-      else if (e.e === 'qinBeaten') client.addLog('진시황 격파! — 이제 제천대성 손오공의 요괴들이 옵니다', 'good');
-      else if (e.e === 'wukongBeaten') client.addLog('손오공 격파! 90라운드를 버티면 클리어 — 이제 산해경의 신수들과 치우천왕이 옵니다', 'good');
-      else if (e.e === 'draw' && getDef(e.def).tier >= 3) client.addLog(`${teamLabel(e.team, client.mode === 4)} 뽑기: ${TIER_KO[getDef(e.def).tier]} ${getDef(e.def).name}!`, 'good');
+      else if (e.e === 'mongolBeaten') client.addLog(t('징기스칸 격파! 몽고 격퇴 — 이제 진시황의 병마용이 옵니다'), 'good');
+      else if (e.e === 'qinBeaten') client.addLog(t('진시황 격파! — 이제 제천대성 손오공의 요괴들이 옵니다'), 'good');
+      else if (e.e === 'wukongBeaten') client.addLog(t('손오공 격파! 90라운드를 버티면 클리어 — 이제 산해경의 신수들과 치우천왕이 옵니다'), 'good');
+      else if (e.e === 'draw' && getDef(e.def).tier >= 3) client.addLog(tt`${teamLabel(e.team, client.mode === 4)} 뽑기: ${TIER_KO[getDef(e.def).tier]} ${td(getDef(e.def).name)}!`, 'good');
       else if (e.e === 'startGold' && e.team === client.team && !client.spectating && !client.catchingUp) {
         // the start gold's part for this round: a small "+N" rising from my gold
         const r = coins.getBoundingClientRect();
@@ -958,11 +961,11 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
         document.body.append(pop);
         setTimeout(() => pop.remove(), 1300);
       } else if (e.e === 'refund' && e.team === client.team) {
-        const who = client.net?.players.find((p) => p.seat === e.seat)?.nick ?? SEAT_NAMES[e.seat];
-        client.addLog(`${who}: ${GROUP_KO[e.group]} 강화 되돌림 Lv${e.level + 1}→${e.level} (+${e.coins}원)`, 'warn');
+        const who = client.net?.players.find((p) => p.seat === e.seat)?.nick ?? td(SEAT_NAMES[e.seat]);
+        client.addLog(tt`${who}: ${GROUP_KO[e.group]} 강화 되돌림 Lv${e.level + 1}→${e.level} (+${e.coins}원)`, 'warn');
       } else if (e.e === 'upgraded' && e.shared && e.team !== client.team && !client.spectating) {
         // the partner bought a level of our shared line: a toast and a log line
-        const msg = `${TEAM_NAME[e.team]}이 ${GROUP_KO[e.group]} 강화 Lv${e.level}`;
+        const msg = tt`${TEAM_NAME[e.team]}이 ${GROUP_KO[e.group]} 강화 Lv${e.level}`;
         client.addLog(msg, 'good');
         const t = el('div', 'syntoast', `⬆ ${msg}`);
         synToast.append(t);
@@ -972,11 +975,11 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
         const n = new Map<number, number>();
         for (const d of e.results) n.set(getDef(d).tier, (n.get(getDef(d).tier) ?? 0) + 1);
         const out = [...n].sort((a, b) => a[0] - b[0]).map(([t, k]) => `${TIER_KO[t]} ${k}`).join(', ');
-        client.addLog(`${TIER_KO[e.tier]} 합성: ${e.results.length}쌍 → ${out}`, 'good');
-      } else if (e.e === 'merge') client.addLog(`${teamLabel(e.team, client.mode === 4)} 합성: ${getDef(e.from).name} → ${TIER_KO[getDef(e.to).tier]} ${getDef(e.to).name}`, 'good');
-      else if (e.e === 'reject') client.addLog(`좌석 ${e.seat}: ${e.reason}`, 'warn');
+        client.addLog(tt`${TIER_KO[e.tier]} 합성: ${e.results.length}쌍 → ${out}`, 'good');
+      } else if (e.e === 'merge') client.addLog(tt`${teamLabel(e.team, client.mode === 4)} 합성: ${td(getDef(e.from).name)} → ${TIER_KO[getDef(e.to).tier]} ${td(getDef(e.to).name)}`, 'good');
+      else if (e.e === 'reject') client.addLog(tt`좌석 ${e.seat}: ${td(e.reason)}`, 'warn');
       else if (e.e === 'leak') {
-        client.addLog(`성 피해 -${e.damage}`, 'bad');
+        client.addLog(tt`성 피해 -${e.damage}`, 'bad');
         // the change beside the castle chip in the top bar (2인 경쟁: my own castle)
         if (client.mode !== 'vs' || e.side === client.team) hpDrop(e.damage);
       }
@@ -988,13 +991,13 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   /** A castle's HP chip (2인 경쟁: one per player, in their color). */
   const castleChip = (label: string, hp: number, cls: string) => {
     const f = Math.max(0, hp) / BALANCE.castle.hp;
-    return `<span class="chip key hp ${cls}"><i>${label}</i><span class="hpbar"><span class="${f > 0.5 ? 'hpok' : f > 0.25 ? 'hpmid' : 'hplow'}" style="width:${f * 100}%"></span></span><b>${hp > 0 ? `${hp}/${BALANCE.castle.hp}` : '함락'}</b></span>`;
+    return `<span class="chip key hp ${cls}"><i>${label}</i><span class="hpbar"><span class="${f > 0.5 ? 'hpok' : f > 0.25 ? 'hpmid' : 'hplow'}" style="width:${f * 100}%"></span></span><b>${hp > 0 ? `${hp}/${BALANCE.castle.hp}` : t('함락')}</b></span>`;
   };
   // 진영 시너지 in effect (BALANCE.synergy.from+ generals of one kingdom on a player's field, 이순신 counting in every
   // kingdom; the same kingdom twice: the higher): every unit on the map gets it (mine too). Shown as colored lines
   // above the info card; a toast and a log line when one switches on or off
-  const SYN_KO: Record<string, string> = { 위: '위', 촉: '촉', 오: '오', 군웅: '군', 조선: '조', 일본: '일' }; // (the flags' letters, src/game/kingdoms.ts)
-  const SYN_WHAT: Record<string, string> = { atk: '공격력', speed: '공격 속도', skill: '스킬 쿨다운·발동률', crit: '치명타 확률', range: '사거리', hunt: '희귀 이상 적 피해' };
+  const SYN_KO: Record<string, string> = { 위: t('위'), 촉: t('촉'), 오: t('오'), 군웅: t('군'), 조선: t('조'), 일본: t('일') }; // (the flags' letters, src/game/kingdoms.ts)
+  const SYN_WHAT: Record<string, string> = { atk: t('공격력'), speed: t('공격 속도'), skill: t('스킬 쿨다운·발동률'), crit: t('치명타 확률'), range: t('사거리'), hunt: t('희귀 이상 적 피해') };
   const synWhat = (a: ActiveSynergy) => `${SYN_WHAT[a.effect]} ${a.effect === 'crit' ? '' : '+'}${Math.round(a.value * 100)}%`;
   const synToast = el('div', 'syntoasts');
   document.getElementById('stage')!.append(synToast);
@@ -1013,8 +1016,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
         setTimeout(() => t.remove(), 3200);
       };
       for (const [key, a] of now)
-        if (!synSeen!.has(key)) show(`✦ ${a.kingdom} 시너지 발동! 내 유닛 포함 모든 유닛 ${synWhat(a)} (${teamLabel(a.team, four)} ${a.kingdom} ${a.n}명)`, true);
-      for (const [key, a] of synSeen!) if (!now.has(key)) show(`${a.kingdom} 시너지 해제`, false);
+        if (!synSeen!.has(key)) show(tt`✦ ${td(a.kingdom)} 시너지 발동! 내 유닛 포함 모든 유닛 ${synWhat(a)} (${teamLabel(a.team, four)} ${td(a.kingdom)} ${a.n}명)`, true);
+      for (const [key, a] of synSeen!) if (!now.has(key)) show(tt`${td(a.kingdom)} 시너지 해제`, false);
     }
     synSeen = now;
   }
@@ -1028,7 +1031,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const net = client.net;
     const name = (t: number) => net?.players.find((p) => p.seat === t + 1)?.nick ?? TEAM_NAME[t];
     if (spectating || (net && !playing)) {
-      client.addLog(w === -1 ? '무승부! 두 성이 동시에 무너졌습니다' : `${TEAM_NAME[w]} ${escName(name(w))} 승리!`, 'good');
+      client.addLog(w === -1 ? t('무승부! 두 성이 동시에 무너졌습니다') : tt`${TEAM_NAME[w]} ${escName(name(w))} 승리!`, 'good');
       return;
     }
     const won = w === team;
@@ -1057,39 +1060,39 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       nextBtn.style.display = giveUpBtn.style.display = canVote ? '' : 'none';
       viewBtn.style.display = client.mode === 4 ? '' : 'none';
       const myNext = !!net && net.next.includes(net.pid);
-      const nextTxt = net ? `다음 웨이브${net.next.length ? ` ${net.next.length}/${seatedOn}` : ''}` : '다음 웨이브';
+      const nextTxt = net ? tt`다음 웨이브${net.next.length ? ` ${net.next.length}/${seatedOn}` : ''}` : t('다음 웨이브');
       if (nextBtn.textContent !== nextTxt) nextBtn.textContent = nextTxt;
       nextBtn.classList.toggle('on', myNext);
       nextBtn.disabled = s.phase !== 'running' || s.round >= BALANCE.rounds.total;
       const mySur = !!net && net.surrender.includes(net.pid);
-      const surTxt = net && net.surrender.length ? `항복 ${net.surrender.length}/${seatedOn}` : '항복';
+      const surTxt = net && net.surrender.length ? tt`항복 ${net.surrender.length}/${seatedOn}` : t('항복');
       setHtml(giveUpBtn, `<i>⚑</i>${surTxt}`);
       giveUpBtn.classList.toggle('on', mySur);
-      giveUpBtn.title = client.mode === 'vs' ? '바로 패배합니다 (상대 승리)' : mySur ? '다시 누르면 항복 투표를 취소합니다' : '패배로 끝냅니다 (앉은 플레이어 모두 동의해야 함, 15초 안에)';
+      giveUpBtn.title = client.mode === 'vs' ? t('바로 패배합니다 (상대 승리)') : mySur ? t('다시 누르면 항복 투표를 취소합니다') : t('패배로 끝냅니다 (앉은 플레이어 모두 동의해야 함, 15초 안에)');
       // 2인 경쟁: a fallen player has nothing to vote on or give up
       if (s.mode === 'vs' && hasFallen(s, team)) nextBtn.style.display = giveUpBtn.style.display = 'none';
       if (s.mode === 'vs') nextBtn.style.display = 'none'; // 2인 경쟁: the rounds follow the race (no 다음 웨이브 vote)
       // the other side asked to surrender: tell this player
       const asker = net && !mySur ? net.players.find((p) => p.seat > 0 && net.surrender.includes(p.pid)) : undefined;
-      client.notice = asker ? { text: `${asker.seat === 1 ? '홍군' : '청군'}이 항복을 원합니다 (${net!.surrender.length}/${seatedOn}) — ☰ 메뉴의 항복으로 동의`, until: Date.now() + 500 } : client.notice?.text.includes('항복을 원합니다') ? null : client.notice;
-      setHtml(menuBtn, `☰ 메뉴${asker ? '<b class="badge">!</b>' : ''}`);
+      client.notice = asker ? { text: tt`${asker.seat === 1 ? t('홍군') : t('청군')}이 항복을 원합니다 (${net!.surrender.length}/${seatedOn}) — ☰ 메뉴의 항복으로 동의`, until: Date.now() + 500 } : client.notice?.text.includes('항복을 원합니다') ? null : client.notice;
+      setHtml(menuBtn, tt`☰ 메뉴${asker ? '<b class="badge">!</b>' : ''}`);
     }
 
     // top bar
     const secs = Math.ceil(ticksLeft(s) / TPS / ((net ? net.speed : client.speed) || NET.speedBase)); // real seconds (stopped: game seconds)
     const phase =
       s.phase === 'prep'
-        ? `준비 ${secs}초`
+        ? tt`준비 ${secs}초`
         : s.phase === 'lost'
-          ? '<span class="bad">패배</span>'
+          ? t('<span class="bad">패배</span>')
           : s.phase === 'won'
-            ? '<span class="good">승리!</span>'
+            ? t('<span class="good">승리!</span>')
             : s.mode === 'vs' && vsPaused(s) && (s.advanceAt >= 0 || s.roundTick >= roundSeconds(s) * TPS)
               ? // 2인 경쟁: a player has two waves on the road: no round until they are down to one
-                `<span class="warn">${!spectating && vsBacklog(s, team) >= BALANCE.rounds.vsMaxBacklog ? '밀린 웨이브 정리' : '상대 정리 대기'}</span>`
+                `<span class="warn">${!spectating && vsBacklog(s, team) >= BALANCE.rounds.vsMaxBacklog ? t('밀린 웨이브 정리') : t('상대 정리 대기')}</span>`
               : s.advanceAt >= 0
-                ? `<span class="good">다음 웨이브 ${secs}</span>`
-                : `${secs}초`;
+                ? tt`<span class="good">다음 웨이브 ${secs}</span>`
+                : tt`${secs}초`;
     const hpFrac = s.castleHp / BALANCE.castle.hp;
     const hpCls = hpFrac > 0.5 ? 'hpok' : hpFrac > 0.25 ? 'hpmid' : 'hplow';
     const paused = net ? net.paused : client.paused;
@@ -1101,39 +1104,39 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const votes = seated.filter((p) => p.x2).length;
       const fast = (net ? net.speed : client.speed) === 2 * NET.speedBase;
       const mine = net ? !!net.me?.x2 : fast;
-      setHtml(x2Btn, net ? `${fast ? '2배속 중' : '2배속 투표'} <b>${votes}/${seated.length}</b>${mine ? ' ✓' : ''}` : fast ? '2배속 끄기' : '2배속');
+      setHtml(x2Btn, net ? `${fast ? t('2배속 중') : t('2배속 투표')} <b>${votes}/${seated.length}</b>${mine ? ' ✓' : ''}` : fast ? t('2배속 끄기') : t('2배속'));
       x2Btn.classList.toggle('on', mine);
     }
     const syns = activeSynergies(s, s.mode === 'vs' ? ownScope(s, team) : undefined);
     setHtml(
       synRow,
       syns
-        .map((a) => `<span class="synchip" style="--kc:${kingdomColor(a.kingdom)}" title="${a.kingdom} 시너지: ${synWhat(a)} (모든 유닛)">${SYN_KO[a.kingdom] ?? a.kingdom} ${a.effect === 'crit' ? '' : '+'}${Math.round(a.value * 100)}%</span>`)
+        .map((a) => tt`<span class="synchip" style="--kc:${kingdomColor(a.kingdom)}" title="${td(a.kingdom)} 시너지: ${synWhat(a)} (모든 유닛)">${SYN_KO[a.kingdom] ?? a.kingdom} ${a.effect === 'crit' ? '' : '+'}${Math.round(a.value * 100)}%</span>`)
         .join(''),
     );
     synLines.style.display = syns.length ? '' : 'none';
     if (!syns.length) synFull.textContent = '';
     chips.innerHTML =
-      chip('라운드', `${s.round}/${BALANCE.rounds.total}${s.easy ? ' <small class="easytag">쉬움</small>' : ''}`, '', 'key') +
-      chip(isBossRound(s.round) && s.phase === 'running' ? '보스' : '시간', phase, '', 'key') +
+      chip(t('라운드'), `${s.round}/${BALANCE.rounds.total}${s.easy ? t(' <small class="easytag">쉬움</small>') : ''}`, '', 'key') +
+      chip(isBossRound(s.round) && s.phase === 'running' ? t('보스') : t('시간'), phase, '', 'key') +
       (s.castles
-        ? s.castles.map((hp, t) => castleChip(`${TEAM_NAME[t].slice(0, 1)} 성`, hp, teamCls(t))).join('')
-        : `<span class="chip key hp"><i>성</i><span class="hpbar"><span class="${hpCls}" style="width:${Math.max(0, hpFrac) * 100}%"></span></span><b>${s.castleHp}/${BALANCE.castle.hp}</b></span>`) +
+        ? s.castles.map((hp, t) => castleChip(tt`${TEAM_NAME[t].slice(0, 1)} 성`, hp, teamCls(t))).join('')
+        : tt`<span class="chip key hp"><i>성</i><span class="hpbar"><span class="${hpCls}" style="width:${Math.max(0, hpFrac) * 100}%"></span></span><b>${s.castleHp}/${BALANCE.castle.hp}</b></span>`) +
       (s.mode === 'vs'
-        ? `<span class="chip" title="이번 웨이브에서 각자 길에 남은 적 (먼저 다 정리한 쪽이 나오면 두 사람 모두 다음 웨이브)"><i>남은 적</i>${s.teams
+        ? tt`<span class="chip" title="이번 웨이브에서 각자 길에 남은 적 (먼저 다 정리한 쪽이 나오면 두 사람 모두 다음 웨이브)"><i>남은 적</i>${s.teams
             .map((_, t) => `<b class="${teamCls(t)}">${TEAM_NAME[t].slice(0, 1)} ${hasFallen(s, t) ? '-' : vsWaveLeft(s, t)}</b>`)
             .join(' ')}</span>`
-        : chip('남은 적', `${s.enemies.length}`)) +
-      (s.round < BALANCE.rounds.total && !isBossRound(s.round + 1) ? `<span class="chip nextchip"><i>다음</i>${catSpan(s.nextCategory)}</span>` : '') +
+        : chip(t('남은 적'), `${s.enemies.length}`)) +
+      (s.round < BALANCE.rounds.total && !isBossRound(s.round + 1) ? tt`<span class="chip nextchip"><i>다음</i>${catSpan(s.nextCategory)}</span>` : '') +
       ((b) =>
         b && b.inRounds > 0
-          ? `<span class="chip bosschip"><i>${bossLabel(b.inRounds)}</i>${BOSS_NAME[b.round] ?? ''} ${catSpan(b.category)}<i>유리</i>${countersOf(b.category).map(catSpan).join(' ')}</span>`
+          ? tt`<span class="chip bosschip"><i>${bossLabel(b.inRounds)}</i>${td(BOSS_NAME[b.round] ?? '')} ${catSpan(b.category)}<i>유리</i>${countersOf(b.category).map(catSpan).join(' ')}</span>`
           : '')(bossAhead(s, BOSS_WARN_ROUNDS)) +
-      (net ? chip('관전', `${net.spectators}명`) : '') +
-      (paused ? '<span class="chip warnchip">일시정지</span>' : '') +
+      (net ? chip(t('관전'), tt`${net.spectators}명`) : '') +
+      (paused ? t('<span class="chip warnchip">일시정지</span>') : '') +
       (speed > 0 && speed !== 1 ? `<span class="chip">x${+speed.toFixed(1)}</span>` : '') +
-      (net && !net.open ? '<span class="chip warnchip">재접속 중</span>' : '') +
-      (spectating ? `<span class="chip specchip">관전 중 · ${teamLabel(team, client.mode === 4)}</span>` : '');
+      (net && !net.open ? t('<span class="chip warnchip">재접속 중</span>') : '') +
+      (spectating ? tt`<span class="chip specchip">관전 중 · ${teamLabel(team, client.mode === 4)}</span>` : '');
 
     // my (or the watched) team's bar
     const barN = barracksOf(s, team).filter(Boolean).length;
@@ -1142,23 +1145,23 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const who = net
       ? net.players
           .filter((p) => p.seat === team + 1)
-          .map((p) => `${p.nick}${p.online ? '' : '(끊김)'}`)
+          .map((p) => `${p.nick}${p.online ? '' : t('(끊김)')}`)
           .join(' · ')
       : '';
-    barHead.innerHTML = `<b class="${teamCls(team)}">${teamLabel(team, client.mode === 4)}</b> <span class="dim">${who || (spectating ? '' : '내 팀')}</span>`;
-    coins.innerHTML = `<b class="coin">${T.coins}</b><i>원</i>`;
-    coins.title = `적을 처치하면 골드 획득 (다음 1원까지 ${100 - (T.coinFrac ?? 0)}%)`;
+    barHead.innerHTML = `<b class="${teamCls(team)}">${teamLabel(team, client.mode === 4)}</b> <span class="dim">${who || (spectating ? '' : t('내 팀'))}</span>`;
+    coins.innerHTML = tt`<b class="coin">${T.coins}</b><i>원</i>`;
+    coins.title = tt`적을 처치하면 골드 획득 (다음 1원까지 ${100 - (T.coinFrac ?? 0)}%)`;
     const waiting = T.rewards ?? [];
     stats.innerHTML =
       (s.mode === 4
-        ? `<span title="공유 통로에 둔 이 팀 유닛 (4인용은 팀당 제한 없이 먼저 두는 사람이 차지)">공유 통로 <b>${center}</b></span>`
-        : `중앙 <b class="${center >= BALANCE.center.maxUnitsPerTeam ? 'warn' : ''}">${center}/${BALANCE.center.maxUnitsPerTeam}</b>`) +
-      ` · 병영 ${barN}/${BALANCE.team.barracksSlots}<br>처치 ${s.kills[team]} · 필드 ${field}` +
-      (waiting.length ? `<br><span class="good" title="병영에 빈 칸이 생기면 저절로 들어옵니다">보상 보관함: ${waiting.map((d) => getDef(d).name).join(', ')}</span>` : '');
+        ? tt`<span title="공유 통로에 둔 이 팀 유닛 (4인용은 팀당 제한 없이 먼저 두는 사람이 차지)">공유 통로 <b>${center}</b></span>`
+        : tt`중앙 <b class="${center >= BALANCE.center.maxUnitsPerTeam ? 'warn' : ''}">${center}/${BALANCE.center.maxUnitsPerTeam}</b>`) +
+      tt` · 병영 ${barN}/${BALANCE.team.barracksSlots}<br>처치 ${s.kills[team]} · 필드 ${field}` +
+      (waiting.length ? tt`<br><span class="good" title="병영에 빈 칸이 생기면 저절로 들어옵니다">보상 보관함: ${waiting.map((d) => td(getDef(d).name)).join(', ')}</span>` : '');
     // a draw on its way to the room: "뽑는 중" pulse until it has run (view only)
     const drawing = client.pendingCmds.some((p) => p.cmd.t === 'draw');
     draw.classList.toggle('pending', drawing);
-    const drawHtml = drawing ? `뽑는 중… <kbd>D</kbd>` : `뽑기 <small>${BALANCE.draw.cost}원</small><kbd>D</kbd>`;
+    const drawHtml = drawing ? t(`뽑는 중… <kbd>D</kbd>`) : tt`뽑기 <small>${BALANCE.draw.cost}원</small><kbd>D</kbd>`;
     setHtml(draw, drawHtml);
     draw.disabled = T.coins < BALANCE.draw.cost || barN >= BALANCE.team.barracksSlots;
     // 합성 button: total sets (badge hidden at 0); pop-up rows per tier with sets (never ancient)
@@ -1173,7 +1176,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       if (!client.mergePick.every((id) => ok.has(id))) client.mergePick = [];
     }
     const picking = !!client.mergePick;
-    setHtml(mergeAll, picking ? '합성 ✕' : `합성${total ? `<b class="badge">${total}</b>` : ''}`);
+    setHtml(mergeAll, picking ? t('합성 ✕') : tt`합성${total ? `<b class="badge">${total}</b>` : ''}`);
     mergeAll.disabled = total === 0 && !picking;
     mergeAll.classList.toggle('merging', picking); // (not `.on`: that one turns the text dark)
     mergePop.style.display = picking ? '' : 'none';
@@ -1184,14 +1187,14 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const key = `${pick.join(',')}|${ready}|` + [...groups].map(([t, g]) => `${t}:${g.length}`).join(',');
       if (key !== mergeKey) {
         mergeKey = key;
-        const hint = ready ? '확인을 누르면 합성돼요' : firstDef ? `${TIER_KO[firstDef.tier]} 등급 ${BALANCE.merge.count - pick.length}명 더 골라 주세요` : `같은 등급 ${BALANCE.merge.count}명을 눌러 고르세요 (흐린 유닛은 고를 수 없어요)`;
+        const hint = ready ? t('확인을 누르면 합성돼요') : firstDef ? tt`${TIER_KO[firstDef.tier]} 등급 ${BALANCE.merge.count - pick.length}명 더 골라 주세요` : tt`같은 등급 ${BALANCE.merge.count}명을 눌러 고르세요 (흐린 유닛은 고를 수 없어요)`;
         mergePop.innerHTML =
-          `<div class="mphead">합성 <b>${pick.length}/${BALANCE.merge.count}</b></div><p class="mphint">${hint}</p>` +
-          `<div class="mpbtns">${ready ? '<button class="wbtn mpgo" data-a="ok">확인</button>' : ''}<button class="wbtn mpno" data-a="no">취소</button></div>` +
-          (groups.size ? '<div class="mpsub">한 번에 합성</div>' : '') +
+          tt`<div class="mphead">합성 <b>${pick.length}/${BALANCE.merge.count}</b></div><p class="mphint">${hint}</p>` +
+          tt`<div class="mpbtns">${ready ? t('<button class="wbtn mpgo" data-a="ok">확인</button>') : ''}<button class="wbtn mpno" data-a="no">취소</button></div>` +
+          (groups.size ? t('<div class="mpsub">한 번에 합성</div>') : '') +
           [...groups]
             .sort((a, b) => a[0] - b[0])
-            .map(([tier, sets]) => `<button class="wbtn mprow" data-tier="${tier}" title="${TIER_KO[tier]} 묶음을 모두 합성 (한 번에)"><span class="tier-${tier}">${TIER_KO[tier]} 합성</span><b>${sets.length}쌍</b></button>`)
+            .map(([tier, sets]) => tt`<button class="wbtn mprow" data-tier="${tier}" title="${TIER_KO[tier]} 묶음을 모두 합성 (한 번에)"><span class="tier-${tier}">${TIER_KO[tier]} 합성</span><b>${sets.length}쌍</b></button>`)
             .join('');
       }
     } else mergeKey = '';
@@ -1206,12 +1209,12 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const by = shared && buyers.length ? `<i class="upby">${counts.map((n, t) => `${TEAM_NAME[t].slice(0, 1)}${n}`).join(' ')}</i>` : '';
       setHtml(
         b,
-        `<span class="upname">${GROUP_KO[g]} 강화${shared ? '<em class="uptag">공동</em>' : ''}</span>` +
-          `<small class="upcost">Lv${T.upgrades[g]} ${max ? '최대' : `→ <b>${cost}원</b>`}${by}</small>`,
+        tt`<span class="upname">${GROUP_KO[g]} 강화${shared ? t('<em class="uptag">공동</em>') : ''}</span>` +
+          `<small class="upcost">Lv${T.upgrades[g]} ${max ? t('최대') : tt`→ <b>${cost}원</b>`}${by}</small>`,
       );
       b.title =
-        `${GROUP_KO[g]} 강화 Lv${T.upgrades[g]}${max ? ' (최대)' : ` · 다음 단계 ${cost}원`}` +
-        (shared ? `${buyers.length ? ` · ${s.teams.map((_, t) => `${TEAM_NAME[t]} ${counts[t]}`).join(' / ')}` : ''}
+        tt`${GROUP_KO[g]} 강화 Lv${T.upgrades[g]}${max ? t(' (최대)') : tt` · 다음 단계 ${cost}원`}` +
+        (shared ? tt`${buyers.length ? ` · ${s.teams.map((_, t) => `${TEAM_NAME[t]} ${counts[t]}`).join(' / ')}` : ''}
 두 플레이어 공동 강화: 내 금으로 다음 단계를 사면 두 사람 유닛 모두 강해집니다` : '');
       b.disabled = T.coins < cost || max;
       // refund: the top level, only by its buyer (shared)
@@ -1219,7 +1222,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const solo = !net || net.players.filter((p) => p.seat > 0).length === 1; // alone: every level is theirs
       const mineTop = !shared || solo || buyers[buyers.length - 1] === team;
       refunds[g].style.display = back > 0 && !spectating && mineTop ? '' : 'none';
-      refunds[g].title = `강화 1단계 되돌리기 (+${back}원)${shared ? ' · 내가 산 맨 위 단계' : ''}`;
+      refunds[g].title = tt`강화 1단계 되돌리기 (+${back}원)${shared ? t(' · 내가 산 맨 위 단계') : ''}`;
     });
     upInfo.innerHTML = ups.map((_, g) => `<div>${GROUP_KO[g]} Lv${T.upgrades[g]}</div>`).join('');
     if (!spectating && teamPick.style.display !== 'none') teamPick.style.display = 'none';
@@ -1227,10 +1230,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const seatKey = free.join(',');
     if (seatRow.dataset.key !== seatKey) {
       seatRow.dataset.key = seatKey;
-      seatRow.innerHTML = free.length ? '' : `<span class="dim small">${client.mode === 'vs' ? '경쟁 게임은 관전만 할 수 있어요' : '빈 자리 없음'}</span>`;
+      seatRow.innerHTML = free.length ? '' : `<span class="dim small">${client.mode === 'vs' ? t('경쟁 게임은 관전만 할 수 있어요') : t('빈 자리 없음')}</span>`;
       for (const seat of free) {
-        const b = el('button', 'wbtn draw', `${SEAT_NAMES[seat]} 앉기`);
-        b.title = '빈 자리에 앉아 바로 합류 (먼저 누른 사람)';
+        const b = el('button', 'wbtn draw', tt`${td(SEAT_NAMES[seat])} 앉기`);
+        b.title = t('빈 자리에 앉아 바로 합류 (먼저 누른 사람)');
         b.onclick = () => net!.send({ t: 'seat', seat });
         seatRow.append(b);
       }
@@ -1243,9 +1246,9 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
         .filter((ot) => ot !== team || spectating)
         .map((ot) => {
           const oField = s.units.filter((u) => u.team === ot && u.cell >= 0).length;
-          const nick = net?.players.find((p) => p.seat === ot + 1)?.nick ?? (client.auto[ot] ? '봇' : '');
+          const nick = net?.players.find((p) => p.seat === ot + 1)?.nick ?? (client.auto[ot] ? t('봇') : '');
           const hp = s.castles?.[ot] ?? 0;
-          return `<div><b class="${teamCls(ot)}">${TEAM_NAME[ot]}</b>${nick ? `<span class="vsnick">${escName(nick)}</span>` : ''}<span><i>성</i> <b class="${hp > 50 ? '' : 'bad'}">${hp > 0 ? hp : '함락'}</b></span><span><i>필드</i> ${oField}</span><span><i>피해량</i> ${fmtDmg(s.dmg.total[ot])}</span></div>`;
+          return tt`<div><b class="${teamCls(ot)}">${TEAM_NAME[ot]}</b>${nick ? `<span class="vsnick">${escName(nick)}</span>` : ''}<span><i>성</i> <b class="${hp > 50 ? '' : 'bad'}">${hp > 0 ? hp : t('함락')}</b></span><span><i>필드</i> ${oField}</span><span><i>피해량</i> ${fmtDmg(s.dmg.total[ot])}</span></div>`;
         })
         .join('');
     } else other.innerHTML = s.teams
@@ -1253,7 +1256,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       .filter((ot) => ot !== team)
       .map((ot) => {
         const oField = s.units.filter((u) => u.team === ot && u.cell >= 0).length;
-        return `<div><b class="${teamCls(ot)}">${teamLabel(ot, client.mode === 4)}</b><span><i>코인</i> <b class="coin">${s.teams[ot].coins}</b></span><span><i>처치</i> ${s.kills[ot]}</span><span><i>필드</i> ${oField}</span></div>`;
+        return tt`<div><b class="${teamCls(ot)}">${teamLabel(ot, client.mode === 4)}</b><span><i>코인</i> <b class="coin">${s.teams[ot].coins}</b></span><span><i>처치</i> ${s.kills[ot]}</span><span><i>필드</i> ${oField}</span></div>`;
       })
       .join('');
     other.style.display = other.innerHTML ? '' : 'none'; // (1인: no other team)
@@ -1264,7 +1267,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       if (client.netStarted && chat.el.parentElement !== chatBody) chat.mount(chatBody); // before a game the lobby shows it
       if (prefs.chatOpen) seenChat = client.chat.length;
       const unread = client.chat.length - seenChat;
-      setHtml(chatHead, `채팅 ${prefs.chatOpen ? '▾' : '▴'}${!prefs.chatOpen && unread > 0 ? ` <b class="unread">${unread}</b>` : ''}`);
+      setHtml(chatHead, tt`채팅 ${prefs.chatOpen ? '▾' : '▴'}${!prefs.chatOpen && unread > 0 ? ` <b class="unread">${unread}</b>` : ''}`);
       chatDock.classList.toggle('closed', !prefs.chatOpen);
     }
 
@@ -1287,13 +1290,13 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
         portrait.className = `uportrait ptier-${d.tier}`;
         drawPortrait(portraitCanvas, d);
       }
-      setAct(mergeBtn, `합성 ${Math.min(n, BALANCE.merge.count)}/${BALANCE.merge.count}`);
+      setAct(mergeBtn, tt`합성 ${Math.min(n, BALANCE.merge.count)}/${BALANCE.merge.count}`);
       mergeBtn.disabled = !mine || locked || !!u.keep || n < BALANCE.merge.count;
       mergeBtn.classList.toggle('ready', !mergeBtn.disabled); // a merge is possible: the button glows
-      mergeBtn.title = mergeBtn.disabled ? '' : '이 유닛과 같은 등급 유닛 2명을 합성합니다 (M)';
-      setAct(keepBtn, u.keep ? '잠금 해제' : '잠금');
+      mergeBtn.title = mergeBtn.disabled ? '' : t('이 유닛과 같은 등급 유닛 2명을 합성합니다 (M)');
+      setAct(keepBtn, u.keep ? t('잠금 해제') : t('잠금'));
       keepBtn.disabled = !mine;
-      setAct(sellBtn, `판매 +${BALANCE.units.sellRefundByTier[d.tier]}원`);
+      setAct(sellBtn, tt`판매 +${BALANCE.units.sellRefundByTier[d.tier]}원`);
       sellBtn.disabled = !mine || locked;
       storeBtn.disabled = !mine || locked || u.cell < 0;
       selRow.style.display = mine ? '' : 'none';
@@ -1301,18 +1304,18 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       // one compact line: the next wave and the categories that beat it ("다음: 기병 · 검▲ 창▲▲")
       html =
         s.round < BALANCE.rounds.total
-          ? `<div class="waveline">다음: ${catSpan(s.nextCategory)}${isBossRound(s.round + 1) ? ' <b class="bad">보스</b>' : ''} · ${strongHtml(s.nextCategory)}</div>`
-          : '<div class="waveline">마지막 라운드</div>';
+          ? tt`<div class="waveline">다음: ${catSpan(s.nextCategory)}${isBossRound(s.round + 1) ? t(' <b class="bad">보스</b>') : ''} · ${strongHtml(s.nextCategory)}</div>`
+          : t('<div class="waveline">마지막 라운드</div>');
       selRow.style.display = 'none';
     } else {
       const nextBoss = isBossRound(s.round + 1);
       // at most CARD_LINES lines: wave info first, then the newest events (fade after LOG_FADE_MS, gone after LOG_KEEP_MS)
       const lines = [
         bossLine(s),
-        s.round > 0 ? `<div>이번 웨이브 ${catSpan(s.waveCategory)}${isBossRound(s.round) ? ' <b class="bad">보스</b>' : ''} · ${BALANCE.factions[s.faction]}${s.faction === BALANCE.terracotta.faction ? ' <span title="병마용은 처음 쓰러지면 흙인형으로 다시 일어섭니다. 흙인형 = 마지막 목숨">(흙인형 = 마지막 목숨)</span>' : ''}</div>` : '',
+        s.round > 0 ? tt`<div>이번 웨이브 ${catSpan(s.waveCategory)}${isBossRound(s.round) ? t(' <b class="bad">보스</b>') : ''} · ${td(BALANCE.factions[s.faction])}${s.faction === BALANCE.terracotta.faction ? t(' <span title="병마용은 처음 쓰러지면 흙인형으로 다시 일어섭니다. 흙인형 = 마지막 목숨">(흙인형 = 마지막 목숨)</span>') : ''}</div>` : '',
         s.round < BALANCE.rounds.total
-          ? `<div>다음 웨이브 ${catSpan(s.nextCategory)}${nextBoss ? ' <b class="bad">보스</b>' : ''} · ${matchupHtml(s.nextCategory)}</div>`
-          : '<div>마지막 라운드</div>',
+          ? tt`<div>다음 웨이브 ${catSpan(s.nextCategory)}${nextBoss ? t(' <b class="bad">보스</b>') : ''} · ${matchupHtml(s.nextCategory)}</div>`
+          : t('<div>마지막 라운드</div>'),
         guojiaPreview(s, team),
         realmLine(s),
       ].filter(Boolean);
@@ -1330,18 +1333,18 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     card.classList.remove('collapsed');
     card.classList.toggle('compact', compact);
     card.classList.toggle('unitmode', !!u);
-    cardToggle.textContent = u ? '✕' : selU ? '유닛 정보 ▴' : card.classList.contains('nofit') ? '정보 ▴' : compact ? '▴' : '▾';
+    cardToggle.textContent = u ? '✕' : selU ? t('유닛 정보 ▴') : card.classList.contains('nofit') ? t('정보 ▴') : compact ? '▴' : '▾';
 
     // name bar: 홍군: name · 청군: name ("(나)", 빈 자리, (연결 끊김))
     let names = '';
     if (net && client.netStarted) {
       const who = (seat: number) => {
         const p = net.players.find((x) => x.seat === seat);
-        if (!p) return '<span class="nb-empty">빈 자리</span>';
-        const me = p.pid === net.pid ? ' <small>(나)</small>' : '';
-        return p.online ? `<b>${escName(p.nick)}</b>${me}` : `<span class="nb-gone">${escName(p.nick)}${me} (연결 끊김)</span>`;
+        if (!p) return t('<span class="nb-empty">빈 자리</span>');
+        const me = p.pid === net.pid ? t(' <small>(나)</small>') : '';
+        return p.online ? `<b>${escName(p.nick)}</b>${me}` : tt`<span class="nb-gone">${escName(p.nick)}${me} (연결 끊김)</span>`;
       };
-      names = s.teams.map((_, t) => `<span class="${teamCls(t)}">${SEAT_NAMES[t + 1]}: ${who(t + 1)}</span>`).join('<i>·</i>');
+      names = s.teams.map((_, t) => `<span class="${teamCls(t)}">${td(SEAT_NAMES[t + 1])}: ${who(t + 1)}</span>`).join('<i>·</i>');
     }
     setHtml(namebar, names);
     namebar.style.display = names ? '' : 'none';
@@ -1357,7 +1360,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       if (!afkLeft && notice) banner.textContent = `📢 ${notice}`;
       if (afkLeft) {
         // built once per warning: only the seconds change below, so the button stays under the pointer
-        banner.innerHTML = `자리 비움 경고: <b class="afkleft"></b>초 안에 행동하지 않으면 자리가 비워져요 <button class="wbtn draw">여기 있어요</button>`;
+        banner.innerHTML = t(`자리 비움 경고: <b class="afkleft"></b>초 안에 행동하지 않으면 자리가 비워져요 <button class="wbtn draw">여기 있어요</button>`);
         banner.querySelector('button')!.onclick = () => {
           net!.afkUntil = 0;
           net!.send({ t: 'afk_ok' });
@@ -1370,7 +1373,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     }
     const behind = client.behind;
     catchUp.style.display = behind > 40 ? '' : 'none';
-    if (behind > 40) catchUp.textContent = `따라잡는 중... (${Math.round(client.catchUpProgress * 100)}%)`;
+    if (behind > 40) catchUp.textContent = tt`따라잡는 중... (${Math.round(client.catchUpProgress * 100)}%)`;
 
     renderMeter();
     vsOutcome(s, team, spectating, playing);
@@ -1386,7 +1389,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       seatBtns.forEach((b, i) => b.classList.toggle('on', client.seat === i + 1));
       botBtns.forEach((b, i) => b.classList.toggle('on', client.auto[i]));
       testSpeed.forEach((b, i) => b.classList.toggle('on', client.speed === [1, 2, 4][i] * NET.speedBase));
-      seedChip.textContent = `seed ${client.seed}${net ? ` · ${SEAT_NAMES[client.seat]}${net.isHost ? ' (방장)' : ''}${client.desyncs ? ` · 동기화 복구 ${client.desyncs}회` : ''}` : ''}`;
+      seedChip.textContent = `seed ${client.seed}${net ? ` · ${td(SEAT_NAMES[client.seat])}${net.isHost ? t(' (방장)') : ''}${client.desyncs ? tt` · 동기화 복구 ${client.desyncs}회` : ''}` : ''}`;
     }
   }
   setInterval(refresh, 100);

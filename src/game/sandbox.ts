@@ -6,6 +6,7 @@ import { allDefs, botGame, createSim, enemyMaxHp, GEO, hashState, isValidCell, p
 import type Phaser from 'phaser';
 import type { Client } from './client';
 import { audio } from './audio';
+import { t, td, tt } from '../i18n';
 
 interface CapOpts {
   cells?: number[];
@@ -24,7 +25,7 @@ interface CapOpts {
 export function mountSandbox(client: Client) {
   const box = document.createElement('div');
   box.id = 'sandbox';
-  box.innerHTML = `
+  box.innerHTML = tt`
     <b>스킬 샌드박스</b>
     <select id="sbdef"></select>
     <label>칸 <input id="sbcell" type="number" min="0" max="${GEO.cellCount - 1}" value="0" style="width:3.5em"></label>
@@ -44,7 +45,7 @@ export function mountSandbox(client: Client) {
   for (const d of allDefs().sort((a, b) => b.tier - a.tier || a.category.localeCompare(b.category))) {
     const o = document.createElement('option');
     o.value = d.key;
-    o.textContent = `${d.name} (${['일반', '숙련', '정예', '희귀', '전설', '고대'][d.tier]})`;
+    o.textContent = `${td(d.name)} (${[t('일반'), t('숙련'), t('정예'), t('희귀'), t('전설'), t('고대')][d.tier]})`;
     sel.append(o);
   }
   const cellIn = box.querySelector<HTMLInputElement>('#sbcell')!;
@@ -88,11 +89,11 @@ export function mountSandbox(client: Client) {
     };
   }
   box.querySelector<HTMLButtonElement>('#sbhash')!.onclick = () => {
-    out.textContent = '계산 중…';
+    out.textContent = t('계산 중…');
     setTimeout(() => {
       const t0 = performance.now();
       const r = botGame(12345);
-      out.textContent = `seed 12345 · ${r.round}라운드 · hash ${r.hash} · ${Math.round(performance.now() - t0)} ms`;
+      out.textContent = tt`seed 12345 · ${r.round}라운드 · hash ${r.hash} · ${Math.round(performance.now() - t0)} ms`;
     }, 30);
   };
 

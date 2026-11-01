@@ -9,6 +9,7 @@ import { diffChips, isEasyPref, setEasyPref } from './difficulty';
 import { MatchClient, myRating } from '../net/matchclient';
 import { LobbyFeed } from '../net/lobbyfeed';
 import { MODE_NAME, NET, SEAT_NAMES, type RoomInfo, type RoomMode } from '../net/protocol';
+import { t, td, tt } from '../i18n';
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 /** The user's matching icons (art/ref/gpt-ui2/매칭아이콘.png -> public-one/home). */
@@ -66,7 +67,7 @@ export function renderOneHome(root: HTMLElement, api: OneHomeApi) {
   const home = () => {
     page = 'home';
     stopAll();
-    root.innerHTML = `
+    root.innerHTML = tt`
       <div class="onehome">
         <header class="ohhead"><h1>삼국지 <small>랜덤타워디펜스</small></h1>
           <label class="ohnick">닉네임 <input id="ohnick" maxlength="12" value="${esc(api.nick())}" placeholder="닉네임"></label></header>
@@ -91,7 +92,7 @@ export function renderOneHome(root: HTMLElement, api: OneHomeApi) {
   const play = () => {
     page = 'play';
     stopAll();
-    root.innerHTML = `
+    root.innerHTML = tt`
       <div class="onehome">
         <header class="ohhead"><h1><button class="ohback" id="ohback" aria-label="뒤로">←</button> 게임하기</h1>${diffChips(isEasyPref(), 'diffchips ohdiff')}</header>
         <div class="ohmodes">
@@ -125,7 +126,7 @@ export function renderOneHome(root: HTMLElement, api: OneHomeApi) {
   const make = () => {
     page = 'make';
     stopAll();
-    root.innerHTML = `
+    root.innerHTML = tt`
       <div class="onehome">
         <header class="ohhead"><h1><button class="ohback" id="ohback" aria-label="뒤로">←</button> 방 만들기</h1></header>
         <p class="ohnote">어떤 게임방을 만들까요? 만든 뒤 아래 목록에서 입장할 수 있어요.</p>
@@ -149,7 +150,7 @@ export function renderOneHome(root: HTMLElement, api: OneHomeApi) {
         all.forEach((x) => (x.disabled = false));
         if (typeof r === 'string') return void (err.textContent = r);
         madeRoom = r;
-        roomNote = `방 ${r}을 만들었어요. 아래 목록에서 입장하세요.`;
+        roomNote = tt`방 ${r}을 만들었어요. 아래 목록에서 입장하세요.`;
         rooms();
       };
     });
@@ -160,9 +161,9 @@ export function renderOneHome(root: HTMLElement, api: OneHomeApi) {
     page = 'rooms';
     roomFilter = filter;
     stopAll();
-    root.innerHTML = `
+    root.innerHTML = tt`
       <div class="onehome">
-        <header class="ohhead"><h1><button class="ohback" id="ohback" aria-label="뒤로">←</button> 게임방${filter === 4 ? ' · 4인 협동' : ''}</h1>
+        <header class="ohhead"><h1><button class="ohback" id="ohback" aria-label="뒤로">←</button> 게임방${filter === 4 ? t(' · 4인 협동') : ''}</h1>
           <button class="ohsmall" id="ohrefresh">새로고침</button></header>
         <p class="ohnote" id="ohrnote">${esc(roomNote)}</p>
         <div class="ohrooms" id="ohrooms"><p class="dim">방 목록을 불러오는 중…</p></div>
@@ -189,16 +190,16 @@ export function renderOneHome(root: HTMLElement, api: OneHomeApi) {
     const box = root.querySelector<HTMLDivElement>('#ohrooms');
     if (!box || !feed) return;
     if (feed.maint) {
-      box.innerHTML = `<div class="ohmaint" role="status"><b>서버 패치 중</b><p>${esc(feed.maint)}</p></div>`;
+      box.innerHTML = tt`<div class="ohmaint" role="status"><b>서버 패치 중</b><p>${esc(feed.maint)}</p></div>`;
       return;
     }
     const all = roomFilter === 4 ? feed.rooms.filter((r) => r.mode === 4) : feed.rooms;
     if (!feed.open && !all.length) {
-      box.innerHTML = '<p class="dim">방 목록을 불러오는 중…</p>';
+      box.innerHTML = t('<p class="dim">방 목록을 불러오는 중…</p>');
       return;
     }
     if (!all.length) {
-      box.innerHTML = `<p class="dim">${roomFilter === 4 ? '4인 협동 방이 없어요.' : '열린 방이 없어요.'} 방 만들기로 새 방을 열어 보세요.</p>`;
+      box.innerHTML = tt`<p class="dim">${roomFilter === 4 ? t('4인 협동 방이 없어요.') : t('열린 방이 없어요.')} 방 만들기로 새 방을 열어 보세요.</p>`;
       return;
     }
     box.innerHTML = all.map(roomCard).join('');
@@ -213,14 +214,14 @@ export function renderOneHome(root: HTMLElement, api: OneHomeApi) {
 
   const roomCard = (r: RoomInfo) => {
     const n = r.mode === 4 ? NET.seats4 : NET.seats;
-    const label = r.playing ? (r.freeSeats > 0 && r.mode !== 'vs' ? `입장 (빈 자리 ${r.freeSeats})` : '관전하기') : r.freeSeats > 0 ? '입장' : '입장 (관전)';
+    const label = r.playing ? (r.freeSeats > 0 && r.mode !== 'vs' ? tt`입장 (빈 자리 ${r.freeSeats})` : t('관전하기')) : r.freeSeats > 0 ? t('입장') : t('입장 (관전)');
     const names = Array.from({ length: n }, (_, k) => {
       const nm = r.names?.[k];
-      return `<span class="${k % 2 ? 'blue' : 'red'}">${SEAT_NAMES[k + 1]} ${nm ? esc(nm) : '<i>빈 자리</i>'}</span>`;
+      return `<span class="${k % 2 ? 'blue' : 'red'}">${td(SEAT_NAMES[k + 1])} ${nm ? esc(nm) : t('<i>빈 자리</i>')}</span>`;
     }).join(' · ');
-    return `<div class="ohroom ${r.playing ? 'playing' : ''}">
-      <div class="ohrhead"><b>방 ${r.room}</b><span class="ohrmode ${r.mode === 'vs' ? 'vs' : ''}">${MODE_NAME[r.mode ?? 2]}</span>
-        <span class="ohrstat ${r.playing ? 'warn' : 'good'}">${r.playing ? `진행 중${r.round ? ` ${r.round}라운드` : ''}` : '대기 중'}</span></div>
+    return tt`<div class="ohroom ${r.playing ? 'playing' : ''}">
+      <div class="ohrhead"><b>방 ${r.room}</b><span class="ohrmode ${r.mode === 'vs' ? 'vs' : ''}">${td(MODE_NAME[r.mode ?? 2])}</span>
+        <span class="ohrstat ${r.playing ? 'warn' : 'good'}">${r.playing ? tt`진행 중${r.round ? tt` ${r.round}라운드` : ''}` : t('대기 중')}</span></div>
       <div class="ohrnames">${names}</div>
       <div class="ohrmeta">플레이어 ${r.seated}/${n} · 관전 ${r.spectators}/${NET.maxSpectators}</div>
       <button class="ohjoin" data-room="${r.room}">${label}</button>
@@ -231,7 +232,7 @@ export function renderOneHome(root: HTMLElement, api: OneHomeApi) {
   const friend = () => {
     page = 'friend';
     stopAll();
-    root.innerHTML = `
+    root.innerHTML = t(`
       <div class="onehome">
         <header class="ohhead"><h1><button class="ohback" id="ohback" aria-label="뒤로">←</button> 친구와 하기</h1></header>
         <div class="ohfriend">
@@ -240,13 +241,13 @@ export function renderOneHome(root: HTMLElement, api: OneHomeApi) {
         </div>
         <p class="bad" id="oherr" role="alert"></p>
         <div class="ohdock"><button id="ohhome">처음으로</button></div>
-      </div>`;
+      </div>`);
     root.querySelector<HTMLButtonElement>('#ohback')!.onclick = play;
     root.querySelector<HTMLButtonElement>('#ohhome')!.onclick = home;
     const err = root.querySelector<HTMLParagraphElement>('#oherr')!;
     root.querySelector<HTMLButtonElement>('#ohjoin')!.onclick = () => {
       const n = Number(root.querySelector<HTMLInputElement>('#ohcode')!.value);
-      if (!Number.isInteger(n) || n < 1) return void (err.textContent = '방 번호를 적어 주세요');
+      if (!Number.isInteger(n) || n < 1) return void (err.textContent = t('방 번호를 적어 주세요'));
       api.enter(n);
     };
   };
@@ -272,14 +273,14 @@ export function renderOneHome(root: HTMLElement, api: OneHomeApi) {
     const draw = (msg = '') => {
       if (alone) return; // (the game is on screen; the offer dialog speaks)
       const secs = Math.floor((Date.now() - (mc?.since ?? Date.now())) / 1000);
-      const who = kind === 'vs' ? '경쟁 상대' : kind === 'coop4' ? '4인 협동 상대' : '함께할 사람';
+      const who = kind === 'vs' ? t('경쟁 상대') : kind === 'coop4' ? t('4인 협동 상대') : t('함께할 사람');
       const icon = kind === 'vs' ? 'vs' : kind === 'coop4' ? 'friend' : 'quick';
-      box.innerHTML = `<div class="ohcard">
+      box.innerHTML = tt`<div class="ohcard">
           <b>${ico(icon, 'ohheadico')} ${who}를 찾는 중…</b>
           <p class="ohtime">${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</p>
-          <p class="dim">지금 찾는 사람 약 ${Math.max(1, searching)}명${kind === 'vs' ? ` · 내 점수 ${myRating()}` : kind === 'coop4' ? ' · 4명이 모이면 시작' : ''}</p>
+          <p class="dim">지금 찾는 사람 약 ${Math.max(1, searching)}명${kind === 'vs' ? tt` · 내 점수 ${myRating()}` : kind === 'coop4' ? t(' · 4명이 모이면 시작') : ''}</p>
           ${msg ? `<p class="bad">${esc(msg)}</p>` : ''}
-          ${offered ? `<div class="ohask"><p>${kind === 'coop4' ? '아직 4명이 모이지 않았어요. 혼자 연습할까요?' : '상대가 아직 없어요. 혼자 시작할까요?'}<br><small>라운드 1이 시작되기 전에 상대가 나타나면 알려 드려요</small></p><button class="ohbtn small" id="ohalone">혼자 연습</button></div>` : ''}
+          ${offered ? tt`<div class="ohask"><p>${kind === 'coop4' ? t('아직 4명이 모이지 않았어요. 혼자 연습할까요?') : t('상대가 아직 없어요. 혼자 시작할까요?')}<br><small>라운드 1이 시작되기 전에 상대가 나타나면 알려 드려요</small></p><button class="ohbtn small" id="ohalone">혼자 연습</button></div>` : ''}
           <button class="ohbtn small ghost" id="ohcancel">취소</button></div>`;
       box.querySelector<HTMLButtonElement>('#ohcancel')!.onclick = close;
       const a = box.querySelector<HTMLButtonElement>('#ohalone');
@@ -300,7 +301,7 @@ export function renderOneHome(root: HTMLElement, api: OneHomeApi) {
       if (left <= 0) return void (box.style.display = 'none');
       box.className = 'ohhold';
       if (box.parentElement !== document.body) document.body.append(box); // (the home is hidden during the game)
-      box.innerHTML = `<span>상대를 기다리는 중… ${left}초</span><button class="ohbtn small" id="ohnow">바로 시작</button>`;
+      box.innerHTML = tt`<span>상대를 기다리는 중… ${left}초</span><button class="ohbtn small" id="ohnow">바로 시작</button>`;
       box.querySelector<HTMLButtonElement>('#ohnow')!.onclick = () => {
         api.holdSolo(0);
         close();
@@ -308,11 +309,11 @@ export function renderOneHome(root: HTMLElement, api: OneHomeApi) {
     };
     mc = new MatchClient(api.server, kind, { pid: api.pid(), nick: api.nick() }, {
       onWait: (n) => ((searching = n), draw()),
-      onRequeue: () => draw('상대가 응답하지 않아 다시 찾는 중이에요'),
+      onRequeue: () => draw(t('상대가 응답하지 않아 다시 찾는 중이에요')),
       onError: (m) => draw(m),
       onClosed: () => {
         if (alone) return;
-        draw('연결이 끊겼어요. 다시 시도해 주세요');
+        draw(t('연결이 끊겼어요. 다시 시도해 주세요'));
         stopSearch();
       },
       onOffer: (opp) => {
@@ -320,12 +321,12 @@ export function renderOneHome(root: HTMLElement, api: OneHomeApi) {
         offerBox?.remove();
         offerBox = document.createElement('div');
         offerBox.className = 'ohoffer';
-        offerBox.innerHTML = `<div class="ohcard"><b>상대를 찾았어요!</b><p>${esc(opp.nick)}${kind === 'vs' ? ` (점수 ${opp.rating})` : ''} 님과 ${kind === 'vs' ? '경쟁' : '함께'}할까요?<br><small>지금 혼자 하는 판은 끝나요</small></p>
+        offerBox.innerHTML = tt`<div class="ohcard"><b>상대를 찾았어요!</b><p>${esc(opp.nick)}${kind === 'vs' ? tt` (점수 ${opp.rating})` : ''} 님과 ${kind === 'vs' ? t('경쟁') : t('함께')}할까요?<br><small>지금 혼자 하는 판은 끝나요</small></p>
           <div class="ohrow"><button class="ohbtn small" id="ohyes">함께 하기</button><button class="ohbtn small ghost" id="ohno">혼자 계속</button></div></div>`;
         document.body.append(offerBox);
         offerBox.querySelector<HTMLButtonElement>('#ohyes')!.onclick = () => {
           mc?.accept();
-          offerBox!.innerHTML = '<div class="ohcard"><b>연결하는 중…</b></div>';
+          offerBox!.innerHTML = t('<div class="ohcard"><b>연결하는 중…</b></div>');
         };
         offerBox.querySelector<HTMLButtonElement>('#ohno')!.onclick = () => {
           mc?.decline();

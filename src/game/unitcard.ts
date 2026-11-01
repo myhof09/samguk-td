@@ -16,6 +16,7 @@ import { fmtDmg } from './records-ui';
 import { CATEGORY_KO, TIER_KO } from './scene';
 import { weaponIconUrl, weaponOf } from './weaponArt';
 import { awakenNums, awakenPlain, awakenTrigger } from './weaponText';
+import { t, td, tt } from '../i18n';
 
 const PORTRAITS = import.meta.glob('../assets/portraits/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const GENERALS = import.meta.glob('../../art/sprites/generals/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -52,23 +53,23 @@ const catSpan = (c: Category) => `<span class="cat cat-${c}">${CATEGORY_ICON[c]}
 /** 진영 시너지 line of a general: its kingdom's count on this team's field and the bonus (from 5). */
 function synergyRow(s: SimState, u: Unit, d: UnitDef): string {
   const S = BALANCE.synergy;
-  if (d.faction && S.anyKingdom.includes(d.faction)) return `<div class="usyn on">모든 진영 시너지에 +1명으로 셉니다</div>`;
+  if (d.faction && S.anyKingdom.includes(d.faction)) return t(`<div class="usyn on">모든 진영 시너지에 +1명으로 셉니다</div>`);
   if (!d.faction || !S.kingdoms.includes(d.faction)) return '';
   const n = kingdomCount(s, u.team, d.faction);
   const on = n >= S.from;
   const pct = Math.round(n * S.perGeneral * 100);
-  const what = { atk: `공격력 +${pct}%`, speed: `공격 속도 +${pct}%`, skill: `스킬 쿨다운·발동률 +${pct}%`, crit: `치명타 ${pct}% (${S.critMult}배)`, range: `사거리 +${pct}%`, hunt: `희귀 이상 적에게 피해 +${pct}%` }[S.effect[d.faction]];
-  return `<div class="usyn ${on ? 'on' : ''}">${flagHtml(d.faction)}${esc(d.faction)} 시너지: 필드 ${n}명${on ? ` → 적용 중, 맵 전체 ${what}` : ` (${S.from}명부터)`}</div>`;
+  const what = { atk: tt`공격력 +${pct}%`, speed: tt`공격 속도 +${pct}%`, skill: tt`스킬 쿨다운·발동률 +${pct}%`, crit: tt`치명타 ${pct}% (${S.critMult}배)`, range: tt`사거리 +${pct}%`, hunt: tt`희귀 이상 적에게 피해 +${pct}%` }[S.effect[d.faction]];
+  return tt`<div class="usyn ${on ? 'on' : ''}">${flagHtml(d.faction)}${esc(td(d.faction))} 시너지: 필드 ${n}명${on ? tt` → 적용 중, 맵 전체 ${what}` : tt` (${S.from}명부터)`}</div>`;
 }
 
 /** The general's own 오호대장군 buff, in words. */
 export function fiveBuffText(skill: string): string {
   const F = BALANCE.five;
   const pct = (v: number) => `+${Math.round(v * 100)}%`;
-  if (F.atk[skill]) return `공격력 ${pct(F.atk[skill])}`;
-  if (F.crit[skill]) return `치명타 확률 ${pct(F.crit[skill])}`;
-  if (F.speed[skill]) return `공격 속도 ${pct(F.speed[skill])}`;
-  if (F.range[skill]) return `사거리 ${pct(F.range[skill])}`;
+  if (F.atk[skill]) return tt`공격력 ${pct(F.atk[skill])}`;
+  if (F.crit[skill]) return tt`치명타 확률 ${pct(F.crit[skill])}`;
+  if (F.speed[skill]) return tt`공격 속도 ${pct(F.speed[skill])}`;
+  if (F.range[skill]) return tt`사거리 ${pct(F.range[skill])}`;
   return '';
 }
 
@@ -79,23 +80,23 @@ function eventRow(s: SimState, u: Unit, d: UnitDef): string {
   const pct = (v: number) => Math.round(v * 100);
   const parts: { on: boolean; text: string }[] = [];
   const O = BALANCE.oath;
-  if (O.generals.includes(skill)) parts.push(oathOn(s, u) ? { on: true, text: `❀ 도원결의: 공격력 +${pct(O.atk)}%` } : { on: false, text: `도원결의 ${here(O.generals)}/3` });
+  if (O.generals.includes(skill)) parts.push(oathOn(s, u) ? { on: true, text: tt`❀ 도원결의: 공격력 +${pct(O.atk)}%` } : { on: false, text: tt`도원결의 ${here(O.generals)}/3` });
   const G = BALANCE.guard;
-  if (G.generals.includes(skill)) parts.push(guardOn(s, u) ? { on: true, text: `⚔ 악래와 호치: 공격 속도 +${pct(G.speed)}%` } : { on: false, text: `악래와 호치 ${here(G.generals)}/3 (조조·전위·허저 모이면 공격 속도 +${pct(G.speed)}%)` });
+  if (G.generals.includes(skill)) parts.push(guardOn(s, u) ? { on: true, text: tt`⚔ 악래와 호치: 공격 속도 +${pct(G.speed)}%` } : { on: false, text: tt`악래와 호치 ${here(G.generals)}/3 (조조·전위·허저 모이면 공격 속도 +${pct(G.speed)}%)` });
   const T = BALANCE.tiger;
-  if (T.generals.includes(skill)) parts.push(tigerOn(s, u) ? { on: true, text: `🐯 강동의 호랑이: 치명타 확률 +${pct(T.crit)}%` } : { on: false, text: `강동의 호랑이 ${here(T.generals)}/3 (손견·손책·손권 모이면 치명타 확률 +${pct(T.crit)}%)` });
+  if (T.generals.includes(skill)) parts.push(tigerOn(s, u) ? { on: true, text: tt`🐯 강동의 호랑이: 치명타 확률 +${pct(T.crit)}%` } : { on: false, text: tt`강동의 호랑이 ${here(T.generals)}/3 (손견·손책·손권 모이면 치명타 확률 +${pct(T.crit)}%)` });
   const F = BALANCE.five;
-  if (F.generals.includes(skill)) parts.push(fiveOn(s, u) ? { on: true, text: `五 오호대장군: ${fiveBuffText(skill)}` } : { on: false, text: `오호대장군 ${here(F.generals)}/5 (${fiveBuffText(skill)})` });
+  if (F.generals.includes(skill)) parts.push(fiveOn(s, u) ? { on: true, text: tt`五 오호대장군: ${fiveBuffText(skill)}` } : { on: false, text: tt`오호대장군 ${here(F.generals)}/5 (${fiveBuffText(skill)})` });
   // 소속 조합: the combinations he belongs to, members on this field (the missing ones on hover)
   for (const id of combosOf(skill)) {
     const c = BALANCE.combos[id];
     const ms = c.members as readonly string[];
     const n = here([...ms]);
-    const missing = ms.filter((m) => !s.units.some((o) => o.team === u.team && o.cell >= 0 && getDef(o.def).skill === m)).map((m) => getDef(`g:${GENERAL_NAME[m]}`).name);
+    const missing = ms.filter((m) => !s.units.some((o) => o.team === u.team && o.cell >= 0 && getDef(o.def).skill === m)).map((m) => td(getDef(`g:${GENERAL_NAME[m]}`).name));
     parts.push(
       comboOn(s, u.team, id)
-        ? { on: true, text: `<span title="${esc(COMBO_EFFECT[id])}">조합 ${c.name} 발동</span>` }
-        : { on: false, text: `<span title="${esc(missing.length ? `없는 장수: ${missing.join(', ')}` : '')}">조합 ${c.name} ${n}/${ms.length}</span>` },
+        ? { on: true, text: tt`<span title="${esc(COMBO_EFFECT[id])}">조합 ${td(c.name)} 발동</span>` }
+        : { on: false, text: tt`<span title="${esc(missing.length ? tt`없는 장수: ${missing.join(', ')}` : '')}">조합 ${td(c.name)} ${n}/${ms.length}</span>` },
     );
   }
   if (!parts.length) return '';
@@ -110,24 +111,24 @@ export function procCritLine(s: SimState, u: Unit, html = true): string {
   const p = procCritParts(s, u);
   const pc = (v: number) => `${+(v * 100).toFixed(1)}%`;
   const plus = p.bonus.map((b) => (html ? ` <b class="pbon">+${pc(b.v)}</b> ${esc(b.what)}` : ` +${pc(b.v)} ${b.what}`)).join('');
-  return `현재 치명타 확률 ${pc(p.total)}${p.bonus.length ? ` = ${pc(p.base)}${plus}` : ''}${p.total >= 1 ? ' (최대 100%)' : ''}`;
+  return tt`현재 치명타 확률 ${pc(p.total)}${p.bonus.length ? ` = ${pc(p.base)}${plus}` : ''}${p.total >= 1 ? t(' (최대 100%)') : ''}`;
 }
 
 const SKILL_NAME = (skill: string) => splitSkill(GENERAL_INFO[GENERAL_NAME[skill]]?.skill ?? '').name;
-const BUFF_WHAT = { atk: '피해', speed: '공격 속도' };
+const BUFF_WHAT = { atk: t('피해'), speed: t('공격 속도') };
 
 /** Buffs from other generals' skills on this unit ("+15% 유비 인덕"), and what this general gives others right now. */
 function buffRows(s: SimState, u: Unit): string {
   const pc = (v: number) => `+${Math.round(v * 100)}%`;
-  const got = allyBuffs(s, u).map((b) => `<b class="pbon">${pc(b.v)}${b.what === 'speed' ? ' 공속' : ''}</b> ${esc(GENERAL_NAME[b.skill])} ${esc(SKILL_NAME(b.skill))}`);
+  const got = allyBuffs(s, u).map((b) => `<b class="pbon">${pc(b.v)}${b.what === 'speed' ? t(' 공속') : ''}</b> ${esc(GENERAL_NAME[b.skill])} ${esc(SKILL_NAME(b.skill))}`);
   const give = buffGiven(s, u);
-  const parts = got.length ? [`받는 버프: ${got.join(' · ')}`] : [];
+  const parts = got.length ? [tt`받는 버프: ${got.join(' · ')}`] : [];
   if (give) {
     const what = `${BUFF_WHAT[give.what]} <b class="pbon">${pc(give.v)}</b>`;
     parts.push(
       give.skill === 'caocao' && !give.active
-        ? `${esc(SKILL_NAME(give.skill))} 대기: 발동하면 구역 아군 ${give.n}명 ${what} (${BALANCE.skills.caocao.seconds}초)`
-        : `${esc(SKILL_NAME(give.skill))}: 지금 아군 ${give.n}명에게 ${what}`,
+        ? tt`${esc(SKILL_NAME(give.skill))} 대기: 발동하면 구역 아군 ${give.n}명 ${what} (${BALANCE.skills.caocao.seconds}초)`
+        : tt`${esc(SKILL_NAME(give.skill))}: 지금 아군 ${give.n}명에게 ${what}`,
     );
   }
   if (!parts.length) return '';
@@ -168,26 +169,26 @@ function bonusParts(s: SimState, u: Unit): { atk: Part[]; speed: Part[]; range: 
   return {
     atk: on([
       ...ally.filter((b) => b.kind === 'atk'),
-      { what: '촉 시너지', v: syn.atk },
-      { what: '도원결의', v: oathOn(s, u) ? BALANCE.oath.atk : 0 },
-      { what: '오호대장군', v: fiveBuff(s, u, BALANCE.five.atk) },
+      { what: t('촉 시너지'), v: syn.atk },
+      { what: t('도원결의'), v: oathOn(s, u) ? BALANCE.oath.atk : 0 },
+      { what: t('오호대장군'), v: fiveBuff(s, u, BALANCE.five.atk) },
       { what: R.names['촉'], v: realmOn(s, '촉') ? R.atk : 0 },
-      { what: '무기 각성', v: awakenedOn(s, u.team, getDef(u.def)) ? BALANCE.awaken.atk[TIERS[getDef(u.def).tier] as 'rare'] : 0 },
-      { what: '각성 장수의 기운', v: u.awkBuff?.atk ?? 0 },
+      { what: t('무기 각성'), v: awakenedOn(s, u.team, getDef(u.def)) ? BALANCE.awaken.atk[TIERS[getDef(u.def).tier] as 'rare'] : 0 },
+      { what: t('각성 장수의 기운'), v: u.awkBuff?.atk ?? 0 },
     ]),
     speed: on([
       ...ally.filter((b) => b.kind === 'speed'),
-      { what: '위 시너지', v: syn.speed },
-      { what: '악래와 호치', v: guardOn(s, u) ? BALANCE.guard.speed : 0 },
-      { what: '오호대장군', v: fiveBuff(s, u, BALANCE.five.speed) },
+      { what: t('위 시너지'), v: syn.speed },
+      { what: t('악래와 호치'), v: guardOn(s, u) ? BALANCE.guard.speed : 0 },
+      { what: t('오호대장군'), v: fiveBuff(s, u, BALANCE.five.speed) },
       { what: R.names['위'], v: realmOn(s, '위') ? R.speed : 0 },
-      { what: '각성 장수의 기운', v: u.awkBuff?.haste ?? 0 },
+      { what: t('각성 장수의 기운'), v: u.awkBuff?.haste ?? 0 },
     ]),
-    range: on([{ what: '오호대장군', v: fiveBuff(s, u, BALANCE.five.range) }]),
+    range: on([{ what: t('오호대장군'), v: fiveBuff(s, u, BALANCE.five.range) }]),
     crit: on([
-      { what: '군웅 시너지', v: syn.crit },
-      { what: '강동의 호랑이', v: tigerOn(s, u) ? BALANCE.tiger.crit : 0 },
-      { what: '오호대장군', v: fiveBuff(s, u, BALANCE.five.crit) },
+      { what: t('군웅 시너지'), v: syn.crit },
+      { what: t('강동의 호랑이'), v: tigerOn(s, u) ? BALANCE.tiger.crit : 0 },
+      { what: t('오호대장군'), v: fiveBuff(s, u, BALANCE.five.crit) },
       { what: R.names['군웅'], v: realmOn(s, '군웅') ? R.crit : 0 },
     ]),
   };
@@ -207,9 +208,9 @@ function weaponRow(s: SimState, u: Unit, d: ReturnType<typeof getDef>): string {
   const bonus = Math.round(BALANCE.awaken.atk[TIERS[d.tier] as 'rare'] * 100);
   return (
     `<div class="uweapon ${on ? 'woke' : ''}"><img class="uwicon" src="${weaponIconUrl(w.id)}" alt="">` +
-    `<div class="uwtext"><div class="uwhead"><b>${esc(w.weapon)}</b> <small>${esc(w.hanja ?? '')}</small><span class="uwstate">${on ? '각성 완료' : '각성 전'}</span></div>` +
+    `<div class="uwtext"><div class="uwhead"><b>${esc(td(w.weapon))}</b> <small>${esc(w.hanja ?? '')}</small><span class="uwstate">${on ? t('각성 완료') : t('각성 전')}</span></div>` +
     `<div class="uwskill"><b>${esc(w.skill)}</b> <small>${esc(awakenTrigger(w))}</small></div>` +
-    `<p>${esc(awakenPlain(w.fx))}</p><p class="uwnums">${esc(awakenNums(w.fx))} · 공격력 +${bonus}%</p></div></div>`
+    tt`<p>${esc(awakenPlain(w.fx))}</p><p class="uwnums">${esc(awakenNums(w.fx))} · 공격력 +${bonus}%</p></div></div>`
   );
 }
 
@@ -222,7 +223,7 @@ export function unitCardHtml(s: SimState, u: Unit, opt: { mergeable: number; loc
   const pctOf = (i: number) => Math.round((BALANCE.counter[i] - 1) * 100);
   const info = d.skill ? GENERAL_INFO[d.name] : undefined;
   const sk = info ? splitSkill(info.skill) : null;
-  const team = u.team === 0 ? '<span class="teamA">홍군</span>' : '<span class="teamB">청군</span>';
+  const team = u.team === 0 ? t('<span class="teamA">홍군</span>') : t('<span class="teamB">청군</span>');
   const chip = (icon: string, text: string, cls = '') => `<span class="uchip ${cls}">${icon}${text}</span>`;
   const b = bonusParts(s, u);
   const atk = unitAttack(s, u, d);
@@ -233,20 +234,20 @@ export function unitCardHtml(s: SimState, u: Unit, opt: { mergeable: number; loc
     `<div class="usrow ${cls}">${icon}<i>${label}</i><b>${value}${bonus(p)}</b></div>`;
   const pc = procCritLine(s, u);
   return (
-    `<div class="uhead"><b class="uname tier-${d.tier}">${esc(d.name)}</b>${catSpan(d.category)}${d.faction ? flagHtml(d.faction) : ''}` +
+    `<div class="uhead"><b class="uname tier-${d.tier}">${esc(td(d.name))}</b>${catSpan(d.category)}${d.faction ? flagHtml(d.faction) : ''}` +
     `<span class="utier tier-${d.tier}">${tierMark(d.tier)} ${TIER_KO[d.tier]}</span>` +
-    chip(melee ? ICON.melee : ICON.ranged, melee ? '근접' : '원거리') +
-    (level > 0 ? chip(ICON.upgrade, `강화 Lv${level}`, 'uplv') : '') +
-    `<span class="uteam">${u.keep ? `${ICON.lock}잠김 · ` : ''}${team}</span></div>` +
+    chip(melee ? ICON.melee : ICON.ranged, melee ? t('근접') : t('원거리')) +
+    (level > 0 ? chip(ICON.upgrade, tt`강화 Lv${level}`, 'uplv') : '') +
+    `<span class="uteam">${u.keep ? tt`${ICON.lock}잠김 · ` : ''}${team}</span></div>` +
     `<div class="ubody"><div class="ulist">` +
-    stat(ICON.attack, '공격력', fmtDmg(Math.round(atk)), b.atk) +
-    stat(ICON.speed, '공격 속도', `${secs.toFixed(2)}초`, b.speed) +
-    stat(ICON.range, '사거리', `${+unitRangeOf(s, u, d).toFixed(2)}칸`, b.range) +
-    (crit > 0 ? stat(ICON.crit, '치명타', `${pct(crit)} (${BALANCE.synergy.critMult}배)`, []) : '') +
-    stat(ICON.dps, '초당 피해', fmtDmg(Math.round(dps)), [], 'dps') +
+    stat(ICON.attack, t('공격력'), fmtDmg(Math.round(atk)), b.atk) +
+    stat(ICON.speed, t('공격 속도'), tt`${secs.toFixed(2)}초`, b.speed) +
+    stat(ICON.range, t('사거리'), tt`${+unitRangeOf(s, u, d).toFixed(2)}칸`, b.range) +
+    (crit > 0 ? stat(ICON.crit, t('치명타'), tt`${pct(crit)} (${BALANCE.synergy.critMult}배)`, []) : '') +
+    stat(ICON.dps, t('초당 피해'), fmtDmg(Math.round(dps)), [], 'dps') +
     `</div><div class="uside">` +
-    `<div class="ucounter"><span class="cgood">강한 상대 ▲ ${catSpan(cnt.good)} <b>+${pctOf(1)}%</b></span><span class="cbad">약한 상대 ▼ ${catSpan(cnt.bad)} <b>${pctOf(4)}%</b></span>` +
-    (isCenterCell(u.cell) ? `<span class="cat-strategist">중앙: 통로만 공격${opt.locked ? ` · 고정 ${opt.lockLeft}초` : ''}</span>` : '') +
+    tt`<div class="ucounter"><span class="cgood">강한 상대 ▲ ${catSpan(cnt.good)} <b>+${pctOf(1)}%</b></span><span class="cbad">약한 상대 ▼ ${catSpan(cnt.bad)} <b>${pctOf(4)}%</b></span>` +
+    (isCenterCell(u.cell) ? tt`<span class="cat-strategist">중앙: 통로만 공격${opt.locked ? tt` · 고정 ${opt.lockLeft}초` : ''}</span>` : '') +
     `</div>` +
     (sk ? `<div class="uskill"><div class="uskhead"><b>${esc(sk.name)}</b>${sk.when ? ` <small>${esc(sk.when)}</small>` : ''}</div><p>${esc(sk.desc)}</p>${pc ? `<p class="pcrit" title="${esc(procCritLine(s, u, false))}">${pc}</p>` : ''}</div>` : '') +
     synergyRow(s, u, d) +
@@ -281,20 +282,20 @@ export function unitTipHtml(s: SimState, u: Unit): string {
   const info = d.skill ? GENERAL_INFO[d.name] : undefined;
   const sk = info ? splitSkill(info.skill) : null;
   const pct = (v: number) => Math.round(v * 100);
-  const rows: string[] = [tipRow('공격력', fmtDmg(Math.round(atk)) + bonus(b.atk)), tipRow('공격 속도', `${secs.toFixed(2)}초` + bonus(b.speed))];
+  const rows: string[] = [tipRow(t('공격력'), fmtDmg(Math.round(atk)) + bonus(b.atk)), tipRow(t('공격 속도'), tt`${secs.toFixed(2)}초` + bonus(b.speed))];
   if (PROC_CRIT.includes(d.skill ?? '')) {
     const p = procCritParts(s, u);
-    rows.push(tipRow('현재 치명타 확률', `${+(p.base * 100).toFixed(1)}%${p.bonus.length ? ` <em class="pbon">+${+((p.total - p.base) * 100).toFixed(1)}%</em>` : ''}`));
-  } else if (crit > 0) rows.push(tipRow('치명타 확률', `${pct(crit)}%`));
-  rows.push(tipRow('초당 피해', fmtDmg(Math.round(dps)), 'dps'));
+    rows.push(tipRow(t('현재 치명타 확률'), `${+(p.base * 100).toFixed(1)}%${p.bonus.length ? ` <em class="pbon">+${+((p.total - p.base) * 100).toFixed(1)}%</em>` : ''}`));
+  } else if (crit > 0) rows.push(tipRow(t('치명타 확률'), `${pct(crit)}%`));
+  rows.push(tipRow(t('초당 피해'), fmtDmg(Math.round(dps)), 'dps'));
   const ev: string[] = [];
-  if (oathOn(s, u)) ev.push(`❀ 도원결의 공격력 +${pct(BALANCE.oath.atk)}%`);
-  if (guardOn(s, u)) ev.push(`⚔ 악래와 호치 공격 속도 +${pct(BALANCE.guard.speed)}%`);
-  if (tigerOn(s, u)) ev.push(`🐯 강동의 호랑이 치명타 +${pct(BALANCE.tiger.crit)}%`);
-  if (fiveOn(s, u)) ev.push(`五 오호대장군 ${fiveBuffText(d.skill ?? '')}`);
+  if (oathOn(s, u)) ev.push(tt`❀ 도원결의 공격력 +${pct(BALANCE.oath.atk)}%`);
+  if (guardOn(s, u)) ev.push(tt`⚔ 악래와 호치 공격 속도 +${pct(BALANCE.guard.speed)}%`);
+  if (tigerOn(s, u)) ev.push(tt`🐯 강동의 호랑이 치명타 +${pct(BALANCE.tiger.crit)}%`);
+  if (fiveOn(s, u)) ev.push(tt`五 오호대장군 ${fiveBuffText(d.skill ?? '')}`);
   return (
-    `<div class="tiphead"><b class="tname tier-${d.tier}">${esc(d.name)}</b><span class="ttier tier-${d.tier}">${tierMark(d.tier)} ${TIER_KO[d.tier]}</span></div>` +
-    `<div class="tiptags">${catSpan(d.category)}${d.faction ? flagHtml(d.faction) : ''}<span>${BALANCE.units.byCategory[d.category].melee ? '근접' : '원거리'}</span></div>` +
+    `<div class="tiphead"><b class="tname tier-${d.tier}">${esc(td(d.name))}</b><span class="ttier tier-${d.tier}">${tierMark(d.tier)} ${TIER_KO[d.tier]}</span></div>` +
+    `<div class="tiptags">${catSpan(d.category)}${d.faction ? flagHtml(d.faction) : ''}<span>${BALANCE.units.byCategory[d.category].melee ? t('근접') : t('원거리')}</span></div>` +
     (sk ? `<div class="tipskill"><b>${esc(sk.name)}</b>${sk.when ? `<small>${esc(sk.when)}</small>` : ''}<p>${esc(shortSkill(sk.desc))}</p></div>` : '') +
     `<div class="tiprows">${rows.join('')}</div>` +
     (ev.length ? `<div class="tipev">${ev.map((e) => `<span>${e}</span>`).join('')}</div>` : '')
@@ -302,7 +303,7 @@ export function unitTipHtml(s: SimState, u: Unit): string {
 }
 
 const BOSS_PORTRAIT: Record<string, string> = { 손오공: 'boss_90', 치우천왕: 'boss_100' };
-const ENEMY_TIER_KO: Record<string, string> = { normal: '일반', rare: '희귀', elite: '정예', legend: '전설', boss: '보스' };
+const ENEMY_TIER_KO: Record<string, string> = { normal: t('일반'), rare: t('희귀'), elite: t('정예'), legend: t('전설'), boss: t('보스') };
 
 /** Hover tooltip of an enemy or a boss: name, tier, category; HP, speed, castle damage; the category that beats it. */
 export function enemyTipHtml(e: { tier: string; category: Category; faction: number; hp: number; maxHp: number; leak?: number }, name: string, speed: number): string {
@@ -314,13 +315,13 @@ export function enemyTipHtml(e: { tier: string; category: Category; faction: num
   return (
     (port ? `<img class="tipport" src="${port}" alt="">` : '') +
     `<div class="tiphead"><b class="tname etier-${e.tier}">${esc(name)}</b><span class="ttier etier-${e.tier}">${ENEMY_TIER_KO[e.tier] ?? ''}</span></div>` +
-    `<div class="tiptags">${catSpan(e.category)}<span>${esc(BALANCE.factions[e.faction % BALANCE.factions.length])}</span></div>` +
+    `<div class="tiptags">${catSpan(e.category)}<span>${esc(td(BALANCE.factions[e.faction % BALANCE.factions.length]))}</span></div>` +
     `<div class="tiphp"><span style="width:${(hpPct * 100).toFixed(1)}%"></span></div>` +
     `<div class="tiprows">` +
-    tipRow('체력', `${fmtDmg(Math.ceil(e.hp))} / ${fmtDmg(Math.ceil(e.maxHp))}`) +
-    tipRow('이동 속도', `${speed.toFixed(2)}칸/초`) +
-    tipRow('성 피해', `${e.leak ?? BALANCE.castle.damageByEnemyTier[e.tier as keyof typeof BALANCE.castle.damageByEnemyTier] ?? 1}`) +
-    tipRow('강한 병종', `${catSpan(beat)} <em class="pbon">+${pct}%</em>`) +
+    tipRow(t('체력'), `${fmtDmg(Math.ceil(e.hp))} / ${fmtDmg(Math.ceil(e.maxHp))}`) +
+    tipRow(t('이동 속도'), tt`${speed.toFixed(2)}칸/초`) +
+    tipRow(t('성 피해'), `${e.leak ?? BALANCE.castle.damageByEnemyTier[e.tier as keyof typeof BALANCE.castle.damageByEnemyTier] ?? 1}`) +
+    tipRow(t('강한 병종'), `${catSpan(beat)} <em class="pbon">+${pct}%</em>`) +
     `</div>`
   );
 }

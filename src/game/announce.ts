@@ -14,6 +14,7 @@ import { prefs } from './prefs';
 import { enqueue, planAnnouncements, quoteOf, rareTitle, revealsFromEvents, type Announce } from './announcePlan';
 import { getDef } from '../sim';
 import { screenFxOn, screenPulse } from './screenfx';
+import { t, td, tt } from '../i18n';
 
 const GENERAL_URLS = import.meta.glob('../../art/sprites/generals/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const spriteOf = (def: string) => {
@@ -24,7 +25,7 @@ const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`
 /** 을 after a final consonant, else 를 (하후돈을, 허저를). */
 const objectParticle = (word: string) => {
   const c = word.charCodeAt(word.length - 1) - 0xac00;
-  return c >= 0 && c < 11172 && c % 28 ? '을' : '를';
+  return c >= 0 && c < 11172 && c % 28 ? t('을') : t('를');
 };
 const MAX_QUEUE = 6; // never let a backlog build up (a skipped announcement only loses its show)
 
@@ -90,18 +91,18 @@ export function mountAnnouncer(client: Client, stage: HTMLElement, game: HTMLEle
       el.className = 'ann-rare';
       el.innerHTML =
         it.defs.length > 1
-          ? `<b>${team} 님 · ${esc(title)}</b>`
-          : `<b>${team} 님이 ${esc(title)}${objectParticle(title)} 얻었습니다!</b>${q ? `<i>“${esc(q.ko)}”</i>` : ''}`;
+          ? tt`<b>${team} 님 · ${esc(title)}</b>`
+          : tt`<b>${team} 님이 ${esc(title)}${objectParticle(title)} 얻었습니다!</b>${q ? `<i>“${esc(td(q.ko))}”</i>` : ''}`;
       audio.play('rev_rare');
     } else if (it.kind === 'legend') {
       el.className = 'ann-legend';
-      el.innerHTML = `<div class="ann-band"><img src="${spriteOf(def)}" alt="">
-        <div class="ann-text"><small>${team} 님이 전설 장수를 얻었습니다</small><b>${esc(g.name)}</b>${q ? `<i>“${esc(q.ko)}”</i>${q.han ? `<span class="ann-han">${esc(q.han)}</span>` : ''}` : ''}</div></div>`;
+      el.innerHTML = tt`<div class="ann-band"><img src="${spriteOf(def)}" alt="">
+        <div class="ann-text"><small>${team} 님이 전설 장수를 얻었습니다</small><b>${esc(td(g.name))}</b>${q ? `<i>“${esc(td(q.ko))}”</i>${q.han ? `<span class="ann-han">${esc(q.han)}</span>` : ''}` : ''}</div></div>`;
       audio.play('rev_legend');
     } else {
       el.className = `ann-ancient ${prefs.reduceFx ? 'calm' : ''}`;
-      el.innerHTML = `<div class="ann-glow"><img src="${spriteOf(def)}" alt=""></div>
-        <div class="ann-text"><small>${team} 님이 고대 장수를 얻었습니다</small><b>${esc(g.name)}</b>${q ? `<p class="ann-brush">${esc(q.ko)}</p>${q.han ? `<span class="ann-han">${esc(q.han)}</span>` : ''}` : ''}</div>`;
+      el.innerHTML = tt`<div class="ann-glow"><img src="${spriteOf(def)}" alt=""></div>
+        <div class="ann-text"><small>${team} 님이 고대 장수를 얻었습니다</small><b>${esc(td(g.name))}</b>${q ? `<p class="ann-brush">${esc(td(q.ko))}</p>${q.han ? `<span class="ann-han">${esc(q.han)}</span>` : ''}` : ''}</div>`;
       audio.play('rev_ancient');
       screenPulse('#ffd8f4');
       if (!prefs.reduceFx && screenFxOn()) {

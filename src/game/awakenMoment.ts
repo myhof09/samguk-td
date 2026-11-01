@@ -6,6 +6,7 @@
 // menus, pointer-events none: it never blocks clicks or pauses the game. "효과 줄이기" drops the rays and the shake.
 
 import { prefs } from './prefs';
+import { td, tt } from '../i18n';
 
 const LARGE = import.meta.glob('../assets/weapons/large/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const SMALL = import.meta.glob('../assets/weapons/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -69,9 +70,9 @@ function mountAwakenMoment(stage: HTMLElement) {
     box.style.top = `${cy}px`;
     box.style.setProperty('--sz', `${size}px`);
     const url = weaponLargeUrl(m.id);
-    box.innerHTML = `${reduce ? '' : '<div class="awk-rays"></div>'}<div class="awk-burst"></div>
+    box.innerHTML = tt`${reduce ? '' : '<div class="awk-rays"></div>'}<div class="awk-burst"></div>
       <div class="awk-wpn"><img src="${url}" alt=""><div class="awk-shine" style="--mask:url('${url}')"></div></div>
-      <div class="awk-banner"><b>${m.name}</b> 무기 각성 — <span>${m.weapon}</span>!</div>`;
+      <div class="awk-banner"><b>${td(m.name)}</b> 무기 각성 — <span>${td(m.weapon)}</span>!</div>`;
     layer.append(box);
     const wpn = box.querySelector<HTMLDivElement>('.awk-wpn')!;
     const banner = box.querySelector<HTMLDivElement>('.awk-banner')!;

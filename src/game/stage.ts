@@ -14,6 +14,7 @@ import { CANVAS_H, CANVAS_W } from './scene';
 import { PHONE_BAR, PHONE_COL, PHONE_VIEW, setRes, setStageShape, STAGE_WIDTH } from './res';
 import { ONESTORE } from '../edition';
 import { sdkInfo } from '../platform/onestore';
+import { t } from '../i18n';
 
 export interface PhoneLayout {
   on: boolean;
@@ -58,7 +59,7 @@ export function mountStage(game: Phaser.Game) {
     if (upright && !hint) {
       hint = document.createElement('div');
       hint.className = 'rotatehint';
-      hint.innerHTML = '<div><b>⟳</b><p>휴대폰을 가로로 돌려 주세요</p></div>';
+      hint.innerHTML = t('<div><b>⟳</b><p>휴대폰을 가로로 돌려 주세요</p></div>');
       document.body.append(hint);
     }
     const on = coarse && w >= h && (ONESTORE || h <= 520);

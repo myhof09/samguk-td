@@ -11,6 +11,7 @@ import { queueCard } from './cardqueue';
 import type { Client } from './client';
 import { flagHtml, kingdomColor, KINGDOM } from './kingdoms';
 import { screenPulse } from './screenfx';
+import { td, tt } from '../i18n';
 
 const R = BALANCE.realm;
 const SHOW_MS = 3000;
@@ -18,12 +19,12 @@ const pct = (x: number) => Math.round(x * 100);
 
 /** What each kingdom's 진영 통일 does (shown on the band, the toast and the manual). */
 export const REALM_EFFECT: Record<string, string> = {
-  위: `모든 유닛 공격 속도 +${pct(R.speed)}%`,
-  촉: `모든 유닛 공격력 +${pct(R.atk)}%`,
-  오: `${R.fire.every}초마다 모든 길에 불길 (주유 스킬 ${R.fire.mult}배, 보스 절반)`,
-  군웅: `모든 유닛 치명타 확률 +${pct(R.crit)}%`,
-  조선: `모든 유닛 사거리 +${pct(R.range)}%`,
-  일본: `희귀 이상 적에게 주는 피해 +${pct(R.hunt)}%`,
+  위: tt`모든 유닛 공격 속도 +${pct(R.speed)}%`,
+  촉: tt`모든 유닛 공격력 +${pct(R.atk)}%`,
+  오: tt`${R.fire.every}초마다 모든 길에 불길 (주유 스킬 ${R.fire.mult}배, 보스 절반)`,
+  군웅: tt`모든 유닛 치명타 확률 +${pct(R.crit)}%`,
+  조선: tt`모든 유닛 사거리 +${pct(R.range)}%`,
+  일본: tt`희귀 이상 적에게 주는 피해 +${pct(R.hunt)}%`,
 };
 
 export function mountRealmFx(client: Client, stage: HTMLElement) {
@@ -46,8 +47,8 @@ export function mountRealmFx(client: Client, stage: HTMLElement) {
     const box = document.createElement('div');
     box.className = 'realm-band';
     box.style.setProperty('--kc', kingdomColor(k));
-    box.innerHTML = `${flagHtml(k, 'l', `${k} (${KINGDOM[k]?.han ?? ''})`)}
-      <div class="realm-text"><small>진영 통일 · ${k} 장수 13명 중 ${R.need}명</small><b>${R.names[k]}</b><i>${REALM_EFFECT[k]}</i></div>`;
+    box.innerHTML = tt`${flagHtml(k, 'l', `${k} (${KINGDOM[k]?.han ?? ''})`)}
+      <div class="realm-text"><small>진영 통일 · ${td(k)} 장수 13명 중 ${R.need}명</small><b>${td(R.names[k])}</b><i>${REALM_EFFECT[k]}</i></div>`;
     layer.append(box);
     screenPulse(kingdomColor(k));
     audio.play('rev_ancient');
@@ -58,7 +59,7 @@ export function mountRealmFx(client: Client, stage: HTMLElement) {
     const t = document.createElement('div');
     t.className = 'oath-toast realm-toast';
     t.style.setProperty('--kc', kingdomColor(k));
-    t.innerHTML = `${flagHtml(k)}${R.names[k]}! ${REALM_EFFECT[k]}`;
+    t.innerHTML = `${flagHtml(k)}${td(R.names[k])}! ${REALM_EFFECT[k]}`;
     layer.append(t);
     setTimeout(() => t.remove(), 2600);
   }

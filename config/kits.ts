@@ -12,6 +12,7 @@
 //   cycle   every cast the next fx of the list, round and round
 // `base` = the multiplier of his own normal hits (the tuning knob: scripts/dummy-tiers.ts keeps each one within +-15% of the tier average).
 import type { Fx } from './weapons';
+import { KT } from './k';
 
 export type KitKind = 'fx' | 'cloud' | 'rain' | 'mine' | 'volley' | 'bolts' | 'smoke' | 'decoy' | 'cycle';
 
@@ -81,22 +82,22 @@ function fxText(fx: Fx): { en: string; ko: string } {
   const en: string[] = [];
   const ko: string[] = [];
   const add = (a: string, b: string) => (en.push(a), ko.push(b));
-  if (fx.area) add(`blast radius ${fx.area.r} x${n2(fx.area.mult)}`, `반경 ${fx.area.r}칸 ${n2(fx.area.mult)}배 범위 피해`);
-  if (fx.line) add(`piercing line ${fx.line.len} tiles x${n2(fx.line.mult)}`, `일직선 ${fx.line.len}칸 관통 ${n2(fx.line.mult)}배 피해`);
-  if (fx.chain) add(`chain ${fx.chain.n} jumps x${n2(fx.chain.mult)}`, `${fx.chain.n}번 튀는 연쇄 ${n2(fx.chain.mult)}배 피해`);
-  if (fx.multi) add(`${fx.multi.hits} hit(s) x${n2(fx.multi.mult)}`, `${fx.multi.hits}번 ${n2(fx.multi.mult)}배 타격`);
-  if (fx.burn) add(`burn ${fx.burn.sec}s`, `${fx.burn.sec}초 화상`);
-  if (fx.exec) add(`execute below ${pct(fx.exec.below)} (not bosses)`, `체력 ${pct(fx.exec.below)} 이하 처치 (보스 제외)`);
-  if (fx.slow) add(`slow ${pct(fx.slow.pct)} ${fx.slow.sec}s`, `${pct(fx.slow.pct)} 감속 ${fx.slow.sec}초`);
-  if (fx.knock) add(`knockback ${fx.knock.tiles}`, `${fx.knock.tiles}칸 밀어냄`);
-  if (fx.brk) add(`+${pct(fx.brk.pct)} damage taken ${fx.brk.sec}s`, `받는 피해 증가 +${pct(fx.brk.pct)} (${fx.brk.sec}초)`);
-  if (fx.aura) add(`zone allies ${fx.aura.haste ? 'attack speed' : 'attack'} +${pct((fx.aura.haste ?? fx.aura.atk)!)} ${fx.aura.sec}s`, `같은 구역 아군 ${fx.aura.haste ? '공격 속도' : '공격력'} +${pct((fx.aura.haste ?? fx.aura.atk)!)} (${fx.aura.sec}초)`);
+  if (fx.area) add(`blast radius ${fx.area.r} x${n2(fx.area.mult)}`, KT`반경 ${fx.area.r}칸 ${n2(fx.area.mult)}배 범위 피해`);
+  if (fx.line) add(`piercing line ${fx.line.len} tiles x${n2(fx.line.mult)}`, KT`일직선 ${fx.line.len}칸 관통 ${n2(fx.line.mult)}배 피해`);
+  if (fx.chain) add(`chain ${fx.chain.n} jumps x${n2(fx.chain.mult)}`, KT`${fx.chain.n}번 튀는 연쇄 ${n2(fx.chain.mult)}배 피해`);
+  if (fx.multi) add(`${fx.multi.hits} hit(s) x${n2(fx.multi.mult)}`, KT`${fx.multi.hits}번 ${n2(fx.multi.mult)}배 타격`);
+  if (fx.burn) add(`burn ${fx.burn.sec}s`, KT`${fx.burn.sec}초 화상`);
+  if (fx.exec) add(`execute below ${pct(fx.exec.below)} (not bosses)`, KT`체력 ${pct(fx.exec.below)} 이하 처치 (보스 제외)`);
+  if (fx.slow) add(`slow ${pct(fx.slow.pct)} ${fx.slow.sec}s`, KT`${pct(fx.slow.pct)} 감속 ${fx.slow.sec}초`);
+  if (fx.knock) add(`knockback ${fx.knock.tiles}`, KT`${fx.knock.tiles}칸 밀어냄`);
+  if (fx.brk) add(`+${pct(fx.brk.pct)} damage taken ${fx.brk.sec}s`, KT`받는 피해 증가 +${pct(fx.brk.pct)} (${fx.brk.sec}초)`);
+  if (fx.aura) add(`zone allies ${fx.aura.haste ? 'attack speed' : 'attack'} +${pct((fx.aura.haste ?? fx.aura.atk)!)} ${fx.aura.sec}s`, KT`같은 구역 아군 ${fx.aura.haste ? '공격 속도' : '공격력'} +${pct((fx.aura.haste ?? fx.aura.atk)!)} (${fx.aura.sec}초)`);
   return { en: en.join(', '), ko: ko.join(', ') };
 }
 
 /** The skill text of a kit (the doc's English line, the tooltip's Korean line). */
 export function kitText(k: Kit): { en: string; ko: string } {
-  const when = k.trig.t ? { en: `active ${k.trig.t}s`, ko: `${k.trig.t}초마다` } : { en: `proc: every ${k.trig.n} hits`, ko: `${k.trig.n}번째 공격마다` };
+  const when = k.trig.t ? { en: `active ${k.trig.t}s`, ko: KT`${k.trig.t}초마다` } : { en: `proc: every ${k.trig.n} hits`, ko: KT`${k.trig.n}번째 공격마다` };
   const head = (en: string, ko: string) => ({ en: `${k.skill} (${when.en}): ${en}`, ko: `${k.skill} (${when.ko}): ${ko}` });
   const f = k.fx ? fxText(k.fx) : { en: '', ko: '' };
   switch (k.kind) {
@@ -104,32 +105,32 @@ export function kitText(k: Kit): { en: string; ko: string } {
       return head(`${f.en} on the densest group in range`, `${f.ko}`);
     case 'cloud': {
       const c = k.cloud!;
-      return head(`a lingering cloud on the densest group (radius ${c.r}) for ${c.sec}s: ${pct(c.dps)} of his attack per second and slow ${pct(c.slow)}`, `적이 몰린 길에 독 안개가 ${c.sec}초 남음 (반경 ${c.r}칸): 초당 공격력의 ${pct(c.dps)} 피해 + ${pct(c.slow)} 감속`);
+      return head(`a lingering cloud on the densest group (radius ${c.r}) for ${c.sec}s: ${pct(c.dps)} of his attack per second and slow ${pct(c.slow)}`, KT`적이 몰린 길에 독 안개가 ${c.sec}초 남음 (반경 ${c.r}칸): 초당 공격력의 ${pct(c.dps)} 피해 + ${pct(c.slow)} 감속`);
     }
     case 'rain': {
       const r = k.rain!;
-      return head(`marks a circle (radius ${r.r}); ${r.warn}s later ${r.pulses} barrages of x${n2(r.mult)}`, `반경 ${r.r}칸을 표시하고 ${r.warn}초 뒤 ${r.pulses}연속 화살비 (매번 ${n2(r.mult)}배)`);
+      return head(`marks a circle (radius ${r.r}); ${r.warn}s later ${r.pulses} barrages of x${n2(r.mult)}`, KT`반경 ${r.r}칸을 표시하고 ${r.warn}초 뒤 ${r.pulses}연속 화살비 (매번 ${n2(r.mult)}배)`);
     }
     case 'mine': {
       const m = k.mine!;
-      return head(`plants a mine ahead of the front enemy (up to ${m.max}); it goes off on contact or after ${m.fuse}s: radius ${m.r}, x${n2(m.mult)}`, `맨 앞 적 앞 길에 진천뢰를 묻음 (최대 ${m.max}개): 닿거나 ${m.fuse}초 뒤 폭발, 반경 ${m.r}칸 ${n2(m.mult)}배 피해`);
+      return head(`plants a mine ahead of the front enemy (up to ${m.max}); it goes off on contact or after ${m.fuse}s: radius ${m.r}, x${n2(m.mult)}`, KT`맨 앞 적 앞 길에 진천뢰를 묻음 (최대 ${m.max}개): 닿거나 ${m.fuse}초 뒤 폭발, 반경 ${m.r}칸 ${n2(m.mult)}배 피해`);
     }
     case 'volley':
-      return head(`${k.n} strongest enemies in range each take: ${f.en}`, `사거리 안 가장 강한 적 ${k.n}명에게 각각: ${f.ko}`);
+      return head(`${k.n} strongest enemies in range each take: ${f.en}`, KT`사거리 안 가장 강한 적 ${k.n}명에게 각각: ${f.ko}`);
     case 'bolts':
-      return head(`${k.n} strikes on the strongest enemies in range, each: ${f.en}`, `사거리 안 가장 강한 적 ${k.n}명에게 각각 낙뢰: ${f.ko}`);
+      return head(`${k.n} strikes on the strongest enemies in range, each: ${f.en}`, KT`사거리 안 가장 강한 적 ${k.n}명에게 각각 낙뢰: ${f.ko}`);
     case 'smoke': {
       const s = k.smoke!;
-      return head(`smoke bomb (radius ${s.r}): stun ${s.sec}s (bosses 30%), +${pct(s.vuln)} damage taken ${s.vsec}s`, `연막탄 (반경 ${s.r}칸): ${s.sec}초 기절 (보스는 30%) + 받는 피해 증가 +${pct(s.vuln)} (${s.vsec}초)`);
+      return head(`smoke bomb (radius ${s.r}): stun ${s.sec}s (bosses 30%), +${pct(s.vuln)} damage taken ${s.vsec}s`, KT`연막탄 (반경 ${s.r}칸): ${s.sec}초 기절 (보스는 30%) + 받는 피해 증가 +${pct(s.vuln)} (${s.vsec}초)`);
     }
     case 'decoy': {
       const d = k.decoy!;
-      return head(`a decoy: enemies within ${d.r} stop for ${d.sec}s (bosses 30%) and take +${pct(d.vuln)} damage for ${d.vsec}s`, `미끼를 세움: 반경 ${d.r}칸 적이 ${d.sec}초 멈춤 (보스는 30%) + 받는 피해 증가 +${pct(d.vuln)} (${d.vsec}초)`);
+      return head(`a decoy: enemies within ${d.r} stop for ${d.sec}s (bosses 30%) and take +${pct(d.vuln)} damage for ${d.vsec}s`, KT`미끼를 세움: 반경 ${d.r}칸 적이 ${d.sec}초 멈춤 (보스는 30%) + 받는 피해 증가 +${pct(d.vuln)} (${d.vsec}초)`);
     }
     case 'cycle': {
       const parts = (k.cycle ?? []).map((x) => fxText(x));
       const names = ['風', '林', '火', '山'];
-      return head(`each cast the next of four: ${parts.map((p, i) => `${names[i]} ${p.en}`).join(' / ')}`, `쏠 때마다 네 가지가 차례로: ${parts.map((p, i) => `${names[i]} ${p.ko}`).join(' / ')}`);
+      return head(`each cast the next of four: ${parts.map((p, i) => `${names[i]} ${p.en}`).join(' / ')}`, KT`쏠 때마다 네 가지가 차례로: ${parts.map((p, i) => `${names[i]} ${p.ko}`).join(' / ')}`);
     }
   }
 }

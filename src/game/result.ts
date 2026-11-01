@@ -7,6 +7,7 @@ import { getDef, isClear, type SimState } from '../sim';
 import { drawPortrait } from './unitcard';
 import { buildSummary, summaryHtml } from './summary';
 import type { GameStats } from './gamestats';
+import { t, tt } from '../i18n';
 
 export interface ResultInfo {
   won: boolean; // CLEAR (round 60 survived); 완전 정복 = the sim ended 'won' (round 100)
@@ -26,12 +27,12 @@ export interface ResultActions {
 }
 
 const WHY: Record<string, string> = {
-  abandoned: '플레이어가 모두 나가 게임이 끝났습니다',
-  surrender: '항복했습니다',
-  timeout: '게임 시간이 80분을 넘어 끝났습니다',
-  stuck: '서버 진행이 멈춰 게임을 끝냈습니다',
-  restart: '서버가 다시 시작되어 게임이 끝났습니다 (기록되지 않습니다)',
-  quit: '게임을 그만두었습니다 (도달한 라운드까지 기록돼요)',
+  abandoned: t('플레이어가 모두 나가 게임이 끝났습니다'),
+  surrender: t('항복했습니다'),
+  timeout: t('게임 시간이 80분을 넘어 끝났습니다'),
+  stuck: t('서버 진행이 멈춰 게임을 끝냈습니다'),
+  restart: t('서버가 다시 시작되어 게임이 끝났습니다 (기록되지 않습니다)'),
+  quit: t('게임을 그만두었습니다 (도달한 라운드까지 기록돼요)'),
 };
 
 let open: HTMLDivElement | null = null;
@@ -50,26 +51,26 @@ export function showResult(s: SimState, info: ResultInfo, act: ResultActions, st
   const vsMine = vs && info.me !== undefined && info.me >= 0;
   const result =
     info.reason === 'quit'
-      ? { text: '포기', good: false }
+      ? { text: t('포기'), good: false }
       : vs
         ? s.vsWinner === -1
-          ? { text: '무승부', good: true }
+          ? { text: t('무승부'), good: true }
           : vsMine
-            ? { text: s.vsWinner === info.me ? '승리' : '패배', good: s.vsWinner === info.me }
-            : { text: `${TEAM_NAME[s.vsWinner!]} 승리`, good: true }
+            ? { text: s.vsWinner === info.me ? t('승리') : t('패배'), good: s.vsWinner === info.me }
+            : { text: tt`${TEAM_NAME[s.vsWinner!]} 승리`, good: true }
         : conquered
-          ? { text: '완전 정복', good: true }
+          ? { text: t('완전 정복'), good: true }
           : cleared
-            ? { text: '클리어', good: true }
-            : { text: '패배', good: false };
-  const mode = (info.modeName ?? (s.mode === 4 ? '4인 협동' : s.mode === 'vs' ? '2인 경쟁' : s.mode === 'solo' ? '1인 플레이' : '2인 협동')) + (s.easy ? ' · 쉬움' : '');
+            ? { text: t('클리어'), good: true }
+            : { text: t('패배'), good: false };
+  const mode = (info.modeName ?? (s.mode === 4 ? t('4인 협동') : s.mode === 'vs' ? t('2인 경쟁') : s.mode === 'solo' ? t('1인 플레이') : t('2인 협동'))) + (s.easy ? t(' · 쉬움') : '');
   const model = buildSummary(s, stats, { mode, me: info.me ?? 0, round: info.round, result, names: info.names });
   const m = document.createElement('div');
   m.className = 'modal creditsmodal resultmodal sumry';
-  m.innerHTML = `<div class="win hanji"><div class="winhead wood"><b>${vs ? '대결 결과' : '게임 결과'}</b></div>
+  m.innerHTML = tt`<div class="win hanji"><div class="winhead wood"><b>${vs ? t('대결 결과') : t('게임 결과')}</b></div>
     <div class="winbody">
       ${info.reason && WHY[info.reason] ? `<p class="dim small swhy">${WHY[info.reason]}</p>` : ''}
-      ${info.notRecorded ? '<p class="warn small">중간 참여한 판은 기록되지 않습니다</p>' : ''}
+      ${info.notRecorded ? t('<p class="warn small">중간 참여한 판은 기록되지 않습니다</p>') : ''}
       ${summaryHtml(model, info.names)}
     </div>
     <div class="rbtns">

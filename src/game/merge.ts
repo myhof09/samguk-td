@@ -4,6 +4,7 @@
 import { BALANCE } from '../../config/balance';
 import { mergePickable, mergePickReady, mergePartners, type Unit } from '../sim';
 import type { Client } from './client';
+import { tt } from '../i18n';
 
 export function requestMerge(client: Client, unitId: number): boolean {
   const s = client.sim;
@@ -11,7 +12,7 @@ export function requestMerge(client: Client, unitId: number): boolean {
   if (!u) return false;
   const partners: Unit[] = mergePartners(s, u);
   if (partners.length < BALANCE.merge.count - 1) {
-    client.addLog(`같은 등급 ${BALANCE.merge.count}명이 필요해요`, 'warn');
+    client.addLog(tt`같은 등급 ${BALANCE.merge.count}명이 필요해요`, 'warn');
     return false;
   }
   client.send({ t: 'merge', seat: client.seat, unit: u.id, with: partners.map((p) => p.id) });

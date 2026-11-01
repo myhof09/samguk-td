@@ -4,6 +4,7 @@
 
 declare const __EDITION__: string;
 import { myUid } from './records-ui';
+import { t, td } from '../i18n';
 
 export interface Acct {
   nick: string;
@@ -48,14 +49,14 @@ async function call(server: string, path: string, body: object): Promise<{ nick?
     const r = await fetch(`${httpBase(server)}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     return (await r.json()) as { nick?: string; token?: string; error?: string };
   } catch {
-    return { error: '서버에 연결하지 못했어요' };
+    return { error: t('서버에 연결하지 못했어요') };
   }
 }
 
 function keep(res: { nick?: string; token?: string; error?: string }, lc = false): string | null {
-  if (!res.token || !res.nick) return res.error ?? '실패했어요';
+  if (!res.token || !res.nick) return res.error ? td(res.error) : t('실패했어요');
   const info = tokenInfo(res.token);
-  if (!info) return '실패했어요';
+  if (!info) return t('실패했어요');
   save({ nick: res.nick, token: res.token, pub: info.p, ...(lc ? { lc: true as const } : {}) });
   return null;
 }
@@ -77,7 +78,7 @@ let fbLoad: Promise<Fb> | null = null;
 export function preloadLolcast(): Promise<Fb> {
   // (the onestore edition has no 롤캐 login: Firebase is not even built into it - the build-time constant itself, so
   // the bundler drops the import)
-  fbLoad ??= (typeof __EDITION__ !== 'undefined' && __EDITION__ === 'onestore' ? Promise.reject(new Error('no 롤캐 login in this edition')) : import('./lolcast-fb')).then(
+  fbLoad ??= (typeof __EDITION__ !== 'undefined' && __EDITION__ === 'onestore' ? Promise.reject(new Error(t('no 롤캐 login in this edition'))) : import('./lolcast-fb')).then(
     (m) => (fb = m),
     (e: unknown) => {
       fbLoad = null;
@@ -88,9 +89,9 @@ export function preloadLolcast(): Promise<Fb> {
 }
 
 const FB_ERRORS: Record<string, string> = {
-  'auth/popup-blocked': '팝업이 막혔어요. 팝업을 허용하고 다시 눌러 주세요',
-  'auth/unauthorized-domain': '이 주소는 롤캐 로그인이 허용되지 않았어요',
-  'auth/network-request-failed': '네트워크 오류예요. 다시 시도해 주세요',
+  'auth/popup-blocked': t('팝업이 막혔어요. 팝업을 허용하고 다시 눌러 주세요'),
+  'auth/unauthorized-domain': t('이 주소는 롤캐 로그인이 허용되지 않았어요'),
+  'auth/network-request-failed': t('네트워크 오류예요. 다시 시도해 주세요'),
 };
 
 /**
@@ -105,7 +106,7 @@ export async function lolcastLogIn(server: string): Promise<string | null> {
   } catch (e) {
     const code = (e as { code?: string }).code ?? '';
     if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return '';
-    return FB_ERRORS[code] ?? '롤캐 로그인에 실패했어요';
+    return FB_ERRORS[code] ?? t('롤캐 로그인에 실패했어요');
   }
   return keep(await call(server, '/account/lolcast', { idToken: token }), true);
 }

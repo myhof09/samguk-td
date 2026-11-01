@@ -63,10 +63,12 @@ import { awakenLayer, primeWeapon } from './awakenMoment';
 import { weaponColorNum, weaponOf } from './weaponArt';
 import { rememberAwakened } from './awakenLog';
 import { TEAM_NAME } from './teams';
+import { t, td, tt } from '../i18n';
+import { GLOBAL } from '../edition';
 
-export const CATEGORY_KO: Record<Category, string> = { sword: '검', spear: '창', cavalry: '기병', bow: '궁', strategist: '책략' };
-export const TIER_KO = ['일반', '숙련', '정예', '희귀', '전설', '고대'];
-const ENEMY_LETTER: Record<Category, string> = { sword: '검', spear: '창', cavalry: '기', bow: '궁', strategist: '책' };
+export const CATEGORY_KO: Record<Category, string> = { sword: t('검'), spear: t('창'), cavalry: t('기병'), bow: t('궁'), strategist: t('책략') };
+export const TIER_KO = [t('일반'), t('숙련'), t('정예'), t('희귀'), t('전설'), t('고대')];
+const ENEMY_LETTER: Record<Category, string> = { sword: t('검'), spear: t('창'), cavalry: t('기'), bow: t('궁'), strategist: t('책') };
 // Enemy sprites (art/enemies): <faction>_<category>_<s|a> (s: normal / rare, a: armored elite / legend), boss_<round>
 const ENEMY_URLS = import.meta.glob('../../art/enemies_atlas.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const ENEMY_ATLAS = 'enemies';
@@ -94,9 +96,9 @@ const KIND_STAND_IN: Record<string, { faction: string; armored: boolean; tint: n
 };
 const SHANHAI_KINDS = new Set(['fox', 'crow', 'bifang', 'ember', 'xiangliu', 'taotie', 'hundun', 'taowu', 'qiongqi', 'brother']);
 export const KIND_KO: Record<string, string> = {
-  monkey: '화과산 원숭이병', ox: '소머리 요괴병', trick: '둔갑 요괴', imp: '작은 요괴', bull: '우마왕',
-  fox: '구미호', crow: '삼족오', bifang: '필방', ember: '불씨', xiangliu: '상류', brother: '청동 형제',
-  taotie: '사흉 도철', hundun: '사흉 혼돈', taowu: '사흉 도올', qiongqi: '사흉 궁기',
+  monkey: t('화과산 원숭이병'), ox: t('소머리 요괴병'), trick: t('둔갑 요괴'), imp: t('작은 요괴'), bull: t('우마왕'),
+  fox: t('구미호'), crow: t('삼족오'), bifang: t('필방'), ember: t('불씨'), xiangliu: t('상류'), brother: t('청동 형제'),
+  taotie: t('사흉 도철'), hundun: t('사흉 혼돈'), taowu: t('사흉 도올'), qiongqi: t('사흉 궁기'),
 };
 // until a faction / boss has its own frames: another's frame, tinted (병마용: the 몽고군's in clay; 진시황: 징기스칸's)
 const STAND_IN: Record<string, { frame: (f: string) => string; tint: number }> = {
@@ -120,7 +122,7 @@ const SPRITE_URLS = import.meta.glob('../../art/sprites/soldiers/*_[0-9].png', {
 // larger uncropped sprites keep their on-screen size and place (art/units/build_big.py writes it)
 const SPRITE_METRICS = spriteMetrics as Record<string, { w: number; h: number; cx: number }>;
 /** Skill shouts shown over the general when the skill fires. */
-const SKILL_LABEL: Record<string, string> = { yisunsin: '천자총통!', yisunsin_charge: '거북선 돌격!' };
+const SKILL_LABEL: Record<string, string> = { yisunsin: t('천자총통!'), yisunsin_charge: t('거북선 돌격!') };
 const GENERAL_URLS = import.meta.glob('../../art/sprites/generals/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const spriteKey = (def: string) => 'spr_' + def.replace(/:/g, '_');
 
@@ -144,7 +146,7 @@ let MODEVS = !MODE4 && typeof location !== 'undefined' && new URLSearchParams(lo
 let MODESOLO = !MODE4 && !MODEVS && typeof location !== 'undefined' && new URLSearchParams(location.search).has('solo');
 let G: MapGeo = MODE4 ? GEO4 : MODEVS || MODESOLO ? GEOVS : GEO;
 let ZONES = MODE4 ? [0, 1, 2, 3] : [0, 1];
-export const TEAM_NAMES = ['홍군', '청군', '황군', '녹군'];
+export const TEAM_NAMES = [t('홍군'), t('청군'), t('황군'), t('녹군')];
 /** Barracks row top (px) of a zone: under its loop. */
 const barY = (zone: number) => (MODE4 ? MY + ((G.zoneOffsetY?.[zone] ?? 0) + G.gridH + 2) * T + 14 : BAR_Y);
 /** The world (px): the map with its margins (the 2-player map = the canvas). */
@@ -566,7 +568,7 @@ export class GameScene extends Phaser.Scene {
   private drawBarracks() {
     const s = this.add.graphics();
     this.barLabels = ZONES.map((zone) =>
-      this.add.text(px(G.zoneOffsetX[zone]) + 4, barY(zone) - 15, `${TEAM_NAMES[zone]} 병영`, {
+      this.add.text(px(G.zoneOffsetX[zone]) + 4, barY(zone) - 15, tt`${TEAM_NAMES[zone]} 병영`, {
         fontSize: '13px',
         fontStyle: 'bold',
         color: '#f7ecd2',
@@ -702,7 +704,7 @@ export class GameScene extends Phaser.Scene {
         }
         if (best) {
           const bossRound = Math.min(BALANCE.rounds.total, Math.max(10, Math.round(this.client.sim.round / 10) * 10));
-          const name = best.tier === 'boss' ? (BOSS_NAME[bossRound] ?? '보스') : best.kind ? KIND_KO[best.kind] : `${BALANCE.factions[best.faction % BALANCE.factions.length]} ${CATEGORY_KO[best.category]}병`;
+          const name = best.tier === 'boss' ? (td(BOSS_NAME[bossRound] ?? '보스')) : best.kind ? KIND_KO[best.kind] : tt`${BALANCE.factions[best.faction % BALANCE.factions.length]} ${CATEGORY_KO[best.category]}병`;
           html = enemyTipHtml(best, name, enemySpeed(best));
           cls += ` etip etier-${best.tier}`;
         }
@@ -829,7 +831,7 @@ export class GameScene extends Phaser.Scene {
     }
     if ((sp.zone !== c.team && sp.zone !== CENTER_ZONE) || (there && there.team !== c.team)) {
       if (there) c.selected = there.id; // inspect only
-      else if (!MODE4) c.addLog(`좌석 ${c.seat}은(는) ${sp.zone === 0 ? 'A' : 'B'}구역을 조작할 수 없습니다`, 'warn');
+      else if (!MODE4) c.addLog(tt`좌석 ${c.seat}은(는) ${sp.zone === 0 ? 'A' : 'B'}구역을 조작할 수 없습니다`, 'warn');
       return;
     }
     if (there) this.press = { unit: there.id, x: p.x, y: p.y, dragging: false };
@@ -927,7 +929,7 @@ export class GameScene extends Phaser.Scene {
     this.zoomCtl?.remove();
     const box = document.createElement('div');
     box.className = 'zoomctl wood';
-    box.innerHTML = '<button class="wbtn" data-z="in" aria-label="확대" title="확대">+</button><button class="wbtn" data-z="out" aria-label="축소" title="축소">－</button><button class="wbtn" data-z="fit" aria-label="맞춤" title="원래 보기">맞춤</button>';
+    box.innerHTML = t('<button class="wbtn" data-z="in" aria-label="확대" title="확대">+</button><button class="wbtn" data-z="out" aria-label="축소" title="축소">－</button><button class="wbtn" data-z="fit" aria-label="맞춤" title="원래 보기">맞춤</button>');
     box.onclick = (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
       if (!b) return;
@@ -1149,7 +1151,7 @@ export class GameScene extends Phaser.Scene {
       o.name.setPosition(Math.round(x), hy - 2);
     }
     if (boss) {
-      if (!o.name) o.name = this.add.text(0, 0, BOSS_NAME[bossRound] ?? '보스', { fontSize: '12px', fontStyle: 'bold', color: '#ffcdd2', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(33);
+      if (!o.name) o.name = this.add.text(0, 0, td(BOSS_NAME[bossRound] ?? '보스'), { fontSize: '12px', fontStyle: 'bold', color: '#ffcdd2', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(33);
       o.name.setPosition(Math.round(x), hy - 2);
       // 손오공's skill names follow him: rising a little, fading over 1.2 s
       for (const l of this.wkLabels) {
@@ -1350,7 +1352,7 @@ export class GameScene extends Phaser.Scene {
     });
     const net = this.client.net;
     const who = net?.players.find((p) => p.seat === team + 1)?.nick ?? TEAM_NAME[team] ?? '';
-    this.client.notice = { text: `${who}님 ${name} 무기 각성! (${w.weapon})`, until: Date.now() + 3500 };
+    this.client.notice = { text: tt`${who}님 ${name} 무기 각성! (${td(w.weapon)})`, until: Date.now() + 3500 };
     rememberAwakened(this.client, team, w.id);
   }
 
@@ -1463,7 +1465,7 @@ export class GameScene extends Phaser.Scene {
     if (e.e === 'comboFx') this.comboFx(e);
     if (e.e === 'staffWarn') {
       this.staff.set(e.enemy, { warnAt: now, strikeAt: -1, x: e.x, y: e.y });
-      this.wkLabel(e.enemy, '여의봉!', '#ffd54f', now);
+      this.wkLabel(e.enemy, t('여의봉!'), '#ffd54f', now);
     }
     if (e.e === 'staffStrike') {
       const st = this.staff.get(e.enemy) ?? { warnAt: now - 1000, strikeAt: -1, x: e.x, y: e.y };
@@ -1474,18 +1476,18 @@ export class GameScene extends Phaser.Scene {
       this.staff.set(e.enemy, st);
       if (!prefs.reduceFx) this.cameras.main.shake(180, 0.004);
     }
-    if (e.e === 'fogWarn') this.wkLabel(e.enemy, '병장기 안개!', '#e0e0e0', now);
+    if (e.e === 'fogWarn') this.wkLabel(e.enemy, t('병장기 안개!'), '#e0e0e0', now);
     if (e.e === 'brothers') {
-      this.wkLabel(e.enemy, '청동 형제!', '#ffcc80', now);
+      this.wkLabel(e.enemy, t('청동 형제!'), '#ffcc80', now);
       this.vfx.fx('ring', px(e.x), py(e.y) - 20, { dur: 500, s0: 0.3, s1: 1.6, tint: 0xd4a85a, a0: 0.9 });
     }
     if (e.e === 'enrage') {
-      this.wkLabel(e.enemy, '격노!', '#ff5252', now);
+      this.wkLabel(e.enemy, t('격노!'), '#ff5252', now);
       if (!prefs.reduceFx) this.cameras.main.shake(260, 0.006);
     }
     if (e.e === 'peach') {
       this.peachAt.set(e.enemy, now);
-      this.wkLabel(e.enemy, '반도 복숭아!', '#7dff9a', now);
+      this.wkLabel(e.enemy, t('반도 복숭아!'), '#7dff9a', now);
       this.vfx.fx('ring', px(e.x), py(e.y) - 30, { dur: 500, s0: 0.3, s1: 1.4, tint: 0x7dff9a, a0: 0.9 });
     }
     if (e.e === 'awaken') this.awakenShow(e.team, e.name);
@@ -1521,7 +1523,7 @@ export class GameScene extends Phaser.Scene {
     } else if (e.e === 'resist') {
       if ((this.resistShown.get(e.enemy) ?? 0) < now) {
         this.resistShown.set(e.enemy, now + 1500);
-        this.floatText(px(e.x), py(e.y) - 30, '보스 저항', '#80deea', 11);
+        this.floatText(px(e.x), py(e.y) - 30, t('보스 저항'), '#80deea', 11);
       }
     } else if (e.e === 'leak') {
       // 2인 경쟁: the castle of that enemy's player
@@ -1775,10 +1777,10 @@ export class GameScene extends Phaser.Scene {
     if (key !== this.zoneKey) {
       this.zoneKey = key;
       if (mine >= 0 && !c.catchingUp) this.zoneFrom = now;
-      this.barLabels.forEach((t, i) => t.setText(`${TEAM_NAMES[ZONES[i]]} 병영${ZONES[i] === mine ? ' (나)' : ''}`));
+      this.barLabels.forEach((lb, i) => lb.setText(tt`${TEAM_NAMES[ZONES[i]]} 병영${ZONES[i] === mine ? t(' (나)') : ''}`));
     }
-    const t = (now - this.zoneFrom) / 3000;
-    const a = t < 0 || t >= 1 || mine < 0 ? 0 : t < 0.15 ? t / 0.15 : t > 0.7 ? (1 - t) / 0.3 : 1;
+    const k = (now - this.zoneFrom) / 3000;
+    const a = k < 0 || k >= 1 || mine < 0 ? 0 : k < 0.15 ? k / 0.15 : k > 0.7 ? (1 - k) / 0.3 : 1;
     this.zoneTag?.setVisible(a > 0);
     if (!a) return;
     const x = px(G.zoneOffsetX[mine]);
@@ -1793,7 +1795,7 @@ export class GameScene extends Phaser.Scene {
     g.fillStyle(0xfff3c4, 0.16 * a);
     g.fillRoundedRect(x, y, w, h, 10);
     this.zoneTag ??= this.add
-      .text(0, 0, '내 진영', { fontSize: '14px', fontStyle: 'bold', color: '#fff6d6', stroke: '#3a2205', strokeThickness: 4 })
+      .text(0, 0, t('내 진영'), { fontSize: '14px', fontStyle: 'bold', color: '#fff6d6', stroke: '#3a2205', strokeThickness: 4 })
       .setOrigin(0.5, 1)
       .setDepth(40);
     this.zoneTag.setPosition(Math.round(x + w / 2), Math.round(y + T * 0.75)).setAlpha(a); // on the top road, under the panels
@@ -1902,7 +1904,7 @@ export class GameScene extends Phaser.Scene {
       if (!away) return;
       const b = document.createElement('button');
       b.className = 'wbtn homecam';
-      b.textContent = '내 진영';
+      b.textContent = t('내 진영');
       b.onclick = () => this.phoneHome();
       document.getElementById('hud')?.append(b);
       this.homeBtn = b;
@@ -2228,13 +2230,13 @@ export class GameScene extends Phaser.Scene {
         let t = this.nameText.get(u.id);
         if (!t) {
           t = this.add
-            .text(0, 0, def.name, { fontSize: '9px', fontStyle: 'bold', color: NAME_COLOR[tier], stroke: '#000', strokeThickness: 2, resolution: textRes() })
+            .text(0, 0, td(def.name), { fontSize: '9px', fontStyle: 'bold', color: NAME_COLOR[tier], stroke: '#000', strokeThickness: 2, resolution: textRes() })
             .setOrigin(0.5, 1)
             .setDepth(8);
           this.nameText.set(u.id, t);
         }
         // a merge keeps the unit (its id) but changes who it is: the label follows the current general
-        if (t.text !== def.name) t.setText(def.name).setColor(NAME_COLOR[tier]);
+        if (t.text !== td(def.name)) t.setText(td(def.name)).setColor(NAME_COLOR[tier]);
         t.setVisible(true).setPosition(Math.round(x), Math.round(top + T - 2));
       } else this.nameText.get(u.id)?.setVisible(false);
       // generals: their kingdom top-left of the cell (진영 시너지 counts them): a small swallowtail flag on a pole with
@@ -2259,7 +2261,7 @@ export class GameScene extends Phaser.Scene {
           t = this.add.text(0, 0, '', { fontSize: '11px', fontFamily: "'KingdomHanja', 'Noto Sans KR', 'Malgun Gothic', sans-serif", fontStyle: '900', color: '#fffaf0', stroke: '#140c05', strokeThickness: 2, resolution: textRes() }).setOrigin(0.5).setDepth(12);
           this.kingdomText.set(u.id, t);
         }
-        const label = look ? look.ko : def.faction.slice(0, 1); // 위 촉 오 군; 조선 -> 조
+        const label = look ? (GLOBAL ? [...look.han][0] : look.ko) : def.faction.slice(0, 1); // 위 촉 오 군; 조선 -> 조 (global edition: 魏 蜀 吳 群 朝 日)
         if (t.text !== label) t.setText(label);
         t.setVisible(true).setPosition(look ? kx - 0.5 : kx, ky);
       } else this.kingdomText.get(u.id)?.setVisible(false);

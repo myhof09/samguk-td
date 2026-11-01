@@ -5,6 +5,7 @@
 import { FIRST_GENERAL_TIER, GENERALS, TIERS } from '../../config/balance';
 import { GENERAL_QUOTES } from '../../config/generalQuotes';
 import { getDef, type SimEvent, type TeamId } from '../sim';
+import { td, tt } from '../i18n';
 
 export const RARE = FIRST_GENERAL_TIER; // 3
 export const LEGEND = FIRST_GENERAL_TIER + 1; // 4
@@ -78,8 +79,8 @@ export function enqueue(queue: Announce[], items: Announce[]) {
 
 /** "희귀 장수 3명: 하후돈, 허저, 감녕" or "하후돈" for one. */
 export function rareTitle(defs: string[]): string {
-  const names = defs.map((d) => getDef(d).name);
-  return names.length > 1 ? `희귀 장수 ${names.length}명: ${names.join(', ')}` : names[0];
+  const names = defs.map((d) => td(getDef(d).name));
+  return names.length > 1 ? tt`희귀 장수 ${names.length}명: ${names.join(', ')}` : names[0];
 }
 
 export function quoteOf(def: string) {

@@ -3,21 +3,22 @@
 
 import { BALANCE } from '../../config/balance';
 import { isBossRound, type SimState } from '../sim';
+import { t, tt } from '../i18n';
 
 /** The start-screen player's categories (every playlist of the game, in game order). */
 export const MUSIC_CATEGORIES: { key: string; label: string; lists: string[] }[] = [
-  { key: 'lobby', label: '로비', lists: ['lobby'] },
-  ...[1, 2, 3, 4, 5, 6].map((n) => ({ key: `block${n}`, label: `블록 ${n} (${n * 10 - 9}~${n === 6 ? 59 : n * 10 - 1}라운드)`, lists: [`block${n}`] })),
-  { key: 'boss', label: '보스 (10~50라운드)', lists: ['boss10', 'boss20', 'boss30', 'boss40', 'boss50'] },
-  { key: 'final', label: '추악 (60라운드)', lists: ['final'] },
-  { key: 'mongol', label: '몽고군 (61~69라운드)', lists: ['mongol'] },
-  { key: 'genghis', label: '징기스칸 (70라운드)', lists: ['genghis'] },
-  { key: 'terracotta', label: '병마용 (71~79라운드)', lists: ['terracotta'] },
-  { key: 'qinshihuang', label: '진시황 (80라운드)', lists: ['qinshihuang'] },
-  { key: 'wukong', label: '제천대성 (81~89라운드)', lists: ['wukong'] },
-  { key: 'wukong_boss', label: '손오공 (90라운드)', lists: ['wukong_boss'] },
+  { key: 'lobby', label: t('로비'), lists: ['lobby'] },
+  ...[1, 2, 3, 4, 5, 6].map((n) => ({ key: `block${n}`, label: tt`블록 ${n} (${n * 10 - 9}~${n === 6 ? 59 : n * 10 - 1}라운드)`, lists: [`block${n}`] })),
+  { key: 'boss', label: t('보스 (10~50라운드)'), lists: ['boss10', 'boss20', 'boss30', 'boss40', 'boss50'] },
+  { key: 'final', label: t('추악 (60라운드)'), lists: ['final'] },
+  { key: 'mongol', label: t('몽고군 (61~69라운드)'), lists: ['mongol'] },
+  { key: 'genghis', label: t('징기스칸 (70라운드)'), lists: ['genghis'] },
+  { key: 'terracotta', label: t('병마용 (71~79라운드)'), lists: ['terracotta'] },
+  { key: 'qinshihuang', label: t('진시황 (80라운드)'), lists: ['qinshihuang'] },
+  { key: 'wukong', label: t('제천대성 (81~89라운드)'), lists: ['wukong'] },
+  { key: 'wukong_boss', label: t('손오공 (90라운드)'), lists: ['wukong_boss'] },
   // 산해경 (91-100) has no music of its own yet: 91-99 play the wukong list, 치우천왕 (100) the wukong_boss one
-  { key: 'jingle', label: '승리 · 패배', lists: ['victory', 'defeat', 'final_win'] },
+  { key: 'jingle', label: t('승리 · 패배'), lists: ['victory', 'defeat', 'final_win'] },
 ];
 
 /** The playlist of a boss round: boss10..boss50, final (60, 추악), genghis (70), qinshihuang (80), wukong_boss (90, 손오공). */

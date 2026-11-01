@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 
 const ONESTORE = process.env.EDITION === 'onestore';
+const GLOBAL = process.env.EDITION === 'global'; // the web edition + the language menu (src/i18n), its own dist-global
 /** The ONE store H5 Game SDK (onestore edition only): the version from its release notes,
  *  onestore-dev.gitbook.io/dev/tools/web-sdk/releasenote (v1.1.0, 2026-09-17, the latest on 2026-10-31). */
 const ONESTORE_SDK = 'https://h5sdk.onestore.net/lib/v1.1.0/onestore-h5-sdk.min.js';
@@ -31,8 +32,8 @@ export default defineConfig({
   plugins: [onestoreSdk()],
   // (Phaser is ~1.2 MB; the onestore edition builds into dist-one)
   // the room refuses clients of another build (scripts/deploy-all.mjs sets BUILD_ID for Pages and the Worker)
-  define: { __BUILD_ID__: JSON.stringify(process.env.BUILD_ID ?? 'dev'), __EDITION__: JSON.stringify(process.env.EDITION ?? 'web') },
+  define: { __BUILD_ID__: JSON.stringify(process.env.BUILD_ID ?? 'dev'), __EDITION__: JSON.stringify(process.env.EDITION ?? 'web'), __GLOBAL__: JSON.stringify(GLOBAL) },
   // onestore: its own static files (the privacy page, the iframe header rules in _headers); the web edition has none
   publicDir: ONESTORE ? 'public-one' : false,
-  build: { chunkSizeWarningLimit: 2000, outDir: ONESTORE ? 'dist-one' : 'dist' },
+  build: { chunkSizeWarningLimit: 2000, outDir: ONESTORE ? 'dist-one' : GLOBAL ? 'dist-global' : 'dist' },
 });

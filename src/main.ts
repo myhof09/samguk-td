@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import Phaser from 'phaser';
 import { isEasyPref } from './game/difficulty';
 import { ChatPanel } from './game/chat';
@@ -14,6 +15,7 @@ import { mountBackKey } from './game/backkey';
 import { savePrefs } from './game/prefs';
 
 const params = new URLSearchParams(location.search);
+document.title = t('삼국 랜덤 디펜스');
 mountTouchGuards(); // phones: the browser never scrolls / zooms the game under a finger
 initOnestore(); // the ONE store app: its SDK (lifecycle, back key, safe area, player id); nothing on the web edition
 // ?map4: the 4-player co-op map prototype (its own page; the game below is not started)

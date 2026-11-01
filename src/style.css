@@ -4103,3 +4103,14 @@ html.phonecam #hud .zoomctl { right: calc(var(--sar, 0px) + 8px); top: 30%; }
 html.phonecam #hud .zoomctl { gap: 6px; padding: 6px; }
 html.phonecam #hud .zoomctl .wbtn { width: 64px; height: 56px; font-size: 32px; }
 html.phonecam #hud .zoomctl .wbtn[data-z='fit'] { font-size: 19px; }
+
+/* global edition: the language drop-down in 설정 */
+.langsel { min-width: 120px; padding: 4px 6px; font: inherit; color: inherit; background: rgba(0, 0, 0, 0.25); border: 1px solid #8a7a52; border-radius: 4px; }
+.langsel option { color: #111; }
+
+/* global edition: text of other languages in the fixed-height controls (html[lang] is only ever en / zh-CN / ja there; the web editions stay lang="ko") */
+html[lang='en'] #hud .mybar .up .upname { font-size: 11px; letter-spacing: -0.2px; }
+html[lang='zh-CN'] #hud .mybar .up .upname, html[lang='zh-CN'] #hud .mybar .up .upcost,
+html[lang='ja'] #hud .mybar .up .upname, html[lang='ja'] #hud .mybar .up .upcost { line-height: 1; }
+html[lang='zh-CN'] #hud .mybar .up .upname, html[lang='ja'] #hud .mybar .up .upname { font-size: 11px; }
+html[lang='zh-CN'] #hud .mybar .up .upcost, html[lang='ja'] #hud .mybar .up .upcost { font-size: 10px; }

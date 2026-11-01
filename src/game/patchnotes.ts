@@ -2,10 +2,11 @@
 // every deploy adds that day's lines). A red NEW badge on the button while this browser has not seen the newest day.
 
 import NOTES from '../data/patchnotes.json';
+import { patchNotesEn, t, tt } from '../i18n';
 
 type Day = { date: string; summary?: boolean; items: [string, string][] };
 const DAYS = NOTES as Day[];
-const CATS: Record<string, string> = { graphics: '🎨 그래픽', new: '🆕 새 기능', map: '🗺️ 맵·라운드', fix: '🐞 버그 수정', music: '🎵 음악', buff: '⬆️ 장수 상향' }; // buff: only when the user says to publish it
+const CATS: Record<string, string> = { graphics: t('🎨 그래픽'), new: t('🆕 새 기능'), map: t('🗺️ 맵·라운드'), fix: t('🐞 버그 수정'), music: t('🎵 음악'), buff: t('⬆️ 장수 상향') }; // buff: only when the user says to publish it
 const KEY = 'samguk.patchSeen';
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
@@ -23,9 +24,9 @@ export function hasNewNotes(): boolean {
 function dayHtml(d: Day): string {
   const [, m, day] = d.date.split('-').map(Number);
   const groups = Object.keys(CATS)
-    .map((c) => [c, d.items.filter(([k]) => k === c).map(([, t]) => t)] as const)
+    .map((c) => [c, d.items.map(([k, ko], i) => [k, patchNotesEn?.[d.date]?.[i] ?? ko] as const).filter(([k]) => k === c).map(([, x]) => x)] as const)
     .filter(([, lines]) => lines.length);
-  return `<section class="pnday${d.summary ? ' sum' : ''}"><h2>${m}월 ${day}일${d.summary ? ' <small>요약</small>' : ''}</h2>${groups
+  return tt`<section class="pnday${d.summary ? ' sum' : ''}"><h2>${m}월 ${day}일${d.summary ? t(' <small>요약</small>') : ''}</h2>${groups
     .map(([c, lines]) => `<h3>${CATS[c]}</h3><ul>${lines.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`)
     .join('')}</section>`;
 }
@@ -39,7 +40,7 @@ export function showPatchNotes(onSeen?: () => void) {
   onSeen?.();
   const modal = document.createElement('div');
   modal.className = 'modal creditsmodal patchmodal';
-  modal.innerHTML = `<div class="win hanji"><div class="winhead wood"><b>패치 내역</b><button class="icon">✕</button></div><div class="winbody">${DAYS.map(dayHtml).join('')}</div></div>`;
+  modal.innerHTML = tt`<div class="win hanji"><div class="winhead wood"><b>패치 내역</b><button class="icon">✕</button></div><div class="winbody">${DAYS.map(dayHtml).join('')}</div></div>`;
   const close = () => modal.remove();
   modal.querySelector('button')!.onclick = close;
   modal.onclick = (e) => {

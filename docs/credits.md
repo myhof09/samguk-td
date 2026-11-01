@@ -242,3 +242,15 @@ No FLUX.1 dev art is in the game or in this project's art folders any more (chec
 |---|---|---|
 | App icon (`icon_512.png`, `icon_192.png`) | the user's GPT title background and logo (`art/ref/gpt-ui/`), cropped, darkened toward the bottom and placed (`store/onestore/build_icon.py`) | no redraw |
 | 5 screenshots | the game itself (onestore build), captured by `scripts/storeshots.cjs` | the bots play; no event-card art in a shot |
+
+## Fonts (global edition, 简体中文 / 日本語)
+
+Loaded only by the global build (`EDITION=global`, `src/i18n/fonts.ts`); the web and ONE store builds do not contain them.
+Subset to the characters of `src/i18n/lang/zh.json` / `ja.json` by `art/fonts/subset_global.py` (WOFF2 in
+`src/assets/fonts-global/`; the variable TTFs are in the gitignored `art/fonts/src/`, weight pinned to 500). SIL OFL 1.1
+allows embedding and subsetting. Downloaded 2026-11-01 from github.com/google/fonts.
+
+| Font | Author | Source | License | Used for |
+|---|---|---|---|---|
+| Noto Sans SC | Google / Adobe (Noto project) | github.com/google/fonts/tree/main/ofl/notosanssc | OFL 1.1 | the whole UI in 简体中文 |
+| Noto Sans JP | Google / Adobe (Noto project) | github.com/google/fonts/tree/main/ofl/notosansjp | OFL 1.1 | the whole UI in 日本語 |

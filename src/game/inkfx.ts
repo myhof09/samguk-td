@@ -16,6 +16,7 @@ import { queueCard } from './cardqueue';
 import type { Client } from './client';
 import { TEAM_NAME } from './teams';
 import { screenPulse } from './screenfx';
+import { t, td, tt } from '../i18n';
 
 const SHOW_MS = 3000;
 const LONG_MS = 4000; // 오호대장군
@@ -33,9 +34,9 @@ interface InkCard {
 }
 
 const CARDS: Record<'guard' | 'tiger' | 'five', InkCard> = {
-  guard: { art: GUARD_ART, title: '악래와 호치!', name: '악래와 호치', effect: `조조·전위·허저 공격 속도 +${Math.round(BALANCE.guard.speed * 100)}%`, icon: '⚔', sound: 'rev_ancient' },
-  tiger: { art: TIGER_ART, title: '강동의 호랑이', name: '강동의 호랑이', effect: `손견·손책·손권 치명타 확률 +${Math.round(BALANCE.tiger.crit * 100)}%`, icon: '🐯', sound: 'tiger_roar' },
-  five: { art: FIVE_ART, title: '오호대장군<span>(五虎大將軍)</span>', name: '오호대장군', effect: '관우·장비·조운·마초·황충 각자 강화', icon: '五', sound: 'five_charge', list: ['machao', 'zhangfei', 'guanyu', 'zhaoyun', 'huangzhong'] }, // (the art's order, left to right)
+  guard: { art: GUARD_ART, title: t('악래와 호치!'), name: t('악래와 호치'), effect: tt`조조·전위·허저 공격 속도 +${Math.round(BALANCE.guard.speed * 100)}%`, icon: '⚔', sound: 'rev_ancient' },
+  tiger: { art: TIGER_ART, title: t('강동의 호랑이'), name: t('강동의 호랑이'), effect: tt`손견·손책·손권 치명타 확률 +${Math.round(BALANCE.tiger.crit * 100)}%`, icon: '🐯', sound: 'tiger_roar' },
+  five: { art: FIVE_ART, title: t('오호대장군<span>(五虎大將軍)</span>'), name: t('오호대장군'), effect: t('관우·장비·조운·마초·황충 각자 강화'), icon: '五', sound: 'five_charge', list: ['machao', 'zhangfei', 'guanyu', 'zhaoyun', 'huangzhong'] }, // (the art's order, left to right)
 };
 
 export function mountInkFx(client: Client, stage: HTMLElement) {
@@ -51,7 +52,7 @@ export function mountInkFx(client: Client, stage: HTMLElement) {
       const mine = !client.spectating && e.team === client.team;
       if (!mine && client.mode === 'vs' && !client.spectating) continue; // 2인 경쟁: nothing about the opponent's field
       if (mine && e.first) queueCard(c.list ? LONG_MS : SHOW_MS, () => big(c));
-      else toast(c, mine ? `${c.name}! ${c.effect}` : `${nameOf(e.team)} ${c.name}!`);
+      else toast(c, mine ? `${td(c.name)}! ${c.effect}` : `${nameOf(e.team)} ${td(c.name)}!`);
     }
   });
 
