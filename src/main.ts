@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { isEasyPref } from './game/difficulty';
 import { ChatPanel } from './game/chat';
 import { Client } from './game/client';
 import { mountLobby } from './game/lobby';
@@ -59,6 +60,7 @@ function startGame() {
   } else {
     const lobby = mountLobby(client, (mode) => {
       client.mode = mode; // 혼자 연습: the 2-player map (a room's 4인용 game may have left mode 4); onestore 경쟁 alone: vs the bot
+      client.easy = isEasyPref(); // 난이도: this player's choice
       client.holdUntil = 0;
       client.reset(seedParam !== null ? Number(seedParam) : randomSeed());
       client.start();

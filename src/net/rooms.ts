@@ -4,7 +4,7 @@
 // written when a room is created / closed or its stored status changes; never per message).
 // Daily budget guard (src/net/budget.ts): over it, one room may run a game at a time and no second room is created.
 
-import { modeField, NET, type RoomInfo, type RoomMode } from './protocol';
+import { easyField, modeField, NET, type RoomInfo, type RoomMode } from './protocol';
 
 import { ONESTORE } from '../edition';
 
@@ -23,9 +23,9 @@ export function freeSlot(rooms: Rooms): number {
 }
 
 /** A new room: waiting, nobody in it yet (closes if its creator never comes). */
-export function newRoom(room: number, mode: RoomMode, now: number): RoomInfo {
+export function newRoom(room: number, mode: RoomMode, now: number, easy = false): RoomInfo {
   const n = mode === 4 ? NET.seats4 : NET.seats;
-  return { room, round: 0, playing: false, seated: 0, freeSeats: n, spectators: 0, names: Array.from({ length: n }, () => ''), ...modeField(mode), emptySince: now };
+  return { room, round: 0, playing: false, seated: 0, freeSeats: n, spectators: 0, names: Array.from({ length: n }, () => ''), ...modeField(mode), ...easyField(easy), emptySince: now };
 }
 
 export const isEmptyRoom = (r: RoomInfo) => !r.playing && r.seated === 0 && r.spectators === 0;

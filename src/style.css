@@ -4048,3 +4048,37 @@ html.phonecam #hud .mergepop, html.phonecam #hud.teamB .mergepop { left: auto; r
 .goldpop { position: fixed; z-index: 60; transform: translate(-50%, 0); pointer-events: none; font: bold 15px/1 sans-serif; color: #ffd54f; text-shadow: 0 0 3px #000, 0 1px 2px #000; animation: goldpop 1300ms ease-out both; }
 @keyframes goldpop { 0% { opacity: 0; margin-top: 4px; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; margin-top: -26px; } }
 @media (prefers-reduced-motion: reduce) { .goldpop { animation-duration: 1ms; animation-delay: 0s; opacity: 1; } }
+
+/* ---------- 기록 window (records-ui.ts openRecords): season row, 랭킹 | 내 기록 + mode chips (+ 난이도), the body scrolls */
+.recwin .win { display: flex; flex-direction: column; max-height: calc(100dvh - 24px); }
+.recwin .winbody { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding-bottom: 8px; }
+.recwin .rechead { flex: none; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.recwin .recbody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.recwin .recrow { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.recchips { display: flex; flex-wrap: wrap; gap: 4px; }
+.recchips .wbtn { min-width: 0; padding: 4px 10px; font-size: 13px; }
+.recchips .wbtn.on { background: #8a5a2b; color: #fff; }
+.recwin .rectabs .wbtn { font-weight: bold; padding: 5px 14px; }
+.recwin .recseason .wbtn { font-size: 12px; }
+.recwin .recdiff { margin-left: auto; }
+.recwin .recfind { display: flex; gap: 6px; margin: 8px 0 2px; }
+.recwin .recfind input { flex: 1; min-width: 0; max-width: 220px; padding: 4px 8px; font-size: 13px; }
+.recwin .pmore { margin-top: 8px; }
+.recwin .pmore summary { cursor: pointer; font-weight: bold; padding: 4px 0; }
+.easytag { display: inline-block; padding: 0 6px; border-radius: 8px; font-size: 11px; font-weight: bold; background: #3d7a46; color: #fff; vertical-align: middle; }
+/* 난이도 pickers: onestore 게임하기 header, the web start screen, a room (host) */
+.diffchips { display: inline-flex; gap: 4px; }
+.diffchips .wbtn { min-width: 0; padding: 4px 12px; font-size: 13px; }
+.diffchips .wbtn.on { background: #8a5a2b; color: #fff; }
+.ohhead .ohdiff { margin-left: auto; }
+.ldiff { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0; }
+.ldiffroom { margin-top: 4px; }
+/* phone landscape (640x360): tighter rows, the body keeps the room */
+@media (max-height: 460px) {
+  .recwin .win { max-height: calc(100dvh - 8px); }
+  .recwin .winhead { padding-top: 2px; padding-bottom: 2px; }
+  .recwin .winbody { padding: 6px 10px; }
+  .recwin .rechead { gap: 4px; margin-bottom: 4px; }
+  .recchips .wbtn, .recwin .rectabs .wbtn { padding: 3px 8px; font-size: 12px; }
+  .recwin .hofcols { gap: 8px; }
+}

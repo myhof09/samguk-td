@@ -24,6 +24,7 @@ import {
   RULES,
   seatCount,
   seatOf,
+  setEasy,
   setMode,
   setReady,
   sit,
@@ -34,10 +35,10 @@ import {
   watchdogReason,
   type SeatBook,
 } from '../../src/net/seats';
-import { modeField, NET, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
+import { easyField, modeField, NET, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID, isNewerBuild } from '../../src/net/version';
 import { BALANCE } from '../../config/balance';
-import { forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, type Profile, pubId, recordGames, buildRankAll, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary } from '../../src/net/records';
+import { forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, recordGames, buildRankAll, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
 import { afterCloseAsk, createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, newRoom, nextCloseAt, roomList, roomWakeAction, ROOMS_FULL, staleEmpty, withEmptySince, type Rooms } from '../../src/net/rooms';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
@@ -103,7 +104,13 @@ export default {
         return Response.json({ maintenance: msg || null });
       }
       if (url.pathname === '/admin/export' && req.method === 'GET') return Response.json(await lobbyOf(env).exportAll(), { headers: { 'Cache-Control': 'no-store' } });
-      if (url.pathname === '/admin/season/end' && req.method === 'POST') return Response.json(await lobbyOf(env).endSeason());
+      if (url.pathname === '/admin/season/end' && req.method === 'POST') {
+        // optional { to: N }: the next season's number (the onestore server jumps 0 -> 3 to match the web numbering)
+        const b = (await req.json().catch(() => ({}))) as { to?: unknown };
+        const to = b.to === undefined ? undefined : Number(b.to);
+        if (to !== undefined && !(Number.isInteger(to) && to >= 1)) return Response.json({ error: 'to must be 1 or more' }, { status: 400 });
+        return Response.json(await lobbyOf(env).endSeason(to));
+      }
       // 삭제 요청 (the privacy policy): one player's records, name and ranking rows, and their nickname in the rooms' results
       if (url.pathname === '/admin/forget' && req.method === 'POST') {
         const b = (await req.json().catch(() => ({}))) as { nick?: unknown };
@@ -178,6 +185,7 @@ interface Att {
   pub: string; // public profile id (hash of the browser's secret id)
   room?: number; // 1-4 (the object does not know its name after a wake-up)
   mode?: 4 | 'vs'; // the room's mode (4인용 / 2인 경쟁), rebuilt after a wake-up
+  easy?: true; // the room's 난이도 쉬움, rebuilt after a wake-up
   joinRound?: number; // the round they sat down in the running game (records: from the start only)
 }
 
@@ -246,6 +254,7 @@ export class Room extends DurableObject<Env> {
     this.book = newBook();
     const m = this.online().find((a) => a.mode)?.mode;
     if (m) this.book.mode = m;
+    if (this.online().some((a) => a.easy)) this.book.easy = true;
     for (const a of this.online())
       if (a.seat) this.book.seats.push({ pid: a.pid, nick: a.nick, seat: a.seat, seatedAt: a.seatedAt, ready: a.ready, goneAt: 0, pauses: 0, inGame: false, pub: a.pub, joinRound: a.joinRound ?? 0 });
   }
@@ -339,7 +348,7 @@ export class Room extends DurableObject<Env> {
     // (they may reconnect) until it ends or a deploy ends it. One lobby call: the patch notice and the room's entry.
     const adm = await this.lobby()
       .admit(this.roomNo)
-      .catch(() => ({ maint: '', exists: true, mode: roomMode(this.book.mode) }));
+      .catch(() => ({ maint: '', exists: true, mode: roomMode(this.book.mode), easy: !!this.book.easy }));
     if (adm.maint && !this.started) {
       this.send(server, { t: 'err', code: 'maintenance', msg: adm.maint });
       server.close(4005, 'maintenance');
@@ -351,7 +360,7 @@ export class Room extends DurableObject<Env> {
       server.close(4006, 'gone');
       return new Response(null, { status: 101, webSocket: client });
     }
-    if (fresh) setMode(this.book, adm.mode);
+    if (fresh) (setMode(this.book, adm.mode), setEasy(this.book, !!adm.easy));
     // another build: refuse (protocol / sim must match), except a player of the running game (keeps playing it)
     const v = url.searchParams.get('v') ?? '';
     if (v !== BUILD_ID && !(holder && this.started)) {
@@ -379,6 +388,7 @@ export class Room extends DurableObject<Env> {
       pub: holder?.pub ?? pub,
       room: this.roomNo,
       ...modeField(roomMode(this.book.mode)),
+      ...easyField(this.book.easy),
     };
     server.serializeAttachment(att);
     this.send(server, { t: 'hello', pid, code: ROOM_CODE });
@@ -474,6 +484,14 @@ export class Room extends DurableObject<Env> {
           if (w) this.send(w, { t: 'reject', reason: '2인용으로 바뀌어 관전으로 옮겨졌어요' });
         }
         for (const w of this.sockets()) if (this.att(w)?.pid) this.update(w, { mode: this.book.mode });
+        this.sync();
+        return this.changed();
+      }
+      case 'diff': {
+        // the host, before a game: 난이도 쉬움 / 어려움
+        if (!me || a.pid !== hostOf(this.book) || this.started) return this.send(ws, { t: 'reject', reason: '방장만 게임 전에 바꿀 수 있어요' });
+        if (!setEasy(this.book, m.easy === true)) return;
+        for (const w of this.sockets()) if (this.att(w)?.pid) this.update(w, { easy: this.book.easy });
         this.sync();
         return this.changed();
       }
@@ -697,7 +715,7 @@ export class Room extends DurableObject<Env> {
     this.snap = this.snapWaiting = this.agreed = null; // snapshots belong to one game
     this.last = Date.now();
     this.emptySince = 0;
-    this.broadcast({ t: 'start', seed: this.seed, ...modeField(roomMode(this.book.mode)) });
+    this.broadcast({ t: 'start', seed: this.seed, ...modeField(roomMode(this.book.mode)), ...easyField(this.book.easy) });
     // the upgrade mode, once for the whole game: started alone -> individual upgrades at the base prices (tick 0)
     if (this.book.mode === undefined && alone(this.book)) this.pending.push({ tick: 0, seq: this.seq++, cmd: { t: 'upmode', seat: this.book.seats[0].seat as 1 | 2, solo: true } });
     this.sync();
@@ -817,6 +835,7 @@ export class Room extends DurableObject<Env> {
 
   private async endGame(won: boolean, round: number, castleHp: number, reason?: EndReason, conquered = false) {
     const mode4 = this.book.mode === 4; // 4인용: recorded apart
+    const easy = !!this.book.easy; // 쉬움: recorded apart, never ranked (the room's own setting, not the clients' word)
     if (!this.started || this.ending) return;
     this.ending = true;
     if (reason) console.log(`room: game ended (${reason}) at round ${round}, tick ${this.upTo}`);
@@ -893,11 +912,11 @@ export class Room extends DurableObject<Env> {
     await this.ctx.storage.put(`result:${Date.now()}`, { won, round, castleHp, ticks, players, reason: reason ?? '' });
     if (summary) {
       const games = gameRecords(summary, atEnd.filter((p) => p.pub), now);
-      if (games.length) await lobbyOf(this.env).record(games, mode4 ? 4 : 2).catch((e) => console.log('records failed', String(e)));
+      if (games.length) await lobbyOf(this.env).record(games, mode4 ? 4 : 2, easy).catch((e) => console.log('records failed', String(e)));
     }
     if (vsSum?.vs) {
       const rows = vsResults(vsSum.vs.winner, this.vsPlayers.filter((p) => p.pub)); // (started alone: nothing)
-      if (rows.length) await lobbyOf(this.env).recordVs(rows).catch((e) => console.log('vs records failed', String(e)));
+      if (rows.length) await lobbyOf(this.env).recordVs(rows, easy).catch((e) => console.log('vs records failed', String(e)));
     }
     this.vsPlayers = [];
     // a later deploy came meanwhile: the game is over and recorded, now restart onto the new code
@@ -925,7 +944,7 @@ export class Room extends DurableObject<Env> {
   /** A late joiner / reconnect: the latest confirmed snapshot + the commands after it, else the whole log. */
   private sendResume(ws: WebSocket, full = false) {
     const s = !full && this.snap && this.snap.tick <= this.upTo + 1 ? this.snap : null;
-    this.send(ws, { t: 'resume', seed: this.seed, upTo: this.upTo, cmds: s ? this.log.filter(([t]) => t >= s.tick) : this.log, snap: s ?? undefined, ...modeField(roomMode(this.book.mode)) });
+    this.send(ws, { t: 'resume', seed: this.seed, upTo: this.upTo, cmds: s ? this.log.filter(([t]) => t >= s.tick) : this.log, snap: s ?? undefined, ...modeField(roomMode(this.book.mode)), ...easyField(this.book.easy) });
   }
 
   /** Keep the waiting snapshot once every seated player's hash for its tick agrees with it. */
@@ -1126,14 +1145,14 @@ export class Room extends DurableObject<Env> {
     const next = [...this.nextVotes];
     const priorityUntil = b.priorityUntil > Date.now() ? b.priorityUntil : 0;
     this.broadcast(
-      { t: 'lobby', code: ROOM_CODE, host: hostOf(b), started: this.started, players, spectators, priorityUntil, priority: priorityUntil ? b.priorityPids : [], surrender, next, ...modeField(roomMode(b.mode)) },
+      { t: 'lobby', code: ROOM_CODE, host: hostOf(b), started: this.started, players, spectators, priorityUntil, priority: priorityUntil ? b.priorityPids : [], surrender, next, ...modeField(roomMode(b.mode)), ...easyField(b.easy) },
       except,
     );
     const round = this.started ? Math.max(1, this.curRound()) : 0;
     this.lastRound = this.started ? this.curRound() : -1;
     const nameAt = (seat: number) => b.seats.find((x) => x.seat === seat)?.nick ?? '';
     const n = seatCount(b);
-    const info: RoomInfo = { room: this.roomNo, round, playing: this.started, seated: b.seats.length, freeSeats: n - b.seats.length, spectators, names: Array.from({ length: n }, (_, k) => nameAt(k + 1)), ...modeField(roomMode(b.mode)) };
+    const info: RoomInfo = { room: this.roomNo, round, playing: this.started, seated: b.seats.length, freeSeats: n - b.seats.length, spectators, names: Array.from({ length: n }, (_, k) => nameAt(k + 1)), ...modeField(roomMode(b.mode)), ...easyField(b.easy) };
     const key = JSON.stringify(info);
     if (key === this.lastNotice) return;
     this.lastNotice = key;
@@ -1336,12 +1355,12 @@ export class Lobby extends DurableObject<Env> {
   }
 
   /** 방 만들기: the lowest free number with the chosen mode (one write), or why not. */
-  private async create(mode: RoomMode): Promise<{ room: number } | { error: string }> {
+  private async create(mode: RoomMode, easy = false): Promise<{ room: number } | { error: string }> {
     let rooms = await this.load();
     if (createRefusal(rooms, true) === ROOMS_FULL) ((await this.heal()), (rooms = await this.load())); // a ghost room may hold a slot
     const no = createRefusal(rooms, secondRoomOpen((await this.usage()).gbs));
     if (no) return { error: no };
-    const info = newRoom(freeSlot(rooms), mode, Date.now());
+    const info = newRoom(freeSlot(rooms), mode, Date.now(), easy);
     rooms[info.room] = info;
     await this.ctx.storage.put(`room:${info.room}`, info);
     await this.push();
@@ -1350,8 +1369,8 @@ export class Lobby extends DurableObject<Env> {
   }
 
   /** Matchmaking (onestore): a room for a matched pair (the same as 방 만들기). */
-  async createRoom(mode: RoomMode): Promise<{ room: number } | { error: string }> {
-    return this.create(mode);
+  async createRoom(mode: RoomMode, easy = false): Promise<{ room: number } | { error: string }> {
+    return this.create(mode, easy);
   }
 
   /** The rooms that exist (onestore: the patch notice goes only to them). */
@@ -1360,9 +1379,9 @@ export class Lobby extends DurableObject<Env> {
   }
 
   /** Called by a room when someone connects: the patch notice, whether the room exists and its mode. */
-  async admit(room: number): Promise<{ maint: string; exists: boolean; mode: RoomMode }> {
+  async admit(room: number): Promise<{ maint: string; exists: boolean; mode: RoomMode; easy: boolean }> {
     const r = (await this.load())[room];
-    return { maint: await this.maintenance(), exists: !!r, mode: roomMode(r?.mode) };
+    return { maint: await this.maintenance(), exists: !!r, mode: roomMode(r?.mode), easy: !!r?.easy };
   }
 
   private async usage(): Promise<{ key: string; gbs: number }> {
@@ -1389,29 +1408,34 @@ export class Lobby extends DurableObject<Env> {
 
   async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);
-    // records of the current season (a profile carries `season`; /hof also lists the past seasons' top 3)
-    const season = (await this.season()).no;
-    const withSeason = (pr: Profile | undefined) => (pr ? { ...pr, season } : null);
+    // records of the current season, or (?season=N, N = the 지난 시즌) the one before it, read only: every answer
+    // carries `season` (the one shown), `cur` and `prev` (-1 = none) for the season selector
+    const info = await this.season();
+    const prev = prevSeason(info);
+    const asked = url.searchParams.get('season');
+    const past = asked !== null && Number(asked) === prev && prev >= 0;
+    const season = past ? prev : info.no;
+    const tag = { season, cur: info.no, prev };
+    const withSeason = (pr: Profile | undefined) => (pr ? { ...pr, ...tag } : null);
     if (url.pathname === '/profile') {
       const p = (url.searchParams.get('p') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16);
       return Response.json(withSeason(p ? await this.ctx.storage.get<Profile>(profileKey(p, season)) : undefined));
     }
     if (url.pathname === '/hof' && url.searchParams.get('mode') === 'vs') {
       // 2인 경쟁 rankings (승수, 승률) and my row in each
-      const { all, ...h } = await this.vsReady(season);
+      const { all, ...h } = await this.vsReady(season, past);
       const me = (url.searchParams.get('me') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16);
       const pr = me ? await this.ctx.storage.get<Profile>(profileKey(me, season)) : undefined;
-      return Response.json({ ...h, season, me: myVsRanks(all, pr?.vs) ?? undefined });
+      return Response.json({ ...h, ...tag, me: myVsRanks(all, pr?.vs) ?? undefined });
     }
     if (url.pathname === '/hof') {
-      const past = (await this.ctx.storage.get<PastSeason[]>(PAST_SEASONS_KEY)) ?? [];
       const m = url.searchParams.get('mode');
       const mode: CoopMode = m === '4' ? 4 : m === '1' ? 1 : 2; // 2인 / 4인 / 1인 rankings
-      const { all, ...h } = await this.rankReady(season, mode);
+      const { all, ...h } = await this.rankReady(season, mode, past);
       // my row under each column (?me=<pub>): one more read, my profile
       const me = (url.searchParams.get('me') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16);
       const pr = me ? await this.ctx.storage.get<Profile>(profileKey(me, season)) : undefined;
-      return Response.json({ ...h, season, past, me: myRanks(all, subProfile(pr, mode)) ?? undefined });
+      return Response.json({ ...h, ...tag, me: myRanks(all, subProfile(pr, mode)) ?? undefined });
     }
     if (url.pathname === '/find') {
       const n = (url.searchParams.get('n') ?? '').trim().slice(0, 13);
@@ -1426,8 +1450,8 @@ export class Lobby extends DurableObject<Env> {
       this.ctx.abort('newer build');
     }
     if (url.pathname === '/create') {
-      const b = (await req.json().catch(() => ({}))) as { mode?: unknown };
-      return Response.json(await this.create(roomMode(b.mode)));
+      const b = (await req.json().catch(() => ({}))) as { mode?: unknown; easy?: unknown };
+      return Response.json(await this.create(roomMode(b.mode), b.easy === true));
     }
     const pair = new WebSocketPair();
     this.ctx.acceptWebSocket(pair[1]);
@@ -1439,29 +1463,30 @@ export class Lobby extends DurableObject<Env> {
 
   /** Called by the room (RPC) at a game's end: one profile write per recorded player + the hall of fame. */
   /** Called by a room at a 2인 경쟁 game's end: one profile write per player + the 경쟁 rankings. */
-  async recordVs(rows: VsRow[]): Promise<number> {
+  async recordVs(rows: VsRow[], easy = false): Promise<number> {
     const season = (await this.season()).no;
-    if (!this.rankBuilt.has(hofVsKey(season))) await this.vsReady(season);
-    return recordVs(this.ctx.storage, rows, season);
+    if (!easy && !this.rankBuilt.has(hofVsKey(season))) await this.vsReady(season);
+    return recordVs(this.ctx.storage, rows, season, easy);
   }
 
-  /** The 경쟁 rankings with their `all` lists (built once from every profile of the season when missing). */
-  private async vsReady(season: number): Promise<HofVs> {
+  /** The 경쟁 rankings with their `all` lists (built once from every profile of the season when missing; a past
+   *  season's are frozen at its end, else built in memory only: read only). */
+  private async vsReady(season: number, readOnly = false): Promise<HofVs> {
     const key = hofVsKey(season);
     const h: HofVs = { ...emptyHofVs(), ...((await this.ctx.storage.get<HofVs>(key)) ?? {}) };
     if (!h.all) {
       const profiles = await this.ctx.storage.list<Profile>({ prefix: profileKey('', season) });
       h.all = buildVsAll(profiles.values());
-      await this.ctx.storage.put(key, h);
+      if (!readOnly) await this.ctx.storage.put(key, h);
     }
     this.rankBuilt.add(key);
     return h;
   }
 
-  async record(games: PlayerGame[], mode: CoopMode = 2): Promise<number> {
+  async record(games: PlayerGame[], mode: CoopMode = 2, easy = false): Promise<number> {
     const season = (await this.season()).no;
-    if (!this.rankBuilt.has(hofKeyOf(mode, season))) await this.rankReady(season, mode);
-    return recordGames(this.ctx.storage, games, season, mode);
+    if (!easy && !this.rankBuilt.has(hofKeyOf(mode, season))) await this.rankReady(season, mode);
+    return recordGames(this.ctx.storage, games, season, mode, easy);
   }
 
   private soloAt = new Map<string, number>(); // per player: when their last 1인 record was taken (in memory)
@@ -1493,19 +1518,19 @@ export class Lobby extends DurableObject<Env> {
     if (!game) return { ok: true, counted: false }; // (round 1 never reached, or numbers that cannot be)
     this.soloAt.set(pub, now);
     if (this.soloAt.size > 500) for (const [k, t] of this.soloAt) if (now - t > SOLO.minGapMs) this.soloAt.delete(k);
-    await this.record([game], 1);
+    await this.record([game], 1, !!(b.sum as { easy?: unknown } | undefined)?.easy); // (1인: the client's own game)
     return { ok: true, counted: true };
   }
 
   private rankBuilt = new Set<string>(); // ranking keys known to have their `all` lists (this wake-up)
   /** A ranking key with its `all` lists ("my rank"): built once from every profile of the season when missing. */
-  private async rankReady(season: number, mode: CoopMode): Promise<Hof> {
+  private async rankReady(season: number, mode: CoopMode, readOnly = false): Promise<Hof> {
     const key = hofKeyOf(mode, season);
     const h: Hof = { ...emptyHof(), ...((await this.ctx.storage.get<Hof>(key)) ?? {}) };
     if (!h.all) {
       const profiles = await this.ctx.storage.list<Profile>({ prefix: profileKey('', season) });
       h.all = buildRankAll(profiles.values(), mode);
-      await this.ctx.storage.put(key, h);
+      if (!readOnly) await this.ctx.storage.put(key, h);
       console.log(`records: built the rank lists of ${key} from ${profiles.size} profiles`);
     }
     this.rankBuilt.add(key);
@@ -1532,12 +1557,16 @@ export class Lobby extends DurableObject<Env> {
   }
 
   /** Admin: archive this season's top 3 of each ranking (지난 시즌) and start the next one (two writes). */
-  async endSeason(): Promise<{ ended: number; started: number; archived: boolean }> {
+  async endSeason(to?: number): Promise<{ ended: number; started: number; archived: boolean }> {
     const cur = await this.season();
+    if (to !== undefined && to <= cur.no) throw new Error(`season ${to} is not after ${cur.no}`);
+    // freeze the ending season's "my rank" lists, so its read-only view (지난 시즌) never writes later
+    for (const mode of [1, 2, 4] as const) await this.rankReady(cur.no, mode);
+    await this.vsReady(cur.no);
     const now = Date.now();
     const past = archiveSeason(cur, { ...emptyHof(), ...((await this.ctx.storage.get<Hof>(hofKey(cur.no))) ?? {}) }, now);
     if (past) await this.ctx.storage.put(PAST_SEASONS_KEY, [...((await this.ctx.storage.get<PastSeason[]>(PAST_SEASONS_KEY)) ?? []), past]);
-    this.seasonInfo = { no: cur.no + 1, startedAt: now };
+    this.seasonInfo = { no: to ?? cur.no + 1, startedAt: now, prev: cur.no };
     await this.ctx.storage.put(SEASON_KEY, this.seasonInfo);
     console.log('season', cur.no, '->', this.seasonInfo.no);
     await this.push();
@@ -1665,9 +1694,9 @@ export class Match extends DurableObject<Env> {
     }
   }
 
-  /** The searching count of a kind to everyone in it (only to those who have not seen this count yet). */
-  private counts(kind: MatchKind) {
-    const list = this.waiting(kind);
+  /** The searching count of a kind and 난이도 to everyone in it (only to those who have not seen this count yet). */
+  private counts(kind: MatchKind, easy = false) {
+    const list = this.waiting(kind).filter((x) => !!x.w.easy === easy);
     for (const { ws, w } of list) {
       if (w.n === list.length) continue;
       ws.serializeAttachment({ ...w, n: list.length });
@@ -1687,10 +1716,11 @@ export class Match extends DurableObject<Env> {
     if (m.t === 'join' && !w) {
       const kind: MatchKind = m.kind === 'vs' ? 'vs' : m.kind === 'coop4' ? 'coop4' : 'coop';
       const rating = Number.isFinite(m.rating) ? Math.max(0, Math.min(4000, Math.round(m.rating))) : MATCH.ratingStart;
-      ws.serializeAttachment({ pid: String(m.pid).slice(0, 40), nick: String(m.nick || '무명').slice(0, 12), kind, rating, since: now } satisfies Waiter);
+      ws.serializeAttachment({ pid: String(m.pid).slice(0, 40), nick: String(m.nick || '무명').slice(0, 12), kind, ...easyField(m.easy), rating, since: now } satisfies Waiter);
       if (kind === 'coop4') await this.tryGroup4(now);
       else await this.tryPair(kind, now);
       this.counts(kind);
+      this.counts(kind, true);
       return;
     }
     if (!w) return;
@@ -1704,7 +1734,7 @@ export class Match extends DurableObject<Env> {
       this.unoffer(w.offer);
       ws.serializeAttachment(null);
       ws.close(1000, 'declined'); // (declined: this player keeps playing alone and leaves the queue)
-      this.counts(w.kind);
+      this.counts(w.kind, !!w.easy);
     }
   }
 
@@ -1763,7 +1793,7 @@ export class Match extends DurableObject<Env> {
     b.ws.serializeAttachment({ ...b.w, offer: a.w.pid });
     let r: { room: number } | { error: string };
     try {
-      r = await this.env.LOBBY.get(this.env.LOBBY.idFromName(LOBBY_NAME), APAC).createRoom(a.w.kind === 'vs' ? 'vs' : 2);
+      r = await this.env.LOBBY.get(this.env.LOBBY.idFromName(LOBBY_NAME), APAC).createRoom(a.w.kind === 'vs' ? 'vs' : 2, !!a.w.easy);
     } catch (e) {
       r = { error: '방을 만들지 못했어요. 잠시 후 다시 해 주세요.' };
       console.log('match createRoom', String(e));
@@ -1774,7 +1804,7 @@ export class Match extends DurableObject<Env> {
         x.ws.serializeAttachment(null);
         x.ws.close(1000, 'error');
       }
-      this.counts(a.w.kind);
+      this.counts(a.w.kind, !!a.w.easy);
       return;
     }
     // the longer waiter is the host (seat 1)
@@ -1785,7 +1815,7 @@ export class Match extends DurableObject<Env> {
       x.ws.serializeAttachment(null);
       x.ws.close(1000, 'matched');
     }
-    this.counts(a.w.kind);
+    this.counts(a.w.kind, !!a.w.easy);
   }
 
   /** 4인 협동: a 4-player room, the longest waiter in seat 1 (host), then the others in order. */
@@ -1793,7 +1823,7 @@ export class Match extends DurableObject<Env> {
     for (const x of g) x.ws.serializeAttachment({ ...x.w, offer: 'group' }); // taken while the Lobby makes the room
     let r: { room: number } | { error: string };
     try {
-      r = await this.env.LOBBY.get(this.env.LOBBY.idFromName(LOBBY_NAME), APAC).createRoom(4);
+      r = await this.env.LOBBY.get(this.env.LOBBY.idFromName(LOBBY_NAME), APAC).createRoom(4, !!g[0].w.easy);
     } catch (e) {
       r = { error: '방을 만들지 못했어요. 잠시 후 다시 해 주세요.' };
       console.log('match createRoom4', String(e));
@@ -1804,7 +1834,7 @@ export class Match extends DurableObject<Env> {
         x.ws.serializeAttachment(null);
         x.ws.close(1000, 'error');
       }
-      this.counts('coop4');
+      this.counts('coop4', !!g[0]?.w.easy);
       return;
     }
     const sorted = [...g].sort((a, b) => a.w.since - b.w.since);
@@ -1816,7 +1846,7 @@ export class Match extends DurableObject<Env> {
       x.ws.serializeAttachment(null);
       x.ws.close(1000, 'matched');
     }
-    this.counts('coop4');
+    this.counts('coop4', !!g[0]?.w.easy);
   }
 
   /** The alarm: only while an offer is pending or 2+ 경쟁 players wait unmatched (their gap widens). */
@@ -1847,7 +1877,7 @@ export class Match extends DurableObject<Env> {
     if (!w) return;
     if (w.offer) this.unoffer(w.offer);
     ws.serializeAttachment(null);
-    this.counts(w.kind);
+    this.counts(w.kind, !!w.easy);
     await this.arm(Date.now());
   }
 }

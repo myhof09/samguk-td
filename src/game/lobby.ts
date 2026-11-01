@@ -5,16 +5,17 @@
 // other seated player pressed 출진 준비 (10 s, else back to spectating). During a game you spectate and
 // may still click an empty seat in the HUD. Also "혼자 연습" (solo, one browser, both seats).
 
+import { diffChips, isEasyPref, setEasyPref } from './difficulty';
 import { teamCls } from './teams';
 import { audio } from './audio';
 import { showCredits } from './credits';
 import { MusicBox } from './musicbox';
-import { fmtDmg, myUid, showHallOfFame, showProfile, myPub } from './records-ui';
+import { fmtDmg, myUid, recordsChanged, showHallOfFame, showProfile, myPub } from './records-ui';
 import { topGenerals } from '../net/records';
 import { getDef } from '../sim';
 import lanternUrl from '../../art/ui/lantern.webp';
 import { LobbyFeed } from '../net/lobbyfeed';
-import { MODE_NAME, NET, roomMode, SEAT_NAMES, type RoomMode } from '../net/protocol';
+import { DIFF_NAME, MODE_NAME, NET, roomMode, SEAT_NAMES, type RoomMode } from '../net/protocol';
 import { MAX_ROOMS, ROOMS_FULL } from '../net/rooms';
 import { Session } from '../net/session';
 import { ChatPanel } from './chat';
@@ -124,7 +125,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo') => 
   async function createRoom(mode: RoomMode, enterAfter = true) {
     const errBox = root.querySelector<HTMLParagraphElement>('#lobbyerr');
     try {
-      const r = await fetch(`${httpBase(ROOM_SERVER)}/create`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode }) });
+      const r = await fetch(`${httpBase(ROOM_SERVER)}/create`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode, ...(isEasyPref() ? { easy: true } : {}) }) });
       const j = (await r.json()) as { room?: number; error?: string };
       if (j.room) {
         if (enterAfter) {
@@ -205,6 +206,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo') => 
           // records count only players seated from the start (round 1)
           const notRecorded = mySeat > 0 && (session?.link.me?.joinRound ?? 0) > RECORDS.joinBy;
           const name = (seat: number) => players.find((p) => p.seat === seat)?.nick ?? '';
+          recordsChanged(); // (the records changed: the next look loads again)
           showResult(client.sim, { won, round, reason, names: client.sim.teams.map((_, t) => name(t + 1)), notRecorded, me: mySeat ? mySeat - 1 : client.vsMe }, {
             again: () => {
               show(true);
@@ -273,6 +275,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo') => 
       openFeed();
       render();
     };
+    recordsChanged(); // (the records changed: the next look loads again)
     showResult(s, { won: s.phase === 'won' || !!s.cleared, round: s.round, me: 0, reason, modeName: soloModeName(kind) }, { again: () => startSolo(kind), lobby: back }, client.stats);
   }
   function startSolo(kind: MatchKind | 'free' | 'one' = 'free') {
@@ -420,7 +423,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo') => 
         ${ONESTORE && matched ? `<p class="lnote">${matched.kind === 'coop4' ? `함께: <b>${(matched.mates ?? [matched.opp]).map((p) => esc(p.nick)).join(', ')}</b> 님과 4인 협동` : `상대: <b>${esc(matched.opp.nick)}</b>${matched.kind === 'vs' ? ` (점수 ${matched.opp.rating})` : ''}`} · 곧 시작해요</p>` : ''}
         ${note ? `<p class="lnote">${esc(note)}</p>` : ''}
         ${note && lastPlayers.length ? `<p class="lsmall">지난 판: ${lastPlayers.map((p) => `<a href="#" class="plink" data-pub="${p.pub}">${esc(p.nick)}</a> <span class="${teamCls(p.seat - 1)}">(${SEAT_NAMES[p.seat]})</span>`).join(' · ')}</p>` : ''}
-        ${isHost ? `<div class="lmodes" role="group" aria-label="모드"><span class="dim small">방장: 모드</span>${(['2', 'vs', '4'] as const).map((m) => `<button class="wbtn ${String(link.mode) === m ? 'on' : ''}" data-mode="${m}">${MODE_NAME[m]}</button>`).join('')}</div>` : ''}
+        ${isHost ? `<div class="lmodes" role="group" aria-label="모드"><span class="dim small">방장: 모드</span>${(['2', 'vs', '4'] as const).map((m) => `<button class="wbtn ${String(link.mode) === m ? 'on' : ''}" data-mode="${m}">${MODE_NAME[m]}</button>`).join('')}</div><div class="lmodes ldiffroom"><span class="dim small">난이도</span>${diffChips(!!link.easy)}</div>` : `<p class="dim small ldiffroom">난이도 <b>${DIFF_NAME(link.easy)}</b>${link.easy ? ' · 랭킹 제외' : ''}</p>`}
         ${link.mode === 'vs' ? `<p class="lsmall">2인 경쟁: 각자 자기 성을 지키며 같은 웨이브를 막아요. 먼저 성이 무너지는 쪽이 져요. 게임 중에는 관전만 할 수 있어요.${seated < 2 ? ' <b>혼자 시작하면 연습 판이라 승패가 기록되지 않아요.</b>' : ''}</p>` : ''}
         <div class="lteams ${link.mode === 4 ? 'four' : ''}">${Array.from({ length: nSeats }, (_, t) => teamHtml(link, t, now)).join('')}</div>
         <div class="lactions">${action}<button id="leave" class="lleave">나가기</button></div>
@@ -444,10 +447,16 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo') => 
         void showProfile(ROOM_SERVER, a.dataset.pub!);
       };
     });
-    root.querySelectorAll<HTMLButtonElement>('.lmodes button').forEach((b) => {
+    root.querySelectorAll<HTMLButtonElement>('.lmodes button[data-mode]').forEach((b) => {
       b.onclick = () => {
         const mode = roomMode(b.dataset.mode === 'vs' ? 'vs' : Number(b.dataset.mode));
         if (link.mode !== mode) link.send({ t: 'mode', mode });
+      };
+    });
+    root.querySelectorAll<HTMLButtonElement>('.ldiffroom [data-diff]').forEach((b) => {
+      b.onclick = () => {
+        const easy = b.dataset.diff === 'easy';
+        if (!!link.easy !== easy) link.send({ t: 'diff', easy });
       };
     });
     const go = root.querySelector<HTMLButtonElement>('#go');
@@ -522,6 +531,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo') => 
             <span id="mkpick" hidden><span class="dim small">어떤 게임?</span><button class="wbtn" data-mode="2">2인 협동</button><button class="wbtn" data-mode="vs">2인 경쟁</button><button class="wbtn" data-mode="4">4인 협동</button><button class="linkbtn" data-mode="0">취소</button></span></div>
           <p class="bad" id="lobbyerr" role="alert">${outdated ? '' : esc(error)}</p>
           <div id="reloadbox" class="noticebox" style="display:none"><b>새 버전이 나왔어요</b><p>새로고침하면 바로 이어서 플레이할 수 있어요.</p><button id="reload" class="lgo">새로고침</button></div>
+          <div class="ldiff"><span class="dim small">난이도</span>${diffChips(isEasyPref())}<span class="dim small">쉬움은 랭킹에 들어가지 않아요</span></div>
           <button id="solo" class="lleave wide">혼자 연습 (한 화면에서 두 팀)</button>
           <button id="solo1" class="lleave wide">1인 플레이 (내 필드만 · 기록 · 랭킹)</button>
           <div id="lmusic"></div>
@@ -555,6 +565,12 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo') => 
       root.querySelector<HTMLButtonElement>('#totitle')!.onclick = () => mountTitle(ROOM_SERVER, () => ((menuMounted = false), render()));
       root.querySelector<HTMLButtonElement>('#myrec')!.onclick = async () => showProfile(ROOM_SERVER, await myPub());
       root.querySelector<HTMLButtonElement>('#hof')!.onclick = () => showHallOfFame(ROOM_SERVER);
+      root.querySelectorAll<HTMLButtonElement>('.ldiff [data-diff]').forEach((b) => {
+        b.onclick = () => {
+          setEasyPref(b.dataset.diff === 'easy');
+          root.querySelectorAll<HTMLButtonElement>('.ldiff [data-diff]').forEach((x) => x.classList.toggle('on', x === b));
+        };
+      });
       root.querySelector<HTMLButtonElement>('#solo')!.onclick = () => {
         feed.close();
         show(false);

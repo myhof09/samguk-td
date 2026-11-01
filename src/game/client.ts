@@ -47,6 +47,8 @@ export class Client {
    *  plays the other side). */
   mode: GameMode =
     typeof location !== 'undefined' && new URLSearchParams(location.search).has('coop4') ? 4 : typeof location !== 'undefined' && new URLSearchParams(location.search).has('vs') ? 'vs' : typeof location !== 'undefined' && new URLSearchParams(location.search).has('solo') ? 'solo' : 2;
+  /** 난이도 쉬움 (a room's: from its start message; alone: this player's choice, src/game/difficulty.ts). */
+  easy = false;
   /** 4-player map: the camera shows the whole map instead of my zone. */
   view4All = false;
   selected: number | null = null;
@@ -94,7 +96,7 @@ export class Client {
 
   reset(seed: number) {
     this.seed = seed >>> 0;
-    this.sim = createSim(this.seed, this.mode);
+    this.sim = createSim(this.seed, this.mode, this.easy);
     if (this.stats) this.stats.reset(this.sim);
     else this.stats = new GameStats(this.sim);
     this.mergePick = null;
@@ -123,7 +125,7 @@ export class Client {
     const s = this.sim;
     // 궁합: each team's generals on the field at the end
     const field = s.teams.map((_, t) => [...new Set(s.units.filter((u) => u.team === t && u.cell >= 0 && u.def.startsWith('g:')).map((u) => u.def))].sort());
-    return { round: s.round, won: s.phase === 'won' || !!s.cleared, ...(s.phase === 'won' ? { conquered: true } : {}), ...(s.qinBeaten ? { qin: true } : {}), ...(s.wukongBeaten ? { wukong: true } : {}), ...(s.mongolBeaten ? { mongol: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats, field, awk: s.teams.map((T) => [...(T.awakened ?? [])]), ...(s.vsWinner !== undefined ? { vs: { winner: s.vsWinner } } : {}) };
+    return { round: s.round, won: s.phase === 'won' || !!s.cleared, ...(s.phase === 'won' ? { conquered: true } : {}), ...(s.easy ? { easy: true } : {}), ...(s.qinBeaten ? { qin: true } : {}), ...(s.wukongBeaten ? { wukong: true } : {}), ...(s.mongolBeaten ? { mongol: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats, field, awk: s.teams.map((T) => [...(T.awakened ?? [])]), ...(s.vsWinner !== undefined ? { vs: { winner: s.vsWinner } } : {}) };
   }
 
   get team() {
@@ -247,8 +249,9 @@ export class Client {
   }
 
   /** Room started the game: everyone builds the same sim from the shared seed. */
-  netStart(seed: number, mode: GameMode = 2) {
+  netStart(seed: number, mode: GameMode = 2, easy = false) {
     this.mode = mode;
+    this.easy = easy;
     this.reset(seed);
     this.auto = this.sim.teams.map(() => false); // a room game: no local bots
     this.netStarted = true;
@@ -264,10 +267,11 @@ export class Client {
   }
 
   /** Load an authoritative state (desync repair) or replay from the seed (null: late join / reconnect). */
-  netLoad(state: SimState | null, seed: number, cmds: TurnCmd[], upTo?: number, mode?: GameMode) {
+  netLoad(state: SimState | null, seed: number, cmds: TurnCmd[], upTo?: number, mode?: GameMode, easy?: boolean) {
     if (mode) this.mode = mode;
+    if (easy !== undefined) this.easy = easy;
     this.progressTick = -1;
-    this.sim = state ?? createSim(seed, this.mode);
+    this.sim = state ?? createSim(seed, this.mode, this.easy);
     if (state) this.stats.resync(state);
     else this.stats.reset(this.sim);
     this.mode = modeOf(this.sim);

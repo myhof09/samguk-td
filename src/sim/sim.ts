@@ -178,6 +178,7 @@ export interface Spawn {
 }
 
 export interface SimState {
+  easy?: true; // 난이도 쉬움: enemy HP x BALANCE.enemies.easyHp (absent = 어려움)
   tick: number;
   rng: number;
   phase: Phase;
@@ -355,10 +356,11 @@ export const teamIds = (s: SimState): TeamId[] => s.teams.map((_, i) => i);
 
 // ---------------------------------------------------------------- setup
 
-export function createSim(seed: number, mode: GameMode = 2): SimState {
+export function createSim(seed: number, mode: GameMode = 2, easy = false): SimState {
   const n = mode === 4 ? 4 : mode === 'solo' ? 1 : 2;
   const per = <T>(f: () => T): T[] => Array.from({ length: n }, f);
   const s: SimState = {
+    ...(easy ? { easy: true as const } : {}),
     tick: 0,
     rng: seed >>> 0,
     phase: 'prep',
@@ -1159,10 +1161,12 @@ function buildWave(s: SimState, round: number, main: Category): Spawn[] {
     at,
     // 2-player: x duoHpMult (not bosses), from duo.lateHpFrom x duo.lateHpMult (bosses too); 4-player: x coop4.hpMult
     // x coop4HpStep (bosses too; their bossHpMult on top at spawn)
-    hp:
-      s.mode === 4
-        ? Math.round(enemyMaxHp(round, tier) * BALANCE.coop4.hpMult * coop4HpStep(round))
-        : Math.round(enemyMaxHp(round, tier) * (tier !== 'boss' ? duoHpMult(round) : 1) * (round >= BALANCE.duo.lateHpFrom ? BALANCE.duo.lateHpMult : 1)),
+    // 쉬움: x easyHp on top (every enemy)
+    hp: Math.round(
+      (s.mode === 4
+        ? enemyMaxHp(round, tier) * BALANCE.coop4.hpMult * coop4HpStep(round)
+        : enemyMaxHp(round, tier) * (tier !== 'boss' ? duoHpMult(round) : 1) * (round >= BALANCE.duo.lateHpFrom ? BALANCE.duo.lateHpMult : 1)) * (s.easy ? BALANCE.enemies.easyHp : 1),
+    ),
     coins: BALANCE.enemies.killCoins[tier],
     leak: BALANCE.castle.damageByEnemyTier[tier],
     share: 0,

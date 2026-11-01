@@ -37,6 +37,18 @@
   Records: `wukong` flag for boss 90. Measured spawned HP: x1.200 / x1.500 in co-op, solo, vs, 4p.
   Art: the user's 3 GPT sheets -> `art/enemies/cut_shanhai.py` (BiRefNet). Music: 91-99 reuse wukong, 100 wukong_boss.
 
+- **Start gold in parts** (`BALANCE.duo.startGold` [40, 20, 10, 10, 10, 10], rounds 1-6, all modes but 4인; round 1's at the
+  game's first tick in prep; `startGold` event -> "+N" popup).
+- **난이도 + Season 3** (`test/difficulty.test.ts`): 쉬움 = enemy HP x`BALANCE.enemies.easyHp` 0.7 (`SimState.easy`,
+  `createSim(seed, mode, easy)`); rooms carry `easy` (host `{t:'diff'}`, lobby room info, start / resume), quick match
+  pairs the same 난이도, 1인 / 혼자 연습 use the player's choice (`src/game/difficulty.ts`, localStorage). Records: a
+  room records by its own setting; 쉬움 games go into the mode part's `easy` profile (경쟁: `vsEasy`), never ranked.
+  Seasons: `SeasonInfo.prev`; `/hof`, `/profile`, `/find` take `?season=<prev>` (read only) and answer `{season, cur,
+  prev}`; `admin.mjs season-end [N]` freezes the ending season's rank lists and starts N. 기록 window rewritten
+  (`records-ui.ts openRecords`: season row, 랭킹 | 내 기록, mode chips, 어려움/쉬움, lazy loads cached per visit,
+  `recordsChanged()` after a game). The web's season-1 tab and past top-3 box are gone (season1.json still feeds the
+  codex). **Web: at its deploy run `node scripts/admin.mjs backup` then `season-end` (2 -> 3).**
+
 ## Open / next
 - 산해경 has no own music and no fog / brothers effect art (code-drawn fog only).
 - Awakening chances of the new generals were matched from a 20-game sample (rare generals stood on the field only 25-116

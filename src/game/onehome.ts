@@ -5,6 +5,7 @@
 // after ~25 s without a match: 혼자 시작할까요? - started alone, a match can still be offered until round 1.
 
 import { MATCH, type MatchKind } from '../net/match';
+import { diffChips, isEasyPref, setEasyPref } from './difficulty';
 import { MatchClient, myRating } from '../net/matchclient';
 import { LobbyFeed } from '../net/lobbyfeed';
 import { MODE_NAME, NET, SEAT_NAMES, type RoomInfo, type RoomMode } from '../net/protocol';
@@ -92,7 +93,7 @@ export function renderOneHome(root: HTMLElement, api: OneHomeApi) {
     stopAll();
     root.innerHTML = `
       <div class="onehome">
-        <header class="ohhead"><h1><button class="ohback" id="ohback" aria-label="뒤로">←</button> 게임하기</h1></header>
+        <header class="ohhead"><h1><button class="ohback" id="ohback" aria-label="뒤로">←</button> 게임하기</h1>${diffChips(isEasyPref(), 'diffchips ohdiff')}</header>
         <div class="ohmodes">
           <button class="ohmode" id="ohquick">${ico('quick')}<b>2인 협동</b><span>자동으로 짝지어요</span></button>
           <button class="ohmode" id="ohvs">${ico('vs')}<b>2인 경쟁</b><span>1:1 · 점수 ${myRating()}</span></button>
@@ -105,6 +106,12 @@ export function renderOneHome(root: HTMLElement, api: OneHomeApi) {
         <p class="bad" id="oherr" role="alert">${esc(api.error())}</p>
       </div>`;
     root.querySelector<HTMLButtonElement>('#ohback')!.onclick = home;
+    root.querySelectorAll<HTMLButtonElement>('[data-diff]').forEach((b) => {
+      b.onclick = () => {
+        setEasyPref(b.dataset.diff === 'easy');
+        root.querySelectorAll<HTMLButtonElement>('[data-diff]').forEach((x) => x.classList.toggle('on', x === b));
+      };
+    });
     root.querySelector<HTMLButtonElement>('#ohquick')!.onclick = () => search('coop');
     root.querySelector<HTMLButtonElement>('#ohvs')!.onclick = () => search('vs');
     root.querySelector<HTMLButtonElement>('#oh4')!.onclick = () => search('coop4');

@@ -28,6 +28,7 @@ export interface GameSummary {
   wukong?: boolean; // 손오공 격파: 손오공 (round 90) killed
   qin?: boolean; // 진시황 격파: 진시황 (round 80) killed
   mongol?: boolean; // 몽고 격퇴: 징기스칸 (round 70) killed
+  easy?: boolean; // 난이도 쉬움 (1인: the client's own game; a room records by its own setting)
   kills: number[];
   dmg: TeamDamage;
   stats: TeamStats;
@@ -85,6 +86,8 @@ export interface Profile {
   four?: Profile; // 4인용 games: the same record, kept apart (its own rankings)
   one?: Profile; // 1인 games (played on the player's own device, one record sent at the end): kept apart too (its own rankings)
   vs?: [number, number, number]; // 2인 경쟁: wins, losses, draws (never in the co-op numbers above; top-level profile only)
+  easy?: Profile; // 난이도 쉬움 games of this mode (2인 / 4인 / 1인 part each): the same record, kept apart, never ranked
+  vsEasy?: [number, number, number]; // 2인 경쟁 on 쉬움: wins, losses, draws (never ranked; top-level profile only)
   awk?: Record<string, number>; // 무기 각성: general name -> games it awakened in (the 장수 도감 unlocks its weapon art)
 }
 
@@ -476,7 +479,10 @@ export const PAST_SEASONS_KEY = 'seasons'; // PastSeason[]: each ended season's 
 export interface SeasonInfo {
   no: number;
   startedAt: number;
+  prev?: number; // the season before it (지난 시즌, read only); absent = no - 1 (a jump, e.g. the onestore server 0 -> 3, sets it)
 }
+/** The 지난 시즌 of a current season (-1 = none). */
+export const prevSeason = (cur: SeasonInfo): number => (cur.prev ?? cur.no - 1);
 export interface PastSeason {
   no: number;
   startedAt: number;
@@ -583,17 +589,18 @@ export function buildVsAll(profiles: Iterable<Profile>): NonNullable<HofVs['all'
  * Fold a 2인 경쟁 result into the store: per player one read + exactly one write of their profile (+ a name-index
  * write for a new name), then one read + one write of the 경쟁 rankings. The co-op numbers are not touched.
  */
-export async function recordVs(kv: KV, rows: VsRow[], season = 0): Promise<number> {
+export async function recordVs(kv: KV, rows: VsRow[], season = 0, easy = false): Promise<number> {
   if (!rows.length) return 0;
   let writes = 0;
   const key = hofVsKey(season);
-  const hof = { ...emptyHofVs(), ...((await kv.get<HofVs>(key)) ?? {}) };
+  // 쉬움: the players' own 쉬움 counts only (no ranking read or write)
+  const hof = easy ? emptyHofVs() : { ...emptyHofVs(), ...((await kv.get<HofVs>(key)) ?? {}) };
   for (const r of rows) {
     const old = await kv.get<Profile>(profileKey(r.pub, season));
     const pr = old ?? emptyProfile(r.pub, r.nick);
     const before = pr.vs ? ([...pr.vs] as [number, number, number]) : undefined;
     pr.nick = r.nick;
-    const v = (pr.vs ??= [0, 0, 0]);
+    const v = easy ? (pr.vsEasy ??= [0, 0, 0]) : (pr.vs ??= [0, 0, 0]);
     v[r.res]++;
     await kv.put(profileKey(r.pub, season), pr);
     writes++;
@@ -601,8 +608,9 @@ export async function recordVs(kv: KV, rows: VsRow[], season = 0): Promise<numbe
       await kv.put(nameKey(pr.nick), pr.pub);
       writes++;
     }
-    updateHofVs(hof, pr.pub, pr.nick, v, before);
+    if (!easy) updateHofVs(hof, pr.pub, pr.nick, v, before);
   }
+  if (easy) return writes;
   await kv.put(key, hof);
   return writes + 1;
 }
@@ -634,7 +642,7 @@ export function forgetPlayer(store: Map<string, unknown>, pub: string): { put: M
       }
       const pr = structuredClone(v) as Profile;
       let changed = false;
-      for (const p of [pr, pr.four, pr.one]) if (p?.mates && pub in p.mates) ((delete p.mates[pub]), (changed = true));
+      for (const p of [pr, pr.four, pr.one, pr.easy, pr.four?.easy, pr.one?.easy]) if (p?.mates && pub in p.mates) ((delete p.mates[pub]), (changed = true));
       if (changed) put.set(k, pr);
     } else if (k.startsWith('n:')) {
       if (v === pub) del.push(k);
@@ -665,10 +673,29 @@ export function archiveSeason(cur: SeasonInfo, hof: Hof, now: number): PastSeaso
  * name-index write when the profile is new or got a new name), then one read + one write of the hall of fame
  * (only when someone was recorded). Returns the writes.
  */
-export async function recordGames(kv: KV, games: PlayerGame[], season = 0, mode: CoopMode = 2): Promise<number> {
+export async function recordGames(kv: KV, games: PlayerGame[], season = 0, mode: CoopMode = 2, easy = false): Promise<number> {
   if (!games.length) return 0;
   let writes = 0;
   const key = hofKeyOf(mode, season);
+  if (easy) {
+    // 난이도 쉬움: into the mode's `easy` part (one profile write each, + a name write when new); no ranking at all
+    for (const g of games) {
+      const old = await kv.get<Profile>(profileKey(g.p.pub, season));
+      const pr = old ?? emptyProfile(g.p.pub, g.p.nick);
+      pr.nick = g.p.nick;
+      const part = mode === 4 ? (pr.four ??= emptyProfile(g.p.pub, g.p.nick)) : mode === 1 ? (pr.one ??= emptyProfile(g.p.pub, g.p.nick)) : pr;
+      part.nick = g.p.nick;
+      part.easy = addGame(part.easy ?? emptyProfile(g.p.pub, g.p.nick), g);
+      addMains(pr, g);
+      await kv.put(profileKey(g.p.pub, season), pr);
+      writes++;
+      if (old?.nick !== pr.nick) {
+        await kv.put(nameKey(pr.nick), pr.pub);
+        writes++;
+      }
+    }
+    return writes;
+  }
   const hof = { ...emptyHof(), ...((await kv.get<Hof>(key)) ?? {}) };
   for (const g of games) {
     const old = await kv.get<Profile>(profileKey(g.p.pub, season));

@@ -11,6 +11,7 @@ export interface Waiter {
   pid: string;
   nick: string;
   kind: MatchKind;
+  easy?: true; // 난이도 쉬움: matched only with 쉬움 players (absent = 어려움)
   rating: number;
   since: number; // ms
   soft?: boolean; // started alone meanwhile (an offer needs their 수락)
@@ -35,6 +36,7 @@ export const vsGap = (waitMs: number) => Math.min(MATCH.vsGapMax, MATCH.vsGapSta
 
 export const canPair = (a: Waiter, b: Waiter, now: number) =>
   a.kind === b.kind &&
+  !!a.easy === !!b.easy &&
   a.kind !== 'coop4' &&
   a.pid !== b.pid &&
   !a.offer &&
@@ -66,10 +68,13 @@ export function pairs(ws: Waiter[], now: number): [Waiter, Waiter][] {
   return out;
 }
 
-/** The first four free 4인 협동 waiters (longest waiting first); a player who started alone is not grouped. */
+/** The first four free 4인 협동 waiters of one 난이도 (longest waiting first); a player who started alone is not grouped. */
 export function group4(ws: Waiter[]): Waiter[] {
-  const free = ws.filter((w) => w.kind === 'coop4' && !w.offer && !w.soft).sort((a, b) => a.since - b.since);
-  return free.length >= 4 ? free.slice(0, 4) : [];
+  for (const easy of [false, true]) {
+    const free = ws.filter((w) => w.kind === 'coop4' && !!w.easy === easy && !w.offer && !w.soft).sort((a, b) => a.since - b.since);
+    if (free.length >= 4) return free.slice(0, 4);
+  }
+  return [];
 }
 
 /** Whether a pending offer pair is ready (every soft one accepted). */
@@ -82,10 +87,10 @@ export function elo(mine: number, opp: number, score: number): number {
 }
 
 /** Client -> Match DO. */
-export type MatchClientMsg = { t: 'join'; kind: MatchKind; rating: number; nick: string; pid: string } | { t: 'soft' } | { t: 'accept' } | { t: 'decline' };
+export type MatchClientMsg = { t: 'join'; kind: MatchKind; easy?: boolean; rating: number; nick: string; pid: string } | { t: 'soft' } | { t: 'accept' } | { t: 'decline' };
 /** Match DO -> client. */
 export type MatchServerMsg =
-  | { t: 'wait'; n: number } // players searching this kind now (sent when it changes)
+  | { t: 'wait'; n: number } // players searching this kind (and 난이도) now (sent when it changes)
   | { t: 'offer'; opp: { nick: string; rating: number } } // (to a player who started alone) a partner: 수락?
   | { t: 'matched'; room: number; seat: number; opp: { nick: string; rating: number }; mates?: { nick: string; rating: number }[] }
   | { t: 'requeue' } // the offer lapsed: back in the queue

@@ -267,6 +267,9 @@ export const BALANCE = {
     // 2026-11-01: on top of hpAll (applied once, every round and mode): non-boss enemies x hpNormal, bosses x hpBoss
     hpNormal: 1.1,
     hpBoss: 1.15,
+    // 난이도 쉬움 (2026-11-01): every enemy's HP x easyHp (every tier and mode, bosses too); 어려움 = x1. Only 어려움 games
+    // count for the rankings
+    easyHp: 0.7,
     // hp = baseHp * (1 + linear*(r-1) + quad*(r-1)^2) * tierHp * hpMult
     baseHp: 10000,
     // single difficulty: overall enemy HP multiplier, set by `npm run tune` (greedy bot clear rate ~5%, hell level)

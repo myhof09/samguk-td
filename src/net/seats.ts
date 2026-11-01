@@ -28,6 +28,7 @@ export interface SeatBook {
   priorityPids: string[]; // the last game's players
   priorityUntil: number; // ms; until then only they may sit
   mode?: 4 | 'vs'; // 4인용 room: four seats (홍 청 황 녹) on the 4-player map; 'vs': 2인 경쟁 (two seats)
+  easy?: true; // 난이도 쉬움 (absent = 어려움)
 }
 
 export const RULES = {
@@ -63,6 +64,13 @@ export function setMode(b: SeatBook, mode: RoomMode): Seated[] | null {
   const out = b.seats.filter((s) => s.seat > NET.seats);
   b.seats = b.seats.filter((s) => s.seat <= NET.seats);
   return out;
+}
+/** The host, before a game: 난이도 쉬움 / 어려움. False = not now (a game runs). */
+export function setEasy(b: SeatBook, easy: boolean): boolean {
+  if (b.started) return false;
+  if (easy) b.easy = true;
+  else delete b.easy;
+  return true;
 }
 export const atSeat = (b: SeatBook, seat: number) => b.seats.find((s) => s.seat === seat);
 

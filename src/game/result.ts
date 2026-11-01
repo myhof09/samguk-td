@@ -62,7 +62,7 @@ export function showResult(s: SimState, info: ResultInfo, act: ResultActions, st
           : cleared
             ? { text: '클리어', good: true }
             : { text: '패배', good: false };
-  const mode = info.modeName ?? (s.mode === 4 ? '4인 협동' : s.mode === 'vs' ? '2인 경쟁' : s.mode === 'solo' ? '1인 플레이' : '2인 협동');
+  const mode = (info.modeName ?? (s.mode === 4 ? '4인 협동' : s.mode === 'vs' ? '2인 경쟁' : s.mode === 'solo' ? '1인 플레이' : '2인 협동')) + (s.easy ? ' · 쉬움' : '');
   const model = buildSummary(s, stats, { mode, me: info.me ?? 0, round: info.round, result, names: info.names });
   const m = document.createElement('div');
   m.className = 'modal creditsmodal resultmodal sumry';

@@ -1083,7 +1083,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     synLines.style.display = syns.length ? '' : 'none';
     if (!syns.length) synFull.textContent = '';
     chips.innerHTML =
-      chip('라운드', `${s.round}/${BALANCE.rounds.total}`, '', 'key') +
+      chip('라운드', `${s.round}/${BALANCE.rounds.total}${s.easy ? ' <small class="easytag">쉬움</small>' : ''}`, '', 'key') +
       chip(isBossRound(s.round) && s.phase === 'running' ? '보스' : '시간', phase, '', 'key') +
       (s.castles
         ? s.castles.map((hp, t) => castleChip(`${TEAM_NAME[t].slice(0, 1)} 성`, hp, teamCls(t))).join('')

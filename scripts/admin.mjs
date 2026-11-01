@@ -2,7 +2,8 @@
 // the Worker secret ADMIN_SECRET). The secret is only sent in the Authorization header, never printed.
 //   node scripts/admin.mjs backup        the lobby's whole storage (records, profiles, rankings AND accounts:
 //                                        private) -> D:/ai-game/samguk-td-private/backups/lobby-<UTC time>.json
-//   node scripts/admin.mjs season-end    archive this season's top 3 of each ranking (지난 시즌), start the next
+//   node scripts/admin.mjs season-end [N]  end this season (it stays readable as 지난 시즌), start the next one (or
+//                                        season N: the onestore server jumps 0 -> 3 to match the web numbering)
 //   node scripts/admin.mjs season-wipe N delete season N's records (profiles + rankings); run backup first
 //   node scripts/admin.mjs maintenance on [message] | off    서버 패치 중: start screens show it, rooms take nobody
 //                                        new, players in a game get the notice
@@ -30,7 +31,8 @@ if (cmd === 'backup') {
   for (const k of keys) count[kind(k)] = (count[kind(k)] ?? 0) + 1;
   console.log('backup', file, `${keys.length} keys`, JSON.stringify(count));
 } else if (cmd === 'season-end') {
-  const r = await fetch(`${BASE}/admin/season/end`, { method: 'POST', headers: auth });
+  const to = process.argv[3] === undefined ? undefined : Number(process.argv[3]);
+  const r = await fetch(`${BASE}/admin/season/end`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify(to === undefined ? {} : { to }) });
   if (!r.ok) throw new Error(`season-end failed: ${r.status}`);
   console.log(JSON.stringify(await r.json()));
 } else if (cmd === 'season-wipe') {
@@ -52,5 +54,5 @@ if (cmd === 'backup') {
   if (!r.ok) throw new Error(`forget failed: ${r.status}`);
   console.log(JSON.stringify(await r.json()));
 } else {
-  console.log('usage: node scripts/admin.mjs backup | season-end | season-wipe N | maintenance on [message] | maintenance off | forget <nickname>');
+  console.log('usage: node scripts/admin.mjs backup | season-end [N] | season-wipe N | maintenance on [message] | maintenance off | forget <nickname>');
 }

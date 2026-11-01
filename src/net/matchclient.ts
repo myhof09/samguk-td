@@ -1,6 +1,7 @@
 // The browser side of matchmaking (onestore edition): one WebSocket to /match while searching. It sends `join` once
 // (and `soft` / `accept` / `decline`); everything else is pushed by the server. No polling, no reconnect loop.
 
+import { isEasyPref } from '../game/difficulty';
 import { MATCH, elo, type MatchKind, type MatchServerMsg } from './match';
 
 const RATING_KEY = 'samguk-rating';
@@ -48,7 +49,7 @@ export class MatchClient {
   ) {
     const ws = new WebSocket(`${server}/match`);
     this.ws = ws;
-    ws.onopen = () => ws.send(JSON.stringify({ t: 'join', kind, rating: myRating(), nick: me.nick, pid: me.pid }));
+    ws.onopen = () => ws.send(JSON.stringify({ t: 'join', kind, ...(isEasyPref() ? { easy: true } : {}), rating: myRating(), nick: me.nick, pid: me.pid }));
     ws.onmessage = (m) => {
       let msg: MatchServerMsg;
       try {

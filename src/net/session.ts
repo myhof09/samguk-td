@@ -119,7 +119,7 @@ export class Session {
       }
       case 'start':
         this.endPending = null; // a new game: the old one's end is moot
-        c.netStart(m.seed, roomMode(m.mode));
+        c.netStart(m.seed, roomMode(m.mode), !!m.easy);
         this.hooks.onStart?.();
         this.log(this.link.seated ? '게임 시작!' : '게임 시작 — 관전 중', 'round');
         return;
@@ -127,7 +127,7 @@ export class Session {
         // late join (spectator) or reconnect: from the room's latest confirmed snapshot (+ the commands after it),
         // else replay the whole game from the seed. Turns arriving while the snapshot unpacks wait for it.
         const done = (state: SimState | null) => {
-          c.netLoad(state, m.seed, m.cmds, m.upTo, roomMode(m.mode));
+          c.netLoad(state, m.seed, m.cmds, m.upTo, roomMode(m.mode), !!m.easy);
           const held = this.held ?? [];
           this.held = null;
           for (const t of held) this.turn(t);
