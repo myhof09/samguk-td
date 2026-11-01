@@ -80,7 +80,7 @@ describe('1인 mode', () => {
     expect(bosses).toBe(BALANCE.rounds.total / BALANCE.rounds.bossEvery);
     expect(total).toBeGreaterThan(1000);
     console.log(`1인 vs 2인: ${total} enemies reached my field in ${BALANCE.rounds.total} rounds (${bosses} bosses): every round's count, stats and tick offsets equal`);
-  });
+  }, 120_000); // (two whole games; slow when the whole suite runs at once)
 
   it('the far end enemies of a round still arrive after the next round has begun', () => {
     const s = createSim(11, 'solo');

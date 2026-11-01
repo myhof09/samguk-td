@@ -614,14 +614,14 @@ export function roundPace(round: number): number {
 export function coop4HpStep(round: number): number {
   let k = 1;
   for (const [from, m] of BALANCE.coop4.hpSteps) if (round >= from) k = m;
-  return k - 1;
+  return k;
 }
 
 /** 2-player games: enemy HP factor of a round (BALANCE.duo.hpSteps; not for bosses). */
 export function duoHpMult(round: number): number {
   let k = 1;
   for (const [from, m] of BALANCE.duo.hpSteps) if (round >= from) k = m;
-  return k - 1;
+  return k;
 }
 
 /** Speed factor of a round's enemies in a game (2-player games: x BALANCE.duo.speedMult from duo.speedFrom; the
