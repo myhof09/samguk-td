@@ -521,6 +521,32 @@ export function mergeTwins(s: SimState, u: Unit): Unit[] {
   return mergeCandidates(s, u);
 }
 
+/**
+ * 합성 by hand: the units of `team` that can be picked next. Nothing picked yet: the units whose tier has a full set
+ * (BALANCE.merge.count units that can merge); after the first pick: the units of its tier. The merge rule itself is
+ * unchanged (any 3 of one tier, not padlocked / center-locked, never ancient). `busy`: units already in a merge that
+ * is on its way (a room's command not run yet).
+ */
+export function mergePickable(s: SimState, team: TeamId, picked: readonly number[], busy: ReadonlySet<number> = new Set()): Set<number> {
+  const pool = s.units.filter((u) => u.team === team && !busy.has(u.id) && canMerge(s, u) && unitDef(u).tier < MAX_TIER);
+  if (picked.length) {
+    const first = pool.find((u) => u.id === picked[0]);
+    if (!first) return new Set();
+    const tier = unitDef(first).tier;
+    return new Set(pool.filter((u) => unitDef(u).tier === tier).map((u) => u.id));
+  }
+  const per = new Map<number, number>();
+  for (const u of pool) per.set(unitDef(u).tier, (per.get(unitDef(u).tier) ?? 0) + 1);
+  return new Set(pool.filter((u) => (per.get(unitDef(u).tier) ?? 0) >= BALANCE.merge.count).map((u) => u.id));
+}
+
+/** The hand-picked units form a merge: exactly BALANCE.merge.count different ones, all pickable (one tier). */
+export function mergePickReady(s: SimState, team: TeamId, picked: readonly number[], busy: ReadonlySet<number> = new Set()): boolean {
+  if (picked.length !== BALANCE.merge.count || new Set(picked).size !== picked.length) return false;
+  const ok = mergePickable(s, team, [picked[0]], busy);
+  return picked.every((id) => ok.has(id));
+}
+
 /** The 2 partners the sim picks for u: closest tier first (same tier = no loss), then lowest id. */
 export function mergePartners(s: SimState, u: Unit): Unit[] {
   const t = unitDef(u).tier;

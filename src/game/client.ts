@@ -49,6 +49,8 @@ export class Client {
   /** 4-player map: the camera shows the whole map instead of my zone. */
   view4All = false;
   selected: number | null = null;
+  /** 합성 by hand: null = off; else the unit ids picked so far (src/game/merge.ts). */
+  mergePick: number[] | null = null;
   detail = false; // the selected unit's full info card is open (정보 button, right-click, long press; never a plain click)
   speed = NET.speedBase; // real-time factor (NET.speedBase = x1 on the speed buttons)
   paused = false;
