@@ -10,7 +10,7 @@ export function setRes(r: number) {
 export const textRes = () => Math.max(2, Math.ceil(RES * 2) / 2);
 
 /**
- * The stage's width (stage px; the height is always 720). 1200 everywhere except phones in the onestore edition, where
+ * The stage's width (stage px; the height is always 720). 1200 everywhere except phones held sideways, where
  * the canvas takes the screen's shape (src/game/stage.ts) and the camera shows my camp up close (src/game/scene.ts
  * framePhone).
  */
@@ -20,3 +20,10 @@ export function setStageShape(width: number, phoneCam: boolean) {
   STAGE_WIDTH = width;
   PHONE_CAM = phoneCam;
 }
+
+/** Phones: the left column's width and the top bar's height (stage px; src/style.css uses the same via --phcol / --phbar). */
+export const PHONE_COL = 188;
+export const PHONE_BAR = 62;
+/** Phones: where the field is drawn (stage px from the left / top, and kept free at the right): right of the left
+ *  column and under the top bar, so no button covers a board (src/game/stage.ts sets it, scene.ts framePhone uses it). */
+export const PHONE_VIEW = { x: 0, y: 0, r: 0 };
