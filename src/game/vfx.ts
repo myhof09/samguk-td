@@ -13,6 +13,8 @@ const MAX_FX = 160;
 const MAX_FLIGHTS = 90; // arrows in the air (the oldest lands at once)
 const MAX_PARTS = 700;
 const DEPTH = 32;
+export const LINGER_DEPTH = 4; // lingering zones (clouds, fires, mines): on the ground, under the units and enemies
+const MAX_OUTLINES = 12;
 
 export interface FxOpts {
   dur?: number; // ms
@@ -54,6 +56,16 @@ interface Flight {
   hit?: () => void;
 }
 
+interface Outline {
+  x: number;
+  y: number;
+  r: number; // px
+  color: number;
+  t0: number;
+  dur: number;
+  a: number; // peak alpha
+}
+
 interface Part {
   x: number;
   y: number;
@@ -74,9 +86,12 @@ export class Vfx {
   private parts: Part[] = [];
   private flights: Flight[] = [];
   private pg: Phaser.GameObjects.Graphics;
+  private og: Phaser.GameObjects.Graphics;
+  private outlines: Outline[] = [];
 
   constructor(private scene: Phaser.Scene) {
     this.pg = scene.add.graphics().setDepth(DEPTH + 1).setBlendMode(Phaser.BlendModes.ADD);
+    this.og = scene.add.graphics().setDepth(LINGER_DEPTH + 1);
   }
 
   static preload(scene: Phaser.Scene) {
@@ -125,6 +140,16 @@ export class Vfx {
     img.setAlpha(f.o.delay > 0 ? 0 : f.o.a0);
     this.place(f, 0);
     this.live.push(f);
+  }
+
+  /**
+   * The hit area of an area skill: a clear outline (thin ring + a faint fill) in the skill's element color, shown for
+   * `dur` ms and fading out. At most MAX_OUTLINES at once (the oldest goes). 효과 줄이기: outline only, no fill.
+   */
+  outline(x: number, y: number, r: number, color: number, dur = 520, a = 0.9) {
+    if (r < 10) return;
+    if (this.outlines.length >= MAX_OUTLINES) this.outlines.shift();
+    this.outlines.push({ x, y, r, color, t0: this.scene.time.now, dur, a });
   }
 
   /** Pixel particles flying out of (x, y). */
@@ -261,6 +286,18 @@ export class Vfx {
         this.parts.push({ x: p.x, y: p.y, vx: 0, vy: 0, t0: now, life: f.trailLife, color: f.trail, size: 2, g: 0 });
       }
     }
+    const og = this.og;
+    og.clear();
+    this.outlines = this.outlines.filter((o) => now - o.t0 < o.dur);
+    for (const o of this.outlines) {
+      const k = 1 - (now - o.t0) / o.dur;
+      if (!prefs.reduceFx) {
+        og.fillStyle(o.color, 0.14 * k * o.a);
+        og.fillCircle(o.x, o.y, o.r);
+      }
+      og.lineStyle(2, o.color, Math.min(1, 0.95 * o.a * (0.35 + 0.65 * k)));
+      og.strokeCircle(o.x, o.y, o.r);
+    }
     const g = this.pg;
     g.clear();
     this.parts = this.parts.filter((p) => now - p.t0 < p.life);
@@ -273,7 +310,7 @@ export class Vfx {
   }
 
   get count() {
-    return this.live.length + this.parts.length + this.flights.length;
+    return this.live.length + this.parts.length + this.flights.length + this.outlines.length;
   }
 
   private place(f: Fx, t: number) {

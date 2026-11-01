@@ -5,7 +5,8 @@ import type { Category } from '../../config/balance';
 import { KIT, type Kit } from '../../config/kits';
 import type { SimEvent, SimState, UnitDef } from '../sim';
 import { prefs } from './prefs';
-import type { Vfx } from './vfx';
+import { screenPulse } from './screenfx';
+import { LINGER_DEPTH, type Vfx } from './vfx';
 
 /** Every general's effect color (all different). */
 export const FX_COLOR: Record<string, number> = {
@@ -99,6 +100,30 @@ export const CAT_FX: Record<Category, number> = {
   strategist: 0xb060ff,
 };
 
+/** One color per element, the same everywhere (outline, glow, skill name): fire red-orange, lightning blue-white,
+ *  poison green, ice cyan, ink (strategy) gold on black smoke. */
+export const ELEMENT_COLOR = { fire: 0xff6a2a, lightning: 0xcfe8ff, poison: 0x5ad84a, ice: 0x6fe3ff, ink: 0xe0b84a } as const;
+type Element = keyof typeof ELEMENT_COLOR;
+const ELEMENT_OF: Record<string, Element> = {
+  zhouyu: 'fire', luxun: 'fire', huanggai: 'fire', yisunsin: 'fire', byeonijung: 'fire', ijangson: 'fire', nobunaga: 'fire', shingen: 'fire',
+  kenshin: 'lightning', xuhuang: 'lightning', jiangwei: 'lightning',
+  kansuke: 'poison', jiaxu: 'poison',
+  yanyan: 'ice', zhanghe: 'ice',
+  zhugeliang: 'ink', simayi: 'ink', fazheng: 'ink', pangtong: 'ink', guojia: 'ink', chengong: 'ink', sunquan: 'ink',
+};
+const KIT_ELEMENT: Record<string, Element> = { cloud: 'poison', bolts: 'lightning', mine: 'fire', rain: 'fire' };
+const SKILL_SUFFIX = /_(charge|hit|boom|\d)$/;
+
+/** The element color of a skill (by general id; else by the kit's kind; strategists are ink); undefined = no element. */
+export function elementColor(id: string, cat?: Category): number | undefined {
+  const base = id.replace(SKILL_SUFFIX, '');
+  const el = ELEMENT_OF[base] ?? KIT_ELEMENT[KIT.get(base)?.kind ?? ''] ?? (cat === 'strategist' ? 'ink' : undefined);
+  return el ? ELEMENT_COLOR[el] : undefined;
+}
+
+/** 0 = soldier, 1 = 영웅 (rare), 2 = 전설, 3 = 고대: how big and bright a general's skill effect is. */
+export const rarityLevel = (tier: number) => (tier >= 5 ? 3 : tier === 4 ? 2 : tier === 3 ? 1 : 0);
+
 export interface FxView {
   px: (tx: number) => number;
   py: (ty: number) => number;
@@ -108,6 +133,7 @@ export interface FxView {
 
 type Ev<K extends SimEvent['e']> = Extract<SimEvent, { e: K }>;
 
+const AREA_SKILLS = new Set(['zhugeliang', 'zhangfei', 'simayi', 'jiaxu', 'wenchou', 'fazheng', 'yisunsin']); // skills that hit a circle
 const HAND_PX = 6; // attack effects start this far from the unit's center, on the side it faces
 
 /** No projectile flies longer than this (the target's hit, number and death wait for it). */
@@ -287,7 +313,8 @@ export class SkillFx {
     const pts: { x: number; y: number }[] = [];
     for (let i = 0; i + 1 < (e.pts?.length ?? 0); i += 2) pts.push({ x: P(e.pts![i]), y: Q(e.pts![i + 1]) });
     const r = (e.r ?? 1) * (P(1) - P(0)); // tiles -> px
-    const c = FX_COLOR[e.id.replace(/_(charge|hit|boom|\d)$/, '')] ?? 0xffffff;
+    const c = FX_COLOR[e.id.replace(SKILL_SUFFIX, '')] ?? 0xffffff;
+    this.skillBase(e, x, y, r);
     switch (e.id) {
       case 'caocao':
         v.fx('caocao', x, y - 18, { dur: 800, s0: 0.25, s1: 0.5, vy: -14, a0: 1, a1: 0 });
@@ -452,6 +479,44 @@ export class SkillFx {
     }
   }
 
+  /**
+   * What every general skill gets on top of its own effect: the hit-area outline of an area skill, and by rarity a
+   * glow (전설) or a bigger glow + flash + shake (고대). Soldiers and 영웅 stay small and clean; the element's color
+   * is the same for the outline, the glow and the skill name.
+   */
+  private skillBase(e: Ev<'skill'>, x: number, y: number, r: number) {
+    const v = this.v;
+    const u = this.view.unit(e.unit);
+    const lvl = rarityLevel(u?.def.tier ?? 0);
+    const base = e.id.replace(SKILL_SUFFIX, '');
+    const col = elementColor(e.id, u?.def.category) ?? FX_COLOR[base] ?? 0xffffff;
+    const kit = KIT.get(base);
+    const area = AREA_SKILLS.has(base) || kit?.kind === 'cloud' || kit?.kind === 'rain' || kit?.kind === 'mine' || kit?.kind === 'smoke' || !!kit?.fx?.area;
+    if (area && r >= 20 && !e.id.endsWith('_hit') && !(kit?.kind === 'mine' && !e.id.endsWith('_boom'))) v.outline(x, y, r, col, 380 + 120 * lvl);
+    if (lvl < 2 || e.id === 'caocao') return;
+    const k = Math.min(2.2, Math.max(0.9, (r || 40) / 48)) * (lvl === 3 ? 1.25 : 1);
+    v.fx('burst', x, y, { dur: 340 + 100 * lvl, s0: 0.3 * k, s1: (lvl === 3 ? 1.3 : 0.9) * k, tint: col, a0: lvl === 3 ? 0.7 : 0.55 });
+    v.fx('ring', x, y, { dur: 420, s0: 0.2, s1: (lvl === 3 ? 1.1 : 0.8) * k, tint: col, a0: 0.8 });
+    v.sparks(x, y, col, lvl === 3 ? 12 : 6, 100 * k, 420);
+    if (lvl === 3) {
+      if (!prefs.reduceFx) v.fx('flash', x, y, { dur: 70, s0: 1.1 * k, tint: 0xffffff, a0: 0.8 });
+      v.shake(110, 0.003);
+    }
+  }
+
+  /** A 무기 각성 skill went off: the biggest one (a soft screen pulse and a heavier shake, both off with 효과 줄이기 / 화면 번쩍임 줄이기). */
+  awakened(x: number, y: number, skill: string, cat: Category) {
+    if (!this.v.ready) return;
+    const v = this.v;
+    const col = elementColor(skill, cat) ?? FX_COLOR[skill] ?? 0xffd76a;
+    v.fx('burst', x, y, { dur: 520, s0: 0.5, s1: 2.0, tint: col, a0: 0.75 });
+    v.fx('ring', x, y, { dur: 560, s0: 0.2, s1: 1.7, tint: 0xffd76a, a0: 0.9 });
+    v.fx('ring', x, y, { dur: 560, delay: 120, s0: 0.2, s1: 1.3, tint: col, a0: 0.7 });
+    v.sparks(x, y, 0xffd76a, 16, 140, 520);
+    v.shake(170, 0.005);
+    screenPulse('#fff2cc');
+  }
+
   /** 조선 / 일본 skills (config/kits.ts): the effect from what the skill is, with the shared atlas frames and code particles. */
   private kitSkill(e: Ev<'skill'>, x: number, y: number, pts: { x: number; y: number }[], r: number, c: number) {
     const v = this.v;
@@ -459,7 +524,7 @@ export class SkillFx {
     const m = /^(\w+?)(?:_(hit|boom|\d))?$/.exec(e.id);
     const k: Kit | undefined = m ? KIT.get(m[1]) : undefined;
     if (!k) return;
-    const ring = (rx: number, ry: number, rad: number, a = 0.8, dur = 420) => v.fx('ring', rx, ry, { dur, s0: 0.2, s1: Math.max(0.4, (rad * 2) / 96), tint: c, a0: a });
+    const ring = (rx: number, ry: number, rad: number, a = 0.8, dur = 420) => v.fx('ring', rx, ry, { dur, s0: 0.2, s1: Math.max(0.4, (rad * 2) / 96), tint: elementColor(e.id) ?? c, a0: a });
     const origin = this.view.unit(e.unit);
     switch (k.kind) {
       case 'cloud':
@@ -571,14 +636,17 @@ export class SkillFx {
       const R = z.r * (this.view.px(1) - this.view.px(0));
       const x = this.view.px(z.x);
       const y = this.view.py(z.y);
-      if (z.k === 'cloud' && every('zc' + i + ':' + z.x, 350)) v.fx('smoke', x + (Math.random() - 0.5) * R, y + (Math.random() - 0.5) * R * 0.6, { dur: 900, s0: 0.4, s1: 0.8, a0: 0.55, tint: c, normal: true });
-      else if (z.k === 'rain' && z.at !== undefined && s.tick < z.at && every('zr' + i + ':' + z.x, 300)) v.fx('ring', x, y, { dur: 300, s0: 0.2, s1: Math.max(0.4, (R * 2) / 96), tint: c, a0: 0.5 });
-      else if (z.k === 'mine' && every('zm' + i + ':' + z.x, 500)) v.fx('flash', x, y, { dur: 200, s0: 0.2, tint: k ? 0xffa040 : c, a0: 0.7 });
+      const ec = elementColor(z.id) ?? c;
+      // lingering zones: semi-transparent and on the ground (under units and enemies), with a faint outline of the area
+      if (z.k === 'cloud' && every('zc' + i + ':' + z.x, 350)) v.fx('smoke', x + (Math.random() - 0.5) * R, y + (Math.random() - 0.5) * R * 0.6, { dur: 900, s0: 0.4, s1: 0.8, a0: 0.32, tint: ec, normal: true, depth: LINGER_DEPTH });
+      else if (z.k === 'rain' && z.at !== undefined && s.tick < z.at && every('zr' + i + ':' + z.x, 300)) v.fx('ring', x, y, { dur: 300, s0: 0.2, s1: Math.max(0.4, (R * 2) / 96), tint: ec, a0: 0.5, depth: LINGER_DEPTH });
+      else if (z.k === 'mine' && every('zm' + i + ':' + z.x, 500)) v.fx('flash', x, y, { dur: 200, s0: 0.2, tint: k ? 0xffa040 : c, a0: 0.4, depth: LINGER_DEPTH });
+      if ((z.k === 'cloud' || z.k === 'rain') && every('zo' + i + ':' + z.x, 650)) v.outline(x, y, R, ec, 700, 0.45);
     });
     s.fires.forEach((f, i) => {
       if (!every('fire' + i + ':' + f.x + ',' + f.y, 150)) return;
       const R = f.r * (this.view.px(1) - this.view.px(0));
-      v.fx('fire', this.view.px(f.x) + (Math.random() - 0.5) * R, this.view.py(f.y) + (Math.random() - 0.5) * R * 0.6, { dur: 420, s0: 0.45, s1: 0.7, vy: -14, a0: 0.9 });
+      v.fx('fire', this.view.px(f.x) + (Math.random() - 0.5) * R, this.view.py(f.y) + (Math.random() - 0.5) * R * 0.6, { dur: 420, s0: 0.45, s1: 0.7, vy: -14, a0: 0.5, depth: LINGER_DEPTH });
     });
     if (this.nextAmbient.size > 400) this.nextAmbient.clear();
   }

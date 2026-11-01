@@ -263,7 +263,8 @@ export const BALANCE = {
     // multiplier, on top of everything below: [first round, multiplier], the last one that applies (rounds 1-29 x1;
     // 80 x1.1 too, so 81 is not weaker than 79; 81-90 (제천대성, 손오공 included) x1.1 x1.2 = x1.32). The 몽고군 / 병마용 /
     // 제천대성 rounds built from earlier rounds use those rounds' HP WITHOUT the band, so each band applies once.
-    hpBand: [[30, 1.1], [40, 1.0], [50, 1.1], [60, 1.13], [70, 1.1], [81, 1.32]] as [number, number][],
+    // (2026-11-02: rounds 60+ x1.1 more, 90+ x1.2 more than before: 60-69 x1.243, 70-80 x1.21, 81-89 x1.452, 90+ x1.584)
+    hpBand: [[30, 1.1], [40, 1.0], [50, 1.1], [60, 1.243], [70, 1.21], [81, 1.452], [90, 1.584]] as [number, number][],
     // 2026-10-30 (later): every enemy of every round and mode x hpAll, on top of everything (applied once, like the band)
     hpAll: 1.05,
     // 2026-11-01: on top of hpAll (applied once, every round and mode): non-boss enemies x hpNormal, bosses x hpBoss
@@ -429,9 +430,17 @@ export const BALANCE = {
     lateHpMult: 0.9,
   },
 
+  // flat damage factor of single generals (every hit and skill of theirs; by skill id), on top of everything else
+  // and of all generals of a category (soldiers excluded); stacks with generalDmg
+  generalCategoryDmg: { sword: 1.2, spear: 1.1, cavalry: 1.1 } as Partial<Record<Category, number>>,
+  // attack speed of all generals of a category (exactly x(1 + this): the cooldown in whole ticks, the rounding made up
+  // in each hit's damage; adds to 악래와 호치 / 오호대장군 / 한 진영 haste)
+  generalCategorySpeed: { sword: 0.1 } as Partial<Record<Category, number>>,
+  generalDmg: { yisunsin: 0.8, guanyu: 1.2, lubu: 1.2, nobunaga: 1.2, kenshin: 1.1 } as Record<string, number>,
+
   // 도원결의 (2-player and 4-player): 유비, 관우 and 장비 on one player's field (any tier, center line included) at once:
   // the three of them deal atk more damage while they stay together
-  oath: { generals: ['liubei', 'guanyu', 'zhangfei'], atk: 0.05 },
+  oath: { generals: ['liubei', 'guanyu', 'zhangfei'], atk: 0.1 },
 
   // 악래와 호치 (2-player and 4-player): 조조, 전위 and 허저 on one player's field (any tier, center line included) at
   // once: the three of them attack speed more while they stay together (exactly: the cooldown in whole ticks, the

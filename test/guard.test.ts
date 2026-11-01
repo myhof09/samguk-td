@@ -56,6 +56,8 @@ describe('악래와 호치', () => {
   it('exactly x1.06 damage per second for the three only (whole-tick cooldowns, the rounding in the hit)', () => {
     // the same field both times (the three by the far side, the attacker by the road); off = a 0% buff
     const speed = BALANCE.guard.speed;
+    const catSpeed = BALANCE.generalCategorySpeed;
+    BALANCE.generalCategorySpeed = {}; // (a category speed bonus adds to the haste: measured alone here)
     const rate = (attacker: string, on: boolean) => {
       BALANCE.guard.speed = on ? speed : 0;
       const s = createSim(3);
@@ -96,6 +98,7 @@ describe('악래와 호치', () => {
       expect(rate('s:bow:0', true) / rate('s:bow:0', false)).toBeCloseTo(1, 9); // a soldier next to them: nothing
     } finally {
       BALANCE.guard.speed = speed;
+      BALANCE.generalCategorySpeed = catSpeed;
     }
   });
 });

@@ -3,7 +3,7 @@
 // 손오공 x1.5 with 병장기 안개, 청동 형제 and 격노; the game ends at 100.
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../config/balance';
-import { applyControl, canExecute, cellPos, createSim, enemyBaseHp, enemyMaxHp, geoOf, hashState, killEnemyForTest, planRound, step, type Enemy, type SimEvent, type SimState } from '../src/sim';
+import { applyControl, canExecute, cellPos, createSim, enemyBaseHp, enemyMaxHp, geoOf, hashState, hpBandAt, killEnemyForTest, planRound, step, type Enemy, type SimEvent, type SimState } from '../src/sim';
 
 const SH = BALANCE.shanhai;
 
@@ -37,7 +37,7 @@ describe('산해경 (91-100)', () => {
     for (let r = 91; r <= 99; r++) {
       for (const t of ['normal', 'rare', 'elite', 'legend'] as const) {
         expect(enemyBaseHp(r, t)).toBe(Math.round(enemyBaseHp(r - 10, t) * 1.2));
-        expect(near(enemyMaxHp(r, t), enemyMaxHp(r - 10, t) * 1.2)).toBe(true);
+        expect(near(enemyMaxHp(r, t), enemyMaxHp(r - 10, t) * 1.2 * (hpBandAt(r) / hpBandAt(r - 10)))).toBe(true); // (the round band applies once on top)
       }
       expect(planRound(r)).toBe(planRound(r - 10));
     }
@@ -62,7 +62,7 @@ describe('산해경 (91-100)', () => {
     const kindOf: Record<string, string> = { monkey: 'fox', ox: 'crow', trick: 'bifang', bull: 'xiangliu' };
     a.wave.forEach((w, i) => {
       expect(b.wave[i].kind).toBe(kindOf[w.kind!]);
-      expect(Math.abs(b.wave[i].hp - w.hp * 1.2)).toBeLessThanOrEqual(Math.max(2, w.hp * 2e-4));
+      expect(Math.abs(b.wave[i].hp - w.hp * 1.2 * (hpBandAt(93) / hpBandAt(83)))).toBeLessThanOrEqual(Math.max(2, w.hp * 2e-4));
     });
   });
 

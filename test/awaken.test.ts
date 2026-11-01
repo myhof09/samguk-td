@@ -180,8 +180,8 @@ describe('무기 각성', () => {
 });
 
 describe('enemy HP bands (2026-10-30)', () => {
-  it('x1.1 at 30-39, x1 at 40-49, x1.1 at 50-59, x1.13 at 60-69, x1.1 at 70-80, x1.32 at 81-90; every tier, applied once', () => {
-    const want: [number, number][] = [[29, 1], [30, 1.1], [39, 1.1], [40, 1], [49, 1], [50, 1.1], [59, 1.1], [60, 1.13], [69, 1.13], [70, 1.1], [79, 1.1], [80, 1.1], [81, 1.32], [90, 1.32]];
+  it('x1.1 at 30-39, x1 at 40-49, x1.1 at 50-59, x1.243 at 60-69, x1.21 at 70-80, x1.452 at 81-89, x1.584 at 90+; every tier, applied once', () => {
+    const want: [number, number][] = [[29, 1], [30, 1.1], [39, 1.1], [40, 1], [49, 1], [50, 1.1], [59, 1.1], [60, 1.243], [69, 1.243], [70, 1.21], [79, 1.21], [80, 1.21], [81, 1.452], [89, 1.452], [90, 1.584]];
     for (const [r, k] of want) {
       expect(hpBandAt(r)).toBe(k);
       for (const t of ['normal', 'rare', 'elite', 'legend', 'boss'] as const) expect(enemyMaxHp(r, t)).toBe(Math.round(enemyBaseHp(r, t) * k * BALANCE.enemies.hpAll * (t === 'boss' ? BALANCE.enemies.hpBoss : BALANCE.enemies.hpNormal)));

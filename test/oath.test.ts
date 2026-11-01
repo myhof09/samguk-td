@@ -1,5 +1,5 @@
 // 도원결의 (2-player and 4-player): 유비, 관우 and 장비 on one player's field at once (any tier, the shared center line
-// included) -> only those three deal +5% damage while they stay together. Off when one leaves, on again when they meet.
+// included) -> only those three deal +10% damage while they stay together. Off when one leaves, on again when they meet.
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../config/balance';
 import { CENTER_BASE, cellPos, createSim, GEO, oathOn, oathTrio, pointAt, step, type Enemy, type SimEvent, type SimState } from '../src/sim';
@@ -51,7 +51,7 @@ describe('도원결의', () => {
     expect(oathEvents(step(s))).toEqual([]); // still on: no repeat
   });
 
-  it('+5% for the three only: 유비 hits 5% harder with the oath, a soldier next to them does not', () => {
+  it('+10% for the three only: 유비 hits 10% harder with the oath, a soldier next to them does not', () => {
     const hit = (attacker: string, oath: boolean) => {
       const s = createSim(3);
       s.phase = 'running';

@@ -53,7 +53,9 @@ import { MapArt4, preloadArt4, TEAM4 } from '../map4/art4';
 import { MAP4 } from '../map4/geo4';
 import { GENERAL_INFO } from './generalInfo';
 import { prefs } from './prefs';
-import { SkillFx } from './skillfx';
+import { SkillFx, elementColor, rarityLevel } from './skillfx';
+import { GENERAL_TEXT } from '../../config/generalText';
+import { KIT } from '../../config/kits';
 import { SoundDirector } from './sound';
 import { fmtDmg } from './fmt';
 import { Vfx } from './vfx';
@@ -162,6 +164,7 @@ function setMapMode(mode: GameMode) {
   WORLD_H = MY + (G.height + MARGIN.bottom) * T;
 }
 const CENTER_ZONE = 100; // spotAt(): zone id for the shared center cells (4-player teams are 0..3)
+const ULTIMATE_COLOR = '#ff9a5a'; // an 고대 general's skill hit (crit stays gold)
 const MAX_FLOATS = 40; // floating damage numbers on screen at once
 const CHIBI_FLAMES = 100; // 적벽대화: flame sprites per wave over the whole map (the vfx pool holds 160)
 // unit sprites (64 px canvas, figure 50-52 px) are drawn so the figure fills ~85% of the cell height
@@ -387,7 +390,9 @@ export class GameScene extends Phaser.Scene {
   private lastEnemies = new Map<number, Enemy>();
   private lateHit = new Map<number, number>();
   private ghosts = new Map<number, { e: Enemy; at: number; until: number }>();
-  private floats: { t: Phaser.GameObjects.Text; x: number; y: number; born: number; total: number; crit: boolean }[] = [];
+  private floats: { t: Phaser.GameObjects.Text; x: number; y: number; born: number; total: number; crit: boolean; skill: number }[] = [];
+  private skillHit = new Map<string, { until: number; lvl: number }>(); // general def key -> its skill just went off (its hits land as skill hits)
+  private skillNameAt = new Map<number, number>(); // unit id -> next time its skill name may pop up
 
   constructor(private client: Client) {
     super('game');
@@ -1508,14 +1513,19 @@ export class GameScene extends Phaser.Scene {
         const pts: { x: number; y: number }[] = [];
         for (let i = 0; i < e.pts.length; i += 2) pts.push({ x: px(e.pts[i]), y: py(e.pts[i + 1]) });
         const ranged = !BALANCE.units.byCategory[d.category].melee;
+        this.skillFx.awakened(px(e.x), py(e.y), d.skill!, d.category);
         this.wfx.skill(w, ranged, { x: px(e.x0), y: py(e.y0) }, { x: px(e.x), y: py(e.y) }, pts, u.team === this.client.team && !this.client.spectating, now);
       }
     }
     if (e.e === 'split') this.vfx.fx('smoke', px(e.x), py(e.y), { dur: 500, s0: 0.3, s1: 0.8, a0: 0.8, tint: 0xc8a8ff, normal: true, vy: -10 }); // 둔갑 요괴: a puff of violet smoke
     if (e.e === 'crumble') this.vfx.fx('smoke', px(e.x), py(e.y), { dur: 600, s0: 0.3, s1: 0.7, a0: 0.75, tint: e.rise ? 0xd8b07a : 0x9a7a5a, normal: true, vy: e.rise ? -14 : -4 });
+    if (e.e === 'skill') this.skillCast(e, now);
     if (e.e === 'dmg') {
-      this.hitFlash.set(e.enemy, now + 34); // white for ~1-2 frames
-      this.floatDamage(px(e.x), py(e.y) - 14, e.amount, LOOK.damageColor[e.counter], e.crit);
+      // a skill hit (the general's skill went off a moment ago): longer white flash, a bigger number; 고대 skills: the ultimate color
+      const sk = this.skillHit.get(e.by);
+      const lvl = sk && sk.until > now ? sk.lvl : 0;
+      this.hitFlash.set(e.enemy, now + (lvl ? 60 + 15 * lvl : 34)); // white for ~1-2 frames (skill hits: ~4-5)
+      this.floatDamage(px(e.x), py(e.y) - 14, e.amount, LOOK.damageColor[e.counter], e.crit, lvl);
     } else if (e.e === 'skill' && SKILL_LABEL[e.id]) {
       // a shout over the general (이순신's two skills have no other sign of which one fired)
       const u = this.unitFx(e.unit);
@@ -1636,8 +1646,27 @@ export class GameScene extends Phaser.Scene {
     return { x: Phaser.Math.Clamp(x, a.x + 14, a.right - 14), y: Phaser.Math.Clamp(y, a.y + 10, a.bottom - 10) };
   }
 
+  /** A general's skill went off: its next hits are skill hits; 전설 / 고대 skills pop up their name over the general (not 영웅). */
+  private skillCast(e: Extract<SimEvent, { e: 'skill' }>, now: number) {
+    const u = this.unitFx(e.unit);
+    if (!u) return;
+    const lvl = rarityLevel(u.def.tier);
+    if (lvl < 1) return;
+    this.skillHit.set(u.def.key, { until: now + 600, lvl });
+    if (this.skillHit.size > 200) for (const [k, v] of this.skillHit) if (v.until < now) this.skillHit.delete(k);
+    if (lvl < 2 || SKILL_LABEL[e.id] || e.id.endsWith('_hit') || (this.skillNameAt.get(e.unit) ?? 0) > now) return;
+    const base = e.id.replace(/_(charge|hit|boom|\d)$/, '');
+    const text = GENERAL_TEXT[base]?.ko ?? KIT.get(base)?.skill;
+    if (!text) return;
+    this.skillNameAt.set(e.unit, now + 2500);
+    if (this.skillNameAt.size > 300) this.skillNameAt.clear();
+    const name = td(text).split(/\s*[(（:：]/)[0];
+    const col = elementColor(e.id, u.def.category);
+    this.floatText(u.x, u.y - 34, name, col !== undefined ? hex(col) : '#ffd54f', lvl === 3 ? 13 : 11);
+  }
+
   /** Hits on the same spot within 0.2 s add up into one number; at most MAX_FLOATS on screen. */
-  private floatDamage(x0: number, y0: number, amount: number, color: string, crit: boolean) {
+  private floatDamage(x0: number, y0: number, amount: number, color: string, crit: boolean, skill = 0) {
     const now = this.time.now;
     const { x, y } = this.clampToMap(x0, y0);
     const same = this.floats.find((f) => now - f.born < 300 && Math.abs(f.x - x) < 24 && Math.abs(f.y - y) < 18);
@@ -1646,16 +1675,21 @@ export class GameScene extends Phaser.Scene {
       same.crit ||= crit;
       same.t.setText(same.crit ? `${fmtDmg(same.total)}!` : fmtDmg(same.total));
       if (crit) same.t.setFontSize(16);
+      else if (skill > same.skill) {
+        same.skill = skill;
+        same.t.setFontSize(skill >= 3 ? 15 : 13);
+        if (skill >= 3) same.t.setColor(ULTIMATE_COLOR);
+      }
       return;
     }
     if (this.floats.length >= MAX_FLOATS) return;
     let yy = y;
     for (let k = 0; k < 4 && this.floats.some((f) => Math.abs(f.t.x - x) < 30 && Math.abs(f.t.y - yy) < 13); k++) yy -= 13;
     const t = this.add
-      .text(x + (Math.random() - 0.5) * 6, yy, crit ? `${fmtDmg(amount)}!` : fmtDmg(amount), { fontSize: `${crit ? 16 : amount >= 100_000 ? 14 : 12}px`, color: crit ? '#ffd54f' : color, fontStyle: 'bold', stroke: '#000', strokeThickness: 3 })
+      .text(x + (Math.random() - 0.5) * 6, yy, crit ? `${fmtDmg(amount)}!` : fmtDmg(amount), { fontSize: `${crit ? 16 : skill >= 3 ? 15 : skill ? 13 : amount >= 100_000 ? 14 : 12}px`, color: crit ? '#ffd54f' : skill >= 3 ? ULTIMATE_COLOR : color, fontStyle: 'bold', stroke: '#000', strokeThickness: 3 })
       .setOrigin(0.5)
       .setDepth(34);
-    const f = { t, x, y, born: now, total: amount, crit };
+    const f = { t, x, y, born: now, total: amount, crit, skill };
     this.floats.push(f);
     this.tweens.add({
       targets: t,

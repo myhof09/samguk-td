@@ -2018,6 +2018,8 @@ function hitBase(s: SimState, u: Unit, def: UnitDef): number {
   if (oathOn(s, u)) m *= 1 + BALANCE.oath.atk; // 도원결의
   m *= 1 + fiveBuff(s, u, BALANCE.five.atk); // 오호대장군 (관우)
   if (realmOn(s, '촉', u.team)) m *= 1 + BALANCE.realm.atk; // 한실 부흥
+  m *= BALANCE.generalDmg[def.skill ?? ''] ?? 1;
+  if (def.skill) m *= BALANCE.generalCategoryDmg[def.category] ?? 1;
   return unitAttack(s, u, def) * m;
 }
 
@@ -2786,7 +2788,7 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
   // 악래와 호치 / 오호대장군 (조운, 황충): exactly x(1 + haste) attacks: the cooldown in whole ticks, the rounding made up
   // for in this hit's damage
   let rate = 1;
-  const haste = (guardOn(s, u) ? BALANCE.guard.speed : 0) + fiveBuff(s, u, BALANCE.five.speed) + (realmOn(s, '위', u.team) ? BALANCE.realm.speed : 0); // (+ 천하통일의 패업)
+  const haste = (guardOn(s, u) ? BALANCE.guard.speed : 0) + fiveBuff(s, u, BALANCE.five.speed) + (realmOn(s, '위', u.team) ? BALANCE.realm.speed : 0) + (def.skill ? BALANCE.generalCategorySpeed[def.category] ?? 0 : 0); // (+ 천하통일의 패업)
   if (haste) {
     const c0 = u.cooldown;
     u.cooldown = Math.max(1, Math.round(c0 / (1 + haste)));

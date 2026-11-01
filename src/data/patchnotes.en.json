@@ -1,4 +1,10 @@
 {
+ "2026-11-02": [
+  "Skill effects are clearer: they get bigger from Hero to Legend to Ancient, and area skills show their hit area with an outline. Fire, lightning, poison and ink (strategy) now each have one color, skill hits flash harder, and Legend / Ancient generals pop up their skill name. Lingering effects like poison fog are semi-transparent so the units underneath stay visible. 'Reduce effects' turns off the shake and flashes",
+  "All Sword-type generals got stronger and attack faster, and Spear- and Cavalry-type generals got a little stronger too",
+  "Guan Yu, Lu Bu, Oda Nobunaga and Uesugi Kenshin got stronger. The attack bonus of the Peach Garden Oath (Liu Bei · Guan Yu · Zhang Fei) is bigger too",
+  "Yi Sun-sin's attack was lowered"
+ ],
  "2026-11-01": [
   "We changed the ranking rules: best round reached and clear count go into the ranking from your very first game, and only average damage needs 10 games",
   "Clear now means round 90: survive to round 90 (Sun Wukong) and you clear. The flow where beating Chu-ak at round 60 brings the Mongol army is unchanged",
