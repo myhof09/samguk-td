@@ -6,7 +6,7 @@ import { createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStar
 const T = 1_000_000;
 
 describe('rooms on demand', () => {
-  it('방 만들기 takes the lowest free number (2인용 / 4인용); a 5th room is refused with the message', () => {
+  it('방 만들기 takes the lowest free number (2인용 / 4인용); the 9th room (web: NET.webRooms = 8) is refused with the message', () => {
     const rooms: Rooms = {};
     expect(freeSlot(rooms)).toBe(1);
     rooms[1] = newRoom(1, 2, T);
@@ -17,11 +17,13 @@ describe('rooms on demand', () => {
     expect(rooms[1].freeSeats).toBe(2);
     rooms[2] = newRoom(2, 2, T);
     rooms[4] = newRoom(4, 2, T);
-    expect(MAX_ROOMS).toBe(4);
+    expect(MAX_ROOMS).toBe(8);
+    expect(freeSlot(rooms)).toBe(5);
+    for (let n = 5; n <= 8; n++) rooms[n] = newRoom(n, 2, T);
     expect(freeSlot(rooms)).toBe(0);
     expect(createRefusal(rooms, true)).toBe(ROOMS_FULL);
     expect(ROOMS_FULL).toBe('방이 모두 만들어졌습니다. 빈 방이 생기면 다시 시도해 주세요.');
-    expect(roomList(rooms).map((r) => r.room)).toEqual([1, 2, 3, 4]);
+    expect(roomList(rooms).map((r) => r.room)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   });
 
   it('an empty room (no player, no spectator, no game) closes 30 s after it emptied; anyone inside keeps it', () => {

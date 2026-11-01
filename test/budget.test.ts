@@ -20,7 +20,7 @@ describe('daily budget guard', () => {
   });
 
   it('the guard trips at ~80% of the free amount (over it: one room at a time, src/net/rooms.ts)', () => {
-    expect(MAX_ROOMS).toBe(4);
+    expect(MAX_ROOMS).toBe(8); // (web: NET.webRooms)
     expect(secondRoomOpen(0)).toBe(true);
     const edge = BUDGET.freeGbs * BUDGET.guard - BUDGET.baseGbs;
     expect(secondRoomOpen(edge - 1)).toBe(true);

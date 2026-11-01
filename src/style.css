@@ -2730,7 +2730,8 @@ html.tight #hud .topbar .icons .wbtn { height: 30px; font-size: 15px; }
   justify-content: center;
 }
 #lobby .lobbybox .roomlist {
-  max-height: min(420px, 50vh); /* up to 4 rooms */
+  max-height: min(420px, 50vh); /* up to NET.webRooms (8) rooms: scrolls past what fits */
+  overflow-y: auto;
 }
 #lobby .lmodes .wbtn.on,
 #lobby .lmodes .wbtn.on:hover:not(:disabled) {

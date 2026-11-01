@@ -48,6 +48,8 @@
   (`records-ui.ts openRecords`: season row, 랭킹 | 내 기록, mode chips, 어려움/쉬움, lazy loads cached per visit,
   `recordsChanged()` after a game). The web's season-1 tab and past top-3 box are gone (season1.json still feeds the
   codex). **Web: at its deploy run `node scripts/admin.mjs backup` then `season-end` (2 -> 3).**
+- **Web rooms 4 -> 8** (`NET.webRooms`; 30 spectators per room kept): committed, ships with the pending web deploy (not
+  deployed). The maintenance notice now goes to the lobby's existing rooms in both editions.
 
 ## Open / next
 - 산해경 has no own music and no fog / brothers effect art (code-drawn fog only).

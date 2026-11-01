@@ -1,4 +1,4 @@
-// Rooms on demand (pure; used by the Lobby DO, tested in Node). Up to MAX_ROOMS rooms (방 1-4): 방 만들기 takes the
+// Rooms on demand (pure; used by the Lobby DO, tested in Node). Up to MAX_ROOMS rooms (web: 방 1-NET.webRooms): 방 만들기 takes the
 // lowest free number with the chosen mode; a room with nobody in it (no player, no spectator, no game) closes after
 // EMPTY_CLOSE_MS and frees its number. The registry lives in the Lobby DO's memory and storage (one key per room,
 // written when a room is created / closed or its stored status changes; never per message).
@@ -8,8 +8,8 @@ import { easyField, modeField, NET, type RoomInfo, type RoomMode } from './proto
 
 import { ONESTORE } from '../edition';
 
-// the web edition: 방 1-4 in the public list; the onestore edition: matches and friend rooms (no list), more at once
-export const MAX_ROOMS = ONESTORE ? 40 : 4;
+// the web edition: 방 1-NET.webRooms in the public list; the onestore edition: matches and friend rooms (no list), more at once
+export const MAX_ROOMS = ONESTORE ? 40 : NET.webRooms;
 export const EMPTY_CLOSE_MS = 30_000;
 export const ROOMS_FULL = '방이 모두 만들어졌습니다. 빈 방이 생기면 다시 시도해 주세요.';
 export const ROOMS_BUDGET = '오늘은 사용량이 많아 방을 1개만 열 수 있어요';

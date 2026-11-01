@@ -76,11 +76,11 @@ const LOBBY_NAME = 'main-apac';
 const OLD_LOBBY_NAME = 'main';
 const lobbyOf = (env: Env) => env.LOBBY.get(env.LOBBY.idFromName(LOBBY_NAME), APAC);
 const matchOf = (env: Env) => env.MATCH.get(env.MATCH.idFromName('match-apac'), APAC);
-// 방 1-4: objects of the same class (made on demand: src/net/rooms.ts). An object is placed for good near its first
+// 방 1-MAX_ROOMS: objects of the same class (made on demand: src/net/rooms.ts). An object is placed for good near its first
 // request (within the hint's region): every request must come through the site's /api (Seoul edge), never the
 // workers.dev host (served from LAX: 방 3 / 방 4 landed in Osaka / Singapore that way, so they have new names).
 const ROOM_NAMES = ['', `${ROOM_CODE}-apac`, `${ROOM_CODE}-2-apac`, `${ROOM_CODE}-3-seoul`, `${ROOM_CODE}-4-seoul`];
-// (the onestore edition's own Worker has its own namespaces: the same names there are other objects; rooms past 4 too)
+// (rooms past 4: ROOM_CODE-<n>-seoul; the onestore edition's own Worker has its own namespaces: the same names there are other objects)
 const roomName = (no: number) => (no >= 1 && no < ROOM_NAMES.length ? ROOM_NAMES[no] : no > 4 && no <= MAX_ROOMS ? `${ROOM_CODE}-${no}-seoul` : ROOM_NAMES[1]);
 const roomOf = (env: Env, no: number) => env.ROOM.get(env.ROOM.idFromName(roomName(no)), APAC);
 const roomParam = (v: string | null) => {
@@ -100,7 +100,7 @@ export default {
         await lobbyOf(env).setMaintenance(msg);
         if (ONESTORE) await matchOf(env).setMaintenance(msg);
         // players in a game get a notice: their game goes on (no new game starts until the patch is over)
-        if (msg) for (const n of ONESTORE ? await lobbyOf(env).roomNumbers() : [1, 2, 3, 4]) await roomOf(env, n).notice('곧 서버 패치가 있습니다. 지금 게임은 계속할 수 있어요 (새 게임은 패치 뒤에)').catch(() => {});
+        if (msg) for (const n of await lobbyOf(env).roomNumbers()) await roomOf(env, n).notice('곧 서버 패치가 있습니다. 지금 게임은 계속할 수 있어요 (새 게임은 패치 뒤에)').catch(() => {});
         return Response.json({ maintenance: msg || null });
       }
       if (url.pathname === '/admin/export' && req.method === 'GET') return Response.json(await lobbyOf(env).exportAll(), { headers: { 'Cache-Control': 'no-store' } });

@@ -30,7 +30,8 @@ export const NET = {
   pausesPerGame: 3, // per player; the host can always unpause
   seats: 2, // one player per team: seat 1 = 홍군, seat 2 = 청군 (4인용 room: seats 3 = 황군, 4 = 녹군 too)
   seats4: 4,
-  maxSpectators: 30, // sockets without a seat
+  maxSpectators: 30, // sockets without a seat (per room)
+  webRooms: 8, // the web edition's rooms at once (방 1-8 in the list; 2026-11-01: 4 -> 8); onestore: src/net/rooms.ts
   emptyGraceMs: 120_000, // a game with nobody online stops after this
   lobbyIdleMs: 5 * 60_000, // the lobby-status socket closes after this long without user input
   chatMax: 200, // characters per player chat message
@@ -55,7 +56,7 @@ export interface LobbyPlayer {
   joinRound?: number; // in a game: the round they sat down (0 / 1 = from the start, else no record for this game)
 }
 
-/** Room status pushed to the lobby screen (Lobby DO). Rooms are made on demand: 방 1-4 (src/net/rooms.ts). */
+/** Room status pushed to the lobby screen (Lobby DO). Rooms are made on demand: 방 1-N (src/net/rooms.ts MAX_ROOMS). */
 /** A room's game: 2 = 2인 협동, 4 = 4인 협동, 'vs' = 2인 경쟁. */
 export type RoomMode = 2 | 4 | 'vs';
 export const roomMode = (m: unknown): RoomMode => (m === 4 ? 4 : m === 'vs' ? 'vs' : 2);
@@ -67,7 +68,7 @@ export const easyField = (easy: unknown): { easy?: true } => (easy === true ? { 
 export const DIFF_NAME = (easy: boolean | undefined) => (easy ? '쉬움' : '어려움');
 
 export interface RoomInfo {
-  room: number; // 1-4
+  room: number; // 1 .. MAX_ROOMS
   round: number; // current round of a running game (0 = none)
   playing: boolean;
   seated: number; // players in seats (online or holding)
