@@ -1254,6 +1254,12 @@ function buildWave(s: SimState, round: number, main: Category): Spawn[] {
   return withShares(wave);
 }
 
+/** Round ticks until the last enemy of a round's wave has spawned (the timing does not depend on the RNG). */
+export function waveSpanTicks(round: number, mode: GameMode = 2): number {
+  const w = buildWave(createSim(1, mode), round, CATEGORIES[0]);
+  return w.reduce((m, x) => Math.max(m, x.at), 0);
+}
+
 function spawn(s: SimState) {
   while (s.waveSpawned < s.wave.length && s.wave[s.waveSpawned].at <= s.roundTick) spawnOne(s, s.wave[s.waveSpawned++]);
   // 1인: the far end's enemies of the 2-player map arrive now (they come in whatever round it is)

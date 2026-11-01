@@ -99,9 +99,13 @@ const MODES: [Mode, string][] = [
   [4, t('4인')],
   ['vs', t('경쟁')],
 ];
+/** Web: the co-op rankings are three tabs, one request each (평균 피해량 / 정복 시간 / 100R 클리어 횟수). */
+const RANK_TABS = !ONESTORE && !GLOBAL;
+type Kind = 'avg' | 'time' | 'c100';
 interface View {
   past: boolean; // 지난 시즌
   tab: 'rank' | 'me';
+  kind: Kind; // web: the ranking shown
   mode: Mode;
   easy: boolean; // 내 기록: 쉬움
   pub: string; // 내 기록 tab: whose (mine, or a player picked from a ranking)
@@ -130,7 +134,7 @@ function seasonName(no: number): string {
 /** Open the 기록 window. */
 export async function openRecords(server: string, start: Partial<View> = {}) {
   const me = await myPub();
-  const v: View = { past: false, tab: 'rank', mode: savedMode(), easy: false, pub: me, ...start };
+  const v: View = { past: false, tab: 'rank', kind: 'avg', mode: savedMode(), easy: false, pub: me, ...start };
   const m = document.createElement('div');
   m.className = 'modal creditsmodal recmodal recwin';
   m.innerHTML = t(`<div class="win hanji"><div class="winhead wood"><b>기록</b><button class="icon" aria-label="닫기">✕</button></div>
@@ -149,13 +153,15 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
 
   const drawHead = () => {
     const sz = seasons;
-    const seasonRow = sz && sz.prev >= 0
+    const kinds = RANK_TABS && v.tab === 'rank' && v.mode !== 'vs';
+    const seasonRow = sz && sz.prev >= 0 && !(kinds && v.kind !== 'avg') // (정복 시간 / 100R 클리어: the current season only)
       ? chips('season', [['cur', tt`현재 시즌 · ${seasonName(sz.cur)}`], ['past', tt`지난 시즌 · ${seasonName(sz.prev)}`]], v.past ? 'past' : 'cur', 'recchips recseason')
       : `<div class="recseason dim small">${sz ? tt`현재 시즌 · ${seasonName(sz.cur)}` : ''}</div>`;
     const mine = v.pub === me;
     head.innerHTML = `${seasonRow}
       <div class="recrow">${chips('tab', [['rank', t('랭킹')], ['me', mine ? t('내 기록') : t('기록')]], v.tab, 'recchips rectabs')}
         ${chips('mode', MODES.map(([k, t]) => [String(k), t]), String(v.mode), 'recchips recmodes')}
+        ${kinds ? chips('kind', [['avg', t('평균 피해량')], ['time', t('정복 시간')], ['c100', t('100R 클리어 횟수')]], v.kind, 'recchips reckinds') : ''}
         ${v.tab === 'me' ? chips('diff', [['hard', t('어려움')], ['easy', t('쉬움')]], v.easy ? 'easy' : 'hard', 'recchips recdiff') : ''}</div>`;
     head.querySelectorAll<HTMLButtonElement>('[data-season]').forEach((b) => (b.onclick = () => go({ past: b.dataset.season === 'past' })));
     head.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => (b.onclick = () => go({ tab: b.dataset.tab as View['tab'], pub: me })));
@@ -167,6 +173,7 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
           go({ mode });
         }),
     );
+    head.querySelectorAll<HTMLButtonElement>('[data-kind]').forEach((b) => (b.onclick = () => go({ kind: b.dataset.kind as Kind, ...(b.dataset.kind === 'avg' ? {} : { past: false }) })));
     head.querySelectorAll<HTMLButtonElement>('[data-diff]').forEach((b) => (b.onclick = () => go({ easy: b.dataset.diff === 'easy' })));
   };
 
@@ -177,7 +184,12 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
     body.innerHTML = t('<p class="dim">불러오는 중…</p>');
     try {
       const season = v.past && seasons ? `season=${seasons.prev}&` : '';
-      if (v.tab === 'rank') {
+      if (v.tab === 'rank' && RANK_TABS && v.mode !== 'vs') {
+        // one ranking per request: only the opened tab loads
+        const h = await load<{ rows: HofRow[]; me?: MyRank } & Tagged>(server, `/hof?mode=${v.mode}&tab=${v.kind}&${v.kind === 'avg' ? season : ''}me=${me}`);
+        if (my !== seq) return;
+        body.innerHTML = hofKindHtml(h, v.kind, v.mode, me, v.past && v.kind === 'avg');
+      } else if (v.tab === 'rank') {
         const q = v.mode === 2 ? '' : `mode=${v.mode}&`;
         const h = await load<Hof & HofVs & Tagged & { me?: unknown }>(server, `/hof?${q}${season}me=${me}`);
         if (my !== seq) return;
@@ -387,6 +399,36 @@ function hofHtml(h: Hof & { me?: MyRanks }, mode: 1 | 2 | 4, me: string, past: b
     hofCol({ title: t('클리어 횟수'), rows: (h.clears ?? []).filter((r) => r.v >= 1), value: (v) => tt`${v}회`, sub: (r) => tt`${r.n}게임`, tip: (r) => tt`클리어율 ${pct(r.v, r.n)} · ${r.v}/${r.n}게임`, empty: t('아직 클리어한 장수가 없습니다'), me: h.me?.clears, unranked: tt`내 클리어: 아직 없어요 (${BALANCE.rounds.recordClearRound}라운드를 버티면 클리어)` }, me),
   ];
   return `<div class="hofcols">${cols.join('')}</div>${rule(past, mode === 1 ? t('1인 플레이만') : t('팀 피해량 기준'))}${findBox}`;
+}
+
+/** 정복 시간: h:mm:ss (or m:ss). */
+export function fmtClear(ms: number): string {
+  const s = Math.round(ms / 1000);
+  const h = Math.floor(s / 3600);
+  const mm = String(Math.floor((s % 3600) / 60));
+  const ss = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${mm.padStart(2, '0')}:${ss}` : `${mm}:${ss}`;
+}
+
+/** Web: one co-op ranking (the opened tab), my row under it. */
+function hofKindHtml(h: { rows: HofRow[]; me?: MyRank }, kind: Kind, mode: 1 | 2 | 4, me: string, past: boolean): string {
+  const day = (n: number) => (n > 0 && n < 9e15 ? new Date(n).toLocaleDateString('ko-KR') : '');
+  const rows = h.rows ?? [];
+  let col: string;
+  let rule: string;
+  if (kind === 'avg') {
+    const games = h.me?.n ?? 0;
+    const young = games > 0 && games < RECORDS.rankMinGames ? tt`평균 피해량 순위는 ${RECORDS.rankMinGames}게임부터예요 (지금 ${games}게임)` : '';
+    col = hofCol({ title: t('평균 피해량'), rows, value: fmtDmg, sub: (r) => tt`${r.n}게임`, tip: (r) => tt`게임당 평균 팀 피해량 ${fmtDmg(r.v)} · ${r.n}게임`, empty: t('아직 기록이 없어요'), me: h.me, unranked: young }, me);
+    rule = tt`어려움 게임만 · ${RECORDS.rankMinGames}게임부터 순위 · 팀 피해량 기준`;
+  } else if (kind === 'time') {
+    col = hofCol({ title: t('정복 시간'), rows, value: fmtClear, sub: (r) => (day(r.n) ? shortDate(r.n) : ''), tip: (r) => tt`100라운드 클리어 ${fmtClear(r.v)}${day(r.n) ? tt` · ${day(r.n)}` : ''}`, empty: t('아직 시간이 기록된 100라운드 클리어가 없어요'), me: h.me, unranked: t('내 정복 시간: 아직 없어요 (100라운드를 클리어하면 기록돼요)') }, me);
+    rule = t('어려움 게임만 · 1라운드 시작부터 100라운드 치우천왕을 물리칠 때까지 실제 걸린 시간 (2배속 그대로, 일시정지 시간 포함) · 같으면 먼저 세운 기록이 위');
+  } else {
+    col = hofCol({ title: t('100R 클리어 횟수'), rows, value: (v) => tt`${v}회`, sub: (r) => (r.n > 0 && r.n < 9e15 ? fmtClear(r.n) : ''), tip: (r) => tt`100라운드 클리어 ${r.v}회${r.n > 0 && r.n < 9e15 ? tt` · 최고 ${fmtClear(r.n)}` : ''}`, empty: t('아직 100라운드를 클리어한 장수가 없습니다'), me: h.me, unranked: t('내 100라운드 클리어: 아직 없어요') }, me);
+    rule = t('어려움 게임만 · 100라운드 치우천왕을 물리친 횟수 · 같으면 정복 시간이 빠른 순');
+  }
+  return `<div class="hofcols onecol">${col}</div><p class="dim small">${rule}${mode === 1 ? t(' · 1인 플레이만') : ''}${past ? t(' · 지난 시즌 (읽기 전용)') : ''} · ${t('이름을 누르면 기록')}</p>${findBox}`;
 }
 
 // ---------------------------------------------------------------- the ways in (kept names)

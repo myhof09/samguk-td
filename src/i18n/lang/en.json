@@ -1436,5 +1436,19 @@
  "요청이 너무 잦아요. 잠시 뒤에 다시 해 주세요": "Too many requests. Please try again in a moment",
  "<button class=\"tgo\" id=\"tgo\"><span>손님으로 출진</span></button>\n                 <div class=\"tsubrow\"><button class=\"tacctline\" id=\"tacct\">로그인 / 회원가입</button></div>\n                 <p class=\"dim small tguest\">기록은 계정이나 이 기기에 남아요 · <a href=\"privacy.html\" target=\"_blank\" rel=\"noopener\" id=\"tprivacy\">개인정보 처리방침</a></p>": "<button class=\"tgo\" id=\"tgo\"><span>Deploy as a guest</span></button>\n                 <div class=\"tsubrow\"><button class=\"tacctline\" id=\"tacct\">Log in / Sign up</button></div>\n                 <p class=\"dim small tguest\">Records are kept on your account or this device · <a href=\"privacy.html\" target=\"_blank\" rel=\"noopener\" id=\"tprivacy\">Privacy policy</a></p>",
  "1인 (내 성 하나)": "Solo (one castle of my own)",
- "1인: 경쟁 맵에서 내 성 하나를 혼자 지켜요 (적 수와 시간은 협동과 같아요). 기록은 1인 랭킹에 들어가고, 중간에 나가도 그 판이 기록돼요. 다른 사람은 관전할 수 있어요.": "Solo: defend your own castle alone on the versus map (enemy numbers and timing are the same as co-op). Records go to the Solo ranking, and a game you leave midway still counts. Others can spectate."
+ "1인: 경쟁 맵에서 내 성 하나를 혼자 지켜요 (적 수와 시간은 협동과 같아요). 기록은 1인 랭킹에 들어가고, 중간에 나가도 그 판이 기록돼요. 다른 사람은 관전할 수 있어요.": "Solo: defend your own castle alone on the versus map (enemy numbers and timing are the same as co-op). Records go to the Solo ranking, and a game you leave midway still counts. Others can spectate.",
+ "정복 시간": "Conquest Time",
+ "100R 클리어 횟수": "Round 100 Clears",
+ "아직 시간이 기록된 100라운드 클리어가 없어요": "No timed round-100 clears yet",
+ "내 정복 시간: 아직 없어요 (100라운드를 클리어하면 기록돼요)": "My conquest time: none yet (clear round 100 to set one)",
+ "어려움 게임만 · 1라운드 시작부터 100라운드 치우천왕을 물리칠 때까지 실제 걸린 시간 (2배속 그대로, 일시정지 시간 포함) · 같으면 먼저 세운 기록이 위": "Hard games only · real time from the start of round 1 until Chiyou falls in round 100 (2x speed as played, pauses included) · ties: the earlier record first",
+ "아직 100라운드를 클리어한 장수가 없습니다": "No one has cleared round 100 yet",
+ "내 100라운드 클리어: 아직 없어요": "My round-100 clears: none yet",
+ "어려움 게임만 · 100라운드 치우천왕을 물리친 횟수 · 같으면 정복 시간이 빠른 순": "Hard games only · times Chiyou was defeated in round 100 · ties: faster conquest time first",
+ " · 1인 플레이만": " · 1-player games only",
+ "어려움 게임만 · {0}게임부터 순위 · 팀 피해량 기준": "Hard games only · ranked from {0} games · by team damage",
+ "100라운드 클리어 {0}{1}": "Round 100 cleared in {0}{1}",
+ " · {0}": " · {0}",
+ "100라운드 클리어 {0}회{1}": "Round 100 cleared {0} times{1}",
+ " · 최고 {0}": " · best {0}"
 }

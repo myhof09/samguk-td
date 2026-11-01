@@ -9,6 +9,8 @@
 //                                        new, players in a game get the notice
 //   node scripts/admin.mjs forget <nickname>   삭제 요청 (privacy policy): that player's records in every season,
 //                                        name, ranking rows, others' 함께한 사람 entries, and the nickname in rooms' results
+//   node scripts/admin.mjs flags          flagged round-100 clears (정복 시간): too fast = not counted, near the floor =
+//                                        counted; nobody is banned by it, look and decide
 // ROOM_HTTP=https://samguk-td-one.pages.dev/api for the onestore server (default: the web one); --edition=global (or
 // --edition=onestore) picks that edition's server, e.g.  node scripts/admin.mjs forget <nickname> --edition=global
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -58,6 +60,12 @@ if (cmd === 'backup') {
   const r = await fetch(`${BASE}/admin/forget`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ nick }) });
   if (!r.ok) throw new Error(`forget failed: ${r.status}`);
   console.log(JSON.stringify(await r.json()));
+} else if (cmd === 'flags') {
+  const r = await fetch(`${BASE}/admin/flags`, { headers: auth });
+  if (!r.ok) throw new Error(`flags failed: ${r.status}`);
+  const list = await r.json();
+  if (!list.length) console.log('no flagged clears');
+  for (const f of list) console.log(`${new Date(f.at).toISOString()} ${f.mode}인 ${f.counted ? 'counted' : 'NOT counted'} ${Math.round(f.ms / 1000)}s ticks ${f.ticks} | ${f.why} | ${f.players.join(', ')}`);
 } else {
-  console.log('usage: node scripts/admin.mjs backup | season-end [N] | season-wipe N | maintenance on [message] | maintenance off | forget <nickname>');
+  console.log('usage: node scripts/admin.mjs backup | season-end [N] | season-wipe N | maintenance on [message] | maintenance off | forget <nickname> | flags');
 }

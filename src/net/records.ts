@@ -56,6 +56,7 @@ export interface GameRow {
   team: number; // 0 = 홍군 (A), 1 = 청군 (B)
   top: string; // team's top general (def key, '' = none)
   awk?: number; // 무기 각성: generals this player awakened in the game (from 2026-10-30)
+  ms?: number; // 정복 시간: a room's round-100 clear, ms from round 1's start to the win (server clock; from 2026-11-02)
 }
 
 export interface Profile {
@@ -89,6 +90,8 @@ export interface Profile {
   easy?: Profile; // 난이도 쉬움 games of this mode (2인 / 4인 / 1인 part each): the same record, kept apart, never ranked
   vsEasy?: [number, number, number]; // 2인 경쟁 on 쉬움: wins, losses, draws (never ranked; top-level profile only)
   awk?: Record<string, number>; // 무기 각성: general name -> games it awakened in (the 장수 도감 unlocks its weapon art)
+  bestClearMs?: number; // 정복 시간: the fastest timed round-100 clear (ms, server clock; from 2026-11-02)
+  bestClearAt?: number; // when that clear was (ties: earlier first)
 }
 
 export interface HofRow {
@@ -327,6 +330,7 @@ export function soloGame(sum: unknown, playMs: unknown, who: { pub: string; nick
   if (s.kills[0] > SOLO.maxKills || s.dmg.total[0] > 1e13) return null;
   if (s.won && round <= BALANCE.rounds.recordClearRound && !s.conquered) return null; // a CLEAR needs round 90 survived
   if (s.conquered && round < BALANCE.rounds.total) return null; // 완전 정복 is round 100
+  if (s.conquered && playMs < minClearMs()) return null; // faster than every wave can spawn at 2x
   return gameRecords(s, [{ pub: who.pub, nick: who.nick, seat: 1, joinRound: 0, playMs: Math.round(playMs) }], at)[0] ?? null;
 }
 
@@ -404,6 +408,10 @@ export function addGame(pr: Profile, g: PlayerGame): Profile {
   }
   pr.last = [r, ...pr.last].slice(0, RECORDS.last);
   for (const n of g.awk ?? []) (pr.awk ??= {})[n] = (pr.awk[n] ?? 0) + 1;
+  if (r.conquered && r.ms && !(r.ms >= (pr.bestClearMs ?? Infinity))) {
+    pr.bestClearMs = r.ms;
+    pr.bestClearAt = r.at;
+  }
   return pr;
 }
 
@@ -630,6 +638,117 @@ export async function recordVs(kv: KV, rows: VsRow[], season = 0, easy = false):
 }
 export const HOF_KEY = 'hof';
 
+// ---------------------------------------------------------------- 정복 시간 / 100R 클리어 횟수 (from 2026-11-02)
+
+/** Round-100 clears: the anti-cheat floor (every wave spawned in full, at the 2x button) and the flag line. */
+export const CLEAR = {
+  minTicks: 34_340, // sum over rounds 1-100 of (waveSpanTicks + 1): no clear takes fewer sealed ticks after round 1 (test/records checks it)
+  maxSpeed: 2.6, // the room clock at 2x (2 x NET.speedBase)
+  flagFactor: 1.5, // a clear faster than this x the floor counts, but is flagged for the admin
+  flags: 200, // flagged clears kept
+};
+/** The fastest a round-100 clear can be (ms from round 1's start): every wave spawned in full at 2x. */
+export const minClearMs = () => Math.ceil((CLEAR.minTicks / (BALANCE.ticksPerSecond * CLEAR.maxSpeed)) * 1000);
+
+/** A round-100 clear by the room's own numbers (sealed ticks and ms since round 1's start): counted or not, and why
+ *  it is flagged (too fast to be possible: not counted; close to the floor: counted, for the admin to look at). */
+export function checkClear(ticks: number, ms: number): { ok: boolean; flag?: string } {
+  const min = minClearMs();
+  if (ticks < CLEAR.minTicks) return { ok: false, flag: `ticks ${ticks} < ${CLEAR.minTicks}` };
+  if (ms < min) return { ok: false, flag: `${ms} ms < floor ${min} ms` };
+  if (ms < min * CLEAR.flagFactor) return { ok: true, flag: `fast: ${ms} ms (floor ${min} ms)` };
+  return { ok: true };
+}
+
+/** A flagged round-100 clear (the admin's list, FLAGS_KEY; nobody is banned by it). */
+export interface ClearFlag {
+  at: number;
+  mode: CoopMode;
+  players: string[]; // nick (pub)
+  ms: number;
+  ticks: number; // -1 = unknown (1인 on the player's device)
+  why: string;
+  counted: boolean;
+}
+export const FLAGS_KEY = 'clearflags';
+
+/** True round-100 clears in a mode's record: 치우천왕 (round 100) passed. (Round 100 exists since 2026-11-01; the old
+ *  "완전 정복" at round 90 / 80 is not in it.) */
+export const clears100 = (pr: Profile | undefined): number => pr?.boss?.[BALANCE.rounds.total]?.[1] ?? 0;
+
+/** The web's 정복 시간 and 100R 클리어 횟수 rankings of a mode (one key, written only when someone clears round 100). */
+export interface HofClear {
+  time: HofRow[]; // v = fastest clear (ms), n = when (ties: earlier first)
+  c100: HofRow[]; // v = round-100 clears, n = fastest clear ms (ties: faster first; none = last)
+  all?: { time: number[]; c100: number[] }; // every player's sort value, higher = better ("my rank")
+  rule?: number;
+}
+export const CLEAR_RULE = 1;
+export const emptyHofClear = (): HofClear => ({ time: [], c100: [] });
+export const hofClearKey = (mode: CoopMode, season = 0) => (season > 0 ? `hofc${mode}:${season}` : `hofc${mode}`);
+const NO_TIME = Number.MAX_SAFE_INTEGER;
+
+/** Sort values, higher = better: time = -ms; c100 = clears, then the faster best time (in seconds). */
+export function clearValues(pr: Profile | undefined): { time: number[]; c100: number[] } {
+  const c = clears100(pr);
+  const ms = pr?.bestClearMs;
+  const sec = Math.min(1e8 - 1, Math.floor((ms ?? NO_TIME) / 1000));
+  return { time: ms ? [-ms] : [], c100: c ? [c * 1e8 + (1e8 - 1 - sec)] : [] };
+}
+
+function shiftVal(list: number[], from: number[], to: number[]) {
+  for (const v of from) {
+    const i = list.indexOf(v);
+    if (i >= 0) list.splice(i, 1);
+  }
+  for (const v of to) {
+    let i = list.findIndex((x) => x < v);
+    if (i < 0) i = list.length;
+    list.splice(i, 0, v);
+  }
+  if (list.length > RECORDS.rankAll) list.length = RECORDS.rankAll;
+}
+
+/** The clear rankings after a mode's record changed (`before`: its values before the game). */
+export function updateHofClear(h: HofClear, pr: Profile, pub: string, nick: string, before: ReturnType<typeof clearValues> | null): HofClear {
+  h.rule = CLEAR_RULE;
+  const put = (list: HofRow[] | undefined, row: HofRow | null, order: (a: HofRow, b: HofRow) => number) =>
+    [...(list ?? []).filter((x) => x.pub !== pub), ...(row ? [row] : [])].sort(order).slice(0, RECORDS.hof);
+  const c = clears100(pr);
+  h.time = put(h.time, pr.bestClearMs ? { pub, nick, v: pr.bestClearMs, n: pr.bestClearAt ?? NO_TIME } : null, (a, b) => a.v - b.v || a.n - b.n);
+  h.c100 = put(h.c100, c ? { pub, nick, v: c, n: pr.bestClearMs ?? NO_TIME } : null, (a, b) => b.v - a.v || a.n - b.n);
+  if (h.all) {
+    const to = clearValues(pr);
+    shiftVal(h.all.time, before?.time ?? [], to.time);
+    shiftVal(h.all.c100, before?.c100 ?? [], to.c100);
+  }
+  return h;
+}
+
+/** The clear rankings rebuilt from every profile of a season (once: the key is missing or of an older rule). */
+export function rebuildHofClear(profiles: Iterable<Profile>, mode: CoopMode): HofClear {
+  const h: HofClear = { ...emptyHofClear(), rule: CLEAR_RULE };
+  const all = { time: [] as number[], c100: [] as number[] };
+  for (const p of profiles) {
+    const pr = subProfile(p, mode);
+    if (!pr?.games) continue;
+    updateHofClear(h, pr, p.pub, p.nick, null);
+    const v = clearValues(pr);
+    all.time.push(...v.time);
+    all.c100.push(...v.c100);
+  }
+  h.all = { time: all.time.sort((a, b) => b - a).slice(0, RECORDS.rankAll), c100: all.c100.sort((a, b) => b - a).slice(0, RECORDS.rankAll) };
+  return h;
+}
+
+/** My row in each clear ranking (rank 0 = not in it yet). */
+export function myClearRanks(all: HofClear['all'], pr: Profile | undefined): { time: MyRank; c100: MyRank } | null {
+  if (!pr?.games) return null;
+  const v = clearValues(pr);
+  const rank = (k: 'time' | 'c100') => (v[k].length ? 1 + (all?.[k] ?? []).filter((x) => x > v[k][0]).length : 0);
+  return { time: { v: pr.bestClearMs ?? 0, n: pr.bestClearAt ?? 0, rank: rank('time') }, c100: { v: clears100(pr), n: pr.bestClearMs ?? 0, rank: rank('c100') } };
+}
+
 /** Admin wipe of one season (N >= 1): its profiles and both rankings. Accounts, names and other seasons stay. */
 /**
  * 삭제 요청 (the privacy policy): everything the lobby keeps about one player (pub), given its whole store. Their
@@ -647,7 +766,7 @@ export function forgetPlayer(store: Map<string, unknown>, pub: string): { put: M
     }
     return changed;
   };
-  const RANK_FIELDS = ['avg', 'round', 'clears', 'wins', 'rate'];
+  const RANK_FIELDS = ['avg', 'round', 'clears', 'wins', 'rate', 'time', 'c100'];
   for (const [k, v] of store) {
     if (/^p\d*:/.test(k)) {
       if (k.endsWith(`:${pub}`)) {
@@ -660,7 +779,7 @@ export function forgetPlayer(store: Map<string, unknown>, pub: string): { put: M
       if (changed) put.set(k, pr);
     } else if (k.startsWith('n:')) {
       if (v === pub) del.push(k);
-    } else if (/^hof(4|vs|1)?(:\d+)?$/.test(k)) {
+    } else if (/^hof(4|vs|1|c[124])?(:\d+)?$/.test(k)) {
       const h = structuredClone(v) as Record<string, unknown>;
       if (dropRows(h, RANK_FIELDS)) put.set(k, h);
     } else if (k === PAST_SEASONS_KEY) {
@@ -674,7 +793,7 @@ export function forgetPlayer(store: Map<string, unknown>, pub: string): { put: M
 }
 
 export const isSeasonRecordKey = (key: string, season: number) =>
-  season > 0 && (key.startsWith(`p${season}:`) || key === hofKey(season) || key === hof4Key(season) || key === hof1Key(season) || key === hofVsKey(season));
+  season > 0 && (key.startsWith(`p${season}:`) || key === hofKey(season) || key === hof4Key(season) || key === hof1Key(season) || key === hofVsKey(season) || ([1, 2, 4] as const).some((m) => key === hofClearKey(m, season)));
 
 /** End a season: its top 3 of each ranking for the 지난 시즌 view (season 0, from before seasons, is not shown). */
 export function archiveSeason(cur: SeasonInfo, hof: Hof, now: number): PastSeason | null {
@@ -711,10 +830,14 @@ export async function recordGames(kv: KV, games: PlayerGame[], season = 0, mode:
     return writes;
   }
   const hof = { ...emptyHof(), ...((await kv.get<Hof>(key)) ?? {}) };
+  // 정복 시간 / 100R 클리어 횟수: read and written only when this game was a round-100 clear
+  const cKey = hofClearKey(mode, season);
+  const hc = games.some((g) => g.row.conquered) ? { ...emptyHofClear(), ...((await kv.get<HofClear>(cKey)) ?? {}) } : null;
   for (const g of games) {
     const old = await kv.get<Profile>(profileKey(g.p.pub, season));
     const oldNick = old?.nick;
     const before = rankValues(subProfile(old, mode));
+    const beforeC = clearValues(subProfile(old, mode));
     // 4인용 / 1인: the game folds into the profile's `four` / `one` record (one profile key per player, still one write)
     const base = old ?? emptyProfile(g.p.pub, g.p.nick);
     let pr: Profile;
@@ -736,7 +859,12 @@ export async function recordGames(kv: KV, games: PlayerGame[], season = 0, mode:
       writes++;
     }
     updateHof(hof, subProfile(pr, mode)!);
+    if (hc && g.row.conquered) updateHofClear(hc, subProfile(pr, mode)!, pr.pub, pr.nick, beforeC);
   }
   await kv.put(key, hof);
+  if (hc) {
+    await kv.put(cKey, hc);
+    writes++;
+  }
   return writes + 1;
 }

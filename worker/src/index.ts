@@ -38,7 +38,7 @@ import {
 import { easyField, modeField, NET, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID, isNewerBuild } from '../../src/net/version';
 import { BALANCE } from '../../config/balance';
-import { forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, RANK_RULE, rebuildHof, recordGames, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary } from '../../src/net/records';
+import { checkClear, type ClearFlag, CLEAR, CLEAR_RULE, emptyHofClear, FLAGS_KEY, hofClearKey, myClearRanks, rebuildHofClear, type HofClear, forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, RANK_RULE, rebuildHof, recordGames, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
 import { afterCloseAsk, createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, newRoom, nextCloseAt, roomList, roomWakeAction, ROOMS_FULL, staleEmpty, withEmptySince, type Rooms } from '../../src/net/rooms';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
@@ -98,7 +98,7 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     // admin (scripts/season.mjs, scripts/backup-lobby.mjs): the lobby's storage as JSON, or end the season
-    if (url.pathname === '/admin/export' || url.pathname === '/admin/season/end' || url.pathname === '/admin/season/wipe' || url.pathname === '/admin/maintenance' || url.pathname === '/admin/forget') {
+    if (url.pathname === '/admin/export' || url.pathname === '/admin/season/end' || url.pathname === '/admin/season/wipe' || url.pathname === '/admin/maintenance' || url.pathname === '/admin/forget' || url.pathname === '/admin/flags') {
       if (!isAdmin(req, env)) return new Response('forbidden', { status: 403 });
       if (url.pathname === '/admin/maintenance' && req.method === 'POST') {
         const b = (await req.json().catch(() => ({}))) as { on?: boolean; msg?: string };
@@ -109,6 +109,8 @@ export default {
         if (msg) for (const n of await lobbyOf(env).roomNumbers()) await roomOf(env, n).notice('곧 서버 패치가 있습니다. 지금 게임은 계속할 수 있어요 (새 게임은 패치 뒤에)').catch(() => {});
         return Response.json({ maintenance: msg || null });
       }
+      // flagged round-100 clears (too fast: not counted, or close to the floor: counted), newest first
+      if (url.pathname === '/admin/flags' && req.method === 'GET') return Response.json(await lobbyOf(env).clearFlags(), { headers: { 'Cache-Control': 'no-store' } });
       if (url.pathname === '/admin/export' && req.method === 'GET') return Response.json(await lobbyOf(env).exportAll(), { headers: { 'Cache-Control': 'no-store' } });
       if (url.pathname === '/admin/season/end' && req.method === 'POST') {
         // optional { to: N }: the next season's number (the onestore server jumps 0 -> 3 to match the web numbering)
@@ -237,6 +239,7 @@ export class Room extends DurableObject<Env> {
   private lastNotice = '';
   private chat: ChatLine[] = [];
   private startedAt = 0;
+  private r1At = 0; // when round 1 started (the first sealed tick past the prep): 정복 시간 counts from it
   private lastProgressAt = 0;
   private lastCmd = new Map<string, number>(); // pid -> sealed tick of the player's last command (AFK)
   private afkUntil = new Map<string, number>(); // pid -> AFK warning deadline
@@ -709,6 +712,7 @@ export class Room extends DurableObject<Env> {
     this.seed = crypto.getRandomValues(new Uint32Array(1))[0];
     for (const w of this.sockets()) if (this.att(w)?.pid) this.update(w, { inGame: true });
     this.startedAt = this.lastProgressAt = Date.now();
+    this.r1At = 0;
     this.lastCmd = new Map(this.book.seats.map((s) => [s.pid, 0]));
     this.afkUntil.clear();
     this.surrender.clear();
@@ -761,6 +765,7 @@ export class Room extends DurableObject<Env> {
     this.log.push(...cmds);
     this.broadcast({ t: 'turn', from, upTo: sealed, cmds }); // one message per turn to players and spectators
     this.lastProgressAt = Date.now();
+    if (!this.r1At && sealed >= RULES.prepTicks) this.r1At = this.lastProgressAt;
     if (roundAtTick(sealed) !== this.lastRound) this.changed(); // the start screen shows the round
   }
 
@@ -928,9 +933,22 @@ export class Room extends DurableObject<Env> {
     await this.armEmpty();
     // one result row here; the players' records (one write each + the hall of fame) in the Lobby DO
     await this.ctx.storage.put(`result:${Date.now()}`, { won, round, castleHp, ticks, players, reason: reason ?? '' });
+    // a round-100 clear (not 쉬움): timed by the room's own clock from round 1's start (pauses included), checked
+    // against the floor (every wave spawned in full at 2x); too fast = not a clear, close to it = flagged for the admin
+    let clearMs = 0;
+    let flag: ClearFlag | undefined;
+    if (summary?.conquered && !easy) {
+      const r1Ticks = ticks - RULES.prepTicks;
+      const ms = this.r1At ? now - this.r1At : 0;
+      const chk = checkClear(r1Ticks, ms);
+      if (chk.ok) clearMs = ms;
+      else summary = { ...summary, conquered: false };
+      if (chk.flag) flag = { at: now, mode: mode4 ? 4 : solo ? 1 : 2, players: atEnd.map((p) => `${p.nick} (${p.pub})`), ms, ticks: r1Ticks, why: chk.flag, counted: chk.ok };
+    }
     if (summary) {
       const games = gameRecords(summary, atEnd.filter((p) => p.pub), now);
-      if (games.length) await lobbyOf(this.env).record(games, mode4 ? 4 : solo ? 1 : 2, easy).catch((e) => console.log('records failed', String(e)));
+      if (clearMs) for (const g of games) if (g.row.conquered) g.row.ms = clearMs;
+      if (games.length || flag) await lobbyOf(this.env).record(games, mode4 ? 4 : solo ? 1 : 2, easy, flag).catch((e) => console.log('records failed', String(e)));
     }
     if (vsSum?.vs) {
       const rows = vsResults(vsSum.vs.winner, this.vsPlayers.filter((p) => p.pub)); // (started alone: nothing)
@@ -1467,9 +1485,22 @@ export class Lobby extends DurableObject<Env> {
     if (url.pathname === '/hof') {
       const m = url.searchParams.get('mode');
       const mode: CoopMode = m === '4' ? 4 : m === '1' ? 1 : 2; // 2인 / 4인 / 1인 rankings
+      const tab = url.searchParams.get('tab'); // web: one ranking per request (avg / time / c100); absent = the three old ones
+      const me = (url.searchParams.get('me') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16);
+      if (tab === 'time' || tab === 'c100') {
+        // 정복 시간 / 100R 클리어 횟수: the current season only (one key read + my profile)
+        const cur = { ...tag, season: info.no };
+        const { all, ...h } = await this.clearReady(info.no, mode);
+        const pr = me ? await this.ctx.storage.get<Profile>(profileKey(me, info.no)) : undefined;
+        return Response.json({ rows: h[tab], ...cur, me: myClearRanks(all, subProfile(pr, mode))?.[tab] ?? undefined });
+      }
+      if (tab === 'avg') {
+        const { all, avg } = await this.rankReady(season, mode, past);
+        const pr = me ? await this.ctx.storage.get<Profile>(profileKey(me, season)) : undefined;
+        return Response.json({ rows: avg, ...tag, me: myRanks(all, subProfile(pr, mode))?.avg ?? undefined });
+      }
       const { all, ...h } = await this.rankReady(season, mode, past);
       // my row under each column (?me=<pub>): one more read, my profile
-      const me = (url.searchParams.get('me') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16);
       const pr = me ? await this.ctx.storage.get<Profile>(profileKey(me, season)) : undefined;
       return Response.json({ ...h, ...tag, me: myRanks(all, subProfile(pr, mode)) ?? undefined });
     }
@@ -1519,10 +1550,38 @@ export class Lobby extends DurableObject<Env> {
     return h;
   }
 
-  async record(games: PlayerGame[], mode: CoopMode = 2, easy = false): Promise<number> {
+  async record(games: PlayerGame[], mode: CoopMode = 2, easy = false, flag?: ClearFlag): Promise<number> {
+    if (flag) await this.addFlag(flag);
+    if (!games.length) return 0;
     const season = (await this.season()).no;
     if (!easy && !this.rankBuilt.has(hofKeyOf(mode, season))) await this.rankReady(season, mode);
+    if (!easy && games.some((g) => g.row.conquered) && !this.rankBuilt.has(hofClearKey(mode, season))) await this.clearReady(season, mode);
     return recordGames(this.ctx.storage, games, season, mode, easy);
+  }
+
+  /** A flagged round-100 clear for the admin (one read + one write; only for flagged clears). */
+  private async addFlag(f: ClearFlag) {
+    console.log('clear flagged', JSON.stringify(f));
+    const list = (await this.ctx.storage.get<ClearFlag[]>(FLAGS_KEY)) ?? [];
+    await this.ctx.storage.put(FLAGS_KEY, [f, ...list].slice(0, CLEAR.flags));
+  }
+  async clearFlags(): Promise<ClearFlag[]> {
+    return (await this.ctx.storage.get<ClearFlag[]>(FLAGS_KEY)) ?? [];
+  }
+
+  /** The 정복 시간 / 100R 클리어 횟수 rankings with their `all` lists: built once from every profile of the season when
+   *  missing (the clears before 2026-11-02 count; their time was never measured), then kept up by each clear. */
+  private async clearReady(season: number, mode: CoopMode): Promise<HofClear> {
+    const key = hofClearKey(mode, season);
+    let h: HofClear = { ...emptyHofClear(), ...((await this.ctx.storage.get<HofClear>(key)) ?? {}) };
+    if (!h.all || h.rule !== CLEAR_RULE) {
+      const profiles = await this.ctx.storage.list<Profile>({ prefix: profileKey('', season) });
+      h = rebuildHofClear(profiles.values(), mode);
+      await this.ctx.storage.put(key, h);
+      console.log(`records: built ${key} from ${profiles.size} profiles`);
+    }
+    this.rankBuilt.add(key);
+    return h;
   }
 
   private soloAt = new Map<string, number>(); // per player: when their last 1인 record was taken (in memory)
@@ -1626,7 +1685,7 @@ export class Lobby extends DurableObject<Env> {
   }
 
   async wipeSeason(no: number): Promise<{ season: number; deleted: number }> {
-    const keys = [...(await this.ctx.storage.list({ start: `p${no}:`, end: `p${no};` })).keys(), hofKey(no), hof4Key(no), hof1Key(no), hofVsKey(no)].filter((k) => isSeasonRecordKey(k, no));
+    const keys = [...(await this.ctx.storage.list({ start: `p${no}:`, end: `p${no};` })).keys(), hofKey(no), hof4Key(no), hof1Key(no), hofVsKey(no), hofClearKey(1, no), hofClearKey(2, no), hofClearKey(4, no)].filter((k) => isSeasonRecordKey(k, no));
     let deleted = 0;
     for (let i = 0; i < keys.length; i += 128) deleted += await this.ctx.storage.delete(keys.slice(i, i + 128));
     console.log('season wipe', no, deleted, 'keys');

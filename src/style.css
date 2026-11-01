@@ -3152,6 +3152,7 @@ html.tight #hud .infocard.unitmode.short .uportrait { width: 56px; height: 56px;
 .recmodal .pvs span { margin-left: auto; font-size: 12.5px; }
 .recmodal .hofcols.vscols { grid-template-columns: 1fr 1fr; }
 @media (max-width: 640px) { .recmodal .hofcols.vscols { grid-template-columns: 1fr; } }
+.recmodal .hofcols.onecol { grid-template-columns: minmax(0, 520px); justify-content: center; } /* web: one ranking tab */
 
 /* ---------- 장수 도감 (src/game/codex.ts) */
 .codexmodal .win { width: min(880px, calc(100vw - 32px)); }
