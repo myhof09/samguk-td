@@ -1,10 +1,10 @@
 # HANDOFF (samguk-td) — state at 2026-11-01
 
 ## Live
-- **OneStore** (samguk-td-one.pages.dev + samguk-td-one-room): build **fff6a40-202611011128** (season 3 since 2026-11-01; backup lobby-2026-11-01T11-13-11-036Z.json), deployed with
+- **OneStore** (samguk-td-one.pages.dev + samguk-td-one-room): build **a791a22-202611011238** (season 3 since 2026-11-01; backup lobby-2026-11-01T11-13-11-036Z.json), deployed with
   `node scripts/deploy-all.mjs --only=onestore` (no `--force`).
-- **Web** (samguk-td.pages.dev + samguk-td-room): build **6afcfce-202611011132**, deployed 2026-11-01 with
-  `node scripts/deploy-all.mjs --only=web --force` (the user OKd cutting the one running game). Season 3 since then
+- **Web** (samguk-td.pages.dev + samguk-td-room): build **a791a22-202611011238** (both editions with `node scripts/deploy-all.mjs`, no running game). First web
+  deploy after the hold: 6afcfce with `--only=web --force` (the user OKd cutting the one running game). Season 3 since then
   (season-end 2 -> 3; backup lobby-2026-11-01T11-30-40-822Z.json). The web hold is over: both editions deploy normally.
 - Every deploy: add the day's player notes to `src/data/patchnotes.json` first (friendly Korean, no dev terms, no balance
   numbers unless the user says so).
@@ -53,10 +53,10 @@
   0.5; `test/amp.test.ts`): one general = its strongest only; different generals strongest-first x1 / x0.5 / x0.25 ...
 - **Web rooms 4 -> 8** (`NET.webRooms`; 30 spectators per room kept): live on web since 6afcfce. The maintenance notice now goes to the lobby's existing rooms in both editions.
 
-- **Not deployed yet (commit only, as asked)**: 관전 팀 보기 picker + zoom (pinch / wheel / + - 맞춤; scene.ts zoomBy,
-  fitView, fitTeam; `client.teamViewSeq`), 4인 shared-road label (no cap there by design). Ships with the next deploy.
-  Also not deployed: rankings RANK_RULE 2 (평균 피해량 from 10 games, 최고 라운드 / 클리어 from the first; stored
-  rankings rebuild from the profiles on the first look after the deploy), CLEAR = round 90 survived
+- **Live since a791a22**: 관전 팀 보기 picker + zoom (pinch / wheel / + - 맞춤; scene.ts zoomBy,
+  fitView, fitTeam; `client.teamViewSeq`), 4인 shared-road label (no cap there by design). 
+  Also: rankings RANK_RULE 2 (평균 피해량 from 10 games, 최고 라운드 / 클리어 from the first; stored
+  web rankings rebuilt on the first look after the deploy), CLEAR = round 90 survived
   (`BALANCE.rounds.recordClearRound`, `isClear`; the round-60 추악 rule in the sim is unchanged). Clears already in season-3
   profiles were counted at round 60 (a handful of games since the reset).
 
