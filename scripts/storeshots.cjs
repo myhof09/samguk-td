@@ -1,6 +1,7 @@
 // ONE store screenshots (landscape 1920x1080, a phone-like 1280x720 screen at 1.5x) from the onestore build:
-// 1 title, 2 home (매칭), 3-5 a game played by the smart bot (the castle kept up) at rounds ~20 / ~50 / ~85.
-// No event-card pop-up in a shot (the combo cards' art is being replaced). Out: store/onestore/screenshots/
+// 1 title, 2 home (the five main menus), 3 게임하기 (the six modes), 4-6 a game played by the smart bot
+// (the castle kept up) at rounds ~22 / ~50 / ~82. No event-card pop-up in a shot.
+// Out: store/onestore/screenshots/
 //   node scripts/storeshots.cjs [url=http://localhost:5196]
 const { chromium } = require('D:/ai-game/_tools/pw/node_modules/playwright');
 const path = require('node:path');
@@ -22,9 +23,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await sleep(1500);
   await shot('1_title');
   await p.tap('#tgo');
-  await p.waitForSelector('#ohquick');
+  await p.waitForSelector('#ohplay');
   await sleep(800);
   await shot('2_home');
+  await p.tap('#ohplay');
+  await p.waitForSelector('#ohquick');
+  await sleep(800);
+  await shot('3_modes');
   await p.tap('#ohsolo');
   await p.waitForFunction(() => window.td && window.td.sim && !window.td.net);
   const normal = await p.evaluate(() => {
@@ -34,9 +39,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     return sp;
   });
   for (const [n, round] of [
-    ['3_battle', 22],
-    ['4_boss', 50],
-    ['5_late', 82],
+    ['4_battle', 22],
+    ['5_boss', 50],
+    ['6_late', 82],
   ]) {
     while ((await p.evaluate(() => (window.td.sim.teams.forEach((t) => (t.gold = Math.max(t.gold, 600))), (window.td.sim.castleHp = 1e6), window.td.sim.round))) < round) {
       if (await p.evaluate(() => window.td.sim.phase === 'lost')) throw new Error(`lost at round ${await p.evaluate(() => window.td.sim.round)}`);
