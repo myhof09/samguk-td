@@ -38,7 +38,7 @@
   Art: the user's 3 GPT sheets -> `art/enemies/cut_shanhai.py` (BiRefNet). Music: 91-99 reuse wukong, 100 wukong_boss.
 
 ## Open / next
-- 산해경 has no own music, no 치우천왕 info-card portrait and no fog / brothers effect art (code-drawn fog only).
+- 산해경 has no own music and no fog / brothers effect art (code-drawn fog only).
 - Awakening chances of the new generals were matched from a 20-game sample (rare generals stood on the field only 25-116
   rounds): re-measure with more games if awakenings feel off.
 - 오다 노부나가 is +18% at low HP (1.04 averaged over both HPs); the dummy test rewards area damage at low HP.

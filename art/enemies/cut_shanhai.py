@@ -101,5 +101,14 @@ def main():
     rv.save(os.path.join(ROOT, "docs", "shanhai_sheet.png"))
 
 
+def portrait():
+    sys.path.insert(0, os.path.join(ROOT, "art", "portraits"))
+    import build_portraits as BP
+    src = os.path.join(RAW, "boss_100_portrait_src.png")
+    Image.open(os.path.join(REF, "치우초상.png")).convert("RGBA").save(src)
+    BP.MANUAL["boss_100_portrait_src.png"] = [490, 270, 790, 555]  # brow ridge to mouth, the mask's width
+    BP.portrait(src, "boss_100").convert("RGB").save(os.path.join(ROOT, "src", "assets", "portraits", "boss_100.webp"), "WEBP", quality=92)
+
+
 if __name__ == "__main__":
-    main()
+    portrait() if sys.argv[1:] == ["portrait"] else main()
