@@ -3,6 +3,7 @@
 // The same layout as the end-of-game summary (src/game/summary.ts) plus the end lineup; games recorded before the
 // details existed (2026-11-02) show "상세 기록 없음".
 
+import { titleTag } from './titles';
 import { detailGens, type GameDetail } from '../net/records';
 import { getDef, isBossRound } from '../sim';
 import { soldiersLabel, summaryHtml, type RankRow, type Summary } from './summary';
@@ -89,7 +90,7 @@ export async function openGameDetail(server: string, pub: string, at: number, se
     return;
   }
   const model = detailSummary(d);
-  body.innerHTML = `<p class="gdwho"><b>${esc(d.nick)}</b></p>${summaryHtml(model)}`;
+  body.innerHTML = `<p class="gdwho"><b>${esc(d.nick)}</b>${titleTag(d.ti)}</p>${summaryHtml(model)}`;
   const canvas = body.querySelector<HTMLCanvasElement>('#smvp');
   if (canvas && model.mvp) (await import('./unitcard')).drawPortrait(canvas, getDef(model.mvp.key)); // (the module needs a page: not loaded by tests)
 }

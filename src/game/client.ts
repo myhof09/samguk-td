@@ -4,7 +4,9 @@
 // ticks and broadcasts the ordered commands; every client runs the same sim on them and may
 // only simulate ticks the room has sealed (<= upTo).
 
-import type { GameSummary } from '../net/records';
+import type { GameEvents, GameSummary } from '../net/records';
+import { SETS } from '../net/achieve';
+import { BALANCE } from '../../config/balance';
 import { GameStats } from './gamestats';
 import { packState } from '../net/snapshot';
 import { NET, type ChatLine, type TurnCmd } from '../net/protocol';
@@ -49,6 +51,15 @@ export interface LogLine {
 }
 
 /** A team's generals on the field: def key -> how many (the records keep each game's end lineup). */
+/** 업적: what turned on for a team in the game (조합 and the named sets, 진영 통일, the first 합성's round). */
+function eventsOf(s: SimState, t: number): GameEvents {
+  const on = (v: number[] | undefined) => (v?.[t] ?? 0) >= 1;
+  const c = [...Object.entries(s.combo ?? {}).filter(([, v]) => on(v)).map(([id]) => id), ...SETS.filter((k) => on(s[k]))];
+  const realm = s.mode === 'vs' ? s.realmVs?.[t] : s.realm;
+  const r = BALANCE.realm.kingdoms.filter((_, i) => (realm?.[i] ?? 0) >= 1);
+  return { c, r: [...r], m: s.mergeR?.[t] ?? 0 };
+}
+
 function lineCount(s: SimState, t: number): Record<string, number> {
   const n: Record<string, number> = {};
   for (const u of s.units) if (u.team === t && u.cell >= 0 && u.def.startsWith('g:')) n[u.def] = (n[u.def] ?? 0) + 1;
@@ -159,7 +170,7 @@ export class Client {
     const s = this.sim;
     // 궁합: each team's generals on the field at the end
     const field = s.teams.map((_, t) => [...new Set(s.units.filter((u) => u.team === t && u.cell >= 0 && u.def.startsWith('g:')).map((u) => u.def))].sort());
-    return { round: s.round, won: isClear(s), ...(s.phase === 'won' ? { conquered: true } : {}), ...(s.easy ? { easy: true } : {}), ...(s.qinBeaten ? { qin: true } : {}), ...(s.wukongBeaten ? { wukong: true } : {}), ...(s.mongolBeaten ? { mongol: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats, rt: s.roundTick, up: s.teams.map((T) => [...T.upgrades]), field, line: s.teams.map((_, t) => lineCount(s, t)), awk: s.teams.map((T) => [...(T.awakened ?? [])]), ...(s.vsWinner !== undefined ? { vs: { winner: s.vsWinner } } : {}) };
+    return { round: s.round, won: isClear(s), ...(s.phase === 'won' ? { conquered: true } : {}), ...(s.easy ? { easy: true } : {}), ...(s.qinBeaten ? { qin: true } : {}), ...(s.wukongBeaten ? { wukong: true } : {}), ...(s.mongolBeaten ? { mongol: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats, rt: s.roundTick, up: s.teams.map((T) => [...T.upgrades]), field, line: s.teams.map((_, t) => lineCount(s, t)), awk: s.teams.map((T) => [...(T.awakened ?? [])]), ev: s.teams.map((_, t) => eventsOf(s, t)), ...(s.vsWinner !== undefined ? { vs: { winner: s.vsWinner } } : {}) };
   }
 
   get team() {

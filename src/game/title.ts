@@ -12,6 +12,7 @@ import { showManual } from './manual';
 import { prefs, savePrefs } from './prefs';
 import { showRecordBook } from './records-ui';
 import { showCodex } from './codex';
+import { showAchievements } from './achieve-ui';
 import { sdkInfo } from '../platform/onestore';
 import { ACCOUNTS, NICK_RE } from '../net/accounts';
 import { NICK_BLOCKED_MSG, nickBlocked } from '../net/nickfilter';
@@ -34,6 +35,7 @@ const ICONS: Record<string, string> = {
   settings: SVG('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'),
   credits: SVG('<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M9 8h6"/>'),
   patch: SVG('<path d="M7 3h10v18l-5-3-5 3z"/><path d="M10 8h4M10 11h4"/>'),
+  ach: SVG('<circle cx="12" cy="9" r="6"/><path d="M12 6l1 2 2 .3-1.5 1.4.4 2.1-1.9-1-1.9 1 .4-2.1L9 8.3l2-.3z"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/>'),
 };
 const iconHtml = (key: string) => {
   const url = uiArt(`icon_${key}.png`);
@@ -244,7 +246,7 @@ export function mountTitle(server: string, onEnter: () => void) {
       </div>
       <div class="tdock">
         <div class="tdockrow">
-          ${dock('trec', 'ranking', t('랭킹'))}${dock('tcodex', 'codex', t('장수 도감'))}${dock('thelp', 'howto', t('게임 방법'))}${dock('tset', 'settings', t('설정'))}${dock('tcred', 'credits', t('크레딧'))}${dock('tpatch', 'patch', t('패치 내역'), hasNewNotes() ? '<i class="tnew">NEW</i>' : '')}
+          ${dock('trec', 'ranking', t('랭킹'))}${dock('tcodex', 'codex', t('장수 도감'))}${dock('tach', 'ach', t('업적'))}${dock('thelp', 'howto', t('게임 방법'))}${dock('tset', 'settings', t('설정'))}${dock('tcred', 'credits', t('크레딧'))}${dock('tpatch', 'patch', t('패치 내역'), hasNewNotes() ? '<i class="tnew">NEW</i>' : '')}
         </div>
         ${ONESTORE ? '' : t('<button class="tlink" id="tmap4">4인 협동 맵 미리보기</button>')}
       </div>`;
@@ -264,6 +266,7 @@ export function mountTitle(server: string, onEnter: () => void) {
     }
     root.querySelector<HTMLButtonElement>('#trec')!.onclick = () => showRecordBook(server);
     root.querySelector<HTMLButtonElement>('#tcodex')!.onclick = () => showCodex();
+    root.querySelector<HTMLButtonElement>('#tach')!.onclick = () => void showAchievements(server);
     root.querySelector<HTMLButtonElement>('#thelp')!.onclick = showManual;
     root.querySelector<HTMLButtonElement>('#tcred')!.onclick = showCredits;
     // 개인정보 처리방침: a new tab in a browser; inside the ONE store app (no page beside the game) a window over it

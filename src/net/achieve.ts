@@ -1,0 +1,307 @@
+// 업적 · 칭호 (from 2026-11-02): permanent achievements per player (one storage key `ach:<pub>` on each build's own
+// server, not per season), the titles they give, and the seasonal titles held while ranked (they go with the season).
+// Only games recorded after this update count (nothing is read from older records); 난이도 쉬움 games never count.
+// Pure: the Lobby DO folds each recorded game in (achGame), the client shows the list (ACHS, achProgress).
+
+import { BALANCE, GENERALS } from '../../config/balance';
+import { getDef } from '../sim';
+import type { CoopMode, PlayerGame } from './records';
+
+export type AchTier = 0 | 1 | 2 | 3; // 동 / 은 / 금 / 전설
+export const TIER_NAME = ['동', '은', '금', '전설'] as const;
+export type AchGroup = '진행' | '정복' | '수집' | '도전' | '협동' | '숨은 업적';
+export const GROUPS: AchGroup[] = ['진행', '정복', '수집', '도전', '협동', '숨은 업적'];
+
+export interface AchDef {
+  id: string;
+  group: AchGroup;
+  tier: AchTier;
+  name: string;
+  cond: string; // the condition as shown (a hidden one: shown once unlocked)
+  title?: string; // the title it gives
+  goal?: number; // a counted one: the target (progress shown)
+  hidden?: true;
+}
+
+/** One recorded game as the achievements see it (co-op modes; 2인 경쟁 and 관전 come in apart). */
+export interface AchGame {
+  mode: CoopMode;
+  at: number;
+  round: number;
+  won: boolean;
+  conquered: boolean;
+  ms: number; // 정복 시간 (room clear, server clock; 0 = not timed)
+  bosses: number[]; // boss rounds passed
+  mates: string[]; // the other players' pubs
+  line: Record<string, number>; // generals on the field at the end: name (def key without 'g:') -> copies
+  used: string[]; // generals that played this game (dealt damage or stood on the field): names
+  awk: number; // weapon awakenings
+  combos: string[]; // 조합 (BALANCE.combos ids and the named sets) that turned on
+  realms: string[]; // 진영 통일 kingdoms that turned on
+  merge: number; // the round of the first 합성 (0 = none)
+}
+
+/** A player's permanent state (`ach:<pub>`). */
+export interface AchState {
+  v: 1;
+  since: number; // first counted game
+  got: Record<string, number>; // achievement id -> when
+  games: number;
+  rounds: number;
+  conq: number;
+  awk: number;
+  vsWins: number;
+  spec: number; // games watched (5+ minutes)
+  streak: number; // 정복 in a row
+  easy?: 1; // played 쉬움 since the update (고행 is out)
+  gens: string[]; // 도감: generals played (names)
+  combos: string[];
+  realms: string[];
+  mates: Record<string, number>; // pub -> games together (ACH.mates kept)
+  title?: string; // the title shown next to the nickname ('' / absent = none)
+}
+
+export const ACH = { mates: 40, specMs: 5 * 60_000 };
+export const achKey = (pub: string) => `ach:${pub}`;
+/** The nickname -> title map of every player who picked one (pub -> title id; one key). */
+export const TITLES_KEY = 'titles';
+
+export const emptyAch = (at: number): AchState => ({ v: 1, since: at, got: {}, games: 0, rounds: 0, conq: 0, awk: 0, vsWins: 0, spec: 0, streak: 0, gens: [], combos: [], realms: [], mates: {} });
+
+const ALL_GENERALS = () => Object.values(GENERALS).flat().length;
+/** Every 조합: the 19 of BALANCE.combos and the 4 named sets (도원결의, 악래와 호치, 강동의 호랑이, 오호대장군). */
+export const SETS = ['oath', 'guard', 'tiger', 'five'] as const;
+export const ALL_COMBOS = () => Object.keys(BALANCE.combos).length + SETS.length;
+const KINGDOMS = BALANCE.realm.kingdoms;
+const REALM_ID: Record<string, string> = { 위: 'wei', 촉: 'shu', 오: 'wu', 군웅: 'qun', 조선: 'joseon', 일본: 'japan' };
+
+const D = (id: string, group: AchGroup, tier: AchTier, name: string, cond: string, more: Partial<AchDef> = {}): AchDef => ({ id, group, tier, name, cond, ...more });
+
+/** Every achievement (the order shown). */
+export const ACHS: AchDef[] = [
+  D('games1', '진행', 0, '첫 출진', '1판 완료', { goal: 1 }),
+  D('games50', '진행', 1, '노련한 장수', '50판 완료', { goal: 50 }),
+  D('games300', '진행', 2, '백전노장', '300판 완료', { goal: 300, title: '백전노장' }),
+  D('games1000', '진행', 3, '천년 노장', '1,000판 완료', { goal: 1000, title: '불멸의 장수' }),
+  D('round30', '진행', 0, '황건 토벌', '30라운드 도달'),
+  D('round60', '진행', 1, '남만 평정', '60라운드 도달'),
+  D('clear', '진행', 2, '천하 클리어', '90라운드 생존 (클리어)'),
+  D('rounds5000', '진행', 1, '만 리 행군', '누적 5,000라운드', { goal: 5000 }),
+
+  D('boss70', '정복', 0, '초원의 패자', '70라운드 징기스칸 격파'),
+  D('boss80', '정복', 1, '시황 토벌', '80라운드 진시황 격파'),
+  D('boss90', '정복', 1, '제천대성 격파', '90라운드 손오공 격파'),
+  D('conq', '정복', 2, '완전 정복', '100라운드 치우천왕 격파', { title: '정복자' }),
+  D('conq10', '정복', 3, '정복 10회', '완전 정복 10회', { goal: 10, title: '천하인' }),
+  D('conqSolo', '정복', 2, '일기당천', '1인 플레이로 완전 정복', { title: '일기당천' }),
+  D('time30', '정복', 0, '신속 정복', '정복 시간 30분 이내'),
+  D('time25', '정복', 2, '질풍 정복', '정복 시간 25분 이내', { title: '질풍' }),
+  D('time24', '정복', 3, '전광석화', '정복 시간 24분 이내', { title: '전광석화' }),
+
+  D('gens20', '수집', 0, '장수 모으기', '장수 20명 써 보기', { goal: 20 }),
+  D('gens50', '수집', 1, '명장록', '장수 50명 써 보기', { goal: 50 }),
+  D('gensAll', '수집', 3, '천하 명장록', '모든 장수 써 보기', { goal: -1, title: '명장 수집가' }),
+  ...KINGDOMS.map((k) => D(`realm_${REALM_ID[k]}`, '수집', 0, `${k} 통일`, `${k} 진영 통일 발동`)),
+  D('realmAll', '수집', 2, '육국 통일', '6진영 모두 진영 통일 발동', { goal: KINGDOMS.length, title: '천하통일' }),
+  D('combo5', '수집', 0, '조합 발견', '조합 5가지 발동', { goal: 5 }),
+  D('comboAll', '수집', 2, '조합 전서', '모든 조합 발동', { goal: -1, title: '책사' }),
+  D('awk1', '수집', 0, '첫 각성', '무기 각성 1회', { goal: 1 }),
+  D('awk50', '수집', 1, '각성의 대가', '무기 각성 누적 50회', { goal: 50 }),
+  D('awk6', '수집', 2, '신병 강림', '한 판에 무기 각성 6회', { title: '신병의 주인' }),
+
+  D('oneKingdom', '도전', 3, '외길', '최종 배치 장수가 모두 한 진영인 채로 완전 정복', { title: '외길' }),
+  D('noMerge30', '도전', 1, '맨손', '합성 없이 30라운드'),
+  D('noMerge50', '도전', 2, '맨손 장인', '합성 없이 50라운드', { title: '고집쟁이' }),
+  D('hardOnly', '도전', 2, '고행', '쉬움을 한 번도 하지 않고 완전 정복 3회', { goal: 3, title: '고행자' }),
+  D('few5', '도전', 2, '소수 정예', '최종 배치 장수 5명 이하로 50라운드'),
+  D('melee', '도전', 2, '칼만으로', '최종 배치가 근접 장수뿐인 채로 완전 정복'),
+  D('ranged', '도전', 2, '활만으로', '최종 배치가 원거리 장수뿐인 채로 완전 정복'),
+  D('noAwk', '도전', 2, '맨몸의 영웅', '무기 각성 없이 완전 정복', { title: '범인의 영웅' }),
+  D('streak3', '도전', 3, '연승', '완전 정복 3판 연속', { goal: 3 }),
+
+  D('duoClear', '협동', 0, '형제의 의', '2인 협동 클리어 (90라운드)'),
+  D('fourConq', '협동', 2, '도원결의', '4인 협동 완전 정복', { title: '의형제' }),
+  D('mate10', '협동', 1, '오랜 전우', '같은 사람과 10판', { goal: 10 }),
+  D('spec10', '협동', 0, '구경꾼', '5분 이상 관전 10판', { goal: 10 }),
+  D('vs50', '협동', 2, '패왕', '2인 경쟁 50승', { goal: 50, title: '패왕' }),
+
+  D('lost99', '숨은 업적', 0, '통한', '99라운드에서 패배', { hidden: true, title: '통한의 장수' }),
+  D('midnight', '숨은 업적', 1, '올빼미', '한국 시간 0시~1시에 완전 정복', { hidden: true }),
+  D('chibi', '숨은 업적', 2, '적벽대전', '주유와 제갈량이 최종 배치에 있는 채로 완전 정복', { hidden: true, title: '동남풍' }),
+  D('threeK', '숨은 업적', 3, '삼국 통일', '위·촉·오 장수가 3명 이상씩 최종 배치에 있는 채로 완전 정복', { hidden: true, title: '삼분천하' }),
+];
+export const ACH_BY_ID: Record<string, AchDef> = Object.fromEntries(ACHS.map((a) => [a.id, a]));
+
+/** A counted achievement's goal (-1 in the table: every general / every 조합). */
+export function goalOf(a: AchDef): number {
+  if (a.goal === -1) return a.id === 'gensAll' ? ALL_GENERALS() : ALL_COMBOS();
+  return a.goal ?? 1;
+}
+
+/** Progress of a counted achievement: [now, goal] (null: a one-game condition). */
+export function achProgress(a: AchDef, st: AchState | null | undefined): [number, number] | null {
+  if (a.goal === undefined) return null;
+  const g = goalOf(a);
+  const s = st ?? emptyAch(0);
+  const n: Record<string, number> = {
+    games1: s.games, games50: s.games, games300: s.games, games1000: s.games, rounds5000: s.rounds,
+    conq10: s.conq, gens20: s.gens.length, gens50: s.gens.length, gensAll: s.gens.length, realmAll: s.realms.length,
+    combo5: s.combos.length, comboAll: s.combos.length, awk1: s.awk, awk50: s.awk, hardOnly: s.easy ? 0 : s.conq,
+    streak3: s.streak, mate10: Math.max(0, ...Object.values(s.mates)), spec10: s.spec, vs50: s.vsWins,
+  };
+  return [Math.min(g, n[a.id] ?? 0), g];
+}
+
+const def = (id: string) => {
+  try {
+    return getDef(`g:${id}`);
+  } catch {
+    return undefined;
+  }
+};
+const KST = 9 * 3_600_000;
+
+/** One co-op game folded in (난이도 어려움 only): the ids newly unlocked. */
+export function achGame(st: AchState, g: AchGame): string[] {
+  st.games++;
+  st.rounds += Math.max(0, g.round);
+  st.awk += g.awk;
+  if (g.conquered) st.conq++;
+  st.streak = g.conquered ? st.streak + 1 : 0;
+  const add = (list: string[], xs: string[]) => {
+    for (const x of xs) if (!list.includes(x)) list.push(x);
+  };
+  add(st.gens, g.used.filter((id) => def(id)));
+  add(st.combos, g.combos);
+  add(st.realms, g.realms.filter((k) => (KINGDOMS as readonly string[]).includes(k)));
+  for (const m of g.mates) st.mates[m] = (st.mates[m] ?? 0) + 1;
+  const mates = Object.entries(st.mates);
+  if (mates.length > ACH.mates) st.mates = Object.fromEntries(mates.sort((a, b) => b[1] - a[1]).slice(0, ACH.mates));
+
+  const lineDefs = Object.entries(g.line).flatMap(([id, n]) => {
+    const d = def(id);
+    return d ? [{ d, n }] : [];
+  });
+  const lineN = lineDefs.reduce((a, x) => a + x.n, 0);
+  const byKingdom = (k: string) => lineDefs.filter((x) => x.d.faction === k).reduce((a, x) => a + x.n, 0);
+  const melee = (x: { d: { category: keyof typeof BALANCE.units.byCategory } }) => !!BALANCE.units.byCategory[x.d.category].melee;
+  const C = g.conquered;
+  const min = (m: number) => g.ms > 0 && g.ms <= m * 60_000;
+  const hit: Record<string, boolean> = {
+    round30: g.round >= 30,
+    round60: g.round >= 60,
+    clear: g.won,
+    boss70: g.bosses.includes(70),
+    boss80: g.bosses.includes(80),
+    boss90: g.bosses.includes(90),
+    conq: C,
+    conqSolo: C && g.mode === 1,
+    time30: C && min(30),
+    time25: C && min(25),
+    time24: C && min(24),
+    awk6: g.awk >= 6,
+    oneKingdom: C && lineN > 0 && new Set(lineDefs.map((x) => x.d.faction)).size === 1,
+    noMerge30: !g.merge && g.round >= 30,
+    noMerge50: !g.merge && g.round >= 50,
+    few5: lineN > 0 && lineN <= 5 && g.round >= 50,
+    melee: C && lineN > 0 && lineDefs.every(melee),
+    ranged: C && lineN > 0 && !lineDefs.some(melee),
+    noAwk: C && g.awk === 0,
+    duoClear: g.mode === 2 && g.won,
+    fourConq: g.mode === 4 && C,
+    lost99: !g.won && !C && g.round === 99,
+    midnight: C && new Date(g.at + KST).getUTCHours() === 0,
+    chibi: C && !!g.line['주유'] && !!g.line['제갈량'],
+    threeK: C && ['위', '촉', '오'].every((k) => byKingdom(k) >= 3),
+  };
+  for (const k of KINGDOMS) hit[`realm_${REALM_ID[k]}`] = st.realms.includes(k);
+  return unlock(st, g.at, hit);
+}
+
+/** A 2인 경쟁 win (어려움). */
+export function achVsWin(st: AchState, at: number): string[] {
+  st.vsWins++;
+  return unlock(st, at, {});
+}
+
+/** A game watched 5+ minutes. */
+export function achSpectate(st: AchState, at: number): string[] {
+  st.spec++;
+  return unlock(st, at, {});
+}
+
+/** A 쉬움 game played (it counts for nothing, and 고행 is out from now on). */
+export function achEasy(st: AchState): void {
+  st.easy = 1;
+}
+
+function unlock(st: AchState, at: number, hit: Record<string, boolean>): string[] {
+  const out: string[] = [];
+  for (const a of ACHS) {
+    if (st.got[a.id]) continue;
+    const p = achProgress(a, st);
+    if (hit[a.id] || (p && p[0] >= p[1])) {
+      st.got[a.id] = at;
+      out.push(a.id);
+    }
+  }
+  return out;
+}
+
+/** The achievements' view of a recorded co-op game. */
+export function achGameOf(g: PlayerGame, mode: CoopMode): AchGame {
+  return {
+    mode,
+    at: g.row.at,
+    round: g.row.round,
+    won: g.row.won,
+    conquered: !!g.row.conquered,
+    ms: g.row.ms ?? 0,
+    bosses: g.bosses.filter(([, passed]) => passed).map(([r]) => r),
+    mates: g.mates.map((m) => m.pub).filter(Boolean),
+    line: g.row.line ?? {},
+    used: g.used ?? [],
+    awk: g.awk.length,
+    combos: g.ev?.c ?? [],
+    realms: g.ev?.r ?? [],
+    merge: g.ev?.m ?? 0,
+  };
+}
+
+// ---------------------------------------------------------------- 칭호
+
+/** Seasonal titles: held while ranked in the current season (they go when it ends). `s:<kind>:<mode>`. */
+export type SeasonTitle = 'time1' | 'time10' | 'round1' | 'vs1';
+export const SEASON_TITLES: { id: string; kind: SeasonTitle; mode?: CoopMode; name: string }[] = [
+  ...([1, 2, 4] as const).flatMap((m) => [
+    { id: `s:time1:${m}`, kind: 'time1' as const, mode: m, name: '정복왕' },
+    { id: `s:time10:${m}`, kind: 'time10' as const, mode: m, name: '정복 TOP 10' },
+    { id: `s:round1:${m}`, kind: 'round1' as const, mode: m, name: '최고 라운드 1위' },
+  ]),
+  { id: 's:vs1', kind: 'vs1', name: '경쟁왕' },
+];
+export const isSeasonTitle = (id: string) => id.startsWith('s:');
+
+/** Who holds each seasonal title now (title id -> pubs), from the current season's rankings (rows already in order,
+ *  hidden players left out). */
+export function seasonHolders(time: Partial<Record<CoopMode, { pub: string }[]>>, round: Partial<Record<CoopMode, { pub: string }[]>>, vsWins: { pub: string; v: number }[]): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  for (const m of [1, 2, 4] as const) {
+    const t = time[m] ?? [];
+    out.set(`s:time1:${m}`, new Set(t.slice(0, 1).map((r) => r.pub)));
+    out.set(`s:time10:${m}`, new Set(t.slice(0, 10).map((r) => r.pub)));
+    out.set(`s:round1:${m}`, new Set((round[m] ?? []).slice(0, 1).map((r) => r.pub)));
+  }
+  out.set('s:vs1', new Set(vsWins.filter((r) => r.v > 0).slice(0, 1).map((r) => r.pub)));
+  return out;
+}
+
+/** The titles a player may show: from their achievements, and the seasonal ones they hold now. */
+export function titlesOf(st: AchState | null | undefined, pub: string, holders: Map<string, Set<string>>): string[] {
+  const out = ACHS.filter((a) => a.title && st?.got[a.id]).map((a) => `a:${a.id}`);
+  for (const [id, set] of holders) if (set.has(pub)) out.push(id);
+  return out;
+}
+
+/** May this title be shown by this player now? */
+export const titleValid = (id: string, st: AchState | null | undefined, pub: string, holders: Map<string, Set<string>>) => !!id && titlesOf(st, pub, holders).includes(id);

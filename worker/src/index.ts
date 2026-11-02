@@ -37,6 +37,7 @@ import {
 } from '../../src/net/seats';
 import { easyField, modeField, NET, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID, isNewerBuild } from '../../src/net/version';
+import { achEasy, achGame, achGameOf, achKey, achSpectate, achVsWin, ACH, emptyAch, isSeasonTitle, seasonHolders, titlesOf, titleValid, TITLES_KEY, type AchState } from '../../src/net/achieve';
 import { BALANCE } from '../../config/balance';
 import { detKey, type GameDetail, type KV, checkClear, type ClearFlag, CLEAR, CLEAR_RULE, emptyHofClear, FLAGS_KEY, hofClearKey, myClearRanks, rebuildHofClear, type HofClear, forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, RANK_RULE, rebuildHof, recordGames, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary, RECORDS, type RankName, type HofRow, updateHof, updateHofClear } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
@@ -178,8 +179,8 @@ export default {
     const match = ONESTORE && url.pathname === '/match';
     // records: one profile, a name search or the hall of fame (GET, one or two storage reads each);
     // accounts: sign-up / log-in / 롤캐 계정 (POST JSON); 방 만들기 (POST {mode})
-    const post = url.pathname === '/account/signup' || url.pathname === '/account/login' || url.pathname === '/account/lolcast' || url.pathname === '/create' || url.pathname === '/solo/record';
-    if (url.pathname === '/profile' || url.pathname === '/hof' || url.pathname === '/find' || url.pathname === '/game' || url.pathname === '/solo/token' || post) {
+    const post = url.pathname === '/account/signup' || url.pathname === '/account/login' || url.pathname === '/account/lolcast' || url.pathname === '/create' || url.pathname === '/solo/record' || url.pathname === '/title';
+    if (url.pathname === '/profile' || url.pathname === '/hof' || url.pathname === '/find' || url.pathname === '/game' || url.pathname === '/solo/token' || url.pathname === '/ach' || post) {
       const origin = req.headers.get('Origin') ?? '';
       const cors: Record<string, string> = ORIGINS.some((r) => r.test(origin))
         ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin', 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type' }
@@ -229,6 +230,7 @@ interface Att {
   x2: boolean;
   lastChat: number;
   inGame?: boolean; // connected while a game ran (watchdog: a game lost with the object's memory)
+  ti?: string; // the player's title (업적), looked up when they connected
   seat: number;
   seatedAt: number;
   ready: boolean;
@@ -397,8 +399,8 @@ export class Room extends DurableObject<Env> {
     const holder = seatOf(this.book, pid);
     // 서버 패치 중: nobody comes into an idle room (no new games); a running game keeps its players and spectators
     // (they may reconnect) until it ends or a deploy ends it. One lobby call: the patch notice and the room's entry.
-    const adm = await this.lobby()
-      .admit(this.roomNo)
+    const adm: { maint: string; exists: boolean; mode: RoomMode; easy: boolean; ti?: string } = await this.lobby()
+      .admit(this.roomNo, holder?.pub ?? pub)
       .catch(() => ({ maint: '', exists: true, mode: roomMode(this.book.mode), easy: !!this.book.easy }));
     if (adm.maint && !this.started) {
       this.send(server, { t: 'err', code: 'maintenance', msg: adm.maint });
@@ -437,6 +439,7 @@ export class Room extends DurableObject<Env> {
       seatedAt: holder?.seatedAt ?? 0,
       ready: holder?.ready ?? false,
       pub: holder?.pub ?? pub,
+      ...(adm.ti ? { ti: adm.ti } : {}),
       room: this.roomNo,
       ...modeField(roomMode(this.book.mode)),
       ...easyField(this.book.easy),
@@ -982,6 +985,11 @@ export class Room extends DurableObject<Env> {
       joinRound: s.joinRound ?? 0,
       playMs: now - Math.max(s.seatedAt, this.startedAt),
     }));
+    // 업적 (구경꾼): spectators who watched this game ACH.specMs or longer (not its players)
+    const watched = this.sockets()
+      .map((w) => this.att(w))
+      .filter((a): a is Att => !!a?.pid && !!a.pub && !seatOf(this.book, a.pid) && now - Math.max(a.joined, this.startedAt) >= ACH.specMs && !atEnd.some((p) => p.pub === a.pub))
+      .map((a) => a.pub);
     // 1인: the player left mid-game (no seat any more): still their game, from round 1
     if (solo && !atEnd.length && this.soloPlayer) atEnd.push({ ...this.soloPlayer, seat: 1, joinRound: 0, playMs: now - this.startedAt });
     // records (anti-cheat): every seated client reports its summary of the final state (the host's came with
@@ -1057,6 +1065,7 @@ export class Room extends DurableObject<Env> {
       if (clearMs) for (const g of games) if (g.row.conquered) g.row.ms = clearMs;
       if (games.length || flag) await lobbyOf(this.env).record(games, mode4 ? 4 : solo ? 1 : 2, easy, flag, soloReplay).catch((e) => console.log('records failed', String(e)));
     }
+    if (watched.length) await lobbyOf(this.env).spectated(watched).catch(() => {});
     if (vsSum?.vs) {
       const rows = vsResults(vsSum.vs.winner, this.vsPlayers.filter((p) => p.pub)); // (started alone: nothing)
       if (rows.length) await lobbyOf(this.env).recordVs(rows, easy).catch((e) => console.log('vs records failed', String(e)));
@@ -1274,6 +1283,8 @@ export class Room extends DurableObject<Env> {
   private changed(except?: WebSocket) {
     const on = this.online(except);
     const b = this.book;
+    const all = this.sockets().map((w) => this.att(w)).filter((a): a is Att => !!a?.pid);
+    const tiOf = (pid: string) => all.find((a) => a.pid === pid)?.ti ?? '';
     const players: LobbyPlayer[] = b.seats.map((s) => {
       const o = on.find((a) => a.pid === s.pid);
       return {
@@ -1287,6 +1298,7 @@ export class Room extends DurableObject<Env> {
         readyBy: readyBy(b, s),
         pub: s.pub ?? '',
         joinRound: this.started ? (s.joinRound ?? 0) : undefined,
+        ...(tiOf(s.pid) ? { ti: tiOf(s.pid) } : {}),
       };
     });
     const spectators = on.filter((a) => !seatOf(b, a.pid)).length;
@@ -1300,8 +1312,11 @@ export class Room extends DurableObject<Env> {
     const round = this.started ? Math.max(1, this.curRound()) : 0;
     this.lastRound = this.started ? this.curRound() : -1;
     const nameAt = (seat: number) => b.seats.find((x) => x.seat === seat)?.nick ?? '';
+    const tiAt = (seat: number) => tiOf(b.seats.find((x) => x.seat === seat)?.pid ?? '');
     const n = seatCount(b);
     const info: RoomInfo = { room: this.roomNo, round, playing: this.started, seated: b.seats.length, freeSeats: n - b.seats.length, spectators, names: Array.from({ length: n }, (_, k) => nameAt(k + 1)), ...modeField(roomMode(b.mode)), ...easyField(b.easy) };
+    const tis = Array.from({ length: n }, (_, k) => tiAt(k + 1));
+    if (tis.some(Boolean)) info.tis = tis;
     const key = JSON.stringify(info);
     if (key === this.lastNotice) return;
     this.lastNotice = key;
@@ -1528,9 +1543,10 @@ export class Lobby extends DurableObject<Env> {
   }
 
   /** Called by a room when someone connects: the patch notice, whether the room exists and its mode. */
-  async admit(room: number): Promise<{ maint: string; exists: boolean; mode: RoomMode; easy: boolean }> {
+  async admit(room: number, pub = ''): Promise<{ maint: string; exists: boolean; mode: RoomMode; easy: boolean; ti?: string }> {
     const r = (await this.load())[room];
-    return { maint: await this.maintenance(), exists: !!r, mode: roomMode(r?.mode), easy: !!r?.easy };
+    const ti = await this.titleOf(pub).catch(() => '');
+    return { maint: await this.maintenance(), exists: !!r, mode: roomMode(r?.mode), easy: !!r?.easy, ...(ti ? { ti } : {}) };
   }
 
   private async usage(): Promise<{ key: string; gbs: number }> {
@@ -1582,17 +1598,19 @@ export class Lobby extends DurableObject<Env> {
     const past = asked !== null && Number(asked) === prev && prev >= 0;
     const season = past ? prev : info.no;
     const tag = { season, cur: info.no, prev };
-    const withSeason = (pr: Profile | undefined) => (pr ? { ...pr, ...tag } : null);
+    const withTitle = async (pr: Profile | undefined) => (pr ? { ...pr, ...tag, ti: (await this.titleOf(pr.pub)) || undefined } : null);
     if (url.pathname === '/profile') {
       const p = (url.searchParams.get('p') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16);
-      return Response.json(withSeason(p ? await this.ctx.storage.get<Profile>(profileKey(p, season)) : undefined));
+      return Response.json(await withTitle(p ? await this.ctx.storage.get<Profile>(profileKey(p, season)) : undefined));
     }
+    if (url.pathname === '/ach') return Response.json(await this.achView((url.searchParams.get('p') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16)), { headers: { 'Cache-Control': 'no-store' } });
+    if (url.pathname === '/title') return this.setTitle(req);
     if (url.pathname === '/hof' && url.searchParams.get('mode') === 'vs') {
       // 2인 경쟁 rankings (승수, 승률) and my row in each
       const { all, ...h } = await this.vsReady(season, past);
       const me = (url.searchParams.get('me') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16);
       const pr = me ? await this.ctx.storage.get<Profile>(profileKey(me, season)) : undefined;
-      return Response.json({ ...h, ...tag, me: myVsRanks(all, pr?.vs) ?? undefined });
+      return Response.json({ ...h, wins: await this.withTitles(h.wins ?? []), rate: await this.withTitles(h.rate ?? []), ...tag, me: myVsRanks(all, pr?.vs) ?? undefined });
     }
     if (url.pathname === '/hof') {
       const m = url.searchParams.get('mode');
@@ -1625,7 +1643,7 @@ export class Lobby extends DurableObject<Env> {
     if (url.pathname === '/find') {
       const n = (url.searchParams.get('n') ?? '').trim().slice(0, 13);
       const p = n && (await this.ctx.storage.get<string>(nameKey(n)));
-      return Response.json(withSeason(p ? await this.ctx.storage.get<Profile>(profileKey(p, season)) : undefined));
+      return Response.json(await withTitle(p ? await this.ctx.storage.get<Profile>(profileKey(p, season)) : undefined));
     }
     if (url.pathname === '/solo/record') return Response.json(await this.soloRecord(await req.text().catch(() => '')));
     // 1인 game token: no storage at all (the first game, or after a lost one; the record's reply brings the next)
@@ -1653,7 +1671,91 @@ export class Lobby extends DurableObject<Env> {
   async recordVs(rows: VsRow[], easy = false): Promise<number> {
     const season = (await this.season()).no;
     if (!easy && !this.rankBuilt.has(hofVsKey(season))) await this.vsReady(season);
-    return recordVs(this.ctx.storage, rows, season, easy);
+    const n = await recordVs(this.ctx.storage, rows, season, easy);
+    const now = Date.now();
+    for (const r of rows) if (easy || r.res === 0) await this.achUpdate(r.pub, now, (st) => (easy ? (achEasy(st), []) : achVsWin(st, now)));
+    this.holdersAt = 0;
+    return n;
+  }
+
+  // ---------------------------------------------------------------- 업적 · 칭호 (src/net/achieve.ts)
+  /** One player's achievements changed (one read + one write). */
+  private async achUpdate(pub: string, at: number, f: (st: AchState) => string[]): Promise<string[]> {
+    if (!pub) return [];
+    const st = (await this.ctx.storage.get<AchState>(achKey(pub))) ?? emptyAch(at);
+    const got = f(st);
+    await this.ctx.storage.put(achKey(pub), st);
+    if (got.length) console.log(`ach ${pub}: ${got.join(', ')}`);
+    return got;
+  }
+
+  /** Called by a room at a game's end: the spectators who watched it ACH.specMs or longer. */
+  async spectated(pubs: string[]): Promise<void> {
+    const now = Date.now();
+    for (const p of [...new Set(pubs)].slice(0, NET.maxSpectators)) await this.achUpdate(p, now, (st) => achSpectate(st, now));
+  }
+
+  private ttl: Record<string, string> | null = null; // pub -> chosen title (one read per wake-up)
+  private async titleMap(): Promise<Record<string, string>> {
+    return (this.ttl ??= (await this.ctx.storage.get<Record<string, string>>(TITLES_KEY)) ?? {});
+  }
+  private holders = new Map<string, Set<string>>();
+  private holdersAt = 0;
+  /** Who holds each seasonal title now (the current season's rankings; looked up again after a game or a minute). */
+  private async seasonHolders(): Promise<Map<string, Set<string>>> {
+    if (Date.now() - this.holdersAt < 60_000) return this.holders;
+    const no = (await this.season()).no;
+    const time: Partial<Record<CoopMode, HofRow[]>> = {};
+    const round: Partial<Record<CoopMode, HofRow[]>> = {};
+    for (const m of [1, 2, 4] as const) {
+      time[m] = (await this.ctx.storage.get<HofClear>(hofClearKey(m, no)))?.time ?? [];
+      round[m] = (await this.ctx.storage.get<Hof>(hofKeyOf(m, no)))?.round ?? [];
+    }
+    this.holders = seasonHolders(time, round, (await this.ctx.storage.get<HofVs>(hofVsKey(no)))?.wins ?? []);
+    this.holdersAt = Date.now();
+    return this.holders;
+  }
+  /** The title a player shows now ('' = none; a seasonal one only while held). */
+  async titleOf(pub: string): Promise<string> {
+    const id = pub ? (await this.titleMap())[pub] : '';
+    if (!id) return '';
+    if (isSeasonTitle(id) && !(await this.seasonHolders()).get(id)?.has(pub)) return '';
+    return id;
+  }
+  /** Rows with their players' titles. */
+  private async withTitles<T extends { pub: string }>(rows: T[]): Promise<(T & { ti?: string })[]> {
+    const out: (T & { ti?: string })[] = [];
+    for (const r of rows) {
+      const ti = await this.titleOf(r.pub);
+      out.push(ti ? { ...r, ti } : r);
+    }
+    return out;
+  }
+  /** GET /ach?p=<pub>: a player's achievements, the titles they may show and the one shown. */
+  private async achView(pub: string) {
+    const st = pub ? ((await this.ctx.storage.get<AchState>(achKey(pub))) ?? null) : null;
+    return { st, titles: titlesOf(st, pub, await this.seasonHolders()), ti: await this.titleOf(pub), season: (await this.season()).no };
+  }
+  /** POST /title {pid, u, t, nick, title}: show a title ('' = none). The same identity as a room's. */
+  private async setTitle(req: Request): Promise<Response> {
+    const b = (await req.json().catch(() => ({}))) as { pid?: unknown; u?: unknown; t?: unknown; nick?: unknown; title?: unknown };
+    const pid = typeof b.pid === 'string' ? b.pid.slice(0, 64) : '';
+    if (!pid) return Response.json({ ok: false }, { status: 400 });
+    let pub = await pubId((typeof b.u === 'string' ? b.u.slice(0, 64) : '') || pid);
+    const who = await this.identify(typeof b.t === 'string' ? b.t.slice(0, 400) : '', cleanNick(typeof b.nick === 'string' ? b.nick : '', GUEST));
+    if (who?.pub) pub = who.pub;
+    const id = typeof b.title === 'string' ? b.title.slice(0, 40) : '';
+    const st = (await this.ctx.storage.get<AchState>(achKey(pub))) ?? null;
+    if (id && !titleValid(id, st, pub, await this.seasonHolders())) return Response.json({ ok: false, error: '아직 얻지 못한 칭호예요' }, { status: 400 });
+    const map = await this.titleMap();
+    if (id) map[pub] = id;
+    else delete map[pub];
+    await this.ctx.storage.put(TITLES_KEY, map);
+    if (st) {
+      st.title = id;
+      await this.ctx.storage.put(achKey(pub), st);
+    }
+    return Response.json({ ok: true, ti: await this.titleOf(pub) });
   }
 
   /** The 경쟁 rankings with their `all` lists (built once from every profile of the season when missing; a past
@@ -1680,8 +1782,15 @@ export class Lobby extends DurableObject<Env> {
     const cand = replay && mode === 1 && !easy ? new Set<string>() : undefined;
     const st = this.ctx.storage;
     const kv: KV = { get: (k) => st.get(k), put: (k, v) => st.put(k, v), putMany: (e) => st.put(e), del: (ks) => st.delete(ks) };
+    for (const g of games) {
+      const ti = g.det ? await this.titleOf(g.p.pub) : '';
+      if (ti && g.det) g.det.ti = ti; // (게임 상세: the title shown when it was played)
+    }
     const writes = await recordGames(kv, games, season, mode, easy, { cand, tabs: CAND_TABS });
     if (cand?.size && replay) for (const g of games) if (cand.has(g.p.pub)) await this.addPending(g, season, replay);
+    // 업적: one read + one write per player (쉬움: only the mark that 고행 is out)
+    for (const g of games) await this.achUpdate(g.p.pub, g.row.at, (st) => (easy ? (achEasy(st), []) : achGame(st, achGameOf(g, mode))));
+    this.holdersAt = 0; // (a ranking may have changed: the seasonal titles are looked up again)
     return writes;
   }
 
@@ -1710,7 +1819,7 @@ export class Lobby extends DurableObject<Env> {
   /** Rows as shown: the top RECORDS.hof, "검증 대기" marked (p: 1). */
   private async shown(rows: HofRow[] | undefined, mode: CoopMode, season: number): Promise<(HofRow & { p?: 1 })[]> {
     const wait = await this.pendingSet(mode, season);
-    return (rows ?? []).slice(0, RECORDS.hof).map((r) => (wait.has(r.pub) ? { ...r, p: 1 as const } : r));
+    return this.withTitles((rows ?? []).slice(0, RECORDS.hof).map((r) => (wait.has(r.pub) ? { ...r, p: 1 as const } : r)));
   }
   async verifyPending(): Promise<VerifyEntry[]> {
     const ids = (await this.pendingList()).map((p) => `vlog:${p.id}`);
@@ -1898,6 +2007,7 @@ export class Lobby extends DurableObject<Env> {
     const past = archiveSeason(cur, { ...emptyHof(), ...((await this.ctx.storage.get<Hof>(hofKey(cur.no))) ?? {}) }, now);
     if (past) await this.ctx.storage.put(PAST_SEASONS_KEY, [...((await this.ctx.storage.get<PastSeason[]>(PAST_SEASONS_KEY)) ?? []), past]);
     this.seasonInfo = { no: to ?? cur.no + 1, startedAt: now, prev: cur.no };
+    this.holdersAt = 0; // (the seasonal titles go with the season)
     await this.ctx.storage.put(SEASON_KEY, this.seasonInfo);
     console.log('season', cur.no, '->', this.seasonInfo.no);
     await this.push();
@@ -1912,6 +2022,7 @@ export class Lobby extends DurableObject<Env> {
     const pub = await this.ctx.storage.get<string>(nameKey(nick));
     if (!pub) return { pub: null, deleted: 0, updated: 0 };
     const { put, del } = forgetPlayer(await this.ctx.storage.list(), pub);
+    this.ttl = null;
     for (let i = 0; i < del.length; i += 128) await this.ctx.storage.delete(del.slice(i, i + 128));
     const entries = [...put.entries()];
     for (let i = 0; i < entries.length; i += 128) await this.ctx.storage.put(Object.fromEntries(entries.slice(i, i + 128)));

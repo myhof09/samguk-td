@@ -25,6 +25,7 @@ import { fmtDmg } from './fmt';
 import { t, td, tt } from '../i18n';
 import { DIFF_UI } from './difficulty';
 import { openGameDetail } from './gamedetail';
+import { titleTag } from './titles';
 
 const genName = (k: string) => (k ? (td(getDef(k)?.name) ?? k.replace(/^g:/, '')) : '-');
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '-');
@@ -244,7 +245,8 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
 function myRecordHtml(pr: Profile | null, v: View, mine: boolean): string {
   const none = (what: string) => tt`<p class="dim">${what}</p><p class="dim small">시작부터 앉아서 플레이한 게임이 모두 기록돼요 (중간 참여한 판은 제외)</p>`;
   if (!pr) return none(mine ? t('이 시즌 기록이 아직 없어요') : t('이 시즌 기록이 없어요'));
-  const who = `<div class="ptop"><b class="pnick">${esc(pr.nick)}</b>${mine ? t(' <span class="dim small">(나)</span>') : ''}</div>`;
+  const ti = titleTag((pr as Profile & { ti?: string }).ti);
+  const who = `<div class="ptop"><b class="pnick">${esc(pr.nick)}</b>${ti}${mine ? t(' <span class="dim small">(나)</span>') : ''}</div>`;
   if (v.mode === 'vs') {
     const r = v.easy ? pr.vsEasy : pr.vs;
     return who + (r ? vsHtml(r) : none(tt`경쟁 ${v.easy ? t('쉬움') : t('어려움')} 기록이 아직 없어요`));
@@ -252,7 +254,7 @@ function myRecordHtml(pr: Profile | null, v: View, mine: boolean): string {
   const part = v.mode === 4 ? pr.four : v.mode === 1 ? pr.one : pr;
   const rec = v.easy ? part?.easy : part;
   if (!rec?.games) return who + none(tt`${MODES.find(([k]) => k === v.mode)![1]} ${v.easy ? t('쉬움') : t('어려움')} 기록이 아직 없어요`);
-  return profileHtml(rec, mine, v.mode === 2 && !v.easy ? matchHtml(pr) : '', pr.nick, v.easy);
+  return profileHtml(rec, mine, v.mode === 2 && !v.easy ? matchHtml(pr) : '', pr.nick, v.easy, ti);
 }
 
 /** 2인 경쟁: wins, losses, draws and the win rate. */
@@ -295,7 +297,7 @@ function matchHtml(pr: Profile): string {
 }
 
 /** A mode's record: the key numbers, the recent games first, then the details. */
-function profileHtml(pr: Profile, mine: boolean, match: string, nick: string, easy: boolean): string {
+function profileHtml(pr: Profile, mine: boolean, match: string, nick: string, easy: boolean, ti = ''): string {
   const avgDmg = pr.games ? pr.dmgSum / pr.games : 0;
   const catTotal = Object.values(pr.cat).reduce((a, b) => a + b, 0);
   const cats = CATEGORIES.map((c) => [c, pr.cat[c] ?? 0] as const)
@@ -310,7 +312,7 @@ function profileHtml(pr: Profile, mine: boolean, match: string, nick: string, ea
   const most = pr.side.reduce((b, v, t) => ((v ?? 0) > (pr.side[b] ?? 0) ? t : b), 0);
   const side = pr.side.length > 2 || (pr.side[2] ?? 0) > 0 ? tt`${TEAM_NAME[most]} ${pr.side[most]}판` : most === 0 ? tt`홍군 (A팀) ${pr.side[0]}판` : tt`청군 (B팀) ${pr.side[1]}판`;
   return tt`
-    <div class="ptop"><b class="pnick">${esc(nick)}</b>${mine ? t(' <span class="dim small">(나)</span>') : ''}${easy ? t(' <span class="easytag">쉬움 · 랭킹 제외</span>') : ''}</div>
+    <div class="ptop"><b class="pnick">${esc(nick)}</b>${ti}${mine ? t(' <span class="dim small">(나)</span>') : ''}${easy ? t(' <span class="easytag">쉬움 · 랭킹 제외</span>') : ''}</div>
     ${match}
     <div class="pstats">
       <div><i>게임</i><b>${pr.games}</b></div>
@@ -379,8 +381,8 @@ interface HofCol {
  *  (상세) - the value right-aligned, never wrapped; my row the same, highlighted, under the list. */
 function hofCol(c: HofCol, myPub: string): string {
   const wait = t('검증 대기 중');
-  const row = (rank: number, nick: string, pub: string, r: { v: number; n: number }, cls = '') => {
-    const name = pub ? `<a href="#" data-pub="${pub}" class="hnm">${esc(shownNick(nick, pub))}</a>` : `<span class="hnm">${esc(nick)}</span>`;
+  const row = (rank: number, nick: string, pub: string, r: { v: number; n: number; ti?: string }, cls = '') => {
+    const name = (pub ? `<a href="#" data-pub="${pub}" class="hnm">${esc(shownNick(nick, pub))}</a>` : `<span class="hnm">${esc(nick)}</span>`) + titleTag(r.ti);
     const st = (r as { p?: 1 }).p ? `<span class="hst" tabindex="0" role="img" aria-label="${esc(wait)}" data-tip="${esc(wait)}">⏳</span>` : '';
     const go = c.game ? `<span class="hgo">${pub && r.n > 0 && r.n < 9e15 ? `<a href="#" class="hgame" data-game="${pub}:${r.n}">${t('상세')}</a>` : ''}</span>` : '';
     return `<div class="hrow ${cls} ${pub && pub === myPub ? 'me' : ''}" title="${esc(c.tip(r))}"><span class="hrk ${rank <= 3 ? `medal m${rank}` : ''}">${rank}</span><span class="hwho">${name}${st}</span><small class="hsub">${c.sub(r)}</small><b class="hv">${c.value(r.v)}</b>${go}</div>`;

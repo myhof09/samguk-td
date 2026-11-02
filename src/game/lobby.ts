@@ -5,6 +5,8 @@
 // other seated player pressed 출진 준비 (10 s, else back to spectating). During a game you spectate and
 // may still click an empty seat in the HUD. Also "혼자 연습" (solo, one browser, both seats).
 
+import { checkNewAchievements } from './achieve-ui';
+import { titleTag } from './titles';
 import { DIFF_UI, diffBadge, diffChips, isEasyPref, setEasyPref } from './difficulty';
 import { TEAM_NAME, teamCls } from './teams';
 import { audio } from './audio';
@@ -222,6 +224,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
           const notRecorded = mySeat > 0 && (session?.link.me?.joinRound ?? 0) > RECORDS.joinBy;
           const name = (seat: number) => players.find((p) => p.seat === seat)?.nick ?? '';
           recordsChanged(); // (the records changed: the next look loads again)
+          if (mySeat && !notRecorded) checkNewAchievements(ROOM_SERVER);
           showResult(client.sim, { won, round, reason, names: client.sim.teams.map((_, t) => name(t + 1)), notRecorded, me: mySeat ? mySeat - 1 : client.vsMe }, {
             again: () => {
               show(true);
@@ -291,6 +294,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
       render();
     };
     recordsChanged(); // (the records changed: the next look loads again)
+    if (kind === 'one') checkNewAchievements(ROOM_SERVER);
     showResult(s, { won: isClear(s), round: s.round, me: 0, reason, modeName: soloModeName(kind) }, { again: () => startSolo(kind), lobby: back }, client.stats);
   }
   let soloStarting = false;
@@ -369,7 +373,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
           return tt`<div class="roomcard ${r.playing ? 'playing' : ''}">
             <div class="rtop"><span class="rtitle">방 ${r.room}</span><b class="rmode ${r.mode === 'vs' ? 'vs' : r.mode === 'solo' ? 'solo' : ''}">${td(MODE_NAME[r.mode ?? 2]) + diffBadge(r.easy)}</b>
               <span class="rstatus ${r.playing ? 'warn' : 'good'}">${r.playing ? tt`진행 중${r.round ? tt` ${r.round}라운드` : ''}` : t('대기 중')}</span></div>
-            <div class="rnames">${Array.from({ length: seatsOfMode(r.mode) }, (_, k) => `<span class="${teamCls(k)}">${td(SEAT_NAMES[k + 1])} ${r.names?.[k] ? esc(r.names[k]) : t('<i>빈 자리</i>')}</span>`).join(' · ')}</div>
+            <div class="rnames">${Array.from({ length: seatsOfMode(r.mode) }, (_, k) => `<span class="${teamCls(k)}">${td(SEAT_NAMES[k + 1])} ${r.names?.[k] ? esc(r.names[k]) + titleTag(r.tis?.[k]) : t('<i>빈 자리</i>')}</span>`).join(' · ')}</div>
             <div class="rmeta">플레이어 ${r.seated}/${seatsOfMode(r.mode)} · 관전 ${r.spectators}/${NET.maxSpectators}</div>
             <button class="lgo rgo" data-room="${r.room}" ${specFull ? 'disabled' : ''}>${label}</button>
           </div>`;
@@ -394,7 +398,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
     return `<div role="button" tabindex="0" class="lseat ${p ? 'lit' : 'dark'} ${mine ? 'mine' : ''} ${can ? 'can' : ''} ${p?.ready || host ? 'ready' : ''}" data-seat="${seat}" data-pub="${p?.pub ?? ''}"
         title="${p ? (mine ? t('다시 누르면 자리에서 일어나요 · 이름을 누르면 기록') : t('이름을 누르면 기록')) : free ? t('이 자리에 앉기') : ''}">
         <span class="lantern"><img src="${lanternUrl}" alt=""></span>
-        <span class="lname">${host ? '<i class="crown">♛</i> ' : ''}${p ? esc(p.nick) : t('빈 자리')}<small>${td(SEAT_NAMES[seat])}</small></span>
+        <span class="lname">${host ? '<i class="crown">♛</i> ' : ''}${p ? esc(p.nick) + titleTag(p.ti) : t('빈 자리')}<small>${td(SEAT_NAMES[seat])}</small></span>
         <span class="lstate">${state}</span>
         ${left ? tt`<span class="lcount">출진 준비를 눌러 주세요<b>${left}초</b></span>` : ''}
       </div>`;

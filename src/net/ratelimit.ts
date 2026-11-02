@@ -41,6 +41,7 @@ export const GLOBAL_LIMITS: Record<string, Limit> = {
   '/solo/record': { max: 30, windowMs: 60 * 60_000 }, // 1인 records
   '/account/signup': { max: 5, windowMs: 60 * 60_000 },
   '/account/login': { max: 30, windowMs: 10 * 60_000 },
+  '/title': { max: 30, windowMs: 10 * 60_000 }, // 칭호 고르기
 };
 /** Daily cap per IP on the same paths (a slow trickle all day). */
 export const GLOBAL_DAILY: Record<string, Limit> = {

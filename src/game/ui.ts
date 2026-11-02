@@ -3,6 +3,7 @@
 // card above it (selection / next wave), a compact box for the other team, collapsible chat, settings and
 // help windows. Developer controls only with ?dev=1. Reads sim state, sends commands through the client.
 
+import { titleTag } from './titles';
 import { mountAnnouncer } from './announce';
 import { mountRewardFx } from './rewardfx';
 import { mountOathFx } from './oathfx';
@@ -445,7 +446,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       s.teams
         .map((_, ti) => {
           const p = net?.players.find((x) => x.seat === ti + 1);
-          const nick = p ? `${escName(p.nick)}${p.online ? '' : t(' (끊김)')}` : client.auto[ti] ? t('봇') : t('빈 자리');
+          const nick = p ? `${escName(p.nick)}${titleTag(p.ti)}${p.online ? '' : t(' (끊김)')}` : client.auto[ti] ? t('봇') : t('빈 자리');
           return `<button class="wbtn tprow ${ti === client.team ? 'cur' : ''}" data-team="${ti}"><b class="${teamCls(ti as TeamId)}">${TEAM_NAME[ti]}</b><span>${nick}</span></button>`;
         })
         .join('');
@@ -1344,7 +1345,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
         const p = net.players.find((x) => x.seat === seat);
         if (!p) return t('<span class="nb-empty">빈 자리</span>');
         const me = p.pid === net.pid ? t(' <small>(나)</small>') : '';
-        return p.online ? `<b>${escName(p.nick)}</b>${me}` : tt`<span class="nb-gone">${escName(p.nick)}${me} (연결 끊김)</span>`;
+        return p.online ? `<b>${escName(p.nick)}</b>${titleTag(p.ti)}${me}` : tt`<span class="nb-gone">${escName(p.nick)}${me} (연결 끊김)</span>`;
       };
       names = s.teams.map((_, t) => `<span class="${teamCls(t)}">${td(SEAT_NAMES[t + 1])}: ${who(t + 1)}</span>`).join('<i>·</i>');
     }

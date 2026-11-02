@@ -40,6 +40,15 @@ export interface GameSummary {
   line?: Record<string, number>[]; // per team: the generals on the field at the end, def key -> how many (from 2026-11-02)
   rt?: number; // the last round's ticks so far (dmg.hist / dmg.len hold the finished rounds)
   up?: number[][]; // per team: the three upgrade lines' levels at the end
+  ev?: GameEvents[]; // per team: what turned on in the game (업적; from 2026-11-02)
+}
+
+/** What turned on for a team in a game (업적): 조합 ids (BALANCE.combos and the named sets), 진영 통일 kingdoms, the round of
+ *  the first 합성 (0 = none). */
+export interface GameEvents {
+  c: string[];
+  r: string[];
+  m: number;
 }
 
 /** A player seated at the end, as the room knows them. */
@@ -76,6 +85,7 @@ export interface GameDetail {
   round: number;
   res: 'conq' | 'clear' | 'lose'; // 완전 정복 / 클리어 / 패배 (a quit game: 패배 at the round reached)
   ms: number; // time seated
+  ti?: string; // the player's title when it was recorded (업적)
   team: number;
   tot: number; // team damage
   sol: number; // the soldiers' damage together
@@ -131,6 +141,7 @@ export interface HofRow {
   nick: string;
   v: number; // average team damage / best round / clears
   n: number; // games played (avg, clears) / when the round was reached (round)
+  ti?: string; // the player's title (업적; added when sent, never stored)
 }
 
 /** 명예의 전당: three top-10 rankings in one key. */
@@ -233,7 +244,7 @@ export const teamOfSeat = (seat: number): number => seat - 1; // one player per 
 
 /** What must match between clients for a record to count: the deterministic part of the summary. */
 export function summaryKey(s: GameSummary): string {
-  return JSON.stringify({ kills: s.kills, dmg: s.dmg, stats: s.stats, field: s.field, vs: s.vs, awk: s.awk, line: s.line });
+  return JSON.stringify({ kills: s.kills, dmg: s.dmg, stats: s.stats, field: s.field, vs: s.vs, awk: s.awk, line: s.line, ev: s.ev });
 }
 
 /**
@@ -256,6 +267,11 @@ export function validSummary(x: unknown, round: number, teams: number): GameSumm
   if (s.rt !== undefined && !(Number.isInteger(s.rt) && s.rt >= 0)) return null;
   if (s.up !== undefined && !(Array.isArray(s.up) && s.up.length === teams && s.up.every((u) => nums(u, 3)))) return null;
   if (s.line !== undefined && !(Array.isArray(s.line) && s.line.length === teams && s.line.every(counts))) return null;
+  const evOk = (e: unknown) => {
+    const x = e as GameEvents | undefined;
+    return !!x && typeof x === 'object' && keys(x.c) && keys(x.r) && Number.isInteger(x.m) && x.m >= 0 && x.m <= BALANCE.rounds.total;
+  };
+  if (s.ev !== undefined && !(Array.isArray(s.ev) && s.ev.length === teams && s.ev.every(evOk))) return null;
   if (round >= 0 && Math.abs((s.round | 0) - round) > 1) return null;
   if (JSON.stringify(s).length > 40_000) return null;
   return s;
@@ -370,6 +386,8 @@ export interface PlayerGame {
   awk: string[]; // 무기 각성: this player's generals awakened in the game (names)
   tok?: number; // 1인: the issue time of the game token it was played with (kept as Profile.tokT)
   det?: GameDetail; // 게임 상세 (a client from 2026-11-02 on)
+  used?: string[]; // 업적 (도감): the generals that played (dealt damage or stood on the field), names (def keys without 'g:')
+  ev?: GameEvents; // 업적: what turned on for this team
 }
 
 /** The rows to record for a finished game (eligible players only). */
@@ -401,6 +419,8 @@ export function gameRecords(sum: GameSummary, players: EndPlayer[], at: number):
       mates: players.filter((o) => o !== p).map((o) => ({ pub: o.pub, nick: o.nick })), // one player per team: the other side
       awk: (sum.awk?.[t] ?? []).filter((n) => knownDef(`g:${n}`)).slice(0, 60),
       ...(sum.dmg.hist ? { det: detailOf(sum, t, p) } : {}),
+      used: [...new Set([...Object.keys(byDef), ...Object.keys(sum.dmg.field?.[t] ?? {}), ...Object.keys(sum.line?.[t] ?? {})])].filter((k) => k.startsWith('g:') && knownDef(k)).map((k) => k.slice(2)).slice(0, 120),
+      ...(sum.ev?.[t] ? { ev: { c: sum.ev[t].c.slice(0, 40), r: sum.ev[t].r.slice(0, 10), m: sum.ev[t].m } } : {}),
     });
   }
   return out;
@@ -897,6 +917,11 @@ export function forgetPlayer(store: Map<string, unknown>, pub: string): { put: M
       if (changed) put.set(k, pr);
     } else if (/^gd\d+:/.test(k)) {
       if (k.includes(`:${pub}:`)) del.push(k); // 게임 상세
+    } else if (k === `ach:${pub}`) {
+      del.push(k); // 업적
+    } else if (k === 'titles') {
+      const m = { ...(v as Record<string, string>) };
+      if (pub in m) (delete m[pub], put.set(k, m));
     } else if (k.startsWith('n:')) {
       if (v === pub) del.push(k);
     } else if (/^hof(4|vs|1|c[124])?(:\d+)?$/.test(k)) {

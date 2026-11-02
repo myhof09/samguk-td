@@ -4220,3 +4220,39 @@ html.phonecam #hud .infocard.unitmode :is(.usrow b, .uskhead b) { font-size: 18p
 html.phonecam #hud .infocard.unitmode .usrow.dps b { font-size: 20px; }
 html.phonecam #hud .infocard.unitmode .ico { width: 17px; height: 17px; }
 html.phonecam #hud .topbar > .infocard.unitmode .cardtoggle { position: absolute; left: 3px; right: auto; top: 3px; }
+
+/* ---- 업적 · 칭호 (src/game/achieve-ui.ts) ---- */
+.ptitle { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 3px; font-size: 0.78em; font-weight: 700; line-height: 1.5; vertical-align: 1px; white-space: nowrap; border: 1px solid currentColor; background: rgba(0, 0, 0, 0.18); }
+.ptitle.pt0 { color: #c7884f; }
+.ptitle.pt1 { color: #b9c2cc; }
+.ptitle.pt2 { color: #f0c03a; }
+.ptitle.pt3 { color: #ff7ad1; }
+.ptitle.pt4 { color: #6fd3ff; }
+.hanji .ptitle { background: rgba(60, 30, 10, 0.82); }
+.achmodal .win { max-width: 640px; }
+.achpick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.achsum { margin: 8px 0 2px; }
+.achmodal h2 { margin: 14px 0 6px; font-size: 1.05em; }
+.achlist { display: grid; gap: 4px; }
+.achrow { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 5px; background: rgba(90, 60, 30, 0.08); opacity: 0.62; }
+.achrow.got { opacity: 1; background: rgba(201, 138, 27, 0.16); }
+.achmain { display: flex; flex-direction: column; min-width: 0; }
+.achmain small { color: #6b4a2a; }
+.achside { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.achat { color: #8a6a46; font-size: 0.75em; }
+.achtier { display: inline-block; text-align: center; padding: 1px 0; border-radius: 3px; font-size: 0.75em; font-weight: 700; color: #fff; }
+.achtier.at0 { background: #9a6233; }
+.achtier.at1 { background: #8793a0; }
+.achtier.at2 { background: #c9971a; }
+.achtier.at3 { background: #c2378f; }
+.achtier.at4 { background: #2f86b3; }
+.achprog { position: relative; display: block; height: 14px; margin-top: 3px; border-radius: 7px; background: rgba(90, 60, 30, 0.18); overflow: hidden; max-width: 260px; }
+.achprog i { position: absolute; inset: 0 auto 0 0; background: #c98a1b; }
+.achprog small { position: relative; display: block; text-align: center; font-size: 10px; line-height: 14px; color: #2a1608; }
+.achpop { position: fixed; top: 14px; left: 50%; transform: translate(-50%, 0); z-index: 9999; display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 10px; border-radius: 8px; background: rgba(28, 18, 10, 0.94); border: 1px solid #c98a1b; color: #f6e7c8; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5); animation: achin 0.35s ease-out; transition: opacity 0.5s, transform 0.5s; pointer-events: none; }
+.achpop .achtier { width: 40px; }
+.achpop div { display: flex; flex-direction: column; }
+.achpop small { color: #c9a66b; font-size: 11px; }
+.achpop span { color: #f0c03a; font-size: 12px; }
+.achpop.out { opacity: 0; transform: translate(-50%, -12px); }
+@keyframes achin { from { opacity: 0; transform: translate(-50%, -14px); } }

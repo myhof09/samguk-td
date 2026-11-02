@@ -66,6 +66,7 @@ export interface LobbyPlayer {
   readyBy: number; // before a game: press 출진 준비 before this (ms; 0 = no deadline)
   pub: string; // public profile id (click the name: profile)
   joinRound?: number; // in a game: the round they sat down (0 / 1 = from the start, else no record for this game)
+  ti?: string; // the title shown next to the nickname (업적)
 }
 
 /** Room status pushed to the lobby screen (Lobby DO). Rooms are made on demand: 방 1-N (src/net/rooms.ts MAX_ROOMS). */
@@ -89,6 +90,7 @@ export interface RoomInfo {
   freeSeats: number; // empty seats (anyone may click one, also during a game)
   spectators: number;
   names?: string[]; // players by seat (홍군, 청군, 4인용 also 황군, 녹군; '' = 빈 자리): sent with the status (seat changes only)
+  tis?: string[]; // their titles by seat (업적; '' = none; absent = nobody has one)
   mode?: 4 | 'vs' | 'solo'; // 4인용 / 2인 경쟁 / 1인 room (absent = 2인 협동)
   easy?: true; // 난이도 쉬움 (absent = 어려움)
   emptySince?: number; // nobody in it since (ms): the Lobby closes it EMPTY_CLOSE_MS later

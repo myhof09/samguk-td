@@ -230,6 +230,7 @@ export interface SimState {
   realm?: number[]; // 진영 통일 per kingdom (BALANCE.realm.kingdoms order), the whole team: 0 / 1 / 2 as above
   chibiAt?: number; // 적벽대화: the tick of the next fire wave (-1 = off; absent until 오 first turns on)
   realmVs?: number[][]; // 2인 경쟁: 진영 통일 per player (each player's own field), per kingdom as `realm`
+  mergeR?: number[]; // per team: the round of its first 합성 (0 = none yet; absent until the first; 업적)
   kills: number[];
   awRng?: number; // 무기 각성 rolls: their own RNG stream (from the seed), so they never shift the main one
   leaks: number;
@@ -1031,6 +1032,8 @@ export function doMerge(s: SimState, u: Unit, ev: SimEvent[], partners?: Unit[])
   // 2 or 3 alike: that category; all different: one of the three, rolled (seeded, the same on every client)
   const category = top > 1 ? CATEGORIES[counts.indexOf(top)] : group[randInt(s, group.length)].category;
   const newDef = rollMergeDef(s, { ...fromDef, tier: minTier, category });
+  const mr = (s.mergeR ??= s.teams.map(() => 0));
+  if (!mr[team]) mr[team] = Math.max(1, s.round);
   const freed = others.map((o) => ({ cell: o.cell, slot: o.slot }));
   s.units = s.units.filter((x) => !others.includes(x));
   u.def = newDef;
