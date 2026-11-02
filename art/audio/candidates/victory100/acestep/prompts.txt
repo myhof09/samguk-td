@@ -1,0 +1,12 @@
+victory100_1: seed 201, 92 bpm, D major, 60s, lyrics [Intro]
+  tags: triumphant victory, hard-won heroic achievement, opens with an east asian fanfare, war drums, brass, suona, then swells into an emotional uplifting orchestral finale, big hopeful wordless choir, guzheng and erhu melody, warm and conclusive ending, cinematic game soundtrack, high quality
+victory100_2: seed 202, 92 bpm, D major, 60s, lyrics [Intro]
+  tags: triumphant victory, hard-won heroic achievement, opens with an east asian fanfare, war drums, brass, suona, then swells into an emotional uplifting orchestral finale, big hopeful wordless choir, guzheng and erhu melody, warm and conclusive ending, cinematic game soundtrack, high quality
+victory100_3: seed 203, 92 bpm, D major, 60s, lyrics [Instrumental]
+  tags: triumphant victory, hard-won heroic achievement, opens with an east asian fanfare, war drums, brass, suona, then swells into an emotional uplifting orchestral finale, guzheng and erhu melody, warm and conclusive ending, cinematic game soundtrack, high quality, instrumental
+victory100_3: seed 203, 92 bpm, D major, 60s, lyrics [Instrumental]
+  tags: triumphant victory, hard-won heroic achievement, opens with an east asian fanfare, war drums, brass, suona, then swells into an emotional uplifting orchestral finale, guzheng and erhu melody, warm and conclusive ending, cinematic game soundtrack, high quality, instrumental
+victory100_4: seed 204, 92 bpm, D major, 60s, lyrics [Instrumental]
+  tags: triumphant victory, hard-won heroic achievement, opens with an east asian fanfare, war drums, brass, suona, then swells into an emotional uplifting orchestral finale, guzheng and erhu melody, warm and conclusive ending, cinematic game soundtrack, high quality, instrumental
+victory100_4: seed 204, 92 bpm, D major, 60s, lyrics [Instrumental]
+  tags: triumphant victory, hard-won heroic achievement, opens with an east asian fanfare, war drums, brass, suona, then swells into an emotional uplifting orchestral finale, guzheng and erhu melody, warm and conclusive ending, cinematic game soundtrack, high quality, instrumental

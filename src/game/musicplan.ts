@@ -57,7 +57,7 @@ export function musicFor(s: SimState, inLobby: boolean): string {
  *  the 81-89 music is first fetched during round 80, 손오공's in 88-89: only by players who get that far). */
 export function upcoming(s: SimState, inLobby: boolean): string {
   if (inLobby || s.phase === 'won' || s.phase === 'lost' || s.round <= 0) return '';
-  if (isBossRound(s.round)) return s.round < BALANCE.rounds.total ? roundList(s.round + 1) : '';
+  if (isBossRound(s.round)) return s.round < BALANCE.rounds.total ? roundList(s.round + 1) : 'final_win'; // (the last round: the clear music, ~60 s)
   if (s.round % 10 >= 8) return bossList(Math.ceil(s.round / 10) * 10);
   return '';
 }

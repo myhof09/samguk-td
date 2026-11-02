@@ -83,6 +83,16 @@ SPECS = {
          "dark orchestral, cinematic game soundtrack, high quality", 80, "D minor", 150,
          "[Intro]\n\n[Verse]\n蚩尤, 蚩尤\n啊 啊 啊, 哦 哦 哦\n\n[Chorus]\n蚩尤! 蚩尤!\n啊 啊 啊 啊\n\n[Outro]", [193, 194], "zh"),
     ],
+    # round 100 cleared (치우천왕 beaten): a hard-won, heroic victory (2 with a wordless choir, 2 instrumental)
+    "victory100": [
+        ("triumphant victory, hard-won heroic achievement, opens with an east asian fanfare, war drums, brass, suona, then "
+         "swells into an emotional uplifting orchestral finale, big hopeful wordless choir, guzheng and erhu melody, warm "
+         "and conclusive ending, cinematic game soundtrack, high quality", 92, "D major", 60,
+         "[Intro]\n\n[Chorus]\nAh ah ah, oh oh oh\nAh ah ah ah\n\n[Outro]\nAh ah ah", [201, 202]),
+        ("triumphant victory, hard-won heroic achievement, opens with an east asian fanfare, war drums, brass, suona, then "
+         "swells into an emotional uplifting orchestral finale, guzheng and erhu melody, warm and conclusive ending, "
+         "cinematic game soundtrack, high quality, instrumental", 92, "D major", 60, INSTR, [203, 204]),
+    ],
 }
 
 

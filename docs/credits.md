@@ -89,7 +89,7 @@ The authors' own wording, as their pages ask:
 
 ### 산해경 (rounds 91-99) / 치우천왕 (100) credit lines
 
-- "Eastminster", "Asian Drums", "Corruption", "Final Count", "Halls of the Undead" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0 License, http://creativecommons.org/licenses/by/4.0/
+- "Eastminster", "Asian Drums", "Corruption", "Final Count", "Halls of the Undead", "Long Road Ahead" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0 License, http://creativecommons.org/licenses/by/4.0/
 - 산해경 I-III and 치우천왕 I-II / 蚩尤 I-II (sh_ace1-3, cy_ace1-4): generated locally with ACE-Step 1.5 (MIT; our own
   output, no attribution needed; prompts in `art/audio/gen_music.py`, `art/audio/candidates/shanhai|chiyou`)
 
@@ -182,6 +182,7 @@ game's 크레딧 window).
 | Corruption | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | chiyou (100) |
 | Final Count | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | chiyou (100) |
 | Halls of the Undead | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | chiyou (100) |
+| Long Road Ahead | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | final_win (round 100 cleared; its last ~60 s) |
 
 ## Fonts (title screen)
 

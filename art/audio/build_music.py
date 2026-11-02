@@ -145,7 +145,8 @@ PICKS = {
     # stingers
     "victory": ("victory/acestep/victory_2.flac", "승전 (ACE-Step)", "ACE-Step 1.5 (local)", "own", "sting"),
     "defeat": ("defeat/death-of-a-ninja-game-over/Death of a Ninja (Game Over).mp3", "Death of a Ninja (Game Over)", "Joth", "CC0", "sting"),
-    "final_win": ("final_win/acestep/final_win_2.flac", "천하통일 (ACE-Step)", "ACE-Step 1.5 (local)", "own", "sting"),
+    # round 100 cleared: the last ~60 s (the triumphant part) of Long Road Ahead, faded (the user's pick of art/audio/candidates/victory100)
+    "final_win": (ARC + "/victory/long_road_ahead_full.ogg", "Long Road Ahead", "Kevin MacLeod (incompetech.com)", "CC-BY 4.0", "sting"),
 }
 SOURCES = {  # OpenGameArt pages (credits)
     "lobby_asianoriental1": "opengameart.org/content/asianoriental1",
@@ -215,6 +216,7 @@ SOURCES = {  # OpenGameArt pages (credits)
     "wb_killers": "incompetech.com/music/royalty-free/music.html",
     "wb_magistar": "incompetech.com/music/royalty-free/music.html",
     "wb_fantasy_choir": "opengameart.org/content/fantasy-choir-3-orchestral-pieces",
+    "final_win": "incompetech.com/music/royalty-free/music.html",
     "sh_eastminster": "incompetech.com/music/royalty-free/music.html",
     "sh_asian_drums": "incompetech.com/music/royalty-free/music.html",
     "cy_corruption": "incompetech.com/music/royalty-free/music.html",
