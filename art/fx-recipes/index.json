@@ -8,12 +8,28 @@
   "file": "g_caocao.safx.json"
  },
  {
+  "key": "g_caocao_awk",
+  "label": "조조 · 간웅의 호령 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 39,
+  "file": "g_caocao_awk.safx.json"
+ },
+ {
   "key": "g_guanyu",
   "label": "관우 · 청룡언월도",
   "group": "삼국지 TD · 장수",
   "use": "swing",
   "reach": 39,
   "file": "g_guanyu.safx.json"
+ },
+ {
+  "key": "g_guanyu_awk",
+  "label": "관우 · 청룡언월도 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "swing",
+  "reach": 39,
+  "file": "g_guanyu_awk.safx.json"
  },
  {
   "key": "g_lubu",
@@ -24,12 +40,28 @@
   "file": "g_lubu.safx.json"
  },
  {
+  "key": "g_lubu_awk",
+  "label": "여포 · 천하무쌍 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "aim",
+  "reach": 39,
+  "file": "g_lubu_awk.safx.json"
+ },
+ {
   "key": "g_xiangyu",
   "label": "항우 · 역발산기개세",
   "group": "삼국지 TD · 장수",
   "use": "swing",
   "reach": 39,
   "file": "g_xiangyu.safx.json"
+ },
+ {
+  "key": "g_xiangyu_awk",
+  "label": "항우 · 역발산기개세 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "swing",
+  "reach": 39,
+  "file": "g_xiangyu_awk.safx.json"
  },
  {
   "key": "g_zhouyu",
@@ -40,12 +72,28 @@
   "file": "g_zhouyu.safx.json"
  },
  {
+  "key": "g_zhouyu_awk",
+  "label": "주유 · 적벽 화공 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 39,
+  "file": "g_zhouyu_awk.safx.json"
+ },
+ {
   "key": "g_zhugeliang",
   "label": "제갈량 · 팔진도",
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 39,
   "file": "g_zhugeliang.safx.json"
+ },
+ {
+  "key": "g_zhugeliang_awk",
+  "label": "제갈량 · 팔진도 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 39,
+  "file": "g_zhugeliang_awk.safx.json"
  },
  {
   "key": "g_yisunsin",
@@ -56,12 +104,28 @@
   "file": "g_yisunsin.safx.json"
  },
  {
+  "key": "g_yisunsin_awk",
+  "label": "이순신 · 천자총통 · 거북선 돌격 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 39,
+  "file": "g_yisunsin_awk.safx.json"
+ },
+ {
   "key": "g_nobunaga",
   "label": "오다 노부나가 · 철포 3단 사격",
   "group": "삼국지 TD · 장수",
   "use": "aim",
   "reach": 39,
   "file": "g_nobunaga.safx.json"
+ },
+ {
+  "key": "g_nobunaga_awk",
+  "label": "오다 노부나가 · 철포 3단 사격 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "aim",
+  "reach": 39,
+  "file": "g_nobunaga_awk.safx.json"
  },
  {
   "key": "g_kenshin",
@@ -72,12 +136,28 @@
   "file": "g_kenshin.safx.json"
  },
  {
+  "key": "g_kenshin_awk",
+  "label": "우에스기 겐신 · 비사문천의 낙뢰 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "each",
+  "reach": 39,
+  "file": "g_kenshin_awk.safx.json"
+ },
+ {
   "key": "g_liubei",
   "label": "유비 · 인덕",
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 26,
   "file": "g_liubei.safx.json"
+ },
+ {
+  "key": "g_liubei_awk",
+  "label": "유비 · 인덕 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 39,
+  "file": "g_liubei_awk.safx.json"
  },
  {
   "key": "g_zhangliao",
@@ -88,12 +168,28 @@
   "file": "g_zhangliao.safx.json"
  },
  {
+  "key": "g_zhangliao_awk",
+  "label": "장료 · 소요진 돌격 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 39,
+  "file": "g_zhangliao_awk.safx.json"
+ },
+ {
   "key": "g_zhangfei",
   "label": "장비 · 장판교 일갈",
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 26,
   "file": "g_zhangfei.safx.json"
+ },
+ {
+  "key": "g_zhangfei_awk",
+  "label": "장비 · 장판교 일갈 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 39,
+  "file": "g_zhangfei_awk.safx.json"
  },
  {
   "key": "g_sunce",
@@ -104,12 +200,28 @@
   "file": "g_sunce.safx.json"
  },
  {
+  "key": "g_sunce_awk",
+  "label": "손책 · 소패왕 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 39,
+  "file": "g_sunce_awk.safx.json"
+ },
+ {
   "key": "g_zhaoyun",
   "label": "조운 · 단기돌파",
   "group": "삼국지 TD · 장수",
   "use": "aim",
   "reach": 26,
   "file": "g_zhaoyun.safx.json"
+ },
+ {
+  "key": "g_zhaoyun_awk",
+  "label": "조운 · 단기돌파 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "aim",
+  "reach": 39,
+  "file": "g_zhaoyun_awk.safx.json"
  },
  {
   "key": "g_machao",
@@ -120,12 +232,28 @@
   "file": "g_machao.safx.json"
  },
  {
+  "key": "g_machao_awk",
+  "label": "마초 · 서량 철기 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 39,
+  "file": "g_machao_awk.safx.json"
+ },
+ {
   "key": "g_simayi",
   "label": "사마의 · 응시낭고",
   "group": "삼국지 TD · 장수",
   "use": "each",
   "reach": 26,
   "file": "g_simayi.safx.json"
+ },
+ {
+  "key": "g_simayi_awk",
+  "label": "사마의 · 응시낭고 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "each",
+  "reach": 39,
+  "file": "g_simayi_awk.safx.json"
  },
  {
   "key": "g_luxun",
@@ -136,12 +264,28 @@
   "file": "g_luxun.safx.json"
  },
  {
+  "key": "g_luxun_awk",
+  "label": "육손 · 이릉 화계 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "each",
+  "reach": 39,
+  "file": "g_luxun_awk.safx.json"
+ },
+ {
   "key": "g_jiangwei",
   "label": "강유 · 일기당천",
   "group": "삼국지 TD · 장수",
   "use": "aim",
   "reach": 26,
   "file": "g_jiangwei.safx.json"
+ },
+ {
+  "key": "g_jiangwei_awk",
+  "label": "강유 · 일기당천 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "aim",
+  "reach": 39,
+  "file": "g_jiangwei_awk.safx.json"
  },
  {
   "key": "g_sunquan",
@@ -152,12 +296,28 @@
   "file": "g_sunquan.safx.json"
  },
  {
+  "key": "g_sunquan_awk",
+  "label": "손권 · 강동의 주인 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 39,
+  "file": "g_sunquan_awk.safx.json"
+ },
+ {
   "key": "g_jiaxu",
   "label": "가후 · 독계",
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 26,
   "file": "g_jiaxu.safx.json"
+ },
+ {
+  "key": "g_jiaxu_awk",
+  "label": "가후 · 독계 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 39,
+  "file": "g_jiaxu_awk.safx.json"
  },
  {
   "key": "g_yiseonggye",
@@ -168,12 +328,28 @@
   "file": "g_yiseonggye.safx.json"
  },
  {
+  "key": "g_yiseonggye_awk",
+  "label": "이성계 · 대우전 관통 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "aim",
+  "reach": 39,
+  "file": "g_yiseonggye_awk.safx.json"
+ },
+ {
   "key": "g_gwonyul",
   "label": "권율 · 행주 독전",
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 26,
   "file": "g_gwonyul.safx.json"
+ },
+ {
+  "key": "g_gwonyul_awk",
+  "label": "권율 · 행주 독전 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 39,
+  "file": "g_gwonyul_awk.safx.json"
  },
  {
   "key": "g_gwakjaeu",
@@ -184,12 +360,28 @@
   "file": "g_gwakjaeu.safx.json"
  },
  {
+  "key": "g_gwakjaeu_awk",
+  "label": "곽재우 · 홍의 기만 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 39,
+  "file": "g_gwakjaeu_awk.safx.json"
+ },
+ {
   "key": "g_shingen",
   "label": "다케다 신겐 · 풍림화산",
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 26,
   "file": "g_shingen.safx.json"
+ },
+ {
+  "key": "g_shingen_awk",
+  "label": "다케다 신겐 · 풍림화산 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 39,
+  "file": "g_shingen_awk.safx.json"
  },
  {
   "key": "g_tadakatsu",
@@ -200,12 +392,28 @@
   "file": "g_tadakatsu.safx.json"
  },
  {
+  "key": "g_tadakatsu_awk",
+  "label": "혼다 다다카쓰 · 톤보키리 일섬 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "aim",
+  "reach": 39,
+  "file": "g_tadakatsu_awk.safx.json"
+ },
+ {
   "key": "g_yukimura",
   "label": "사나다 유키무라 · 십문자 돌파",
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 26,
   "file": "g_yukimura.safx.json"
+ },
+ {
+  "key": "g_yukimura_awk",
+  "label": "사나다 유키무라 · 십문자 돌파 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 39,
+  "file": "g_yukimura_awk.safx.json"
  },
  {
   "key": "g_motonari",
@@ -216,12 +424,28 @@
   "file": "g_motonari.safx.json"
  },
  {
+  "key": "g_motonari_awk",
+  "label": "모리 모토나리 · 삼시의 가르침 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "each",
+  "reach": 39,
+  "file": "g_motonari_awk.safx.json"
+ },
+ {
   "key": "g_ieyasu",
   "label": "도쿠가와 이에야스 · 인내의 맹주",
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 26,
   "file": "g_ieyasu.safx.json"
+ },
+ {
+  "key": "g_ieyasu_awk",
+  "label": "도쿠가와 이에야스 · 인내의 맹주 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 39,
+  "file": "g_ieyasu_awk.safx.json"
  },
  {
   "key": "g_xiahoudun",

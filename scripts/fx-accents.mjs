@@ -1,0 +1,106 @@
+// pixelfx accents for the signature skill effects (scripts/fx-recipes.ts embeds them as sa-fx `image` layers, so they
+// land in the same atlas as everything else): each one a pixelfx effect (tools/pixelfx, MIT) recolored with our
+// palette, cropped to what it draws, scaled to fit the recipe's canvas and retimed to 24 fps so its brightest frame
+// (the hit) sits on the recipe's impact frame. One strip PNG per accent (frames left to right).
+//   node scripts/fx-accents.mjs     -> art/fx-accents/<key>.png + index.json
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { loadEffect, renderFrames } from '../tools/pixelfx/tools/lib/fxlib.mjs';
+import { encodePNG } from '../tools/pixelfx/tools/lib/png.mjs';
+
+const OUT = new URL('../art/fx-accents/', import.meta.url);
+const FPS = 24;
+const P = {
+  green: ['#0a2a14', '#1f6a34', '#3fb05a', '#9ff0a8', '#f0fff0'],
+  crimson: ['#2a0608', '#7a1018', '#d02a2a', '#ff8a6a', '#fff0e0'],
+  fire: ['#3a0a04', '#9a2410', '#ff6a2a', '#ffc060', '#fff4d0'],
+  gold: ['#3a2604', '#9a6a10', '#f0c040', '#fff0a0', '#ffffff'],
+  silver: ['#1a2230', '#5a6a80', '#b8c8dc', '#eef4ff', '#ffffff'],
+  sky: ['#0a1a3a', '#1f4a9a', '#4a9aff', '#bfe0ff', '#ffffff'],
+  sea: ['#04203a', '#0a5a8a', '#2aa0d0', '#9ae8ff', '#f0ffff'],
+  violet: ['#1a0a2a', '#4a1a7a', '#9a4ae0', '#d8a8ff', '#fff0ff'],
+  poison: ['#0a200a', '#1f5a1a', '#4ab83a', '#b8f08a', '#f0fff0'],
+  white: ['#30343c', '#7a808c', '#c8ccd4', '#f4f6fa', '#ffffff'],
+  red: ['#2a0404', '#8a1010', '#e83030', '#ff9a8a', '#fff0f0'],
+};
+// key: pixelfx id, palette, canvas px of the recipe it goes into, frames, impact frame there
+export const ACCENTS = {
+  guanyu: ['melee/spear-sweep', P.green, 96, 14, 3],
+  lubu: ['melee/heavy-cleave', P.crimson, 96, 14, 3],
+  xiangyu: ['impacts/ground-slam', P.crimson, 96, 14, 3],
+  zhouyu: ['fire/fire-ring', P.fire, 96, 14, 2],
+  zhugeliang: ['holy/feather-burst', P.white, 96, 16, 3],
+  yisunsin: ['water/wave-crash', P.sea, 96, 14, 2],
+  nobunaga: ['impacts/bullet-impact', P.fire, 96, 14, 1],
+  kenshin: ['lightning/lightning-strike', P.sky, 96, 14, 2],
+  caocao: ['holy/blessing', P.violet, 96, 18, 3],
+  zhangfei: ['impacts/ground-slam', P.fire, 64, 12, 2],
+  zhaoyun: ['melee/thrust', P.silver, 64, 12, 2],
+  machao: ['melee/spear-sweep', P.silver, 64, 12, 1],
+  sunce: ['impacts/crit-hit', P.red, 64, 12, 1],
+  simayi: ['shadow/hex-sigil', P.violet, 64, 12, 2],
+  luxun: ['fire/flame-pillar', P.fire, 64, 12, 2],
+  jiangwei: ['melee/thrust', P.gold, 64, 12, 2],
+  jiaxu: ['nature/poison-cloud', P.poison, 64, 16, 3],
+  yiseonggye: ['melee/thrust', P.gold, 64, 12, 2],
+  gwonyul: ['impacts/ground-slam', P.gold, 64, 12, 2],
+  gwakjaeu: ['spawn/poof', P.red, 64, 12, 3],
+  tadakatsu: ['melee/thrust', P.silver, 64, 12, 2],
+  yukimura: ['melee/double-slash', P.red, 64, 12, 3],
+  motonari: ['lightning/zap-hit', P.sky, 64, 12, 2],
+  ieyasu: ['arcane/magic-circle-cast', P.gold, 64, 14, 3],
+  liubei: ['holy/heal-aoe', P.green, 64, 16, 3],
+  zhangliao: ['melee/double-slash', P.sky, 64, 12, 3],
+  sunquan: ['holy/halo', P.gold, 64, 16, 3],
+  shingen: ['nature/tornado', P.sea, 64, 14, 3],
+};
+
+/** Resize RGBA (nearest) to fit within W x H, centred on a W x H canvas. */
+function fit(src, sw, sh, W, H) {
+  const k = Math.min(W / sw, H / sh, 1);
+  const tw = Math.max(1, Math.round(sw * k)), th = Math.max(1, Math.round(sh * k));
+  const out = new Uint8ClampedArray(W * H * 4), ox = Math.floor((W - tw) / 2), oy = Math.floor((H - th) / 2);
+  for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) {
+    const sx = Math.min(sw - 1, Math.floor(x / k)), sy = Math.min(sh - 1, Math.floor(y / k)), s = (sy * sw + sx) * 4, d = ((oy + y) * W + ox + x) * 4;
+    // pixel art in either blend: hard alpha, and no near-black haze (it shows as a grey cloud in a normal-blend recipe)
+    const lum = 0.299 * src[s] + 0.587 * src[s + 1] + 0.114 * src[s + 2];
+    if (src[s + 3] < 96 || lum * (src[s + 3] / 255) < 34) continue;
+    out[d] = src[s]; out[d + 1] = src[s + 1]; out[d + 2] = src[s + 2]; out[d + 3] = 255;
+  }
+  return out;
+}
+
+mkdirSync(OUT, { recursive: true });
+for (const f of readdirSync(OUT)) if (!f.startsWith('glyph_')) rmSync(new URL(f, OUT)); // (glyph_*: scripts/fx-glyphs.py)
+const index = {};
+for (const [key, [id, palette, N, F, imp]] of Object.entries(ACCENTS)) {
+  const fx = await loadEffect(id);
+  const r = renderFrames(fx, { options: { palette, seed: 7 }, fps: 30, actor: false });
+  // the union box of every frame, and the brightest frame (the hit)
+  let x0 = r.w, y0 = r.h, x1 = -1, y1 = -1, best = 0, bestE = -1;
+  r.frames.forEach((f, i) => {
+    let e = 0;
+    for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) {
+      const a = f.clear[(y * r.w + x) * 4 + 3];
+      if (!a) continue;
+      e += a;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    if (e > bestE) (bestE = e), (best = i);
+  });
+  const cw = x1 - x0 + 1, ch = y1 - y0 + 1, S = Math.round(N * 0.9);
+  const strip = new Uint8ClampedArray(N * F * N * 4);
+  for (let i = 0; i < F; i++) {
+    const t = best / 30 + (i - imp) / FPS; // recipe frame i shows the pixelfx frame at this time
+    const fi = Math.round(t * 30);
+    if (fi < 0 || fi >= r.frames.length) continue;
+    const src = r.frames[fi].clear, crop = new Uint8ClampedArray(cw * ch * 4);
+    for (let y = 0; y < ch; y++) crop.set(src.subarray(((y0 + y) * r.w + x0) * 4, ((y0 + y) * r.w + x0 + cw) * 4), y * cw * 4);
+    const f = fit(crop, cw, ch, S, S);
+    const off = Math.floor((N - S) / 2);
+    for (let y = 0; y < S; y++) strip.set(f.subarray(y * S * 4, (y + 1) * S * 4), ((off + y) * N * F + i * N + off) * 4);
+  }
+  writeFileSync(new URL(`${key}.png`, OUT), encodePNG(N * F, N, strip));
+  index[key] = { id, size: N, frames: F, impact: imp };
+  console.log(`${key}: ${id} -> ${N}px x ${F} (hit at ${imp}, pixelfx frame ${best})`);
+}
+writeFileSync(new URL('index.json', OUT), JSON.stringify(index, null, 1) + '\n');

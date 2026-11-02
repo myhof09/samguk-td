@@ -1,0 +1,287 @@
+{
+ "format": "sa-fx@1",
+ "name": "이성계 · 대우전 관통 각성",
+ "size": 96,
+ "frames": 16,
+ "fps": 24,
+ "durations": [
+  42,
+  42,
+  142,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42
+ ],
+ "hitStop": 100,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 2,
+ "seed": 832,
+ "palette": [
+  "#444340",
+  "#97958f",
+  "#f4f1e6",
+  "#faf8f3",
+  "#fdfdfb"
+ ],
+ "layers": [
+  {
+   "type": "image",
+   "src": "accent:yiseonggye",
+   "frameWidth": 64,
+   "to": 11,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "glow",
+   "y": 0.5,
+   "radius": 33,
+   "power": 2,
+   "strength": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     0.85,
+     "out"
+    ],
+    [
+     15,
+     0
+    ]
+   ],
+   "cutoff": 0.6,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.5,
+   "radius": [
+    [
+     1,
+     6
+    ],
+    [
+     14,
+     42,
+     "out"
+    ]
+   ],
+   "thick": 1,
+   "opacity": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     15,
+     0
+    ]
+   ],
+   "cutoff": 0.5
+  },
+  {
+   "type": "line",
+   "x0": 0.04,
+   "y0": 0.5,
+   "x1": 0.94,
+   "y1": 0.5,
+   "count": 1,
+   "spacing": 8,
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     1,
+     "out"
+    ]
+   ],
+   "tail": [
+    [
+     0,
+     0.9
+    ],
+    [
+     15,
+     0.4
+    ]
+   ],
+   "taper": 0.8,
+   "thick": [
+    [
+     0,
+     3
+    ],
+    [
+     2,
+     9,
+     "out"
+    ],
+    [
+     15,
+     1
+    ]
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "star",
+   "points": 4,
+   "inner": 0.25,
+   "x": 0.86,
+   "size": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     11,
+     "out"
+    ],
+    [
+     6,
+     0
+    ]
+   ],
+   "falloff": 0.5,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 10,
+   "start": 2,
+   "life": 6,
+   "outward": true,
+   "w": 15,
+   "h": 12,
+   "speed": 2.38,
+   "drag": 0.1,
+   "shape": "streak",
+   "stretch": 2.5,
+   "x": 0.86,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "x0": 0.02,
+   "y0": 0.5,
+   "x1": 0.9,
+   "y1": 0.5,
+   "count": 3,
+   "spacing": 6,
+   "jitter": 5,
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     1,
+     "out"
+    ],
+    [
+     15,
+     1.5
+    ]
+   ],
+   "tail": 0.7,
+   "taper": 1,
+   "thick": 3,
+   "echo": {
+    "copies": 3,
+    "step": 1,
+    "decay": 0.55
+   },
+   "palette": [
+    "#5a3a06",
+    "#b8860f",
+    "#ffd76a",
+    "#fff3c4",
+    "#ffffff"
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

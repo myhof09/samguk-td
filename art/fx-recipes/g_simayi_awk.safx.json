@@ -1,0 +1,151 @@
+{
+ "format": "sa-fx@1",
+ "name": "사마의 · 응시낭고 각성",
+ "size": 96,
+ "frames": 16,
+ "fps": 24,
+ "durations": [
+  42,
+  42,
+  142,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42
+ ],
+ "hitStop": 100,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 2,
+ "seed": 140,
+ "palette": [
+  "#0b0b10",
+  "#2a2630",
+  "#8a6a28",
+  "#e0b84a",
+  "#fff0b8"
+ ],
+ "layers": [
+  {
+   "type": "image",
+   "src": "accent:simayi",
+   "frameWidth": 64,
+   "to": 11,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "radius": [
+    [
+     0,
+     21
+    ],
+    [
+     2,
+     12,
+     "out"
+    ],
+    [
+     15,
+     11
+    ]
+   ],
+   "thick": 1,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "star",
+   "points": 6,
+   "inner": 0.35,
+   "size": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     11,
+     "out"
+    ],
+    [
+     15,
+     6
+    ]
+   ],
+   "falloff": 0.5,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 14,
+   "start": 2,
+   "stream": 10,
+   "life": 7,
+   "outward": true,
+   "w": 45,
+   "h": 33,
+   "speed": 0.4,
+   "drag": 0.1,
+   "shape": "plus",
+   "size": 1,
+   "palette": [
+    "#1a0a2a",
+    "#4a1a7a",
+    "#9a4ae0",
+    "#d8a8ff",
+    "#fff0ff"
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,229 @@
+{
+ "format": "sa-fx@1",
+ "name": "모리 모토나리 · 삼시의 가르침 각성",
+ "size": 96,
+ "frames": 16,
+ "fps": 24,
+ "durations": [
+  42,
+  42,
+  142,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42
+ ],
+ "hitStop": 100,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 2,
+ "seed": 105,
+ "palette": [
+  "#1c2a6e",
+  "#4a7cff",
+  "#9cc8ff",
+  "#cfe8ff",
+  "#ffffff"
+ ],
+ "layers": [
+  {
+   "type": "image",
+   "src": "accent:motonari",
+   "frameWidth": 64,
+   "to": 11,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "glow",
+   "y": 0.84,
+   "radius": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     24,
+     "out"
+    ],
+    [
+     14,
+     0
+    ]
+   ],
+   "aspect": 0.45,
+   "power": 1.6,
+   "strength": 0.9,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "lightning",
+   "x0": 0.45,
+   "y0": 0,
+   "x1": 0.5,
+   "y1": 0.84,
+   "detail": 5,
+   "jag": 0.45,
+   "branches": 0,
+   "branchLen": 0.35,
+   "flicker": 2,
+   "thick": [
+    [
+     0,
+     1
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     13,
+     1
+    ]
+   ],
+   "grow": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     1,
+     "out"
+    ]
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "circle",
+   "y": 0.84,
+   "aspect": 0.45,
+   "size": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     14,
+     "out"
+    ],
+    [
+     12,
+     0
+    ]
+   ],
+   "falloff": 0.7,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 18,
+   "start": 2,
+   "life": 6,
+   "outward": false,
+   "w": 15,
+   "h": 12,
+   "speed": 1.8,
+   "drag": 0.1,
+   "shape": "streak",
+   "stretch": 2.5,
+   "y": 0.84,
+   "angle": -90,
+   "spread": 140,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 14,
+   "start": 2,
+   "stream": 10,
+   "life": 7,
+   "outward": true,
+   "w": 45,
+   "h": 33,
+   "speed": 0.4,
+   "drag": 0.1,
+   "shape": "plus",
+   "size": 1,
+   "palette": [
+    "#1c2a6e",
+    "#4a7cff",
+    "#9cc8ff",
+    "#cfe8ff",
+    "#ffffff"
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

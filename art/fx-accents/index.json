@@ -1,0 +1,170 @@
+{
+ "guanyu": {
+  "id": "melee/spear-sweep",
+  "size": 96,
+  "frames": 14,
+  "impact": 3
+ },
+ "lubu": {
+  "id": "melee/heavy-cleave",
+  "size": 96,
+  "frames": 14,
+  "impact": 3
+ },
+ "xiangyu": {
+  "id": "impacts/ground-slam",
+  "size": 96,
+  "frames": 14,
+  "impact": 3
+ },
+ "zhouyu": {
+  "id": "fire/fire-ring",
+  "size": 96,
+  "frames": 14,
+  "impact": 2
+ },
+ "zhugeliang": {
+  "id": "holy/feather-burst",
+  "size": 96,
+  "frames": 16,
+  "impact": 3
+ },
+ "yisunsin": {
+  "id": "water/wave-crash",
+  "size": 96,
+  "frames": 14,
+  "impact": 2
+ },
+ "nobunaga": {
+  "id": "impacts/bullet-impact",
+  "size": 96,
+  "frames": 14,
+  "impact": 1
+ },
+ "kenshin": {
+  "id": "lightning/lightning-strike",
+  "size": 96,
+  "frames": 14,
+  "impact": 2
+ },
+ "caocao": {
+  "id": "holy/blessing",
+  "size": 96,
+  "frames": 18,
+  "impact": 3
+ },
+ "zhangfei": {
+  "id": "impacts/ground-slam",
+  "size": 64,
+  "frames": 12,
+  "impact": 2
+ },
+ "zhaoyun": {
+  "id": "melee/thrust",
+  "size": 64,
+  "frames": 12,
+  "impact": 2
+ },
+ "machao": {
+  "id": "melee/spear-sweep",
+  "size": 64,
+  "frames": 12,
+  "impact": 1
+ },
+ "sunce": {
+  "id": "impacts/crit-hit",
+  "size": 64,
+  "frames": 12,
+  "impact": 1
+ },
+ "simayi": {
+  "id": "shadow/hex-sigil",
+  "size": 64,
+  "frames": 12,
+  "impact": 2
+ },
+ "luxun": {
+  "id": "fire/flame-pillar",
+  "size": 64,
+  "frames": 12,
+  "impact": 2
+ },
+ "jiangwei": {
+  "id": "melee/thrust",
+  "size": 64,
+  "frames": 12,
+  "impact": 2
+ },
+ "jiaxu": {
+  "id": "nature/poison-cloud",
+  "size": 64,
+  "frames": 16,
+  "impact": 3
+ },
+ "yiseonggye": {
+  "id": "melee/thrust",
+  "size": 64,
+  "frames": 12,
+  "impact": 2
+ },
+ "gwonyul": {
+  "id": "impacts/ground-slam",
+  "size": 64,
+  "frames": 12,
+  "impact": 2
+ },
+ "gwakjaeu": {
+  "id": "spawn/poof",
+  "size": 64,
+  "frames": 12,
+  "impact": 3
+ },
+ "tadakatsu": {
+  "id": "melee/thrust",
+  "size": 64,
+  "frames": 12,
+  "impact": 2
+ },
+ "yukimura": {
+  "id": "melee/double-slash",
+  "size": 64,
+  "frames": 12,
+  "impact": 3
+ },
+ "motonari": {
+  "id": "lightning/zap-hit",
+  "size": 64,
+  "frames": 12,
+  "impact": 2
+ },
+ "ieyasu": {
+  "id": "arcane/magic-circle-cast",
+  "size": 64,
+  "frames": 14,
+  "impact": 3
+ },
+ "liubei": {
+  "id": "holy/heal-aoe",
+  "size": 64,
+  "frames": 16,
+  "impact": 3
+ },
+ "zhangliao": {
+  "id": "melee/double-slash",
+  "size": 64,
+  "frames": 12,
+  "impact": 3
+ },
+ "sunquan": {
+  "id": "holy/halo",
+  "size": 64,
+  "frames": 16,
+  "impact": 3
+ },
+ "shingen": {
+  "id": "nature/tornado",
+  "size": 64,
+  "frames": 14,
+  "impact": 3
+ }
+}

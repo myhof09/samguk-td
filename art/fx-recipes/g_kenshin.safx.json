@@ -4,6 +4,23 @@
  "size": 96,
  "frames": 14,
  "fps": 24,
+ "durations": [
+  42,
+  42,
+  102,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42
+ ],
+ "hitStop": 60,
  "loop": false,
  "blend": "add",
  "impactFrame": 2,
@@ -154,6 +171,34 @@
      13,
      0,
      "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 7,
+   "start": 2,
+   "life": 5,
+   "outward": true,
+   "w": 18,
+   "h": 12,
+   "speed": 0.9,
+   "drag": 0.2,
+   "shape": "diamond",
+   "size": 1,
+   "palette": [
+    "#9cc8ff",
+    "#cfe8ff",
+    "#ffffff"
+   ],
+   "opacity": [
+    [
+     2,
+     1
+    ],
+    [
+     13,
+     0
     ]
    ]
   }

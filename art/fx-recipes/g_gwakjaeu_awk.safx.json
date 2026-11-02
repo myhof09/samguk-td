@@ -1,0 +1,281 @@
+{
+ "format": "sa-fx@1",
+ "name": "곽재우 · 홍의 기만 각성",
+ "size": 96,
+ "frames": 16,
+ "fps": 24,
+ "durations": [
+  42,
+  42,
+  142,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42
+ ],
+ "hitStop": 100,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 2,
+ "seed": 162,
+ "palette": [
+  "#410f0d",
+  "#90211d",
+  "#e8352e",
+  "#f49a97",
+  "#fce1e0"
+ ],
+ "layers": [
+  {
+   "type": "image",
+   "src": "accent:gwakjaeu",
+   "frameWidth": 64,
+   "to": 11,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "glow",
+   "y": 0.5,
+   "radius": 33,
+   "power": 2,
+   "strength": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     0.85,
+     "out"
+    ],
+    [
+     15,
+     0
+    ]
+   ],
+   "cutoff": 0.2,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.5,
+   "radius": [
+    [
+     1,
+     6
+    ],
+    [
+     14,
+     42,
+     "out"
+    ]
+   ],
+   "thick": 1,
+   "opacity": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     15,
+     0
+    ]
+   ],
+   "cutoff": 0.5
+  },
+  {
+   "type": "smoke",
+   "count": 6,
+   "w": 24,
+   "life": 14,
+   "rise": 0.4,
+   "spread": 0.6,
+   "sizeFrom": 5,
+   "sizeTo": 11,
+   "bright": 0.55,
+   "cutoff": 0.2,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "radius": [
+    [
+     0,
+     5
+    ],
+    [
+     13,
+     30,
+     "out"
+    ]
+   ],
+   "thick": [
+    [
+     0,
+     2
+    ],
+    [
+     15,
+     1
+    ]
+   ],
+   "gaps": 0,
+   "spin": [
+    [
+     0,
+     0
+    ],
+    [
+     15,
+     60
+    ]
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "circle",
+   "points": 4,
+   "inner": 0.5,
+   "size": [
+    [
+     0,
+     5
+    ],
+    [
+     2,
+     15,
+     "out"
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.7,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 18,
+   "start": 1,
+   "life": 6,
+   "outward": true,
+   "w": 0,
+   "h": 0,
+   "speed": 2.38,
+   "drag": 0.1,
+   "shape": "streak",
+   "stretch": 2.5,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "y": 0.7,
+   "w": 60,
+   "h": 9,
+   "count": 16,
+   "start": 1,
+   "stream": 11,
+   "life": 7,
+   "outward": false,
+   "angle": -90,
+   "spread": 30,
+   "speed": 0.9,
+   "gravity": -0.02,
+   "shape": "streak",
+   "stretch": 2,
+   "palette": [
+    "#3a0606",
+    "#9a1a1a",
+    "#ff4a4a",
+    "#ffc0b0"
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

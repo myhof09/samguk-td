@@ -4,7 +4,7 @@
 // poison green, ice cyan, strategy ink black / gold); the rest take the general's own color. Size by rarity: 영웅 small
 // and clean, 전설 bigger with a glow, 고대 and 각성 the biggest.
 //   npx tsx scripts/fx-recipes.ts      -> art/fx-recipes/<key>.safx.json + index.json   (then scripts/build-fx.mjs)
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { GENERALS } from '../config/balance';
 import { GENERAL_TEXT } from '../config/generalText';
 import { KIT } from '../config/kits';
@@ -48,11 +48,14 @@ const fade = (F: number, from = 0.5): K => ks([Math.round(F * from), 1], [F - 1,
 /** px at 64 → px at this size */
 const px = (r: R, v: number) => Math.max(1, Math.round((v * SIZE[r]) / 64));
 
-function recipe(name: string, r: R, layers: Layer[], palette: string[], o: { impact?: number; blend?: 'add' | 'normal'; frames?: number; size?: number; loop?: boolean } = {}) {
+function recipe(name: string, r: R, layers: Layer[], palette: string[], o: { impact?: number; blend?: 'add' | 'normal'; frames?: number; size?: number; loop?: boolean; hold?: number } = {}) {
   const F = o.frames ?? FRAMES[r];
+  const imp = o.impact ?? 3;
+  // hit-stop: the impact frame held `hold` ms longer (the game also nudges the camera then: sheets.json hitStop)
+  const timing = o.hold ? { durations: Array.from({ length: F }, (_, i) => Math.round(1000 / 24) + (i === imp ? o.hold! : 0)), hitStop: o.hold } : {};
   return {
-    format: 'sa-fx@1', name, size: o.size ?? SIZE[r], frames: F, fps: 24, loop: !!o.loop, blend: o.blend ?? 'add',
-    impactFrame: o.impact ?? 3, seed: Math.abs([...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) % 997, palette,
+    format: 'sa-fx@1', name, size: o.size ?? SIZE[r], frames: F, fps: 24, ...timing, loop: !!o.loop, blend: o.blend ?? 'add',
+    impactFrame: imp, seed: Math.abs([...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) % 997, palette,
     // normal blend (opaque pixel art, readable on the bright maps): a glow keeps only its bright core
     layers: layers.map((L) => (o.blend === 'normal' && L.type === 'glow' ? { ...L, cutoff: 0.6 } : L)).map((L) => (L.opacity !== undefined || o.loop ? L : { ...L, opacity: fade(F) })),
   };
@@ -286,6 +289,125 @@ const G: Record<string, [string, Record<string, unknown>?, Use?]> = {
   naomasa: ['slash', { rot: -25, thick: 11 }], magoichi: ['volley', { n: 1 }, 'aim'], katsuie: ['quake'], kansuke: ['cloud'],
 };
 
+// ---------------------------------------------------------------- signatures (2026-11-03)
+// Every general's own look, from the weapon, the famous episode or the nickname (docs/fx-signature.md is written from
+// this). 고대 / 전설: a unique composite - the shape above, motif layers of our own (dragon, roar rings, afterimages,
+// wind, starlight, waves, glyphs...) and a recolored pixelfx accent (scripts/fx-accents.mjs -> art/fx-accents; the
+// recipe names it `accent:<key>`, scripts/build-fx.mjs swaps in the picture); 무기 각성 the same, bigger (g_<id>_awk).
+// 희귀 (영웅): a themed variant of the shared shapes (palette / shape), no extra pictures.
+type Motif = (r: R, F: number, imp: number) => Layer[];
+/** The pixelfx accents (scripts/fx-accents.mjs): canvas px and frames of each strip. */
+const ACCENTS: Record<string, { size: number; frames: number }> = JSON.parse(readFileSync(new URL('../art/fx-accents/index.json', import.meta.url), 'utf8'));
+const dragon = (pal: string[], o: { rot?: number; y?: number; flip?: boolean } = {}): Motif => (r, F, imp) => [{
+  type: 'slash', shape: 'ribbon', y: o.y ?? 0.5, radius: px(r, 22), aspect: 0.55, start: o.flip ? 150 : -150, sweep: o.flip ? -300 : 300, rot: o.rot ?? 0, taper: 1.2,
+  head: ks([0, 0], [imp, 0.85, 'out'], [F - 1, 1.35]), tail: 0.8, thick: ks([0, 1], [imp, px(r, 6), 'out'], [F - 1, 1]), echo: { copies: 2, step: 1, decay: 0.5 }, palette: pal,
+}, { type: 'sparks', count: r >= 3 ? 10 : 6, start: imp, life: 6, outward: true, w: px(r, 16), h: px(r, 10), speed: 1.1, drag: 0.15, shape: 'diamond', size: 1, palette: pal }];
+const roar = (pal: string[]): Motif => (r, F) => [0, 2, 4].map((d) => ({ type: 'ring', y: 0.58, aspect: 0.5, radius: ks([d, px(r, 4)], [Math.min(F - 1, d + 7), px(r, 30), 'out']), thick: ks([d, 2], [F - 1, 1]), opacity: ks([d, 0], [d + 1, 1], [Math.min(F - 1, d + 8), 0]), palette: pal }));
+const afterimage = (pal: string[]): Motif => (r, F, imp) => [{ type: 'line', x0: 0.02, y0: 0.5, x1: 0.9, y1: 0.5, count: 3, spacing: px(r, 4), jitter: px(r, 3), head: ks([0, 0], [imp, 1, 'out'], [F - 1, 1.5]), tail: 0.7, taper: 1, thick: px(r, 2), echo: { copies: 3, step: 1, decay: 0.55 }, palette: pal }];
+const gusts = (pal: string[], n = 3): Motif => (r, F, imp) => Array.from({ length: n }, (_, i) => ({ type: 'slash', shape: 'spiral', radius: px(r, 14 + i * 5), aspect: 0.5, start: -120 + i * 70, sweep: 220, rot: i * 40, taper: 1.4, head: ks([i, 0], [imp + i, 1, 'out'], [F - 1, 1.4]), tail: 0.6, thick: ks([0, 1], [imp, px(r, 2.5)], [F - 1, 1]), palette: pal }));
+const starlight = (pal: string[]): Motif => (r, F, imp) => [{ type: 'sparks', count: r >= 3 ? 14 : 9, start: imp, stream: Math.max(1, F - imp - 4), life: 7, outward: true, w: px(r, 30), h: px(r, 22), speed: 0.4, drag: 0.1, shape: 'plus', size: 1, palette: pal }];
+const waves = (pal: string[]): Motif => (r, F, imp) => [0, 1].map((k) => ({ type: 'slash', shape: 'ribbon', y: 0.72 - k * 0.06, radius: px(r, 26 - k * 6), aspect: 0.3, start: k ? 200 : -20, sweep: k ? -200 : 200, taper: 1, head: ks([k, 0], [imp + k, 1, 'out'], [F - 1, 1.4]), tail: 0.9, thick: ks([0, 1], [imp, px(r, 4)], [F - 1, 1]), palette: pal }));
+const auraOf = (pal: string[]): Motif => (r, F, imp) => [{ type: 'glow', y: 0.55, radius: px(r, 24), aspect: 1.2, power: 1.6, strength: ks([0, 0], [imp, 0.8, 'out'], [F - 1, 0]), palette: pal }, { type: 'ring', y: 0.78, aspect: 0.35, radius: ks([0, px(r, 8)], [imp + 2, px(r, 28), 'out']), thick: 2, gaps: 8, spin: ks([0, 0], [F - 1, 90]), palette: pal }];
+const crescent = (pal: string[]): Motif => (r, F, imp) => [{ type: 'slash', shape: 'halfmoon', radius: px(r, 30), aspect: 0.45, start: -100, sweep: 200, taper: 1.1, head: ks([0, 0], [imp, 1.05, 'out'], [F - 1, 1.4]), tail: 0.85, thick: ks([0, 2], [imp, px(r, 14), 'out'], [F - 1, 1]), palette: pal }];
+const flames = (pal: string[]): Motif => (r, F, imp) => [{ type: 'sparks', y: 0.7, w: px(r, 40), h: px(r, 6), count: r >= 3 ? 16 : 10, start: imp - 1, stream: F - imp - 3, life: 7, outward: false, angle: -90, spread: 30, speed: 0.9, gravity: -0.02, shape: 'streak', stretch: 2, palette: pal }];
+const cannons = (pal: string[]): Motif => (r, F) => [[0.25, 0.62, 2], [0.6, 0.7, 4], [0.45, 0.45, 6], [0.78, 0.5, 8], [0.35, 0.78, 10]].flatMap(([x, y, d]) => [
+  { type: 'flash', shape: 'circle', x, y, size: ks([d - 1, 0], [d, px(r, 9), 'out'], [Math.min(F - 1, d + 4), 0, 'in']), falloff: 0.7, palette: pal },
+  { type: 'ring', x, y, aspect: 0.6, radius: ks([d, px(r, 2)], [Math.min(F - 1, d + 4), px(r, 12), 'out']), thick: 1, opacity: ks([d - 1, 0], [d, 1], [Math.min(F - 1, d + 4), 0]), palette: pal }]);
+const glyph = (i: number, at = 0.24): Motif => (_r, F, imp) => [{ type: 'image', src: `accent:glyph_${i}`, y: at, opacity: ks([0, 0], [Math.max(0, imp - 1), 0], [imp, 1], [F - 3, 1], [F - 1, 0]) }];
+const accent = (key: string, n: number, F: number): Layer => ({ type: 'image', src: `accent:${key}`, frameWidth: n, to: F - 1 });
+
+const GREEN = ['#0a2a14', '#1f6a34', '#3fb05a', '#9ff0a8', '#f0fff0'], CRIMSON = ['#2a0608', '#7a1018', '#d02a2a', '#ff8a6a', '#fff0e0'];
+const SILVER = ['#1a2230', '#5a6a80', '#b8c8dc', '#eef4ff', '#ffffff'], SEA = ['#04203a', '#0a5a8a', '#2aa0d0', '#9ae8ff', '#f0ffff'];
+const WIND = ['#0e2a30', '#3a7a86', '#9ad8e0', '#e8fbff'], VIOLET = ['#1a0a2a', '#4a1a7a', '#9a4ae0', '#d8a8ff', '#fff0ff'];
+interface Sig { d: string; motif?: Motif; awk?: Motif; pal?: string[] }
+const SIG: Record<string, Sig> = {
+  // 고대
+  caocao: { d: '간웅의 호령: 보랏빛 군기 오라가 구역을 덮고 깃발 빛줄기가 솟음', motif: auraOf(VIOLET), awk: starlight(GOLD) },
+  guanyu: { d: '청룡언월도: 초록 청룡이 언월도 궤적을 따라 휘감아 도는 베기', motif: dragon(GREEN), awk: dragon(GREEN, { flip: true, y: 0.42 }) },
+  lubu: { d: '천하무쌍: 진홍 투기 오라 + 거대한 초승달 일격', motif: (r, F, i) => [...auraOf(CRIMSON)(r, F, i), ...crescent(CRIMSON)(r, F, i)], awk: roar(CRIMSON) },
+  xiangyu: { d: '역발산기개세: 진홍 대지 강타, 산을 뽑는 충격파', motif: roar(CRIMSON), awk: crescent(CRIMSON) },
+  zhouyu: { d: '적벽 화공: 불화살이 떨어지고 불길이 번져 나가는 불바다', motif: flames(PAL.fire), awk: flames(PAL.fire) },
+  zhugeliang: { d: '팔진도: 동남풍 바람결과 깃털부채의 별빛이 진형을 그림', motif: (r, F, i) => [...gusts(WIND)(r, F, i), ...starlight(GOLD)(r, F, i)], awk: gusts(WIND, 4) },
+  yisunsin: { d: '천자총통: 쌍룡 무늬 물결이 갈라지며 포탄 작렬 (각성: 포격 일제사)', motif: (r, F, i) => [...waves(SEA)(r, F, i), ...dragon(SEA, { y: 0.4 })(r, F, i)], awk: cannons(PAL.fire) },
+  nobunaga: { d: '철포 3단 사격: 화약 연기 속 삼연 탄도 + 붉은 총구 섬광', motif: afterimage(PAL.fire), awk: cannons(PAL.fire) },
+  kenshin: { d: '비사문천의 낙뢰: 하늘에서 내리꽂히는 푸른 번개 기둥', motif: starlight(PAL.lightning), awk: roar(PAL.lightning) },
+  // 전설
+  liubei: { d: '인덕: 초록 치유의 빛이 피어오르는 덕의 오라', motif: starlight(GREEN) },
+  zhangliao: { d: '소요진 돌격: 푸른 쌍검 X자 베기 + 질주 잔상', motif: afterimage(PAL.lightning) },
+  zhangfei: { d: '장판교 일갈: 포효의 충격파 고리가 퍼져 적이 움찔', motif: roar(PAL.fire), awk: roar(PAL.fire) },
+  sunce: { d: '소패왕: 붉은 치명타 화살이 별처럼 터짐', motif: starlight(PAL.fire) },
+  zhaoyun: { d: '단기돌파: 은빛 창 연격 + 백마 잔상이 일직선으로 질주', motif: afterimage(SILVER) },
+  machao: { d: '서량 철기: 은빛 창 휘두르기와 모래바람', motif: gusts(['#3a2a12', '#8a6e44', '#d8b878', '#f4e4b8'], 2) },
+  simayi: { d: '응시낭고: 보랏빛 늑대의 눈 표식이 적에게 새겨짐', motif: starlight(VIOLET) },
+  luxun: { d: '이릉 화계: 불기둥이 솟고 불씨가 옆 적으로 번짐', motif: flames(PAL.fire) },
+  jiangwei: { d: '일기당천: 금빛 창이 한 줄을 꿰뚫는 관통 섬광', motif: afterimage(GOLD) },
+  sunquan: { d: '강동의 주인: 금빛 후광과 호랑이 기세의 오라', motif: auraOf(GOLD) },
+  jiaxu: { d: '독계: 초록 독안개가 땅을 기며 퍼짐', motif: flames(PAL.poison) },
+  yiseonggye: { d: '대우전 관통: 금빛 거대 화살이 일직선을 관통', motif: afterimage(GOLD) },
+  gwonyul: { d: '행주 독전: 금빛 대지 진동과 독전 깃발의 기세', motif: roar(GOLD) },
+  gwakjaeu: { d: '홍의 기만: 붉은 옷자락 환영이 연기와 함께 펼쳐짐', motif: flames(['#3a0606', '#9a1a1a', '#ff4a4a', '#ffc0b0']) },
+  shingen: { d: '풍림화산: 風·林·火·山 글자가 차례로 빛나며 각 효과', motif: gusts(WIND, 2) },
+  tadakatsu: { d: '톤보키리 일섬: 잠자리도 베는 은빛 창끝 섬광', motif: afterimage(SILVER) },
+  yukimura: { d: '십문자 돌파: 진홍 십자창 X자 돌파', motif: crescent(CRIMSON) },
+  motonari: { d: '삼시의 가르침: 세 줄기 화살 같은 푸른 낙뢰', motif: starlight(PAL.lightning) },
+  ieyasu: { d: '인내의 맹주: 금빛 진법 원이 천천히 도는 인내의 결계', motif: auraOf(GOLD) },
+  // 희귀 (영웅): a themed palette / shape on the shared shapes
+  xiahoudun: { d: '발시담목: 붉은 X자 베기 (처형의 일격)', pal: CRIMSON },
+  xuchu: { d: '호치: 땅이 갈라지는 묵직한 철퇴 강타', pal: ['#2a1a0a', '#6a4a22', '#c89a5a', '#f4dca8'] },
+  weiyan: { d: '자오곡 기습: 기울어진 붉은 기습 베기', pal: CRIMSON },
+  ganning: { d: '금범적: 방울 소리 같은 금빛 원형 파동', pal: GOLD },
+  dianwei: { d: '쌍극: 두 갈래 극이 교차하는 X 베기', pal: ['#1a1a1a', '#4a3a2a', '#a07a4a', '#f0d8a8'] },
+  zhanghe: { d: '교병: 연속 공격마다 쌓이는 마름모 표식' },
+  xuhuang: { d: '장구직입: 대부로 땅을 쪼개는 균열', pal: ['#1a1a20', '#4a4a5a', '#9a9aaa', '#e8e8f0'] },
+  xiahouyuan: { d: '신속: 세 줄 연속 화살 궤적' },
+  huangzhong: { d: '백보천양: 금빛 관통 화살이 꽂히는 저격 별', pal: GOLD },
+  taishici: { d: '신궁: 갈라지는 삼각 화살 별' },
+  yanliang: { d: '하북 맹장: 첫 일격의 대지 진동' },
+  gongsunzan: { d: '백마의종: 하얀 백마 기병 환영의 질주', pal: SILVER },
+  sunjian: { d: '강동의 맹호: 호랑이 발톱 세 줄기', pal: ['#2a1606', '#8a4a10', '#f0a030', '#ffe0a0'] },
+  lumeng: { d: '괄목상대: 은은히 쌓이는 서책 빛 오라' },
+  lusu: { d: '군량 지원: 금빛 곡식 오라', pal: GOLD },
+  guojia: { d: '십승십패: 발을 묶는 회색 책략 안개' },
+  pangde: { d: '결사: 관을 짊어진 듯 무거운 돌진 잔상', pal: ['#1a1a1a', '#3a3030', '#8a7a6a', '#d8ccc0'] },
+  caoren: { d: '철벽: 네모난 방진 표식' },
+  xunyu: { d: '왕좌지재: 왕좌의 금빛 오라', pal: GOLD },
+  pangtong: { d: '연환계: 사슬처럼 이어지는 둥근 표식' },
+  madai: { d: '기습: 별 모양 기습 타격' },
+  yanyan: { d: '노익장: 길게 뻗는 노장의 화살' },
+  fazheng: { d: '정군산 계책: 다섯 꽃잎 책략 폭발' },
+  zhoutai: { d: '호위: 상처투성이 방패의 십자 표식' },
+  huanggai: { d: '고육계 화공: 불 붙는 폭염', pal: PAL.fire },
+  lingtong: { d: '결사대: 곧게 뻗는 결사의 찌르기' },
+  sunshangxiang: { d: '궁요희: 분홍빛 다섯 갈래 화살 별', pal: ['#3a0a20', '#9a2a5a', '#ff6aa8', '#ffd0e4'] },
+  huaxiong: { d: '효용: 처치할수록 붉게 타오르는 깃발 오라', pal: CRIMSON },
+  gaoshun: { d: '함진영: 두 갈래 관통 창', pal: SILVER },
+  zhangxiu: { d: '북지창왕: 창왕의 일직선 찌르기' },
+  wenchou: { d: '맹장: 쓰러뜨린 자리의 충격파' },
+  mateng: { d: '서량철기: 모래먼지 없는 연속 돌진', pal: ['#3a2a12', '#8a6e44', '#d8b878', '#f4e4b8'] },
+  zhangren: { d: '낙봉파 매복: 세 갈래 매복 화살' },
+  huangzu: { d: '현산 매복: 기병을 노리는 매복 화살' },
+  chengong: { d: '지략: 여덟 꽃잎 책략 원' },
+  gimsimin: { d: '현자총통: 총통 한 발의 직선 포연' },
+  yieokgi: { d: '수군 연환사: 푸른 물결 연쇄 타격', pal: SEA },
+  byeonijung: { d: '화차 일제사: 표시된 원에 쏟아지는 화살비' },
+  gimdeokryeong: { d: '비호 철퇴: 날아드는 철퇴의 균열 강타' },
+  jeongun: { d: '정충보국: 충성의 푸른 원호 베기', pal: SEA },
+  samyeong: { d: '선장 호법: 금빛 선장(禪杖) 찌르기', pal: GOLD },
+  jeonggiryong: { d: '상주 돌격: 질풍 같은 돌격 잔상' },
+  ryuseongnyong: { d: '징비 책략: 차분한 징비록 결계 원' },
+  ijangson: { d: '비격진천뢰: 묻어 둔 진천뢰의 파편 폭발' },
+  hanzo: { d: '닌자 연막: 시야를 가리는 회색 연막', pal: ['#1a1a20', '#3a3a44', '#7a7a86', '#c8c8d0'] },
+  masakage: { d: '적비 돌격: 붉은 갑옷 기병의 돌격 잔상', pal: CRIMSON },
+  naomasa: { d: '적귀 일섬: 붉은 귀신의 비스듬한 베기', pal: CRIMSON },
+  magoichi: { d: '철포대 일제사격: 한 줄 탄도와 포연' },
+  katsuie: { d: '병할: 항아리를 깨는 듯한 대지 강타' },
+  kansuke: { d: '안개 독운: 기는 독안개' },
+};
+const HOLD: Record<R, number> = { 1: 0, 2: 60, 3: 100, 4: 130 }; // full signature (각성): 전설 100 ms, 고대 130 ms
+const LIGHT_HOLD: Record<R, number> = { 1: 0, 2: 40, 3: 60, 4: 60 };
+/** The light version's touch: a few small glints in the signature colors (dragon scales, embers, stars...). */
+const sparkle = (pal: string[]) => (r: R, F: number, imp: number): Layer => ({ type: 'sparks', count: r >= 3 ? 7 : 5, start: imp, life: 5, outward: true, w: px(r, 12), h: px(r, 8), speed: 0.9, drag: 0.2, shape: 'diamond', size: 1, palette: pal.slice(-3), opacity: ks([imp, 1], [F - 1, 0]) });
+
 /** Strokes drawn opaque (additive pixel strokes wash out on the sand / grass maps); light, fire and glows stay additive. */
 const OPAQUE = new Set(['slash', 'thrust', 'charge', 'claw', 'mark', 'volley']);
 const out: Entry[] = [];
@@ -299,7 +421,9 @@ const skillName = (id: string) => (GENERAL_TEXT[id]?.ko ?? KIT.get(id)?.skill ??
 for (const [id, [shape, opts, use]] of Object.entries(G)) {
   const r = RARITY[id], el = elementOf(id);
   if (!r) throw new Error(`no general ${id}`);
-  const pal = el ? PAL[el] : ramp(FX_COLOR[id] ?? 0xffffff);
+  const sig = SIG[id];
+  if (!sig) throw new Error(`no signature for ${id}`);
+  const pal = el ? PAL[el] : sig.pal ?? ramp(FX_COLOR[id] ?? 0xffffff); // (element colors stay fixed)
   const ink = el === 'ink', label = `${NAME[id]} · ${skillName(id)}`;
   const reach = (SIZE[r] * 26) / 64;
   if (shape === 'rain') {
@@ -315,7 +439,21 @@ for (const [id, [shape, opts, use]] of Object.entries(G)) {
     continue;
   }
   const b = S[shape](r, opts as never);
-  add(`g_${id}`, label, '삼국지 TD · 장수', use ?? 'at', reach, recipe(label, r, b.layers, pal, { impact: b.imp, frames: b.F, blend: (ink && (shape === 'cloud' || shape === 'burst')) || OPAQUE.has(shape) ? 'normal' : 'add' }));
+  const blend = (ink && (shape === 'cloud' || shape === 'burst')) || OPAQUE.has(shape) ? 'normal' : 'add';
+  if (r === 1 || !sig.motif) {
+    add(`g_${id}`, label, '삼국지 TD · 장수', use ?? 'at', reach, recipe(label, r, b.layers, pal, { impact: b.imp, frames: b.F, blend }));
+    continue;
+  }
+  // 고대 / 전설, before the weapon awakens: the light themed version (the shape in the signature colors + small
+  // sparkles, e.g. 관우: a blue-green slash with dragon-scale glints), a short hit-stop
+  const F = b.F ?? FRAMES[r];
+  add(`g_${id}`, label, '삼국지 TD · 장수', use ?? 'at', reach, recipe(label, r, [...b.layers, sparkle(pal)(r, F, b.imp)], pal, { impact: b.imp, frames: F, blend, hold: LIGHT_HOLD[r] }));
+  // after the awakening: the full signature (the pixelfx accent + the motif + the awakening extra), bigger, a longer
+  // hit-stop. The game plays it at most once every ~3 s per unit (and on the awakening skill), the light one otherwise
+  const acc = ACCENTS[id];
+  const a = S[shape](4, opts as never), FA = a.F ?? FRAMES[4];
+  const full = [...(acc ? [accent(id, acc.size, acc.frames)] : []), ...a.layers, ...sig.motif(4, FA, a.imp), ...(sig.awk ? sig.awk(4, FA, a.imp) : [])];
+  add(`g_${id}_awk`, `${label} (각성)`, '삼국지 TD · 무기 각성', use ?? 'at', (SIZE[4] * 26) / 64, recipe(`${label} 각성`, 4, full, pal, { impact: a.imp, frames: FA, blend, hold: HOLD[r === 3 ? 4 : 3] }));
 }
 // extra phases
 {
@@ -326,8 +464,9 @@ for (const [id, [shape, opts, use]] of Object.entries(G)) {
     ['2', '火', blast as Shape, {}, PAL.fire], ['3', '山', quake as Shape, {}, ramp(0xa08a6a)],
   ];
   for (const [i, ch, f, o, pal] of four) {
-    const b = f(2, o as never);
-    add(`g_shingen_${i}`, `다케다 신겐 · 풍림화산 (${ch})`, '삼국지 TD · 장수', 'at', 34, recipe(`풍림화산 ${ch}`, 2, b.layers, pal, { impact: b.imp, frames: b.F }));
+    const b = f(2, o as never), F = b.F ?? FRAMES[2];
+    // the phase's own character glows over it (風 林 火 山 in turn: scripts/fx-glyphs.py)
+    add(`g_shingen_${i}`, `다케다 신겐 · 풍림화산 (${ch})`, '삼국지 TD · 장수', 'at', 34, recipe(`풍림화산 ${ch}`, 2, [...b.layers, ...glyph(+i)(2, F, b.imp)], pal, { impact: b.imp, frames: F, hold: HOLD[2] }));
   }
 }
 // 무기 각성: the biggest, gold with the weapon's element
@@ -388,3 +527,25 @@ for (const e of out) {
 }
 writeFileSync(new URL('index.json', DIR), JSON.stringify(out.map(({ recipe, ...e }) => ({ ...e, file: `${e.key}.safx.json` })), null, 1) + '\n');
 console.log(`${out.length} recipes -> art/fx-recipes/`);
+
+// docs/fx-signature.md: every general's signature, from SIG (the one place it is written)
+{
+  const TIER = { 3: '고대', 2: '전설', 1: '희귀' } as Record<number, string>;
+  const FACTION: Record<string, string> = {};
+  for (const t of ['rare', 'legend', 'ancient'] as const) for (const g of GENERALS[t]) FACTION[g.id] = g.faction ?? '';
+  const rows = Object.keys(G).sort((x, y) => RARITY[y] - RARITY[x]).map((id) => {
+    const r = RARITY[id], how = r === 1 ? '공유 효과의 색·모양 변형' : `${ACCENTS[id] ? 'pixelfx 강조 + ' : ''}sa-fx 모티프 · 각성 전 가벼운 버전 / 각성 후 풀 버전`;
+    return `| ${NAME[id]} | ${TIER[r]} | ${FACTION[id]} | ${SIG[id].d} | ${how} |`;
+  });
+  writeFileSync(new URL('../docs/fx-signature.md', import.meta.url), `# 장수 시그니처 효과
+
+\`scripts/fx-recipes.ts\`의 SIG 표에서 자동으로 만든 목록 (\`npx tsx scripts/fx-recipes.ts\`). 고대·전설은 고유 효과:
+각성 전에는 가벼운 버전(\`g_<id>\`: 기본 모양 + 시그니처 색 반짝임), 무기 각성 뒤에는 풀 시그니처(\`g_<id>_awk\`:
+pixelfx 강조(\`scripts/fx-accents.mjs\`, 다시 칠한 pixelfx 효과) + sa-fx 모티프 + 각성 보너스, 타격 프레임 멈춤)를
+유닛마다 3초에 한 번까지(각성 스킬은 항상), 그 사이는 가벼운 버전. 희귀(영웅)는 공유 모양의 색·모양 변형.
+
+| 장수 | 등급 | 진영 | 시그니처 | 구현 |
+|---|---|---|---|---|
+${rows.join('\n')}
+`);
+}

@@ -24,7 +24,7 @@ const SHEET_PAGES = Array.from({ length: SHEETS.pages }, (_, n) => ({
   img: Object.entries(SHEET_URLS).find(([p]) => p.endsWith(`/fx${n}.webp`))?.[1],
   json: Object.entries(SHEET_URLS).find(([p]) => p.endsWith(`/fx${n}.json`))?.[1],
 }));
-export interface SheetMeta { frames: number; durations: number[]; impactFrame: number; impactMs: number; blend: string; size: number; loop: boolean; use: 'at' | 'aim' | 'each' | 'swing'; reach: number }
+export interface SheetMeta { frames: number; durations: number[]; impactFrame: number; impactMs: number; blend: string; size: number; loop: boolean; use: 'at' | 'aim' | 'each' | 'swing'; reach: number; hitStop?: number }
 export const SHEET = SHEETS.fx as Record<string, SheetMeta>;
 const PHONE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 /** Sheet pixels are drawn this big (the game's pixel art is chunky: one art pixel = 2 screen px). */
@@ -175,7 +175,10 @@ export class Vfx {
     const s: Sheet = { img, key, m, t0: this.scene.time.now + (o.delay ?? 0), speed, frame: 0 };
     if (o.delay) img.setVisible(false);
     this.sheets.push(s);
-    return (o.delay ?? 0) + m.impactMs / speed;
+    const at = (o.delay ?? 0) + m.impactMs / speed;
+    // a full signature's hit-stop (its impact frame is held in the sheet): the camera gives a small nudge with it
+    if ((m.hitStop ?? 0) >= 100) this.later(at, () => this.shake(m.hitStop!, 0.0015));
+    return at;
   }
 
   /** A pixelfx sheet (src/game/pixelfx.ts, loaded with preloadPixelfx) is loaded. */

@@ -182,7 +182,7 @@ modified version); the fonts are not sold. Checked 2026-10-27.
 |---|---|---|---|---|
 | KCC안중근체 (KCC-Ahnjunggeun) | 한국저작권위원회 (Korea Copyright Commission) | gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13214025&menuNo=200023 | OFL (출처표시: 한국저작권위원회 공유마당) | "삼국지( )" in the title, the title buttons |
 | Yuji Boku | The Yuji Project Authors (Kinuta Font Factory) | github.com/google/fonts/tree/main/ofl/yujiboku | OFL 1.1 | 三國志 in the title (KCC안중근체 has no 三 國 志) |
-| Noto Sans KR (Black) | Google / Adobe (Noto project) | github.com/notofonts/noto-cjk (the Windows-installed variable font, its own OFL 1.1 name table) | OFL 1.1 | the kingdom flags' hanja 魏 蜀 吳 (U+5433) 群雄 (`kingdom-hanja.woff`; Yuji Boku has no U+5433) |
+| Noto Sans KR (Black) | Google / Adobe (Noto project) | github.com/notofonts/noto-cjk (the Windows-installed variable font, its own OFL 1.1 name table) | OFL 1.1 | the kingdom flags' hanja 魏 蜀 吳 (U+5433) 群雄 (`kingdom-hanja.woff`; Yuji Boku has no U+5433); 다케다 신겐's 風林火山 effect glyphs (`scripts/fx-glyphs.py` -> `art/fx-accents/glyph_*.png`, drawn into the skill atlas) |
 
 **KCC안중근체:** based on 안중근 의사's handwriting (〈장부가〉 manuscript), made and distributed by 한국저작권위원회.
 The official 공유마당 page and the 공공누리 listing (kogl.or.kr) give the license as OFL: free use, commercial use and
@@ -262,7 +262,7 @@ not in the game build. Full license text and attributions: [THIRD_PARTY_NOTICES.
 
 | Tool | Author | Source | License | Used for |
 |---|---|---|---|---|
-| pixelfx (commit a841596, 2026-10-31; `tools/pixelfx/`) | Patch, Hugo Duprez (Copyright (c) 2026 Patch, Copyright (c) 2026 Hugo Duprez) | github.com/patch-gg/pixelfx | MIT | pixel effect sheets (`npm run fx:render`, `art/fx-pixelfx/`) |
+| pixelfx (commit a841596, 2026-10-31; `tools/pixelfx/`) | Patch, Hugo Duprez (Copyright (c) 2026 Patch, Copyright (c) 2026 Hugo Duprez) | github.com/patch-gg/pixelfx | MIT | pixel effect sheets (`npm run fx:render`, `art/fx-pixelfx/`); the 28 recolored accents inside the generals' signature skill effects (`scripts/fx-accents.mjs` -> `art/fx-accents/`, rendered into the skill atlas `art/fx/`; docs/fx-signature.md) |
 | pixelfx `src/core/sim.js` and the effects marked so: adapted from Sprite Fusion's pixel art VFX | Hugo Duprez | www.spritefusion.com/pixel-art-vfx | MIT | (part of pixelfx) |
 | pixelfx `src/core/act.js`: adapted from Hollow Crown | rehan-remade | github.com/rehan-remade/hollow-crown | MIT | (part of pixelfx) |
 

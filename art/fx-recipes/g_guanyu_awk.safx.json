@@ -1,0 +1,403 @@
+{
+ "format": "sa-fx@1",
+ "name": "관우 · 청룡언월도 각성",
+ "size": 96,
+ "frames": 16,
+ "fps": 24,
+ "durations": [
+  42,
+  42,
+  42,
+  172,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42
+ ],
+ "hitStop": 130,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 3,
+ "seed": 404,
+ "palette": [
+  "#0f3f1f",
+  "#228b45",
+  "#37e070",
+  "#9bf0b8",
+  "#e1faea"
+ ],
+ "layers": [
+  {
+   "type": "image",
+   "src": "accent:guanyu",
+   "frameWidth": 96,
+   "to": 13,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "glow",
+   "y": 0.5,
+   "radius": 33,
+   "power": 2,
+   "strength": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     0.85,
+     "out"
+    ],
+    [
+     15,
+     0
+    ]
+   ],
+   "cutoff": 0.6,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.5,
+   "radius": [
+    [
+     2,
+     6
+    ],
+    [
+     14,
+     42,
+     "out"
+    ]
+   ],
+   "thick": 1,
+   "opacity": [
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     15,
+     0
+    ]
+   ],
+   "cutoff": 0.5
+  },
+  {
+   "type": "slash",
+   "y": 0.5,
+   "radius": 36,
+   "aspect": 0.55,
+   "start": -80,
+   "sweep": 160,
+   "rot": 0,
+   "taper": 1.1,
+   "shape": "crescent",
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     1.05,
+     "out"
+    ],
+    [
+     15,
+     1.4
+    ]
+   ],
+   "tail": [
+    [
+     0,
+     0.3
+    ],
+    [
+     3,
+     0.8
+    ],
+    [
+     15,
+     0.3
+    ]
+   ],
+   "thick": [
+    [
+     0,
+     7.2
+    ],
+    [
+     3,
+     18,
+     "out"
+    ],
+    [
+     15,
+     1
+    ]
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 18,
+   "start": 2,
+   "life": 6,
+   "outward": true,
+   "w": 15,
+   "h": 12,
+   "speed": 2.38,
+   "drag": 0.1,
+   "shape": "streak",
+   "stretch": 2.5,
+   "x": 0.62,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "slash",
+   "shape": "ribbon",
+   "y": 0.5,
+   "radius": 33,
+   "aspect": 0.55,
+   "start": -150,
+   "sweep": 300,
+   "rot": 0,
+   "taper": 1.2,
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     0.85,
+     "out"
+    ],
+    [
+     15,
+     1.35
+    ]
+   ],
+   "tail": 0.8,
+   "thick": [
+    [
+     0,
+     1
+    ],
+    [
+     3,
+     9,
+     "out"
+    ],
+    [
+     15,
+     1
+    ]
+   ],
+   "echo": {
+    "copies": 2,
+    "step": 1,
+    "decay": 0.5
+   },
+   "palette": [
+    "#0a2a14",
+    "#1f6a34",
+    "#3fb05a",
+    "#9ff0a8",
+    "#f0fff0"
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 10,
+   "start": 3,
+   "life": 6,
+   "outward": true,
+   "w": 24,
+   "h": 15,
+   "speed": 1.1,
+   "drag": 0.15,
+   "shape": "diamond",
+   "size": 1,
+   "palette": [
+    "#0a2a14",
+    "#1f6a34",
+    "#3fb05a",
+    "#9ff0a8",
+    "#f0fff0"
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "slash",
+   "shape": "ribbon",
+   "y": 0.42,
+   "radius": 33,
+   "aspect": 0.55,
+   "start": 150,
+   "sweep": -300,
+   "rot": 0,
+   "taper": 1.2,
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     0.85,
+     "out"
+    ],
+    [
+     15,
+     1.35
+    ]
+   ],
+   "tail": 0.8,
+   "thick": [
+    [
+     0,
+     1
+    ],
+    [
+     3,
+     9,
+     "out"
+    ],
+    [
+     15,
+     1
+    ]
+   ],
+   "echo": {
+    "copies": 2,
+    "step": 1,
+    "decay": 0.5
+   },
+   "palette": [
+    "#0a2a14",
+    "#1f6a34",
+    "#3fb05a",
+    "#9ff0a8",
+    "#f0fff0"
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 10,
+   "start": 3,
+   "life": 6,
+   "outward": true,
+   "w": 24,
+   "h": 15,
+   "speed": 1.1,
+   "drag": 0.15,
+   "shape": "diamond",
+   "size": 1,
+   "palette": [
+    "#0a2a14",
+    "#1f6a34",
+    "#3fb05a",
+    "#9ff0a8",
+    "#f0fff0"
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

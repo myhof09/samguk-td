@@ -9,11 +9,10 @@
  "impactFrame": 3,
  "seed": 893,
  "palette": [
-  "#43433f",
-  "#95958b",
-  "#f0f0e0",
-  "#f8f8f0",
-  "#fdfdfa"
+  "#1a1a1a",
+  "#3a3030",
+  "#8a7a6a",
+  "#d8ccc0"
  ],
  "layers": [
   {

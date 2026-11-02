@@ -1,0 +1,203 @@
+{
+ "format": "sa-fx@1",
+ "name": "육손 · 이릉 화계 각성",
+ "size": 96,
+ "frames": 16,
+ "fps": 24,
+ "durations": [
+  42,
+  42,
+  142,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42
+ ],
+ "hitStop": 100,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 2,
+ "seed": 539,
+ "palette": [
+  "#5a0e08",
+  "#b8261a",
+  "#ff6a2a",
+  "#ffb347",
+  "#fff1c2"
+ ],
+ "layers": [
+  {
+   "type": "image",
+   "src": "accent:luxun",
+   "frameWidth": 64,
+   "to": 11,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "glow",
+   "y": 0.56,
+   "radius": [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     30,
+     "out"
+    ],
+    [
+     13,
+     18
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ],
+   "power": 1.2,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "star",
+   "points": 7,
+   "inner": 0.6,
+   "y": 0.56,
+   "size": [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     20,
+     "out"
+    ],
+    [
+     12,
+     11
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.8,
+   "rot": [
+    [
+     0,
+     0
+    ],
+    [
+     15,
+     40
+    ]
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 18,
+   "start": 1,
+   "life": 6,
+   "outward": true,
+   "w": 15,
+   "h": 12,
+   "speed": 1.6,
+   "drag": 0.1,
+   "shape": "dot",
+   "stretch": 2.5,
+   "y": 0.56,
+   "size": 1,
+   "gravity": 0.06,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "y": 0.7,
+   "w": 60,
+   "h": 9,
+   "count": 16,
+   "start": 1,
+   "stream": 11,
+   "life": 7,
+   "outward": false,
+   "angle": -90,
+   "spread": 30,
+   "speed": 0.9,
+   "gravity": -0.02,
+   "shape": "streak",
+   "stretch": 2,
+   "palette": [
+    "#5a0e08",
+    "#b8261a",
+    "#ff6a2a",
+    "#ffb347",
+    "#fff1c2"
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

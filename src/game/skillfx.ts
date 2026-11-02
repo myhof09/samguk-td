@@ -20,7 +20,11 @@ export interface FxView {
   py: (ty: number) => number;
   unit: (id: number) => { x: number; y: number; def: UnitDef; left?: boolean } | undefined;
   lead?: (enemy: number, ms: number) => { x: number; y: number } | undefined; // where an enemy will be (tiles)
+  awakened?: (unit: number) => boolean; // its weapon is awakened (the full signature effect)
 }
+
+/** An awakened unit's full signature plays at most this often; its other hits / skills use the light version. */
+const FULL_EVERY = 3000;
 
 type Ev<K extends SimEvent['e']> = Extract<SimEvent, { e: K }>;
 type P = { x: number; y: number };
@@ -54,6 +58,28 @@ export class SkillFx {
 
   constructor(private v: Vfx, private view: FxView) {}
 
+  private fullAt = new Map<number, number>(); // unit -> when its full signature last played
+  private picked = new WeakMap<object, string | undefined>(); // (one choice per event: its timing and its look agree)
+
+  /**
+   * The signature sheet for a unit: before its weapon awakens the light themed one (g_<id>); after it the full
+   * signature (g_<id>_awk) at most once every FULL_EVERY ms per unit, the light one in between. 효과 줄이기: always light.
+   */
+  private sigKey(unit: number, key: string | undefined, force = false): string | undefined {
+    const full = key && `${key}_awk`;
+    if (!full || !SHEET[full] || !this.v.hasSheet(full) || prefs.reduceFx || !this.view.awakened?.(unit)) return key;
+    const now = performance.now();
+    if (!force && now - (this.fullAt.get(unit) ?? -1e9) < FULL_EVERY) return key;
+    this.fullAt.set(unit, now);
+    if (this.fullAt.size > 200) this.fullAt.clear();
+    return full;
+  }
+
+  private skillKey(e: Ev<'skill'>): string | undefined {
+    if (!this.picked.has(e)) this.picked.set(e, this.sigKey(e.unit, sheetKey(e.id)));
+    return this.picked.get(e);
+  }
+
   handle(e: SimEvent) {
     if (!this.v.ready) return;
     if (e.e === 'skill') this.skill(e);
@@ -81,7 +107,7 @@ export class SkillFx {
     if (!this.v.ready) return 0;
     const fly = e.id === 'zhouyu' ? 250 : e.id === 'luxun' ? 160 : e.id === 'yisunsin' ? CANNON_MS : 0;
     // the skill sheet's impact frame: the hits (flash, numbers) land on it
-    const key = sheetKey(e.id);
+    const key = this.skillKey(e);
     const imp = key && this.v.hasSheet(key) ? SHEET[key].impactMs : 0;
     return Math.min(MAX_FLIGHT_MS, fly + imp) / this.timeScale;
   }
@@ -159,7 +185,7 @@ export class SkillFx {
     const perHit = ['dianwei', 'xuchu', 'weiyan', 'machao', 'zhanghe', 'yanliang', 'sunjian'].includes(skill);
     if (v.hasSheet(key) && (perHit || (PASSIVE.has(skill) && this.nth(unit)))) {
       if (!perHit || cat === 'cavalry' || cat === 'spear') this.soldier(cat, 1.1, c, ax, ay, bx, by);
-      this.playSheet(key, bx, by, [{ x: bx, y: by }], 0, { x: ax, y: ay });
+      this.playSheet(this.sigKey(unit, key) ?? key, bx, by, [{ x: bx, y: by }], 0, { x: ax, y: ay });
       if (skill === 'xuchu') v.shake(60, 0.002);
       return;
     }
@@ -273,7 +299,7 @@ export class SkillFx {
     for (let i = 0; i + 1 < (e.pts?.length ?? 0); i += 2) pts.push({ x: P(e.pts![i]), y: Q(e.pts![i + 1]) });
     const r = (e.r ?? 1) * (P(1) - P(0)); // tiles -> px
     const c = FX_COLOR[e.id.replace(SKILL_SUFFIX, '')] ?? 0xffffff;
-    const key = sheetKey(e.id);
+    const key = this.skillKey(e);
     const sheet = !!key && v.hasSheet(key);
     this.skillBase(e, x, y, r, sheet);
     if (sheet && this.sheetSkill(e, key!, x, y, pts, r, c)) return;
@@ -537,7 +563,9 @@ export class SkillFx {
     if (!this.v.ready) return;
     const v = this.v;
     const col = elementColor(skill, cat) ?? FX_COLOR[skill] ?? 0xffd76a;
-    const key = AWK_SHEET.get(skill);
+    // the general's own full signature, bigger (else the shared one of the weapon's kind)
+    const own = `g_${skill}_awk`;
+    const key = v.hasSheet(own) ? own : AWK_SHEET.get(skill);
     if (key && v.hasSheet(key)) {
       v.sheet(key, x, y, { scale: 1.1, speed: this.timeScale });
       v.sparks(x, y, 0xffd76a, 8, 140, 520);

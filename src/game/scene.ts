@@ -53,6 +53,7 @@ import { MapArt4, preloadArt4, TEAM4 } from '../map4/art4';
 import { MAP4 } from '../map4/geo4';
 import { GENERAL_INFO } from './generalInfo';
 import { prefs } from './prefs';
+import { FX_COLOR } from './fxcolors';
 import { shortName } from './names';
 import { SkillFx, elementColor, rarityLevel } from './skillfx';
 import { GENERAL_TEXT } from '../../config/generalText';
@@ -532,7 +533,16 @@ export class GameScene extends Phaser.Scene {
         return -1; // (loading: plays when loaded)
       };
     this.sounds = new SoundDirector(this.client);
-    this.skillFx = new SkillFx(this.vfx, { px, py, unit: (id) => this.unitFx(id), lead: (id, ms) => this.leadAt(id, ms) });
+    this.skillFx = new SkillFx(this.vfx, {
+      px,
+      py,
+      unit: (id) => this.unitFx(id),
+      lead: (id, ms) => this.leadAt(id, ms),
+      awakened: (id) => {
+        const u = this.client.sim.units.find((o) => o.id === id);
+        return !!u && awakenedOn(this.client.sim, u.team, getDef(u.def));
+      },
+    });
     if (!this.listening) this.client.onEvents((ev) => this.onSimEvents(ev));
     this.listening = true;
   }
@@ -1374,6 +1384,13 @@ export class GameScene extends Phaser.Scene {
         }
       },
     });
+    // the awakening moment on the field: a brief flash and the full signature once on each awakened unit
+    const sig = `g_${def!.skill}_awk`;
+    for (const u of all) {
+      const p = this.unitScreenPos(u);
+      this.vfx.fx('flash', p.x, p.y - 8, { dur: 140, s0: 1.2, tint: FX_COLOR[def!.skill!] ?? 0xfff2cc, a0: 0.85 });
+      if (this.vfx.hasSheet(sig)) this.vfx.sheet(sig, p.x, p.y - 6, { scale: 1.1, delay: 120 });
+    }
     const net = this.client.net;
     const who = net?.players.find((p) => p.seat === team + 1)?.nick ?? TEAM_NAME[team] ?? '';
     this.client.notice = { text: tt`${who}님 ${name} 무기 각성! (${td(w.weapon)})`, until: Date.now() + 3500 };
@@ -2439,11 +2456,15 @@ export class GameScene extends Phaser.Scene {
       }
       const woke = tier >= 3 && awakenedOn(c.sim, u.team, def) && !this.badgeHold.has(`${u.team}:${def.name}`) ? weaponOf(def.skill) : undefined;
       if (woke) {
-        g.fillStyle(0xffc840, 0.16 + 0.1 * slow).fillEllipse(x, feet - box * 0.35, box * 0.95, box * 0.9);
-        g.lineStyle(2, 0xffd76a, 0.35 + 0.35 * slow).strokeEllipse(x, feet, box * 0.8, box * 0.26);
-        for (let i = 0; i < 3; i++) {
-          const t = (now / 1100 + i / 3) % 1;
-          marks.fillStyle(0xffe58a, 0.9 * Math.sin(t * Math.PI)).fillRect(x + Math.sin(now / 500 + i * 2.1) * (box / 2 - 6) - 1, feet - 4 - t * box * 0.8, 2, 2);
+        // a subtle aura in the general's signature color: low alpha, small, at the feet (효과 줄이기: the ring only)
+        const sc = FX_COLOR[def.skill!] ?? 0xffd76a;
+        g.lineStyle(2, sc, 0.25 + 0.2 * slow).strokeEllipse(x, feet, box * 0.7, box * 0.22);
+        if (!prefs.reduceFx) {
+          g.fillStyle(sc, 0.07 + 0.05 * slow).fillEllipse(x, feet - box * 0.28, box * 0.7, box * 0.6);
+          for (let i = 0; i < 2; i++) {
+            const t = (now / 1300 + i / 2) % 1;
+            marks.fillStyle(sc, 0.6 * Math.sin(t * Math.PI)).fillRect(x + Math.sin(now / 600 + i * 2.6) * (box / 2 - 10) - 1, feet - 4 - t * box * 0.6, 2, 2);
+          }
         }
         let b = this.wBadge.get(u.id);
         const key = this.wfx.keys(woke.id).badge;

@@ -19,12 +19,19 @@ const PAGE = 2048;
 
 const index = JSON.parse(readFileSync(new URL('index.json', SRC), 'utf8'));
 const recipes = index.map((e) => ({ ...e, recipe: JSON.parse(readFileSync(new URL(e.file, SRC), 'utf8')) }));
+// `accent:<key>` image layers (the signature effects' pixelfx accents and glyphs, art/fx-accents): the picture itself
+const ACC = new URL('art/fx-accents/', ROOT);
+for (const e of recipes)
+  for (const L of e.recipe.layers)
+    if (L.type === 'image' && typeof L.src === 'string' && L.src.startsWith('accent:'))
+      L.src = `data:image/png;base64,${readFileSync(new URL(`${L.src.slice(7)}.png`, ACC)).toString('base64')}`;
 
 const browser = await chromium.launch();
 const page = await browser.newPage();
 await page.addScriptTag({ content: SAFX });
-const packed = await page.evaluate(({ recipes, PAGE }) => {
-  // render + trim
+const packed = await page.evaluate(async ({ recipes, PAGE }) => {
+  // render + trim (pictures first: image layers draw nothing until loaded)
+  for (const e of recipes) await SAFX.preload(e.recipe);
   const items = [];
   for (const e of recipes) {
     const r = SAFX.render(e.recipe);
@@ -35,7 +42,7 @@ const packed = await page.evaluate(({ recipes, PAGE }) => {
       if (x1 < 0) { x0 = y0 = 0; x1 = y1 = 0; }   // empty frame: one transparent pixel
       items.push({ key: e.key, i, c, N, x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 });
     });
-    e.out = { frames: r.frames.length, durations: r.durations.map((d) => Math.round(d)), impactFrame: r.game.impactFrame, blend: r.game.blend, size: r.N, loop: r.loop };
+    e.out = { frames: r.frames.length, durations: r.durations.map((d) => Math.round(d)), impactFrame: r.game.impactFrame, blend: r.game.blend, size: r.N, loop: r.loop, ...(e.recipe.hitStop ? { hitStop: e.recipe.hitStop } : {}) };
   }
   // shelf packing, tallest first, 1 px gap
   const order = items.slice().sort((a, b) => b.h - a.h || b.w - a.w);
@@ -92,7 +99,7 @@ const sheets = {
   pages: packed.pages.length,
   fx: Object.fromEntries(packed.meta.map((m) => {
     const ms = m.durations.slice(0, m.impactFrame).reduce((a, b) => a + b, 0);
-    return [m.key, { frames: m.frames, durations: m.durations, impactFrame: m.impactFrame, impactMs: ms, blend: m.blend, size: m.size, loop: m.loop, use: byKey[m.key].use, reach: byKey[m.key].reach }];
+    return [m.key, { frames: m.frames, durations: m.durations, impactFrame: m.impactFrame, impactMs: ms, blend: m.blend, size: m.size, loop: m.loop, use: byKey[m.key].use, reach: byKey[m.key].reach, ...(m.hitStop ? { hitStop: m.hitStop } : {}) }];
   })),
 };
 writeFileSync(new URL('sheets.json', OUT), JSON.stringify(sheets));
