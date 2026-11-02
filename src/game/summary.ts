@@ -8,6 +8,7 @@ import { fmtDmg } from './fmt';
 import { TEAM_NAME } from './teams';
 import { RECORDS } from '../net/records';
 import type { GameStats } from './gamestats';
+import { diffBadge } from './difficulty';
 import { t, td, tt } from '../i18n';
 const soldiersLabel = () => t('병사 전체'); // (the loops below name their team `t`)
 
@@ -31,7 +32,7 @@ export interface RankRow {
 }
 
 export interface Summary {
-  head: { mode: string; round: number; clock: string; result: { text: string; good: boolean }; vs: string };
+  head: { mode: string; round: number; clock: string; result: { text: string; good: boolean }; vs: string; easy?: boolean };
   mvp: (RankRow & { tier: number }) | null;
   rows: RankRow[];
   chart: { teams: number[]; series: number[][]; rounds: number[]; boss: number[] };
@@ -121,7 +122,7 @@ export function buildSummary(s: SimState, stats: GameStats, info: SummaryInfo, s
   lines.push(stats.boss[me] ? tt`첫 보스 처치: ${stats.boss[me]}라운드` : t('보스는 아직 못 잡았어요'));
 
   const myDmg = s.dmg.total[me];
-  return { head: { mode: info.mode, round: info.round, clock: clock(s.tick), result: info.result, vs: vsMyAverage(info.mode, myDmg, save && info.round >= RECORDS.minRounds) }, mvp, rows, chart, lines };
+  return { head: { mode: info.mode, easy: !!s.easy, round: info.round, clock: clock(s.tick), result: info.result, vs: vsMyAverage(info.mode, myDmg, save && info.round >= RECORDS.minRounds) }, mvp, rows, chart, lines };
 }
 
 const TIER_COLOR = ['#8d8d8d', '#3fa34d', '#2f7fd0', '#8e3fc2', '#e0a300', '#e0389f'];
@@ -166,7 +167,7 @@ export function summaryHtml(m: Summary, names?: string[]): string {
        <div class="mvptxt"><small>MVP</small><b>${esc(m.mvp.name)}</b><span>피해 ${fmtDmg(m.mvp.dmg)} · ${(m.mvp.share * 100).toFixed(0)}%</span><span>처치 ${m.mvp.kills.toLocaleString('ko-KR')}</span></div>`
     : t('<div class="mvptxt"><small>MVP</small><b>-</b><span>장수 기록이 없어요</span></div>');
   const legend = m.chart.teams.length > 1 ? `<span class="slegend">${m.chart.teams.map((t) => `<i class="sdot sc${t}"></i>${TEAM_NAME[t]}`).join(' ')}</span>` : '';
-  return tt`<div class="shead"><b>${esc(m.head.mode)}</b><span>${m.head.round}라운드</span><span>${m.head.clock}</span><span class="sres ${m.head.result.good ? 'good' : 'bad'}">${esc(m.head.result.text)}</span><span class="svs">${esc(m.head.vs)}</span></div>
+  return tt`<div class="shead"><b>${esc(m.head.mode) + diffBadge(m.head.easy)}</b><span>${m.head.round}라운드</span><span>${m.head.clock}</span><span class="sres ${m.head.result.good ? 'good' : 'bad'}">${esc(m.head.result.text)}</span><span class="svs">${esc(m.head.vs)}</span></div>
     <div class="sgrid">
       <section class="sbox smvp">${mvp}</section>
       <section class="sbox srank"><h3>장수별 피해량</h3><div class="srows">${rank}</div></section>

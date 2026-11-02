@@ -23,6 +23,7 @@ const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`
 export { fmtDmg } from './fmt';
 import { fmtDmg } from './fmt';
 import { t, td, tt } from '../i18n';
+import { DIFF_UI } from './difficulty';
 
 const genName = (k: string) => (k ? (td(getDef(k)?.name) ?? k.replace(/^g:/, '')) : '-');
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '-');
@@ -162,7 +163,7 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
       <div class="recrow">${chips('tab', [['rank', t('랭킹')], ['me', mine ? t('내 기록') : t('기록')]], v.tab, 'recchips rectabs')}
         ${chips('mode', MODES.map(([k, t]) => [String(k), t]), String(v.mode), 'recchips recmodes')}
         ${kinds ? chips('kind', [['avg', t('평균 피해량')], ['time', t('정복 시간')], ['c100', t('100R 클리어 횟수')]], v.kind, 'recchips reckinds') : ''}
-        ${v.tab === 'me' ? chips('diff', [['hard', t('어려움')], ['easy', t('쉬움')]], v.easy ? 'easy' : 'hard', 'recchips recdiff') : ''}</div>`;
+        ${v.tab === 'me' ? chips('diff', [['hard', t('어려움')], ['easy', t('쉬움')]], v.easy ? 'easy' : 'hard', DIFF_UI ? 'recchips recdiff diffbold' : 'recchips recdiff') : ''}</div>`;
     head.querySelectorAll<HTMLButtonElement>('[data-season]').forEach((b) => (b.onclick = () => go({ past: b.dataset.season === 'past' })));
     head.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => (b.onclick = () => go({ tab: b.dataset.tab as View['tab'], pub: me })));
     head.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(

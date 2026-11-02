@@ -57,6 +57,7 @@ import { mountStorage } from './storage-ui';
 import type { ChatPanel } from './chat';
 import type { Client } from './client';
 import { cancelMerge, confirmMerge, enterMerge, mergeBusy, mergePickReadyNow, requestMerge } from './merge';
+import { DIFF_UI, diffBadge } from './difficulty';
 import { prefs, savePrefs } from './prefs';
 import { CATEGORY_KO, KIND_KO, TIER_KO } from './scene';
 import { onPhoneLayout, toggleFullscreen } from './stage';
@@ -1117,7 +1118,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     synLines.style.display = syns.length ? '' : 'none';
     if (!syns.length) synFull.textContent = '';
     chips.innerHTML =
-      chip(t('라운드'), `${s.round}/${BALANCE.rounds.total}${s.easy ? t(' <small class="easytag">쉬움</small>') : ''}`, '', 'key') +
+      chip(t('라운드'), `${s.round}/${BALANCE.rounds.total}${DIFF_UI ? ` ${diffBadge(s.easy)}` : s.easy ? t(' <small class="easytag">쉬움</small>') : ''}`, '', 'key') +
       chip(isBossRound(s.round) && s.phase === 'running' ? t('보스') : t('시간'), phase, '', 'key') +
       (s.castles
         ? s.castles.map((hp, t) => castleChip(tt`${TEAM_NAME[t].slice(0, 1)} 성`, hp, teamCls(t))).join('')

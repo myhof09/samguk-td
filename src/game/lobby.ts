@@ -5,7 +5,7 @@
 // other seated player pressed 출진 준비 (10 s, else back to spectating). During a game you spectate and
 // may still click an empty seat in the HUD. Also "혼자 연습" (solo, one browser, both seats).
 
-import { diffChips, isEasyPref, setEasyPref } from './difficulty';
+import { diffBadge, diffChips, isEasyPref, setEasyPref } from './difficulty';
 import { TEAM_NAME, teamCls } from './teams';
 import { audio } from './audio';
 import { showCredits } from './credits';
@@ -367,7 +367,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
           const specFull = r.spectators >= NET.maxSpectators && r.freeSeats === 0;
           const label = r.playing ? (r.freeSeats > 0 && r.mode !== 'vs' && r.mode !== 'solo' ? tt`입장 (빈 자리 ${r.freeSeats})` : t('관전하기')) : r.freeSeats > 0 ? t('입장') : t('입장 (관전)'); // 경쟁 / 1인: no joining a running game
           return tt`<div class="roomcard ${r.playing ? 'playing' : ''}">
-            <div class="rtop"><span class="rtitle">방 ${r.room}</span><b class="rmode ${r.mode === 'vs' ? 'vs' : r.mode === 'solo' ? 'solo' : ''}">${td(MODE_NAME[r.mode ?? 2])}</b>
+            <div class="rtop"><span class="rtitle">방 ${r.room}</span><b class="rmode ${r.mode === 'vs' ? 'vs' : r.mode === 'solo' ? 'solo' : ''}">${td(MODE_NAME[r.mode ?? 2]) + diffBadge(r.easy)}</b>
               <span class="rstatus ${r.playing ? 'warn' : 'good'}">${r.playing ? tt`진행 중${r.round ? tt` ${r.round}라운드` : ''}` : t('대기 중')}</span></div>
             <div class="rnames">${Array.from({ length: seatsOfMode(r.mode) }, (_, k) => `<span class="${teamCls(k)}">${td(SEAT_NAMES[k + 1])} ${r.names?.[k] ? esc(r.names[k]) : t('<i>빈 자리</i>')}</span>`).join(' · ')}</div>
             <div class="rmeta">플레이어 ${r.seated}/${seatsOfMode(r.mode)} · 관전 ${r.spectators}/${NET.maxSpectators}</div>
@@ -438,7 +438,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
         : t('빈 자리를 누르면 앉습니다 · 앉지 않으면 관전합니다');
     root.innerHTML = tt`
       <div class="lobbybox">
-        <header class="lhead"><h1 class="ltitle">三國志</h1><div class="lsub">방 ${roomNo} · ${td(MODE_NAME[link.mode])}</div></header>
+        <header class="lhead"><h1 class="ltitle">三國志</h1><div class="lsub">방 ${roomNo} · ${td(MODE_NAME[link.mode]) + diffBadge(link.easy)}</div></header>
         <div class="lpill">전장 ${link.mode === 4 ? t('4인 협동 맵') : link.mode === 'vs' ? t('경쟁 (각자의 성)') : link.mode === 'solo' ? t('1인 (내 성 하나)') : t('적벽')} · 플레이어 ${seated}/${nSeats} · 관전 ${link.spectators}/${NET.maxSpectators}${prio ? tt` · 지난 판 플레이어 우선 ${prio}초` : ''}${link.open ? '' : t(' · 연결 중…')}</div>
         ${ONESTORE && !matched ? tt`<p class="lnote roomcode">방 번호 <b>${roomNo}</b> · 친구에게 알려 주세요</p>` : ''}
         ${ONESTORE && matched ? tt`<p class="lnote">${matched.kind === 'coop4' ? tt`함께: <b>${(matched.mates ?? [matched.opp]).map((p) => esc(p.nick)).join(', ')}</b> 님과 4인 협동` : tt`상대: <b>${esc(matched.opp.nick)}</b>${matched.kind === 'vs' ? tt` (점수 ${matched.opp.rating})` : ''}`} · 곧 시작해요</p>` : ''}
