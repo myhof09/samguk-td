@@ -271,7 +271,7 @@ export interface TeamDamage {
 export type Command =
   | { t: 'draw'; seat: Seat }
   | { t: 'place'; seat: Seat; unit: number; cell: number }
-  | { t: 'store'; seat: Seat; unit: number }
+  | { t: 'store'; seat: Seat; unit: number; slot?: number } // slot: that barracks slot (taken: swap); none = the first free one
   | { t: 'merge'; seat: Seat; unit: number; with?: number[] } // with: the 2 partners (else chosen by the sim)
   | { t: 'keep'; seat: Seat; unit: number; on: boolean }
   | { t: 'sell'; seat: Seat; unit: number }
@@ -901,7 +901,25 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
     }
     case 'store': {
       const u = ownUnit(s, c.seat, c.unit);
-      if (!u || u.slot >= 0) return;
+      if (!u) return;
+      if (c.slot !== undefined) {
+        // to a chosen barracks slot (from the field or another slot); a taken slot swaps the two
+        if (!Number.isInteger(c.slot) || c.slot < 0 || c.slot >= BALANCE.team.barracksSlots) return reject(ev, c.seat, '잘못된 칸');
+        if (u.slot === c.slot) return;
+        if (u.cell >= 0 && isLocked(s, u)) return reject(ev, c.seat, '중앙 배치 대기 중');
+        const other = s.units.find((o) => o.team === team && o.slot === c.slot && o !== u);
+        if (other && u.cell >= 0) {
+          // field -> a taken slot: the one there takes the field cell (it must be able to stand there)
+          if (!canStandOn(unitDef(other), u.cell, geoOf(s))) return reject(ev, c.seat, '맞교환 불가 (근접)');
+          other.cell = u.cell;
+          other.slot = -1;
+          if (isCenterCell(u.cell)) other.lockUntil = s.tick + Math.round(BALANCE.center.lockSeconds * TPS);
+        } else if (other) other.slot = u.slot; // barracks <-> barracks
+        u.cell = -1;
+        u.slot = c.slot;
+        return;
+      }
+      if (u.slot >= 0) return;
       if (isLocked(s, u)) return reject(ev, c.seat, '중앙 배치 대기 중');
       const slot = freeSlot(s, team);
       if (slot < 0) return reject(ev, c.seat, '병영이 가득 참');

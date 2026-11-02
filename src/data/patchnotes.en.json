@@ -4,7 +4,8 @@
   "The ranking window's top is redone: pick the season from the small drop-down on the title plate, and the mode and ranking type now share one row under the big Ranking · Daily Challenge · My Records tabs. The selected button glows gold, and the smaller top leaves more room for the list (two rows on a phone held sideways too)",
   "Tabs and toggle buttons now share one look: in Records, Rankings, Daily Challenge, room creation, difficulty and the Codex, the selected button keeps the same ornate frame, just warmer and brighter with a soft gold glow",
   "Spectating: 'Catching up... (97%)' no longer stays up while you are already watching live. It only shows when you are really more than 3 seconds behind",
-  "Hovering a unit no longer makes it look dark (a black plate used to appear under its name). It now only gets a light outline"
+  "Hovering a unit no longer makes it look dark (a black plate used to appear under its name). It now only gets a light outline",
+  "Generals can now be moved between barracks slots: an empty slot moves them, a taken one swaps the two (from the field too). You can also drag generals while picking units to merge"
  ],
  "2026-11-02": [
   "Achievements and titles: open 'Achievements' on the start screen and collect 52 of them in Progress · Conquest · Collection · Challenge · Co-op · Hidden, in Bronze · Silver · Gold · Legend. Notable ones give a title, and the one you pick shows next to your name in the lobby, room list, rankings, spectating and game details. Season titles such as #1 in a ranking or Conquest time Top 10 are yours only while you stay in that season's ranking, and go when the season ends. Only Hard games from today on count (Easy games do not)",

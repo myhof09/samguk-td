@@ -840,9 +840,11 @@ export class GameScene extends Phaser.Scene {
     const there = sp ? this.unitAtSpot(sp) : undefined;
     this.longPressed = false;
     if (c.mergePick) {
-      // 합성 by hand: a tap picks / unpicks (decided on release, so a camera drag is not a pick); no drags of units
+      // 합성 by hand: a tap picks / unpicks (decided on release, so a camera drag is not a pick); my own units can
+      // still be dragged to move them (the select mode stays on)
       this.mergeTap = !p.rightButtonDown() && sp && there ? there.id : -1;
-      this.press = null;
+      const own = !!sp && !!there && there.team === c.team && (sp.zone === c.team || sp.zone === CENTER_ZONE) && !p.rightButtonDown();
+      this.press = own ? { unit: there!.id, x: p.x, y: p.y, dragging: false } : null;
       return;
     }
     // tests / bug reports: where the finger landed and what it hit
@@ -1009,7 +1011,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.press || !p.isDown) return;
     if (!this.press.dragging && Math.hypot(p.x - this.press.x, p.y - this.press.y) > this.dragPx()) {
       this.press.dragging = true;
-      this.client.selected = this.press.unit;
+      if (!this.client.mergePick) this.client.selected = this.press.unit; // (합성 select mode: no selection, it stays on)
       if (this.longPressed) ((this.longPressed = false), (this.client.detail = false)); // held, then moved: a drag after all
       document.body.classList.add('unitdrag'); // the HUD fades and lets the pointer through (style.css)
     }
@@ -1035,14 +1037,17 @@ export class GameScene extends Phaser.Scene {
       this.input.setDefaultCursor('default');
       return; // the end of a camera drag is not a click
     }
-    if (c.mergePick) {
-      // 합성 by hand: a tap on a unit picks / unpicks it (a dimmed one does nothing); a tap on anything else cancels
+    if (c.mergePick && !this.press?.dragging) {
+      // 합성 by hand: a tap on a unit picks / unpicks it (a dimmed one does nothing); a tap on anything else cancels.
+      // A drag moves the unit like outside the mode (below)
       const id = this.mergeTap;
       this.mergeTap = -1;
+      this.cancelPress();
       if (id < 0) cancelMerge(c);
       else toggleMergePick(c, id);
       return;
     }
+    this.mergeTap = -1;
     if (p.rightButtonReleased()) return;
     if (this.longPressed) {
       this.longPressed = false;
@@ -1055,8 +1060,9 @@ export class GameScene extends Phaser.Scene {
 
     if (press?.dragging) {
       if (sp && (sp.zone === c.team || sp.zone === CENTER_ZONE)) {
+        // a cell: place (taken: swap); a barracks slot: that slot (taken: swap), from the field or another slot
         if (sp.cell >= 0) c.send({ t: 'place', seat: c.seat, unit: press.unit, cell: sp.cell });
-        else if (!this.unitAtSpot(sp)) c.send({ t: 'store', seat: c.seat, unit: press.unit });
+        else if (sp.slot >= 0) c.send({ t: 'store', seat: c.seat, unit: press.unit, slot: sp.slot });
       }
       c.selected = null;
       return;
@@ -1075,7 +1081,7 @@ export class GameScene extends Phaser.Scene {
     // click on an empty spot with a selection: move there
     if (sel && !there) {
       if (sp.cell >= 0) c.send({ t: 'place', seat: c.seat, unit: sel.id, cell: sp.cell });
-      else if (sel.cell >= 0) c.send({ t: 'store', seat: c.seat, unit: sel.id });
+      else if (sp.slot >= 0) c.send({ t: 'store', seat: c.seat, unit: sel.id, slot: sp.slot });
     }
     c.selected = null;
   }
@@ -2191,6 +2197,12 @@ export class GameScene extends Phaser.Scene {
         const p = cellPos(G, focus.team, cell);
         g.fillStyle(canStandOn(def, cell) ? 0x81c784 : 0xe57373, this.lastTouch ? 0.26 : 0.14); // (a phone: tap the general, then a lit tile)
         g.fillRect(px(p.x - 0.5) + 1, py(p.y - 0.5) + 1, T - 2, T - 2);
+      }
+      // every barracks slot takes any general (a taken one swaps)
+      for (let k = 0; k < BALANCE.team.barracksSlots; k++) {
+        if (focus.slot === k) continue;
+        g.fillStyle(0x81c784, this.lastTouch ? 0.26 : 0.14);
+        g.fillRect(px(G.zoneOffsetX[focus.team] + k) + 1, barY(focus.team) + 1, T - 2, T - 2);
       }
       const full = !MODE4 && !isCenterCell(focus.cell) && centerCount(s, focus.team) >= BALANCE.center.maxUnitsPerTeam;
       for (const p of G.centerCells) {
