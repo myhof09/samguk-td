@@ -511,7 +511,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   setAct(storeBtn, t('병영으로'));
   selRow.append(mergeBtn, keepBtn, sellBtn, storeBtn);
   // collapsible (the wave / event lines): a small tab stays; a selected unit always shows
-  const cardToggle = el('button', 'cardtoggle');
+  const cardToggle = el('button', 'icon cardtoggle');
   cardToggle.title = t('정보 접기 / 펼치기');
   cardToggle.onclick = () => {
     // a selected unit: its full card opens / closes here (a plain click on a unit never opens it)
@@ -529,7 +529,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   // ---------------- other team: compact box; chat above it
   const other = el('div', 'otherbox wood');
   const chatDock = el('div', 'chatdock wood');
-  const chatHead = el('button', 'chathead');
+  const chatHead = el('button', 'tile chathead');
   const chatBody = el('div', 'chatbody');
   chatDock.append(chatHead, chatBody);
   chatHead.onclick = () => {
@@ -579,7 +579,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const dps = s.dmg.total.map((v, t) => (v - (old.d[t] ?? 0)) / secs);
     const val = prefs.meterAll ? s.dmg.total : s.dmg.round;
     const max = Math.max(1, ...val);
-    const head = tt`<b>피해량</b>${prefs.meterOpen ? tt`<span class="mtabs"><i data-tab="round" class="${prefs.meterAll ? '' : 'on'}">이번 라운드</i><i data-tab="all" class="${prefs.meterAll ? 'on' : ''}">전체</i></span>` : ''}<span class="mtog">${prefs.meterOpen ? '▾' : '▴'}</span>`;
+    const head = tt`<b>피해량</b>${prefs.meterOpen ? tt`<span class="mtabs"><button class="wbtn sm ${prefs.meterAll ? '' : 'on'}" data-tab="round">이번 라운드</button><button class="wbtn sm ${prefs.meterAll ? 'on' : ''}" data-tab="all">전체</button></span>` : ''}<span class="mtog">${prefs.meterOpen ? '▾' : '▴'}</span>`;
     const body = prefs.meterOpen
       ? s.dmg.total
           .map((_, t) => {
@@ -602,7 +602,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const banner = el('div', 'catchup banner hanji');
   const catchUp = el('div', 'catchup hanji', t('따라잡는 중...'));
   // a spectator who came in without a click (a link, a reload): the browser holds the sound back until one
-  const soundOn = el('button', 'soundon', t('🔇 소리 켜기'));
+  const soundOn = el('button', 'wbtn soundon', t('🔇 소리 켜기'));
   soundOn.style.display = 'none';
   soundOn.addEventListener('click', () => audio.unlock());
 
@@ -740,7 +740,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   // ---------------- developer strip (?dev=1): seat switch, bots, new game, seed, test speed
   const devBox = el('div', 'devstrip');
   const seatBtns = ([1, 2] as Seat[]).map((seat) => {
-    const b = el('button', '', tt`좌석${seat}`);
+    const b = el('button', 'wbtn sm', tt`좌석${seat}`);
     b.onclick = () => {
       client.seat = seat;
       client.selected = null;
@@ -748,14 +748,14 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     return b;
   });
   const botBtns = client.sim.teams.map((_, team) => {
-    const b = el('button', '', tt`${client.mode === 4 ? TEAM_NAME[team].slice(0, 1) : team === 0 ? 'A' : 'B'}봇`);
+    const b = el('button', 'wbtn sm', tt`${client.mode === 4 ? TEAM_NAME[team].slice(0, 1) : team === 0 ? 'A' : 'B'}봇`);
     b.onclick = () => (client.auto[team] = !client.auto[team]);
     return b;
   });
-  const newBtn = el('button', '', t('새 게임'));
+  const newBtn = el('button', 'wbtn sm', t('새 게임'));
   newBtn.onclick = newGame;
   const testSpeed = [1, 2, 4].map((sp) => {
-    const b = el('button', '', `x${sp}`);
+    const b = el('button', 'wbtn sm', `x${sp}`);
     b.onclick = () => (client.speed = sp * NET.speedBase);
     return b;
   });

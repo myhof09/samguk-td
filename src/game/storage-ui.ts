@@ -59,11 +59,11 @@ export function mountStorage(client: Client, hud: HTMLElement) {
         watching
           ? ''
           : tt`<div class="strow"><i>가져갈 수 있음</i> <b>${takeable}원</b> <small>이번 라운드 ${taken}/${BALANCE.coop4.takePerRound}</small></div>
-      <div class="stbtns"><span>넣기</span>${[1, 5, 10].map((n) => `<button data-put="${n}" ${mine < n ? 'disabled' : ''}>+${n}</button>`).join('')}<button data-put="all" ${mine < 1 ? 'disabled' : ''}>전부</button></div>
-      <div class="stbtns"><span>가져가기</span>${[1, 5, 10].map((n) => `<button data-take="${n}" ${takeable < 1 ? 'disabled' : ''}>+${n}</button>`).join('')}</div>`
+      <div class="stbtns"><span>넣기</span>${[1, 5, 10].map((n) => `<button class="wbtn sm" data-put="${n}" ${mine < n ? 'disabled' : ''}>+${n}</button>`).join('')}<button class="wbtn sm" data-put="all" ${mine < 1 ? 'disabled' : ''}>전부</button></div>
+      <div class="stbtns"><span>가져가기</span>${[1, 5, 10].map((n) => `<button class="wbtn sm" data-take="${n}" ${takeable < 1 ? 'disabled' : ''}>+${n}</button>`).join('')}</div>`
       }
       <div class="stlog">${lines.length ? lines.map((e) => `<div>${storageLine(client, e)}</div>`).join('') : t('<div class="dim">아직 기록이 없어요</div>')}</div>
-      <button class="stall" data-log="1">전체 기록</button>`;
+      <button class="wbtn stall" data-log="1">전체 기록</button>`;
     if (html === key) return;
     key = html;
     box.innerHTML = html;
@@ -78,7 +78,7 @@ function showLog(client: Client, s: SimState) {
   if (!st) return;
   const m = document.createElement('div');
   m.className = 'modal creditsmodal storelogmodal';
-  m.innerHTML = tt`<div class="win hanji"><div class="winhead wood"><b>공동 창고 기록</b><button class="wx">✕</button></div>
+  m.innerHTML = tt`<div class="win hanji"><div class="winhead wood"><b>공동 창고 기록</b><button class="icon wx">✕</button></div>
     <div class="winbody">
       <p>${s.teams.map((_, t) => tt`<b class="${teamCls(t)}">${TEAM_NAME[t]}</b> 넣음 ${st.put[t]} · 가져감 ${st.took[t]}`).join('<br>')}</p>
       <div class="stfull">${st.log.length ? [...st.log].reverse().map((e) => `<div>${storageLine(client, e)}</div>`).join('') : t('<p class="dim">아직 기록이 없어요</p>')}</div>

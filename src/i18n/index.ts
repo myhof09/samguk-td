@@ -136,7 +136,7 @@ export function td(s: string): string {
  *  switch (the in-game window asks first: reloading leaves the game). */
 export function langSelect(before: () => Promise<boolean> | boolean = () => true): HTMLSelectElement {
   const sel = document.createElement('select');
-  sel.className = 'langsel';
+  sel.className = 'uisel';
   sel.setAttribute('aria-label', 'Language');
   for (const l of LANGS) sel.append(new Option(l.name, l.id, false, l.id === lang));
   sel.onchange = async () => {

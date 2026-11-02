@@ -38,10 +38,10 @@ export class MusicBox {
     this.el.innerHTML = tt`
       <span class="mnote">♪</span>
       <span class="mtitle">${live ? (now ? `${esc(td(now.title))} <small>${esc(now.author)}</small>` : '…') : t('화면을 누르면 음악이 나와요')}</span>
-      <button class="mprev" title="이전 곡">⏮</button>
-      <button class="mnext" title="다음 곡">⏭</button>
-      <select class="mlist" title="곡 고르기 (이전 · 다음 · 셔플은 고른 곡의 분류 안에서)">${now ? '' : t('<option value="" selected>곡 고르기</option>')}${groups.join('')}</select>
-      <button class="mshuf ${prefs.lobbyShuffle ? 'on' : ''}" title="셔플">셔플</button>`;
+      <button class="wbtn mprev" title="이전 곡">⏮</button>
+      <button class="wbtn mnext" title="다음 곡">⏭</button>
+      <select class="uisel mlist" title="곡 고르기 (이전 · 다음 · 셔플은 고른 곡의 분류 안에서)">${now ? '' : t('<option value="" selected>곡 고르기</option>')}${groups.join('')}</select>
+      <button class="wbtn mshuf ${prefs.lobbyShuffle ? 'on' : ''}" title="셔플">셔플</button>`;
     this.el.querySelector<HTMLButtonElement>('.mprev')!.onclick = () => music.lobbyPrev();
     this.el.querySelector<HTMLButtonElement>('.mnext')!.onclick = () => music.lobbyNext();
     this.el.querySelector<HTMLButtonElement>('.mshuf')!.onclick = () => music.setLobbyShuffle(!prefs.lobbyShuffle);

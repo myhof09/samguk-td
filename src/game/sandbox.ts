@@ -28,18 +28,18 @@ export function mountSandbox(client: Client) {
   box.id = 'sandbox';
   box.innerHTML = tt`
     <b>스킬 샌드박스</b>
-    <select id="sbdef"></select>
+    <select id="sbdef" class="uisel"></select>
     <label>칸 <input id="sbcell" type="number" min="0" max="${GEO.cellCount - 1}" value="0" style="width:3.5em"></label>
-    <button id="sbput">A팀에 배치</button>
-    <button id="sbclear">유닛 모두 제거</button>
+    <button class="wbtn sm" id="sbput">A팀에 배치</button>
+    <button class="wbtn sm" id="sbclear">유닛 모두 제거</button>
     <span class="sep"></span>
-    <button data-spawn="normal:10">적 10</button>
-    <button data-spawn="elite:4">정예 4</button>
-    <button data-spawn="legend:2">전설 2</button>
-    <button data-spawn="boss:1">보스</button>
-    <button id="sbkill">적 제거</button>
+    <button class="wbtn sm" data-spawn="normal:10">적 10</button>
+    <button class="wbtn sm" data-spawn="elite:4">정예 4</button>
+    <button class="wbtn sm" data-spawn="legend:2">전설 2</button>
+    <button class="wbtn sm" data-spawn="boss:1">보스</button>
+    <button class="wbtn sm" id="sbkill">적 제거</button>
     <span class="sep"></span>
-    <button id="sbhash">결정성 검사</button>
+    <button class="wbtn sm" id="sbhash">결정성 검사</button>
     <span id="sbout" class="dim"></span>`;
   document.body.prepend(box);
   const sel = box.querySelector<HTMLSelectElement>('#sbdef')!;

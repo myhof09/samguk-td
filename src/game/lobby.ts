@@ -392,10 +392,10 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
     const status = root.querySelector<HTMLSpanElement>('#feedstatus');
     if (!box || !status) return;
     status.innerHTML = feed.open
-      ? t('<span class="good">● 실시간</span> <button id="refeed" class="lkbtn" title="방 목록 다시 받기"><i class="lkico">↻</i>새로고침</button>')
+      ? t('<span class="good">● 실시간</span> <button id="refeed" class="wbtn lkbtn" title="방 목록 다시 받기"><i class="lkico">↻</i>새로고침</button>')
       : idleStopped
-        ? t('갱신 멈춤 (5분 동안 조작 없음) <button id="refeed">다시 연결</button>')
-        : t('<button id="refeed">상태 보기</button>');
+        ? t('갱신 멈춤 (5분 동안 조작 없음) <button id="refeed" class="wbtn">다시 연결</button>')
+        : t('<button id="refeed" class="wbtn">상태 보기</button>');
     const re = status.querySelector<HTMLButtonElement>('#refeed');
     if (re)
       re.onclick = () => {
@@ -432,7 +432,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
               <span class="rstatus ${r.playing ? 'warn' : 'good'}">${r.playing ? tt`진행 중${r.round ? tt` ${r.round}라운드` : ''}` : t('대기 중')}</span></div>
             <div class="rnames">${Array.from({ length: seatsOfMode(r.mode) }, (_, k) => `<span class="${teamCls(k)}">${td(SEAT_NAMES[k + 1])} ${r.names?.[k] ? esc(r.names[k]) + titleTag(r.tis?.[k]) : t('<i>빈 자리</i>')}</span>`).join(' · ')}</div>
             <div class="rmeta">플레이어 ${r.seated}/${seatsOfMode(r.mode)} · 관전 ${r.spectators}/${NET.maxSpectators}</div>
-            <button class="lgo rgo" data-room="${r.room}" ${specFull || locked ? 'disabled' : ''}>${label}</button>
+            <button class="hero lgo rgo" data-room="${r.room}" ${specFull || locked ? 'disabled' : ''}>${label}</button>
           </div>`;
         })
         .join('') + (feed.open2 ? '' : t('<p class="lsmall warn">오늘은 사용량이 많아 한 번에 한 방만 게임할 수 있어요</p>'));
@@ -485,9 +485,9 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
     const prio = link.priorityUntil > now ? Math.ceil((link.priorityUntil - now) / 1000) : 0;
     const nSeats = seatsOfMode(link.mode);
     let action: string;
-    if (isHost) action = tt`<button id="go" class="lgo" ${allReady ? '' : 'disabled'}>출진하기 · ${seated}/${nSeats}명</button>`;
-    else if (me) action = `<button id="ready" class="lgo ${me.ready ? 'on' : ''}">${me.ready ? t('준비 완료 · 취소하려면 클릭') : t('출진 준비')}</button>`;
-    else action = tt`<button class="lgo" disabled>출진하기 · ${seated}/${nSeats}명</button>`;
+    if (isHost) action = tt`<button id="go" class="hero lgo" ${allReady ? '' : 'disabled'}>출진하기 · ${seated}/${nSeats}명</button>`;
+    else if (me) action = `<button id="ready" class="hero lgo ${me.ready ? 'on' : ''}">${me.ready ? t('준비 완료 · 취소하려면 클릭') : t('출진 준비')}</button>`;
+    else action = tt`<button class="hero lgo" disabled>출진하기 · ${seated}/${nSeats}명</button>`;
     const hint = isHost
       ? allReady
         ? t('모두 준비되었습니다. 출진하기를 누르세요.')
@@ -508,7 +508,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
         ${link.daily ? `<p class="lnote ldailynote"><b>${esc(tt`오늘의 도전 · ${dayLabel(link.daily)}`)}</b> · ${esc(t('1인 · 어려움 · 하루 한 판 · 모두 같은 시드'))}</p>` : isHost ? tt`<div class="lmodes" role="group" aria-label="모드"><span class="dim small">방장: 모드</span>${(['solo', '2', 'vs', '4'] as const).map((m) => `<button class="wbtn ${String(link.mode) === m ? 'on' : ''}" data-mode="${m}">${td(MODE_NAME[m])}</button>`).join('')}</div><div class="lmodes ldiffroom"><span class="dim small">난이도</span>${diffChips(!!link.easy)}</div>` : tt`<p class="dim small ldiffroom">난이도 <b>${DIFF_NAME(link.easy)}</b>${link.easy ? t(' · 랭킹 제외') : ''}</p>`}
         ${link.mode === 'vs' ? tt`<p class="lsmall">2인 경쟁: 각자 자기 성을 지키며 같은 웨이브를 막아요. 먼저 성이 무너지는 쪽이 져요. 게임 중에는 관전만 할 수 있어요.${seated < 2 ? t(' <b>혼자 시작하면 연습 판이라 승패가 기록되지 않아요.</b>') : ''}</p>` : ''}
         <div class="lteams ${link.mode === 4 ? 'four' : ''}">${Array.from({ length: nSeats }, (_, t) => teamHtml(link, t, now)).join('')}</div>
-        <div class="lactions">${action}<button id="leave" class="lleave">나가기</button></div>
+        <div class="lactions">${action}<button id="leave" class="wbtn lleave">나가기</button></div>
         <p class="lhint">${hint}</p>
         <div id="roomchat"></div>
         <div id="lmusic"></div>
@@ -574,21 +574,21 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
       root.classList.toggle('kitbg', !!bg);
       if (bg) root.style.setProperty('--lbg', `url("${bg}")`);
       const logo = uiArtUrl(logoFile());
-      const dock = (id: string, icon: string | undefined, label: string) => `<button id="${id}" class="ldock">${icon ? `<img src="${icon}" alt="">` : ''}<span>${label}</span></button>`;
+      const dock = (id: string, icon: string | undefined, label: string) => `<button id="${id}" class="tile ldock">${icon ? `<img src="${icon}" alt="">` : ''}<span>${label}</span></button>`;
       root.innerHTML = tt`
         <div class="lobbybox kitlobby">
           <header class="lhead">${logo ? tt`<h1 class="ltitle llogo"><img src="${logo}" alt="삼국지(三國志)"></h1>` : '<h1 class="ltitle">三國志</h1>'}<div class="lsub">출진할 방을 고르세요</div></header>
           <div class="lme">${validAccount() ? tt`<span class="dim small">계정</span> <b class="acctnick">${esc(validAccount()!.nick)}</b> <span class="dim small">· 기록은 계정에 남습니다</span>` : tt`<label>닉네임 (손님) <input id="nick" maxlength="12" value="${esc(store.get('samguk-nick') || '')}" placeholder="닉네임을 적어 주세요"></label>`}</div>
           <div class="listhead"><b>방</b><span id="feedstatus"></span></div>
           <div id="roomstatus" class="roomlist"></div>
-          <div class="mkroom"><button id="mkroom" class="lgo">방 만들기</button>
+          <div class="mkroom"><button id="mkroom" class="hero lgo">방 만들기</button>
             <span id="mkpick" hidden><span class="dim small">어떤 게임?</span><button class="wbtn" data-mode="solo">1인</button><button class="wbtn" data-mode="2">2인 협동</button><button class="wbtn" data-mode="4">4인 협동</button><button class="wbtn" data-mode="vs">2인 경쟁</button><button class="linkbtn" data-mode="0">취소</button>
               <span class="ldiff"><span class="dim small">난이도</span>${diffChips(isEasyPref())}<span class="dim small">쉬움은 랭킹에 들어가지 않아요</span></span></span></div>
-          <div class="ldaily"><button id="dailygo" class="lgo ldailybtn"><b>${t('오늘의 도전')}</b><span id="dailyday"></span></button><span id="dailyst" class="ldailyst"></span></div>
+          <div class="ldaily"><button id="dailygo" class="hero lgo ldailybtn"><b>${t('오늘의 도전')}</b><span id="dailyday"></span></button><span id="dailyst" class="ldailyst"></span></div>
           ${ONESTORE ? tt`<div class="lquick"><span class="dim small">빠른 매칭</span><button class="wbtn" data-q="coop">2인 협동</button><button class="wbtn" data-q="vs">2인 경쟁</button><button class="wbtn" data-q="coop4">4인 협동</button></div>` : ''}
           <p class="bad" id="lobbyerr" role="alert">${outdated ? '' : esc(error)}</p>
-          <div id="reloadbox" class="noticebox" style="display:none"><b>새 버전이 나왔어요</b><p>새로고침하면 바로 이어서 플레이할 수 있어요.</p><button id="reload" class="lgo">새로고침</button></div>
-          <button id="solo" class="lleave wide">혼자 연습 (한 화면에서 두 팀)</button>
+          <div id="reloadbox" class="noticebox" style="display:none"><b>새 버전이 나왔어요</b><p>새로고침하면 바로 이어서 플레이할 수 있어요.</p><button id="reload" class="hero lgo">새로고침</button></div>
+          <button id="solo" class="wbtn lleave wide">혼자 연습 (한 화면에서 두 팀)</button>
           <div id="lmusic"></div>
           <div class="lrec ldockrow">${dock('myrec', uiArtUrl('icon_howto.png'), t('내 기록'))}${dock('hof', uiArtUrl('icon_ranking.png'), t('랭킹'))}${dock('credits', uiArtUrl('icon_credits.png'), t('크레딧'))}${ONESTORE ? dock('settings', uiArtUrl('icon_howto.png'), t('옵션')) : ''}${dock('totitle', kitUrl('icon_exit'), t('대문으로'))}</div>
         </div>`;
@@ -614,7 +614,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
         const mark = () => modes.forEach((b) => b.classList.toggle('on', b.dataset.mode === chosen));
         mark();
         const go = document.createElement('button');
-        go.className = 'lgo lmkgo';
+        go.className = 'hero lgo lmkgo';
         go.textContent = t('만들기');
         pick.querySelector('.ldiff')?.after(go);
         go.onclick = () => {

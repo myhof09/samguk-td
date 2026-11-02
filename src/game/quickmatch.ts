@@ -54,8 +54,8 @@ export function quickMatch(root: HTMLElement, api: MatchApi, kind: MatchKind): (
         <p class="ohtime">${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</p>
         <p class="dim">지금 찾는 사람 약 ${Math.max(1, searching)}명${kind === 'vs' ? tt` · 내 점수 ${myRating()}` : kind === 'coop4' ? t(' · 4명이 모이면 시작') : ''}</p>
         ${msg ? `<p class="bad">${esc(msg)}</p>` : ''}
-        ${offered ? tt`<div class="ohask"><p>${kind === 'coop4' ? t('아직 4명이 모이지 않았어요. 혼자 연습할까요?') : t('상대가 아직 없어요. 혼자 시작할까요?')}<br><small>라운드 1이 시작되기 전에 상대가 나타나면 알려 드려요</small></p><button class="ohbtn small" id="ohalone">혼자 연습</button></div>` : ''}
-        <button class="ohbtn small ghost" id="ohcancel">취소</button></div>`;
+        ${offered ? tt`<div class="ohask"><p>${kind === 'coop4' ? t('아직 4명이 모이지 않았어요. 혼자 연습할까요?') : t('상대가 아직 없어요. 혼자 시작할까요?')}<br><small>라운드 1이 시작되기 전에 상대가 나타나면 알려 드려요</small></p><button class="wbtn primary qmbtn" id="ohalone">혼자 연습</button></div>` : ''}
+        <button class="wbtn qmbtn" id="ohcancel">취소</button></div>`;
     box.querySelector<HTMLButtonElement>('#ohcancel')!.onclick = close;
     const a = box.querySelector<HTMLButtonElement>('#ohalone');
     if (a) a.onclick = () => startAlone();
@@ -75,7 +75,7 @@ export function quickMatch(root: HTMLElement, api: MatchApi, kind: MatchKind): (
     if (left <= 0) return void (box.style.display = 'none');
     box.className = 'ohhold';
     if (box.parentElement !== document.body) document.body.append(box); // (the start screen is hidden during the game)
-    box.innerHTML = tt`<span>상대를 기다리는 중… ${left}초</span><button class="ohbtn small" id="ohnow">바로 시작</button>`;
+    box.innerHTML = tt`<span>상대를 기다리는 중… ${left}초</span><button class="wbtn primary qmbtn" id="ohnow">바로 시작</button>`;
     box.querySelector<HTMLButtonElement>('#ohnow')!.onclick = () => {
       api.holdSolo(0);
       close();
@@ -96,7 +96,7 @@ export function quickMatch(root: HTMLElement, api: MatchApi, kind: MatchKind): (
       offerBox = document.createElement('div');
       offerBox.className = 'ohoffer';
       offerBox.innerHTML = tt`<div class="ohcard"><b>상대를 찾았어요!</b><p>${esc(opp.nick)}${kind === 'vs' ? tt` (점수 ${opp.rating})` : ''} 님과 ${kind === 'vs' ? t('경쟁') : t('함께')}할까요?<br><small>지금 혼자 하는 판은 끝나요</small></p>
-        <div class="ohrow"><button class="ohbtn small" id="ohyes">함께 하기</button><button class="ohbtn small ghost" id="ohno">혼자 계속</button></div></div>`;
+        <div class="ohrow"><button class="wbtn primary qmbtn" id="ohyes">함께 하기</button><button class="wbtn qmbtn" id="ohno">혼자 계속</button></div></div>`;
       document.body.append(offerBox);
       offerBox.querySelector<HTMLButtonElement>('#ohyes')!.onclick = () => {
         mc?.accept();

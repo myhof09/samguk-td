@@ -169,7 +169,7 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
       : !sz
       ? ''
       : pastOk
-      ? `<select class="recssnsel" aria-label="${esc(t('시즌'))}"><option value="cur"${v.past ? '' : ' selected'}>${esc(tt`현재 시즌 · ${seasonName(sz.cur)}`)}</option><option value="past"${v.past ? ' selected' : ''}>${esc(tt`지난 시즌 · ${seasonName(sz.prev)}`)}</option></select>`
+      ? `<select class="uisel recssnsel" aria-label="${esc(t('시즌'))}"><option value="cur"${v.past ? '' : ' selected'}>${esc(tt`현재 시즌 · ${seasonName(sz.cur)}`)}</option><option value="past"${v.past ? ' selected' : ''}>${esc(tt`지난 시즌 · ${seasonName(sz.prev)}`)}</option></select>`
       : esc(tt`현재 시즌 · ${seasonName(sz.cur)}`);
     const sel = plate.querySelector<HTMLSelectElement>('select');
     if (sel) sel.onchange = () => go({ past: sel.value === 'past' });

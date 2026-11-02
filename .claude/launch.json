@@ -1,7 +1,35 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "samguk-td", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "5190", "--strictPort"], "port": 5190 },
-    { "name": "samguk-room", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:room"], "port": 8787 }
+    {
+      "name": "samguk-td",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5190",
+        "--strictPort"
+      ],
+      "port": 5190
+    },
+    {
+      "name": "samguk-room",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:room"
+      ],
+      "port": 8787
+    },
+    {
+      "name": "samguk-one",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/dev-one.mjs"
+      ],
+      "port": 5196
+    }
   ]
 }

@@ -26,7 +26,7 @@ export function showVsOutcome(o: VsOutcome, round: number, act: { stay: () => vo
     <div class="winbody">
       <p class="rhead ${o === 'win' ? 'good' : o === 'lose' ? 'bad' : ''}">${line}</p>
       <div class="rbtns">
-        <button class="lgo" data-a="stay">${o === 'win' ? t('계속하기') : t('관전하기')}</button>
+        <button class="hero lgo" data-a="stay">${o === 'win' ? t('계속하기') : t('관전하기')}</button>
         <button class="wbtn" data-a="leave">나가기</button>
       </div>
     </div></div>`;

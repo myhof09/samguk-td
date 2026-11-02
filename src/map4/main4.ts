@@ -125,12 +125,12 @@ export function startMap4() {
   const bar = document.createElement('div');
   bar.className = 'm4bar';
   bar.innerHTML = `<b>4인 협동 맵 (미리보기 · 아직 플레이 불가)</b>
-    <span class="m4zones">${TEAM4.map((t, i) => `<button data-z="${i + 1}" style="--c:${t.css}">${i + 1} ${t.name}</button>`).join('')}</span>
-    <button data-z="0" class="m4all">전체 보기</button>
-    <button data-s="1" class="m4speed">x1</button><button data-s="4" class="m4speed">x4</button>
-    <button class="m4info">수치</button>
-    <button class="m4play">연습해 보기</button>
-    <button class="m4back">돌아가기</button>`;
+    <span class="m4zones">${TEAM4.map((t, i) => `<button class="wbtn sm" data-z="${i + 1}" style="--c:${t.css}">${i + 1} ${t.name}</button>`).join('')}</span>
+    <button data-z="0" class="wbtn m4all">전체 보기</button>
+    <button data-s="1" class="wbtn m4speed">x1</button><button data-s="4" class="wbtn m4speed">x4</button>
+    <button class="wbtn m4info">수치</button>
+    <button class="wbtn m4play">연습해 보기</button>
+    <button class="wbtn m4back">돌아가기</button>`;
   document.body.append(bar);
   const info = document.createElement('div');
   info.className = 'm4panel';

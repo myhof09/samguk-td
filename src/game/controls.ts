@@ -26,6 +26,7 @@ export function toggleBtn(get: () => boolean, set: (on: boolean) => void, title 
 export function rangeInput(value: number, onInput: (v: number) => void): HTMLInputElement {
   const i = document.createElement('input');
   i.type = 'range';
+  i.className = 'uirange';
   i.min = '0';
   i.max = '100';
   i.value = String(value);

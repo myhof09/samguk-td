@@ -103,7 +103,7 @@ function showAccount(server: string, onChange: () => void, enter: () => void) {
   const body = m.querySelector<HTMLDivElement>('.winbody')!;
   const render = (err = '') => {
     body.innerHTML = tt`
-      ${LOLCAST_LOGIN ? t('<button id="aclc" class="lgo lcgo">롤캐 계정으로 시작</button><div class="acor">또는 닉네임과 비밀번호로</div>') : ''}
+      ${LOLCAST_LOGIN ? t('<button id="aclc" class="hero lgo lcgo">롤캐 계정으로 시작</button><div class="acor">또는 닉네임과 비밀번호로</div>') : ''}
       <div class="actabs"><button data-m="login" class="wbtn ${mode === 'login' ? 'on' : ''}">로그인</button><button data-m="signup" class="wbtn ${mode === 'signup' ? 'on' : ''}">회원가입</button></div>
       <label>닉네임 <input id="acnick" maxlength="12" autocomplete="username" placeholder="한글·영문·숫자 2~12자"></label>
       <label>비밀번호 <input id="acpw" type="password" maxlength="${ACCOUNTS.maxPassword}" autocomplete="${mode === 'signup' ? 'new-password' : 'current-password'}" placeholder="${ACCOUNTS.minPassword}자 이상"></label>
@@ -197,7 +197,7 @@ export function mountTitle(server: string, onEnter: () => void) {
   document.body.classList.add('on-title');
   const render = () => {
     const a = account();
-    const dock = (id: string, key: string, label: string, extra = '') => `<button class="tdockbtn" id="${id}">${iconHtml(key)}<span>${label}</span>${extra}</button>`;
+    const dock = (id: string, key: string, label: string, extra = '') => `<button class="tile tdockbtn" id="${id}">${iconHtml(key)}<span>${label}</span>${extra}</button>`;
     root.innerHTML = `
       ${bg ? '' : '<div class="tmist"></div><div class="tmist b"></div>'}<div class="tvig"></div>
       <div class="tbox">
@@ -209,19 +209,19 @@ export function mountTitle(server: string, onEnter: () => void) {
         <div class="tbtns">
           ${
             ONESTORE
-              ? t(`<button class="tgo" id="tgo"><span>시작하기</span></button><p class="dim small tguest">기록은 이 기기에 남아요 · <a href="privacy.html" target="_blank" rel="noopener" id="tprivacy">개인정보 처리방침</a></p>`)
+              ? t(`<button class="hero tgo" id="tgo"><span>시작하기</span></button><p class="dim small tguest">기록은 이 기기에 남아요 · <a href="privacy.html" target="_blank" rel="noopener" id="tprivacy">개인정보 처리방침</a></p>`)
               : !LOLCAST_LOGIN && !a
-              ? t(`<button class="tgo" id="tgo"><span>손님으로 출진</span></button>
-                 <div class="tsubrow"><button class="tacctline" id="tacct">로그인 / 회원가입</button></div>
+              ? t(`<button class="hero tgo" id="tgo"><span>손님으로 출진</span></button>
+                 <div class="tsubrow"><button class="wbtn tacctline" id="tacct">로그인 / 회원가입</button></div>
                  <p class="dim small tguest">기록은 계정이나 이 기기에 남아요 · <a href="privacy.html" target="_blank" rel="noopener" id="tprivacy">개인정보 처리방침</a></p>`)
               : a
-              ? tt`<button class="tgo" id="tgo"><span>출진</span></button>
-                 <button class="tacctline" id="tacct" title="계정 (로그아웃)"><span class="tnick">${esc(a.nick)}</span><small>계정</small></button>${GLOBAL ? t('<p class="dim small tguest"><a href="privacy.html" target="_blank" rel="noopener" id="tprivacy">개인정보 처리방침</a></p>') : ''}`
+              ? tt`<button class="hero tgo" id="tgo"><span>출진</span></button>
+                 <button class="wbtn tacctline" id="tacct" title="계정 (로그아웃)"><span class="tnick">${esc(a.nick)}</span><small>계정</small></button>${GLOBAL ? t('<p class="dim small tguest"><a href="privacy.html" target="_blank" rel="noopener" id="tprivacy">개인정보 처리방침</a></p>') : ''}`
               : !LOLCAST_LOGIN
               ? ''
-              : t(`<button class="tgo" id="tlc"><span>롤캐 계정으로 시작</span></button>
+              : t(`<button class="hero tgo" id="tlc"><span>롤캐 계정으로 시작</span></button>
                  <p class="lcerr" id="tlcerr" role="status"></p>
-                 <div class="tsubrow"><button class="tacctline" id="tacct">로그인 / 회원가입</button><button class="tacctline" id="tgo">손님으로 출진</button></div>`)
+                 <div class="tsubrow"><button class="wbtn tacctline" id="tacct">로그인 / 회원가입</button><button class="wbtn tacctline" id="tgo">손님으로 출진</button></div>`)
           }
         </div>
       </div>
@@ -229,7 +229,7 @@ export function mountTitle(server: string, onEnter: () => void) {
         <div class="tdockrow">
           ${dock('trec', 'ranking', t('랭킹'))}${dock('tcodex', 'codex', t('장수 도감'))}${dock('tach', 'ach', t('업적'))}${dock('thelp', 'howto', t('게임 방법'))}${dock('tset', 'settings', t('설정'))}${dock('tcred', 'credits', t('크레딧'))}${dock('tpatch', 'patch', t('패치 내역'), hasNewNotes() ? '<i class="tnew">NEW</i>' : '')}
         </div>
-        ${ONESTORE ? '' : t('<button class="tlink" id="tmap4">4인 협동 맵 미리보기</button>')}
+        ${ONESTORE ? '' : t('<button class="linkbtn tlink" id="tmap4">4인 협동 맵 미리보기</button>')}
       </div>`;
     const enter = () => {
       root.remove();

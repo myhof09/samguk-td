@@ -41,7 +41,7 @@ export const SHORT_NAMES = SHORT;
 /** 이름 표시: 항상 / 겹치면 숨김 / 선택할 때만. */
 export function nameModeSelect(): HTMLSelectElement {
   const sel = document.createElement('select');
-  sel.className = 'langsel';
+  sel.className = 'uisel';
   const opts: [NameMode, string][] = [
     ['always', t('항상')],
     ['auto', t('겹치면 숨김')],

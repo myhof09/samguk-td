@@ -174,7 +174,7 @@ export function summaryHtml(m: Summary, names?: string[]): string {
   const byDps = [...m.rows].sort((a, b) => (b.fdps ?? -1) - (a.fdps ?? -1) || b.dmg - a.dmg);
   const rank = m.rows.length
     ? m.rows.some((r) => r.fdps)
-      ? tt`<input type="radio" name="${id}" id="${id}a" class="ssort" checked><input type="radio" name="${id}" id="${id}b" class="ssort"><span class="ssortbtns"><label for="${id}a">총 피해량</label><label for="${id}b">필드 DPS</label></span><div class="srows sbydmg">${list(m.rows)}</div><div class="srows sbydps">${list(byDps)}</div>`
+      ? tt`<input type="radio" name="${id}" id="${id}a" class="ssort" checked><input type="radio" name="${id}" id="${id}b" class="ssort"><span class="ssortbtns"><label class="wbtn sm" for="${id}a">총 피해량</label><label class="wbtn sm" for="${id}b">필드 DPS</label></span><div class="srows sbydmg">${list(m.rows)}</div><div class="srows sbydps">${list(byDps)}</div>`
       : `<div class="srows">${list(m.rows)}</div>`
     : t('<p class="dim small">피해 기록이 없어요</p>');
   const lineup = m.line?.length

@@ -22,10 +22,10 @@ export class ChatPanel {
     this.el.innerHTML = tt`
       <div class="chatlist"></div>
       <div class="chatrow">
-        <button class="chatteam" title="팀 채팅 / 전체 채팅">전체</button>
-        <button class="chatspec" title="관전자 채팅 보기 / 숨기기">관전 채팅</button>
+        <button class="wbtn sm chatteam" title="팀 채팅 / 전체 채팅">전체</button>
+        <button class="wbtn sm chatspec" title="관전자 채팅 보기 / 숨기기">관전 채팅</button>
         <input class="chatin" maxlength="${NET.chatMax}" placeholder="채팅 (Enter)">
-        <button class="chatsend">보내기</button>
+        <button class="wbtn sm chatsend">보내기</button>
       </div>`;
     this.list = this.el.querySelector('.chatlist')!;
     this.input = this.el.querySelector('.chatin')!;

@@ -712,17 +712,6 @@ body.spectating .mybar .upinfo {
 .chatdock .chatlist {
   height: 78px;
 }
-.chatdock .chat button {
-  background: #eadfc6 url('../art/ui/hanji.webp');
-  background-size: 128px;
-  color: #2b1b0e;
-  border: 1px solid #2a170a;
-  border-radius: 3px;
-  padding: 1px 6px;
-  font-size: 12px;
-  font-weight: bold;
-  text-shadow: none;
-}
 /* (ON: the shared glow, end of file) */
 .chatdock .chat .dim { color: #d8c3a0; }
 .chatdock .chatrow .chatin {
@@ -1310,17 +1299,10 @@ ul.credits li {
   gap: 2px;
   margin-left: auto;
 }
-.meter .mtabs i {
-  font-style: normal;
-  padding: 0 5px;
-  border-radius: 2px;
-  color: #e3c99e;
-}
-.meter .mtabs i.on {
-  background: #f2c14e;
-  color: #2a1800;
-  text-shadow: none;
-}
+.meter .mtabs { display: flex; flex-wrap: nowrap; }
+.meter .mhead > b { white-space: nowrap; }
+html #hud .meter .mtabs .wbtn.sm { min-height: 0; min-width: 0; height: 19px; padding: 0 7px; font-size: 11px; line-height: 17px; white-space: nowrap; }
+html.kit-btn_normal #hud .meter .mtabs .wbtn.sm:not(:disabled) { border-image-width: 0 7px; }
 .meter .mtog {
   margin-left: 2px;
 }
@@ -3988,8 +3970,8 @@ html.phonecam #hud .mergepop, html.phonecam #hud.teamB .mergepop { left: auto; r
 /* 총 피해량 / 필드 DPS: the radio pair (hidden) picks which order shows */
 .sumry .ssort { position: absolute; opacity: 0; pointer-events: none; }
 .sumry .ssortbtns { display: flex; gap: 4px; margin: -1px 0 3px; }
-.sumry .ssortbtns label { cursor: pointer; padding: 0 8px; border: 1px solid #b9a37a; border-radius: 9px; font-size: 10.5px; line-height: 16px; color: #5a3a14; }
-.sumry .ssort:nth-of-type(1):checked ~ .ssortbtns label:nth-child(1), .sumry .ssort:nth-of-type(2):checked ~ .ssortbtns label:nth-child(2) { background: #7a2a18; border-color: #7a2a18; color: #fff6dc; }
+.sumry .ssortbtns label { cursor: pointer; font-size: 11px; }
+.sumry .ssort:nth-of-type(1):checked ~ .ssortbtns label:nth-child(1), .sumry .ssort:nth-of-type(2):checked ~ .ssortbtns label:nth-child(2) { filter: brightness(1.18) sepia(0.25) saturate(1.3) drop-shadow(0 0 5px rgba(255, 196, 90, 0.85)); color: #fff6dc; text-shadow: 0 0 6px rgba(255, 214, 140, 0.9), 0 1px 1px #000; }
 .sumry .ssort:nth-of-type(1):checked ~ .sbydps, .sumry .ssort:nth-of-type(2):checked ~ .sbydmg { display: none; }
 .sumry .sline { margin-top: 6px; }
 .sumry .slineup { display: flex; flex-wrap: wrap; gap: 3px 4px; }
@@ -4112,8 +4094,6 @@ html.phonecam #hud .zoomctl .wbtn { width: 64px; height: 56px; font-size: 32px; 
 html.phonecam #hud .zoomctl .wbtn[data-z='fit'] { font-size: 19px; }
 
 /* global edition: the language drop-down in 설정 */
-.langsel { min-width: 120px; padding: 4px 6px; font: inherit; color: inherit; background: rgba(0, 0, 0, 0.25); border: 1px solid #8a7a52; border-radius: 4px; }
-.langsel option { color: #111; }
 
 /* global edition: text of other languages in the fixed-height controls (html[lang] is only ever en / zh-CN / ja there; the web editions stay lang="ko") */
 html[lang='en'] #hud .mybar .up .upname { font-size: 11px; letter-spacing: -0.2px; }
@@ -4303,9 +4283,9 @@ html.kit-btn_normal .win :where(.wbtn):not(.linkbtn):not(.primary):not(.danger):
 html .win :where(.wbtn):not(.linkbtn):not(.primary):not(.danger):not(.draw):not(.icon):hover:not(:disabled) { filter: brightness(1.1); }
 html .setrow .wbtn { min-width: 84px; min-height: 34px; padding-inline: 14px; }
 
-html :is(select.langsel, select.mlist, select#sbdef),
-html #lobby .lmusic select.mlist,
-html #lobby .kitlobby .lmusic select.mlist {
+html :is(select.uisel),
+html #lobby .lmusic select.uisel,
+html #lobby .kitlobby .lmusic select.uisel {
   -webkit-appearance: none;
   appearance: none;
   min-width: 150px;
@@ -4321,8 +4301,8 @@ html #lobby .kitlobby .lmusic select.mlist {
   box-shadow: inset 0 0 0 1px rgba(232, 196, 106, 0.3), inset 0 0 0 3px rgba(20, 12, 6, 0.55);
   cursor: pointer;
 }
-html :is(select.langsel, select.mlist, select#sbdef):hover { filter: brightness(1.1); }
-html :is(select.langsel, select.mlist, select#sbdef) :is(option, optgroup) { color: #f3e2bd; background: #2a1a0d; text-shadow: none; }
+html :is(select.uisel):hover { filter: brightness(1.1); }
+html :is(select.uisel) :is(option, optgroup) { color: #f3e2bd; background: #2a1a0d; text-shadow: none; }
 
 html input[type='range'] {
   -webkit-appearance: none;
@@ -4388,13 +4368,65 @@ html .setrow input[type='range'] { width: 180px; flex: none; }
 /* ================================================================== ON / pressed, everywhere (2026-11-03): a selected,
    active or ON button keeps its own frame, fill, shape and size (the ornate kit button where it has one); ON adds a warmer,
    brighter look and a soft gold glow, pressed is a brief darker press. No flat gold boxes anywhere. */
-html :is(button, .wbtn, .chatdock .chat button, #lobby .lgo, #lobby .lmusic button, .meter .mtabs i).on {
+html :is(button, .wbtn, .chatdock .chat button, #lobby .lgo, #lobby .lmusic button, .meter .mtabs .wbtn).on {
   filter: brightness(1.18) sepia(0.25) saturate(1.3) drop-shadow(0 0 5px rgba(255, 196, 90, 0.85));
   color: #fff6dc;
   text-shadow: 0 0 6px rgba(255, 214, 140, 0.9), 0 1px 1px #000;
 }
-html .meter .mtabs i.on { color: #fff6dc; }
 html :is(button, .wbtn, .chatdock .chat button, #lobby .lgo, #lobby .lmusic button):active:not(:disabled) {
   filter: brightness(0.82);
   transition: filter 0.05s;
 }
+
+/* ================================================================== THE UI KIT (2026-11-03, docs/ui-kit.md). Every control
+   is one of these; test/ui-kit.test.ts fails on a button / select / slider / toggle outside them and on a flat
+   gold "on" fill. States, the same for all: hover a little brighter, pressed a brief darker press, ON / selected the
+   same art warmer and brighter with a soft gold glow (the block above), disabled greyed.
+     .wbtn            the ornate button (the kit's btn_normal frame) — actions, tabs, segmented controls (a row of
+                      .wbtn in a group, one .on), 2배속 and other toggles in place
+     .wbtn.sm         its small size: chip / pill toggles (damage meter tabs, chat, 총 피해량 / 필드 DPS, 창고 +n)
+     .wbtn.primary    the red main action (kit btn_primary)
+     .tgl             the 켜짐 / 꺼짐 toggle (src/game/controls.ts)
+     .hero            the big main call to action (title 시작 / 출진, lobby 방 만들기 · 오늘의 도전 · 출진, result 다시하기)
+     .tile            icon tiles and cards (title / lobby docks, codex cards, chat header)
+     .icon            square icon buttons (✕, ▴)
+     .linkbtn         text links
+     select.uisel     the dropdown;  input.uirange  the slider */
+html .wbtn.sm {
+  min-height: 22px;
+  min-width: 0;
+  padding: 1px 9px;
+  font-size: 12px;
+  line-height: 18px;
+  border-radius: 4px;
+  border: 1px solid #a9803c;
+  background: linear-gradient(180deg, #6e4322, #43250f);
+  box-shadow: inset 0 0 0 1px rgba(232, 196, 106, 0.3);
+  color: #f3e2bd;
+  font-weight: 700;
+  text-shadow: 0 1px 1px #000;
+}
+html.kit-btn_normal .wbtn.sm:not(:disabled) { background: none; border: 1px solid transparent; border-radius: 0; border-image: var(--kit-btn_normal) 0 45 fill / 0 9px stretch; box-shadow: none; }
+html .wbtn.sm:not(.on):not(:disabled) { filter: brightness(0.85); }
+html .wbtn.sm:not(.on):hover:not(:disabled) { filter: brightness(1); }
+html .wbtn.primary {
+  background: linear-gradient(180deg, var(--seal-hi), var(--seal-lo));
+  border: 1px solid #e3a55a;
+  color: #fff4dc;
+  text-shadow: 0 1px 0 #3a0500;
+  box-shadow: inset 0 1px 0 rgba(255, 200, 160, 0.35), 0 2px 0 rgba(0, 0, 0, 0.55);
+}
+html.kit-btn_primary .wbtn.primary:not(:disabled) { background: none; border: 2px solid transparent; border-radius: 0; border-image: var(--kit-btn_primary) 0 45 fill / 0 16px stretch; box-shadow: none; }
+.qmbtn { min-height: 48px; padding: 8px 20px; font-size: 17px; }
+/* every .wbtn wears the kit frame (the screens' own button rules - #lobby button, #hud .wbtn, ... - only size it) */
+html.kit-btn_normal :is(#lobby, #title, #hud, body) .wbtn:not(.draw):not(.primary):not(.sm):not(.linkbtn):not(.icon):not(:disabled) {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 0;
+  border-image: var(--kit-btn_normal) 0 45 fill / 0 14px stretch;
+  box-shadow: none;
+  color: #f3e2bd;
+  text-shadow: 0 1px 1px #000;
+}
+html.kit-btn_normal #lobby .lquick .wbtn, html.kit-btn_normal #lobby #refeed.wbtn { padding-inline: 16px; }
+.storebox .stbtns .wbtn.sm { padding: 1px 7px; }

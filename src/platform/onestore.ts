@@ -177,7 +177,7 @@ function iosTip() {
   }
   const tip = document.createElement('div');
   tip.className = 'iostip';
-  tip.innerHTML = '<span>홈 화면에 추가하면 전체 화면으로 할 수 있어요<br><small>공유 버튼 → 홈 화면에 추가</small></span><button aria-label="닫기">✕</button>';
+  tip.innerHTML = '<span>홈 화면에 추가하면 전체 화면으로 할 수 있어요<br><small>공유 버튼 → 홈 화면에 추가</small></span><button class="icon" aria-label="닫기">✕</button>';
   const close = () => tip.remove();
   tip.querySelector('button')!.onclick = close;
   setTimeout(close, 12000);

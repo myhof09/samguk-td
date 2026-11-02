@@ -74,7 +74,7 @@ export function showResult(s: SimState, info: ResultInfo, act: ResultActions, st
       ${summaryHtml(model, info.names)}
     </div>
     <div class="rbtns">
-      <button class="lgo" data-a="again">다시하기</button>
+      <button class="hero lgo" data-a="again">다시하기</button>
       <button class="wbtn" data-a="lobby">홈</button>
     </div></div>`;
   const canvas = m.querySelector<HTMLCanvasElement>('#smvp');

@@ -165,7 +165,7 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn'; general?: string
       cards.innerHTML =
         list
           .map(
-            (d) => `<button class="cxcard ptier-${d.tier}" data-gen="${d.skill}">
+            (d) => `<button class="tile cxcard ptier-${d.tier}" data-gen="${d.skill}">
               ${face(d)}
               <span class="cxname">${esc(td(d.name))}${used.has(d.key) ? t(' <i class="cxused" title="써 봄">✔</i>') : ''}${woke.has(d.skill!) ? t(' <i class="cxwoke" title="무기 각성함">⚔</i>') : ''}</span>
               <span class="cxmeta">${stars(d.tier)}${CATEGORY_ICON[d.category]}${kchip(d.faction)}</span>
@@ -234,7 +234,7 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn'; general?: string
           ${e.art ? `<img class="cxevart" src="${e.art}" alt="" loading="lazy">` : ''}
           <div class="cxevbody">
             <b class="cxevname">${esc(td(e.name))}${e.han ? ` <small>${esc(e.han)}</small>` : ''}</b>
-            <div class="cxmembers">${e.members.map((mid) => { const d = byId.get(mid); return d ? `<button class="cxmember" data-gen="${mid}" title="${esc(td(d.name))}">${face(d)}<span>${esc(td(d.name))}</span></button>` : ''; }).join('')}</div>
+            <div class="cxmembers">${e.members.map((mid) => { const d = byId.get(mid); return d ? `<button class="tile cxmember" data-gen="${mid}" title="${esc(td(d.name))}">${face(d)}<span>${esc(td(d.name))}</span></button>` : ''; }).join('')}</div>
             ${e.per ? `<ul class="cxper">${e.per.map(([mid, t]) => `<li><b>${esc(nameOf(mid))}</b> ${esc(t)}</li>`).join('')}</ul>` : `<p>${esc(e.effect)}</p>`}
           </div>
         </div>`,
@@ -266,7 +266,7 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn'; general?: string
             <div class="cxkhead">${flagHtml(k, 'l')}<b>${esc(td(k))}</b></div>
             <p><b>${esc(td(k))} 시너지</b>: ${S.from}명부터 · N명 → ${eff} +N% (예: ${S.from}명 +${Math.round(S.from * S.perGeneral * 100)}%, 9명 +${Math.round(9 * S.perGeneral * 100)}%)${S.effect[k] === 'crit' ? tt` · 치명타 피해 ${S.critMult}배` : ''}</p>
             <p><b>${esc(td(R.names[k]))}</b> (13명 중 ${R.need}명): ${esc(REALM_EFFECT[k])}</p>
-            <div class="cxmembers">${members.map((d) => `<button class="cxmember" data-gen="${d.skill}" title="${esc(td(d.name))}">${face(d)}<span>${esc(td(d.name))}</span></button>`).join('')}</div>
+            <div class="cxmembers">${members.map((d) => `<button class="tile cxmember" data-gen="${d.skill}" title="${esc(td(d.name))}">${face(d)}<span>${esc(td(d.name))}</span></button>`).join('')}</div>
           </div>`;
         })
         .join('')}</div>`;

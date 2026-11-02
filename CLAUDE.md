@@ -7,6 +7,11 @@
   e.g. 장수 상향 under the `buff` category), then deploy.
 
 - Before any art/animation/audio task, read D:\ai-game\_tools\TOOLS.md and follow it.
+- All UI controls must use the shared components of [docs/ui-kit.md](docs/ui-kit.md) (`.wbtn` / `.wbtn.sm` /
+  `.wbtn.primary` / `.hero` / `.tile` / `.icon` / `.linkbtn`, `toggleBtn` and `rangeInput` from src/game/controls.ts,
+  `select.uisel`): never a one-off button style, a flat light-gold selected / ON state, a plain rounded pill or a
+  browser-default control. `test/ui-kit.test.ts` fails otherwise. After UI changes, run `node scripts/ui-audit.cjs`
+  and look at the screens.
 - Any tuned number (probabilities, rates, HP, rewards): after implementing, ALWAYS verify end-to-end by running the real
   sim / game and measuring the actual outcome against the target (e.g. real rounds-to-awaken, real awakenings per
   game). Report target vs measured. Also sanity-check intermediate measurements (e.g. kills / rolls per round) against

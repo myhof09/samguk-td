@@ -66,7 +66,7 @@ function seasonCond(kind: string): string {
 
 function pickerHtml(v: AchView): string {
   const opts = [`<option value="">${t('칭호 없음')}</option>`, ...v.titles.map((id) => `<option value="${esc(id)}"${id === v.ti ? ' selected' : ''}>${esc(titleText(id))}</option>`)].join('');
-  return `<div class="achpick"><label>${t('내 칭호')} <select id="achsel" class="langsel">${opts}</select></label><span id="achmsg" class="dim small" role="status"></span></div>
+  return `<div class="achpick"><label>${t('내 칭호')} <select id="achsel" class="uisel">${opts}</select></label><span id="achmsg" class="dim small" role="status"></span></div>
     <p class="dim small">${t('닉네임 옆에 보여요 (로비, 방 목록, 랭킹, 관전, 게임 상세) · 난이도 쉬움 게임은 업적에 들어가지 않아요')}</p>`;
 }
 
