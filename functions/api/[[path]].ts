@@ -40,5 +40,16 @@ export const onRequest = async ({ request, env, waitUntil }: Ctx): Promise<Respo
     if (res.ok && /public/.test(res.headers.get('Cache-Control') ?? '')) waitUntil(cache.put(key.toString(), res.clone()).catch(() => {}));
     return res;
   }
+  if (url.pathname === '/daily' && request.method === 'GET') {
+    // 오늘의 도전 ranking: one copy per edge for its max-age (30 s), whoever asks
+    const key = new URL(request.url);
+    key.search = '';
+    const cache = (caches as unknown as { default: Cache }).default;
+    const hit = await cache.match(key.toString()).catch(() => undefined);
+    if (hit) return hit;
+    const res = await env.ROOM_WORKER.fetch(new Request(url, request));
+    if (res.ok && /public/.test(res.headers.get('Cache-Control') ?? '')) waitUntil(cache.put(key.toString(), res.clone()).catch(() => {}));
+    return res;
+  }
   return env.ROOM_WORKER.fetch(new Request(url, request));
 };

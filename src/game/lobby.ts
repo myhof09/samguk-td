@@ -64,6 +64,22 @@ const store = {
   },
 };
 
+/** This device (오늘의 도전: one run a day per device as well as per player): kept in this browser. */
+function myDevice(): string {
+  let id = store.get('samguk-dev') || '';
+  if (!id) {
+    id = `d${crypto.getRandomValues(new Uint32Array(3)).reduce((s, n) => s + n.toString(36), '')}`;
+    store.set('samguk-dev', id);
+  }
+  return id;
+}
+
+/** '2026-11-02' -> the date as the player reads it (11/2). */
+const dayLabel = (day: string) => {
+  const [, m, d] = day.split('-').map(Number);
+  return m && d ? `${m}/${d}` : day;
+};
+
 function myPid(): string {
   // per tab, survives reload (reconnect) but differs between tabs (testing several people in one browser)
   let pid = store.get('samguk-pid', sessionStorage);
@@ -92,6 +108,10 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
   let lastInput = Date.now();
   let idleStopped = false;
   feed.onChange = () => renderStatus();
+  // 오늘의 도전: the feed brings my status when it knows who I am (the profile id is a hash: ready in a moment)
+  void myPub().then((p) => {
+    feed.setWho({ p, d: myDevice() });
+  });
   const touch = () => {
     lastInput = Date.now();
   };
@@ -145,6 +165,37 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
     }
     if (errBox) errBox.textContent = error;
     return error;
+  }
+
+  /** 오늘의 도전: the Lobby makes today's run (or gives back mine after a crash, or says why not); then sit and go. */
+  async function startDaily() {
+    const errBox = root.querySelector<HTMLParagraphElement>('#lobbyerr');
+    const acct = validAccount();
+    const nick = acct?.nick ?? ((root.querySelector<HTMLInputElement>('#nick')?.value || store.get('samguk-nick') || '').trim().slice(0, 12) || t('무명'));
+    try {
+      const r = await fetch(`${httpBase(ROOM_SERVER)}/create`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ daily: true, pid: myPid(), u: myUid(), ...(acct ? { t: acct.token } : {}), nick, dev: myDevice() }) });
+      const j = (await r.json()) as { room?: number; resume?: boolean; error?: string; day?: string };
+      if (j.room) return enter(j.room, null, !j.resume);
+      error = j.error ? td(j.error) : t('방을 만들지 못했어요');
+      if (j.day && /완료|이미/.test(j.error ?? '')) feed.daily = { day: j.day, st: 'done', ...(feed.daily?.rank ? { rank: feed.daily.rank, n: feed.daily.n } : {}) };
+    } catch {
+      error = t('서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요');
+    }
+    if (errBox) errBox.textContent = error;
+    renderDaily();
+  }
+
+  /** The 오늘의 도전 button: the day, and 미도전 / 도전 중 (이어하기) / 도전 완료 + my place. */
+  function renderDaily() {
+    const btn = root.querySelector<HTMLButtonElement>('#dailygo');
+    const day = root.querySelector<HTMLSpanElement>('#dailyday');
+    const st = root.querySelector<HTMLSpanElement>('#dailyst');
+    if (!btn || !day || !st) return;
+    const d = feed.daily;
+    day.textContent = feed.day ? ` · ${dayLabel(feed.day)}` : '';
+    btn.classList.toggle('done', d?.st === 'done');
+    btn.disabled = !feed.open || d?.st === 'done';
+    st.textContent = !d ? '' : d.st === 'none' ? t('미도전') : d.st === 'play' ? t('도전 중 · 눌러서 이어하기') : d.rank ? tt`오늘 도전 완료 · ${d.rank}위 / ${d.n ?? d.rank}명 · 내일 다시` : t('오늘 도전 완료 · 내일 다시');
   }
 
   function enter(room = roomNo, match: typeof matched = null, sit = false) {
@@ -225,6 +276,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
           const name = (seat: number) => players.find((p) => p.seat === seat)?.nick ?? '';
           recordsChanged(); // (the records changed: the next look loads again)
           if (mySeat && !notRecorded) checkNewAchievements(ROOM_SERVER);
+          if (session?.link.daily && feed.daily) feed.daily = { ...feed.daily, st: 'done' }; // (the place comes with the next status)
           showResult(client.sim, { won, round, reason, names: client.sim.teams.map((_, t) => name(t + 1)), notRecorded, me: mySeat ? mySeat - 1 : client.vsMe }, {
             again: () => {
               show(true);
@@ -323,6 +375,8 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
     closeResult();
     soloRec?.finish(); // a 1인 game left: its one record
     soloRec = null;
+    // 오늘의 도전 left: my status again once the room has closed the run (a moment after leaving)
+    if (session?.link.daily) setTimeout(() => feed.recheck(), 2500);
     session?.leave();
     session = null;
     client.net = null;
@@ -355,6 +409,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
     }
     const mk = root.querySelector<HTMLButtonElement>('#mkroom');
     if (mk) mk.disabled = !feed.open;
+    renderDaily();
     if (!feed.open && !feed.rooms.length) {
       box.innerHTML = t('<p class="dim">방 상태를 불러오는 중…</p>');
       return;
@@ -371,7 +426,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
           const specFull = r.spectators >= NET.maxSpectators && r.freeSeats === 0;
           const label = r.playing ? (r.freeSeats > 0 && r.mode !== 'vs' && r.mode !== 'solo' ? tt`입장 (빈 자리 ${r.freeSeats})` : t('관전하기')) : r.freeSeats > 0 ? t('입장') : t('입장 (관전)'); // 경쟁 / 1인: no joining a running game
           return tt`<div class="roomcard ${r.playing ? 'playing' : ''}">
-            <div class="rtop"><span class="rtitle">방 ${r.room}</span><b class="rmode ${r.mode === 'vs' ? 'vs' : r.mode === 'solo' ? 'solo' : ''}">${td(MODE_NAME[r.mode ?? 2]) + diffBadge(r.easy)}</b>
+            <div class="rtop"><span class="rtitle">방 ${r.room}</span><b class="rmode ${r.mode === 'vs' ? 'vs' : r.mode === 'solo' ? 'solo' : ''}${r.daily ? ' daily' : ''}">${r.daily ? t('오늘의 도전') : td(MODE_NAME[r.mode ?? 2]) + diffBadge(r.easy)}</b>
               <span class="rstatus ${r.playing ? 'warn' : 'good'}">${r.playing ? tt`진행 중${r.round ? tt` ${r.round}라운드` : ''}` : t('대기 중')}</span></div>
             <div class="rnames">${Array.from({ length: seatsOfMode(r.mode) }, (_, k) => `<span class="${teamCls(k)}">${td(SEAT_NAMES[k + 1])} ${r.names?.[k] ? esc(r.names[k]) + titleTag(r.tis?.[k]) : t('<i>빈 자리</i>')}</span>`).join(' · ')}</div>
             <div class="rmeta">플레이어 ${r.seated}/${seatsOfMode(r.mode)} · 관전 ${r.spectators}/${NET.maxSpectators}</div>
@@ -390,7 +445,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
     const free = !p && link.freeSeats(now).includes(seat);
     let state: string;
     if (!p) state = free ? t('눌러서 앉기') : t('지난 판 플레이어 우선');
-    else if (!p.online) state = t('연결 끊김 · 30초 보관');
+    else if (!p.online) state = link.daily ? t('연결 끊김 · 5분 안에 돌아오면 이어서') : t('연결 끊김 · 30초 보관');
     else if (host) state = t('방장');
     else state = p.ready ? t('준비 완료') : t('준비 전');
     const left = mine && p.readyBy ? Math.max(0, Math.ceil((p.readyBy - now) / 1000)) : 0;
@@ -442,13 +497,13 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
         : t('빈 자리를 누르면 앉습니다 · 앉지 않으면 관전합니다');
     root.innerHTML = tt`
       <div class="lobbybox">
-        <header class="lhead"><h1 class="ltitle">三國志</h1><div class="lsub">방 ${roomNo} · ${td(MODE_NAME[link.mode]) + diffBadge(link.easy)}</div></header>
+        <header class="lhead"><h1 class="ltitle">三國志</h1><div class="lsub">방 ${roomNo} · ${link.daily ? t('오늘의 도전') : td(MODE_NAME[link.mode]) + diffBadge(link.easy)}</div></header>
         <div class="lpill">전장 ${link.mode === 4 ? t('4인 협동 맵') : link.mode === 'vs' ? t('경쟁 (각자의 성)') : link.mode === 'solo' ? t('1인 (내 성 하나)') : t('적벽')} · 플레이어 ${seated}/${nSeats} · 관전 ${link.spectators}/${NET.maxSpectators}${prio ? tt` · 지난 판 플레이어 우선 ${prio}초` : ''}${link.open ? '' : t(' · 연결 중…')}</div>
         ${ONESTORE && !matched ? tt`<p class="lnote roomcode">방 번호 <b>${roomNo}</b> · 친구에게 알려 주세요</p>` : ''}
         ${ONESTORE && matched ? tt`<p class="lnote">${matched.kind === 'coop4' ? tt`함께: <b>${(matched.mates ?? [matched.opp]).map((p) => esc(p.nick)).join(', ')}</b> 님과 4인 협동` : tt`상대: <b>${esc(matched.opp.nick)}</b>${matched.kind === 'vs' ? tt` (점수 ${matched.opp.rating})` : ''}`} · 곧 시작해요</p>` : ''}
         ${note ? `<p class="lnote">${esc(note)}</p>` : ''}
         ${note && lastPlayers.length ? tt`<p class="lsmall">지난 판: ${lastPlayers.map((p) => `<a href="#" class="plink" data-pub="${p.pub}">${esc(p.nick)}</a> <span class="${teamCls(p.seat - 1)}">(${td(SEAT_NAMES[p.seat])})</span>`).join(' · ')}</p>` : ''}
-        ${isHost ? tt`<div class="lmodes" role="group" aria-label="모드"><span class="dim small">방장: 모드</span>${(['solo', '2', 'vs', '4'] as const).map((m) => `<button class="wbtn ${String(link.mode) === m ? 'on' : ''}" data-mode="${m}">${td(MODE_NAME[m])}</button>`).join('')}</div><div class="lmodes ldiffroom"><span class="dim small">난이도</span>${diffChips(!!link.easy)}</div>` : tt`<p class="dim small ldiffroom">난이도 <b>${DIFF_NAME(link.easy)}</b>${link.easy ? t(' · 랭킹 제외') : ''}</p>`}
+        ${link.daily ? `<p class="lnote ldailynote"><b>${esc(tt`오늘의 도전 · ${dayLabel(link.daily)}`)}</b> · ${esc(t('1인 · 어려움 · 하루 한 판 · 모두 같은 시드'))}</p>` : isHost ? tt`<div class="lmodes" role="group" aria-label="모드"><span class="dim small">방장: 모드</span>${(['solo', '2', 'vs', '4'] as const).map((m) => `<button class="wbtn ${String(link.mode) === m ? 'on' : ''}" data-mode="${m}">${td(MODE_NAME[m])}</button>`).join('')}</div><div class="lmodes ldiffroom"><span class="dim small">난이도</span>${diffChips(!!link.easy)}</div>` : tt`<p class="dim small ldiffroom">난이도 <b>${DIFF_NAME(link.easy)}</b>${link.easy ? t(' · 랭킹 제외') : ''}</p>`}
         ${link.mode === 'vs' ? tt`<p class="lsmall">2인 경쟁: 각자 자기 성을 지키며 같은 웨이브를 막아요. 먼저 성이 무너지는 쪽이 져요. 게임 중에는 관전만 할 수 있어요.${seated < 2 ? t(' <b>혼자 시작하면 연습 판이라 승패가 기록되지 않아요.</b>') : ''}</p>` : ''}
         <div class="lteams ${link.mode === 4 ? 'four' : ''}">${Array.from({ length: nSeats }, (_, t) => teamHtml(link, t, now)).join('')}</div>
         <div class="lactions">${action}<button id="leave" class="lleave">나가기</button></div>
@@ -527,6 +582,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
           <div class="mkroom"><button id="mkroom" class="lgo">방 만들기</button>
             <span id="mkpick" hidden><span class="dim small">어떤 게임?</span><button class="wbtn" data-mode="solo">1인</button><button class="wbtn" data-mode="2">2인 협동</button><button class="wbtn" data-mode="4">4인 협동</button><button class="wbtn" data-mode="vs">2인 경쟁</button><button class="linkbtn" data-mode="0">취소</button>
               <span class="ldiff"><span class="dim small">난이도</span>${diffChips(isEasyPref())}<span class="dim small">쉬움은 랭킹에 들어가지 않아요</span></span></span></div>
+          <div class="ldaily"><button id="dailygo" class="lgo ldailybtn"><b>${t('오늘의 도전')}</b><span id="dailyday"></span></button><span id="dailyst" class="ldailyst"></span></div>
           ${ONESTORE ? tt`<div class="lquick"><span class="dim small">빠른 매칭</span><button class="wbtn" data-q="coop">2인 협동</button><button class="wbtn" data-q="vs">2인 경쟁</button><button class="wbtn" data-q="coop4">4인 협동</button></div>` : ''}
           <p class="bad" id="lobbyerr" role="alert">${outdated ? '' : esc(error)}</p>
           <div id="reloadbox" class="noticebox" style="display:none"><b>새 버전이 나왔어요</b><p>새로고침하면 바로 이어서 플레이할 수 있어요.</p><button id="reload" class="lgo">새로고침</button></div>
@@ -577,6 +633,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
           };
         });
       musicBox.mount(root.querySelector<HTMLDivElement>('#lmusic'));
+      root.querySelector<HTMLButtonElement>('#dailygo')!.onclick = () => void startDaily();
       root.querySelector<HTMLButtonElement>('#credits')!.onclick = showCredits;
       root.querySelector<HTMLButtonElement>('#totitle')!.onclick = () => mountTitle(ROOM_SERVER, () => ((menuMounted = false), render()));
       root.querySelector<HTMLButtonElement>('#myrec')!.onclick = async () => showProfile(ROOM_SERVER, await myPub());

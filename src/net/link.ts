@@ -27,6 +27,7 @@ export class RoomLink {
   started = false;
   mode: RoomMode = 2; // 2인 협동 / 2인 경쟁 / 4인 협동 (the host sets it before a game)
   easy = false; // 난이도 쉬움 (the host sets it before a game)
+  daily = ''; // 오늘의 도전 room: its day ('' = not one)
   players: LobbyPlayer[] = [];
   speed = NET.speedBase;
   paused = false;
@@ -58,6 +59,7 @@ export class RoomLink {
         this.next = m.next ?? [];
         this.mode = roomMode(m.mode);
         this.easy = !!m.easy;
+        this.daily = m.daily ?? '';
         if (!this.seated) this.afkUntil = 0;
       } else if (m.t === 'status') {
         this.speed = m.speed;

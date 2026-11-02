@@ -25,11 +25,12 @@ const check = (ok: boolean, what: string) => {
 };
 
 // the start screen's feed
-let feed: LobbyMsg | null = null;
+let feed: Extract<LobbyMsg, { t: 'rooms' }> | null = null;
 let pushes = 0;
 const ws = new WebSocket(`${server}/lobby`);
 ws.onmessage = (e) => {
-  feed = JSON.parse(String(e.data)) as LobbyMsg;
+  const m = JSON.parse(String(e.data)) as LobbyMsg;
+  if (m.t === 'rooms') feed = m;
   pushes++;
 };
 await until(() => !!feed, 'feed');

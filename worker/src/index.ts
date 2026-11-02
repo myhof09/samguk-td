@@ -34,10 +34,12 @@ import {
   alone,
   watchdogReason,
   type SeatBook,
+  type DailyRoom,
 } from '../../src/net/seats';
 import { easyField, modeField, NET, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID, isNewerBuild } from '../../src/net/version';
-import { achEasy, achGame, achGameOf, achKey, achSpectate, achVsWin, ACH, emptyAch, isSeasonTitle, seasonHolders, titlesOf, titleValid, TITLES_KEY, type AchState } from '../../src/net/achieve';
+import { addDailyRow, attemptKey, DAILY, DAILY_DAY_KEY, DAILY_HIST_KEY, dailyDecision, dailyRank, dailyRankKey, dailySeed, dayKey, type DailyAttempt, type DailyDay, type DailyRow, type DailyStatus } from '../../src/net/daily';
+import { achDaily, achDailyWin, achEasy, achGame, achGameOf, achKey, achSpectate, achVsWin, ACH, emptyAch, isSeasonTitle, seasonHolders, titlesOf, titleValid, TITLES_KEY, type AchState } from '../../src/net/achieve';
 import { BALANCE } from '../../config/balance';
 import { detKey, type GameDetail, type KV, checkClear, type ClearFlag, CLEAR, CLEAR_RULE, emptyHofClear, FLAGS_KEY, hofClearKey, myClearRanks, rebuildHofClear, type HofClear, forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, RANK_RULE, rebuildHof, recordGames, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary, RECORDS, type RankName, type HofRow, updateHof, updateHofClear } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
@@ -79,7 +81,7 @@ const GUEST = GLOBAL ? 'Guest' : '무명'; // a nickname that is empty (or, in t
 // ---------------------------------------------------------------- 1인 기록 검증 (src/net/replay.ts, scripts/verify.ts)
 /** A 1인 game's replay data from the room (its seed and sealed commands) or the client (token seed, packed log). */
 type ReplayData = { src: 'solo' | 'room'; t0: number; build: string; seed: number; easy: boolean; ticks: number; log: string | [number, Command][] };
-interface PendingRow { id: string; pub: string; mode: CoopMode; season: number; at: number }
+interface PendingRow { id: string; pub: string; mode: CoopMode; season: number; at: number; daily?: string } // daily: a 오늘의 도전 game (its day)
 interface VerifyLog { id: string; pub: string; nick: string; season: number; ok: boolean; why: string; at: number }
 const VPEND_KEY = 'vpend'; // PendingRow[]: ranking candidates waiting for the offline check
 const VRES_KEY = 'vres'; // VerifyLog[]: the last checks
@@ -180,7 +182,7 @@ export default {
     // records: one profile, a name search or the hall of fame (GET, one or two storage reads each);
     // accounts: sign-up / log-in / 롤캐 계정 (POST JSON); 방 만들기 (POST {mode})
     const post = url.pathname === '/account/signup' || url.pathname === '/account/login' || url.pathname === '/account/lolcast' || url.pathname === '/create' || url.pathname === '/solo/record' || url.pathname === '/title';
-    if (url.pathname === '/profile' || url.pathname === '/hof' || url.pathname === '/find' || url.pathname === '/game' || url.pathname === '/solo/token' || url.pathname === '/ach' || post) {
+    if (url.pathname === '/profile' || url.pathname === '/hof' || url.pathname === '/find' || url.pathname === '/game' || url.pathname === '/solo/token' || url.pathname === '/ach' || url.pathname === '/daily' || post) {
       const origin = req.headers.get('Origin') ?? '';
       const cors: Record<string, string> = ORIGINS.some((r) => r.test(origin))
         ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin', 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type' }
@@ -195,7 +197,9 @@ export default {
         const body = await res.text();
         return new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': body === 'null' ? 'public, max-age=300' : 'public, max-age=31536000, immutable', ...cors } });
       }
-      return new Response(res.body, { status: res.status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors } });
+      // 오늘의 도전 ranking: the edge may keep it a little while (its own Cache-Control); everything else: never
+      const keep = url.pathname === '/daily' && res.ok ? res.headers.get('Cache-Control') : null;
+      return new Response(res.body, { status: res.status, headers: { 'Content-Type': 'application/json', 'Cache-Control': keep ?? 'no-store', ...cors } });
     }
     if (!room && !lobby && !match) return new Response('samguk-td room server', { status: 404 });
     const where = room && url.searchParams.get('where') === '1'; // diagnostics (Room.fetch): where the room runs
@@ -239,6 +243,7 @@ interface Att {
   mode?: 4 | 'vs' | 'solo'; // the room's mode (4인용 / 2인 경쟁 / 1인), rebuilt after a wake-up
   easy?: true; // the room's 난이도 쉬움, rebuilt after a wake-up
   joinRound?: number; // the round they sat down in the running game (records: from the start only)
+  dly?: DailyRoom; // the room's 오늘의 도전, rebuilt after a wake-up
 }
 
 interface Pending {
@@ -308,6 +313,8 @@ export class Room extends DurableObject<Env> {
     const m = this.online().find((a) => a.mode)?.mode;
     if (m) this.book.mode = m;
     if (this.online().some((a) => a.easy)) this.book.easy = true;
+    const dly = this.online().find((a) => a.dly)?.dly;
+    if (dly) this.book.daily = dly;
     for (const a of this.online())
       if (a.seat) this.book.seats.push({ pid: a.pid, nick: a.nick, seat: a.seat, seatedAt: a.seatedAt, ready: a.ready, goneAt: 0, pauses: 0, inGame: false, pub: a.pub, joinRound: a.joinRound ?? 0 });
   }
@@ -396,10 +403,10 @@ export class Room extends DurableObject<Env> {
         w.close(4001, 'replaced');
       }
     }
-    const holder = seatOf(this.book, pid);
+    let holder = seatOf(this.book, pid);
     // 서버 패치 중: nobody comes into an idle room (no new games); a running game keeps its players and spectators
     // (they may reconnect) until it ends or a deploy ends it. One lobby call: the patch notice and the room's entry.
-    const adm: { maint: string; exists: boolean; mode: RoomMode; easy: boolean; ti?: string } = await this.lobby()
+    const adm: { maint: string; exists: boolean; mode: RoomMode; easy: boolean; ti?: string; daily?: DailyRoom } = await this.lobby()
       .admit(this.roomNo, holder?.pub ?? pub)
       .catch(() => ({ maint: '', exists: true, mode: roomMode(this.book.mode), easy: !!this.book.easy }));
     if (adm.maint && !this.started) {
@@ -414,6 +421,23 @@ export class Room extends DurableObject<Env> {
       return new Response(null, { status: 101, webSocket: client });
     }
     if (fresh) (setMode(this.book, adm.mode), setEasy(this.book, !!adm.easy));
+    // 오늘의 도전: 1인 어려움 on the day's seed, its one player (kept in every socket's attachment for a wake-up)
+    if (adm.daily && !this.book.daily) {
+      this.book.daily = adm.daily;
+      setMode(this.book, 'solo');
+      setEasy(this.book, false);
+    }
+    // its player back after a crash (another tab: another pid): the held seat is theirs again
+    const d = this.book.daily;
+    if (d && pub === d.owner) {
+      const s = this.book.seats.find((x) => x.pub === pub);
+      if (s && s.pid !== pid && s.goneAt) {
+        this.lastCmd.set(pid, this.lastCmd.get(s.pid) ?? this.upTo);
+        this.lastCmd.delete(s.pid);
+        s.pid = pid;
+        holder = s;
+      }
+    }
     // another build: refuse (protocol / sim must match), except a player of the running game (keeps playing it)
     const v = url.searchParams.get('v') ?? '';
     if (v !== BUILD_ID && !(holder && this.started)) {
@@ -427,6 +451,7 @@ export class Room extends DurableObject<Env> {
       server.close(4000, 'full');
       return new Response(null, { status: 101, webSocket: client });
     }
+    holder = seatOf(this.book, pid);
     if (holder) back(this.book, pid);
     const att: Att = {
       pid,
@@ -443,6 +468,7 @@ export class Room extends DurableObject<Env> {
       room: this.roomNo,
       ...modeField(roomMode(this.book.mode)),
       ...easyField(this.book.easy),
+      ...(this.book.daily ? { dly: this.book.daily } : {}),
     };
     server.serializeAttachment(att);
     this.send(server, { t: 'hello', pid, code: ROOM_CODE });
@@ -514,6 +540,8 @@ export class Room extends DurableObject<Env> {
           if (me) this.leaveSeat(a.pid);
           return;
         }
+        // 오늘의 도전: only its player plays (the others watch); one run
+        if (this.book.daily && (a.pub !== this.book.daily.owner || this.book.daily.done)) return this.send(ws, { t: 'reject', reason: this.book.daily.done ? '오늘 도전 완료 · 내일 다시' : '오늘의 도전은 관전만 할 수 있어요' });
         // 2인 경쟁: nobody joins a running game (spectate only)
         if (this.started && this.book.mode === 'vs' && !me) return this.send(ws, { t: 'reject', reason: '경쟁 게임 중에는 관전만 할 수 있어요' });
         // first click wins: messages are handled one at a time, the second click finds the seat taken
@@ -532,6 +560,7 @@ export class Room extends DurableObject<Env> {
       case 'mode': {
         // the host, before a game: 2인용 / 4인용 (4 -> 2: seats 3-4 become spectators)
         if (!me || a.pid !== hostOf(this.book) || this.started) return this.send(ws, { t: 'reject', reason: '방장만 게임 전에 바꿀 수 있어요' });
+        if (this.book.daily) return this.send(ws, { t: 'reject', reason: '오늘의 도전은 바꿀 수 없어요' });
         const moved = setMode(this.book, roomMode(m.mode));
         if (!moved) return;
         for (const p of moved) {
@@ -545,6 +574,7 @@ export class Room extends DurableObject<Env> {
       case 'diff': {
         // the host, before a game: 난이도 쉬움 / 어려움
         if (!me || a.pid !== hostOf(this.book) || this.started) return this.send(ws, { t: 'reject', reason: '방장만 게임 전에 바꿀 수 있어요' });
+        if (this.book.daily) return this.send(ws, { t: 'reject', reason: '오늘의 도전은 바꿀 수 없어요' });
         if (!setEasy(this.book, m.easy === true)) return;
         for (const w of this.sockets()) if (this.att(w)?.pid) this.update(w, { easy: this.book.easy });
         this.sync();
@@ -559,6 +589,14 @@ export class Room extends DurableObject<Env> {
         // 서버 패치 중: nobody starts a new game (players already connected included)
         if (await this.lobby().maintenance().catch(() => '')) return this.send(ws, { t: 'reject', reason: '서버 패치 중이라 게임을 시작할 수 없어요' });
         if (!(await this.lobby().roomOpen(this.roomNo).catch(() => true))) return this.send(ws, { t: 'reject', reason: '오늘은 사용량이 많아 한 번에 한 방만 게임할 수 있어요. 다른 방의 게임이 끝나면 시작해 주세요' });
+        if (this.book.daily) {
+          // 오늘의 도전: one run; from here the attempt counts (the Lobby says no if it already did)
+          const d = this.book.daily;
+          if (d.done || a.pub !== d.owner) return this.send(ws, { t: 'reject', reason: '오늘 도전 완료 · 내일 다시' });
+          const ok = await this.lobby().dailyStart(d.day, d.owner).catch(() => false);
+          if (!ok) return this.send(ws, { t: 'reject', reason: '오늘 도전 완료 · 내일 다시' });
+          if (this.started) return;
+        }
         return this.startGame();
       case 'surrender':
       case 'next': {
@@ -776,7 +814,7 @@ export class Room extends DurableObject<Env> {
     // 1인: who plays (a game left mid-way is still theirs: the same rule as 1인 alone, no "quit and start over")
     this.soloPlayer = this.book.mode === 'solo' && this.book.seats[0] ? { pub: this.book.seats[0].pub ?? '', nick: this.book.seats[0].nick } : null;
     this.soloSum = null;
-    this.seed = crypto.getRandomValues(new Uint32Array(1))[0];
+    this.seed = this.book.daily ? this.book.daily.seed : crypto.getRandomValues(new Uint32Array(1))[0]; // 오늘의 도전: the day's seed
     for (const w of this.sockets()) if (this.att(w)?.pid) this.update(w, { inGame: true });
     this.startedAt = this.lastProgressAt = Date.now();
     this.r1At = 0;
@@ -906,13 +944,19 @@ export class Room extends DurableObject<Env> {
         if (w) this.send(w, { t: 'afk', until: u });
       }
     }
+    if (this.dailyHeld(now)) this.lastProgressAt = now; // 오늘의 도전: waiting for its player to come back
     const why = watchdogReason(now, this.startedAt, this.lastProgressAt, this.paused);
     if (why) return this.endGame(false, this.curRound(), 0, why);
     if (this.book.seats.length === 0) return this.endGame(false, this.curRound(), 0, 'abandoned'); // every player left
-    if (this.online().length === 0) {
+    if (this.online().length === 0 && !this.dailyHeld(now)) {
       if (!this.emptySince) this.emptySince = now;
       else if (now - this.emptySince > NET.emptyGraceMs) return this.endGame(false, this.curRound(), 0, 'abandoned');
     } else this.emptySince = 0;
+  }
+
+  /** 오늘의 도전: its player dropped and may still come back (the seat is held DAILY.holdMs; the run waits). */
+  private dailyHeld(now: number): boolean {
+    return !!this.book.daily && this.book.seats.some((s) => s.goneAt && now - s.goneAt < DAILY.holdMs);
   }
 
   /** AFK: the player becomes a spectator; the game goes on (their units stay), the seat is open to anyone. */
@@ -930,6 +974,7 @@ export class Room extends DurableObject<Env> {
   async alarm() {
     const now = Date.now();
     if (this.started) {
+      if (this.dailyHeld(now)) this.lastProgressAt = now;
       const why = watchdogReason(now, this.startedAt, this.lastProgressAt, this.paused);
       if (why) return this.endGame(false, this.curRound(), 0, why);
       await this.ctx.storage.setAlarm(now + 60_000);
@@ -963,6 +1008,13 @@ export class Room extends DurableObject<Env> {
     const easy = !!this.book.easy; // 쉬움: recorded apart, never ranked (the room's own setting, not the clients' word)
     if (!this.started || this.ending) return;
     this.ending = true;
+    // 오늘의 도전: the run is over (clear, defeat, quit or abandoned) before anything else: the start screen may ask now
+    const dly = this.book.daily;
+    if (dly) {
+      dly.done = true;
+      for (const w of this.sockets()) if (this.att(w)?.pid) this.update(w, { dly });
+      await lobbyOf(this.env).dailyEnd(dly.day, dly.owner).catch(() => {});
+    }
     if (reason) console.log(`room: game ended (${reason}) at round ${round}, tick ${this.upTo}`);
     if (this.keepAwake) {
       clearInterval(this.keepAwake);
@@ -1063,9 +1115,10 @@ export class Room extends DurableObject<Env> {
     if (summary) {
       const games = gameRecords(summary, atEnd.filter((p) => p.pub), now);
       if (clearMs) for (const g of games) if (g.row.conquered) g.row.ms = clearMs;
-      if (games.length || flag) await lobbyOf(this.env).record(games, mode4 ? 4 : solo ? 1 : 2, easy, flag, soloReplay).catch((e) => console.log('records failed', String(e)));
+      if (games.length || flag) await lobbyOf(this.env).record(games, mode4 ? 4 : solo ? 1 : 2, easy, flag, soloReplay, this.book.daily?.day).catch((e) => console.log('records failed', String(e)));
     }
     if (watched.length) await lobbyOf(this.env).spectated(watched).catch(() => {});
+
     if (vsSum?.vs) {
       const rows = vsResults(vsSum.vs.winner, this.vsPlayers.filter((p) => p.pub)); // (started alone: nothing)
       if (rows.length) await lobbyOf(this.env).recordVs(rows, easy).catch((e) => console.log('vs records failed', String(e)));
@@ -1306,7 +1359,7 @@ export class Room extends DurableObject<Env> {
     const next = [...this.nextVotes];
     const priorityUntil = b.priorityUntil > Date.now() ? b.priorityUntil : 0;
     this.broadcast(
-      { t: 'lobby', code: ROOM_CODE, host: hostOf(b), started: this.started, players, spectators, priorityUntil, priority: priorityUntil ? b.priorityPids : [], surrender, next, ...modeField(roomMode(b.mode)), ...easyField(b.easy) },
+      { t: 'lobby', code: ROOM_CODE, host: hostOf(b), started: this.started, players, spectators, priorityUntil, priority: priorityUntil ? b.priorityPids : [], surrender, next, ...modeField(roomMode(b.mode)), ...easyField(b.easy), ...(b.daily ? { daily: b.daily.day } : {}) },
       except,
     );
     const round = this.started ? Math.max(1, this.curRound()) : 0;
@@ -1315,6 +1368,7 @@ export class Room extends DurableObject<Env> {
     const tiAt = (seat: number) => tiOf(b.seats.find((x) => x.seat === seat)?.pid ?? '');
     const n = seatCount(b);
     const info: RoomInfo = { room: this.roomNo, round, playing: this.started, seated: b.seats.length, freeSeats: n - b.seats.length, spectators, names: Array.from({ length: n }, (_, k) => nameAt(k + 1)), ...modeField(roomMode(b.mode)), ...easyField(b.easy) };
+    if (b.daily) info.daily = b.daily.day;
     const tis = Array.from({ length: n }, (_, k) => tiAt(k + 1));
     if (tis.some(Boolean)) info.tis = tis;
     const key = JSON.stringify(info);
@@ -1519,12 +1573,13 @@ export class Lobby extends DurableObject<Env> {
   }
 
   /** 방 만들기: the lowest free number with the chosen mode (one write), or why not. */
-  private async create(mode: RoomMode, easy = false): Promise<{ room: number } | { error: string }> {
+  private async create(mode: RoomMode, easy = false, daily?: { day: string; owner: string }): Promise<{ room: number } | { error: string }> {
     let rooms = await this.load();
     if (createRefusal(rooms, true) === ROOMS_FULL) ((await this.heal()), (rooms = await this.load())); // a ghost room may hold a slot
     const no = createRefusal(rooms, secondRoomOpen((await this.usage()).gbs));
     if (no) return { error: no };
     const info = newRoom(freeSlot(rooms), mode, Date.now(), easy);
+    if (daily) ((info.daily = daily.day), (info.owner = daily.owner));
     rooms[info.room] = info;
     await this.ctx.storage.put(`room:${info.room}`, info);
     await this.push();
@@ -1543,10 +1598,15 @@ export class Lobby extends DurableObject<Env> {
   }
 
   /** Called by a room when someone connects: the patch notice, whether the room exists and its mode. */
-  async admit(room: number, pub = ''): Promise<{ maint: string; exists: boolean; mode: RoomMode; easy: boolean; ti?: string }> {
+  async admit(room: number, pub = ''): Promise<{ maint: string; exists: boolean; mode: RoomMode; easy: boolean; ti?: string; daily?: DailyRoom }> {
     const r = (await this.load())[room];
     const ti = await this.titleOf(pub).catch(() => '');
-    return { maint: await this.maintenance(), exists: !!r, mode: roomMode(r?.mode), easy: !!r?.easy, ...(ti ? { ti } : {}) };
+    let daily: DailyRoom | undefined;
+    if (r?.daily && r.owner) {
+      const a = await this.ctx.storage.get<DailyAttempt>(attemptKey(r.daily, 'u', r.owner));
+      daily = { day: r.daily, owner: r.owner, seed: await this.daySeed(r.daily), ...(a?.st === 'done' ? { done: true as const } : {}) };
+    }
+    return { maint: await this.maintenance(), exists: !!r, mode: roomMode(r?.mode), easy: !!r?.easy, ...(ti ? { ti } : {}), ...(daily ? { daily } : {}) };
   }
 
   private async usage(): Promise<{ key: string; gbs: number }> {
@@ -1557,7 +1617,8 @@ export class Lobby extends DurableObject<Env> {
 
   private async msg(): Promise<string> {
     const rooms = await this.load();
-    return JSON.stringify({ t: 'rooms', rooms: roomList(rooms), open2: secondRoomOpen((await this.usage()).gbs), season: (await this.season()).no, maint: (await this.maintenance()) || undefined } satisfies LobbyMsg);
+    const list = roomList(rooms).map(({ owner: _o, ...r }) => r);
+    return JSON.stringify({ t: 'rooms', rooms: list, open2: secondRoomOpen((await this.usage()).gbs), season: (await this.season()).no, maint: (await this.maintenance()) || undefined, day: await this.dayNow() } satisfies LobbyMsg);
   }
 
   private async push() {
@@ -1603,6 +1664,7 @@ export class Lobby extends DurableObject<Env> {
       const p = (url.searchParams.get('p') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16);
       return Response.json(await withTitle(p ? await this.ctx.storage.get<Profile>(profileKey(p, season)) : undefined));
     }
+    if (url.pathname === '/daily') return this.dailyView(url.searchParams.get('day') ?? '');
     if (url.pathname === '/ach') return Response.json(await this.achView((url.searchParams.get('p') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16)), { headers: { 'Cache-Control': 'no-store' } });
     if (url.pathname === '/title') return this.setTitle(req);
     if (url.pathname === '/hof' && url.searchParams.get('mode') === 'vs') {
@@ -1655,12 +1717,16 @@ export class Lobby extends DurableObject<Env> {
       this.ctx.abort('newer build');
     }
     if (url.pathname === '/create') {
-      const b = (await req.json().catch(() => ({}))) as { mode?: unknown; easy?: unknown };
+      const b = (await req.json().catch(() => ({}))) as { mode?: unknown; easy?: unknown; daily?: unknown };
+      if (b.daily === true) return Response.json(await this.createDaily(b as Record<string, unknown>));
       return Response.json(await this.create(roomMode(b.mode), b.easy === true));
     }
     const pair = new WebSocketPair();
     this.ctx.acceptWebSocket(pair[1]);
     pair[1].send(await this.msg());
+    // 오늘의 도전: this player's status, once (?p=<pub>&d=<device>)
+    const me = (url.searchParams.get('p') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16);
+    if (me) pair[1].send(JSON.stringify({ t: 'daily', ...(await this.dailyStatus(me, (url.searchParams.get('d') ?? '').slice(0, 40))) } satisfies LobbyMsg));
     // the start screen opened (or 새로고침): rooms that looked empty a while are checked once (after the reply)
     this.ctx.waitUntil(this.heal().catch(() => {}));
     return new Response(null, { status: 101, webSocket: pair[0] });
@@ -1772,7 +1838,7 @@ export class Lobby extends DurableObject<Env> {
     return h;
   }
 
-  async record(games: PlayerGame[], mode: CoopMode = 2, easy = false, flag?: ClearFlag, replay?: ReplayData): Promise<number> {
+  async record(games: PlayerGame[], mode: CoopMode = 2, easy = false, flag?: ClearFlag, replay?: ReplayData, daily?: string): Promise<number> {
     if (flag) await this.addFlag(flag);
     if (!games.length) return 0;
     const season = (await this.season()).no;
@@ -1787,7 +1853,9 @@ export class Lobby extends DurableObject<Env> {
       if (ti && g.det) g.det.ti = ti; // (게임 상세: the title shown when it was played)
     }
     const writes = await recordGames(kv, games, season, mode, easy, { cand, tabs: CAND_TABS });
-    if (cand?.size && replay) for (const g of games) if (cand.has(g.p.pub)) await this.addPending(g, season, replay);
+    if (cand?.size && replay) for (const g of games) if (cand.has(g.p.pub) && !daily) await this.addPending(g, season, replay);
+    // 오늘의 도전: into the day's ranking, waiting for the offline check (⏳) like a ranking candidate
+    if (daily && mode === 1 && !easy) for (const g of games) await this.dailyRecord(daily, g, season, replay);
     // 업적: one read + one write per player (쉬움: only the mark that 고행 is out)
     for (const g of games) await this.achUpdate(g.p.pub, g.row.at, (st) => (easy ? (achEasy(st), []) : achGame(st, achGameOf(g, mode))));
     this.holdersAt = 0; // (a ranking may have changed: the seasonal titles are looked up again)
@@ -1801,14 +1869,14 @@ export class Lobby extends DurableObject<Env> {
     return this.vpend;
   }
   /** A ranking candidate: its log under vlog:<id> and a row in the waiting list (two writes, candidates only). */
-  private async addPending(g: PlayerGame, season: number, r: ReplayData) {
+  private async addPending(g: PlayerGame, season: number, r: ReplayData, daily?: string) {
     const id = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
     const claim: Claim = { round: g.row.round, won: g.row.won, conquered: !!g.row.conquered, dmg: g.row.dmg, kills: g.kills };
     const log = typeof r.log === 'string' ? r.log : await packLogServer(r.log);
     const e: VerifyEntry = { id, src: r.src, pub: g.p.pub, nick: g.p.nick, season, mode: 1, at: g.row.at, t0: r.t0, build: r.build, seed: r.seed, easy: r.easy, ticks: r.ticks, log, claim };
     await this.ctx.storage.put(`vlog:${id}`, e);
     const list = await this.pendingList();
-    list.push({ id, pub: g.p.pub, mode: 1, season, at: g.row.at });
+    list.push({ id, pub: g.p.pub, mode: 1, season, at: g.row.at, ...(daily ? { daily } : {}) });
     if (list.length > VPEND_MAX) for (const old of list.splice(0, list.length - VPEND_MAX)) await this.ctx.storage.delete(`vlog:${old.id}`);
     await this.ctx.storage.put(VPEND_KEY, list);
   }
@@ -1840,6 +1908,7 @@ export class Lobby extends DurableObject<Env> {
       const e = await this.ctx.storage.get<VerifyEntry>(`vlog:${r.id}`);
       await this.ctx.storage.delete(`vlog:${r.id}`);
       log.unshift({ id: r.id, pub: row.pub, nick: e?.nick ?? '', season: row.season, ok: r.ok, why: r.why, at: Date.now() });
+      if (row.daily) await this.dailyChecked(row.daily, row.pub, r.ok);
       if (r.ok) verified++;
       else {
         rejected++;
@@ -1977,6 +2046,113 @@ export class Lobby extends DurableObject<Env> {
     return h;
   }
 
+  // ---------------------------------------------------------------- 오늘의 도전 (src/net/daily.ts)
+  private dayCur = ''; // the day last seen (memory; DAILY_DAY_KEY in storage)
+  /** Today (KST; global: UTC). A new day first closes the old one: its top 10 into the history, its #1 the
+   *  achievement, its attempts and full ranking removed. */
+  private async dayNow(): Promise<string> {
+    const day = dayKey(Date.now(), GLOBAL);
+    if (day === this.dayCur) return day;
+    const old = (await this.ctx.storage.get<string>(DAILY_DAY_KEY)) ?? '';
+    if (old && old !== day) await this.closeDay(old);
+    if (old !== day) await this.ctx.storage.put(DAILY_DAY_KEY, day);
+    this.dayCur = day;
+    return day;
+  }
+  private async closeDay(day: string) {
+    const rows = (await this.ctx.storage.get<DailyRow[]>(dailyRankKey(day))) ?? [];
+    const hist = (await this.ctx.storage.get<DailyDay[]>(DAILY_HIST_KEY)) ?? [];
+    if (rows.length) await this.ctx.storage.put(DAILY_HIST_KEY, [{ day, top: rows.slice(0, DAILY.top) }, ...hist.filter((h) => h.day !== day)].slice(0, DAILY.days));
+    // 오늘의 도전 1위: the best checked game of the day (a game still waiting: the best of all)
+    const win = rows.find((r) => !r.p) ?? rows[0];
+    if (win) await this.achUpdate(win.pub, Date.now(), (st) => achDailyWin(st, Date.now()));
+    const keys = [...(await this.ctx.storage.list({ prefix: `dly:${day}:` })).keys(), dailyRankKey(day)];
+    for (let i = 0; i < keys.length; i += 128) await this.ctx.storage.delete(keys.slice(i, i + 128));
+    console.log(`daily ${day} closed: ${rows.length} players, #1 ${win?.nick ?? '-'}`);
+  }
+  private seeds = new Map<string, number>();
+  private async daySeed(day: string): Promise<number> {
+    let s = this.seeds.get(day);
+    if (s === undefined) this.seeds.set(day, (s = await dailySeed(this.env.ADMIN_SECRET || 'samguk-daily', day)));
+    return s;
+  }
+  /** 오늘의 도전 asked ({pid, u, t, nick, dev}): a new run (a 1인 어려움 room on the day's seed), the player's own run
+   *  again (back after a crash), or why not (one a day per player and per device). */
+  private async createDaily(b: Record<string, unknown>): Promise<{ room: number; resume?: true; day: string } | { error: string; day?: string }> {
+    const day = await this.dayNow();
+    const pid = typeof b.pid === 'string' ? b.pid.slice(0, 64) : '';
+    const dev = typeof b.dev === 'string' ? b.dev.replace(/[^0-9a-z-]/gi, '').slice(0, 40) : '';
+    if (!pid || !dev) return { error: '잘못된 요청' };
+    let pub = await pubId((typeof b.u === 'string' ? b.u.slice(0, 64) : '') || pid);
+    const who = await this.identify(typeof b.t === 'string' ? b.t.slice(0, 400) : '', cleanNick(typeof b.nick === 'string' ? b.nick : '', GUEST));
+    if (who?.pub) pub = who.pub;
+    const rooms = await this.load();
+    const [byUser, byDev] = [await this.ctx.storage.get<DailyAttempt>(attemptKey(day, 'u', pub)), await this.ctx.storage.get<DailyAttempt>(attemptKey(day, 'd', dev))];
+    const live = (a: DailyAttempt) => rooms[a.room]?.daily === day && rooms[a.room]?.owner === a.pub;
+    const d = dailyDecision(byUser, byDev, pub, live);
+    if (d.go === 'resume') return { room: d.room, resume: true, day };
+    if (d.go === 'no') return { error: d.why, day };
+    const made = await this.create('solo', false, { day, owner: pub });
+    if ('error' in made) return { ...made, day };
+    const a: DailyAttempt = { pub, dev, room: made.room, at: Date.now(), st: 'made' };
+    await this.ctx.storage.put({ [attemptKey(day, 'u', pub)]: a, [attemptKey(day, 'd', dev)]: a });
+    return { room: made.room, day };
+  }
+  /** Called by a 오늘의 도전 room when its player starts: the attempt counts from now (false: it was used already). */
+  async dailyStart(day: string, pub: string): Promise<boolean> {
+    if (day !== (await this.dayNow())) return false; // (made yesterday: a new day, a new seed)
+    const a = await this.ctx.storage.get<DailyAttempt>(attemptKey(day, 'u', pub));
+    if (!a || a.st !== 'made') return false;
+    const next: DailyAttempt = { ...a, st: 'play', at: Date.now() };
+    await this.ctx.storage.put({ [attemptKey(day, 'u', pub)]: next, [attemptKey(day, 'd', a.dev)]: next });
+    await this.achUpdate(pub, Date.now(), (st) => achDaily(st, Date.now()));
+    return true;
+  }
+  /** Called by a 오늘의 도전 room when the run is over (any way): locked until the next day. */
+  async dailyEnd(day: string, pub: string): Promise<void> {
+    const a = await this.ctx.storage.get<DailyAttempt>(attemptKey(day, 'u', pub));
+    if (!a || a.st === 'done') return;
+    const next: DailyAttempt = { ...a, st: 'done' };
+    await this.ctx.storage.put({ [attemptKey(day, 'u', pub)]: next, [attemptKey(day, 'd', a.dev)]: next });
+  }
+  /** A finished 오늘의 도전 game: its row in the day's ranking (⏳ until checked) and its input log for the check. */
+  private async dailyRecord(day: string, g: PlayerGame, season: number, replay?: ReplayData) {
+    const key = dailyRankKey(day);
+    const rows = (await this.ctx.storage.get<DailyRow[]>(key)) ?? [];
+    const row: DailyRow = { pub: g.p.pub, nick: g.p.nick, round: g.row.round, ms: g.row.conquered ? (g.row.ms ?? 0) : 0, dmg: Math.round(g.row.dmg), at: g.row.at, ...(replay ? { p: 1 as const } : {}) };
+    await this.ctx.storage.put(key, addDailyRow(rows, row));
+    if (replay) await this.addPending(g, season, replay, day);
+  }
+  /** The offline check of a 오늘의 도전 game: the ⏳ goes, or the row goes (today's ranking or that day's top 10). */
+  private async dailyChecked(day: string, pub: string, ok: boolean) {
+    const fix = (rows: DailyRow[]) => (ok ? rows.map((r) => (r.pub === pub ? (({ p: _p, ...x }) => x)(r) : r)) : rows.filter((r) => r.pub !== pub));
+    const key = dailyRankKey(day);
+    const rows = await this.ctx.storage.get<DailyRow[]>(key);
+    if (rows) return void (await this.ctx.storage.put(key, fix(rows)));
+    const hist = (await this.ctx.storage.get<DailyDay[]>(DAILY_HIST_KEY)) ?? [];
+    const h = hist.find((x) => x.day === day);
+    if (h) ((h.top = fix(h.top)), await this.ctx.storage.put(DAILY_HIST_KEY, hist));
+  }
+  /** The start screen's 오늘의 도전 line for one player. */
+  private async dailyStatus(pub: string, dev: string): Promise<DailyStatus> {
+    const day = await this.dayNow();
+    const a = (await this.ctx.storage.get<DailyAttempt>(attemptKey(day, 'u', pub))) ?? (dev ? await this.ctx.storage.get<DailyAttempt>(attemptKey(day, 'd', dev)) : undefined);
+    const rooms = await this.load();
+    const live = !!a && rooms[a.room]?.daily === day && rooms[a.room]?.owner === a.pub;
+    if (!a || (a.st === 'made' && !live)) return { day, st: 'none' };
+    if (a.st !== 'done' && live && a.pub === pub) return { day, st: 'play', room: a.room };
+    const rows = (await this.ctx.storage.get<DailyRow[]>(dailyRankKey(day))) ?? [];
+    const rank = dailyRank(rows, pub);
+    return { day, st: 'done', ...(rank ? { rank } : {}), n: rows.length };
+  }
+  /** GET /daily: today's whole ranking (with titles) and the past days' top 10. Cached at the edge a little while. */
+  private async dailyView(_asked: string): Promise<Response> {
+    const day = await this.dayNow();
+    const rows = await this.withTitles((await this.ctx.storage.get<DailyRow[]>(dailyRankKey(day))) ?? []);
+    const hist = (await this.ctx.storage.get<DailyDay[]>(DAILY_HIST_KEY)) ?? [];
+    return Response.json({ day, rows, hist }, { headers: { 'Cache-Control': 'public, max-age=30' } });
+  }
+
   private maint: string | null = null; // 서버 패치 중 message ('' = off), one read per wake-up
   async maintenance(): Promise<string> {
     this.maint ??= (await this.ctx.storage.get<string>('maintenance')) ?? '';
@@ -2051,6 +2227,7 @@ export class Lobby extends DurableObject<Env> {
     // a closed room reporting itself empty stays closed; one in use is listed again (it must be findable)
     if (!prev && !info.playing && !info.seated && !info.spectators) return;
     const next = withEmptySince(prev, info, Date.now());
+    if (prev?.owner && info.daily) next.owner = prev.owner; // (오늘의 도전: whose run it is stays with the Lobby)
     rooms[info.room] = next;
     // the round changes often: keep it in memory only; the stored copy changes with the rest of the status
     const strip = (r: RoomInfo | undefined) => JSON.stringify(r ? { ...r, round: 0 } : null);

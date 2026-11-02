@@ -8,6 +8,7 @@
 
 import { BALANCE } from '../../config/balance';
 import { seatsOfMode, type RoomMode } from './protocol';
+import { DAILY } from './daily';
 
 export interface Seated {
   pid: string;
@@ -29,7 +30,19 @@ export interface SeatBook {
   priorityUntil: number; // ms; until then only they may sit
   mode?: 4 | 'vs' | 'solo'; // 4인용 room: four seats (홍 청 황 녹) on the 4-player map; 'vs': 2인 경쟁 (two seats); 'solo': 1인 (one seat)
   easy?: true; // 난이도 쉬움 (absent = 어려움)
+  daily?: DailyRoom; // 오늘의 도전 room (1인, 어려움, the day's seed, its one player)
 }
+
+/** A 오늘의 도전 room: the day, whose run it is, the day's seed, and whether the run is over. */
+export interface DailyRoom {
+  day: string;
+  owner: string; // the player's pub
+  seed: number;
+  done?: true;
+}
+
+/** How long a dropped player keeps the seat: RULES.holdMs, a 오늘의 도전 run DAILY.holdMs (to come back after a crash). */
+export const holdOf = (b: SeatBook) => (b.daily ? DAILY.holdMs : RULES.holdMs);
 
 export const RULES = {
   readyMs: 10_000, // a seated non-host must press 출진 준비 within this (before a game)
@@ -93,7 +106,7 @@ export function hostOf(b: SeatBook): string {
 export function sit(b: SeatBook, pid: string, nick: string, seat: number, now: number, round = 0): string {
   if (!(seat >= 1 && seat <= seatCount(b))) return '없는 자리예요';
   const other = atSeat(b, seat);
-  if (other) return other.pid === pid ? '' : other.goneAt ? '잠시 나간 플레이어의 자리예요 (30초 보관)' : '이미 누가 앉았어요';
+  if (other) return other.pid === pid ? '' : other.goneAt ? (b.daily ? '잠시 나간 플레이어의 자리예요' : '잠시 나간 플레이어의 자리예요 (30초 보관)') : '이미 누가 앉았어요';
   if (now < b.priorityUntil && !b.priorityPids.includes(pid)) return `지난 판 플레이어가 먼저 앉을 수 있어요 (${Math.ceil((b.priorityUntil - now) / 1000)}초)`;
   const mine = seatOf(b, pid);
   if (mine) {
@@ -119,7 +132,7 @@ export function setReady(b: SeatBook, pid: string, on: boolean): boolean {
   return true;
 }
 
-/** Connection dropped: the seat is held RULES.holdMs. */
+/** Connection dropped: the seat is held holdOf(b). */
 export function drop(b: SeatBook, pid: string, now: number) {
   const s = seatOf(b, pid);
   if (s && !s.goneAt) s.goneAt = now;
@@ -142,7 +155,7 @@ export function readyBy(b: SeatBook, s: Seated): number {
 export function expired(b: SeatBook, now: number): { pid: string; why: 'ready' | 'gone' }[] {
   const out: { pid: string; why: 'ready' | 'gone' }[] = [];
   for (const s of b.seats) {
-    if (s.goneAt && now - s.goneAt >= RULES.holdMs) out.push({ pid: s.pid, why: 'gone' });
+    if (s.goneAt && now - s.goneAt >= holdOf(b)) out.push({ pid: s.pid, why: 'gone' });
     else {
       const by = readyBy(b, s);
       if (by && now >= by) out.push({ pid: s.pid, why: 'ready' });
@@ -153,7 +166,7 @@ export function expired(b: SeatBook, now: number): { pid: string; why: 'ready' |
 
 /** Next time something in the book changes by itself (ready deadline, hold, priority end); 0 = none. */
 export function nextDeadline(b: SeatBook, now: number): number {
-  const ts = b.seats.flatMap((s) => [readyBy(b, s), s.goneAt ? s.goneAt + RULES.holdMs : 0]);
+  const ts = b.seats.flatMap((s) => [readyBy(b, s), s.goneAt ? s.goneAt + holdOf(b) : 0]);
   if (b.priorityUntil > now) ts.push(b.priorityUntil);
   const next = Math.min(...ts.filter((t) => t > 0));
   return Number.isFinite(next) ? next : 0;

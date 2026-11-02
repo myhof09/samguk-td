@@ -2,6 +2,7 @@
 // JSON text frames. The server never runs the sim; it orders and relays commands.
 // Single-room mode: there is exactly one game room ('MAIN'); 4 seats, up to 30 spectators.
 
+import type { DailyStatus } from './daily';
 import type { Command } from '../sim';
 import type { GameSummary } from './records';
 
@@ -93,11 +94,15 @@ export interface RoomInfo {
   tis?: string[]; // their titles by seat (업적; '' = none; absent = nobody has one)
   mode?: 4 | 'vs' | 'solo'; // 4인용 / 2인 경쟁 / 1인 room (absent = 2인 협동)
   easy?: true; // 난이도 쉬움 (absent = 어려움)
+  daily?: string; // 오늘의 도전 room: the day
+  owner?: string; // (the Lobby only, never sent) its player's pub
   emptySince?: number; // nobody in it since (ms): the Lobby closes it EMPTY_CLOSE_MS later
 }
 
 /** Start screen: every room's status; open2 = under the daily budget (src/net/budget.ts): more than one room today. */
-export type LobbyMsg = { t: 'rooms'; rooms: RoomInfo[]; open2: boolean; season: number; maint?: string }; // maint: 서버 패치 중 (message)
+export type LobbyMsg =
+  | { t: 'rooms'; rooms: RoomInfo[]; open2: boolean; season: number; maint?: string; day?: string } // maint: 서버 패치 중 (message); day: 오늘의 도전's day
+  | ({ t: 'daily' } & DailyStatus); // this player's 오늘의 도전 (sent once when the feed connects with ?p=&d=)
 
 /** team: -1 = everyone in the room, 0/1 = team A/B only. spec: written by a spectator (no seat). */
 export interface ChatLine {
@@ -153,6 +158,7 @@ export type ServerMsg =
       next?: string[]; // pids that voted for 다음 웨이브
       mode?: 4 | 'vs' | 'solo'; // 4인용 / 2인 경쟁 / 1인 room
       easy?: true; // 난이도 쉬움
+      daily?: string; // 오늘의 도전 room: the day
     }
   | { t: 'start'; seed: number; mode?: 4 | 'vs' | 'solo'; easy?: true } // mode: the 4-player map / 2인 경쟁; easy: 난이도 쉬움
   | { t: 'turn'; from?: number; upTo: number; cmds: TurnCmd[]; ck?: [number, string] } // from: the sealed edge before it (a gap = a missed turn); ck (spectators): the players' agreed state hash at a tick

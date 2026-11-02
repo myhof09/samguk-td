@@ -1,0 +1,91 @@
+// 오늘의 도전 (from 2026-11-02): one 1인 어려움 game a day on a seed the server picks for the day (the same for everyone
+// on a build's own server). The day turns at 00:00 KST (global edition: 00:00 UTC). One attempt per player AND per
+// device a day, counted from the moment the game starts (a crash or a dropped connection: the same run can be resumed
+// within DAILY.holdMs). Ranking: round reached, then the faster round-100 clear, then the higher damage; only verified
+// games are final (the others show ⏳ until the offline check). Each day's top 10 is kept as history. Pure (the Lobby
+// and Room DOs use it, tested in Node).
+
+export const DAILY = {
+  holdMs: 5 * 60_000, // a dropped daily player keeps the seat (and the run) this long
+  keep: 3000, // rows kept in a day's ranking
+  top: 10, // rows of each past day kept
+  days: 60, // past days kept
+};
+
+/** The day a time belongs to: 'YYYY-MM-DD' in KST, or in UTC (the global edition). */
+export function dayKey(now: number, utc: boolean): string {
+  return new Date(now + (utc ? 0 : 9 * 3_600_000)).toISOString().slice(0, 10);
+}
+
+/** The day's seed: from the server's secret and the day, so nobody can know it before (no storage). */
+export async function dailySeed(secret: string, day: string): Promise<number> {
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${secret}|daily|${day}`)));
+  return ((d[0] << 24) | (d[1] << 16) | (d[2] << 8) | d[3]) >>> 0;
+}
+
+export interface DailyRow {
+  pub: string;
+  nick: string;
+  round: number;
+  ms: number; // 정복 시간 of a round-100 clear (0 = no clear)
+  dmg: number;
+  at: number;
+  p?: 1; // waiting for the offline check (⏳)
+  ti?: string; // the player's title (added when sent)
+}
+
+/** Better first: round, then a clear's time (faster), then damage, then who finished first. */
+export function dailyOrder(a: DailyRow, b: DailyRow): number {
+  if (a.round !== b.round) return b.round - a.round;
+  if (a.ms || b.ms) {
+    if (!a.ms) return 1;
+    if (!b.ms) return -1;
+    if (a.ms !== b.ms) return a.ms - b.ms;
+  }
+  return b.dmg - a.dmg || a.at - b.at;
+}
+
+/** A finished daily game into the day's ranking (one row per player). */
+export function addDailyRow(rows: DailyRow[], row: DailyRow): DailyRow[] {
+  const out = [...rows.filter((r) => r.pub !== row.pub), row].sort(dailyOrder);
+  return out.slice(0, DAILY.keep);
+}
+
+/** A player's place (1 = first; 0 = not in it). */
+export const dailyRank = (rows: DailyRow[], pub: string): number => rows.findIndex((r) => r.pub === pub) + 1;
+
+/** One attempt, kept under the player's key and the device's key for the day. */
+export interface DailyAttempt {
+  pub: string;
+  dev: string;
+  room: number;
+  at: number;
+  st: 'made' | 'play' | 'done'; // room made / game started (the attempt counts) / game over
+}
+export const attemptKey = (day: string, kind: 'u' | 'd', id: string) => `dly:${day}:${kind}:${id}`;
+export const dailyRankKey = (day: string) => `dlyrank:${day}`;
+export const DAILY_HIST_KEY = 'dlyhist';
+export const DAILY_DAY_KEY = 'dlyday';
+export interface DailyDay {
+  day: string;
+  top: DailyRow[];
+}
+
+/** 오늘의 도전 asked: start a new run, go back to the player's own running one, or no. `live`: the attempt's room
+ *  still exists (its game runs, or it was made and not started). */
+export function dailyDecision(byUser: DailyAttempt | undefined, byDev: DailyAttempt | undefined, pub: string, live: (a: DailyAttempt) => boolean): { go: 'new' } | { go: 'resume'; room: number } | { go: 'no'; why: string } {
+  const mine = byUser ?? (byDev?.pub === pub ? byDev : undefined);
+  if (mine && mine.st !== 'done' && live(mine)) return { go: 'resume', room: mine.room };
+  const used = [byUser, byDev].find((a) => a && (a.st !== 'made' || live(a)));
+  if (used) return { go: 'no', why: used === byDev && byDev?.pub !== pub ? '이 기기에서 오늘 도전을 이미 했어요 · 내일 다시' : '오늘 도전 완료 · 내일 다시' };
+  return { go: 'new' };
+}
+
+/** What the start screen shows for the player: not tried / playing (resume) / done (+ place). */
+export interface DailyStatus {
+  day: string;
+  st: 'none' | 'play' | 'done';
+  room?: number;
+  rank?: number;
+  n?: number; // players in today's ranking
+}

@@ -26,6 +26,7 @@ import { t, td, tt } from '../i18n';
 import { DIFF_UI } from './difficulty';
 import { openGameDetail } from './gamedetail';
 import { titleTag } from './titles';
+import type { DailyRow } from '../net/daily';
 
 const genName = (k: string) => (k ? (td(getDef(k)?.name) ?? k.replace(/^g:/, '')) : '-');
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '-');
@@ -107,7 +108,7 @@ const RANK_TABS = !ONESTORE && !GLOBAL;
 type Kind = 'avg' | 'time' | 'c100';
 interface View {
   past: boolean; // 지난 시즌
-  tab: 'rank' | 'me';
+  tab: 'rank' | 'daily' | 'me'; // daily: 오늘의 도전 (today's ranking and the past days' top 10)
   kind: Kind; // web: the ranking shown
   mode: Mode;
   easy: boolean; // 내 기록: 쉬움
@@ -157,13 +158,16 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
   const drawHead = () => {
     const sz = seasons;
     const kinds = RANK_TABS && v.tab === 'rank' && v.mode !== 'vs';
-    const seasonRow = sz && sz.prev >= 0 && !(kinds && v.kind !== 'avg') // (정복 시간 / 100R 클리어: the current season only)
+    const daily = v.tab === 'daily';
+    const seasonRow = daily
+      ? ''
+      : sz && sz.prev >= 0 && !(kinds && v.kind !== 'avg') // (정복 시간 / 100R 클리어: the current season only)
       ? chips('season', [['cur', tt`현재 시즌 · ${seasonName(sz.cur)}`], ['past', tt`지난 시즌 · ${seasonName(sz.prev)}`]], v.past ? 'past' : 'cur', 'recchips recseason')
       : `<div class="recseason dim small">${sz ? tt`현재 시즌 · ${seasonName(sz.cur)}` : ''}</div>`;
     const mine = v.pub === me;
     head.innerHTML = `${seasonRow}
-      <div class="recrow">${chips('tab', [['rank', t('랭킹')], ['me', mine ? t('내 기록') : t('기록')]], v.tab, 'recchips rectabs')}
-        ${chips('mode', MODES.map(([k, t]) => [String(k), t]), String(v.mode), 'recchips recmodes')}
+      <div class="recrow">${chips('tab', [['rank', t('랭킹')], ['daily', t('오늘의 도전')], ['me', mine ? t('내 기록') : t('기록')]], v.tab, 'recchips rectabs')}
+        ${daily ? '' : chips('mode', MODES.map(([k, t]) => [String(k), t]), String(v.mode), 'recchips recmodes')}
         ${kinds ? chips('kind', [['avg', t('평균 피해량')], ['time', t('정복 시간')], ['c100', t('100R 클리어 횟수')]], v.kind, 'recchips reckinds') : ''}
         ${v.tab === 'me' ? chips('diff', [['hard', t('어려움')], ['easy', t('쉬움')]], v.easy ? 'easy' : 'hard', DIFF_UI ? 'recchips recdiff diffbold' : 'recchips recdiff') : ''}</div>`;
     head.querySelectorAll<HTMLButtonElement>('[data-season]').forEach((b) => (b.onclick = () => go({ past: b.dataset.season === 'past' })));
@@ -187,7 +191,12 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
     body.innerHTML = t('<p class="dim">불러오는 중…</p>');
     try {
       const season = v.past && seasons ? `season=${seasons.prev}&` : '';
-      if (v.tab === 'rank' && RANK_TABS && v.mode !== 'vs') {
+      if (v.tab === 'daily') {
+        // 오늘의 도전: one request (kept at the edge ~30 s), only when this tab opens
+        const d = await load<DailyView>(server, '/daily');
+        if (my !== seq) return;
+        body.innerHTML = dailyHtml(d, me);
+      } else if (v.tab === 'rank' && RANK_TABS && v.mode !== 'vs') {
         // one ranking per request: only the opened tab loads
         const h = await load<{ rows: HofRow[]; me?: MyRank } & Tagged>(server, `/hof?mode=${v.mode}&tab=${v.kind}&${v.kind === 'avg' ? season : ''}me=${me}`);
         if (my !== seq) return;
@@ -391,6 +400,44 @@ function hofCol(c: HofCol, myPub: string): string {
   const me = c.me;
   const mine = !me ? t(`<div class="hme dim">내 기록이 아직 없어요</div>`) : me.rank ? tt`<div class="hme"><span class="hmelabel">내 순위</span>${row(me.rank, t('나'), '', me, 'mine')}</div>` : `<div class="hme dim">${c.unranked}</div>`;
   return `<div class="hcol${c.game ? ' go' : ''}"><h2>${c.title}<small class="hmetric">${c.metric}</small></h2><div class="htab">${body}</div>${mine}</div>`;
+}
+
+// ---------------------------------------------------------------- 오늘의 도전
+
+interface DailyView {
+  day: string;
+  rows: DailyRow[];
+  hist: { day: string; top: DailyRow[] }[];
+}
+const dailyCol = (title: string, rows: DailyRow[], myPub: string, mine: boolean) => {
+  const at = rows.findIndex((r) => r.pub === myPub);
+  const mm = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+  return hofCol(
+    {
+      title,
+      metric: t('도달 라운드'),
+      rows: rows.map((r) => ({ pub: r.pub, nick: r.nick, v: r.round, n: r.ms || r.dmg, ...(r.p ? { p: 1 } : {}), ...(r.ti ? { ti: r.ti } : {}) }) as HofRow),
+      value: (v) => tt`${v}R`,
+      sub: (r) => (r.v >= BALANCE.rounds.total && r.n < 1e7 ? mm(r.n) : fmtDmg(r.n)),
+      tip: (r) => (r.v >= BALANCE.rounds.total && r.n < 1e7 ? tt`정복 시간 ${mm(r.n)}` : tt`피해량 ${fmtDmg(r.n)}`),
+      empty: t('아직 도전한 사람이 없어요'),
+      me: mine ? (at >= 0 ? { v: rows[at].round, n: rows[at].ms || rows[at].dmg, rank: at + 1 } : null) : undefined,
+      unranked: '',
+    },
+    myPub,
+  ).replace(mine ? /^$/ : /<div class="hme[^"]*">.*?<\/div><\/div>$/s, '</div>'); // (a past day: no "my row" line)
+};
+function dailyHtml(d: DailyView, myPub: string): string {
+  const [, mo, dd] = d.day.split('-').map(Number);
+  const past = d.hist
+    .map((h) => {
+      const [, m2, d2] = h.day.split('-').map(Number);
+      return `<details class="dlypast"><summary>${esc(tt`${m2}/${d2} 상위 10명`)}</summary>${dailyCol('', h.top, myPub, false)}</details>`;
+    })
+    .join('');
+  return `<p class="dim small">${esc(t('1인 · 어려움 · 하루 한 판 · 모두 같은 시드 · 도달 라운드 순 (같으면 빠른 정복 시간, 그다음 높은 피해량) · ⏳ = 검증 대기 중'))}</p>
+    <div class="hofcols onecol">${dailyCol(tt`오늘의 도전 · ${mo}/${dd}`, d.rows, myPub, true)}</div>
+    ${past ? `<h2>${t('지난 도전')}</h2>${past}` : ''}`;
 }
 
 const findBox = t(`<div class="recfind"><input id="recfind" maxlength="13" placeholder="이름으로 찾기" aria-label="이름으로 찾기"><button id="recfindgo" class="wbtn">찾기</button></div>`);

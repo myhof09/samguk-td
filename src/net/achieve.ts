@@ -119,6 +119,9 @@ export const ACHS: AchDef[] = [
   D('noAwk', '도전', 2, '맨몸의 영웅', '무기 각성 없이 완전 정복', { title: '범인의 영웅' }),
   D('streak3', '도전', 3, '연승', '완전 정복 3판 연속', { goal: 3 }),
 
+  D('daily1', '도전', 0, '오늘의 도전', '오늘의 도전 첫 참여'),
+  D('dailyWin', '도전', 3, '오늘의 1위', '오늘의 도전 1위 (그날이 끝났을 때)', { title: '오늘의 패자' }),
+
   D('duoClear', '협동', 0, '형제의 의', '2인 협동 클리어 (90라운드)'),
   D('fourConq', '협동', 2, '도원결의', '4인 협동 완전 정복', { title: '의형제' }),
   D('mate10', '협동', 1, '오랜 전우', '같은 사람과 10판', { goal: 10 }),
@@ -228,6 +231,16 @@ export function achVsWin(st: AchState, at: number): string[] {
 export function achSpectate(st: AchState, at: number): string[] {
   st.spec++;
   return unlock(st, at, {});
+}
+
+/** 오늘의 도전: a run started (the attempt counts). */
+export function achDaily(st: AchState, at: number): string[] {
+  return unlock(st, at, { daily1: true });
+}
+
+/** 오늘의 도전: first of the day when it ended. */
+export function achDailyWin(st: AchState, at: number): string[] {
+  return unlock(st, at, { dailyWin: true });
 }
 
 /** A 쉬움 game played (it counts for nothing, and 고행 is out from now on). */

@@ -4256,3 +4256,15 @@ html.phonecam #hud .topbar > .infocard.unitmode .cardtoggle { position: absolute
 .achpop span { color: #f0c03a; font-size: 12px; }
 .achpop.out { opacity: 0; transform: translate(-50%, -12px); }
 @keyframes achin { from { opacity: 0; transform: translate(-50%, -14px); } }
+
+/* ---- 오늘의 도전 (lobby.ts / records-ui.ts): the lobby's own button style, gold like a chosen one ---- */
+#lobby .ldaily { display: flex; flex-direction: column; align-items: center; gap: 3px; margin: 8px 0 2px; }
+#lobby .ldaily .ldailybtn { background: linear-gradient(rgba(201, 138, 27, 0.9), rgba(140, 88, 10, 0.94)), url('../art/ui/wood.webp'); background-size: auto, 96px; box-shadow: inset 0 0 0 1px #ffe08a, 0 0 10px rgba(242, 193, 78, 0.45), 0 3px 0 rgba(0, 0, 0, 0.45); }
+#lobby .ldaily .ldailybtn span { font-weight: normal; font-size: 0.85em; }
+#lobby .ldaily .ldailybtn.done { box-shadow: inset 0 0 0 1px #e8a060, 0 3px 0 rgba(0, 0, 0, 0.45); }
+#lobby .ldailyst { font-size: 13px; color: #f3e2bd; text-shadow: 0 1px 1px #000; }
+#lobby .rmode.daily { color: #f2c14e; }
+#lobby .ldailynote b { color: #f2c14e; }
+.dlypast { margin: 4px 0; }
+.dlypast summary { cursor: pointer; font-weight: bold; }
+html.kit-btn_primary #lobby .kitlobby .ldailybtn:not(:disabled) { filter: drop-shadow(0 0 6px rgba(242, 193, 78, 0.75)); }
