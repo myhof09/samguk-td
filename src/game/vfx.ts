@@ -24,7 +24,7 @@ const SHEET_PAGES = Array.from({ length: SHEETS.pages }, (_, n) => ({
   img: Object.entries(SHEET_URLS).find(([p]) => p.endsWith(`/fx${n}.webp`))?.[1],
   json: Object.entries(SHEET_URLS).find(([p]) => p.endsWith(`/fx${n}.json`))?.[1],
 }));
-export interface SheetMeta { frames: number; durations: number[]; impactFrame: number; impactMs: number; blend: string; size: number; loop: boolean; use: 'at' | 'aim' | 'each' | 'swing'; reach: number; hitStop?: number }
+export interface SheetMeta { frames: number; durations: number[]; impactFrame: number; impactMs: number; blend: string; size: number; loop: boolean; use: 'at' | 'aim' | 'each' | 'swing'; reach: number; hitStop?: number; anchor?: 'feet' | 'body'; pivot?: number }
 export const SHEET = SHEETS.fx as Record<string, SheetMeta>;
 const PHONE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 /** Sheet pixels are drawn this big (the game's pixel art is chunky: one art pixel = 2 screen px). */
@@ -41,6 +41,9 @@ export interface SheetOpts {
   flip?: boolean;
   speed?: number; // playback speed (game x2 / x3)
   alpha?: number;
+  /** On a unit: its feet (baseline) and torso y. A 'feet' sheet (a ground aura) puts its pivot line on the feet, the
+   *  others centre on the torso; without it the sheet centres on (x, y) as always. */
+  on?: { feet: number; body: number };
 }
 
 interface Sheet {
@@ -170,7 +173,9 @@ export class Vfx {
     if (this.sheets.length >= MAX_SHEETS) this.killSheet(this.sheets.shift()!);
     const img = (this.freeSheets.pop() ?? this.scene.add.image(0, 0, pg, `${key}_0`)).setTexture(pg, `${key}_0`).setVisible(true);
     img.setBlendMode(m.blend === 'normal' ? Phaser.BlendModes.NORMAL : Phaser.BlendModes.ADD).setDepth(o.depth ?? DEPTH + 1);
-    img.setPosition(Math.round(x), Math.round(y)).setScale((o.scale ?? 1) * SHEET_PX).setRotation(o.rot ?? 0).setFlipX(!!o.flip).setAlpha(o.alpha ?? 1).setOrigin(0.5);
+    const feet = !!o.on && m.anchor === 'feet';
+    const ay = o.on ? (feet ? o.on.feet : o.on.body) : y;
+    img.setPosition(Math.round(x), Math.round(ay)).setScale((o.scale ?? 1) * SHEET_PX).setRotation(o.rot ?? 0).setFlipX(!!o.flip).setAlpha(o.alpha ?? 1).setOrigin(0.5, feet ? (m.pivot ?? 0.5) : 0.5);
     const speed = o.speed ?? 1;
     const s: Sheet = { img, key, m, t0: this.scene.time.now + (o.delay ?? 0), speed, frame: 0 };
     if (o.delay) img.setVisible(false);

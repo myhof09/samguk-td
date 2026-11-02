@@ -99,7 +99,7 @@ const sheets = {
   pages: packed.pages.length,
   fx: Object.fromEntries(packed.meta.map((m) => {
     const ms = m.durations.slice(0, m.impactFrame).reduce((a, b) => a + b, 0);
-    return [m.key, { frames: m.frames, durations: m.durations, impactFrame: m.impactFrame, impactMs: ms, blend: m.blend, size: m.size, loop: m.loop, use: byKey[m.key].use, reach: byKey[m.key].reach, ...(m.hitStop ? { hitStop: m.hitStop } : {}) }];
+    return [m.key, { frames: m.frames, durations: m.durations, impactFrame: m.impactFrame, impactMs: ms, blend: m.blend, size: m.size, loop: m.loop, use: byKey[m.key].use, reach: byKey[m.key].reach, anchor: byKey[m.key].anchor ?? 'body', pivot: byKey[m.key].pivot ?? 0.5, ...(m.hitStop ? { hitStop: m.hitStop } : {}) }];
   })),
 };
 writeFileSync(new URL('sheets.json', OUT), JSON.stringify(sheets));

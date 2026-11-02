@@ -525,7 +525,16 @@ for (const e of out) {
   // blend: smoke-only / ink recipes normal (dark colors vanish when added)
   writeFileSync(new URL(`${e.key}.safx.json`, DIR), JSON.stringify(e.recipe, null, 1) + '\n');
 }
-writeFileSync(new URL('index.json', DIR), JSON.stringify(out.map(({ recipe, ...e }) => ({ ...e, file: `${e.key}.safx.json` })), null, 1) + '\n');
+/**
+ * Where an effect sits on a unit: a ground aura (a flat ring low in the canvas: aura shapes, kit / 각성 auras, 風) is
+ * 'feet' with its ring's height as the pivot (that line goes on the unit's baseline); everything else 'body' (the canvas
+ * centre on the torso / the point). scripts/build-fx.mjs -> sheets.json; src/game/vfx.ts places by it.
+ */
+function anchorOf(rec: Record<string, unknown>): { anchor: 'feet' | 'body'; pivot: number } {
+  const ring = (rec.layers as Layer[]).find((L) => L.type === 'ring' && typeof L.y === 'number' && (L.y as number) >= 0.75 && typeof L.aspect === 'number' && (L.aspect as number) <= 0.4);
+  return ring ? { anchor: 'feet', pivot: ring.y as number } : { anchor: 'body', pivot: 0.5 };
+}
+writeFileSync(new URL('index.json', DIR), JSON.stringify(out.map(({ recipe, ...e }) => ({ ...e, ...anchorOf(recipe), file: `${e.key}.safx.json` })), null, 1) + '\n');
 console.log(`${out.length} recipes -> art/fx-recipes/`);
 
 // docs/fx-signature.md: every general's signature, from SIG (the one place it is written)

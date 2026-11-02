@@ -1395,7 +1395,8 @@ export class GameScene extends Phaser.Scene {
     for (const u of all) {
       const p = this.unitScreenPos(u);
       this.vfx.fx('flash', p.x, p.y - 8, { dur: 140, s0: 1.2, tint: FX_COLOR[def!.skill!] ?? 0xfff2cc, a0: 0.85 });
-      if (this.vfx.hasSheet(sig)) this.vfx.sheet(sig, p.x, p.y - 6, { scale: 1.1, delay: 120 });
+      const on = this.unitFx(u.id);
+      if (this.vfx.hasSheet(sig)) this.vfx.sheet(sig, p.x, p.y - 6, { scale: 1.1, delay: 120, ...(on ? { on } : {}) }); // (an aura: on his feet)
     }
     const net = this.client.net;
     const who = net?.players.find((p) => p.seat === team + 1)?.nick ?? TEAM_NAME[team] ?? '';
@@ -1902,7 +1903,8 @@ export class GameScene extends Phaser.Scene {
     const u = this.client.sim.units.find((o) => o.id === id);
     if (!u || u.cell < 0) return undefined;
     const p = this.unitScreenPos(u);
-    return { x: p.x, y: p.y, def: getDef(u.def), left: this.facing.get(id)?.left ?? false };
+    const feet = p.y + T / 2 - FEET_UP; // (the sprite's baseline, as drawn)
+    return { x: p.x, y: p.y, feet, body: feet - (UNIT_FILL * T) / 2, def: getDef(u.def), left: this.facing.get(id)?.left ?? false };
   }
 
   /** 4-player map: the camera on my zone (its board, barracks and exit road), or the whole map (전체 보기). */

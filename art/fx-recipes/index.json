@@ -5,6 +5,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 39,
+  "anchor": "feet",
+  "pivot": 0.8,
   "file": "g_caocao.safx.json"
  },
  {
@@ -13,6 +15,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "at",
   "reach": 39,
+  "anchor": "feet",
+  "pivot": 0.8,
   "file": "g_caocao_awk.safx.json"
  },
  {
@@ -21,6 +25,8 @@
   "group": "삼국지 TD · 장수",
   "use": "swing",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_guanyu.safx.json"
  },
  {
@@ -29,6 +35,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "swing",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_guanyu_awk.safx.json"
  },
  {
@@ -37,6 +45,8 @@
   "group": "삼국지 TD · 장수",
   "use": "aim",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_lubu.safx.json"
  },
  {
@@ -45,6 +55,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "aim",
   "reach": 39,
+  "anchor": "feet",
+  "pivot": 0.78,
   "file": "g_lubu_awk.safx.json"
  },
  {
@@ -53,6 +65,8 @@
   "group": "삼국지 TD · 장수",
   "use": "swing",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_xiangyu.safx.json"
  },
  {
@@ -61,6 +75,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "swing",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_xiangyu_awk.safx.json"
  },
  {
@@ -69,6 +85,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_zhouyu.safx.json"
  },
  {
@@ -77,6 +95,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "at",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_zhouyu_awk.safx.json"
  },
  {
@@ -85,6 +105,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_zhugeliang.safx.json"
  },
  {
@@ -93,6 +115,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "at",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_zhugeliang_awk.safx.json"
  },
  {
@@ -101,6 +125,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_yisunsin.safx.json"
  },
  {
@@ -109,6 +135,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "at",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_yisunsin_awk.safx.json"
  },
  {
@@ -117,6 +145,8 @@
   "group": "삼국지 TD · 장수",
   "use": "aim",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_nobunaga.safx.json"
  },
  {
@@ -125,6 +155,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "aim",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_nobunaga_awk.safx.json"
  },
  {
@@ -133,6 +165,8 @@
   "group": "삼국지 TD · 장수",
   "use": "each",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_kenshin.safx.json"
  },
  {
@@ -141,6 +175,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "each",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_kenshin_awk.safx.json"
  },
  {
@@ -149,6 +185,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 26,
+  "anchor": "feet",
+  "pivot": 0.8,
   "file": "g_liubei.safx.json"
  },
  {
@@ -157,6 +195,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "at",
   "reach": 39,
+  "anchor": "feet",
+  "pivot": 0.8,
   "file": "g_liubei_awk.safx.json"
  },
  {
@@ -165,6 +205,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_zhangliao.safx.json"
  },
  {
@@ -173,6 +215,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "at",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_zhangliao_awk.safx.json"
  },
  {
@@ -181,6 +225,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_zhangfei.safx.json"
  },
  {
@@ -189,6 +235,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "at",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_zhangfei_awk.safx.json"
  },
  {
@@ -197,6 +245,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_sunce.safx.json"
  },
  {
@@ -205,6 +255,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "at",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_sunce_awk.safx.json"
  },
  {
@@ -213,6 +265,8 @@
   "group": "삼국지 TD · 장수",
   "use": "aim",
   "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_zhaoyun.safx.json"
  },
  {
@@ -221,6 +275,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "aim",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_zhaoyun_awk.safx.json"
  },
  {
@@ -229,6 +285,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_machao.safx.json"
  },
  {
@@ -237,6 +295,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "at",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_machao_awk.safx.json"
  },
  {
@@ -245,6 +305,8 @@
   "group": "삼국지 TD · 장수",
   "use": "each",
   "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_simayi.safx.json"
  },
  {
@@ -253,6 +315,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "each",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_simayi_awk.safx.json"
  },
  {
@@ -261,6 +325,8 @@
   "group": "삼국지 TD · 장수",
   "use": "each",
   "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_luxun.safx.json"
  },
  {
@@ -269,6 +335,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "each",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_luxun_awk.safx.json"
  },
  {
@@ -277,6 +345,8 @@
   "group": "삼국지 TD · 장수",
   "use": "aim",
   "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_jiangwei.safx.json"
  },
  {
@@ -285,6 +355,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "aim",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_jiangwei_awk.safx.json"
  },
  {
@@ -293,6 +365,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_sunquan.safx.json"
  },
  {
@@ -301,6 +375,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "at",
   "reach": 39,
+  "anchor": "feet",
+  "pivot": 0.78,
   "file": "g_sunquan_awk.safx.json"
  },
  {
@@ -309,6 +385,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_jiaxu.safx.json"
  },
  {
@@ -317,6 +395,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "at",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_jiaxu_awk.safx.json"
  },
  {
@@ -325,6 +405,8 @@
   "group": "삼국지 TD · 장수",
   "use": "aim",
   "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_yiseonggye.safx.json"
  },
  {
@@ -333,6 +415,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "aim",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_yiseonggye_awk.safx.json"
  },
  {
@@ -341,6 +425,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_gwonyul.safx.json"
  },
  {
@@ -349,6 +435,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "at",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_gwonyul_awk.safx.json"
  },
  {
@@ -357,6 +445,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_gwakjaeu.safx.json"
  },
  {
@@ -365,6 +455,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "at",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_gwakjaeu_awk.safx.json"
  },
  {
@@ -373,6 +465,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_shingen.safx.json"
  },
  {
@@ -381,6 +475,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "at",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_shingen_awk.safx.json"
  },
  {
@@ -389,6 +485,8 @@
   "group": "삼국지 TD · 장수",
   "use": "aim",
   "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_tadakatsu.safx.json"
  },
  {
@@ -397,6 +495,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "aim",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_tadakatsu_awk.safx.json"
  },
  {
@@ -405,6 +505,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_yukimura.safx.json"
  },
  {
@@ -413,6 +515,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "at",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_yukimura_awk.safx.json"
  },
  {
@@ -421,6 +525,8 @@
   "group": "삼국지 TD · 장수",
   "use": "each",
   "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_motonari.safx.json"
  },
  {
@@ -429,6 +535,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "each",
   "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_motonari_awk.safx.json"
  },
  {
@@ -437,6 +545,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_ieyasu.safx.json"
  },
  {
@@ -445,6 +555,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "at",
   "reach": 39,
+  "anchor": "feet",
+  "pivot": 0.78,
   "file": "g_ieyasu_awk.safx.json"
  },
  {
@@ -453,6 +565,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_xiahoudun.safx.json"
  },
  {
@@ -461,6 +575,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_xuchu.safx.json"
  },
  {
@@ -469,6 +585,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_weiyan.safx.json"
  },
  {
@@ -477,6 +595,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_ganning.safx.json"
  },
  {
@@ -485,6 +605,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_dianwei.safx.json"
  },
  {
@@ -493,6 +615,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_zhanghe.safx.json"
  },
  {
@@ -501,6 +625,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_xuhuang.safx.json"
  },
  {
@@ -509,6 +635,8 @@
   "group": "삼국지 TD · 장수",
   "use": "aim",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_xiahouyuan.safx.json"
  },
  {
@@ -517,6 +645,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_huangzhong.safx.json"
  },
  {
@@ -525,6 +655,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_taishici.safx.json"
  },
  {
@@ -533,6 +665,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_yanliang.safx.json"
  },
  {
@@ -541,6 +675,8 @@
   "group": "삼국지 TD · 장수",
   "use": "each",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_gongsunzan.safx.json"
  },
  {
@@ -549,6 +685,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_sunjian.safx.json"
  },
  {
@@ -557,6 +695,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "feet",
+  "pivot": 0.8,
   "file": "g_lumeng.safx.json"
  },
  {
@@ -565,6 +705,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "feet",
+  "pivot": 0.8,
   "file": "g_lusu.safx.json"
  },
  {
@@ -573,6 +715,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_guojia.safx.json"
  },
  {
@@ -581,6 +725,8 @@
   "group": "삼국지 TD · 장수",
   "use": "aim",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_pangde.safx.json"
  },
  {
@@ -589,6 +735,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_caoren.safx.json"
  },
  {
@@ -597,6 +745,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "feet",
+  "pivot": 0.8,
   "file": "g_xunyu.safx.json"
  },
  {
@@ -605,6 +755,8 @@
   "group": "삼국지 TD · 장수",
   "use": "each",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_pangtong.safx.json"
  },
  {
@@ -613,6 +765,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_madai.safx.json"
  },
  {
@@ -621,6 +775,8 @@
   "group": "삼국지 TD · 장수",
   "use": "aim",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_yanyan.safx.json"
  },
  {
@@ -629,6 +785,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_fazheng.safx.json"
  },
  {
@@ -637,6 +795,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_zhoutai.safx.json"
  },
  {
@@ -645,6 +805,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_huanggai.safx.json"
  },
  {
@@ -653,6 +815,8 @@
   "group": "삼국지 TD · 장수",
   "use": "aim",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_lingtong.safx.json"
  },
  {
@@ -661,6 +825,8 @@
   "group": "삼국지 TD · 장수",
   "use": "each",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_sunshangxiang.safx.json"
  },
  {
@@ -669,6 +835,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "feet",
+  "pivot": 0.8,
   "file": "g_huaxiong.safx.json"
  },
  {
@@ -677,6 +845,8 @@
   "group": "삼국지 TD · 장수",
   "use": "aim",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_gaoshun.safx.json"
  },
  {
@@ -685,6 +855,8 @@
   "group": "삼국지 TD · 장수",
   "use": "aim",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_zhangxiu.safx.json"
  },
  {
@@ -693,6 +865,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_wenchou.safx.json"
  },
  {
@@ -701,6 +875,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_mateng.safx.json"
  },
  {
@@ -709,6 +885,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_zhangren.safx.json"
  },
  {
@@ -717,6 +895,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_huangzu.safx.json"
  },
  {
@@ -725,6 +905,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_chengong.safx.json"
  },
  {
@@ -733,6 +915,8 @@
   "group": "삼국지 TD · 장수",
   "use": "aim",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_gimsimin.safx.json"
  },
  {
@@ -741,6 +925,8 @@
   "group": "삼국지 TD · 장수",
   "use": "each",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_yieokgi.safx.json"
  },
  {
@@ -749,6 +935,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_byeonijung.safx.json"
  },
  {
@@ -757,6 +945,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_byeonijung_hit.safx.json"
  },
  {
@@ -765,6 +955,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_gimdeokryeong.safx.json"
  },
  {
@@ -773,6 +965,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_jeongun.safx.json"
  },
  {
@@ -781,6 +975,8 @@
   "group": "삼국지 TD · 장수",
   "use": "aim",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_samyeong.safx.json"
  },
  {
@@ -789,6 +985,8 @@
   "group": "삼국지 TD · 장수",
   "use": "aim",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_jeonggiryong.safx.json"
  },
  {
@@ -797,6 +995,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_ryuseongnyong.safx.json"
  },
  {
@@ -805,6 +1005,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_ijangson.safx.json"
  },
  {
@@ -813,6 +1015,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_ijangson_boom.safx.json"
  },
  {
@@ -821,6 +1025,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_hanzo.safx.json"
  },
  {
@@ -829,6 +1035,8 @@
   "group": "삼국지 TD · 장수",
   "use": "aim",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_masakage.safx.json"
  },
  {
@@ -837,6 +1045,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_naomasa.safx.json"
  },
  {
@@ -845,6 +1055,8 @@
   "group": "삼국지 TD · 장수",
   "use": "aim",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_magoichi.safx.json"
  },
  {
@@ -853,6 +1065,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_katsuie.safx.json"
  },
  {
@@ -861,6 +1075,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_kansuke.safx.json"
  },
  {
@@ -869,6 +1085,8 @@
   "group": "삼국지 TD · 장수",
   "use": "aim",
   "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_yisunsin_charge.safx.json"
  },
  {
@@ -877,6 +1095,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 34,
+  "anchor": "feet",
+  "pivot": 0.8,
   "file": "g_shingen_0.safx.json"
  },
  {
@@ -885,6 +1105,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 34,
+  "anchor": "feet",
+  "pivot": 0.8,
   "file": "g_shingen_1.safx.json"
  },
  {
@@ -893,6 +1115,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_shingen_2.safx.json"
  },
  {
@@ -901,6 +1125,8 @@
   "group": "삼국지 TD · 장수",
   "use": "at",
   "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "g_shingen_3.safx.json"
  },
  {
@@ -909,6 +1135,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "at",
   "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "awk_area.safx.json"
  },
  {
@@ -917,6 +1145,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "aim",
   "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "awk_line.safx.json"
  },
  {
@@ -925,6 +1155,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "at",
   "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "awk_chain.safx.json"
  },
  {
@@ -933,6 +1165,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "swing",
   "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "awk_multi.safx.json"
  },
  {
@@ -941,6 +1175,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "at",
   "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "awk_burn.safx.json"
  },
  {
@@ -949,6 +1185,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "at",
   "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "awk_slow.safx.json"
  },
  {
@@ -957,6 +1195,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "at",
   "reach": 40,
+  "anchor": "feet",
+  "pivot": 0.8,
   "file": "awk_aura.safx.json"
  },
  {
@@ -965,6 +1205,8 @@
   "group": "삼국지 TD · 무기 각성",
   "use": "at",
   "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "awk_brk.safx.json"
  },
  {
@@ -973,6 +1215,8 @@
   "group": "삼국지 TD · 조합",
   "use": "each",
   "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "combo_dudu_zhouyu.safx.json"
  },
  {
@@ -981,6 +1225,8 @@
   "group": "삼국지 TD · 조합",
   "use": "each",
   "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "combo_dudu_lusu.safx.json"
  },
  {
@@ -989,6 +1235,8 @@
   "group": "삼국지 TD · 조합",
   "use": "aim",
   "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "combo_dudu_lumeng.safx.json"
  },
  {
@@ -997,6 +1245,8 @@
   "group": "삼국지 TD · 조합",
   "use": "each",
   "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "combo_dudu_luxun.safx.json"
  },
  {
@@ -1005,6 +1255,8 @@
   "group": "삼국지 TD · 조합",
   "use": "each",
   "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "combo_zongqin_caocao.safx.json"
  },
  {
@@ -1013,6 +1265,8 @@
   "group": "삼국지 TD · 조합",
   "use": "each",
   "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "combo_zongqin_xiahouyuan.safx.json"
  },
  {
@@ -1021,6 +1275,8 @@
   "group": "삼국지 TD · 조합",
   "use": "at",
   "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "combo_zongqin_caoren.safx.json"
  },
  {
@@ -1029,6 +1285,8 @@
   "group": "삼국지 TD · 조합",
   "use": "each",
   "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "combo_wuzi_act.safx.json"
  },
  {
@@ -1037,6 +1295,8 @@
   "group": "삼국지 TD · 조합",
   "use": "at",
   "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "combo_weimou_act.safx.json"
  },
  {
@@ -1045,6 +1305,8 @@
   "group": "삼국지 TD · 조합",
   "use": "at",
   "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "combo_zhinang_act.safx.json"
  },
  {
@@ -1053,6 +1315,8 @@
   "group": "삼국지 TD · 조합",
   "use": "each",
   "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "combo_beifa_act.safx.json"
  },
  {
@@ -1061,6 +1325,8 @@
   "group": "삼국지 TD · 조합",
   "use": "each",
   "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "combo_haojie_act.safx.json"
  },
  {
@@ -1069,6 +1335,8 @@
   "group": "삼국지 TD · 조합",
   "use": "each",
   "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "combo_xiapi_act.safx.json"
  },
  {
@@ -1077,6 +1345,8 @@
   "group": "삼국지 TD · 조합",
   "use": "at",
   "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "combo_hebei_act.safx.json"
  },
  {
@@ -1085,6 +1355,8 @@
   "group": "삼국지 TD · 조합",
   "use": "each",
   "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "combo_xiliang_act.safx.json"
  },
  {
@@ -1093,6 +1365,8 @@
   "group": "삼국지 TD · 조합",
   "use": "at",
   "reach": 20,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "chibi_flame.safx.json"
  },
  {
@@ -1101,6 +1375,8 @@
   "group": "삼국지 TD · 보스",
   "use": "at",
   "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "boss_peach.safx.json"
  },
  {
@@ -1109,6 +1385,8 @@
   "group": "삼국지 TD · 보스",
   "use": "at",
   "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "boss_fogwarn.safx.json"
  },
  {
@@ -1117,6 +1395,8 @@
   "group": "삼국지 TD · 보스",
   "use": "at",
   "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "boss_fog.safx.json"
  },
  {
@@ -1125,6 +1405,8 @@
   "group": "삼국지 TD · 보스",
   "use": "at",
   "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "boss_brothers.safx.json"
  },
  {
@@ -1133,6 +1415,8 @@
   "group": "삼국지 TD · 보스",
   "use": "at",
   "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "boss_enrage.safx.json"
  },
  {
@@ -1141,6 +1425,8 @@
   "group": "삼국지 TD · 보스",
   "use": "at",
   "reach": 18,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "boss_split.safx.json"
  },
  {
@@ -1149,6 +1435,8 @@
   "group": "삼국지 TD · 보스",
   "use": "at",
   "reach": 18,
+  "anchor": "body",
+  "pivot": 0.5,
   "file": "boss_crumble.safx.json"
  },
  {
@@ -1157,6 +1445,8 @@
   "group": "삼국지 TD · 보스",
   "use": "at",
   "reach": 18,
+  "anchor": "feet",
+  "pivot": 0.8,
   "file": "boss_rise.safx.json"
  }
 ]

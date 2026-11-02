@@ -18,7 +18,7 @@ export const rarityLevel = (tier: number) => (tier >= 5 ? 3 : tier === 4 ? 2 : t
 export interface FxView {
   px: (tx: number) => number;
   py: (ty: number) => number;
-  unit: (id: number) => { x: number; y: number; def: UnitDef; left?: boolean } | undefined;
+  unit: (id: number) => { x: number; y: number; feet: number; body: number; def: UnitDef; left?: boolean } | undefined; // feet: the sprite's baseline, body: its torso
   lead?: (enemy: number, ms: number) => { x: number; y: number } | undefined; // where an enemy will be (tiles)
   awakened?: (unit: number) => boolean; // its weapon is awakened (the full signature effect)
 }
@@ -117,7 +117,7 @@ export class SkillFx {
    * 'aim' from `from` toward the first target (rotated, stretched to the distance), 'each' on every target, one after
    * the other (효과 줄이기: the first three). Returns false when the sheet is not there (the old effect plays instead).
    */
-  private playSheet(key: string, x: number, y: number, pts: P[], r: number, from?: P, delay = 0): boolean {
+  private playSheet(key: string, x: number, y: number, pts: P[], r: number, from?: P, delay = 0, on?: { feet: number; body: number }): boolean {
     const v = this.v;
     if (!v.hasSheet(key)) return false;
     const m = SHEET[key];
@@ -141,7 +141,7 @@ export class SkillFx {
       v.sheet(key, (a.x + t.x) / 2, (a.y + t.y) / 2, { rot: Math.atan2(t.y - a.y, t.x - a.x), scale, delay, speed });
       return true;
     }
-    v.sheet(key, x, y, { scale: r >= 20 ? Math.min(1.6, Math.max(0.7, r / (m.reach * SHEET_PX))) : 1, delay, speed });
+    v.sheet(key, x, y, { scale: r >= 20 ? Math.min(1.6, Math.max(0.7, r / (m.reach * SHEET_PX))) : 1, delay, speed, on });
     return true;
   }
 
@@ -522,7 +522,9 @@ export class SkillFx {
     const m = SHEET[key];
     // line skills of the kits: aimed from the general through the targets
     if (m.use === 'aim') return this.playSheet(key, x, y, pts.length ? [pts[pts.length - 1]] : [], r, from ?? { x, y });
-    return this.playSheet(key, x, y, pts, r, from);
+    // a skill centred on the general himself (조조's 호령, a kit / 각성 aura): a ground aura sits on his feet
+    const self = u && Math.hypot(x - u.x, y - u.y) < 8 ? u : undefined;
+    return this.playSheet(key, x, y, pts, r, from, 0, self);
   }
 
   /**
@@ -666,7 +668,7 @@ export class SkillFx {
 
   // ---------------------------------------------------------------- ambient (state driven)
 
-  ambient(now: number, s: SimState, unitPos: (id: number) => { x: number; y: number; def: UnitDef } | undefined) {
+  ambient(now: number, s: SimState, unitPos: (id: number) => { x: number; y: number; feet: number; body: number; def: UnitDef } | undefined) {
     if (!this.v.ready) return;
     const v = this.v;
     const every = (key: string, ms: number) => {
@@ -680,7 +682,7 @@ export class SkillFx {
       const p = unitPos(u.id);
       if (!p?.def.skill) continue;
       // the auras: their sheet now and then (the petals / wind / page below stay)
-      if (['liubei', 'guojia', 'lumeng', 'xunyu', 'huaxiong'].includes(p.def.skill) && v.hasSheet('g_' + p.def.skill) && every('as' + u.id, 2600)) v.sheet('g_' + p.def.skill, p.x, p.y - 4, { alpha: 0.85 });
+      if (['liubei', 'guojia', 'lumeng', 'xunyu', 'huaxiong'].includes(p.def.skill) && v.hasSheet('g_' + p.def.skill) && every('as' + u.id, 2600)) v.sheet('g_' + p.def.skill, p.x, p.y, { alpha: 0.85, on: p }); // (a ground aura: on his feet)
       switch (p.def.skill) {
         case 'liubei':
           if (every('lb' + u.id, 380)) v.fx('liubei', p.x + (Math.random() - 0.5) * 40, p.y - 22, { dur: 1400, s0: 0.5, vx: 8, vy: 14, spin: 2, a0: 0.9, a1: 0 });
