@@ -1,12 +1,14 @@
 // Unit-type balance probe (read-only): mono-type bots vs mixed, shared seeds. npm: npx tsx scripts/typebal.ts [--games 20]
+// --assist: also the 기여 피해량 table of the mixed games (scripts/assistlib.ts)
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { BALANCE, CATEGORIES, type Category } from '../config/balance';
 import { botCommand, smartBotCommand, createSim, step, TPS, type Command, type Enemy } from '../src/sim';
+import { assistMerge, assistStart, assistTake, printAssist, type AssistSnap } from './assistlib';
 
 const R = BALANCE.rounds.total;
-interface Res { round: number; won: boolean; dealt: number[]; leak: number[]; bossSec: number[]; spawn: number[]; leaked: number[]; alive: number[]; aliveN: number[]; cnt: number[] }
+interface Res { assist?: AssistSnap; round: number; won: boolean; dealt: number[]; leak: number[]; bossSec: number[]; spawn: number[]; leaked: number[]; alive: number[]; aliveN: number[]; cnt: number[] }
 
 function play(seed: number, only?: Category): Res {
   const s = createSim(seed);
@@ -42,22 +44,25 @@ function play(seed: number, only?: Category): Res {
 }
 
 if (!isMainThread && (workerData as any)?.typebal) {
-  const { seeds, only } = workerData as { seeds: number[]; only?: Category };
-  parentPort!.postMessage(seeds.map((sd) => play(sd, only)));
+  const { seeds, only, assist } = workerData as { seeds: number[]; only?: Category; assist?: boolean };
+  if (assist) assistStart();
+  parentPort!.postMessage(seeds.map((sd) => ({ ...play(sd, only), ...(assist ? { assist: assistTake() } : {}) })));
 } else if (isMainThread) {
   const a = process.argv.slice(2);
   const games = a.includes('--games') ? Number(a[a.indexOf('--games') + 1]) : 20;
+  const assist = a.includes('--assist');
   const nw = Math.min(Math.max(1, availableParallelism() - 2), games);
   const self = fileURLToPath(import.meta.url);
   const run = (only?: Category) => Promise.all(Array.from({ length: nw }, (_, w) => {
     const seeds: number[] = []; for (let i = w; i < games; i += nw) seeds.push(1 + i);
-    return new Promise<Res[]>((res, rej) => { const wk = new Worker(self, { workerData: { typebal: true, seeds, only }, execArgv: process.execArgv }); wk.once('message', res); wk.once('error', rej); });
+    return new Promise<Res[]>((res, rej) => { const wk = new Worker(self, { workerData: { typebal: true, seeds, only, assist: assist && !only }, execArgv: process.execArgv }); wk.once('message', res); wk.once('error', rej); });
   })).then((p) => p.flat());
   const avg = (x: number[]) => x.reduce((p, c) => p + c, 0) / Math.max(1, x.length);
   const out: Record<string, any> = {};
   const t0 = performance.now();
   for (const k of ['mixed', ...CATEGORIES] as const) {
     const r = await run(k === 'mixed' ? undefined : k);
+    if (assist && k === 'mixed') printAssist(assistMerge(r.map((x) => x.assist)), `기여 피해량: 혼합 봇 ${r.length}판`);
     const at = (n: number) => { const g = r.filter((x) => x.round >= n); return { dmg: avg(g.map((x) => x.dealt[n])), leak: avg(g.map((x) => x.leak[n])), reach: g.length / r.length }; };
     const boss: Record<number, string> = {};
     for (let b = 10; b <= 100; b += 10) { const ks = r.map((x) => x.bossSec[b]).filter((v) => v >= 0); boss[b] = ks.length ? `${avg(ks).toFixed(0)}s(${ks.length})` : '-'; }

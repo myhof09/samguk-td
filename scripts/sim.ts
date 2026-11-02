@@ -5,6 +5,7 @@
 
 import { BALANCE, TIERS } from '../config/balance';
 import { defaultWorkers, runGames, SNAPSHOT_ROUND, type GameResult } from './simlib';
+import { assistMerge, printAssist } from './assistlib';
 
 function args() {
   const a = process.argv.slice(2);
@@ -16,6 +17,7 @@ function args() {
     games: Number(get('games', '200')),
     seed: Number(get('seed', '1')),
     workers: Number(get('workers', String(defaultWorkers()))),
+    assist: a.includes('--assist'), // 기여 피해량 table (direct + contribution per general)
   };
 }
 
@@ -73,6 +75,9 @@ function report(results: GameResult[], secs: number) {
   }
 }
 
-const { games, seed, workers } = args();
+const { games, seed, workers, assist } = args();
 const t0 = performance.now();
-runGames(games, seed, workers).then((results) => report(results, (performance.now() - t0) / 1000));
+runGames(games, seed, workers, undefined, assist ? { assist: true } : {}).then((results) => {
+  report(results, (performance.now() - t0) / 1000);
+  if (assist) printAssist(assistMerge(results.map((r) => r.assist)), `기여 피해량: 봇 ${results.length}판`);
+});

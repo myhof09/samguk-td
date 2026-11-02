@@ -1502,6 +1502,49 @@ type ComboId = keyof typeof CB;
 const COMBO_IDS = Object.keys(CB) as ComboId[];
 /** scripts/dummy-combos.ts: every 조합 off (the dummy check's "without"), or only one effect ("id.member") on. */
 export const COMBO_TEST: { off: boolean; only?: string } = { off: false };
+
+/**
+ * 기여 피해량 (balance analysis ONLY: scripts set ASSIST.on; never on in a game, not in state, records or UI): damage
+ * another general made possible, credited to him apart from the dealer's own (which stays the dealer's, as always).
+ * - a debuff (받는 피해 증가) on the target: the extra part of each hit, A / (1 + A) of it (A = ampOf), split between
+ *   the sources by their weight in ampOf (strongest x1, next x falloff, ...); the dealer's own debuff is his own;
+ * - a buff on the dealer from another general (attack or attack speed: allyBuffs, an aura of a kit / 무기 각성):
+ *   (B - 1) / B of each hit (B = the product of 1 + each buff), split in proportion to each buff's size.
+ * Faction synergies and 조합 / events are the whole group's, not one general's: not credited. Burns: their setter's.
+ * direct: damage dealt (as s.dmg.byDef), assist: the contribution, field: ticks on the field; all by def key, all games
+ * of the run added up. Off: one boolean test per hit, nothing else.
+ */
+export const ASSIST: { on: boolean; direct: Map<string, number>; assist: Map<string, number>; field: Map<string, number> } = {
+  on: false,
+  direct: new Map(),
+  assist: new Map(),
+  field: new Map(),
+};
+const assistAdd = (m: Map<string, number>, k: string, v: number) => m.set(k, (m.get(k) ?? 0) + v);
+
+/** One hit's contribution (ASSIST.on): the debuffers' and the buffers' parts of `dealt`. */
+function assistHit(s: SimState, u: Unit, e: Enemy, dealt: number, amp: number) {
+  if (dealt <= 0) return;
+  // debuffs on the target
+  if (amp > 0 && e.amp) {
+    const parts = Object.entries(e.amp).map(([src, x]) => [src, x[0]] as [string, number]).sort((a, b) => b[1] - a[1]);
+    const share = (dealt * amp) / (1 + amp);
+    let w = 1;
+    for (const [src, v] of parts) {
+      if (src !== u.def) assistAdd(ASSIST.assist, src, (share * v * w) / amp);
+      w *= BALANCE.amp.falloff;
+    }
+  }
+  // buffs on the dealer (attack / attack speed), from other generals
+  const buffs: [string, number][] = allyBuffs(s, u).map((b) => [s.units.find((o) => o.id === b.giver)?.def ?? '', b.v]);
+  const ab = u.awkBuff as (Unit['awkBuff'] & { by?: string }) | undefined;
+  if (ab?.by && ab.by !== u.def) buffs.push([ab.by, (1 + ab.atk) * (1 + ab.haste) - 1]);
+  if (!buffs.length) return;
+  const B = buffs.reduce((m, [, v]) => m * (1 + v), 1);
+  const sum = buffs.reduce((t, [, v]) => t + v, 0);
+  const share = (dealt / (1 + amp)) * ((B - 1) / B);
+  for (const [src, v] of buffs) if (src) assistAdd(ASSIST.assist, src, (share * v) / sum);
+}
 const comboEffect = (key: string) => !COMBO_TEST.only || COMBO_TEST.only === key;
 
 /** Every member of a 조합 on this player's field. */
@@ -2148,6 +2191,7 @@ function credit(s: SimState, team: TeamId, def: string, dealt: number) {
   s.dmg.total[team] += dealt;
   s.dmg.round[team] += dealt;
   s.dmg.byDef[team][def] = (s.dmg.byDef[team][def] ?? 0) + dealt;
+  if (ASSIST.on) assistAdd(ASSIST.direct, def, dealt);
 }
 
 /**
@@ -2571,7 +2615,7 @@ function awakenFire(s: SimState, u: Unit, def: UnitDef, aw: Pick<Awaken, 'id' | 
     const center = isCenterCell(u.cell);
     for (const o of s.units)
       if (o !== u && o.team === u.team && o.cell >= 0 && isCenterCell(o.cell) === center && unitDef(o).tier >= FIRST_GENERAL_TIER)
-        o.awkBuff = { atk: fx.aura.atk ?? 0, haste: fx.aura.haste ?? 0, ticks: secs(fx.aura.sec) };
+        o.awkBuff = { atk: fx.aura.atk ?? 0, haste: fx.aura.haste ?? 0, ticks: secs(fx.aura.sec), ...(ASSIST.on ? { by: u.def } : {}) }; // (by: the analysis' 기여 only)
   }
   if (asSkill) ev.push({ e: 'skill', unit: u.id, id: aw.id, x: t.x, y: t.y, pts: hitSet.flatMap((e) => [e.x, e.y]), r: fx.line?.len ?? fx.area?.r ?? fx.slow?.r ?? fx.brk?.r ?? 1 });
   else ev.push({ e: 'awkSkill', unit: u.id, id: aw.id, x0: pos.x, y0: pos.y, x: t.x, y: t.y, pts: hitSet.flatMap((e) => [e.x, e.y]) });
@@ -2583,13 +2627,15 @@ function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: 
   let cm = counterMultiplier(def.category, e.category, e.tier === 'boss');
   if (def.skill === 'lingtong') cm = Math.max(1, cm); // 능통: never at a disadvantage
   let dmg = base * cm * scale;
-  dmg *= 1 + ampOf(e); // 받는 피해 증가
+  const amp = ampOf(e);
+  dmg *= 1 + amp; // 받는 피해 증가
   if (e.tier !== 'normal') dmg *= 1 + huntOf(s, u.team); // 일본
   if (e.kind === 'taowu') dmg *= BALANCE.shanhai.fiend.taowuArmor; // 도올: hard to hurt
   dmg = Math.max(1, Math.round(dmg));
   const dealt = Math.min(dmg, Math.max(0, e.hp));
   e.hp -= dmg;
   credit(s, u.team, u.def, dealt);
+  if (ASSIST.on) assistHit(s, u, e, dealt, amp);
   if (s.combo?.zhongchen && comboOnUnit(s, u, 'zhongchen') && comboEffect('zhongchen.act')) e.loyal = true; // 강동의 충신
   ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: dmg, dealt, counter: ci, crit, category: def.category, team: u.team, by: u.def });
   const armor = def.category === 'strategist' ? BALANCE.units.armorDownByTier[def.tier] : 0;
@@ -3366,6 +3412,7 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
   if (s.phase === 'lost' || s.phase === 'won') return ev;
   if (s.tick === 0 && s.phase === 'prep') giveStartGold(s, 1, ev); // round 1's start gold: as the game starts, for the prep
   for (const c of commands) applyCommand(s, c, ev);
+  if (ASSIST.on && s.phase === 'running') for (const u of s.units) if (u.cell >= 0) assistAdd(ASSIST.field, u.def, 1); // (기여 analysis: field time)
   enterRewards(s);
   updateTrios(s, ev); // the field changes by commands (and sandbox edits): check every tick
   updateCombos(s, ev);

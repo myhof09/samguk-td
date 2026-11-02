@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { BALANCE, CATEGORIES, TIERS, type Category } from '../config/balance';
 import { botCommand, createSim, getDef, step, unitAttack, cooldownTicks, TPS, type Command } from '../src/sim';
+import { assistStart, assistTake, type AssistSnap } from './assistlib';
 
 export interface GameResult {
   won: boolean;
@@ -20,10 +21,12 @@ export interface GameResult {
   maxTier: number; // highest tier the game reached
   dmgByCat: number[]; // damage actually dealt (no overkill), index = CATEGORIES
   fieldByCat: number[]; // placed units per category at game end
+  assist?: AssistSnap; // opt.assist: 기여 피해량 of this game (scripts/assistlib.ts)
 }
 
 export interface GameOptions {
   only?: Category; // mono test: both bots keep only this category
+  assist?: boolean; // count 기여 피해량 (analysis only: src/sim ASSIST)
 }
 
 /** Overrides applied inside the workers (tuning). */
@@ -115,5 +118,6 @@ if (!isMainThread && (workerData as { simlib?: boolean })?.simlib) {
   const { seeds, opt, over } = workerData as { seeds: number[]; opt: GameOptions; over: Overrides };
   if (over.hpMult !== undefined) BALANCE.enemies.hpMult = over.hpMult;
   Object.assign(BALANCE.units.categoryMult, over.categoryMult ?? {});
-  parentPort!.postMessage(seeds.map((sd) => playGame(sd, opt)));
+  if (opt.assist) assistStart();
+  parentPort!.postMessage(seeds.map((sd) => ({ ...playGame(sd, opt), ...(opt.assist ? { assist: assistTake() } : {}) })));
 }
