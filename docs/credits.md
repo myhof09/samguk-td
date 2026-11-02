@@ -254,3 +254,13 @@ allows embedding and subsetting. Downloaded 2026-11-01 from github.com/google/fo
 |---|---|---|---|---|
 | Noto Sans SC | Google / Adobe (Noto project) | github.com/google/fonts/tree/main/ofl/notosanssc | OFL 1.1 | the whole UI in 简体中文 |
 | Noto Sans JP | Google / Adobe (Noto project) | github.com/google/fonts/tree/main/ofl/notosansjp | OFL 1.1 | the whole UI in 日本語 |
+
+## Effect recipes from PXF 공방
+
+Recipes (`pxf.graph@1`) taken from the PXF 공방 gallery, run by 용사주식회사
+(https://suile-21173.web.app/hero-inc/pxf). The gallery states no license for its recipes. Ask the author or
+용사주식회사 before shipping one, or anything derived from it.
+
+| Recipe | Author (gallery) | Source | URL | Taken | Use |
+|---|---|---|---|---|---|
+| 번개 몰아치는 폭풍 (posted 2026-10-11) | 정대진 | PXF 공방 / 용사주식회사 | https://suile-21173.web.app/hero-inc/pxf/assets/acc8bb0ac748265b7b4c7fef1518587568c5da68a3c62c3426abb1d47cccf252 | 2026-11-01 | Reference only: compared against sprite-aligner's own renderer (`_tools/sprite-aligner/test/`, gitignored). Not in the game and not in the tool's starter recipes. |
