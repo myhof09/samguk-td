@@ -441,8 +441,12 @@ export const BALANCE = {
   // card's 공격력 / 초당 피해 and the codex show it; nothing else changes. 2026-11-03 buffs, each round on top of the last
   generalAtk: {
     zhaoyun: 1.15 * 1.2 * 1.1, luxun: 1.15 * 1.2 * 1.1, zhangfei: 1.15 * 1.2 * 1.2, jiaxu: 1.1, shingen: 1.1 * 1.2 * 1.1, tadakatsu: 1.1, motonari: 1.1,
-    kenshin: 1.1 * 1.2, nobunaga: 1.1, zhouyu: 1.1 * 1.2, lubu: 1.1, guanyu: 1.05, zhangliao: 1.2 * 1.1, yukimura: 1.2 * 1.05, sunce: 1.2 * 1.2,
-    machao: 1.2 * 1.1, gwonyul: 1.1 * 1.1,
+    kenshin: 1.1 * 1.2 * 1.1, nobunaga: 1.1 * 1.05, zhouyu: 1.1 * 1.2, lubu: 1.1, guanyu: 1.05 * 1.05, zhangliao: 1.2 * 1.1, yukimura: 1.2 * 1.05,
+    sunce: 1.2 * 1.2, machao: 1.2 * 1.1 * 1.1, gwonyul: 1.1 * 1.1,
+    // 희귀
+    samyeong: 1.1, xiahoudun: 1.1, ganning: 1.1, gimdeokryeong: 1.1, lingtong: 1.1, lumeng: 1.1, dianwei: 1.15, zhangxiu: 1.15, caoren: 1.15,
+    hanzo: 1.15, lusu: 1.15, zhoutai: 1.15, mateng: 1.15, madai: 1.2, sunshangxiang: 1.2, pangde: 1.2, yieokgi: 1.2, xuhuang: 1.2, zhanghe: 1.2,
+    zhangren: 1.2, wenchou: 1.2, huangzu: 1.2, yanyan: 1.25, sunjian: 1.25,
   } as Record<string, number>,
 
   // 도원결의 (2-player and 4-player): 유비, 관우 and 장비 on one player's field (any tier, center line included) at once:
