@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 
 const ONESTORE = process.env.EDITION === 'onestore';
@@ -32,8 +34,34 @@ const onestoreSdk = (): Plugin => ({
   },
 });
 
+/**
+ * onestore / global: no 롤캐 login. Its client modules (src/game/lolcast-login.ts, the Firebase chunk lolcast-fb.ts)
+ * resolve to the stub src/game/login-off.ts, and its patch-note lines go (the Korean line and the English line at the
+ * same index), so nothing of it is in those bundles (scripts/check-bundles.mjs, run by the deploy).
+ */
+const noLolcast = (): Plugin => ({
+  name: 'no-lolcast',
+  enforce: 'pre',
+  resolveId(source) {
+    if (!ONESTORE && !GLOBAL) return null;
+    return /(^|\/)lolcast-(login|fb)(\.ts)?$/.test(source) ? fileURLToPath(new URL('./src/game/login-off.ts', import.meta.url)) : null;
+  },
+  transform(code, id) {
+    if (!ONESTORE && !GLOBAL) return null;
+    const file = id.split('?')[0].replace(/\\/g, '/');
+    if (!file.endsWith('/src/data/patchnotes.json') && !file.endsWith('/src/data/patchnotes.en.json')) return null;
+    const ko = JSON.parse(readFileSync(new URL('./src/data/patchnotes.json', import.meta.url), 'utf8')) as { date: string; items: [string, string][] }[];
+    const drop = new Map(ko.map((d) => [d.date, new Set(d.items.flatMap(([, x], i) => (x.includes('롤캐') ? [i] : [])))]));
+    const data = JSON.parse(code) as unknown;
+    const out = Array.isArray(data)
+      ? (data as typeof ko).map((d) => ({ ...d, items: d.items.filter((_, i) => !drop.get(d.date)?.has(i)) }))
+      : Object.fromEntries(Object.entries(data as Record<string, string[]>).map(([date, lines]) => [date, lines.filter((_, i) => !drop.get(date)?.has(i))]));
+    return { code: JSON.stringify(out), map: null };
+  },
+});
+
 export default defineConfig({
-  plugins: [onestoreSdk()],
+  plugins: [onestoreSdk(), noLolcast()],
   // (Phaser is ~1.2 MB; the onestore edition builds into dist-one)
   // the room refuses clients of another build (scripts/deploy-all.mjs sets BUILD_ID for Pages and the Worker)
   define: { __BUILD_ID__: JSON.stringify(process.env.BUILD_ID ?? 'dev'), __EDITION__: JSON.stringify(process.env.EDITION ?? 'web'), __GLOBAL__: JSON.stringify(GLOBAL) },

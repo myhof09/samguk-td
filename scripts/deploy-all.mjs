@@ -16,6 +16,7 @@ import { cpSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { fileURLToPath } from 'node:url';
 
 import { cfAccount } from './cfaccount.mjs';
+import { scanBundle } from './check-bundles.mjs';
 const force = process.argv.includes('--force');
 const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
 const secret = readFileSync(new URL('../.admin_secret.txt', import.meta.url), 'utf8').trim(); // never printed
@@ -202,6 +203,12 @@ try {
     console.log(`--- ${t.edition}`);
     const b = spawnSync('npx', ['vite', 'build'], { stdio: 'inherit', shell: process.platform === 'win32', env: { ...process.env, BUILD_ID: id, EDITION: t.edition } });
     if (b.status !== 0) throw Object.assign(new Error(`${t.edition}: vite build failed`), { code: b.status ?? 1 });
+    // onestore / global: no 롤캐 login may be in the bundle (Firebase, its code, its text)
+    if (t.edition !== 'web') {
+      const hits = scanBundle(t.dist);
+      for (const [file, what, ctx] of hits) console.error(`${file}: ${what}: …${ctx}…`);
+      if (hits.length) throw Object.assign(new Error(`${t.edition}: 롤캐 / Firebase code in the bundle (scripts/check-bundles.mjs)`), { code: 1 });
+    }
     writeFileSync(cfg, JSON.stringify({ ...configFor(t), name: t.worker, account_id: cfAccount(t.edition).account, define: { __BUILD_ID__: JSON.stringify(id), __EDITION__: JSON.stringify(t.edition) } }, null, 1));
     run(['wrangler', 'deploy', '--config', cfg], undefined, t.edition);
     // the admin secret on a new Worker (set once; the value goes over the API, never onto a command line or a log)

@@ -45,7 +45,7 @@ import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret
 import { lolcastLogIn, readNickname, verifyIdToken } from '../../src/net/lolcast';
 import type { Command } from '../../src/sim';
 import { group4, MATCH, offerReady, pairs, type MatchClientMsg, type MatchKind, type MatchServerMsg, type Waiter } from '../../src/net/match';
-import { GLOBAL, ONESTORE } from '../../src/edition';
+import { GLOBAL, LOLCAST_LOGIN, ONESTORE } from '../../src/edition';
 import { issueToken, packLog, verifyToken as verifyGameToken, type Claim, type LogEntry, type VerifyEntry } from '../../src/net/replay';
 import { cleanNick } from '../../src/net/nickfilter';
 import { GLOBAL_DAILY, GLOBAL_LIMITS, RATE_LIMITED_MSG, RateLimiter } from '../../src/net/ratelimit';
@@ -187,7 +187,7 @@ export default {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
       if (req.method !== (post ? 'POST' : 'GET')) return new Response(null, { status: 405, headers: cors });
       if (post && origin && !cors['Access-Control-Allow-Origin']) return new Response('forbidden', { status: 403 });
-      if (GLOBAL && url.pathname === '/account/lolcast') return new Response(JSON.stringify({ error: 'not available' }), { status: 404, headers: { 'Content-Type': 'application/json', ...cors } }); // (no 롤캐 login in the global edition)
+      if (!LOLCAST_LOGIN && url.pathname === '/account/lolcast') return new Response(JSON.stringify({ error: 'not available' }), { status: 404, headers: { 'Content-Type': 'application/json', ...cors } }); // (롤캐 login: the web edition only)
       const res = url.pathname === '/account/lolcast' ? await lolcast(req, env) : await lobbyOf(env).fetch(req);
       if (url.pathname === '/game' && res.status === 200) {
         // 게임 상세 never changes once written: kept a year at the edge and in the browser (none yet: 5 minutes)

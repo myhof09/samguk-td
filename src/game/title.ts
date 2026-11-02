@@ -5,7 +5,8 @@
 
 import { hasNewNotes, showPatchNotes } from './patchnotes';
 import { audio } from './audio';
-import { account, logIn, lolcastLogIn, logOut, preloadLolcast, signUp, validAccount } from './auth';
+import { account, logIn, logOut, signUp, validAccount } from './auth';
+import { lolcastLogIn, preloadLolcast } from './lolcast-login';
 import { showCredits } from './credits';
 import { showManual } from './manual';
 import { prefs, savePrefs } from './prefs';
@@ -15,7 +16,7 @@ import { sdkInfo } from '../platform/onestore';
 import { ACCOUNTS, NICK_RE } from '../net/accounts';
 import { NICK_BLOCKED_MSG, nickBlocked } from '../net/nickfilter';
 import { logoFile, uiArtUrl } from './uiart';
-import { GLOBAL, ONESTORE } from '../edition';
+import { GLOBAL, LOLCAST_LOGIN, ONESTORE } from '../edition';
 import { langSelect, t, tt } from '../i18n';
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -98,8 +99,7 @@ function showAccount(server: string, onChange: () => void, enter: () => void) {
   const body = m.querySelector<HTMLDivElement>('.winbody')!;
   const render = (err = '') => {
     body.innerHTML = tt`
-      <button id="aclc" class="lgo lcgo">롤캐 계정으로 시작</button>
-      <div class="acor">또는 닉네임과 비밀번호로</div>
+      ${LOLCAST_LOGIN ? t('<button id="aclc" class="lgo lcgo">롤캐 계정으로 시작</button><div class="acor">또는 닉네임과 비밀번호로</div>') : ''}
       <div class="actabs"><button data-m="login" class="wbtn ${mode === 'login' ? 'on' : ''}">로그인</button><button data-m="signup" class="wbtn ${mode === 'signup' ? 'on' : ''}">회원가입</button></div>
       <label>닉네임 <input id="acnick" maxlength="12" autocomplete="username" placeholder="한글·영문·숫자 2~12자"></label>
       <label>비밀번호 <input id="acpw" type="password" maxlength="${ACCOUNTS.maxPassword}" autocomplete="${mode === 'signup' ? 'new-password' : 'current-password'}" placeholder="${ACCOUNTS.minPassword}자 이상"></label>
@@ -115,11 +115,12 @@ function showAccount(server: string, onChange: () => void, enter: () => void) {
         render();
       };
     });
-    lolcastButton(server, body.querySelector<HTMLButtonElement>('#aclc')!, body.querySelector<HTMLParagraphElement>('#acerr')!, () => {
-      m.remove();
-      onChange();
-      enter();
-    });
+    if (LOLCAST_LOGIN)
+      lolcastButton(server, body.querySelector<HTMLButtonElement>('#aclc')!, body.querySelector<HTMLParagraphElement>('#acerr')!, () => {
+        m.remove();
+        onChange();
+        enter();
+      });
     body.querySelector<HTMLButtonElement>('#acguest')!.onclick = () => {
       m.remove();
       enter();
@@ -225,13 +226,15 @@ export function mountTitle(server: string, onEnter: () => void) {
           ${
             ONESTORE
               ? t(`<button class="tgo" id="tgo"><span>시작하기</span></button><p class="dim small tguest">기록은 이 기기에 남아요 · <a href="privacy.html" target="_blank" rel="noopener" id="tprivacy">개인정보 처리방침</a></p>`)
-              : GLOBAL && !a
+              : !LOLCAST_LOGIN && !a
               ? t(`<button class="tgo" id="tgo"><span>손님으로 출진</span></button>
                  <div class="tsubrow"><button class="tacctline" id="tacct">로그인 / 회원가입</button></div>
                  <p class="dim small tguest">기록은 계정이나 이 기기에 남아요 · <a href="privacy.html" target="_blank" rel="noopener" id="tprivacy">개인정보 처리방침</a></p>`)
               : a
               ? tt`<button class="tgo" id="tgo"><span>출진</span></button>
                  <button class="tacctline" id="tacct" title="계정 (로그아웃)"><span class="tnick">${esc(a.nick)}</span><small>계정</small></button>${GLOBAL ? t('<p class="dim small tguest"><a href="privacy.html" target="_blank" rel="noopener" id="tprivacy">개인정보 처리방침</a></p>') : ''}`
+              : !LOLCAST_LOGIN
+              ? ''
               : t(`<button class="tgo" id="tlc"><span>롤캐 계정으로 시작</span></button>
                  <p class="lcerr" id="tlcerr" role="status"></p>
                  <div class="tsubrow"><button class="tacctline" id="tacct">로그인 / 회원가입</button><button class="tacctline" id="tgo">손님으로 출진</button></div>`)
@@ -253,7 +256,7 @@ export function mountTitle(server: string, onEnter: () => void) {
     const acct = root.querySelector<HTMLButtonElement>('#tacct');
     if (acct) acct.onclick = () => showAccount(server, render, enter); // (onestore: guest only, no login)
     // 롤캐 계정으로 시작: the lolcast.kr chat's account, then straight into the lobby
-    const lc = root.querySelector<HTMLButtonElement>('#tlc');
+    const lc = LOLCAST_LOGIN ? root.querySelector<HTMLButtonElement>('#tlc') : null;
     if (lc) {
       void preloadLolcast().catch(() => {}); // ready before the click (the popup needs the click itself)
       lolcastButton(server, lc, root.querySelector<HTMLParagraphElement>('#tlcerr')!, enter);

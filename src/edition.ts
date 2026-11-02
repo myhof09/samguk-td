@@ -9,3 +9,6 @@ export type Edition = 'web' | 'onestore' | 'global';
 export const EDITION: Edition = typeof __EDITION__ !== 'undefined' && (__EDITION__ === 'onestore' || __EDITION__ === 'global') ? __EDITION__ : 'web';
 export const ONESTORE = EDITION === 'onestore';
 export const GLOBAL = EDITION === 'global';
+/** 롤캐 계정 login (Firebase): the web edition only. Its modules are swapped for a stub in the onestore / global builds
+ *  (vite.config.ts) and the screens' 롤캐 parts sit behind this constant (scripts/check-bundles.mjs checks the bundles). */
+export const LOLCAST_LOGIN: boolean = typeof __EDITION__ === 'undefined' || __EDITION__ === 'web';

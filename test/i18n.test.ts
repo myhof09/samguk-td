@@ -26,7 +26,7 @@ describe('i18n catalogs (global edition)', () => {
   it('every entry keeps its {n} placeholders (the object particles 을 / 를 are empty on purpose)', () => {
     for (const [lang, cat] of Object.entries(LANGS))
       for (const [k, v] of Object.entries(cat)) {
-        if (k === '을' || k === '를' || k === '{0}{1} 팔고 {2}원을 받을까요?' || k.startsWith('no 롤캐') || k === '·롤캐') continue;
+        if (k === '을' || k === '를' || k === '{0}{1} 팔고 {2}원을 받을까요?') continue;
         expect(ph(v), `${lang}: ${k.slice(0, 40)}`).toBe(ph(k));
         expect(v, `${lang}: ${k.slice(0, 40)}`).not.toBe('');
       }
