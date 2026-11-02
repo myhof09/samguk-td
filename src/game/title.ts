@@ -8,6 +8,7 @@ import { audio } from './audio';
 import { account, logIn, logOut, signUp, validAccount } from './auth';
 import { lolcastLogIn, preloadLolcast } from './lolcast-login';
 import { showCredits } from './credits';
+import { rangeInput, toggleBtn } from './controls';
 import { showManual } from './manual';
 import { prefs, savePrefs } from './prefs';
 import { showRecordBook } from './records-ui';
@@ -166,41 +167,21 @@ export function showSettings() {
     r.append(s, ...ctl);
     body.append(r);
   };
-  const toggle = (key: 'reduceFx' | 'reduceFlash' | 'sfxMute' | 'musicMute', on: string, off: string) => {
-    const b = document.createElement('button');
-    b.className = 'wbtn toggle';
-    const sync = () => {
-      b.classList.toggle('on', prefs[key]);
-      b.textContent = prefs[key] ? on : off;
-    };
-    b.onclick = () => {
-      prefs[key] = !prefs[key];
+  // the shared controls (src/game/controls.ts), as in the in-game window; 효과음 / 배경음: 켜짐 = sound on
+  const toggle = (key: 'reduceFx' | 'reduceFlash') => toggleBtn(() => prefs[key], (on) => ((prefs[key] = on), savePrefs()));
+  const sound = (key: 'sfxMute' | 'musicMute') => toggleBtn(() => !prefs[key], (on) => ((prefs[key] = !on), savePrefs(), audio.applyVolumes()));
+  const slider = (key: 'sfx' | 'music') =>
+    rangeInput(prefs[key], (v) => {
+      prefs[key] = v;
       savePrefs();
       audio.applyVolumes();
-      sync();
-    };
-    sync();
-    return b;
-  };
-  const slider = (key: 'sfx' | 'music') => {
-    const i = document.createElement('input');
-    i.type = 'range';
-    i.min = '0';
-    i.max = '100';
-    i.value = String(prefs[key]);
-    i.oninput = () => {
-      prefs[key] = Number(i.value);
-      savePrefs();
-      audio.applyVolumes();
-    };
-    return i;
-  };
+    });
   if (GLOBAL) row(t('언어'), langSelect());
   row(t('이름 표시'), nameModeSelect());
-  row(t('효과 줄이기'), toggle('reduceFx', t('켜짐'), t('꺼짐')));
-  row(t('화면 번쩍임 줄이기'), toggle('reduceFlash', t('켜짐'), t('꺼짐')));
-  row(t('효과음'), slider('sfx'), toggle('sfxMute', t('음소거'), t('소리 켬')));
-  row(t('배경음'), slider('music'), toggle('musicMute', t('음소거'), t('소리 켬')));
+  row(t('효과 줄이기'), toggle('reduceFx'));
+  row(t('화면 번쩍임 줄이기'), toggle('reduceFlash'));
+  row(t('효과음'), slider('sfx'), sound('sfxMute'));
+  row(t('배경음'), slider('music'), sound('musicMute'));
 }
 
 /** Shows the title over the lobby; 출진 removes it. */

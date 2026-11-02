@@ -4289,11 +4289,11 @@ html.phonecam #hud .topbar > .infocard.unitmode .cardtoggle { position: absolute
 html.kit-btn_primary #lobby .kitlobby .ldailybtn:not(:disabled) { filter: drop-shadow(0 0 6px rgba(242, 193, 78, 0.75)); }
 
 /* ================================================================== tabs and toggles (2026-11-03): ONE look for every
-   tab / toggle button group in every build - 기록 / 랭킹 / 오늘의 도전 (tabs, mode, metric, 난이도), 방 만들기 and the room's
+   tab / toggle button group in every build (and every on / off toggle, .tgl) - 기록 / 랭킹 / 오늘의 도전 (tabs, mode, metric, 난이도), 방 만들기 and the room's
    mode / 난이도, the lobby's mode filter, 도감 tabs. Selected and unselected are the SAME ornate kit button (same frame,
    shape and size); unselected at ~80% brightness, selected warmer and brighter with a soft gold glow and brighter text.
    No flat boxes. Without the kit file: the same rule on a CSS imitation of it. */
-html :is(.recchips .wbtn, .diffchips .wbtn, .diffbold .wbtn, #mkpick .wbtn, .lmodes .wbtn, .modetabs .wbtn, #lobby .lmodebtn):not(.linkbtn):not(.lmkgo) {
+html :is(.recchips .wbtn, .diffchips .wbtn, .diffbold .wbtn, #mkpick .wbtn, .lmodes .wbtn, .modetabs .wbtn, #lobby .lmodebtn, .tgl, .setrow .wbtn:not(.act), .mshuf, .cxf, .actabs .wbtn, .mtabs .wbtn):not(.linkbtn):not(.lmkgo) {
   background: linear-gradient(180deg, #6e4322, #43250f);
   border: 1px solid #a9803c;
   border-radius: 4px;
@@ -4306,19 +4306,116 @@ html :is(.recchips .wbtn, .diffchips .wbtn, .diffbold .wbtn, #mkpick .wbtn, .lmo
   filter: brightness(0.8);
   transition: filter 0.12s;
 }
-html.kit-btn_normal :is(.recchips .wbtn, .diffchips .wbtn, .diffbold .wbtn, #mkpick .wbtn, .lmodes .wbtn, .modetabs .wbtn, #lobby .lmodebtn):not(.linkbtn):not(.lmkgo) {
+html.kit-btn_normal :is(.recchips .wbtn, .diffchips .wbtn, .diffbold .wbtn, #mkpick .wbtn, .lmodes .wbtn, .modetabs .wbtn, #lobby .lmodebtn, .tgl, .setrow .wbtn:not(.act), .mshuf, .cxf, .actabs .wbtn, .mtabs .wbtn):not(.linkbtn):not(.lmkgo) {
   background: none;
   border: 1px solid transparent;
   border-radius: 0;
   border-image: var(--kit-btn_normal) 0 45 fill / 0 12px stretch;
   box-shadow: none;
 }
-html :is(.recchips .wbtn, .diffchips .wbtn, .diffbold .wbtn, #mkpick .wbtn, .lmodes .wbtn, .modetabs .wbtn, #lobby .lmodebtn):not(.linkbtn):not(.lmkgo).on {
+html :is(.recchips .wbtn, .diffchips .wbtn, .diffbold .wbtn, #mkpick .wbtn, .lmodes .wbtn, .modetabs .wbtn, #lobby .lmodebtn, .tgl, .setrow .wbtn:not(.act), .mshuf, .cxf, .actabs .wbtn, .mtabs .wbtn):not(.linkbtn):not(.lmkgo).on {
   filter: brightness(1.18) sepia(0.25) saturate(1.3) drop-shadow(0 0 5px rgba(255, 196, 90, 0.85));
   color: #fff6dc;
   text-shadow: 0 0 6px rgba(255, 214, 140, 0.9), 0 1px 1px #000;
 }
-html :is(.recchips .wbtn, .diffchips .wbtn, .diffbold .wbtn, #mkpick .wbtn, .lmodes .wbtn, .modetabs .wbtn, #lobby .lmodebtn):not(.linkbtn):not(.lmkgo):hover:not(:disabled):not(.on) { filter: brightness(0.92); }
+html :is(.recchips .wbtn, .diffchips .wbtn, .diffbold .wbtn, #mkpick .wbtn, .lmodes .wbtn, .modetabs .wbtn, #lobby .lmodebtn, .tgl, .setrow .wbtn:not(.act), .mshuf, .cxf, .actabs .wbtn, .mtabs .wbtn):not(.linkbtn):not(.lmkgo):hover:not(:disabled):not(.on) { filter: brightness(0.92); }
+
+/* ================================================================== shared controls (2026-11-03): every on / off setting,
+   dropdown, slider and window button in every build is one of these (src/game/controls.ts).
+   - toggle (.tgl, 켜짐 / 꺼짐) and every choice button: the tabs' rule above (one kit button, ON brighter + gold glow)
+   - action buttons in windows (크레딧 보기, result / records buttons, ...): the same kit button at full brightness
+   - dropdowns: dark wood fill, gold frame, our own arrow; sliders: gold knob on a dark groove, one width
+   - settings rows: label left, controls right, one row height */
+html .win :where(.wbtn):not(.on):not(.linkbtn):not(.primary):not(.danger):not(.draw):not(.icon) {
+  background: linear-gradient(180deg, #6e4322, #43250f);
+  border: 1px solid #a9803c;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(232, 196, 106, 0.3);
+  color: #f3e2bd;
+  font-weight: 700;
+  text-shadow: 0 1px 1px #000;
+}
+html.kit-btn_normal .win :where(.wbtn):not(.on):not(.linkbtn):not(.primary):not(.danger):not(.draw):not(.icon) {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 0;
+  border-image: var(--kit-btn_normal) 0 45 fill / 0 12px stretch;
+  box-shadow: none;
+}
+html .win :where(.wbtn):not(.on):not(.linkbtn):not(.primary):not(.danger):not(.draw):not(.icon):hover:not(:disabled) { filter: brightness(1.1); }
+html .setrow .wbtn { min-width: 84px; min-height: 34px; padding-inline: 14px; }
+
+html :is(select.langsel, select.mlist, select#sbdef),
+html #lobby .lmusic select.mlist,
+html #lobby .kitlobby .lmusic select.mlist {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 150px;
+  min-height: 34px;
+  padding: 4px 30px 4px 12px;
+  color: #f3e2bd;
+  font: inherit;
+  font-weight: 700;
+  text-shadow: 0 1px 1px #000;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23e8c46a' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 10px center / 12px 8px, linear-gradient(180deg, #4e321b, #2a1a0d);
+  border: 1px solid #a9803c;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(232, 196, 106, 0.3), inset 0 0 0 3px rgba(20, 12, 6, 0.55);
+  cursor: pointer;
+}
+html :is(select.langsel, select.mlist, select#sbdef):hover { filter: brightness(1.1); }
+html :is(select.langsel, select.mlist, select#sbdef) :is(option, optgroup) { color: #f3e2bd; background: #2a1a0d; text-shadow: none; }
+
+html input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 180px;
+  height: 24px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+html input[type='range']::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  border: 1px solid #a9803c;
+  background: linear-gradient(90deg, #d79a2c 0 var(--fill, 50%), #2a1a0d var(--fill, 50%));
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+html input[type='range']::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  border: 1px solid #a9803c;
+  background: #2a1a0d;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+html input[type='range']::-moz-range-progress { height: 8px; border-radius: 4px; background: #d79a2c; }
+html input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -7px;
+  border-radius: 50%;
+  border: 2px solid #43250f;
+  background: radial-gradient(circle at 35% 35%, #ffe6a3, #c98a1b 55%, #6e4322);
+  box-shadow: 0 0 0 1px #e8c46a, 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+html input[type='range']::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #43250f;
+  background: radial-gradient(circle at 35% 35%, #ffe6a3, #c98a1b 55%, #6e4322);
+  box-shadow: 0 0 0 1px #e8c46a, 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+html input[type='range']:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+html .setrow { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-height: 52px; padding: 8px 0; }
+html .setrow > span { flex: 1; font-weight: bold; font-size: var(--fs-m); }
+html .setrow input[type='range'] { width: 180px; flex: none; }
+@media (max-width: 640px) {
+  html .setrow input[type='range'] { flex: 1; width: auto; min-width: 120px; }
+}
 
 /* spectating: the browser held the sound back (no click yet) */
 .soundon {

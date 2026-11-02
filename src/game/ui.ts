@@ -62,6 +62,7 @@ import { DIFF_UI, diffBadge } from './difficulty';
 import { prefs, savePrefs } from './prefs';
 import { CATEGORY_KO, KIND_KO, TIER_KO } from './scene';
 import { onPhoneLayout, toggleFullscreen } from './stage';
+import { rangeInput, toggleBtn } from './controls';
 import { PHONE_CAM } from './res';
 import { showCredits } from './credits';
 import { fmtDmg } from './records-ui';
@@ -653,50 +654,21 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     r.append(el('span', '', label), ...ctl);
     winBody.append(r);
   };
-  const prefToggle = (key: 'reduceFx' | 'reduceFlash' | 'reveal' | 'revealShort', title: string) => {
-    const b = el('button', 'wbtn toggle');
-    const sync = () => {
-      b.classList.toggle('on', prefs[key]);
-      b.textContent = prefs[key] ? t('켜짐') : t('꺼짐');
-    };
-    b.title = title;
-    b.onclick = () => {
-      prefs[key] = !prefs[key];
-      savePrefs();
-      sync();
-    };
-    sync();
-    return b;
-  };
+  // the shared controls (src/game/controls.ts): one toggle, one slider, everywhere
+  const prefToggle = (key: 'reduceFx' | 'reduceFlash' | 'reveal' | 'revealShort', title: string) =>
+    toggleBtn(() => prefs[key], (on) => ((prefs[key] = on), savePrefs()), title);
   const slider = (key: 'sfx' | 'music') => {
-    const i = el('input');
-    i.type = 'range';
-    i.min = '0';
-    i.max = '100';
-    i.value = String(prefs[key]);
-    i.oninput = () => {
-      prefs[key] = Number(i.value);
+    const i = rangeInput(prefs[key], (v) => {
+      prefs[key] = v;
       savePrefs();
       audio.applyVolumes();
-    };
+    });
     i.onchange = () => key === 'sfx' && audio.play('coin');
     return i;
   };
-  const muteBtn = (key: 'sfxMute' | 'musicMute') => {
-    const b = el('button', 'wbtn toggle');
-    const sync = () => {
-      b.classList.toggle('on', prefs[key]);
-      b.textContent = prefs[key] ? t('음소거') : t('소리 켬');
-    };
-    b.onclick = () => {
-      prefs[key] = !prefs[key];
-      savePrefs();
-      audio.applyVolumes();
-      sync();
-    };
-    sync();
-    return b;
-  };
+  // 효과음 / 배경음: 켜짐 = sound on (the stored flag is the mute)
+  const muteBtn = (key: 'sfxMute' | 'musicMute') =>
+    toggleBtn(() => !prefs[key], (on) => ((prefs[key] = !on), savePrefs(), audio.applyVolumes()));
   let speedBtns: HTMLButtonElement[] = [];
   let pauseBtn: HTMLButtonElement | null = null;
   let surrenderBtn: HTMLButtonElement | null = null;
@@ -710,7 +682,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     setRow(t('장수 등장 연출 짧게'), prefToggle('revealShort', t('켜면 장수 등장 연출 시간을 줄입니다')));
     setRow(t('효과음'), slider('sfx'), muteBtn('sfxMute'));
     setRow(t('배경음'), slider('music'), muteBtn('musicMute'));
-    const creditsBtn = el('button', 'wbtn', t('보기'));
+    const creditsBtn = el('button', 'wbtn act', t('보기'));
     creditsBtn.onclick = () => {
       show('');
       showCredits();
