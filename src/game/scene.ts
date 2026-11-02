@@ -253,20 +253,6 @@ function fiveMark(g: Phaser.GameObjects.Graphics, x: number, y: number, now: num
   g.fillCircle(x, y, 1.3);
 }
 
-/** Small crown (generals' tier mark). */
-function crown(g: Phaser.GameObjects.Graphics, x: number, y: number, color: number) {
-  const pts = [x, y + 6, x, y + 1, x + 2.5, y + 3.5, x + 4.5, y, x + 6.5, y + 3.5, x + 9, y + 1, x + 9, y + 6];
-  g.fillStyle(0x000000, 0.7);
-  g.fillRect(x - 1, y + 5, 11, 3);
-  g.fillStyle(color, 1);
-  g.beginPath();
-  g.moveTo(pts[0], pts[1]);
-  for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]);
-  g.closePath();
-  g.fillPath();
-  g.lineStyle(1, 0x000000, 0.8);
-  g.strokePath();
-}
 
 /** Category icon (sword, spear, horse head, bow, fan) centered at x,y, ~11 px. */
 function categoryIcon(g: Phaser.GameObjects.Graphics, cat: Category, x: number, y: number, color: number) {
@@ -2406,13 +2392,10 @@ export class GameScene extends Phaser.Scene {
           marks.fillRect(pxx - 1, pyy - 1, tier === 5 ? 3 : 2, tier === 5 ? 3 : 2);
         }
       }
-      // tier mark (top middle, above the head): stars for soldiers, a crown for generals
+      // tier mark (top middle, above the head): stars for soldiers; generals none (their ground oval and glow say it)
       if (tier < 3) this.starMark(u.id, x, top - 1, tier, tc);
-      else {
-        this.starText.get(u.id)?.setVisible(false);
-        crown(marks, x - 4.5, top - 0.5, tc);
-      }
-      // the bottom corner marks: beside the feet (a name strip below them stays clear)
+      else this.starText.get(u.id)?.setVisible(false);
+      // the bottom corner marks
       const markY = top + T - 2 - 7;
       if (u.keep) padlock(marks, left + 3, markY - 5);
       // 무기 각성: a soft gold glow (pulsing, rising sparks: never green like the buffs) and the weapon badge
