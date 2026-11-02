@@ -24,6 +24,7 @@ export { fmtDmg } from './fmt';
 import { fmtDmg } from './fmt';
 import { t, td, tt } from '../i18n';
 import { DIFF_UI } from './difficulty';
+import { openGameDetail } from './gamedetail';
 
 const genName = (k: string) => (k ? (td(getDef(k)?.name) ?? k.replace(/^g:/, '')) : '-');
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '-');
@@ -203,6 +204,16 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
       }
       drawHead(); // (the season row once the first answer told the seasons)
       wireTips(body);
+      // 게임 상세: a game of the list, or the game a ranking row points at (one read each, kept for this visit)
+      const ssn = seasons ? (v.past ? seasons.prev : seasons.cur) : undefined;
+      body.querySelectorAll<HTMLElement>('li[data-at]').forEach((li) => (li.onclick = () => void openGameDetail(server, v.pub, Number(li.dataset.at), ssn)));
+      body.querySelectorAll<HTMLAnchorElement>('a[data-game]').forEach((a) => {
+        a.onclick = (e) => {
+          e.preventDefault();
+          const [pub, at] = a.dataset.game!.split(':');
+          void openGameDetail(server, pub, Number(at), ssn);
+        };
+      });
       body.querySelectorAll<HTMLAnchorElement>('a[data-pub]').forEach((a) => {
         a.onclick = (e) => {
           e.preventDefault();
@@ -313,7 +324,7 @@ function profileHtml(pr: Profile, mine: boolean, match: string, nick: string, ea
     <h2>최근 ${pr.last.length}게임</h2>
     ${pr.last.length ? roundsGraph(pr.last) : t('<p class="dim">아직 기록이 없어요</p>')}
     <ul class="plast">${pr.last
-      .map((g) => tt`<li><span class="${g.won ? 'good' : 'bad'}">${g.won ? t('클리어') : t('패배')}</span> ${g.round}R · ${TEAM_NAME[g.team]} · 팀 피해량 ${fmtDmg(g.dmg)} · ${esc(genName(g.top))} · <span class="dim">${new Date(g.at).toLocaleDateString('ko-KR')}</span></li>`)
+      .map((g) => tt`<li data-at="${g.at}" title="${t('눌러서 게임 상세 보기')}"><span class="${g.won ? 'good' : 'bad'}">${g.won ? t('클리어') : t('패배')}</span> ${g.round}R · ${TEAM_NAME[g.team]} · 팀 피해량 ${fmtDmg(g.dmg)} · ${esc(genName(g.top))} · <span class="dim">${new Date(g.at).toLocaleDateString('ko-KR')}</span></li>`)
       .join('')}</ul>
     <details class="pmore"><summary>자세히</summary>
     <div class="pstats">
@@ -364,6 +375,7 @@ interface HofCol {
   empty: string;
   me: MyRank | null | undefined;
   unranked: string; // my line when I have a record but no rank here
+  game?: boolean; // each row's `n` is a game's time: a 상세 link to it (최고 도달 라운드, 정복 시간)
 }
 
 function hofCol(c: HofCol, myPub: string): string {
@@ -371,7 +383,7 @@ function hofCol(c: HofCol, myPub: string): string {
     `<div class="hrow ${cls} ${pub && pub === myPub ? 'me' : ''}" title="${esc(c.tip(r))}" data-tip="${esc(c.tip(r))}">
       <span class="hrk ${rank <= 3 ? `medal m${rank}` : ''}">${rank}</span>
       ${pub ? `<a href="#" data-pub="${pub}" class="hnm">${esc(nick)}</a>` : `<span class="hnm">${esc(nick)}</span>`}${(r as { p?: 1 }).p ? `<span class="vwait" title="${esc(t('이 기록은 플레이 기록을 다시 돌려 확인하는 중이에요'))}">${t('검증 대기')}</span>` : ''}
-      <small class="hsub">${c.sub(r)}</small><b class="hv">${c.value(r.v)}</b></div>`;
+      <small class="hsub">${c.sub(r)}</small><b class="hv">${c.value(r.v)}</b>${c.game && pub && r.n > 0 && r.n < 9e15 ? `<a href="#" class="hgame" data-game="${pub}:${r.n}">${t('상세')}</a>` : ''}</div>`;
   const body = c.rows.length ? c.rows.map((r, i) => row(i + 1, r.nick, r.pub, r)).join('') : `<p class="hempty">${c.empty}</p>`;
   const me = c.me;
   const mine = !me ? t(`<div class="hme dim">내 기록이 아직 없어요</div>`) : me.rank ? tt`<div class="hme"><span class="hmelabel">내 순위</span>${row(me.rank, t('나'), '', me, 'mine')}</div>` : `<div class="hme dim">${c.unranked}</div>`;
@@ -396,7 +408,7 @@ function hofHtml(h: Hof & { me?: MyRanks }, mode: 1 | 2 | 4, me: string, past: b
   const young = games > 0 && games < RECORDS.rankMinGames ? tt`평균 피해량 순위는 ${RECORDS.rankMinGames}게임부터예요 (지금 ${games}게임)` : '';
   const cols = [
     hofCol({ title: t('평균 피해량'), rows: h.avg ?? [], value: fmtDmg, sub: (r) => tt`${r.n}게임`, tip: (r) => tt`게임당 평균 팀 피해량 ${fmtDmg(r.v)} · ${r.n}게임`, empty: t('아직 기록이 없어요'), me: h.me?.avg, unranked: young }, me),
-    hofCol({ title: t('최고 도달 라운드'), rows: h.round ?? [], value: (v) => `${v}R`, sub: (r) => (reached(r.n) ? shortDate(r.n) : ''), tip: (r) => tt`${r.v}라운드${reached(r.n) ? tt` · ${reached(r.n)} 도달` : ''}`, empty: t('아직 기록이 없어요'), me: h.me?.round, unranked: '' }, me),
+    hofCol({ title: t('최고 도달 라운드'), rows: h.round ?? [], value: (v) => `${v}R`, sub: (r) => (reached(r.n) ? shortDate(r.n) : ''), tip: (r) => tt`${r.v}라운드${reached(r.n) ? tt` · ${reached(r.n)} 도달` : ''}`, empty: t('아직 기록이 없어요'), me: h.me?.round, unranked: '', game: true }, me),
     hofCol({ title: t('클리어 횟수'), rows: (h.clears ?? []).filter((r) => r.v >= 1), value: (v) => tt`${v}회`, sub: (r) => tt`${r.n}게임`, tip: (r) => tt`클리어율 ${pct(r.v, r.n)} · ${r.v}/${r.n}게임`, empty: t('아직 클리어한 장수가 없습니다'), me: h.me?.clears, unranked: tt`내 클리어: 아직 없어요 (${BALANCE.rounds.recordClearRound}라운드를 버티면 클리어)` }, me),
   ];
   return `<div class="hofcols">${cols.join('')}</div>${rule(past, mode === 1 ? t('1인 플레이만') : t('팀 피해량 기준'))}${findBox}`;
@@ -423,7 +435,7 @@ function hofKindHtml(h: { rows: HofRow[]; me?: MyRank }, kind: Kind, mode: 1 | 2
     col = hofCol({ title: t('평균 피해량'), rows, value: fmtDmg, sub: (r) => tt`${r.n}게임`, tip: (r) => tt`게임당 평균 팀 피해량 ${fmtDmg(r.v)} · ${r.n}게임`, empty: t('아직 기록이 없어요'), me: h.me, unranked: young }, me);
     rule = tt`어려움 게임만 · ${RECORDS.rankMinGames}게임부터 순위 · 팀 피해량 기준`;
   } else if (kind === 'time') {
-    col = hofCol({ title: t('정복 시간'), rows, value: fmtClear, sub: (r) => (day(r.n) ? shortDate(r.n) : ''), tip: (r) => tt`100라운드 클리어 ${fmtClear(r.v)}${day(r.n) ? tt` · ${day(r.n)}` : ''}`, empty: t('아직 시간이 기록된 100라운드 클리어가 없어요'), me: h.me, unranked: t('내 정복 시간: 아직 없어요 (100라운드를 클리어하면 기록돼요)') }, me);
+    col = hofCol({ title: t('정복 시간'), rows, value: fmtClear, sub: (r) => (day(r.n) ? shortDate(r.n) : ''), tip: (r) => tt`100라운드 클리어 ${fmtClear(r.v)}${day(r.n) ? tt` · ${day(r.n)}` : ''}`, empty: t('아직 시간이 기록된 100라운드 클리어가 없어요'), me: h.me, unranked: t('내 정복 시간: 아직 없어요 (100라운드를 클리어하면 기록돼요)'), game: true }, me);
     rule = t('어려움 게임만 · 1라운드 시작부터 100라운드 치우천왕을 물리칠 때까지 실제 걸린 시간 (2배속 그대로, 일시정지 시간 포함) · 같으면 먼저 세운 기록이 위');
   } else {
     col = hofCol({ title: t('100R 클리어 횟수'), rows, value: (v) => tt`${v}회`, sub: (r) => (r.n > 0 && r.n < 9e15 ? fmtClear(r.n) : ''), tip: (r) => tt`100라운드 클리어 ${r.v}회${r.n > 0 && r.n < 9e15 ? tt` · 최고 ${fmtClear(r.n)}` : ''}`, empty: t('아직 100라운드를 클리어한 장수가 없습니다'), me: h.me, unranked: t('내 100라운드 클리어: 아직 없어요') }, me);

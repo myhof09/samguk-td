@@ -4,8 +4,9 @@
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { BOSS_NAME } from '../config/bosses';
-import { getDef } from '../src/sim';
-import { emptyRaw, mergeRaw, type Raw } from './balance';
+import { getDef, TPS } from '../src/sim';
+import { BANDS, emptyRaw, mergeRaw, type Raw } from './balance';
+import { fmtDmg } from '../src/game/fmt';
 
 const a = process.argv.slice(2);
 const arg = (k: string, d: string) => (a.indexOf(`--${k}`) >= 0 ? a[a.indexOf(`--${k}`) + 1] : d);
@@ -113,6 +114,17 @@ const report = {
         const off = (allSum - v.sum) / Math.max(1, r.teams - v.n);
         return [getDef(k).name, `${(v.sum / v.n - off).toFixed(1)} (on ${v.n})`];
       }),
+  ),
+  // 필드 DPS by round band: a general's damage / the seconds its copies stood on the field (each copy counts; placed late
+  // does not look weaker); generals with under 10 field-minutes in a band are left out
+  fieldDps: Object.fromEntries(
+    BANDS.map(([a, b]) => {
+      const rows = Object.entries(r.fdps?.[`${a}-${b}`] ?? {})
+        .map(([k, [d, tk]]) => ({ k, sec: tk / TPS, dps: d / Math.max(1, tk / TPS) }))
+        .filter((x) => x.sec >= 600)
+        .sort((x, y) => y.dps - x.dps);
+      return [`${a}-${b}`, rows.map((x, i) => `${i + 1}. ${getDef(x.k).name} (${getDef(x.k).tier}) ${fmtDmg(x.dps)}/s · ${Math.round(x.sec / 60)}m`)];
+    }),
   ),
   refundsPerGame: `${(r.refunds / r.games).toFixed(2)} (${(r.refundCoins / r.games).toFixed(1)} coins)`,
   generals: Object.fromEntries(

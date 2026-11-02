@@ -352,7 +352,7 @@
  "성 체력: {0}/{1} (잃은 체력 {2})": "城池生命值：{0}/{1}（损失 {2}）",
  "첫 보스 처치: {0}라운드": "首次击败首领：第{0}回合",
  "보스는 아직 못 잡았어요": "还没有击败过首领",
- "<div class=\"shead\"><b>{0}</b><span>{1}라운드</span><span>{2}</span><span class=\"sres {3}\">{4}</span><span class=\"svs\">{5}</span></div>\n    <div class=\"sgrid\">\n      <section class=\"sbox smvp\">{6}</section>\n      <section class=\"sbox srank\"><h3>장수별 피해량</h3><div class=\"srows\">{7}</div></section>\n      <section class=\"sbox sdps\"><h3>라운드별 초당 피해량 {8}<small>붉은 점선 = 보스</small></h3>{9}</section>\n      <section class=\"sbox shl\"><h3>이번 판 하이라이트</h3><ul>{10}</ul></section>\n    </div>": "<div class=\"shead\"><b>{0}</b><span>{1}回合</span><span>{2}</span><span class=\"sres {3}\">{4}</span><span class=\"svs\">{5}</span></div><div class=\"sgrid\"><section class=\"sbox smvp\">{6}</section><section class=\"sbox srank\"><h3>各将领伤害</h3><div class=\"srows\">{7}</div></section><section class=\"sbox sdps\"><h3>各回合每秒伤害 {8}<small>红色虚线 = 首领</small></h3>{9}</section><section class=\"sbox shl\"><h3>本局亮点</h3><ul>{10}</ul></section></div>",
+ "<div class=\"shead\"><b>{0}</b><span>{1}라운드</span><span>{2}</span><span class=\"sres {3}\">{4}</span><span class=\"svs\">{5}</span></div>\n    <div class=\"sgrid\">\n      <section class=\"sbox smvp\">{6}</section>\n      <section class=\"sbox srank\"><h3>장수별 피해량</h3>{7}</section>\n      <section class=\"sbox sdps\"><h3>라운드별 초당 피해량 {8}<small>붉은 점선 = 보스</small></h3>{9}</section>\n      <section class=\"sbox shl\"><h3>이번 판 하이라이트</h3><ul>{10}</ul></section>\n    </div>{11}": "<div class=\"shead\"><b>{0}</b><span>{1}回合</span><span>{2}</span><span class=\"sres {3}\">{4}</span><span class=\"svs\">{5}</span></div><div class=\"sgrid\"><section class=\"sbox smvp\">{6}</section><section class=\"sbox srank\"><h3>各将领伤害</h3>{7}</section><section class=\"sbox sdps\"><h3>各回合每秒伤害 {8}<small>红色虚线 = 首领</small></h3>{9}</section><section class=\"sbox shl\"><h3>本局亮点</h3><ul>{10}</ul></section></div>{11}",
  "계정": "账号",
  "로그인": "登录",
  "회원가입": "注册",
@@ -1456,5 +1456,17 @@
  "\n        <div class=\"lobbybox kitlobby\">\n          <header class=\"lhead\">{0}<div class=\"lsub\">출진할 방을 고르세요</div></header>\n          <div class=\"lme\">{1}</div>\n          <div class=\"listhead\"><b>방</b><span id=\"feedstatus\"></span></div>\n          <div id=\"roomstatus\" class=\"roomlist\"></div>\n          <div class=\"mkroom\"><button id=\"mkroom\" class=\"lgo\">방 만들기</button>\n            <span id=\"mkpick\" hidden><span class=\"dim small\">어떤 게임?</span><button class=\"wbtn\" data-mode=\"solo\">1인</button><button class=\"wbtn\" data-mode=\"2\">2인 협동</button><button class=\"wbtn\" data-mode=\"4\">4인 협동</button><button class=\"wbtn\" data-mode=\"vs\">2인 경쟁</button><button class=\"linkbtn\" data-mode=\"0\">취소</button>\n              <span class=\"ldiff\"><span class=\"dim small\">난이도</span>{2}<span class=\"dim small\">쉬움은 랭킹에 들어가지 않아요</span></span></span></div>\n          {3}\n          <p class=\"bad\" id=\"lobbyerr\" role=\"alert\">{4}</p>\n          <div id=\"reloadbox\" class=\"noticebox\" style=\"display:none\"><b>새 버전이 나왔어요</b><p>새로고침하면 바로 이어서 플레이할 수 있어요.</p><button id=\"reload\" class=\"lgo\">새로고침</button></div>\n          <button id=\"solo\" class=\"lleave wide\">혼자 연습 (한 화면에서 두 팀)</button>\n          <div id=\"lmusic\"></div>\n          <div class=\"lrec ldockrow\">{5}{6}{7}{8}{9}</div>\n        </div>": "<div class=\"lobbybox kitlobby\"><header class=\"lhead\">{0}<div class=\"lsub\">请选择要出征的房间</div></header><div class=\"lme\">{1}</div><div class=\"listhead\"><b>房间</b><span id=\"feedstatus\"></span></div><div id=\"roomstatus\" class=\"roomlist\"></div><div class=\"mkroom\"><button id=\"mkroom\" class=\"lgo\">创建房间</button><span id=\"mkpick\" hidden><span class=\"dim small\">玩哪种游戏？</span><button class=\"wbtn\" data-mode=\"solo\">单人</button><button class=\"wbtn\" data-mode=\"2\">2人合作</button><button class=\"wbtn\" data-mode=\"4\">4人合作</button><button class=\"wbtn\" data-mode=\"vs\">2人对战</button><button class=\"linkbtn\" data-mode=\"0\">取消</button><span class=\"ldiff\"><span class=\"dim small\">难度</span>{2}<span class=\"dim small\">简单难度不计入排行榜</span></span></span></div>{3}<p class=\"bad\" id=\"lobbyerr\" role=\"alert\">{4}</p><div id=\"reloadbox\" class=\"noticebox\" style=\"display:none\"><b>有新版本了</b><p>刷新后即可继续游玩。</p><button id=\"reload\" class=\"lgo\">刷新</button></div><button id=\"solo\" class=\"lleave wide\">单人练习（一个屏幕上操作两队）</button><div id=\"lmusic\"></div><div class=\"lrec ldockrow\">{5}{6}{7}{8}{9}</div></div>",
  "랭킹에 들어가요": "计入排行榜",
  "적 체력 {0}% · 랭킹 제외": "敌人血量 {0}% · 不计入排行榜",
- "만들기": "创建"
+ "만들기": "创建",
+ "필드 {0}/초": "场上 {0}/秒",
+ "필드 DPS: 피해량 ÷ 필드에 있던 시간 (마리 수 합산)": "场上DPS：伤害 ÷ 在场时间（所有同名武将合计）",
+ "게임 상세": "对局详情",
+ "상세 기록 없음": "这局没有详细记录",
+ "상세": "详情",
+ "눌러서 게임 상세 보기": "点击查看对局详情",
+ "총 피해량": "总伤害",
+ "필드 DPS": "场上DPS",
+ "최종 배치": "最终阵容",
+ "플레이 시간: {0}분 {1}초": "游戏时间：{0}分{1}秒",
+ "강화 단계: {0}": "强化等级：{0}",
+ "처치 {0}": "击杀 {0}"
 }

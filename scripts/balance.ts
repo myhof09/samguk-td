@@ -41,7 +41,11 @@ export interface Raw {
   mergesBy20: number; // merges (each set of 3) by both teams in rounds 1-20 (sum over games)
   powerAt20: number; // field attack (tier base x upgrades) per team at the start of round 20 (sum over teams there)
   teamsAt20: number;
+  fdps: Record<string, Record<string, [number, number]>>; // 필드 DPS by round band ('1-30' / '31-60' / '61-100'): general -> [damage, field ticks]
 }
+
+export const BANDS = [[1, 30], [31, 60], [61, 100]] as const;
+const bandOf = (round: number) => BANDS.find(([a, b]) => round >= a && round <= b) ?? BANDS[0];
 
 const NAMES = ['rare', 'legend', 'ancient'] as const;
 
@@ -78,6 +82,7 @@ export function emptyRaw(): Raw {
     castleAt: {},
     bossKillAt: {},
     bossLeakAt: {},
+    fdps: {},
     mergesBy20: 0,
     powerAt20: 0,
     teamsAt20: 0,
@@ -104,6 +109,20 @@ export function playGame(seed: number, raw: Raw, bot: 'smart' | 'naive', only?: 
   let lastLeak = '';
   let normalLate = false;
   const placed: Set<string>[] = [new Set(), new Set()]; // generals that stood on the field
+  // 필드 DPS: each band's damage and field ticks per general (the counters at the band's start subtracted)
+  let mark = structuredClone({ dmg: s.dmg.byDef, field: s.dmg.field ?? [] });
+  const flush = (round: number) => {
+    const [a, b] = bandOf(round);
+    const band = (raw.fdps[`${a}-${b}`] ??= {});
+    for (const t of [0, 1] as const)
+      for (const def of new Set([...Object.keys(s.dmg.byDef[t]), ...Object.keys(s.dmg.field?.[t] ?? {})])) {
+        if (!def.startsWith('g:')) continue;
+        const v = (band[def] ??= [0, 0]);
+        v[0] += (s.dmg.byDef[t][def] ?? 0) - (mark.dmg[t]?.[def] ?? 0);
+        v[1] += (s.dmg.field?.[t]?.[def] ?? 0) - (mark.field[t]?.[def] ?? 0);
+      }
+    mark = structuredClone({ dmg: s.dmg.byDef, field: s.dmg.field ?? [] });
+  };
   while (s.phase !== 'won' && s.phase !== 'lost') {
     const cmds: Command[] = [];
     // each seat acts every 5 ticks (offset so the two seats of a team alternate)
@@ -173,6 +192,7 @@ export function playGame(seed: number, raw: Raw, bot: 'smart' | 'naive', only?: 
         if (tier === 4) anyLeg++;
         for (const t of [3, 4, 5]) if (tier >= t && !first[e.team][t]) first[e.team][t] = Math.max(1, s.round);
       } else if (e.e === 'round') {
+        if (e.round === 31 || e.round === 61) flush(e.round - 1);
         if (e.round === 20)
           for (const t of [0, 1] as const) {
             raw.teamsAt20++;
@@ -190,6 +210,7 @@ export function playGame(seed: number, raw: Raw, bot: 'smart' | 'naive', only?: 
       }
     }
   }
+  flush(s.round);
   raw.games++;
   for (let r = 1; r <= s.round; r++) raw.reached[r] = (raw.reached[r] ?? 0) + 1;
   if (s.phase === 'won') raw.clears++;
@@ -264,6 +285,12 @@ export function mergeRaw(a: Raw, b: Raw): Raw {
     x.sum += v.sum;
     x.n += v.n;
   }
+  for (const [band, gens] of Object.entries(b.fdps ?? {}))
+    for (const [g, [d, tk]] of Object.entries(gens)) {
+      const x = ((a.fdps[band] ??= {})[g] ??= [0, 0]);
+      x[0] += d;
+      x[1] += tk;
+    }
   for (const key of ['byMainCat', 'genOn'] as const)
     for (const [k, v] of Object.entries(b[key])) {
       const x = (a[key][k] ??= { sum: 0, n: 0 });

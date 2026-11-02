@@ -252,6 +252,9 @@ export interface TeamDamage {
   total: number[];
   round: number[];
   byDef: Record<string, number>[];
+  hist?: number[][]; // per team: each finished round's damage (round 1 first; the game details' graph; from 2026-11-02)
+  len?: number[]; // each finished round's length in ticks (the same rounds as hist)
+  field?: Record<string, number>[]; // per team: general def key -> ticks its copies stood on the field in running rounds (each copy counts; from 2026-11-02)
 }
 
 export type Command =
@@ -384,7 +387,7 @@ export function createSim(seed: number, mode: GameMode = 2, easy = false): SimSt
     kills: per(() => 0),
     awRng: Math.imul((seed ^ 0x7f4a7c15) >>> 0, 0x2c1b3c6d) >>> 0,
     leaks: 0,
-    dmg: { total: per(() => 0), round: per(() => 0), byDef: per(() => ({})) },
+    dmg: { total: per(() => 0), round: per(() => 0), byDef: per(() => ({})), field: per(() => ({})) },
     stats: { draws: per(() => 0), firstAncient: per(() => 0), killsAt: per(() => [0]), drawsAt: per(() => [0]) },
   };
   if (mode === 4) {
@@ -1111,6 +1114,12 @@ function startRound(s: SimState, ev: SimEvent[]) {
     const c = (s.carry ??= []);
     for (let i = s.waveSpawned; i < s.wave.length; i++) c.push({ at: s.tick + s.wave[i].at - s.roundTick, w: s.wave[i], r: s.round, faction: s.faction });
     s.waveSpawned = s.wave.length;
+  }
+  if (s.round >= 1) {
+    // the finished round's damage and length (게임 상세: the per-round graph)
+    const h = (s.dmg.hist ??= s.teams.map(() => []));
+    s.teams.forEach((_, t) => (h[t] ??= []).push(s.dmg.round[t]));
+    (s.dmg.len ??= []).push(s.roundTick);
   }
   s.round++;
   s.roundTick = 0;
@@ -2074,6 +2083,16 @@ function versus(u: Unit, def: UnitDef, e: Enemy): number {
 /** First ancient unit of a team (draw or merge): its round, for the records. */
 function noteAncient(s: SimState, team: TeamId, def: string) {
   if (!s.stats.firstAncient[team] && getDef(def).tier === 5) s.stats.firstAncient[team] = Math.max(1, s.round);
+}
+
+/** 필드 시간: one tick for every general standing on the field (a merged / sold / stored copy stops counting). */
+function fieldTime(s: SimState) {
+  const f = (s.dmg.field ??= s.teams.map((): Record<string, number> => ({}))); // (a state from before 2026-11-02)
+  for (const u of s.units) {
+    if (u.cell < 0 || !u.def.startsWith('g:')) continue;
+    const m: Record<string, number> = (f[u.team] ??= {});
+    m[u.def] = (m[u.def] ?? 0) + 1;
+  }
 }
 
 /** Team damage meter: `dealt` = HP actually removed (never more than the enemy had left). */
@@ -3335,6 +3354,7 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
           chibiWave(s, ev, t);
         }
     s.roundTick++;
+    fieldTime(s);
     if (
       s.phase === 'running' &&
       s.round === BALANCE.rounds.total &&

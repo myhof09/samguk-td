@@ -38,7 +38,7 @@ import {
 import { easyField, modeField, NET, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID, isNewerBuild } from '../../src/net/version';
 import { BALANCE } from '../../config/balance';
-import { checkClear, type ClearFlag, CLEAR, CLEAR_RULE, emptyHofClear, FLAGS_KEY, hofClearKey, myClearRanks, rebuildHofClear, type HofClear, forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, RANK_RULE, rebuildHof, recordGames, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary, RECORDS, type RankName, type HofRow, updateHof, updateHofClear } from '../../src/net/records';
+import { detKey, type GameDetail, type KV, checkClear, type ClearFlag, CLEAR, CLEAR_RULE, emptyHofClear, FLAGS_KEY, hofClearKey, myClearRanks, rebuildHofClear, type HofClear, forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, RANK_RULE, rebuildHof, recordGames, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary, RECORDS, type RankName, type HofRow, updateHof, updateHofClear } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
 import { afterCloseAsk, createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, newRoom, nextCloseAt, roomList, roomWakeAction, ROOMS_FULL, staleEmpty, withEmptySince, type Rooms } from '../../src/net/rooms';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
@@ -179,7 +179,7 @@ export default {
     // records: one profile, a name search or the hall of fame (GET, one or two storage reads each);
     // accounts: sign-up / log-in / 롤캐 계정 (POST JSON); 방 만들기 (POST {mode})
     const post = url.pathname === '/account/signup' || url.pathname === '/account/login' || url.pathname === '/account/lolcast' || url.pathname === '/create' || url.pathname === '/solo/record';
-    if (url.pathname === '/profile' || url.pathname === '/hof' || url.pathname === '/find' || url.pathname === '/solo/token' || post) {
+    if (url.pathname === '/profile' || url.pathname === '/hof' || url.pathname === '/find' || url.pathname === '/game' || url.pathname === '/solo/token' || post) {
       const origin = req.headers.get('Origin') ?? '';
       const cors: Record<string, string> = ORIGINS.some((r) => r.test(origin))
         ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin', 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type' }
@@ -189,6 +189,11 @@ export default {
       if (post && origin && !cors['Access-Control-Allow-Origin']) return new Response('forbidden', { status: 403 });
       if (GLOBAL && url.pathname === '/account/lolcast') return new Response(JSON.stringify({ error: 'not available' }), { status: 404, headers: { 'Content-Type': 'application/json', ...cors } }); // (no 롤캐 login in the global edition)
       const res = url.pathname === '/account/lolcast' ? await lolcast(req, env) : await lobbyOf(env).fetch(req);
+      if (url.pathname === '/game' && res.status === 200) {
+        // 게임 상세 never changes once written: kept a year at the edge and in the browser (none yet: 5 minutes)
+        const body = await res.text();
+        return new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': body === 'null' ? 'public, max-age=300' : 'public, max-age=31536000, immutable', ...cors } });
+      }
       return new Response(res.body, { status: res.status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors } });
     }
     if (!room && !lobby && !match) return new Response('samguk-td room server', { status: 404 });
@@ -1571,6 +1576,12 @@ export class Lobby extends DurableObject<Env> {
       const pr = me ? await this.ctx.storage.get<Profile>(profileKey(me, season)) : undefined;
       return Response.json({ ...h, avg: await this.shown(h.avg, mode, season), round: await this.shown(h.round, mode, season), clears: await this.shown(h.clears, mode, season), ...tag, me: myRanks(all, subProfile(pr, mode)) ?? undefined });
     }
+    if (url.pathname === '/game') {
+      // 게임 상세: one read (immutable; the edge keeps it: functions/api/[[path]].ts)
+      const p = (url.searchParams.get('p') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16);
+      const at = Number(url.searchParams.get('at'));
+      return Response.json(p && Number.isSafeInteger(at) && at > 0 ? ((await this.ctx.storage.get<GameDetail>(detKey(season, p, at))) ?? null) : null);
+    }
     if (url.pathname === '/find') {
       const n = (url.searchParams.get('n') ?? '').trim().slice(0, 13);
       const p = n && (await this.ctx.storage.get<string>(nameKey(n)));
@@ -1627,7 +1638,9 @@ export class Lobby extends DurableObject<Env> {
     if (!easy && games.some((g) => g.row.conquered) && !this.rankBuilt.has(hofClearKey(mode, season))) await this.clearReady(season, mode);
     // 1인 기록 검증: a game that would show in a ranking keeps its input log for the offline check (others: the result only)
     const cand = replay && mode === 1 && !easy ? new Set<string>() : undefined;
-    const writes = await recordGames(this.ctx.storage, games, season, mode, easy, { cand, tabs: CAND_TABS });
+    const st = this.ctx.storage;
+    const kv: KV = { get: (k) => st.get(k), put: (k, v) => st.put(k, v), putMany: (e) => st.put(e), del: (ks) => st.delete(ks) };
+    const writes = await recordGames(kv, games, season, mode, easy, { cand, tabs: CAND_TABS });
     if (cand?.size && replay) for (const g of games) if (cand.has(g.p.pub)) await this.addPending(g, season, replay);
     return writes;
   }
@@ -1867,7 +1880,7 @@ export class Lobby extends DurableObject<Env> {
   }
 
   async wipeSeason(no: number): Promise<{ season: number; deleted: number }> {
-    const keys = [...(await this.ctx.storage.list({ start: `p${no}:`, end: `p${no};` })).keys(), hofKey(no), hof4Key(no), hof1Key(no), hofVsKey(no), hofClearKey(1, no), hofClearKey(2, no), hofClearKey(4, no)].filter((k) => isSeasonRecordKey(k, no));
+    const keys = [...(await this.ctx.storage.list({ start: `p${no}:`, end: `p${no};` })).keys(), ...(await this.ctx.storage.list({ start: `gd${no}:`, end: `gd${no};` })).keys(), hofKey(no), hof4Key(no), hof1Key(no), hofVsKey(no), hofClearKey(1, no), hofClearKey(2, no), hofClearKey(4, no)].filter((k) => isSeasonRecordKey(k, no));
     let deleted = 0;
     for (let i = 0; i < keys.length; i += 128) deleted += await this.ctx.storage.delete(keys.slice(i, i + 128));
     console.log('season wipe', no, deleted, 'keys');

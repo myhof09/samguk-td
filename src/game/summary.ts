@@ -10,7 +10,7 @@ import { RECORDS } from '../net/records';
 import type { GameStats } from './gamestats';
 import { diffBadge } from './difficulty';
 import { t, td, tt } from '../i18n';
-const soldiersLabel = () => t('병사 전체'); // (the loops below name their team `t`)
+export const soldiersLabel = () => t('병사 전체'); // (the loops below name their team `t`)
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
@@ -28,7 +28,9 @@ export interface RankRow {
   name: string;
   dmg: number;
   share: number; // of the team's damage, 0..1
-  kills: number;
+  kills?: number; // (게임 상세: not kept)
+  copies?: number; // generals: how many stand on the field at the end
+  fdps?: number; // generals: 필드 DPS, damage / seconds its copies stood on the field (undefined: no field time known)
 }
 
 export interface Summary {
@@ -37,6 +39,7 @@ export interface Summary {
   rows: RankRow[];
   chart: { teams: number[]; series: number[][]; rounds: number[]; boss: number[] };
   lines: string[];
+  line?: { key: string; name: string; n: number; tier: number }[]; // 게임 상세: the generals on the field at the end
 }
 
 const HIST = 'samguk-gamehist';
@@ -90,12 +93,15 @@ export function buildSummary(s: SimState, stats: GameStats, info: SummaryInfo, s
     const total = s.dmg.total[t] || 1;
     let soldiers = 0;
     let soldierKills = 0;
+    const copies: Record<string, number> = {};
+    for (const u of s.units) if (u.team === t && u.cell >= 0) copies[u.def] = (copies[u.def] ?? 0) + 1;
     for (const [key, dmg] of Object.entries(s.dmg.byDef[t])) {
       if (!key.startsWith('g:')) {
         soldiers += dmg;
         continue;
       }
-      rows.push({ team: t, key, name: td(getDef(key)?.name) ?? key, dmg, share: dmg / total, kills: stats.killsBy[t]?.[key] ?? 0 });
+      const sec = (s.dmg.field?.[t]?.[key] ?? 0) / TPS;
+      rows.push({ team: t, key, name: td(getDef(key)?.name) ?? key, dmg, share: dmg / total, kills: stats.killsBy[t]?.[key] ?? 0, copies: copies[key] ?? 0, ...(sec >= 1 ? { fdps: dmg / sec } : {}) });
     }
     for (const [key, n] of Object.entries(stats.killsBy[t] ?? {})) if (!key.startsWith('g:')) soldierKills += n;
     if (soldiers > 0) rows.push({ team: t as never, key: '', name: soldiersLabel(), dmg: soldiers, share: soldiers / total, kills: soldierKills });
@@ -150,28 +156,40 @@ function chartSvg(c: Summary['chart']): string {
     ${bosses}${lines}${ticks}</svg>`;
 }
 
+let sortSeq = 0;
+
 /** The screen's inner HTML (the portrait canvas is drawn by the caller: canvas#smvp). */
 export function summaryHtml(m: Summary, names?: string[]): string {
   const nm = (t: number) => (names?.[t] ? ` ${esc(names[t])}` : '');
   const max = Math.max(1, ...m.rows.map((r) => r.dmg));
-  const rank = m.rows.length
-    ? m.rows
-        .map(
+  const list = (rows: RankRow[]) =>
+    rows
+      .map(
           (r) =>
-            tt`<div class="srow"><i class="sdot sc${r.team}" title="${TEAM_NAME[r.team]}${nm(r.team)}"></i><span class="snm">${esc(r.name)}</span><span class="sbar"><span class="sc${r.team}" style="width:${Math.max(2, (r.dmg / max) * 100).toFixed(1)}%"></span></span><b>${fmtDmg(r.dmg)}</b><small>${(r.share * 100).toFixed(0)}%</small><small>처치 ${r.kills.toLocaleString('ko-KR')}</small></div>`,
+            tt`<div class="srow"><i class="sdot sc${r.team}" title="${TEAM_NAME[r.team]}${nm(r.team)}"></i><span class="snm">${esc(r.name)}${r.copies ? ` <small class="scopy">×${r.copies}</small>` : ''}</span><span class="sbar"><span class="sc${r.team}" style="width:${Math.max(2, (r.dmg / max) * 100).toFixed(1)}%"></span></span><b>${fmtDmg(r.dmg)}</b><small>${(r.share * 100).toFixed(0)}%</small><small>${r.kills !== undefined ? tt`처치 ${r.kills.toLocaleString('ko-KR')}` : ''}</small><small class="sfdps" title="${t('필드 DPS: 피해량 ÷ 필드에 있던 시간 (마리 수 합산)')}">${r.fdps ? tt`필드 ${fmtDmg(r.fdps)}/초` : ''}</small></div>`,
         )
-        .join('')
+        .join('');
+  // 총 피해량 / 필드 DPS: two orders of the same rows, a radio pair picks one (no script)
+  const id = `ssort${++sortSeq}`;
+  const byDps = [...m.rows].sort((a, b) => (b.fdps ?? -1) - (a.fdps ?? -1) || b.dmg - a.dmg);
+  const rank = m.rows.length
+    ? m.rows.some((r) => r.fdps)
+      ? tt`<input type="radio" name="${id}" id="${id}a" class="ssort" checked><input type="radio" name="${id}" id="${id}b" class="ssort"><span class="ssortbtns"><label for="${id}a">총 피해량</label><label for="${id}b">필드 DPS</label></span><div class="srows sbydmg">${list(m.rows)}</div><div class="srows sbydps">${list(byDps)}</div>`
+      : `<div class="srows">${list(m.rows)}</div>`
     : t('<p class="dim small">피해 기록이 없어요</p>');
+  const lineup = m.line?.length
+    ? tt`<section class="sbox sline"><h3>최종 배치</h3><div class="slineup">${m.line.map((g) => `<span class="slg ptier-${g.tier}">${esc(g.name)}${g.n > 1 ? ` <b>×${g.n}</b>` : ''}</span>`).join('')}</div></section>`
+    : '';
   const mvp = m.mvp
     ? tt`<canvas id="smvp" width="128" height="128" style="border-color:${TIER_COLOR[m.mvp.tier] ?? '#888'}"></canvas>
-       <div class="mvptxt"><small>MVP</small><b>${esc(m.mvp.name)}</b><span>피해 ${fmtDmg(m.mvp.dmg)} · ${(m.mvp.share * 100).toFixed(0)}%</span><span>처치 ${m.mvp.kills.toLocaleString('ko-KR')}</span></div>`
+       <div class="mvptxt"><small>MVP</small><b>${esc(m.mvp.name)}</b><span>피해 ${fmtDmg(m.mvp.dmg)} · ${(m.mvp.share * 100).toFixed(0)}%</span><span>처치 ${m.mvp.kills !== undefined ? m.mvp.kills.toLocaleString('ko-KR') : '-'}</span></div>`
     : t('<div class="mvptxt"><small>MVP</small><b>-</b><span>장수 기록이 없어요</span></div>');
   const legend = m.chart.teams.length > 1 ? `<span class="slegend">${m.chart.teams.map((t) => `<i class="sdot sc${t}"></i>${TEAM_NAME[t]}`).join(' ')}</span>` : '';
   return tt`<div class="shead"><b>${esc(m.head.mode) + diffBadge(m.head.easy)}</b><span>${m.head.round}라운드</span><span>${m.head.clock}</span><span class="sres ${m.head.result.good ? 'good' : 'bad'}">${esc(m.head.result.text)}</span><span class="svs">${esc(m.head.vs)}</span></div>
     <div class="sgrid">
       <section class="sbox smvp">${mvp}</section>
-      <section class="sbox srank"><h3>장수별 피해량</h3><div class="srows">${rank}</div></section>
+      <section class="sbox srank"><h3>장수별 피해량</h3>${rank}</section>
       <section class="sbox sdps"><h3>라운드별 초당 피해량 ${legend}<small>붉은 점선 = 보스</small></h3>${chartSvg(m.chart)}</section>
       <section class="sbox shl"><h3>이번 판 하이라이트</h3><ul>${m.lines.map((l) => `<li>${l}</li>`).join('')}</ul></section>
-    </div>`;
+    </div>${lineup}`;
 }

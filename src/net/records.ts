@@ -6,7 +6,7 @@
 
 import { BALANCE } from '../../config/balance';
 import { BOSS_ROUNDS } from '../../config/bosses';
-import { getDef, type TeamDamage, type TeamStats } from '../sim';
+import { getDef, TPS, type TeamDamage, type TeamStats } from '../sim';
 
 export const RECORDS = {
   minRounds: 1, // rounds played (seated) for a game to count: every game counts from round 1 (a quit game records the round reached)
@@ -38,6 +38,8 @@ export interface GameSummary {
   vs?: { winner: number }; // 2인 경쟁: the winning team (-1 = 무승부), sent when the first castle fell
   awk?: string[][]; // 무기 각성: per team, the generals (names) awakened this game (from 2026-10-30)
   line?: Record<string, number>[]; // per team: the generals on the field at the end, def key -> how many (from 2026-11-02)
+  rt?: number; // the last round's ticks so far (dmg.hist / dmg.len hold the finished rounds)
+  up?: number[][]; // per team: the three upgrade lines' levels at the end
 }
 
 /** A player seated at the end, as the room knows them. */
@@ -62,6 +64,29 @@ export interface GameRow {
   ms?: number; // 정복 시간: a room's round-100 clear, ms from round 1's start to the win (server clock; from 2026-11-02)
   line?: Record<string, number>; // the team's generals on the field at the end: name (no 'g:') -> how many (from 2026-11-02)
 }
+
+/** 게임 상세 (one per recorded game of a player, stored apart from the profile under detKey, written in the same
+ *  storage call; immutable): the end-of-game screen again, compact (~1-2 KB). From 2026-11-02. */
+export interface GameDetail {
+  v: 1;
+  nick: string;
+  mode: CoopMode;
+  easy?: 1;
+  at: number; // = the game row's `at`
+  round: number;
+  res: 'conq' | 'clear' | 'lose'; // 완전 정복 / 클리어 / 패배 (a quit game: 패배 at the round reached)
+  ms: number; // time seated
+  team: number;
+  tot: number; // team damage
+  sol: number; // the soldiers' damage together
+  g: string; // generals, the most damage first: "name,copies at the end,damage (base 36),field seconds (base 36)" joined by ';'
+  rd: string; // each round's team damage in thousands (base 36), joined by ','
+  rl: string; // each round's length in seconds (base 36), joined by ','
+  up?: number[]; // the upgrade lines' levels at the end
+  awk?: number; // generals awakened
+}
+export const DETAIL = { keep: 100, gens: 30 }; // details kept per player (+ the games a ranking points at); generals per detail
+export const detKey = (season: number, pub: string, at: number) => `gd${season}:${pub}:${at}`;
 
 export interface Profile {
   pub: string;
@@ -98,6 +123,7 @@ export interface Profile {
   bestClearAt?: number; // when that clear was (ties: earlier first)
   hide?: { why: string; at: number }; // 기록 검증: left out of every ranking of this mode (the data stays; admin / a failed check)
   tokT?: number; // 1인: the issue time of the last game token used (a token is good for one game: only newer ones count)
+  dets?: number[]; // 게임 상세 kept (the games' `at`, newest first; top-level profile only)
 }
 
 export interface HofRow {
@@ -223,9 +249,15 @@ export function validSummary(x: unknown, round: number, teams: number): GameSumm
   if (s.vs !== undefined && !(s.vs && typeof s.vs === 'object' && [-1, 0, 1].includes(s.vs.winner))) return null;
   if (s.awk !== undefined && !(Array.isArray(s.awk) && s.awk.length === teams && s.awk.every(keys))) return null;
   const counts = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 60 && Object.entries(v).every(([k, n]) => k.length <= 40 && Number.isInteger(n) && n >= 1 && n <= 99);
+  if (s.dmg.field !== undefined && !(Array.isArray(s.dmg.field) && s.dmg.field.length === teams && s.dmg.field.every((v) => !!v && typeof v === 'object' && Object.keys(v).length <= 120 && Object.values(v).every((n) => Number.isInteger(n) && n >= 0)))) return null;
+  const nums = (v: unknown, max: number) => Array.isArray(v) && v.length <= max && v.every((n) => Number.isFinite(n) && n >= 0);
+  if (s.dmg.hist !== undefined && !(Array.isArray(s.dmg.hist) && s.dmg.hist.length === teams && s.dmg.hist.every((h) => nums(h, BALANCE.rounds.total)))) return null;
+  if (s.dmg.len !== undefined && !nums(s.dmg.len, BALANCE.rounds.total)) return null;
+  if (s.rt !== undefined && !(Number.isInteger(s.rt) && s.rt >= 0)) return null;
+  if (s.up !== undefined && !(Array.isArray(s.up) && s.up.length === teams && s.up.every((u) => nums(u, 3)))) return null;
   if (s.line !== undefined && !(Array.isArray(s.line) && s.line.length === teams && s.line.every(counts))) return null;
   if (round >= 0 && Math.abs((s.round | 0) - round) > 1) return null;
-  if (JSON.stringify(s).length > 20_000) return null;
+  if (JSON.stringify(s).length > 40_000) return null;
   return s;
 }
 
@@ -280,6 +312,49 @@ function lineOf(v: Record<string, number> | undefined): { line?: Record<string, 
   return Object.keys(line).length ? { line } : {};
 }
 
+/** A team's game details (mode / easy / nick / at are set when it is recorded). Generals: the ones that dealt damage
+ *  or stood on the field (DETAIL.gens at most, the end lineup always kept). */
+export function detailOf(sum: GameSummary, t: number, p: EndPlayer): GameDetail {
+  const byDef = sum.dmg.byDef[t] ?? {};
+  const field = sum.dmg.field?.[t] ?? {};
+  const line = sum.line?.[t] ?? {};
+  const b36 = (n: number) => Math.max(0, Math.round(n)).toString(36);
+  const keys = [...new Set([...Object.keys(byDef), ...Object.keys(field), ...Object.keys(line)])].filter((k) => k.startsWith('g:') && knownDef(k));
+  keys.sort((a, b) => (byDef[b] ?? 0) - (byDef[a] ?? 0) || a.localeCompare(b));
+  const kept = [...keys.slice(0, DETAIL.gens), ...keys.slice(DETAIL.gens).filter((k) => line[k])];
+  let sol = 0;
+  for (const [k, v] of Object.entries(byDef)) if (!k.startsWith('g:')) sol += v;
+  const rounds = [...(sum.dmg.hist?.[t] ?? []), sum.dmg.round[t] ?? 0];
+  const lens = [...(sum.dmg.len ?? []), sum.rt ?? 0];
+  return {
+    v: 1,
+    nick: p.nick,
+    mode: 2,
+    at: 0,
+    round: sum.round,
+    res: sum.conquered ? 'conq' : sum.won ? 'clear' : 'lose',
+    ms: Math.round(p.playMs),
+    team: t,
+    tot: Math.round(sum.dmg.total[t] ?? 0),
+    sol: Math.round(sol),
+    g: kept.map((k) => `${k.slice(2)},${line[k] ?? 0},${b36(byDef[k] ?? 0)},${b36((field[k] ?? 0) / TPS)}`).join(';'),
+    rd: rounds.map((d) => b36(d / 1000)).join(','),
+    rl: lens.map((n) => b36(n / TPS)).join(','),
+    ...(sum.up?.[t] ? { up: sum.up[t].slice(0, 3) } : {}),
+    ...(sum.awk?.[t]?.length ? { awk: sum.awk[t].length } : {}),
+  };
+}
+
+/** A detail's generals back: name, copies at the end, damage, field seconds. */
+export function detailGens(d: GameDetail): { name: string; n: number; dmg: number; sec: number }[] {
+  return d.g
+    ? d.g.split(';').map((x) => {
+        const [name, n, dmg, sec] = x.split(',');
+        return { name, n: Number(n) || 0, dmg: parseInt(dmg, 36) || 0, sec: parseInt(sec, 36) || 0 };
+      })
+    : [];
+}
+
 /** One recorded game of one player: the row plus what folds into the profile. */
 export interface PlayerGame {
   p: EndPlayer;
@@ -294,6 +369,7 @@ export interface PlayerGame {
   mates: { pub: string; nick: string }[];
   awk: string[]; // 무기 각성: this player's generals awakened in the game (names)
   tok?: number; // 1인: the issue time of the game token it was played with (kept as Profile.tokT)
+  det?: GameDetail; // 게임 상세 (a client from 2026-11-02 on)
 }
 
 /** The rows to record for a finished game (eligible players only). */
@@ -324,6 +400,7 @@ export function gameRecords(sum: GameSummary, players: EndPlayer[], at: number):
       bosses: BOSS_ROUNDS.filter((r) => r > p.joinRound && r <= sum.round).map((r) => [r, r < sum.round || (r === BALANCE.rounds.total ? !!sum.conquered : r === BALANCE.shanhai.from - 1 ? !!sum.wukong : r === BALANCE.wukong.from - 1 ? !!sum.qin : r === BALANCE.terracotta.from - 1 ? !!sum.mongol : false)] as [number, boolean]), // (lost at that boss)
       mates: players.filter((o) => o !== p).map((o) => ({ pub: o.pub, nick: o.nick })), // one player per team: the other side
       awk: (sum.awk?.[t] ?? []).filter((n) => knownDef(`g:${n}`)).slice(0, 60),
+      ...(sum.dmg.hist ? { det: detailOf(sum, t, p) } : {}),
     });
   }
   return out;
@@ -511,6 +588,23 @@ export async function pubId(uid: string): Promise<string> {
 export interface KV {
   get<T>(key: string): Promise<T | undefined>;
   put<T>(key: string, value: T): Promise<void>;
+  putMany?(entries: Record<string, unknown>): Promise<void>; // several keys in one storage call (Durable Object storage)
+  del?(keys: string[]): Promise<unknown>;
+}
+
+/** The profile and the game's details in one storage call; details past DETAIL.keep removed (not a game a ranking
+ *  points at: 최고 라운드 / 정복 시간 of any mode). */
+async function putProfile(kv: KV, pk: string, pr: Profile, g: PlayerGame, season: number, mode: CoopMode, easy: boolean) {
+  if (!g.det) return kv.put(pk, pr);
+  const det: GameDetail = { ...g.det, mode, at: g.row.at, nick: pr.nick, ...(easy ? { easy: 1 as const } : {}) };
+  const dk = detKey(season, pr.pub, g.row.at);
+  const list = [g.row.at, ...(pr.dets ?? []).filter((a) => a !== g.row.at)];
+  const pinned = new Set([pr, pr.one, pr.four].flatMap((p) => [p?.bestRoundAt, p?.bestClearAt]));
+  const drop = list.slice(DETAIL.keep).filter((a) => !pinned.has(a));
+  pr.dets = list.filter((a) => !drop.includes(a));
+  if (kv.putMany) await kv.putMany({ [pk]: pr, [dk]: det });
+  else await Promise.all([kv.put(pk, pr), kv.put(dk, det)]);
+  if (drop.length && kv.del) await kv.del(drop.map((a) => detKey(season, pr.pub, a)));
 }
 
 /**
@@ -801,6 +895,8 @@ export function forgetPlayer(store: Map<string, unknown>, pub: string): { put: M
       let changed = false;
       for (const p of [pr, pr.four, pr.one, pr.easy, pr.four?.easy, pr.one?.easy]) if (p?.mates && pub in p.mates) ((delete p.mates[pub]), (changed = true));
       if (changed) put.set(k, pr);
+    } else if (/^gd\d+:/.test(k)) {
+      if (k.includes(`:${pub}:`)) del.push(k); // 게임 상세
     } else if (k.startsWith('n:')) {
       if (v === pub) del.push(k);
     } else if (/^hof(4|vs|1|c[124])?(:\d+)?$/.test(k)) {
@@ -817,7 +913,7 @@ export function forgetPlayer(store: Map<string, unknown>, pub: string): { put: M
 }
 
 export const isSeasonRecordKey = (key: string, season: number) =>
-  season > 0 && (key.startsWith(`p${season}:`) || key === hofKey(season) || key === hof4Key(season) || key === hof1Key(season) || key === hofVsKey(season) || ([1, 2, 4] as const).some((m) => key === hofClearKey(m, season)));
+  season > 0 && (key.startsWith(`p${season}:`) || key.startsWith(`gd${season}:`) || key === hofKey(season) || key === hof4Key(season) || key === hof1Key(season) || key === hofVsKey(season) || ([1, 2, 4] as const).some((m) => key === hofClearKey(m, season)));
 
 /** End a season: its top 3 of each ranking for the 지난 시즌 view (season 0, from before seasons, is not shown). */
 export function archiveSeason(cur: SeasonInfo, hof: Hof, now: number): PastSeason | null {
@@ -852,7 +948,7 @@ export async function recordGames(kv: KV, games: PlayerGame[], season = 0, mode:
       part.easy = addGame(part.easy ?? emptyProfile(g.p.pub, g.p.nick), g);
       if (g.tok) part.tokT = Math.max(part.tokT ?? 0, g.tok);
       addMains(pr, g);
-      await kv.put(profileKey(g.p.pub, season), pr);
+      await putProfile(kv, profileKey(g.p.pub, season), pr, g, season, mode, true);
       writes++;
       if (old?.nick !== pr.nick) {
         await kv.put(nameKey(pr.nick), pr.pub);
@@ -885,7 +981,7 @@ export async function recordGames(kv: KV, games: PlayerGame[], season = 0, mode:
     } else pr = addGame(base, g);
     addMains(pr, g); // 궁합: on the top-level profile for every mode, in the same write
     if (hof.all) moveRank(hof.all, before, rankValues(subProfile(pr, mode)));
-    await kv.put(profileKey(g.p.pub, season), pr);
+    await putProfile(kv, profileKey(g.p.pub, season), pr, g, season, mode, false);
     writes++;
     if (oldNick !== pr.nick) {
       await kv.put(nameKey(pr.nick), pr.pub);

@@ -1,0 +1,95 @@
+// 게임 상세: a recorded game's end-of-game screen again (my records, another player's records, a ranking's game).
+// One GET per game (/api/game: immutable, served from the edge cache after its first view), kept for this visit.
+// The same layout as the end-of-game summary (src/game/summary.ts) plus the end lineup; games recorded before the
+// details existed (2026-11-02) show "상세 기록 없음".
+
+import { detailGens, type GameDetail } from '../net/records';
+import { getDef, isBossRound } from '../sim';
+import { soldiersLabel, summaryHtml, type RankRow, type Summary } from './summary';
+import { t, td, tt } from '../i18n';
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+const httpBase = (ws: string) => ws.replace(/^ws/, 'http');
+const cache = new Map<string, Promise<GameDetail | null>>();
+
+function load(server: string, pub: string, at: number, season?: number): Promise<GameDetail | null> {
+  const q = `/game?season=${season ?? ''}&p=${encodeURIComponent(pub)}&at=${at}`;
+  let p = cache.get(q);
+  if (!p) {
+    p = fetch(`${httpBase(server)}${q}`).then(async (r) => {
+      if (!r.ok) throw new Error(String(r.status));
+      return (await r.json()) as GameDetail | null;
+    });
+    p.catch(() => cache.delete(q)); // (a failed load is tried again next time)
+    cache.set(q, p);
+  }
+  return p;
+}
+
+const defOf = (name: string) => {
+  try {
+    return getDef(`g:${name}`);
+  } catch {
+    return undefined; // (a general this build does not know)
+  }
+};
+
+const MODE_NAME: Record<number, string> = { 1: t('1인 플레이'), 2: t('2인 협동'), 4: t('4인 협동') };
+
+/** The summary screen's model from a stored detail. */
+export function detailSummary(d: GameDetail): Summary {
+  const total = d.tot || 1;
+  const gens = detailGens(d);
+  const rows: RankRow[] = gens
+    .filter((g) => g.dmg > 0)
+    .map((g) => ({ team: d.team, key: `g:${g.name}`, name: td(defOf(g.name)?.name ?? g.name), dmg: g.dmg, share: g.dmg / total, copies: g.n, ...(g.sec >= 1 ? { fdps: g.dmg / g.sec } : {}) }));
+  if (d.sol > 0) rows.push({ team: d.team, key: '', name: soldiersLabel(), dmg: d.sol, share: d.sol / total });
+  rows.sort((a, b) => b.dmg - a.dmg);
+  const top = rows.find((r) => r.key && defOf(r.key.slice(2)));
+  const rd = d.rd ? d.rd.split(',').map((x) => (parseInt(x, 36) || 0) * 1000) : [];
+  const rl = d.rl ? d.rl.split(',').map((x) => parseInt(x, 36) || 0) : [];
+  const rounds = rd.map((_, i) => d.round - rd.length + 1 + i);
+  const sec = rl.reduce((a, b) => a + b, 0);
+  const lines = [tt`플레이 시간: ${Math.floor(d.ms / 60000)}분 ${String(Math.floor(d.ms / 1000) % 60).padStart(2, '0')}초`];
+  if (d.up) lines.push(tt`강화 단계: ${d.up.join(' / ')}`);
+  if (d.awk) lines.push(tt`무기 각성 ${d.awk}명`);
+  lines.push(new Date(d.at).toLocaleString('ko-KR'));
+  const res = d.res === 'conq' ? { text: t('완전 정복'), good: true } : d.res === 'clear' ? { text: t('클리어'), good: true } : { text: t('패배'), good: false };
+  return {
+    head: { mode: MODE_NAME[d.mode] ?? '', easy: !!d.easy, round: d.round, clock: tt`${Math.floor(sec / 60)}분 ${String(sec % 60).padStart(2, '0')}초`, result: res, vs: '' },
+    mvp: top ? { ...top, tier: defOf(top.key.slice(2))!.tier } : null,
+    rows,
+    chart: { teams: [d.team], series: [rd.map((v, i) => v / Math.max(1, rl[i] ?? 1))], rounds, boss: rounds.filter((r) => isBossRound(r)) },
+    lines,
+    line: gens.filter((g) => g.n > 0 && defOf(g.name)).map((g) => ({ key: `g:${g.name}`, name: td(defOf(g.name)!.name), n: g.n, tier: defOf(g.name)!.tier })),
+  };
+}
+
+/** Open a recorded game's details (read only, anyone's). */
+export async function openGameDetail(server: string, pub: string, at: number, season?: number) {
+  const m = document.createElement('div');
+  m.className = 'modal creditsmodal resultmodal sumry gdmodal';
+  m.innerHTML = t(`<div class="win hanji"><div class="winhead wood"><b>게임 상세</b><button class="icon" aria-label="닫기">✕</button></div>
+    <div class="winbody"><p class="dim gdnone">불러오는 중…</p></div></div>`);
+  m.querySelector<HTMLButtonElement>('.winhead button')!.onclick = () => m.remove();
+  m.onclick = (e) => {
+    if (e.target === m) m.remove();
+  };
+  document.body.append(m);
+  const body = m.querySelector<HTMLDivElement>('.winbody')!;
+  let d: GameDetail | null;
+  try {
+    d = await load(server, pub, at, season);
+  } catch {
+    body.innerHTML = t('<p class="bad gdnone">불러오지 못했어요</p>');
+    return;
+  }
+  if (!d || d.v !== 1) {
+    body.innerHTML = t('<p class="dim gdnone">상세 기록 없음</p>');
+    return;
+  }
+  const model = detailSummary(d);
+  body.innerHTML = `<p class="gdwho"><b>${esc(d.nick)}</b></p>${summaryHtml(model)}`;
+  const canvas = body.querySelector<HTMLCanvasElement>('#smvp');
+  if (canvas && model.mvp) (await import('./unitcard')).drawPortrait(canvas, getDef(model.mvp.key)); // (the module needs a page: not loaded by tests)
+}

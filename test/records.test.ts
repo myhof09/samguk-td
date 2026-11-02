@@ -64,6 +64,11 @@ describe('records', () => {
         puts++;
         map.set(k, structuredClone(v));
       },
+      // (Durable Object storage: the profile and its 게임 상세 in one call)
+      putMany: async (e) => {
+        puts++;
+        for (const [k, v] of Object.entries(e)) map.set(k, structuredClone(v));
+      },
     };
     const games = gameRecords(summary(s), [P('a', 1), P('c', 2), P('d', 3), P('e', 4, 8)], 1);
     expect(await recordGames(kv, games)).toBe(7);
