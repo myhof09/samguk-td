@@ -4171,12 +4171,17 @@ html.diffui:not(.kit-btn_primary) :is(.diffbold, #mkpick, .lmodes) .wbtn.on { ba
 .kflag-xs { --w: 17px; --h: 14px; margin: 0 1px 0 2px; }
 .unittip { max-height: calc(100vh - 12px); overflow: hidden; }
 .unittip .ico, .infocard .utype .ico { width: 13px; height: 13px; flex: none; vertical-align: -2px; margin-right: 3px; }
-.unittip .tiphead, .infocard .uhead { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
+.unittip .tiphead, .infocard .uhead { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; overflow: visible; }
 .unittip .tiphead { justify-content: flex-start; }
-.unittip .tname, .infocard .uhead .uname { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.unittip .tname, .infocard .uhead .uname { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.infocard .uhead .uteam { min-width: 0; white-space: normal; text-align: right; }
 .unittip .ttier, .infocard .uhead .utier { flex: none; font-size: 12px; line-height: 1; letter-spacing: -1px; }
 .unittip .tmark, .infocard .uhead .tmark { font-size: 12px; letter-spacing: -1px; }
-.utype { display: flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 12px; line-height: 16px; }
+/* second line: [flag kingdom] · [icon type] · [near / far]: separate boxes in a wrapping row, fixed gaps */
+.utype { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 5px; font-size: 12px; line-height: 16px; }
+.utype > * { position: static; flex: none; white-space: nowrap; }
+.utype .ufac { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
+.utype .ufac .kflag { margin: 0; }
 .utype .cat { display: inline-flex; align-items: center; font-weight: 700; }
 .utype > i { font-style: normal; opacity: 0.6; }
 .utype .uchip { margin-left: 4px; }

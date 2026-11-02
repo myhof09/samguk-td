@@ -273,15 +273,18 @@ export function shortSkill(desc: string): string {
 /** A stat row: label | value (right-aligned) | the green bonus (its own column, so the values line up). */
 const tipRow = (label: string, value: string, more = '', cls = '') => `<div class="tiprow ${cls}"><i>${label}</i><b>${value}</b><span>${more}</span></div>`;
 
-/** Name, tier mark and a small kingdom flag: the header of the tooltip and the card. */
+/** The header of the tooltip and the card: the name and the grade stars (nothing else on this line). */
 function nameHead(d: UnitDef, cls: string): string {
-  return `<b class="${cls}name tier-${d.tier}">${esc(td(d.name))}</b><span class="${cls}tier tier-${d.tier}" title="${TIER_KO[d.tier]}">${tierMark(d.tier)}</span>${d.faction ? flagHtml(d.faction, 'xs') : ''}`;
+  return `<b class="${cls}name tier-${d.tier}">${esc(td(d.name))}</b><span class="${cls}tier tier-${d.tier}" title="${TIER_KO[d.tier]}">${tierMark(d.tier)}</span>`;
 }
 
-/** One line: the category icon and name, near / far ("기병 · 근접"). */
+/** The second line, each part its own box in a row (wraps whole parts, never overlaps): a general's kingdom flag and
+ *  name, then the category icon and name, then near / far ("[촉] 촉 · 기병 · 근접"; soldiers: no kingdom). */
 function typeLine(d: UnitDef, extra = ''): string {
   const melee = BALANCE.units.byCategory[d.category].melee;
-  return `<div class="utype"><span class="cat cat-${d.category}">${CATEGORY_ICON[d.category]}${CATEGORY_KO[d.category]}</span><i>·</i><span>${melee ? t('근접') : t('원거리')}</span>${extra}</div>`;
+  const sep = '<i class="usep">·</i>';
+  const fac = d.faction ? `<span class="ufac">${flagHtml(d.faction, 'xs')}<b>${esc(t(d.faction))}</b></span>${sep}` : '';
+  return `<div class="utype">${fac}<span class="cat cat-${d.category}">${CATEGORY_ICON[d.category]}${CATEGORY_KO[d.category]}</span>${sep}<span class="urange">${melee ? t('근접') : t('원거리')}</span>${extra}</div>`;
 }
 
 /** Hover tooltip of a unit (general or soldier, board or barracks): header, type, live numbers, skill, weapon. */
