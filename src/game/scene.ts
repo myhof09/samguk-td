@@ -169,15 +169,11 @@ const ULTIMATE_COLOR = '#ff9a5a'; // an 고대 general's skill hit (crit stays g
 const MAX_FLOATS = 40; // floating damage numbers on screen at once
 const CHIBI_FLAMES = 100; // 적벽대화: flame sprites per wave over the whole map (the vfx pool holds 160)
 // unit sprites (64 px canvas, figure 50-52 px) are drawn so the figure fills ~85% of the cell height
-// A cell top to bottom: the marks (kingdom flag | tier mark | category icon) in a top strip, then the character
-// (UNIT_FILL of the cell, feet FEET_UP above the bottom). Big cells on the screen (NAME_CELL_PX+) keep a name strip under
-// the feet (NAME_FILL / NAME_FEET_UP). Name labels are screen-sized (NAME_PX at any zoom, src/game/names.ts short forms)
-// at the cell's bottom; 이름 표시 (prefs.nameMode) shows all, hides the ones that would overlap another, or the selected.
-const UNIT_FILL = 0.78; // character height (head -> feet) / cell height, the same for every unit
-const FEET_UP = 4;
-const NAME_FILL = 0.6;
-const NAME_FEET_UP = 12;
-const NAME_CELL_PX = 56;
+// The marks (kingdom flag | tier mark | category icon) sit along the cell's top edge. Name labels are screen-sized
+// (NAME_PX at any zoom, src/game/names.ts short forms) at the cell's bottom; 이름 표시 (prefs.nameMode) shows all, hides
+// the ones that would overlap another, or only the selected one.
+const UNIT_FILL = 0.9; // character height (head -> feet) / cell height, the same for every unit and every edition
+const FEET_UP = 4; // the sprite's bottom this far above the cell's
 const NAME_PX = 11; // name label font size on the screen (CSS px), whatever the zoom
 const PULSE_UP = 60; // attack pulse: 1.0 -> 1.10 in 60 ms, back in 120 ms (ease-out), anchored bottom-center
 const PULSE_DOWN = 120;
@@ -2200,12 +2196,11 @@ export class GameScene extends Phaser.Scene {
     const mergeOn = !!c.mergePick;
     const pickable = mergeOn ? mergePickableNow(c) : new Set<number>();
     const picked = new Set(c.mergePick ?? []);
-    // the cell layout (a name strip only on big cells) and the general whose name shows under its cell
+    // the name labels (placed after every unit) and the general under the pointer
     const screenK = this.cameras.main.zoom * this.stageScale; // screen px per world px
-    const roomy = prefs.nameMode !== 'select' && T * screenK >= NAME_CELL_PX;
     const labels: { u: Unit; x: number; y: number; tier: number; pri: number }[] = [];
-    const fill = roomy ? NAME_FILL : UNIT_FILL;
-    const feetUp = roomy ? NAME_FEET_UP : FEET_UP;
+    const fill = UNIT_FILL;
+    const feetUp = FEET_UP;
     const pointer = this.input.activePointer;
     const hoverSpot = !this.lastTouch && !dragging ? this.spotAt(pointer.worldX, pointer.worldY) : null;
     const hovered = hoverSpot ? this.unitAtSpot(hoverSpot)?.id : undefined;
@@ -2249,7 +2244,7 @@ export class GameScene extends Phaser.Scene {
       const pad = tier >= 2 ? GLOW_PAD : 0; // room for the glow inside the footprint
       const left = x - T / 2 + 1;
       const top = y - T / 2 + 1;
-      const feet = y + T / 2 - feetUp - 2; // common baseline for every unit (the ground oval, a little above the sprite's bottom)
+      const feet = y + box / 2 - feetUp; // common baseline for every unit (the ground oval)
       const tc = TIER_COLOR[tier];
       const gr = isDrag ? this.over : g;
       // tier base: hard-edged pixel oval under the feet, shadow offset to the bottom-right
@@ -2418,7 +2413,7 @@ export class GameScene extends Phaser.Scene {
         crown(marks, x - 4.5, top - 0.5, tc);
       }
       // the bottom corner marks: beside the feet (a name strip below them stays clear)
-      const markY = roomy ? feet - 9 : top + T - 2 - 7;
+      const markY = top + T - 2 - 7;
       if (u.keep) padlock(marks, left + 3, markY - 5);
       // 무기 각성: a soft gold glow (pulsing, rising sparks: never green like the buffs) and the weapon badge
       if (tier >= 3 && def.skill && !this.primed.has(def.skill)) {
