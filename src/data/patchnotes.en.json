@@ -1,6 +1,7 @@
 {
  "2026-11-03": [
   "The ranking window's top is redone: pick the season from the small drop-down on the title plate, and the mode and ranking type now share one row under the big Ranking · Daily Challenge · My Records tabs. The selected button glows gold, and the smaller top leaves more room for the list (two rows on a phone held sideways too)",
+  "Tabs and toggle buttons now share one look: in Records, Rankings, Daily Challenge, room creation, difficulty and the Codex, the selected button keeps the same ornate frame, just warmer and brighter with a soft gold glow",
   "Spectating: 'Catching up... (97%)' no longer stays up while you are already watching live. It only shows when you are really more than 3 seconds behind"
  ],
  "2026-11-02": [
