@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Samguk TD</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+  #rot { display: none; position: fixed; left: 0; right: 0; top: 0; padding: 8px 12px; background: #000c; color: #fff; font: 14px sans-serif; text-align: center; z-index: 2; pointer-events: none; }
+  @media (pointer: coarse) and (orientation: portrait) { #rot { display: block; } }
+  #fb { position: fixed; right: 6px; bottom: 4px; z-index: 2; font: 11px sans-serif; opacity: .6; }
+  #fb a { color: #9cf; }
+</style>
+</head>
+<body>
+<div id="rot">Rotate your device to landscape for the best experience</div>
+<iframe id="g" src="__SITE__/" title="Samguk TD" allow="fullscreen; autoplay; clipboard-write; gamepad; screen-wake-lock" allowfullscreen referrerpolicy="origin"></iframe>
+<div id="fb"><a href="__SITE__/" target="_blank" rel="noopener">Open in a new tab</a></div>
+<noscript><p style="color:#fff;font:16px sans-serif;padding:16px">JavaScript is required. <a href="__SITE__/" target="_blank" rel="noopener">Open the game</a></p></noscript>
+</body>
+</html>

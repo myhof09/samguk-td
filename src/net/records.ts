@@ -640,14 +640,15 @@ export const HOF_KEY = 'hof';
 
 // ---------------------------------------------------------------- 정복 시간 / 100R 클리어 횟수 (from 2026-11-02)
 
-/** Round-100 clears: the anti-cheat floor (every wave spawned in full, at the 2x button) and the flag line. */
+/** Round-100 clears: the anti-cheat floor (every enemy spawned, at the 2x button) and the flag line. 다음 웨이브 stacks
+ *  the waves (2026-11-02), so with every round skipped at once the last enemy is out after the longest wave's span. */
 export const CLEAR = {
-  minTicks: 34_340, // sum over rounds 1-100 of (waveSpanTicks + 1): no clear takes fewer sealed ticks after round 1 (test/records checks it)
+  minTicks: 469, // max over rounds 1-100 of waveSpanTicks + 1: no clear takes fewer sealed ticks after round 1 (test/clearrank checks it)
   maxSpeed: 2.6, // the room clock at 2x (2 x NET.speedBase)
-  flagFactor: 1.5, // a clear faster than this x the floor counts, but is flagged for the admin
+  flagMs: 660_000, // a clear faster than this (11 min: the floor before waves stacked) counts, but is flagged for the admin
   flags: 200, // flagged clears kept
 };
-/** The fastest a round-100 clear can be (ms from round 1's start): every wave spawned in full at 2x. */
+/** The fastest a round-100 clear can be (ms from round 1's start): every enemy spawned at 2x. */
 export const minClearMs = () => Math.ceil((CLEAR.minTicks / (BALANCE.ticksPerSecond * CLEAR.maxSpeed)) * 1000);
 
 /** A round-100 clear by the room's own numbers (sealed ticks and ms since round 1's start): counted or not, and why
@@ -656,7 +657,7 @@ export function checkClear(ticks: number, ms: number): { ok: boolean; flag?: str
   const min = minClearMs();
   if (ticks < CLEAR.minTicks) return { ok: false, flag: `ticks ${ticks} < ${CLEAR.minTicks}` };
   if (ms < min) return { ok: false, flag: `${ms} ms < floor ${min} ms` };
-  if (ms < min * CLEAR.flagFactor) return { ok: true, flag: `fast: ${ms} ms (floor ${min} ms)` };
+  if (ms < CLEAR.flagMs) return { ok: true, flag: `fast: ${ms} ms (< ${CLEAR.flagMs} ms)` };
   return { ok: true };
 }
 

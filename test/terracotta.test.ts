@@ -14,6 +14,7 @@ function at(round: number, seed = 71, mode: 2 | 4 = 2): SimState {
   s.advanceAt = s.tick;
   step(s);
   s.enemies = [];
+  s.waveSpawned = s.wave.length; // a fresh round (the skipped one's rest dropped)
   s.advanceAt = s.tick;
   step(s);
   expect(s.round).toBe(round);

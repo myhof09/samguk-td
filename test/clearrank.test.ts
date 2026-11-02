@@ -27,13 +27,13 @@ const game = (pub: string, conquered: boolean, ms?: number, at = 1000): PlayerGa
 });
 
 describe('정복 시간 floor', () => {
-  it('matches the real wave timing (every wave spawned in full) and the 2x clock', () => {
-    let sum = 0;
-    for (let r = 1; r <= BALANCE.rounds.total; r++) sum += waveSpanTicks(r) + 1;
-    expect(CLEAR.minTicks).toBe(sum);
+  it('matches the real wave timing (waves stack: the longest wave) and the 2x clock', () => {
+    let max = 0;
+    for (let r = 1; r <= BALANCE.rounds.total; r++) max = Math.max(max, waveSpanTicks(r) + 1);
+    expect(CLEAR.minTicks).toBe(max);
     expect(waveSpanTicks(55, 4)).toBe(waveSpanTicks(55, 2));
     expect(CLEAR.maxSpeed).toBe(2 * NET.speedBase);
-    expect(Math.round(minClearMs() / 1000)).toBe(660); // 11 minutes
+    expect(Math.round(minClearMs() / 1000)).toBe(9);
   });
 
   it('too fast: not counted; near the floor: counted and flagged; normal: nothing', () => {
@@ -42,7 +42,8 @@ describe('정복 시간 floor', () => {
     expect(checkClear(CLEAR.minTicks, min - 1)).toMatchObject({ ok: false });
     expect(checkClear(CLEAR.minTicks, min).ok).toBe(true);
     expect(checkClear(CLEAR.minTicks, min).flag).toBeTruthy();
-    expect(checkClear(90_000, 2_400_000)).toEqual({ ok: true });
+    expect(checkClear(90_000, CLEAR.flagMs - 1)).toMatchObject({ ok: true, flag: expect.any(String) });
+    expect(checkClear(90_000, CLEAR.flagMs)).toEqual({ ok: true });
   });
 });
 

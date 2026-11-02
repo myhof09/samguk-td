@@ -207,6 +207,9 @@ export interface SimState {
   // 1인 only: the enemies that the 2-player map sends in from the far end, spawned here at the tick they would have
   // reached this field (spawn tick + crossTicks), whatever round it is by then
   delayed?: { at: number; w: Spawn; pace: number; r: number; faction: number }[];
+  // 다음 웨이브 (or a round's time up) before its wave spawned in full: the rest of that wave keeps spawning on its own
+  // timing (absolute ticks), as enemies of its round, while the next wave comes (waves stack; absent until the first)
+  carry?: { at: number; w: Spawn; r: number; faction: number }[];
   // 2인 경쟁 only (absent otherwise): each player's own castle HP, the tick each player fell (-1 = standing), the result
   // (the winning team, or -1 = 무승부) once the first castle fell, each player's own draw RNG, 적벽대화 per player
   castles?: number[];
@@ -1103,6 +1106,12 @@ export function mergeSets(s: SimState, team: TeamId): Map<number, Unit[][]> {
 // ---------------------------------------------------------------- rounds & spawning
 
 function startRound(s: SimState, ev: SimEvent[]) {
+  // the current wave's enemies not out yet keep coming at their own times (this tick's spawn pass included)
+  if (s.waveSpawned < s.wave.length) {
+    const c = (s.carry ??= []);
+    for (let i = s.waveSpawned; i < s.wave.length; i++) c.push({ at: s.tick + s.wave[i].at - s.roundTick, w: s.wave[i], r: s.round, faction: s.faction });
+    s.waveSpawned = s.wave.length;
+  }
   s.round++;
   s.roundTick = 0;
   s.advanceAt = -1;
@@ -1261,6 +1270,14 @@ export function waveSpanTicks(round: number, mode: GameMode = 2): number {
 }
 
 function spawn(s: SimState) {
+  // the earlier waves' rest first (they were due first), in order
+  const c = s.carry;
+  if (c?.length) {
+    let k = 0;
+    for (const x of c) if (x.at <= s.tick) spawnOne(s, x.w, undefined, x);
+    else c[k++] = x;
+    c.length = k;
+  }
   while (s.waveSpawned < s.wave.length && s.wave[s.waveSpawned].at <= s.roundTick) spawnOne(s, s.wave[s.waveSpawned++]);
   // 1인: the far end's enemies of the 2-player map arrive now (they come in whatever round it is)
   const d = s.delayed;
@@ -1273,9 +1290,12 @@ function spawn(s: SimState) {
 }
 
 /** 1인: all of this game's enemies are out and gone (the wave's spawns and the ones still on their way). */
-const waveGone = (s: SimState) => s.waveSpawned >= s.wave.length && s.enemies.length === 0 && !s.delayed?.length;
+const waveGone = (s: SimState) => s.waveSpawned >= s.wave.length && s.enemies.length === 0 && !s.delayed?.length && !s.carry?.length;
 
-function spawnOne(s: SimState, w: Spawn, late?: NonNullable<SimState['delayed']>[number]) {
+/** `from`: a carried spawn of an earlier round (its round's pace, faction and round tag). */
+function spawnOne(s: SimState, w: Spawn, late?: NonNullable<SimState['delayed']>[number], from?: { r: number; faction: number }) {
+  const round = from ? from.r : s.round;
+  const faction = from ? from.faction : s.faction;
   // a boss round has ONE boss: it enters at A and walks path 0 (A loop, the bridge, B loop, then the corridor),
   // with the HP of the two bosses there used to be (one per side). 4-player map: every zone its own boss with half of
   // that (one side's HP), x coop4.bossHpMult and faster by coop4.bossSpeedMult
@@ -1287,14 +1307,14 @@ function spawnOne(s: SimState, w: Spawn, late?: NonNullable<SimState['delayed']>
   for (const side of sides) {
     if (vs && hasFallen(s, side)) continue; // 2인 경쟁: a fallen player's road stays empty
     const hp = boss ? (four ? Math.round(w.hp * BALANCE.coop4.bossHpMult) : w.hp * 2) : w.hp;
-    const pace = late ? late.pace : gamePace(s, s.round) * (boss && four ? BALANCE.coop4.bossSpeedMult : 1) * (kindDef(w.kind)?.speed ?? 1) * (w.kind === 'qiongqi' ? BALANCE.shanhai.fiend.qiongqiSpeed : 1);
+    const pace = late ? late.pace : gamePace(s, round) * (boss && four ? BALANCE.coop4.bossSpeedMult : 1) * (kindDef(w.kind)?.speed ?? 1) * (w.kind === 'qiongqi' ? BALANCE.shanhai.fiend.qiongqiSpeed : 1);
     const start = geoOf(s).paths[side].points[0];
     s.enemies.push({
       id: s.nextId++,
       side,
       tier: w.tier,
       category: w.category,
-      faction: late ? late.faction : s.faction,
+      faction: late ? late.faction : faction,
       ...(pace !== 1 ? { pace } : {}),
       hp,
       maxHp: hp,
@@ -1302,7 +1322,7 @@ function spawnOne(s: SimState, w: Spawn, late?: NonNullable<SimState['delayed']>
       x: start.x,
       y: start.y,
       area: geoOf(s).paths[side].areas[0],
-      ...(vs || solo ? { r: late ? late.r : s.round } : {}),
+      ...(vs || solo ? { r: late ? late.r : round } : {}),
       ...(w.kind ? { kind: w.kind } : {}),
       ...(w.kind === 'wukong' ? { staffAt: s.tick + secs(BALANCE.wukong.staff.every) } : {}),
       ...(w.kind === 'chiyou' ? { fogAt: s.tick + secs(BALANCE.shanhai.fog.every) } : {}),
@@ -1314,7 +1334,7 @@ function spawnOne(s: SimState, w: Spawn, late?: NonNullable<SimState['delayed']>
     });
     // 1인: the far end's twin of this enemy (not the boss: it only ever comes in at our end) shows up when it would
     // have crossed over, with this enemy's own speed and faction
-    if (solo && !late && !boss) s.delayed!.push({ at: s.tick + crossTicks({ tier: w.tier, category: w.category, pace }), w, pace, r: s.round, faction: s.faction });
+    if (solo && !late && !boss) s.delayed!.push({ at: s.tick + crossTicks({ tier: w.tier, category: w.category, pace }), w, pace, r: round, faction });
   }
 }
 

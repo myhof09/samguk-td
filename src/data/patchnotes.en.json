@@ -1,5 +1,6 @@
 {
  "2026-11-02": [
+  "'Next wave' no longer removes the enemies of the current wave that haven't come out yet. The next wave starts right away and the rest keep coming in their usual order (waves stack). A game has the same number of enemies, so a fast clear means surviving the stacked waves",
   "Web version: Solo play is now a room. Pick Solo in 'Create room' to play alone while others can spectate (records go to the Solo ranking, same rules)",
   "Web version: rankings now have three tabs for each of Solo, 2-player and 4-player: Average damage (from 10 games), Conquest time (real time from the start of round 1 until Chiyou falls in round 100, 2x speed as played, pauses included) and Round 100 clears. The best-round and round-90 clear rankings are gone. Round-100 clears you already have count toward the clears, and conquest times count from today's games on",
   "Phone landscape: the left button column sits flush with the screen edge and the top bar spans the full width. Fixed the map showing behind the buttons and another field appearing outside the map",

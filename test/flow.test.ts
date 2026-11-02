@@ -58,6 +58,31 @@ describe('round flow', () => {
     expect(s.tick).toBe(at); // a finished game does not move
   });
 
+  it('다음 웨이브 stacks the waves: the rest of this wave still spawns on its own timing, nothing is dropped', () => {
+    const s = createSim(6);
+    while (s.round < 2) tick(s);
+    for (let i = 0; i < 20; i++) tick(s);
+    const wave = s.wave;
+    const left = wave.length - s.waveSpawned;
+    const lastIn = wave[wave.length - 1].at - s.roundTick; // ticks until round 2's last spawn
+    expect(left).toBeGreaterThan(0);
+    const id0 = s.nextId;
+    tick(s, [{ t: 'advance', seat: 1 }]);
+    expect(s.round).toBe(3);
+    const r3 = s.wave.length;
+    // perfect defence: the round is not cleared (no auto-advance) until the carried spawns are out too
+    let spawned = 0;
+    for (let i = 0; s.round === 3 && s.tick < 10_000; i++) {
+      spawned += s.enemies.filter((e) => e.id >= id0).length;
+      clearAll(s);
+      tick(s);
+      if (i < lastIn - 1) expect(s.advanceAt).toBe(-1);
+    }
+    expect(s.carry ?? []).toHaveLength(0);
+    // 2-player map: every spawn is one enemy per road (the boss round aside)
+    expect(spawned).toBe((left + r3) * 2);
+  });
+
   it('the same commands give the same state (lockstep)', () => {
     const run = () => {
       const s = createSim(77);

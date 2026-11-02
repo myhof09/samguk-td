@@ -1,20 +1,17 @@
-// The itch.io upload of the GLOBAL edition: node scripts/build-itch.mjs  ->  samguk-td-global-itch.zip (index.html at the zip root,
-// relative asset paths, in dist-itch/). The game talks to the global server (VITE_ROOM_URL) from itch's iframe; the server lets
-// *.itch.zone / *.hwcdn.net / itch.io in (worker/src/index.ts ORIGINS). Upload it as "HTML" with these viewport settings:
-// 1200 x 720, "Fullscreen button" on, "Automatically start on page load" off (sound needs a click), scrollbars off.
-//   SERVER=wss://other.example/api node scripts/build-itch.mjs     (default: the planned global site)
+// The itch.io upload of the GLOBAL edition: node scripts/build-itch.mjs  ->  samguk-td-global-itch.zip
+// A THIN LOADER: one index.html (scripts/itch-loader.html) with a full-screen iframe on the live global site, so a global deploy
+// never needs a new itch upload (the page, the server and the build id always match). The game runs from its own origin
+// inside the frame: WebSocket is same-origin (/api), blocked storage falls back to src/storage-shim.ts, the iframe grants
+// fullscreen. Upload as "HTML", viewport 1200 x 720, "Fullscreen button" on, "Mobile friendly" on, orientation landscape.
+//   SITE=https://other.example node scripts/build-itch.mjs     (default: the global site)
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, rmSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
-const site = process.env.SITE ?? 'https://samguk-td-global.pages.dev';
-const server = process.env.SERVER ?? `${site.replace(/^http/, 'ws')}/api`;
+const site = (process.env.SITE ?? 'https://samguk-td-global.pages.dev').replace(/\/$/, '');
 rmSync('dist-itch', { recursive: true, force: true });
-const env = { ...process.env, EDITION: 'global', ITCH: '1', BUILD_ID: process.env.BUILD_ID ?? 'itch', VITE_ROOM_URL: server, VITE_PRIVACY_URL: `${site}/privacy.html` };
-const b = spawnSync('npx', ['vite', 'build'], { stdio: 'inherit', shell: process.platform === 'win32', env });
-if (b.status !== 0) process.exit(b.status ?? 1);
-if (!existsSync('dist-itch/index.html')) throw new Error('no dist-itch/index.html');
+mkdirSync('dist-itch', { recursive: true });
+writeFileSync('dist-itch/index.html', readFileSync(new URL('./itch-loader.html', import.meta.url), 'utf8').replaceAll('__SITE__', site));
 const out = 'samguk-td-global-itch.zip';
 const z = spawnSync('python', ['scripts/zipdir.py', 'dist-itch', out], { stdio: 'inherit', env: { ...process.env, PYTHONIOENCODING: 'utf-8' } });
 if (z.status !== 0) process.exit(z.status ?? 1);
-console.log('top level:', readdirSync('dist-itch').join(', '));
-console.log('server:', server);
+console.log('loads:', site);
