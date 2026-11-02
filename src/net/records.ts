@@ -14,7 +14,9 @@ export const RECORDS = {
   joinBy: 1, // seated by this round (the game's start): later joiners play, but the game is not recorded for them
   last: 10, // games kept in a profile
   mates: 10, // other players kept in a profile (the opponents: one player per team)
-  hof: 10, // rows per ranking
+  hof: 10, // rows per ranking (shown)
+  hofKeep: 20, // rows kept per ranking: a hidden player's row leaves no gap in the 10 shown
+  candidateRank: 100, // 1인: a game of a player ranked this high (any tab) keeps its input log for the offline check
   mains: 60, // generals kept in a profile's 궁합 map (`mains`)
   matchMin: 3, // games with a general before it can be the 궁합 장수
   rankAll: 3000, // values kept per ranking for "my rank" outside the top 10
@@ -92,6 +94,8 @@ export interface Profile {
   awk?: Record<string, number>; // 무기 각성: general name -> games it awakened in (the 장수 도감 unlocks its weapon art)
   bestClearMs?: number; // 정복 시간: the fastest timed round-100 clear (ms, server clock; from 2026-11-02)
   bestClearAt?: number; // when that clear was (ties: earlier first)
+  hide?: { why: string; at: number }; // 기록 검증: left out of every ranking of this mode (the data stays; admin / a failed check)
+  tokT?: number; // 1인: the issue time of the last game token used (a token is good for one game: only newer ones count)
 }
 
 export interface HofRow {
@@ -110,7 +114,7 @@ export interface Hof {
   rule?: number; // RANK_RULE the rows and lists were built under (another: rebuilt from the profiles)
 }
 /** 2: 평균 피해량 needs RECORDS.rankMinGames games, 최고 라운드 / 클리어 count from the first (2026-11-01); 1 (absent): all three needed them. */
-export const RANK_RULE = 2;
+export const RANK_RULE = 3; // 3: 20 rows kept, hidden players (Profile.hide) left out (2026-11-02)
 
 /** The rankings of a mode rebuilt from every profile of a season (a new rule). */
 export function rebuildHof(profiles: Iterable<Profile>, mode: CoopMode): Hof {
@@ -130,7 +134,7 @@ export interface RankAll {
   round: number[];
   clears: number[];
 }
-type RankName = keyof RankAll;
+export type RankName = keyof RankAll;
 const RANKS: RankName[] = ['avg', 'round', 'clears'];
 
 /** A profile's sort value in each ranking (clears: the clear rate breaks ties; 0 clears = not in that ranking). */
@@ -168,7 +172,8 @@ export function buildRankAll(profiles: Iterable<Profile>, mode: CoopMode | boole
   const m: CoopMode = mode === true ? 4 : mode === false ? 2 : mode;
   const all: RankAll = { avg: [], round: [], clears: [] };
   for (const p of profiles) {
-    const v = rankValues(subProfile(p, m));
+    const sub = subProfile(p, m);
+    const v = sub?.hide ? null : rankValues(sub);
     if (v) for (const k of RANKS) all[k].push(...v[k]);
   }
   for (const k of RANKS) all[k] = all[k].sort((a, b) => b - a).slice(0, RECORDS.rankAll);
@@ -277,6 +282,7 @@ export interface PlayerGame {
   bosses: [number, boolean][]; // boss rounds seated through: round, passed
   mates: { pub: string; nick: string }[];
   awk: string[]; // 무기 각성: this player's generals awakened in the game (names)
+  tok?: number; // 1인: the issue time of the game token it was played with (kept as Profile.tokT)
 }
 
 /** The rows to record for a finished game (eligible players only). */
@@ -454,8 +460,13 @@ export function matchGamesLeft(pr: Profile): number {
 export function updateHof(h: Hof, pr: Profile): Hof {
   h.rule = RANK_RULE;
   if (!pr.games) return h;
+  if (pr.hide) {
+    // 기록 검증: hidden from this mode's rankings (the row goes; the data stays in the profile)
+    for (const k of ['avg', 'round', 'clears'] as const) h[k] = (h[k] ?? []).filter((x) => x.pub !== pr.pub);
+    return h;
+  }
   const put = (list: HofRow[] | undefined, row: HofRow, order: (a: HofRow, b: HofRow) => number) =>
-    [...(list ?? []).filter((x) => x.pub !== row.pub), row].sort(order).slice(0, RECORDS.hof);
+    [...(list ?? []).filter((x) => x.pub !== row.pub), row].sort(order).slice(0, RECORDS.hofKeep);
   const base = { pub: pr.pub, nick: pr.nick };
   // 평균 피해량 from RECORDS.rankMinGames games (fewer: no row; one from before goes); the others from the first game
   if (pr.games >= RECORDS.rankMinGames) h.avg = put(h.avg, { ...base, v: Math.round(pr.dmgSum / Math.max(1, pr.games)), n: pr.games }, (a, b) => b.v - a.v);
@@ -684,7 +695,7 @@ export interface HofClear {
   all?: { time: number[]; c100: number[] }; // every player's sort value, higher = better ("my rank")
   rule?: number;
 }
-export const CLEAR_RULE = 1;
+export const CLEAR_RULE = 2; // 2: as RANK_RULE 3
 export const emptyHofClear = (): HofClear => ({ time: [], c100: [] });
 export const hofClearKey = (mode: CoopMode, season = 0) => (season > 0 ? `hofc${mode}:${season}` : `hofc${mode}`);
 const NO_TIME = Number.MAX_SAFE_INTEGER;
@@ -714,7 +725,7 @@ function shiftVal(list: number[], from: number[], to: number[]) {
 export function updateHofClear(h: HofClear, pr: Profile, pub: string, nick: string, before: ReturnType<typeof clearValues> | null): HofClear {
   h.rule = CLEAR_RULE;
   const put = (list: HofRow[] | undefined, row: HofRow | null, order: (a: HofRow, b: HofRow) => number) =>
-    [...(list ?? []).filter((x) => x.pub !== pub), ...(row ? [row] : [])].sort(order).slice(0, RECORDS.hof);
+    [...(list ?? []).filter((x) => x.pub !== pub), ...(row && !pr.hide ? [row] : [])].sort(order).slice(0, RECORDS.hofKeep);
   const c = clears100(pr);
   h.time = put(h.time, pr.bestClearMs ? { pub, nick, v: pr.bestClearMs, n: pr.bestClearAt ?? NO_TIME } : null, (a, b) => a.v - b.v || a.n - b.n);
   h.c100 = put(h.c100, c ? { pub, nick, v: c, n: pr.bestClearMs ?? NO_TIME } : null, (a, b) => b.v - a.v || a.n - b.n);
@@ -734,6 +745,7 @@ export function rebuildHofClear(profiles: Iterable<Profile>, mode: CoopMode): Ho
     const pr = subProfile(p, mode);
     if (!pr?.games) continue;
     updateHofClear(h, pr, p.pub, p.nick, null);
+    if (pr.hide) continue;
     const v = clearValues(pr);
     all.time.push(...v.time);
     all.c100.push(...v.c100);
@@ -807,7 +819,14 @@ export function archiveSeason(cur: SeasonInfo, hof: Hof, now: number): PastSeaso
  * name-index write when the profile is new or got a new name), then one read + one write of the hall of fame
  * (only when someone was recorded). Returns the writes.
  */
-export async function recordGames(kv: KV, games: PlayerGame[], season = 0, mode: CoopMode = 2, easy = false): Promise<number> {
+/** 1인 기록 검증: `cand` collects the players whose game would show in a ranking (rank <= RECORDS.candidateRank in one of
+ *  `tabs`, or a round-100 clear): their input logs are kept for the offline check. */
+export interface RecordOpts {
+  cand?: Set<string>;
+  tabs?: RankName[];
+}
+
+export async function recordGames(kv: KV, games: PlayerGame[], season = 0, mode: CoopMode = 2, easy = false, opts: RecordOpts = {}): Promise<number> {
   if (!games.length) return 0;
   let writes = 0;
   const key = hofKeyOf(mode, season);
@@ -820,6 +839,7 @@ export async function recordGames(kv: KV, games: PlayerGame[], season = 0, mode:
       const part = mode === 4 ? (pr.four ??= emptyProfile(g.p.pub, g.p.nick)) : mode === 1 ? (pr.one ??= emptyProfile(g.p.pub, g.p.nick)) : pr;
       part.nick = g.p.nick;
       part.easy = addGame(part.easy ?? emptyProfile(g.p.pub, g.p.nick), g);
+      if (g.tok) part.tokT = Math.max(part.tokT ?? 0, g.tok);
       addMains(pr, g);
       await kv.put(profileKey(g.p.pub, season), pr);
       writes++;
@@ -849,6 +869,7 @@ export async function recordGames(kv: KV, games: PlayerGame[], season = 0, mode:
     } else if (mode === 1) {
       base.nick = g.p.nick;
       base.one = addGame(base.one ?? emptyProfile(g.p.pub, g.p.nick), g);
+      if (g.tok) base.one.tokT = Math.max(base.one.tokT ?? 0, g.tok);
       pr = base;
     } else pr = addGame(base, g);
     addMains(pr, g); // 궁합: on the top-level profile for every mode, in the same write
@@ -861,6 +882,10 @@ export async function recordGames(kv: KV, games: PlayerGame[], season = 0, mode:
     }
     updateHof(hof, subProfile(pr, mode)!);
     if (hc && g.row.conquered) updateHofClear(hc, subProfile(pr, mode)!, pr.pub, pr.nick, beforeC);
+    if (opts.cand && !subProfile(pr, mode)!.hide) {
+      const r = myRanks(hof.all, subProfile(pr, mode));
+      if (g.row.conquered || (r && (opts.tabs ?? RANKS).some((k) => r[k].rank > 0 && r[k].rank <= RECORDS.candidateRank))) opts.cand.add(pr.pub);
+    }
   }
   await kv.put(key, hof);
   if (hc) {

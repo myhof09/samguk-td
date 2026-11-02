@@ -38,7 +38,7 @@ import {
 import { easyField, modeField, NET, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID, isNewerBuild } from '../../src/net/version';
 import { BALANCE } from '../../config/balance';
-import { checkClear, type ClearFlag, CLEAR, CLEAR_RULE, emptyHofClear, FLAGS_KEY, hofClearKey, myClearRanks, rebuildHofClear, type HofClear, forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, RANK_RULE, rebuildHof, recordGames, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary } from '../../src/net/records';
+import { checkClear, type ClearFlag, CLEAR, CLEAR_RULE, emptyHofClear, FLAGS_KEY, hofClearKey, myClearRanks, rebuildHofClear, type HofClear, forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, RANK_RULE, rebuildHof, recordGames, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary, RECORDS, type RankName, type HofRow, updateHof, updateHofClear } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
 import { afterCloseAsk, createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, newRoom, nextCloseAt, roomList, roomWakeAction, ROOMS_FULL, staleEmpty, withEmptySince, type Rooms } from '../../src/net/rooms';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
@@ -46,6 +46,7 @@ import { lolcastLogIn, readNickname, verifyIdToken } from '../../src/net/lolcast
 import type { Command } from '../../src/sim';
 import { group4, MATCH, offerReady, pairs, type MatchClientMsg, type MatchKind, type MatchServerMsg, type Waiter } from '../../src/net/match';
 import { GLOBAL, ONESTORE } from '../../src/edition';
+import { issueToken, packLog, verifyToken as verifyGameToken, type Claim, type LogEntry, type VerifyEntry } from '../../src/net/replay';
 import { cleanNick } from '../../src/net/nickfilter';
 import { GLOBAL_DAILY, GLOBAL_LIMITS, RATE_LIMITED_MSG, RateLimiter } from '../../src/net/ratelimit';
 
@@ -73,6 +74,27 @@ const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?samguk-td(-one|-global)?\.pages\.dev
   ...(GLOBAL ? [/^https:\/\/([a-z0-9-]+\.)*(itch\.zone|hwcdn\.net)$/, /^https:\/\/([a-z0-9-]+\.)?itch\.io$/] : []),
 ]; // (web, onestore and global sites)
 const GUEST = GLOBAL ? 'Guest' : '무명'; // a nickname that is empty (or, in the global edition, not allowed)
+
+// ---------------------------------------------------------------- 1인 기록 검증 (src/net/replay.ts, scripts/verify.ts)
+/** A 1인 game's replay data from the room (its seed and sealed commands) or the client (token seed, packed log). */
+type ReplayData = { src: 'solo' | 'room'; t0: number; build: string; seed: number; easy: boolean; ticks: number; log: string | [number, Command][] };
+interface PendingRow { id: string; pub: string; mode: CoopMode; season: number; at: number }
+interface VerifyLog { id: string; pub: string; nick: string; season: number; ok: boolean; why: string; at: number }
+const VPEND_KEY = 'vpend'; // PendingRow[]: ranking candidates waiting for the offline check
+const VRES_KEY = 'vres'; // VerifyLog[]: the last checks
+const VPEND_MAX = 2000; // waiting at most (the oldest go)
+const SOLO_MAX_LOG = 400_000; // characters of a packed input log
+const SOLO_MAX_BODY = 450_000;
+/** The tabs a candidate is judged by: the web shows 평균 피해량 (+ 정복 시간 / 100R 클리어 by the clear itself), the
+ *  other editions 평균 피해량 / 최고 라운드 / 클리어 횟수. */
+const CAND_TABS: RankName[] = !ONESTORE && !GLOBAL ? ['avg'] : ['avg', 'round', 'clears'];
+/** The room's command log -> packed text (the same as the client's: no seat, tick deltas, deflate-raw, base64). */
+function packLogServer(log: [number, Command][]): Promise<string> {
+  return packLog(log.map(([t, c]) => {
+    const { seat: _seat, ...rest } = c as Command & { seat?: number };
+    return [t, rest as LogEntry[1]];
+  }));
+}
 const teamOf = (seat: number) => seat - 1; // one player per team (2인용 2 teams, 4인용 4)
 
 // Objects live in Asia-Pacific (players are in Korea): a location hint only applies when an object is first created,
@@ -98,7 +120,7 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     // admin (scripts/season.mjs, scripts/backup-lobby.mjs): the lobby's storage as JSON, or end the season
-    if (url.pathname === '/admin/export' || url.pathname === '/admin/season/end' || url.pathname === '/admin/season/wipe' || url.pathname === '/admin/maintenance' || url.pathname === '/admin/forget' || url.pathname === '/admin/flags') {
+    if (url.pathname === '/admin/export' || url.pathname === '/admin/season/end' || url.pathname === '/admin/season/wipe' || url.pathname === '/admin/maintenance' || url.pathname === '/admin/forget' || url.pathname === '/admin/flags' || url.pathname === '/admin/hide' || url.pathname === '/admin/verify/pending' || url.pathname === '/admin/verify/result') {
       if (!isAdmin(req, env)) return new Response('forbidden', { status: 403 });
       if (url.pathname === '/admin/maintenance' && req.method === 'POST') {
         const b = (await req.json().catch(() => ({}))) as { on?: boolean; msg?: string };
@@ -112,6 +134,20 @@ export default {
       // flagged round-100 clears (too fast: not counted, or close to the floor: counted), newest first
       if (url.pathname === '/admin/flags' && req.method === 'GET') return Response.json(await lobbyOf(env).clearFlags(), { headers: { 'Cache-Control': 'no-store' } });
       if (url.pathname === '/admin/export' && req.method === 'GET') return Response.json(await lobbyOf(env).exportAll(), { headers: { 'Cache-Control': 'no-store' } });
+      // 기록 검증: hide / show a player in one mode's rankings (the data stays), the ranking candidates waiting for the
+      // offline check (scripts/verify.ts), and its results
+      if (url.pathname === '/admin/hide' && req.method === 'POST') {
+        const b = (await req.json().catch(() => ({}))) as { pub?: unknown; mode?: unknown; season?: unknown; why?: unknown; on?: unknown };
+        const mode = Number(b.mode);
+        if (typeof b.pub !== 'string' || ![1, 2, 4].includes(mode)) return Response.json({ error: 'pub and mode (1, 2, 4) are required' }, { status: 400 });
+        return Response.json(await lobbyOf(env).hidePlayer(b.pub, mode as CoopMode, b.season === undefined ? undefined : Number(b.season), String(b.why ?? '관리자'), b.on !== false));
+      }
+      if (url.pathname === '/admin/verify/pending' && req.method === 'GET') return Response.json(await lobbyOf(env).verifyPending(), { headers: { 'Cache-Control': 'no-store' } });
+      if (url.pathname === '/admin/verify/result' && req.method === 'POST') {
+        const b = (await req.json().catch(() => [])) as { id?: unknown; ok?: unknown; why?: unknown }[];
+        if (!Array.isArray(b)) return Response.json({ error: 'a list of {id, ok, why}' }, { status: 400 });
+        return Response.json(await lobbyOf(env).verifyResult(b.filter((x) => typeof x?.id === 'string').map((x) => ({ id: String(x.id), ok: x.ok === true, why: String(x.why ?? '') }))));
+      }
       if (url.pathname === '/admin/season/end' && req.method === 'POST') {
         // optional { to: N }: the next season's number (the onestore server jumps 0 -> 3 to match the web numbering)
         const b = (await req.json().catch(() => ({}))) as { to?: unknown };
@@ -143,7 +179,7 @@ export default {
     // records: one profile, a name search or the hall of fame (GET, one or two storage reads each);
     // accounts: sign-up / log-in / 롤캐 계정 (POST JSON); 방 만들기 (POST {mode})
     const post = url.pathname === '/account/signup' || url.pathname === '/account/login' || url.pathname === '/account/lolcast' || url.pathname === '/create' || url.pathname === '/solo/record';
-    if (url.pathname === '/profile' || url.pathname === '/hof' || url.pathname === '/find' || post) {
+    if (url.pathname === '/profile' || url.pathname === '/hof' || url.pathname === '/find' || url.pathname === '/solo/token' || post) {
       const origin = req.headers.get('Origin') ?? '';
       const cors: Record<string, string> = ORIGINS.some((r) => r.test(origin))
         ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin', 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type' }
@@ -910,6 +946,9 @@ export class Room extends DurableObject<Env> {
       else console.log(`records skipped: ${this.reports.size} summaries from ${seatedOnline.length} seated clients did not agree`);
     }
     this.reports.clear();
+    // 1인 기록 검증: the room's own seed and every sealed command (the room is the authority on them; only the summary
+    // came from the client), for the offline check when the game is a ranking candidate
+    const soloReplay: ReplayData | undefined = solo && !easy ? { src: 'room', t0: this.startedAt, build: BUILD_ID, seed: this.seed, easy, ticks, log: this.log.map(([t, c]) => [t, c]) } : undefined;
     // every seat frees; this game's players may sit first for RULES.priorityMs
     endGame(this.book, Date.now());
     this.ending = false;
@@ -948,7 +987,7 @@ export class Room extends DurableObject<Env> {
     if (summary) {
       const games = gameRecords(summary, atEnd.filter((p) => p.pub), now);
       if (clearMs) for (const g of games) if (g.row.conquered) g.row.ms = clearMs;
-      if (games.length || flag) await lobbyOf(this.env).record(games, mode4 ? 4 : solo ? 1 : 2, easy, flag).catch((e) => console.log('records failed', String(e)));
+      if (games.length || flag) await lobbyOf(this.env).record(games, mode4 ? 4 : solo ? 1 : 2, easy, flag, soloReplay).catch((e) => console.log('records failed', String(e)));
     }
     if (vsSum?.vs) {
       const rows = vsResults(vsSum.vs.winner, this.vsPlayers.filter((p) => p.pub)); // (started alone: nothing)
@@ -1492,17 +1531,17 @@ export class Lobby extends DurableObject<Env> {
         const cur = { ...tag, season: info.no };
         const { all, ...h } = await this.clearReady(info.no, mode);
         const pr = me ? await this.ctx.storage.get<Profile>(profileKey(me, info.no)) : undefined;
-        return Response.json({ rows: h[tab], ...cur, me: myClearRanks(all, subProfile(pr, mode))?.[tab] ?? undefined });
+        return Response.json({ rows: await this.shown(h[tab], mode, info.no), ...cur, me: myClearRanks(all, subProfile(pr, mode))?.[tab] ?? undefined });
       }
       if (tab === 'avg') {
         const { all, avg } = await this.rankReady(season, mode, past);
         const pr = me ? await this.ctx.storage.get<Profile>(profileKey(me, season)) : undefined;
-        return Response.json({ rows: avg, ...tag, me: myRanks(all, subProfile(pr, mode))?.avg ?? undefined });
+        return Response.json({ rows: await this.shown(avg, mode, season), ...tag, me: myRanks(all, subProfile(pr, mode))?.avg ?? undefined });
       }
       const { all, ...h } = await this.rankReady(season, mode, past);
       // my row under each column (?me=<pub>): one more read, my profile
       const pr = me ? await this.ctx.storage.get<Profile>(profileKey(me, season)) : undefined;
-      return Response.json({ ...h, ...tag, me: myRanks(all, subProfile(pr, mode)) ?? undefined });
+      return Response.json({ ...h, avg: await this.shown(h.avg, mode, season), round: await this.shown(h.round, mode, season), clears: await this.shown(h.clears, mode, season), ...tag, me: myRanks(all, subProfile(pr, mode)) ?? undefined });
     }
     if (url.pathname === '/find') {
       const n = (url.searchParams.get('n') ?? '').trim().slice(0, 13);
@@ -1510,6 +1549,8 @@ export class Lobby extends DurableObject<Env> {
       return Response.json(withSeason(p ? await this.ctx.storage.get<Profile>(profileKey(p, season)) : undefined));
     }
     if (url.pathname === '/solo/record') return Response.json(await this.soloRecord(await req.text().catch(() => '')));
+    // 1인 game token: no storage at all (the first game, or after a lost one; the record's reply brings the next)
+    if (url.pathname === '/solo/token') return Response.json({ tok: this.env.ADMIN_SECRET ? await issueToken(this.env.ADMIN_SECRET, Date.now()) : null });
     if (url.pathname.startsWith('/account/')) return this.account(req, url.pathname);
     // a start screen of a later deploy: restart onto the new code (the feeds reconnect; rooms' calls retry)
     if (isNewerBuild(url.searchParams.get('v') ?? '', BUILD_ID) && Date.now() - this.bornAt > RESTART_AFTER_MS) {
@@ -1550,13 +1591,105 @@ export class Lobby extends DurableObject<Env> {
     return h;
   }
 
-  async record(games: PlayerGame[], mode: CoopMode = 2, easy = false, flag?: ClearFlag): Promise<number> {
+  async record(games: PlayerGame[], mode: CoopMode = 2, easy = false, flag?: ClearFlag, replay?: ReplayData): Promise<number> {
     if (flag) await this.addFlag(flag);
     if (!games.length) return 0;
     const season = (await this.season()).no;
     if (!easy && !this.rankBuilt.has(hofKeyOf(mode, season))) await this.rankReady(season, mode);
     if (!easy && games.some((g) => g.row.conquered) && !this.rankBuilt.has(hofClearKey(mode, season))) await this.clearReady(season, mode);
-    return recordGames(this.ctx.storage, games, season, mode, easy);
+    // 1인 기록 검증: a game that would show in a ranking keeps its input log for the offline check (others: the result only)
+    const cand = replay && mode === 1 && !easy ? new Set<string>() : undefined;
+    const writes = await recordGames(this.ctx.storage, games, season, mode, easy, { cand, tabs: CAND_TABS });
+    if (cand?.size && replay) for (const g of games) if (cand.has(g.p.pub)) await this.addPending(g, season, replay);
+    return writes;
+  }
+
+  // ---------------------------------------------------------------- 1인 기록 검증 (offline check, scripts/verify.ts)
+  private vpend: PendingRow[] | null = null; // the candidates waiting (one read per wake-up)
+  private async pendingList(): Promise<PendingRow[]> {
+    this.vpend ??= (await this.ctx.storage.get<PendingRow[]>(VPEND_KEY)) ?? [];
+    return this.vpend;
+  }
+  /** A ranking candidate: its log under vlog:<id> and a row in the waiting list (two writes, candidates only). */
+  private async addPending(g: PlayerGame, season: number, r: ReplayData) {
+    const id = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
+    const claim: Claim = { round: g.row.round, won: g.row.won, conquered: !!g.row.conquered, dmg: g.row.dmg, kills: g.kills };
+    const log = typeof r.log === 'string' ? r.log : await packLogServer(r.log);
+    const e: VerifyEntry = { id, src: r.src, pub: g.p.pub, nick: g.p.nick, season, mode: 1, at: g.row.at, t0: r.t0, build: r.build, seed: r.seed, easy: r.easy, ticks: r.ticks, log, claim };
+    await this.ctx.storage.put(`vlog:${id}`, e);
+    const list = await this.pendingList();
+    list.push({ id, pub: g.p.pub, mode: 1, season, at: g.row.at });
+    if (list.length > VPEND_MAX) for (const old of list.splice(0, list.length - VPEND_MAX)) await this.ctx.storage.delete(`vlog:${old.id}`);
+    await this.ctx.storage.put(VPEND_KEY, list);
+  }
+  /** "검증 대기": this player's row in this mode's rankings has a game waiting for the check. */
+  private async pendingSet(mode: CoopMode, season: number): Promise<Set<string>> {
+    return new Set((await this.pendingList()).filter((p) => p.mode === mode && p.season === season).map((p) => p.pub));
+  }
+  /** Rows as shown: the top RECORDS.hof, "검증 대기" marked (p: 1). */
+  private async shown(rows: HofRow[] | undefined, mode: CoopMode, season: number): Promise<(HofRow & { p?: 1 })[]> {
+    const wait = await this.pendingSet(mode, season);
+    return (rows ?? []).slice(0, RECORDS.hof).map((r) => (wait.has(r.pub) ? { ...r, p: 1 as const } : r));
+  }
+  async verifyPending(): Promise<VerifyEntry[]> {
+    const ids = (await this.pendingList()).map((p) => `vlog:${p.id}`);
+    const out: VerifyEntry[] = [];
+    for (let i = 0; i < ids.length; i += 100) for (const v of (await this.ctx.storage.get<VerifyEntry>(ids.slice(i, i + 100))).values()) out.push(v);
+    return out;
+  }
+  /** Results of the offline check: verified = the badge goes; rejected = the player is hidden from that mode's rankings. */
+  async verifyResult(results: { id: string; ok: boolean; why: string }[]): Promise<{ verified: number; rejected: number }> {
+    const list = await this.pendingList();
+    let verified = 0;
+    let rejected = 0;
+    const log = (await this.ctx.storage.get<VerifyLog[]>(VRES_KEY)) ?? [];
+    for (const r of results) {
+      const i = list.findIndex((p) => p.id === r.id);
+      if (i < 0) continue;
+      const [row] = list.splice(i, 1);
+      const e = await this.ctx.storage.get<VerifyEntry>(`vlog:${r.id}`);
+      await this.ctx.storage.delete(`vlog:${r.id}`);
+      log.unshift({ id: r.id, pub: row.pub, nick: e?.nick ?? '', season: row.season, ok: r.ok, why: r.why, at: Date.now() });
+      if (r.ok) verified++;
+      else {
+        rejected++;
+        await this.hidePlayer(row.pub, row.mode, row.season, `검증 실패: ${r.why}`.slice(0, 200), true);
+      }
+    }
+    await this.ctx.storage.put(VPEND_KEY, list);
+    await this.ctx.storage.put(VRES_KEY, log.slice(0, 300));
+    return { verified, rejected };
+  }
+  /** Hide (or show again) a player in one mode's rankings of a season: Profile.hide on that mode's record (the data
+   *  stays), the rows taken out of that mode's ranking keys (or put back). */
+  async hidePlayer(pub: string, mode: CoopMode, season: number | undefined, why: string, on: boolean): Promise<{ ok: boolean; nick?: string }> {
+    const no = season ?? (await this.season()).no;
+    const key = profileKey(pub, no);
+    const pr = await this.ctx.storage.get<Profile>(key);
+    const sub = subProfile(pr, mode);
+    if (!pr || !sub) return { ok: false };
+    if (on) sub.hide = { why, at: Date.now() };
+    else delete sub.hide;
+    await this.ctx.storage.put(key, pr);
+    const hk = hofKeyOf(mode, no);
+    const h = await this.ctx.storage.get<Hof>(hk);
+    if (h) await this.ctx.storage.put(hk, updateHof(h, { ...sub, pub: pr.pub, nick: pr.nick }));
+    const ck = hofClearKey(mode, no);
+    const hc = await this.ctx.storage.get<HofClear>(ck);
+    if (hc) await this.ctx.storage.put(ck, updateHofClear(hc, sub, pr.pub, pr.nick, null));
+    if (on) {
+      // its waiting checks are moot now
+      const list = await this.pendingList(); // (in place: verifyResult holds the same list)
+      for (let i = list.length - 1; i >= 0; i--) {
+        const x = list[i];
+        if (x.pub !== pub || x.mode !== mode || x.season !== no) continue;
+        await this.ctx.storage.delete(`vlog:${x.id}`);
+        list.splice(i, 1);
+      }
+      await this.ctx.storage.put(VPEND_KEY, list);
+    }
+    console.log(`records: ${on ? 'hid' : 'showed'} ${pr.nick} (${pub}) in the ${mode}인 rankings of season ${no}: ${why}`);
+    return { ok: true, nick: pr.nick };
   }
 
   /** A flagged round-100 clear for the admin (one read + one write; only for flagged clears). */
@@ -1590,9 +1723,16 @@ export class Lobby extends DurableObject<Env> {
    * same identity as in a room), plausible numbers (records.ts soloGame), not twice in a row (SOLO.minGapMs). One
    * profile write + the 1인 ranking (+ a name write when new).
    */
-  private async soloRecord(raw: string): Promise<{ ok: boolean; counted?: boolean; error?: string }> {
-    if (raw.length > 40_000) return { ok: false, error: 'too large' };
-    let b: { pid?: unknown; u?: unknown; t?: unknown; nick?: unknown; sum?: unknown; playMs?: unknown };
+  private async soloRecord(raw: string): Promise<{ ok: boolean; counted?: boolean; error?: string; next?: string }> {
+    // every reply brings the token of the player's next game (no request of its own for it)
+    const next = this.env.ADMIN_SECRET ? await issueToken(this.env.ADMIN_SECRET, Date.now()) : undefined;
+    const r = await this.soloRecordIn(raw);
+    return { ...r, ...(next ? { next } : {}) };
+  }
+
+  private async soloRecordIn(raw: string): Promise<{ ok: boolean; counted?: boolean; error?: string }> {
+    if (raw.length > SOLO_MAX_BODY) return { ok: false, error: 'too large' };
+    let b: { pid?: unknown; u?: unknown; t?: unknown; nick?: unknown; sum?: unknown; playMs?: unknown; tok?: unknown; log?: unknown; build?: unknown; ticks?: unknown };
     try {
       b = JSON.parse(raw);
     } catch {
@@ -1611,9 +1751,23 @@ export class Lobby extends DurableObject<Env> {
     if (now - (this.soloAt.get(pub) ?? 0) < SOLO.minGapMs) return { ok: false, error: 'too soon' };
     const game = soloGame(b.sum, b.playMs, { pub, nick }, now);
     if (!game) return { ok: true, counted: false }; // (round 1 never reached, or numbers that cannot be)
+    // 기록 검증: the game must name a token we issued, newer than the last one this player used (one token = one game),
+    // issued long enough ago for the rounds claimed (server clock); no simulation here
+    const tok = this.env.ADMIN_SECRET ? await verifyGameToken(this.env.ADMIN_SECRET, b.tok) : null;
+    if (!tok) return { ok: true, counted: false, error: 'no game token' };
+    const season = (await this.season()).no;
+    const easy = !!(b.sum as { easy?: unknown } | undefined)?.easy;
+    const pr = await this.ctx.storage.get<Profile>(profileKey(pub, season)); // (cached: recordGames reads it again)
+    const part = easy ? pr?.one?.easy : pr?.one;
+    if (tok.t <= (part?.tokT ?? 0)) return { ok: true, counted: false, error: 'token used' };
+    if (now - tok.t < game.row.round * SOLO.minMsPerRound || Number(b.playMs) > now - tok.t + 60_000) return { ok: true, counted: false, error: 'too fast' };
+    game.tok = tok.t;
     this.soloAt.set(pub, now);
     if (this.soloAt.size > 500) for (const [k, t] of this.soloAt) if (now - t > SOLO.minGapMs) this.soloAt.delete(k);
-    await this.record([game], 1, !!(b.sum as { easy?: unknown } | undefined)?.easy); // (1인: the client's own game)
+    const log = typeof b.log === 'string' && b.log.length < SOLO_MAX_LOG ? b.log : '';
+    const ticks = Number(b.ticks);
+    const replay: ReplayData | undefined = log && Number.isInteger(ticks) ? { src: 'solo', t0: tok.t, build: String(b.build ?? '').slice(0, 40), seed: tok.s, easy, ticks, log } : undefined;
+    await this.record([game], 1, easy, undefined, replay); // (1인: the client's own game)
     return { ok: true, counted: true };
   }
 

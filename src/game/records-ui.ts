@@ -369,7 +369,7 @@ function hofCol(c: HofCol, myPub: string): string {
   const row = (rank: number, nick: string, pub: string, r: { v: number; n: number }, cls = '') =>
     `<div class="hrow ${cls} ${pub && pub === myPub ? 'me' : ''}" title="${esc(c.tip(r))}" data-tip="${esc(c.tip(r))}">
       <span class="hrk ${rank <= 3 ? `medal m${rank}` : ''}">${rank}</span>
-      ${pub ? `<a href="#" data-pub="${pub}" class="hnm">${esc(nick)}</a>` : `<span class="hnm">${esc(nick)}</span>`}
+      ${pub ? `<a href="#" data-pub="${pub}" class="hnm">${esc(nick)}</a>` : `<span class="hnm">${esc(nick)}</span>`}${(r as { p?: 1 }).p ? `<span class="vwait" title="${esc(t('이 기록은 플레이 기록을 다시 돌려 확인하는 중이에요'))}">${t('검증 대기')}</span>` : ''}
       <small class="hsub">${c.sub(r)}</small><b class="hv">${c.value(r.v)}</b></div>`;
   const body = c.rows.length ? c.rows.map((r, i) => row(i + 1, r.nick, r.pub, r)).join('') : `<p class="hempty">${c.empty}</p>`;
   const me = c.me;

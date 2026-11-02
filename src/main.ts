@@ -61,11 +61,11 @@ function startGame() {
     mountSandbox(client);
     (window as unknown as { __game: Phaser.Game }).__game = game; // sandbox only: frame stepping for captures / timing
   } else {
-    const lobby = mountLobby(client, (mode) => {
+    const lobby = mountLobby(client, (mode, seed) => {
       client.mode = mode; // 혼자 연습: the 2-player map (a room's 4인용 game may have left mode 4); onestore 경쟁 alone: vs the bot
       client.easy = isEasyPref(); // 난이도: this player's choice
       client.holdUntil = 0;
-      client.reset(seedParam !== null ? Number(seedParam) : randomSeed());
+      client.reset(seed ?? (seedParam !== null ? Number(seedParam) : randomSeed())); // (1인: the server token's seed)
       client.start();
     });
     mountUi(client, () => client.reset(randomSeed()), () => lobby.leave(), lobby.chat, dev);

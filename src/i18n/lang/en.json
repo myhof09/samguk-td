@@ -1451,5 +1451,7 @@
  "100라운드 클리어 {0}{1}": "Round 100 cleared in {0}{1}",
  " · {0}": " · {0}",
  "100라운드 클리어 {0}회{1}": "Round 100 cleared {0} times{1}",
- " · 최고 {0}": " · best {0}"
+ " · 최고 {0}": " · best {0}",
+ "검증 대기": "Verifying",
+ "이 기록은 플레이 기록을 다시 돌려 확인하는 중이에요": "This record is being checked by replaying the game"
 }

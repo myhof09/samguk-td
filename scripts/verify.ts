@@ -1,0 +1,89 @@
+// 1인 기록 검증 (offline, on the admin's PC): download the ranking candidates waiting for the check, re-simulate each
+// with the sim of the build it was played on, and send back verified / rejected. Run by `node scripts/admin.mjs verify`
+// (and hourly by the Windows task of scripts/verify-task.ps1).
+//   npx tsx scripts/verify.ts [web] [onestore] [global]      (default: all three)
+// A build whose sim (src/sim, config) is the same as this checkout's is replayed here; an older one in a git worktree
+// of that commit (D:/ai-game/samguk-td-private/verify-builds/<commit>, made once, node_modules linked). A build that
+// cannot be found stays waiting (and is printed).
+import { execFileSync, spawnSync } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs';
+import path from 'node:path';
+import type { VerifyEntry } from '../src/net/replay';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const SITES: Record<string, string> = { web: 'https://samguk-td.pages.dev/api', onestore: 'https://samguk-td-one.pages.dev/api', global: 'https://samguk-td-global.pages.dev/api' };
+const BUILDS = 'D:/ai-game/samguk-td-private/verify-builds';
+// (ROOM_HTTP + ADMIN_SECRET in the environment: one other server, e.g. the local dev worker)
+if (process.env.ROOM_HTTP) for (const k of Object.keys(SITES)) delete SITES[k];
+if (process.env.ROOM_HTTP) SITES.local = process.env.ROOM_HTTP;
+const secret = process.env.ADMIN_SECRET ?? readFileSync(path.join(ROOT, '.admin_secret.txt'), 'utf8').trim();
+const auth = { Authorization: `Bearer ${secret}` };
+const git = (...a: string[]) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+const head = git('rev-parse', 'HEAD');
+
+/** The checkout to replay a build's games in, or null (unknown build). */
+function checkoutFor(build: string): string | null {
+  const commit = build.split('-')[0];
+  if (!/^[0-9a-f]{7,40}$/.test(commit)) return null;
+  try {
+    git('cat-file', '-e', `${commit}^{commit}`);
+  } catch {
+    try {
+      git('fetch', '--quiet');
+      git('cat-file', '-e', `${commit}^{commit}`);
+    } catch {
+      return null;
+    }
+  }
+  // the same sim as today's: replay here
+  const same = spawnSync('git', ['diff', '--quiet', commit, head, '--', 'src/sim', 'config'], { cwd: ROOT }).status === 0;
+  if (same) return ROOT;
+  const dir = path.join(BUILDS, commit);
+  if (!existsSync(dir)) {
+    mkdirSync(BUILDS, { recursive: true });
+    git('worktree', 'add', '--detach', dir, commit);
+    symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'), 'junction');
+  }
+  return dir;
+}
+
+function replay(dir: string, entries: VerifyEntry[]): { id: string; ok: boolean; why: string }[] {
+  const runner = path.join(dir, 'scripts', '_replay-run.ts');
+  copyFileSync(path.join(ROOT, 'scripts', 'replay-run.ts'), runner);
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'node_modules', 'tsx', 'dist', 'cli.mjs'), runner], { cwd: dir, input: JSON.stringify(entries), encoding: 'utf8', maxBuffer: 64 << 20 });
+  if (r.status !== 0) throw new Error(`replay failed in ${dir}: ${r.stderr.slice(-800)}`);
+  return JSON.parse(r.stdout);
+}
+
+const editions = process.argv.slice(2).filter((a) => SITES[a]);
+for (const ed of editions.length ? editions : Object.keys(SITES)) {
+  const base = SITES[ed];
+  const res = await fetch(`${base}/admin/verify/pending`, { headers: auth });
+  if (!res.ok) {
+    console.log(`${ed}: pending failed ${res.status}`);
+    continue;
+  }
+  const pending = (await res.json()) as VerifyEntry[];
+  if (!pending.length) {
+    console.log(`${ed}: nothing waiting`);
+    continue;
+  }
+  const byBuild = new Map<string, VerifyEntry[]>();
+  for (const e of pending) byBuild.set(e.build, [...(byBuild.get(e.build) ?? []), e]);
+  const results: { id: string; ok: boolean; why: string }[] = [];
+  for (const [build, list] of byBuild) {
+    const dir = checkoutFor(build);
+    if (!dir) {
+      console.log(`${ed}: build "${build}" not found: ${list.length} left waiting`);
+      continue;
+    }
+    for (const r of replay(dir, list)) {
+      const e = list.find((x) => x.id === r.id)!;
+      console.log(`${ed} ${r.ok ? 'OK ' : 'REJ'} ${e.nick} (${e.pub}) ${e.src} round ${e.claim.round}: ${r.why}`);
+      results.push(r);
+    }
+  }
+  if (!results.length) continue;
+  const post = await fetch(`${base}/admin/verify/result`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify(results) });
+  console.log(`${ed}: ${post.ok ? JSON.stringify(await post.json()) : `result failed ${post.status}`}`);
+}

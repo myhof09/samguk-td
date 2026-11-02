@@ -11,8 +11,13 @@
 //                                        name, ranking rows, others' 함께한 사람 entries, and the nickname in rooms' results
 //   node scripts/admin.mjs flags          flagged round-100 clears (정복 시간): too fast = not counted, near the floor =
 //                                        counted; nobody is banned by it, look and decide
+//   node scripts/admin.mjs verify         1인 기록 검증: re-simulate the ranking candidates waiting (every edition, or
+//                                        --edition=...) and mark them verified / rejected (scripts/verify.ts)
+//   node scripts/admin.mjs hide <pub> <mode 1|2|4> [season] [why]   take a player out of that mode's rankings (the
+//                                        records stay); unhide <pub> <mode> [season] puts them back
 // ROOM_HTTP=https://samguk-td-one.pages.dev/api for the onestore server (default: the web one); --edition=global (or
 // --edition=onestore) picks that edition's server, e.g.  node scripts/admin.mjs forget <nickname> --edition=global
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const ed = process.argv.find((a) => a.startsWith('--edition='))?.slice(10);
@@ -66,6 +71,15 @@ if (cmd === 'backup') {
   const list = await r.json();
   if (!list.length) console.log('no flagged clears');
   for (const f of list) console.log(`${new Date(f.at).toISOString()} ${f.mode}인 ${f.counted ? 'counted' : 'NOT counted'} ${Math.round(f.ms / 1000)}s ticks ${f.ticks} | ${f.why} | ${f.players.join(', ')}`);
+} else if (cmd === 'verify') {
+  const r = spawnSync(process.execPath, [new URL('../node_modules/tsx/dist/cli.mjs', import.meta.url).pathname.replace(/^\/(\w:)/, '$1'), new URL('verify.ts', import.meta.url).pathname.replace(/^\/(\w:)/, '$1'), ...(ed ? [ed] : [])], { stdio: 'inherit' });
+  process.exitCode = r.status ?? 1;
+} else if (cmd === 'hide' || cmd === 'unhide') {
+  const [pub, mode, season, ...why] = process.argv.slice(3);
+  if (!pub || !['1', '2', '4'].includes(mode)) throw new Error(`usage: ${cmd} <pub> <mode 1|2|4> [season] [why]`);
+  const r = await fetch(`${BASE}/admin/hide`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ pub, mode: Number(mode), ...(season ? { season: Number(season) } : {}), why: why.join(' ') || '관리자', on: cmd === 'hide' }) });
+  if (!r.ok) throw new Error(`${cmd} failed: ${r.status}`);
+  console.log(JSON.stringify(await r.json()));
 } else {
-  console.log('usage: node scripts/admin.mjs backup | season-end [N] | season-wipe N | maintenance on [message] | maintenance off | forget <nickname> | flags');
+  console.log('usage: node scripts/admin.mjs backup | season-end [N] | season-wipe N | maintenance on [message] | maintenance off | forget <nickname> | flags | verify | hide <pub> <mode> [season] [why] | unhide <pub> <mode> [season]');
 }

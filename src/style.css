@@ -4115,3 +4115,6 @@ html[lang='zh-CN'] #hud .mybar .up .upname, html[lang='zh-CN'] #hud .mybar .up .
 html[lang='ja'] #hud .mybar .up .upname, html[lang='ja'] #hud .mybar .up .upcost { line-height: 1; }
 html[lang='zh-CN'] #hud .mybar .up .upname, html[lang='ja'] #hud .mybar .up .upname { font-size: 11px; }
 html[lang='zh-CN'] #hud .mybar .up .upcost, html[lang='ja'] #hud .mybar .up .upcost { font-size: 10px; }
+
+/* 1인 기록 검증: a ranking row whose record is still being checked */
+.recmodal .vwait { flex: none; margin-left: 4px; padding: 0 4px; border-radius: 3px; font-size: 10px; line-height: 15px; color: #ffd54f; border: 1px solid rgba(255, 213, 79, 0.55); white-space: nowrap; }

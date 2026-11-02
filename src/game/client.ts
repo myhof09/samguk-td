@@ -11,6 +11,7 @@ import { NET, type ChatLine, type TurnCmd } from '../net/protocol';
 import type { RoomLink } from '../net/link';
 import { ticker } from '../net/ticker';
 import { botCommand, createSim, hashState, isClear, modeOf, seatTeam, smartBotCommand, step, TPS, type Command, type GameMode, type Seat, type SimEvent, type SimState } from '../sim';
+import type { LogEntry } from '../net/replay';
 
 export const TICK_MS = 1000 / TPS;
 // Playback of sealed ticks (turns come with every command and, while nobody acts, every NET.heartbeatMs: one beat
@@ -42,6 +43,9 @@ export interface LogLine {
 export class Client {
   sim!: SimState;
   seed = 0;
+  /** 1인 on this device: every command with its tick (and the start hold) for the record's offline check (null = not logged). */
+  inLog: LogEntry[] | null = null;
+  private logHold = 0;
   seat: Seat = 1;
   /** ?coop4: the 4-player co-op map (practice: bots play the other three zones); ?vs: 2인 경쟁 practice (a smart bot
    *  plays the other side). */
@@ -110,6 +114,8 @@ export class Client {
     this.acc = 0;
     this.log = [];
     this.cmdLog.clear();
+    this.inLog = !this.net && this.mode === 'solo' ? [] : null;
+    this.logHold = 0;
     this.ownTo = -1;
     this.snapRound = 0;
     this.catchFrom = 0;
@@ -229,6 +235,16 @@ export class Client {
           if (!this.auto[team]) continue;
           const c = this.sim.mode !== undefined ? smartBotCommand(this.sim, team, team + 1) : botCommand(this.sim, team);
           if (c) cmds.push(c);
+        }
+      }
+      if (this.inLog) {
+        // the replay needs exactly what this step got: the start hold's state and the commands, at this tick
+        const hold = this.sim.prepHold ? 1 : 0;
+        if (hold !== this.logHold) this.inLog.push([this.sim.tick, { t: '_hold', on: hold }]);
+        this.logHold = hold;
+        for (const c of cmds) {
+          const { seat: _seat, ...rest } = c as Command & { seat?: Seat };
+          this.inLog.push([this.sim.tick, rest as LogEntry[1]]);
         }
       }
       const ev = step(this.sim, cmds);

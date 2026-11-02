@@ -30,7 +30,7 @@ import { EDITION, ONESTORE } from '../edition';
 import { renderOneHome } from './onehome';
 import { updateRating } from '../net/matchclient';
 import type { MatchKind } from '../net/match';
-import { flushPendingSolo, startSoloRecorder, type SoloRecorder, type SoloWho } from './solorec';
+import { flushPendingSolo, startSoloRecorder, takeToken, type SoloRecorder, type SoloWho } from './solorec';
 import { t, td, tt } from '../i18n';
 
 const ROOM_SERVER: string =
@@ -77,7 +77,7 @@ const SOLO_ROOM = EDITION === 'web';
 /** A mode button's data-mode -> the room mode. */
 const modeOfBtn = (d: string | undefined) => roomMode(d === 'vs' || d === 'solo' ? d : Number(d));
 
-export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo') => void): { session: () => Session | null; leave: () => void; chat: ChatPanel; showRoom: () => void } {
+export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', seed?: number) => void): { session: () => Session | null; leave: () => void; chat: ChatPanel; showRoom: () => void } {
   const root = document.getElementById('lobby')!;
   const chat = new ChatPanel(client);
   const musicBox = new MusicBox();
@@ -284,12 +284,18 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo') => 
     recordsChanged(); // (the records changed: the next look loads again)
     showResult(s, { won: isClear(s), round: s.round, me: 0, reason, modeName: soloModeName(kind) }, { again: () => startSolo(kind), lobby: back }, client.stats);
   }
-  function startSolo(kind: MatchKind | 'free' | 'one' = 'free') {
+  let soloStarting = false;
+  async function startSolo(kind: MatchKind | 'free' | 'one' = 'free') {
+    if (soloStarting) return;
     soloRec?.finish(); // (the game before this one: "한 판 더")
     soloRec = null;
     soloKind = kind;
-    onSolo(kind === 'vs' ? 'vs' : kind === 'one' ? 'solo' : 2);
-    if (kind === 'one') soloRec = startSoloRecorder(client, soloUrl, soloWho);
+    // 1인: the server's game token (its seed is the game's; usually kept from the last record's reply, no request)
+    soloStarting = true;
+    const tk = kind === 'one' ? await takeToken(httpBase(ROOM_SERVER)) : null;
+    soloStarting = false;
+    onSolo(kind === 'vs' ? 'vs' : kind === 'one' ? 'solo' : 2, tk?.seed);
+    if (kind === 'one') soloRec = startSoloRecorder(client, soloUrl, soloWho, tk?.tok);
     if (soloWatch) clearInterval(soloWatch);
     soloWatch = setInterval(() => {
       const s = client.sim;
@@ -502,7 +508,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo') => 
         },
         solo: (kind) => {
           show(false);
-          startSolo(kind);
+          void startSolo(kind);
         },
         soloRound: () => (soloWatch && !client.net ? client.sim.round : -1),
         holdSolo: (ms) => (client.holdUntil = ms ? performance.now() + ms : 0),
@@ -595,13 +601,13 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo') => 
       root.querySelector<HTMLButtonElement>('#solo')!.onclick = () => {
         feed.close();
         show(false);
-        startSolo();
+        void startSolo();
       };
       const solo1 = root.querySelector<HTMLButtonElement>('#solo1');
       if (solo1) solo1.onclick = () => {
         feed.close();
         show(false);
-        startSolo('one');
+        void startSolo('one');
       };
       renderStatus();
       return;
