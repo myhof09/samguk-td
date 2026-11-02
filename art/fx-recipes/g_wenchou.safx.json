@@ -1,0 +1,147 @@
+{
+ "format": "sa-fx@1",
+ "name": "문추 · 맹장",
+ "size": 48,
+ "frames": 10,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 2,
+ "seed": 17,
+ "palette": [
+  "#47361f",
+  "#9e7745",
+  "#ffc070",
+  "#ffe0b8",
+  "#fff6ea"
+ ],
+ "layers": [
+  {
+   "type": "smoke",
+   "y": 0.62,
+   "w": 23,
+   "count": 5,
+   "start": 1,
+   "life": 8,
+   "rise": 0.2,
+   "spread": 0.9,
+   "sizeFrom": 2,
+   "sizeTo": 4,
+   "bright": 0.55,
+   "palette": [
+    "#3a3128",
+    "#7a6a52",
+    "#bfae8c"
+   ],
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.62,
+   "aspect": 0.4,
+   "radius": [
+    [
+     0,
+     2
+    ],
+    [
+     7,
+     21,
+     "out"
+    ]
+   ],
+   "thick": [
+    [
+     0,
+     2
+    ],
+    [
+     9,
+     1
+    ]
+   ],
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.62,
+   "aspect": 0.4,
+   "radius": [
+    [
+     2,
+     1
+    ],
+    [
+     8,
+     14,
+     "out"
+    ]
+   ],
+   "thick": 1,
+   "gaps": 10,
+   "opacity": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     9,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 6,
+   "start": 2,
+   "life": 6,
+   "outward": false,
+   "w": 8,
+   "h": 6,
+   "speed": 1.6,
+   "drag": 0.1,
+   "shape": "square",
+   "stretch": 2.5,
+   "y": 0.62,
+   "size": 1,
+   "gravity": 0.12,
+   "angle": -90,
+   "spread": 120,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

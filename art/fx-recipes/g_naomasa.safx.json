@@ -1,0 +1,111 @@
+{
+ "format": "sa-fx@1",
+ "name": "이이 나오마사 · 적귀 일섬",
+ "size": 48,
+ "frames": 10,
+ "fps": 24,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 3,
+ "seed": 939,
+ "palette": [
+  "#2f0b0b",
+  "#681919",
+  "#a82828",
+  "#d49494",
+  "#f2dfdf"
+ ],
+ "layers": [
+  {
+   "type": "slash",
+   "y": 0.5,
+   "radius": 18,
+   "aspect": 0.5,
+   "start": -80,
+   "sweep": 160,
+   "rot": -25,
+   "taper": 1.1,
+   "shape": "crescent",
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     1.05,
+     "out"
+    ],
+    [
+     9,
+     1.4
+    ]
+   ],
+   "tail": [
+    [
+     0,
+     0.3
+    ],
+    [
+     3,
+     0.8
+    ],
+    [
+     9,
+     0.3
+    ]
+   ],
+   "thick": [
+    [
+     0,
+     3.2
+    ],
+    [
+     3,
+     8,
+     "out"
+    ],
+    [
+     9,
+     1
+    ]
+   ],
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 6,
+   "start": 2,
+   "life": 6,
+   "outward": true,
+   "w": 8,
+   "h": 6,
+   "speed": 1.3299999999999998,
+   "drag": 0.1,
+   "shape": "streak",
+   "stretch": 2.5,
+   "x": 0.62,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

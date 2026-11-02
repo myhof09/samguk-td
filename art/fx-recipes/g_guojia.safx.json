@@ -1,0 +1,43 @@
+{
+ "format": "sa-fx@1",
+ "name": "곽가 · 십승십패",
+ "size": 48,
+ "frames": 14,
+ "fps": 24,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 3,
+ "seed": 838,
+ "palette": [
+  "#0b0b10",
+  "#2a2630",
+  "#8a6a28",
+  "#e0b84a",
+  "#fff0b8"
+ ],
+ "layers": [
+  {
+   "type": "smoke",
+   "y": 0.6,
+   "w": 23,
+   "count": 7,
+   "life": 12,
+   "rise": 0.25,
+   "spread": 0.6,
+   "sizeFrom": 3,
+   "sizeTo": 7,
+   "bright": 0.8,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

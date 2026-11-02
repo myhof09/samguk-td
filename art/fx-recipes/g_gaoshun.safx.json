@@ -1,0 +1,136 @@
+{
+ "format": "sa-fx@1",
+ "name": "고순 · 함진영",
+ "size": 48,
+ "frames": 10,
+ "fps": 24,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 2,
+ "seed": 409,
+ "palette": [
+  "#28282d",
+  "#595963",
+  "#9090a0",
+  "#c8c8d0",
+  "#eeeef1"
+ ],
+ "layers": [
+  {
+   "type": "line",
+   "x0": 0.12,
+   "y0": 0.5,
+   "x1": 0.94,
+   "y1": 0.5,
+   "count": 2,
+   "spacing": 4,
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     1,
+     "out"
+    ]
+   ],
+   "tail": [
+    [
+     0,
+     0.9
+    ],
+    [
+     9,
+     0.4
+    ]
+   ],
+   "taper": 0.8,
+   "thick": [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     3,
+     "out"
+    ],
+    [
+     9,
+     1
+    ]
+   ],
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "star",
+   "points": 4,
+   "inner": 0.25,
+   "x": 0.86,
+   "size": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     5,
+     "out"
+    ],
+    [
+     6,
+     0
+    ]
+   ],
+   "falloff": 0.5,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 4,
+   "start": 2,
+   "life": 6,
+   "outward": true,
+   "w": 8,
+   "h": 6,
+   "speed": 1.3299999999999998,
+   "drag": 0.1,
+   "shape": "streak",
+   "stretch": 2.5,
+   "x": 0.86,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

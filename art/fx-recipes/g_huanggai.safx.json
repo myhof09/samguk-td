@@ -1,0 +1,132 @@
+{
+ "format": "sa-fx@1",
+ "name": "황개 · 고육계 화공",
+ "size": 48,
+ "frames": 10,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 2,
+ "seed": 699,
+ "palette": [
+  "#5a0e08",
+  "#b8261a",
+  "#ff6a2a",
+  "#ffb347",
+  "#fff1c2"
+ ],
+ "layers": [
+  {
+   "type": "glow",
+   "y": 0.56,
+   "radius": [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     15,
+     "out"
+    ],
+    [
+     7,
+     9
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ],
+   "power": 1.2,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "star",
+   "points": 7,
+   "inner": 0.6,
+   "y": 0.56,
+   "size": [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     10,
+     "out"
+    ],
+    [
+     6,
+     5
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.8,
+   "rot": [
+    [
+     0,
+     0
+    ],
+    [
+     9,
+     40
+    ]
+   ],
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 6,
+   "start": 1,
+   "life": 6,
+   "outward": true,
+   "w": 8,
+   "h": 6,
+   "speed": 1.6,
+   "drag": 0.1,
+   "shape": "dot",
+   "stretch": 2.5,
+   "y": 0.56,
+   "size": 1,
+   "gravity": 0.06,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

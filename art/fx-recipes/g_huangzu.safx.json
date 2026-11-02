@@ -1,0 +1,79 @@
+{
+ "format": "sa-fx@1",
+ "name": "황조 · 현산 매복",
+ "size": 48,
+ "frames": 10,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 1,
+ "seed": 793,
+ "palette": [
+  "#28311f",
+  "#596d45",
+  "#8fb070",
+  "#c7d8b8",
+  "#eef3ea"
+ ],
+ "layers": [
+  {
+   "type": "sparks",
+   "count": 6,
+   "start": 0,
+   "life": 5,
+   "outward": true,
+   "w": 8,
+   "h": 6,
+   "speed": 2,
+   "drag": 0.1,
+   "shape": "streak",
+   "stretch": 2.5,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "star",
+   "points": 3,
+   "inner": 0.25,
+   "rot": 45,
+   "size": [
+    [
+     0,
+     3
+    ],
+    [
+     1,
+     8,
+     "out"
+    ],
+    [
+     5,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.55,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

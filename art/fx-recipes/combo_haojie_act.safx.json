@@ -1,0 +1,126 @@
+{
+ "format": "sa-fx@1",
+ "name": "하북 호걸 · 유령 기병",
+ "size": 64,
+ "frames": 12,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 3,
+ "seed": 87,
+ "palette": [
+  "#414447",
+  "#90979e",
+  "#e8f4ff",
+  "#f4faff",
+  "#fcfdff"
+ ],
+ "layers": [
+  {
+   "type": "glow",
+   "y": 0.55,
+   "radius": 16,
+   "power": 2,
+   "strength": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     0.65,
+     "out"
+    ],
+    [
+     11,
+     0
+    ]
+   ],
+   "cutoff": 0.2,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "x0": 0.05,
+   "y0": 0.55,
+   "x1": 0.95,
+   "y1": 0.55,
+   "count": 3,
+   "spacing": 6,
+   "jitter": 6,
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     1.1,
+     "out"
+    ],
+    [
+     11,
+     1.6
+    ]
+   ],
+   "tail": 0.6,
+   "taper": 1.2,
+   "thick": 3,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "diamond",
+   "x": 0.86,
+   "y": 0.55,
+   "size": [
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     6,
+     "out"
+    ],
+    [
+     6,
+     0
+    ]
+   ],
+   "aspect": 0.6,
+   "falloff": 0.4,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,938 @@
+[
+ {
+  "key": "g_caocao",
+  "label": "조조 · 간웅의 호령",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 39,
+  "file": "g_caocao.safx.json"
+ },
+ {
+  "key": "g_guanyu",
+  "label": "관우 · 청룡언월도",
+  "group": "삼국지 TD · 장수",
+  "use": "swing",
+  "reach": 39,
+  "file": "g_guanyu.safx.json"
+ },
+ {
+  "key": "g_lubu",
+  "label": "여포 · 천하무쌍",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 39,
+  "file": "g_lubu.safx.json"
+ },
+ {
+  "key": "g_xiangyu",
+  "label": "항우 · 역발산기개세",
+  "group": "삼국지 TD · 장수",
+  "use": "swing",
+  "reach": 39,
+  "file": "g_xiangyu.safx.json"
+ },
+ {
+  "key": "g_zhouyu",
+  "label": "주유 · 적벽 화공",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 39,
+  "file": "g_zhouyu.safx.json"
+ },
+ {
+  "key": "g_zhugeliang",
+  "label": "제갈량 · 팔진도",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 39,
+  "file": "g_zhugeliang.safx.json"
+ },
+ {
+  "key": "g_yisunsin",
+  "label": "이순신 · 천자총통 · 거북선 돌격",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 39,
+  "file": "g_yisunsin.safx.json"
+ },
+ {
+  "key": "g_nobunaga",
+  "label": "오다 노부나가 · 철포 3단 사격",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 39,
+  "file": "g_nobunaga.safx.json"
+ },
+ {
+  "key": "g_kenshin",
+  "label": "우에스기 겐신 · 비사문천의 낙뢰",
+  "group": "삼국지 TD · 장수",
+  "use": "each",
+  "reach": 39,
+  "file": "g_kenshin.safx.json"
+ },
+ {
+  "key": "g_liubei",
+  "label": "유비 · 인덕",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 26,
+  "file": "g_liubei.safx.json"
+ },
+ {
+  "key": "g_zhangliao",
+  "label": "장료 · 소요진 돌격",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 26,
+  "file": "g_zhangliao.safx.json"
+ },
+ {
+  "key": "g_zhangfei",
+  "label": "장비 · 장판교 일갈",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 26,
+  "file": "g_zhangfei.safx.json"
+ },
+ {
+  "key": "g_sunce",
+  "label": "손책 · 소패왕",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 26,
+  "file": "g_sunce.safx.json"
+ },
+ {
+  "key": "g_zhaoyun",
+  "label": "조운 · 단기돌파",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 26,
+  "file": "g_zhaoyun.safx.json"
+ },
+ {
+  "key": "g_machao",
+  "label": "마초 · 서량 철기",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 26,
+  "file": "g_machao.safx.json"
+ },
+ {
+  "key": "g_simayi",
+  "label": "사마의 · 응시낭고",
+  "group": "삼국지 TD · 장수",
+  "use": "each",
+  "reach": 26,
+  "file": "g_simayi.safx.json"
+ },
+ {
+  "key": "g_luxun",
+  "label": "육손 · 이릉 화계",
+  "group": "삼국지 TD · 장수",
+  "use": "each",
+  "reach": 26,
+  "file": "g_luxun.safx.json"
+ },
+ {
+  "key": "g_jiangwei",
+  "label": "강유 · 일기당천",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 26,
+  "file": "g_jiangwei.safx.json"
+ },
+ {
+  "key": "g_sunquan",
+  "label": "손권 · 강동의 주인",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 26,
+  "file": "g_sunquan.safx.json"
+ },
+ {
+  "key": "g_jiaxu",
+  "label": "가후 · 독계",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 26,
+  "file": "g_jiaxu.safx.json"
+ },
+ {
+  "key": "g_yiseonggye",
+  "label": "이성계 · 대우전 관통",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 26,
+  "file": "g_yiseonggye.safx.json"
+ },
+ {
+  "key": "g_gwonyul",
+  "label": "권율 · 행주 독전",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 26,
+  "file": "g_gwonyul.safx.json"
+ },
+ {
+  "key": "g_gwakjaeu",
+  "label": "곽재우 · 홍의 기만",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 26,
+  "file": "g_gwakjaeu.safx.json"
+ },
+ {
+  "key": "g_shingen",
+  "label": "다케다 신겐 · 풍림화산",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 26,
+  "file": "g_shingen.safx.json"
+ },
+ {
+  "key": "g_tadakatsu",
+  "label": "혼다 다다카쓰 · 톤보키리 일섬",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 26,
+  "file": "g_tadakatsu.safx.json"
+ },
+ {
+  "key": "g_yukimura",
+  "label": "사나다 유키무라 · 십문자 돌파",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 26,
+  "file": "g_yukimura.safx.json"
+ },
+ {
+  "key": "g_motonari",
+  "label": "모리 모토나리 · 삼시의 가르침",
+  "group": "삼국지 TD · 장수",
+  "use": "each",
+  "reach": 26,
+  "file": "g_motonari.safx.json"
+ },
+ {
+  "key": "g_ieyasu",
+  "label": "도쿠가와 이에야스 · 인내의 맹주",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 26,
+  "file": "g_ieyasu.safx.json"
+ },
+ {
+  "key": "g_xiahoudun",
+  "label": "하후돈 · 발시담목",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_xiahoudun.safx.json"
+ },
+ {
+  "key": "g_xuchu",
+  "label": "허저 · 호치",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_xuchu.safx.json"
+ },
+ {
+  "key": "g_weiyan",
+  "label": "위연 · 자오곡 기습",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_weiyan.safx.json"
+ },
+ {
+  "key": "g_ganning",
+  "label": "감녕 · 금범적",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_ganning.safx.json"
+ },
+ {
+  "key": "g_dianwei",
+  "label": "전위 · 쌍극",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_dianwei.safx.json"
+ },
+ {
+  "key": "g_zhanghe",
+  "label": "장합 · 교병",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_zhanghe.safx.json"
+ },
+ {
+  "key": "g_xuhuang",
+  "label": "서황 · 장구직입",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_xuhuang.safx.json"
+ },
+ {
+  "key": "g_xiahouyuan",
+  "label": "하후연 · 신속",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 19.5,
+  "file": "g_xiahouyuan.safx.json"
+ },
+ {
+  "key": "g_huangzhong",
+  "label": "황충 · 백보천양",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_huangzhong.safx.json"
+ },
+ {
+  "key": "g_taishici",
+  "label": "태사자 · 신궁",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_taishici.safx.json"
+ },
+ {
+  "key": "g_yanliang",
+  "label": "안량 · 하북 맹장",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_yanliang.safx.json"
+ },
+ {
+  "key": "g_gongsunzan",
+  "label": "공손찬 · 백마의종",
+  "group": "삼국지 TD · 장수",
+  "use": "each",
+  "reach": 19.5,
+  "file": "g_gongsunzan.safx.json"
+ },
+ {
+  "key": "g_sunjian",
+  "label": "손견 · 강동의 맹호",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_sunjian.safx.json"
+ },
+ {
+  "key": "g_lumeng",
+  "label": "여몽 · 괄목상대",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_lumeng.safx.json"
+ },
+ {
+  "key": "g_lusu",
+  "label": "노숙 · 군량 지원",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_lusu.safx.json"
+ },
+ {
+  "key": "g_guojia",
+  "label": "곽가 · 십승십패",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_guojia.safx.json"
+ },
+ {
+  "key": "g_pangde",
+  "label": "방덕 · 결사",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 19.5,
+  "file": "g_pangde.safx.json"
+ },
+ {
+  "key": "g_caoren",
+  "label": "조인 · 철벽",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_caoren.safx.json"
+ },
+ {
+  "key": "g_xunyu",
+  "label": "순욱 · 왕좌지재",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_xunyu.safx.json"
+ },
+ {
+  "key": "g_pangtong",
+  "label": "방통 · 연환계",
+  "group": "삼국지 TD · 장수",
+  "use": "each",
+  "reach": 19.5,
+  "file": "g_pangtong.safx.json"
+ },
+ {
+  "key": "g_madai",
+  "label": "마대 · 기습",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_madai.safx.json"
+ },
+ {
+  "key": "g_yanyan",
+  "label": "엄안 · 노익장",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 19.5,
+  "file": "g_yanyan.safx.json"
+ },
+ {
+  "key": "g_fazheng",
+  "label": "법정 · 정군산 계책",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_fazheng.safx.json"
+ },
+ {
+  "key": "g_zhoutai",
+  "label": "주태 · 호위",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_zhoutai.safx.json"
+ },
+ {
+  "key": "g_huanggai",
+  "label": "황개 · 고육계 화공",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_huanggai.safx.json"
+ },
+ {
+  "key": "g_lingtong",
+  "label": "능통 · 결사대",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 19.5,
+  "file": "g_lingtong.safx.json"
+ },
+ {
+  "key": "g_sunshangxiang",
+  "label": "손상향 · 궁요희",
+  "group": "삼국지 TD · 장수",
+  "use": "each",
+  "reach": 19.5,
+  "file": "g_sunshangxiang.safx.json"
+ },
+ {
+  "key": "g_huaxiong",
+  "label": "화웅 · 효용",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_huaxiong.safx.json"
+ },
+ {
+  "key": "g_gaoshun",
+  "label": "고순 · 함진영",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 19.5,
+  "file": "g_gaoshun.safx.json"
+ },
+ {
+  "key": "g_zhangxiu",
+  "label": "장수 · 북지창왕",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 19.5,
+  "file": "g_zhangxiu.safx.json"
+ },
+ {
+  "key": "g_wenchou",
+  "label": "문추 · 맹장",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_wenchou.safx.json"
+ },
+ {
+  "key": "g_mateng",
+  "label": "마등 · 서량철기",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_mateng.safx.json"
+ },
+ {
+  "key": "g_zhangren",
+  "label": "장임 · 낙봉파 매복",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_zhangren.safx.json"
+ },
+ {
+  "key": "g_huangzu",
+  "label": "황조 · 현산 매복",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_huangzu.safx.json"
+ },
+ {
+  "key": "g_chengong",
+  "label": "진궁 · 지략",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_chengong.safx.json"
+ },
+ {
+  "key": "g_gimsimin",
+  "label": "김시민 · 현자총통 일제",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 19.5,
+  "file": "g_gimsimin.safx.json"
+ },
+ {
+  "key": "g_yieokgi",
+  "label": "이억기 · 수군 연환사",
+  "group": "삼국지 TD · 장수",
+  "use": "each",
+  "reach": 19.5,
+  "file": "g_yieokgi.safx.json"
+ },
+ {
+  "key": "g_byeonijung",
+  "label": "변이중 · 화차 일제사 (표시)",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_byeonijung.safx.json"
+ },
+ {
+  "key": "g_byeonijung_hit",
+  "label": "변이중 · 화차 일제사 (화살비)",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_byeonijung_hit.safx.json"
+ },
+ {
+  "key": "g_gimdeokryeong",
+  "label": "김덕령 · 비호 철퇴",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_gimdeokryeong.safx.json"
+ },
+ {
+  "key": "g_jeongun",
+  "label": "정운 · 정충보국",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_jeongun.safx.json"
+ },
+ {
+  "key": "g_samyeong",
+  "label": "사명대사 · 선장 호법",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 19.5,
+  "file": "g_samyeong.safx.json"
+ },
+ {
+  "key": "g_jeonggiryong",
+  "label": "정기룡 · 상주 돌격",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 19.5,
+  "file": "g_jeonggiryong.safx.json"
+ },
+ {
+  "key": "g_ryuseongnyong",
+  "label": "류성룡 · 징비 책략",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_ryuseongnyong.safx.json"
+ },
+ {
+  "key": "g_ijangson",
+  "label": "이장손 · 비격진천뢰 (설치)",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_ijangson.safx.json"
+ },
+ {
+  "key": "g_ijangson_boom",
+  "label": "이장손 · 비격진천뢰 (폭발)",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_ijangson_boom.safx.json"
+ },
+ {
+  "key": "g_hanzo",
+  "label": "핫토리 한조 · 닌자 연막",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_hanzo.safx.json"
+ },
+ {
+  "key": "g_masakage",
+  "label": "야마가타 마사카게 · 적비 돌격",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 19.5,
+  "file": "g_masakage.safx.json"
+ },
+ {
+  "key": "g_naomasa",
+  "label": "이이 나오마사 · 적귀 일섬",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_naomasa.safx.json"
+ },
+ {
+  "key": "g_magoichi",
+  "label": "사이카 마고이치 · 철포대 일제사격",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 19.5,
+  "file": "g_magoichi.safx.json"
+ },
+ {
+  "key": "g_katsuie",
+  "label": "시바타 가쓰이에 · 병할",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_katsuie.safx.json"
+ },
+ {
+  "key": "g_kansuke",
+  "label": "야마모토 간스케 · 안개 독운",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "file": "g_kansuke.safx.json"
+ },
+ {
+  "key": "g_yisunsin_charge",
+  "label": "이순신 · 거북선 돌격",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 40,
+  "file": "g_yisunsin_charge.safx.json"
+ },
+ {
+  "key": "g_shingen_0",
+  "label": "다케다 신겐 · 풍림화산 (風)",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 34,
+  "file": "g_shingen_0.safx.json"
+ },
+ {
+  "key": "g_shingen_1",
+  "label": "다케다 신겐 · 풍림화산 (林)",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 34,
+  "file": "g_shingen_1.safx.json"
+ },
+ {
+  "key": "g_shingen_2",
+  "label": "다케다 신겐 · 풍림화산 (火)",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 34,
+  "file": "g_shingen_2.safx.json"
+ },
+ {
+  "key": "g_shingen_3",
+  "label": "다케다 신겐 · 풍림화산 (山)",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 34,
+  "file": "g_shingen_3.safx.json"
+ },
+ {
+  "key": "awk_area",
+  "label": "각성 · 범위",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 40,
+  "file": "awk_area.safx.json"
+ },
+ {
+  "key": "awk_line",
+  "label": "각성 · 관통",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "aim",
+  "reach": 40,
+  "file": "awk_line.safx.json"
+ },
+ {
+  "key": "awk_chain",
+  "label": "각성 · 연쇄",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 40,
+  "file": "awk_chain.safx.json"
+ },
+ {
+  "key": "awk_multi",
+  "label": "각성 · 연타",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "swing",
+  "reach": 40,
+  "file": "awk_multi.safx.json"
+ },
+ {
+  "key": "awk_burn",
+  "label": "각성 · 화염",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 40,
+  "file": "awk_burn.safx.json"
+ },
+ {
+  "key": "awk_slow",
+  "label": "각성 · 빙결",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 40,
+  "file": "awk_slow.safx.json"
+ },
+ {
+  "key": "awk_aura",
+  "label": "각성 · 군령",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 40,
+  "file": "awk_aura.safx.json"
+ },
+ {
+  "key": "awk_brk",
+  "label": "각성 · 파갑",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 40,
+  "file": "awk_brk.safx.json"
+ },
+ {
+  "key": "combo_dudu_zhouyu",
+  "label": "대도독 · 화염 회오리",
+  "group": "삼국지 TD · 조합",
+  "use": "each",
+  "reach": 34,
+  "file": "combo_dudu_zhouyu.safx.json"
+ },
+ {
+  "key": "combo_dudu_lusu",
+  "label": "대도독 · 봉인",
+  "group": "삼국지 TD · 조합",
+  "use": "each",
+  "reach": 34,
+  "file": "combo_dudu_lusu.safx.json"
+ },
+ {
+  "key": "combo_dudu_lumeng",
+  "label": "대도독 · 돌진",
+  "group": "삼국지 TD · 조합",
+  "use": "aim",
+  "reach": 34,
+  "file": "combo_dudu_lumeng.safx.json"
+ },
+ {
+  "key": "combo_dudu_luxun",
+  "label": "대도독 · 불길",
+  "group": "삼국지 TD · 조합",
+  "use": "each",
+  "reach": 34,
+  "file": "combo_dudu_luxun.safx.json"
+ },
+ {
+  "key": "combo_zongqin_caocao",
+  "label": "종친 · 낙뢰",
+  "group": "삼국지 TD · 조합",
+  "use": "each",
+  "reach": 34,
+  "file": "combo_zongqin_caocao.safx.json"
+ },
+ {
+  "key": "combo_zongqin_xiahouyuan",
+  "label": "종친 · 화살비",
+  "group": "삼국지 TD · 조합",
+  "use": "each",
+  "reach": 34,
+  "file": "combo_zongqin_xiahouyuan.safx.json"
+ },
+ {
+  "key": "combo_zongqin_caoren",
+  "label": "종친 · 팔괘진",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "file": "combo_zongqin_caoren.safx.json"
+ },
+ {
+  "key": "combo_wuzi_act",
+  "label": "오자양장 · 금빛 베기",
+  "group": "삼국지 TD · 조합",
+  "use": "each",
+  "reach": 34,
+  "file": "combo_wuzi_act.safx.json"
+ },
+ {
+  "key": "combo_weimou_act",
+  "label": "위의 모사 · 책략",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "file": "combo_weimou_act.safx.json"
+ },
+ {
+  "key": "combo_zhinang_act",
+  "label": "촉의 지낭 · 팔진도",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "file": "combo_zhinang_act.safx.json"
+ },
+ {
+  "key": "combo_beifa_act",
+  "label": "북벌 · 연노",
+  "group": "삼국지 TD · 조합",
+  "use": "each",
+  "reach": 34,
+  "file": "combo_beifa_act.safx.json"
+ },
+ {
+  "key": "combo_haojie_act",
+  "label": "하북 호걸 · 유령 기병",
+  "group": "삼국지 TD · 조합",
+  "use": "each",
+  "reach": 34,
+  "file": "combo_haojie_act.safx.json"
+ },
+ {
+  "key": "combo_xiapi_act",
+  "label": "하비 · 맹약",
+  "group": "삼국지 TD · 조합",
+  "use": "each",
+  "reach": 34,
+  "file": "combo_xiapi_act.safx.json"
+ },
+ {
+  "key": "combo_hebei_act",
+  "label": "백마 · 일제사",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "file": "combo_hebei_act.safx.json"
+ },
+ {
+  "key": "combo_xiliang_act",
+  "label": "서량 · 모래 폭풍",
+  "group": "삼국지 TD · 조합",
+  "use": "each",
+  "reach": 34,
+  "file": "combo_xiliang_act.safx.json"
+ },
+ {
+  "key": "chibi_flame",
+  "label": "적벽대화 · 불길",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 20,
+  "file": "chibi_flame.safx.json"
+ },
+ {
+  "key": "boss_peach",
+  "label": "손오공 · 반도 복숭아",
+  "group": "삼국지 TD · 보스",
+  "use": "at",
+  "reach": 40,
+  "file": "boss_peach.safx.json"
+ },
+ {
+  "key": "boss_fogwarn",
+  "label": "치우천왕 · 병장기 안개 (예고)",
+  "group": "삼국지 TD · 보스",
+  "use": "at",
+  "reach": 40,
+  "file": "boss_fogwarn.safx.json"
+ },
+ {
+  "key": "boss_fog",
+  "label": "치우천왕 · 병장기 안개",
+  "group": "삼국지 TD · 보스",
+  "use": "at",
+  "reach": 40,
+  "file": "boss_fog.safx.json"
+ },
+ {
+  "key": "boss_brothers",
+  "label": "치우천왕 · 청동 형제",
+  "group": "삼국지 TD · 보스",
+  "use": "at",
+  "reach": 40,
+  "file": "boss_brothers.safx.json"
+ },
+ {
+  "key": "boss_enrage",
+  "label": "치우천왕 · 격노",
+  "group": "삼국지 TD · 보스",
+  "use": "at",
+  "reach": 40,
+  "file": "boss_enrage.safx.json"
+ },
+ {
+  "key": "boss_split",
+  "label": "둔갑 요괴 · 분열",
+  "group": "삼국지 TD · 보스",
+  "use": "at",
+  "reach": 18,
+  "file": "boss_split.safx.json"
+ },
+ {
+  "key": "boss_crumble",
+  "label": "병마용 · 무너짐",
+  "group": "삼국지 TD · 보스",
+  "use": "at",
+  "reach": 18,
+  "file": "boss_crumble.safx.json"
+ },
+ {
+  "key": "boss_rise",
+  "label": "병마용 · 흙인형 부활",
+  "group": "삼국지 TD · 보스",
+  "use": "at",
+  "reach": 18,
+  "file": "boss_rise.safx.json"
+ }
+]

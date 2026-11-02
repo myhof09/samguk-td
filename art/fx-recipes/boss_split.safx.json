@@ -1,0 +1,42 @@
+{
+ "format": "sa-fx@1",
+ "name": "둔갑 분열",
+ "size": 48,
+ "frames": 14,
+ "fps": 24,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 2,
+ "seed": 548,
+ "palette": [
+  "#2a1846",
+  "#6a4aa8",
+  "#c8a8ff",
+  "#f0e8ff"
+ ],
+ "layers": [
+  {
+   "type": "smoke",
+   "y": 0.6,
+   "w": 23,
+   "count": 7,
+   "life": 12,
+   "rise": 0.25,
+   "spread": 0.6,
+   "sizeFrom": 3,
+   "sizeTo": 7,
+   "bright": 0.8,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

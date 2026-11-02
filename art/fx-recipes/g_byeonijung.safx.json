@@ -1,0 +1,80 @@
+{
+ "format": "sa-fx@1",
+ "name": "변이중 · 화차 일제사 표시",
+ "size": 48,
+ "frames": 12,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 0,
+ "seed": 190,
+ "palette": [
+  "#5a0e08",
+  "#b8261a",
+  "#ff6a2a",
+  "#ffb347",
+  "#fff1c2"
+ ],
+ "layers": [
+  {
+   "type": "ring",
+   "y": 0.6,
+   "aspect": 0.45,
+   "radius": [
+    [
+     0,
+     20
+    ],
+    [
+     4,
+     17,
+     "out"
+    ]
+   ],
+   "thick": 2,
+   "gaps": 12,
+   "spin": [
+    [
+     0,
+     0
+    ],
+    [
+     11,
+     45
+    ]
+   ],
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.6,
+   "aspect": 0.45,
+   "radius": 9,
+   "thick": 1,
+   "opacity": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     11,
+     0
+    ]
+   ]
+  }
+ ]
+}

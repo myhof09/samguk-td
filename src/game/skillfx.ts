@@ -6,120 +6,11 @@ import { KIT, type Kit } from '../../config/kits';
 import type { SimEvent, SimState, UnitDef } from '../sim';
 import { prefs } from './prefs';
 import { screenPulse } from './screenfx';
-import { LINGER_DEPTH, type Vfx } from './vfx';
+import { AWAKEN } from '../../config/weapons';
+import { LINGER_DEPTH, SHEET, SHEET_PX, type Vfx } from './vfx';
 
-/** Every general's effect color (all different). */
-export const FX_COLOR: Record<string, number> = {
-  caocao: 0xffc83a,
-  guanyu: 0x37e070,
-  lubu: 0xff2e2e,
-  xiangyu: 0xff6a3d, // crimson-gold
-  zhouyu: 0xff7a1a,
-  zhugeliang: 0x3cd2ff,
-  yisunsin: 0xc8a070, // dirt / gunpowder
-  yiseonggye: 0xf4f1e6,
-  gwonyul: 0xd9503a,
-  gwakjaeu: 0xe8352e,
-  gimsimin: 0xb08a50,
-  yieokgi: 0x4aa0d8,
-  byeonijung: 0xff8a2a,
-  gimdeokryeong: 0x9a9aa6,
-  jeongun: 0xd04a4a,
-  samyeong: 0xe0c060,
-  jeonggiryong: 0xe0b070,
-  ryuseongnyong: 0x6a8ed8,
-  ijangson: 0xff6a20,
-  nobunaga: 0xe8e8f0,
-  kenshin: 0x9ad0ff,
-  shingen: 0xe05a30,
-  tadakatsu: 0xdfe6ee,
-  yukimura: 0xd0352f,
-  motonari: 0x8ad07a,
-  ieyasu: 0xe8c040,
-  hanzo: 0x7a6aa8,
-  masakage: 0xc8302a,
-  naomasa: 0xa82828,
-  magoichi: 0x4a4a52,
-  katsuie: 0xb87a40,
-  kansuke: 0x7ad060,
-  liubei: 0xffa8cc,
-  zhangliao: 0x3d7dff,
-  zhangfei: 0x9a5cff,
-  sunce: 0xffb02e,
-  zhaoyun: 0xe8f4ff,
-  machao: 0xffe36a,
-  simayi: 0xc04dff,
-  luxun: 0xff4a20,
-  xiahoudun: 0xff2050,
-  xuchu: 0xd98a3a,
-  weiyan: 0xc01828,
-  ganning: 0xffd84a,
-  dianwei: 0xff8a1a,
-  zhanghe: 0x40ff80,
-  xuhuang: 0xdde6ff,
-  xiahouyuan: 0x4aa8ff,
-  huangzhong: 0xfff0a0,
-  taishici: 0xc884ff,
-  yanliang: 0xffa040,
-  gongsunzan: 0xffffff,
-  sunjian: 0xff8020,
-  lumeng: 0xfff2b0,
-  lusu: 0xffd040,
-  guojia: 0x80ffb0,
-  // 2026-10-27
-  jiangwei: 0x5aa0ff,
-  sunquan: 0xb070ff,
-  jiaxu: 0x9adf3a,
-  pangde: 0xf0f0e0,
-  caoren: 0xa0a8b8,
-  xunyu: 0xffe08a,
-  pangtong: 0xc0b090,
-  madai: 0xffb070,
-  yanyan: 0x70c0ff,
-  fazheng: 0xd070ff,
-  zhoutai: 0xff6060,
-  huanggai: 0xff8030,
-  lingtong: 0x60e0a0,
-  sunshangxiang: 0xff80c0,
-  huaxiong: 0xe03030,
-  gaoshun: 0x9090a0,
-  zhangxiu: 0xd8e8ff,
-  wenchou: 0xffc070,
-  mateng: 0xe8d070,
-  zhangren: 0x606890,
-  huangzu: 0x8fb070,
-  chengong: 0xa060e0,
-};
-
-/** Soldiers' basic attack colors: sword orange, spear green, cavalry red, bow blue, strategist purple. */
-export const CAT_FX: Record<Category, number> = {
-  sword: 0xff9a2e,
-  spear: 0x4adf5a,
-  cavalry: 0xff4040,
-  bow: 0x4a90ff,
-  strategist: 0xb060ff,
-};
-
-/** One color per element, the same everywhere (outline, glow, skill name): fire red-orange, lightning blue-white,
- *  poison green, ice cyan, ink (strategy) gold on black smoke. */
-export const ELEMENT_COLOR = { fire: 0xff6a2a, lightning: 0xcfe8ff, poison: 0x5ad84a, ice: 0x6fe3ff, ink: 0xe0b84a } as const;
-type Element = keyof typeof ELEMENT_COLOR;
-const ELEMENT_OF: Record<string, Element> = {
-  zhouyu: 'fire', luxun: 'fire', huanggai: 'fire', yisunsin: 'fire', byeonijung: 'fire', ijangson: 'fire', nobunaga: 'fire', shingen: 'fire',
-  kenshin: 'lightning', xuhuang: 'lightning', jiangwei: 'lightning',
-  kansuke: 'poison', jiaxu: 'poison',
-  yanyan: 'ice', zhanghe: 'ice',
-  zhugeliang: 'ink', simayi: 'ink', fazheng: 'ink', pangtong: 'ink', guojia: 'ink', chengong: 'ink', sunquan: 'ink',
-};
-const KIT_ELEMENT: Record<string, Element> = { cloud: 'poison', bolts: 'lightning', mine: 'fire', rain: 'fire' };
-const SKILL_SUFFIX = /_(charge|hit|boom|\d)$/;
-
-/** The element color of a skill (by general id; else by the kit's kind; strategists are ink); undefined = no element. */
-export function elementColor(id: string, cat?: Category): number | undefined {
-  const base = id.replace(SKILL_SUFFIX, '');
-  const el = ELEMENT_OF[base] ?? KIT_ELEMENT[KIT.get(base)?.kind ?? ''] ?? (cat === 'strategist' ? 'ink' : undefined);
-  return el ? ELEMENT_COLOR[el] : undefined;
-}
+export { CAT_FX, ELEMENT_COLOR, elementColor, FX_COLOR } from './fxcolors';
+import { CAT_FX, elementColor, FX_COLOR, SKILL_SUFFIX } from './fxcolors';
 
 /** 0 = soldier, 1 = 영웅 (rare), 2 = 전설, 3 = 고대: how big and bright a general's skill effect is. */
 export const rarityLevel = (tier: number) => (tier >= 5 ? 3 : tier === 4 ? 2 : tier === 3 ? 1 : 0);
@@ -132,6 +23,20 @@ export interface FxView {
 }
 
 type Ev<K extends SimEvent['e']> = Extract<SimEvent, { e: K }>;
+type P = { x: number; y: number };
+
+/** The skill sheet of a skill id (art/fx: g_<id>, else g_<general>), undefined = none. */
+export function sheetKey(id: string): string | undefined {
+  for (const k of [`g_${id}`, `g_${id.replace(SKILL_SUFFIX, '')}`]) if (SHEET[k]) return k;
+  return undefined;
+}
+
+/** 무기 각성 sheet of a weapon: by its main effect (fire / ice / chain first, then the shape). */
+const AWK_ORDER = ['burn', 'slow', 'chain', 'line', 'multi', 'area', 'aura', 'brk'] as const;
+const AWK_SHEET = new Map(AWAKEN.map((a) => [a.id, `awk_${AWK_ORDER.find((k) => a.fx[k]) ?? 'area'}`]));
+const PASSIVE_EVERY = 3; // generals without a skill event: their sheet on every 3rd attack
+/** Generals whose skill has no event of its own (a passive / a buff on their hits): their sheet rides their attacks. */
+const PASSIVE = new Set(['zhangliao', 'sunquan', 'xiahouyuan', 'taishici', 'pangde', 'caoren', 'yanyan', 'zhoutai', 'huanggai', 'lingtong', 'gaoshun', 'zhangxiu', 'zhangren', 'huangzu', 'chengong']);
 
 const AREA_SKILLS = new Set(['zhugeliang', 'zhangfei', 'simayi', 'jiaxu', 'wenchou', 'fazheng', 'yisunsin']); // skills that hit a circle
 const HAND_PX = 6; // attack effects start this far from the unit's center, on the side it faces
@@ -174,8 +79,44 @@ export class SkillFx {
    */
   impactDelay(e: Ev<'skill'>): number {
     if (!this.v.ready) return 0;
-    const ms = e.id === 'zhouyu' ? 250 : e.id === 'luxun' ? 160 : e.id === 'yisunsin' ? CANNON_MS : 0;
-    return Math.min(MAX_FLIGHT_MS, ms) / this.timeScale;
+    const fly = e.id === 'zhouyu' ? 250 : e.id === 'luxun' ? 160 : e.id === 'yisunsin' ? CANNON_MS : 0;
+    // the skill sheet's impact frame: the hits (flash, numbers) land on it
+    const key = sheetKey(e.id);
+    const imp = key && this.v.hasSheet(key) ? SHEET[key].impactMs : 0;
+    return Math.min(MAX_FLIGHT_MS, fly + imp) / this.timeScale;
+  }
+
+  /**
+   * Play a skill sheet the way its recipe is meant to sit: 'at' the point (area skills scaled to their radius r px),
+   * 'aim' from `from` toward the first target (rotated, stretched to the distance), 'each' on every target, one after
+   * the other (효과 줄이기: the first three). Returns false when the sheet is not there (the old effect plays instead).
+   */
+  private playSheet(key: string, x: number, y: number, pts: P[], r: number, from?: P, delay = 0): boolean {
+    const v = this.v;
+    if (!v.hasSheet(key)) return false;
+    const m = SHEET[key];
+    const speed = this.timeScale;
+    if (m.use === 'each' && pts.length) {
+      pts.slice(0, prefs.reduceFx ? 3 : 12).forEach((p, i) => v.sheet(key, p.x, p.y, { delay: delay + (i * 60) / speed, speed }));
+      return true;
+    }
+    if (m.use === 'swing') {
+      // a slash: full size at the target, turned the way the blow goes
+      const a = from ?? { x, y };
+      const t = pts[0] ?? { x, y };
+      v.sheet(key, t.x, t.y - 6, { rot: Math.atan2(t.y - a.y, t.x - a.x), delay, speed, scale: r >= 20 ? Math.min(1.5, Math.max(1, r / (m.reach * SHEET_PX * 1.6))) : 1 });
+      return true;
+    }
+    if (m.use === 'aim') {
+      const a = from ?? { x, y };
+      const t = pts[0] ?? (from ? { x, y } : { x: x + 1, y });
+      const L = Math.hypot(t.x - a.x, t.y - a.y);
+      const scale = L > 4 ? Math.min(1.6, Math.max(0.6, L / (m.size * 0.8 * SHEET_PX))) : 1;
+      v.sheet(key, (a.x + t.x) / 2, (a.y + t.y) / 2, { rot: Math.atan2(t.y - a.y, t.x - a.x), scale, delay, speed });
+      return true;
+    }
+    v.sheet(key, x, y, { scale: r >= 20 ? Math.min(1.6, Math.max(0.7, r / (m.reach * SHEET_PX))) : 1, delay, speed });
+    return true;
   }
 
   shot(e: Ev<'shot'>, ctx: { special?: string; extra: { x: number; y: number }[] } = { extra: [] }): number {
@@ -198,13 +139,31 @@ export class SkillFx {
       return this.bowShot(e.unit, d, ax, ay, bx, by, ctx);
     }
     if (!d.skill) return this.soldier(d.category, [0.75, 0.9, 1.05][d.tier] ?? 1, CAT_FX[d.category], ax, ay, bx, by), 0;
-    this.generalShot(d.skill!, d.category, ax, ay, bx, by);
+    this.generalShot(e.unit, d.skill!, d.category, ax, ay, bx, by);
     return 0;
   }
 
-  private generalShot(skill: string, cat: Category, ax: number, ay: number, bx: number, by: number) {
+  /** Every PASSIVE_EVERY-th attack of a general (per unit). */
+  private nth(unit: number) {
+    const n = (this.shots.get(unit) ?? 0) + 1;
+    this.shots.set(unit, n);
+    if (this.shots.size > 300) this.shots.clear();
+    return n % PASSIVE_EVERY === 0;
+  }
+
+  private generalShot(unit: number, skill: string, cat: Category, ax: number, ay: number, bx: number, by: number) {
     const c = FX_COLOR[skill] ?? CAT_FX[cat];
     const v = this.v;
+    const key = `g_${skill}`;
+    // the per-hit signatures: the sheet on every hit; the passive generals: their sheet on every 3rd attack
+    const perHit = ['dianwei', 'xuchu', 'weiyan', 'machao', 'zhanghe', 'yanliang', 'sunjian'].includes(skill);
+    if (v.hasSheet(key) && (perHit || (PASSIVE.has(skill) && this.nth(unit)))) {
+      if (!perHit || cat === 'cavalry' || cat === 'spear') this.soldier(cat, 1.1, c, ax, ay, bx, by);
+      this.playSheet(key, bx, by, [{ x: bx, y: by }], 0, { x: ax, y: ay });
+      if (skill === 'xuchu') v.shake(60, 0.002);
+      return;
+    }
+    if (v.hasSheet(key) && PASSIVE.has(skill)) return this.soldier(cat, 1.15, c, ax, ay, bx, by);
     switch (skill) {
       case 'dianwei':
         return v.fx('dianwei', bx, by, { dur: 260, s0: 0.35, s1: 0.5 }), v.sparks(bx, by, c, 6, 90);
@@ -244,7 +203,11 @@ export class SkillFx {
     ms = Math.min(MAX_FLIGHT_MS, ms) / this.timeScale;
     const c = general ? FX_COLOR[d.skill!] : CAT_FX.bow;
     const trail = general ? c : [0x2f6fd0, 0x4a90ff, 0x8cc0ff][d.tier]; // higher tiers: brighter trail
-    const impact = (x: number, y: number, k: number) => v.tap(x, y, c, k * 1.6);
+    const sheet = general && PASSIVE.has(d.skill!) && v.hasSheet(`g_${d.skill}`) && this.nth(unit) ? `g_${d.skill}` : undefined;
+    const impact = (x: number, y: number, k: number) => {
+      if (sheet && x === bx && y === by) this.playSheet(sheet, x, y, [{ x, y }], 0, { x: ax, y: ay });
+      else v.tap(x, y, c, k * 1.6);
+    };
     if (ctx.special === 'sunce' || ctx.special === 'huangzhong') {
       // the crit arrow itself (its impact is the skill event, which lands with it)
       v.arrow(ctx.special, ax, ay, bx, by, ms * 0.85, arc * 0.6, c, 0.42);
@@ -268,11 +231,7 @@ export class SkillFx {
         }
       });
     }
-    if (d.skill === 'xiahouyuan') {
-      const n = (this.shots.get(unit) ?? 0) + 1;
-      this.shots.set(unit, n);
-      if (n % 3 === 0) v.arrow('xiahouyuan', ax, ay, bx, by, ms * 0.6, 0, c, 0.3); // rapid-fire streak, not every shot
-    }
+    if (d.skill === 'xiahouyuan' && !sheet && !v.hasSheet('g_xiahouyuan') && this.nth(unit)) v.arrow('xiahouyuan', ax, ay, bx, by, ms * 0.6, 0, c, 0.3); // rapid-fire streak (no sheet)
     return ms;
   }
 
@@ -314,7 +273,10 @@ export class SkillFx {
     for (let i = 0; i + 1 < (e.pts?.length ?? 0); i += 2) pts.push({ x: P(e.pts![i]), y: Q(e.pts![i + 1]) });
     const r = (e.r ?? 1) * (P(1) - P(0)); // tiles -> px
     const c = FX_COLOR[e.id.replace(SKILL_SUFFIX, '')] ?? 0xffffff;
-    this.skillBase(e, x, y, r);
+    const key = sheetKey(e.id);
+    const sheet = !!key && v.hasSheet(key);
+    this.skillBase(e, x, y, r, sheet);
+    if (sheet && this.sheetSkill(e, key!, x, y, pts, r, c)) return;
     switch (e.id) {
       case 'caocao':
         v.fx('caocao', x, y - 18, { dur: 800, s0: 0.25, s1: 0.5, vy: -14, a0: 1, a1: 0 });
@@ -479,12 +441,70 @@ export class SkillFx {
     }
   }
 
+  /** A skill with its sheet: projectiles still fly (the sheet plays where they land), the rest by the sheet's use. */
+  private sheetSkill(e: Ev<'skill'>, key: string, x: number, y: number, pts: P[], r: number, c: number): boolean {
+    const v = this.v;
+    const u = this.view.unit(e.unit);
+    const from = u ? { x: u.x + (u.left ? -HAND_PX : HAND_PX), y: u.y - 8 } : undefined;
+    const speed = this.timeScale;
+    switch (e.id) {
+      case 'zhouyu': // fire arrows rain in; each lands as a blast
+        pts.forEach((p, i) =>
+          v.later((i * 90) / speed, () => v.projectile('zhouyu', p.x - 40, p.y - 70, p.x, p.y, 160 / speed, { s0: 0.7 }, c, () => v.sheet(key, p.x, p.y - 6, { speed }))),
+        );
+        return true;
+      case 'luxun': // the fire jumps between enemies
+        for (let i = 0; i + 1 < pts.length; i++) {
+          const a = pts[i];
+          const b = pts[i + 1];
+          v.later((i * 70) / speed, () => v.projectile('luxun', a.x, a.y, b.x, b.y, 90 / speed, { s0: 0.6 }, c, () => v.sheet(key, b.x, b.y - 4, { speed, scale: 0.8 })));
+        }
+        if (pts[0]) v.sheet(key, pts[0].x, pts[0].y - 4, { speed });
+        return true;
+      case 'yisunsin': {
+        // 천자총통: the iron ball flies on its arc; the boom is the sheet, with dirt and a shake
+        const ax = u ? u.x + (u.left ? -10 : 10) : x - 50;
+        const ay = u ? u.y - 14 : y - 50;
+        const ms = CANNON_MS / speed;
+        const lead = e.target !== undefined ? this.view.lead?.(e.target, ms) : undefined;
+        const bx = lead ? this.view.px(lead.x) : x;
+        const by = lead ? this.view.py(lead.y) : y;
+        v.fx('flash', ax, ay, { dur: 90, s0: 0.5, tint: 0xffc060 });
+        v.arrow('proj_cannon', ax, ay, bx, by, ms, 40, -1, 1.5, () => {
+          this.playSheet(key, bx, by - 6, [], r);
+          v.sparks(bx, by, 0x7a5a36, 10, 130, 480, 2, 260);
+          v.shake(140, 0.004);
+        });
+        return true;
+      }
+      case 'lubu_charge':
+      case 'yisunsin_charge':
+      case 'gongsunzan': // a run: the sheet along the line, from the first point to the last
+        if (pts.length > 1) this.playSheet(key, pts[0].x, pts[0].y, [pts[pts.length - 1]], r, pts[0]);
+        else this.playSheet(key, x, y, pts, r, from);
+        v.shake(140, 0.004);
+        return true;
+      case 'zhangfei':
+      case 'xuchu':
+        this.playSheet(key, x, y, pts, r);
+        v.shake(160, 0.005);
+        return true;
+    }
+    const k = KIT.get(e.id.replace(SKILL_SUFFIX, ''));
+    if (k?.kind === 'mine' && e.id.endsWith('_boom')) v.shake(140, 0.004);
+    if (k?.kind === 'bolts') v.shake(80, 0.002);
+    const m = SHEET[key];
+    // line skills of the kits: aimed from the general through the targets
+    if (m.use === 'aim') return this.playSheet(key, x, y, pts.length ? [pts[pts.length - 1]] : [], r, from ?? { x, y });
+    return this.playSheet(key, x, y, pts, r, from);
+  }
+
   /**
    * What every general skill gets on top of its own effect: the hit-area outline of an area skill, and by rarity a
    * glow (전설) or a bigger glow + flash + shake (고대). Soldiers and 영웅 stay small and clean; the element's color
    * is the same for the outline, the glow and the skill name.
    */
-  private skillBase(e: Ev<'skill'>, x: number, y: number, r: number) {
+  private skillBase(e: Ev<'skill'>, x: number, y: number, r: number, sheet = false) {
     const v = this.v;
     const u = this.view.unit(e.unit);
     const lvl = rarityLevel(u?.def.tier ?? 0);
@@ -494,6 +514,14 @@ export class SkillFx {
     const area = AREA_SKILLS.has(base) || kit?.kind === 'cloud' || kit?.kind === 'rain' || kit?.kind === 'mine' || kit?.kind === 'smoke' || !!kit?.fx?.area;
     if (area && r >= 20 && !e.id.endsWith('_hit') && !(kit?.kind === 'mine' && !e.id.endsWith('_boom'))) v.outline(x, y, r, col, 380 + 120 * lvl);
     if (lvl < 2 || e.id === 'caocao') return;
+    if (sheet) {
+      // the sheet carries the glow / ring of its rarity: only the 고대 flash and shake on top
+      if (lvl === 3) {
+        if (!prefs.reduceFx) v.fx('flash', x, y, { dur: 70, s0: 0.9, tint: 0xffffff, a0: 0.7 });
+        v.shake(110, 0.003);
+      }
+      return;
+    }
     const k = Math.min(2.2, Math.max(0.9, (r || 40) / 48)) * (lvl === 3 ? 1.25 : 1);
     v.fx('burst', x, y, { dur: 340 + 100 * lvl, s0: 0.3 * k, s1: (lvl === 3 ? 1.3 : 0.9) * k, tint: col, a0: lvl === 3 ? 0.7 : 0.55 });
     v.fx('ring', x, y, { dur: 420, s0: 0.2, s1: (lvl === 3 ? 1.1 : 0.8) * k, tint: col, a0: 0.8 });
@@ -509,6 +537,14 @@ export class SkillFx {
     if (!this.v.ready) return;
     const v = this.v;
     const col = elementColor(skill, cat) ?? FX_COLOR[skill] ?? 0xffd76a;
+    const key = AWK_SHEET.get(skill);
+    if (key && v.hasSheet(key)) {
+      v.sheet(key, x, y, { scale: 1.1, speed: this.timeScale });
+      v.sparks(x, y, 0xffd76a, 8, 140, 520);
+      v.shake(170, 0.005);
+      screenPulse('#fff2cc');
+      return;
+    }
     v.fx('burst', x, y, { dur: 520, s0: 0.5, s1: 2.0, tint: col, a0: 0.75 });
     v.fx('ring', x, y, { dur: 560, s0: 0.2, s1: 1.7, tint: 0xffd76a, a0: 0.9 });
     v.fx('ring', x, y, { dur: 560, delay: 120, s0: 0.2, s1: 1.3, tint: col, a0: 0.7 });
@@ -593,7 +629,8 @@ export class SkillFx {
   private bonus(e: Ev<'bonus'>) {
     const x = this.view.px(e.x);
     const y = this.view.py(e.y);
-    this.v.fx('lusu', x, y - 10, { dur: 800, s0: 0.5, s1: 0.6, vy: -16, a0: 1 });
+    if (this.v.hasSheet('g_lusu')) this.v.sheet('g_lusu', x, y - 6, { speed: this.timeScale });
+    else this.v.fx('lusu', x, y - 10, { dur: 800, s0: 0.5, s1: 0.6, vy: -16, a0: 1 });
     for (let i = 0; i < (prefs.reduceFx ? 3 : 6); i++) {
       this.v.fx('coin', x + (i - 2.5) * 6, y - 14, { dur: 700, delay: i * 50, s0: 0.6, vy: -40 - i * 4, vx: (i - 2.5) * 10 });
     }
@@ -614,6 +651,8 @@ export class SkillFx {
       if (u.cell < 0) continue;
       const p = unitPos(u.id);
       if (!p?.def.skill) continue;
+      // the auras: their sheet now and then (the petals / wind / page below stay)
+      if (['liubei', 'guojia', 'lumeng', 'xunyu', 'huaxiong'].includes(p.def.skill) && v.hasSheet('g_' + p.def.skill) && every('as' + u.id, 2600)) v.sheet('g_' + p.def.skill, p.x, p.y - 4, { alpha: 0.85 });
       switch (p.def.skill) {
         case 'liubei':
           if (every('lb' + u.id, 380)) v.fx('liubei', p.x + (Math.random() - 0.5) * 40, p.y - 22, { dur: 1400, s0: 0.5, vx: 8, vy: 14, spin: 2, a0: 0.9, a1: 0 });

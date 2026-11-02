@@ -1,0 +1,175 @@
+{
+ "format": "sa-fx@1",
+ "name": "관우 · 청룡언월도",
+ "size": 96,
+ "frames": 14,
+ "fps": 24,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 3,
+ "seed": 260,
+ "palette": [
+  "#0f3f1f",
+  "#228b45",
+  "#37e070",
+  "#9bf0b8",
+  "#e1faea"
+ ],
+ "layers": [
+  {
+   "type": "glow",
+   "y": 0.5,
+   "radius": 33,
+   "power": 2,
+   "strength": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     0.85,
+     "out"
+    ],
+    [
+     13,
+     0
+    ]
+   ],
+   "cutoff": 0.6,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.5,
+   "radius": [
+    [
+     2,
+     6
+    ],
+    [
+     12,
+     42,
+     "out"
+    ]
+   ],
+   "thick": 1,
+   "opacity": [
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     13,
+     0
+    ]
+   ],
+   "cutoff": 0.5
+  },
+  {
+   "type": "slash",
+   "y": 0.5,
+   "radius": 36,
+   "aspect": 0.55,
+   "start": -80,
+   "sweep": 160,
+   "rot": 0,
+   "taper": 1.1,
+   "shape": "crescent",
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     1.05,
+     "out"
+    ],
+    [
+     13,
+     1.4
+    ]
+   ],
+   "tail": [
+    [
+     0,
+     0.3
+    ],
+    [
+     3,
+     0.8
+    ],
+    [
+     13,
+     0.3
+    ]
+   ],
+   "thick": [
+    [
+     0,
+     7.2
+    ],
+    [
+     3,
+     18,
+     "out"
+    ],
+    [
+     13,
+     1
+    ]
+   ],
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 14,
+   "start": 2,
+   "life": 6,
+   "outward": true,
+   "w": 15,
+   "h": 12,
+   "speed": 2.03,
+   "drag": 0.1,
+   "shape": "streak",
+   "stretch": 2.5,
+   "x": 0.62,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

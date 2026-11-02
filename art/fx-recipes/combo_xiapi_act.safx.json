@@ -1,0 +1,83 @@
+{
+ "format": "sa-fx@1",
+ "name": "하비 · 맹약",
+ "size": 64,
+ "frames": 12,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 2,
+ "seed": 562,
+ "palette": [
+  "#470d0d",
+  "#9e1d1d",
+  "#ff2e2e",
+  "#ff9797",
+  "#ffe0e0"
+ ],
+ "layers": [
+  {
+   "type": "ring",
+   "radius": [
+    [
+     0,
+     14
+    ],
+    [
+     2,
+     8,
+     "out"
+    ],
+    [
+     11,
+     7
+    ]
+   ],
+   "thick": 1,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "star",
+   "points": 5,
+   "inner": 0.35,
+   "size": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     7,
+     "out"
+    ],
+    [
+     11,
+     4
+    ]
+   ],
+   "falloff": 0.5,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

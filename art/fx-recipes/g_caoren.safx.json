@@ -1,0 +1,83 @@
+{
+ "format": "sa-fx@1",
+ "name": "조인 · 철벽",
+ "size": 48,
+ "frames": 10,
+ "fps": 24,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 2,
+ "seed": 790,
+ "palette": [
+  "#2d2f34",
+  "#636872",
+  "#a0a8b8",
+  "#d0d4dc",
+  "#f1f2f4"
+ ],
+ "layers": [
+  {
+   "type": "ring",
+   "radius": [
+    [
+     0,
+     11
+    ],
+    [
+     2,
+     6,
+     "out"
+    ],
+    [
+     9,
+     5
+    ]
+   ],
+   "thick": 1,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "square",
+   "points": 4,
+   "inner": 0.35,
+   "size": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     5,
+     "out"
+    ],
+    [
+     9,
+     3
+    ]
+   ],
+   "falloff": 0.5,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

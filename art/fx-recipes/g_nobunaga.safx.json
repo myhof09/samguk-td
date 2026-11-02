@@ -1,0 +1,118 @@
+{
+ "format": "sa-fx@1",
+ "name": "오다 노부나가 · 철포 3단 사격",
+ "size": 96,
+ "frames": 14,
+ "fps": 24,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 1,
+ "seed": 590,
+ "palette": [
+  "#5a0e08",
+  "#b8261a",
+  "#ff6a2a",
+  "#ffb347",
+  "#fff1c2"
+ ],
+ "layers": [
+  {
+   "type": "smoke",
+   "x": 0.12,
+   "y": 0.5,
+   "w": 12,
+   "count": 8,
+   "life": 12,
+   "rise": 0.35,
+   "spread": 0.4,
+   "sizeFrom": 3,
+   "sizeTo": 9,
+   "bright": 0.9,
+   "palette": [
+    "#6a6a72",
+    "#b4b4bc",
+    "#ececf0"
+   ],
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "x0": 0.1,
+   "y0": 0.5,
+   "x1": 0.98,
+   "y1": 0.5,
+   "count": 3,
+   "spacing": 6,
+   "jitter": 6,
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1,
+     "out"
+    ],
+    [
+     13,
+     1.6
+    ]
+   ],
+   "tail": 0.5,
+   "taper": 1,
+   "thick": 1,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "star",
+   "points": 6,
+   "inner": 0.4,
+   "x": 0.1,
+   "size": [
+    [
+     0,
+     9
+    ],
+    [
+     3,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.5,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

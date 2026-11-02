@@ -1,0 +1,83 @@
+{
+ "format": "sa-fx@1",
+ "name": "사마의 · 응시낭고",
+ "size": 64,
+ "frames": 12,
+ "fps": 24,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 2,
+ "seed": 390,
+ "palette": [
+  "#0b0b10",
+  "#2a2630",
+  "#8a6a28",
+  "#e0b84a",
+  "#fff0b8"
+ ],
+ "layers": [
+  {
+   "type": "ring",
+   "radius": [
+    [
+     0,
+     14
+    ],
+    [
+     2,
+     8,
+     "out"
+    ],
+    [
+     11,
+     7
+    ]
+   ],
+   "thick": 1,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "star",
+   "points": 6,
+   "inner": 0.35,
+   "size": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     7,
+     "out"
+    ],
+    [
+     11,
+     4
+    ]
+   ],
+   "falloff": 0.5,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

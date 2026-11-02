@@ -1,0 +1,166 @@
+{
+ "format": "sa-fx@1",
+ "name": "이장손 · 비격진천뢰 폭발",
+ "size": 48,
+ "frames": 10,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 2,
+ "seed": 479,
+ "palette": [
+  "#5a0e08",
+  "#b8261a",
+  "#ff6a2a",
+  "#ffb347",
+  "#fff1c2"
+ ],
+ "layers": [
+  {
+   "type": "smoke",
+   "y": 0.55,
+   "w": 11,
+   "count": 5,
+   "start": 3,
+   "life": 7,
+   "rise": 0.6,
+   "spread": 0.5,
+   "sizeFrom": 2,
+   "sizeTo": 6,
+   "bright": 0.45,
+   "palette": [
+    "#22201e",
+    "#4a4440",
+    "#7a7068"
+   ],
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "glow",
+   "y": 0.56,
+   "radius": [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     15,
+     "out"
+    ],
+    [
+     7,
+     9
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ],
+   "power": 1.2,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "star",
+   "points": 7,
+   "inner": 0.6,
+   "y": 0.56,
+   "size": [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     10,
+     "out"
+    ],
+    [
+     6,
+     5
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.8,
+   "rot": [
+    [
+     0,
+     0
+    ],
+    [
+     9,
+     40
+    ]
+   ],
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 6,
+   "start": 1,
+   "life": 6,
+   "outward": true,
+   "w": 8,
+   "h": 6,
+   "speed": 1.6,
+   "drag": 0.1,
+   "shape": "square",
+   "stretch": 2.5,
+   "y": 0.56,
+   "size": 2,
+   "gravity": 0.06,
+   "palette": [
+    "#1e1e24",
+    "#3a3a44",
+    "#6a6a78"
+   ],
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

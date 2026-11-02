@@ -1,5 +1,6 @@
 {
  "2026-11-02": [
+  "Every general's skill effect is redrawn: each general has its own pixel animation, and the damage numbers pop exactly on the effect's hit. Fire is orange, lightning blue-white, poison green, ice cyan and strategy ink and gold, and effects grow bigger and brighter from Hero to Legend to Ancient to weapon awakening. Combos, the Red Cliffs fire and the moves of Sun Wukong, Chiyou and the Terracotta Army got new effects too. 'Reduce effects' plays fewer of them",
   "'Next wave' no longer removes the enemies of the current wave that haven't come out yet. The next wave starts right away and the rest keep coming in their usual order (waves stack). A game has the same number of enemies, so a fast clear means surviving the stacked waves",
   "Web version: Solo play is now a room. Pick Solo in 'Create room' to play alone while others can spectate (records go to the Solo ranking, same rules)",
   "Web version: rankings now have three tabs for each of Solo, 2-player and 4-player: Average damage (from 10 games), Conquest time (real time from the start of round 1 until Chiyou falls in round 100, 2x speed as played, pauses included) and Round 100 clears. The best-round and round-90 clear rankings are gone. Round-100 clears you already have count toward the clears, and conquest times count from today's games on",

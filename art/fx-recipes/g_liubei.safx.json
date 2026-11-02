@@ -1,0 +1,118 @@
+{
+ "format": "sa-fx@1",
+ "name": "유비 · 인덕",
+ "size": 64,
+ "frames": 16,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 3,
+ "seed": 801,
+ "palette": [
+  "#472f39",
+  "#9e687e",
+  "#ffa8cc",
+  "#ffd4e6",
+  "#fff2f7"
+ ],
+ "layers": [
+  {
+   "type": "glow",
+   "y": 0.6,
+   "radius": 16,
+   "aspect": 1.2,
+   "power": 2.5,
+   "strength": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     0.55
+    ],
+    [
+     15,
+     0
+    ]
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.8,
+   "aspect": 0.32,
+   "radius": [
+    [
+     0,
+     6
+    ],
+    [
+     5,
+     22,
+     "out"
+    ]
+   ],
+   "thick": 1,
+   "gaps": 6,
+   "spin": [
+    [
+     0,
+     0
+    ],
+    [
+     15,
+     60
+    ]
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "y": 0.8,
+   "w": 30,
+   "h": 6,
+   "count": 10,
+   "stream": 10,
+   "life": 8,
+   "outward": false,
+   "angle": -90,
+   "spread": 10,
+   "speed": 1,
+   "drag": 0,
+   "shape": "plus",
+   "stretch": 2,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

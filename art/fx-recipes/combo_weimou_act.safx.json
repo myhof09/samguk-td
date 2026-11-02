@@ -1,0 +1,157 @@
+{
+ "format": "sa-fx@1",
+ "name": "위의 모사 · 책략",
+ "size": 64,
+ "frames": 12,
+ "fps": 24,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 2,
+ "seed": 976,
+ "palette": [
+  "#0b0b10",
+  "#2a2630",
+  "#8a6a28",
+  "#e0b84a",
+  "#fff0b8"
+ ],
+ "layers": [
+  {
+   "type": "glow",
+   "y": 0.5,
+   "radius": 16,
+   "power": 2,
+   "strength": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     0.65,
+     "out"
+    ],
+    [
+     11,
+     0
+    ]
+   ],
+   "cutoff": 0.6,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "radius": [
+    [
+     0,
+     3
+    ],
+    [
+     9,
+     20,
+     "out"
+    ]
+   ],
+   "thick": [
+    [
+     0,
+     2
+    ],
+    [
+     11,
+     1
+    ]
+   ],
+   "gaps": 6,
+   "spin": [
+    [
+     0,
+     0
+    ],
+    [
+     11,
+     60
+    ]
+   ],
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "star",
+   "points": 6,
+   "inner": 0.5,
+   "size": [
+    [
+     0,
+     3
+    ],
+    [
+     2,
+     10,
+     "out"
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.7,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 10,
+   "start": 1,
+   "life": 6,
+   "outward": true,
+   "w": 0,
+   "h": 0,
+   "speed": 1.68,
+   "drag": 0.1,
+   "shape": "streak",
+   "stretch": 2.5,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

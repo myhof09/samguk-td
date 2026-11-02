@@ -5,6 +5,7 @@
 import Phaser from 'phaser';
 import { prefs } from './prefs';
 import { screenFxOn } from './screenfx';
+import SHEETS from '../../art/fx/sheets.json';
 
 const URLS = import.meta.glob('../../art/vfx/atlas.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const url = (ext: string) => Object.entries(URLS).find(([p]) => p.endsWith(ext))?.[1];
@@ -15,6 +16,40 @@ const MAX_PARTS = 700;
 const DEPTH = 32;
 export const LINGER_DEPTH = 4; // lingering zones (clouds, fires, mines): on the ground, under the units and enemies
 const MAX_OUTLINES = 12;
+// skill sheets (art/fx: sa-fx@1 recipes rendered by scripts/build-fx.mjs): frame animations, one atlas page per key
+const SHEET_URLS = import.meta.glob('../../art/fx/fx*.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const SHEET_PAGES = Array.from({ length: SHEETS.pages }, (_, n) => ({
+  key: `fxs${n}`,
+  img: Object.entries(SHEET_URLS).find(([p]) => p.endsWith(`/fx${n}.webp`))?.[1],
+  json: Object.entries(SHEET_URLS).find(([p]) => p.endsWith(`/fx${n}.json`))?.[1],
+}));
+export interface SheetMeta { frames: number; durations: number[]; impactFrame: number; impactMs: number; blend: string; size: number; loop: boolean; use: 'at' | 'aim' | 'each' | 'swing'; reach: number }
+export const SHEET = SHEETS.fx as Record<string, SheetMeta>;
+const PHONE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+/** Sheet pixels are drawn this big (the game's pixel art is chunky: one art pixel = 2 screen px). */
+export const SHEET_PX = 2;
+const MAX_SHEETS = PHONE ? 32 : 56; // phones: fewer at once (the oldest is dropped)
+// dev only: ?fxold plays the old effects (before / after comparisons, scripts/vfxshots.cjs)
+const NO_SHEETS = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('fxold');
+
+export interface SheetOpts {
+  scale?: number;
+  rot?: number; // radians
+  delay?: number; // ms
+  depth?: number;
+  flip?: boolean;
+  speed?: number; // playback speed (game x2 / x3)
+  alpha?: number;
+}
+
+interface Sheet {
+  img: Phaser.GameObjects.Image;
+  key: string;
+  m: SheetMeta;
+  t0: number;
+  speed: number;
+  frame: number;
+}
 
 export interface FxOpts {
   dur?: number; // ms
@@ -88,6 +123,9 @@ export class Vfx {
   private pg: Phaser.GameObjects.Graphics;
   private og: Phaser.GameObjects.Graphics;
   private outlines: Outline[] = [];
+  private sheets: Sheet[] = [];
+  private freeSheets: Phaser.GameObjects.Image[] = [];
+  private pageOf = new Map<string, string>(); // frame name -> atlas page key
 
   constructor(private scene: Phaser.Scene) {
     this.pg = scene.add.graphics().setDepth(DEPTH + 1).setBlendMode(Phaser.BlendModes.ADD);
@@ -98,6 +136,48 @@ export class Vfx {
     const img = url('.webp');
     const json = url('.json');
     if (img && json) scene.load.atlas(VFX, img, json);
+    for (const p of SHEET_PAGES) if (p.img && p.json) scene.load.atlas(p.key, p.img, p.json);
+  }
+
+  /** The atlas page holding a sheet frame (undefined: not loaded). */
+  private page(frame: string): string | undefined {
+    if (this.pageOf.has(frame)) return this.pageOf.get(frame);
+    for (const p of SHEET_PAGES) {
+      if (this.scene.textures.exists(p.key) && this.scene.textures.get(p.key).has(frame)) {
+        this.pageOf.set(frame, p.key);
+        return p.key;
+      }
+    }
+    return undefined;
+  }
+
+  /** A skill sheet exists and is loaded. */
+  hasSheet(key: string) {
+    return !NO_SHEETS && !!SHEET[key] && !!this.page(`${key}_0`);
+  }
+
+  /**
+   * A skill sheet (frame animation) at (x, y): its frames at their own durations, additive or normal blend as the
+   * recipe says. Returns the ms until its impact frame (0 if it could not play). At most MAX_SHEETS at once.
+   */
+  sheet(key: string, x: number, y: number, o: SheetOpts = {}): number {
+    const m = SHEET[key];
+    const pg = m && this.page(`${key}_0`);
+    if (!m || !pg || NO_SHEETS) return 0;
+    if (this.sheets.length >= MAX_SHEETS) this.killSheet(this.sheets.shift()!);
+    const img = (this.freeSheets.pop() ?? this.scene.add.image(0, 0, pg, `${key}_0`)).setTexture(pg, `${key}_0`).setVisible(true);
+    img.setBlendMode(m.blend === 'normal' ? Phaser.BlendModes.NORMAL : Phaser.BlendModes.ADD).setDepth(o.depth ?? DEPTH + 1);
+    img.setPosition(Math.round(x), Math.round(y)).setScale((o.scale ?? 1) * SHEET_PX).setRotation(o.rot ?? 0).setFlipX(!!o.flip).setAlpha(o.alpha ?? 1);
+    const speed = o.speed ?? 1;
+    const s: Sheet = { img, key, m, t0: this.scene.time.now + (o.delay ?? 0), speed, frame: 0 };
+    if (o.delay) img.setVisible(false);
+    this.sheets.push(s);
+    return (o.delay ?? 0) + m.impactMs / speed;
+  }
+
+  private killSheet(s: Sheet) {
+    s.img.setVisible(false);
+    this.freeSheets.push(s.img);
   }
 
   get ready() {
@@ -261,6 +341,26 @@ export class Vfx {
   }
 
   update(now: number) {
+    for (let i = this.sheets.length - 1; i >= 0; i--) {
+      const s = this.sheets[i];
+      let t = (now - s.t0) * s.speed;
+      if (t < 0) continue;
+      const d = s.m.durations;
+      let f = 0;
+      while (f < d.length && t >= d[f]) t -= d[f++];
+      if (f >= d.length) {
+        this.killSheet(s);
+        this.sheets.splice(i, 1);
+        continue;
+      }
+      if (f !== s.frame || !s.img.visible) {
+        s.frame = f;
+        const name = `${s.key}_${f}`;
+        const pg = this.page(name);
+        if (pg) s.img.setTexture(pg, name);
+        s.img.setVisible(true);
+      }
+    }
     for (let i = this.live.length - 1; i >= 0; i--) {
       const f = this.live[i];
       const t = (now - f.t0) / f.o.dur;
@@ -310,7 +410,7 @@ export class Vfx {
   }
 
   get count() {
-    return this.live.length + this.parts.length + this.flights.length + this.outlines.length;
+    return this.live.length + this.parts.length + this.flights.length + this.outlines.length + this.sheets.length;
   }
 
   private place(f: Fx, t: number) {

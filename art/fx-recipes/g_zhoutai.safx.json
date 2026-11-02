@@ -1,0 +1,83 @@
+{
+ "format": "sa-fx@1",
+ "name": "주태 · 호위",
+ "size": 48,
+ "frames": 10,
+ "fps": 24,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 2,
+ "seed": 425,
+ "palette": [
+  "#471b1b",
+  "#9e3c3c",
+  "#ff6060",
+  "#ffb0b0",
+  "#ffe7e7"
+ ],
+ "layers": [
+  {
+   "type": "ring",
+   "radius": [
+    [
+     0,
+     11
+    ],
+    [
+     2,
+     6,
+     "out"
+    ],
+    [
+     9,
+     5
+    ]
+   ],
+   "thick": 1,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "cross",
+   "points": 4,
+   "inner": 0.35,
+   "size": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     5,
+     "out"
+    ],
+    [
+     9,
+     3
+    ]
+   ],
+   "falloff": 0.5,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

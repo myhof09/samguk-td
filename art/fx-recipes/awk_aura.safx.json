@@ -1,0 +1,118 @@
+{
+ "format": "sa-fx@1",
+ "name": "각성 · 군령",
+ "size": 96,
+ "frames": 20,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 3,
+ "seed": 91,
+ "palette": [
+  "#5a3a06",
+  "#b8860f",
+  "#ffd76a",
+  "#fff3c4",
+  "#ffffff"
+ ],
+ "layers": [
+  {
+   "type": "glow",
+   "y": 0.6,
+   "radius": 24,
+   "aspect": 1.2,
+   "power": 2.5,
+   "strength": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     0.55
+    ],
+    [
+     19,
+     0
+    ]
+   ],
+   "opacity": [
+    [
+     10,
+     1
+    ],
+    [
+     19,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.8,
+   "aspect": 0.32,
+   "radius": [
+    [
+     0,
+     9
+    ],
+    [
+     5,
+     33,
+     "out"
+    ]
+   ],
+   "thick": 1,
+   "gaps": 6,
+   "spin": [
+    [
+     0,
+     0
+    ],
+    [
+     19,
+     60
+    ]
+   ],
+   "opacity": [
+    [
+     10,
+     1
+    ],
+    [
+     19,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "y": 0.8,
+   "w": 45,
+   "h": 9,
+   "count": 16,
+   "stream": 14,
+   "life": 8,
+   "outward": false,
+   "angle": -90,
+   "spread": 10,
+   "speed": 1,
+   "drag": 0,
+   "shape": "streak",
+   "stretch": 2,
+   "opacity": [
+    [
+     10,
+     1
+    ],
+    [
+     19,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

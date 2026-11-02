@@ -1,0 +1,161 @@
+{
+ "format": "sa-fx@1",
+ "name": "종친 · 낙뢰",
+ "size": 64,
+ "frames": 12,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 2,
+ "seed": 146,
+ "palette": [
+  "#1c2a6e",
+  "#4a7cff",
+  "#9cc8ff",
+  "#cfe8ff",
+  "#ffffff"
+ ],
+ "layers": [
+  {
+   "type": "glow",
+   "y": 0.84,
+   "radius": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     16,
+     "out"
+    ],
+    [
+     10,
+     0
+    ]
+   ],
+   "aspect": 0.45,
+   "power": 1.6,
+   "strength": 0.9,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "lightning",
+   "x0": 0.45,
+   "y0": 0,
+   "x1": 0.5,
+   "y1": 0.84,
+   "detail": 5,
+   "jag": 0.45,
+   "branches": 1,
+   "branchLen": 0.35,
+   "flicker": 2,
+   "thick": [
+    [
+     0,
+     1
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     9,
+     1
+    ]
+   ],
+   "grow": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     1,
+     "out"
+    ]
+   ],
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "circle",
+   "y": 0.84,
+   "aspect": 0.45,
+   "size": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     9,
+     "out"
+    ],
+    [
+     8,
+     0
+    ]
+   ],
+   "falloff": 0.7,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 10,
+   "start": 2,
+   "life": 6,
+   "outward": false,
+   "w": 10,
+   "h": 8,
+   "speed": 1.8,
+   "drag": 0.1,
+   "shape": "streak",
+   "stretch": 2.5,
+   "y": 0.84,
+   "angle": -90,
+   "spread": 140,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

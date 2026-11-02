@@ -2,7 +2,7 @@
 // spawn enemies or a boss into loop A and watch the skills. Natural waves are off, the castle never falls.
 
 import { BALANCE, CATEGORIES, type EnemyTier } from '../../config/balance';
-import { allDefs, botGame, createSim, enemyMaxHp, GEO, hashState, isValidCell, pointAt, step, unitAtCell, type Enemy } from '../sim';
+import { allDefs, botGame, createSim, enemyMaxHp, GEO, getDef, hashState, isValidCell, pointAt, step, unitAtCell, type Enemy } from '../sim';
 import type Phaser from 'phaser';
 import type { Client } from './client';
 import { audio } from './audio';
@@ -20,6 +20,7 @@ interface CapOpts {
   ticksPerFrame?: number;
   crop?: [number, number, number, number];
   scale?: number;
+  awaken?: boolean; // the general's weapon awakened (its awakened skill goes off)
 }
 
 export function mountSandbox(client: Client) {
@@ -108,6 +109,9 @@ export function mountSandbox(client: Client) {
     s.enemies = [];
     s.fires = [];
     if (o.roundTick !== undefined) s.roundTick = o.roundTick;
+    const T0 = s.teams[0];
+    if (o.awaken) T0.awakened = [...(T0.awakened ?? []), getDef(def).name];
+    else T0.awakened = [];
     for (const cell of o.cells ?? [14]) s.units.push({ id: s.nextId++, team: 0, def, cell, slot: -1, cooldown: 0, born: s.round });
     for (const [d, cell] of o.allies ?? []) s.units.push({ id: s.nextId++, team: 0, def: d, cell, slot: -1, cooldown: 0, born: s.round });
     const tier = o.tier ?? 'normal';

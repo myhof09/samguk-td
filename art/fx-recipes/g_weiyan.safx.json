@@ -1,0 +1,111 @@
+{
+ "format": "sa-fx@1",
+ "name": "위연 · 자오곡 기습",
+ "size": 48,
+ "frames": 10,
+ "fps": 24,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 3,
+ "seed": 402,
+ "palette": [
+  "#36070b",
+  "#770f19",
+  "#c01828",
+  "#e08c94",
+  "#f6dcdf"
+ ],
+ "layers": [
+  {
+   "type": "slash",
+   "y": 0.5,
+   "radius": 18,
+   "aspect": 0.5,
+   "start": -80,
+   "sweep": 160,
+   "rot": 30,
+   "taper": 1.1,
+   "shape": "crescent",
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     1.05,
+     "out"
+    ],
+    [
+     9,
+     1.4
+    ]
+   ],
+   "tail": [
+    [
+     0,
+     0.3
+    ],
+    [
+     3,
+     0.8
+    ],
+    [
+     9,
+     0.3
+    ]
+   ],
+   "thick": [
+    [
+     0,
+     2.8
+    ],
+    [
+     3,
+     7,
+     "out"
+    ],
+    [
+     9,
+     1
+    ]
+   ],
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 6,
+   "start": 2,
+   "life": 6,
+   "outward": true,
+   "w": 8,
+   "h": 6,
+   "speed": 1.3299999999999998,
+   "drag": 0.1,
+   "shape": "streak",
+   "stretch": 2.5,
+   "x": 0.62,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

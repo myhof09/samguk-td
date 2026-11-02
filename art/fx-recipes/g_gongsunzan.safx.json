@@ -1,0 +1,122 @@
+{
+ "format": "sa-fx@1",
+ "name": "공손찬 · 백마의종",
+ "size": 48,
+ "frames": 10,
+ "fps": 24,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 3,
+ "seed": 75,
+ "palette": [
+  "#474747",
+  "#9e9e9e",
+  "#ffffff",
+  "#ffffff",
+  "#ffffff"
+ ],
+ "layers": [
+  {
+   "type": "smoke",
+   "x": 0.3,
+   "y": 0.68,
+   "w": 18,
+   "count": 4,
+   "life": 8,
+   "rise": 0.3,
+   "spread": 0.5,
+   "sizeFrom": 2,
+   "sizeTo": 4,
+   "bright": 0.5,
+   "palette": [
+    "#4a3f33",
+    "#8a7a62",
+    "#c8b896"
+   ],
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "x0": 0.05,
+   "y0": 0.55,
+   "x1": 0.95,
+   "y1": 0.55,
+   "count": 3,
+   "spacing": 5,
+   "jitter": 5,
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     1.1,
+     "out"
+    ],
+    [
+     9,
+     1.6
+    ]
+   ],
+   "tail": 0.6,
+   "taper": 1.2,
+   "thick": 2,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "diamond",
+   "x": 0.86,
+   "y": 0.55,
+   "size": [
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     5,
+     "out"
+    ],
+    [
+     6,
+     0
+    ]
+   ],
+   "aspect": 0.6,
+   "falloff": 0.4,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

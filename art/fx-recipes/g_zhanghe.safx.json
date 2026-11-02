@@ -1,0 +1,82 @@
+{
+ "format": "sa-fx@1",
+ "name": "장합 · 교병",
+ "size": 48,
+ "frames": 10,
+ "fps": 24,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 2,
+ "seed": 278,
+ "palette": [
+  "#0c3a4a",
+  "#2aa9c9",
+  "#6fe3ff",
+  "#effdff"
+ ],
+ "layers": [
+  {
+   "type": "ring",
+   "radius": [
+    [
+     0,
+     11
+    ],
+    [
+     2,
+     6,
+     "out"
+    ],
+    [
+     9,
+     5
+    ]
+   ],
+   "thick": 1,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "diamond",
+   "points": 4,
+   "inner": 0.35,
+   "size": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     5,
+     "out"
+    ],
+    [
+     9,
+     3
+    ]
+   ],
+   "falloff": 0.5,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

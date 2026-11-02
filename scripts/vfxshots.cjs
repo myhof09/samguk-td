@@ -1,4 +1,5 @@
 // Skill VFX before/after sheet from the local sandbox (?sandbox=1). Needs the dev server (default :5190).
+// Before = the old effects: URL=http://localhost:5190/?sandbox=1&fxold (dev only: the skill sheets off).
 //   node scripts/vfxshots.cjs capture <name>      -> <out>/<name>.json  (frames of 5 skills)
 //   node scripts/vfxshots.cjs sheet <before> <after> <png>
 const { chromium } = require('D:/ai-game/_tools/pw/node_modules/playwright');
@@ -7,12 +8,16 @@ const path = require('node:path');
 const URL = process.env.URL ?? 'http://localhost:5190/?sandbox=1';
 const OUT = process.env.OUT ?? path.join(__dirname, '..', 'shots', 'vfx');
 fs.mkdirSync(OUT, { recursive: true });
+const O = { cells: [14], n: 6, d0: 0.3, gap: 0.45, crop: [90, 100, 200, 200], scale: 1.2 };
 const SKILLS = [
-  { n: '주유 (고대·불)', def: 'g:주유', o: { cells: [14], n: 6, d0: 0.3, gap: 0.45, crop: [90, 100, 200, 200], scale: 1.2 } },
-  { n: '제갈량 (고대·먹)', def: 'g:제갈량', o: { cells: [14], n: 6, d0: 0.3, gap: 0.45, crop: [90, 100, 200, 200], scale: 1.2 } },
-  { n: '이순신 (고대·대포)', def: 'g:이순신', o: { cells: [14], n: 6, d0: 0.3, gap: 0.45, crop: [90, 100, 200, 200], scale: 1.2 } },
-  { n: '겐신 (고대·번개)', def: 'g:우에스기 겐신', o: { cells: [14], n: 6, d0: 0.3, gap: 0.45, crop: [90, 100, 200, 200], scale: 1.2 } },
-  { n: '간스케 (전설·독안개)', def: 'g:야마모토 간스케', o: { cells: [14], n: 6, d0: 0.3, gap: 0.45, crop: [90, 100, 200, 200], scale: 1.2 } },
+  { n: '여포 (고대·돌격)', def: 'g:여포', o: O },
+  { n: '제갈량 (고대·먹)', def: 'g:제갈량', o: O },
+  { n: '주유 (고대·불)', def: 'g:주유', o: O },
+  { n: '겐신 (고대·번개)', def: 'g:우에스기 겐신', o: O },
+  { n: '장비 (전설·충격파)', def: 'g:장비', o: O },
+  { n: '조운 (전설·돌격)', def: 'g:조운', o: O },
+  { n: '가후 (전설·독)', def: 'g:가후', o: O },
+  { n: '이순신 (고대·대포)', def: 'g:이순신', o: O },
 ];
 const PICK = [-4, 0, 4, 10]; // frames (50 ms apart) around the busiest frame, shown per skill
 (async () => {
@@ -26,7 +31,7 @@ const PICK = [-4, 0, 4, 10]; // frames (50 ms apart) around the busiest frame, s
     await p.waitForTimeout(1500);
     const res = [];
     for (const s of SKILLS) {
-      const frames = await p.evaluate(([def, o]) => window.__cap(def, 60, o), [s.def, s.o]);
+      const frames = await p.evaluate(([def, o, n]) => window.__cap(def, n, o), [s.def, s.o, s.frames ?? 60]);
       const sz = frames.map((f, i) => (i < 4 ? 0 : f.length)); // the busiest frame = the biggest image (most detail)
       const at = sz.indexOf(Math.max(...sz));
       res.push({ n: s.n, frames: PICK.map((i) => frames[Math.max(0, Math.min(frames.length - 1, at + i))]) });

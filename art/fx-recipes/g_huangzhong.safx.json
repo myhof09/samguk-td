@@ -1,0 +1,105 @@
+{
+ "format": "sa-fx@1",
+ "name": "황충 · 백보천양",
+ "size": 48,
+ "frames": 10,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 1,
+ "seed": 941,
+ "palette": [
+  "#47432d",
+  "#9e9563",
+  "#fff0a0",
+  "#fff8d0",
+  "#fffdf1"
+ ],
+ "layers": [
+  {
+   "type": "ring",
+   "radius": [
+    [
+     0,
+     2
+    ],
+    [
+     7,
+     14,
+     "out"
+    ]
+   ],
+   "thick": 1,
+   "opacity": [
+    [
+     0,
+     1
+    ],
+    [
+     7,
+     0
+    ]
+   ],
+   "cutoff": 0.5
+  },
+  {
+   "type": "sparks",
+   "count": 6,
+   "start": 0,
+   "life": 5,
+   "outward": true,
+   "w": 8,
+   "h": 6,
+   "speed": 2,
+   "drag": 0.1,
+   "shape": "streak",
+   "stretch": 2.5,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "star",
+   "points": 8,
+   "inner": 0.25,
+   "rot": 45,
+   "size": [
+    [
+     0,
+     3
+    ],
+    [
+     1,
+     8,
+     "out"
+    ],
+    [
+     5,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.55,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

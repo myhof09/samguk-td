@@ -1,0 +1,43 @@
+{
+ "format": "sa-fx@1",
+ "name": "핫토리 한조 · 닌자 연막",
+ "size": 48,
+ "frames": 14,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 3,
+ "seed": 3,
+ "palette": [
+  "#221e2f",
+  "#4c4268",
+  "#7a6aa8",
+  "#bdb5d4",
+  "#ebe9f2"
+ ],
+ "layers": [
+  {
+   "type": "smoke",
+   "y": 0.6,
+   "w": 23,
+   "count": 7,
+   "life": 12,
+   "rise": 0.25,
+   "spread": 0.6,
+   "sizeFrom": 3,
+   "sizeTo": 7,
+   "bright": 0.8,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

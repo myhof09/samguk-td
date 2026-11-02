@@ -1,0 +1,42 @@
+{
+ "format": "sa-fx@1",
+ "name": "서량 · 모래 폭풍",
+ "size": 64,
+ "frames": 16,
+ "fps": 24,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 3,
+ "seed": 623,
+ "palette": [
+  "#4a3a22",
+  "#8a6e44",
+  "#d8b878",
+  "#f4e4b8"
+ ],
+ "layers": [
+  {
+   "type": "smoke",
+   "y": 0.6,
+   "w": 30,
+   "count": 9,
+   "life": 14,
+   "rise": 0.25,
+   "spread": 0.6,
+   "sizeFrom": 4,
+   "sizeTo": 9,
+   "bright": 0.8,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

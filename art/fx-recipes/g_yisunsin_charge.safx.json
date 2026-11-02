@@ -1,0 +1,213 @@
+{
+ "format": "sa-fx@1",
+ "name": "이순신 거북선 돌격",
+ "size": 96,
+ "frames": 14,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 3,
+ "seed": 800,
+ "palette": [
+  "#3a4047",
+  "#808f9e",
+  "#cfe6ff",
+  "#e7f3ff",
+  "#f8fbff"
+ ],
+ "layers": [
+  {
+   "type": "glow",
+   "y": 0.55,
+   "radius": 33,
+   "power": 2,
+   "strength": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     0.85,
+     "out"
+    ],
+    [
+     13,
+     0
+    ]
+   ],
+   "cutoff": 0.2,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.55,
+   "radius": [
+    [
+     2,
+     6
+    ],
+    [
+     12,
+     42,
+     "out"
+    ]
+   ],
+   "thick": 1,
+   "opacity": [
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     13,
+     0
+    ]
+   ],
+   "cutoff": 0.5
+  },
+  {
+   "type": "smoke",
+   "x": 0.3,
+   "y": 0.68,
+   "w": 36,
+   "count": 8,
+   "life": 12,
+   "rise": 0.3,
+   "spread": 0.5,
+   "sizeFrom": 3,
+   "sizeTo": 8,
+   "bright": 0.5,
+   "palette": [
+    "#4a3f33",
+    "#8a7a62",
+    "#c8b896"
+   ],
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "x0": 0.05,
+   "y0": 0.55,
+   "x1": 0.95,
+   "y1": 0.55,
+   "count": 3,
+   "spacing": 9,
+   "jitter": 9,
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     1.1,
+     "out"
+    ],
+    [
+     13,
+     1.6
+    ]
+   ],
+   "tail": 0.6,
+   "taper": 1.2,
+   "thick": 6,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.62,
+   "aspect": 0.4,
+   "radius": [
+    [
+     2,
+     1
+    ],
+    [
+     12,
+     27,
+     "out"
+    ]
+   ],
+   "thick": 1,
+   "gaps": 10,
+   "opacity": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     13,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 14,
+   "start": 2,
+   "life": 6,
+   "outward": false,
+   "w": 15,
+   "h": 12,
+   "speed": 1.6,
+   "drag": 0.1,
+   "shape": "square",
+   "stretch": 2.5,
+   "y": 0.62,
+   "size": 1,
+   "gravity": 0.12,
+   "angle": -90,
+   "spread": 120,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

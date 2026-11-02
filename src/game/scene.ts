@@ -58,7 +58,7 @@ import { GENERAL_TEXT } from '../../config/generalText';
 import { KIT } from '../../config/kits';
 import { SoundDirector } from './sound';
 import { fmtDmg } from './fmt';
-import { Vfx } from './vfx';
+import { LINGER_DEPTH, SHEET, SHEET_PX, Vfx } from './vfx';
 import { screenPulse } from './screenfx';
 import { WeaponFx } from './weaponfx';
 import { awakenLayer, primeWeapon } from './awakenMoment';
@@ -1489,19 +1489,32 @@ export class GameScene extends Phaser.Scene {
       this.staff.set(e.enemy, st);
       if (!prefs.reduceFx) this.cameras.main.shake(180, 0.004);
     }
-    if (e.e === 'fogWarn') this.wkLabel(e.enemy, t('병장기 안개!'), '#e0e0e0', now);
+    const speed = this.skillFx.timeScale;
+    if (e.e === 'fogWarn') {
+      this.wkLabel(e.enemy, t('병장기 안개!'), '#e0e0e0', now);
+      this.vfx.sheet('boss_fogwarn', px(e.x), py(e.y), { scale: Math.min(1.6, Math.max(0.7, (e.r * T) / (40 * SHEET_PX))), speed, depth: LINGER_DEPTH + 1 });
+    }
+    if (e.e === 'fog') {
+      for (const id of e.units.slice(0, prefs.reduceFx ? 3 : 9)) {
+        const u = this.unitFx(id);
+        if (u) this.vfx.sheet('boss_fog', u.x, u.y - 10, { speed, scale: 0.5 });
+      }
+    }
     if (e.e === 'brothers') {
       this.wkLabel(e.enemy, t('청동 형제!'), '#ffcc80', now);
-      this.vfx.fx('ring', px(e.x), py(e.y) - 20, { dur: 500, s0: 0.3, s1: 1.6, tint: 0xd4a85a, a0: 0.9 });
+      if (this.vfx.hasSheet('boss_brothers')) this.vfx.sheet('boss_brothers', px(e.x), py(e.y) - 8, { speed });
+      else this.vfx.fx('ring', px(e.x), py(e.y) - 20, { dur: 500, s0: 0.3, s1: 1.6, tint: 0xd4a85a, a0: 0.9 });
     }
     if (e.e === 'enrage') {
       this.wkLabel(e.enemy, t('격노!'), '#ff5252', now);
+      this.vfx.sheet('boss_enrage', px(e.x), py(e.y) - 16, { speed });
       if (!prefs.reduceFx) this.cameras.main.shake(260, 0.006);
     }
     if (e.e === 'peach') {
       this.peachAt.set(e.enemy, now);
       this.wkLabel(e.enemy, t('반도 복숭아!'), '#7dff9a', now);
-      this.vfx.fx('ring', px(e.x), py(e.y) - 30, { dur: 500, s0: 0.3, s1: 1.4, tint: 0x7dff9a, a0: 0.9 });
+      if (this.vfx.hasSheet('boss_peach')) this.vfx.sheet('boss_peach', px(e.x), py(e.y) - 24, { speed });
+      else this.vfx.fx('ring', px(e.x), py(e.y) - 30, { dur: 500, s0: 0.3, s1: 1.4, tint: 0x7dff9a, a0: 0.9 });
     }
     if (e.e === 'awaken') this.awakenShow(e.team, e.name);
     if (e.e === 'merge') {
@@ -1525,8 +1538,10 @@ export class GameScene extends Phaser.Scene {
         this.wfx.skill(w, ranged, { x: px(e.x0), y: py(e.y0) }, { x: px(e.x), y: py(e.y) }, pts, u.team === this.client.team && !this.client.spectating, now);
       }
     }
-    if (e.e === 'split') this.vfx.fx('smoke', px(e.x), py(e.y), { dur: 500, s0: 0.3, s1: 0.8, a0: 0.8, tint: 0xc8a8ff, normal: true, vy: -10 }); // 둔갑 요괴: a puff of violet smoke
-    if (e.e === 'crumble') this.vfx.fx('smoke', px(e.x), py(e.y), { dur: 600, s0: 0.3, s1: 0.7, a0: 0.75, tint: e.rise ? 0xd8b07a : 0x9a7a5a, normal: true, vy: e.rise ? -14 : -4 });
+    if (e.e === 'split' && this.vfx.hasSheet('boss_split')) this.vfx.sheet('boss_split', px(e.x), py(e.y) - 4, { speed });
+    else if (e.e === 'split') this.vfx.fx('smoke', px(e.x), py(e.y), { dur: 500, s0: 0.3, s1: 0.8, a0: 0.8, tint: 0xc8a8ff, normal: true, vy: -10 }); // 둔갑 요괴: a puff of violet smoke
+    if (e.e === 'crumble' && this.vfx.hasSheet('boss_crumble')) this.vfx.sheet(e.rise ? 'boss_rise' : 'boss_crumble', px(e.x), py(e.y) - 4, { speed });
+    else if (e.e === 'crumble') this.vfx.fx('smoke', px(e.x), py(e.y), { dur: 600, s0: 0.3, s1: 0.7, a0: 0.75, tint: e.rise ? 0xd8b07a : 0x9a7a5a, normal: true, vy: e.rise ? -14 : -4 });
     if (e.e === 'skill') this.skillCast(e, now);
     if (e.e === 'dmg') {
       // a skill hit (the general's skill went off a moment ago): longer white flash, a bigger number; 고대 skills: the ultimate color
@@ -1577,7 +1592,8 @@ export class GameScene extends Phaser.Scene {
     const every = Math.max(1, Math.ceil(pts.length / CHIBI_FLAMES));
     pts.forEach((p, i) => {
       if (i % every) return;
-      this.vfx.fx('fire', px(p.x), py(p.y), { dur: 650, delay: p.t * 900, s0: 0.45, s1: 0.85, vy: -14, a0: 0.95 });
+      if (this.vfx.hasSheet('chibi_flame')) this.vfx.sheet('chibi_flame', px(p.x), py(p.y) - 8, { delay: p.t * 900, depth: LINGER_DEPTH + 1 });
+      else this.vfx.fx('fire', px(p.x), py(p.y), { dur: 650, delay: p.t * 900, s0: 0.45, s1: 0.85, vy: -14, a0: 0.95 });
     });
   }
 
@@ -1590,6 +1606,18 @@ export class GameScene extends Phaser.Scene {
     const src = { x: px(e.x0), y: py(e.y0) };
     const r = (e.r ?? 1) * T;
     const ring = (p: { x: number; y: number }, tint: number, k = 1) => v.fx('ring', p.x, p.y, { dur: 420, s0: 0.2, s1: ((r * 2) / 96) * k, tint, a0: 0.8 });
+    const key = `combo_${e.id}_${e.kind}`;
+    if (v.hasSheet(key)) {
+      const m = SHEET[key];
+      const speed = this.skillFx.timeScale;
+      if (m.use === 'each') pts.slice(0, prefs.reduceFx ? 4 : 12).forEach((p, i) => v.sheet(key, p.x, p.y - 4, { delay: (i * 50) / speed, speed }));
+      else if (m.use === 'aim') {
+        const t0 = pts[0];
+        const L = Math.hypot(t0.x - src.x, t0.y - src.y);
+        v.sheet(key, (src.x + t0.x) / 2, (src.y + t0.y) / 2, { rot: Math.atan2(t0.y - src.y, t0.x - src.x), scale: Math.min(1.6, Math.max(0.6, L / (m.size * 0.8 * SHEET_PX))), speed });
+      } else v.sheet(key, pts[0].x, pts[0].y, { scale: Math.min(1.6, Math.max(0.7, r / (m.reach * SHEET_PX))), speed });
+      return;
+    }
     switch (`${e.id}.${e.kind}`) {
       case 'dudu.zhouyu': // fire whirlwind down the road
         pts.forEach((p, i) => v.fx('fire', p.x, p.y, { dur: 620, delay: i * 50, s0: 0.5, s1: 0.95, vy: -16, spin: 2 }));

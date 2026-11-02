@@ -1,0 +1,169 @@
+{
+ "format": "sa-fx@1",
+ "name": "혼다 다다카쓰 · 톤보키리 일섬",
+ "size": 64,
+ "frames": 12,
+ "fps": 24,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 2,
+ "seed": 954,
+ "palette": [
+  "#3e4043",
+  "#8a8f94",
+  "#dfe6ee",
+  "#eff3f7",
+  "#fafbfc"
+ ],
+ "layers": [
+  {
+   "type": "glow",
+   "y": 0.5,
+   "radius": 16,
+   "power": 2,
+   "strength": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     0.65,
+     "out"
+    ],
+    [
+     11,
+     0
+    ]
+   ],
+   "cutoff": 0.6,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "x0": 0.12,
+   "y0": 0.5,
+   "x1": 0.94,
+   "y1": 0.5,
+   "count": 1,
+   "spacing": 5,
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     1,
+     "out"
+    ]
+   ],
+   "tail": [
+    [
+     0,
+     0.9
+    ],
+    [
+     11,
+     0.4
+    ]
+   ],
+   "taper": 0.8,
+   "thick": [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     4,
+     "out"
+    ],
+    [
+     11,
+     1
+    ]
+   ],
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "star",
+   "points": 4,
+   "inner": 0.25,
+   "x": 0.86,
+   "size": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     7,
+     "out"
+    ],
+    [
+     6,
+     0
+    ]
+   ],
+   "falloff": 0.5,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 5,
+   "start": 2,
+   "life": 6,
+   "outward": true,
+   "w": 10,
+   "h": 8,
+   "speed": 1.68,
+   "drag": 0.1,
+   "shape": "streak",
+   "stretch": 2.5,
+   "x": 0.86,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,69 @@
+{
+ "format": "sa-fx@1",
+ "name": "가후 · 독계",
+ "size": 64,
+ "frames": 16,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 3,
+ "seed": 225,
+ "palette": [
+  "#16380f",
+  "#2f7d25",
+  "#5ad84a",
+  "#c8ff9a"
+ ],
+ "layers": [
+  {
+   "type": "smoke",
+   "y": 0.6,
+   "w": 30,
+   "count": 9,
+   "life": 14,
+   "rise": 0.25,
+   "spread": 0.6,
+   "sizeFrom": 4,
+   "sizeTo": 9,
+   "bright": 0.8,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "y": 0.62,
+   "w": 30,
+   "h": 10,
+   "count": 7,
+   "stream": 12,
+   "life": 6,
+   "outward": false,
+   "angle": -90,
+   "spread": 20,
+   "speed": 0.7,
+   "drag": 0,
+   "shape": "plus",
+   "size": 1,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

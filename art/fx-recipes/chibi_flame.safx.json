@@ -1,0 +1,114 @@
+{
+ "format": "sa-fx@1",
+ "name": "적벽대화 불길",
+ "size": 64,
+ "frames": 16,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 3,
+ "seed": 705,
+ "palette": [
+  "#5a0e08",
+  "#b8261a",
+  "#ff6a2a",
+  "#ffb347",
+  "#fff1c2"
+ ],
+ "layers": [
+  {
+   "type": "smoke",
+   "y": 0.55,
+   "w": 14,
+   "count": 6,
+   "start": 4,
+   "life": 10,
+   "rise": 0.8,
+   "spread": 0.3,
+   "sizeFrom": 2,
+   "sizeTo": 5,
+   "bright": 0.4,
+   "palette": [
+    "#22201e",
+    "#4a4440",
+    "#7a7068"
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "diamond",
+   "y": 0.62,
+   "aspect": 1.8,
+   "size": [
+    [
+     0,
+     2
+    ],
+    [
+     3,
+     11,
+     "out"
+    ],
+    [
+     10,
+     8
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.85,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "y": 0.6,
+   "w": 12,
+   "h": 4,
+   "count": 10,
+   "stream": 10,
+   "life": 7,
+   "outward": false,
+   "angle": -90,
+   "spread": 30,
+   "speed": 1.2,
+   "gravity": -0.02,
+   "shape": "square",
+   "size": 1,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

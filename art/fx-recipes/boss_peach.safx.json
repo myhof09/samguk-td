@@ -1,0 +1,111 @@
+{
+ "format": "sa-fx@1",
+ "name": "반도 복숭아",
+ "size": 96,
+ "frames": 18,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 3,
+ "seed": 790,
+ "palette": [
+  "#0f4a2a",
+  "#2fae5c",
+  "#9dff9a",
+  "#f0fff0"
+ ],
+ "layers": [
+  {
+   "type": "glow",
+   "y": 0.55,
+   "radius": [
+    [
+     0,
+     2
+    ],
+    [
+     3,
+     27,
+     "out"
+    ],
+    [
+     17,
+     15
+    ]
+   ],
+   "power": 2,
+   "strength": 0.75,
+   "opacity": [
+    [
+     9,
+     1
+    ],
+    [
+     17,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "y": 0.75,
+   "w": 39,
+   "h": 9,
+   "count": 12,
+   "stream": 12,
+   "life": 8,
+   "outward": false,
+   "angle": -90,
+   "spread": 10,
+   "speed": 1,
+   "drag": 0,
+   "shape": "plus",
+   "size": 1,
+   "opacity": [
+    [
+     9,
+     1
+    ],
+    [
+     17,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "cross",
+   "y": 0.45,
+   "size": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     11,
+     "out"
+    ],
+    [
+     17,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.4,
+   "opacity": [
+    [
+     9,
+     1
+    ],
+    [
+     17,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}
