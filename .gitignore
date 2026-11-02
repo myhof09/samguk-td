@@ -71,3 +71,5 @@ store/itch/
 tools/pixelfx/records/
 tools/pixelfx/sheets/
 tools/pixelfx/node_modules/
+tools/claude-pxl/dist/
+tools/claude-pxl/**/out/

@@ -44,3 +44,93 @@ Attributions (from pixelfx's NOTICE.md):
   License.
 - **Patch Pixel font: not included.** pixelfx's `gallery/fonts` (the Patch Pixel font) is Patch's own and is not
   covered by its MIT license. It is not in this repository, and it is not used in anything we make or ship.
+
+## claude-pxl
+
+Pixel art as code (sprites, animations, sheets, Aseprite-style JSON, GIF): `tools/claude-pxl/`, pinned commit in
+`tools/claude-pxl/VERSION`; its skill in `.claude/skills/pxl-pixel-art/` (paths adjusted).
+Source: https://github.com/crsolver/claude-pxl (commit 21fee41f7ecce00bc868d7567f24ffd0f3acc8fa)
+
+```
+MIT License
+
+Copyright (c) 2026 crsolver
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## animation-principles (skills `game-development`, `game-designer`)
+
+Knowledge-only Claude skills, unchanged: `.claude/skills/game-development/`, `.claude/skills/game-designer/`.
+Source: https://github.com/dylantarre/animation-principles (commit 83597134ba8ff59838270f94d7ac7282ffa3b54d)
+
+```
+MIT License
+
+Copyright (c) 2024 Dylan Tarre
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## AbsolutelySkilled pixel-art-sprites (skill `pixel-art-sprites`)
+
+Knowledge-only Claude skill: `.claude/skills/pixel-art-sprites/`. Taken from the last commit that has it (removed upstream
+later). Local changes: the forced-emoji line, the companion check (it ran `ls` on skill folders and offered
+`npx skills add` installs) and `recommended_skills` are removed.
+Source: https://github.com/AbsolutelySkilled/AbsolutelySkilled (commit 2f13162194ef2896ee497d398fd9354e8ebe2ca6)
+
+```
+MIT License
+
+Copyright (c) 2026 AbsolutelySkilled
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

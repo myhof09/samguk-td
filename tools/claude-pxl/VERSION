@@ -1,0 +1,10 @@
+claude-pxl (https://github.com/crsolver/claude-pxl, MIT), vendored copy
+commit: 21fee41f7ecce00bc868d7567f24ffd0f3acc8fa
+commit date: 2026-10-14 (package.json version 0.1.0, name pxl-pixelart)
+vendored: 2026-11-03
+
+Reviewed before adding: no dependencies and no network calls. `pxl serve` is a local viewer on 127.0.0.1 only.
+.px.js art files run in node:vm. The npm "prepare" script only strips TypeScript types into dist/. Do not npm install
+here; run from the checkout: node tools/claude-pxl/bin/pxl.js (Node >= 22.18).
+Not copied: docs/gallery (README GIFs, 2.9 MB), package-lock.json, .github.
+The skill is at .claude/skills/pxl-pixel-art/SKILL.md (same commit, paths adjusted).
