@@ -1434,6 +1434,7 @@
  "1인: 경쟁 맵에서 내 성 하나를 혼자 지켜요 (적 수와 시간은 협동과 같아요). 기록은 1인 랭킹에 들어가고, 중간에 나가도 그 판이 기록돼요. 다른 사람은 관전할 수 있어요.": "Solo: defend your own castle alone on the versus map (enemy numbers and timing are the same as co-op). Records go to the Solo ranking, and a game you leave midway still counts. Others can spectate.",
  "정복 시간": "Conquest Time",
  "100R 클리어 횟수": "Round 100 Clears",
+ "100R 클리어": "Round 100 Clears",
  "아직 시간이 기록된 100라운드 클리어가 없어요": "No timed round-100 clears yet",
  "내 정복 시간: 아직 없어요 (100라운드를 클리어하면 기록돼요)": "My conquest time: none yet (clear round 100 to set one)",
  "어려움 게임만 · 1라운드 시작부터 100라운드 치우천왕을 물리칠 때까지 실제 걸린 시간 (2배속 그대로, 일시정지 시간 포함) · 같으면 먼저 세운 기록이 위": "Hard games only · real time from the start of round 1 until Chiyou falls in round 100 (2x speed as played, pauses included) · ties: the earlier record first",

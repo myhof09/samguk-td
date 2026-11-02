@@ -141,7 +141,7 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
   const v: View = { past: false, tab: 'rank', kind: 'avg', mode: savedMode(), easy: false, pub: me, ...start };
   const m = document.createElement('div');
   m.className = 'modal creditsmodal recmodal recwin';
-  m.innerHTML = t(`<div class="win hanji"><div class="winhead wood"><b>기록</b><button class="icon" aria-label="닫기">✕</button></div>
+  m.innerHTML = t(`<div class="win hanji"><div class="winhead wood recplate"><b>기록</b><span class="recssn"></span><button class="icon" aria-label="닫기">✕</button></div>
     <div class="winbody"><div class="rechead"></div><div class="recbody"><p class="dim">불러오는 중…</p></div></div></div>`);
   m.querySelector<HTMLButtonElement>('.winhead button')!.onclick = () => m.remove();
   m.onclick = (e) => {
@@ -149,28 +149,39 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
   };
   document.body.append(m);
   const head = m.querySelector<HTMLDivElement>('.rechead')!;
+  const plate = m.querySelector<HTMLSpanElement>('.recssn')!;
   const body = m.querySelector<HTMLDivElement>('.recbody')!;
   let seq = 0;
 
   const chips = (attr: string, items: [string, string][], on: string, cls = 'recchips') =>
     `<div class="${cls}" role="group">${items.map(([k, t]) => `<button class="wbtn ${k === on ? 'on' : ''}" data-${attr}="${k}">${t}</button>`).join('')}</div>`;
 
+  // the header (compact, after art/ref/ranking_header_concept.jpg): the season on the title plate (a small drop-down),
+  // row 1 the three big tabs, row 2 one framed bar: mode on the left, the metric (web 랭킹) or 난이도 (내 기록) on the
+  // right. Only what applies is shown: 오늘의 도전 has no row 2, 경쟁 no metric (its own wins / rate columns).
   const drawHead = () => {
     const sz = seasons;
-    const kinds = RANK_TABS && v.tab === 'rank' && v.mode !== 'vs';
     const daily = v.tab === 'daily';
-    const seasonRow = daily
+    const kinds = RANK_TABS && v.tab === 'rank' && v.mode !== 'vs';
+    const pastOk = !daily && !!sz && sz.prev >= 0 && !(kinds && v.kind !== 'avg'); // (정복 시간 / 100R 클리어: the current season only)
+    plate.innerHTML = daily
+      ? esc(t('오늘의 도전'))
+      : !sz
       ? ''
-      : sz && sz.prev >= 0 && !(kinds && v.kind !== 'avg') // (정복 시간 / 100R 클리어: the current season only)
-      ? chips('season', [['cur', tt`현재 시즌 · ${seasonName(sz.cur)}`], ['past', tt`지난 시즌 · ${seasonName(sz.prev)}`]], v.past ? 'past' : 'cur', 'recchips recseason')
-      : `<div class="recseason dim small">${sz ? tt`현재 시즌 · ${seasonName(sz.cur)}` : ''}</div>`;
+      : pastOk
+      ? `<select class="recssnsel" aria-label="${esc(t('시즌'))}"><option value="cur"${v.past ? '' : ' selected'}>${esc(tt`현재 시즌 · ${seasonName(sz.cur)}`)}</option><option value="past"${v.past ? ' selected' : ''}>${esc(tt`지난 시즌 · ${seasonName(sz.prev)}`)}</option></select>`
+      : esc(tt`현재 시즌 · ${seasonName(sz.cur)}`);
+    const sel = plate.querySelector<HTMLSelectElement>('select');
+    if (sel) sel.onchange = () => go({ past: sel.value === 'past' });
     const mine = v.pub === me;
-    head.innerHTML = `${seasonRow}
-      <div class="recrow">${chips('tab', [['rank', t('랭킹')], ['daily', t('오늘의 도전')], ['me', mine ? t('내 기록') : t('기록')]], v.tab, 'recchips rectabs')}
-        ${daily ? '' : chips('mode', MODES.map(([k, t]) => [String(k), t]), String(v.mode), 'recchips recmodes')}
-        ${kinds ? chips('kind', [['avg', t('평균 피해량')], ['time', t('정복 시간')], ['c100', t('100R 클리어 횟수')]], v.kind, 'recchips reckinds') : ''}
-        ${v.tab === 'me' ? chips('diff', [['hard', t('어려움')], ['easy', t('쉬움')]], v.easy ? 'easy' : 'hard', DIFF_UI ? 'recchips recdiff diffbold' : 'recchips recdiff') : ''}</div>`;
-    head.querySelectorAll<HTMLButtonElement>('[data-season]').forEach((b) => (b.onclick = () => go({ past: b.dataset.season === 'past' })));
+    const left = daily ? '' : chips('mode', MODES.map(([k, t]) => [String(k), t]), String(v.mode), 'recchips recmodes');
+    const right = kinds
+      ? chips('kind', [['avg', t('평균 피해량')], ['time', t('정복 시간')], ['c100', t('100R 클리어')]], v.kind, 'recchips reckinds')
+      : v.tab === 'me'
+      ? chips('diff', [['hard', t('어려움')], ['easy', t('쉬움')]], v.easy ? 'easy' : 'hard', DIFF_UI ? 'recchips recdiff diffbold' : 'recchips recdiff')
+      : '';
+    head.innerHTML = `${chips('tab', [['rank', t('랭킹')], ['daily', t('오늘의 도전')], ['me', mine ? t('내 기록') : t('기록')]], v.tab, 'recchips rectabs')}
+      ${left || right ? `<div class="recbar">${left}${right}</div>` : ''}`;
     head.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => (b.onclick = () => go({ tab: b.dataset.tab as View['tab'], pub: me })));
     head.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(
       (b) =>
