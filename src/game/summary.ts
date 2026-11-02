@@ -134,13 +134,15 @@ function chartSvg(c: Summary['chart']): string {
   const B = 14;
   const T = 6;
   const n = c.rounds.length;
-  if (n < 2) return t('<p class="dim small">그래프를 그릴 만큼 진행하지 못했어요</p>');
-  const max = Math.max(1, ...c.series.flat());
-  const x = (i: number) => L + (i / (n - 1)) * (W - L - 4);
+  const vals = c.series.flat().filter((v) => Number.isFinite(v));
+  if (!n || !vals.length || Math.max(...vals) <= 0) return t('<p class="dim small sempty">라운드별 피해 기록이 없어요</p>');
+  const max = Math.max(1, ...vals);
+  const x = (i: number) => (n === 1 ? (L + W - 4) / 2 : L + (i / (n - 1)) * (W - L - 4)); // (1 round: one point in the middle)
   const y = (v: number) => H - B - (v / max) * (H - B - T);
-  const lines = c.series.map((ser, k) => `<polyline class="sc${c.teams[k]}" fill="none" stroke-width="1.8" stroke-linejoin="round" points="${ser.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}"/>`).join('');
+  const pt = (v: number, i: number) => `${x(i).toFixed(1)},${y(Number.isFinite(v) ? v : 0).toFixed(1)}`;
+  const lines = c.series.map((ser, k) => (n === 1 ? `<circle class="sc${c.teams[k]}" cx="${x(0).toFixed(1)}" cy="${y(ser[0] || 0).toFixed(1)}" r="2.5"/>` : `<polyline class="sc${c.teams[k]}" fill="none" stroke-width="1.8" stroke-linejoin="round" points="${ser.map(pt).join(' ')}"/>`)).join('');
   const bosses = c.boss.map((r) => `<line class="sboss" x1="${x(c.rounds.indexOf(r)).toFixed(1)}" x2="${x(c.rounds.indexOf(r)).toFixed(1)}" y1="${T}" y2="${H - B}"/>`).join('');
-  const ticks = [0, Math.floor((n - 1) / 2), n - 1].map((i) => `<text x="${x(i).toFixed(1)}" y="${H - 2}" text-anchor="middle">${c.rounds[i]}R</text>`).join('');
+  const ticks = [...new Set([0, Math.floor((n - 1) / 2), n - 1])].map((i) => `<text x="${x(i).toFixed(1)}" y="${H - 2}" text-anchor="middle">${c.rounds[i]}R</text>`).join('');
   return tt`<svg class="schart" viewBox="0 0 ${W} ${H}" role="img" aria-label="라운드별 초당 피해량">
     <line class="saxis" x1="${L}" x2="${W - 4}" y1="${H - B}" y2="${H - B}"/><line class="saxis" x1="${L}" x2="${L}" y1="${T}" y2="${H - B}"/>
     <text x="${L - 3}" y="${T + 7}" text-anchor="end">${fmtDmg(max)}</text><text x="${L - 3}" y="${H - B}" text-anchor="end">0</text>

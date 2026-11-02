@@ -26,8 +26,20 @@ interface Snap {
   tick: number;
 }
 
+const ROWS_KEY = 'samguk-stats-rows';
+function loadRows(seed: number): RoundRow[] {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(ROWS_KEY) ?? 'null') as { seed: number; rows: RoundRow[] } | null;
+    return v && v.seed === seed && Array.isArray(v.rows) ? v.rows : [];
+  } catch {
+    return [];
+  }
+}
+
 export class GameStats {
   rounds: RoundRow[] = [];
+  /** The game's seed (room games): the finished rounds are copied to this tab under it at every round's end. */
+  seed?: number;
   /** Per team: kills by the killing general / soldier type (def key). */
   killsBy: Record<string, number>[] = [];
   /** Per team: the biggest single hit. */
@@ -55,6 +67,7 @@ export class GameStats {
     const n = s.teams.length;
     const per = <T>(f: () => T): T[] => Array.from({ length: n }, f);
     this.rounds = [];
+    this.seed = undefined; // (a room game sets it after the reset)
     this.killsBy = per(() => ({}));
     this.hit = per(() => null);
     this.boss = per(() => 0);
@@ -67,11 +80,22 @@ export class GameStats {
     this.last = this.snap(s);
   }
 
-  /** The sim was replaced (a state load): keep what was gathered, count from here. */
-  resync(s: SimState) {
+  /** The sim was replaced (a state load): keep what was gathered, count from here. After a reload (nothing gathered
+   *  here) the rounds before the loaded state come back from this tab's copy of the same game (`seed`). */
+  resync(s: SimState, seed?: number) {
+    if (seed !== undefined && !this.rounds.length) this.rounds = loadRows(seed).filter((r) => r.r < s.round);
     this.round = s.round;
     this.base = this.snap(s);
     this.last = this.snap(s);
+  }
+
+  /** Keep a copy of the finished rounds in this tab (survives a reload; a few KB for 100 rounds). */
+  save(seed: number) {
+    try {
+      sessionStorage.setItem(ROWS_KEY, JSON.stringify({ seed, rows: this.rounds }));
+    } catch {
+      /* storage blocked / no storage (tests): the graph starts at the reload */
+    }
   }
 
   private snap(s: SimState): Snap {
@@ -92,6 +116,7 @@ export class GameStats {
   step(s: SimState, ev: readonly SimEvent[]) {
     if (s.round !== this.round) {
       if (this.round >= 1 && this.last.tick > this.base.tick) this.rounds.push(this.row(this.last));
+      if (this.seed !== undefined) this.save(this.seed);
       this.round = s.round;
       this.base = { dmg: [...this.last.dmg], kills: [...this.last.kills], castle: [...this.last.castle], tick: this.last.tick };
     }

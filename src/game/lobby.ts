@@ -6,7 +6,7 @@
 // may still click an empty seat in the HUD. Also "혼자 연습" (solo, one browser, both seats).
 
 import { diffChips, isEasyPref, setEasyPref } from './difficulty';
-import { teamCls } from './teams';
+import { TEAM_NAME, teamCls } from './teams';
 import { audio } from './audio';
 import { showCredits } from './credits';
 import { MusicBox } from './musicbox';
@@ -193,12 +193,23 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
         },
         onEnded: (won, round, reason) => {
           lastPlayers = (session?.link.players ?? []).filter((p) => p.pub).map((p) => ({ pub: p.pub, nick: p.nick, seat: p.seat }));
+          // the ticks the room sealed before it ended (a spectator / a player a little behind): the summary is of the end
+          client.finishSealed();
           const why: Record<string, string> = { abandoned: t('플레이어가 모두 나가 종료'), surrender: tt`항복 (라운드 ${round})`, timeout: t('70분 초과로 종료'), stuck: t('서버 문제로 종료'), restart: t('서버 재시작으로 종료') };
-          // both teams' damage and top generals, from the local (deterministic) state
-          const d = client.sim.dmg;
-          const top = (t: 0 | 1) => topGenerals(d.byDef[t], 1)[0];
-          const tops = ([0, 1] as const).map((k) => `${k ? t('청군') : t('홍군')} ${fmtDmg(d.total[k])}${top(k) ? ` (${td(getDef(top(k))?.name ?? '')})` : ''}`).join(' · ');
-          note = tt`지난 판: ${reason ? why[reason] : client.sim.phase === 'won' ? t('완전 정복!') : won ? tt`클리어! (라운드 ${round})` : tt`패배 (라운드 ${round})`} · 피해량 ${tops}`;
+          // every team's damage and top general (1인: one team; 4인: four), from the local (deterministic) state
+          try {
+            const d = client.sim.dmg;
+            const tops = client.sim.teams
+              .map((_, k) => {
+                const top = topGenerals(d.byDef[k] ?? {}, 1)[0];
+                return `${td(TEAM_NAME[k] ?? '')} ${fmtDmg(d.total[k] ?? 0)}${top ? ` (${td(getDef(top)?.name ?? '')})` : ''}`;
+              })
+              .join(' · ');
+            note = tt`지난 판: ${reason ? why[reason] : client.sim.phase === 'won' ? t('완전 정복!') : won ? tt`클리어! (라운드 ${round})` : tt`패배 (라운드 ${round})`} · 피해량 ${tops}`;
+          } catch (e) {
+            note = '';
+            console.warn('last-game note', e);
+          }
           // the result screen over the finished board; the room screen waits under it
           const players = session?.link.players ?? [];
           const mySeat = session?.link.me?.seat ?? 0;

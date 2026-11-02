@@ -278,6 +278,7 @@ export class Client {
     this.easy = easy;
     this.reset(seed);
     this.auto = this.sim.teams.map(() => false); // a room game: no local bots
+    this.stats.seed = seed >>> 0;
     this.netStarted = true;
   }
 
@@ -297,10 +298,11 @@ export class Client {
     if (easy !== undefined) this.easy = easy;
     this.progressTick = -1;
     this.sim = state ?? createSim(seed, this.mode, this.easy);
-    if (state) this.stats.resync(state);
+    if (state) this.stats.resync(state, seed);
     else this.stats.reset(this.sim);
     this.mode = modeOf(this.sim);
     this.seed = seed;
+    this.stats.seed = seed >>> 0;
     const from = this.sim.tick;
     for (const t of [...this.cmdLog.keys()]) if (t >= from) this.cmdLog.delete(t);
     for (const [tick, cmd] of cmds) if (tick >= from) this.pushCmd(tick, cmd);
@@ -349,6 +351,18 @@ export class Client {
     // waiting for the room: do not bank time (it would make a burst later)
     if (this.sim.tick > this.upTo) this.acc = Math.min(this.acc, TICK_MS);
     this.watchdog(net.speed);
+  }
+
+  /** The room ended the game: run every tick it sealed (quietly) so this device's sim and stats are at the end. */
+  finishSealed() {
+    if (!this.net || !this.netStarted) return;
+    let n = 0;
+    while (this.sim.tick <= this.upTo && !this.simEnded && n++ < 200_000) {
+      const cmds = this.cmdLog.get(this.sim.tick) ?? [];
+      const ev = step(this.sim, cmds);
+      this.stats.step(this.sim, ev);
+    }
+    this.stats.save(this.seed);
   }
 
   private lastProg = 0;
