@@ -9,7 +9,7 @@ import { counterMultiplier, mergeOdds } from '../sim';
 import { CATEGORY_KO, TIER_KO } from './scene';
 import { flagHtml } from './kingdoms';
 import { REALM_EFFECT } from './realmfx';
-import { COMBO_EFFECT, comboMembers } from './combofx';
+import { COMBO_DETAIL, comboMembers } from './combofx';
 
 const SOLDIER_URLS = import.meta.glob('../../art/sprites/soldiers/*_[0-9].png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const GENERAL_URLS = import.meta.glob('../../art/sprites/generals/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -19,6 +19,8 @@ import OATH_ART from '../../art/events/도원결의.webp?url';
 import GUARD_ART from '../../art/events/악래호치.webp?url';
 import TIGER_ART from '../../art/events/강동의호랑이.webp?url';
 import { t, td, tt } from '../i18n';
+
+const GEN_NAME: Record<string, string> = Object.fromEntries(Object.values(GENERALS).flat().map((g) => [g.id, g.name]));
 
 const img = (src: string, title = '') => (src ? `<img class="mspr" src="${src}" alt="${title}" title="${title}">` : '');
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
@@ -55,16 +57,16 @@ function pages(): { title: string; html: string }[] {
         <p><b>무기 각성</b> ⚔: 희귀 · 전설 · 고대 장수는 적을 쓰러뜨릴 때(감속 · 받는 피해 증가를 거는 장수는 자기 효과가 걸린 적이 쓰러질 때도) 가끔 <b>전용 무기</b>가 깨어납니다. 한 판에 장수 이름마다 한 번이고, 플레이어마다 따로이며, 합성해도 각성은 그대로입니다. 각성한 장수는 공격력이 오르고 원래 스킬에 더해 <b>각성 스킬</b>이 하나 생깁니다. 각성한 장수는 금빛으로 빛나고 칸 오른쪽 아래에 무기 배지가 붙습니다. 무기와 각성 스킬은 장수 정보 카드와 장수 도감에서 볼 수 있고, 한 번 각성시킨 장수는 도감에 무기 그림이 열립니다.</p>
         <p><b>진영 시너지</b>: 장수는 ${flagHtml('위')}위(魏) · ${flagHtml('촉')}촉(蜀) · ${flagHtml('오')}오(吳) · ${flagHtml('군웅')}군웅(群雄) · ${flagHtml('조선')}조선(朝鮮) · ${flagHtml('일본')}일본(日本) 중 한 진영입니다(장수 칸 왼쪽 위의 깃발). 한 플레이어 필드에 같은 진영 장수가 <b>${B.synergy.from}명 이상</b> 모이면 <b>맵의 모든 유닛</b>(두 플레이어 모두, 병사 포함)이 인원수만큼 강해집니다: 촉 공격력 +N% · 위 공격 속도 +N% · 오 스킬 쿨다운·발동률 +N% · 군웅 N% 확률로 치명타 ${B.synergy.critMult}배 · 조선 사거리 +N% · 일본 희귀 이상 적에게 주는 피해 +N% (N = 인원수, ${B.synergy.from}명이면 ${Math.round(B.synergy.from * B.synergy.perGeneral * 100)}). 여러 사람이 같은 진영 시너지를 켜면 <b>가장 높은 것 하나만</b> 적용됩니다(다른 진영끼리는 함께 적용). 켜진 시너지는 왼쪽 정보창 위에 진영 색 글씨(<b>○ 시너지 : … 시너지 발동중</b>)로 보이고, 켜지거나 꺼질 때 알림이 뜹니다.</p>
         <img class="mevent" src="${OATH_ART}" alt="도원결의">
-        <p><b>도원결의</b> ❀: 한 플레이어 필드(4인용은 공유 통로에 둔 자기 유닛 포함)에 <b>유비 · 관우 · 장비</b>가 함께 있으면, 그 <b>세 장수만</b> 공격력이 <b>+${Math.round(B.oath.atk * 100)}%</b> 오릅니다(등급 무관). 셋 중 하나가 합성·판매로 빠지면 꺼지고, 다시 모이면 또 켜집니다. 켜져 있는 동안 세 장수 칸 오른쪽 아래에 복숭아꽃 표시가 뜹니다.</p>
+        <p><b>도원결의</b> ❀: 한 플레이어 필드(4인용은 공유 통로에 둔 자기 유닛 포함)에 <b>유비 · 관우 · 장비</b>가 함께 있으면, 그 <b>세 장수만</b> 공격력이 <b>+${+(B.oath.atk * 100).toFixed(1)}%</b> 오릅니다(등급 무관). 셋 중 하나가 합성·판매로 빠지면 꺼지고, 다시 모이면 또 켜집니다. 켜져 있는 동안 세 장수 칸 오른쪽 아래에 복숭아꽃 표시가 뜹니다.</p>
         <img class="mevent" src="${GUARD_ART}" alt="">
-        <p><b>악래와 호치</b> ⚔: 한 플레이어 필드(4인용은 공유 통로에 둔 자기 유닛 포함)에 <b>조조 · 전위 · 허저</b>가 함께 있으면, 그 <b>세 장수만</b> 공격 속도가 <b>+${Math.round(B.guard.speed * 100)}%</b> 오릅니다(등급 무관). 셋 중 하나가 빠지면 꺼지고, 다시 모이면 또 켜집니다. 켜져 있는 동안 세 장수 칸 오른쪽 아래에 칼 표시가 뜹니다.</p>
+        <p><b>악래와 호치</b> ⚔: 한 플레이어 필드(4인용은 공유 통로에 둔 자기 유닛 포함)에 <b>조조 · 전위 · 허저</b>가 함께 있으면, 그 <b>세 장수만</b> 공격 속도가 <b>+${+(B.guard.speed * 100).toFixed(1)}%</b> 오릅니다(등급 무관). 셋 중 하나가 빠지면 꺼지고, 다시 모이면 또 켜집니다. 켜져 있는 동안 세 장수 칸 오른쪽 아래에 칼 표시가 뜹니다.</p>
         <img class="mevent" src="${TIGER_ART}" alt="">
-        <p><b>강동의 호랑이</b> 🐯: 한 플레이어 필드(4인용은 공유 통로에 둔 자기 유닛 포함)에 <b>손견 · 손책 · 손권</b>이 함께 있으면, 그 <b>세 장수만</b> 공격이 <b>${Math.round(B.tiger.crit * 100)}%</b> 확률로 치명타(피해 ${B.synergy.critMult}배)가 됩니다(등급 무관, 군웅 시너지의 치명타 확률과 더해짐). 셋 중 하나가 빠지면 꺼지고, 다시 모이면 또 켜집니다. 켜져 있는 동안 세 장수 칸 오른쪽 아래에 호랑이 발톱 표시가 뜹니다.</p>
-        <p><b>오호대장군(五虎大將軍)</b> 五: 한 플레이어 필드(4인용은 공유 통로에 둔 자기 유닛 포함)에 <b>관우 · 장비 · 조운 · 마초 · 황충</b>이 모두 있으면, 다섯 장수가 각자 강해집니다(등급 무관): 관우 공격력 +${Math.round(B.five.atk.guanyu * 100)}% · 장비 치명타 확률 +${Math.round(B.five.crit.zhangfei * 100)}%(피해 ${B.synergy.critMult}배) · 조운 공격 속도 +${Math.round(B.five.speed.zhaoyun * 100)}% · 마초 사거리 +${Math.round(B.five.range.machao * 100)}% · 황충 공격 속도 +${Math.round(B.five.speed.huangzhong * 100)}%. 도원결의와 함께 켜질 수 있습니다. 하나라도 빠지면 꺼지고, 다시 모이면 또 켜집니다. 켜져 있는 동안 다섯 장수 칸 오른쪽 아래에 금빛 다섯 점 표시가 뜹니다.</p>
+        <p><b>강동의 호랑이</b> 🐯: 한 플레이어 필드(4인용은 공유 통로에 둔 자기 유닛 포함)에 <b>손견 · 손책 · 손권</b>이 함께 있으면, 그 <b>세 장수만</b> 공격이 <b>${+(B.tiger.crit * 100).toFixed(1)}%</b> 확률로 치명타(피해 ${B.synergy.critMult}배)가 됩니다(등급 무관, 군웅 시너지의 치명타 확률과 더해짐). 셋 중 하나가 빠지면 꺼지고, 다시 모이면 또 켜집니다. 켜져 있는 동안 세 장수 칸 오른쪽 아래에 호랑이 발톱 표시가 뜹니다.</p>
+        <p><b>오호대장군(五虎大將軍)</b> 五: 한 플레이어 필드(4인용은 공유 통로에 둔 자기 유닛 포함)에 <b>관우 · 장비 · 조운 · 마초 · 황충</b>이 모두 있으면, 다섯 장수가 각자 강해집니다(등급 무관): 관우 공격력 +${+(B.five.atk.guanyu * 100).toFixed(1)}% · 장비 치명타 확률 +${+(B.five.crit.zhangfei * 100).toFixed(1)}%(피해 ${B.synergy.critMult}배) · 조운 공격 속도 +${+(B.five.speed.zhaoyun * 100).toFixed(1)}% · 마초 사거리 +${+(B.five.range.machao * 100).toFixed(1)}% · 황충 공격 속도 +${+(B.five.speed.huangzhong * 100).toFixed(1)}%. 도원결의와 함께 켜질 수 있습니다. 하나라도 빠지면 꺼지고, 다시 모이면 또 켜집니다. 켜져 있는 동안 다섯 장수 칸 오른쪽 아래에 금빛 다섯 점 표시가 뜹니다.</p>
         <p><b>진영 통일</b>: 한 진영의 장수 13명 중 <b>12명 이상</b>(위 · 촉 · 오 · 군웅 · 조선 · 일본 각 13명)이 <b>모든 플레이어의 필드를 합쳐</b>(4인용은 공유 통로에 둔 유닛 포함) 동시에 있으면, <b>맵의 모든 유닛</b>(병사 포함)이 강해집니다. 한 명이라도 합성·판매로 빠지면 꺼지고, 다시 모이면 또 켜집니다. 진영 시너지·다른 이벤트와 함께 적용되고, 정보창에 진영별 모인 인원(예: 촉 11/12, 마우스를 올리면 없는 장수)이 보입니다.<br>
         ${BALANCE.realm.kingdoms.map((k) => `${flagHtml(k)}<b>${td(k)} · ${td(BALANCE.realm.names[k])}</b>: ${REALM_EFFECT[k]}`).join('<br>')}</p>
         <p><b>조합</b>: 아래 장수들이 <b>한 플레이어 필드</b>(4인용은 공유 통로에 둔 자기 유닛 포함)에 모두 있으면 켜집니다(등급 무관). 하나라도 빠지면 꺼지고, 다시 모이면 또 켜집니다. 효과는 그 자리에서만 보이고, 보스는 묶기·둔화·뒤로 걷기에 걸리지 않습니다. 장수 정보 카드에 소속 조합과 모인 인원이 보입니다(마우스를 올리면 없는 장수).<br>
-        ${Object.entries(BALANCE.combos).map(([id, c]) => `${flagHtml(c.kingdom)}<b>${td(c.name)}</b> (${comboMembers(id)}): ${COMBO_EFFECT[id]}`).join('<br>')}</p>`,
+        ${Object.entries(BALANCE.combos).map(([id, c]) => { const d = COMBO_DETAIL[id]; const txt = Array.isArray(d) ? d.map(([m, x]) => `${td(GEN_NAME[m] ?? m)} — ${x}`).join(' · ') : d; return `${flagHtml(c.kingdom)}<b>${td(c.name)}</b> (${comboMembers(id)}): ${txt}`; }).join('<br>')}</p>`,
     },
     {
       title: t('합성'),

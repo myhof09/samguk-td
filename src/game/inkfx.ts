@@ -34,8 +34,8 @@ interface InkCard {
 }
 
 const CARDS: Record<'guard' | 'tiger' | 'five', InkCard> = {
-  guard: { art: GUARD_ART, title: t('악래와 호치!'), name: t('악래와 호치'), effect: tt`조조·전위·허저 공격 속도 +${Math.round(BALANCE.guard.speed * 100)}%`, icon: '⚔', sound: 'rev_ancient' },
-  tiger: { art: TIGER_ART, title: t('강동의 호랑이'), name: t('강동의 호랑이'), effect: tt`손견·손책·손권 치명타 확률 +${Math.round(BALANCE.tiger.crit * 100)}%`, icon: '🐯', sound: 'tiger_roar' },
+  guard: { art: GUARD_ART, title: t('악래와 호치!'), name: t('악래와 호치'), effect: tt`조조·전위·허저 공격 속도 +${+(BALANCE.guard.speed * 100).toFixed(1)}%`, icon: '⚔', sound: 'rev_ancient' },
+  tiger: { art: TIGER_ART, title: t('강동의 호랑이'), name: t('강동의 호랑이'), effect: tt`손견·손책·손권 치명타 확률 +${+(BALANCE.tiger.crit * 100).toFixed(1)}%`, icon: '🐯', sound: 'tiger_roar' },
   five: { art: FIVE_ART, title: t('오호대장군<span>(五虎大將軍)</span>'), name: t('오호대장군'), effect: t('관우·장비·조운·마초·황충 각자 강화'), icon: '五', sound: 'five_charge', list: ['machao', 'zhangfei', 'guanyu', 'zhaoyun', 'huangzhong'] }, // (the art's order, left to right)
 };
 

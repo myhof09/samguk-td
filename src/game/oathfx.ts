@@ -20,7 +20,7 @@ export function mountOathFx(client: Client, stage: HTMLElement) {
   const layer = document.createElement('div');
   layer.className = 'oathfx';
   stage.append(layer);
-  const pct = Math.round(BALANCE.oath.atk * 100);
+  const pct = +(BALANCE.oath.atk * 100).toFixed(1);
   const nameOf = (team: number) => client.net?.players.find((p) => p.seat === team + 1)?.nick ?? TEAM_NAME[team];
 
   client.onEvents((ev: SimEvent[]) => {

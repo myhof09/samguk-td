@@ -135,12 +135,13 @@ describe('오호대장군', () => {
     expect(without(BALANCE.five.crit, 'zhangfei', () => measure('g:장비', 3000)).crits).toBe(0);
   });
 
-  it('마초 reaches 20% farther: an enemy just past his normal range is hit only while it is on', () => {
+  it('마초 reaches farther (five.range): an enemy just past his normal range is hit only while it is on', () => {
     const { s, a } = arena('g:마초');
     step(s);
     const normal = unitRange(getDef('g:마초'));
     expect(unitRangeOf(s, a)).toBeCloseTo(normal * (1 + BALANCE.five.range.machao), 9);
-    const reach = normal * (1 + BALANCE.five.range.machao / 2); // between the plain and the long range
+    const reach = normal * 1.1; // between the plain and the long range (a spot the road passes near this cell)
+    expect(BALANCE.five.range.machao).toBeGreaterThan(0.1);
     expect(measure('g:마초', 200, reach).shots).toBeGreaterThan(0);
     expect(without(BALANCE.five.range, 'machao', () => measure('g:마초', 200, reach)).shots).toBe(0);
   });

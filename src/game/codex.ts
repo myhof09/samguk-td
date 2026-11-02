@@ -13,7 +13,7 @@ import { CATEGORY_ICON, counterLine, fiveBuffText, portraitUrl, shortSkill, spli
 import { GENERAL_INFO } from './generalInfo';
 import { CATEGORY_KO, TIER_KO } from './scene';
 import { flagHtml, kingdomColor } from './kingdoms';
-import { COMBO_EFFECT } from './combofx';
+import { COMBO_DETAIL, COMBO_EFFECT } from './combofx';
 import { REALM_EFFECT } from './realmfx';
 import { fmtDmg } from './fmt';
 import { myProfileCache, season1Of } from './records-ui';
@@ -31,7 +31,7 @@ const SPRITES = import.meta.glob('../../art/sprites/generals/*.png', { eager: tr
 const COMBO_ART = import.meta.glob('../../art/events/combo_*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const find = (urls: Record<string, string>, file: string) => Object.entries(urls).find(([p]) => p.endsWith(`/${file}`))?.[1] ?? '';
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
-const pct = (v: number) => `${Math.round(v * 100)}%`;
+const pct = (v: number) => `${+(v * 100).toFixed(1)}%`; // (7.5%, not 8%)
 
 const TIERS: [string, string][] = [['rare', t('희귀')], ['legend', t('전설')], ['ancient', t('고대')]];
 const ALL: UnitDef[] = TIERS.flatMap(([t]) => GENERALS[t as 'rare' | 'legend' | 'ancient'].map((g) => getDef(`g:${g.name}`)));
@@ -63,7 +63,7 @@ const EVENTS: Ev[] = [
     effect: t('다섯 장수가 각자 강해져요'),
     per: BALANCE.five.generals.map((m) => [m, fiveBuffText(m)]),
   },
-  ...Object.entries(CB).map(([id, c]) => ({ id, name: c.name, han: c.han, art: find(COMBO_ART, `combo_${id}.png`), members: [...c.members], effect: COMBO_EFFECT[id] ?? '' })),
+  ...Object.entries(CB).map(([id, c]) => ({ id, name: c.name, han: c.han, art: find(COMBO_ART, `combo_${id}.png`), members: [...c.members], effect: COMBO_EFFECT[id] ?? '', ...(Array.isArray(COMBO_DETAIL[id]) ? { per: COMBO_DETAIL[id] as [string, string][] } : { effect: String(COMBO_DETAIL[id] ?? COMBO_EFFECT[id] ?? '') }) })),
 ];
 /** The events a general is in. */
 const eventsOf = (id: string) => EVENTS.filter((e) => e.members.includes(id));
@@ -239,6 +239,8 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn'; general?: string
           </div>
         </div>`,
       ).join('')}</div>`;
+    // (its own text: the rule above keeps its translation)
+    body.querySelector('.cxrule')?.insertAdjacentHTML('afterend', t(`<p class="small cxrule">피해 %는 그 장수의 일반 공격 한 번의 피해 기준이에요 (강화·버프 포함, 치명타 없음). 'N초마다'는 켜진 뒤 N초에 처음 발동하고, 닿는 적이 없으면 생길 때까지 기다려요. '가장 앞선 적'은 성에 가장 가까운 적이에요.</p>`));
     wire();
     if (focus) {
       const el = body.querySelector<HTMLElement>(`#cxev-${focus}`);

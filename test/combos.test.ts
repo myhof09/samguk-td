@@ -87,7 +87,7 @@ describe('조합', () => {
     expect(e.hp).toBeLessThan(1e9);
   });
 
-  it('종친 조인: the 팔괘 seal roots everyone on it 1.5 s, a boss 0.5 s; 하후돈 executes below 12%', () => {
+  it('종친 조인: the 팔괘 seal roots everyone on it (seconds), a boss shorter (bossSeconds); 하후돈 executes lower', () => {
     const s = sim();
     for (const [i, m] of CB.zongqin.members.entries()) put(s, m, m === 'caoren' ? 0 : i + 4);
     const a = foe(s, near());
@@ -97,9 +97,9 @@ describe('조합', () => {
     expect(comboOn(s, 0, 'zongqin')).toBe(true);
     const ev = run(s, CB.zongqin.caoren.every * 20);
     expect(ev.some((x) => x.e === 'comboFx' && x.kind === 'caoren')).toBe(true);
-    // right after the seal: the normal one has ~1.5 s left, the boss at most 0.5 s
-    expect(a.stunTicks ?? 0).toBeGreaterThan(20);
-    expect(boss.stunTicks ?? 0).toBeLessThanOrEqual(10);
+    // right after the seal: the normal one has ~seconds left, the boss at most bossSeconds
+    expect(a.stunTicks ?? 0).toBeGreaterThan(CB.zongqin.caoren.bossSeconds * 20);
+    expect(boss.stunTicks ?? 0).toBeLessThanOrEqual(CB.zongqin.caoren.bossSeconds * 20);
     // 하후돈: an enemy at 11% HP goes down to his hit (9% before)
     const t = sim();
     for (const [i, m] of CB.zongqin.members.entries()) put(t, m, m === 'xiahoudun' ? 0 : i + 4, 0, m !== 'xiahoudun');

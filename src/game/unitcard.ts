@@ -65,7 +65,7 @@ function synergyRow(s: SimState, u: Unit, d: UnitDef): string {
 /** The general's own 오호대장군 buff, in words. */
 export function fiveBuffText(skill: string): string {
   const F = BALANCE.five;
-  const pct = (v: number) => `+${Math.round(v * 100)}%`;
+  const pct = (v: number) => `+${+(v * 100).toFixed(1)}%`;
   if (F.atk[skill]) return tt`공격력 ${pct(F.atk[skill])}`;
   if (F.crit[skill]) return tt`치명타 확률 ${pct(F.crit[skill])}`;
   if (F.speed[skill]) return tt`공격 속도 ${pct(F.speed[skill])}`;
@@ -77,7 +77,7 @@ export function fiveBuffText(skill: string): string {
 function eventRow(s: SimState, u: Unit, d: UnitDef): string {
   const skill = d.skill ?? '';
   const here = (gens: string[]) => gens.filter((g) => s.units.some((o) => o.team === u.team && o.cell >= 0 && getDef(o.def).skill === g)).length;
-  const pct = (v: number) => Math.round(v * 100);
+  const pct = (v: number) => +(v * 100).toFixed(1);
   const parts: { on: boolean; text: string }[] = [];
   const O = BALANCE.oath;
   if (O.generals.includes(skill)) parts.push(oathOn(s, u) ? { on: true, text: tt`❀ 도원결의: 공격력 +${pct(O.atk)}%` } : { on: false, text: tt`도원결의 ${here(O.generals)}/3` });
@@ -292,7 +292,7 @@ export function unitTipHtml(s: SimState, u: Unit): string {
   const { d, b, atk, secs, crit, dps } = unitNumbers(s, u);
   const info = d.skill ? GENERAL_INFO[d.name] : undefined;
   const sk = info ? splitSkill(info.skill) : null;
-  const pct = (v: number) => Math.round(v * 100);
+  const pct = (v: number) => +(v * 100).toFixed(1);
   const rows: string[] = [tipRow(t('공격력'), fmtDmg(Math.round(atk)), bonus(b.atk)), tipRow(t('공격 속도'), tt`${secs.toFixed(2)}초`, bonus(b.speed))];
   if (PROC_CRIT.includes(d.skill ?? '')) {
     const p = procCritParts(s, u);

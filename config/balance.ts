@@ -440,17 +440,17 @@ export const BALANCE = {
 
   // 도원결의 (2-player and 4-player): 유비, 관우 and 장비 on one player's field (any tier, center line included) at once:
   // the three of them deal atk more damage while they stay together
-  oath: { generals: ['liubei', 'guanyu', 'zhangfei'], atk: 0.1 },
+  oath: { generals: ['liubei', 'guanyu', 'zhangfei'], atk: 0.15 },
 
   // 악래와 호치 (2-player and 4-player): 조조, 전위 and 허저 on one player's field (any tier, center line included) at
   // once: the three of them attack speed more while they stay together (exactly: the cooldown in whole ticks, the
   // rounding made up for in each hit's damage)
-  guard: { generals: ['caocao', 'dianwei', 'xuchu'], speed: 0.06 },
+  guard: { generals: ['caocao', 'dianwei', 'xuchu'], speed: 0.09 },
 
   // 강동의 호랑이 (2-player and 4-player): 손견, 손책 and 손권 on one player's field (any tier, center line included) at
   // once: the three of them get this chance of a critical hit (x synergy.critMult, the 군웅 crit; added to a 군웅
   // synergy's chance; 손책's 소패왕 proc as before)
-  tiger: { generals: ['sunjian', 'sunce', 'sunquan'], crit: 0.05 },
+  tiger: { generals: ['sunjian', 'sunce', 'sunquan'], crit: 0.075 },
 
   // 오호대장군(五虎大將軍) (2-player and 4-player): 관우, 장비, 조운, 마초 and 황충 on one player's field (any tier, center
   // line included) at once: each of the five gets his own buff while all five stay (on top of 도원결의 for 관우 / 장비):
@@ -458,10 +458,10 @@ export const BALANCE = {
   // range = attack range
   five: {
     generals: ['guanyu', 'zhangfei', 'zhaoyun', 'machao', 'huangzhong'],
-    atk: { guanyu: 0.09 } as Record<string, number>,
-    crit: { zhangfei: 0.15 } as Record<string, number>,
-    speed: { zhaoyun: 0.15, huangzhong: 0.2 } as Record<string, number>,
-    range: { machao: 0.2 } as Record<string, number>,
+    atk: { guanyu: 0.135 } as Record<string, number>,
+    crit: { zhangfei: 0.225 } as Record<string, number>,
+    speed: { zhaoyun: 0.225, huangzhong: 0.3 } as Record<string, number>,
+    range: { machao: 0.3 } as Record<string, number>,
   },
 
   // the 4-player co-op map (src/map4): each zone's wave = the full 2-player per-side wave (waveShare 1: same counts, HP,
@@ -509,48 +509,48 @@ export const BALANCE = {
   combos: {
     dudu: {
       name: '동오 4대 도독', han: '東吳都督', kingdom: '오', members: ['zhouyu', 'lusu', 'lumeng', 'luxun'],
-      zhouyu: { every: 12, mult: 0.7, points: 5, step: 1, radius: 0.9 }, // fire whirlwind along a stretch of road
-      lusu: { every: 15, n: 3, vuln: 0.2, seconds: 4 }, // the 3 strongest enemies in his zone take more damage
-      lumeng: { every: 10, mult: 15 }, // a dash strike on the strongest enemy in range
-      luxun: { chain: 3, jump: 1.5, burnSeconds: 3, burnDps: 0.25 }, // his basic hits set fire that chains to 3 more
+      zhouyu: { every: 12, mult: 1.05, points: 5, step: 1, radius: 0.9 }, // fire whirlwind along a stretch of road
+      lusu: { every: 15, n: 3, vuln: 0.3, seconds: 4 }, // the 3 strongest enemies in his zone take more damage
+      lumeng: { every: 10, mult: 22.5 }, // a dash strike on the strongest enemy in range
+      luxun: { chain: 3, jump: 1.5, burnSeconds: 3, burnDps: 0.375 }, // his basic hits set fire that chains to 3 more
     },
     zongqin: {
       name: '조씨·하후씨 종친', han: '曹夏宗親', kingdom: '위', members: ['caocao', 'xiahoudun', 'xiahouyuan', 'caoren'],
-      caocao: { every: 15, n: 3, mult: 2.1 }, // lightning on the 3 highest-HP enemies in his zone
-      xiahoudun: { below: 0.12 }, // execute below this (was skills.xiahoudun.below; bosses immune)
-      xiahouyuan: { every: 8, mult: 0.75, radius: 1.0 }, // arrow rain on the densest group in range
-      caoren: { every: 20, radius: 2, seconds: 1.5, bossSeconds: 0.5 }, // 팔괘 seal: everyone on it rooted
+      caocao: { every: 15, n: 3, mult: 3.15 }, // lightning on the 3 highest-HP enemies in his zone
+      xiahoudun: { below: 0.135 }, // execute below this (was skills.xiahoudun.below; bosses immune)
+      xiahouyuan: { every: 8, mult: 1.125, radius: 1.0 }, // arrow rain on the densest group in range
+      caoren: { every: 20, radius: 2, seconds: 2.25, bossSeconds: 0.75 }, // 팔괘 seal: everyone on it rooted
     },
-    wuzi: { name: '오자양장', han: '五子良將', kingdom: '위', members: ['zhangliao', 'zhanghe', 'xuhuang'], every: 15, mult: 0.32, len: 3, width: 0.7 },
-    weimou: { name: '위의 모사', han: '魏之謀士', kingdom: '위', members: ['xunyu', 'guojia', 'simayi'], every: 18, radius: 0.8, seconds: 1.5 },
-    zhinang: { name: '촉한의 지낭', han: '蜀漢智囊', kingdom: '촉', members: ['zhugeliang', 'pangtong', 'fazheng'], every: 20, radius: 3, slow: 0.4, seconds: 3 }, // the maze slows on top of other slows
-    beifa: { name: '북벌의 선봉', han: '北伐先鋒', kingdom: '촉', members: ['jiangwei', 'weiyan', 'madai'], every: 12, bolts: 10, mult: 1.5 },
-    zhongchen: { name: '강동의 충신', han: '江東忠臣', kingdom: '오', members: ['huanggai', 'zhoutai', 'taishici'], leak: 0.25 },
-    haojie: { name: '강동의 호걸', han: '江東豪傑', kingdom: '오', members: ['ganning', 'lingtong', 'sunshangxiang'], every: 15, mult: 0.25, len: 4, width: 0.8 },
-    xiapi: { name: '하비성의 맹세', han: '下邳之盟', kingdom: '군웅', members: ['lubu', 'gaoshun', 'chengong'], every: 15, vuln: 0.25, seconds: 3 },
-    hebei: { name: '하북 제패', han: '河北制霸', kingdom: '군웅', members: ['yanliang', 'wenchou', 'gongsunzan'], every: 12, mult: 1.4, radius: 1.2 },
-    xiliang: { name: '서량의 바람', han: '西涼之風', kingdom: '군웅', members: ['jiaxu', 'zhangxiu', 'mateng'], every: 15, slow: 0.3, seconds: 3, mult: 0.4 },
+    wuzi: { name: '오자양장', han: '五子良將', kingdom: '위', members: ['zhangliao', 'zhanghe', 'xuhuang'], every: 15, mult: 0.48, len: 3, width: 0.7 },
+    weimou: { name: '위의 모사', han: '魏之謀士', kingdom: '위', members: ['xunyu', 'guojia', 'simayi'], every: 18, radius: 0.8, seconds: 2.25 },
+    zhinang: { name: '촉한의 지낭', han: '蜀漢智囊', kingdom: '촉', members: ['zhugeliang', 'pangtong', 'fazheng'], every: 20, radius: 3, slow: 0.6, seconds: 3 }, // the maze slows on top of other slows
+    beifa: { name: '북벌의 선봉', han: '北伐先鋒', kingdom: '촉', members: ['jiangwei', 'weiyan', 'madai'], every: 12, bolts: 10, mult: 2.25 },
+    zhongchen: { name: '강동의 충신', han: '江東忠臣', kingdom: '오', members: ['huanggai', 'zhoutai', 'taishici'], leak: 0.375 },
+    haojie: { name: '강동의 호걸', han: '江東豪傑', kingdom: '오', members: ['ganning', 'lingtong', 'sunshangxiang'], every: 15, mult: 0.375, len: 4, width: 0.8 },
+    xiapi: { name: '하비성의 맹세', han: '下邳之盟', kingdom: '군웅', members: ['lubu', 'gaoshun', 'chengong'], every: 15, vuln: 0.375, seconds: 3 },
+    hebei: { name: '하북 제패', han: '河北制霸', kingdom: '군웅', members: ['yanliang', 'wenchou', 'gongsunzan'], every: 12, mult: 2.1, radius: 1.2 },
+    xiliang: { name: '서량의 바람', han: '西涼之風', kingdom: '군웅', members: ['jiaxu', 'zhangxiu', 'mateng'], every: 15, slow: 0.45, seconds: 3, mult: 0.6 },
     // ---- 2026-11-01: 조선 and 일본 (an event-sized trio + three 조합 each; the 4-member ones: each member the same kind of burst)
-    imjin: { name: '임진 3대첩', han: '壬辰大捷', kingdom: '조선', members: ['yisunsin', 'gwonyul', 'gimsimin'], every: 16, mult: 0.3, len: 3, width: 0.7 },
+    imjin: { name: '임진 3대첩', han: '壬辰大捷', kingdom: '조선', members: ['yisunsin', 'gwonyul', 'gimsimin'], every: 16, mult: 0.45, len: 3, width: 0.7 },
     haengju: {
       name: '행주의 화약', han: '幸州火藥', kingdom: '조선', members: ['gwonyul', 'byeonijung', 'ijangson', 'gimsimin'],
-      gwonyul: { every: 12, mult: 0.8, radius: 1.0 }, // 돌 던지기: a rock volley on the densest group
-      byeonijung: { every: 14, mult: 0.7, radius: 1.1 }, // 화차 일제사
-      ijangson: { every: 10, mult: 1.0, radius: 0.9 }, // 진천뢰 폭발
-      gimsimin: { every: 16, mult: 0.9, radius: 1.2 }, // 현자총통
+      gwonyul: { every: 12, mult: 1.2, radius: 1.0 }, // 돌 던지기: a rock volley on the densest group
+      byeonijung: { every: 14, mult: 1.05, radius: 1.1 }, // 화차 일제사
+      ijangson: { every: 10, mult: 1.5, radius: 0.9 }, // 진천뢰 폭발
+      gimsimin: { every: 16, mult: 1.35, radius: 1.2 }, // 현자총통
     },
-    uibyeong: { name: '홍의장군과 의병', han: '紅衣義兵', kingdom: '조선', members: ['gwakjaeu', 'gimdeokryeong', 'samyeong'], every: 15, vuln: 0.2, slow: 0.35, seconds: 3, radius: 1.3 },
-    samdo: { name: '삼도 수군', han: '三道水軍', kingdom: '조선', members: ['yisunsin', 'yieokgi', 'jeongun'], every: 15, mult: 0.25, len: 4, width: 0.8 },
-    kawanakajima: { name: '가와나카지마', han: '川中島戰', kingdom: '일본', members: ['shingen', 'kenshin', 'kansuke'], every: 15, n: 3, mult: 0.7 },
+    uibyeong: { name: '홍의장군과 의병', han: '紅衣義兵', kingdom: '조선', members: ['gwakjaeu', 'gimdeokryeong', 'samyeong'], every: 15, vuln: 0.3, slow: 0.525, seconds: 3, radius: 1.3 },
+    samdo: { name: '삼도 수군', han: '三道水軍', kingdom: '조선', members: ['yisunsin', 'yieokgi', 'jeongun'], every: 15, mult: 0.375, len: 4, width: 0.8 },
+    kawanakajima: { name: '가와나카지마', han: '川中島戰', kingdom: '일본', members: ['shingen', 'kenshin', 'kansuke'], every: 15, n: 3, mult: 1.05 },
     tokugawa: {
       name: '도쿠가와 가신단', han: '德川家臣', kingdom: '일본', members: ['ieyasu', 'tadakatsu', 'naomasa', 'hanzo'],
-      ieyasu: { every: 14, vuln: 0.15, seconds: 4, n: 3 }, // 인내: the 3 strongest enemies take more damage
-      tadakatsu: { every: 10, mult: 1.1, radius: 0.9 },
-      naomasa: { every: 12, mult: 0.9, radius: 1.0 },
-      hanzo: { every: 13, radius: 1.0, seconds: 0.8, bossSeconds: 0.25 }, // 닌자 연막: a stun
+      ieyasu: { every: 14, vuln: 0.225, seconds: 4, n: 3 }, // 인내: the 3 strongest enemies take more damage
+      tadakatsu: { every: 10, mult: 1.65, radius: 0.9 },
+      naomasa: { every: 12, mult: 1.35, radius: 1.0 },
+      hanzo: { every: 13, radius: 1.0, seconds: 1.2, bossSeconds: 0.375 }, // 닌자 연막: a stun
     },
-    nagashino: { name: '나가시노', han: '長篠合戰', kingdom: '일본', members: ['nobunaga', 'ieyasu', 'masakage'], every: 12, bolts: 9, mult: 0.55 },
-    sengoku: { name: '전국의 창', han: '戰國之槍', kingdom: '일본', members: ['tadakatsu', 'yukimura', 'katsuie'], every: 12, mult: 0.3, len: 3.5, width: 0.7 },
+    nagashino: { name: '나가시노', han: '長篠合戰', kingdom: '일본', members: ['nobunaga', 'ieyasu', 'masakage'], every: 12, bolts: 9, mult: 0.825 },
+    sengoku: { name: '전국의 창', han: '戰國之槍', kingdom: '일본', members: ['tadakatsu', 'yukimura', 'katsuie'], every: 12, mult: 0.45, len: 3.5, width: 0.7 },
   },
 
   factions: ['황건적', '동탁군', '원소군', '남만', '오환', '몽고군', '병마용', '제천대성', '산해경'] as const,
