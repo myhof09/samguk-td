@@ -170,11 +170,15 @@ const MAX_FLOATS = 40; // floating damage numbers on screen at once
 const CHIBI_FLAMES = 100; // 적벽대화: flame sprites per wave over the whole map (the vfx pool holds 160)
 // unit sprites (64 px canvas, figure 50-52 px) are drawn so the figure fills ~85% of the cell height
 // The marks (kingdom flag | tier mark | category icon) sit along the cell's top edge. Name labels are screen-sized
-// (NAME_PX at any zoom, src/game/names.ts short forms) at the cell's bottom; 이름 표시 (prefs.nameMode) shows all, hides
+// (NAME_WORLD_PX, at least NAME_MIN_PX on the screen, src/game/names.ts short forms) at the cell's bottom; 이름 표시 (prefs.nameMode) shows all, hides
 // the ones that would overlap another, or only the selected one.
 const UNIT_FILL = 0.9; // character height (head -> feet) / cell height, the same for every unit and every edition
 const FEET_UP = 4; // the sprite's bottom this far above the cell's
-const NAME_PX = 11; // name label font size on the screen (CSS px), whatever the zoom
+// name labels: the web's 9 px (world) at the map's scale, like the units, but never under NAME_MIN_PX on the screen
+// (zoomed out); drawn from a NAME_FONT px font
+const NAME_WORLD_PX = 9;
+const NAME_MIN_PX = 11;
+const NAME_FONT = 16;
 const PULSE_UP = 60; // attack pulse: 1.0 -> 1.10 in 60 ms, back in 120 ms (ease-out), anchored bottom-center
 const PULSE_DOWN = 120;
 const PULSE_PEAK = 1.1;
@@ -1742,7 +1746,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
-   * The generals' name labels: NAME_PX on the screen at any zoom (scaled by 1 / screen px per world px), the short
+   * The generals' name labels: the web's size at the map's scale, never under NAME_MIN_PX on the screen, the short
    * form of a long name (src/game/names.ts). 겹치면 숨김: in priority order, a label that would overlap one already
    * placed is hidden; the selected / hovered one gets a dark plate and is never hidden.
    */
@@ -1754,7 +1758,7 @@ export class GameScene extends Phaser.Scene {
       const def = getDef(l.u.def);
       let t = this.nameText.get(l.u.id);
       if (!t) {
-        t = this.add.text(0, 0, '', { fontSize: `${NAME_PX}px`, fontStyle: 'bold', stroke: '#000', strokeThickness: 3, resolution: textRes() }).setOrigin(0.5, 1);
+        t = this.add.text(0, 0, '', { fontSize: `${NAME_FONT}px`, fontStyle: 'bold', stroke: '#000', strokeThickness: 4, resolution: textRes() }).setOrigin(0.5, 1);
         this.nameText.set(l.u.id, t);
       }
       // a merge keeps the unit (its id) but changes who it is: the label follows the current general
@@ -1764,7 +1768,7 @@ export class GameScene extends Phaser.Scene {
       const front = l.u.id === selId || l.u.id === hovId;
       if (front) t.setBackgroundColor('#000000b0').setPadding(3, 1, 3, 1).setDepth(40);
       else t.setBackgroundColor('').setPadding(0).setDepth(11.5); // (over the corner marks)
-      t.setScale(1 / k).setPosition(l.x, l.y);
+      t.setScale(Math.max(NAME_MIN_PX, NAME_WORLD_PX * k) / (NAME_FONT * k)).setPosition(l.x, l.y);
       const w = t.displayWidth;
       const h = t.displayHeight;
       const r: [number, number, number, number] = [l.x - w / 2 - gap, l.y - h - gap, l.x + w / 2 + gap, l.y + gap];
@@ -2183,7 +2187,8 @@ export class GameScene extends Phaser.Scene {
     const pickable = mergeOn ? mergePickableNow(c) : new Set<number>();
     const picked = new Set(c.mergePick ?? []);
     // the name labels (placed after every unit) and the general under the pointer
-    const screenK = this.cameras.main.zoom * this.stageScale; // screen px per world px
+    // screen (CSS) px per world px: the camera's zoom is in canvas px, which is RES times finer than the stage
+    const screenK = this.cameras.main.zoom * this.stageScale * (STAGE_WIDTH / this.game.canvas.width);
     const labels: { u: Unit; x: number; y: number; tier: number; pri: number }[] = [];
     const fill = UNIT_FILL;
     const feetUp = FEET_UP;
