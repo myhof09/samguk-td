@@ -68,6 +68,7 @@ import { rememberAwakened } from './awakenLog';
 import { TEAM_NAME } from './teams';
 import { t, td, tt } from '../i18n';
 import { GLOBAL } from '../edition';
+import { loadPixelfx } from './pixelfx';
 
 export const CATEGORY_KO: Record<Category, string> = { sword: t('검'), spear: t('창'), cavalry: t('기병'), bow: t('궁'), strategist: t('책략') };
 export const TIER_KO = [t('일반'), t('숙련'), t('정예'), t('희귀'), t('전설'), t('고대')];
@@ -516,6 +517,20 @@ export class GameScene extends Phaser.Scene {
       if (dy) this.zoomBy(dy > 0 ? 1 / ZOOM_STEP : ZOOM_STEP, p.x, p.y);
     });
     this.vfx = new Vfx(this);
+    if (import.meta.env.DEV) // dev: play a pixelfx sheet (art/fx-pixelfx/<name>, loaded on first use) on a cell (tiles), a burst at impact
+      (window as unknown as { __pixelfx: unknown }).__pixelfx = (name: string, tx: number, ty: number, flip = false) => {
+        const play = () =>
+          this.vfx.pixelfx(name, px(tx), py(ty), { scale: 0.5, flip, onImpact: (freeze) => {
+            this.vfx.burst(px(tx), py(ty), 0xffe9a8, 0.6);
+            if (freeze) this.vfx.shake(freeze); // (the act's hit-stop, as a shake)
+            (window as unknown as { __pixelfxHit: unknown }).__pixelfxHit = { name, at: Math.round(this.time.now), freeze };
+          } });
+        if (this.vfx.hasPixelfx(name)) return play();
+        loadPixelfx(this, name, `/art/fx-pixelfx/${name}/${name}.png`, `/art/fx-pixelfx/${name}/${name}.json`);
+        this.load.once('complete', play);
+        this.load.start();
+        return -1; // (loading: plays when loaded)
+      };
     this.sounds = new SoundDirector(this.client);
     this.skillFx = new SkillFx(this.vfx, { px, py, unit: (id) => this.unitFx(id), lead: (id, ms) => this.leadAt(id, ms) });
     if (!this.listening) this.client.onEvents((ev) => this.onSimEvents(ev));

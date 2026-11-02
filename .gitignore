@@ -66,3 +66,8 @@ dist-itch/
 samguk-td-global-itch.zip
 store/videos/
 store/itch/
+
+# pixelfx (vendored at tools/pixelfx): render output stays local
+tools/pixelfx/records/
+tools/pixelfx/sheets/
+tools/pixelfx/node_modules/

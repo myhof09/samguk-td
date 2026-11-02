@@ -104,6 +104,7 @@ const tools = [
   ['ACE-Step 1.5 (로컬 실행)', `배경음악 ${aceFiles.length}곡 (${aceFiles.join(', ')})`, 'MIT 라이선스. 모델 카드: "You can strictly use the generated music for commercial purposes." 출력물은 우리 것, 표기 의무 없음', 'https://huggingface.co/ACE-Step/Ace-Step1.5'],
   ['FLUX.2 [klein] 4B (Black Forest Labs, 로컬 실행)', '경기장 장식 그림(arena: 돌기둥·화로·깃발 등), 오호대장군 카드의 깨진 도장 지우기', 'Apache-2.0 (상업적 이용 가능한 공개 가중치. 비상업 전용인 9B판은 쓰지 않음)', 'https://huggingface.co/black-forest-labs/FLUX.2-klein-4B'],
   ['Stable Diffusion XL base 1.0 (Stability AI) + Pixel Art XL LoRA (nerijs), 로컬 실행', '한지·나무 판·등불 UI 질감, 스킬 효과 그림(vfx)', 'CreativeML Open RAIL++-M / Open RAIL-M: 출력물에 권리를 주장하지 않으며 상업적 이용 가능 (금지된 용도 제한만 있음)', 'https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/LICENSE.md'],
+  ...table('## Effect tools (code)').map((r) => [`${r.Tool.replace(/`/g, '')} — ${r.Author}`, '픽셀 효과 스프라이트 시트 (art/fx-pixelfx). 코드는 게임 파일에 넣지 않고 그림만 사용', 'MIT 라이선스 (저작권 표시와 허가 문구를 THIRD_PARTY_NOTICES.md에 둠). pixelfx 저장소의 Patch Pixel 글꼴은 MIT가 아니어서 받지도 쓰지도 않음', `https://${r.Source}`]),
 ];
 const toolRows = tools.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${link(r[3])}</td></tr>`).join('');
 

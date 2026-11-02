@@ -1,0 +1,14 @@
+pixelfx (https://github.com/patch-gg/pixelfx, MIT), vendored copy
+commit: a84159688af3ca37a4be05a0d422b94451b2e24e
+commit date: 2026-10-31 (package.json version 0.3.0)
+vendored: 2026-11-03
+
+Local changes to the upstream tree:
+- gallery/fonts removed: the Patch Pixel font is not MIT. Never add it back or use it in any output.
+- gallery/style.css: its @font-face for Patch Pixel removed (the gallery falls back to the system monospace font).
+- tools/build-gallery.mjs removed (it inlines the Patch Pixel font).
+- docs/readme removed (README preview GIFs, 12 MB).
+- .github, .claude-plugin and package-lock.json not copied.
+
+Update: clone upstream at a new commit, copy the same paths over this folder, repeat the changes above, then update
+this file and .claude/skills/pixelfx/SKILL.md (same commit).

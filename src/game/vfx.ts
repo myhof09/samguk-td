@@ -6,6 +6,7 @@ import Phaser from 'phaser';
 import { prefs } from './prefs';
 import { screenFxOn } from './screenfx';
 import SHEETS from '../../art/fx/sheets.json';
+import { loadedPixelfx, pixelfxKey, type PixelfxSheet } from './pixelfx';
 
 const URLS = import.meta.glob('../../art/vfx/atlas.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const url = (ext: string) => Object.entries(URLS).find(([p]) => p.endsWith(ext))?.[1];
@@ -49,6 +50,7 @@ interface Sheet {
   t0: number;
   speed: number;
   frame: number;
+  pfx?: PixelfxSheet; // a pixelfx sheet (its own atlas and frame names)
 }
 
 export interface FxOpts {
@@ -126,6 +128,7 @@ export class Vfx {
   private sheets: Sheet[] = [];
   private freeSheets: Phaser.GameObjects.Image[] = [];
   private pageOf = new Map<string, string>(); // frame name -> atlas page key
+  private pfx = new Map<string, PixelfxSheet | null>(); // pixelfx sheets by name (null: not loaded)
 
   constructor(private scene: Phaser.Scene) {
     this.pg = scene.add.graphics().setDepth(DEPTH + 1).setBlendMode(Phaser.BlendModes.ADD);
@@ -167,12 +170,47 @@ export class Vfx {
     if (this.sheets.length >= MAX_SHEETS) this.killSheet(this.sheets.shift()!);
     const img = (this.freeSheets.pop() ?? this.scene.add.image(0, 0, pg, `${key}_0`)).setTexture(pg, `${key}_0`).setVisible(true);
     img.setBlendMode(m.blend === 'normal' ? Phaser.BlendModes.NORMAL : Phaser.BlendModes.ADD).setDepth(o.depth ?? DEPTH + 1);
-    img.setPosition(Math.round(x), Math.round(y)).setScale((o.scale ?? 1) * SHEET_PX).setRotation(o.rot ?? 0).setFlipX(!!o.flip).setAlpha(o.alpha ?? 1);
+    img.setPosition(Math.round(x), Math.round(y)).setScale((o.scale ?? 1) * SHEET_PX).setRotation(o.rot ?? 0).setFlipX(!!o.flip).setAlpha(o.alpha ?? 1).setOrigin(0.5);
     const speed = o.speed ?? 1;
     const s: Sheet = { img, key, m, t0: this.scene.time.now + (o.delay ?? 0), speed, frame: 0 };
     if (o.delay) img.setVisible(false);
     this.sheets.push(s);
     return (o.delay ?? 0) + m.impactMs / speed;
+  }
+
+  /** A pixelfx sheet (src/game/pixelfx.ts, loaded with preloadPixelfx) is loaded. */
+  hasPixelfx(name: string) {
+    return !!this.pixelfxSheet(name);
+  }
+
+  private pixelfxSheet(name: string) {
+    let m = this.pfx.get(name);
+    if (!m) {
+      m = loadedPixelfx(this.scene, pixelfxKey(name)) ?? null;
+      if (m) this.pfx.set(name, m);
+    }
+    return m;
+  }
+
+  /**
+   * A pixelfx sheet at (x, y) (its pivot there, e.g. the feet): like sheet(), its frames at their own durations,
+   * additive or normal blend as meta.play says. onImpact runs on the impact frame with the act's hit-stop (ms, 0 if
+   * none). Returns the ms until impact (0 if it could not play).
+   */
+  pixelfx(name: string, x: number, y: number, o: SheetOpts & { onImpact?: (freezeMs: number) => void } = {}): number {
+    const m = this.pixelfxSheet(name);
+    if (!m) return 0;
+    if (this.sheets.length >= MAX_SHEETS) this.killSheet(this.sheets.shift()!);
+    const img = (this.freeSheets.pop() ?? this.scene.add.image(0, 0, m.tex, m.names[0])).setTexture(m.tex, m.names[0]).setVisible(true);
+    img.setBlendMode(m.blend === 'normal' ? Phaser.BlendModes.NORMAL : Phaser.BlendModes.ADD).setDepth(o.depth ?? DEPTH + 1);
+    img.setPosition(Math.round(x), Math.round(y)).setScale((o.scale ?? 1) * SHEET_PX).setRotation(o.rot ?? 0).setFlipX(!!o.flip).setAlpha(o.alpha ?? 1);
+    img.setOrigin(o.flip ? 1 - m.origin[0] : m.origin[0], m.origin[1]);
+    const speed = o.speed ?? 1;
+    this.sheets.push({ img, key: name, m, t0: this.scene.time.now + (o.delay ?? 0), speed, frame: 0, pfx: m });
+    if (o.delay) img.setVisible(false);
+    const at = (o.delay ?? 0) + m.impactMs / speed;
+    if (o.onImpact) this.scene.time.delayedCall(at, () => o.onImpact!(m.freezeMs / speed));
+    return at;
   }
 
   private killSheet(s: Sheet) {
@@ -355,9 +393,12 @@ export class Vfx {
       }
       if (f !== s.frame || !s.img.visible) {
         s.frame = f;
-        const name = `${s.key}_${f}`;
-        const pg = this.page(name);
-        if (pg) s.img.setTexture(pg, name);
+        if (s.pfx) s.img.setTexture(s.pfx.tex, s.pfx.names[f]);
+        else {
+          const name = `${s.key}_${f}`;
+          const pg = this.page(name);
+          if (pg) s.img.setTexture(pg, name);
+        }
         s.img.setVisible(true);
       }
     }

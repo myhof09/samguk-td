@@ -254,3 +254,16 @@ allows embedding and subsetting. Downloaded 2026-11-01 from github.com/google/fo
 |---|---|---|---|---|
 | Noto Sans SC | Google / Adobe (Noto project) | github.com/google/fonts/tree/main/ofl/notosanssc | OFL 1.1 | the whole UI in 简体中文 |
 | Noto Sans JP | Google / Adobe (Noto project) | github.com/google/fonts/tree/main/ofl/notosansjp | OFL 1.1 | the whole UI in 日本語 |
+
+## Effect tools (code)
+
+Vendored code that makes effect art. The rendered sheets (`art/fx-pixelfx/`) are made by running it; the code itself is
+not in the game build. Full license text and attributions: [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+| Tool | Author | Source | License | Used for |
+|---|---|---|---|---|
+| pixelfx (commit a841596, 2026-10-31; `tools/pixelfx/`) | Patch, Hugo Duprez (Copyright (c) 2026 Patch, Copyright (c) 2026 Hugo Duprez) | github.com/patch-gg/pixelfx | MIT | pixel effect sheets (`npm run fx:render`, `art/fx-pixelfx/`) |
+| pixelfx `src/core/sim.js` and the effects marked so: adapted from Sprite Fusion's pixel art VFX | Hugo Duprez | www.spritefusion.com/pixel-art-vfx | MIT | (part of pixelfx) |
+| pixelfx `src/core/act.js`: adapted from Hollow Crown | rehan-remade | github.com/rehan-remade/hollow-crown | MIT | (part of pixelfx) |
+
+The Patch Pixel font (pixelfx `gallery/fonts`) is **not** MIT: not vendored, never used.

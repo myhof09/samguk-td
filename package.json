@@ -17,7 +17,8 @@
     "mptest": "tsx scripts/mptest.ts",
     "balance-report": "tsx scripts/categories.ts",
     "tune-categories": "tsx scripts/categories.ts --tune",
-    "draws": "tsx scripts/draws.ts"
+    "draws": "tsx scripts/draws.ts",
+    "fx:render": "node scripts/fx-render.mjs"
   },
   "author": "",
   "license": "ISC",
