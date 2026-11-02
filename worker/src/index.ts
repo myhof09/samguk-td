@@ -573,9 +573,28 @@ export class Room extends DurableObject<Env> {
         this.lastCmd.set(a.pid, this.upTo);
         this.afkUntil.delete(a.pid);
         return;
+      case 'prog':
+        // 1인 room: the player's client has run up to this tick (never further than 2.6x the room's own clock)
+        if (!this.leadSolo() || !me || !Number.isInteger(m.tick)) return;
+        this.onRound(m.r, true);
+        return this.seal(Math.min(m.tick, this.leadMax(now)));
       case 'cmd': {
         if (!this.started) return this.send(ws, { t: 'reject', reason: '게임 중이 아니에요' });
         if (!me) return this.send(ws, { t: 'reject', reason: '자리에 앉은 플레이어만 할 수 있어요' });
+        if (this.leadSolo()) {
+          // 1인 room: the command at the exact tick the player's client ran it (after everything sealed, not ahead of
+          // the clock); 다음 웨이브 and 항복 come this way too. Sealed with the next progress message.
+          const cmd = m.cmd as Command & { seat?: number };
+          if (!cmd || !(CMD_TYPES.has(cmd.t) || cmd.t === 'advance' || cmd.t === 'surrender')) return this.send(ws, { t: 'reject', reason: '이 방이 모르는 명령이에요 (새로고침해 주세요)' });
+          if (!Number.isInteger(m.tick) || m.tick <= this.upTo || m.tick > this.leadMax(now)) return console.log(`room ${this.roomNo}: 1인 command out of order (tick ${m.tick}, sealed ${this.upTo})`);
+          cmd.seat = me.seat as 1 | 2;
+          if (cmd.t === 'surrender') this.surrendered = true;
+          this.onRound(m.r, true);
+          this.lastCmd.set(a.pid, this.upTo);
+          this.afkUntil.delete(a.pid);
+          this.pending.push({ tick: m.tick, seq: this.seq++, cmd });
+          return;
+        }
         this.onRound(m.r, true);
         const cmd = m.cmd as Command & { seat?: number; solo?: boolean };
         if (!cmd || !CMD_TYPES.has(cmd.t)) return this.send(ws, { t: 'reject', reason: '이 방이 모르는 명령이에요 (새로고침해 주세요)' });
@@ -790,6 +809,15 @@ export class Room extends DurableObject<Env> {
     }
   }
 
+  /** 1인 room in a game: the player's client leads (NET.leadProgMs); the room never seals by its own clock. */
+  private leadSolo(): boolean {
+    return this.started && this.book.mode === 'solo';
+  }
+  /** The furthest tick a 1인 room's client may have reached: 2.6x the room's clock since the start (+5%, a little slack). */
+  private leadMax(now: number): number {
+    return Math.floor(((now - this.startedAt) / 1000) * TPS * 2 * NET.speedBase * 1.05) + 60;
+  }
+
   /** Seal ticks up to `sealed` (if later than the sealed edge) and broadcast them with their commands. */
   private seal(sealed: number) {
     if (sealed <= this.upTo) return;
@@ -815,7 +843,7 @@ export class Room extends DurableObject<Env> {
         this.sendStatus();
       }
     }
-    if (!this.paused) {
+    if (!this.paused && !this.leadSolo()) {
       this.tickF += ((now - this.last) * TPS * this.speed) / 1000;
       this.last = now;
       this.seal(Math.floor(this.tickF) - 1); // ticks 0..sealed are final

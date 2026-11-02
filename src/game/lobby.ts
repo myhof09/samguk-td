@@ -22,12 +22,12 @@ import { ChatPanel } from './chat';
 import type { Client } from './client';
 import { validAccount } from './auth';
 import { mountTitle, showSettings } from './title';
-import { uiArtUrl } from './uiart';
+import { logoFile, uiArtUrl } from './uiart';
 import { kitUrl } from './hudkit';
 import { closeResult, showResult } from './result';
 import { RECORDS } from '../net/records';
-import { EDITION, ONESTORE } from '../edition';
-import { renderOneHome } from './onehome';
+import { ONESTORE } from '../edition';
+import { quickMatch } from './quickmatch';
 import { updateRating } from '../net/matchclient';
 import type { MatchKind } from '../net/match';
 import { flushPendingSolo, startSoloRecorder, takeToken, type SoloRecorder, type SoloWho } from './solorec';
@@ -72,8 +72,6 @@ function myPid(): string {
   return pid;
 }
 
-/** Web: 1인 is a room mode (방 만들기); the other editions keep 1인 플레이 on this device. */
-const SOLO_ROOM = EDITION === 'web';
 /** A mode button's data-mode -> the room mode. */
 const modeOfBtn = (d: string | undefined) => roomMode(d === 'vs' || d === 'solo' ? d : Number(d));
 
@@ -109,7 +107,6 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
     if (l && !client.netStarted && (l.players.some((p) => p.readyBy) || l.priorityUntil > Date.now())) render();
   }, 250);
   const openFeed = () => {
-    if (ONESTORE) return; // (no public room list in the onestore edition: no status socket either)
     idleStopped = false;
     lastInput = Date.now();
     feed.connect();
@@ -125,7 +122,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
   let sitOnJoin = false; // 방 만들기: take seat 1 (the host) as soon as the room's seats arrive
   // onestore matchmaking: the seat the match gave (sit, get ready and start by ourselves) and the opponent (rating)
   let matched: { seat: number; opp: { nick: string; rating: number }; kind: MatchKind; mates?: { nick: string; rating: number }[] } | null = null;
-  let oneHome: ReturnType<typeof renderOneHome> | null = null;
+  let stopMatch: (() => void) | null = null; // 빠른 매칭 (onestore) searching
 
   /** 방 만들기: the Lobby makes the room (or says why not); then enter it and sit in seat 1. */
   async function createRoom(mode: RoomMode, enterAfter = true) {
@@ -151,7 +148,8 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
   function enter(room = roomNo, match: typeof matched = null, sit = false) {
     matched = match;
     if (sit) sitOnJoin = true;
-    oneHome?.stop();
+    stopMatch?.();
+    stopMatch = null;
     roomNo = room;
     store.set('samguk-roomno', String(room), sessionStorage);
     const acct = validAccount();
@@ -435,7 +433,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
         ${ONESTORE && matched ? tt`<p class="lnote">${matched.kind === 'coop4' ? tt`함께: <b>${(matched.mates ?? [matched.opp]).map((p) => esc(p.nick)).join(', ')}</b> 님과 4인 협동` : tt`상대: <b>${esc(matched.opp.nick)}</b>${matched.kind === 'vs' ? tt` (점수 ${matched.opp.rating})` : ''}`} · 곧 시작해요</p>` : ''}
         ${note ? `<p class="lnote">${esc(note)}</p>` : ''}
         ${note && lastPlayers.length ? tt`<p class="lsmall">지난 판: ${lastPlayers.map((p) => `<a href="#" class="plink" data-pub="${p.pub}">${esc(p.nick)}</a> <span class="${teamCls(p.seat - 1)}">(${td(SEAT_NAMES[p.seat])})</span>`).join(' · ')}</p>` : ''}
-        ${isHost ? tt`<div class="lmodes" role="group" aria-label="모드"><span class="dim small">방장: 모드</span>${(SOLO_ROOM ? (['solo', '2', 'vs', '4'] as const) : (['2', 'vs', '4'] as const)).map((m) => `<button class="wbtn ${String(link.mode) === m ? 'on' : ''}" data-mode="${m}">${td(MODE_NAME[m])}</button>`).join('')}</div><div class="lmodes ldiffroom"><span class="dim small">난이도</span>${diffChips(!!link.easy)}</div>` : tt`<p class="dim small ldiffroom">난이도 <b>${DIFF_NAME(link.easy)}</b>${link.easy ? t(' · 랭킹 제외') : ''}</p>`}
+        ${isHost ? tt`<div class="lmodes" role="group" aria-label="모드"><span class="dim small">방장: 모드</span>${(['solo', '2', 'vs', '4'] as const).map((m) => `<button class="wbtn ${String(link.mode) === m ? 'on' : ''}" data-mode="${m}">${td(MODE_NAME[m])}</button>`).join('')}</div><div class="lmodes ldiffroom"><span class="dim small">난이도</span>${diffChips(!!link.easy)}</div>` : tt`<p class="dim small ldiffroom">난이도 <b>${DIFF_NAME(link.easy)}</b>${link.easy ? t(' · 랭킹 제외') : ''}</p>`}
         ${link.mode === 'vs' ? tt`<p class="lsmall">2인 경쟁: 각자 자기 성을 지키며 같은 웨이브를 막아요. 먼저 성이 무너지는 쪽이 져요. 게임 중에는 관전만 할 수 있어요.${seated < 2 ? t(' <b>혼자 시작하면 연습 판이라 승패가 기록되지 않아요.</b>') : ''}</p>` : ''}
         <div class="lteams ${link.mode === 4 ? 'four' : ''}">${Array.from({ length: nSeats }, (_, t) => teamHtml(link, t, now)).join('')}</div>
         <div class="lactions">${action}<button id="leave" class="lleave">나가기</button></div>
@@ -492,40 +490,6 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
   }
 
   function render() {
-    if (!session && ONESTORE) {
-      if (menuMounted && oneHome) return;
-      menuMounted = true;
-      root.classList.remove('kitbg');
-      oneHome = renderOneHome(root, {
-        server: ROOM_SERVER,
-        nick: () => store.get('samguk-nick') || '',
-        setNick: (n) => store.set('samguk-nick', n || null),
-        pid: myPid,
-        enter: (room, m, sit) => enter(room, m ?? null, sit),
-        createRoom: async (mode, enterAfter = true) => {
-          const r = await createRoom(mode, enterAfter);
-          return typeof r === 'number' ? r : r || t('방을 만들지 못했어요');
-        },
-        solo: (kind) => {
-          show(false);
-          void startSolo(kind);
-        },
-        soloRound: () => (soloWatch && !client.net ? client.sim.round : -1),
-        holdSolo: (ms) => (client.holdUntil = ms ? performance.now() + ms : 0),
-        stopSolo: () => {
-          client.holdUntil = 0;
-          if (soloWatch) clearInterval(soloWatch);
-          soloWatch = null;
-          client.stop();
-        },
-        records: async () => showProfile(ROOM_SERVER, await myPub()),
-        ranking: () => showHallOfFame(ROOM_SERVER),
-        title: () => mountTitle(ROOM_SERVER, () => ((menuMounted = false), (oneHome = null), render())),
-        settings: showSettings,
-        error: () => error,
-      });
-      return;
-    }
     if (!session) {
       if (menuMounted) {
         root.querySelector('#lobbyerr')!.textContent = outdated ? '' : error; // 새 버전: the notice box says it
@@ -537,7 +501,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
       const bg = uiArtUrl('title_bg.png');
       root.classList.toggle('kitbg', !!bg);
       if (bg) root.style.setProperty('--lbg', `url("${bg}")`);
-      const logo = uiArtUrl('logo.png');
+      const logo = uiArtUrl(logoFile());
       const dock = (id: string, icon: string | undefined, label: string) => `<button id="${id}" class="ldock">${icon ? `<img src="${icon}" alt="">` : ''}<span>${label}</span></button>`;
       root.innerHTML = tt`
         <div class="lobbybox kitlobby">
@@ -546,26 +510,17 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
           <div class="listhead"><b>방</b><span id="feedstatus"></span></div>
           <div id="roomstatus" class="roomlist"></div>
           <div class="mkroom"><button id="mkroom" class="lgo">방 만들기</button>
-            <span id="mkpick" hidden><span class="dim small">어떤 게임?</span><button class="wbtn" data-mode="2">2인 협동</button><button class="wbtn" data-mode="vs">2인 경쟁</button><button class="wbtn" data-mode="4">4인 협동</button><button class="linkbtn" data-mode="0">취소</button></span></div>
+            <span id="mkpick" hidden><span class="dim small">어떤 게임?</span><button class="wbtn" data-mode="solo">1인</button><button class="wbtn" data-mode="2">2인 협동</button><button class="wbtn" data-mode="4">4인 협동</button><button class="wbtn" data-mode="vs">2인 경쟁</button><button class="linkbtn" data-mode="0">취소</button>
+              <span class="ldiff"><span class="dim small">난이도</span>${diffChips(isEasyPref())}<span class="dim small">쉬움은 랭킹에 들어가지 않아요</span></span></span></div>
+          ${ONESTORE ? tt`<div class="lquick"><span class="dim small">빠른 매칭</span><button class="wbtn" data-q="coop">2인 협동</button><button class="wbtn" data-q="vs">2인 경쟁</button><button class="wbtn" data-q="coop4">4인 협동</button></div>` : ''}
           <p class="bad" id="lobbyerr" role="alert">${outdated ? '' : esc(error)}</p>
           <div id="reloadbox" class="noticebox" style="display:none"><b>새 버전이 나왔어요</b><p>새로고침하면 바로 이어서 플레이할 수 있어요.</p><button id="reload" class="lgo">새로고침</button></div>
-          <div class="ldiff"><span class="dim small">난이도</span>${diffChips(isEasyPref())}<span class="dim small">쉬움은 랭킹에 들어가지 않아요</span></div>
           <button id="solo" class="lleave wide">혼자 연습 (한 화면에서 두 팀)</button>
-          <button id="solo1" class="lleave wide">1인 플레이 (내 필드만 · 기록 · 랭킹)</button>
           <div id="lmusic"></div>
-          <div class="lrec ldockrow">${dock('myrec', uiArtUrl('icon_howto.png'), t('내 기록'))}${dock('hof', uiArtUrl('icon_ranking.png'), t('랭킹'))}${dock('credits', uiArtUrl('icon_credits.png'), t('크레딧'))}${dock('totitle', kitUrl('icon_exit'), t('대문으로'))}</div>
+          <div class="lrec ldockrow">${dock('myrec', uiArtUrl('icon_howto.png'), t('내 기록'))}${dock('hof', uiArtUrl('icon_ranking.png'), t('랭킹'))}${dock('credits', uiArtUrl('icon_credits.png'), t('크레딧'))}${ONESTORE ? dock('settings', uiArtUrl('icon_howto.png'), t('옵션')) : ''}${dock('totitle', kitUrl('icon_exit'), t('대문으로'))}</div>
         </div>`;
       root.querySelector<HTMLButtonElement>('#reload')!.onclick = () => location.reload();
       const pick = root.querySelector<HTMLSpanElement>('#mkpick')!;
-      if (SOLO_ROOM) {
-        // web: 1인 is a room (spectators can watch); no 1인 플레이 on this device
-        const b1 = document.createElement('button');
-        b1.className = 'wbtn';
-        b1.dataset.mode = 'solo';
-        b1.textContent = td(MODE_NAME.solo);
-        pick.querySelector('button[data-mode="2"]')?.before(b1);
-        root.querySelector('#solo1')?.remove();
-      }
       const mk = root.querySelector<HTMLButtonElement>('#mkroom')!;
       mk.onclick = () => {
         // all 4 rooms exist: say so, make nothing (the Lobby would refuse too)
@@ -579,7 +534,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
         mk.hidden = true;
         pick.hidden = false;
       };
-      pick.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
+      pick.querySelectorAll<HTMLButtonElement>('button[data-mode]').forEach((b) => {
         b.onclick = () => {
           mk.hidden = false;
           pick.hidden = true;
@@ -603,12 +558,33 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
         show(false);
         void startSolo();
       };
-      const solo1 = root.querySelector<HTMLButtonElement>('#solo1');
-      if (solo1) solo1.onclick = () => {
-        feed.close();
-        show(false);
-        void startSolo('one');
-      };
+      root.querySelector<HTMLButtonElement>('#settings')?.addEventListener('click', showSettings);
+      // 빠른 매칭 (onestore): the search overlay; a match enters its room, alone meanwhile = a practice game
+      root.querySelectorAll<HTMLButtonElement>('.lquick [data-q]').forEach((b) => {
+        b.onclick = () => {
+          stopMatch?.();
+          const nickIn = root.querySelector<HTMLInputElement>('#nick');
+          if (nickIn) store.set('samguk-nick', nickIn.value.trim().slice(0, 12) || null);
+          stopMatch = quickMatch(root, {
+            server: ROOM_SERVER,
+            nick: () => store.get('samguk-nick') || '',
+            pid: myPid,
+            enter: (room, m) => enter(room, m),
+            solo: (kind) => {
+              show(false);
+              void startSolo(kind);
+            },
+            soloRound: () => (soloWatch && !client.net ? client.sim.round : -1),
+            holdSolo: (ms) => (client.holdUntil = ms ? performance.now() + ms : 0),
+            stopSolo: () => {
+              client.holdUntil = 0;
+              if (soloWatch) clearInterval(soloWatch);
+              soloWatch = null;
+              client.stop();
+            },
+          }, b.dataset.q as MatchKind);
+        };
+      });
       renderStatus();
       return;
     }

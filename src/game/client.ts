@@ -171,8 +171,14 @@ export class Client {
     return span > 0 ? Math.min(1, Math.max(0, (this.sim.tick - this.catchFrom) / span)) : 1;
   }
 
+  /** 1인 room, my seat: my client leads the game (runs it at its own pace; the room records and relays it). */
+  get leads(): boolean {
+    return !!this.net && this.netStarted && this.mode === 'solo' && this.net.seated;
+  }
+
   send(cmd: Command) {
     if (this.spectating || this.catchingUp) return; // no input while catching up
+    if (this.leads && this.sim.tick > this.upTo) return void this.queue.push(cmd); // (sent with its tick when it runs)
     if (this.net) {
       this.net.sendCmd(cmd, this.sim.tick + NET.inputDelay, this.sim.round);
       this.pendingCmds.push({ cmd, at: performance.now() });
@@ -277,6 +283,7 @@ export class Client {
 
   netTurn(upTo: number, cmds: TurnCmd[]) {
     for (const [tick, cmd] of cmds) {
+      if (this.leads && tick < this.sim.tick) continue; // (my own, already run)
       this.pushCmd(tick, cmd);
       // my own command (2 players: one seat per team): hurry to it so the result shows right away
       if (!this.spectating && cmd.seat === this.seat) this.ownTo = Math.max(this.ownTo, tick);
@@ -313,6 +320,7 @@ export class Client {
   private updateNet(deltaMs: number) {
     const net = this.net!;
     if (!this.netStarted) return;
+    if (this.leads && this.sim.tick > this.upTo) return this.updateLead(deltaMs); // (after a reconnect: the log first)
     const left = this.upTo - this.sim.tick + 1; // sealed ticks not run yet
     const beat = BEAT * net.speed; // ticks one heartbeat seals
     const rate =
@@ -341,6 +349,34 @@ export class Client {
     // waiting for the room: do not bank time (it would make a burst later)
     if (this.sim.tick > this.upTo) this.acc = Math.min(this.acc, TICK_MS);
     this.watchdog(net.speed);
+  }
+
+  private lastProg = 0;
+  /** 1인 room, my seat: run like a game on this device; every command goes to the room with the tick it ran on. */
+  private updateLead(deltaMs: number) {
+    const net = this.net!;
+    if (!net.paused && !this.simEnded) this.acc += Math.min(deltaMs, 1000) * net.speed;
+    let steps = 0;
+    while (this.acc >= TICK_MS && steps < 100 && !this.simEnded) {
+      this.acc -= TICK_MS;
+      steps++;
+      const tick = this.sim.tick;
+      const cmds = this.queue;
+      this.queue = [];
+      for (const cmd of cmds) net.send({ t: 'cmd', cmd, tick, r: this.sim.round });
+      const ev = step(this.sim, cmds);
+      this.stats.step(this.sim, ev);
+      this.emit(ev);
+      this.upTo = this.sim.tick - 1;
+      this.afterTick();
+    }
+    if (steps >= 100) this.acc = 0;
+    // my progress: the room seals up to it (also while paused: it keeps the room's pause timer going)
+    const now = performance.now();
+    if (now - this.lastProg >= (net.spectators > 0 ? NET.leadProgSpecMs : NET.leadProgMs)) {
+      this.lastProg = now;
+      net.send({ t: 'prog', tick: this.sim.tick - 1, r: this.sim.round });
+    }
   }
 
   /**
@@ -383,6 +419,7 @@ export class Client {
     }
     if (net.isHost && !this.endSent && (this.sim.phase === 'won' || this.sim.phase === 'lost')) {
       this.endSent = true;
+      if (this.leads) net.send({ t: 'prog', tick: t - 1, r: this.sim.round }); // (the room has every tick of the result)
       net.send({ t: 'end', won: isClear(this.sim), conquered: this.sim.phase === 'won', round: this.sim.round, castleHp: this.sim.castleHp, sum: this.summary() });
     }
   }

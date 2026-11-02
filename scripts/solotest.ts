@@ -50,11 +50,15 @@ const bot = setInterval(() => {
   if (cmd) P.c.send(cmd);
 }, 200);
 await until(() => P.c.sim.tick >= 2 * 780 + 40, 'two hashes', 120_000);
-await until(() => S.c.sim.tick >= P.c.sim.tick - 5, 'spectator catches up', 10_000);
+// (the player's client leads: the spectator trails by up to a progress message; pause, then both stop at one tick)
+P.s.link.send({ t: 'pause', on: true });
+await until(() => P.s.link.paused, 'paused', 5_000);
+await until(() => S.c.sim.tick === P.c.sim.tick, 'spectator catches up', 10_000);
 const t = Math.min(P.c.sim.tick, S.c.sim.tick);
 console.log(`tick ${P.c.sim.tick} round ${P.c.sim.round}; spectator tick ${S.c.sim.tick}; same state at the spectator: ${S.c.sim.tick === P.c.sim.tick ? hashState(S.c.sim) === hashState(P.c.sim) : '(ticks differ: ' + t + ')'}`);
 console.log(`player messages sent: ${sent} in ${(P.c.sim.tick / 26).toFixed(0)} s of game`);
 clearInterval(bot);
+P.s.link.send({ t: 'pause', on: false });
 const round = P.c.sim.round;
 P.s.link.send({ t: 'seat', seat: 0 }); // leave mid-game
 await until(() => ended || !S.s.link.started, 'game ends when the player leaves', 15_000).catch((e) => console.log(String(e)));

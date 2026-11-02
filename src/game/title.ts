@@ -14,7 +14,7 @@ import { showCodex } from './codex';
 import { sdkInfo } from '../platform/onestore';
 import { ACCOUNTS, NICK_RE } from '../net/accounts';
 import { NICK_BLOCKED_MSG, nickBlocked } from '../net/nickfilter';
-import { uiArtUrl } from './uiart';
+import { logoFile, uiArtUrl } from './uiart';
 import { GLOBAL, ONESTORE } from '../edition';
 import { langSelect, t, tt } from '../i18n';
 
@@ -217,8 +217,8 @@ export function mountTitle(server: string, onEnter: () => void) {
       ${bg ? '' : '<div class="tmist"></div><div class="tmist b"></div>'}<div class="tvig"></div>
       <div class="tbox">
         ${
-          uiArt('logo.png')
-            ? tt`<h1 class="tlogo"><img src="${uiArt('logo.png')}" alt="삼국지(三國志) 랜덤타워디펜스"></h1>`
+          uiArt(logoFile())
+            ? tt`<h1 class="tlogo"><img src="${uiArt(logoFile())}" alt="삼국지(三國志) 랜덤타워디펜스"></h1>`
             : t(`<h1 class="ttitle"><span class="tk">삼국지(</span><span class="th">三國志</span><span class="tk">)</span><br><span class="tsub">랜덤타워디펜스</span></h1>`)
         }
         <div class="tbtns">

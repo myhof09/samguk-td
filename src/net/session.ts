@@ -67,7 +67,7 @@ export class Session {
   private heartbeat() {
     if (this.endPending) this.checkEnd();
     const l = this.link;
-    if (!this.client.netStarted || !l.open) return;
+    if (!this.client.netStarted || !l.open || this.client.leads) return; // (1인 room: my progress messages move it)
     const now = Date.now();
     const every = l.seated
       ? l.isHost

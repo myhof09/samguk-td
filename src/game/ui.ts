@@ -306,8 +306,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const nextBtn = kit(el('button', 'wbtn flowbtn', t('다음 웨이브')), 'wave');
   nextBtn.title = t('다음 라운드를 지금 시작합니다. 이번 웨이브의 남은 적도 계속 나옵니다 (웨이브가 겹침). 앉은 플레이어가 모두 눌러야 합니다');
   nextBtn.onclick = () => {
-    if (client.net) client.net.send({ t: 'next', on: !client.net.next.includes(client.net.pid), r: client.sim.round });
-    else client.send({ t: 'advance', seat: client.seat });
+    if (client.net && !client.leads) client.net.send({ t: 'next', on: !client.net.next.includes(client.net.pid), r: client.sim.round });
+    else client.send({ t: 'advance', seat: client.seat }); // (1인 room: my client runs it, the room gets it with its tick)
   };
   const giveUpBtn = menuItem('flag', t('항복'), 'danger');
   giveUpBtn.onclick = async () => {
@@ -316,7 +316,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     if (mine) return void net!.send({ t: 'surrender', on: false }); // take the vote back
     const vs = client.mode === 'vs';
     if (!(await ask(vs ? t('정말 항복할까요? 바로 패배하고 상대가 승리합니다.') : t('정말 항복할까요? 지금까지의 라운드와 피해량으로 패배 처리됩니다.'), t('항복')))) return;
-    if (net) net.send({ t: 'surrender', on: true });
+    if (net && !client.leads) net.send({ t: 'surrender', on: true });
     else client.send({ t: 'surrender', seat: client.seat });
   };
   // 4-player map: my zone / the whole map

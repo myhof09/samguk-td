@@ -16,6 +16,12 @@ export const NET = {
   // Every incoming message is a billed request (20:1): beats are ~80% of a game's ~23,000 an hour (scripts/msgrate.ts);
   // 300 / 500 ms would cut that to ~60% / ~40% but slow every reaction (own command 91 -> 136 / 210 ms): kept at 150.
   heartbeatMs: 150,
+  // 1인 rooms (2026-11-02): the one player's client leads the game (it runs the sim at its own pace, like a game on the
+  // device) and sends every command with its exact tick, plus its tick every leadProgMs (leadProgSpecMs while someone
+  // watches): the room seals up to it (never faster than 2.6x its own clock) and relays it to the spectators. No
+  // heartbeat: a 35-minute game is ~2,600 messages instead of ~13,000.
+  leadProgMs: 3000,
+  leadProgSpecMs: 1000,
   // game speed (2026-10-30): the sim runs this many times real time (20 ticks of game time -> 26 ticks a real second);
   // the 2배속 vote doubles it. Balance numbers and sim results do not change (ticks are ticks); real-time things
   // (votes, pauses, the heartbeat) stay in real seconds.
@@ -31,7 +37,8 @@ export const NET = {
   seats: 2, // one player per team: seat 1 = 홍군, seat 2 = 청군 (4인용 room: seats 3 = 황군, 4 = 녹군 too)
   seats4: 4,
   maxSpectators: 30, // sockets without a seat (per room)
-  webRooms: 8, // the web edition's rooms at once (방 1-8 in the list; 2026-11-01: 4 -> 8); onestore: src/net/rooms.ts
+  webRooms: 8, // the web edition's rooms at once (방 1-8 in the list; 2026-11-01: 4 -> 8)
+  rooms: { web: 8, onestore: 40, global: 40 }, // rooms at once per edition (src/net/rooms.ts MAX_ROOMS; 2026-11-02: every edition lists them)
   emptyGraceMs: 120_000, // a game with nobody online stops after this
   lobbyIdleMs: 5 * 60_000, // the lobby-status socket closes after this long without user input
   chatMax: 200, // characters per player chat message
@@ -108,6 +115,7 @@ export type ClientMsg =
   | { t: 'next'; on: boolean; r?: number } // 다음 웨이브 vote for round r; passes when every connected player voted (resets each round)
   | { t: 'afk_ok' } // "여기 있어요" after an AFK warning
   | { t: 'cmd'; tick: number; cmd: Command; r?: number } // r: the sender's round (rounds can end early)
+  | { t: 'prog'; tick: number; r?: number } // 1인 room: the player's client has run every tick up to `tick`
   | { t: 'hash'; tick: number; h: string; r?: number; sum?: GameSummary } // sum: 1인 rooms (the record if the player leaves)
   | { t: 'snap'; tick: number; state: string }
   | { t: 'speed'; x2: boolean }

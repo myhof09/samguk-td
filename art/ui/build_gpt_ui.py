@@ -10,7 +10,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 SETS = [
-    (ROOT / 'art' / 'ref' / 'gpt-ui', ROOT / 'src' / 'assets' / 'ui' / 'gpt', {'title_bg': 1920, 'logo': 1200}, 160),
+    (ROOT / 'art' / 'ref' / 'gpt-ui', ROOT / 'src' / 'assets' / 'ui' / 'gpt', {'title_bg': 1920, 'logo': 1200, 'logo_en': 1200}, 160),
     (ROOT / 'art' / 'ref' / 'gpt-ui2', ROOT / 'src' / 'assets' / 'ui' / 'gpt2', {}, 96),
 ]
 jobs = []

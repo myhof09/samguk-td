@@ -323,3 +323,14 @@ well inside the paid plan's included 10M / 1M.
 **Web edition: no extra requests from the split.** `/match` exists only in the onestore Worker; the web client never
 opens it; the web Lobby and rooms do exactly what they did (the edition checks are build-time constants). The web Worker
 has the `Match` class bound (one config for both) but nothing ever creates one.
+
+## 1인 rooms: the player's client leads (2026-11-02)
+
+A 1인 room has one player, so lockstep heartbeats buy nothing. The seated player's client runs the game at its own pace
+(like a game on the device) and sends every command with the exact tick it ran on (`cmd`), plus its tick every
+`NET.leadProgMs` (3 s; `leadProgSpecMs` 1 s while someone watches) as `prog`. The room never seals by its own clock in a
+1인 game: it seals up to each `prog` (capped at 2.6x its own clock since the start, +5%) and relays the turns to the
+spectators as before; 다음 웨이브 and 항복 come as commands with their tick. The room keeps the seed and the command log
+(1인 기록 검증, `docs/record-verify.md`), and the record's start / end times are the room's own.
+`scripts/solotest.ts` (local): 53 player messages in 62 s of game (lockstep: ~400); the spectator's state is identical.
+
