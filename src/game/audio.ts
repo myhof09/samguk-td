@@ -66,6 +66,12 @@ class Audio {
     return a.canPlayType('audio/ogg; codecs=opus') ? ogg : mp3;
   }
 
+  /** The browser has not let sound start yet (no gesture so far, or the context is still suspended); not while the
+   *  app is in the background on purpose. */
+  get blocked(): boolean {
+    return !this.ctx || (this.ctx.state !== 'running' && !this.held);
+  }
+
   /** Run once the audio context exists (first user gesture). */
   onUnlock(f: () => void) {
     if (this.ctx) f();

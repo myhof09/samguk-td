@@ -1,5 +1,7 @@
 // Which sound for which sim event, and which music for which round. Called by the scene (it knows when an arrow
-// lands); silent while a spectator fast-forwards (catch-up).
+// lands). Players and spectators alike, from the watched sim (a spectator plays a buffer behind the room on purpose:
+// that is live, not fast-forward). While catching up (a late join, a reconnect): no sounds, and the music stays as it
+// is (no track restarts for every round flown past); the right track starts once caught up.
 
 import { GENERALS, type Category } from '../../config/balance';
 import { getDef, isBossRound, type SimEvent } from '../sim';
@@ -11,15 +13,13 @@ import { musicFor, poolAhead, upcoming } from './musicplan';
 
 const ATTACK: Record<Category, SfxName> = { sword: 'atk_sword_a', spear: 'atk_spear', cavalry: 'atk_cavalry', bow: 'atk_bow', strategist: 'atk_magic' };
 const GENERAL_CAT = new Map(Object.values(GENERALS).flatMap((list) => list.map((g) => [g.id, g.category] as const)));
-const QUIET_BEHIND = 20; // ticks behind: fast-forwarding, no sounds
-
 export class SoundDirector {
   private phase = '';
 
   constructor(private client: Client) {}
 
   private get quiet() {
-    return this.client.behind > QUIET_BEHIND;
+    return this.client.catchingUp;
   }
 
   /** A unit attacked (at the moment of the shot). */
@@ -84,7 +84,8 @@ export class SoundDirector {
       if (!this.quiet && this.phase && (phase === 'won' || phase === 'lost')) void music.stinger(phase === 'won' ? 'final_win' : 'defeat');
       this.phase = phase;
     }
-    music.setScene(this.quiet ? '' : musicFor(s, inLobby));
+    if (this.quiet && !inLobby) return; // catching up: the music waits (no restarts), no fetching ahead
+    music.setScene(musicFor(s, inLobby));
     const next = upcoming(s, inLobby);
     if (next) music.preload(music.peekNext(next));
     const pool = poolAhead(s, inLobby);

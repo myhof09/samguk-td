@@ -4319,3 +4319,13 @@ html :is(.recchips .wbtn, .diffchips .wbtn, .diffbold .wbtn, #mkpick .wbtn, .lmo
   text-shadow: 0 0 6px rgba(255, 214, 140, 0.9), 0 1px 1px #000;
 }
 html :is(.recchips .wbtn, .diffchips .wbtn, .diffbold .wbtn, #mkpick .wbtn, .lmodes .wbtn, .modetabs .wbtn, #lobby .lmodebtn):not(.linkbtn):not(.lmkgo):hover:not(:disabled):not(.on) { filter: brightness(0.92); }
+
+/* spectating: the browser held the sound back (no click yet) */
+.soundon {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 6;
+  padding: 6px 12px;
+  font-size: 14px;
+}

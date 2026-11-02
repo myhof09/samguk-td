@@ -600,6 +600,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   // ---------------- overlays: AFK / seat offer banner, catch-up
   const banner = el('div', 'catchup banner hanji');
   const catchUp = el('div', 'catchup hanji', t('따라잡는 중...'));
+  // a spectator who came in without a click (a link, a reload): the browser holds the sound back until one
+  const soundOn = el('button', 'soundon', t('🔇 소리 켜기'));
+  soundOn.style.display = 'none';
+  soundOn.addEventListener('click', () => audio.unlock());
 
   // ---------------- settings / help windows
   const modal = el('div', 'modal');
@@ -855,7 +859,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     void chip.offsetWidth;
     chip.classList.add('hit');
   };
-  game.append(banner, catchUp);
+  game.append(banner, catchUp, soundOn);
 
   const cmdUnit = async (kind: 'merge' | 'sell' | 'store' | 'keep') => {
     const unit = client.selected; // (the selection may change while the 확인 창 is open)
@@ -1376,6 +1380,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     }
     const showCatchUp = client.catchUpShown; // (a spectator inside its playback buffer is live, not catching up)
     catchUp.style.display = showCatchUp ? '' : 'none';
+    const wantSound = spectating && audio.blocked && !(prefs.musicMute && prefs.sfxMute);
+    if ((soundOn.style.display !== 'none') !== wantSound) soundOn.style.display = wantSound ? '' : 'none';
     if (showCatchUp) catchUp.textContent = tt`따라잡는 중... (${Math.round(client.catchUpProgress * 100)}%)`;
 
     renderMeter();
