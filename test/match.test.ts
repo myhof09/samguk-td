@@ -82,6 +82,22 @@ describe('궁합 장수', () => {
     expect(validSummary({ ...s, field: undefined }, 20, 2)).not.toBeNull();
   });
 
+  it('each game row keeps its end lineup (name -> how many); checked, agreed on, older summaries have none', async () => {
+    const s: GameSummary = { ...sum([1, 2], [['g:관우'], []]), line: [{ 'g:관우': 3, 'g:여포': 1, 'g:없는장수': 2 }, {}] };
+    expect(validSummary(s, 20, 2)).toBe(s);
+    expect(validSummary({ ...s, line: [{ 'g:관우': 0 }, {}] }, 20, 2)).toBeNull();
+    expect(validSummary({ ...s, line: [{ 'g:관우': 1.5 }, {}] }, 20, 2)).toBeNull();
+    expect(validSummary({ ...s, line: [{}] }, 20, 2)).toBeNull();
+    expect(summaryKey(s)).not.toBe(summaryKey({ ...s, line: [{ 'g:관우': 2 }, {}] }));
+    const [a, b] = gameRecords(s, [P('a', 1), P('b', 2)], 1);
+    expect(a.row.line).toEqual({ 관우: 3, 여포: 1 });
+    expect(b.row.line).toBeUndefined();
+    expect(gameRecords({ ...s, line: undefined }, [P('a', 1)], 1)[0].row.line).toBeUndefined();
+    const { map, kv } = store();
+    await recordGames(kv, [a]);
+    expect((map.get(profileKey('a')) as Profile).last[0].line).toEqual({ 관우: 3, 여포: 1 });
+  });
+
   it('bytes added to a profile: about 25 per general, at most ~1.7 KB', () => {
     const pr = emptyProfile('a', 'A');
     const before = JSON.stringify(pr).length;

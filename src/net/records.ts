@@ -37,6 +37,7 @@ export interface GameSummary {
   field?: string[][]; // per team: the generals (def keys) on the field at the end
   vs?: { winner: number }; // 2인 경쟁: the winning team (-1 = 무승부), sent when the first castle fell
   awk?: string[][]; // 무기 각성: per team, the generals (names) awakened this game (from 2026-10-30)
+  line?: Record<string, number>[]; // per team: the generals on the field at the end, def key -> how many (from 2026-11-02)
 }
 
 /** A player seated at the end, as the room knows them. */
@@ -59,6 +60,7 @@ export interface GameRow {
   top: string; // team's top general (def key, '' = none)
   awk?: number; // 무기 각성: generals this player awakened in the game (from 2026-10-30)
   ms?: number; // 정복 시간: a room's round-100 clear, ms from round 1's start to the win (server clock; from 2026-11-02)
+  line?: Record<string, number>; // the team's generals on the field at the end: name (no 'g:') -> how many (from 2026-11-02)
 }
 
 export interface Profile {
@@ -205,7 +207,7 @@ export const teamOfSeat = (seat: number): number => seat - 1; // one player per 
 
 /** What must match between clients for a record to count: the deterministic part of the summary. */
 export function summaryKey(s: GameSummary): string {
-  return JSON.stringify({ kills: s.kills, dmg: s.dmg, stats: s.stats, field: s.field, vs: s.vs, awk: s.awk });
+  return JSON.stringify({ kills: s.kills, dmg: s.dmg, stats: s.stats, field: s.field, vs: s.vs, awk: s.awk, line: s.line });
 }
 
 /**
@@ -220,6 +222,8 @@ export function validSummary(x: unknown, round: number, teams: number): GameSumm
   if (s.field !== undefined && !(Array.isArray(s.field) && s.field.length === teams && s.field.every(keys))) return null;
   if (s.vs !== undefined && !(s.vs && typeof s.vs === 'object' && [-1, 0, 1].includes(s.vs.winner))) return null;
   if (s.awk !== undefined && !(Array.isArray(s.awk) && s.awk.length === teams && s.awk.every(keys))) return null;
+  const counts = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 60 && Object.entries(v).every(([k, n]) => k.length <= 40 && Number.isInteger(n) && n >= 1 && n <= 99);
+  if (s.line !== undefined && !(Array.isArray(s.line) && s.line.length === teams && s.line.every(counts))) return null;
   if (round >= 0 && Math.abs((s.round | 0) - round) > 1) return null;
   if (JSON.stringify(s).length > 20_000) return null;
   return s;
@@ -269,6 +273,13 @@ export function topGenerals(byDef: Record<string, number>, n: number): string[] 
     .map(([k]) => k);
 }
 
+/** A game row's end lineup: known generals only, keyed by name ({} / none: nothing). */
+function lineOf(v: Record<string, number> | undefined): { line?: Record<string, number> } {
+  const line: Record<string, number> = {};
+  for (const [k, n] of Object.entries(v ?? {})) if (k.startsWith('g:') && knownDef(k)) line[k.slice(2)] = n;
+  return Object.keys(line).length ? { line } : {};
+}
+
 /** One recorded game of one player: the row plus what folds into the profile. */
 export interface PlayerGame {
   p: EndPlayer;
@@ -300,7 +311,7 @@ export function gameRecords(sum: GameSummary, players: EndPlayer[], at: number):
     const at0 = (arr: number[]) => arr[p.joinRound] ?? 0;
     out.push({
       p,
-      row: { at, round: sum.round, won: sum.won, ...(sum.conquered ? { conquered: true as const } : {}), ...(sum.mongol ? { mongol: true as const } : {}), dmg: sum.dmg.total[t], team: t, top: topGenerals(byDef, 1)[0] ?? '', ...(sum.awk?.[t]?.length ? { awk: sum.awk[t].length } : {}) },
+      row: { at, round: sum.round, won: sum.won, ...(sum.conquered ? { conquered: true as const } : {}), ...(sum.mongol ? { mongol: true as const } : {}), dmg: sum.dmg.total[t], team: t, top: topGenerals(byDef, 1)[0] ?? '', ...(sum.awk?.[t]?.length ? { awk: sum.awk[t].length } : {}), ...lineOf(sum.line?.[t]) },
       cat,
       top3: topGenerals(byDef, 3),
       field: [...new Set(sum.field?.[t] ?? [])].filter((k) => k.startsWith('g:') && knownDef(k)).slice(0, 40),

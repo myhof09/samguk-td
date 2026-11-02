@@ -40,6 +40,13 @@ export interface LogLine {
   at: number;
 }
 
+/** A team's generals on the field: def key -> how many (the records keep each game's end lineup). */
+function lineCount(s: SimState, t: number): Record<string, number> {
+  const n: Record<string, number> = {};
+  for (const u of s.units) if (u.team === t && u.cell >= 0 && u.def.startsWith('g:')) n[u.def] = (n[u.def] ?? 0) + 1;
+  return n;
+}
+
 export class Client {
   sim!: SimState;
   seed = 0;
@@ -133,7 +140,7 @@ export class Client {
     const s = this.sim;
     // 궁합: each team's generals on the field at the end
     const field = s.teams.map((_, t) => [...new Set(s.units.filter((u) => u.team === t && u.cell >= 0 && u.def.startsWith('g:')).map((u) => u.def))].sort());
-    return { round: s.round, won: isClear(s), ...(s.phase === 'won' ? { conquered: true } : {}), ...(s.easy ? { easy: true } : {}), ...(s.qinBeaten ? { qin: true } : {}), ...(s.wukongBeaten ? { wukong: true } : {}), ...(s.mongolBeaten ? { mongol: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats, field, awk: s.teams.map((T) => [...(T.awakened ?? [])]), ...(s.vsWinner !== undefined ? { vs: { winner: s.vsWinner } } : {}) };
+    return { round: s.round, won: isClear(s), ...(s.phase === 'won' ? { conquered: true } : {}), ...(s.easy ? { easy: true } : {}), ...(s.qinBeaten ? { qin: true } : {}), ...(s.wukongBeaten ? { wukong: true } : {}), ...(s.mongolBeaten ? { mongol: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats, field, line: s.teams.map((_, t) => lineCount(s, t)), awk: s.teams.map((T) => [...(T.awakened ?? [])]), ...(s.vsWinner !== undefined ? { vs: { winner: s.vsWinner } } : {}) };
   }
 
   get team() {
