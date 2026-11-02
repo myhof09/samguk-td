@@ -94,7 +94,7 @@ describe('산해경 (91-100)', () => {
       expect(f).toHaveLength(1);
       expect(f[0].tier).toBe('legend');
       const leg = Math.round(enemyMaxHp(+r, 'legend') * BALANCE.duo.hpSteps.at(-1)![1] * BALANCE.duo.lateHpMult);
-      expect(Math.abs(f[0].hp - (leg / BALANCE.enemies.hpNormal) * BALANCE.enemies.hpBoss * SH.fiend.hp)).toBeLessThan(SH.fiend.hp * 2);
+      expect(Math.abs(f[0].hp - ((leg / BALANCE.enemies.hpNormal) * BALANCE.enemies.hpBoss * SH.fiend.hp * BALANCE.enemies.lateHp.boss) / BALANCE.enemies.lateHp.normal)).toBeLessThan(SH.fiend.hp * 2); // (31+: a boss's late HP)
       expect(f[0].leak).toBe(k === 'taotie' ? 60 : 30);
       expect(s.wave.filter((w) => w.kind && ['taotie', 'hundun', 'taowu', 'qiongqi'].includes(w.kind)).length).toBe(1);
       spawnAll(s);

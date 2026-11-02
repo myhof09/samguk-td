@@ -640,7 +640,13 @@ export function canExecute(e: Enemy): boolean {
 
 export function enemyMaxHp(round: number, tier: EnemyTier): number {
   const b = BALANCE.enemies;
-  return Math.round(enemyBaseHp(round, tier) * hpBandAt(round) * b.hpAll * (tier === 'boss' ? b.hpBoss : b.hpNormal));
+  return Math.round(enemyBaseHp(round, tier) * hpBandAt(round) * b.hpAll * (tier === 'boss' ? b.hpBoss : b.hpNormal) * lateHpOf(round, tier === 'boss'));
+}
+
+/** BALANCE.enemies.lateHp: from its round on, x normal (bosses: x boss); 1 before. */
+export function lateHpOf(round: number, boss: boolean): number {
+  const L = BALANCE.enemies.lateHp;
+  return round >= L.from ? (boss ? L.boss : L.normal) : 1;
 }
 
 /** BALANCE.enemies.hpBand: the HP multiplier of a round (1 before the first band). */
@@ -1220,7 +1226,7 @@ export function splitInt(total: number, n: number, i: number): number {
   return Math.floor(total / n) + (i < total % n ? 1 : 0);
 }
 
-function buildWave(s: SimState, round: number, main: Category): Spawn[] {
+export function buildWave(s: SimState, round: number, main: Category): Spawn[] { // (exported for the balance scripts)
   const one = (tier: EnemyTier, category: Category, at: number): Spawn => ({
     tier,
     category,
@@ -1311,7 +1317,7 @@ function buildWave(s: SimState, round: number, main: Category): Spawn[] {
     const F = BALANCE.shanhai.fiend;
     const leg = one('legend', main, 0);
     const at = wave.length ? wave[Math.min(wave.length - 1, Math.floor(wave.length * F.at))].at : 0;
-    const hp = Math.round((leg.hp / BALANCE.enemies.hpNormal) * BALANCE.enemies.hpBoss * F.hp);
+    const hp = Math.round(((leg.hp / BALANCE.enemies.hpNormal) * BALANCE.enemies.hpBoss * F.hp * lateHpOf(round, true)) / lateHpOf(round, false)); // (a boss)
     const leak = F.leak * (fiend === 'taotie' ? F.taotieLeak : 1);
     wave.push({ tier: 'legend', category: main, kind: fiend, at, hp, coins: BALANCE.enemies.killCoins.boss, leak, share: 0 });
     wave.sort((a, b) => a.at - b.at);

@@ -270,6 +270,9 @@ export const BALANCE = {
     // 2026-11-01: on top of hpAll (applied once, every round and mode): non-boss enemies x hpNormal, bosses x hpBoss
     hpNormal: 1.1,
     hpBoss: 1.15,
+    // 2026-11-03: from round `from` on (every mode), on top of everything (applied once): non-boss enemies x normal,
+    // bosses x boss (사흉 mini-bosses count as bosses, as with hpBoss)
+    lateHp: { from: 31, normal: 1.1, boss: 1.15 },
     // 난이도 쉬움 (2026-11-01): every enemy's HP x easyHp (every tier and mode, bosses too); 어려움 = x1. Only 어려움 games
     // count for the rankings
     easyHp: 0.7,

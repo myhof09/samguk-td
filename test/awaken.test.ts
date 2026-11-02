@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { BALANCE, CATEGORIES, GENERALS } from '../config/balance';
 import { AWAKEN } from '../config/weapons';
-import { awakenedOn, canStandOn, createSim, enemyBaseHp, enemyMaxHp, GEO, getDef, hashState, hpBandAt, pointAt, step, TPS, type Enemy, type SimEvent } from '../src/sim';
+import { awakenedOn, canStandOn, createSim, enemyBaseHp, enemyMaxHp, GEO, getDef, hashState, hpBandAt, lateHpOf, pointAt, step, TPS, type Enemy, type SimEvent } from '../src/sim';
 
 const saved = { ...BALANCE.awaken.chance };
 afterEach(() => {
@@ -184,7 +184,7 @@ describe('enemy HP bands (2026-10-30)', () => {
     const want: [number, number][] = [[29, 1], [30, 1.1], [39, 1.1], [40, 1], [49, 1], [50, 1.1], [59, 1.1], [60, 1.243], [69, 1.243], [70, 1.21], [79, 1.21], [80, 1.21], [81, 1.452], [89, 1.452], [90, 1.584]];
     for (const [r, k] of want) {
       expect(hpBandAt(r)).toBe(k);
-      for (const t of ['normal', 'rare', 'elite', 'legend', 'boss'] as const) expect(enemyMaxHp(r, t)).toBe(Math.round(enemyBaseHp(r, t) * k * BALANCE.enemies.hpAll * (t === 'boss' ? BALANCE.enemies.hpBoss : BALANCE.enemies.hpNormal)));
+      for (const t of ['normal', 'rare', 'elite', 'legend', 'boss'] as const) expect(enemyMaxHp(r, t)).toBe(Math.round(enemyBaseHp(r, t) * k * BALANCE.enemies.hpAll * (t === 'boss' ? BALANCE.enemies.hpBoss : BALANCE.enemies.hpNormal) * lateHpOf(r, t === 'boss')));
     }
   });
 
