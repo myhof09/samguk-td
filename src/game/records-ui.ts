@@ -203,7 +203,6 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
         body.innerHTML = myRecordHtml(pr, v, v.pub === me);
       }
       drawHead(); // (the season row once the first answer told the seasons)
-      wireTips(body);
       // 게임 상세: a game of the list, or the game a ranking row points at (one read each, kept for this visit)
       const ssn = seasons ? (v.past ? seasons.prev : seasons.cur) : undefined;
       body.querySelectorAll<HTMLElement>('li[data-at]').forEach((li) => (li.onclick = () => void openGameDetail(server, v.pub, Number(li.dataset.at), ssn)));
@@ -352,13 +351,10 @@ function profileHtml(pr: Profile, mine: boolean, match: string, nick: string, ea
     <p class="dim small">${validAccount() ? t('기록은 계정에 연결됩니다') : t('기록은 이 기기에 연결됩니다 (회원가입하면 계정으로 옮겨져요)')} · 시작부터 앉아 있던 게임은 모두 기록돼요</p>`;
 }
 
-/** Tap a ranking row (not its name) for its details: the hover text on a phone. */
-function wireTips(root: HTMLElement) {
-  root.querySelectorAll<HTMLElement>('.hrow[data-tip]').forEach((r) => {
-    r.onclick = (e) => {
-      if (!(e.target as Element).closest('a')) r.classList.toggle('tipon');
-    };
-  });
+/** A player without a name (무명 / Guest): the name and a short id of their own, so two of them differ. */
+const UNNAMED = new Set(['', '무명', 'Guest', t('무명')]);
+export function shownNick(nick: string, pub: string): string {
+  return UNNAMED.has(nick) && pub ? `${nick || t('무명')} #${String(parseInt(pub.slice(0, 6), 16) % 10000).padStart(4, '0')}` : nick;
 }
 
 const shortDate = (ms: number) => {
@@ -368,26 +364,31 @@ const shortDate = (ms: number) => {
 
 interface HofCol {
   title: string;
+  metric: string; // what the value is (once, in the header)
   rows: HofRow[];
   value: (v: number) => string;
   sub: (r: { v: number; n: number }) => string; // small grey text (never wraps)
-  tip: (r: { v: number; n: number }) => string; // the hover / tap text
+  tip: (r: { v: number; n: number }) => string; // the hover text
   empty: string;
   me: MyRank | null | undefined;
   unranked: string; // my line when I have a record but no rank here
   game?: boolean; // each row's `n` is a game's time: a 상세 link to it (최고 도달 라운드, 정복 시간)
 }
 
+/** One ranking: every row one line in fixed columns - rank (medals 1-3) | name + status | games / date | value |
+ *  (상세) - the value right-aligned, never wrapped; my row the same, highlighted, under the list. */
 function hofCol(c: HofCol, myPub: string): string {
-  const row = (rank: number, nick: string, pub: string, r: { v: number; n: number }, cls = '') =>
-    `<div class="hrow ${cls} ${pub && pub === myPub ? 'me' : ''}" title="${esc(c.tip(r))}" data-tip="${esc(c.tip(r))}">
-      <span class="hrk ${rank <= 3 ? `medal m${rank}` : ''}">${rank}</span>
-      ${pub ? `<a href="#" data-pub="${pub}" class="hnm">${esc(nick)}</a>` : `<span class="hnm">${esc(nick)}</span>`}${(r as { p?: 1 }).p ? `<span class="vwait" title="${esc(t('이 기록은 플레이 기록을 다시 돌려 확인하는 중이에요'))}">${t('검증 대기')}</span>` : ''}
-      <small class="hsub">${c.sub(r)}</small><b class="hv">${c.value(r.v)}</b>${c.game && pub && r.n > 0 && r.n < 9e15 ? `<a href="#" class="hgame" data-game="${pub}:${r.n}">${t('상세')}</a>` : ''}</div>`;
+  const wait = t('검증 대기 중');
+  const row = (rank: number, nick: string, pub: string, r: { v: number; n: number }, cls = '') => {
+    const name = pub ? `<a href="#" data-pub="${pub}" class="hnm">${esc(shownNick(nick, pub))}</a>` : `<span class="hnm">${esc(nick)}</span>`;
+    const st = (r as { p?: 1 }).p ? `<span class="hst" tabindex="0" role="img" aria-label="${esc(wait)}" data-tip="${esc(wait)}">⏳</span>` : '';
+    const go = c.game ? `<span class="hgo">${pub && r.n > 0 && r.n < 9e15 ? `<a href="#" class="hgame" data-game="${pub}:${r.n}">${t('상세')}</a>` : ''}</span>` : '';
+    return `<div class="hrow ${cls} ${pub && pub === myPub ? 'me' : ''}" title="${esc(c.tip(r))}"><span class="hrk ${rank <= 3 ? `medal m${rank}` : ''}">${rank}</span><span class="hwho">${name}${st}</span><small class="hsub">${c.sub(r)}</small><b class="hv">${c.value(r.v)}</b>${go}</div>`;
+  };
   const body = c.rows.length ? c.rows.map((r, i) => row(i + 1, r.nick, r.pub, r)).join('') : `<p class="hempty">${c.empty}</p>`;
   const me = c.me;
   const mine = !me ? t(`<div class="hme dim">내 기록이 아직 없어요</div>`) : me.rank ? tt`<div class="hme"><span class="hmelabel">내 순위</span>${row(me.rank, t('나'), '', me, 'mine')}</div>` : `<div class="hme dim">${c.unranked}</div>`;
-  return `<div class="hcol"><h2>${c.title}</h2><div class="htab">${body}</div>${mine}</div>`;
+  return `<div class="hcol${c.game ? ' go' : ''}"><h2>${c.title}<small class="hmetric">${c.metric}</small></h2><div class="htab">${body}</div>${mine}</div>`;
 }
 
 const findBox = t(`<div class="recfind"><input id="recfind" maxlength="13" placeholder="이름으로 찾기" aria-label="이름으로 찾기"><button id="recfindgo" class="wbtn">찾기</button></div>`);
@@ -396,8 +397,8 @@ const rule = (past: boolean, extra: string) => tt`<p class="dim small">어려움
 /** 경쟁 rankings: 승수 and 승률 (10+ games), my row under each. */
 function hofVsHtml(h: HofVs & { me?: { wins: MyRank; rate: MyRank } }, me: string, past: boolean): string {
   const cols = [
-    hofCol({ title: t('승수'), rows: (h.wins ?? []).filter((r) => r.v >= 1), value: (v) => tt`${v}승`, sub: (r) => tt`${r.n}판`, tip: (r) => tt`${r.v}승 · ${r.n}판 · 승률 ${pct(r.v, r.n)}`, empty: t('아직 승리한 장수가 없습니다'), me: h.me?.wins, unranked: t('내 승리: 아직 없어요') }, me),
-    hofCol({ title: t('승률'), rows: h.rate ?? [], value: (v) => `${(v / 10).toFixed(1)}%`, sub: (r) => tt`${r.n}판`, tip: (r) => tt`승률 ${(r.v / 10).toFixed(1)}% · ${r.n}판`, empty: tt`${VS.rateMin}판 이상 한 장수가 아직 없어요`, me: h.me?.rate, unranked: tt`내 승률: ${VS.rateMin}판부터 올라가요` }, me),
+    hofCol({ title: t('승수'), metric: t('이긴 판 수 · 판 수'), rows: (h.wins ?? []).filter((r) => r.v >= 1), value: (v) => tt`${v}승`, sub: (r) => tt`${r.n}판`, tip: (r) => tt`${r.v}승 · ${r.n}판 · 승률 ${pct(r.v, r.n)}`, empty: t('아직 승리한 장수가 없습니다'), me: h.me?.wins, unranked: t('내 승리: 아직 없어요') }, me),
+    hofCol({ title: t('승률'), metric: tt`승률 · 판 수 (${VS.rateMin}판부터)`, rows: h.rate ?? [], value: (v) => `${(v / 10).toFixed(1)}%`, sub: (r) => tt`${r.n}판`, tip: (r) => tt`승률 ${(r.v / 10).toFixed(1)}% · ${r.n}판`, empty: tt`${VS.rateMin}판 이상 한 장수가 아직 없어요`, me: h.me?.rate, unranked: tt`내 승률: ${VS.rateMin}판부터 올라가요` }, me),
   ];
   return `<div class="hofcols vscols">${cols.join('')}</div>${rule(past, t('협동 랭킹과 따로'))}${findBox}`;
 }
@@ -407,9 +408,9 @@ function hofHtml(h: Hof & { me?: MyRanks }, mode: 1 | 2 | 4, me: string, past: b
   const games = h.me?.avg?.n ?? 0;
   const young = games > 0 && games < RECORDS.rankMinGames ? tt`평균 피해량 순위는 ${RECORDS.rankMinGames}게임부터예요 (지금 ${games}게임)` : '';
   const cols = [
-    hofCol({ title: t('평균 피해량'), rows: h.avg ?? [], value: fmtDmg, sub: (r) => tt`${r.n}게임`, tip: (r) => tt`게임당 평균 팀 피해량 ${fmtDmg(r.v)} · ${r.n}게임`, empty: t('아직 기록이 없어요'), me: h.me?.avg, unranked: young }, me),
-    hofCol({ title: t('최고 도달 라운드'), rows: h.round ?? [], value: (v) => `${v}R`, sub: (r) => (reached(r.n) ? shortDate(r.n) : ''), tip: (r) => tt`${r.v}라운드${reached(r.n) ? tt` · ${reached(r.n)} 도달` : ''}`, empty: t('아직 기록이 없어요'), me: h.me?.round, unranked: '', game: true }, me),
-    hofCol({ title: t('클리어 횟수'), rows: (h.clears ?? []).filter((r) => r.v >= 1), value: (v) => tt`${v}회`, sub: (r) => tt`${r.n}게임`, tip: (r) => tt`클리어율 ${pct(r.v, r.n)} · ${r.v}/${r.n}게임`, empty: t('아직 클리어한 장수가 없습니다'), me: h.me?.clears, unranked: tt`내 클리어: 아직 없어요 (${BALANCE.rounds.recordClearRound}라운드를 버티면 클리어)` }, me),
+    hofCol({ title: t('평균 피해량'), metric: t('1게임 평균 팀 피해량 · 게임 수'), rows: h.avg ?? [], value: fmtDmg, sub: (r) => tt`${r.n}게임`, tip: (r) => tt`게임당 평균 팀 피해량 ${fmtDmg(r.v)} · ${r.n}게임`, empty: t('아직 기록이 없어요'), me: h.me?.avg, unranked: young }, me),
+    hofCol({ title: t('최고 도달 라운드'), metric: t('도달한 가장 높은 라운드 · 날짜'), rows: h.round ?? [], value: (v) => `${v}R`, sub: (r) => (reached(r.n) ? shortDate(r.n) : ''), tip: (r) => tt`${r.v}라운드${reached(r.n) ? tt` · ${reached(r.n)} 도달` : ''}`, empty: t('아직 기록이 없어요'), me: h.me?.round, unranked: '', game: true }, me),
+    hofCol({ title: t('클리어 횟수'), metric: t('클리어한 판 수 · 게임 수'), rows: (h.clears ?? []).filter((r) => r.v >= 1), value: (v) => tt`${v}회`, sub: (r) => tt`${r.n}게임`, tip: (r) => tt`클리어율 ${pct(r.v, r.n)} · ${r.v}/${r.n}게임`, empty: t('아직 클리어한 장수가 없습니다'), me: h.me?.clears, unranked: tt`내 클리어: 아직 없어요 (${BALANCE.rounds.recordClearRound}라운드를 버티면 클리어)` }, me),
   ];
   return `<div class="hofcols">${cols.join('')}</div>${rule(past, mode === 1 ? t('1인 플레이만') : t('팀 피해량 기준'))}${findBox}`;
 }
@@ -432,13 +433,13 @@ function hofKindHtml(h: { rows: HofRow[]; me?: MyRank }, kind: Kind, mode: 1 | 2
   if (kind === 'avg') {
     const games = h.me?.n ?? 0;
     const young = games > 0 && games < RECORDS.rankMinGames ? tt`평균 피해량 순위는 ${RECORDS.rankMinGames}게임부터예요 (지금 ${games}게임)` : '';
-    col = hofCol({ title: t('평균 피해량'), rows, value: fmtDmg, sub: (r) => tt`${r.n}게임`, tip: (r) => tt`게임당 평균 팀 피해량 ${fmtDmg(r.v)} · ${r.n}게임`, empty: t('아직 기록이 없어요'), me: h.me, unranked: young }, me);
+    col = hofCol({ title: t('평균 피해량'), metric: t('1게임 평균 팀 피해량 · 게임 수'), rows, value: fmtDmg, sub: (r) => tt`${r.n}게임`, tip: (r) => tt`게임당 평균 팀 피해량 ${fmtDmg(r.v)} · ${r.n}게임`, empty: t('아직 기록이 없어요'), me: h.me, unranked: young }, me);
     rule = tt`어려움 게임만 · ${RECORDS.rankMinGames}게임부터 순위 · 팀 피해량 기준`;
   } else if (kind === 'time') {
-    col = hofCol({ title: t('정복 시간'), rows, value: fmtClear, sub: (r) => (day(r.n) ? shortDate(r.n) : ''), tip: (r) => tt`100라운드 클리어 ${fmtClear(r.v)}${day(r.n) ? tt` · ${day(r.n)}` : ''}`, empty: t('아직 시간이 기록된 100라운드 클리어가 없어요'), me: h.me, unranked: t('내 정복 시간: 아직 없어요 (100라운드를 클리어하면 기록돼요)'), game: true }, me);
+    col = hofCol({ title: t('정복 시간'), metric: t('100라운드 클리어까지 걸린 시간 · 날짜'), rows, value: fmtClear, sub: (r) => (day(r.n) ? shortDate(r.n) : ''), tip: (r) => tt`100라운드 클리어 ${fmtClear(r.v)}${day(r.n) ? tt` · ${day(r.n)}` : ''}`, empty: t('아직 시간이 기록된 100라운드 클리어가 없어요'), me: h.me, unranked: t('내 정복 시간: 아직 없어요 (100라운드를 클리어하면 기록돼요)'), game: true }, me);
     rule = t('어려움 게임만 · 1라운드 시작부터 100라운드 치우천왕을 물리칠 때까지 실제 걸린 시간 (2배속 그대로, 일시정지 시간 포함) · 같으면 먼저 세운 기록이 위');
   } else {
-    col = hofCol({ title: t('100R 클리어 횟수'), rows, value: (v) => tt`${v}회`, sub: (r) => (r.n > 0 && r.n < 9e15 ? fmtClear(r.n) : ''), tip: (r) => tt`100라운드 클리어 ${r.v}회${r.n > 0 && r.n < 9e15 ? tt` · 최고 ${fmtClear(r.n)}` : ''}`, empty: t('아직 100라운드를 클리어한 장수가 없습니다'), me: h.me, unranked: t('내 100라운드 클리어: 아직 없어요') }, me);
+    col = hofCol({ title: t('100R 클리어 횟수'), metric: t('치우천왕을 물리친 횟수 · 최고 시간'), rows, value: (v) => tt`${v}회`, sub: (r) => (r.n > 0 && r.n < 9e15 ? fmtClear(r.n) : ''), tip: (r) => tt`100라운드 클리어 ${r.v}회${r.n > 0 && r.n < 9e15 ? tt` · 최고 ${fmtClear(r.n)}` : ''}`, empty: t('아직 100라운드를 클리어한 장수가 없습니다'), me: h.me, unranked: t('내 100라운드 클리어: 아직 없어요') }, me);
     rule = t('어려움 게임만 · 100라운드 치우천왕을 물리친 횟수 · 같으면 정복 시간이 빠른 순');
   }
   return `<div class="hofcols onecol">${col}</div><p class="dim small">${rule}${mode === 1 ? t(' · 1인 플레이만') : ''}${past ? t(' · 지난 시즌 (읽기 전용)') : ''} · ${t('이름을 누르면 기록')}</p>${findBox}`;

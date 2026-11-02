@@ -1468,5 +1468,13 @@
  "최종 배치": "Final lineup",
  "플레이 시간: {0}분 {1}초": "Play time: {0}m {1}s",
  "강화 단계: {0}": "Upgrade levels: {0}",
- "처치 {0}": "Kills {0}"
+ "처치 {0}": "Kills {0}",
+ "검증 대기 중": "Being checked",
+ "이긴 판 수 · 판 수": "Games won · games",
+ "승률 · 판 수 ({0}판부터)": "Win rate · games (from {0})",
+ "1게임 평균 팀 피해량 · 게임 수": "Average team damage per game · games",
+ "도달한 가장 높은 라운드 · 날짜": "Highest round reached · date",
+ "클리어한 판 수 · 게임 수": "Games cleared · games",
+ "100라운드 클리어까지 걸린 시간 · 날짜": "Time to clear round 100 · date",
+ "치우천왕을 물리친 횟수 · 최고 시간": "Times Chiyou was defeated · best time"
 }

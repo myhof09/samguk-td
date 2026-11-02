@@ -3051,7 +3051,15 @@ html.tight #hud .mybar.upsopen .up .upby { font-size: 14px; }
 .recmodal .hcol { min-width: 0; display: flex; flex-direction: column; }
 .recmodal .hcol h2 { margin: 0 0 6px; }
 .recmodal .htab { border: 1px solid rgba(125, 94, 54, 0.45); border-radius: var(--r, 4px); background: rgba(255, 250, 235, 0.45); overflow: hidden; }
-.recmodal .hrow { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto auto; align-items: center; gap: 6px; padding: 4px 8px; min-height: 30px; font-family: var(--font-ui); font-size: 13px; white-space: nowrap; }
+.recmodal .hrow { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 4.6em; align-items: center; gap: 6px; padding: 0 8px; height: 30px; font-family: var(--font-ui); font-size: 13px; white-space: nowrap; overflow: hidden; }
+.recmodal .hcol.go .hrow { grid-template-columns: 24px minmax(0, 1fr) auto 4.6em 2.4em; }
+.recmodal .hwho { min-width: 0; display: flex; align-items: center; gap: 3px; }
+.recmodal .hst { flex: none; position: relative; font-size: 11px; line-height: 1; cursor: help; }
+.recmodal .hst:hover::after, .recmodal .hst:focus::after { content: attr(data-tip); position: absolute; z-index: 3; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); padding: 2px 6px; border-radius: 4px; background: #2a1c10; color: #fff3d6; font-size: 11px; white-space: nowrap; }
+.recmodal .hst:focus { outline: none; }
+.recmodal .hcol h2 { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.recmodal .hmetric { font-size: 11px; font-weight: normal; color: #6d5a45; }
+.recmodal .hgo { text-align: right; }
 .recmodal .htab .hrow + .hrow { border-top: 1px solid rgba(125, 94, 54, 0.2); }
 .recmodal .hrk { width: 22px; height: 22px; display: grid; place-items: center; font-size: 12px; font-weight: bold; color: #6d5a45; border-radius: 50%; }
 .recmodal .hrk.medal { color: #2a1c10; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3), 0 1px 1px rgba(0, 0, 0, 0.25); }
@@ -3060,8 +3068,8 @@ html.tight #hud .mybar.upsopen .up .upby { font-size: 14px; }
 .recmodal .hrk.m3 { background: radial-gradient(circle at 35% 30%, #ffd9b0, #c27c3e 60%, #8a4f1e); color: #fff6ea; }
 .recmodal .hnm { overflow: hidden; text-overflow: ellipsis; color: #2a1c10; font-weight: bold; text-decoration: none; }
 .recmodal a.hnm:hover { text-decoration: underline; }
-.recmodal .hsub { font-size: 11px; color: #8a7760; }
-.recmodal .hv { text-align: right; font-size: 14px; color: #2a1c10; min-width: 44px; }
+.recmodal .hsub { font-size: 11px; color: #8a7760; text-align: right; }
+.recmodal .hv { text-align: right; font-size: 14px; color: #2a1c10; overflow: hidden; text-overflow: ellipsis; }
 .recmodal .hrow.me { background: rgba(240, 212, 136, 0.45); }
 .recmodal .hempty { margin: 0; padding: 10px; font-size: 12.5px; color: #6d5a45; white-space: normal; }
 .recmodal .hme { margin-top: 6px; font-size: 12.5px; }
@@ -3083,8 +3091,6 @@ html.tight #hud .mybar.upsopen .up .upby { font-size: 14px; }
 .recmodal .pmatch.empty span { color: #6d5a45; }
 .recmodal .win { width: min(780px, calc(100vw - 32px)); }
 @media (max-width: 640px) { .recmodal .win { width: calc(100vw - 16px); } }
-.recmodal .hrow[data-tip] { cursor: default; }
-.recmodal .hrow.tipon::after { content: attr(data-tip); grid-column: 2 / -1; font-size: 11px; color: #6d5a45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- HUD layout guard (src/game/hudfit.ts): panels never cover a cell, slot or road */
 /* 진영 시너지: one row of small chips in a free margin; only the chips catch the pointer (hover / tap: the full line) */
@@ -4032,7 +4038,9 @@ html.phonecam #hud .mergepop, html.phonecam #hud.teamB .mergepop { left: auto; r
 .recwin .plast li[data-at], .recwin .hgame { cursor: pointer; }
 .recwin .plast li[data-at]:hover { background: rgba(122, 42, 24, 0.08); }
 .recwin .plast li[data-at]::after { content: ' ›'; color: #8a5a1c; }
-.recwin .hgame { margin-left: 4px; font-size: 10.5px; color: #8a3a2a; text-decoration: underline; }
+.recwin .hgame { font-size: 10.5px; color: #8a3a2a; text-decoration: underline; }
+/* the note under a ranking: whole lines, the same size everywhere */
+.recwin .recbody > p.dim.small { margin: 6px 2px 0; font-size: 11.5px; line-height: 1.45; white-space: normal; overflow-wrap: anywhere; }
 .sumry .srow { display: grid; grid-template-columns: 8px 5.4em minmax(10px, 1fr) 3.4em 2.3em 3.9em 5.6em; gap: 4px; align-items: center; height: 18px; font-size: 11.5px; white-space: nowrap; }
 .sumry .srow .snm { overflow: hidden; text-overflow: ellipsis; }
 .sumry .srow .snm .scopy { color: #8a5a1c; font-weight: 700; font-size: 10px; } /* ×N: copies on the field at the end */
@@ -4100,6 +4108,8 @@ html.phonecam #hud .mergepop, html.phonecam #hud.teamB .mergepop { left: auto; r
   .recwin .rechead { gap: 4px; margin-bottom: 4px; }
   .recchips .wbtn, .recwin .rectabs .wbtn { padding: 3px 8px; font-size: 12px; }
   .recwin .hofcols { gap: 8px; }
+  .recmodal .hrow { height: 26px; font-size: 12.5px; }
+  .recmodal .hv { font-size: 13px; }
 }
 
 /* 관전: 팀 보기 picker (the HUD's panel frame: .wood), one row per team in its color with its player */
@@ -4133,8 +4143,6 @@ html[lang='ja'] #hud .mybar .up .upname, html[lang='ja'] #hud .mybar .up .upcost
 html[lang='zh-CN'] #hud .mybar .up .upname, html[lang='ja'] #hud .mybar .up .upname { font-size: 11px; }
 html[lang='zh-CN'] #hud .mybar .up .upcost, html[lang='ja'] #hud .mybar .up .upcost { font-size: 10px; }
 
-/* 1인 기록 검증: a ranking row whose record is still being checked */
-.recmodal .vwait { flex: none; margin-left: 4px; padding: 0 4px; border-radius: 3px; font-size: 10px; line-height: 15px; color: #ffd54f; border: 1px solid rgba(255, 213, 79, 0.55); white-space: nowrap; }
 
 /* 난이도, OneStore / global (src/game/difficulty.ts DIFF_UI): the chosen difficulty filled with a ✓ and a thick border,
    the other dimmed, what it means under it; a red / green badge wherever a game's difficulty matters */
