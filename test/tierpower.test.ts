@@ -14,7 +14,8 @@ describe('tier power', () => {
       const speed = d.skill === 'xiahouyuan' ? 1 + BALANCE.skills.xiahouyuan.speed : 1;
       const oldTicks = Math.max(1, Math.round((c.cooldown * slow * TPS) / speed));
       const dps = unitAttack(s, u, d) / cooldownTicks(d);
-      expect(dps / (oldHit / oldTicks), d.key).toBeCloseTo(BALANCE.units.tierDps[d.tier], 9);
+      const own = BALANCE.generalAtk[d.skill ?? ''] ?? 1; // (a general's own base attack, 2026-11-03 buffs)
+      expect(dps / (oldHit / oldTicks), d.key).toBeCloseTo(BALANCE.units.tierDps[d.tier] * own, 9);
       if (d.tier === 5) expect(cooldownTicks(d), d.key).toBe(oldTicks);
       else expect(cooldownTicks(d), d.key).toBeLessThan(oldTicks);
     }

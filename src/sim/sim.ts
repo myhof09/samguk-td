@@ -540,7 +540,7 @@ export function unitAttack(s: SimState, u: Unit, def = unitDef(u)): number {
   const perHit = BALANCE.units.attackByTier[def.tier] * c.dpsRatio * c.cooldown * BALANCE.units.categoryMult[def.category];
   // tier power: DPS x tierDps exactly; the faster cooldown (whole ticks) is made up for in each hit's damage
   const hitMult = (BALANCE.units.tierDps[def.tier] * baseTicks(def, BALANCE.units.tierSpeed[def.tier])) / baseTicks(def, 1);
-  return perHit * hitMult * upg;
+  return perHit * hitMult * upg * (BALANCE.generalAtk[def.skill ?? ''] ?? 1); // (a general's own base attack)
 }
 
 /** Ticks between attacks without haste, at a tier speed factor (1 = the old cooldowns). */

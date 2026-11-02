@@ -437,6 +437,9 @@ export const BALANCE = {
   // in each hit's damage; adds to 악래와 호치 / 오호대장군 / 한 진영 haste)
   generalCategorySpeed: { sword: 0.1 } as Partial<Record<Category, number>>,
   generalDmg: { yisunsin: 0.8, guanyu: 1.2, lubu: 1.2, nobunaga: 1.2, kenshin: 1.1 } as Record<string, number>,
+  // base attack of single generals (by skill id): x this on their attack per hit (src/sim unitAttack), so the info
+  // card's 공격력 / 초당 피해 and the codex show it; nothing else changes. 2026-11-03 buffs: +15% / +10%
+  generalAtk: { zhaoyun: 1.15, luxun: 1.15, zhangfei: 1.15, jiaxu: 1.1, shingen: 1.1, tadakatsu: 1.1, motonari: 1.1, kenshin: 1.1, nobunaga: 1.1, zhouyu: 1.1, lubu: 1.1 } as Record<string, number>,
 
   // 도원결의 (2-player and 4-player): 유비, 관우 and 장비 on one player's field (any tier, center line included) at once:
   // the three of them deal atk more damage while they stay together
