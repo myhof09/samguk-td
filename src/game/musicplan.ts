@@ -17,16 +17,20 @@ export const MUSIC_CATEGORIES: { key: string; label: string; lists: string[] }[]
   { key: 'qinshihuang', label: t('진시황 (80라운드)'), lists: ['qinshihuang'] },
   { key: 'wukong', label: t('제천대성 (81~89라운드)'), lists: ['wukong'] },
   { key: 'wukong_boss', label: t('손오공 (90라운드)'), lists: ['wukong_boss'] },
-  // 산해경 (91-100) has no music of its own yet: 91-99 play the wukong list, 치우천왕 (100) the wukong_boss one
+  { key: 'shanhai', label: t('산해경 (91~99라운드)'), lists: ['shanhai'] },
+  { key: 'chiyou', label: t('치우천왕 (100라운드)'), lists: ['chiyou'] },
   { key: 'jingle', label: t('승리 · 패배'), lists: ['victory', 'defeat', 'final_win'] },
 ];
 
-/** The playlist of a boss round: boss10..boss50, final (60, 추악), genghis (70), qinshihuang (80), wukong_boss (90, 손오공). */
+/** The playlist of a boss round: boss10..boss50, final (60, 추악), genghis (70), qinshihuang (80), wukong_boss (90, 손오공),
+ *  chiyou (100, 치우천왕). */
 const bossList = (round: number) =>
-  round === 60 ? 'final' : round === 70 ? 'genghis' : round === 80 ? 'qinshihuang' : round >= BALANCE.wukong.from ? 'wukong_boss' : `boss${round}`; // (90 손오공, 100 치우천왕)
+  round === 60 ? 'final' : round === 70 ? 'genghis' : round === 80 ? 'qinshihuang' : round >= BALANCE.shanhai.from ? 'chiyou' : round >= BALANCE.wukong.from ? 'wukong_boss' : `boss${round}`;
 
-/** The playlist of a normal round: block1..6 (1-10 ... 51-59), mongol (61-69), terracotta (71-79), wukong (81-89). */
+/** The playlist of a normal round: block1..6 (1-10 ... 51-59), mongol (61-69), terracotta (71-79), wukong (81-89),
+ *  shanhai (91-99). */
 function roundList(round: number): string {
+  if (round >= BALANCE.shanhai.from) return 'shanhai';
   if (round >= BALANCE.wukong.from) return 'wukong';
   if (round >= BALANCE.terracotta.from) return 'terracotta';
   if (round >= BALANCE.mongol.from) return 'mongol';
@@ -35,7 +39,8 @@ function roundList(round: number): string {
 
 /**
  * lobby, block1..6, boss10..boss50, final (round 60, 추악), mongol (61-69), genghis (70), terracotta (71-79),
- * qinshihuang (80), wukong (81-89), wukong_boss (90, 손오공); '' = silence (game over: stinger).
+ * qinshihuang (80), wukong (81-89), wukong_boss (90, 손오공), shanhai (91-99), chiyou (100, 치우천왕); '' = silence
+ * (game over: stinger).
  */
 export function musicFor(s: SimState, inLobby: boolean): string {
   if (inLobby) return 'lobby';
@@ -54,5 +59,15 @@ export function upcoming(s: SimState, inLobby: boolean): string {
   if (inLobby || s.phase === 'won' || s.phase === 'lost' || s.round <= 0) return '';
   if (isBossRound(s.round)) return s.round < BALANCE.rounds.total ? roundList(s.round + 1) : '';
   if (s.round % 10 >= 8) return bossList(Math.ceil(s.round / 10) * 10);
+  return '';
+}
+
+/** A late pool fetched whole (bytes only, decoded when played) in the rounds before it: shanhai (91-99) during 85-89,
+ *  chiyou (100) during 95-99, so players who never get that far never download it. */
+export function poolAhead(s: SimState, inLobby: boolean): string {
+  if (inLobby || s.phase === 'won' || s.phase === 'lost') return '';
+  const r = s.round, from = BALANCE.shanhai.from;
+  if (r >= from - 6 && r < from - 1) return 'shanhai';
+  if (r >= from + 4 && r < from + 9) return 'chiyou';
   return '';
 }

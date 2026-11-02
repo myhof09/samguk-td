@@ -1,0 +1,8 @@
+chiyou_1: seed 191, 76 bpm, C minor, 150s, lyrics [Intro]
+  tags: apocalyptic end of the world final boss, huge wordless choir, deep male chant, very heavy low brass, massive war drums, distorted low strings, slow and crushing at first, building to a massive climax, dark, doom-laden, grand, overwhelming, epic dark orchestral, cinematic game soundtrack, high quality
+chiyou_2: seed 192, 76 bpm, C minor, 150s, lyrics [Intro]
+  tags: apocalyptic end of the world final boss, huge wordless choir, deep male chant, very heavy low brass, massive war drums, distorted low strings, slow and crushing at first, building to a massive climax, dark, doom-laden, grand, overwhelming, epic dark orchestral, cinematic game soundtrack, high quality
+chiyou_3: seed 193, 80 bpm, D minor, 150s, lyrics [Intro]
+  tags: apocalyptic final battle, ancient ritual chant, huge choir chanting, deep male voices, very heavy low brass, war drums, distorted low strings, slow crushing opening building to an overwhelming climax, dark, doom, grand, epic dark orchestral, cinematic game soundtrack, high quality
+chiyou_4: seed 194, 80 bpm, D minor, 150s, lyrics [Intro]
+  tags: apocalyptic final battle, ancient ritual chant, huge choir chanting, deep male voices, very heavy low brass, war drums, distorted low strings, slow crushing opening building to an overwhelming climax, dark, doom, grand, epic dark orchestral, cinematic game soundtrack, high quality

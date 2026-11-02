@@ -87,6 +87,12 @@ The authors' own wording, as their pages ask:
 - 제천대성 I-III and 齊天大聖 I-II / 제천대성 손오공 (wk_ace4-6, wb_ace1 / 4 / 5): generated locally with ACE-Step 1.5 (MIT;
   our own output, no attribution needed; prompts in `art/audio/gen_music.py`)
 
+### 산해경 (rounds 91-99) / 치우천왕 (100) credit lines
+
+- "Eastminster", "Asian Drums", "Corruption", "Final Count", "Halls of the Undead" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0 License, http://creativecommons.org/licenses/by/4.0/
+- 산해경 I-III and 치우천왕 I-II / 蚩尤 I-II (sh_ace1-3, cy_ace1-4): generated locally with ACE-Step 1.5 (MIT; our own
+  output, no attribution needed; prompts in `art/audio/gen_music.py`, `art/audio/candidates/shanhai|chiyou`)
+
 ## Music tools
 
 | What | Source | License | Size |
@@ -171,6 +177,11 @@ game's 크레딧 window).
 | Killers | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | wukong_boss (90) |
 | Magistar | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | wukong_boss (90) |
 | Fantasy Choir 2 | cesisco | opengameart.org/content/fantasy-choir-3-orchestral-pieces | CC0 | wukong_boss (90) |
+| Eastminster | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | shanhai (91-99) |
+| Asian Drums | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | shanhai (91-99) |
+| Corruption | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | chiyou (100) |
+| Final Count | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | chiyou (100) |
+| Halls of the Undead | Kevin MacLeod (incompetech.com) | incompetech.com/music/royalty-free/music.html | CC-BY 4.0 | chiyou (100) |
 
 ## Fonts (title screen)
 

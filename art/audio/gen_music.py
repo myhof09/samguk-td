@@ -69,6 +69,20 @@ SPECS = {
          "high quality", 138, "D minor", 150,
          "[Intro]\n제천대성!\n\n[Chorus]\n아 아 아, 오 오 오\n제천대성! 제천대성!\n\n[Verse]\n아 아 아\n\n[Chorus]\n제천대성! 제천대성!\n\n[Outro]", [175, 176], "ko"),
     ],
+    # 산해경 (rounds 91-99): the mythical beasts; 치우천왕 (100): the end of the world (wordless choir / ancient chant only)
+    "shanhai": [("mysterious and tense, ancient chinese mythology, shan hai jing mythical beasts, guzheng plucks, erhu lead, "
+                 "deep taiko war drums, low drones, eerie suspense, dark ritual atmosphere, steady pulse, loopable, cinematic "
+                 "game soundtrack, high quality, instrumental", 96, "D minor", 150, INSTR, [181, 182, 183])],
+    "chiyou": [
+        ("apocalyptic end of the world final boss, huge wordless choir, deep male chant, very heavy low brass, massive war "
+         "drums, distorted low strings, slow and crushing at first, building to a massive climax, dark, doom-laden, grand, "
+         "overwhelming, epic dark orchestral, cinematic game soundtrack, high quality", 76, "C minor", 150,
+         "[Intro]\n\n[Verse]\nOh oh oh, ah ah ah\nOh ah oh\n\n[Chorus]\nAh ah ah ah, oh oh oh oh\n\n[Outro]", [191, 192]),
+        ("apocalyptic final battle, ancient ritual chant, huge choir chanting, deep male voices, very heavy low brass, war "
+         "drums, distorted low strings, slow crushing opening building to an overwhelming climax, dark, doom, grand, epic "
+         "dark orchestral, cinematic game soundtrack, high quality", 80, "D minor", 150,
+         "[Intro]\n\n[Verse]\n蚩尤, 蚩尤\n啊 啊 啊, 哦 哦 哦\n\n[Chorus]\n蚩尤! 蚩尤!\n啊 啊 啊 啊\n\n[Outro]", [193, 194], "zh"),
+    ],
 }
 
 

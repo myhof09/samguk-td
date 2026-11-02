@@ -1,0 +1,6 @@
+shanhai_1: seed 181, 96 bpm, D minor, 150s, lyrics [Instrumental]
+  tags: mysterious and tense, ancient chinese mythology, shan hai jing mythical beasts, guzheng plucks, erhu lead, deep taiko war drums, low drones, eerie suspense, dark ritual atmosphere, steady pulse, loopable, cinematic game soundtrack, high quality, instrumental
+shanhai_2: seed 182, 96 bpm, D minor, 150s, lyrics [Instrumental]
+  tags: mysterious and tense, ancient chinese mythology, shan hai jing mythical beasts, guzheng plucks, erhu lead, deep taiko war drums, low drones, eerie suspense, dark ritual atmosphere, steady pulse, loopable, cinematic game soundtrack, high quality, instrumental
+shanhai_3: seed 183, 96 bpm, D minor, 150s, lyrics [Instrumental]
+  tags: mysterious and tense, ancient chinese mythology, shan hai jing mythical beasts, guzheng plucks, erhu lead, deep taiko war drums, low drones, eerie suspense, dark ritual atmosphere, steady pulse, loopable, cinematic game soundtrack, high quality, instrumental

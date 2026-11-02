@@ -7,7 +7,7 @@ import sfxIndex from '../assets/audio/sfx.json';
 import { audio, type SfxName } from './audio';
 import type { Client } from './client';
 import { music } from './music';
-import { musicFor, upcoming } from './musicplan';
+import { musicFor, poolAhead, upcoming } from './musicplan';
 
 const ATTACK: Record<Category, SfxName> = { sword: 'atk_sword_a', spear: 'atk_spear', cavalry: 'atk_cavalry', bow: 'atk_bow', strategist: 'atk_magic' };
 const GENERAL_CAT = new Map(Object.values(GENERALS).flatMap((list) => list.map((g) => [g.id, g.category] as const)));
@@ -87,5 +87,7 @@ export class SoundDirector {
     music.setScene(this.quiet ? '' : musicFor(s, inLobby));
     const next = upcoming(s, inLobby);
     if (next) music.preload(music.peekNext(next));
+    const pool = poolAhead(s, inLobby);
+    if (pool) music.prefetchList(pool);
   }
 }

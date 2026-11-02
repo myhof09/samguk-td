@@ -129,6 +129,19 @@ PICKS = {
     "wb_killers": (ARC + "/found/wukong_boss/incompetech-killers/Killers.mp3", "Killers", "Kevin MacLeod (incompetech.com)", "CC-BY 4.0", "loop"),
     "wb_magistar": (ARC + "/found/wukong_boss/incompetech-magistar/Magistar.mp3", "Magistar", "Kevin MacLeod (incompetech.com)", "CC-BY 4.0", "loop"),
     "wb_fantasy_choir": (ARC + "/found/wukong_boss/fantasy-choir-3-orchestral-pieces/Fantasy Choir 2.mp3", "Fantasy Choir 2", "cesisco", "CC0", "loop"),
+    # 산해경 (91-99) / 치우천왕 (100): the user's pools (2-minute seamless loops made from the candidates, art/audio/candidates/shanhai|chiyou/list.md)
+    "sh_ace1": (ARC + "/shanhai/loops/shanhai_1.ogg", "산해경 (ACE-Step)", "ACE-Step 1.5 (local)", "own", "loop!"),
+    "sh_ace2": (ARC + "/shanhai/loops/shanhai_2.ogg", "산해경 II (ACE-Step)", "ACE-Step 1.5 (local)", "own", "loop!"),
+    "sh_ace3": (ARC + "/shanhai/loops/shanhai_3.ogg", "산해경 III (ACE-Step)", "ACE-Step 1.5 (local)", "own", "loop!"),
+    "sh_eastminster": (ARC + "/shanhai/loops/eastminster.ogg", "Eastminster", "Kevin MacLeod (incompetech.com)", "CC-BY 4.0", "loop!"),
+    "sh_asian_drums": (ARC + "/shanhai/loops/asian_drums.ogg", "Asian Drums", "Kevin MacLeod (incompetech.com)", "CC-BY 4.0", "loop!"),
+    "cy_ace1": (ARC + "/chiyou/loops/chiyou_1.ogg", "치우천왕 (ACE-Step)", "ACE-Step 1.5 (local)", "own", "loop!"),
+    "cy_ace2": (ARC + "/chiyou/loops/chiyou_2.ogg", "치우천왕 II (ACE-Step)", "ACE-Step 1.5 (local)", "own", "loop!"),
+    "cy_ace3": (ARC + "/chiyou/loops/chiyou_3.ogg", "蚩尤 (ACE-Step)", "ACE-Step 1.5 (local)", "own", "loop!"),
+    "cy_ace4": (ARC + "/chiyou/loops/chiyou_4.ogg", "蚩尤 II (ACE-Step)", "ACE-Step 1.5 (local)", "own", "loop!"),
+    "cy_corruption": (ARC + "/chiyou/loops/corruption.ogg", "Corruption", "Kevin MacLeod (incompetech.com)", "CC-BY 4.0", "loop!"),
+    "cy_final_count": (ARC + "/chiyou/loops/final_count.ogg", "Final Count", "Kevin MacLeod (incompetech.com)", "CC-BY 4.0", "loop!"),
+    "cy_halls_undead": (ARC + "/chiyou/loops/halls_of_the_undead.ogg", "Halls of the Undead", "Kevin MacLeod (incompetech.com)", "CC-BY 4.0", "loop!"),
     # stingers
     "victory": ("victory/acestep/victory_2.flac", "승전 (ACE-Step)", "ACE-Step 1.5 (local)", "own", "sting"),
     "defeat": ("defeat/death-of-a-ninja-game-over/Death of a Ninja (Game Over).mp3", "Death of a Ninja (Game Over)", "Joth", "CC0", "sting"),
@@ -202,6 +215,11 @@ SOURCES = {  # OpenGameArt pages (credits)
     "wb_killers": "incompetech.com/music/royalty-free/music.html",
     "wb_magistar": "incompetech.com/music/royalty-free/music.html",
     "wb_fantasy_choir": "opengameart.org/content/fantasy-choir-3-orchestral-pieces",
+    "sh_eastminster": "incompetech.com/music/royalty-free/music.html",
+    "sh_asian_drums": "incompetech.com/music/royalty-free/music.html",
+    "cy_corruption": "incompetech.com/music/royalty-free/music.html",
+    "cy_final_count": "incompetech.com/music/royalty-free/music.html",
+    "cy_halls_undead": "incompetech.com/music/royalty-free/music.html",
 }
 PLAYLISTS = {
     "lobby": ["lobby_asianoriental1", "lobby_liyan", "lobby_orien", "lobby_peace_valley", "lobby_misty_mountains"],
@@ -225,7 +243,9 @@ PLAYLISTS = {
     "defeat": ["defeat"],
     "final_win": ["final_win"],
     "wukong": ["wk_ace5", "wk_ace4", "wk_ace6", "wk_imperial", "wk_big_mojo", "wk_tabuk"],
-    "wukong_boss": ["wb_ace1", "wb_ace4", "wb_ace5", "wb_killers", "wb_magistar", "wb_fantasy_choir"]
+    "wukong_boss": ["wb_ace1", "wb_ace4", "wb_ace5", "wb_killers", "wb_magistar", "wb_fantasy_choir"],
+    "shanhai": ["sh_ace1", "sh_ace2", "sh_ace3", "sh_eastminster", "sh_asian_drums"],
+    "chiyou": ["cy_ace1", "cy_ace2", "cy_ace3", "cy_ace4", "cy_corruption", "cy_final_count", "cy_halls_undead"]
 }
 
 

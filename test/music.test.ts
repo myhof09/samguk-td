@@ -1,7 +1,7 @@
 // Music plan: blocks of 10 rounds, one track per boss round, the final boss at 60, preloading the next one.
 import { describe, expect, it } from 'vitest';
 import { createSim } from '../src/sim';
-import { musicFor, upcoming } from '../src/game/musicplan';
+import { musicFor, poolAhead, upcoming } from '../src/game/musicplan';
 import meta from '../src/assets/music/music.json';
 
 const st = (round: number, phase: 'prep' | 'running' | 'won' | 'lost' = 'running') => {
@@ -43,7 +43,7 @@ describe('music plan', () => {
     expect(upcoming(st(70), false)).toBe('terracotta');
     expect(upcoming(st(78), false)).toBe('qinshihuang');
     expect(upcoming(st(80), false)).toBe('wukong'); // 진시황 beaten: the 제천대성 rounds (81-89) come next (first fetched now)
-    expect(upcoming(st(90), false)).toBe('wukong'); // 손오공 beaten: 91-99 (산해경, the wukong list for now)
+    expect(upcoming(st(90), false)).toBe('shanhai'); // 손오공 beaten: 91-99 (산해경)
     expect(upcoming(st(100), false)).toBe(''); // the last round
   });
 
@@ -59,7 +59,24 @@ describe('music plan', () => {
     }
     const lists = meta.playlists as Record<string, string[]>;
     expect(lists.wukong.length).toBe(6);
+    expect(lists.shanhai.length).toBe(5);
+    expect(lists.chiyou.length).toBe(7);
     expect(lists.wukong_boss.length).toBe(6);
+  });
+
+  it('산해경 91-99 (shanhai), 치우천왕 100 (chiyou); their pools fetched whole only in 85-89 / 95-99', () => {
+    expect(at(91)).toBe('shanhai');
+    expect(at(99)).toBe('shanhai');
+    expect(at(90, 'prep')).toBe('shanhai');
+    expect(at(100)).toBe('chiyou');
+    expect(upcoming(st(98), false)).toBe('chiyou');
+    for (let r = 1; r <= 100; r++) {
+      const p = poolAhead(st(r), false);
+      expect(p).toBe(r >= 85 && r <= 89 ? 'shanhai' : r >= 95 && r <= 99 ? 'chiyou' : '');
+      if (r < 85) expect(upcoming(st(r), false)).not.toMatch(/shanhai|chiyou/);
+    }
+    expect(poolAhead(st(87), true)).toBe('');
+    expect(poolAhead(st(87, 'lost'), false)).toBe('');
   });
 
   it('the start-screen player lists every track of the game, each in one category', async () => {

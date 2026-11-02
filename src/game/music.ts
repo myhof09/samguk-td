@@ -6,7 +6,8 @@
 // Client-only; spectators hear the round they watch. Lobby: a small player over every track of the game, by category
 // (previous / next / pick / shuffle within the chosen category; the choice per viewer in localStorage). A boss list
 // with several tracks (징기스칸, 진시황) rotates them; a single boss track loops; LOOP_ONE lists (손오공) pick one track
-// at random and loop it. The random picks use Math.random (client-only, never the sim's RNG).
+// at random and loop it. The random picks use Math.random (client-only, never the sim's RNG). The late pools (산해경
+// 91-99, 치우천왕 100) are fetched whole (compressed bytes) a few rounds ahead: src/game/musicplan.ts poolAhead.
 const LOOP_ONE = new Set(['wukong_boss']);
 
 import meta from '../assets/music/music.json';
@@ -51,6 +52,7 @@ interface Playing {
 
 class Music {
   private buffers = new Map<string, Promise<AudioBuffer | null>>();
+  private bytes = new Map<string, Promise<ArrayBuffer | null>>(); // fetched ahead, not decoded yet
   private scene = ''; // playlist wanted now ('' = silence)
   private current: Playing | null = null;
   private order = new Map<string, { last: string; next: string }>(); // per playlist: last played, chosen next
@@ -96,8 +98,21 @@ class Music {
 
   private load(id: string) {
     if (!audio.ctx || !TRACKS[id]) return Promise.resolve(null);
-    if (!this.buffers.has(id)) this.buffers.set(id, audio.decode(url(id)));
+    if (!this.buffers.has(id)) {
+      const ahead = this.bytes.get(id);
+      this.bytes.delete(id);
+      this.buffers.set(id, ahead ? ahead.then((d) => (d ? audio.ctx!.decodeAudioData(d).catch(() => null) : audio.decode(url(id)))) : audio.decode(url(id)));
+    }
     return this.buffers.get(id)!;
+  }
+
+  /** Fetch every track of a playlist ahead (compressed bytes only: decoded when it plays). */
+  prefetchList(name: string) {
+    if (!audio.ctx) return;
+    for (const id of this.playlist(name)) {
+      if (this.buffers.has(id) || this.bytes.has(id) || !TRACKS[id]) continue;
+      this.bytes.set(id, fetch(url(id)).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+    }
   }
 
   /** Fetch a track before it is needed (no-op before the first user gesture). */

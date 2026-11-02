@@ -752,6 +752,102 @@
    "dur": 122.54,
    "loop": true
   },
+  "sh_ace1": {
+   "title": "산해경 (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 142.92,
+   "loop": true
+  },
+  "sh_ace2": {
+   "title": "산해경 II (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 132.54,
+   "loop": true
+  },
+  "sh_ace3": {
+   "title": "산해경 III (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 128.18,
+   "loop": true
+  },
+  "sh_eastminster": {
+   "title": "Eastminster",
+   "author": "Kevin MacLeod (incompetech.com)",
+   "license": "CC-BY 4.0",
+   "source": "incompetech.com/music/royalty-free/music.html",
+   "dur": 115.5,
+   "loop": true
+  },
+  "sh_asian_drums": {
+   "title": "Asian Drums",
+   "author": "Kevin MacLeod (incompetech.com)",
+   "license": "CC-BY 4.0",
+   "source": "incompetech.com/music/royalty-free/music.html",
+   "dur": 126.44,
+   "loop": true
+  },
+  "cy_ace1": {
+   "title": "치우천왕 (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 141.06,
+   "loop": true
+  },
+  "cy_ace2": {
+   "title": "치우천왕 II (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 140.18,
+   "loop": true
+  },
+  "cy_ace3": {
+   "title": "蚩尤 (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 138.76,
+   "loop": true
+  },
+  "cy_ace4": {
+   "title": "蚩尤 II (ACE-Step)",
+   "author": "ACE-Step 1.5 (local)",
+   "license": "own",
+   "source": "",
+   "dur": 142.48,
+   "loop": true
+  },
+  "cy_corruption": {
+   "title": "Corruption",
+   "author": "Kevin MacLeod (incompetech.com)",
+   "license": "CC-BY 4.0",
+   "source": "incompetech.com/music/royalty-free/music.html",
+   "dur": 132.0,
+   "loop": true
+  },
+  "cy_final_count": {
+   "title": "Final Count",
+   "author": "Kevin MacLeod (incompetech.com)",
+   "license": "CC-BY 4.0",
+   "source": "incompetech.com/music/royalty-free/music.html",
+   "dur": 113.76,
+   "loop": true
+  },
+  "cy_halls_undead": {
+   "title": "Halls of the Undead",
+   "author": "Kevin MacLeod (incompetech.com)",
+   "license": "CC-BY 4.0",
+   "source": "incompetech.com/music/royalty-free/music.html",
+   "dur": 108.5,
+   "loop": true
+  },
   "victory": {
    "title": "승전 (ACE-Step)",
    "author": "ACE-Step 1.5 (local)",
@@ -918,6 +1014,22 @@
    "wb_killers",
    "wb_magistar",
    "wb_fantasy_choir"
+  ],
+  "shanhai": [
+   "sh_ace1",
+   "sh_ace2",
+   "sh_ace3",
+   "sh_eastminster",
+   "sh_asian_drums"
+  ],
+  "chiyou": [
+   "cy_ace1",
+   "cy_ace2",
+   "cy_ace3",
+   "cy_ace4",
+   "cy_corruption",
+   "cy_final_count",
+   "cy_halls_undead"
   ]
  }
 }
