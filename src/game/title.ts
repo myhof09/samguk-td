@@ -17,6 +17,7 @@ import { ACCOUNTS, NICK_RE } from '../net/accounts';
 import { NICK_BLOCKED_MSG, nickBlocked } from '../net/nickfilter';
 import { logoFile, uiArtUrl } from './uiart';
 import { GLOBAL, LOLCAST_LOGIN, ONESTORE } from '../edition';
+import { nameModeSelect } from './names';
 import { langSelect, t, tt } from '../i18n';
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -163,7 +164,7 @@ export function showSettings() {
     r.append(s, ...ctl);
     body.append(r);
   };
-  const toggle = (key: 'generalNames' | 'reduceFx' | 'reduceFlash' | 'sfxMute' | 'musicMute', on: string, off: string) => {
+  const toggle = (key: 'reduceFx' | 'reduceFlash' | 'sfxMute' | 'musicMute', on: string, off: string) => {
     const b = document.createElement('button');
     b.className = 'wbtn toggle';
     const sync = () => {
@@ -193,7 +194,7 @@ export function showSettings() {
     return i;
   };
   if (GLOBAL) row(t('언어'), langSelect());
-  row(t('장수 이름 표시'), toggle('generalNames', t('켜짐'), t('꺼짐')));
+  row(t('이름 표시'), nameModeSelect());
   row(t('효과 줄이기'), toggle('reduceFx', t('켜짐'), t('꺼짐')));
   row(t('화면 번쩍임 줄이기'), toggle('reduceFlash', t('켜짐'), t('꺼짐')));
   row(t('효과음'), slider('sfx'), toggle('sfxMute', t('음소거'), t('소리 켬')));

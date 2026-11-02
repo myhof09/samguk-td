@@ -53,6 +53,7 @@ import { MapArt4, preloadArt4, TEAM4 } from '../map4/art4';
 import { MAP4 } from '../map4/geo4';
 import { GENERAL_INFO } from './generalInfo';
 import { prefs } from './prefs';
+import { shortName } from './names';
 import { SkillFx, elementColor, rarityLevel } from './skillfx';
 import { GENERAL_TEXT } from '../../config/generalText';
 import { KIT } from '../../config/kits';
@@ -168,15 +169,16 @@ const ULTIMATE_COLOR = '#ff9a5a'; // an 고대 general's skill hit (crit stays g
 const MAX_FLOATS = 40; // floating damage numbers on screen at once
 const CHIBI_FLAMES = 100; // 적벽대화: flame sprites per wave over the whole map (the vfx pool holds 160)
 // unit sprites (64 px canvas, figure 50-52 px) are drawn so the figure fills ~85% of the cell height
-// A cell top to bottom: the marks (kingdom flag | tier mark | category icon) in a MARK_BAND strip, then the character
-// (UNIT_FILL of the cell, feet FEET_UP above the bottom). Big cells on the screen (NAME_CELL_PX+) with 장수 이름 on also
-// keep a name strip under the feet (NAME_FILL / NAME_FEET_UP); otherwise a name shows on hover / selection only, under
-// the cell. Nothing overlaps the character.
+// A cell top to bottom: the marks (kingdom flag | tier mark | category icon) in a top strip, then the character
+// (UNIT_FILL of the cell, feet FEET_UP above the bottom). Big cells on the screen (NAME_CELL_PX+) keep a name strip under
+// the feet (NAME_FILL / NAME_FEET_UP). Name labels are screen-sized (NAME_PX at any zoom, src/game/names.ts short forms)
+// at the cell's bottom; 이름 표시 (prefs.nameMode) shows all, hides the ones that would overlap another, or the selected.
 const UNIT_FILL = 0.78; // character height (head -> feet) / cell height, the same for every unit
 const FEET_UP = 4;
 const NAME_FILL = 0.6;
 const NAME_FEET_UP = 12;
-const NAME_CELL_PX = 62;
+const NAME_CELL_PX = 56;
+const NAME_PX = 11; // name label font size on the screen (CSS px), whatever the zoom
 const PULSE_UP = 60; // attack pulse: 1.0 -> 1.10 in 60 ms, back in 120 ms (ease-out), anchored bottom-center
 const PULSE_DOWN = 120;
 const PULSE_PEAK = 1.1;
@@ -1757,6 +1759,39 @@ export class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: t, y: y - 26, alpha: 0, duration: 650, onComplete: () => t.destroy() });
   }
 
+  /**
+   * The generals' name labels: NAME_PX on the screen at any zoom (scaled by 1 / screen px per world px), the short
+   * form of a long name (src/game/names.ts). 겹치면 숨김: in priority order, a label that would overlap one already
+   * placed is hidden; the selected / hovered one gets a dark plate and is never hidden.
+   */
+  private placeNames(labels: { u: Unit; x: number; y: number; tier: number; pri: number }[], k: number, selId: number | undefined, hovId: number | undefined) {
+    const placed: [number, number, number, number][] = [];
+    const gap = 2 / k; // (2 screen px between labels)
+    labels.sort((a, b) => a.pri - b.pri || a.u.id - b.u.id);
+    for (const l of labels) {
+      const def = getDef(l.u.def);
+      let t = this.nameText.get(l.u.id);
+      if (!t) {
+        t = this.add.text(0, 0, '', { fontSize: `${NAME_PX}px`, fontStyle: 'bold', stroke: '#000', strokeThickness: 3, resolution: textRes() }).setOrigin(0.5, 1);
+        this.nameText.set(l.u.id, t);
+      }
+      // a merge keeps the unit (its id) but changes who it is: the label follows the current general
+      const name = shortName(def.name);
+      if (t.text !== name) t.setText(name);
+      t.setColor(NAME_COLOR[l.tier]);
+      const front = l.u.id === selId || l.u.id === hovId;
+      if (front) t.setBackgroundColor('#000000b0').setPadding(3, 1, 3, 1).setDepth(40);
+      else t.setBackgroundColor('').setPadding(0).setDepth(11.5); // (over the corner marks)
+      t.setScale(1 / k).setPosition(l.x, l.y);
+      const w = t.displayWidth;
+      const h = t.displayHeight;
+      const r: [number, number, number, number] = [l.x - w / 2 - gap, l.y - h - gap, l.x + w / 2 + gap, l.y + gap];
+      const hit = prefs.nameMode === 'auto' && !front && placed.some((p) => r[0] < p[2] && r[2] > p[0] && r[1] < p[3] && r[3] > p[1]);
+      t.setVisible(!hit);
+      if (!hit) placed.push(r);
+    }
+  }
+
   /** ★ / ★★ / ★★★ for soldier tiers, centered at x, from y down (the cell's top strip). */
   private starMark(id: number, x: number, y: number, tier: number, color: number) {
     let t = this.starText.get(id);
@@ -2166,7 +2201,9 @@ export class GameScene extends Phaser.Scene {
     const pickable = mergeOn ? mergePickableNow(c) : new Set<number>();
     const picked = new Set(c.mergePick ?? []);
     // the cell layout (a name strip only on big cells) and the general whose name shows under its cell
-    const roomy = prefs.generalNames && T * this.cameras.main.zoom * this.stageScale >= NAME_CELL_PX;
+    const screenK = this.cameras.main.zoom * this.stageScale; // screen px per world px
+    const roomy = prefs.nameMode !== 'select' && T * screenK >= NAME_CELL_PX;
+    const labels: { u: Unit; x: number; y: number; tier: number; pri: number }[] = [];
     const fill = roomy ? NAME_FILL : UNIT_FILL;
     const feetUp = roomy ? NAME_FEET_UP : FEET_UP;
     const pointer = this.input.activePointer;
@@ -2333,23 +2370,11 @@ export class GameScene extends Phaser.Scene {
         this.kingdomText.get(u.id)?.setVisible(false);
         continue;
       }
-      // generals: the name under the character, tier colored, a dark outline - in the name strip of a big cell, else
-      // under the cell while hovered / selected (over the row below, with a dark plate)
-      const nameHere = tier >= 3 && roomy && !isCenterCell(u.cell);
-      const nameOver = tier >= 3 && !nameHere && (u.id === hovered || u === sel);
-      if (nameHere || nameOver) {
-        let t = this.nameText.get(u.id);
-        if (!t) {
-          t = this.add.text(0, 0, '', { fontSize: '8px', fontStyle: 'bold', stroke: '#000', strokeThickness: 2, resolution: textRes() });
-          this.nameText.set(u.id, t);
-        }
-        // a merge keeps the unit (its id) but changes who it is: the label follows the current general
-        if (t.text !== td(def.name)) t.setText(td(def.name)).setColor(NAME_COLOR[tier]);
-        if (nameHere) {
-          t.setScale(1).setScale(Math.min(1, (T - 4) / t.width)); // a long name: smaller, never wider than the cell
-          t.setOrigin(0.5, 1).setBackgroundColor('').setPadding(0).setDepth(8).setPosition(Math.round(x), Math.round(top + T - 2));
-        } else t.setScale(1).setOrigin(0.5, 0).setBackgroundColor('#000000b0').setPadding(3, 1, 3, 1).setDepth(40).setPosition(Math.round(x), Math.round(top + T));
-        t.setVisible(true);
+      // generals: a name label at the cell's bottom (placed after every unit: overlaps are settled then); a center
+      // cell's above its team badge. The selected / hovered one first, then the higher tiers.
+      if (tier >= 3 && (prefs.nameMode !== 'select' || u === sel)) {
+        const pri = u === sel ? 0 : u.id === hovered ? 1 : 2 + (5 - tier) * 2 + (u.team === c.team ? 0 : 1);
+        labels.push({ u, x: Math.round(x), y: Math.round(top + T - (isCenterCell(u.cell) ? 13 : 1)), tier, pri });
       } else this.nameText.get(u.id)?.setVisible(false);
       // generals: their kingdom as a small flag in the top-left corner (진영 시너지 counts them; src/game/kingdoms.ts;
       // never a team marker); 조선 (이순신) a circle
@@ -2429,6 +2454,7 @@ export class GameScene extends Phaser.Scene {
       // category icon (top-right; a merge pick's checkmark takes its place)
       if (!picked.has(u.id)) categoryIcon(marks, def.category, left + T - 2 - 7, top + 7, LOOK.categoryColor[def.category]);
     }
+    this.placeNames(labels, screenK, sel?.id, hovered);
     for (const [id, t] of this.unitText) if (!seenU.has(id)) (t.destroy(), this.unitText.delete(id));
     for (const [id, t] of this.starText) if (!seenU.has(id)) (t.destroy(), this.starText.delete(id));
     for (const [id, t] of this.nameText) if (!seenU.has(id)) (t.destroy(), this.nameText.delete(id));

@@ -71,6 +71,7 @@ import { onBack, sdkInfo } from '../platform/onestore';
 import { BOSS_NAME } from '../../config/bosses';
 import { langSelect, t, td, tt } from '../i18n';
 import { GLOBAL } from '../edition';
+import { nameModeSelect } from './names';
 
 const GROUP_KO = [t('일반~정예'), t('희귀~전설'), t('고대')];
 const CARD_LINES = 4; // info card: wave lines + newest events
@@ -647,7 +648,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     r.append(el('span', '', label), ...ctl);
     winBody.append(r);
   };
-  const prefToggle = (key: 'generalNames' | 'reduceFx' | 'reduceFlash' | 'reveal' | 'revealShort', title: string) => {
+  const prefToggle = (key: 'reduceFx' | 'reduceFlash' | 'reveal' | 'revealShort', title: string) => {
     const b = el('button', 'wbtn toggle');
     const sync = () => {
       b.classList.toggle('on', prefs[key]);
@@ -697,7 +698,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   function buildSettings() {
     winBody.innerHTML = '';
     if (GLOBAL) setRow(t('언어'), langSelect(() => ask(t('언어를 바꾸면 화면을 다시 불러옵니다. 진행 중인 게임에서 나가게 돼요. 바꿀까요?'), t('바꾸기'))));
-    setRow(t('장수 이름 표시'), prefToggle('generalNames', t('장수 칸 아래에 이름 표시 (이 브라우저에만 저장)')));
+    setRow(t('이름 표시'), nameModeSelect());
     setRow(t('효과 줄이기'), prefToggle('reduceFx', t('파티클 절반, 화면 흔들림·번쩍임 없음 (이 브라우저에만 저장)')));
     setRow(t('화면 번쩍임 줄이기'), prefToggle('reduceFlash', t('화면 전체가 번쩍이거나 흔들리는 효과를 모두 끕니다 (기본 켜짐, 이 브라우저에만 저장)')));
     setRow(t('장수 등장 연출'), prefToggle('reveal', t('누군가 희귀 이상 장수를 얻으면 대사와 함께 알림 (이 브라우저에만 저장)')));
