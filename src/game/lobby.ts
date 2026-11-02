@@ -5,7 +5,7 @@
 // other seated player pressed 출진 준비 (10 s, else back to spectating). During a game you spectate and
 // may still click an empty seat in the HUD. Also "혼자 연습" (solo, one browser, both seats).
 
-import { diffBadge, diffChips, isEasyPref, setEasyPref } from './difficulty';
+import { DIFF_UI, diffBadge, diffChips, isEasyPref, setEasyPref } from './difficulty';
 import { TEAM_NAME, teamCls } from './teams';
 import { audio } from './audio';
 import { showCredits } from './credits';
@@ -545,14 +545,33 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
         mk.hidden = true;
         pick.hidden = false;
       };
-      pick.querySelectorAll<HTMLButtonElement>('button[data-mode]').forEach((b) => {
-        b.onclick = () => {
+      if (DIFF_UI) {
+        // OneStore / global: a mode is chosen (shown like the difficulty), then 만들기 makes the room
+        let chosen = store.get('samguk-lastmode') || '2';
+        const modes = [...pick.querySelectorAll<HTMLButtonElement>('button[data-mode]')].filter((b) => b.dataset.mode !== '0');
+        const mark = () => modes.forEach((b) => b.classList.toggle('on', b.dataset.mode === chosen));
+        mark();
+        const go = document.createElement('button');
+        go.className = 'lgo lmkgo';
+        go.textContent = t('만들기');
+        pick.querySelector('.ldiff')?.after(go);
+        go.onclick = () => {
+          store.set('samguk-lastmode', chosen);
           mk.hidden = false;
           pick.hidden = true;
-          if (b.dataset.mode === '0') return;
-          void createRoom(modeOfBtn(b.dataset.mode));
+          void createRoom(modeOfBtn(chosen));
         };
-      });
+        modes.forEach((b) => (b.onclick = () => ((chosen = b.dataset.mode!), mark())));
+        pick.querySelector<HTMLButtonElement>('button[data-mode="0"]')!.onclick = () => ((mk.hidden = false), (pick.hidden = true));
+      } else
+        pick.querySelectorAll<HTMLButtonElement>('button[data-mode]').forEach((b) => {
+          b.onclick = () => {
+            mk.hidden = false;
+            pick.hidden = true;
+            if (b.dataset.mode === '0') return;
+            void createRoom(modeOfBtn(b.dataset.mode));
+          };
+        });
       musicBox.mount(root.querySelector<HTMLDivElement>('#lmusic'));
       root.querySelector<HTMLButtonElement>('#credits')!.onclick = showCredits;
       root.querySelector<HTMLButtonElement>('#totitle')!.onclick = () => mountTitle(ROOM_SERVER, () => ((menuMounted = false), render()));

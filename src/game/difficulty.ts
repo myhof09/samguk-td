@@ -27,6 +27,7 @@ export function setEasyPref(easy: boolean) {
 /** OneStore / global (2026-11-02): the difficulty shown loud everywhere (the picker filled with a ✓ and a line under
  *  it, a badge on rooms, the room, the top bar, the result, my records). The web edition stays as it was. */
 export const DIFF_UI = EDITION !== 'web';
+if (DIFF_UI && typeof document !== 'undefined') document.documentElement.classList.add('diffui'); // (src/style.css: the picker look)
 
 /** The two-chip picker (어려움 / 쉬움); `data-diff` on each chip, the one on has `on`. OneStore / global: the chosen one
  *  filled with a ✓ (CSS), the other dimmed, and what it means under it (the line follows the chips: CSS :has). */
