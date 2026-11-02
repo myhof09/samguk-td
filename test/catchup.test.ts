@@ -74,7 +74,8 @@ describe('late join catch-up', () => {
         if (withSnap) await new Promise((r) => setTimeout(r, 50)); // unpacking (async): turns meanwhile are held
         expect(j.c.catchingUp || withSnap).toBe(true);
         // the game goes on while the joiner replays: a turn every 3 ticks
-        for (let k = 0; k < 400 && (j.c.behind > 3 || !j.c.netStarted); k++) {
+        // (a spectator stays a small buffer behind the sealed edge on purpose: live = not catching up)
+        for (let k = 0; k < 400 && (j.c.catchingUp || !j.c.netStarted || k < 20); k++) {
           const from = upTo;
           const before = g.log.length;
           g.run((x) => x.tick > from + 3);
@@ -84,6 +85,7 @@ describe('late join catch-up', () => {
         }
         expect(j.c.catchingUp).toBe(false);
         expect(j.sent).not.toContain('resume_full');
+        expect(j.sent).not.toContain('resync');
         // the same state at the same tick
         while (j.c.sim.tick < g.s.tick && j.c.sim.tick <= upTo) j.frames(1);
         expect(j.c.sim.tick).toBe(g.s.tick);
@@ -124,7 +126,7 @@ describe('late join catch-up', () => {
     // 1000 sealed ticks past my end and no 'ended': after 5 s without progress the log is asked for again
     (j.c as unknown as { progressAt: number }).progressAt -= 6000;
     j.frames(1);
-    expect(j.sent).toContain('resume_full');
+    expect(j.sent).toContain('resync');
   }, 60_000);
 
   it('a missed turn (a gap in the sealed ticks) asks for the log again instead of waiting', () => {
@@ -133,9 +135,9 @@ describe('late join catch-up', () => {
     const upTo = g.s.tick - 1;
     j.on({ t: 'resume', seed: 5, upTo, cmds: g.log });
     j.on({ t: 'turn', from: upTo, upTo: upTo + 3, cmds: [] });
-    expect(j.sent).not.toContain('resume_full');
+    expect(j.sent).not.toContain('resync');
     j.on({ t: 'turn', from: upTo + 10, upTo: upTo + 13, cmds: [] }); // ticks upTo+4..+10 never came
-    expect(j.sent).toContain('resume_full');
+    expect(j.sent).toContain('resync');
   });
 
   it('catch-up without progress for 5 s asks for the log again', () => {
@@ -147,6 +149,6 @@ describe('late join catch-up', () => {
     c.progressTick = j.c.sim.tick;
     c.progressAt = performance.now() - 6000;
     c.watchdog(1);
-    expect(j.sent).toContain('resume_full');
+    expect(j.sent).toContain('resync');
   });
 });

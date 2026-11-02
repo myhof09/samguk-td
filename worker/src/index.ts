@@ -505,6 +505,7 @@ export class Room extends DurableObject<Env> {
         return;
       }
       case 'seat': {
+        this.flushSpec(); // (a spectator taking a seat gets every turn from here on)
         const seat = m.seat | 0;
         if (seat === 0) {
           if (me) this.leaveSeat(a.pid);
@@ -630,6 +631,9 @@ export class Room extends DurableObject<Env> {
       }
       case 'resume_full':
         if (this.started) this.sendResume(ws, true);
+        return;
+      case 'resync':
+        if (this.started) this.sendResume(ws);
         return;
       case 'snap': {
         if (!this.started || a.pid !== hostOf(this.book) || typeof m.state !== 'string' || !this.resyncing) return;
@@ -788,6 +792,7 @@ export class Room extends DurableObject<Env> {
     this.log = [];
     this.pending = [];
     this.hashes.clear();
+    this.specTurn = this.specCk = null; // (a game's spectator batch)
     this.snap = this.snapWaiting = this.agreed = null; // snapshots belong to one game
     this.last = Date.now();
     this.emptySince = 0;
@@ -823,7 +828,25 @@ export class Room extends DurableObject<Env> {
     return Math.floor(((now - this.startedAt) / 1000) * TPS * 2 * NET.speedBase * 1.05) + 60;
   }
 
-  /** Seal ticks up to `sealed` (if later than the sealed edge) and broadcast them with their commands. */
+  // spectators: the turns sealed since the last batch, and the players' latest agreed hash not sent yet
+  private specTurn: { from: number; upTo: number; cmds: TurnCmd[] } | null = null;
+  private specAt = 0;
+  private specCk: [number, string] | null = null;
+  /** Send the spectators the turns sealed since the last batch (one message), with the latest agreed hash. */
+  private flushSpec() {
+    const t = this.specTurn;
+    this.specAt = Date.now();
+    if (!t) return;
+    this.specTurn = null;
+    const msg = JSON.stringify({ t: 'turn', from: t.from, upTo: t.upTo, cmds: t.cmds, ...(this.specCk && this.specCk[0] <= t.upTo ? { ck: this.specCk } : {}) } satisfies ServerMsg);
+    if (this.specCk && this.specCk[0] <= t.upTo) this.specCk = null;
+    for (const w of this.sockets()) {
+      const pid = this.att(w)?.pid;
+      if (pid && !seatOf(this.book, pid)) this.sendRaw(w, msg);
+    }
+  }
+
+  /** Seal ticks up to `sealed` (if later than the sealed edge) and send them with their commands. */
   private seal(sealed: number) {
     if (sealed <= this.upTo) return;
     const batch = this.pending.filter((p) => p.tick <= sealed).sort((x, y) => x.tick - y.tick || x.seq - y.seq);
@@ -832,10 +855,19 @@ export class Room extends DurableObject<Env> {
     this.upTo = sealed;
     const cmds: TurnCmd[] = batch.map((p) => [p.tick, p.cmd]);
     this.log.push(...cmds);
-    this.broadcast({ t: 'turn', from, upTo: sealed, cmds }); // one message per turn to players and spectators
+    // players: one message per turn (their own commands show one round trip later); spectators: batched (flushSpec)
+    const msg = JSON.stringify({ t: 'turn', from, upTo: sealed, cmds } satisfies ServerMsg);
+    for (const w of this.sockets()) {
+      const pid = this.att(w)?.pid;
+      if (pid && seatOf(this.book, pid)) this.sendRaw(w, msg);
+    }
+    if (this.specTurn) ((this.specTurn.upTo = sealed), this.specTurn.cmds.push(...cmds));
+    else this.specTurn = { from, upTo: sealed, cmds: [...cmds] };
+    if (Date.now() - this.specAt >= NET.specBatchMs) this.flushSpec();
     this.lastProgressAt = Date.now();
     if (!this.r1At && sealed >= RULES.prepTicks) this.r1At = this.lastProgressAt;
-    if (roundAtTick(sealed) !== this.lastRound) this.changed(); // the start screen shows the round
+    // the start screen shows the round (the round the players report can run ahead of the clock's: compare the same one)
+    if (this.curRound() !== this.lastRound) this.changed();
   }
 
   private turn() {
@@ -882,6 +914,7 @@ export class Room extends DurableObject<Env> {
 
   /** AFK: the player becomes a spectator; the game goes on (their units stay), the seat is open to anyone. */
   private freeSeat(pid: string, reason: string) {
+    this.flushSpec();
     const w = this.socketOf(pid);
     if (w) {
       this.update(w, { x2: false });
@@ -982,12 +1015,14 @@ export class Room extends DurableObject<Env> {
     // 1인 기록 검증: the room's own seed and every sealed command (the room is the authority on them; only the summary
     // came from the client), for the offline check when the game is a ranking candidate
     const soloReplay: ReplayData | undefined = solo && !easy ? { src: 'room', t0: this.startedAt, build: BUILD_ID, seed: this.seed, easy, ticks, log: this.log.map(([t, c]) => [t, c]) } : undefined;
+    this.flushSpec(); // (the spectators get every sealed tick before the result)
     // every seat frees; this game's players may sit first for RULES.priorityMs
     endGame(this.book, Date.now());
     this.ending = false;
     this.log = [];
     this.pending = [];
     this.hashes.clear();
+    this.specTurn = this.specCk = null; // (a game's spectator batch)
     this.snap = this.snapWaiting = this.agreed = null; // snapshots belong to one game
     this.paused = false;
     this.speed = NET.speedBase;
@@ -1113,6 +1148,7 @@ export class Room extends DurableObject<Env> {
     for (const t of this.hashes.keys()) if (t < tick - NET.hashEvery * 5) this.hashes.delete(t);
     if (new Set(row.values()).size === 1) {
       this.agreed = { tick, h };
+      this.specCk = [tick, h];
       this.confirmSnap();
     }
     if (new Set(row.values()).size > 1 && !this.resyncing) {
@@ -1163,8 +1199,12 @@ export class Room extends DurableObject<Env> {
   }
 
   private send(ws: WebSocket, msg: ServerMsg) {
+    this.sendRaw(ws, JSON.stringify(msg));
+  }
+
+  private sendRaw(ws: WebSocket, s: string) {
     try {
-      ws.send(JSON.stringify(msg));
+      ws.send(s);
     } catch {
       /* closed */
     }

@@ -33,6 +33,14 @@ const QUIET_BEHIND = 60; // no visual events while this far behind (fast-forward
 const CATCHING_UP = 40; // this far behind: catching up (no events at all, commands wait, 따라잡는 중 n%)
 const STALL_MS = 5000; // catching up without progress this long: ask the room for the log again
 const ENDED_OVERRUN = 400; // my sim ended this many sealed ticks ago and the room plays on (x1): a wrong replay
+// Spectators (turns come in batches, NET.specBatchMs; a 1인 room's when its player reports, NET.leadProgSpecMs): play
+// SPEC_BUFFER batch intervals behind the sealed edge, a little faster or slower (SPEC_RATE) to keep that buffer, so the
+// view never stops between batches. Far behind (a late join): the usual fast catch-up. A device that cannot keep up
+// (still far behind after SPEC_SLOW_MS) plays without effects until it is back (no jumps).
+const SPEC_BUFFER = 1.6;
+const SPEC_RATE: [number, number] = [0.8, 1.4];
+const SPEC_SLOW_MS = 6000;
+const SPEC_OK_MS = 5000;
 
 export interface LogLine {
   text: string;
@@ -81,6 +89,17 @@ export class Client {
   net: RoomLink | null = null;
   netStarted = false;
   upTo = -1;
+  // spectators: the time between turn batches (smoothed), the players' agreed hashes to check, the effects-off mode
+  private specGapMs = NET.specBatchMs;
+  private specTurnAt = 0;
+  private checks = new Map<number, string>();
+  /** A spectator's device could not keep up: effects are off until it is live again. */
+  lite = false;
+  /** Spectators: the players' hashes checked so far (scripts/specrate.ts). */
+  checked = 0;
+  private liteSince = 0;
+  private loadedAt = 0;
+  private specFar = CATCHING_UP; // a spectator this far behind is catching up (twice its buffer + 60 ticks)
   desyncs = 0;
   chat: ChatLine[] = []; // room chat (last NET.chatKeep lines)
   private cmdLog = new Map<number, Command[]>();
@@ -169,7 +188,7 @@ export class Client {
 
   /** Replaying a late join / reconnect: far behind the room. */
   get catchingUp(): boolean {
-    return this.behind > CATCHING_UP;
+    return this.behind > (this.spectating ? this.specFar : CATCHING_UP); // (a spectator plays a buffer behind on purpose)
   }
 
   /** 따라잡는 중 progress (0..1) from where the catch-up started. */
@@ -289,8 +308,16 @@ export class Client {
     this.netStarted = true;
   }
 
-  netTurn(upTo: number, cmds: TurnCmd[]) {
+  netTurn(upTo: number, cmds: TurnCmd[], ck?: [number, string]) {
+    const known = this.upTo; // (a spectator's batch can repeat turns it already has: after a seat change, a resume)
+    if (this.spectating) {
+      const now = performance.now();
+      if (this.specTurnAt) this.specGapMs = this.specGapMs * 0.8 + Math.min(5000, now - this.specTurnAt) * 0.2;
+      this.specTurnAt = now;
+      if (ck && ck[0] > this.sim.tick) this.checks.set(ck[0], ck[1]);
+    }
     for (const [tick, cmd] of cmds) {
+      if (tick <= known) continue;
       if (this.leads && tick < this.sim.tick) continue; // (my own, already run)
       this.pushCmd(tick, cmd);
       // my own command (2 players: one seat per team): hurry to it so the result shows right away
@@ -312,6 +339,8 @@ export class Client {
     this.stats.seed = seed >>> 0;
     const from = this.sim.tick;
     for (const t of [...this.cmdLog.keys()]) if (t >= from) this.cmdLog.delete(t);
+    this.checks.clear();
+    this.loadedAt = performance.now();
     for (const [tick, cmd] of cmds) if (tick >= from) this.pushCmd(tick, cmd);
     if (upTo !== undefined) this.upTo = Math.max(this.upTo, upTo);
     this.netStarted = true;
@@ -332,15 +361,27 @@ export class Client {
     if (this.leads && this.sim.tick > this.upTo) return this.updateLead(deltaMs); // (after a reconnect: the log first)
     const left = this.upTo - this.sim.tick + 1; // sealed ticks not run yet
     const beat = BEAT * net.speed; // ticks one heartbeat seals
-    const rate =
-      this.sim.tick <= this.ownTo ? OWN_RATE : left < LOW_TICKS ? LOW_RATE + ((1 - LOW_RATE) * left) / LOW_TICKS : left > HIGH_TICKS + beat ? HIGH_RATE : 1;
+    // spectators: a buffer of SPEC_BUFFER batch intervals, the speed nudged toward it (never a stop while it lasts)
+    const spec = this.spectating;
+    const target = spec ? Math.min(8 * TPS * net.speed, Math.max(10, ((SPEC_BUFFER * this.specGapMs) / 1000) * TPS * net.speed)) : 0;
+    const far = spec ? 2 * target + 60 : CATCH_UP_AT + 2 * beat;
+    const rate = spec
+      ? Math.min(SPEC_RATE[1], Math.max(SPEC_RATE[0], 1 + (0.6 * (left - target)) / target))
+      : this.sim.tick <= this.ownTo
+        ? OWN_RATE
+        : left < LOW_TICKS
+          ? LOW_RATE + ((1 - LOW_RATE) * left) / LOW_TICKS
+          : left > HIGH_TICKS + beat
+            ? HIGH_RATE
+            : 1;
+    if (spec) ((this.specFar = Math.max(CATCHING_UP, far)), this.slowCheck(left, target, far));
     if (!net.paused) this.acc += Math.min(deltaMs, 1000) * net.speed * rate;
     let steps = 0;
     const t0 = performance.now();
     while (this.sim.tick <= this.upTo && steps < MAX_STEPS && (steps < 50 || performance.now() - t0 < CATCH_UP_MS)) {
       const behind = this.upTo - this.sim.tick;
       if (this.acc >= TICK_MS) this.acc -= TICK_MS;
-      else if (behind < CATCH_UP_AT + 2 * beat && !net.paused) break; // paused: finish the already sealed ticks
+      else if (behind < far && !net.paused) break; // paused: finish the already sealed ticks
       steps++;
       const tick = this.sim.tick;
       const cmds = this.cmdLog.get(tick) ?? [];
@@ -350,7 +391,8 @@ export class Client {
       }
       const ev = step(this.sim, cmds);
       this.stats.step(this.sim, ev);
-      if (behind < QUIET_BEHIND) this.emit(ev); // catching up / fast-forward: no effects, no sounds
+      if (behind < (spec ? far : QUIET_BEHIND) && !this.lite) this.emit(ev); // catching up / fast-forward / a slow device: no effects, no sounds
+      if (this.checks.size) this.check();
       this.afterTick();
     }
     // a command the room never sealed (connection trouble) stops showing as pending after a while
@@ -358,6 +400,26 @@ export class Client {
     // waiting for the room: do not bank time (it would make a burst later)
     if (this.sim.tick > this.upTo) this.acc = Math.min(this.acc, TICK_MS);
     this.watchdog(net.speed);
+  }
+
+  /** A spectator: the players' agreed hash at this tick differs from mine -> the latest snapshot again. */
+  private check() {
+    const h = this.checks.get(this.sim.tick);
+    for (const t of this.checks.keys()) if (t <= this.sim.tick) this.checks.delete(t);
+    if (h === undefined) return;
+    this.checked++;
+    if (h === hashState(this.sim)) return;
+    this.desyncs++;
+    this.onStall?.('desync');
+  }
+
+  /** A spectator's device that cannot keep up: effects off while far behind for SPEC_SLOW_MS, back on when live. */
+  private slowCheck(left: number, target: number, far: number) {
+    const now = performance.now();
+    const slow = left > far && now - this.loadedAt > 20_000; // (the first 20 s after a join / resync: its replay, not a slow device)
+    if (this.lite ? left > target * 1.5 : !slow) this.liteSince = 0;
+    else if (!this.liteSince) this.liteSince = now;
+    else if (now - this.liteSince > (this.lite ? SPEC_OK_MS : SPEC_SLOW_MS)) ((this.lite = !this.lite), (this.liteSince = 0));
   }
 
   /** The room ended the game: run every tick it sealed (quietly) so this device's sim and stats are at the end. */
@@ -425,7 +487,7 @@ export class Client {
     if (t % NET.hashEvery === 0) {
       const h = hashState(this.sim);
       // 1인 rooms: my summary rides along (no extra message): the record if I leave mid-game (the same rule as 1인 alone)
-      net.send({ t: 'hash', tick: t, h, r: this.sim.round, ...(this.mode === 'solo' ? { sum: this.summary() } : {}) });
+      net.send({ t: 'hash', tick: t, h, r: this.sim.round, ...(this.mode === 'solo' && t % NET.soloSumEvery === 0 ? { sum: this.summary() } : {}) });
       // every few rounds the host also sends the whole state (compressed): late joiners replay from there
       if (net.isHost && this.sim.phase === 'running' && this.sim.round >= this.snapRound + NET.snapEveryRounds) {
         this.snapRound = this.sim.round;

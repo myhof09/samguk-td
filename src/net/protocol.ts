@@ -21,7 +21,11 @@ export const NET = {
   // watches): the room seals up to it (never faster than 2.6x its own clock) and relays it to the spectators. No
   // heartbeat: a 35-minute game is ~2,600 messages instead of ~13,000.
   leadProgMs: 3000,
-  leadProgSpecMs: 1000,
+  leadProgSpecMs: 2000, // (2026-11-02: 1000 -> 2000; spectators play from a buffer, see specBatchMs)
+  // spectators (2026-11-02): the room sends them the sealed turns in batches (one message per specBatchMs, not one per
+  // turn) with the latest agreed state hash; their client plays from a buffer of about 1.6 batch intervals at a smoothly
+  // varied speed (src/game/client.ts), so they watch a second or two behind without stops
+  specBatchMs: 1000,
   // game speed (2026-10-30): the sim runs this many times real time (20 ticks of game time -> 26 ticks a real second);
   // the 2배속 vote doubles it. Balance numbers and sim results do not change (ticks are ticks); real-time things
   // (votes, pauses, the heartbeat) stay in real seconds.
@@ -30,7 +34,8 @@ export const NET = {
   specHeartbeatMs: 500,
   inputDelay: 3, // commands are tagged for (client tick + inputDelay)
   maxAhead: 40, // a command tick further ahead than this is clamped
-  hashEvery: 780, // every seated player sends a state hash at ticks divisible by this (every 30 real s at x1.3)
+  hashEvery: 260, // every seated player sends a state hash at ticks divisible by this (every 10 real s at x1.3; 2026-11-02: 780 -> 260, the spectators' check)
+  soloSumEvery: 780, // 1인: the player's summary rides on the hash this often (every 30 real s at x1.3)
   snapEveryRounds: 7, // (5 before the x1.3 speed: about as often in real time) the host sends a compressed state snapshot (at a hash tick) this often: late joiners start there
   pauseMaxMs: 60_000,
   pausesPerGame: 3, // per player; the host can always unpause
@@ -105,6 +110,7 @@ export interface ChatLine {
 export type ClientMsg =
   | { t: 'snapshot'; tick: number; h: string; data: string } // host: deflated + base64 sim state at a hash tick
   | { t: 'resume_full' } // a late joiner could not use the snapshot: send the whole log
+  | { t: 'resync' } // out of step (a spectator's state hash differs, turns missing): the latest snapshot + the commands after it
   | { t: 'chat'; text: string; team: boolean } // team: only my team (needs a seat)
   | { t: 'seat'; seat: number } // click an empty seat (first click wins), 0 = leave the seat
   | { t: 'ready'; on: boolean } // 출진 준비 (seated non-hosts, before a game)
@@ -147,7 +153,7 @@ export type ServerMsg =
       easy?: true; // 난이도 쉬움
     }
   | { t: 'start'; seed: number; mode?: 4 | 'vs' | 'solo'; easy?: true } // mode: the 4-player map / 2인 경쟁; easy: 난이도 쉬움
-  | { t: 'turn'; from?: number; upTo: number; cmds: TurnCmd[] } // from: the sealed edge before it (a gap = a missed turn)
+  | { t: 'turn'; from?: number; upTo: number; cmds: TurnCmd[]; ck?: [number, string] } // from: the sealed edge before it (a gap = a missed turn); ck (spectators): the players' agreed state hash at a tick
   | { t: 'status'; speed: number; paused: boolean; pausedBy: string; pausedByPid: string; pauseLeftMs: number }
   | { t: 'snap_req' }
   | { t: 'sum_req' } // the game ended without a castle result: send the summary for the records

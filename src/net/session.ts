@@ -36,7 +36,7 @@ export class Session {
   private beat: { stop: () => void } | null = null;
   private lastBeat = 0;
   private lastTurn = 0;
-  private held: { from?: number; upTo: number; cmds: TurnCmd[] }[] | null = null; // turns that came while a snapshot was unpacking
+  private held: { from?: number; upTo: number; cmds: TurnCmd[]; ck?: [number, string] }[] | null = null; // turns that came while a snapshot was unpacking
   // the game ended while this client was still catching up: the replay finishes first, then the result
   private endPending: { m: Extract<ServerMsg, { t: 'ended' }>; at: number } | null = null;
   private lastResync = 0;
@@ -144,7 +144,7 @@ export class Session {
       }
       case 'turn':
         this.lastTurn = Date.now();
-        if (this.held) return void this.held.push({ from: m.from, upTo: m.upTo, cmds: m.cmds });
+        if (this.held) return void this.held.push({ from: m.from, upTo: m.upTo, cmds: m.cmds, ck: m.ck });
         this.turn(m);
         return;
       case 'chat_log':
@@ -196,10 +196,10 @@ export class Session {
   }
 
   /** A sealed turn. `from` = the room's sealed edge before it: a gap (a missed turn) means asking for the log again. */
-  private turn(t: { from?: number; upTo: number; cmds: TurnCmd[] }) {
+  private turn(t: { from?: number; upTo: number; cmds: TurnCmd[]; ck?: [number, string] }) {
     const c = this.client;
     if (t.from !== undefined && c.netStarted && t.from > c.upTo) return this.resync('missing turns');
-    c.netTurn(t.upTo, t.cmds);
+    c.netTurn(t.upTo, t.cmds, t.ck);
   }
 
   /** The game is over: the end shows once every sealed tick ran or my sim ended (30 s at most). */
@@ -231,7 +231,7 @@ export class Session {
     if (now - this.lastResync < 10_000 || !this.link.open) return;
     this.lastResync = now;
     this.log(tt`동기화를 다시 받는 중 (${why})`, 'warn');
-    this.link.send({ t: 'resume_full' });
+    this.link.send({ t: 'resync' }); // (the latest snapshot + the commands after it; the whole log if it cannot be used)
   }
 
   private onClose(reason: string) {
