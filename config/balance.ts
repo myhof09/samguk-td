@@ -436,7 +436,7 @@ export const BALANCE = {
   // attack speed of all generals of a category (exactly x(1 + this): the cooldown in whole ticks, the rounding made up
   // in each hit's damage; adds to 악래와 호치 / 오호대장군 / 한 진영 haste)
   generalCategorySpeed: { sword: 0.1 } as Partial<Record<Category, number>>,
-  generalDmg: { yisunsin: 0.8, guanyu: 1.2, lubu: 1.2, nobunaga: 1.2, kenshin: 1.1 } as Record<string, number>,
+  generalDmg: { yisunsin: 0.64, guanyu: 1.2, lubu: 1.2, nobunaga: 1.2, kenshin: 1.1 } as Record<string, number>,
 
   // 도원결의 (2-player and 4-player): 유비, 관우 and 장비 on one player's field (any tier, center line included) at once:
   // the three of them deal atk more damage while they stay together
