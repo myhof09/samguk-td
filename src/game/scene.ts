@@ -1779,10 +1779,19 @@ export class GameScene extends Phaser.Scene {
       // a merge keeps the unit (its id) but changes who it is: the label follows the current general
       const name = shortName(def.name);
       if (t.text !== name) t.setText(name);
-      t.setColor(NAME_COLOR[l.tier]);
-      const front = l.u.id === selId || l.u.id === hovId;
-      if (front) t.setBackgroundColor('#000000b0').setPadding(3, 1, 3, 1).setDepth(40);
-      else t.setBackgroundColor('').setPadding(0).setDepth(11.5); // (over the corner marks)
+      if (t.style.color !== NAME_COLOR[l.tier]) t.setColor(NAME_COLOR[l.tier]);
+      // the selected one: a dark plate (the info card is about it); the hovered one only comes to the front, never
+      // darker (a black plate under a dark-robed general read as the unit turning black). Styles change only when
+      // they differ: every set* re-renders the label's texture
+      const plate = l.u.id === selId;
+      const front = plate || l.u.id === hovId;
+      const look = plate ? 2 : front ? 1 : 0;
+      if (t.getData('look') !== look) {
+        t.setData('look', look);
+        if (plate) t.setBackgroundColor('#000000b0').setPadding(3, 1, 3, 1);
+        else t.setBackgroundColor('').setPadding(0);
+        t.setDepth(front ? 40 : 11.5); // (over the corner marks)
+      }
       t.setScale(Math.max(NAME_MIN_PX, NAME_WORLD_PX * k) / (NAME_FONT * k)).setPosition(l.x, l.y);
       const w = t.displayWidth;
       const h = t.displayHeight;
@@ -2295,6 +2304,10 @@ export class GameScene extends Phaser.Scene {
       if (u === sel || partners.has(u.id)) {
         const strong = u === sel || lossless.has(u.id);
         gr.lineStyle(2, strong ? 0xffffff : 0xffcc80, u === sel ? 1 : (strong ? 0.45 : 0.25) + 0.45 * pulse);
+        gr.strokeRoundedRect(...inset(1), 6);
+      } else if (u.id === hovered && !mergeOn) {
+        // hover (a mouse): a light outline only. Never darker (dimming is the 합성 select mode's alone)
+        gr.lineStyle(2, 0xfff3c4, 0.75);
         gr.strokeRoundedRect(...inset(1), 6);
       }
       if (isCenterCell(u.cell)) {
