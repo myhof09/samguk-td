@@ -1008,7 +1008,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   let synTick = 0;
   function synergyNews(s: Client['sim']) {
     const now = new Map(activeSynergies(s).map((a) => [a.kingdom, a]));
-    const fresh = !synSeen || s.tick < synTick || client.behind > 40; // a new game / catching up: no news
+    const fresh = !synSeen || s.tick < synTick || client.catchingUp; // a new game / catching up: no news (a spectator's buffer is not)
     synTick = s.tick;
     if (!fresh) {
       const four = client.mode === 4;
@@ -1374,9 +1374,9 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const left = banner.querySelector<HTMLElement>('.afkleft')!;
       if (left.textContent !== String(afkLeft)) left.textContent = String(afkLeft);
     }
-    const behind = client.behind;
-    catchUp.style.display = behind > 40 ? '' : 'none';
-    if (behind > 40) catchUp.textContent = tt`따라잡는 중... (${Math.round(client.catchUpProgress * 100)}%)`;
+    const showCatchUp = client.catchUpShown; // (a spectator inside its playback buffer is live, not catching up)
+    catchUp.style.display = showCatchUp ? '' : 'none';
+    if (showCatchUp) catchUp.textContent = tt`따라잡는 중... (${Math.round(client.catchUpProgress * 100)}%)`;
 
     renderMeter();
     vsOutcome(s, team, spectating, playing);

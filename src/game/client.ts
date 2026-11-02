@@ -33,6 +33,7 @@ const MAX_STEPS = 4000; // per update call (catching up: also limited to CATCH_U
 const CATCH_UP_MS = 8; // replaying a late join / reconnect: at most this much sim work per update (the page stays smooth)
 const QUIET_BEHIND = 60; // no visual events while this far behind (fast-forward)
 const CATCHING_UP = 40; // this far behind: catching up (no events at all, commands wait, 따라잡는 중 n%)
+const SHOW_BEHIND_S = 3; // 따라잡는 중 shows only this many seconds of play behind (a spectator: beyond its buffer)
 const STALL_MS = 5000; // catching up without progress this long: ask the room for the log again
 const ENDED_OVERRUN = 400; // my sim ended this many sealed ticks ago and the room plays on (x1): a wrong replay
 // Spectators (turns come in batches, NET.specBatchMs; a 1인 room's when its player reports, NET.leadProgSpecMs): play
@@ -113,6 +114,7 @@ export class Client {
   private liteSince = 0;
   private loadedAt = 0;
   private specFar = CATCHING_UP; // a spectator this far behind is catching up (twice its buffer + 60 ticks)
+  private specTarget = 0; // a spectator's playback buffer (ticks): within it, the view is live
   desyncs = 0;
   chat: ChatLine[] = []; // room chat (last NET.chatKeep lines)
   private cmdLog = new Map<number, Command[]>();
@@ -205,9 +207,20 @@ export class Client {
     return this.behind > (this.spectating ? this.specFar : CATCHING_UP); // (a spectator plays a buffer behind on purpose)
   }
 
-  /** 따라잡는 중 progress (0..1) from where the catch-up started. */
+  /** Ticks a spectator stays behind on purpose (its buffer); 0 for players. */
+  private get buffer(): number {
+    return this.spectating ? this.specTarget : 0;
+  }
+
+  /** The 따라잡는 중 banner: catching up and still more than SHOW_BEHIND_S of play behind the live edge less the
+   * buffer. A spectator inside its buffer is live (it plays a little behind on purpose, the edge moves on). */
+  get catchUpShown(): boolean {
+    return this.catchingUp && this.behind - this.buffer > SHOW_BEHIND_S * TPS * (this.net?.speed ?? 1);
+  }
+
+  /** 따라잡는 중 progress (0..1) from where the catch-up started to the buffer's edge (not the moving live edge). */
   get catchUpProgress(): number {
-    const span = this.upTo - this.catchFrom;
+    const span = this.upTo - this.buffer - this.catchFrom;
     return span > 0 ? Math.min(1, Math.max(0, (this.sim.tick - this.catchFrom) / span)) : 1;
   }
 
@@ -389,7 +402,7 @@ export class Client {
           : left > HIGH_TICKS + beat
             ? HIGH_RATE
             : 1;
-    if (spec) ((this.specFar = Math.max(CATCHING_UP, far)), this.slowCheck(left, target, far));
+    if (spec) ((this.specFar = Math.max(CATCHING_UP, far)), (this.specTarget = target), this.slowCheck(left, target, far));
     if (!net.paused) this.acc += Math.min(deltaMs, 1000) * net.speed * rate;
     let steps = 0;
     const t0 = performance.now();

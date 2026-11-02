@@ -73,6 +73,7 @@ describe('late join catch-up', () => {
         j.on({ t: 'resume', seed: 31 + mode, upTo, cmds: withSnap ? g.log.filter(([t]) => t >= snap.tick) : g.log, ...(withSnap ? { snap } : {}), ...(mode === 4 ? { mode: 4 as const } : {}) });
         if (withSnap) await new Promise((r) => setTimeout(r, 50)); // unpacking (async): turns meanwhile are held
         expect(j.c.catchingUp || withSnap).toBe(true);
+        expect(j.c.catchUpShown || withSnap).toBe(true); // (a real late join: the banner shows)
         // the game goes on while the joiner replays: a turn every 3 ticks
         // (a spectator stays a small buffer behind the sealed edge on purpose: live = not catching up)
         for (let k = 0; k < 400 && (j.c.catchingUp || !j.c.netStarted || k < 20); k++) {
@@ -113,6 +114,34 @@ describe('late join catch-up', () => {
       expect(j.c.behind).toBe(0);
     }, 60_000);
   }
+
+  it("a spectator inside its playback buffer is live: no 따라잡는 중 (the old 'behind > 40' showed ~97% for good)", () => {
+    // a 1인 room's spectator: the turns come every NET.leadProgSpecMs (2 s = 40 ticks), the buffer 1.6 of that (64 ticks)
+    const g = live(77, 2, 6);
+    const j = joiner(2);
+    let upTo = g.s.tick - 1;
+    j.on({ t: 'resume', seed: 77, upTo, cmds: g.log });
+    const gap = (j.c as unknown as { specGapMs: number });
+    let maxBehind = 0;
+    let shown = 0;
+    for (let k = 0; k < 30; k++) {
+      const from = upTo;
+      const before = g.log.length;
+      g.run((x) => x.tick > from + 40);
+      upTo = g.s.tick - 1;
+      j.on({ t: 'turn', from, upTo, cmds: g.log.slice(before) });
+      gap.specGapMs = NET.leadProgSpecMs; // (the test feeds turns faster than real time: the gap a real 1인 room has)
+      for (let f = 0; f < 125; f++) {
+        j.frames(1);
+        if (k < 3) continue; // (the join's own replay)
+        maxBehind = Math.max(maxBehind, j.c.behind);
+        if (j.c.catchUpShown) shown++;
+      }
+    }
+    expect(maxBehind).toBeGreaterThan(40); // the old condition would have shown the banner
+    expect(shown).toBe(0);
+    expect(j.c.catchUpProgress).toBe(1);
+  });
 
   it('the replay ends a game the room still runs: no 따라잡는 중 over it; resync if the room plays on', () => {
     const g = live(9, 2, 99, 6);
