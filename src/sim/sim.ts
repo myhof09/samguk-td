@@ -6,7 +6,7 @@ import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, GENERALS, TIERS, type Category
 import { counterIndex, counterMultiplier, GENERALS_BY_TIER, getDef, soldierKey, type UnitDef } from './defs';
 import { MAP4 } from '../map4/geo4';
 import { AREA_A, AREA_CORRIDOR, areaOfZone, buildMap, buildMap4Geo, buildMapSolo, buildMapVs, cellNextToRoad, cellPos, isCenterCell, isValidCell, pointAt, type Area, type MapGeo } from './map';
-import { pickWeighted, rand, randInt } from './rng';
+import { keyed, keyedId, pickWeighted, rand, randInt } from './rng';
 import { AWAKEN, type Awaken } from '../../config/weapons';
 import { KIT, type Kit } from '../../config/kits';
 
@@ -40,6 +40,8 @@ export interface Unit {
   awk?: number; // 무기 각성: attacks counted for an every-N-th-attack awakened skill
   awkAt?: number; // 무기 각성: the tick a timed awakened skill is next ready
   awkBuff?: { atk: number; haste: number; ticks: number }; // an awakened ally's aura on this unit
+  dk?: number; // 오늘의 도전: the unit's identity for its keyed rolls (its summon / reward / merge; absent: the id)
+  rc?: number; // ...its rolls so far (attacks, skills)
 }
 
 export interface Enemy {
@@ -233,6 +235,14 @@ export interface SimState {
   mergeR?: number[]; // per team: the round of its first 합성 (0 = none yet; absent until the first; 업적)
   kills: number[];
   awRng?: number; // 무기 각성 rolls: their own RNG stream (from the seed), so they never shift the main one
+  // 오늘의 도전 (from 2026-11-03): the day's seed. Every roll a player's play can move is keyed instead of drawn from
+  // the running RNG (src/sim/rng.ts keyed): the N-th summon, a merge by its exact units, a unit's N-th combat roll, a
+  // general's N-th awakening roll, a boss round's reward. Only the waves draw from `rng` (round by round): the same
+  // game for everyone that day. Absent in every other game.
+  daily?: number;
+  dailyN?: number[]; // per team: summons so far
+  dailyM?: Record<string, number>; // per exact merge (its units' defs): times done (the merged unit's identity)
+  dailyAw?: Record<string, number>; // per "team:general": awakening rolls so far
   leaks: number;
   // team damage meter: HP actually removed by each team's units (basic hits, skills, burning), per game and
   // per round, and per unit type (top general at the end). Integers: part of the deterministic state.
@@ -361,11 +371,12 @@ export const teamIds = (s: SimState): TeamId[] => s.teams.map((_, i) => i);
 
 // ---------------------------------------------------------------- setup
 
-export function createSim(seed: number, mode: GameMode = 2, easy = false): SimState {
+export function createSim(seed: number, mode: GameMode = 2, easy = false, daily = false): SimState {
   const n = mode === 4 ? 4 : mode === 'solo' ? 1 : 2;
   const per = <T>(f: () => T): T[] => Array.from({ length: n }, f);
   const s: SimState = {
     ...(easy ? { easy: true as const } : {}),
+    ...(daily ? { daily: seed >>> 0 } : {}),
     tick: 0,
     rng: seed >>> 0,
     phase: 'prep',
@@ -750,8 +761,15 @@ export function bossAhead(s: SimState, within = 1): { round: number; category: C
 
 // ---------------------------------------------------------------- random rolls (exported for tests)
 
+/** A unit's combat roll (crit, proc): the running RNG, or (오늘의 도전) keyed by the unit and its roll count. */
+export function unitRoll(s: SimState, u: Unit): number {
+  if (s.daily === undefined) return rand(s);
+  return rand(keyed(s.daily, 'unit', u.dk ?? u.id, (u.rc = (u.rc ?? 0) + 1)));
+}
+
 /** A draw for `team`: 2인 경쟁 rolls on that player's own RNG (the other player's draws never change it). */
 function drawFor(s: SimState, team: TeamId): string {
+  if (s.daily !== undefined) return rollDrawDef(keyed(s.daily, 'draw', team, (s.dailyN ??= s.teams.map(() => 0))[team]));
   if (!s.drawRng) return rollDrawDef(s);
   const keep = s.rng;
   s.rng = s.drawRng[team];
@@ -761,7 +779,7 @@ function drawFor(s: SimState, team: TeamId): string {
   return def;
 }
 
-export function rollDrawDef(s: SimState): string {
+export function rollDrawDef(s: { rng: number }): string {
   const tier = pickWeighted(s, BALANCE.draw.tierWeights);
   if (tier < FIRST_GENERAL_TIER) return soldierKey(CATEGORIES[randInt(s, CATEGORIES.length)], tier);
   const pool = GENERALS_BY_TIER[tier];
@@ -769,7 +787,7 @@ export function rollDrawDef(s: SimState): string {
 }
 
 /** A boss reward unit for `round` (BALANCE.bossReward), or null when that round gives none. */
-export function rollBossReward(s: SimState, round: number): string | null {
+export function rollBossReward(s: { rng: number }, round: number): string | null {
   const w = BALANCE.bossReward[round];
   if (!w) return null;
   const tier = pickWeighted(s, w);
@@ -779,13 +797,13 @@ export function rollBossReward(s: SimState, round: number): string | null {
 }
 
 /** A unit into the barracks, or the 보상 보관함 when it is full (it enters by itself later). */
-function giveUnit(s: SimState, team: TeamId, def: string): boolean {
+function giveUnit(s: SimState, team: TeamId, def: string, dk?: number): boolean {
   const slot = freeSlot(s, team);
   if (slot < 0) {
     (s.teams[team].rewards ??= []).push(def);
     return false;
   }
-  s.units.push({ id: s.nextId++, team, def, cell: -1, slot, cooldown: 0, born: s.round });
+  s.units.push({ id: s.nextId++, team, def, cell: -1, slot, cooldown: 0, born: s.round, ...(dk !== undefined ? { dk } : {}) });
   noteAncient(s, team, def);
   return true;
 }
@@ -813,7 +831,7 @@ export function mergeOdds(tier: number): number[] {
   return out;
 }
 
-export function rollMergeDef(s: SimState, from: UnitDef): string {
+export function rollMergeDef(s: { rng: number }, from: UnitDef): string {
   const gain = pickWeighted(s, mergeGainWeights(from.tier));
   const tier = Math.min(MAX_TIER, from.tier + gain);
   const category = BALANCE.merge.keepCategory ? from.category : CATEGORIES[randInt(s, CATEGORIES.length)];
@@ -848,7 +866,7 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
       if (slot < 0) return reject(ev, c.seat, '병영이 가득 참');
       T.coins -= BALANCE.draw.cost;
       const def = drawFor(s, team);
-      s.units.push({ id: s.nextId++, team, def, cell: -1, slot, cooldown: 0, born: s.round });
+      s.units.push({ id: s.nextId++, team, def, cell: -1, slot, cooldown: 0, born: s.round, ...(s.dailyN ? { dk: keyedId('s', team, s.dailyN[team]++) } : {}) });
       ev.push({ e: 'draw', team, def });
       s.stats.draws[team]++;
       noteAncient(s, team, def);
@@ -1030,8 +1048,11 @@ export function doMerge(s: SimState, u: Unit, ev: SimEvent[], partners?: Unit[])
   const counts = CATEGORIES.map((c) => group.filter((d) => d.category === c).length);
   const top = Math.max(...counts);
   // 2 or 3 alike: that category; all different: one of the three, rolled (seeded, the same on every client)
-  const category = top > 1 ? CATEGORIES[counts.indexOf(top)] : group[randInt(s, group.length)].category;
-  const newDef = rollMergeDef(s, { ...fromDef, tier: minTier, category });
+  // 오늘의 도전: keyed by the exact units (their defs, in a fixed order): the same 3 give the same result all day
+  const mkey = s.daily !== undefined ? group.map((d) => d.key).sort().join('+') : '';
+  const r = s.daily !== undefined ? keyed(s.daily, 'merge', mkey) : s;
+  const category = top > 1 ? CATEGORIES[counts.indexOf(top)] : (s.daily !== undefined ? [...group].sort((a, b) => (a.key < b.key ? -1 : 1)) : group)[randInt(r, group.length)].category;
+  const newDef = rollMergeDef(r, { ...fromDef, tier: minTier, category });
   const mr = (s.mergeR ??= s.teams.map(() => 0));
   if (!mr[team]) mr[team] = Math.max(1, s.round);
   const freed = others.map((o) => ({ cell: o.cell, slot: o.slot }));
@@ -1039,6 +1060,11 @@ export function doMerge(s: SimState, u: Unit, ev: SimEvent[], partners?: Unit[])
   u.def = newDef;
   u.cooldown = 0;
   u.born = s.round;
+  if (s.daily !== undefined) {
+    const m = (s.dailyM ??= {});
+    u.dk = keyedId('m', mkey, (m[mkey] = (m[mkey] ?? 0) + 1));
+    u.rc = 0;
+  }
   delete u.skillCd;
   delete u.hits;
   delete u.stackTarget;
@@ -2186,9 +2212,9 @@ function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent
     // 4-player map: the zone's player gets the reward of their zone's boss; a helper who killed it (on the shared
     // road) rolls one too
     for (const t of s.mode === 4 ? (team === e.side ? [e.side] : [e.side, team]) : s.mode === 'vs' ? [team] : teamIds(s)) {
-      const def = rollBossReward(s, s.round);
+      const def = rollBossReward(s.daily !== undefined ? keyed(s.daily, 'boss', s.round, t) : s, s.round);
       if (!def) break;
-      const placed = giveUnit(s, t, def);
+      const placed = giveUnit(s, t, def, s.daily !== undefined ? keyedId('b', s.round, t) : undefined);
       ev.push({ e: 'reward', team: t, def, round: s.round, waiting: !placed });
     }
   }
@@ -2443,9 +2469,15 @@ function awakenRolls(s: SimState, team: TeamId, e: Enemy, by: string | undefined
     if (!T || T.awakened?.includes(name)) continue;
     const p = (BALANCE.awaken.chance as Record<string, number>)[name] ?? 0;
     if (!p) continue;
-    const r = { rng: s.awRng ?? (s.awRng = (s.rng ^ 0x7f4a7c15) >>> 0) };
-    const roll = rand(r);
-    s.awRng = r.rng;
+    let roll: number;
+    if (s.daily !== undefined) {
+      const n = (s.dailyAw ??= {});
+      roll = rand(keyed(s.daily, 'awaken', k, (n[k] = (n[k] ?? 0) + 1)));
+    } else {
+      const r = { rng: s.awRng ?? (s.awRng = (s.rng ^ 0x7f4a7c15) >>> 0) };
+      roll = rand(r);
+      s.awRng = r.rng;
+    }
     if (roll >= p) continue;
     (T.awakened ??= []).push(name);
     ev.push({ e: 'awaken', team: t, name });
@@ -2896,7 +2928,7 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
     case 'sunce':
     case 'huangzhong': {
       const c = def.skill === 'sunce' ? SK.sunce : SK.huangzhong;
-      if (rand(s) < procCritChance(s, u)) {
+      if (unitRoll(s, u) < procCritChance(s, u)) {
         crit = true;
         main = c.mult;
         ev.push({ e: 'skill', unit: u.id, id: def.skill, x: target.x, y: target.y, pts: [pos.x, pos.y] });
@@ -2921,7 +2953,7 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
   // 군웅 synergy + 강동의 호랑이 + 오호대장군 (장비) + 군웅할거, added; no roll at 0 (games without any draw the same
   // random numbers); 손책 / 황충 rolled theirs once above (PROC_CRIT)
   const critChance = PROC_CRIT.includes(def.skill ?? '') ? 0 : critBonus(s, u);
-  if (!crit && critChance > 0 && rand(s) < critChance) {
+  if (!crit && critChance > 0 && unitRoll(s, u) < critChance) {
     crit = true;
     main *= BALANCE.synergy.critMult;
   }
@@ -2983,25 +3015,25 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
       }
       break;
     case 'mateng':
-      if (rand(s) < procChance(s, SK.mateng.chance, u.team) && target.hp > 0) {
+      if (unitRoll(s, u) < procChance(s, SK.mateng.chance, u.team) && target.hp > 0) {
         hit(s, u, def, base, target, versus(u, def, target), false, ev);
         ev.push({ e: 'skill', unit: u.id, id: 'mateng', x: target.x, y: target.y });
       }
       break;
     case 'ganning':
-      if (rand(s) < procChance(s, SK.ganning.chance, u.team) && target.hp > 0) {
+      if (unitRoll(s, u) < procChance(s, SK.ganning.chance, u.team) && target.hp > 0) {
         applyControl(target, 1, secs(SK.ganning.seconds), ev, 'stun');
         ev.push({ e: 'skill', unit: u.id, id: 'ganning', x: target.x, y: target.y });
       }
       break;
     case 'xuhuang':
-      if (rand(s) < procChance(s, SK.xuhuang.chance, u.team) && target.hp > 0) {
+      if (unitRoll(s, u) < procChance(s, SK.xuhuang.chance, u.team) && target.hp > 0) {
         addAmp(target, u.def, SK.xuhuang.vuln, secs(SK.xuhuang.seconds));
         ev.push({ e: 'skill', unit: u.id, id: 'xuhuang', x: target.x, y: target.y });
       }
       break;
     case 'luxun':
-      if (rand(s) < procChance(s, SK.luxun.chance, u.team)) {
+      if (unitRoll(s, u) < procChance(s, SK.luxun.chance, u.team)) {
         const chain: Enemy[] = [];
         let at: Enemy = target;
         if (target.hp > 0) chain.push(target);

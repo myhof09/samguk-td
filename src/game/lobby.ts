@@ -424,13 +424,15 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
       feed.rooms
         .map((r) => {
           const specFull = r.spectators >= NET.maxSpectators && r.freeSeats === 0;
-          const label = r.playing ? (r.freeSeats > 0 && r.mode !== 'vs' && r.mode !== 'solo' ? tt`입장 (빈 자리 ${r.freeSeats})` : t('관전하기')) : r.freeSeats > 0 ? t('입장') : t('입장 (관전)'); // 경쟁 / 1인: no joining a running game
+          // today's 오늘의 도전 of another player: no watching until the day turns (its player: the 오늘의 도전 button)
+          const locked = !!r.daily && r.daily === feed.day && feed.daily?.room !== r.room;
+          const label = locked ? t('오늘의 도전 · 진행 중') : r.playing ? (r.freeSeats > 0 && r.mode !== 'vs' && r.mode !== 'solo' ? tt`입장 (빈 자리 ${r.freeSeats})` : t('관전하기')) : r.freeSeats > 0 ? t('입장') : t('입장 (관전)'); // 경쟁 / 1인: no joining a running game
           return tt`<div class="roomcard ${r.playing ? 'playing' : ''}">
             <div class="rtop"><span class="rtitle">방 ${r.room}</span><b class="rmode ${r.mode === 'vs' ? 'vs' : r.mode === 'solo' ? 'solo' : ''}${r.daily ? ' daily' : ''}">${r.daily ? t('오늘의 도전') : td(MODE_NAME[r.mode ?? 2]) + diffBadge(r.easy)}</b>
               <span class="rstatus ${r.playing ? 'warn' : 'good'}">${r.playing ? tt`진행 중${r.round ? tt` ${r.round}라운드` : ''}` : t('대기 중')}</span></div>
             <div class="rnames">${Array.from({ length: seatsOfMode(r.mode) }, (_, k) => `<span class="${teamCls(k)}">${td(SEAT_NAMES[k + 1])} ${r.names?.[k] ? esc(r.names[k]) + titleTag(r.tis?.[k]) : t('<i>빈 자리</i>')}</span>`).join(' · ')}</div>
             <div class="rmeta">플레이어 ${r.seated}/${seatsOfMode(r.mode)} · 관전 ${r.spectators}/${NET.maxSpectators}</div>
-            <button class="lgo rgo" data-room="${r.room}" ${specFull ? 'disabled' : ''}>${label}</button>
+            <button class="lgo rgo" data-room="${r.room}" ${specFull || locked ? 'disabled' : ''}>${label}</button>
           </div>`;
         })
         .join('') + (feed.open2 ? '' : t('<p class="lsmall warn">오늘은 사용량이 많아 한 번에 한 방만 게임할 수 있어요</p>'));

@@ -11,17 +11,27 @@ import { t, td, tt } from '../i18n';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const httpBase = (ws: string) => ws.replace(/^ws/, 'http');
-const cache = new Map<string, Promise<GameDetail | null>>();
+type Hidden = { hidden: 1; dly: string }; // today's 오늘의 도전 of another player: shown after the day ends
+const cache = new Map<string, Promise<GameDetail | Hidden | null>>();
 
-function load(server: string, pub: string, at: number, season?: number): Promise<GameDetail | null> {
+function load(server: string, pub: string, at: number, season?: number): Promise<GameDetail | Hidden | null> {
   const q = `/game?season=${season ?? ''}&p=${encodeURIComponent(pub)}&at=${at}`;
   let p = cache.get(q);
   if (!p) {
-    p = fetch(`${httpBase(server)}${q}`).then(async (r) => {
+    const get = async (headers?: Record<string, string>) => {
+      const r = await fetch(`${httpBase(server)}${q}`, headers ? { headers } : undefined);
       if (!r.ok) throw new Error(String(r.status));
-      return (await r.json()) as GameDetail | null;
+      return (await r.json()) as GameDetail | Hidden | null;
+    };
+    // hidden: my own game of today asks again with who I am (the server shows it only to its player)
+    p = get().then(async (d) => {
+      if (!d || !('hidden' in d)) return d;
+      const [{ myPub, myUid }, { validAccount }] = await Promise.all([import('./records-ui'), import('./auth')]); // (records-ui needs a page: not loaded by tests)
+      if (pub !== (await myPub())) return d;
+      const acct = validAccount();
+      return get({ 'X-Samguk-U': myUid(), ...(acct ? { 'X-Samguk-T': acct.token } : {}) });
     });
-    p.catch(() => cache.delete(q)); // (a failed load is tried again next time)
+    p.then((d) => d && 'hidden' in d && cache.delete(q), () => cache.delete(q)); // (failed or hidden: asked again next time)
     cache.set(q, p);
   }
   return p;
@@ -78,11 +88,15 @@ export async function openGameDetail(server: string, pub: string, at: number, se
   };
   document.body.append(m);
   const body = m.querySelector<HTMLDivElement>('.winbody')!;
-  let d: GameDetail | null;
+  let d: GameDetail | Hidden | null;
   try {
     d = await load(server, pub, at, season);
   } catch {
     body.innerHTML = t('<p class="bad gdnone">불러오지 못했어요</p>');
+    return;
+  }
+  if (d && 'hidden' in d) {
+    body.innerHTML = `<p class="dim gdnone">${esc(t('오늘의 도전 · 진행 중'))}<br>${esc(t('오늘의 도전 기록은 내일 공개돼요'))}</p>`;
     return;
   }
   if (!d || d.v !== 1) {

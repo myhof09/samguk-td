@@ -94,6 +94,7 @@ export interface GameDetail {
   rl: string; // each round's length in seconds (base 36), joined by ','
   up?: number[]; // the upgrade lines' levels at the end
   awk?: number; // generals awakened
+  dly?: string; // 오늘의 도전 game: its day (until that day ends only its player sees this detail)
 }
 export const DETAIL = { keep: 100, gens: 30 }; // details kept per player (+ the games a ranking points at); generals per detail
 export const detKey = (season: number, pub: string, at: number) => `gd${season}:${pub}:${at}`;

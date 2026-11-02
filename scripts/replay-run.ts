@@ -11,6 +11,7 @@ interface Entry {
   id: string;
   seed: number;
   easy: boolean;
+  daily?: true;
   ticks: number;
   log: string;
   at: number;
@@ -35,7 +36,7 @@ async function check(e: Entry): Promise<{ id: string; ok: boolean; why: string }
   } catch {
     return { id: e.id, ok: false, why: '입력 기록을 읽을 수 없음' };
   }
-  const s = createSim(e.seed >>> 0, 'solo', e.easy);
+  const s = createSim(e.seed >>> 0, 'solo', e.easy, !!e.daily);
   const at = new Map<number, LogCmd[]>();
   for (const [t, c] of log) {
     if (t < 0 || t > e.ticks) return { id: e.id, ok: false, why: `기록 범위 밖의 입력 (tick ${t})` };

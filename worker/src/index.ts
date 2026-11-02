@@ -80,7 +80,7 @@ const GUEST = GLOBAL ? 'Guest' : '무명'; // a nickname that is empty (or, in t
 
 // ---------------------------------------------------------------- 1인 기록 검증 (src/net/replay.ts, scripts/verify.ts)
 /** A 1인 game's replay data from the room (its seed and sealed commands) or the client (token seed, packed log). */
-type ReplayData = { src: 'solo' | 'room'; t0: number; build: string; seed: number; easy: boolean; ticks: number; log: string | [number, Command][] };
+type ReplayData = { src: 'solo' | 'room'; t0: number; build: string; seed: number; easy: boolean; daily?: true; ticks: number; log: string | [number, Command][] };
 interface PendingRow { id: string; pub: string; mode: CoopMode; season: number; at: number; daily?: string } // daily: a 오늘의 도전 game (its day)
 interface VerifyLog { id: string; pub: string; nick: string; season: number; ok: boolean; why: string; at: number }
 const VPEND_KEY = 'vpend'; // PendingRow[]: ranking candidates waiting for the offline check
@@ -185,7 +185,7 @@ export default {
     if (url.pathname === '/profile' || url.pathname === '/hof' || url.pathname === '/find' || url.pathname === '/game' || url.pathname === '/solo/token' || url.pathname === '/ach' || url.pathname === '/daily' || post) {
       const origin = req.headers.get('Origin') ?? '';
       const cors: Record<string, string> = ORIGINS.some((r) => r.test(origin))
-        ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin', 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type' }
+        ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin', 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type, X-Samguk-U, X-Samguk-T' }
         : {};
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
       if (req.method !== (post ? 'POST' : 'GET')) return new Response(null, { status: 405, headers: cors });
@@ -195,7 +195,8 @@ export default {
       if (url.pathname === '/game' && res.status === 200) {
         // 게임 상세 never changes once written: kept a year at the edge and in the browser (none yet: 5 minutes)
         const body = await res.text();
-        return new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': body === 'null' ? 'public, max-age=300' : 'public, max-age=31536000, immutable', ...cors } });
+        const own = res.headers.get('Cache-Control'); // (today's 오늘의 도전: no-store)
+        return new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': own ?? (body === 'null' ? 'public, max-age=300' : 'public, max-age=31536000, immutable'), ...cors } });
       }
       // 오늘의 도전 ranking: the edge may keep it a little while (its own Cache-Control); everything else: never
       const keep = url.pathname === '/daily' && res.ok ? res.headers.get('Cache-Control') : null;
@@ -437,6 +438,12 @@ export class Room extends DurableObject<Env> {
         s.pid = pid;
         holder = s;
       }
+    }
+    // today's 오늘의 도전: no spoilers, only its player comes in (watching opens when the day turns)
+    if (d && pub !== d.owner && dayKey(Date.now(), GLOBAL) === d.day) {
+      this.send(server, { t: 'err', code: 'daily', msg: '오늘의 도전 · 진행 중' });
+      server.close(4007, 'daily');
+      return new Response(null, { status: 101, webSocket: client });
     }
     // another build: refuse (protocol / sim must match), except a player of the running game (keeps playing it)
     const v = url.searchParams.get('v') ?? '';
@@ -837,7 +844,7 @@ export class Room extends DurableObject<Env> {
     this.snap = this.snapWaiting = this.agreed = null; // snapshots belong to one game
     this.last = Date.now();
     this.emptySince = 0;
-    this.broadcast({ t: 'start', seed: this.seed, ...modeField(roomMode(this.book.mode)), ...easyField(this.book.easy) });
+    this.broadcast({ t: 'start', seed: this.seed, ...modeField(roomMode(this.book.mode)), ...easyField(this.book.easy), ...(this.book.daily ? { daily: 1 as const } : {}) });
     // the upgrade mode, once for the whole game: started alone -> individual upgrades at the base prices (tick 0)
     if (this.book.mode === undefined && alone(this.book)) this.pending.push({ tick: 0, seq: this.seq++, cmd: { t: 'upmode', seat: this.book.seats[0].seat as 1 | 2, solo: true } });
     this.sync();
@@ -1074,7 +1081,7 @@ export class Room extends DurableObject<Env> {
     this.reports.clear();
     // 1인 기록 검증: the room's own seed and every sealed command (the room is the authority on them; only the summary
     // came from the client), for the offline check when the game is a ranking candidate
-    const soloReplay: ReplayData | undefined = solo && !easy ? { src: 'room', t0: this.startedAt, build: BUILD_ID, seed: this.seed, easy, ticks, log: this.log.map(([t, c]) => [t, c]) } : undefined;
+    const soloReplay: ReplayData | undefined = solo && !easy ? { src: 'room', t0: this.startedAt, build: BUILD_ID, seed: this.seed, easy, ...(this.book.daily ? { daily: true as const } : {}), ticks, log: this.log.map(([t, c]) => [t, c]) } : undefined;
     this.flushSpec(); // (the spectators get every sealed tick before the result)
     // every seat frees; this game's players may sit first for RULES.priorityMs
     endGame(this.book, Date.now());
@@ -1150,7 +1157,7 @@ export class Room extends DurableObject<Env> {
   /** A late joiner / reconnect: the latest confirmed snapshot + the commands after it, else the whole log. */
   private sendResume(ws: WebSocket, full = false) {
     const s = !full && this.snap && this.snap.tick <= this.upTo + 1 ? this.snap : null;
-    this.send(ws, { t: 'resume', seed: this.seed, upTo: this.upTo, cmds: s ? this.log.filter(([t]) => t >= s.tick) : this.log, snap: s ?? undefined, ...modeField(roomMode(this.book.mode)), ...easyField(this.book.easy) });
+    this.send(ws, { t: 'resume', seed: this.seed, upTo: this.upTo, cmds: s ? this.log.filter(([t]) => t >= s.tick) : this.log, snap: s ?? undefined, ...modeField(roomMode(this.book.mode)), ...easyField(this.book.easy), ...(this.book.daily ? { daily: 1 as const } : {}) });
   }
 
   /** Keep the waiting snapshot once every seated player's hash for its tick agrees with it. */
@@ -1700,7 +1707,15 @@ export class Lobby extends DurableObject<Env> {
       // 게임 상세: one read (immutable; the edge keeps it: functions/api/[[path]].ts)
       const p = (url.searchParams.get('p') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16);
       const at = Number(url.searchParams.get('at'));
-      return Response.json(p && Number.isSafeInteger(at) && at > 0 ? ((await this.ctx.storage.get<GameDetail>(detKey(season, p, at))) ?? null) : null);
+      const det = p && Number.isSafeInteger(at) && at > 0 ? ((await this.ctx.storage.get<GameDetail>(detKey(season, p, at))) ?? null) : null;
+      // today's 오늘의 도전: only its player (X-Samguk-U / X-Samguk-T) sees it, and nobody's copy is kept at the edge
+      if (det?.dly && det.dly === (await this.dayNow())) {
+        let me = await pubId((req.headers.get('X-Samguk-U') ?? '').slice(0, 64) || '-');
+        const who = await this.identify((req.headers.get('X-Samguk-T') ?? '').slice(0, 400), '');
+        if (who?.pub) me = who.pub;
+        return Response.json(me === p ? det : { hidden: 1, dly: det.dly }, { headers: { 'Cache-Control': 'no-store' } });
+      }
+      return Response.json(det);
     }
     if (url.pathname === '/find') {
       const n = (url.searchParams.get('n') ?? '').trim().slice(0, 13);
@@ -1852,6 +1867,7 @@ export class Lobby extends DurableObject<Env> {
       const ti = g.det ? await this.titleOf(g.p.pub) : '';
       if (ti && g.det) g.det.ti = ti; // (게임 상세: the title shown when it was played)
     }
+    if (daily) for (const g of games) if (g.det) g.det.dly = daily; // (게임 상세: hidden from others until the day ends)
     const writes = await recordGames(kv, games, season, mode, easy, { cand, tabs: CAND_TABS });
     if (cand?.size && replay) for (const g of games) if (cand.has(g.p.pub) && !daily) await this.addPending(g, season, replay);
     // 오늘의 도전: into the day's ranking, waiting for the offline check (⏳) like a ranking candidate
@@ -1873,7 +1889,7 @@ export class Lobby extends DurableObject<Env> {
     const id = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
     const claim: Claim = { round: g.row.round, won: g.row.won, conquered: !!g.row.conquered, dmg: g.row.dmg, kills: g.kills };
     const log = typeof r.log === 'string' ? r.log : await packLogServer(r.log);
-    const e: VerifyEntry = { id, src: r.src, pub: g.p.pub, nick: g.p.nick, season, mode: 1, at: g.row.at, t0: r.t0, build: r.build, seed: r.seed, easy: r.easy, ticks: r.ticks, log, claim };
+    const e: VerifyEntry = { id, src: r.src, pub: g.p.pub, nick: g.p.nick, season, mode: 1, at: g.row.at, t0: r.t0, build: r.build, seed: r.seed, easy: r.easy, ...(r.daily ? { daily: true as const } : {}), ticks: r.ticks, log, claim };
     await this.ctx.storage.put(`vlog:${id}`, e);
     const list = await this.pendingList();
     list.push({ id, pub: g.p.pub, mode: 1, season, at: g.row.at, ...(daily ? { daily } : {}) });

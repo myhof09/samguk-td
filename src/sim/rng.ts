@@ -29,3 +29,23 @@ export function pickWeighted(s: { rng: number }, weights: readonly number[]): nu
   }
   return weights.length - 1;
 }
+
+/** A fresh RNG state keyed by its parts (오늘의 도전: a roll that depends only on what is rolled, not on what came before). */
+export function keyed(...parts: (number | string)[]): { rng: number } {
+  let h = 0x811c9dc5;
+  const mix = (v: number) => {
+    h = Math.imul(h ^ (v >>> 0), 0x01000193) >>> 0;
+    h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0;
+  };
+  for (const p of parts) {
+    if (typeof p === 'number') mix(p);
+    else {
+      for (let i = 0; i < p.length; i++) mix(p.charCodeAt(i));
+      mix(0xffff); // (a string's end: 'ab','c' != 'a','bc')
+    }
+  }
+  return { rng: h };
+}
+
+/** The keyed state as one number (a unit's 오늘의 도전 identity). */
+export const keyedId = (...parts: (number | string)[]): number => keyed(...parts).rng;

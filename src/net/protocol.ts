@@ -140,7 +140,7 @@ export type ClientMsg =
 export type TurnCmd = [tick: number, cmd: Command];
 
 export type ServerMsg =
-  | { t: 'err'; code: 'full' | 'bad' | 'version' | 'maintenance' | 'gone' | 'oldroom'; msg: string } // version: my build is older (reload); oldroom: this room still plays an older build's game; gone: the room closed
+  | { t: 'err'; code: 'full' | 'bad' | 'version' | 'maintenance' | 'gone' | 'oldroom' | 'daily'; msg: string } // daily: today's 오늘의 도전 (no watching until the day ends); version: my build is older (reload); oldroom: this room still plays an older build's game; gone: the room closed
   | { t: 'notice'; text: string } // server notice to everyone in the room (서버 패치 예고)
   | { t: 'chat'; line: ChatLine }
   | { t: 'chat_log'; lines: ChatLine[] }
@@ -160,7 +160,7 @@ export type ServerMsg =
       easy?: true; // 난이도 쉬움
       daily?: string; // 오늘의 도전 room: the day
     }
-  | { t: 'start'; seed: number; mode?: 4 | 'vs' | 'solo'; easy?: true } // mode: the 4-player map / 2인 경쟁; easy: 난이도 쉬움
+  | { t: 'start'; seed: number; mode?: 4 | 'vs' | 'solo'; easy?: true; daily?: 1 } // mode: the 4-player map / 2인 경쟁; easy: 난이도 쉬움; daily: 오늘의 도전 (keyed rolls)
   | { t: 'turn'; from?: number; upTo: number; cmds: TurnCmd[]; ck?: [number, string] } // from: the sealed edge before it (a gap = a missed turn); ck (spectators): the players' agreed state hash at a tick
   | { t: 'status'; speed: number; paused: boolean; pausedBy: string; pausedByPid: string; pauseLeftMs: number }
   | { t: 'snap_req' }
@@ -168,7 +168,7 @@ export type ServerMsg =
   | { t: 'load'; tick: number; state: string; cmds: TurnCmd[] }
   // late join / reconnect: the seed and every sealed command of the game (no snapshot needed)
   // late join / reconnect: the seed and every command, or (snap) the latest confirmed snapshot + the commands after it
-  | { t: 'resume'; seed: number; upTo: number; cmds: TurnCmd[]; snap?: { tick: number; data: string }; mode?: 4 | 'vs' | 'solo'; easy?: true }
+  | { t: 'resume'; seed: number; upTo: number; cmds: TurnCmd[]; snap?: { tick: number; data: string }; mode?: 4 | 'vs' | 'solo'; easy?: true; daily?: 1 }
   | { t: 'reject'; reason: string }
   | { t: 'desync'; tick: number }
   | { t: 'afk'; until: number } // you sent no command for 3 rounds: act before `until` or lose the seat

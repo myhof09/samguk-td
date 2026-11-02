@@ -39,6 +39,7 @@ export interface VerifyEntry {
   build: string; // the client build (offline) / the room's build: the sim to replay with
   seed: number;
   easy: boolean;
+  daily?: true; // 오늘의 도전: the sim's keyed rolls (createSim's daily)
   ticks: number; // the sim tick of the claimed result
   log: string; // packLog()
   claim: Claim;

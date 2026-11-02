@@ -79,6 +79,8 @@ export class Client {
     typeof location !== 'undefined' && new URLSearchParams(location.search).has('coop4') ? 4 : typeof location !== 'undefined' && new URLSearchParams(location.search).has('vs') ? 'vs' : typeof location !== 'undefined' && new URLSearchParams(location.search).has('solo') ? 'solo' : 2;
   /** 난이도 쉬움 (a room's: from its start message; alone: this player's choice, src/game/difficulty.ts). */
   easy = false;
+  /** 오늘의 도전 room game: the sim's keyed rolls (from the start message). */
+  daily = false;
   /** 4-player map: the camera shows the whole map instead of my zone. */
   view4All = false;
   /** 관전 팀 보기: bumped on every pick (the camera fits that team's zone, also when it is the same team again). */
@@ -137,9 +139,10 @@ export class Client {
     this.reset(seed);
   }
 
-  reset(seed: number) {
+  reset(seed: number, daily = false) {
     this.seed = seed >>> 0;
-    this.sim = createSim(this.seed, this.mode, this.easy);
+    this.daily = daily;
+    this.sim = createSim(this.seed, this.mode, this.easy, daily);
     if (this.stats) this.stats.reset(this.sim);
     else this.stats = new GameStats(this.sim);
     this.mergePick = null;
@@ -310,10 +313,10 @@ export class Client {
   }
 
   /** Room started the game: everyone builds the same sim from the shared seed. */
-  netStart(seed: number, mode: GameMode = 2, easy = false) {
+  netStart(seed: number, mode: GameMode = 2, easy = false, daily = false) {
     this.mode = mode;
     this.easy = easy;
-    this.reset(seed);
+    this.reset(seed, daily);
     this.auto = this.sim.teams.map(() => false); // a room game: no local bots
     this.stats.seed = seed >>> 0;
     this.netStarted = true;
@@ -338,11 +341,12 @@ export class Client {
   }
 
   /** Load an authoritative state (desync repair) or replay from the seed (null: late join / reconnect). */
-  netLoad(state: SimState | null, seed: number, cmds: TurnCmd[], upTo?: number, mode?: GameMode, easy?: boolean) {
+  netLoad(state: SimState | null, seed: number, cmds: TurnCmd[], upTo?: number, mode?: GameMode, easy?: boolean, daily?: boolean) {
     if (mode) this.mode = mode;
     if (easy !== undefined) this.easy = easy;
+    if (daily !== undefined) this.daily = daily;
     this.progressTick = -1;
-    this.sim = state ?? createSim(seed, this.mode, this.easy);
+    this.sim = state ?? createSim(seed, this.mode, this.easy, this.daily);
     if (state) this.stats.resync(state, seed);
     else this.stats.reset(this.sim);
     this.mode = modeOf(this.sim);

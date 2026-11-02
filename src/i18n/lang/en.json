@@ -1643,5 +1643,7 @@
  "오늘의 1위": "Top of the Day",
  "오늘의 도전 첫 참여": "Play your first Daily Challenge",
  "오늘의 도전 1위 (그날이 끝났을 때)": "#1 in a Daily Challenge (when the day ends)",
- "오늘의 패자": "Champion of the Day"
+ "오늘의 패자": "Champion of the Day",
+ "오늘의 도전 · 진행 중": "Daily Challenge · in progress",
+ "오늘의 도전 기록은 내일 공개돼요": "Daily Challenge games are shown after the day ends"
 }
