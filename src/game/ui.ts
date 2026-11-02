@@ -1038,6 +1038,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const seatedOn = net ? net.players.filter((p) => p.seat > 0 && p.online).length : 1;
       nextBtn.style.display = giveUpBtn.style.display = canVote ? '' : 'none';
       viewBtn.style.display = client.mode === 4 ? '' : 'none';
+      viewBtn.classList.toggle('on', client.view4All); // (맵 전체: ON)
+      teamViewBtn.classList.toggle('on', teamPick.style.display !== 'none');
       const myNext = !!net && net.next.includes(net.pid);
       const nextTxt = net ? tt`다음 웨이브${net.next.length ? ` ${net.next.length}/${seatedOn}` : ''}` : t('다음 웨이브');
       if (nextBtn.textContent !== nextTxt) nextBtn.textContent = nextTxt;
@@ -1083,7 +1085,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const votes = seated.filter((p) => p.x2).length;
       const fast = (net ? net.speed : client.speed) === 2 * NET.speedBase;
       const mine = net ? !!net.me?.x2 : fast;
-      setHtml(x2Btn, net ? `${fast ? t('2배속 중') : t('2배속 투표')} <b>${votes}/${seated.length}</b>${mine ? ' ✓' : ''}` : fast ? t('2배속 끄기') : t('2배속'));
+      // ON: the same button glowing, its x2 badge lit (the label stays: no '끄기'; the badge is always there, unlit when
+      // off, so the button never changes size)
+      const lit = `<b class="x2lit${fast ? ' lit' : ''}">×2</b>`;
+      setHtml(x2Btn, net ? `${t('2배속 투표')} <b>${votes}/${seated.length}</b>${mine ? ' ✓' : ''}${lit}` : `${t('2배속')}${lit}`);
       x2Btn.classList.toggle('on', mine);
     }
     const syns = activeSynergies(s, s.mode === 'vs' ? ownScope(s, team) : undefined);
@@ -1157,7 +1162,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const picking = !!client.mergePick;
     setHtml(mergeAll, picking ? t('합성 ✕') : tt`합성${total ? `<b class="badge">${total}</b>` : ''}`);
     mergeAll.disabled = total === 0 && !picking;
-    mergeAll.classList.toggle('merging', picking); // (not `.on`: that one turns the text dark)
+    mergeAll.classList.toggle('merging', picking); // (the shared ON glow, kept on the red 합성 button)
     mergePop.style.display = picking ? '' : 'none';
     if (picking) {
       const pick = client.mergePick!;

@@ -77,11 +77,7 @@ button:disabled {
   opacity: 0.4;
   cursor: default;
 }
-button.on {
-  background: #f9a825;
-  color: #111;
-  border-color: #f9a825;
-}
+/* (ON: the shared glow, end of file) */
 .row {
   display: flex;
   gap: 4px;
@@ -416,11 +412,7 @@ body.in-lobby #hud {
   opacity: 0.7;
   cursor: default;
 }
-.wbtn.on {
-  background: #f2c14e;
-  border-color: #5a3a00;
-  color: #2a1800;
-}
+/* (ON: the shared glow, end of file) */
 .wbtn.draw {
   background: linear-gradient(rgba(168, 30, 22, 0.82), rgba(120, 16, 10, 0.9)), url('../art/ui/wood.webp');
   background-size: auto, 96px;
@@ -731,9 +723,7 @@ body.spectating .mybar .upinfo {
   font-weight: bold;
   text-shadow: none;
 }
-.chatdock .chat button.on {
-  background: #f2c14e;
-}
+/* (ON: the shared glow, end of file) */
 .chatdock .chat .dim { color: #d8c3a0; }
 .chatdock .chatrow .chatin {
   background: #f3ead6;
@@ -1162,11 +1152,7 @@ ul.credits li {
   box-shadow: inset 0 0 0 1px #e8a060, 0 3px 0 rgba(0, 0, 0, 0.45);
   text-shadow: 0 1px 0 #3a0500;
 }
-#lobby .lgo.on {
-  background: #f2c14e;
-  color: #2a1800;
-  text-shadow: none;
-}
+/* (ON: the shared glow, end of file) */
 #lobby .lgo:disabled {
   filter: grayscale(0.7) brightness(0.7);
 }
@@ -1418,9 +1404,7 @@ ul.credits li {
 #lobby .lmusic select {
   max-width: 150px;
 }
-#lobby .lmusic button.on {
-  background: #f2c14e;
-}
+/* (ON: the shared glow, end of file) */
 
 .recmodal .hofcols {
   display: grid;
@@ -1942,7 +1926,6 @@ body.on-title #hud, body.on-title .chatpanel { display: none; }
 /* lobby: 2인용 / 4인용 (the host's choice), four team cards */
 #lobby .lmode { display: flex; gap: 6px; align-items: center; justify-content: center; margin: 4px 0 6px; }
 #lobby .lmodebtn { background: #4a3220; color: #f4e6c4; border: 1px solid #8a5a2b; border-radius: 6px; padding: 4px 14px; font-size: 14px; cursor: pointer; }
-#lobby .lmodebtn.on { background: #b0702a; color: #fff; font-weight: bold; }
 #lobby .lmodebtn:disabled { cursor: default; }
 #lobby .lmodebtn:disabled:not(.on) { opacity: 0.5; }
 #lobby .lteams.four { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -1954,7 +1937,6 @@ body.on-title #hud, body.on-title .chatpanel { display: none; }
 
 /* records: 2인 / 4인 tabs */
 .modetabs { display: flex; gap: 6px; margin: 2px 0 8px; }
-.modetabs .wbtn.on { background: #8a5a2b; color: #fff; }
 
 /* 도원결의 (src/game/oathfx.ts): the first time a big card for ~3 s with falling peach petals, later a small toast;
    never blocks clicks, the game keeps running */
@@ -2026,7 +2008,9 @@ body.on-title #hud, body.on-title .chatpanel { display: none; }
 /* 2배속 vote / toggle, just left of the damage meter (src/game/ui.ts sets its right) */
 .x2btn { position: absolute; top: 42px; height: 26px; padding: 0 10px; font-size: 12.5px; white-space: nowrap; }
 .x2btn b { margin-left: 2px; }
-.wbtn.x2btn.on { box-shadow: 0 0 0 2px #ffd54f; }
+/* ON (2배속): the shared glow plus a lit x2 badge, same size */
+.x2btn .x2lit { display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 7px; font-size: 11px; line-height: 15px; color: #a08a6a; background: #2a1a0d; box-shadow: inset 0 0 0 1px rgba(160, 128, 80, 0.6); text-shadow: none; }
+.x2btn .x2lit.lit { color: #3a2000; background: radial-gradient(circle at 40% 35%, #fff6c8, #f0b93a 70%); box-shadow: 0 0 6px rgba(255, 213, 79, 0.95); }
 
 /* ================================================================== UI system (one look for every screen)
    Overrides the per-screen rules above: every button, field and panel class maps onto the tokens in :root.
@@ -2093,13 +2077,7 @@ button,
   background: linear-gradient(180deg, #d5463a, #7a170f);
   border-color: var(--gold-hi);
 }
-/* selected / on: gold */
-:is(button, .wbtn, #lobby .lgo, #lobby .lmodebtn, #lobby .lmusic button, .chatdock .chat button, .modetabs .wbtn).on {
-  background: linear-gradient(180deg, var(--gold-hi), var(--gold));
-  border-color: #f6e3a8;
-  color: #2a1800;
-  text-shadow: none;
-}
+/* selected / on: the shared glow at the end of the file (no gold fill) */
 /* quiet: text-like, for links and footers */
 .linkbtn,
 #lobby .linkbtn,
@@ -2491,7 +2469,6 @@ input[type='range'] {
 #lobby .lactions { gap: 8px; }
 #lobby .lactions .lgo { flex: 1; max-width: 360px; min-height: 52px; font-size: var(--fs-l); }
 #lobby .lactions .lleave { min-height: 52px; min-width: 96px; }
-#lobby .lgo.on { color: #2a1800; }
 #lobby .lmusic {
   gap: 8px;
   padding: 8px;
@@ -2573,7 +2550,6 @@ input[type='range'] {
 }
 #hud .hmenu .wbtn i { font-style: normal; width: 18px; text-align: center; }
 #hud .hmenu .wbtn.danger { color: #ffb4a6; }
-#hud .hmenu .wbtn.danger.on { color: #2a1800; }
 /* my bar: gold, then 뽑기 / 합성 (big), then 강화 */
 .mybar { padding: 8px; gap: 8px; }
 .mybar .coins b { font-size: 26px; }
@@ -2604,7 +2580,6 @@ input[type='range'] {
 #hud .chatdock .chathead { background: none; border: 0; box-shadow: none; padding: 2px 6px 4px; min-height: 0; }
 #hud .chatdock .chat button { padding: 2px 6px; font-size: 12px; }
 #hud .chatdock .chatin { padding: 2px 6px; font-size: 12px; }
-#hud .meter .mtabs i.on { background: var(--gold-hi); }
 #hud .storebox button { padding: 1px 6px; font-size: 11px; border-radius: 4px; }
 .namebar { background: rgba(8, 6, 4, 0.78); border: 1px solid var(--gold-faint); }
 .x2btn { height: 28px; }
@@ -2732,12 +2707,6 @@ html.tight #hud .topbar .icons .wbtn { height: 30px; font-size: 15px; }
 #lobby .lobbybox .roomlist {
   max-height: min(420px, 50vh); /* up to NET.webRooms (8) rooms: scrolls past what fits */
   overflow-y: auto;
-}
-#lobby .lmodes .wbtn.on,
-#lobby .lmodes .wbtn.on:hover:not(:disabled) {
-  background: linear-gradient(#e9c46a, #b8862f);
-  color: #2a1800;
-  border-color: #f2d58a;
 }
 
 /* the one soft full-view pulse (src/game/screenfx.ts): rare big moments only, max 15% opacity, never stacked */
@@ -2915,10 +2884,6 @@ html.tight #hud .mybar.upsopen .up .upby { font-size: 14px; }
   border-color: rgba(214, 168, 92, 0.7);
   background: linear-gradient(180deg, #4a3322, #2a190e);
   box-shadow: inset 0 1px 0 rgba(255, 220, 160, 0.18), inset 0 0 0 1px rgba(0, 0, 0, 0.5), 0 2px 0 rgba(0, 0, 0, 0.55);
-}
-#hud .wbtn.on {
-  background: linear-gradient(180deg, var(--gold-hi), var(--gold));
-  color: #2a1800;
 }
 /* main actions (뽑기, 합성): red lacquer, gold rim */
 #hud .wbtn.draw {
@@ -3425,8 +3390,6 @@ html.tight #hud .infocard.unitmode.short .uportrait { width: 56px; height: 56px;
 }
 #hud .topbar .icons .wbtn:hover:not(:disabled),
 #hud .hudtabs .wbtn:hover:not(:disabled) { border-color: var(--gold-hi); }
-#hud .topbar .icons .wbtn.on,
-#hud .hudtabs .wbtn.on { background: linear-gradient(180deg, var(--gold-hi), var(--gold)); color: #2a1800; text-shadow: none; }
 #hud .hudtabs { gap: 6px; }
 #hud .topbar .menubtn { min-width: 74px; }
 html.tight #hud .topbar .icons .wbtn,
@@ -3565,7 +3528,7 @@ html.kit-portrait_frame #hud .infocard .uportrait::after {
 #hud .infocard .ucounter { background: rgba(255, 236, 190, 0.06); border-color: rgba(214, 176, 96, 0.3); }
 #hud .infocard .usrow.dps { background: rgba(160, 40, 30, 0.35); border-color: rgba(255, 140, 120, 0.4); }
 #hud .infocard .usrow b { color: #fff4dc; }
-#hud .infocard.hanji .wbtn:not(.draw):not(.on) { color: var(--hud-cream); }
+#hud .infocard.hanji .wbtn:not(.draw) { color: var(--hud-cream); }
 /* ---- buttons: primary (뽑기), normal (everything else), disabled */
 #hud .wbtn {
   font-family: var(--font-ui);
@@ -3605,8 +3568,7 @@ html.kit-portrait_frame #hud .infocard .uportrait::after {
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5);
   text-shadow: none;
 }
-#hud .wbtn.on { background: linear-gradient(180deg, #f0d488, #cfa956); color: #2a1800; text-shadow: none; }
-html.kit-btn_normal #hud .wbtn:not(.draw):not(:disabled):not(.on),
+html.kit-btn_normal #hud .wbtn:not(.draw):not(:disabled),
 html.kit-btn_normal #hud .wbtn.mergebtn:not(:disabled) {
   background: none;
   border: 1px solid transparent;
@@ -4001,7 +3963,7 @@ html.tight #hud .mergepop .mprow { min-height: 48px; font-size: 16px; }
 html.tight #hud .mergepop .mphint { font-size: 14px; }
 html.tight #hud .mergepop { width: 250px; }
 html.phonecam #hud .mergepop, html.phonecam #hud.teamB .mergepop { left: auto; right: calc(var(--sar) + 8px); top: calc(var(--sat) + var(--phbar) + 6px); bottom: auto; }
-#hud .mergebtn.merging { color: #e8fff0; box-shadow: 0 0 0 3px #69f0ae, 0 0 12px rgba(105, 240, 174, 0.7); }
+#hud .mergebtn.merging { filter: brightness(1.18) sepia(0.25) saturate(1.3) drop-shadow(0 0 5px rgba(255, 196, 90, 0.85)); color: #fff6dc; text-shadow: 0 0 6px rgba(255, 214, 140, 0.9), 0 1px 1px #000; }
 
 /* ---- end-of-game summary (src/game/result.ts + summary.ts): fits a phone held sideways (640 x 360) */
 .resultmodal.sumry .win { max-width: min(680px, 97vw); max-height: 98vh; display: flex; flex-direction: column; }
@@ -4084,7 +4046,6 @@ html.phonecam #hud .mergepop, html.phonecam #hud.teamB .mergepop { left: auto; r
 .recwin .recrow { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
 .recchips { display: flex; flex-wrap: wrap; gap: 4px; }
 .recchips .wbtn { min-width: 0; padding: 4px 10px; font-size: 13px; }
-.recchips .wbtn.on { background: #8a5a2b; color: #fff; }
 .recwin .rectabs .wbtn { font-weight: bold; padding: 5px 14px; }
 .recwin .recdiff { margin-left: auto; }
 /* ranking header (2026-11-03, after art/ref/ranking_header_concept.jpg, compact): the title bar is the season plate,
@@ -4098,12 +4059,10 @@ html.phonecam #hud .mergepop, html.phonecam #hud.teamB .mergepop { left: auto; r
 .recwin .rechead { gap: 6px; }
 .recwin .rectabs { display: flex; flex-wrap: nowrap; gap: 6px; }
 .recwin .rectabs .wbtn { flex: 1; min-height: 36px; padding: 4px 8px; font-size: 16px; font-weight: bold; border: 1px solid #6b4520; border-radius: 4px; background: linear-gradient(180deg, #7a4a24, #4c2a12); color: #f3e2bd; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6); box-shadow: inset 0 0 0 1px rgba(232, 196, 106, 0.35); }
-.recwin .rectabs .wbtn.on { border-image: none; background: linear-gradient(180deg, #f3d98e, #c99a45); color: #2a1800; text-shadow: none; border-color: #e8c46a; box-shadow: inset 0 0 0 1px #fff2c4, 0 0 10px rgba(255, 196, 80, 0.75); }
-html.kit-btn_normal .recwin .rectabs .wbtn:not(.on) { background: none; border: 1px solid transparent; border-image: var(--kit-btn_normal) 0 45 fill / 0 15px stretch; box-shadow: none; }
+html.kit-btn_normal .recwin .rectabs .wbtn { background: none; border: 1px solid transparent; border-image: var(--kit-btn_normal) 0 45 fill / 0 15px stretch; box-shadow: none; }
 .recwin .recbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 10px; padding: 4px 6px; border: 1px solid var(--hud-gold); border-radius: 5px; background: var(--hud-corners), var(--hud-lacquer); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6); }
 .recwin .recbar .recchips { flex-wrap: nowrap; gap: 3px; }
 .recwin .recbar .wbtn { padding: 3px 9px; font-size: 12.5px; border: 1px solid rgba(214, 176, 96, 0.45); border-radius: 3px; background: linear-gradient(180deg, #3e2a1a, #24170d); color: var(--hud-cream); box-shadow: none; }
-.recwin .recbar .wbtn.on { background: linear-gradient(180deg, #f0d488, #cfa956); color: #2a1800; border-color: #e8c46a; box-shadow: 0 0 6px rgba(255, 196, 80, 0.55); }
 .recwin .recbar .recdiff, .recwin .recbar .reckinds { margin-left: auto; }
 .recwin .recfind { display: flex; gap: 6px; margin: 8px 0 2px; }
 .recwin .recfind input { flex: 1; min-width: 0; max-width: 220px; padding: 4px 8px; font-size: 13px; }
@@ -4113,7 +4072,6 @@ html.kit-btn_normal .recwin .rectabs .wbtn:not(.on) { background: none; border: 
 /* 난이도 pickers: onestore 게임하기 header, the web start screen, a room (host) */
 .diffchips { display: inline-flex; gap: 4px; }
 .diffchips .wbtn { min-width: 0; padding: 4px 12px; font-size: 13px; }
-.diffchips .wbtn.on { background: #8a5a2b; color: #fff; }
 .ohhead .ohdiff { margin-left: auto; }
 .ldiff { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0; }
 .ldiffroom { margin-top: 4px; }
@@ -4326,7 +4284,7 @@ html :is(.recchips .wbtn, .diffchips .wbtn, .diffbold .wbtn, #mkpick .wbtn, .lmo
    - action buttons in windows (크레딧 보기, result / records buttons, ...): the same kit button at full brightness
    - dropdowns: dark wood fill, gold frame, our own arrow; sliders: gold knob on a dark groove, one width
    - settings rows: label left, controls right, one row height */
-html .win :where(.wbtn):not(.on):not(.linkbtn):not(.primary):not(.danger):not(.draw):not(.icon) {
+html .win :where(.wbtn):not(.linkbtn):not(.primary):not(.danger):not(.draw):not(.icon) {
   background: linear-gradient(180deg, #6e4322, #43250f);
   border: 1px solid #a9803c;
   border-radius: 4px;
@@ -4335,14 +4293,14 @@ html .win :where(.wbtn):not(.on):not(.linkbtn):not(.primary):not(.danger):not(.d
   font-weight: 700;
   text-shadow: 0 1px 1px #000;
 }
-html.kit-btn_normal .win :where(.wbtn):not(.on):not(.linkbtn):not(.primary):not(.danger):not(.draw):not(.icon) {
+html.kit-btn_normal .win :where(.wbtn):not(.linkbtn):not(.primary):not(.danger):not(.draw):not(.icon) {
   background: none;
   border: 1px solid transparent;
   border-radius: 0;
   border-image: var(--kit-btn_normal) 0 45 fill / 0 12px stretch;
   box-shadow: none;
 }
-html .win :where(.wbtn):not(.on):not(.linkbtn):not(.primary):not(.danger):not(.draw):not(.icon):hover:not(:disabled) { filter: brightness(1.1); }
+html .win :where(.wbtn):not(.linkbtn):not(.primary):not(.danger):not(.draw):not(.icon):hover:not(:disabled) { filter: brightness(1.1); }
 html .setrow .wbtn { min-width: 84px; min-height: 34px; padding-inline: 14px; }
 
 html :is(select.langsel, select.mlist, select#sbdef),
@@ -4425,4 +4383,18 @@ html .setrow input[type='range'] { width: 180px; flex: none; }
   z-index: 6;
   padding: 6px 12px;
   font-size: 14px;
+}
+
+/* ================================================================== ON / pressed, everywhere (2026-11-03): a selected,
+   active or ON button keeps its own frame, fill, shape and size (the ornate kit button where it has one); ON adds a warmer,
+   brighter look and a soft gold glow, pressed is a brief darker press. No flat gold boxes anywhere. */
+html :is(button, .wbtn, .chatdock .chat button, #lobby .lgo, #lobby .lmusic button, .meter .mtabs i).on {
+  filter: brightness(1.18) sepia(0.25) saturate(1.3) drop-shadow(0 0 5px rgba(255, 196, 90, 0.85));
+  color: #fff6dc;
+  text-shadow: 0 0 6px rgba(255, 214, 140, 0.9), 0 1px 1px #000;
+}
+html .meter .mtabs i.on { color: #fff6dc; }
+html :is(button, .wbtn, .chatdock .chat button, #lobby .lgo, #lobby .lmusic button):active:not(:disabled) {
+  filter: brightness(0.82);
+  transition: filter 0.05s;
 }
