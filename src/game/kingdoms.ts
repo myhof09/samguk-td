@@ -30,7 +30,7 @@ export const kingdomColor = (k: string): string => KINGDOM[k]?.color ?? LOOK.gen
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 /** A small swallowtail flag with the kingdom's letter (`size`: s inline, m chips, l banners); 조선: a plain badge. */
-export function flagHtml(k: string, size: 's' | 'm' | 'l' = 's', title = tt`${t(k)} 진영`): string {
+export function flagHtml(k: string, size: 'xs' | 's' | 'm' | 'l' = 's', title = tt`${t(k)} 진영`): string {
   const look = KINGDOM[k];
   if (!look) return `<span class="kflag kflag-${size} plain" title="${esc(title)}" style="--kc:${kingdomColor(k)};--ke:#00000088"><b>${esc(k.slice(0, 1))}</b></span>`;
   return `<span class="kflag kflag-${size}" title="${esc(title)}" style="--kc:${look.color};--ke:${look.edge}"><b>${GLOBAL ? [...look.han][0] : look.ko}</b></span>`;

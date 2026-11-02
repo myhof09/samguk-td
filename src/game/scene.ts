@@ -168,7 +168,15 @@ const ULTIMATE_COLOR = '#ff9a5a'; // an 고대 general's skill hit (crit stays g
 const MAX_FLOATS = 40; // floating damage numbers on screen at once
 const CHIBI_FLAMES = 100; // 적벽대화: flame sprites per wave over the whole map (the vfx pool holds 160)
 // unit sprites (64 px canvas, figure 50-52 px) are drawn so the figure fills ~85% of the cell height
-const UNIT_FILL = 0.9; // character height (head -> feet) / cell height, the same for every unit
+// A cell top to bottom: the marks (kingdom flag | tier mark | category icon) in a MARK_BAND strip, then the character
+// (UNIT_FILL of the cell, feet FEET_UP above the bottom). Big cells on the screen (NAME_CELL_PX+) with 장수 이름 on also
+// keep a name strip under the feet (NAME_FILL / NAME_FEET_UP); otherwise a name shows on hover / selection only, under
+// the cell. Nothing overlaps the character.
+const UNIT_FILL = 0.78; // character height (head -> feet) / cell height, the same for every unit
+const FEET_UP = 4;
+const NAME_FILL = 0.6;
+const NAME_FEET_UP = 12;
+const NAME_CELL_PX = 62;
 const PULSE_UP = 60; // attack pulse: 1.0 -> 1.10 in 60 ms, back in 120 ms (ease-out), anchored bottom-center
 const PULSE_DOWN = 120;
 const PULSE_PEAK = 1.1;
@@ -1749,11 +1757,11 @@ export class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: t, y: y - 26, alpha: 0, duration: 650, onComplete: () => t.destroy() });
   }
 
-  /** ★ / ★★ / ★★★ for soldier tiers, top-left inside the cell. */
+  /** ★ / ★★ / ★★★ for soldier tiers, centered at x, from y down (the cell's top strip). */
   private starMark(id: number, x: number, y: number, tier: number, color: number) {
     let t = this.starText.get(id);
     if (!t) {
-      t = this.add.text(0, 0, '', { fontSize: '8px', stroke: '#000', strokeThickness: 2 }).setDepth(12);
+      t = this.add.text(0, 0, '', { fontSize: '7px', stroke: '#000', strokeThickness: 2, resolution: textRes() }).setOrigin(0.5, 0).setDepth(12);
       this.starText.set(id, t);
     }
     t.setText('★'.repeat(tier + 1)).setColor(hex(color)).setPosition(x, y).setVisible(true);
@@ -2157,6 +2165,13 @@ export class GameScene extends Phaser.Scene {
     const mergeOn = !!c.mergePick;
     const pickable = mergeOn ? mergePickableNow(c) : new Set<number>();
     const picked = new Set(c.mergePick ?? []);
+    // the cell layout (a name strip only on big cells) and the general whose name shows under its cell
+    const roomy = prefs.generalNames && T * this.cameras.main.zoom * this.stageScale >= NAME_CELL_PX;
+    const fill = roomy ? NAME_FILL : UNIT_FILL;
+    const feetUp = roomy ? NAME_FEET_UP : FEET_UP;
+    const pointer = this.input.activePointer;
+    const hoverSpot = !this.lastTouch && !dragging ? this.spotAt(pointer.worldX, pointer.worldY) : null;
+    const hovered = hoverSpot ? this.unitAtSpot(hoverSpot)?.id : undefined;
     const seenU = new Set<number>();
     const marks = this.marks;
     marks.clear();
@@ -2193,11 +2208,11 @@ export class GameScene extends Phaser.Scene {
         g.strokeCircle(x, y, unitRangeOf(c.sim, u, def) * T);
       }
       const tier = def.tier;
-      const box = UNIT_FILL * T; // footprint, always inside the cell
+      const box = fill * T; // footprint, always inside the cell
       const pad = tier >= 2 ? GLOW_PAD : 0; // room for the glow inside the footprint
       const left = x - T / 2 + 1;
       const top = y - T / 2 + 1;
-      const feet = y + box / 2 - 4; // common baseline for every unit
+      const feet = y + T / 2 - feetUp - 2; // common baseline for every unit (the ground oval, a little above the sprite's bottom)
       const tc = TIER_COLOR[tier];
       const gr = isDrag ? this.over : g;
       // tier base: hard-edged pixel oval under the feet, shadow offset to the bottom-right
@@ -2231,12 +2246,12 @@ export class GameScene extends Phaser.Scene {
         gr.lineStyle(on ? 3 : 2, on ? 0x69f0ae : 0xfff59d, on ? 1 : 0.35 + 0.4 * pulse);
         gr.strokeRoundedRect(...inset(on ? 0 : 1), 6);
         if (on) {
-          // a checkmark badge at the corner (big enough for a finger's eye)
-          const bx = x + T / 2 - 11;
-          const by = y - T / 2 + 11;
-          this.over.fillStyle(0x1b8a4b, 1).fillCircle(bx, by, 10);
-          this.over.lineStyle(2, 0xffffff, 1).strokeCircle(bx, by, 10);
-          this.over.lineStyle(3, 0xffffff, 1).beginPath().moveTo(bx - 5, by).lineTo(bx - 1, by + 4).lineTo(bx + 6, by - 4).strokePath();
+          // a checkmark badge in the category icon's corner (the icon and the weapon badge make way for it)
+          const bx = left + T - 2 - 7;
+          const by = top + 7;
+          this.over.fillStyle(0x1b8a4b, 1).fillCircle(bx, by, 7);
+          this.over.lineStyle(1.5, 0xffffff, 1).strokeCircle(bx, by, 7);
+          this.over.lineStyle(2.2, 0xffffff, 1).beginPath().moveTo(bx - 3.5, by).lineTo(bx - 0.8, by + 2.8).lineTo(bx + 4, by - 2.8).strokePath();
         }
       }
       if (u === sel || partners.has(u.id)) {
@@ -2262,20 +2277,20 @@ export class GameScene extends Phaser.Scene {
           if (GLOW_STRENGTH[tier] && img.preFX) img.preFX.addGlow(tc, GLOW_STRENGTH[tier], 0, false, 0.1, GLOW_PAD);
           this.unitSprite.set(u.id, img);
         }
-        // every character (head -> feet; riders: rider + horse) is UNIT_FILL of the cell high, one scale in x and y;
+        // every character (head -> feet; riders: rider + horse) is `fill` of the cell high, one scale in x and y;
         // weapons, capes and tails may stick out of the cell rather than the figure shrinking (SPRITE_METRICS.h)
         const mt = this.metric.get(img.texture.key) ?? this.oldBox(img.texture.key);
-        const k = (UNIT_FILL * T) / mt.h; // mt.h: the character's height in sprite px (art/units/build_gpt_sprites.py)
+        const k = (fill * T) / mt.h; // mt.h: the character's height in sprite px (art/units/build_gpt_sprites.py)
         const p = this.pulse(u.id, now);
         // anchor: the feet (sprite bottom, the pulse grows from there) under the old box's center
         // facing: a flipped sprite mirrors the drawing, so the anchor offset flips with it (ring, marks, name stay)
         const left = this.facing.get(u.id)?.left ?? false;
         const ox = mt.cx * k * (left ? -1 : 1);
         // lower rows in front: hats and blades of the row below overlap the row above
-        img.setFlipX(left).setScale(k * p).setPosition(Math.round(x - ox * p), Math.round(y + T / 2 - 4)).setDepth(isDrag ? 31 : 6 + y / 100000);
+        img.setFlipX(left).setScale(k * p).setPosition(Math.round(x - ox * p), Math.round(y + T / 2 - feetUp)).setDepth(isDrag ? 31 : 6 + y / 100000);
         if (u.sealTicks) {
           // 여의봉: cannot attack: three little stars circling over the head
-          const hy = y + T / 2 - 4 - UNIT_FILL * T - 2;
+          const hy = y + T / 2 - feetUp - fill * T - 2;
           this.over.lineStyle(1.5, 0x5a3a10, 0.9).strokeEllipse(x, hy, 18, 6);
           for (let i = 0; i < 3; i++) {
             const a = now / 220 + (i * Math.PI * 2) / 3;
@@ -2318,45 +2333,47 @@ export class GameScene extends Phaser.Scene {
         this.kingdomText.get(u.id)?.setVisible(false);
         continue;
       }
-      // generals: name at the bottom of the cell (over the feet, below the face), tier colored, 1 px dark outline
-      if (tier >= 3 && prefs.generalNames) {
+      // generals: the name under the character, tier colored, a dark outline - in the name strip of a big cell, else
+      // under the cell while hovered / selected (over the row below, with a dark plate)
+      const nameHere = tier >= 3 && roomy && !isCenterCell(u.cell);
+      const nameOver = tier >= 3 && !nameHere && (u.id === hovered || u === sel);
+      if (nameHere || nameOver) {
         let t = this.nameText.get(u.id);
         if (!t) {
-          t = this.add
-            .text(0, 0, td(def.name), { fontSize: '9px', fontStyle: 'bold', color: NAME_COLOR[tier], stroke: '#000', strokeThickness: 2, resolution: textRes() })
-            .setOrigin(0.5, 1)
-            .setDepth(8);
+          t = this.add.text(0, 0, '', { fontSize: '8px', fontStyle: 'bold', stroke: '#000', strokeThickness: 2, resolution: textRes() });
           this.nameText.set(u.id, t);
         }
         // a merge keeps the unit (its id) but changes who it is: the label follows the current general
         if (t.text !== td(def.name)) t.setText(td(def.name)).setColor(NAME_COLOR[tier]);
-        t.setVisible(true).setPosition(Math.round(x), Math.round(top + T - 2));
+        if (nameHere) {
+          t.setScale(1).setScale(Math.min(1, (T - 4) / t.width)); // a long name: smaller, never wider than the cell
+          t.setOrigin(0.5, 1).setBackgroundColor('').setPadding(0).setDepth(8).setPosition(Math.round(x), Math.round(top + T - 2));
+        } else t.setScale(1).setOrigin(0.5, 0).setBackgroundColor('#000000b0').setPadding(3, 1, 3, 1).setDepth(40).setPosition(Math.round(x), Math.round(top + T));
+        t.setVisible(true);
       } else this.nameText.get(u.id)?.setVisible(false);
-      // generals: their kingdom top-left of the cell (진영 시너지 counts them): a small swallowtail flag on a pole with
-      // the hanja (src/game/kingdoms.ts; never a team marker); 조선 (이순신) a circle as before
+      // generals: their kingdom as a small flag in the top-left corner (진영 시너지 counts them; src/game/kingdoms.ts;
+      // never a team marker); 조선 (이순신) a circle
       if (tier >= 3 && def.faction) {
-        const kx = Math.round(x - T / 2 + 8);
-        const ky = Math.round(y - T / 2 + 8);
+        const kx = Math.round(left + 6);
+        const ky = Math.round(top + 5);
         const look = KINGDOM[def.faction];
         const cloth = parseInt(kingdomColor(def.faction).slice(1), 16);
         if (look) {
-          const L = kx - 6;
-          marks.fillStyle(0x2a1d10, 1).fillRect(L - 2, ky - 8, 1.5, 17); // the pole
-          marks.fillStyle(0x000000, 0.55).fillPoints([{ x: L - 0.5, y: ky - 7 }, { x: kx + 9.5, y: ky - 7 }, { x: kx + 5, y: ky }, { x: kx + 9.5, y: ky + 7 }, { x: L - 0.5, y: ky + 7 }], true);
-          marks.fillStyle(cloth, 1).fillPoints([{ x: L, y: ky - 6 }, { x: kx + 8, y: ky - 6 }, { x: kx + 4, y: ky }, { x: kx + 8, y: ky + 6 }, { x: L, y: ky + 6 }], true);
+          marks.fillStyle(0x000000, 0.55).fillPoints([{ x: kx - 6, y: ky - 5 }, { x: kx + 6, y: ky - 5 }, { x: kx + 3, y: ky }, { x: kx + 6, y: ky + 5 }, { x: kx - 6, y: ky + 5 }], true);
+          marks.fillStyle(cloth, 1).fillPoints([{ x: kx - 5.5, y: ky - 4.5 }, { x: kx + 5, y: ky - 4.5 }, { x: kx + 2.5, y: ky }, { x: kx + 5, y: ky + 4.5 }, { x: kx - 5.5, y: ky + 4.5 }], true);
         } else {
-          marks.fillStyle(0x000000, 0.6).fillCircle(kx, ky, 7.5);
-          marks.fillStyle(cloth, 1).fillCircle(kx, ky, 6.5);
-          marks.lineStyle(1, 0xffffff, 0.9).strokeCircle(kx, ky, 6.5);
+          marks.fillStyle(0x000000, 0.6).fillCircle(kx, ky, 5.5);
+          marks.fillStyle(cloth, 1).fillCircle(kx, ky, 4.8);
+          marks.lineStyle(1, 0xffffff, 0.9).strokeCircle(kx, ky, 4.8);
         }
         let t = this.kingdomText.get(u.id);
         if (!t) {
-          t = this.add.text(0, 0, '', { fontSize: '11px', fontFamily: "'KingdomHanja', 'Noto Sans KR', 'Malgun Gothic', sans-serif", fontStyle: '900', color: '#fffaf0', stroke: '#140c05', strokeThickness: 2, resolution: textRes() }).setOrigin(0.5).setDepth(12);
+          t = this.add.text(0, 0, '', { fontSize: '8px', fontFamily: "'KingdomHanja', 'Noto Sans KR', 'Malgun Gothic', sans-serif", fontStyle: '900', color: '#fffaf0', stroke: '#140c05', strokeThickness: 1.5, resolution: textRes() }).setOrigin(0.5).setDepth(12);
           this.kingdomText.set(u.id, t);
         }
         const label = look ? (GLOBAL ? [...look.han][0] : look.ko) : def.faction.slice(0, 1); // 위 촉 오 군; 조선 -> 조 (global edition: 魏 蜀 吳 群 朝 日)
         if (t.text !== label) t.setText(label);
-        t.setVisible(true).setPosition(look ? kx - 0.5 : kx, ky);
+        t.setVisible(true).setPosition(look ? kx - 1 : kx, ky);
       } else this.kingdomText.get(u.id)?.setVisible(false);
       // legend / ancient: a few floating light particles, kept inside the cell
       if (tier >= 4) {
@@ -2369,13 +2386,15 @@ export class GameScene extends Phaser.Scene {
           marks.fillRect(pxx - 1, pyy - 1, tier === 5 ? 3 : 2, tier === 5 ? 3 : 2);
         }
       }
-      // tier mark (top-left): stars for soldiers, a crown for generals
-      if (tier < 3) this.starMark(u.id, left + 2, top + 1, tier, tc);
+      // tier mark (top middle, above the head): stars for soldiers, a crown for generals
+      if (tier < 3) this.starMark(u.id, x, top - 1, tier, tc);
       else {
         this.starText.get(u.id)?.setVisible(false);
-        crown(marks, left + 3, top + 3, tc);
+        crown(marks, x - 4.5, top - 0.5, tc);
       }
-      if (u.keep) padlock(marks, left + 3, top + T - 2 - 12);
+      // the bottom corner marks: beside the feet (a name strip below them stays clear)
+      const markY = roomy ? feet - 9 : top + T - 2 - 7;
+      if (u.keep) padlock(marks, left + 3, markY - 5);
       // 무기 각성: a soft gold glow (pulsing, rising sparks: never green like the buffs) and the weapon badge
       if (tier >= 3 && def.skill && !this.primed.has(def.skill)) {
         this.primed.add(def.skill);
@@ -2401,14 +2420,14 @@ export class GameScene extends Phaser.Scene {
         // hugging the right edge: the general's sprite, the crown / flag (top left) and the bottom row stay clear. An
         // image: clicks go through to the tile.
         const bs = Math.min(BADGE, BADGE_MAX / this.stageScale);
-        b.setDisplaySize(bs, bs).setPosition(left + T - 2 - 7, top + 7 + 6.5 + 1 + bs / 2).setVisible(true);
+        b.setDisplaySize(bs, bs).setPosition(left + T - 2 - 7, top + 7 + 6.5 + 1 + bs / 2).setVisible(!picked.has(u.id));
       } else this.wBadge.get(u.id)?.setVisible(false);
-      if (oathOn(c.sim, u)) blossom(marks, left + T - 2 - 7, top + T - 2 - 7, now); // 도원결의 (bottom-right)
-      if (guardOn(c.sim, u)) guardMark(marks, left + T - 2 - 7, top + T - 2 - 7, now); // 악래와 호치 (the same spot: never both)
-      if (tigerOn(c.sim, u)) tigerMark(marks, left + T - 2 - 7, top + T - 2 - 7, now); // 강동의 호랑이 (the same spot)
-      if (fiveOn(c.sim, u)) fiveMark(marks, left + T - 2 - 7 - (oathOn(c.sim, u) ? 14 : 0), top + T - 2 - 7, now); // 오호대장군 (beside 도원결의)
-      // category icon (top-right)
-      categoryIcon(marks, def.category, left + T - 2 - 7, top + 7, LOOK.categoryColor[def.category]);
+      if (oathOn(c.sim, u)) blossom(marks, left + T - 2 - 7, markY, now); // 도원결의 (bottom-right)
+      if (guardOn(c.sim, u)) guardMark(marks, left + T - 2 - 7, markY, now); // 악래와 호치 (the same spot: never both)
+      if (tigerOn(c.sim, u)) tigerMark(marks, left + T - 2 - 7, markY, now); // 강동의 호랑이 (the same spot)
+      if (fiveOn(c.sim, u)) fiveMark(marks, left + T - 2 - 7 - (oathOn(c.sim, u) ? 14 : 0), markY, now); // 오호대장군 (beside 도원결의)
+      // category icon (top-right; a merge pick's checkmark takes its place)
+      if (!picked.has(u.id)) categoryIcon(marks, def.category, left + T - 2 - 7, top + 7, LOOK.categoryColor[def.category]);
     }
     for (const [id, t] of this.unitText) if (!seenU.has(id)) (t.destroy(), this.unitText.delete(id));
     for (const [id, t] of this.starText) if (!seenU.has(id)) (t.destroy(), this.starText.delete(id));

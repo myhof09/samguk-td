@@ -218,7 +218,6 @@ export function unitCardHtml(s: SimState, u: Unit, opt: { mergeable: number; loc
   const d = getDef(u.def);
   const group = BALANCE.upgrades.groupOfTier[d.tier];
   const level = s.teams[u.team].upgrades[group];
-  const melee = BALANCE.units.byCategory[d.category].melee;
   const cnt = counterLine(d.category);
   const pctOf = (i: number) => Math.round((BALANCE.counter[i] - 1) * 100);
   const info = d.skill ? GENERAL_INFO[d.name] : undefined;
@@ -234,11 +233,8 @@ export function unitCardHtml(s: SimState, u: Unit, opt: { mergeable: number; loc
     `<div class="usrow ${cls}">${icon}<i>${label}</i><b>${value}${bonus(p)}</b></div>`;
   const pc = procCritLine(s, u);
   return (
-    `<div class="uhead"><b class="uname tier-${d.tier}">${esc(td(d.name))}</b>${catSpan(d.category)}${d.faction ? flagHtml(d.faction) : ''}` +
-    `<span class="utier tier-${d.tier}">${tierMark(d.tier)} ${TIER_KO[d.tier]}</span>` +
-    chip(melee ? ICON.melee : ICON.ranged, melee ? t('근접') : t('원거리')) +
-    (level > 0 ? chip(ICON.upgrade, tt`강화 Lv${level}`, 'uplv') : '') +
-    `<span class="uteam">${u.keep ? tt`${ICON.lock}잠김 · ` : ''}${team}</span></div>` +
+    `<div class="uhead">${nameHead(d, 'u')}<span class="uteam">${u.keep ? tt`${ICON.lock}잠김 · ` : ''}${team}</span></div>` +
+    typeLine(d, level > 0 ? chip(ICON.upgrade, tt`강화 Lv${level}`, 'uplv') : '') +
     `<div class="ubody"><div class="ulist">` +
     stat(ICON.attack, t('공격력'), fmtDmg(Math.round(atk)), b.atk) +
     stat(ICON.speed, t('공격 속도'), tt`${secs.toFixed(2)}초`, b.speed) +
@@ -274,30 +270,45 @@ export function shortSkill(desc: string): string {
   return desc.replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
 }
 
-const tipRow = (label: string, value: string, cls = '') => `<div class="tiprow ${cls}"><i>${label}</i><b>${value}</b></div>`;
+/** A stat row: label | value (right-aligned) | the green bonus (its own column, so the values line up). */
+const tipRow = (label: string, value: string, more = '', cls = '') => `<div class="tiprow ${cls}"><i>${label}</i><b>${value}</b><span>${more}</span></div>`;
 
-/** Hover tooltip of a unit (general or soldier, board or barracks): header, skill in one line, live numbers. */
+/** Name, tier mark and a small kingdom flag: the header of the tooltip and the card. */
+function nameHead(d: UnitDef, cls: string): string {
+  return `<b class="${cls}name tier-${d.tier}">${esc(td(d.name))}</b><span class="${cls}tier tier-${d.tier}" title="${TIER_KO[d.tier]}">${tierMark(d.tier)}</span>${d.faction ? flagHtml(d.faction, 'xs') : ''}`;
+}
+
+/** One line: the category icon and name, near / far ("기병 · 근접"). */
+function typeLine(d: UnitDef, extra = ''): string {
+  const melee = BALANCE.units.byCategory[d.category].melee;
+  return `<div class="utype"><span class="cat cat-${d.category}">${CATEGORY_ICON[d.category]}${CATEGORY_KO[d.category]}</span><i>·</i><span>${melee ? t('근접') : t('원거리')}</span>${extra}</div>`;
+}
+
+/** Hover tooltip of a unit (general or soldier, board or barracks): header, type, live numbers, skill, weapon. */
 export function unitTipHtml(s: SimState, u: Unit): string {
   const { d, b, atk, secs, crit, dps } = unitNumbers(s, u);
   const info = d.skill ? GENERAL_INFO[d.name] : undefined;
   const sk = info ? splitSkill(info.skill) : null;
   const pct = (v: number) => Math.round(v * 100);
-  const rows: string[] = [tipRow(t('공격력'), fmtDmg(Math.round(atk)) + bonus(b.atk)), tipRow(t('공격 속도'), tt`${secs.toFixed(2)}초` + bonus(b.speed))];
+  const rows: string[] = [tipRow(t('공격력'), fmtDmg(Math.round(atk)), bonus(b.atk)), tipRow(t('공격 속도'), tt`${secs.toFixed(2)}초`, bonus(b.speed))];
   if (PROC_CRIT.includes(d.skill ?? '')) {
     const p = procCritParts(s, u);
-    rows.push(tipRow(t('현재 치명타 확률'), `${+(p.base * 100).toFixed(1)}%${p.bonus.length ? ` <em class="pbon">+${+((p.total - p.base) * 100).toFixed(1)}%</em>` : ''}`));
+    rows.push(tipRow(t('현재 치명타 확률'), `${+(p.base * 100).toFixed(1)}%`, p.bonus.length ? ` <em class="pbon">+${+((p.total - p.base) * 100).toFixed(1)}%</em>` : ''));
   } else if (crit > 0) rows.push(tipRow(t('치명타 확률'), `${pct(crit)}%`));
-  rows.push(tipRow(t('초당 피해'), fmtDmg(Math.round(dps)), 'dps'));
+  rows.push(tipRow(t('초당 피해'), fmtDmg(Math.round(dps)), '', 'dps'));
+  // the weapon once it has awakened (its awakened skill in one line)
+  const w = d.tier >= FIRST_GENERAL_TIER && awakenedOn(s, u.team, d) ? weaponOf(d.skill) : undefined;
   const ev: string[] = [];
   if (oathOn(s, u)) ev.push(tt`❀ 도원결의 공격력 +${pct(BALANCE.oath.atk)}%`);
   if (guardOn(s, u)) ev.push(tt`⚔ 악래와 호치 공격 속도 +${pct(BALANCE.guard.speed)}%`);
   if (tigerOn(s, u)) ev.push(tt`🐯 강동의 호랑이 치명타 +${pct(BALANCE.tiger.crit)}%`);
   if (fiveOn(s, u)) ev.push(tt`五 오호대장군 ${fiveBuffText(d.skill ?? '')}`);
   return (
-    `<div class="tiphead"><b class="tname tier-${d.tier}">${esc(td(d.name))}</b><span class="ttier tier-${d.tier}">${tierMark(d.tier)} ${TIER_KO[d.tier]}</span></div>` +
-    `<div class="tiptags">${catSpan(d.category)}${d.faction ? flagHtml(d.faction) : ''}<span>${BALANCE.units.byCategory[d.category].melee ? t('근접') : t('원거리')}</span></div>` +
-    (sk ? `<div class="tipskill"><b>${esc(sk.name)}</b>${sk.when ? `<small>${esc(sk.when)}</small>` : ''}<p>${esc(shortSkill(sk.desc))}</p></div>` : '') +
+    `<div class="tiphead">${nameHead(d, 't')}</div>` +
+    typeLine(d) +
     `<div class="tiprows">${rows.join('')}</div>` +
+    (sk ? `<div class="tipskill"><b>${esc(sk.name)}</b>${sk.when ? `<small>${esc(sk.when)}</small>` : ''}<p>${esc(shortSkill(sk.desc))}</p></div>` : '') +
+    (w ? `<div class="tipweapon"><img src="${weaponIconUrl(w.id)}" alt=""><b>${esc(td(w.weapon))}</b><small>${esc(td(w.skill))}</small></div>` : '') +
     (ev.length ? `<div class="tipev">${ev.map((e) => `<span>${e}</span>`).join('')}</div>` : '')
   );
 }

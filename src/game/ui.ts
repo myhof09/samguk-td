@@ -1195,7 +1195,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
           (groups.size ? t('<div class="mpsub">한 번에 합성</div>') : '') +
           [...groups]
             .sort((a, b) => a[0] - b[0])
-            .map(([tier, sets]) => tt`<button class="wbtn mprow" data-tier="${tier}" title="${TIER_KO[tier]} 묶음을 모두 합성 (한 번에)"><span class="tier-${tier}">${TIER_KO[tier]} 합성</span><b>${sets.length}쌍</b></button>`)
+            .map(([tier, sets]) => tt`<button class="wbtn mprow" data-tier="${tier}" title="${TIER_KO[tier]} 묶음을 모두 합성 (한 번에)"><span class="mptier mt-${tier}">${TIER_KO[tier]}</span><b>${tt`${sets.length}묶음`}</b></button>`)
             .join('');
       }
     } else mergeKey = '';
