@@ -4,7 +4,8 @@
 //   npx tsx scripts/verify.ts [web] [onestore] [global]      (default: all three)
 // A build whose sim (src/sim, config) is the same as this checkout's is replayed here; an older one in a git worktree
 // of that commit (D:/ai-game/samguk-td-private/verify-builds/<commit>, made once, node_modules linked). A build that
-// cannot be found stays waiting (and is printed).
+// cannot be found is sent back as "old": the game leaves the waiting list and keeps its ranking row with no badge
+// (like the records from before the check). Prints the count per build.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
@@ -70,19 +71,27 @@ for (const ed of editions.length ? editions : Object.keys(SITES)) {
   }
   const byBuild = new Map<string, VerifyEntry[]>();
   for (const e of pending) byBuild.set(e.build, [...(byBuild.get(e.build) ?? []), e]);
-  const results: { id: string; ok: boolean; why: string }[] = [];
+  const results: { id: string; ok: boolean; why: string; old?: true }[] = [];
+  const perBuild: string[] = [];
   for (const [build, list] of byBuild) {
     const dir = checkoutFor(build);
     if (!dir) {
-      console.log(`${ed}: build "${build}" not found: ${list.length} left waiting`);
+      for (const e of list) results.push({ id: e.id, ok: false, why: `이전 빌드 (${build}): 검증 불가`, old: true });
+      perBuild.push(`${build || '(no build)'}: ${list.length} old (build not found: no badge, kept)`);
       continue;
     }
+    let ok = 0;
+    let rej = 0;
     for (const r of replay(dir, list)) {
       const e = list.find((x) => x.id === r.id)!;
       console.log(`${ed} ${r.ok ? 'OK ' : 'REJ'} ${e.nick} (${e.pub}) ${e.src} round ${e.claim.round}: ${r.why}`);
       results.push(r);
+      if (r.ok) ok++;
+      else rej++;
     }
+    perBuild.push(`${build}: ${ok} verified, ${rej} rejected`);
   }
+  for (const line of perBuild) console.log(`${ed} build ${line}`);
   if (!results.length) continue;
   const post = await fetch(`${base}/admin/verify/result`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify(results) });
   console.log(`${ed}: ${post.ok ? JSON.stringify(await post.json()) : `result failed ${post.status}`}`);

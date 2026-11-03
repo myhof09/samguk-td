@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
@@ -69,4 +70,6 @@ export default defineConfig({
   publicDir: ONESTORE ? 'public-one' : GLOBAL ? 'public-global' : false, // (global: its English privacy page)
   base: ITCH ? './' : '/',
   build: { chunkSizeWarningLimit: 2000, outDir: ONESTORE ? 'dist-one' : ITCH ? 'dist-itch' : GLOBAL ? 'dist-global' : 'dist' },
+  // vendored tools (tools/claude-pxl, tools/pixelfx) bring their own node:test suites: not ours
+  test: { exclude: ['**/node_modules/**', 'tools/**'] },
 });

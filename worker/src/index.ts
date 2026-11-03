@@ -159,9 +159,9 @@ export default {
       }
       if (url.pathname === '/admin/verify/pending' && req.method === 'GET') return Response.json(await lobbyOf(env).verifyPending(), { headers: { 'Cache-Control': 'no-store' } });
       if (url.pathname === '/admin/verify/result' && req.method === 'POST') {
-        const b = (await req.json().catch(() => [])) as { id?: unknown; ok?: unknown; why?: unknown }[];
-        if (!Array.isArray(b)) return Response.json({ error: 'a list of {id, ok, why}' }, { status: 400 });
-        return Response.json(await lobbyOf(env).verifyResult(b.filter((x) => typeof x?.id === 'string').map((x) => ({ id: String(x.id), ok: x.ok === true, why: String(x.why ?? '') }))));
+        const b = (await req.json().catch(() => [])) as { id?: unknown; ok?: unknown; why?: unknown; old?: unknown }[];
+        if (!Array.isArray(b)) return Response.json({ error: 'a list of {id, ok, why, old?}' }, { status: 400 });
+        return Response.json(await lobbyOf(env).verifyResult(b.filter((x) => typeof x?.id === 'string').map((x) => ({ id: String(x.id), ok: x.ok === true, why: String(x.why ?? ''), ...(x.old === true ? { old: true as const } : {}) }))));
       }
       if (url.pathname === '/admin/season/end' && req.method === 'POST') {
         // optional { to: N }: the next season's number (the onestore server jumps 0 -> 3 to match the web numbering)
@@ -1981,11 +1981,16 @@ export class Lobby extends DurableObject<Env> {
     for (let i = 0; i < ids.length; i += 100) for (const v of (await this.ctx.storage.get<VerifyEntry>(ids.slice(i, i + 100))).values()) out.push(v);
     return out;
   }
-  /** Results of the offline check: verified = the badge goes; rejected = the player is hidden from that mode's rankings. */
-  async verifyResult(results: { id: string; ok: boolean; why: string }[]): Promise<{ verified: number; rejected: number }> {
+  /**
+   * Results of the offline check: verified = the badge goes; rejected = the player is hidden from that mode's rankings;
+   * old = cannot be checked (a build the checker cannot replay): the game leaves the waiting list and stays in the
+   * rankings with no badge, like the records from before the check existed.
+   */
+  async verifyResult(results: { id: string; ok: boolean; why: string; old?: true }[]): Promise<{ verified: number; rejected: number; old: number }> {
     const list = await this.pendingList();
     let verified = 0;
     let rejected = 0;
+    let old = 0;
     const log = (await this.ctx.storage.get<VerifyLog[]>(VRES_KEY)) ?? [];
     for (const r of results) {
       const i = list.findIndex((p) => p.id === r.id);
@@ -1993,9 +1998,10 @@ export class Lobby extends DurableObject<Env> {
       const [row] = list.splice(i, 1);
       const e = await this.ctx.storage.get<VerifyEntry>(`vlog:${r.id}`);
       await this.ctx.storage.delete(`vlog:${r.id}`);
-      log.unshift({ id: r.id, pub: row.pub, nick: e?.nick ?? '', season: row.season, ok: r.ok, why: r.why, at: Date.now() });
-      if (row.daily) await this.dailyChecked(row.daily, row.pub, r.ok, row.at);
-      if (r.ok) verified++;
+      log.unshift({ id: r.id, pub: row.pub, nick: e?.nick ?? '', season: row.season, ok: r.ok || !!r.old, why: r.why, at: Date.now() });
+      if (row.daily) await this.dailyChecked(row.daily, row.pub, r.ok || !!r.old, row.at);
+      if (r.old) old++;
+      else if (r.ok) verified++;
       else {
         rejected++;
         await this.hidePlayer(row.pub, row.mode, row.season, `검증 실패: ${r.why}`.slice(0, 200), true);
@@ -2003,7 +2009,7 @@ export class Lobby extends DurableObject<Env> {
     }
     await this.ctx.storage.put(VPEND_KEY, list);
     await this.ctx.storage.put(VRES_KEY, log.slice(0, 300));
-    return { verified, rejected };
+    return { verified, rejected, old };
   }
   /** Hide (or show again) a player in one mode's rankings of a season: Profile.hide on that mode's record (the data
    *  stays), the rows taken out of that mode's ranking keys (or put back). */
