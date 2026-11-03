@@ -80,12 +80,16 @@ export class MapArt {
 
   constructor(private scene: Phaser.Scene, private L: MapLayout) {}
 
-  static preload(scene: Phaser.Scene) {
+  /** The arena atlas (every mode) and, with `gpt`, the 2인 협동 GPT map (only that mode draws it). */
+  static preload(scene: Phaser.Scene, gpt = true) {
     const img = atlasUrl('.webp');
     const json = atlasUrl('.json');
     if (img && json) scene.load.atlas(ATLAS, img, json);
-    for (const [p, url] of Object.entries(GPT_URLS)) scene.load.image(p.endsWith('_castle.webp') ? GPT_CASTLE : GPT, url);
+    if (gpt) for (const [p, url] of Object.entries(GPT_URLS)) scene.load.image(p.endsWith('_castle.webp') ? GPT_CASTLE : GPT, url);
   }
+
+  /** The 2인 협동 GPT map's files (prefetched for a later mode switch). */
+  static urls = () => Object.values(GPT_URLS);
 
   get ready() {
     return this.scene.textures.exists(ATLAS);

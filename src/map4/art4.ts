@@ -44,6 +44,9 @@ function vnoise(x: number, y: number, cell: number, s = 0): number {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 
+/** The 4-player map's files (prefetched for a later mode switch). */
+export const art4Urls = () => [url('.webp'), url('.json'), ...Object.values(GPT_URLS)].filter((u): u is string => !!u);
+
 export function preloadArt4(scene: Phaser.Scene) {
   const img = url('.webp');
   const json = url('.json');

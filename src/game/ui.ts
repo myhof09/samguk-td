@@ -514,6 +514,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const cardToggle = el('button', 'icon cardtoggle');
   cardToggle.title = t('정보 접기 / 펼치기');
   cardToggle.onclick = () => {
+    noteTab();
     // a selected unit: its full card opens / closes here (a plain click on a unit never opens it)
     if (client.selected !== null) client.detail = !client.detail;
     // no room above my bar (folded to its 정보 tab): the tab opens the card over the map, and closes it again
@@ -521,13 +522,21 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     else toggleWave();
   };
   let cardPeek = false;
-  let cardAnchor = -1; // phones: the centre of the one-line card in the top bar; the opened card centres on it
+  let cardOpen = false; // phones: the card is open (over the field), not the one-line tab in the top bar
+  let tabAnchor = -1; // phones: the centre of the one-line tab, read when it is tapped (one layout read per tap)
+  const noteTab = () => {
+    if (PHONE_CAM && !cardOpen) tabAnchor = card.offsetLeft + card.offsetWidth / 2;
+  };
   // the wave lines: one compact line by default ("다음: 기병 · 검▲ 창▲▲"); a tap on the card opens / closes them
   const toggleWave = () => {
     prefs.waveOpen = !prefs.waveOpen;
     savePrefs();
   };
-  cardText.onclick = () => !card.classList.contains('unitmode') && toggleWave();
+  cardText.onclick = () => {
+    if (card.classList.contains('unitmode')) return;
+    noteTab();
+    toggleWave();
+  };
   card.append(cardToggle, portrait, cardText, selRow);
 
   // ---------------- other team: compact box; chat above it
@@ -1321,6 +1330,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     }
     if (html !== lastCard) cardText.innerHTML = lastCard = html;
     const compact = !prefs.waveOpen && !cardPeek && !u;
+    // phones: the card opens under the place of its one-line tab, centred on it (inside the field): the tab's place as
+    // it was tapped (opened another way, e.g. a long press on a unit: as it is now); no layout read on other refreshes
+    const open = !compact || !!u;
+    const anchor = PHONE_CAM && open && !cardOpen ? (tabAnchor >= 0 ? tabAnchor : card.offsetLeft + card.offsetWidth / 2) : -1;
     card.classList.remove('collapsed');
     card.classList.toggle('compact', compact);
     card.classList.toggle('unitmode', !!u);
@@ -1331,16 +1344,13 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const togCls = label ? 'wbtn sm cardtoggle lbl' : 'icon cardtoggle';
     if (cardToggle.className !== togCls) cardToggle.className = togCls;
     cardToggle.textContent = u ? '✕' : selU ? t('유닛 정보 ▴') : folded ? t('정보 ▴') : compact ? '▴' : '▾';
-    if (PHONE_CAM) {
-      // the opened card hangs under the place of its one-line tab, centred on it (inside the field)
-      const open = !compact || !!u;
-      if (!open) {
-        card.style.left = '';
-        cardAnchor = card.offsetLeft + card.offsetWidth / 2;
-      } else if (cardAnchor >= 0 && card.offsetParent) {
+    if (PHONE_CAM && open !== cardOpen) {
+      cardOpen = open;
+      card.style.left = '';
+      if (open && card.offsetParent) {
         const lo = lcol.offsetWidth + 6;
         const hi = (card.offsetParent as HTMLElement).offsetWidth - card.offsetWidth - 6;
-        card.style.left = `${Math.round(Math.max(lo, Math.min(hi, cardAnchor - card.offsetWidth / 2)))}px`;
+        card.style.left = `${Math.round(Math.max(lo, Math.min(hi, anchor - card.offsetWidth / 2)))}px`;
       }
     }
 
@@ -1389,7 +1399,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     renderMeter();
     vsOutcome(s, team, spectating, playing);
     const nowFit = performance.now();
-    if (nowFit - fitAt > 200) {
+    if (nowFit - fitAt > (PHONE_CAM ? 600 : 200)) {
       fitAt = nowFit;
       fit.run();
     }

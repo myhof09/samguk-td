@@ -31,6 +31,9 @@ export class MapArtVs {
     for (const [p, url] of Object.entries(URLS)) scene.load.image(p.endsWith('_castle.webp') ? CASTLE : BG, url);
   }
 
+  /** This map's files (prefetched for a later mode switch). */
+  static urls = () => Object.values(URLS);
+
   get ready() {
     return this.base.ready && this.scene.textures.exists(BG) && this.scene.textures.exists(CASTLE) && !!BOXES;
   }

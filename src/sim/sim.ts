@@ -525,7 +525,7 @@ export function unitRangeOf(s: SimState, u: Unit, def = unitDef(u)): number {
 let ACTING: SimState | null = null;
 let SYN: Synergy[] = [];
 function synFor(s: SimState, team: TeamId): Synergy {
-  return ACTING === s ? (SYN[team] ??= synergy(s, team)) : synergy(s, team);
+  return synergy(s, team);
 }
 /** 일본: extra damage to rare / elite / legend / boss enemies (the synergy and 천하포무). */
 function huntOf(s: SimState, team: TeamId): number {
@@ -1438,8 +1438,30 @@ function allyBonus(s: SimState, u: Unit): number {
   return 0;
 }
 
+// updateTrios / updateCombos test many member lists against one field (nothing moves in between): each team's
+// generals on the field (their skill ids) are gathered once for them instead of once per list
+let FIELD: { s: SimState; by: Map<TeamId, Set<string>> } | null = null;
+function withField(s: SimState, f: () => void) {
+  FIELD = { s, by: new Map() };
+  try {
+    f();
+  } finally {
+    FIELD = null;
+  }
+}
+
 /** Every general of `need` on the team's field (any tier, center line included). */
 function trioOnField(s: SimState, team: TeamId, need: readonly string[]): boolean {
+  if (FIELD?.s === s) {
+    let on = FIELD.by.get(team);
+    if (!on) {
+      on = new Set();
+      for (const o of s.units) if (o.team === team && o.cell >= 0) on.add(unitDef(o).skill ?? '');
+      FIELD.by.set(team, on);
+    }
+    // (the same answer as the scan below: a list of distinct ids, all of them on the field)
+    return need.every((k) => on.has(k)) && new Set(need).size === need.length;
+  }
   let got = 0;
   for (const o of s.units) {
     if (o.team !== team || o.cell < 0) continue;
@@ -1489,6 +1511,9 @@ export function fiveBuff(s: SimState, u: Unit, table: Record<string, number>): n
 /** Turn 도원결의, 악래와 호치, 강동의 호랑이 and 오호대장군 on / off per team after the field changed (commands). The
  *  state keys stay absent until one first happens (older replays hash the same). */
 function updateTrios(s: SimState, ev: SimEvent[]) {
+  withField(s, () => updateTriosOn(s, ev));
+}
+function updateTriosOn(s: SimState, ev: SimEvent[]) {
   for (const [key, has] of [['oath', oathTrio], ['guard', guardTrio], ['tiger', tigerTrio], ['five', fiveTrio]] as const) {
     for (const team of teamIds(s)) {
       const on = has(s, team);
@@ -1576,6 +1601,9 @@ function comboTimers(id: ComboId): [string, number][] {
 
 /** Turn the 조합 on / off per player after the field changed; their timers start one period later. */
 function updateCombos(s: SimState, ev: SimEvent[]) {
+  withField(s, () => updateCombosOn(s, ev));
+}
+function updateCombosOn(s: SimState, ev: SimEvent[]) {
   for (const id of COMBO_IDS) {
     for (const team of teamIds(s)) {
       const on = !COMBO_TEST.off && comboOnField(s, team, id);
@@ -2028,6 +2056,11 @@ export const ownScope = (s: SimState, team: TeamId): TeamId | undefined => (s.mo
 /** 진영 시너지 in effect for a unit of `team` (co-op: the map's, every player; 2인 경쟁: that player's own field):
  *  each kingdom's highest, the kingdoms added up. */
 export function synergy(s: SimState, team: TeamId = 0): Synergy {
+  // the units' turn: once per team (every attack, crit and proc asks; the field cannot change in the middle of it)
+  if (ACTING === s) return (SYN[team] ??= synergyNow(s, team));
+  return synergyNow(s, team);
+}
+function synergyNow(s: SimState, team: TeamId): Synergy {
   const out: Synergy = { atk: 0, speed: 0, skill: 0, crit: 0, range: 0, hunt: 0 };
   for (const a of activeSynergies(s, ownScope(s, team))) out[a.effect] += a.value;
   return out;

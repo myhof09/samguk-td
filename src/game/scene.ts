@@ -49,7 +49,7 @@ import { enemyTipHtml, unitTipHtml } from './unitcard';
 import { KINGDOM, kingdomColor } from './kingdoms';
 import { MapArt, PX_OVAL } from './mapart';
 import { MapArtVs } from './mapartvs';
-import { MapArt4, preloadArt4, TEAM4 } from '../map4/art4';
+import { art4Urls, MapArt4, preloadArt4, TEAM4 } from '../map4/art4';
 import { MAP4 } from '../map4/geo4';
 import { GENERAL_INFO } from './generalInfo';
 import { prefs } from './prefs';
@@ -70,6 +70,8 @@ import { TEAM_NAME } from './teams';
 import { t, td, tt } from '../i18n';
 import { GLOBAL } from '../edition';
 import { loadPixelfx } from './pixelfx';
+import { bake, StampLayer } from './stamps';
+import { dmgFontHas, dmgText } from './dmgfont';
 
 export const CATEGORY_KO: Record<Category, string> = { sword: t('검'), spear: t('창'), cavalry: t('기병'), bow: t('궁'), strategist: t('책략') };
 export const TIER_KO = [t('일반'), t('숙련'), t('정예'), t('희귀'), t('전설'), t('고대')];
@@ -157,6 +159,17 @@ const barY = (zone: number) => (MODE4 ? MY + ((G.zoneOffsetY?.[zone] ?? 0) + G.g
 /** The world (px): the map with its margins (the 2-player map = the canvas). */
 let WORLD_W = MX + (G.width + MARGIN.right) * T;
 let WORLD_H = MY + (G.height + MARGIN.bottom) * T;
+/** The other modes' maps into the browser cache, once, a while after the start at a low priority: not competing with
+ *  the title and the first game, and a later mode switch (a room's 4인 / 경쟁 game) then loads them from the cache. */
+let prefetched = false;
+function prefetchMaps() {
+  if (prefetched || typeof fetch === 'undefined') return;
+  prefetched = true;
+  setTimeout(() => {
+    for (const u of [...MapArt.urls(), ...MapArtVs.urls(), ...art4Urls()]) void fetch(u, { priority: 'low' } as RequestInit).catch(() => {});
+  }, 20_000);
+}
+
 function setMapMode(mode: GameMode) {
   MODE4 = mode === 4;
   MODEVS = mode === 'vs';
@@ -374,6 +387,10 @@ export class GameScene extends Phaser.Scene {
   private unitOvals = new Map<number, [Phaser.GameObjects.Image, Phaser.GameObjects.Image]>(); // shadow, tier base
   private coinFloat: ({ t: Phaser.GameObjects.Text; sum: number; born: number } | null)[] = [null, null];
   private marks!: Phaser.GameObjects.Graphics;
+  // baked marks as pooled images (src/game/stamps.ts): under the units (g's depth), the marks (11), over (30)
+  private stG!: StampLayer;
+  private stM!: StampLayer;
+  private stO!: StampLayer;
   private badgeText = new Map<number, Phaser.GameObjects.Text>();
   private badgeSeen = new Set<number>();
   private art!: MapArt | MapArt4 | MapArtVs;
@@ -388,7 +405,7 @@ export class GameScene extends Phaser.Scene {
   private lastEnemies = new Map<number, Enemy>();
   private lateHit = new Map<number, number>();
   private ghosts = new Map<number, { e: Enemy; at: number; until: number }>();
-  private floats: { t: Phaser.GameObjects.Text; x: number; y: number; born: number; total: number; crit: boolean; skill: number }[] = [];
+  private floats: { t: Phaser.GameObjects.Text | Phaser.GameObjects.BitmapText; x: number; y: number; born: number; total: number; crit: boolean; skill: number }[] = [];
   private skillHit = new Map<string, { until: number; lvl: number }>(); // general def key -> its skill just went off (its hits land as skill hits)
   private skillNameAt = new Map<number, number>(); // unit id -> next time its skill name may pop up
 
@@ -417,9 +434,11 @@ export class GameScene extends Phaser.Scene {
       this.hasSprite.add(`g:${name}`);
       this.metric.set(spriteKey(`g:${name}`), SPRITE_METRICS[`generals/${id}`]);
     }
-    MapArt.preload(this);
-    MapArtVs.preload(this); // 2인 경쟁 map
-    preloadArt4(this); // the 4-player map's GPT art (its atlas is the same arena atlas)
+    // only this mode's map (each is 1.3-3.9 MB and a big texture); a mode switch restarts the scene, which loads the
+    // next one (prefetched a little after the start: prefetchMaps)
+    MapArt.preload(this, !MODE4 && !MODEVS && !MODESOLO); // the arena atlas; the 2인 협동 GPT map
+    if (MODEVS || MODESOLO) MapArtVs.preload(this); // 2인 경쟁 / 1인 map
+    if (MODE4) preloadArt4(this); // the 4-player map's GPT art and atlas
     Vfx.preload(this);
     const ei = Object.entries(ENEMY_URLS).find(([p]) => p.endsWith('.webp'))?.[1];
     const ej = Object.entries(ENEMY_URLS).find(([p]) => p.endsWith('.json'))?.[1];
@@ -428,6 +447,7 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     loadingDone(); // (every asset is in: the ONE store app may show the game)
+    prefetchMaps();
     setPlayRects(() => this.playRects()); // the HUD keeps clear of these (src/game/hudfit.ts)
     (window as unknown as { __playRects: () => unknown }).__playRects = () => this.playRects(); // tests / layout checks
     (window as unknown as { __canStand: (unit: number, cell: number) => boolean }).__canStand = (unit, cell) => { // tests: may this general stand there
@@ -497,6 +517,9 @@ export class GameScene extends Phaser.Scene {
     this.wfx = new WeaponFx(this, T);
     this.wBadge = new Map();
     this.marks = this.add.graphics().setDepth(11);
+    this.stG = new StampLayer(this, 0);
+    this.stM = new StampLayer(this, 11);
+    this.stO = new StampLayer(this, 30);
     // castle HP and the center counters live in the HUD top / bottom bars (src/game/ui.ts)
     this.input.mouse?.disableContextMenu();
     if (this.input.manager.pointersTotal < 3) this.input.addPointer(1); // (two fingers: pinch zoom)
@@ -1174,8 +1197,7 @@ export class GameScene extends Phaser.Scene {
     const top = feet - o.img.frame.realHeight * k;
     const eg = this.over;
     if (e.tier === 'legend') {
-      eg.lineStyle(1, 0xffd54f, 0.5 + 0.3 * Math.sin(now / 200 + e.id));
-      eg.strokeEllipse(x, feet + 1, bw + 6, 9);
+      this.stO.put(bake(this, `eell:${bw + 6}`, (bw + 6) / 2 + 1, (f) => f.lineStyle(1, 0xffffff, 1).strokeEllipse(0, 0, bw + 6, 9)), x, feet + 1, 0xffd54f, 0.5 + 0.3 * Math.sin(now / 200 + e.id));
     }
     // HP bar (+ category letter on its left); boss: wide bar with the name above
     const hw = boss ? 56 : 22;
@@ -1749,17 +1771,26 @@ export class GameScene extends Phaser.Scene {
       else if (skill > same.skill) {
         same.skill = skill;
         same.t.setFontSize(skill >= 3 ? 15 : 13);
-        if (skill >= 3) same.t.setColor(ULTIMATE_COLOR);
+        if (skill >= 3) {
+          if (same.t instanceof Phaser.GameObjects.BitmapText) same.t.setTint(parseInt(ULTIMATE_COLOR.slice(1), 16));
+          else same.t.setColor(ULTIMATE_COLOR);
+        }
       }
       return;
     }
     if (this.floats.length >= MAX_FLOATS) return;
     let yy = y;
     for (let k = 0; k < 4 && this.floats.some((f) => Math.abs(f.t.x - x) < 30 && Math.abs(f.t.y - yy) < 13); k++) yy -= 13;
-    const t = this.add
-      .text(x + (Math.random() - 0.5) * 6, yy, crit ? `${fmtDmg(amount)}!` : fmtDmg(amount), { fontSize: `${crit ? 16 : skill >= 3 ? 15 : skill ? 13 : amount >= 100_000 ? 14 : 12}px`, color: crit ? '#ffd54f' : skill >= 3 ? ULTIMATE_COLOR : color, fontStyle: 'bold', stroke: '#000', strokeThickness: 3 })
-      .setOrigin(0.5)
-      .setDepth(34);
+    // a bitmap font number (src/game/dmgfont.ts: no canvas redraw / texture upload per number); a canvas text only for
+    // a char the font lacks
+    const label = crit ? `${fmtDmg(amount)}!` : fmtDmg(amount);
+    const size = crit ? 16 : skill >= 3 ? 15 : skill ? 13 : amount >= 100_000 ? 14 : 12;
+    const col = crit ? '#ffd54f' : skill >= 3 ? ULTIMATE_COLOR : color;
+    const t = (
+      dmgFontHas(label)
+        ? dmgText(this, x + (Math.random() - 0.5) * 6, yy, label, size, col)
+        : this.add.text(x + (Math.random() - 0.5) * 6, yy, label, { fontSize: `${size}px`, color: col, fontStyle: 'bold', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5)
+    ).setDepth(34);
     const f = { t, x, y, born: now, total: amount, crit, skill };
     this.floats.push(f);
     this.tweens.add({
@@ -1833,7 +1864,10 @@ export class GameScene extends Phaser.Scene {
       t = this.add.text(0, 0, '', { fontSize: '7px', stroke: '#000', strokeThickness: 2, resolution: textRes() }).setOrigin(0.5, 0).setDepth(12);
       this.starText.set(id, t);
     }
-    t.setText('★'.repeat(tier + 1)).setColor(hex(color)).setPosition(x, y).setVisible(true);
+    // (setColor redraws the text and uploads its texture even when the color is the same: only on a change)
+    const col = hex(color);
+    if (t.style.color !== col) t.setColor(col);
+    t.setText('★'.repeat(tier + 1)).setPosition(x, y).setVisible(true);
   }
 
   private ovals(id: number): [Phaser.GameObjects.Image, Phaser.GameObjects.Image] {
@@ -1877,9 +1911,9 @@ export class GameScene extends Phaser.Scene {
       t = this.add.text(0, 0, '', { fontSize: '9px', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 0).setDepth(12);
       this.badgeText.set(u.id, t);
     }
-    t.setText(label)
-      .setColor(left ? '#ffcc80' : MODE4 ? TEAM4[u.team].css : u.team === 0 ? '#ffe082' : '#81d4fa')
-      .setPosition(x, y);
+    const col = left ? '#ffcc80' : MODE4 ? TEAM4[u.team].css : u.team === 0 ? '#ffe082' : '#81d4fa';
+    if (t.style.color !== col) t.setColor(col); // (only on a change: setColor redraws the text)
+    t.setText(label).setPosition(x, y);
     this.badgeSeen.add(u.id);
   }
 
@@ -2178,14 +2212,22 @@ export class GameScene extends Phaser.Scene {
   }
 
   private stageScale = 1; // screen px per stage px (the whole stage is scaled to the window)
+  private stageScaleAt = -1e9;
   private render() {
     const c = this.client;
-    this.stageScale = this.game.canvas.getBoundingClientRect().width / STAGE_WIDTH || 1;
+    // (a layout read: twice a second, not every frame; it changes only when the window does)
+    if (this.time.now - this.stageScaleAt > 500) {
+      this.stageScaleAt = this.time.now;
+      this.stageScale = this.game.canvas.getBoundingClientRect().width / STAGE_WIDTH || 1;
+    }
     const s = c.sim;
     const g = this.g;
     const now = this.time.now;
     g.clear();
     this.over.clear();
+    this.stG.begin();
+    this.stM.begin();
+    this.stO.begin();
 
     const sel = c.selected !== null ? s.units.find((u) => u.id === c.selected) : undefined;
     if (c.selected !== null && !sel) c.selected = null;
@@ -2307,22 +2349,18 @@ export class GameScene extends Phaser.Scene {
         gr.fillEllipse(x, feet, ow, oh);
       }
       // highlights: merge-ready (3 identical) pulses softly, selection / same-kind outline
-      const inset = (d: number) => [left + d, top + d, T - 2 - 2 * d, T - 2 - 2 * d] as const;
       if (!isDrag && u.team === c.team && mergeTwins(s, u).length >= BALANCE.merge.count) {
-        gr.lineStyle(2, 0xfff59d, 0.25 + 0.45 * slow);
-        gr.strokeRoundedRect(...inset(2), 6);
+        this.frame(x, y, 2, 2, 6, 0xfff59d, 0.25 + 0.45 * slow);
       }
       if (!isDrag && boss && u.team === c.team) {
         const m = counterMultiplier(def.category, boss.category, true);
         if (m > 1) {
-          gr.lineStyle(m >= 2 ? 3 : 2, 0xff7043, (m >= 2 ? 0.55 : 0.3) + 0.4 * slow);
-          gr.strokeRoundedRect(...inset(m >= 2 ? 0 : 1), 7);
+          this.frame(x, y, m >= 2 ? 3 : 2, m >= 2 ? 0 : 1, 7, 0xff7043, (m >= 2 ? 0.55 : 0.3) + 0.4 * slow);
         }
       }
       if (mergeOn && (picked.has(u.id) || pickable.has(u.id))) {
         const on = picked.has(u.id);
-        gr.lineStyle(on ? 3 : 2, on ? 0x69f0ae : 0xfff59d, on ? 1 : 0.35 + 0.4 * pulse);
-        gr.strokeRoundedRect(...inset(on ? 0 : 1), 6);
+        this.frame(x, y, on ? 3 : 2, on ? 0 : 1, 6, on ? 0x69f0ae : 0xfff59d, on ? 1 : 0.35 + 0.4 * pulse);
         if (on) {
           // a checkmark badge in the category icon's corner (the icon and the weapon badge make way for it)
           const bx = left + T - 2 - 7;
@@ -2334,12 +2372,10 @@ export class GameScene extends Phaser.Scene {
       }
       if (u === sel || partners.has(u.id)) {
         const strong = u === sel || lossless.has(u.id);
-        gr.lineStyle(2, strong ? 0xffffff : 0xffcc80, u === sel ? 1 : (strong ? 0.45 : 0.25) + 0.45 * pulse);
-        gr.strokeRoundedRect(...inset(1), 6);
+        this.frame(x, y, 2, 1, 6, strong ? 0xffffff : 0xffcc80, u === sel ? 1 : (strong ? 0.45 : 0.25) + 0.45 * pulse);
       } else if (u.id === hovered && !mergeOn) {
         // hover (a mouse): a light outline only. Never darker (dimming is the 합성 select mode's alone)
-        gr.lineStyle(2, 0xfff3c4, 0.75);
-        gr.strokeRoundedRect(...inset(1), 6);
+        this.frame(x, y, 2, 1, 6, 0xfff3c4, 0.75);
       }
       if (isCenterCell(u.cell)) {
         this.centerBadge(u, x, y + T / 2 - 12);
@@ -2407,7 +2443,9 @@ export class GameScene extends Phaser.Scene {
           t = this.add.text(0, 0, '', { fontSize: '12px', color: '#fff', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5);
           this.unitText.set(u.id, t);
         }
-        t.setText(def.short).setPosition(x, cy).setFontSize(def.short.length > 1 ? 10 : 13).setDepth(isDrag ? 32 : 10);
+        const fs = `${def.short.length > 1 ? 10 : 13}px`;
+        if (t.style.fontSize !== fs) t.setFontSize(fs);
+        t.setText(def.short).setPosition(x, cy).setDepth(isDrag ? 32 : 10);
       }
       if (isDrag) {
         this.starText.get(u.id)?.setVisible(false);
@@ -2428,14 +2466,17 @@ export class GameScene extends Phaser.Scene {
         const ky = Math.round(top + 5);
         const look = KINGDOM[def.faction];
         const cloth = parseInt(kingdomColor(def.faction).slice(1), 16);
-        if (look) {
-          marks.fillStyle(0x000000, 0.55).fillPoints([{ x: kx - 6, y: ky - 5 }, { x: kx + 6, y: ky - 5 }, { x: kx + 3, y: ky }, { x: kx + 6, y: ky + 5 }, { x: kx - 6, y: ky + 5 }], true);
-          marks.fillStyle(cloth, 1).fillPoints([{ x: kx - 5.5, y: ky - 4.5 }, { x: kx + 5, y: ky - 4.5 }, { x: kx + 2.5, y: ky }, { x: kx + 5, y: ky + 4.5 }, { x: kx - 5.5, y: ky + 4.5 }], true);
-        } else {
-          marks.fillStyle(0x000000, 0.6).fillCircle(kx, ky, 5.5);
-          marks.fillStyle(cloth, 1).fillCircle(kx, ky, 4.8);
-          marks.lineStyle(1, 0xffffff, 0.9).strokeCircle(kx, ky, 4.8);
-        }
+        const flag = bake(this, `flag:${def.faction}`, 7, (f) => {
+          if (look) {
+            f.fillStyle(0x000000, 0.55).fillPoints([{ x: -6, y: -5 }, { x: 6, y: -5 }, { x: 3, y: 0 }, { x: 6, y: 5 }, { x: -6, y: 5 }], true);
+            f.fillStyle(cloth, 1).fillPoints([{ x: -5.5, y: -4.5 }, { x: 5, y: -4.5 }, { x: 2.5, y: 0 }, { x: 5, y: 4.5 }, { x: -5.5, y: 4.5 }], true);
+          } else {
+            f.fillStyle(0x000000, 0.6).fillCircle(0, 0, 5.5);
+            f.fillStyle(cloth, 1).fillCircle(0, 0, 4.8);
+            f.lineStyle(1, 0xffffff, 0.9).strokeCircle(0, 0, 4.8);
+          }
+        });
+        this.stM.put(flag, kx, ky);
         let t = this.kingdomText.get(u.id);
         if (!t) {
           t = this.add.text(0, 0, '', { fontSize: '8px', fontFamily: "'KingdomHanja', 'Noto Sans KR', 'Malgun Gothic', sans-serif", fontStyle: '900', color: '#fffaf0', stroke: '#140c05', strokeThickness: 1.5, resolution: textRes() }).setOrigin(0.5).setDepth(12);
@@ -2461,7 +2502,7 @@ export class GameScene extends Phaser.Scene {
       else this.starText.get(u.id)?.setVisible(false);
       // the bottom corner marks
       const markY = top + T - 2 - 7;
-      if (u.keep) padlock(marks, left + 3, markY - 5);
+      if (u.keep) this.stM.put(bake(this, 'mk:lock', 7, (f) => padlock(f, -4.5, -5)), left + 3 + 4.5, markY - 5 + 5);
       // 무기 각성: a soft gold glow (pulsing, rising sparks: never green like the buffs) and the weapon badge
       if (tier >= 3 && def.skill && !this.primed.has(def.skill)) {
         this.primed.add(def.skill);
@@ -2472,9 +2513,9 @@ export class GameScene extends Phaser.Scene {
       if (woke) {
         // a subtle aura in the general's signature color: low alpha, small, at the feet (효과 줄이기: the ring only)
         const sc = FX_COLOR[def.skill!] ?? 0xffd76a;
-        g.lineStyle(2, sc, 0.25 + 0.2 * slow).strokeEllipse(x, feet, box * 0.7, box * 0.22);
+        this.stG.put(bake(this, 'aura:ring', box * 0.35 + 2, (f) => f.lineStyle(2, 0xffffff, 1).strokeEllipse(0, 0, box * 0.7, box * 0.22)), x, feet, sc, 0.25 + 0.2 * slow);
         if (!prefs.reduceFx) {
-          g.fillStyle(sc, 0.07 + 0.05 * slow).fillEllipse(x, feet - box * 0.28, box * 0.7, box * 0.6);
+          this.stG.put(bake(this, 'aura:fill', box * 0.35 + 1, (f) => f.fillStyle(0xffffff, 1).fillEllipse(0, 0, box * 0.7, box * 0.6)), x, feet - box * 0.28, sc, 0.07 + 0.05 * slow);
           for (let i = 0; i < 2; i++) {
             const t = (now / 1300 + i / 2) % 1;
             marks.fillStyle(sc, 0.6 * Math.sin(t * Math.PI)).fillRect(x + Math.sin(now / 600 + i * 2.6) * (box / 2 - 10) - 1, feet - 4 - t * box * 0.6, 2, 2);
@@ -2493,12 +2534,16 @@ export class GameScene extends Phaser.Scene {
         const bs = Math.min(BADGE, BADGE_MAX / this.stageScale);
         b.setDisplaySize(bs, bs).setPosition(left + T - 2 - 7, top + 7 + 6.5 + 1 + bs / 2).setVisible(!picked.has(u.id));
       } else this.wBadge.get(u.id)?.setVisible(false);
-      if (oathOn(c.sim, u)) blossom(marks, left + T - 2 - 7, markY, now); // 도원결의 (bottom-right)
-      if (guardOn(c.sim, u)) guardMark(marks, left + T - 2 - 7, markY, now); // 악래와 호치 (the same spot: never both)
-      if (tigerOn(c.sim, u)) tigerMark(marks, left + T - 2 - 7, markY, now); // 강동의 호랑이 (the same spot)
-      if (fiveOn(c.sim, u)) fiveMark(marks, left + T - 2 - 7 - (oathOn(c.sim, u) ? 14 : 0), markY, now); // 오호대장군 (beside 도원결의)
+      // (baked at full strength; the slow breath is the image's alpha)
+      const breath = 0.8 + 0.2 * Math.sin(now / 350);
+      const buff = (name: string, mark: (g: Phaser.GameObjects.Graphics, x: number, y: number, now: number) => void, bx: number) =>
+        this.stM.put(bake(this, `mk:${name}`, 7.5, (f) => mark(f, 0, 0, (350 * Math.PI) / 2)), bx, markY, 0xffffff, breath);
+      if (oathOn(c.sim, u)) buff('oath', blossom, left + T - 2 - 7); // 도원결의 (bottom-right)
+      if (guardOn(c.sim, u)) buff('guard', guardMark, left + T - 2 - 7); // 악래와 호치 (the same spot: never both)
+      if (tigerOn(c.sim, u)) buff('tiger', tigerMark, left + T - 2 - 7); // 강동의 호랑이 (the same spot)
+      if (fiveOn(c.sim, u)) buff('five', fiveMark, left + T - 2 - 7 - (oathOn(c.sim, u) ? 14 : 0)); // 오호대장군 (beside 도원결의)
       // category icon (top-right; a merge pick's checkmark takes its place)
-      if (!picked.has(u.id)) categoryIcon(marks, def.category, left + T - 2 - 7, top + 7, LOOK.categoryColor[def.category]);
+      if (!picked.has(u.id)) this.stM.put(bake(this, `ico:${def.category}`, 7.5, (f) => categoryIcon(f, def.category, 0, 0, LOOK.categoryColor[def.category])), left + T - 2 - 7, top + 7);
     }
     this.placeNames(labels, screenK, sel?.id, hovered);
     for (const [id, t] of this.unitText) if (!seenU.has(id)) (t.destroy(), this.unitText.delete(id));
@@ -2601,5 +2646,15 @@ export class GameScene extends Phaser.Scene {
       this.enemyImg.delete(id);
     }
     for (const [id, t] of this.enemyText) if (!seenE.has(id)) (t.destroy(), this.enemyText.delete(id));
+    this.stG.end();
+    this.stM.end();
+    this.stO.end();
+  }
+
+  /** A selection / highlight frame around the unit at x, y (the cell inset by d), as a baked image (stamps.ts). */
+  private frame(x: number, y: number, lw: number, d: number, rad: number, color: number, alpha: number) {
+    const S = T - 2 - 2 * d;
+    const key = bake(this, `rr:${lw}:${d}:${rad}`, S / 2 + lw, (g) => g.lineStyle(lw, 0xffffff, 1).strokeRoundedRect(-S / 2, -S / 2, S, S, rad));
+    this.stG.put(key, x, y, color, alpha);
   }
 }
