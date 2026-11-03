@@ -812,7 +812,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   hud.append(lcol);
   onPhoneLayout((l) => {
     if (l.on) {
-      lcol.append(left, draw, midRow, right);
+      lcol.append(left, draw, midRow, right, specCol, upInfo); // (spectators: 팀 보기, the free seats, the levels)
       icons.prepend(fit.tabs);
       top.insertBefore(card, icons);
     } else if (lcol.childElementCount) {
@@ -821,7 +821,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       bar.prepend(left);
       mid.prepend(draw);
       mid.insertBefore(midRow, upToggle);
-      bar.insertBefore(right, upInfo);
+      bar.append(specCol, right, upInfo);
     }
   });
   let fitAt = 0;

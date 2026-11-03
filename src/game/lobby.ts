@@ -505,7 +505,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
         ${ONESTORE && matched ? tt`<p class="lnote">${matched.kind === 'coop4' ? tt`함께: <b>${(matched.mates ?? [matched.opp]).map((p) => esc(p.nick)).join(', ')}</b> 님과 4인 협동` : tt`상대: <b>${esc(matched.opp.nick)}</b>${matched.kind === 'vs' ? tt` (점수 ${matched.opp.rating})` : ''}`} · 곧 시작해요</p>` : ''}
         ${note ? `<p class="lnote">${esc(note)}</p>` : ''}
         ${note && lastPlayers.length ? tt`<p class="lsmall">지난 판: ${lastPlayers.map((p) => `<a href="#" class="plink" data-pub="${p.pub}">${esc(p.nick)}</a> <span class="${teamCls(p.seat - 1)}">(${td(SEAT_NAMES[p.seat])})</span>`).join(' · ')}</p>` : ''}
-        ${link.daily ? `<p class="lnote ldailynote"><b>${esc(tt`오늘의 도전 · ${dayLabel(link.daily)}`)}</b> · ${esc(t('1인 · 어려움 · 하루 한 판 · 모두 같은 시드'))}</p>` : isHost ? tt`<div class="lmodes" role="group" aria-label="모드"><span class="dim small">방장: 모드</span>${(['solo', '2', 'vs', '4'] as const).map((m) => `<button class="wbtn ${String(link.mode) === m ? 'on' : ''}" data-mode="${m}">${td(MODE_NAME[m])}</button>`).join('')}</div><div class="lmodes ldiffroom"><span class="dim small">난이도</span>${diffChips(!!link.easy)}</div>` : tt`<p class="dim small ldiffroom">난이도 <b>${DIFF_NAME(link.easy)}</b>${link.easy ? t(' · 랭킹 제외') : ''}</p>`}
+        ${link.daily ? `<p class="lnote ldailynote"><b>${esc(tt`오늘의 도전 · ${dayLabel(link.daily)}`)}</b> · ${esc(t('1인 · 어려움 · 하루 한 판 · 모두 같은 시드'))}</p>` : isHost ? tt`<div class="lhostrow"><div class="lmodes" role="group" aria-label="모드"><span class="dim small">방장: 모드</span>${(['solo', '2', 'vs', '4'] as const).map((m) => `<button class="wbtn ${String(link.mode) === m ? 'on' : ''}" data-mode="${m}">${td(MODE_NAME[m])}</button>`).join('')}</div><div class="lmodes ldiffroom"><span class="dim small">난이도</span>${diffChips(!!link.easy)}</div></div>` : tt`<p class="dim small ldiffroom">난이도 <b>${DIFF_NAME(link.easy)}</b>${link.easy ? t(' · 랭킹 제외') : ''}</p>`}
         ${link.mode === 'vs' ? tt`<p class="lsmall">2인 경쟁: 각자 자기 성을 지키며 같은 웨이브를 막아요. 먼저 성이 무너지는 쪽이 져요. 게임 중에는 관전만 할 수 있어요.${seated < 2 ? t(' <b>혼자 시작하면 연습 판이라 승패가 기록되지 않아요.</b>') : ''}</p>` : ''}
         <div class="lteams ${link.mode === 4 ? 'four' : ''}">${Array.from({ length: nSeats }, (_, t) => teamHtml(link, t, now)).join('')}</div>
         <div class="lactions">${action}<button id="leave" class="wbtn lleave">나가기</button></div>
@@ -589,8 +589,8 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
           <p class="bad" id="lobbyerr" role="alert">${outdated ? '' : esc(error)}</p>
           <div id="reloadbox" class="noticebox" style="display:none"><b>새 버전이 나왔어요</b><p>새로고침하면 바로 이어서 플레이할 수 있어요.</p><button id="reload" class="hero lgo">새로고침</button></div>
           <button id="solo" class="wbtn lleave wide">혼자 연습 (한 화면에서 두 팀)</button>
-          <div id="lmusic"></div>
-          <div class="lrec ldockrow">${dock('myrec', uiArtUrl('icon_howto.png'), t('내 기록'))}${dock('hof', uiArtUrl('icon_ranking.png'), t('랭킹'))}${dock('credits', uiArtUrl('icon_credits.png'), t('크레딧'))}${ONESTORE ? dock('settings', uiArtUrl('icon_howto.png'), t('옵션')) : ''}${dock('totitle', kitUrl('icon_exit'), t('대문으로'))}</div>
+          <div class="ltop"><div id="lmusic"></div>
+          <div class="lrec ldockrow">${dock('myrec', uiArtUrl('icon_howto.png'), t('내 기록'))}${dock('hof', uiArtUrl('icon_ranking.png'), t('랭킹'))}${dock('credits', uiArtUrl('icon_credits.png'), t('크레딧'))}${ONESTORE ? dock('settings', uiArtUrl('icon_howto.png'), t('옵션')) : ''}${dock('totitle', kitUrl('icon_exit'), t('대문으로'))}</div></div>
         </div>`;
       root.querySelector<HTMLButtonElement>('#reload')!.onclick = () => location.reload();
       const pick = root.querySelector<HTMLSpanElement>('#mkpick')!;

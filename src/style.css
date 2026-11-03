@@ -4571,3 +4571,62 @@ html.phonecam #hud .hudpeek { right: calc(var(--sar) + var(--tap) + 28px) !impor
   html #lobby .kitlobby .lmusic select.uisel, #lobby .kitlobby .lkbtn { min-height: 44px; }
 }
 html.phonecam #hud .hmenu { z-index: 45; } /* (above an opened panel: 피해량 / 채팅 never cover 설정) */
+/* 방 고르기 on a short landscape screen (2026-11-04, ~300 css px with the browser's bars): one grid, every control on
+   screen. Top: music and the icons; then the nickname and 상태 보기; then 방 만들기 · 오늘의 도전 · 혼자 연습 (the
+   mode picker of 방 만들기 takes the whole row); the room list last (the window scrolls for it). */
+#lobby .ltop { display: contents; }
+@media (max-height: 500px) and (orientation: landscape) {
+  #lobby .lobbybox.kitlobby { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; align-content: start; gap: 6px 8px; overflow-y: auto; }
+  #lobby .kitlobby > * { grid-column: 1 / -1; min-width: 0; }
+  #lobby .kitlobby .ltop { order: 1; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid rgba(201, 162, 90, 0.3); padding-bottom: 4px; }
+  #lobby .kitlobby .ltop .ldockrow { order: 0; flex: none; margin-left: auto; padding: 0; border: 0; }
+  #lobby .kitlobby .ltop .lmusic { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; padding: 0 6px; gap: 4px; background: none; border: 0; }
+  #lobby .kitlobby .ltop .lmusic .mtitle, #lobby .kitlobby .ltop .lmusic .mnote { display: none; }
+  html #lobby .kitlobby .ltop .lmusic select.uisel { flex: 1 1 120px; min-width: 0; max-width: 220px; }
+  #lobby .kitlobby .lme { order: 2; grid-column: 1 / 3; }
+  #lobby .kitlobby .listhead { order: 2; grid-column: 3; align-self: center; }
+  #lobby .kitlobby .lmain { display: contents; }
+  #lobby .kitlobby .mkroom { order: 3; grid-column: auto; margin: 0; }
+  #lobby .kitlobby .mkroom:has(#mkpick:not([hidden])) { grid-column: 1 / -1; }
+  #lobby .kitlobby .ldaily { order: 4; grid-column: auto; margin: 0; }
+  #lobby .kitlobby #solo { order: 5; grid-column: auto; padding: 4px 8px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; align-self: start; }
+  #lobby .kitlobby .lquick { order: 6; }
+  #lobby .kitlobby #lobbyerr { order: 7; margin: 0; }
+  #lobby .kitlobby #lobbyerr:empty { display: none; }
+  #lobby .kitlobby #reloadbox { order: 8; }
+  #lobby .kitlobby #roomstatus { order: 9; min-height: 0; max-height: none; overflow-y: auto; }
+  #lobby .kitlobby .mkroom #mkpick:not([hidden]) { gap: 4px 6px; }
+}
+/* spectating on a phone: the left column shows 팀 보기, the free seats and the levels instead of 뽑기 / 합성 / 강화 */
+html.phonecam #hud .mybar { display: none; }
+html.phonecam #hud .phcol .spec, html.phonecam #hud .phcol .upinfo { display: none; }
+html.phonecam body.spectating #hud .phcol :is(.draw, .midrow, .ups:not(.upinfo)) { display: none; }
+html.phonecam body.spectating #hud .phcol .spec { display: flex; flex-direction: column; gap: 6px; width: auto; }
+html.phonecam body.spectating #hud .phcol .spec :is(.rowx, .seatrow) { display: flex; flex-direction: column; gap: 6px; }
+html.phonecam body.spectating #hud .phcol .spec .wbtn { min-height: var(--tap); width: 100%; font-size: 20px; padding: 2px 8px; }
+html.phonecam body.spectating #hud .phcol .upinfo { display: flex; flex-direction: column; gap: 2px; padding: 4px 8px; font-size: 17px; color: #f3e2bd; }
+/* the room (seats) on a short landscape screen: the seats, then 출진 / 준비 / 나가기, then the rest (the box scrolls) */
+@media (max-height: 500px) and (orientation: landscape) {
+  #lobby .lobbybox:not(.kitlobby) { max-width: none; height: 100dvh; max-height: 100dvh; gap: 6px; padding: 8px calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left)); }
+  #lobby .lobbybox:not(.kitlobby) > * { order: 5; margin: 0; }
+  #lobby .lobbybox:not(.kitlobby) > .lhead { display: none; }
+  #lobby .lobbybox:not(.kitlobby) > .lpill { order: 1; }
+  #lobby .lobbybox:not(.kitlobby) > .lteams { order: 2; }
+  #lobby .lobbybox:not(.kitlobby) > .lteams.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #lobby .lobbybox:not(.kitlobby) > .lactions { order: 3; }
+  #lobby .lobbybox:not(.kitlobby) > .lhint { order: 4; }
+  #lobby .lobbybox:not(.kitlobby) .lseat { min-height: 0; }
+  #lobby .lobbybox:not(.kitlobby) .lseat .lantern { display: none; }
+  #lobby .lobbybox:not(.kitlobby) :is(.lnote, .lsmall, .lhint, .lrec span) { font-size: 12px; }
+  #lobby .lobbybox:not(.kitlobby) :is(.wbtn, .lgo, .linkbtn, .lseat.can, .chatin) { min-height: 44px; }
+  html #lobby .lobbybox:not(.kitlobby) .lmusic select.uisel { min-height: 44px; }
+  #lobby .lobbybox:not(.kitlobby) .lmusic .wbtn { min-width: 44px; }
+}
+#lobby .lhostrow { display: contents; }
+@media (max-height: 500px) and (orientation: landscape) {
+  #lobby .lobbybox:not(.kitlobby) > .lhostrow { order: 4; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; }
+  #lobby .lobbybox:not(.kitlobby) > .lhint { order: 5; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #lobby .kitlobby #mkpick .lmkgo { flex: 0 0 auto; width: auto; min-height: 48px; padding: 4px 28px; }
+}
