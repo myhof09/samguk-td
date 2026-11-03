@@ -516,8 +516,12 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   cardToggle.onclick = () => {
     // a selected unit: its full card opens / closes here (a plain click on a unit never opens it)
     if (client.selected !== null) client.detail = !client.detail;
+    // no room above my bar (folded to its 정보 tab): the tab opens the card over the map, and closes it again
+    else if (cardPeek || card.classList.contains('nofit')) cardPeek = !cardPeek;
     else toggleWave();
   };
+  let cardPeek = false;
+  let cardAnchor = -1; // phones: the centre of the one-line card in the top bar; the opened card centres on it
   // the wave lines: one compact line by default ("다음: 기병 · 검▲ 창▲▲"); a tap on the card opens / closes them
   const toggleWave = () => {
     prefs.waveOpen = !prefs.waveOpen;
@@ -783,6 +787,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     far: () => (client.mode !== 4 && client.team === 1 ? 'left' : 'right'),
     fixed: () => [top, bar, dev ? devBox : null],
     foldAll: () => PHONE_CAM, // phones: every panel is a toggle in the top bar, open over the field only when tapped
+    cardPeek: () => cardPeek,
     panels: [
       { el: () => synLines, tab: t('시너지') },
       { el: () => chatDock, tab: t('채팅') },
@@ -1205,7 +1210,9 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const back = refundValue(s, team, g);
       const solo = !net || net.players.filter((p) => p.seat > 0).length === 1; // alone: every level is theirs
       const mineTop = !shared || solo || buyers[buyers.length - 1] === team;
-      refunds[g].style.display = back > 0 && !spectating && mineTop ? '' : 'none';
+      // (hidden, its slot kept: the three 강화 buttons stay the same width and line up)
+      refunds[g].style.display = spectating ? 'none' : '';
+      refunds[g].style.visibility = back > 0 && mineTop ? '' : 'hidden';
       refunds[g].title = tt`강화 1단계 되돌리기 (+${back}원)${shared ? t(' · 내가 산 맨 위 단계') : ''}`;
     });
     upInfo.innerHTML = ups.map((_, g) => `<div>${GROUP_KO[g]} Lv${T.upgrades[g]}</div>`).join('');
@@ -1284,7 +1291,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       sellBtn.disabled = !mine || locked;
       storeBtn.disabled = !mine || locked || u.cell < 0;
       selRow.style.display = mine ? '' : 'none';
-    } else if (!prefs.waveOpen) {
+    } else if (!prefs.waveOpen && !cardPeek) {
       // one compact line: the next wave and the categories that beat it ("다음: 기병 · 검▲ 창▲▲")
       html =
         s.round < BALANCE.rounds.total
@@ -1313,11 +1320,29 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       selRow.style.display = 'none';
     }
     if (html !== lastCard) cardText.innerHTML = lastCard = html;
-    const compact = !prefs.waveOpen && !u;
+    const compact = !prefs.waveOpen && !cardPeek && !u;
     card.classList.remove('collapsed');
     card.classList.toggle('compact', compact);
     card.classList.toggle('unitmode', !!u);
-    cardToggle.textContent = u ? '✕' : selU ? t('유닛 정보 ▴') : card.classList.contains('nofit') ? t('정보 ▴') : compact ? '▴' : '▾';
+    const folded = card.classList.contains('nofit');
+    if (!folded && !card.classList.contains('peek')) cardPeek = false; // room again: the card is back in place
+    // a labelled tab (정보 ▴ / 유닛 정보 ▴) is a shared small button; the plain ▴ / ▾ / ✕ stays an icon
+    const label = !u && (!!selU || folded);
+    const togCls = label ? 'wbtn sm cardtoggle lbl' : 'icon cardtoggle';
+    if (cardToggle.className !== togCls) cardToggle.className = togCls;
+    cardToggle.textContent = u ? '✕' : selU ? t('유닛 정보 ▴') : folded ? t('정보 ▴') : compact ? '▴' : '▾';
+    if (PHONE_CAM) {
+      // the opened card hangs under the place of its one-line tab, centred on it (inside the field)
+      const open = !compact || !!u;
+      if (!open) {
+        card.style.left = '';
+        cardAnchor = card.offsetLeft + card.offsetWidth / 2;
+      } else if (cardAnchor >= 0 && card.offsetParent) {
+        const lo = lcol.offsetWidth + 6;
+        const hi = (card.offsetParent as HTMLElement).offsetWidth - card.offsetWidth - 6;
+        card.style.left = `${Math.round(Math.max(lo, Math.min(hi, cardAnchor - card.offsetWidth / 2)))}px`;
+      }
+    }
 
     // name bar: 홍군: name · 청군: name ("(나)", 빈 자리, (연결 끊김))
     let names = '';

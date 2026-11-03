@@ -57,6 +57,7 @@ export function mountHudFit(
     fixed: () => (HTMLElement | null)[]; // panels that stay where they are (top bar, my bar, dev strip)
     panels: SidePanel[];
     foldAll?: () => boolean; // every panel folds to its tab (phones: the tabs sit in the top bar, src/game/ui.ts)
+    cardPeek?: () => boolean; // the folded card's 정보 tab was clicked: it opens over the map up to the top bar
   },
 ): HudFit {
   const tabs = document.createElement('div');
@@ -82,7 +83,7 @@ export function mountHudFit(
     const card = opt.card;
     card.style.maxHeight = card.style.height = '';
     card.style.width = '';
-    card.classList.remove('nofit', 'short');
+    card.classList.remove('nofit', 'short', 'peek');
     if (!shown(card)) return;
     if (PHONE_CAM) return; // (phones: the card lies over the board at the top, its CSS size; src/style.css html.phonecam)
     const unit = card.classList.contains('unitmode');
@@ -99,6 +100,14 @@ export function mountHudFit(
     }
     if (best.w !== want) card.style.width = `${best.w}px`;
     const fit = cardFit(unit, best.h, card.scrollHeight);
+    if (fit.fold && opt.cardPeek?.()) {
+      // opened by hand over the map (same place, up to the top bar) until its tab is clicked again
+      const top = Math.max(42, ...opt.fixed().filter(shown).filter((e) => e.offsetTop < 60).map((e) => e.offsetTop + e.offsetHeight + GAP));
+      card.style.width = '';
+      card.style.maxHeight = `${bottom - top}px`;
+      card.classList.add('peek');
+      return;
+    }
     card.style.maxHeight = `${fit.maxHeight}px`;
     if (fit.height !== null) card.style.height = `${fit.height}px`;
     card.classList.toggle('short', fit.short);

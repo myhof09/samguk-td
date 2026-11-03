@@ -4430,3 +4430,24 @@ html.kit-btn_normal :is(#lobby, #title, #hud, body) .wbtn:not(.draw):not(.primar
 }
 html.kit-btn_normal #lobby .lquick .wbtn, html.kit-btn_normal #lobby #refeed.wbtn { padding-inline: 16px; }
 .storebox .stbtns .wbtn.sm { padding: 1px 7px; }
+
+/* ================================================================== bottom-left HUD (2026-11-03)
+   The info card's labelled tab (정보 ▴ when there is no room above my bar, 유닛 정보 ▴ with a unit picked) is the
+   shared small button, as wide as its label. Folded, the card is only that tab, on my bar at its left edge; the tab
+   opens it over the map in the same place (.peek) and closes it again. */
+#hud .infocard .cardtoggle.lbl { width: auto; height: 22px; min-height: 0; padding: 0 11px; white-space: nowrap; font-size: 12px; line-height: 20px; color: #f3e2bd; text-shadow: 0 1px 1px #000; }
+html.kit-btn_normal #hud .infocard .cardtoggle.lbl { border: 1px solid transparent; border-radius: 0; border-image: var(--kit-btn_normal) 0 45 fill / 0 9px stretch; }
+html:not(.kit-btn_normal) #hud .infocard .cardtoggle.lbl { background: linear-gradient(180deg, #6e4322, #43250f); border: 1px solid #a9803c; border-radius: 4px; }
+#hud .infocard.nofit,
+html.kit-card_frame #hud .infocard.nofit { background: none; border: 0; border-image: none; box-shadow: none; padding: 0; bottom: 110px; overflow: visible; }
+#hud .infocard.peek { z-index: 20; }
+/* 강화 buttons: the icon in its own slot inside the frame's end ornament, the two text lines clear of the icon and of
+   the frame's top and bottom rims (rows a little taller: the column uses the bar's spare top / bottom room) */
+#hud .mybar .ups { gap: 2px; margin-block: -3px; }
+#hud .mybar .up { justify-content: center; gap: 0; padding: 0 14px 0 12px; line-height: 1; }
+html.kit-icon_upgrade #hud .mybar .up[data-kit] { padding-left: 34px; }
+html.kit-icon_upgrade #hud .mybar .up[data-kit]::before { left: 16px; width: 14px; height: 14px; }
+#hud .mybar .up .upname { font-size: 12px; line-height: 13px; }
+#hud .mybar .up .upcost { font-size: 11px; line-height: 12px; }
+#hud .mybar .uprow .refund { width: 24px; }
+html.phonecam #hud .topbar > .infocard .cardtoggle.lbl { height: 34px; padding: 0 12px; font-size: 17px; line-height: 32px; }
