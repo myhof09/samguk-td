@@ -197,7 +197,7 @@ export function mountTitle(server: string, onEnter: () => void) {
   document.body.classList.add('on-title');
   const render = () => {
     const a = account();
-    const dock = (id: string, key: string, label: string, extra = '') => `<button class="tile tdockbtn" id="${id}">${iconHtml(key)}<span>${label}</span>${extra}</button>`;
+    const dock = (id: string, key: string, label: string, extra = '') => `<button class="tile tdockbtn" id="${id}" aria-label="${label}" title="${label}">${iconHtml(key)}<span>${label}</span>${extra}</button>`;
     root.innerHTML = `
       ${bg ? '' : '<div class="tmist"></div><div class="tmist b"></div>'}<div class="tvig"></div>
       <div class="tbox">

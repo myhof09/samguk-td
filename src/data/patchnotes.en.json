@@ -1,6 +1,10 @@
 {
  "2026-11-04": [
-  "Fixed the ⏳ (checking) mark staying on rankings too long. Records from older versions stay, with no mark."
+  "Fixed the ⏳ (checking) mark staying on rankings too long. Records from older versions stay, with no mark.",
+  "Phone home screen: the big start button is always on screen; rankings, codex, settings and the other menus are now one row of icons below it.",
+  "Phone room screen: the menu icons moved to the top and Create room sits next to Daily challenge, so both can be tapped without scrolling.",
+  "Phone game screen: the top buttons, zoom buttons, upgrade undo, general card buttons, damage tabs and the settings window are all bigger and easier to tap. The Draw button is attached to the left edge of the screen.",
+  "Fixed Settings being impossible to tap on phones when the menu was opened while the damage panel was open."
  ],
  "2026-11-03": [
   "General attack buffs (today's changes added up): Ancient — Uesugi Kenshin +45%, Zhou Yu +32%, Oda Nobunaga +16%, Guan Yu, Lü Bu +10% / Legend — Zhang Fei +66%, Zhao Yun, Lu Xun +52%, Ma Chao, Takeda Shingen +45%, Sun Ce +44%, Zhang Liao +32%, Sanada Yukimura +26%, Gwon Yul +21%, Jia Xu, Honda Tadakatsu, Mori Motonari +10% / Rare — Sun Jian, Yan Yan +25%; Zhang He, Xu Huang, Pang De, Ma Dai, Sun Shangxiang, Wen Chou, Zhang Ren, Huang Zu, Yi Eok-gi +20%; Dian Wei, Lu Su, Cao Ren, Zhou Tai, Zhang Xiu, Ma Teng, Hattori Hanzo +15%; Xiahou Dun, Gan Ning, Lü Meng, Ling Tong, Kim Deok-ryeong, Samyeong +10%",

@@ -4487,3 +4487,87 @@ html.phonecam #hud .topbar > .infocard .cardtoggle.lbl { height: 34px; padding: 
 @media (hover: none) and (pointer: coarse) {
   #hud kbd { display: none !important; }
 }
+
+/* ================================================================== phones held sideways (2026-11-04): every tap
+   target >= 44 css px, the main action always on screen. 대문: the big start button and the account line, the other
+   menus one compact icon row. 방 고르기: that icon row on top, 방 만들기 and 오늘의 도전 side by side, the rest below. */
+#lobby .lmain { display: contents; }
+@media (max-height: 500px) and (orientation: landscape) {
+  #title .tbox { gap: 10px; margin-bottom: calc(60px + env(safe-area-inset-bottom)); }
+  #title .tlogo img { max-height: 28vh; width: auto; max-width: 70vw; }
+  #title .tbtns { gap: 8px; width: min(440px, calc(100vw - 32px)); }
+  #title .tgo { min-height: 58px; padding: 6px 24px; font-size: 30px; }
+  #title .tsubrow { flex-direction: row; }
+  #title .tacctline { min-height: 44px; }
+  #title .tguest { margin: 0; }
+  #title .tguest a { display: inline-flex; align-items: center; min-height: 44px; }
+  #title .tdock { flex-direction: row; justify-content: center; gap: 8px; bottom: calc(6px + env(safe-area-inset-bottom)); padding: 0 calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left)); }
+  #title .tdockrow { flex-wrap: nowrap; gap: 6px; }
+  #title .tdockbtn { width: 48px; height: 48px; padding: 0; gap: 0; }
+  #title .tdockbtn > span:not(.ticon) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #title .ticon { width: 30px; height: 30px; }
+  #title .tnew { top: -5px; right: -5px; font-size: 9px; }
+  #title .tdock .tlink { min-height: 44px; display: inline-flex; align-items: center; }
+
+  #lobby { padding: 0; }
+  #lobby .lobbybox.kitlobby { max-height: 100dvh; height: 100dvh; max-width: none; gap: 6px; padding: 8px calc(16px + env(safe-area-inset-right)) 8px calc(16px + env(safe-area-inset-left)); }
+  html.kit-panel_frame #lobby .lobbybox.kitlobby { border-image-width: 18px; }
+  #lobby .kitlobby .lhead { display: none; }
+  #lobby .kitlobby .ldockrow { order: -1; justify-content: flex-end; gap: 6px; padding: 0 0 4px; border-top: 0; border-bottom: 1px solid rgba(201, 162, 90, 0.3); }
+  #lobby .kitlobby .ldock { min-width: 44px; width: 44px; height: 44px; padding: 0; justify-content: center; }
+  #lobby .kitlobby .ldock img { width: 34px; height: 34px; }
+  #lobby .kitlobby .ldock span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #lobby .lme input { min-height: 44px; }
+  #lobby .lmain { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; justify-content: center; }
+  #lobby .lmain .mkroom, #lobby .lmain .ldaily { margin: 0; flex: 1 1 240px; }
+  #lobby .lmain .mkroom .lgo, #lobby .lmain .ldaily .ldailybtn { width: 100%; }
+  #lobby .kitlobby .lgo, #lobby .kitlobby #solo, #lobby .kitlobby .roomcard .rgo { min-height: 48px; }
+  #lobby .lobbybox .roomlist { max-height: none; overflow: visible; }
+  #lobby .listhead button, #lobby .lquick .wbtn, #lobby .mkroom .wbtn, #lobby .mkroom .linkbtn, #lobby .kitlobby .lmusic button, #lobby .kitlobby .lmusic select { min-height: 44px; }
+  #lobby .kitlobby .lmusic button { min-width: 44px; }
+}
+/* in game (html.phonecam, stage px): --tap = 44 css px at this screen's scale (src/game/stage.ts) */
+html.phonecam #hud .topbar .icons .wbtn, html.phonecam #hud .topbar .hudtabs .wbtn { height: var(--tap); min-width: var(--tap); }
+html.phonecam #hud .topbar > .infocard { height: var(--tap); }
+html.phonecam #hud .topbar > .infocard.compact .cardtoggle { align-self: stretch; min-width: var(--tap); height: auto; display: flex; align-items: center; justify-content: center; }
+html.phonecam #hud .topbar > .infocard .cardtoggle.lbl { height: var(--tap); line-height: var(--tap); }
+html.phonecam #hud .zoomctl .wbtn { width: var(--tap); height: var(--tap); }
+html.phonecam #hud .phcol .draw { min-height: max(96px, calc(var(--tap) * 1.3)); }
+html.phonecam #hud .phcol .midrow .wbtn { height: max(80px, var(--tap)); }
+html.phonecam #hud .phcol .uprow { height: max(92px, var(--tap)); gap: 4px; }
+/* ↩ beside its 강화 button (a full-height tap target, not a badge over the name) */
+html.phonecam #hud .phcol .uprow .refund { position: static; flex: none; width: var(--tap); height: auto; border-radius: 0 6px 6px 0; }
+html.phonecam #hud .phcol .uprow .up .upname { font-size: 16px; }
+/* 뽑기: flush with the screen's left edge; its key badge (a keyboard on a tablet) inside its top-right corner */
+html.phonecam #hud .phcol .draw { margin-left: calc(-1 * var(--sal)); padding-left: var(--sal); width: calc(100% + var(--sal)); }
+html.phonecam #hud .phcol .draw kbd { display: block; top: 10px; right: 12px; transform: none; }
+html.phonecam #hud .infocard .ubtn { min-height: var(--tap); }
+html.phonecam #hud .hmenu .wbtn { min-height: var(--tap); }
+html.phonecam #hud .sidebox .wbtn, html.phonecam #hud .chatdock .wbtn, html.phonecam #hud .chatdock button, html.phonecam #hud .mergepop .wbtn, html.phonecam #hud .teampick .wbtn { min-height: var(--tap); }
+html.phonecam #hud .icon { min-width: var(--tap); min-height: var(--tap); }
+html.phonecam #hud .phcol .uprow .refund[style*='hidden'] { display: none; } /* (nothing to give back: the 강화 button takes the row) */
+/* the unit card's 4 buttons: 2 x 2 at full tap height, inside the card */
+html.phonecam #hud .topbar > .infocard.unitmode { grid-template-columns: 82px minmax(0, 1fr) calc(var(--tap) * 2.8); }
+html.phonecam #hud .infocard.unitmode .selrow { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; align-content: start; }
+html.phonecam #hud .infocard.unitmode .selrow .ubtn { min-width: 0; width: auto; padding-left: 4px; padding-right: 4px; white-space: normal; line-height: 1.1; }
+/* windows over any screen (설정, 기록지, 도감, 업적, 게임 방법, 크레딧, 패치 내역, results): every control >= 44 css px */
+@media (max-height: 500px) and (orientation: landscape) {
+  .modal :is(.wbtn, .tile:not(.cxcard), .linkbtn, select.uisel, input:not([type='range']):not([type='checkbox'])) { min-height: 44px; }
+  .modal .wbtn { min-width: 44px; }
+  .modal .winhead .icon, .modal button.icon { min-width: 44px; min-height: 44px; }
+  .modal input.uirange { height: 44px; }
+  .modal .winbody a { display: inline-block; padding: 14px 0; margin: -14px 0; }
+}
+/* the game's own windows (설정, 도움말, 확인) sit in the scaled stage: --tap there */
+html.phonecam #hud .modal :is(.wbtn, .linkbtn, select.uisel, input.uirange) { min-height: var(--tap); }
+html.phonecam #hud .modal .wbtn { min-width: var(--tap); }
+html.phonecam #hud .modal input.uirange { height: var(--tap); }
+html.phonecam #hud .modal button.icon { min-width: var(--tap); min-height: var(--tap); }
+html.phonecam #hud .sidebox .mtabs .wbtn.sm, html.phonecam #hud .hudpeek .wbtn.sm, html.phonecam #hud .chatdock .wbtn.sm { min-height: var(--tap); height: auto; min-width: var(--tap); padding: 0 14px; font-size: 18px; }
+html.phonecam #hud .sidebox.hudpeek { width: auto; min-width: 236px; }
+html.phonecam #hud .sidebox .mhead { flex-wrap: wrap; gap: 4px; }
+html.phonecam #hud .hudpeek { right: calc(var(--sar) + var(--tap) + 28px) !important; } /* (clear of the zoom buttons) */
+@media (max-height: 500px) and (orientation: landscape) {
+  html #lobby .kitlobby .lmusic select.uisel, #lobby .kitlobby .lkbtn { min-height: 44px; }
+}
+html.phonecam #hud .hmenu { z-index: 45; } /* (above an opened panel: 피해량 / 채팅 never cover 설정) */

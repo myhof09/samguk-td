@@ -84,11 +84,16 @@ export function mountStage(game: Phaser.Game) {
       root.style.setProperty('--sar', `${Math.round(ins.r / k)}px`);
       root.style.setProperty('--sat', `${Math.round(ins.t / k)}px`);
       root.style.setProperty('--sab', `${Math.round(ins.b / k)}px`);
-      root.style.setProperty('--phcol', `${PHONE_COL}px`);
-      root.style.setProperty('--phbar', `${PHONE_BAR}px`);
-      PHONE_VIEW.x = Math.round(ins.l / k) + PHONE_COL;
-      PHONE_VIEW.y = Math.round(ins.t / k) + PHONE_BAR;
-      PHONE_VIEW.r = Math.round(ins.r / k) + PHONE_ZOOM; // (my camp is framed clear of the zoom buttons)
+      // every tap target at least 44 css px (--tap, stage px): the bar, the column and the zoom buttons grow with it
+      const tap = Math.ceil(44 / k);
+      const col = Math.max(PHONE_COL, tap + 148);
+      const bar = Math.max(PHONE_BAR, tap + 12);
+      root.style.setProperty('--tap', `${tap}px`);
+      root.style.setProperty('--phcol', `${col}px`);
+      root.style.setProperty('--phbar', `${bar}px`);
+      PHONE_VIEW.x = Math.round(ins.l / k) + col;
+      PHONE_VIEW.y = Math.round(ins.t / k) + bar;
+      PHONE_VIEW.r = Math.round(ins.r / k) + Math.max(PHONE_ZOOM, tap + 28); // (my camp is framed clear of the zoom buttons)
     } else {
       const exact = Math.min(w / CANVAS_W, h / CANVAS_H);
       const whole = Math.floor(exact);
