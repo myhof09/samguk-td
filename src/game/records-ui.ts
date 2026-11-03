@@ -28,6 +28,17 @@ import { openGameDetail } from './gamedetail';
 import { titleTag } from './titles';
 import type { DailyRow } from '../net/daily';
 
+// 1위-4위: the rank seals (jade, gold, silver, bronze; art/ui/build_rank_seals.py), 24 px with the 48 px one on
+// high-density screens; 5위 on: the number
+const SEAL_URLS = import.meta.glob('../assets/ui/seals/seal_*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const sealUrl = (rank: number, px: number) => Object.entries(SEAL_URLS).find(([p]) => p.endsWith(`/seal_${rank}_${px}.png`))?.[1];
+function rankMark(rank: number): string {
+  const s24 = rank <= 4 ? sealUrl(rank, 24) : undefined;
+  if (!s24) return `<span class="hrk">${rank}</span>`;
+  const s48 = sealUrl(rank, 48);
+  return `<span class="hrk seal" title="${esc(tt`${rank}위`)}"><img src="${s24}"${s48 ? ` srcset="${s24} 1x, ${s48} 2x"` : ''} width="24" height="24" alt="${esc(tt`${rank}위`)}"></span>`;
+}
+
 const genName = (k: string) => (k ? (td(getDef(k)?.name) ?? k.replace(/^g:/, '')) : '-');
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '-');
 
@@ -397,7 +408,7 @@ interface HofCol {
   game?: boolean; // each row's `n` is a game's time: a 상세 link to it (최고 도달 라운드, 정복 시간)
 }
 
-/** One ranking: every row one line in fixed columns - rank (medals 1-3) | name + status | games / date | value |
+/** One ranking: every row one line in fixed columns - rank (seals 1-4, rankMark) | name + status | games / date | value |
  *  (상세) - the value right-aligned, never wrapped; my row the same, highlighted, under the list. */
 function hofCol(c: HofCol, myPub: string): string {
   const wait = t('검증 대기 중');
@@ -405,7 +416,7 @@ function hofCol(c: HofCol, myPub: string): string {
     const name = (pub ? `<a href="#" data-pub="${pub}" class="hnm">${esc(shownNick(nick, pub))}</a>` : `<span class="hnm">${esc(nick)}</span>`) + titleTag(r.ti);
     const st = (r as { p?: 1 }).p ? `<span class="hst" tabindex="0" role="img" aria-label="${esc(wait)}" data-tip="${esc(wait)}">⏳</span>` : '';
     const go = c.game ? `<span class="hgo">${pub && r.n > 0 && r.n < 9e15 ? `<a href="#" class="hgame" data-game="${pub}:${r.n}">${t('상세')}</a>` : ''}</span>` : '';
-    return `<div class="hrow ${cls} ${pub && pub === myPub ? 'me' : ''}" title="${esc(c.tip(r))}"><span class="hrk ${rank <= 3 ? `medal m${rank}` : ''}">${rank}</span><span class="hwho">${name}${st}</span><small class="hsub">${c.sub(r)}</small><b class="hv">${c.value(r.v)}</b>${go}</div>`;
+    return `<div class="hrow ${cls} ${pub && pub === myPub ? 'me' : ''}" title="${esc(c.tip(r))}">${rankMark(rank)}<span class="hwho">${name}${st}</span><small class="hsub">${c.sub(r)}</small><b class="hv">${c.value(r.v)}</b>${go}</div>`;
   };
   const body = c.rows.length ? c.rows.map((r, i) => row(i + 1, r.nick, r.pub, r)).join('') : `<p class="hempty">${c.empty}</p>`;
   const me = c.me;
