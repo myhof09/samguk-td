@@ -30,6 +30,14 @@
         "scripts/dev-one.mjs"
       ],
       "port": 5196
+    },
+    {
+      "name": "samguk-global",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "scripts/dev-global.mjs"
+      ],
+      "port": 5197
     }
   ]
 }

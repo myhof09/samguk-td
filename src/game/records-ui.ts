@@ -12,7 +12,7 @@ import { GLOBAL, ONESTORE } from '../edition';
 import { sdkInfo } from '../platform/onestore';
 import { BOSS_NAME, BOSS_ROUNDS } from '../../config/bosses';
 import { BALANCE, CATEGORIES } from '../../config/balance';
-import { bestMate, bestMatch, matchGamesLeft, nemesisRound, pubId, RECORDS, type Hof, type HofRow, type HofVs, VS, type MyRank, type MyRanks, type Profile } from '../net/records';
+import { bestMate, bestMatch, matchGamesLeft, nemesisRound, pubId, RECORDS, type HofRow, type HofVs, VS, type MyRank, type Profile } from '../net/records';
 import { getDef } from '../sim';
 import { CATEGORY_KO, TIER_KO } from './scene';
 import { portraitUrl } from './unitcard';
@@ -114,8 +114,8 @@ const MODES: [Mode, string][] = [
   [4, t('4인')],
   ['vs', t('경쟁')],
 ];
-/** Web: the co-op rankings are three tabs, one request each (평균 피해량 / 정복 시간 / 100R 클리어 횟수). */
-const RANK_TABS = !ONESTORE && !GLOBAL;
+// The co-op rankings (every edition, as the web's): three tabs, one request each (평균 피해량 / 정복 시간 / 100R 클리어
+// 횟수); the old three columns (평균 피해량 / 최고 도달 라운드 / 클리어 횟수) are gone.
 type Kind = 'avg' | 'time' | 'c100';
 interface View {
   past: boolean; // 지난 시즌
@@ -173,7 +173,7 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
   const drawHead = () => {
     const sz = seasons;
     const daily = v.tab === 'daily';
-    const kinds = RANK_TABS && v.tab === 'rank' && v.mode !== 'vs';
+    const kinds = v.tab === 'rank' && v.mode !== 'vs';
     const pastOk = !daily && !!sz && sz.prev >= 0 && !(kinds && v.kind !== 'avg'); // (정복 시간 / 100R 클리어: the current season only)
     plate.innerHTML = daily
       ? esc(t('오늘의 도전'))
@@ -218,16 +218,16 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
         const d = await load<DailyView>(server, '/daily');
         if (my !== seq) return;
         body.innerHTML = dailyHtml(d, me);
-      } else if (v.tab === 'rank' && RANK_TABS && v.mode !== 'vs') {
+      } else if (v.tab === 'rank' && v.mode !== 'vs') {
         // one ranking per request: only the opened tab loads
         const h = await load<{ rows: HofRow[]; me?: MyRank } & Tagged>(server, `/hof?mode=${v.mode}&tab=${v.kind}&${v.kind === 'avg' ? season : ''}me=${me}`);
         if (my !== seq) return;
         body.innerHTML = hofKindHtml(h, v.kind, v.mode, me, v.past && v.kind === 'avg');
       } else if (v.tab === 'rank') {
-        const q = v.mode === 2 ? '' : `mode=${v.mode}&`;
-        const h = await load<Hof & HofVs & Tagged & { me?: unknown }>(server, `/hof?${q}${season}me=${me}`);
+        // 경쟁: its own wins / rate columns
+        const h = await load<HofVs & Tagged & { me?: unknown }>(server, `/hof?mode=${v.mode}&${season}me=${me}`);
         if (my !== seq) return;
-        body.innerHTML = v.mode === 'vs' ? hofVsHtml(h as never, me, v.past) : hofHtml(h as never, v.mode, me, v.past);
+        body.innerHTML = hofVsHtml(h as never, me, v.past);
       } else {
         const pr = await load<(Profile & Tagged) | null>(server, `/profile?${season}p=${encodeURIComponent(v.pub)}`);
         if (my !== seq) return;
@@ -474,17 +474,7 @@ function hofVsHtml(h: HofVs & { me?: { wins: MyRank; rate: MyRank } }, me: strin
   return `<div class="hofcols vscols">${cols.join('')}</div>${rule(past, t('협동 랭킹과 따로'))}${findBox}`;
 }
 
-function hofHtml(h: Hof & { me?: MyRanks }, mode: 1 | 2 | 4, me: string, past: boolean): string {
-  const reached = (n: number) => (n < 9e15 && n > 0 ? new Date(n).toLocaleDateString('ko-KR') : '');
-  const games = h.me?.avg?.n ?? 0;
-  const young = games > 0 && games < RECORDS.rankMinGames ? tt`평균 피해량 순위는 ${RECORDS.rankMinGames}게임부터예요 (지금 ${games}게임)` : '';
-  const cols = [
-    hofCol({ title: t('평균 피해량'), metric: t('1게임 평균 팀 피해량 · 게임 수'), rows: h.avg ?? [], value: fmtDmg, sub: (r) => tt`${r.n}게임`, tip: (r) => tt`게임당 평균 팀 피해량 ${fmtDmg(r.v)} · ${r.n}게임`, empty: t('아직 기록이 없어요'), me: h.me?.avg, unranked: young }, me),
-    hofCol({ title: t('최고 도달 라운드'), metric: t('도달한 가장 높은 라운드 · 날짜'), rows: h.round ?? [], value: (v) => `${v}R`, sub: (r) => (reached(r.n) ? shortDate(r.n) : ''), tip: (r) => tt`${r.v}라운드${reached(r.n) ? tt` · ${reached(r.n)} 도달` : ''}`, empty: t('아직 기록이 없어요'), me: h.me?.round, unranked: '', game: true }, me),
-    hofCol({ title: t('클리어 횟수'), metric: t('클리어한 판 수 · 게임 수'), rows: (h.clears ?? []).filter((r) => r.v >= 1), value: (v) => tt`${v}회`, sub: (r) => tt`${r.n}게임`, tip: (r) => tt`클리어율 ${pct(r.v, r.n)} · ${r.v}/${r.n}게임`, empty: t('아직 클리어한 장수가 없습니다'), me: h.me?.clears, unranked: tt`내 클리어: 아직 없어요 (${BALANCE.rounds.recordClearRound}라운드를 버티면 클리어)` }, me),
-  ];
-  return `<div class="hofcols">${cols.join('')}</div>${rule(past, mode === 1 ? t('1인 플레이만') : t('팀 피해량 기준'))}${findBox}`;
-}
+
 
 /** 정복 시간: h:mm:ss (or m:ss). */
 export function fmtClear(ms: number): string {

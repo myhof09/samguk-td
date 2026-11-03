@@ -91,9 +91,9 @@ const VRES_KEY = 'vres'; // VerifyLog[]: the last checks
 const VPEND_MAX = 2000; // waiting at most (the oldest go)
 const SOLO_MAX_LOG = 400_000; // characters of a packed input log
 const SOLO_MAX_BODY = 450_000;
-/** The tabs a candidate is judged by: the web shows 평균 피해량 (+ 정복 시간 / 100R 클리어 by the clear itself), the
- *  other editions 평균 피해량 / 최고 라운드 / 클리어 횟수. */
-const CAND_TABS: RankName[] = !ONESTORE && !GLOBAL ? ['avg'] : ['avg', 'round', 'clears'];
+/** The tabs a candidate is judged by (every edition shows the web's rankings): 평균 피해량 (+ 정복 시간 / 100R 클리어
+ *  by the clear itself). */
+const CAND_TABS: RankName[] = ['avg'];
 /** The room's command log -> packed text (the same as the client's: no seat, tick deltas, deflate-raw, base64). */
 function packLogServer(log: [number, Command][]): Promise<string> {
   return packLog(log.map(([t, c]) => {
