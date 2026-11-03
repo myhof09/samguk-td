@@ -143,7 +143,7 @@ function saveMode(m: Mode) {
 }
 
 function seasonName(no: number): string {
-  return no > 0 ? tt`시즌 ${no}` : t('시즌 전');
+  return tt`시즌 ${Math.max(0, no)}`; // (the global server's first season is 0: "시즌 0", not "시즌 전")
 }
 
 /** Open the 기록 window. */
