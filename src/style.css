@@ -4451,3 +4451,39 @@ html.kit-icon_upgrade #hud .mybar .up[data-kit]::before { left: 16px; width: 14p
 #hud .mybar .up .upcost { font-size: 11px; line-height: 12px; }
 #hud .mybar .uprow .refund { width: 24px; }
 html.phonecam #hud .topbar > .infocard .cardtoggle.lbl { height: 34px; padding: 0 12px; font-size: 17px; line-height: 32px; }
+
+/* ================================================================== shortcut badges (2026-11-03)
+   Every HUD button's shortcut key (뽑기 D; the unit card's 합성 M, 잠금 L, 판매 S, 병영으로 B) is one small keycap
+   INSIDE its button, clear of the label and the cost: 뽑기 in its top-right inner corner (inside the frame's end
+   ornament), the one-line unit card buttons on the right inside their padding. Touch-only devices: no badges. */
+#hud .wbtn:has(> kbd) { position: relative; }
+#hud .wbtn > kbd {
+  position: absolute;
+  margin: 0;
+  min-width: 13px;
+  height: 13px;
+  padding: 0 3px;
+  box-sizing: border-box;
+  font: 700 9px/11px var(--font-ui, sans-serif);
+  text-align: center;
+  color: #f6e7c4;
+  text-shadow: none;
+  background: linear-gradient(180deg, rgba(58, 36, 16, 0.92), rgba(28, 16, 6, 0.92));
+  border: 1px solid rgba(232, 196, 106, 0.75);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+  opacity: 1;
+  pointer-events: none;
+}
+/* on the right inside the frame's end ornament, vertically centred; the padding keeps the label and cost clear */
+#hud .wbtn.draw > kbd { top: 50%; right: 20px; transform: translateY(-50%); }
+#hud .infocard .ubtn > kbd { top: 50%; right: 14px; transform: translateY(-50%); }
+@media not ((hover: none) and (pointer: coarse)) {
+  #hud .wbtn.draw:has(> kbd), html.kit-btn_primary #hud .wbtn.draw:not(.mergebtn):has(> kbd) { padding-right: 38px; }
+  #hud .infocard .ubtn:has(> kbd) { position: relative; padding-right: 30px; }
+  html:not(.tight) #hud .infocard.unitmode { grid-template-columns: 82px 1fr 138px; } /* (the buttons' column: room for the badge) */
+}
+@media (hover: none) and (pointer: coarse) {
+  #hud kbd { display: none !important; }
+}

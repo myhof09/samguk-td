@@ -1159,8 +1159,11 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     // a draw on its way to the room: "뽑는 중" pulse until it has run (view only)
     const drawing = client.pendingCmds.some((p) => p.cmd.t === 'draw');
     draw.classList.toggle('pending', drawing);
-    const drawHtml = drawing ? t(`뽑는 중… <kbd>D</kbd>`) : tt`뽑기 <small>${BALANCE.draw.cost}원</small><kbd>D</kbd>`;
+    // (no price on the button: everyone knows it, and the room is the shortcut badge's; the price is in the tooltip)
+    const drawHtml = drawing ? t(`뽑는 중… <kbd>D</kbd>`) : t('뽑기<kbd>D</kbd>');
     setHtml(draw, drawHtml);
+    const drawTip = tt`뽑기 ${BALANCE.draw.cost}원 (D)`;
+    if (draw.title !== drawTip) draw.title = drawTip;
     draw.disabled = T.coins < BALANCE.draw.cost || barN >= BALANCE.team.barracksSlots;
     // 합성 button: total sets (badge hidden at 0); pop-up rows per tier with sets (never ancient)
     const groups = spectating ? new Map<number, unknown[][]>() : mergeSets(s, team);
