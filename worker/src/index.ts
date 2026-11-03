@@ -53,6 +53,9 @@ import { issueToken, packLog, verifyToken as verifyGameToken, type Claim, type L
 import { cleanNick } from '../../src/net/nickfilter';
 import { GLOBAL_DAILY, GLOBAL_LIMITS, RATE_LIMITED_MSG, RateLimiter } from '../../src/net/ratelimit';
 
+/** A room with no game and nobody seated (only spectators) closes after this. */
+const SPEC_ONLY_MS = 60_000;
+
 interface Env {
   ROOM: DurableObjectNamespace<Room>;
   LOBBY: DurableObjectNamespace<Lobby>;
@@ -274,6 +277,7 @@ export class Room extends DurableObject<Env> {
   private awakeSince = 0;
   private lastRound = -1; // the round last reported to the lobby
   private deadlineTimer: ReturnType<typeof setTimeout> | null = null;
+  private specOnlyTimer: ReturnType<typeof setTimeout> | null = null; // only spectators here: closeSpecOnly
   private pending: Pending[] = [];
   private seq = 0;
   private log: TurnCmd[] = []; // every sealed command of the current game (late join, reconnect)
@@ -333,6 +337,28 @@ export class Room extends DurableObject<Env> {
     this.deadlineTimer = null;
     const next = nextDeadline(this.book, Date.now());
     if (next) this.deadlineTimer = setTimeout(() => this.sweep(), Math.max(0, next - Date.now()) + 30);
+    // no game and nobody seated, only spectators: after SPEC_ONLY_MS they go back to the room list (closeSpecOnly)
+    const specOnly = !this.started && this.book.seats.length === 0 && this.sockets().length > 0;
+    if (!specOnly && this.specOnlyTimer) (clearTimeout(this.specOnlyTimer), (this.specOnlyTimer = null));
+    else if (specOnly && !this.specOnlyTimer) this.specOnlyTimer = setTimeout(() => this.closeSpecOnly(), SPEC_ONLY_MS);
+  }
+
+  /** Only spectators for SPEC_ONLY_MS (no game, nobody seated): everyone back to the room list, and the room closes
+   *  as an empty room does (armEmpty). */
+  private closeSpecOnly() {
+    this.specOnlyTimer = null;
+    this.load();
+    if (this.started || this.book.seats.length > 0) return;
+    for (const w of this.sockets()) {
+      this.send(w, { t: 'err', code: 'gone', msg: '플레이어가 없어 방이 닫혔어요. 방 목록에서 다시 골라 주세요' });
+      try {
+        w.close(4006, 'gone');
+      } catch {
+        /* already closed */
+      }
+    }
+    console.log(`room ${this.roomNo}: spectators only, closed`);
+    setTimeout(() => void this.armEmpty(), 2000);
   }
 
   /** Ready deadlines (-> spectator), holds of dropped players, the end of the post-game priority. */
