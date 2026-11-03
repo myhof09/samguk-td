@@ -15,6 +15,10 @@
 //                                        --edition=...) and mark them verified / rejected (scripts/verify.ts)
 //   node scripts/admin.mjs hide <pub> <mode 1|2|4> [season] [why]   take a player out of that mode's rankings (the
 //                                        records stay); unhide <pub> <mode> [season] puts them back
+//   node scripts/admin.mjs daily-reset <nickname or id> [YYYY-MM-DD]   오늘의 도전: give that player's run of the day
+//                                        (default today) back so they can play it again; logged
+//   node scripts/admin.mjs daily-voids    오늘의 도전 runs given back (by the server: a deploy / restart / crash lost
+//                                        them, one a day; or by daily-reset), newest first
 // ROOM_HTTP=https://samguk-td-one.pages.dev/api for the onestore server (default: the web one); --edition=global (or
 // --edition=onestore) picks that edition's server, e.g.  node scripts/admin.mjs forget <nickname> --edition=global
 import { spawnSync } from 'node:child_process';
@@ -80,6 +84,21 @@ if (cmd === 'backup') {
   const r = await fetch(`${BASE}/admin/hide`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ pub, mode: Number(mode), ...(season ? { season: Number(season) } : {}), why: why.join(' ') || '관리자', on: cmd === 'hide' }) });
   if (!r.ok) throw new Error(`${cmd} failed: ${r.status}`);
   console.log(JSON.stringify(await r.json()));
+} else if (cmd === 'daily-reset') {
+  const args = process.argv.slice(3);
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(args.at(-1) ?? '') && args.length > 1 ? args.pop() : '';
+  const who = args.join(' ').trim();
+  if (!who) throw new Error('usage: daily-reset <nickname or id> [YYYY-MM-DD]');
+  const r = await fetch(`${BASE}/admin/daily/reset`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ who, ...(day ? { day } : {}) }) });
+  if (!r.ok) throw new Error(`daily-reset failed: ${r.status}`);
+  const j = await r.json();
+  console.log(j.ok ? `${j.day}: run given back (${who}) - they can play again today` : `${j.day}: not reset - ${j.error ?? 'nothing to give back'}`);
+} else if (cmd === 'daily-voids') {
+  const r = await fetch(`${BASE}/admin/daily/voids`, { headers: auth });
+  if (!r.ok) throw new Error(`daily-voids failed: ${r.status}`);
+  const list = await r.json();
+  if (!list.length) console.log('no runs given back');
+  for (const v of list) console.log(`${new Date(v.at).toISOString()} ${v.day} ${v.by === 'admin' ? 'admin' : 'server'} ${v.ok ? 'retry given' : 'NOT given (retry used: counted)'} | ${v.nick ?? '-'} (${v.pub.slice(0, 10)}) | ${v.why}`);
 } else {
-  console.log('usage: node scripts/admin.mjs backup | season-end [N] | season-wipe N | maintenance on [message] | maintenance off | forget <nickname> | flags | verify | hide <pub> <mode> [season] [why] | unhide <pub> <mode> [season]');
+  console.log('usage: node scripts/admin.mjs backup | season-end [N] | season-wipe N | maintenance on [message] | maintenance off | forget <nickname> | flags | verify | hide <pub> <mode> [season] [why] | unhide <pub> <mode> [season] | daily-reset <nickname or id> [YYYY-MM-DD] | daily-voids');
 }

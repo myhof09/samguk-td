@@ -1623,6 +1623,8 @@
  "일본 통일": "Japan United",
  "일본 진영 통일 발동": "Trigger Japan Realm Unity",
  "오늘의 도전": "Daily Challenge",
+ "서버 문제로 도전이 중단되어 다시 도전할 수 있어요": "Server trouble stopped your run · you can play today's challenge again",
+ "서버 문제로 도전이 중단되었어요 · 오늘 다시 도전은 이미 썼어요": "Server trouble stopped your run · today's retry was already used",
  "미도전": "Not played yet",
  "도전 중 · 눌러서 이어하기": "In progress · tap to continue",
  "오늘 도전 완료 · 내일 다시": "Done for today · back tomorrow",

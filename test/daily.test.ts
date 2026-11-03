@@ -1,6 +1,6 @@
 // 오늘의 도전 (src/net/daily.ts): the day boundary, the seed, the ranking order and one run a day per player and device.
 import { describe, expect, it } from 'vitest';
-import { addDailyRow, DAILY, dailyDecision, dailyOrder, dailyRank, dailySeed, dayKey, type DailyAttempt, type DailyRow } from '../src/net/daily';
+import { addDailyRow, DAILY, dailyDecision, dailyOrder, dailyRank, dailySeed, dayKey, voidAttempt, type DailyAttempt, type DailyRow } from '../src/net/daily';
 import { drop, expired, holdOf, newBook, sit } from '../src/net/seats';
 import { RULES } from '../src/net/seats';
 
@@ -35,7 +35,9 @@ describe('오늘의 도전', () => {
     const A = (pub: string, dev: string, st: DailyAttempt['st'], room = 3): DailyAttempt => ({ pub, dev, room, at: 0, st });
     expect(dailyDecision(undefined, undefined, 'p', live)).toEqual({ go: 'new' });
     // playing, room alive: back into it (another tab or after a crash)
-    expect(dailyDecision(A('p', 'd1', 'play'), undefined, 'p', live)).toEqual({ go: 'resume', room: 3 });
+    expect(dailyDecision(A('p', 'd1', 'play'), undefined, 'p', live)).toEqual({ go: 'resume', room: 3, sit: false });
+    // given back in its room (not started again): sit there again
+    expect(dailyDecision(A('p', 'd1', 'made'), undefined, 'p', live)).toEqual({ go: 'resume', room: 3, sit: true });
     // over: locked until tomorrow
     expect(dailyDecision(A('p', 'd1', 'done'), undefined, 'p', live)).toMatchObject({ go: 'no' });
     // started, the room is gone (the hold ran out): still used
@@ -45,6 +47,25 @@ describe('오늘의 도전', () => {
     // another player on this device today: no (and no taking over their run)
     expect(dailyDecision(undefined, A('q', 'd1', 'play'), 'p', live)).toMatchObject({ go: 'no', why: expect.stringContaining('기기') });
     expect(dailyDecision(undefined, A('q', 'd1', 'done'), 'p', live)).toMatchObject({ go: 'no' });
+  });
+
+  it('a run the server lost is given back once a day; the admin can always give one back', () => {
+    const live = (a: DailyAttempt) => a.room === 3;
+    const a: DailyAttempt = { pub: 'p', dev: 'd1', room: 3, at: 0, st: 'play' };
+    const v1 = voidAttempt(a, 'auto', 3);
+    expect(v1).toMatchObject({ ok: true, next: { st: 'made', room: 3, rt: 1, vd: 'auto' } });
+    expect(dailyDecision(v1.next, v1.next, 'p', live)).toEqual({ go: 'resume', room: 3, sit: true });
+    // its room gone too: a new run
+    const gone = voidAttempt(a, 'auto');
+    expect(dailyDecision(gone.next, gone.next, 'p', live)).toEqual({ go: 'new' });
+    // lost again the same day: it counts
+    const v2 = voidAttempt({ ...v1.next, st: 'play' }, 'auto', 3);
+    expect(v2).toMatchObject({ ok: false, next: { st: 'done' } });
+    expect(dailyDecision(v2.next, v2.next, 'p', live)).toMatchObject({ go: 'no' });
+    // the admin: always, and the day's automatic retry stays as it was
+    const adm = voidAttempt({ ...v1.next, st: 'done' }, 'admin');
+    expect(adm).toMatchObject({ ok: true, next: { st: 'made', room: -1, rt: 1, vd: 'admin' } });
+    expect(dailyDecision(adm.next, adm.next, 'p', live)).toEqual({ go: 'new' });
   });
 
   it('a dropped daily player keeps the seat 5 minutes (others: 30 s)', () => {

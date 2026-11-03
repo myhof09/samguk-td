@@ -103,7 +103,8 @@ function roomStatus(t) {
 }
 
 /** Each room's own word (authoritative): is a game running? (web: 방 1-4 always + the rooms the lobby lists, up to 8;
- *  onestore: the rooms the lobby lists) */
+ *  onestore: the rooms the lobby lists). 오늘의 도전 rooms are listed and answer like any room (a run waiting for its
+ *  dropped player counts as playing), so a deploy waits for them too. */
 async function roomsDirect(t, listed) {
   const out = [];
   for (const n of t.edition !== 'onestore' ? [...new Set([1, 2, 3, 4, ...(listed ?? [])])] : (listed ?? [])) {

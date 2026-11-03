@@ -38,7 +38,7 @@ import {
 } from '../../src/net/seats';
 import { easyField, modeField, NET, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID, isNewerBuild } from '../../src/net/version';
-import { addDailyRow, attemptKey, DAILY, DAILY_DAY_KEY, DAILY_HIST_KEY, dailyDecision, dailyRank, dailyRankKey, dailySeed, dayKey, type DailyAttempt, type DailyDay, type DailyRow, type DailyStatus } from '../../src/net/daily';
+import { addDailyRow, attemptKey, DAILY, DAILY_DAY_KEY, DAILY_HIST_KEY, DAILY_LOST_MSG, DAILY_LOST_USED_MSG, DAILY_VOID_KEY, dailyDecision, dailyRank, dailyRankKey, dailySeed, dayKey, voidAttempt, type DailyAttempt, type DailyDay, type DailyRow, type DailyStatus, type DailyVoid } from '../../src/net/daily';
 import { achDaily, achDailyWin, achEasy, achGame, achGameOf, achKey, achSpectate, achVsWin, ACH, emptyAch, isSeasonTitle, seasonHolders, titlesOf, titleValid, TITLES_KEY, type AchState } from '../../src/net/achieve';
 import { BALANCE } from '../../config/balance';
 import { detKey, type GameDetail, type KV, checkClear, type ClearFlag, CLEAR, CLEAR_RULE, emptyHofClear, FLAGS_KEY, hofClearKey, myClearRanks, rebuildHofClear, type HofClear, forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, RANK_RULE, rebuildHof, recordGames, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary, RECORDS, type RankName, type HofRow, updateHof, updateHofClear } from '../../src/net/records';
@@ -126,8 +126,17 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     // admin (scripts/season.mjs, scripts/backup-lobby.mjs): the lobby's storage as JSON, or end the season
-    if (url.pathname === '/admin/export' || url.pathname === '/admin/season/end' || url.pathname === '/admin/season/wipe' || url.pathname === '/admin/maintenance' || url.pathname === '/admin/forget' || url.pathname === '/admin/flags' || url.pathname === '/admin/hide' || url.pathname === '/admin/verify/pending' || url.pathname === '/admin/verify/result') {
+    if (url.pathname === '/admin/export' || url.pathname === '/admin/season/end' || url.pathname === '/admin/season/wipe' || url.pathname === '/admin/maintenance' || url.pathname === '/admin/forget' || url.pathname === '/admin/flags' || url.pathname === '/admin/hide' || url.pathname === '/admin/verify/pending' || url.pathname === '/admin/verify/result' || url.pathname === '/admin/daily/reset' || url.pathname === '/admin/daily/voids') {
       if (!isAdmin(req, env)) return new Response('forbidden', { status: 403 });
+      // 오늘의 도전: give a player's run back (logged), and the list of runs given back (by the server or the admin)
+      if (url.pathname === '/admin/daily/reset' && req.method === 'POST') {
+        const b = (await req.json().catch(() => ({}))) as { who?: unknown; day?: unknown; why?: unknown };
+        const who = String(b.who ?? '').trim();
+        const day = String(b.day ?? '').trim();
+        if (!who || (day && !/^\d{4}-\d{2}-\d{2}$/.test(day))) return Response.json({ error: 'who (nickname or id) and an optional day YYYY-MM-DD' }, { status: 400 });
+        return Response.json(await lobbyOf(env).dailyReset(who, day, String(b.why ?? '')));
+      }
+      if (url.pathname === '/admin/daily/voids' && req.method === 'GET') return Response.json(await lobbyOf(env).dailyVoids(), { headers: { 'Cache-Control': 'no-store' } });
       if (url.pathname === '/admin/maintenance' && req.method === 'POST') {
         const b = (await req.json().catch(() => ({}))) as { on?: boolean; msg?: string };
         const msg = b.on ? String(b.msg || '서버 패치 중입니다. 잠시 후 다시 접속해 주세요').slice(0, 120) : '';
@@ -304,6 +313,7 @@ export class Room extends DurableObject<Env> {
   private sumWait: (() => void) | null = null;
   private newerSeen = false; // a client of a later deploy came while a game ran: restart once the game is over
   private bornAt = Date.now(); // a restarted object still on the old code (the deploy not everywhere yet) restarts no more
+  private dailyStarting = false; // 오늘의 도전: its start is being counted by the Lobby (dailyStart)
 
   private get started() {
     return this.book.started;
@@ -433,9 +443,15 @@ export class Room extends DurableObject<Env> {
     let holder = seatOf(this.book, pid);
     // 서버 패치 중: nobody comes into an idle room (no new games); a running game keeps its players and spectators
     // (they may reconnect) until it ends or a deploy ends it. One lobby call: the patch notice and the room's entry.
-    const adm: { maint: string; exists: boolean; mode: RoomMode; easy: boolean; ti?: string; daily?: DailyRoom } = await this.lobby()
-      .admit(this.roomNo, holder?.pub ?? pub)
+    const adm: { maint: string; exists: boolean; mode: RoomMode; easy: boolean; ti?: string; daily?: DailyRoom; lost?: boolean } = await this.lobby()
+      .admit(this.roomNo, holder?.pub ?? pub, !this.started && !this.dailyStarting, nick)
       .catch(() => ({ maint: '', exists: true, mode: roomMode(this.book.mode), easy: !!this.book.easy }));
+    // 오늘의 도전 lost by this room (a deploy or restart, a crash: the memory went): back to the start screen
+    if (adm.lost !== undefined) {
+      this.send(server, { t: 'err', code: 'daily', msg: adm.lost ? DAILY_LOST_MSG : DAILY_LOST_USED_MSG });
+      server.close(4007, 'daily');
+      return new Response(null, { status: 101, webSocket: client });
+    }
     if (adm.maint && !this.started) {
       this.send(server, { t: 'err', code: 'maintenance', msg: adm.maint });
       server.close(4005, 'maintenance');
@@ -626,7 +642,11 @@ export class Room extends DurableObject<Env> {
           // 오늘의 도전: one run; from here the attempt counts (the Lobby says no if it already did)
           const d = this.book.daily;
           if (d.done || a.pub !== d.owner) return this.send(ws, { t: 'reject', reason: '오늘 도전 완료 · 내일 다시' });
-          const ok = await this.lobby().dailyStart(d.day, d.owner).catch(() => false);
+          this.dailyStarting = true; // (a connection meanwhile must not take the run for a lost one: admit)
+          const ok = await this.lobby()
+            .dailyStart(d.day, d.owner)
+            .catch(() => false)
+            .finally(() => (this.dailyStarting = false));
           if (!ok) return this.send(ws, { t: 'reject', reason: '오늘 도전 완료 · 내일 다시' });
           if (this.started) return;
         }
@@ -1017,6 +1037,23 @@ export class Room extends DurableObject<Env> {
     if (this.sockets().some((w) => this.att(w)?.inGame)) {
       console.log('room watchdog: game lost (object restarted) -> reset');
       this.load();
+      // 오늘의 도전: the server lost the run: given back once (the Lobby decides), its player back to the start screen
+      const dly = this.book.daily;
+      if (dly && !dly.done) {
+        const nick = this.book.seats.find((s) => s.pub === dly.owner)?.nick ?? '';
+        const ok = await this.lobby()
+          .dailyVoid(dly.day, dly.owner, 'auto', '방 재시작 (게임 중 메모리 잃음)', nick, this.roomNo)
+          .catch(() => true);
+        for (const w of this.sockets()) {
+          this.send(w, { t: 'err', code: 'daily', msg: ok ? DAILY_LOST_MSG : DAILY_LOST_USED_MSG });
+          try {
+            w.close(4007, 'daily');
+          } catch {
+            /* already closed */
+          }
+        }
+        return void (await this.closeCheck());
+      }
       endGame(this.book, now);
       for (const w of this.sockets()) if (this.att(w)?.pid) this.update(w, { x2: false, inGame: false });
       this.broadcast({ t: 'ended', won: false, round: 0, reason: 'stuck' });
@@ -1046,7 +1083,7 @@ export class Room extends DurableObject<Env> {
     if (dly) {
       dly.done = true;
       for (const w of this.sockets()) if (this.att(w)?.pid) this.update(w, { dly });
-      await lobbyOf(this.env).dailyEnd(dly.day, dly.owner).catch(() => {});
+      await lobbyOf(this.env).dailyEnd(dly.day, dly.owner, this.roomNo).catch(() => {});
     }
     if (reason) console.log(`room: game ended (${reason}) at round ${round}, tick ${this.upTo}`);
     if (this.keepAwake) {
@@ -1630,16 +1667,23 @@ export class Lobby extends DurableObject<Env> {
     return Object.keys(await this.load()).map(Number);
   }
 
-  /** Called by a room when someone connects: the patch notice, whether the room exists and its mode. */
-  async admit(room: number, pub = ''): Promise<{ maint: string; exists: boolean; mode: RoomMode; easy: boolean; ti?: string; daily?: DailyRoom }> {
+  /** Called by a room when someone connects: the patch notice, whether the room exists and its mode. `idle`: the room
+   *  runs no game; a 오늘의 도전 run the Lobby has as started is then one the room lost (a deploy or restart, a crash):
+   *  given back (`lost`: true) or, the day's retry used, over (`lost`: false). */
+  async admit(room: number, pub = '', idle = false, nick = ''): Promise<{ maint: string; exists: boolean; mode: RoomMode; easy: boolean; ti?: string; daily?: DailyRoom; lost?: boolean }> {
     const r = (await this.load())[room];
     const ti = await this.titleOf(pub).catch(() => '');
     let daily: DailyRoom | undefined;
+    let lost: boolean | undefined;
     if (r?.daily && r.owner) {
-      const a = await this.ctx.storage.get<DailyAttempt>(attemptKey(r.daily, 'u', r.owner));
+      let a = await this.ctx.storage.get<DailyAttempt>(attemptKey(r.daily, 'u', r.owner));
+      if (idle && a?.st === 'play' && a.room === room) {
+        lost = await this.dailyVoid(r.daily, r.owner, 'auto', '방 재시작 (배포 / 서버 오류)', pub === r.owner ? nick : '', room);
+        a = await this.ctx.storage.get<DailyAttempt>(attemptKey(r.daily, 'u', r.owner));
+      }
       daily = { day: r.daily, owner: r.owner, seed: await this.daySeed(r.daily), ...(a?.st === 'done' ? { done: true as const } : {}) };
     }
-    return { maint: await this.maintenance(), exists: !!r, mode: roomMode(r?.mode), easy: !!r?.easy, ...(ti ? { ti } : {}), ...(daily ? { daily } : {}) };
+    return { maint: await this.maintenance(), exists: !!r, mode: roomMode(r?.mode), easy: !!r?.easy, ...(ti ? { ti } : {}), ...(daily ? { daily } : {}), ...(lost !== undefined ? { lost } : {}) };
   }
 
   private async usage(): Promise<{ key: string; gbs: number }> {
@@ -1950,7 +1994,7 @@ export class Lobby extends DurableObject<Env> {
       const e = await this.ctx.storage.get<VerifyEntry>(`vlog:${r.id}`);
       await this.ctx.storage.delete(`vlog:${r.id}`);
       log.unshift({ id: r.id, pub: row.pub, nick: e?.nick ?? '', season: row.season, ok: r.ok, why: r.why, at: Date.now() });
-      if (row.daily) await this.dailyChecked(row.daily, row.pub, r.ok);
+      if (row.daily) await this.dailyChecked(row.daily, row.pub, r.ok, row.at);
       if (r.ok) verified++;
       else {
         rejected++;
@@ -2129,14 +2173,18 @@ export class Lobby extends DurableObject<Env> {
     const who = await this.identify(typeof b.t === 'string' ? b.t.slice(0, 400) : '', cleanNick(typeof b.nick === 'string' ? b.nick : '', GUEST));
     if (who?.pub) pub = who.pub;
     const rooms = await this.load();
-    const [byUser, byDev] = [await this.ctx.storage.get<DailyAttempt>(attemptKey(day, 'u', pub)), await this.ctx.storage.get<DailyAttempt>(attemptKey(day, 'd', dev))];
     const live = (a: DailyAttempt) => rooms[a.room]?.daily === day && rooms[a.room]?.owner === a.pub;
+    await this.dailyLostCheck(day, pub, live);
+    const [byUser, byDev] = [await this.ctx.storage.get<DailyAttempt>(attemptKey(day, 'u', pub)), await this.ctx.storage.get<DailyAttempt>(attemptKey(day, 'd', dev))];
     const d = dailyDecision(byUser, byDev, pub, live);
-    if (d.go === 'resume') return { room: d.room, resume: true, day };
+    if (d.go === 'resume') return { room: d.room, ...(d.sit ? {} : { resume: true as const }), day };
     if (d.go === 'no') return { error: d.why, day };
     const made = await this.create('solo', false, { day, owner: pub });
     if ('error' in made) return { ...made, day };
-    const a: DailyAttempt = { pub, dev, room: made.room, at: Date.now(), st: 'made' };
+    // (a run given back: the day's retries used stay counted)
+    const rt = Math.max(byUser?.rt ?? 0, byDev?.pub === pub ? (byDev.rt ?? 0) : 0);
+    const nick = (who?.nick ?? cleanNick(typeof b.nick === 'string' ? b.nick : '', GUEST)).slice(0, 13);
+    const a: DailyAttempt = { pub, dev, room: made.room, at: Date.now(), st: 'made', nick, ...(rt ? { rt } : {}) };
     await this.ctx.storage.put({ [attemptKey(day, 'u', pub)]: a, [attemptKey(day, 'd', dev)]: a });
     return { room: made.room, day };
   }
@@ -2145,15 +2193,56 @@ export class Lobby extends DurableObject<Env> {
     if (day !== (await this.dayNow())) return false; // (made yesterday: a new day, a new seed)
     const a = await this.ctx.storage.get<DailyAttempt>(attemptKey(day, 'u', pub));
     if (!a || a.st !== 'made') return false;
-    const next: DailyAttempt = { ...a, st: 'play', at: Date.now() };
+    const { vd: _vd, ...rest } = a;
+    const next: DailyAttempt = { ...rest, st: 'play', at: Date.now() };
     await this.ctx.storage.put({ [attemptKey(day, 'u', pub)]: next, [attemptKey(day, 'd', a.dev)]: next });
-    await this.achUpdate(pub, Date.now(), (st) => achDaily(st, Date.now()));
+    if (!a.rt && !_vd) await this.achUpdate(pub, Date.now(), (st) => achDaily(st, Date.now()));
     return true;
   }
-  /** Called by a 오늘의 도전 room when the run is over (any way): locked until the next day. */
-  async dailyEnd(day: string, pub: string): Promise<void> {
+  /** A started run whose room is gone (the room lost it and closed, or its end never reached the Lobby): the server's
+   *  fault (the player's own drops end in dailyEnd), so given back once (dailyVoid). */
+  private async dailyLostCheck(day: string, pub: string, live: (a: DailyAttempt) => boolean, nick = '') {
     const a = await this.ctx.storage.get<DailyAttempt>(attemptKey(day, 'u', pub));
-    if (!a || a.st === 'done') return;
+    if (a?.st === 'play' && !live(a)) await this.dailyVoid(day, pub, 'auto', '방 사라짐 (배포 / 서버 오류)', nick);
+  }
+  /** A 오늘의 도전 run given back: by the server (a run it lost; DAILY.retries a day, then it counts) or by the admin
+   *  (always; that day's ranking row goes). Every one is logged (DAILY_VOID_KEY). Returns whether it was given back. */
+  async dailyVoid(day: string, pub: string, by: 'auto' | 'admin', why: string, nick = '', room = -1): Promise<boolean> {
+    const a = await this.ctx.storage.get<DailyAttempt>(attemptKey(day, 'u', pub));
+    if (!a || (by === 'auto' && a.st !== 'play')) return !!a && a.st !== 'done'; // (nothing to give back: may it be played?)
+    const { next, ok } = voidAttempt(a, by, room);
+    await this.ctx.storage.put({ [attemptKey(day, 'u', pub)]: next, [attemptKey(day, 'd', a.dev)]: next });
+    const key = dailyRankKey(day);
+    const rows = (await this.ctx.storage.get<DailyRow[]>(key)) ?? [];
+    const row = rows.find((r) => r.pub === pub);
+    if (ok && by === 'admin' && row) await this.ctx.storage.put(key, rows.filter((r) => r !== row));
+    const log = (await this.ctx.storage.get<DailyVoid[]>(DAILY_VOID_KEY)) ?? [];
+    const name = nick || a.nick || row?.nick;
+    const e: DailyVoid = { at: Date.now(), day, pub, ...(name ? { nick: name } : {}), by, why: why.slice(0, 120), ok };
+    await this.ctx.storage.put(DAILY_VOID_KEY, [e, ...log].slice(0, DAILY.voidLog));
+    console.log(`daily ${day}: run ${ok ? 'given back' : 'NOT given back (retry used)'} (${by}: ${e.why})`);
+    return ok;
+  }
+  /** Admin: give a player's run of a day (default today) back; `who` a nickname or a pub. */
+  async dailyReset(who: string, day = '', why = ''): Promise<{ ok: boolean; pub?: string; day: string; error?: string }> {
+    const d = day || (await this.dayNow());
+    let pub = (await this.ctx.storage.get<DailyAttempt>(attemptKey(d, 'u', who))) ? who : await this.ctx.storage.get<string>(nameKey(who));
+    if (!pub) pub = ((await this.ctx.storage.get<DailyRow[]>(dailyRankKey(d))) ?? []).find((r) => r.nick === who)?.pub;
+    if (!pub) pub = [...(await this.ctx.storage.list<DailyAttempt>({ prefix: `dly:${d}:u:` })).values()].find((x) => x.nick === who)?.pub;
+    if (!pub) return { ok: false, day: d, error: 'no such player' };
+    if (!(await this.ctx.storage.get<DailyAttempt>(attemptKey(d, 'u', pub)))) return { ok: false, pub, day: d, error: 'no run that day' };
+    const ok = await this.dailyVoid(d, pub, 'admin', why || '관리자', pub === who ? '' : who);
+    return { ok, pub, day: d };
+  }
+  /** Admin: the given-back runs, newest first. */
+  async dailyVoids(): Promise<DailyVoid[]> {
+    return (await this.ctx.storage.get<DailyVoid[]>(DAILY_VOID_KEY)) ?? [];
+  }
+  /** Called by a 오늘의 도전 room when the run is over (any way): locked until the next day. */
+  async dailyEnd(day: string, pub: string, room?: number): Promise<void> {
+    const a = await this.ctx.storage.get<DailyAttempt>(attemptKey(day, 'u', pub));
+    // (given back meanwhile, or a new run in another room: not this run's to end)
+    if (!a || a.st !== 'play' || (room !== undefined && a.room !== room)) return;
     const next: DailyAttempt = { ...a, st: 'done' };
     await this.ctx.storage.put({ [attemptKey(day, 'u', pub)]: next, [attemptKey(day, 'd', a.dev)]: next });
   }
@@ -2166,8 +2255,10 @@ export class Lobby extends DurableObject<Env> {
     if (replay) await this.addPending(g, season, replay, day);
   }
   /** The offline check of a 오늘의 도전 game: the ⏳ goes, or the row goes (today's ranking or that day's top 10). */
-  private async dailyChecked(day: string, pub: string, ok: boolean) {
-    const fix = (rows: DailyRow[]) => (ok ? rows.map((r) => (r.pub === pub ? (({ p: _p, ...x }) => x)(r) : r)) : rows.filter((r) => r.pub !== pub));
+  private async dailyChecked(day: string, pub: string, ok: boolean, at?: number) {
+    // (that game's row only: a run given back and played again has a new one)
+    const its = (r: DailyRow) => r.pub === pub && (at === undefined || r.at === at);
+    const fix = (rows: DailyRow[]) => (ok ? rows.map((r) => (its(r) ? (({ p: _p, ...x }) => x)(r) : r)) : rows.filter((r) => !its(r)));
     const key = dailyRankKey(day);
     const rows = await this.ctx.storage.get<DailyRow[]>(key);
     if (rows) return void (await this.ctx.storage.put(key, fix(rows)));
@@ -2178,9 +2269,12 @@ export class Lobby extends DurableObject<Env> {
   /** The start screen's 오늘의 도전 line for one player. */
   private async dailyStatus(pub: string, dev: string): Promise<DailyStatus> {
     const day = await this.dayNow();
-    const a = (await this.ctx.storage.get<DailyAttempt>(attemptKey(day, 'u', pub))) ?? (dev ? await this.ctx.storage.get<DailyAttempt>(attemptKey(day, 'd', dev)) : undefined);
     const rooms = await this.load();
-    const live = !!a && rooms[a.room]?.daily === day && rooms[a.room]?.owner === a.pub;
+    const isLive = (x: DailyAttempt) => rooms[x.room]?.daily === day && rooms[x.room]?.owner === x.pub;
+    await this.dailyLostCheck(day, pub, isLive);
+    const a = (await this.ctx.storage.get<DailyAttempt>(attemptKey(day, 'u', pub))) ?? (dev ? await this.ctx.storage.get<DailyAttempt>(attemptKey(day, 'd', dev)) : undefined);
+    const live = !!a && isLive(a);
+    if (a?.vd && a.st === 'made' && a.pub === pub) return { day, st: 'none', retry: 1 };
     if (!a || (a.st === 'made' && !live)) return { day, st: 'none' };
     if (a.st !== 'done' && live && a.pub === pub) return { day, st: 'play', room: a.room };
     const rows = (await this.ctx.storage.get<DailyRow[]>(dailyRankKey(day))) ?? [];

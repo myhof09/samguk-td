@@ -195,7 +195,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
     day.textContent = feed.day ? ` · ${dayLabel(feed.day)}` : '';
     btn.classList.toggle('done', d?.st === 'done');
     btn.disabled = !feed.open || d?.st === 'done';
-    st.textContent = !d ? '' : d.st === 'none' ? t('미도전') : d.st === 'play' ? t('도전 중 · 눌러서 이어하기') : d.rank ? tt`오늘 도전 완료 · ${d.rank}위 / ${d.n ?? d.rank}명 · 내일 다시` : t('오늘 도전 완료 · 내일 다시');
+    st.textContent = !d ? '' : d.st === 'none' ? (d.retry ? t('서버 문제로 도전이 중단되어 다시 도전할 수 있어요') : t('미도전')) : d.st === 'play' ? t('도전 중 · 눌러서 이어하기') : d.rank ? tt`오늘 도전 완료 · ${d.rank}위 / ${d.n ?? d.rank}명 · 내일 다시` : t('오늘 도전 완료 · 내일 다시');
   }
 
   function enter(room = roomNo, match: typeof matched = null, sit = false) {

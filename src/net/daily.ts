@@ -10,6 +10,8 @@ export const DAILY = {
   keep: 3000, // rows kept in a day's ranking
   top: 10, // rows of each past day kept
   days: 60, // past days kept
+  retries: 1, // runs the server lost given back a day (voidAttempt)
+  voidLog: 500, // given-back runs kept for the admin
 };
 
 /** The day a time belongs to: 'YYYY-MM-DD' in KST, or in UTC (the global edition). */
@@ -61,7 +63,31 @@ export interface DailyAttempt {
   room: number;
   at: number;
   st: 'made' | 'play' | 'done'; // room made / game started (the attempt counts) / game over
+  nick?: string; // (the admin's log and daily-reset)
+  rt?: number; // runs the server lost and gave back (DAILY.retries)
+  vd?: 'auto' | 'admin'; // given back (voided) and not started again yet: the start screen says why
 }
+
+/** A run lost to the server (a deploy or restart, a room crash, a server error) is given back once a day (the
+ *  player's own disconnects never are: DAILY.holdMs to come back, then it counts). The admin can give one back too. */
+export function voidAttempt(a: DailyAttempt, by: 'auto' | 'admin', room = -1): { next: DailyAttempt; ok: boolean } {
+  if (by === 'auto' && (a.rt ?? 0) >= DAILY.retries) return { next: { ...a, st: 'done' }, ok: false };
+  return { next: { ...a, st: 'made', room, vd: by, ...(by === 'auto' ? { rt: (a.rt ?? 0) + 1 } : {}) }, ok: true };
+}
+
+/** One given-back (or refused) run, for the admin's list (kept DAILY.voidLog entries, every day). */
+export interface DailyVoid {
+  at: number;
+  day: string;
+  pub: string;
+  nick?: string;
+  by: 'auto' | 'admin';
+  why: string;
+  ok: boolean; // a retry was given (false: the day's retry was used already, the run counts)
+}
+export const DAILY_VOID_KEY = 'dlyvoids';
+export const DAILY_LOST_MSG = '서버 문제로 도전이 중단되어 다시 도전할 수 있어요';
+export const DAILY_LOST_USED_MSG = '서버 문제로 도전이 중단되었어요 · 오늘 다시 도전은 이미 썼어요';
 export const attemptKey = (day: string, kind: 'u' | 'd', id: string) => `dly:${day}:${kind}:${id}`;
 export const dailyRankKey = (day: string) => `dlyrank:${day}`;
 export const DAILY_HIST_KEY = 'dlyhist';
@@ -73,9 +99,10 @@ export interface DailyDay {
 
 /** 오늘의 도전 asked: start a new run, go back to the player's own running one, or no. `live`: the attempt's room
  *  still exists (its game runs, or it was made and not started). */
-export function dailyDecision(byUser: DailyAttempt | undefined, byDev: DailyAttempt | undefined, pub: string, live: (a: DailyAttempt) => boolean): { go: 'new' } | { go: 'resume'; room: number } | { go: 'no'; why: string } {
+export function dailyDecision(byUser: DailyAttempt | undefined, byDev: DailyAttempt | undefined, pub: string, live: (a: DailyAttempt) => boolean): { go: 'new' } | { go: 'resume'; room: number; sit: boolean } | { go: 'no'; why: string } {
   const mine = byUser ?? (byDev?.pub === pub ? byDev : undefined);
-  if (mine && mine.st !== 'done' && live(mine)) return { go: 'resume', room: mine.room };
+  // (not started yet, e.g. given back in its room: sit down there again)
+  if (mine && mine.st !== 'done' && live(mine)) return { go: 'resume', room: mine.room, sit: mine.st === 'made' };
   const used = [byUser, byDev].find((a) => a && (a.st !== 'made' || live(a)));
   if (used) return { go: 'no', why: used === byDev && byDev?.pub !== pub ? '이 기기에서 오늘 도전을 이미 했어요 · 내일 다시' : '오늘 도전 완료 · 내일 다시' };
   return { go: 'new' };
@@ -88,4 +115,5 @@ export interface DailyStatus {
   room?: number;
   rank?: number;
   n?: number; // players in today's ranking
+  retry?: 1; // the server lost the run: it may be played again
 }
