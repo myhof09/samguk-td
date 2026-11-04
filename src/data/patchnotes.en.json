@@ -1,5 +1,6 @@
 {
  "2026-11-04": [
+  "Translated the room list and room screen text that was still in Korean in English, Japanese and Chinese.",
   "Fixed the ⏳ (checking) mark staying on rankings too long. Records from older versions stay, with no mark.",
   "Phone home screen: the big start button is always on screen; rankings, codex, settings and the other menus are now one row of icons below it.",
   "Phone room screen: the menu icons moved to the top and Create room sits next to Daily challenge, so both can be tapped without scrolling.",

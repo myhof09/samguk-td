@@ -26,6 +26,9 @@ function detect(): Lang {
   } catch {
     /* storage blocked: browser language */
   }
+  // the page's default language (the PLiCy loader opens ?lang=ja); a language chosen in 설정 wins above
+  const asked = new URLSearchParams(location.search).get('lang');
+  if (asked && LANGS.some((l) => l.id === asked)) return asked as Lang;
   for (const tag of navigator.languages?.length ? navigator.languages : [navigator.language]) {
     const p = (tag ?? '').toLowerCase();
     if (p.startsWith('ko')) return 'ko';

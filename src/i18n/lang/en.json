@@ -1688,5 +1688,10 @@
  "뽑기<kbd>D</kbd>": "Draw<kbd>D</kbd>",
  "뽑기 {0}원 (D)": "Draw: {0} gold (D)",
  "뽑기": "Draw",
- "{0}위": "#{0}"
+ "{0}위": "#{0}",
+ "출진할 방을 고르세요": "Choose a room to enter",
+ "방": "Room",
+ "혼자 연습 (한 화면에서 두 팀)": "Practice alone (two teams on one screen)",
+ "플레이어": "Players",
+ "· 관전": "· Spectators"
 }

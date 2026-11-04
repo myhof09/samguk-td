@@ -78,6 +78,8 @@ const CMD_TYPES = new Set(['draw', 'place', 'store', 'merge', 'keep', 'sell', 'u
 const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?samguk-td(-one|-global)?\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
   // the global edition only: its itch.io embed (the game runs in an iframe from *.itch.zone / *.hwcdn.net; itch.io pages)
   ...(GLOBAL ? [/^https:\/\/([a-z0-9-]+\.)*(itch\.zone|hwcdn\.net)$/, /^https:\/\/([a-z0-9-]+\.)?itch\.io$/] : []),
+  // and PLiCy's pages (docs/plicy.md; the loader's game runs from its own origin, so this is only for a direct request from PLiCy)
+  ...(GLOBAL ? [/^https:\/\/([a-z0-9-]+\.)?plicy\.net$/] : []),
 ]; // (web, onestore and global sites)
 const GUEST = GLOBAL ? 'Guest' : '무명'; // a nickname that is empty (or, in the global edition, not allowed)
 
