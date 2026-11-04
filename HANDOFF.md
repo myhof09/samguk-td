@@ -85,3 +85,7 @@
 - ComfyUI python (has PIL, fontTools): `D:\ai-game\_tools\ComfyUI\ComfyUI_windows_portable\python_embeded\python.exe`; ComfyUI must be
   running (port 8188) for BiRefNet cutouts. Face detector: `D:\ai-game\_tools\anime-face\venv\Scripts\python.exe art/portraits/detect_faces.py`.
 - Art rules: `D:\ai-game\_tools\TOOLS.md`, `docs/art-tools.md`. Tests: `npx vitest run`; types: `npx tsc --noEmit` (+ `-p worker`).
+
+## PLiCy upload (global edition)
+
+`node scripts/build-plicy.mjs` -> `samguk-td-global-plicy.zip`, page text in `docs/plicy.md`, details in `docs/i18n.md`. **The PLiCy origin allowlist (`plicy.net` in `ORIGINS`, `worker/src/index.ts`) must never be removed.**
