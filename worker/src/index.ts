@@ -43,7 +43,7 @@ import { achDaily, achDailyWin, achEasy, achGame, achGameOf, achKey, achSpectate
 import { BALANCE } from '../../config/balance';
 import { detKey, type GameDetail, type KV, checkClear, type ClearFlag, CLEAR, CLEAR_RULE, emptyHofClear, FLAGS_KEY, hofClearKey, myClearRanks, rebuildHofClear, type HofClear, forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, RANK_RULE, rebuildHof, recordGames, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary, RECORDS, type RankName, type HofRow, updateHof, updateHofClear } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
-import { afterCloseAsk, createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, newRoom, nextCloseAt, roomList, roomWakeAction, ROOMS_FULL, staleEmpty, withEmptySince, type Rooms } from '../../src/net/rooms';
+import { afterCloseAsk, createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, needsVerify, newRoom, nextCloseAt, reportDue, roomList, roomWakeAction, ROOMS_FULL, staleEmpty, withEmptySince, type Rooms } from '../../src/net/rooms';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
 import { lolcastLogIn, readNickname, verifyIdToken } from '../../src/net/lolcast';
 import type { Command } from '../../src/sim';
@@ -306,7 +306,8 @@ export class Room extends DurableObject<Env> {
   private snapWaiting: { tick: number; h: string; data: string } | null = null;
   private agreed: { tick: number; h: string } | null = null;
   private emptySince = 0;
-  private lastNotice = '';
+  private lastReport: RoomInfo | null = null; // what the Lobby was last told, and when
+  private lastReportAt = 0;
   private chat: ChatLine[] = [];
   private startedAt = 0;
   private r1At = 0; // when round 1 started (the first sealed tick past the prep): 정복 시간 counts from it
@@ -887,7 +888,7 @@ export class Room extends DurableObject<Env> {
     this.reported = 0;
     // watchdog alarm: also catches a game lost with the object's memory (the sockets survive); the room number kept
     // for it (a restart with nobody connected forgets it)
-    void this.ctx.storage.setAlarm(Date.now() + 60_000);
+    void this.ctx.storage.setAlarm(Date.now() + RULES.watchdogMs);
     void this.ctx.storage.put('no', this.roomNo);
     this.tickF = 0;
     this.upTo = -1;
@@ -1038,7 +1039,7 @@ export class Room extends DurableObject<Env> {
       if (this.dailyHeld(now)) this.lastProgressAt = now;
       const why = watchdogReason(now, this.startedAt, this.lastProgressAt, this.paused);
       if (why) return this.endGame(false, this.curRound(), 0, why);
-      await this.ctx.storage.setAlarm(now + 60_000);
+      await this.ctx.storage.setAlarm(now + RULES.watchdogMs);
       return;
     }
     // the object restarted mid-game (memory lost, sockets kept): reset the room
@@ -1401,7 +1402,7 @@ export class Room extends DurableObject<Env> {
     if (this.started || this.sockets().length) return false;
     this.book = newBook();
     this.chat = [];
-    this.lastNotice = '';
+    this.lastReport = null;
     if (this.deadlineTimer) clearTimeout(this.deadlineTimer);
     this.deadlineTimer = null;
     return true;
@@ -1449,13 +1450,14 @@ export class Room extends DurableObject<Env> {
     if (b.daily) info.daily = b.daily.day;
     const tis = Array.from({ length: n }, (_, k) => tiAt(k + 1));
     if (tis.some(Boolean)) info.tis = tis;
-    const key = JSON.stringify(info);
-    if (key === this.lastNotice) return;
-    this.lastNotice = key;
+    const now = Date.now();
+    if (!reportDue(this.lastReport, this.lastReportAt, info, now)) return;
+    this.lastReport = info;
+    this.lastReportAt = now;
     this.lobby()
       .update(info)
       .catch(() => {
-        this.lastNotice = '';
+        this.lastReport = null;
       });
   }
 }
@@ -1574,9 +1576,9 @@ export class Lobby extends DurableObject<Env> {
           late = true;
         }
       }
-      // a stored status may be stale (the room restarted, its last report lost): rooms that look in use are asked
-      // once, 30 s after this wake-up, unless they report before that
-      for (const r of Object.values(rooms)) if (r.emptySince === undefined) this.verify.add(r.room);
+      // a stored status may be stale (the room restarted, its last report lost): rooms that look in use and were not
+      // just heard from are asked once, 30 s after this wake-up, unless they report before that
+      for (const r of Object.values(rooms)) if (needsVerify(r, now)) this.verify.add(r.room);
       if (this.verify.size) this.verifyAt = now + EMPTY_CLOSE_MS;
       if (late || nextCloseAt(rooms) || this.verify.size) await this.armClose();
     }
@@ -1702,7 +1704,7 @@ export class Lobby extends DurableObject<Env> {
 
   private async msg(): Promise<string> {
     const rooms = await this.load();
-    const list = roomList(rooms).map(({ owner: _o, ...r }) => r);
+    const list = roomList(rooms).map(({ owner: _o, seen: _s, ...r }) => r);
     return JSON.stringify({ t: 'rooms', rooms: list, open2: secondRoomOpen((await this.usage()).gbs), season: (await this.season()).no, maint: (await this.maintenance()) || undefined, day: await this.dayNow() } satisfies LobbyMsg);
   }
 
@@ -2386,10 +2388,10 @@ export class Lobby extends DurableObject<Env> {
     if (!prev && !info.playing && !info.seated && !info.spectators) return;
     const next = withEmptySince(prev, info, Date.now());
     if (prev?.owner && info.daily) next.owner = prev.owner; // (오늘의 도전: whose run it is stays with the Lobby)
+    next.seen = Date.now();
     rooms[info.room] = next;
-    // the round changes often: keep it in memory only; the stored copy changes with the rest of the status
-    const strip = (r: RoomInfo | undefined) => JSON.stringify(r ? { ...r, round: 0 } : null);
-    if (strip(prev) !== strip(next)) await this.ctx.storage.put(`room:${info.room}`, { ...next, round: 0 });
+    // stored with its round (rooms report it rarely: a Lobby that woke up must not lose the "N라운드" until the next one)
+    await this.ctx.storage.put(`room:${info.room}`, next);
     await this.push();
     if (next.emptySince !== prev?.emptySince && next.emptySince) await this.armClose();
   }

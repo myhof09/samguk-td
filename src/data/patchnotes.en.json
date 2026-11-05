@@ -1,4 +1,7 @@
 {
+ "2026-11-06": [
+  "The round number in the room list now updates every minute or two. Games are not affected; this helps keep the servers running smoothly."
+ ],
  "2026-11-05": [
   "Rankings: a new Best round tab. Highest round reached first; on a tie, whoever reached it first ranks higher.",
   "The room screen now fills the height and the room list is much bigger, so you can see more rooms. Create room, Daily Challenge and Practice alone share one row.",

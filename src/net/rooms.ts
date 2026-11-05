@@ -30,6 +30,26 @@ export function newRoom(room: number, mode: RoomMode, now: number, easy = false)
 
 export const isEmptyRoom = (r: RoomInfo) => !r.playing && r.seated === 0 && r.spectators === 0;
 
+// A report is a billed request and the round is what changes most (every ~30 s per room, only for the "N라운드" on the
+// start screen): a report with nothing else new waits this long. Anything else (seats, start, end) goes at once.
+export const ROUND_REPORT_MS = 2 * 60_000;
+// A playing room reports at the first round change after ROUND_REPORT_MS: heard from this recently, it is alive.
+export const REPORT_FRESH_MS = ROUND_REPORT_MS + 60_000;
+
+const withoutRound = (r: RoomInfo) => JSON.stringify({ ...r, round: 0 });
+
+/** Does this status go to the Lobby? `last`: what it was last told, at `lastAt` (null = nothing yet, or that report failed). */
+export function reportDue(last: RoomInfo | null, lastAt: number, info: RoomInfo, now: number): boolean {
+  if (!last || withoutRound(last) !== withoutRound(info)) return true;
+  return last.round !== info.round && now - lastAt >= ROUND_REPORT_MS;
+}
+
+/** The Lobby woke up: is this stored room worth asking whether it is alive? Not when empty (its close timer does that) or playing and just heard from. */
+export function needsVerify(r: RoomInfo, now: number): boolean {
+  if (r.emptySince !== undefined) return false;
+  return !(r.playing && r.seen !== undefined && now - r.seen < REPORT_FRESH_MS);
+}
+
 /** A room's reported status, with the time it became empty kept (still empty), set (just emptied) or cleared. */
 export function withEmptySince(prev: RoomInfo | undefined, info: RoomInfo, now: number): RoomInfo {
   const { emptySince: _, ...rest } = info;

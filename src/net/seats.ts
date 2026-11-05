@@ -52,6 +52,7 @@ export const RULES = {
   afkWarnMs: 15_000, // then the seat is freed after this (unless the player acts)
   maxGameMs: 80 * 60_000, // watchdog: a game never runs longer (70 rounds)
   stuckMs: 2 * 60_000, // watchdog: no tick progress for this long (not paused)
+  watchdogMs: 2 * 60_000, // how often a game's alarm checks (each alarm is a billed request)
   roundTicks: BALANCE.rounds.seconds * BALANCE.ticksPerSecond,
   prepTicks: BALANCE.rounds.prepSeconds * BALANCE.ticksPerSecond,
 };

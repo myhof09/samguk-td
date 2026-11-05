@@ -134,6 +134,13 @@ Requests (incoming WebSocket messages bill 20:1): heartbeats 2 players × 2/s = 
 rooms busy all day** (free 100,000). Only chat at the rate limit all day in both rooms (spectators 30 × 1 line / 3 s,
 players 1 line / s) would pass 100k (≈ +104,000).
 
+Measured 2026-11-05 (14.7 h, `durableObjectsInvocationsAdaptiveGroups` by `type`; `hibernation` = incoming messages, the
+Periodic groups' inbound count reads 0): web ≈ 22,200 billed, of it incoming ÷ 20 ≈ 7,100, **RPC ≈ 9,900 (mostly rooms ->
+Lobby)**, alarms ≈ 3,300, HTTP ≈ 1,900; ≈ 640 billed per seated player-hour. Since then (`src/net/rooms.ts`):
+a report with only a new round goes to the Lobby at most every 2 minutes per room (anything else at once), the Lobby
+stores the round with the status (a woken Lobby still shows it) and does not ask a playing room heard from in the last
+3 minutes whether it is alive; a game's watchdog alarm runs every 2 minutes instead of 1. The 150 ms heartbeat stays.
+
 ## Responsiveness (2026-10-27, `scripts/latency.ts`: press -> command run in each client's sim)
 | | sealed (A) | runs on A (acting) | runs on B |
 |---|---|---|---|

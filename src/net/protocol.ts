@@ -96,6 +96,7 @@ export interface RoomInfo {
   easy?: true; // 난이도 쉬움 (absent = 어려움)
   daily?: string; // 오늘의 도전 room: the day
   owner?: string; // (the Lobby only, never sent) its player's pub
+  seen?: number; // (the Lobby only, never sent) when the room last reported (ms)
   emptySince?: number; // nobody in it since (ms): the Lobby closes it EMPTY_CLOSE_MS later
 }
 

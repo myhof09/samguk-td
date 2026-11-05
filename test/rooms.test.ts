@@ -1,9 +1,41 @@
 // Rooms on demand (src/net/rooms.ts): up to 4, the lowest free number, an empty room closes after 30 s, the budget
 // guard (one room at a time over it).
 import { describe, expect, it } from 'vitest';
-import { createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, newRoom, nextCloseAt, roomList, ROOMS_BUDGET, ROOMS_FULL, withEmptySince, type Rooms } from '../src/net/rooms';
+import { createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, needsVerify, newRoom, nextCloseAt, REPORT_FRESH_MS, reportDue, ROUND_REPORT_MS, roomList, ROOMS_BUDGET, ROOMS_FULL, withEmptySince, type Rooms } from '../src/net/rooms';
 
 const T = 1_000_000;
+
+describe('status reports to the Lobby', () => {
+  const playing = { ...newRoom(1, 'solo', T), emptySince: undefined, playing: true, round: 5, seated: 1, freeSeats: 0 };
+
+  it('a round alone goes at most once per ROUND_REPORT_MS', () => {
+    const next = { ...playing, round: 6 };
+    expect(reportDue(playing, T, next, T + ROUND_REPORT_MS - 1)).toBe(false);
+    expect(reportDue(playing, T, next, T + ROUND_REPORT_MS)).toBe(true);
+    expect(reportDue(playing, T, playing, T + ROUND_REPORT_MS * 10)).toBe(false); // nothing new
+  });
+
+  it('anything else goes at once, with the round as it is now: seats, spectators, the end, the first report, after a failed one', () => {
+    const just = T + 1;
+    expect(reportDue(playing, T, { ...playing, spectators: 1 }, just)).toBe(true);
+    expect(reportDue(playing, T, { ...playing, seated: 0, freeSeats: 1 }, just)).toBe(true);
+    expect(reportDue(playing, T, { ...playing, playing: false, round: 0 }, just)).toBe(true);
+    expect(reportDue({ ...playing, playing: false, round: 0 }, T, { ...playing, round: 1 }, just)).toBe(true); // the start
+    expect(reportDue(null, T, playing, just)).toBe(true);
+  });
+
+  it('a woken Lobby asks only about rooms it has not just heard from', () => {
+    expect(needsVerify({ ...playing, seen: T }, T + REPORT_FRESH_MS - 1)).toBe(false);
+    expect(needsVerify({ ...playing, seen: T }, T + REPORT_FRESH_MS)).toBe(true); // silent too long
+    expect(needsVerify(playing, T)).toBe(true); // stored by an older build
+    expect(needsVerify({ ...playing, playing: false, seen: T }, T + 1)).toBe(true); // waiting rooms report nothing: as before
+    expect(needsVerify(newRoom(1, 2, T), T + 1)).toBe(false); // empty: its close timer
+  });
+
+  it('a room playing x1 still reports within the fresh window (a round is ~31 s)', () => {
+    expect(ROUND_REPORT_MS + 31_000).toBeLessThan(REPORT_FRESH_MS);
+  });
+});
 
 describe('rooms on demand', () => {
   it('방 만들기 takes the lowest free number (2인용 / 4인용); the 9th room (web: NET.webRooms = 8) is refused with the message', () => {
