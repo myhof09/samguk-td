@@ -577,18 +577,17 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
       const dock = (id: string, icon: string | undefined, label: string) => `<button id="${id}" class="tile ldock" aria-label="${label}" title="${label}">${icon ? `<img src="${icon}" alt="">` : ''}<span>${label}</span></button>`;
       root.innerHTML = tt`
         <div class="lobbybox kitlobby">
-          <header class="lhead">${logo ? tt`<h1 class="ltitle llogo"><img src="${logo}" alt="삼국지(三國志)"></h1>` : '<h1 class="ltitle">三國志</h1>'}<div class="lsub">출진할 방을 고르세요</div></header>
+          <header class="lhead">${logo ? tt`<h1 class="ltitle llogo"><img src="${logo}" alt="삼국지(三國志)"></h1>` : '<h1 class="ltitle">三國志</h1>'}</header>
           <div class="lme">${validAccount() ? tt`<span class="dim small">계정</span> <b class="acctnick">${esc(validAccount()!.nick)}</b> <span class="dim small">· 기록은 계정에 남습니다</span>` : tt`<label>닉네임 (손님) <input id="nick" maxlength="12" value="${esc(store.get('samguk-nick') || '')}" placeholder="닉네임을 적어 주세요"></label>`}</div>
           <div class="listhead"><b>방</b><span id="feedstatus"></span></div>
           <div id="roomstatus" class="roomlist"></div>
           <div class="lmain"><div class="mkroom"><button id="mkroom" class="hero lgo">방 만들기</button>
             <span id="mkpick" hidden><span class="dim small">어떤 게임?</span><button class="wbtn" data-mode="solo">1인</button><button class="wbtn" data-mode="2">2인 협동</button><button class="wbtn" data-mode="4">4인 협동</button><button class="wbtn" data-mode="vs">2인 경쟁</button><button class="linkbtn" data-mode="0">취소</button>
               <span class="ldiff"><span class="dim small">난이도</span>${diffChips(isEasyPref())}<span class="dim small">쉬움은 랭킹에 들어가지 않아요</span></span></span></div>
-          <div class="ldaily"><button id="dailygo" class="hero lgo ldailybtn"><b>${t('오늘의 도전')}</b><span id="dailyday"></span></button><span id="dailyst" class="ldailyst"></span></div></div>
+          <div class="ldaily"><button id="dailygo" class="hero lgo ldailybtn"><b>${t('오늘의 도전')}</b><span id="dailyday"></span></button><span id="dailyst" class="ldailyst"></span></div><button id="solo" class="wbtn lleave wide">혼자 연습 (한 화면에서 두 팀)</button></div>
           ${ONESTORE ? tt`<div class="lquick"><span class="dim small">빠른 매칭</span><button class="wbtn" data-q="coop">2인 협동</button><button class="wbtn" data-q="vs">2인 경쟁</button><button class="wbtn" data-q="coop4">4인 협동</button></div>` : ''}
           <p class="bad" id="lobbyerr" role="alert">${outdated ? '' : esc(error)}</p>
           <div id="reloadbox" class="noticebox" style="display:none"><b>새 버전이 나왔어요</b><p>새로고침하면 바로 이어서 플레이할 수 있어요.</p><button id="reload" class="hero lgo">새로고침</button></div>
-          <button id="solo" class="wbtn lleave wide">혼자 연습 (한 화면에서 두 팀)</button>
           <div class="ltop"><div id="lmusic"></div>
           <div class="lrec ldockrow">${dock('myrec', uiArtUrl('icon_howto.png'), t('내 기록'))}${dock('hof', uiArtUrl('icon_ranking.png'), t('랭킹'))}${dock('credits', uiArtUrl('icon_credits.png'), t('크레딧'))}${ONESTORE ? dock('settings', uiArtUrl('icon_howto.png'), t('옵션')) : ''}${dock('totitle', kitUrl('icon_exit'), t('대문으로'))}</div></div>
         </div>`;

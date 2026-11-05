@@ -4630,3 +4630,16 @@ html.phonecam body.spectating #hud .phcol .upinfo { display: flex; flex-directio
 @media (max-height: 500px) and (orientation: landscape) {
   #lobby .kitlobby #mkpick .lmkgo { flex: 0 0 auto; width: auto; min-height: 48px; padding: 4px 28px; }
 }
+/* 방 고르기 on a normal screen (2026-11-05): the window fills the height, the room list takes all that is left, and
+   방 만들기 · 오늘의 도전 · 혼자 연습 share one row (방 만들기's picker takes the whole row while open). */
+@media not all and (max-height: 500px) and (orientation: landscape) {
+  #lobby:has(> .kitlobby) { padding-top: 6px; padding-bottom: 6px; }
+  #lobby .lobbybox.kitlobby { height: calc(100dvh - 12px); max-height: calc(100dvh - 12px); box-sizing: border-box; overflow-y: auto; }
+  #lobby .kitlobby > * { flex: none; }
+  #lobby .kitlobby #roomstatus { flex: 1 1 0; min-height: 120px; max-height: none; overflow-y: auto; }
+  #lobby .kitlobby .lmain { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+  #lobby .kitlobby .lmain > * { flex: 1 1 0; min-width: 150px; margin: 0; }
+  #lobby .kitlobby .lmain .mkroom:has(#mkpick:not([hidden])) { flex: 1 0 100%; }
+  #lobby .kitlobby .lmain :is(#mkroom, .ldailybtn) { width: 100%; padding-left: 14px; padding-right: 14px; min-width: 0; }
+  #lobby .kitlobby .lmain #solo { width: auto; padding: 2px 22px; font-size: 13px; line-height: 1.15; white-space: normal; }
+}
