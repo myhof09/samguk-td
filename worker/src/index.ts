@@ -38,7 +38,7 @@ import {
 } from '../../src/net/seats';
 import { easyField, modeField, NET, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID, isNewerBuild } from '../../src/net/version';
-import { addDailyRow, attemptKey, DAILY, DAILY_DAY_KEY, DAILY_HIST_KEY, DAILY_LOST_MSG, DAILY_LOST_USED_MSG, DAILY_VOID_KEY, dailyDecision, dailyRank, dailyRankKey, dailySeed, dayKey, voidAttempt, type DailyAttempt, type DailyDay, type DailyRow, type DailyStatus, type DailyVoid } from '../../src/net/daily';
+import { addDailyRow, attemptKey, DAILY, DAILY_DAY_KEY, DAILY_HIST_KEY, DAILY_LOST_MSG, DAILY_LOST_USED_MSG, DAILY_VOID_KEY, dailyDecision, dailyRank, dailyRankKey, dailyRowOf, dailySeed, dayKey, voidAttempt, type DailyAttempt, type DailyDay, type DailyRow, type DailyStatus, type DailyVoid } from '../../src/net/daily';
 import { achDaily, achDailyWin, achEasy, achGame, achGameOf, achKey, achSpectate, achVsWin, ACH, emptyAch, isSeasonTitle, seasonHolders, titlesOf, titleValid, TITLES_KEY, type AchState } from '../../src/net/achieve';
 import { BALANCE } from '../../config/balance';
 import { detKey, type GameDetail, type KV, checkClear, type ClearFlag, CLEAR, CLEAR_RULE, emptyHofClear, FLAGS_KEY, hofClearKey, myClearRanks, rebuildHofClear, type HofClear, forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, RANK_RULE, rebuildHof, recordGames, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary, RECORDS, type RankName, type HofRow, updateHof, updateHofClear } from '../../src/net/records';
@@ -128,7 +128,7 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     // admin (scripts/season.mjs, scripts/backup-lobby.mjs): the lobby's storage as JSON, or end the season
-    if (url.pathname === '/admin/export' || url.pathname === '/admin/season/end' || url.pathname === '/admin/season/wipe' || url.pathname === '/admin/maintenance' || url.pathname === '/admin/forget' || url.pathname === '/admin/flags' || url.pathname === '/admin/hide' || url.pathname === '/admin/verify/pending' || url.pathname === '/admin/verify/result' || url.pathname === '/admin/daily/reset' || url.pathname === '/admin/daily/voids') {
+    if (url.pathname === '/admin/export' || url.pathname === '/admin/season/end' || url.pathname === '/admin/season/wipe' || url.pathname === '/admin/maintenance' || url.pathname === '/admin/forget' || url.pathname === '/admin/flags' || url.pathname === '/admin/hide' || url.pathname === '/admin/verify/pending' || url.pathname === '/admin/verify/result' || url.pathname === '/admin/daily/reset' || url.pathname === '/admin/daily/remove' || url.pathname === '/admin/daily/voids') {
       if (!isAdmin(req, env)) return new Response('forbidden', { status: 403 });
       // 오늘의 도전: give a player's run back (logged), and the list of runs given back (by the server or the admin)
       if (url.pathname === '/admin/daily/reset' && req.method === 'POST') {
@@ -137,6 +137,12 @@ export default {
         const day = String(b.day ?? '').trim();
         if (!who || (day && !/^\d{4}-\d{2}-\d{2}$/.test(day))) return Response.json({ error: 'who (nickname or id) and an optional day YYYY-MM-DD' }, { status: 400 });
         return Response.json(await lobbyOf(env).dailyReset(who, day, String(b.why ?? '')));
+      }
+      if (url.pathname === '/admin/daily/remove' && req.method === 'POST') {
+        const b = (await req.json().catch(() => ({}))) as { pub?: unknown; day?: unknown; at?: unknown };
+        const day = String(b.day ?? '');
+        if (!b.pub || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return Response.json({ error: 'pub and day YYYY-MM-DD' }, { status: 400 });
+        return Response.json(await lobbyOf(env).dailyRemove(day, String(b.pub), typeof b.at === 'number' ? b.at : undefined));
       }
       if (url.pathname === '/admin/daily/voids' && req.method === 'GET') return Response.json(await lobbyOf(env).dailyVoids(), { headers: { 'Cache-Control': 'no-store' } });
       if (url.pathname === '/admin/maintenance' && req.method === 'POST') {
@@ -2242,6 +2248,13 @@ export class Lobby extends DurableObject<Env> {
     const ok = await this.dailyVoid(d, pub, 'admin', why || '관리자', pub === who ? '' : who);
     return { ok, pub, day: d };
   }
+  /** Admin: a game's row out of a day's ranking (today's or that day's top 10). The run stays used. */
+  async dailyRemove(day: string, pub: string, at?: number): Promise<{ removed: number }> {
+    const count = async () => ((await this.ctx.storage.get<DailyRow[]>(dailyRankKey(day))) ?? (await this.ctx.storage.get<DailyDay[]>(DAILY_HIST_KEY))?.find((h) => h.day === day)?.top ?? []).filter((r) => r.pub === pub && (at === undefined || r.at === at)).length;
+    const removed = await count();
+    if (removed) await this.dailyChecked(day, pub, false, at);
+    return { removed };
+  }
   /** Admin: the given-back runs, newest first. */
   async dailyVoids(): Promise<DailyVoid[]> {
     return (await this.ctx.storage.get<DailyVoid[]>(DAILY_VOID_KEY)) ?? [];
@@ -2258,7 +2271,8 @@ export class Lobby extends DurableObject<Env> {
   private async dailyRecord(day: string, g: PlayerGame, season: number, replay?: ReplayData) {
     const key = dailyRankKey(day);
     const rows = (await this.ctx.storage.get<DailyRow[]>(key)) ?? [];
-    const row: DailyRow = { pub: g.p.pub, nick: g.p.nick, round: g.row.round, ms: g.row.conquered ? (g.row.ms ?? 0) : 0, dmg: Math.round(g.row.dmg), at: g.row.at, ...(replay ? { p: 1 as const } : {}) };
+    const row: DailyRow = { ...dailyRowOf({ pub: g.p.pub, nick: g.p.nick, round: g.row.round, ms: g.row.conquered ? (g.row.ms ?? 0) : 0, dmg: g.row.dmg, kills: g.kills, at: g.row.at }), ...(replay ? { p: 1 as const } : {}) };
+    if (row.rc) console.log(`daily ${day}: round ${row.rc} cut to ${row.round} (${g.kills} kills, ${row.dmg} damage)`);
     await this.ctx.storage.put(key, addDailyRow(rows, row));
     if (replay) await this.addPending(g, season, replay, day);
   }

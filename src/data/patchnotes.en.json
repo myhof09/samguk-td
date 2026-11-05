@@ -1,7 +1,8 @@
 {
  "2026-11-05": [
   "Rankings: a new Best round tab. Highest round reached first; on a tie, whoever reached it first ranks higher.",
-  "The room screen now fills the height and the room list is much bigger, so you can see more rooms. Create room, Daily Challenge and Practice alone share one row."
+  "The room screen now fills the height and the room list is much bigger, so you can see more rooms. Create room, Daily Challenge and Practice alone share one row.",
+  "Daily Challenge: pressing Next wave over and over no longer lifts your rank. Only the rounds you really held count; calling waves early is fine when you beat them."
  ],
  "2026-11-04": [
   "Translated the room list and room screen text that was still in Korean in English, Japanese and Chinese.",

@@ -1,6 +1,8 @@
 // 오늘의 도전 (src/net/daily.ts): the day boundary, the seed, the ranking order and one run a day per player and device.
 import { describe, expect, it } from 'vitest';
-import { addDailyRow, DAILY, dailyDecision, dailyOrder, dailyRank, dailySeed, dayKey, voidAttempt, type DailyAttempt, type DailyRow } from '../src/net/daily';
+import { addDailyRow, DAILY, dailyDecision, dailyOrder, dailyPlausibleRound, dailyRank, dailyRowOf, dailySeed, dayKey, voidAttempt, waveCountFloor, waveHpFloor, type DailyAttempt, type DailyRow } from '../src/net/daily';
+import { BALANCE, CATEGORIES } from '../config/balance';
+import { buildWave, createSim, smartBotCommand, step, type Command, type SimState } from '../src/sim';
 import { drop, expired, holdOf, newBook, sit } from '../src/net/seats';
 import { RULES } from '../src/net/seats';
 
@@ -77,5 +79,78 @@ describe('오늘의 도전', () => {
     expect(holdOf(b)).toBe(DAILY.holdMs);
     expect(expired(b, 1000 + RULES.holdMs + 1)).toEqual([]);
     expect(expired(b, 1000 + DAILY.holdMs)).toEqual([{ pid: 'x', why: 'gone' }]);
+  });
+});
+
+describe('오늘의 도전: 다음 웨이브 and the round that counts', () => {
+  /** A whole daily game of the bot; `call`: press 다음 웨이브 on this tick. */
+  function play(seed: number, call: (s: SimState) => boolean) {
+    const s = createSim(seed, 'solo', false, true);
+    while (s.phase !== 'won' && s.phase !== 'lost') {
+      for (let i = 0; i < 6 && s.phase === 'running'; i++) {
+        const c = smartBotCommand(s, 0 as never, 1 as never);
+        if (!c) break;
+        step(s, [c]);
+      }
+      step(s, s.phase === 'running' && call(s) ? [{ t: 'advance', seat: 1 } as Command] : []);
+    }
+    return { round: s.round, kills: s.kills[0], dmg: s.dmg.total[0] };
+  }
+  const row = (pub: string, g: { round: number; kills: number; dmg: number }) => dailyRowOf({ pub, nick: pub, ms: 0, at: 1, ...g });
+
+  it('the floors stay at or under the real waves, on every round', () => {
+    for (let r = 1; r <= BALANCE.rounds.total; r++)
+      for (let seed = 1; seed <= 4; seed++) {
+        const w = buildWave(createSim(seed, 'solo', false, true), r, CATEGORIES[seed % CATEGORIES.length]);
+        expect(waveCountFloor(r)).toBeLessThanOrEqual(w.length);
+        expect(waveHpFloor(r)).toBeLessThanOrEqual(w.reduce((a, x) => a + x.hp, 0) * 1.001);
+      }
+  });
+
+  it('spamming the button from the start reaches round 100 but counts for almost nothing, below a real run', { timeout: 120_000 }, () => {
+    const real = row('real', play(3, () => false));
+    expect(real.rc).toBeUndefined();
+    for (const seed of [1, 2, 3, 4]) {
+      const spam = play(seed, () => true);
+      expect(spam.round).toBe(BALANCE.rounds.total); // (the old ranking's number)
+      const r = row('spam', spam);
+      expect(r.rc).toBe(BALANCE.rounds.total);
+      expect(r.round).toBeLessThan(real.round);
+      expect(addDailyRow([real], r)[0].pub).toBe('real');
+    }
+  });
+
+  it('spamming it while dying adds nearly nothing to the round the run really held', { timeout: 120_000 }, () => {
+    const seed = 4;
+    const held = play(seed, () => false);
+    const r = row('dying', play(seed, (s) => s.castleHp <= 50));
+    expect(r.rc).toBe(BALANCE.rounds.total);
+    expect(r.round).toBeLessThanOrEqual(held.round + 2);
+  });
+
+  it('a fast player who calls every wave early keeps every round, overlap and all', { timeout: 120_000 }, () => {
+    for (const seed of [3, 6]) {
+      const whenClear = play(seed, (s) => s.enemies.length === 0 && s.waveSpawned >= s.wave.length);
+      expect(row('fast', whenClear)).toMatchObject({ round: whenClear.round });
+      expect(row('fast', whenClear).rc).toBeUndefined();
+      const overlap = play(seed, (s) => s.roundTick >= 240 && s.enemies.length < 8);
+      expect(row('fast', overlap).round).toBe(overlap.round);
+      expect(row('fast', overlap).rc).toBeUndefined();
+    }
+  });
+
+  it('a clear stays a clear; a clear its numbers do not back is none', () => {
+    const f = (n: number) => { let a = 0; for (let r = 1; r <= n; r++) a += waveCountFloor(r); return a; };
+    const kills = 2 * f(BALANCE.rounds.total);
+    expect(dailyRowOf({ pub: 'a', nick: 'a', round: 100, ms: 2_600_000, dmg: 355e9, kills, at: 1 })).toMatchObject({ round: 100, ms: 2_600_000 });
+    const fake = dailyRowOf({ pub: 'a', nick: 'a', round: 100, ms: 2_600_000, dmg: 1e9, kills: 500, at: 1 });
+    expect(fake.ms).toBe(0);
+    expect(fake.round).toBeLessThan(100);
+  });
+
+  it("real games' round and damage (the live rankings) are not cut; the 156 s game is", () => {
+    const k = 1e9; // (kills are not kept in the rows: damage only here)
+    for (const [round, dmg] of [[42, 4.11e9], [51, 9.64e9], [53, 12.77e9], [60, 28.5e9], [66, 43.7e9], [79, 119.2e9], [95, 267.6e9], [100, 355e9], [21, 0.3e9], [27, 0.8e9]]) expect(dailyPlausibleRound(round, k, dmg)).toBe(round);
+    expect(dailyPlausibleRound(58, k, 5.66e9)).toBeLessThan(58);
   });
 });

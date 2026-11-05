@@ -5,6 +5,9 @@
 // games are final (the others show ⏳ until the offline check). Each day's top 10 is kept as history. Pure (the Lobby
 // and Room DOs use it, tested in Node).
 
+import { BALANCE } from '../../config/balance';
+import { duoHpMult, enemyMaxHp, isBossRound, planRound, waveDensity } from '../sim';
+
 export const DAILY = {
   holdMs: 5 * 60_000, // a dropped daily player keeps the seat (and the run) this long
   keep: 3000, // rows kept in a day's ranking
@@ -12,7 +15,58 @@ export const DAILY = {
   days: 60, // past days kept
   retries: 1, // runs the server lost given back a day (voidAttempt)
   voidLog: 500, // given-back runs kept for the admin
+  // a round counts only when the run's kills and damage cover the waves before it (dailyPlausibleRound)
+  sides: 2, // every spawn is one enemy per road
+  lagRounds: 2, // the last wave before the round may still be on the road when the castle falls (overlap: 다음 웨이브)
+  leakSlack: 80, // kills a run may miss: a 100 HP castle takes about 50 leaks at the most (주태 / 충신 stretch it a little)
+  dmgShare: 1.1, // x the floor of the waves' HP (measured 2026-11-05: real runs and bots 1.31 at the least, more later on)
 };
+
+/** Enemies of a round's wave on one road, at the least (no 사흉). No RNG: the counts do not depend on the seed. */
+export function waveCountFloor(round: number): number {
+  if (isBossRound(round)) return 1;
+  const R = BALANCE.rounds;
+  const plan = planRound(round);
+  const n = R.enemiesBase + Math.floor(R.enemiesPerRound * (plan - 1));
+  return Math.max(n, Math.round(n * waveDensity(plan)));
+}
+
+/** HP of a round's wave on one road, at the least: every base enemy of the weakest kind (a clump shares one's HP). */
+export function waveHpFloor(round: number): number {
+  const late = round >= BALANCE.duo.lateHpFrom ? BALANCE.duo.lateHpMult : 1;
+  if (isBossRound(round)) return enemyMaxHp(round, 'boss') * late;
+  const R = BALANCE.rounds;
+  const n = R.enemiesBase + Math.floor(R.enemiesPerRound * (planRound(round) - 1));
+  const kinds = round >= BALANCE.shanhai.from ? BALANCE.shanhai.kinds : round >= BALANCE.wukong.from ? BALANCE.wukong.kinds : null;
+  const weakest = kinds ? Math.min(...Object.values(kinds).map((k) => k.hp)) : 1;
+  return n * enemyMaxHp(round, 'normal') * duoHpMult(round) * late * weakest;
+}
+
+// (running totals of the floors: index r = rounds 1..r)
+let floors: { n: number[]; hp: number[] } | null = null;
+function waveFloors() {
+  if (floors) return floors;
+  const f = { n: [0], hp: [0] };
+  for (let r = 1; r <= BALANCE.rounds.total; r++) {
+    f.n.push(f.n[r - 1] + waveCountFloor(r));
+    f.hp.push(f.hp[r - 1] + waveHpFloor(r));
+  }
+  return (floors = f);
+}
+
+/** The last round a run's own numbers back. 다음 웨이브 moves the round counter at once, so a run that spams it "reaches"
+ *  round 100 in 30 s with its castle standing a little longer; the waves it called then never count. A wave leaves the
+ *  road only by a kill or a leak and the castle takes few leaks, so a real run has killed nearly all the waves before
+ *  its round, however early it called them. Only the record's own numbers; replay-checked offline as before. */
+export function dailyPlausibleRound(round: number, kills: number, dmg: number): number {
+  const f = waveFloors();
+  let r = Math.min(round, BALANCE.rounds.total);
+  for (; r > 1; r--) {
+    const before = Math.max(0, r - DAILY.lagRounds);
+    if (kills >= DAILY.sides * f.n[before] - DAILY.leakSlack && dmg >= DAILY.dmgShare * DAILY.sides * f.hp[before]) break;
+  }
+  return r;
+}
 
 /** The day a time belongs to: 'YYYY-MM-DD' in KST, or in UTC (the global edition). */
 export function dayKey(now: number, utc: boolean): string {
@@ -32,6 +86,7 @@ export interface DailyRow {
   ms: number; // 정복 시간 of a round-100 clear (0 = no clear)
   dmg: number;
   at: number;
+  rc?: number; // the round the game reported, when its numbers back less (dailyPlausibleRound)
   p?: 1; // waiting for the offline check (⏳)
   ti?: string; // the player's title (added when sent)
 }
@@ -51,6 +106,13 @@ export function dailyOrder(a: DailyRow, b: DailyRow): number {
 export function addDailyRow(rows: DailyRow[], row: DailyRow): DailyRow[] {
   const out = [...rows.filter((r) => r.pub !== row.pub), row].sort(dailyOrder);
   return out.slice(0, DAILY.keep);
+}
+
+/** A finished game's row: the round its kills and damage back; a run cut down is no clear either. */
+export function dailyRowOf(g: { pub: string; nick: string; round: number; ms: number; dmg: number; kills: number; at: number }): DailyRow {
+  const round = dailyPlausibleRound(g.round, g.kills, g.dmg);
+  const cut = round < g.round;
+  return { pub: g.pub, nick: g.nick, round, ms: cut ? 0 : g.ms, dmg: Math.round(g.dmg), at: g.at, ...(cut ? { rc: g.round } : {}) };
 }
 
 /** A player's place (1 = first; 0 = not in it). */

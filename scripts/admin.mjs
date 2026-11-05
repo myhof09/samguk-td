@@ -17,6 +17,8 @@
 //                                        records stay); unhide <pub> <mode> [season] puts them back
 //   node scripts/admin.mjs daily-reset <nickname or id> [YYYY-MM-DD]   오늘의 도전: give that player's run of the day
 //                                        (default today) back so they can play it again; logged
+//   node scripts/admin.mjs daily-remove <pub> <YYYY-MM-DD>   오늘의 도전: take a game's row out of that day's ranking
+//                                        (the run stays used; look first: it cannot be undone)
 //   node scripts/admin.mjs daily-voids    오늘의 도전 runs given back (by the server: a deploy / restart / crash lost
 //                                        them, one a day; or by daily-reset), newest first
 // ROOM_HTTP=https://samguk-td-one.pages.dev/api for the onestore server (default: the web one); --edition=global (or
@@ -93,6 +95,12 @@ if (cmd === 'backup') {
   if (!r.ok) throw new Error(`daily-reset failed: ${r.status}`);
   const j = await r.json();
   console.log(j.ok ? `${j.day}: run given back (${who}) - they can play again today` : `${j.day}: not reset - ${j.error ?? 'nothing to give back'}`);
+} else if (cmd === 'daily-remove') {
+  const [pub, day] = process.argv.slice(3);
+  if (!pub || !/^\d{4}-\d{2}-\d{2}$/.test(day ?? '')) throw new Error('usage: daily-remove <pub> <YYYY-MM-DD>');
+  const r = await fetch(`${BASE}/admin/daily/remove`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ pub, day }) });
+  if (!r.ok) throw new Error(`daily-remove failed: ${r.status}`);
+  console.log(JSON.stringify(await r.json()));
 } else if (cmd === 'daily-voids') {
   const r = await fetch(`${BASE}/admin/daily/voids`, { headers: auth });
   if (!r.ok) throw new Error(`daily-voids failed: ${r.status}`);
