@@ -1,4 +1,7 @@
 {
+ "2026-11-05": [
+  "Rankings: a new Best round tab. Highest round reached first; on a tie, whoever reached it first ranks higher."
+ ],
  "2026-11-04": [
   "Translated the room list and room screen text that was still in Korean in English, Japanese and Chinese.",
   "Fixed the ⏳ (checking) mark staying on rankings too long. Records from older versions stay, with no mark.",

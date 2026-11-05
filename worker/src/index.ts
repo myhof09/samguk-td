@@ -95,7 +95,7 @@ const SOLO_MAX_LOG = 400_000; // characters of a packed input log
 const SOLO_MAX_BODY = 450_000;
 /** The tabs a candidate is judged by (every edition shows the web's rankings): 평균 피해량 (+ 정복 시간 / 100R 클리어
  *  by the clear itself). */
-const CAND_TABS: RankName[] = ['avg'];
+const CAND_TABS: RankName[] = GLOBAL ? ['avg', 'round'] : ['avg']; // (the global edition also shows 최고 라운드)
 /** The room's command log -> packed text (the same as the client's: no seat, tick deltas, deflate-raw, base64). */
 function packLogServer(log: [number, Command][]): Promise<string> {
   return packLog(log.map(([t, c]) => {
@@ -1756,7 +1756,7 @@ export class Lobby extends DurableObject<Env> {
     if (url.pathname === '/hof') {
       const m = url.searchParams.get('mode');
       const mode: CoopMode = m === '4' ? 4 : m === '1' ? 1 : 2; // 2인 / 4인 / 1인 rankings
-      const tab = url.searchParams.get('tab'); // web: one ranking per request (avg / time / c100); absent = the three old ones
+      const tab = url.searchParams.get('tab'); // one ranking per request (avg / round / time / c100); absent = the three old ones
       const me = (url.searchParams.get('me') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16);
       if (tab === 'time' || tab === 'c100') {
         // 정복 시간 / 100R 클리어 횟수: the current season only (one key read + my profile)
@@ -1765,10 +1765,10 @@ export class Lobby extends DurableObject<Env> {
         const pr = me ? await this.ctx.storage.get<Profile>(profileKey(me, info.no)) : undefined;
         return Response.json({ rows: await this.shown(h[tab], mode, info.no), ...cur, me: myClearRanks(all, subProfile(pr, mode))?.[tab] ?? undefined });
       }
-      if (tab === 'avg') {
-        const { all, avg } = await this.rankReady(season, mode, past);
+      if (tab === 'avg' || tab === 'round') {
+        const { all, ...h } = await this.rankReady(season, mode, past);
         const pr = me ? await this.ctx.storage.get<Profile>(profileKey(me, season)) : undefined;
-        return Response.json({ rows: await this.shown(avg, mode, season), ...tag, me: myRanks(all, subProfile(pr, mode))?.avg ?? undefined });
+        return Response.json({ rows: await this.shown(h[tab], mode, season), ...tag, me: myRanks(all, subProfile(pr, mode))?.[tab] ?? undefined });
       }
       const { all, ...h } = await this.rankReady(season, mode, past);
       // my row under each column (?me=<pub>): one more read, my profile
