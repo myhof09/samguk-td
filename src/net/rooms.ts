@@ -50,6 +50,15 @@ export function needsVerify(r: RoomInfo, now: number): boolean {
   return !(r.playing && r.seen !== undefined && now - r.seen < REPORT_FRESH_MS);
 }
 
+/** The rooms still to ask once the verify time has come; the set is emptied then, also when all of them have closed
+ *  meanwhile (left in it, they would re-arm the Lobby's alarm every second). */
+export function takeVerify(verify: Set<number>, verifyAt: number, rooms: Rooms, now: number): number[] {
+  if (now < verifyAt) return [];
+  const ask = [...verify].filter((n) => rooms[n]);
+  verify.clear();
+  return ask;
+}
+
 /** A room's reported status, with the time it became empty kept (still empty), set (just emptied) or cleared. */
 export function withEmptySince(prev: RoomInfo | undefined, info: RoomInfo, now: number): RoomInfo {
   const { emptySince: _, ...rest } = info;

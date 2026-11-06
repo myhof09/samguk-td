@@ -8,6 +8,10 @@ import type { GameSummary } from './records';
 
 export const ROOM_CODE = 'MAIN';
 
+/** While a game is paused the pieces stay where they are (the room refuses, the client does not send). */
+export const PAUSE_NO_MOVE = '일시정지 중에는 유닛을 옮길 수 없어요';
+export const isMove = (cmd: { t?: unknown } | null | undefined): boolean => cmd?.t === 'place' || cmd?.t === 'store';
+
 export const NET = {
   // no room clock: the room seals ticks (by wall-clock time) whenever a message arrives, and seals a command's tick
   // the moment the command arrives, so it can sit idle between messages and is not billed for that time (Durable
@@ -39,6 +43,7 @@ export const NET = {
   soloSumEvery: 780, // 1인: the player's summary rides on the hash this often (every 30 real s at x1.3)
   snapEveryRounds: 7, // (5 before the x1.3 speed: about as often in real time) the host sends a compressed state snapshot (at a hash tick) this often: late joiners start there
   pauseMaxMs: 60_000,
+  soloPauseMaxMs: 20 * 60_000, // 1인 room: nobody else waits
   pausesPerGame: 3, // per player; the host can always unpause
   seats: 2, // one player per team: seat 1 = 홍군, seat 2 = 청군 (4인용 room: seats 3 = 황군, 4 = 녹군 too)
   seats4: 4,

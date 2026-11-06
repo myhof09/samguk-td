@@ -36,14 +36,14 @@ import {
   type SeatBook,
   type DailyRoom,
 } from '../../src/net/seats';
-import { easyField, modeField, NET, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
+import { easyField, isMove, modeField, NET, PAUSE_NO_MOVE, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID, isNewerBuild } from '../../src/net/version';
 import { addDailyRow, attemptKey, DAILY, DAILY_DAY_KEY, DAILY_HIST_KEY, DAILY_LOST_MSG, DAILY_LOST_USED_MSG, DAILY_VOID_KEY, dailyDecision, dailyRank, dailyRankKey, dailyRowOf, dailySeed, dayKey, voidAttempt, type DailyAttempt, type DailyDay, type DailyRow, type DailyStatus, type DailyVoid } from '../../src/net/daily';
 import { achDaily, achDailyWin, achEasy, achGame, achGameOf, achKey, achSpectate, achVsWin, ACH, emptyAch, isSeasonTitle, seasonHolders, titlesOf, titleValid, TITLES_KEY, type AchState } from '../../src/net/achieve';
 import { BALANCE } from '../../config/balance';
-import { detKey, type GameDetail, type KV, checkClear, type ClearFlag, CLEAR, CLEAR_RULE, emptyHofClear, FLAGS_KEY, hofClearKey, myClearRanks, rebuildHofClear, type HofClear, forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, RANK_RULE, rebuildHof, recordGames, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary, RECORDS, type RankName, type HofRow, updateHof, updateHofClear } from '../../src/net/records';
+import { backedGame, detKey, type GameDetail, type KV, checkClear, type ClearFlag, CLEAR, CLEAR_RULE, emptyHofClear, FLAGS_KEY, hofClearKey, myClearRanks, rebuildHofClear, type HofClear, forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, RANK_RULE, rebuildHof, recordGames, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary, RECORDS, type RankName, type HofRow, updateHof, updateHofClear } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
-import { afterCloseAsk, createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, needsVerify, newRoom, nextCloseAt, reportDue, roomList, roomWakeAction, ROOMS_FULL, staleEmpty, withEmptySince, type Rooms } from '../../src/net/rooms';
+import { afterCloseAsk, createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, needsVerify, newRoom, nextCloseAt, reportDue, roomList, roomWakeAction, ROOMS_FULL, staleEmpty, takeVerify, withEmptySince, type Rooms } from '../../src/net/rooms';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
 import { lolcastLogIn, readNickname, verifyIdToken } from '../../src/net/lolcast';
 import type { Command } from '../../src/sim';
@@ -285,6 +285,8 @@ export class Room extends DurableObject<Env> {
   private pausedBy = '';
   private pausedByPid = '';
   private pauseUntil = 0;
+  private pausedAt = 0;
+  private pausedMs = 0; // this game's finished pauses: not game time (the watchdog's limit, the 1인 clock)
   // only while a game runs and nobody who sends heartbeats is online (dropped players' 30 s hold, the empty-room
   // grace): keeps the object awake so the game is not lost; billed, but only then
   private keepAwake: ReturnType<typeof setInterval> | null = null;
@@ -690,6 +692,7 @@ export class Room extends DurableObject<Env> {
       case 'cmd': {
         if (!this.started) return this.send(ws, { t: 'reject', reason: '게임 중이 아니에요' });
         if (!me) return this.send(ws, { t: 'reject', reason: '자리에 앉은 플레이어만 할 수 있어요' });
+        if (this.paused && isMove(m.cmd as Command)) return this.send(ws, { t: 'reject', reason: PAUSE_NO_MOVE });
         if (this.leadSolo()) {
           // 1인 room: the command at the exact tick the player's client ran it (after everything sealed, not ahead of
           // the clock); 다음 웨이브 and 항복 come this way too. Sealed with the next progress message.
@@ -760,11 +763,12 @@ export class Room extends DurableObject<Env> {
           this.paused = true;
           this.pausedBy = a.nick;
           this.pausedByPid = a.pid;
-          this.pauseUntil = now + NET.pauseMaxMs;
+          this.pausedAt = now;
+          this.pauseUntil = now + (this.book.mode === 'solo' ? NET.soloPauseMaxMs : NET.pauseMaxMs);
+          this.afkUntil.clear(); // (nobody can answer a warning with the game stopped)
         } else if (!m.on && this.paused) {
           if (a.pid !== this.pausedByPid && a.pid !== hostOf(this.book)) return this.send(ws, { t: 'reject', reason: '일시정지한 사람이나 방장만 해제할 수 있어요' });
-          this.paused = false;
-          this.last = now;
+          this.unpause(now);
         }
         this.changed();
         return this.sendStatus();
@@ -879,6 +883,7 @@ export class Room extends DurableObject<Env> {
     this.seed = this.book.daily ? this.book.daily.seed : crypto.getRandomValues(new Uint32Array(1))[0]; // 오늘의 도전: the day's seed
     for (const w of this.sockets()) if (this.att(w)?.pid) this.update(w, { inGame: true });
     this.startedAt = this.lastProgressAt = Date.now();
+    this.pausedMs = 0;
     this.r1At = 0;
     this.lastCmd = new Map(this.book.seats.map((s) => [s.pid, 0]));
     this.afkUntil.clear();
@@ -922,13 +927,23 @@ export class Room extends DurableObject<Env> {
     }
   }
 
+  private pausedTotal(now: number): number {
+    return this.pausedMs + (this.paused ? now - this.pausedAt : 0);
+  }
+  /** The game goes on: a long pause is not "no tick progress" (the watchdog) and its time is no game time. */
+  private unpause(now: number) {
+    this.pausedMs = this.pausedTotal(now);
+    this.paused = false;
+    this.last = this.lastProgressAt = now;
+  }
+
   /** 1인 room in a game: the player's client leads (NET.leadProgMs); the room never seals by its own clock. */
   private leadSolo(): boolean {
     return this.started && this.book.mode === 'solo';
   }
   /** The furthest tick a 1인 room's client may have reached: 2.6x the room's clock since the start (+5%, a little slack). */
   private leadMax(now: number): number {
-    return Math.floor(((now - this.startedAt) / 1000) * TPS * 2 * NET.speedBase * 1.05) + 60;
+    return Math.floor(((now - this.startedAt - this.pausedTotal(now)) / 1000) * TPS * 2 * NET.speedBase * 1.05) + 60;
   }
 
   // spectators: the turns sealed since the last batch, and the players' latest agreed hash not sent yet
@@ -979,7 +994,7 @@ export class Room extends DurableObject<Env> {
       if (now < this.pauseUntil) {
         this.last = now;
       } else {
-        this.paused = false; // max pause reached
+        this.unpause(now); // max pause reached
         this.sendStatus();
       }
     }
@@ -992,9 +1007,9 @@ export class Room extends DurableObject<Env> {
     let expired = false;
     for (const [pid, at] of this.surrender) if (now - at > 15_000) (this.surrender.delete(pid), (expired = true));
     if (expired) this.changed();
-    // AFK: no command for RULES.afkRounds rounds -> warning, then the seat is freed
+    // AFK: no command for RULES.afkRounds rounds -> warning, then the seat is freed (not while paused)
     for (const s of this.book.seats) {
-      if (s.goneAt) continue;
+      if (s.goneAt || this.paused) continue;
       const until = this.afkUntil.get(s.pid);
       if (until && now > until) {
         this.freeSeat(s.pid, '자리 비움: 자리가 비워져 관전으로 바뀌었어요');
@@ -1007,7 +1022,7 @@ export class Room extends DurableObject<Env> {
       }
     }
     if (this.dailyHeld(now)) this.lastProgressAt = now; // 오늘의 도전: waiting for its player to come back
-    const why = watchdogReason(now, this.startedAt, this.lastProgressAt, this.paused);
+    const why = watchdogReason(now, this.startedAt + this.pausedTotal(now), this.lastProgressAt, this.paused);
     if (why) return this.endGame(false, this.curRound(), 0, why);
     if (this.book.seats.length === 0) return this.endGame(false, this.curRound(), 0, 'abandoned'); // every player left
     if (this.online().length === 0 && !this.dailyHeld(now)) {
@@ -1037,7 +1052,7 @@ export class Room extends DurableObject<Env> {
     const now = Date.now();
     if (this.started) {
       if (this.dailyHeld(now)) this.lastProgressAt = now;
-      const why = watchdogReason(now, this.startedAt, this.lastProgressAt, this.paused);
+      const why = watchdogReason(now, this.startedAt + this.pausedTotal(now), this.lastProgressAt, this.paused);
       if (why) return this.endGame(false, this.curRound(), 0, why);
       await this.ctx.storage.setAlarm(now + RULES.watchdogMs);
       return;
@@ -1263,7 +1278,7 @@ export class Room extends DurableObject<Env> {
     if (votePasses(this.book, this.surrender)) {
       this.surrendered = true;
       this.surrender.clear();
-      if (this.paused) ((this.paused = false), (this.last = Date.now()), this.sendStatus()); // a paused game ends too
+      if (this.paused) (this.unpause(Date.now()), this.sendStatus()); // a paused game ends too
       this.sealRoomCmd({ t: 'surrender', seat: 1 });
     } else if (votePasses(this.book, this.nextVotes)) {
       this.nextVotes.clear();
@@ -1603,8 +1618,7 @@ export class Lobby extends DurableObject<Env> {
     const rooms = await this.load();
     if (fresh) this.verifyAt = 0;
     let changed = false;
-    const ask = Date.now() >= this.verifyAt ? [...this.verify].filter((n) => rooms[n]) : [];
-    if (ask.length) this.verify.clear();
+    const ask = takeVerify(this.verify, this.verifyAt, rooms, Date.now());
     for (const n of [...new Set([...dueToClose(rooms, Date.now()), ...ask])]) {
       await this.askClose(n);
       changed = true;
@@ -1948,12 +1962,15 @@ export class Lobby extends DurableObject<Env> {
       if (ti && g.det) g.det.ti = ti; // (게임 상세: the title shown when it was played)
     }
     if (daily) for (const g of games) if (g.det) g.det.dly = daily; // (게임 상세: hidden from others until the day ends)
-    const writes = await recordGames(kv, games, season, mode, easy, { cand, tabs: CAND_TABS });
+    // the round the game's kills and damage back, in the records and the achievements (the offline check and 오늘의 도전's row keep what the game reported)
+    const backed = easy ? games : games.map((g) => backedGame(g, mode));
+    for (const [i, g] of games.entries()) if (backed[i] !== g) console.log(`records: round ${g.row.round} cut to ${backed[i].row.round} (${g.kills} kills, ${Math.round(g.row.dmg)} damage)`);
+    const writes = await recordGames(kv, backed, season, mode, easy, { cand, tabs: CAND_TABS });
     if (cand?.size && replay) for (const g of games) if (cand.has(g.p.pub) && !daily) await this.addPending(g, season, replay);
     // 오늘의 도전: into the day's ranking, waiting for the offline check (⏳) like a ranking candidate
     if (daily && mode === 1 && !easy) for (const g of games) await this.dailyRecord(daily, g, season, replay);
     // 업적: one read + one write per player (쉬움: only the mark that 고행 is out)
-    for (const g of games) await this.achUpdate(g.p.pub, g.row.at, (st) => (easy ? (achEasy(st), []) : achGame(st, achGameOf(g, mode))));
+    for (const g of backed) await this.achUpdate(g.p.pub, g.row.at, (st) => (easy ? (achEasy(st), []) : achGame(st, achGameOf(g, mode))));
     this.holdersAt = 0; // (a ranking may have changed: the seasonal titles are looked up again)
     return writes;
   }

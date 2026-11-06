@@ -9,7 +9,8 @@ import { SETS } from '../net/achieve';
 import { BALANCE } from '../../config/balance';
 import { GameStats } from './gamestats';
 import { packState } from '../net/snapshot';
-import { NET, type ChatLine, type TurnCmd } from '../net/protocol';
+import { isMove, NET, PAUSE_NO_MOVE, type ChatLine, type TurnCmd } from '../net/protocol';
+import { td } from '../i18n';
 import type { RoomLink } from '../net/link';
 import { ticker } from '../net/ticker';
 import { botCommand, createSim, hashState, isClear, modeOf, seatTeam, smartBotCommand, step, TPS, type Command, type GameMode, type Seat, type SimEvent, type SimState } from '../sim';
@@ -231,6 +232,7 @@ export class Client {
 
   send(cmd: Command) {
     if (this.spectating || this.catchingUp) return; // no input while catching up
+    if ((this.paused || this.net?.paused) && isMove(cmd)) return this.addLog(td(PAUSE_NO_MOVE), 'warn');
     if (this.leads && this.sim.tick > this.upTo) return void this.queue.push(cmd); // (sent with its tick when it runs)
     if (this.net) {
       this.net.sendCmd(cmd, this.sim.tick + NET.inputDelay, this.sim.round);

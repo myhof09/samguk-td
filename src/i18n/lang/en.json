@@ -165,7 +165,7 @@
  "2인 경쟁": "2-player versus",
  "<p><span class=\"teamA\">홍군</span>과 <span class=\"teamB\">청군</span>이 각자 자기 길과 성을 지킵니다. 두 사람에게 <b>같은 웨이브</b>가 나오고, 먼저 성이 무너지는 쪽이 집니다. 이긴 사람은 혼자 계속할 수 있어요.</p>\n        <p><b>먼저 정리한 사람이 판을 당깁니다</b>: 둘 중 한 명이라도 이번 웨이브를 다 정리하면(모두 처치하거나 성에 닿아 사라지면) <b>{0}초 뒤 두 사람 모두</b> 다음 웨이브가 시작됩니다. 늦은 쪽은 남은 적과 싸우면서 새 웨이브를 맞습니다. 위쪽 <b>남은 적</b>에 두 사람의 이번 웨이브 남은 적 수가 보입니다.</p>\n        <p>라운드는 시작하고 <b>{1}초</b>가 지나야 넘어가고, 아무도 정리하지 못하면 {2}초에 넘어갑니다. 한쪽 길에 끝나지 않은 웨이브가 <b>{3}개</b> 쌓이면 하나로 줄 때까지 다음 웨이브가 나오지 않습니다 (<b>상대 정리 대기</b>).</p>\n        <p>경쟁에는 다음 웨이브 버튼이 없고, 항복하면 바로 패배입니다.</p>": "<p><span class=\"teamA\">Red Team</span> and <span class=\"teamB\">Blue Team</span> each defend their own road and castle. Both players get <b>the same waves</b>, and whoever's castle falls first loses. The winner can keep playing alone.</p><p><b>Whoever clears first pulls the game forward</b>: as soon as either player clears this wave (defeats everything, or enemies reach the castle and vanish), the next wave starts for <b>both players {0}s later</b>. The slower player meets the new wave while still fighting the remaining enemies. The <b>Enemies left</b> counter at the top shows both players' remaining enemies for this wave.</p><p>A round only advances after <b>{1}s</b> from its start, and if nobody clears it, it advances at {2}s. If <b>{3}</b> unfinished waves pile up on one road, the next wave does not come until it drops back to one (<b>waiting for the opponent to clear</b>).</p><p>Versus has no next-wave button, and surrendering is an immediate defeat.</p>",
  "관전과 합류": "Spectating and joining",
- "<p>앉지 않으면 관전합니다 (최대 {0}명). 게임 중에도 빈 자리를 누르면 바로 합류합니다.</p>\n        <p>{1}라운드 동안 명령이 없으면 경고 뒤 자리가 비워집니다. 일시정지는 한 사람당 {2}번입니다.</p>\n        <p>게임 시작(1라운드)부터 앉아 있었고 끝날 때까지 자리에 있었던 플레이어만, 1라운드 이상 진행된 게임이 모두 기록지에 남습니다 (중간에 나가도 도달한 라운드가 기록돼요). 랭킹에는 10게임 이상 한 플레이어만 올라갑니다. 중간에 빈 자리에 앉은 판은 함께 플레이할 수 있지만 기록되지 않습니다. 연결이 끊겨도 30초 안에 돌아오면 처음부터 앉은 것으로 그대로 기록됩니다.</p>": "<p>If you do not sit, you spectate (up to {0}). You can also join right away by clicking an empty seat during a game.</p><p>If you give no orders for {1} rounds, your seat is freed after a warning. Pausing is {2} time(s) per player.</p><p>Only players who were seated from the start of the game (round 1) and stayed until the end have every game that reached round 1 or beyond kept in their records (if you leave midway, the round you reached is recorded). Only players with 10 or more games appear in the ranking. A game where you sat in an empty seat midway can be played together, but it is not recorded. If you disconnect but return within 30 seconds, it is recorded as if you had been seated from the start.</p>",
+ "<p>앉지 않으면 관전합니다 (최대 {0}명). 게임 중에도 빈 자리를 누르면 바로 합류합니다.</p>\n        <p>{1}라운드 동안 명령이 없으면 경고 뒤 자리가 비워집니다. 일시정지는 한 사람당 {2}번, 한 번에 {3}초까지입니다 (1인은 {4}분). 일시정지 중에는 유닛을 옮길 수 없습니다.</p>\n        <p>게임 시작(1라운드)부터 앉아 있었고 끝날 때까지 자리에 있었던 플레이어만, 1라운드 이상 진행된 게임이 모두 기록지에 남습니다 (중간에 나가도 도달한 라운드가 기록돼요). 랭킹에는 10게임 이상 한 플레이어만 올라갑니다. 중간에 빈 자리에 앉은 판은 함께 플레이할 수 있지만 기록되지 않습니다. 연결이 끊겨도 30초 안에 돌아오면 처음부터 앉은 것으로 그대로 기록됩니다.</p>": "<p>If you do not sit, you spectate (up to {0}). You can also join right away by clicking an empty seat during a game.</p><p>If you give no orders for {1} rounds, your seat is freed after a warning. Pausing is {2} time(s) per player, up to {3}s each ({4} minutes in solo). You cannot move units while paused.</p><p>Only players who were seated from the start of the game (round 1) and stayed until the end have every game that reached round 1 or beyond kept in their records (if you leave midway, the round you reached is recorded). Only players with 10 or more games appear in the ranking. A game where you sat in an empty seat midway can be played together, but it is not recorded. If you disconnect but return within 30 seconds, it is recorded as if you had been seated from the start.</p>",
  "같은 등급 {0}명이 필요해요": "{0} units of the same tier are needed",
  "화면을 누르면 음악이 나와요": "Click the screen to play music",
  "로비": "Lobby",
@@ -641,6 +641,7 @@
  "동기화 복구 (틱 {0})": "Sync recovered (tick {0})",
  "상태 불일치 감지 (틱 {0}) — 방장 상태로 맞춥니다": "State mismatch detected (tick {0}) — matching the host's state",
  "{0} 님이 일시정지 (최대 {1}초)": "{0} paused the game (up to {1}s)",
+ "{0} 님이 일시정지 (최대 {1}분)": "{0} paused the game (up to {1} min)",
  "자리 비움 경고: 15초 안에 행동하지 않으면 자리가 비워져요": "Away warning: if you do nothing within 15 seconds your seat will be freed",
  "게임 시간이 80분을 넘어 종료되었습니다": "The game ended after exceeding 80 minutes",
  "서버 진행이 멈춰 게임을 종료했습니다": "The game ended because the server stalled",
@@ -1696,5 +1697,7 @@
  "방": "Room",
  "혼자 연습 (한 화면에서 두 팀)": "Practice alone (two teams on one screen)",
  "플레이어": "Players",
- "· 관전": "· Spectators"
+ "· 관전": "· Spectators",
+ "일시정지 중에는 유닛을 옮길 수 없어요": "You cannot move units while paused",
+ "일시정지 · 이동 불가": "Paused · no moving"
 }

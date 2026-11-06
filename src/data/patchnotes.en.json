@@ -1,4 +1,8 @@
 {
+ "2026-11-07": [
+  "Solo, 2-player and 4-player co-op records: pressing Next wave over and over no longer lifts them. Only the rounds you really held count; calling waves early is fine when you beat them.",
+  "Solo games can now pause for up to 20 minutes at a time (3 times a game). In return, units cannot be moved while a game is paused, in every mode."
+ ],
  "2026-11-06": [
   "The round number in the room list now updates every minute or two. Games are not affected; this helps keep the servers running smoothly."
  ],

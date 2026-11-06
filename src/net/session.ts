@@ -181,7 +181,7 @@ export class Session {
         this.log(td(m.reason), 'warn');
         return;
       case 'status':
-        if (m.paused) this.log(tt`${m.pausedBy} 님이 일시정지 (최대 ${Math.round(m.pauseLeftMs / 1000)}초)`, 'warn');
+        if (m.paused) this.log(m.pauseLeftMs > 120_000 ? tt`${m.pausedBy} 님이 일시정지 (최대 ${Math.round(m.pauseLeftMs / 60_000)}분)` : tt`${m.pausedBy} 님이 일시정지 (최대 ${Math.round(m.pauseLeftMs / 1000)}초)`, 'warn');
         return;
       case 'ended':
         // run every sealed tick first (a late joiner's whole replay, a player's last few ticks), then the result:

@@ -6,7 +6,7 @@
 // and Room DOs use it, tested in Node).
 
 import { BALANCE } from '../../config/balance';
-import { duoHpMult, enemyMaxHp, isBossRound, planRound, waveDensity } from '../sim';
+import { coop4HpStep, duoHpMult, enemyMaxHp, isBossRound, planRound, waveDensity } from '../sim';
 
 export const DAILY = {
   holdMs: 5 * 60_000, // a dropped daily player keeps the seat (and the run) this long
@@ -17,53 +17,62 @@ export const DAILY = {
   voidLog: 500, // given-back runs kept for the admin
   // a round counts only when the run's kills and damage cover the waves before it (dailyPlausibleRound)
   sides: 2, // every spawn is one enemy per road
+  sides4: 4, // the 4-player map: one road per zone
   lagRounds: 2, // the last wave before the round may still be on the road when the castle falls (overlap: 다음 웨이브)
   leakSlack: 80, // kills a run may miss: a 100 HP castle takes about 50 leaks at the most (주태 / 충신 stretch it a little)
   dmgShare: 1.1, // x the floor of the waves' HP (measured 2026-11-05: real runs and bots 1.31 at the least, more later on)
 };
 
 /** Enemies of a round's wave on one road, at the least (no 사흉). No RNG: the counts do not depend on the seed. */
-export function waveCountFloor(round: number): number {
+export function waveCountFloor(round: number, mode: 1 | 2 | 4 = 1): number {
   if (isBossRound(round)) return 1;
   const R = BALANCE.rounds;
   const plan = planRound(round);
-  const n = R.enemiesBase + Math.floor(R.enemiesPerRound * (plan - 1));
+  const n2 = R.enemiesBase + Math.floor(R.enemiesPerRound * (plan - 1));
+  const n = mode === 4 ? Math.max(1, Math.round(n2 * BALANCE.coop4.waveShare)) : n2;
   return Math.max(n, Math.round(n * waveDensity(plan)));
 }
 
 /** HP of a round's wave on one road, at the least: every base enemy of the weakest kind (a clump shares one's HP). */
-export function waveHpFloor(round: number): number {
-  const late = round >= BALANCE.duo.lateHpFrom ? BALANCE.duo.lateHpMult : 1;
-  if (isBossRound(round)) return enemyMaxHp(round, 'boss') * late;
+export function waveHpFloor(round: number, mode: 1 | 2 | 4 = 1): number {
+  const four = mode === 4;
+  const all = four ? BALANCE.coop4.hpMult * coop4HpStep(round) : round >= BALANCE.duo.lateHpFrom ? BALANCE.duo.lateHpMult : 1;
+  if (isBossRound(round)) return enemyMaxHp(round, 'boss') * all * (four ? BALANCE.coop4.bossHpMult : 1);
   const R = BALANCE.rounds;
-  const n = R.enemiesBase + Math.floor(R.enemiesPerRound * (planRound(round) - 1));
+  const n2 = R.enemiesBase + Math.floor(R.enemiesPerRound * (planRound(round) - 1));
+  const n = four ? Math.max(1, Math.round(n2 * BALANCE.coop4.waveShare)) : n2;
   const kinds = round >= BALANCE.shanhai.from ? BALANCE.shanhai.kinds : round >= BALANCE.wukong.from ? BALANCE.wukong.kinds : null;
   const weakest = kinds ? Math.min(...Object.values(kinds).map((k) => k.hp)) : 1;
-  return n * enemyMaxHp(round, 'normal') * duoHpMult(round) * late * weakest;
+  return n * enemyMaxHp(round, 'normal') * (four ? 1 : duoHpMult(round)) * all * weakest;
 }
 
-// (running totals of the floors: index r = rounds 1..r)
-let floors: { n: number[]; hp: number[] } | null = null;
-function waveFloors() {
-  if (floors) return floors;
+// (running totals of the floors: index r = rounds 1..r; 1인 and 2인 share theirs: two roads, the same enemies)
+const floors = new Map<number, { n: number[]; hp: number[] }>();
+function waveFloors(mode: 1 | 2 | 4) {
+  const key = mode === 4 ? 4 : 1;
+  const known = floors.get(key);
+  if (known) return known;
   const f = { n: [0], hp: [0] };
   for (let r = 1; r <= BALANCE.rounds.total; r++) {
-    f.n.push(f.n[r - 1] + waveCountFloor(r));
-    f.hp.push(f.hp[r - 1] + waveHpFloor(r));
+    f.n.push(f.n[r - 1] + waveCountFloor(r, mode));
+    f.hp.push(f.hp[r - 1] + waveHpFloor(r, mode));
   }
-  return (floors = f);
+  floors.set(key, f);
+  return f;
 }
 
-/** The last round a run's own numbers back. 다음 웨이브 moves the round counter at once, so a run that spams it "reaches"
+/** The last round a game's own numbers back. 다음 웨이브 moves the round counter at once, so a game that spams it "reaches"
  *  round 100 in 30 s with its castle standing a little longer; the waves it called then never count. A wave leaves the
- *  road only by a kill or a leak and the castle takes few leaks, so a real run has killed nearly all the waves before
- *  its round, however early it called them. Only the record's own numbers; replay-checked offline as before. */
-export function dailyPlausibleRound(round: number, kills: number, dmg: number): number {
-  const f = waveFloors();
+ *  road only by a kill or a leak and the castle takes few leaks, so a real game has killed nearly all the waves before
+ *  its round, however early it called them. `kills` and `dmg`: the whole game's, every team's (a weak partner is not
+ *  cut for the other's kills). Only the record's own numbers; replay-checked offline as before. */
+export function dailyPlausibleRound(round: number, kills: number, dmg: number, mode: 1 | 2 | 4 = 1): number {
+  const f = waveFloors(mode);
+  const sides = mode === 4 ? DAILY.sides4 : DAILY.sides;
   let r = Math.min(round, BALANCE.rounds.total);
   for (; r > 1; r--) {
     const before = Math.max(0, r - DAILY.lagRounds);
-    if (kills >= DAILY.sides * f.n[before] - DAILY.leakSlack && dmg >= DAILY.dmgShare * DAILY.sides * f.hp[before]) break;
+    if (kills >= sides * f.n[before] - DAILY.leakSlack && dmg >= DAILY.dmgShare * sides * f.hp[before]) break;
   }
   return r;
 }

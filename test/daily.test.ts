@@ -1,5 +1,6 @@
 // 오늘의 도전 (src/net/daily.ts): the day boundary, the seed, the ranking order and one run a day per player and device.
 import { describe, expect, it } from 'vitest';
+import { backedGame, type PlayerGame } from '../src/net/records';
 import { addDailyRow, DAILY, dailyDecision, dailyOrder, dailyPlausibleRound, dailyRank, dailyRowOf, dailySeed, dayKey, voidAttempt, waveCountFloor, waveHpFloor, type DailyAttempt, type DailyRow } from '../src/net/daily';
 import { BALANCE, CATEGORIES } from '../config/balance';
 import { buildWave, createSim, smartBotCommand, step, type Command, type SimState } from '../src/sim';
@@ -152,5 +153,40 @@ describe('오늘의 도전: 다음 웨이브 and the round that counts', () => {
     const k = 1e9; // (kills are not kept in the rows: damage only here)
     for (const [round, dmg] of [[42, 4.11e9], [51, 9.64e9], [53, 12.77e9], [60, 28.5e9], [66, 43.7e9], [79, 119.2e9], [95, 267.6e9], [100, 355e9], [21, 0.3e9], [27, 0.8e9]]) expect(dailyPlausibleRound(round, k, dmg)).toBe(round);
     expect(dailyPlausibleRound(58, k, 5.66e9)).toBeLessThan(58);
+  });
+});
+
+describe('1인 records: only the rounds a game backs', () => {
+  const game = (round: number, kills: number, dmg: number): PlayerGame => ({ p: { pub: 'a', nick: 'a', seat: 1, joinRound: 0, playMs: 15_000 }, row: { at: 1, round, won: true, conquered: true, mongol: true, ms: 15_000, dmg, team: 0, top: '' }, cat: {}, top3: [], field: [], kills, draws: 0, firstAncient: 0, bosses: [[10, true], [70, true], [100, true]], mates: [], awk: [], det: { round, res: 'conq' } as unknown as PlayerGame['det'] });
+
+  it('a game with its kills and damage stays the same object', () => {
+    const g = game(100, 1e6, 355e9);
+    expect(backedGame(g, 1)).toBe(g);
+  });
+
+  it('next-wave spam (no kills, no damage): no clear, no conquest, no bosses, no time, in the detail too', () => {
+    const out = backedGame(game(100, 0, 0), 1);
+    expect(out.row.round).toBeLessThanOrEqual(DAILY.lagRounds + 1);
+    expect(out.row).toMatchObject({ won: false });
+    expect(out.row.conquered).toBeUndefined();
+    expect(out.row.mongol).toBeUndefined();
+    expect(out.row.ms).toBeUndefined();
+    expect(out.bosses).toEqual([]);
+    expect(out.det).toMatchObject({ round: out.row.round, res: 'lose' });
+  });
+
+  it('2인 / 4인: the whole game counts, so a weak partner is not cut; a spam game is, at any share', () => {
+    const weak = { ...game(100, 10, 1e6), game: { kills: 1e6, dmg: 2 * 355e9 } };
+    expect(backedGame(weak, 2)).toBe(weak);
+    expect(backedGame({ ...game(100, 0, 0), game: { kills: 0, dmg: 0 } }, 2).row.round).toBeLessThanOrEqual(DAILY.lagRounds + 1);
+    expect(backedGame({ ...game(100, 0, 0), game: { kills: 0, dmg: 0 } }, 4).row.round).toBeLessThanOrEqual(DAILY.lagRounds + 1);
+  });
+
+  it('the 4-player map asks for its four roads', () => {
+    const r = 30, f = (n: number, m: 1 | 4) => { let a = 0; for (let i = 1; i <= n; i++) a += waveCountFloor(i, m); return a; };
+    const dmg = 1e12; // (plenty: kills decide)
+    const kills = 2 * f(r - DAILY.lagRounds, 1); // enough for two roads, not for four
+    expect(dailyPlausibleRound(r, kills, dmg, 2)).toBe(r);
+    expect(dailyPlausibleRound(r, kills, dmg, 4)).toBeLessThan(r);
   });
 });

@@ -1,7 +1,7 @@
 // Rooms on demand (src/net/rooms.ts): up to 4, the lowest free number, an empty room closes after 30 s, the budget
 // guard (one room at a time over it).
 import { describe, expect, it } from 'vitest';
-import { createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, needsVerify, newRoom, nextCloseAt, REPORT_FRESH_MS, reportDue, ROUND_REPORT_MS, roomList, ROOMS_BUDGET, ROOMS_FULL, withEmptySince, type Rooms } from '../src/net/rooms';
+import { createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, needsVerify, newRoom, nextCloseAt, REPORT_FRESH_MS, reportDue, ROUND_REPORT_MS, roomList, ROOMS_BUDGET, ROOMS_FULL, takeVerify, withEmptySince, type Rooms } from '../src/net/rooms';
 
 const T = 1_000_000;
 
@@ -30,6 +30,18 @@ describe('status reports to the Lobby', () => {
     expect(needsVerify(playing, T)).toBe(true); // stored by an older build
     expect(needsVerify({ ...playing, playing: false, seen: T }, T + 1)).toBe(true); // waiting rooms report nothing: as before
     expect(needsVerify(newRoom(1, 2, T), T + 1)).toBe(false); // empty: its close timer
+  });
+
+  it('rooms to verify: asked once when due; a set whose rooms all closed is emptied too (else the alarm re-arms every second)', () => {
+    const rooms: Rooms = { 2: playing };
+    const verify = new Set([1, 2]);
+    expect(takeVerify(verify, T, rooms, T - 1)).toEqual([]);
+    expect(verify.size).toBe(2); // not yet
+    expect(takeVerify(verify, T, rooms, T)).toEqual([2]);
+    expect(verify.size).toBe(0);
+    const gone = new Set([1]);
+    expect(takeVerify(gone, T, {}, T)).toEqual([]);
+    expect(gone.size).toBe(0);
   });
 
   it('a room playing x1 still reports within the fresh window (a round is ~31 s)', () => {

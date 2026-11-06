@@ -1131,7 +1131,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
           ? tt`<span class="chip bosschip"><i>${bossLabel(b.inRounds)}</i>${td(BOSS_NAME[b.round] ?? '')} ${catSpan(b.category)}<i>유리</i>${countersOf(b.category).map(catSpan).join(' ')}</span>`
           : '')(bossAhead(s, BOSS_WARN_ROUNDS)) +
       (net ? chip(t('관전'), tt`${net.spectators}명`) : '') +
-      (paused ? t('<span class="chip warnchip">일시정지</span>') : '') +
+      (paused ? t('<span class="chip warnchip">일시정지 · 이동 불가</span>') : '') +
       (speed > 0 && speed !== 1 ? `<span class="chip">x${+speed.toFixed(1)}</span>` : '') +
       (net && !net.open ? t('<span class="chip warnchip">재접속 중</span>') : '') +
       (spectating ? tt`<span class="chip specchip">관전 중 · ${teamLabel(team, client.mode === 4)}</span>` : '');

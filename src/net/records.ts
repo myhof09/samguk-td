@@ -7,6 +7,7 @@
 import { BALANCE } from '../../config/balance';
 import { BOSS_ROUNDS } from '../../config/bosses';
 import { getDef, TPS, type TeamDamage, type TeamStats } from '../sim';
+import { dailyPlausibleRound } from './daily';
 
 export const RECORDS = {
   minRounds: 1, // rounds played (seated) for a game to count: every game counts from round 1 (a quit game records the round reached)
@@ -380,6 +381,7 @@ export interface PlayerGame {
   top3: string[];
   field: string[]; // the team's generals on the field at the end (궁합)
   kills: number;
+  game?: { kills: number; dmg: number }; // the whole game's, every team's (backedGame)
   draws: number;
   firstAncient: number; // 0 = none
   bosses: [number, boolean][]; // boss rounds seated through: round, passed
@@ -411,6 +413,7 @@ export function gameRecords(sum: GameSummary, players: EndPlayer[], at: number):
       top3: topGenerals(byDef, 3),
       field: [...new Set(sum.field?.[t] ?? [])].filter((k) => k.startsWith('g:') && knownDef(k)).slice(0, 40),
       kills: Math.max(0, sum.kills[t] - at0(sum.stats.killsAt[t])),
+      game: { kills: sum.kills.reduce((a, b) => a + b, 0), dmg: sum.dmg.total.reduce((a, b) => a + b, 0) },
       draws: Math.max(0, sum.stats.draws[t] - at0(sum.stats.drawsAt[t])),
       firstAncient: sum.stats.firstAncient[t],
       // passed: a later round was reached, or the game was won at it (60: the CLEAR, 70: 완전 정복)
@@ -447,6 +450,18 @@ export function soloGame(sum: unknown, playMs: unknown, who: { pub: string; nick
   if (s.conquered && round < BALANCE.rounds.total) return null; // 완전 정복 is round 100
   if (s.conquered && playMs < minClearMs()) return null; // faster than every wave can spawn at 2x
   return gameRecords(s, [{ pub: who.pub, nick: who.nick, seat: 1, joinRound: 0, playMs: Math.round(playMs) }], at)[0] ?? null;
+}
+
+/**
+ * 1인 / 2인 / 4인 협동 (쉬움 aside: its enemies are weaker, and it has no rankings): the game as the records see it. A
+ * round counts only when the whole game's kills and damage back it (dailyPlausibleRound); a game cut down is no clear,
+ * and its bosses past that round were not passed. 다음 웨이브 pressed over and over reaches round 100 with nothing built.
+ */
+export function backedGame(g: PlayerGame, mode: CoopMode): PlayerGame {
+  const round = dailyPlausibleRound(g.row.round, g.game?.kills ?? g.kills, g.game?.dmg ?? g.row.dmg, mode);
+  if (round >= g.row.round) return g;
+  const { conquered: _c, mongol: _m, ms: _ms, ...row } = g.row;
+  return { ...g, row: { ...row, round, won: false }, bosses: g.bosses.filter(([r]) => r < round), ...(g.det ? { det: { ...g.det, round, res: 'lose' as const } } : {}) };
 }
 
 export function emptyProfile(pub: string, nick: string): Profile {
