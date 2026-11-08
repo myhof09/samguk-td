@@ -188,6 +188,27 @@ describe('축성 field', () => {
     b.nextWave.forEach((w, i) => expect(w.hp).toBe(Math.round(a.nextWave[i].hp * BALANCE.hex.enemyHp)));
   });
 
+  it('a wall in front makes it strike, not turn back up for a way around', () => {
+    // an enemy in row 2's middle hex; row 3 shut but its leftmost hex, row 2 shut but the middle and leftmost: the only
+    // way on goes back up to row 1 and along it
+    const s = game();
+    const r2 = rowCells(2);
+    const mid2 = r2[Math.floor(r2.length / 2)];
+    s.walls = [...rowCells(3).slice(1), ...r2.filter((c) => c !== mid2 && c !== r2[0])].map((cell) => ({ cell, hp: 1e6 }));
+    expect(hexField(s, H).castle[r2[0]]).toBeGreaterThan(0); // (the way exists, from up there)
+    const e = enemyAtFlag(s);
+    Object.assign(e, { x: H.cells[mid2].x, y: H.cells[mid2].y, hc: mid2, pc: mid2 });
+    let up = false;
+    let blows = 0;
+    for (let i = 0; i < 20 * 20; i++) {
+      run(s, 1);
+      if (H.rc[e.hc!][1] < 2) up = true;
+      if (e.atk !== undefined) blows++;
+    }
+    expect(up).toBe(false);
+    expect(blows).toBeGreaterThan(0);
+  });
+
   it('a bot game is deterministic', () => {
     const play = () => {
       const s = createSim(42, 'hex');
