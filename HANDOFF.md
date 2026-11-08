@@ -1,6 +1,10 @@
-# HANDOFF (samguk-td) — state at 2026-11-01
+# HANDOFF (samguk-td) — state at 2026-11-08
 
 ## Live
+- **2026-11-08**: OneStore = 1e67944-202611081038 (축성 + lobby, enemy HP x0.9; 610d33c's x0.8 NOT on it yet).
+  Web + global: patch screen ON (`admin.mjs maintenance on`), `.dry-out/wait-deploy.sh <web|global>` retries
+  `deploy-all --only=<ed>` every 30 s until no game is playing, then turns the patch screen off. If a session ends
+  before that: check the live build, and run `node scripts/admin.mjs maintenance off [--edition=global]` after deploying.
 - **OneStore** (samguk-td-one.pages.dev + samguk-td-one-room): build **a791a22-202611011238** (season 3 since 2026-11-01; backup lobby-2026-11-01T11-13-11-036Z.json), deployed with
   `node scripts/deploy-all.mjs --only=onestore` (no `--force`).
 - **Web** (samguk-td.pages.dev + samguk-td-room): build **a791a22-202611011238** (both editions with `node scripts/deploy-all.mjs`, no running game). First web
@@ -72,12 +76,13 @@
   Phaser canvas text uses the system font (not the CJK subsets); the records window / lobby with a live room server were
   checked only for keys, not by eye in zh / ja.
 
-## 2026-11-08 (deployed web + onestore)
+## 2026-11-08 축성 mode + lobby redesign (1e67944, x0.8 in 610d33c)
 - 축성 room mode 'hex' (방 만들기 > 축성; offline `?hex`): 1인 on a 9 x 11 hex field (`src/sim/map.ts buildMapHex`, cells
   under CENTER_BASE). Enemies walk hex to hex on a BFS field (`src/sim/hex.ts`); cut off they strike the nearest wall / unit
   (`blow`). Walls: `wall` / `unwall` commands (rooms allow them; they count as moves while paused), 10 free then
   `hex.wallCost`. Units have field HP (`hex.unitHp`, full each round). Prep 60 s (`hex.prepExtra`). Enemy HP x
-  `hex.enemyHp` 0.9 (the user's call after play; bot parity was 0.28, `scripts/hexsim.ts`, hex bot `src/sim/hexbot.ts`).
+  `hex.enemyHp` 0.8 (the user's call: 0.9 after play, then 0.8 for an easier game; bot games median round 25 -> 36 at
+  0.8; measured spawn HP ratio vs 1인 0.800; bot parity was 0.28, `scripts/hexsim.ts`, hex bot `src/sim/hexbot.ts`).
   Records: CoopMode 3, `Profile.hex`, `hof3`, at the game's end only (no replay check). `scripts/hexroomtest.ts`.
   Art: `art/map/hex/` (Codex sheet, credits), forest / camp / barracks cropped from `gptvs.webp` (`src/game/mapart-hex.ts`).
 - Lobby redesign (`src/game/lobby.ts`): mode tabs, room table + filters, 빠른 참가, 오늘의 도전 in the button row,
