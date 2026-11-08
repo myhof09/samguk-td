@@ -44,8 +44,8 @@ export const BALANCE = {
     // a blocked enemy's damage per second to the wall / unit it attacks = its castle damage (castle.damageByEnemyTier
     // or its own leak) x atkMult
     atkMult: 1,
-    // every enemy's HP x this (the same enemies as 1인; the user's call, 2026-11-08: 0.28 / 0.5 too easy, then 1, now 0.9)
-    enemyHp: 0.9,
+    // every enemy's HP x this (the same enemies as 1인; the user's call, 2026-11-08: 0.28 / 0.5 too easy, then 1, 0.9, now 0.8 for an easier game)
+    enemyHp: 0.8,
     prepExtra: 55, // seconds of prep on top of rounds.prepSeconds (time to lay the first walls: 1 minute in all)
   },
 

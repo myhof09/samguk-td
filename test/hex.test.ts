@@ -190,7 +190,7 @@ describe('축성 field', () => {
 
   it('a bot game is deterministic', () => {
     const play = () => {
-      const s = createSim(77, 'hex');
+      const s = createSim(42, 'hex');
       for (let i = 0; i < 20 * 40 * 6; i++) {
         const c = i % 5 === 0 ? hexBotCommand(s, 0, 1) : undefined;
         step(s, c ? [c] : []);
