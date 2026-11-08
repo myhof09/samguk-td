@@ -42,6 +42,11 @@ describe('업적: one game', () => {
     const st2 = emptyAch(T0);
     const got = achGame(st2, game({ round: 52, merge: 12, line: { '관우': 3, '장비': 3 } }));
     expect(got).not.toContain('noMerge30');
+    // the first 합성 after round 30: 맨손 still counts, 맨손 장인 (50) not
+    const st3 = emptyAch(T0);
+    const late = achGame(st3, game({ round: 60, merge: 41 }));
+    expect(late).toContain('noMerge30');
+    expect(late).not.toContain('noMerge50');
     expect(got).not.toContain('few5');
   });
 

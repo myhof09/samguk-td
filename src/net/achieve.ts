@@ -204,8 +204,9 @@ export function achGame(st: AchState, g: AchGame): string[] {
     time24: C && min(24),
     awk6: g.awk >= 6,
     oneKingdom: C && lineN > 0 && new Set(lineDefs.map((x) => x.d.faction)).size === 1,
-    noMerge30: !g.merge && g.round >= 30,
-    noMerge50: !g.merge && g.round >= 50,
+    // 합성 없이 N라운드: round N reached before the first 합성 (a later one does not take it away)
+    noMerge30: g.round >= 30 && (!g.merge || g.merge > 30),
+    noMerge50: g.round >= 50 && (!g.merge || g.merge > 50),
     few5: lineN > 0 && lineN <= 5 && g.round >= 50,
     melee: C && lineN > 0 && lineDefs.every(melee),
     ranged: C && lineN > 0 && !lineDefs.some(melee),
