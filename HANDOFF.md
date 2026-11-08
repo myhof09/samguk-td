@@ -1,6 +1,8 @@
 # HANDOFF (samguk-td) — state at 2026-11-08
 
 ## Live
+- **2026-11-08 late**: web + OneStore = f4275b6 (축성: strike only when every way is shut; 9c278c5 reverted). Global left on
+  5f13006 (user: its pathing is already right; it lacks only the 게임 방법 tidy, 4ac018c). All patch screens off.
 - **2026-11-08**: OneStore = 1e67944-202611081038 (축성 + lobby, enemy HP x0.9; 610d33c's x0.8 NOT on it yet).
   Web + global: patch screen ON (`admin.mjs maintenance on`), `.dry-out/wait-deploy.sh <web|global>` retries
   `deploy-all --only=<ed>` every 30 s until no game is playing, then turns the patch screen off. If a session ends
