@@ -99,7 +99,7 @@ export const COMBO_DETAIL: Record<string, string | [string, string][]> = (() => 
   };
 })();
 
-export const comboMembers = (id: string) => CB[id].members.map((m) => NAME[m] ?? m).join(' · ');
+export const comboMembers = (id: string) => CB[id].members.map((m) => td(NAME[m] ?? m)).join(' · ');
 
 export function mountComboFx(client: Client, stage: HTMLElement) {
   const layer = document.createElement('div');
