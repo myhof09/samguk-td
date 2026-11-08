@@ -5,7 +5,8 @@
 import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, GENERALS, TIERS, type Category, type EnemyTier } from '../../config/balance';
 import { counterIndex, counterMultiplier, GENERALS_BY_TIER, getDef, soldierKey, type UnitDef } from './defs';
 import { MAP4 } from '../map4/geo4';
-import { AREA_A, AREA_CORRIDOR, areaOfZone, buildMap, buildMap4Geo, buildMapSolo, buildMapVs, cellNextToRoad, cellPos, isCenterCell, isValidCell, pointAt, type Area, type MapGeo } from './map';
+import { AREA_A, AREA_CORRIDOR, areaOfZone, buildMap, buildMap4Geo, buildMapHex, buildMapSolo, buildMapVs, cellNextToRoad, cellPos, hexAt, isCenterCell, isValidCell, pointAt, type Area, type MapGeo } from './map';
+import { hexAlong, hexField, nextHex } from './hex';
 import { keyed, keyedId, pickWeighted, rand, randInt } from './rng';
 import { AWAKEN, type Awaken } from '../../config/weapons';
 import { KIT, type Kit } from '../../config/kits';
@@ -42,6 +43,7 @@ export interface Unit {
   awkBuff?: { atk: number; haste: number; ticks: number }; // an awakened ally's aura on this unit
   dk?: number; // 오늘의 도전: the unit's identity for its keyed rolls (its summon / reward / merge; absent: the id)
   rc?: number; // ...its rolls so far (attacks, skills)
+  hp?: number; // 축성: HP left on the field (absent = full, BALANCE.hex.unitHp by tier; full again at every round start)
 }
 
 export interface Enemy {
@@ -88,6 +90,18 @@ export interface Enemy {
   coins?: number; // kill reward (dense waves split it); default BALANCE.enemies.killCoins[tier]
   share?: number; // part of the round's income (hundredths of a coin): to the killer; a boss's to its side's team
   leak?: number; // castle damage when it gets through; default BALANCE.castle.damageByEnemyTier[tier]
+  // 축성 only: the hex it walks to (-2: the castle itself; absent: the flag's first hex), the hex it came from, and
+  // while it is cut off and next to a blocker: that wall / unit's hex and the tick of its next blow
+  hc?: number;
+  pc?: number;
+  atk?: number;
+  atkAt?: number;
+}
+
+/** 축성: a wall on a hex (HP left). */
+export interface Wall {
+  cell: number;
+  hp: number;
 }
 
 /** Burning ground (주유). */
@@ -220,6 +234,8 @@ export interface SimState {
   drawRng?: number[];
   chibiVs?: number[];
   storage?: Storage; // 4-player map: 공동 창고
+  walls?: Wall[]; // 축성: the walls standing (absent in every other mode)
+  wallsBuilt?: number; // 축성: walls built so far (the first BALANCE.hex.freeWalls are free)
   oath?: number[]; // 도원결의 per team: 0 = never yet, 1 = on now, 2 = was on (absent until it first happens)
   guard?: number[]; // 악래와 호치 per team, the same way
   tiger?: number[]; // 강동의 호랑이 per team, the same way
@@ -283,7 +299,9 @@ export type Command =
   | { t: 'surrender'; seat: Seat } // 항복: the game is lost now
   | { t: 'deposit'; seat: Seat; amount: number } // 4-player map: put own gold into the 공동 창고
   | { t: 'withdraw'; seat: Seat; amount: number } // 4-player map: take the others' gold (limit a round)
-  | { t: 'upmode'; seat: Seat; solo: true }; // set by the room / a practice game at tick 0: one seated player -> individual upgrades
+  | { t: 'upmode'; seat: Seat; solo: true } // set by the room / a practice game at tick 0: one seated player -> individual upgrades
+  | { t: 'wall'; seat: Seat; cell: number } // 축성: build a wall on an empty hex
+  | { t: 'unwall'; seat: Seat; cell: number }; // 축성: pull a wall down (nothing back)
 
 export type SimEvent =
   | { e: 'shot'; unit: number; enemy: number; x0: number; y0: number; x1: number; y1: number; category: Category }
@@ -329,7 +347,11 @@ export type SimEvent =
   // a 조합's effect, for the view (local): kind = the timer ('zhouyu', 'act', ...); pts = x, y pairs; x0, y0 = the source
   | { e: 'comboFx'; id: string; kind: string; team: TeamId; x0: number; y0: number; pts: number[]; r?: number }
   | { e: 'realm'; kingdom: number; first: boolean; team?: TeamId } // 진영 통일 turned on (BALANCE.realm.kingdoms index; first: in this game; team: 2인 경쟁, that player's)
-  | { e: 'chibi'; team: TeamId; dmg: number }; // 적벽대화: a fire wave (before its burn events); dmg = one normal enemy's hit
+  | { e: 'chibi'; team: TeamId; dmg: number } // 적벽대화: a fire wave (before its burn events); dmg = one normal enemy's hit
+  // 축성: an enemy cut off from the castle struck a wall / unit (unit: its id; hp: left), a wall fell / a unit died
+  | { e: 'blow'; enemy: number; cell: number; unit?: number; dmg: number; hp: number }
+  | { e: 'wallDown'; cell: number }
+  | { e: 'unitDown'; unit: number; def: string; cell: number; team: TeamId }
 
 export const GEO: MapGeo = buildMap();
 /** The 4-player co-op map (src/map4/geo4.ts) as a MapGeo. */
@@ -338,12 +360,16 @@ export const GEO4: MapGeo = buildMap4Geo(MAP4);
 export const GEOVS: MapGeo = buildMapVs();
 /** 1인: one board and road (the left half of 2인 경쟁's layout). */
 export const GEOSOLO: MapGeo = buildMapSolo();
-/** The game modes: 2-player co-op, 4-player co-op, 2인 경쟁, 1인. */
-export type SimMode = 4 | 'vs' | 'solo';
+/** 축성: the hex field. */
+export const GEOHEX: MapGeo = buildMapHex();
+/** The game modes: 2-player co-op, 4-player co-op, 2인 경쟁, 1인, 축성 (1인 on the hex field). */
+export type SimMode = 4 | 'vs' | 'solo' | 'hex';
 export type GameMode = 2 | SimMode;
 export const modeOf = (s: { mode?: SimMode }): GameMode => s.mode ?? 2;
+/** One player alone on one road: 1인 and 축성 (the same waves and rewards). */
+export const oneRoad = (m: GameMode | undefined): boolean => m === 'solo' || m === 'hex';
 /** The map a game is played on. */
-export const geoOf = (s: { mode?: SimMode }): MapGeo => (s.mode === 4 ? GEO4 : s.mode === 'vs' ? GEOVS : s.mode === 'solo' ? GEOSOLO : GEO);
+export const geoOf = (s: { mode?: SimMode }): MapGeo => (s.mode === 4 ? GEO4 : s.mode === 'vs' ? GEOVS : s.mode === 'solo' ? GEOSOLO : s.mode === 'hex' ? GEOHEX : GEO);
 
 /**
  * 1인: ticks after its spawn tick that an enemy the 2-player map spawns at the FAR end (path 1: its own field, the
@@ -372,7 +398,7 @@ export const teamIds = (s: SimState): TeamId[] => s.teams.map((_, i) => i);
 // ---------------------------------------------------------------- setup
 
 export function createSim(seed: number, mode: GameMode = 2, easy = false, daily = false): SimState {
-  const n = mode === 4 ? 4 : mode === 'solo' ? 1 : 2;
+  const n = mode === 4 ? 4 : oneRoad(mode) ? 1 : 2;
   const per = <T>(f: () => T): T[] => Array.from({ length: n }, f);
   const s: SimState = {
     ...(easy ? { easy: true as const } : {}),
@@ -413,9 +439,13 @@ export function createSim(seed: number, mode: GameMode = 2, easy = false, daily 
     s.fellAt = per(() => -1);
     s.drawRng = [0, 1].map((t) => Math.imul((seed ^ Math.imul(t + 1, 0x9e3779b9)) >>> 0, 0x85ebca6b) >>> 0);
   }
-  if (mode === 'solo') {
-    s.mode = 'solo';
+  if (oneRoad(mode)) {
+    s.mode = mode as 'solo' | 'hex';
     s.delayed = [];
+  }
+  if (mode === 'hex') {
+    s.walls = [];
+    s.wallsBuilt = 0;
   }
   for (let r = BALANCE.rounds.bossEvery; r <= BALANCE.rounds.clearRound; r += BALANCE.rounds.bossEvery) s.bossCategory[r] = CATEGORIES[randInt(s, CATEGORIES.length)];
   // the 몽고군 boss rounds from the seed itself (no RNG draw: rounds 1-60 play exactly as before)
@@ -463,6 +493,24 @@ export function unitAtCell(s: SimState, team: TeamId, cell: number): Unit | unde
 function freeSlot(s: SimState, team: TeamId): number {
   return barracksOf(s, team).findIndex((u) => !u);
 }
+
+/**
+ * 축성: why a hex cannot take a wall or a unit now (empty = it can): the flag's and the castle's hexes stay open, a wall
+ * is there, or an enemy stands on it or is about to step onto it. (A unit's own swap is checked by the caller.)
+ */
+export function hexBusy(s: SimState, cell: number): string {
+  const h = GEOHEX.hex!;
+  if (cell === h.spawnCell || cell === h.castleCell) return '깃발과 성 앞 칸은 비워 둬야 해요';
+  if (s.walls?.some((w) => w.cell === cell)) return '성벽이 있어요';
+  if (s.enemies.some((e) => e.hp > 0 && (e.hc === cell || hexAt(h, e.x, e.y) === cell))) return '적이 있는 칸이에요';
+  return '';
+}
+
+/** 축성: a field unit's max HP (by tier). */
+export const unitMaxHp = (u: Unit): number => BALANCE.hex.unitHp[unitDef(u).tier];
+
+/** 축성: the gold the next wall costs (the first BALANCE.hex.freeWalls are free). */
+export const wallCost = (s: SimState): number => ((s.wallsBuilt ?? 0) < BALANCE.hex.freeWalls ? 0 : BALANCE.hex.wallCost);
 
 export function canStandOn(def: UnitDef, cell: number, geo: MapGeo = GEO): boolean {
   return !BALANCE.units.byCategory[def.category].melee || cellNextToRoad(geo, cell);
@@ -884,6 +932,10 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
       if (!isValidCell(geoOf(s), c.cell)) return reject(ev, c.seat, '잘못된 칸');
       if (u.cell === c.cell) return;
       if (!canStandOn(unitDef(u), c.cell, geoOf(s))) return reject(ev, c.seat, '근접 병종은 길 옆에만');
+      if (s.mode === 'hex' && !unitAtCell(s, team, c.cell)) {
+        const why = hexBusy(s, c.cell);
+        if (why) return reject(ev, c.seat, why);
+      }
       const toCenter = isCenterCell(c.cell);
       const fromCenter = isCenterCell(u.cell);
       if (fromCenter && !toCenter && isLocked(s, u)) return reject(ev, c.seat, '중앙 배치 대기 중');
@@ -986,6 +1038,23 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
         (s.upTick ??= [-1, -1, -1])[g] = s.tick;
       } else T.upgrades[g]++;
       ev.push({ e: 'upgraded', team, group: g, level: T.upgrades[g], shared });
+      return;
+    }
+    case 'wall': {
+      if (s.mode !== 'hex' || !isValidCell(GEOHEX, c.cell)) return reject(ev, c.seat, '잘못된 칸');
+      const why = unitAtCell(s, team, c.cell) ? '장수가 있는 칸이에요' : hexBusy(s, c.cell);
+      if (why) return reject(ev, c.seat, why);
+      const cost = wallCost(s);
+      if (T.coins < cost) return reject(ev, c.seat, '코인 부족');
+      T.coins -= cost;
+      s.walls!.push({ cell: c.cell, hp: BALANCE.hex.wallHp });
+      s.wallsBuilt = (s.wallsBuilt ?? 0) + 1;
+      return;
+    }
+    case 'unwall': {
+      const i = s.walls?.findIndex((w) => w.cell === c.cell) ?? -1;
+      if (i < 0) return reject(ev, c.seat, '성벽이 없어요');
+      s.walls!.splice(i, 1);
       return;
     }
     case 'upmode':
@@ -1177,6 +1246,7 @@ function startRound(s: SimState, ev: SimEvent[]) {
   s.round++;
   s.roundTick = 0;
   s.advanceAt = -1;
+  if (s.mode === 'hex') for (const u of s.units) delete u.hp; // 축성: every unit back to full HP
   s.dmg.round = s.teams.map(() => 0);
   for (const t of teamIds(s)) {
     s.stats.killsAt[t][s.round] = s.kills[t];
@@ -1237,7 +1307,7 @@ export function buildWave(s: SimState, round: number, main: Category): Spawn[] {
     hp: Math.round(
       (s.mode === 4
         ? enemyMaxHp(round, tier) * BALANCE.coop4.hpMult * coop4HpStep(round)
-        : enemyMaxHp(round, tier) * (tier !== 'boss' ? duoHpMult(round) : 1) * (round >= BALANCE.duo.lateHpFrom ? BALANCE.duo.lateHpMult : 1)) * (s.easy ? BALANCE.enemies.easyHp : 1),
+        : enemyMaxHp(round, tier) * (tier !== 'boss' ? duoHpMult(round) : 1) * (round >= BALANCE.duo.lateHpFrom ? BALANCE.duo.lateHpMult : 1)) * (s.easy ? BALANCE.enemies.easyHp : 1) * (s.mode === 'hex' ? BALANCE.hex.enemyHp : 1),
     ),
     coins: BALANCE.enemies.killCoins[tier],
     leak: BALANCE.castle.damageByEnemyTier[tier],
@@ -1364,7 +1434,8 @@ function spawnOne(s: SimState, w: Spawn, late?: NonNullable<SimState['delayed']>
   const boss = w.tier === 'boss';
   const four = s.mode === 4;
   const vs = s.mode === 'vs';
-  const solo = s.mode === 'solo';
+  const solo = oneRoad(s.mode);
+  const hexStart = s.mode === 'hex' ? { hc: GEOHEX.hex!.spawnCell } : {};
   const sides = boss && !four && !vs ? [0] : geoOf(s).paths.map((_, i) => i);
   for (const side of sides) {
     if (vs && hasFallen(s, side)) continue; // 2인 경쟁: a fallen player's road stays empty
@@ -1384,6 +1455,7 @@ function spawnOne(s: SimState, w: Spawn, late?: NonNullable<SimState['delayed']>
       x: start.x,
       y: start.y,
       area: geoOf(s).paths[side].areas[0],
+      ...hexStart,
       ...(vs || solo ? { r: late ? late.r : round } : {}),
       ...(w.kind ? { kind: w.kind } : {}),
       ...(w.kind === 'wukong' ? { staffAt: s.tick + secs(BALANCE.wukong.staff.every) } : {}),
@@ -1649,13 +1721,21 @@ function densest(s: SimState, area: Area, list: Enemy[], r: number): Enemy | und
   return best;
 }
 
-/** Enemies on the road stretch [from, to] (path of `e`), within `width`, in `area`. */
-function stretch(s: SimState, area: Area, side: number, from: number, to: number, width: number): { hit: Enemy[]; pts: number[] } {
-  const path = geoOf(s).paths[side];
+/**
+ * The point at road distance `d` of enemy `e`'s way (its path; 축성: along its way on the hex field from where it is,
+ * d - e.dist tiles ahead or back).
+ */
+function roadAt(s: SimState, e: Enemy, d: number): { x: number; y: number; area: Area } {
+  if (s.mode === 'hex') return { ...hexAlong(s, GEOHEX.hex!, GEOHEX.castle, e, d - e.dist), area: e.area };
+  return pointAt(geoOf(s).paths[e.side], d);
+}
+
+/** Enemies on the road stretch [from, to] (the way of `t`), within `width`, in `area`. */
+function stretch(s: SimState, area: Area, t: Enemy, from: number, to: number, width: number): { hit: Enemy[]; pts: number[] } {
   const hit = new Set<Enemy>();
   const pts: number[] = [];
   for (let d = Math.max(0, from); d <= to; d += 0.5) {
-    const p = pointAt(path, d);
+    const p = roadAt(s, t, d);
     if (p.area !== area) continue;
     pts.push(p.x, p.y);
     for (const e of enemiesNear(s, area, p.x, p.y, width)) hit.add(e);
@@ -1691,7 +1771,7 @@ function comboAction(s: SimState, team: TeamId, id: ComboId, kind: string, ev: S
       if (!list.length) return false;
       const t = list.reduce((a, e) => (e.dist > a.dist ? e : a));
       const half = Math.floor(K.points / 2) * K.step;
-      const { hit: victims, pts } = stretch(s, unitArea(u), t.side, t.dist - half, t.dist + half, K.radius);
+      const { hit: victims, pts } = stretch(s, unitArea(u), t, t.dist - half, t.dist + half, K.radius);
       for (const e of victims) memberHit(s, u, e, K.mult, ev);
       fx(u, pts, K.radius);
       return true;
@@ -1752,7 +1832,7 @@ function comboAction(s: SimState, team: TeamId, id: ComboId, kind: string, ev: S
       const list = inRange(lead);
       if (!list.length) return false;
       const t = list.reduce((a, e) => (e.dist > a.dist ? e : a));
-      const { hit: victims, pts } = stretch(s, unitArea(lead), t.side, t.dist - K.len, t.dist + 0.5, K.width);
+      const { hit: victims, pts } = stretch(s, unitArea(lead), t, t.dist - K.len, t.dist + 0.5, K.width);
       for (const e of victims) for (const u of members) memberHit(s, u, e, K.mult, ev);
       fx(lead, pts, K.width);
       return true;
@@ -2280,7 +2360,7 @@ function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent
       const got = addGold(s, owner, (e.coins ?? BALANCE.enemies.killCoins.boss) * 100 + share);
       if (got) side = { team: owner, coins: got };
     }
-  } else if (e.tier === 'boss' && (s.mode === 'vs' || s.mode === 'solo')) {
+  } else if (e.tier === 'boss' && (s.mode === 'vs' || oneRoad(s.mode))) {
     coins = addGold(s, team, tierCoins * 100 + bonus + share); // 2인 경쟁 / 1인: your own boss, all of it yours
   } else if (e.tier === 'boss') {
     coins = addGold(s, team, tierCoins * 100 + bonus + share);
@@ -2730,13 +2810,18 @@ function knockback(s: SimState, e: Enemy, tiles: number, ev: SimEvent[]) {
     tiles *= BALANCE.boss.controlFactor;
     ev.push({ e: 'resist', enemy: e.id, x: e.x, y: e.y });
   }
-  const path = geoOf(s).paths[e.side];
   const back = Math.max(0, e.dist - tiles);
-  const p = pointAt(path, back);
+  const p = roadAt(s, e, back);
   if (p.area !== e.area) return; // never pushed out of the area it is fought in
   e.dist = back;
   e.x = p.x;
   e.y = p.y;
+  if (s.mode === 'hex') {
+    // 축성: it walks on from the hex it was pushed into
+    const c = hexAt(GEOHEX.hex!, p.x, p.y);
+    if (c >= 0 && !hexField(s, GEOHEX.hex!).blocked[c]) e.hc = c;
+    delete e.atk;
+  }
 }
 
 /** Active skills on cooldown (they wait at 0 until there is something to hit). */
@@ -2780,12 +2865,11 @@ function castActive(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
       const list = near(range);
       if (!list.length) break;
       const t = list.reduce((a, e) => (e.dist > a.dist ? e : a)); // the one farthest along the road
-      const path = geoOf(s).paths[t.side];
       const b = base();
       const pts: number[] = [];
       const done = new Set<Enemy>();
       for (const k of [-1, 0, 1]) {
-        const p = pointAt(path, Math.max(0, t.dist + k * SK.zhouyu.step));
+        const p = roadAt(s, t, Math.max(0, t.dist + k * SK.zhouyu.step));
         if (p.area !== area) continue;
         pts.push(p.x, p.y);
         for (const e of enemiesNear(s, area, p.x, p.y, SK.zhouyu.radius)) {
@@ -3240,7 +3324,7 @@ function kitFire(s: SimState, u: Unit, def: UnitDef, k: Kit, t: Enemy, ev: SimEv
       const list = inRange();
       if (!list.length) return false;
       const front = list.reduce((a, e) => (e.dist > a.dist ? e : a));
-      const p = pointAt(geoOf(s).paths[front.side], front.dist + 1);
+      const p = roadAt(s, front, front.dist + 1);
       const at = p.area === area ? p : front;
       (s.zones ??= []).push({ k: 'mine', id: k.id, area, x: at.x, y: at.y, r: M.r, team: u.team, uid: u.id, by: u.def, ticks: secs(M.fuse), mult: M.mult, trig: M.trigger });
       ev.push({ e: 'skill', unit: u.id, id: k.id, x: at.x, y: at.y, r: M.r });
@@ -3373,6 +3457,7 @@ function moveEnemies(s: SimState, ev: SimEvent[]) {
     .filter((u) => u.cell >= 0 && unitDef(u).skill === 'guojia')
     .map((u) => ({ area: unitArea(u), ...cellPos(geoOf(s), u.team, u.cell), r: unitRange(unitDef(u)) }));
   const keep: Enemy[] = [];
+  const hex = s.mode === 'hex' ? hexField(s, GEOHEX.hex!) : null;
   for (const e of s.enemies) {
     if (e.reviveTicks) {
       // 병마용: crumbled on the road, rising again with a share of its HP
@@ -3404,12 +3489,17 @@ function moveEnemies(s: SimState, ev: SimEvent[]) {
       e.backTicks--; // 위의 모사: back along the road (not past its start)
       speed = -Math.min(speed, e.dist);
     }
-    e.dist += speed;
-    const p = pointAt(geoOf(s).paths[e.side], e.dist);
-    e.x = p.x;
-    e.area = p.area;
-    e.y = p.y;
-    if (e.dist >= geoOf(s).paths[e.side].length) {
+    let through: boolean;
+    if (hex) through = hexMove(s, e, speed, ev);
+    else {
+      e.dist += speed;
+      const p = pointAt(geoOf(s).paths[e.side], e.dist);
+      e.x = p.x;
+      e.area = p.area;
+      e.y = p.y;
+      through = e.dist >= geoOf(s).paths[e.side].length;
+    }
+    if (through) {
       const full = e.leak ?? BALANCE.castle.damageByEnemyTier[e.tier];
       let damage = e.guarded && e.tier !== 'boss' ? Math.ceil(full * (1 - SK.zhoutai.guard)) : full; // 주태
       if (e.loyal) damage = Math.ceil(damage * (1 - CB.zhongchen.leak)); // 강동의 충신
@@ -3424,6 +3514,98 @@ function moveEnemies(s: SimState, ev: SimEvent[]) {
     // 2인 경쟁: every castle that reached 0 this tick falls together (both at once = 무승부)
     for (const t of teamIds(s)) if (s.castles[t] <= 0 && !hasFallen(s, t)) fall(s, t);
   } else if (s.castleHp <= 0) s.phase = 'lost';
+}
+
+/**
+ * 축성: one tick of an enemy's walk on the hex field (speed < 0: back the way it came). Hex centre to hex centre along
+ * the castle field; cut off from the castle it walks to the nearest blocker and strikes it once a second (its castle
+ * damage x BALANCE.hex.atkMult) until that wall falls / unit dies or a way opens. True when it reached the castle.
+ */
+function hexMove(s: SimState, e: Enemy, speed: number, ev: SimEvent[]): boolean {
+  const h = GEOHEX.hex!;
+  const f = hexField(s, h);
+  if (e.hc === undefined) {
+    const c = hexAt(h, e.x, e.y); // (split children, 청동 형제: from where they appear)
+    e.hc = c >= 0 && !f.blocked[c] ? c : h.spawnCell;
+  }
+  if (speed < 0) {
+    const p = hexAlong(s, h, GEOHEX.castle, e, speed);
+    e.x = p.x;
+    e.y = p.y;
+    e.dist += speed;
+    const c = hexAt(h, p.x, p.y);
+    if (c >= 0 && !f.blocked[c]) e.hc = c;
+    delete e.atk;
+    return false;
+  }
+  if (e.atk !== undefined) {
+    const at = e.pc ?? e.hc;
+    if (at >= 0 && f.castle[at] < 0 && f.target[at] === e.atk) {
+      if (s.tick >= (e.atkAt ?? 0)) blow(s, e, e.atk, ev);
+      return false;
+    }
+    delete e.atk; // a way opened, or its target is gone: walk on
+  }
+  let left = speed;
+  for (let guard = 0; guard < 4; guard++) {
+    const p = e.hc === -2 ? GEOHEX.castle : h.cells[e.hc];
+    const dx = p.x - e.x;
+    const dy = p.y - e.y;
+    const d = Math.sqrt(dx * dx + dy * dy);
+    if (d > left) {
+      e.x += (dx / d) * left;
+      e.y += (dy / d) * left;
+      e.dist += left;
+      return false;
+    }
+    e.x = p.x;
+    e.y = p.y;
+    e.dist += d;
+    left -= d;
+    if (e.hc === -2) return true;
+    // on a hex centre: the next step
+    e.pc = e.hc;
+    if (f.castle[e.hc] === 0) {
+      e.hc = -2;
+      continue;
+    }
+    const nx = nextHex(h, f, e.hc);
+    if (nx >= 0) {
+      e.hc = nx;
+      continue;
+    }
+    if (f.block[e.hc] === 0) {
+      // cut off, next to a blocker: strike it (the first blow at once)
+      e.atk = f.target[e.hc];
+      e.atkAt = s.tick;
+    }
+    return false;
+  }
+  return false;
+}
+
+/** 축성: an enemy strikes the wall / unit on `cell`; a wall at 0 falls, a unit at 0 dies (it is gone). */
+function blow(s: SimState, e: Enemy, cell: number, ev: SimEvent[]) {
+  e.atkAt = s.tick + TPS;
+  const dmg = (e.leak ?? BALANCE.castle.damageByEnemyTier[e.tier]) * BALANCE.hex.atkMult;
+  const w = s.walls?.find((x) => x.cell === cell);
+  if (w) {
+    w.hp = Math.max(0, w.hp - dmg);
+    ev.push({ e: 'blow', enemy: e.id, cell, dmg, hp: w.hp });
+    if (w.hp <= 0) {
+      s.walls = s.walls!.filter((x) => x !== w);
+      ev.push({ e: 'wallDown', cell });
+    }
+    return;
+  }
+  const u = s.units.find((x) => x.cell === cell);
+  if (!u) return;
+  u.hp = Math.max(0, (u.hp ?? unitMaxHp(u)) - dmg);
+  ev.push({ e: 'blow', enemy: e.id, cell, unit: u.id, dmg, hp: u.hp });
+  if (u.hp <= 0) {
+    s.units = s.units.filter((x) => x !== u);
+    ev.push({ e: 'unitDown', unit: u.id, def: u.def, cell, team: u.team });
+  }
 }
 
 /**
@@ -3458,7 +3640,7 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
   updateRealms(s, ev);
 
   if (s.phase === 'prep') {
-    if (s.tick >= BALANCE.rounds.prepSeconds * TPS && !s.prepHold) {
+    if (s.tick >= prepTicks(s) && !s.prepHold) {
       s.phase = 'running';
       startRound(s, ev);
     }
@@ -3546,9 +3728,12 @@ export function vsBacklog(s: SimState, team: TeamId): number {
 /** No round may start: a player still on the road has too many unfinished waves (상대 정리 대기). */
 export const vsPaused = (s: SimState): boolean => s.mode === 'vs' && teamIds(s).some((t) => vsBacklog(s, t) >= BALANCE.rounds.vsMaxBacklog);
 
+/** Ticks of prep before round 1 (축성: hex.prepExtra seconds more, to lay the first walls). */
+export const prepTicks = (s: { mode?: SimMode }): number => (BALANCE.rounds.prepSeconds + (s.mode === 'hex' ? BALANCE.hex.prepExtra : 0)) * TPS;
+
 /** Ticks left in the current round (or prep). */
 export function ticksLeft(s: SimState): number {
-  if (s.phase === 'prep') return Math.max(0, BALANCE.rounds.prepSeconds * TPS - s.tick);
+  if (s.phase === 'prep') return Math.max(0, prepTicks(s) - s.tick);
   if (s.advanceAt >= 0) {
     const left = Math.max(0, s.advanceAt - s.tick); // 다음 웨이브 countdown
     return s.mode === 'vs' ? Math.max(left, Math.round(BALANCE.rounds.vsMinSeconds * TPS) - s.roundTick) : left;

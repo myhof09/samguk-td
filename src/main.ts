@@ -47,8 +47,8 @@ function startGame() {
   // lobby first: create/join a room (lockstep) or practice solo; ?sandbox=1 = local skill sandbox (offline);
   // ?coop4 = the 4-player co-op map, practice: I play zone 1, bots the other three (offline)
   // ?vs: 2인 경쟁 practice (a smart bot plays the other side; offline)
-  // ?solo: 1인 (my field only; offline)
-  if (params.has('coop4') || params.has('vs') || params.has('solo')) {
+  // ?solo: 1인 (my field only; offline); ?hex: 축성 (offline)
+  if (params.has('coop4') || params.has('vs') || params.has('solo') || params.has('hex')) {
     document.getElementById('lobby')?.remove();
     mountUi(client, () => client.reset(randomSeed()), () => (location.href = location.pathname), new ChatPanel(client), dev);
     client.start();

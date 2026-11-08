@@ -63,6 +63,9 @@ export const SMART = {
   bossSwapRatio: 1.15, // ... while preparing for a boss
 };
 
+/** Only these empty cells take a unit (축성: the hex bot's plan; absent = every cell it may stand on). */
+export const PLACE: { cellOk?: (s: SimState, cell: number) => boolean } = {};
+
 /** What the bot plays against: the boss while one is coming or alive, else the next wave's category. */
 function opponent(s: SimState): { cat: Category; boss: boolean } {
   const b = bossAhead(s);
@@ -197,7 +200,7 @@ export function smartBotCommand(s: SimState, team: TeamId, seat: Seat, only?: Ca
     const range = unitRange(def);
     const geo = geoOf(s);
     for (let c = 0; c < geo.cellCount; c++) {
-      if (unitAtCell(s, team, c) || !canStandOn(def, c, geo)) continue;
+      if (unitAtCell(s, team, c) || !canStandOn(def, c, geo) || (PLACE.cellOk && !PLACE.cellOk(s, c))) continue;
       let v = coverage(s, team, c, range) + (!melee && !cellNextToRoad(geo, c) ? 0.5 : 0);
       // synergies: 유비 among the most allies; the others next to 유비
       if (SMART.synergyAware) v += def.skill === 'liubei' ? 0.6 * neighbours(s, team, c) : 0.8 * neighbours(s, team, c, 'liubei');

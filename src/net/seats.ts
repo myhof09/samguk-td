@@ -28,7 +28,7 @@ export interface SeatBook {
   started: boolean;
   priorityPids: string[]; // the last game's players
   priorityUntil: number; // ms; until then only they may sit
-  mode?: 4 | 'vs' | 'solo'; // 4인용 room: four seats (홍 청 황 녹) on the 4-player map; 'vs': 2인 경쟁 (two seats); 'solo': 1인 (one seat)
+  mode?: 4 | 'vs' | 'solo' | 'hex'; // 4인용 room: four seats (홍 청 황 녹) on the 4-player map; 'vs': 2인 경쟁 (two seats); 'solo': 1인 (one seat)
   easy?: true; // 난이도 쉬움 (absent = 어려움)
   daily?: DailyRoom; // 오늘의 도전 room (1인, 어려움, the day's seed, its one player)
 }
@@ -68,12 +68,12 @@ export const seatCount = (b: SeatBook) => seatsOfMode(b.mode);
 /** Host, before a game: 2인 협동 / 2인 경쟁 / 4인 협동. Going back to 2 seats frees seats 3-4 (those players become
  *  spectators: returned). */
 export function setMode(b: SeatBook, mode: RoomMode): Seated[] | null {
-  if (b.started || (mode !== 2 && mode !== 4 && mode !== 'vs' && mode !== 'solo')) return null;
+  if (b.started || (mode !== 2 && mode !== 4 && mode !== 'vs' && mode !== 'solo' && mode !== 'hex')) return null;
   if (mode === 4) {
     b.mode = 4;
     return [];
   }
-  if (mode === 'vs' || mode === 'solo') b.mode = mode;
+  if (mode === 'vs' || mode === 'solo' || mode === 'hex') b.mode = mode;
   else delete b.mode;
   // fewer seats now (4 -> 2, 2 -> 1): the players past them become spectators
   const n = seatsOfMode(mode);

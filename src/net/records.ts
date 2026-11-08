@@ -127,6 +127,7 @@ export interface Profile {
   last: GameRow[];
   four?: Profile; // 4인용 games: the same record, kept apart (its own rankings)
   one?: Profile; // 1인 games (played on the player's own device, one record sent at the end): kept apart too (its own rankings)
+  hex?: Profile; // 축성 games (1인 on the hex field, a room game recorded at its end): kept apart too (its own rankings)
   vs?: [number, number, number]; // 2인 경쟁: wins, losses, draws (never in the co-op numbers above; top-level profile only)
   easy?: Profile; // 난이도 쉬움 games of this mode (2인 / 4인 / 1인 part each): the same record, kept apart, never ranked
   vsEasy?: [number, number, number]; // 2인 경쟁 on 쉬움: wins, losses, draws (never ranked; top-level profile only)
@@ -203,10 +204,17 @@ export function moveRank(all: RankAll, from: RankAll | null, to: RankAll | null)
   return all;
 }
 
-/** The co-op record kinds, each with its own profile part and rankings: 1인, 2인 (the profile itself), 4인. */
-export type CoopMode = 1 | 2 | 4;
+/** The co-op record kinds, each with its own profile part and rankings: 1인, 2인 (the profile itself), 3 = 축성, 4인. */
+export type CoopMode = 1 | 2 | 3 | 4;
 /** The part of a profile that holds a mode's record. */
-export const subProfile = (pr: Profile | undefined, mode: CoopMode): Profile | undefined => (mode === 4 ? pr?.four : mode === 1 ? pr?.one : pr);
+export const subProfile = (pr: Profile | undefined, mode: CoopMode): Profile | undefined => (mode === 4 ? pr?.four : mode === 1 ? pr?.one : mode === 3 ? pr?.hex : pr);
+/** A mode's own part of a profile, made when missing (4인 / 1인 / 축성; 2인 = the profile itself). */
+function partOf(pr: Profile, mode: CoopMode, pub: string, nick: string): Profile {
+  if (mode === 4) return (pr.four ??= emptyProfile(pub, nick));
+  if (mode === 1) return (pr.one ??= emptyProfile(pub, nick));
+  if (mode === 3) return (pr.hex ??= emptyProfile(pub, nick));
+  return pr;
+}
 
 /** The lists built from every profile (once, for a ranking key that has none yet). */
 export function buildRankAll(profiles: Iterable<Profile>, mode: CoopMode | boolean): RankAll {
@@ -635,7 +643,7 @@ async function putProfile(kv: KV, pk: string, pr: Profile, g: PlayerGame, season
   const det: GameDetail = { ...g.det, mode, at: g.row.at, nick: pr.nick, ...(easy ? { easy: 1 as const } : {}) };
   const dk = detKey(season, pr.pub, g.row.at);
   const list = [g.row.at, ...(pr.dets ?? []).filter((a) => a !== g.row.at)];
-  const pinned = new Set([pr, pr.one, pr.four].flatMap((p) => [p?.bestRoundAt, p?.bestClearAt]));
+  const pinned = new Set([pr, pr.one, pr.four, pr.hex].flatMap((p) => [p?.bestRoundAt, p?.bestClearAt]));
   const drop = list.slice(DETAIL.keep).filter((a) => !pinned.has(a));
   pr.dets = list.filter((a) => !drop.includes(a));
   if (kv.putMany) await kv.putMany({ [pk]: pr, [dk]: det });
@@ -673,7 +681,9 @@ export const hofKey = (season = 0) => (season > 0 ? `hof:${season}` : 'hof');
 export const hof4Key = (season = 0) => (season > 0 ? `hof4:${season}` : 'hof4');
 /** 1인 rankings (apart from the 2인 / 4인 ones). */
 export const hof1Key = (season = 0) => (season > 0 ? `hof1:${season}` : 'hof1');
-export const hofKeyOf = (mode: CoopMode, season = 0) => (mode === 4 ? hof4Key(season) : mode === 1 ? hof1Key(season) : hofKey(season));
+/** 축성's rankings. */
+export const hof3Key = (season = 0) => (season > 0 ? `hof3:${season}` : 'hof3');
+export const hofKeyOf = (mode: CoopMode, season = 0) => (mode === 4 ? hof4Key(season) : mode === 1 ? hof1Key(season) : mode === 3 ? hof3Key(season) : hofKey(season));
 /** 2인 경쟁 rankings (apart from the co-op ones). */
 export const hofVsKey = (season = 0) => (season > 0 ? `hofvs:${season}` : 'hofvs');
 
@@ -929,7 +939,7 @@ export function forgetPlayer(store: Map<string, unknown>, pub: string): { put: M
       }
       const pr = structuredClone(v) as Profile;
       let changed = false;
-      for (const p of [pr, pr.four, pr.one, pr.easy, pr.four?.easy, pr.one?.easy]) if (p?.mates && pub in p.mates) ((delete p.mates[pub]), (changed = true));
+      for (const p of [pr, pr.four, pr.one, pr.hex, pr.easy, pr.four?.easy, pr.one?.easy, pr.hex?.easy]) if (p?.mates && pub in p.mates) ((delete p.mates[pub]), (changed = true));
       if (changed) put.set(k, pr);
     } else if (/^gd\d+:/.test(k)) {
       if (k.includes(`:${pub}:`)) del.push(k); // 게임 상세
@@ -940,7 +950,7 @@ export function forgetPlayer(store: Map<string, unknown>, pub: string): { put: M
       if (pub in m) (delete m[pub], put.set(k, m));
     } else if (k.startsWith('n:')) {
       if (v === pub) del.push(k);
-    } else if (/^hof(4|vs|1|c[124])?(:\d+)?$/.test(k)) {
+    } else if (/^hof(4|vs|1|3|c[1234])?(:\d+)?$/.test(k)) {
       const h = structuredClone(v) as Record<string, unknown>;
       if (dropRows(h, RANK_FIELDS)) put.set(k, h);
     } else if (k === PAST_SEASONS_KEY) {
@@ -954,7 +964,7 @@ export function forgetPlayer(store: Map<string, unknown>, pub: string): { put: M
 }
 
 export const isSeasonRecordKey = (key: string, season: number) =>
-  season > 0 && (key.startsWith(`p${season}:`) || key.startsWith(`gd${season}:`) || key === hofKey(season) || key === hof4Key(season) || key === hof1Key(season) || key === hofVsKey(season) || ([1, 2, 4] as const).some((m) => key === hofClearKey(m, season)));
+  season > 0 && (key.startsWith(`p${season}:`) || key.startsWith(`gd${season}:`) || key === hofKey(season) || key === hof4Key(season) || key === hof1Key(season) || key === hof3Key(season) || key === hofVsKey(season) || ([1, 2, 3, 4] as const).some((m) => key === hofClearKey(m, season)));
 
 /** End a season: its top 3 of each ranking for the 지난 시즌 view (season 0, from before seasons, is not shown). */
 export function archiveSeason(cur: SeasonInfo, hof: Hof, now: number): PastSeason | null {
@@ -984,7 +994,7 @@ export async function recordGames(kv: KV, games: PlayerGame[], season = 0, mode:
       const old = await kv.get<Profile>(profileKey(g.p.pub, season));
       const pr = old ?? emptyProfile(g.p.pub, g.p.nick);
       pr.nick = g.p.nick;
-      const part = mode === 4 ? (pr.four ??= emptyProfile(g.p.pub, g.p.nick)) : mode === 1 ? (pr.one ??= emptyProfile(g.p.pub, g.p.nick)) : pr;
+      const part = partOf(pr, mode, g.p.pub, g.p.nick);
       part.nick = g.p.nick;
       part.easy = addGame(part.easy ?? emptyProfile(g.p.pub, g.p.nick), g);
       if (g.tok) part.tokT = Math.max(part.tokT ?? 0, g.tok);
@@ -1018,6 +1028,10 @@ export async function recordGames(kv: KV, games: PlayerGame[], season = 0, mode:
       base.nick = g.p.nick;
       base.one = addGame(base.one ?? emptyProfile(g.p.pub, g.p.nick), g);
       if (g.tok) base.one.tokT = Math.max(base.one.tokT ?? 0, g.tok);
+      pr = base;
+    } else if (mode === 3) {
+      base.nick = g.p.nick;
+      base.hex = addGame(base.hex ?? emptyProfile(g.p.pub, g.p.nick), g);
       pr = base;
     } else pr = addGame(base, g);
     addMains(pr, g); // 궁합: on the top-level profile for every mode, in the same write

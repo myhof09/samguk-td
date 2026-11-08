@@ -3,6 +3,7 @@
 // card above it (selection / next wave), a compact box for the other team, collapsible chat, settings and
 // help windows. Developer controls only with ?dev=1. Reads sim state, sends commands through the client.
 
+import { noteAvatarEvents } from './avatar';
 import { titleTag } from './titles';
 import { mountAnnouncer } from './announce';
 import { mountRewardFx } from './rewardfx';
@@ -394,9 +395,16 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     mergeKey = '';
   };
   let mergeKey = '';
+  // 축성: 성벽 (wall mode: a tap on an empty hex builds a wall, a second tap on a wall pulls it down)
+  const wallBtn = kit(el('button', 'wbtn draw mergebtn wallbtn'), 'castle');
+  wallBtn.onclick = () => {
+    client.wallMode = !client.wallMode;
+    if (client.wallMode && client.mergePick) cancelMerge(client);
+    if (client.wallMode) client.selected = null;
+  };
   const mid = el('div', 'col mid');
   const midRow = el('div', 'rowx midrow');
-  midRow.append(mergeAll);
+  midRow.append(mergeAll, wallBtn);
   const upToggle = el('button', 'wbtn uptoggle', t('강화'));
   upToggle.onclick = () => bar.classList.toggle('upsopen');
   mid.append(draw, midRow, upToggle);
@@ -908,6 +916,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
 
   // ---------------- sim events -> log
   client.onEvents((ev: SimEvent[]) => {
+    if (!client.spectating) noteAvatarEvents(client.sim, client.team, ev); // (lobby avatars: generals used, bosses beaten)
     // a 합성 row reports one summary line; its single merges are not listed again
     const batched = new Set(ev.filter((e) => e.e === 'mergeBatch').map((e) => (e.e === 'mergeBatch' ? e.team : -1)));
     // 2인 경쟁: a player's log says nothing about the opponent's draws, merges or rewards (spectators see both)
@@ -1151,7 +1160,9 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     coins.title = tt`적을 처치하면 골드 획득 (다음 1원까지 ${100 - (T.coinFrac ?? 0)}%)`;
     const waiting = T.rewards ?? [];
     stats.innerHTML =
-      (s.mode === 4
+      (s.mode === 'hex'
+        ? tt`<span title="지금 서 있는 성벽 (쌓은 수 ${s.wallsBuilt ?? 0})">성벽 <b>${s.walls?.length ?? 0}</b></span>`
+        : s.mode === 4
         ? tt`<span title="공유 통로에 둔 이 팀 유닛 (4인용은 팀당 제한 없이 먼저 두는 사람이 차지)">공유 통로 <b>${center}</b></span>`
         : tt`중앙 <b class="${center >= BALANCE.center.maxUnitsPerTeam ? 'warn' : ''}">${center}/${BALANCE.center.maxUnitsPerTeam}</b>`) +
       tt` · 병영 ${barN}/${BALANCE.team.barracksSlots}<br>처치 ${s.kills[team]} · 필드 ${field}` +
@@ -1177,6 +1188,17 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       if (!client.mergePick.every((id) => ok.has(id))) client.mergePick = [];
     }
     const picking = !!client.mergePick;
+    // 축성: the wall button (free walls left as a badge, else the price), lit while wall mode is on
+    const hexMode = s.mode === 'hex' && !spectating;
+    wallBtn.style.display = hexMode ? '' : 'none';
+    if (hexMode) {
+      if (picking) client.wallMode = false;
+      const free = Math.max(0, BALANCE.hex.freeWalls - (s.wallsBuilt ?? 0));
+      setHtml(wallBtn, client.wallMode ? t('성벽 ✕') : free ? tt`성벽<b class="badge">${free}</b>` : tt`성벽 <small>${BALANCE.hex.wallCost}원</small>`);
+      wallBtn.classList.toggle('on', client.wallMode);
+      const tip = free ? tt`성벽: 빈 칸을 누르면 성벽을 쌓아요 (무료 ${free}개 남음). 성벽을 두 번 누르면 허물어요` : tt`성벽: 빈 칸을 누르면 ${BALANCE.hex.wallCost}원에 성벽을 쌓아요. 성벽을 두 번 누르면 허물어요`;
+      if (wallBtn.title !== tip) wallBtn.title = tip;
+    } else client.wallMode = false;
     setHtml(mergeAll, picking ? t('합성 ✕') : tt`합성${total ? `<b class="badge">${total}</b>` : ''}`);
     mergeAll.disabled = total === 0 && !picking;
     mergeAll.classList.toggle('merging', picking); // (the shared ON glow, kept on the red 합성 button)

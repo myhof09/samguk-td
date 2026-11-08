@@ -2542,6 +2542,11 @@ input[type='range'] {
 #hud .mybar .mid .draw { font-size: 20px; flex: 1.25; padding: 0 6px; }
 #hud .mybar .midrow { flex: 1; }
 #hud .mybar .midrow .wbtn { font-size: 17px; height: 100%; }
+/* 축성: 합성 and 성벽 share the row (the sword icon of the kit art makes way) */
+#hud .mybar .midrow:has(.wallbtn:not([style*="none"])) .wbtn { font-size: 15px; padding: 0 4px; min-width: 0; flex: 1; }
+#hud .mybar .midrow .wallbtn small { font-size: 0.75em; opacity: 0.85; }
+html.phonecam #hud .phcol .midrow:has(.wallbtn:not([style*="none"])) .wbtn { font-size: 20px; padding: 0 2px; }
+html.phonecam #hud .phcol .midrow:has(.wallbtn:not([style*="none"])) .wbtn::before { display: none; }
 #hud .mybar .up { font-size: 13px; padding: 0 8px; }
 #hud .mybar .up small { color: var(--text-dim); font-size: 12px; }
 #hud .mybar .up:disabled small { color: inherit; }
@@ -3588,6 +3593,7 @@ html.kit-icon_barracks #hud [data-kit='barracks']::before { content: ''; backgro
 html.kit-icon_coin #hud [data-kit='coin']::before { content: ''; background-image: var(--kit-icon_coin); }
 html.kit-icon_wave #hud [data-kit='wave']::before { content: ''; background-image: var(--kit-icon_wave); }
 html.kit-icon_menu #hud [data-kit='menu']::before { content: ''; background-image: var(--kit-icon_menu); }
+html.kit-icon_castle #hud [data-kit='castle']::before { content: ''; background-image: var(--kit-icon_castle); }
 html.kit-icon_lock #hud [data-kit='lock'] > svg,
 html.kit-icon_sell #hud [data-kit='sell'] > svg,
 html.kit-icon_barracks #hud [data-kit='barracks'] > svg,
@@ -4085,7 +4091,7 @@ html.phonecam #hud .teampick { left: calc(var(--sal) + var(--phcol) + 120px); bo
 
 /* zoom: +, −, 맞춤 (scene.ts mountZoomCtl), the HUD's panel frame; at the right edge, a third down (clear of the chat,
    the 피해량 / 공동 창고 buttons and the bars) */
-#hud .zoomctl { position: absolute; z-index: 7; right: 8px; top: 34%; display: flex; flex-direction: column; gap: 4px; padding: 5px; }
+#hud .zoomctl { position: absolute; z-index: 7; right: 8px; top: 46%; /* (under the damage meter, also when it shows a few more rows) */ display: flex; flex-direction: column; gap: 4px; padding: 5px; }
 #hud .zoomctl .wbtn { min-width: 0; width: 40px; height: 34px; padding: 0; font-size: 20px; font-weight: 800; line-height: 1; }
 #hud .zoomctl .wbtn[data-z='fit'] { font-size: 12px; }
 html.phonecam #hud .zoomctl { right: calc(var(--sar, 0px) + 8px); top: 30%; }
@@ -4643,3 +4649,147 @@ html.phonecam body.spectating #hud .phcol .upinfo { display: flex; flex-directio
   #lobby .kitlobby .lmain :is(#mkroom, .ldailybtn) { width: 100%; padding-left: 14px; padding-right: 14px; min-width: 0; }
   #lobby .kitlobby .lmain #solo { width: auto; padding: 2px 22px; font-size: 13px; line-height: 1.15; white-space: normal; }
 }
+
+/* ---- the room select, room-list layout (2026-11-08): profile corner, mode tabs, a room table with filters, the
+   daily challenge / practice on the left, the dock row at the bottom (src/game/lobby.ts). Same kit buttons and art. */
+#lobby .lobbybox.kitlobby { max-width: 1180px; width: min(1180px, 96vw); display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-areas: 'prof head' 'me tabs' 'side panel' 'side rest' 'dock dock'; align-items: start; column-gap: 16px; }
+#lobby .kitlobby > .lhead { grid-area: head; }
+#lobby .kitlobby > .lprof { grid-area: prof; }
+#lobby .kitlobby > .lme { grid-area: me; align-self: center; font-size: 13px; }
+#lobby .kitlobby > .lme input { width: 100%; box-sizing: border-box; }
+#lobby .kitlobby > .lmodetabs { grid-area: tabs; }
+#lobby .kitlobby > .lpanel { grid-area: panel; }
+#lobby .kitlobby > .lside { grid-area: side; display: flex; flex-direction: column; gap: 10px; }
+#lobby .kitlobby > .lquick, #lobby .kitlobby > #lobbyerr, #lobby .kitlobby > #reloadbox { grid-column: 2; }
+#lobby .kitlobby > .ltop { grid-area: dock; }
+#lobby .kitlobby .lprof { display: flex; align-items: center; gap: 10px; padding: 6px 10px; text-align: left; min-width: 0; }
+#lobby .kitlobby .lav { flex: none; width: 56px; height: 56px; border-radius: 50%; overflow: hidden; border: 2px solid #c9a25a; background: #2a1e12; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6); }
+#lobby .kitlobby .lav .avimg { width: 56px; height: 56px; object-fit: cover; object-position: top; }
+#lobby .kitlobby .avnone { font-size: 26px; font-weight: 800; color: #ffd98a; }
+#lobby .kitlobby .lpname { display: flex; flex-direction: column; min-width: 0; }
+#lobby .kitlobby .lpname b { color: #ffe9b0; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#lobby .kitlobby .lmodetabs { display: flex; gap: 6px; flex-wrap: wrap; }
+#lobby .kitlobby .lmodetabs .ltab { flex: 1; min-height: 40px; font-size: 15px; font-weight: 700; gap: 6px; }
+#lobby .kitlobby .lmodetabs .tabn { font-size: 12px; color: #ffd56b; }
+#lobby .kitlobby .lpanel { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: rgba(20, 16, 12, 0.75); border: 1px solid rgba(201, 162, 90, 0.45); border-radius: 4px; min-width: 0; }
+#lobby .kitlobby .lpanel .listhead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+#lobby .kitlobby .lpanel .listhead > b { font-size: 18px; color: #ffe9b0; }
+#lobby .kitlobby .llegend { font-size: 12px; color: #e8d7b0; }
+#lobby .kitlobby .llegend i { font-style: normal; }
+#lobby .kitlobby #feedstatus { margin-left: auto; }
+#lobby .kitlobby .lfilters { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: #e8d7b0; }
+#lobby .kitlobby .lfilters label { display: flex; align-items: center; gap: 6px; }
+#lobby .kitlobby .lpanel .roomlist { max-height: min(46vh, 420px); overflow-y: auto; display: block; }
+#lobby .roomtable { width: 100%; border-collapse: collapse; font-size: 14px; color: #f3e2bd; }
+#lobby .roomtable th { position: sticky; top: 0; z-index: 1; padding: 6px 6px; background: #2b2018; color: #e8c98a; font-size: 12px; font-weight: 700; text-align: center; border-bottom: 1px solid rgba(201, 162, 90, 0.5); }
+#lobby .roomtable td { padding: 5px 6px; text-align: center; border-bottom: 1px solid rgba(201, 162, 90, 0.18); white-space: nowrap; }
+#lobby .roomtable tr.playing td { background: rgba(184, 64, 46, 0.08); }
+#lobby .roomtable .ctitle { text-align: left; color: #ffe9b0; }
+#lobby .roomtable .chost { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+#lobby .roomtable .rmode { display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 12px; border: 1px solid rgba(201, 162, 90, 0.5); background: rgba(60, 45, 30, 0.8); }
+#lobby .roomtable .rmode.one { border-color: #c9a25a; color: #ffe08a; }
+#lobby .roomtable .rmode.coop2 { border-color: #4f7fb8; color: #a9c8ff; }
+#lobby .roomtable .rmode.coop4 { border-color: #8a5cb8; color: #d8b6ff; }
+#lobby .roomtable .rmode.vs { border-color: #b8402e; color: #ffb0a0; }
+#lobby .roomtable .diffbadge { display: inline-block; padding: 1px 7px; border-radius: 3px; font-size: 12px; }
+#lobby .roomtable .diffbadge.hard { color: #ffb0a0; border: 1px solid #8a3a2a; }
+#lobby .roomtable .diffbadge.easy { color: #a8e6a0; border: 1px solid #3f7a3a; }
+#lobby .roomtable .rgo { min-width: 64px; }
+#lobby .kitlobby .lpanel .lmain { margin: 0; }
+#lobby .kitlobby .lpanel .mkroom { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+#lobby .kitlobby .lside .ldaily { flex-direction: column; align-items: stretch; }
+#lobby .kitlobby .lside #solo { width: 100%; }
+.avatarmodal .avgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; max-height: 60vh; overflow-y: auto; }
+.avatarmodal .avtile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; font-size: 12px; }
+.avatarmodal .avtile .avimg { width: 64px; height: 64px; object-fit: cover; object-position: top; border-radius: 50%; }
+/* phones (landscape) and short screens: the table keeps its key columns, the side column folds under the tabs */
+@media (max-width: 900px), (max-height: 520px) {
+  #lobby .lobbybox.kitlobby { grid-template-columns: 170px minmax(0, 1fr); padding: 10px 14px; row-gap: 6px; }
+  #lobby .kitlobby .llogo img { height: 44px; }
+  #lobby .kitlobby .lav, #lobby .kitlobby .lav .avimg { width: 40px; height: 40px; }
+  #lobby .kitlobby .lmodetabs .ltab { min-height: 34px; font-size: 13px; padding: 0 6px; }
+  #lobby .roomtable { font-size: 13px; }
+  #lobby .roomtable .cbattle, #lobby .roomtable .chost, #lobby .roomtable .cno { display: none; }
+  #lobby .roomtable td { padding: 4px 4px; }
+  #lobby .roomtable .rgo { min-height: 36px; }
+  #lobby .kitlobby .lpanel .roomlist { max-height: 38vh; }
+  #lobby .kitlobby .lside .ldailybtn, #lobby .kitlobby .lside #solo { min-height: 40px; font-size: 14px; }
+}
+#lobby .kitlobby .lpanel .roomlist { flex: none; padding: 0; border: 0; background: none; }
+#lobby .kitlobby > .ltop { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid rgba(201, 162, 90, 0.3); }
+#lobby .kitlobby > .ltop .lmusic { flex: 1 1 320px; min-width: 0; }
+#lobby .kitlobby > .ltop .ldockrow { margin-left: auto; padding-top: 0; border-top: 0; gap: 8px; }
+#lobby .kitlobby .lpanel .mkroom { margin: 0; justify-content: flex-end; }
+#lobby .kitlobby .lpanel .mkroom > .lgo { width: auto; flex: 0 1 220px; }
+#lobby .kitlobby .lpanel .mkroom:has(#mkpick:not([hidden])) > .lgo { display: none; }
+#lobby .kitlobby .lmodetabs .tabn:not(:empty) { margin-left: 6px; }
+#lobby .kitlobby .lside > *, #lobby .kitlobby .lside .ldailybtn { width: 100%; box-sizing: border-box; margin: 0; }
+#lobby .kitlobby .lside .ldailybtn { padding: 6px 10px; font-size: 16px; }
+/* short landscape (phones): the same areas, tighter; the old one-column order rules do not apply to this layout */
+@media (max-height: 500px) and (orientation: landscape) {
+  #lobby .lobbybox.kitlobby { grid-template-columns: 150px minmax(0, 1fr); grid-template-areas: 'prof tabs' 'me panel' 'side panel' 'side rest' 'dock dock'; gap: 6px 10px; align-content: start; }
+  #lobby .kitlobby > * { grid-column: auto; order: 0; }
+  #lobby .kitlobby > .lhead { display: none; }
+  #lobby .kitlobby > .lquick, #lobby .kitlobby > #lobbyerr, #lobby .kitlobby > #reloadbox { grid-column: 2; }
+  #lobby .kitlobby > .lme { font-size: 12px; }
+  #lobby .kitlobby > .lme input { min-height: 36px; }
+  #lobby .kitlobby .lpanel { padding: 6px 8px; gap: 5px; }
+  #lobby .kitlobby .lpanel .listhead > b { font-size: 15px; }
+  #lobby .kitlobby .llegend { display: none; }
+  #lobby .kitlobby .lfilters { gap: 8px; font-size: 12px; }
+  #lobby .kitlobby .lfilters select { min-height: 32px; }
+  #lobby .kitlobby .lpanel .lmain { display: block; }
+  #lobby .kitlobby .lpanel .mkroom > .lgo { min-height: 40px; font-size: 15px; padding: 4px 16px; }
+  #lobby .kitlobby .lpanel .roomlist { max-height: none; }
+  #lobby .kitlobby .lside #solo { white-space: normal; }
+  #lobby .kitlobby > .ltop { order: 9; }
+}
+/* a normal screen: the window fills the height and the room table takes what is left (as before the redesign) */
+@media not all and (max-height: 500px) and (orientation: landscape) {
+  #lobby .lobbybox.kitlobby { grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
+  #lobby .kitlobby > .lpanel { align-self: stretch; min-height: 0; }
+  #lobby .kitlobby .lpanel #roomstatus { flex: 1 1 0; min-height: 120px; max-height: none; }
+  #lobby .kitlobby .lpanel .lmain { display: block; }
+  #lobby .kitlobby .lpanel .lmain > * { flex: none; }
+  #lobby .kitlobby .lpanel .lmain #mkroom, #lobby .kitlobby .lpanel .lmain #quickjoin { width: auto; flex: 0 1 220px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #lobby .kitlobby .lpanel > * { order: 0; }
+  #lobby .kitlobby .lpanel > .lmain { order: 5; }
+  #lobby .kitlobby .lside .ldailybtn { min-width: 0; white-space: normal; font-size: 14px; }
+}
+#lobby .kitlobby .lside .ldaily, #lobby .kitlobby .lside .ldailybtn, #lobby .kitlobby .lside #solo { min-width: 0; max-width: 100%; }
+#lobby .kitlobby .lside .ldailybtn { white-space: normal; }
+/* 오늘의 도전 beside 방 만들기 / 빠른 참가 (its status under it) */
+#lobby .kitlobby .lpanel .mkroom .ldaily { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0 auto 0 0; flex: 0 1 240px; }
+#lobby .kitlobby .lpanel .mkroom .ldaily .ldailybtn { width: 100%; min-height: 48px; }
+#lobby .kitlobby .lpanel .mkroom .ldailyst { font-size: 12px; }
+#lobby .kitlobby .lpanel .mkroom:has(#mkpick:not([hidden])) > .ldaily { display: none; }
+@media (max-height: 500px) and (orientation: landscape) {
+  #lobby .kitlobby .lpanel .mkroom .ldaily { flex: 1 1 0; margin: 0; }
+  #lobby .kitlobby .lpanel .mkroom .ldaily .ldailybtn { min-height: 40px; font-size: 14px; }
+}
+#lobby .kitlobby .lpanel .mkroom { flex-wrap: nowrap; align-items: flex-start; }
+#lobby .kitlobby .lpanel .mkroom .ldaily { order: 0; margin: 0; flex: 0 1 220px; }
+@media (max-height: 500px) and (orientation: landscape) {
+  #lobby .kitlobby .lpanel .mkroom .ldaily { order: 0; flex: 1 1 0; grid-column: auto; }
+  #lobby .kitlobby .lpanel .mkroom > .lgo { flex: 1 1 0; }
+  #lobby .kitlobby .lpanel .mkroom .ldailyst { font-size: 11px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #lobby .kitlobby .lpanel .mkroom > *, #lobby .kitlobby .lpanel .mkroom .lgo { min-width: 0; padding-left: 8px; padding-right: 8px; }
+}
+/* 오늘의 도전 · 방 만들기 · 빠른 참가: one row of three equal buttons (the daily status floats under its button) */
+#lobby .kitlobby .lpanel .mkroom:not(:has(#mkpick:not([hidden]))) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding-bottom: 14px; }
+#lobby .kitlobby .lpanel .mkroom .ldaily { position: relative; display: block; flex: none; width: 100%; margin: 0; }
+#lobby .kitlobby .lpanel .mkroom .ldailyst { position: absolute; left: 0; right: 0; top: 100%; text-align: center; line-height: 1.2; }
+#lobby .kitlobby .lpanel .mkroom .ldaily .ldailybtn, #lobby .kitlobby .lpanel .mkroom > .lgo { width: 100%; height: 48px; min-height: 48px; margin: 0; flex: none; box-sizing: border-box; padding: 0 8px; font-size: 18px; }
+@media (max-height: 500px) and (orientation: landscape) {
+  #lobby .kitlobby .lpanel .mkroom .ldaily .ldailybtn, #lobby .kitlobby .lpanel .mkroom > .lgo { height: 40px; min-height: 40px; font-size: 15px; }
+}
+/* 축성 (the 성벽 button shown): 뽑기 · 합성 · 성벽 stacked like the three 강화 buttons beside them, the same size */
+html:not(.tight):not(.phonecam) #hud .mybar .mid:has(.wallbtn:not([style*="none"])) { width: auto; flex: 1; gap: 4px; }
+html:not(.tight):not(.phonecam) #hud .mybar .mid:has(.wallbtn:not([style*="none"])) .midrow { display: contents; }
+html:not(.tight):not(.phonecam) #hud .mybar .mid:has(.wallbtn:not([style*="none"])) > .draw,
+html:not(.tight):not(.phonecam) #hud .mybar .mid:has(.wallbtn:not([style*="none"])) .midrow .wbtn { flex: 1 1 0; min-height: 0; height: auto; width: 100%; font-size: 15px; padding: 0 8px; }
+html:not(.tight):not(.phonecam) #hud .mybar:has(.wallbtn:not([style*="none"])) { width: 560px; }

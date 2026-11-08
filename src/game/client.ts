@@ -13,7 +13,8 @@ import { isMove, NET, PAUSE_NO_MOVE, type ChatLine, type TurnCmd } from '../net/
 import { td } from '../i18n';
 import type { RoomLink } from '../net/link';
 import { ticker } from '../net/ticker';
-import { botCommand, createSim, hashState, isClear, modeOf, seatTeam, smartBotCommand, step, TPS, type Command, type GameMode, type Seat, type SimEvent, type SimState } from '../sim';
+import { hexBotCommand } from '../sim/hexbot';
+import { botCommand, createSim, hashState, isClear, modeOf, oneRoad, seatTeam, smartBotCommand, step, TPS, type Command, type GameMode, type Seat, type SimEvent, type SimState } from '../sim';
 import type { LogEntry } from '../net/replay';
 
 export const TICK_MS = 1000 / TPS;
@@ -78,7 +79,7 @@ export class Client {
   /** ?coop4: the 4-player co-op map (practice: bots play the other three zones); ?vs: 2인 경쟁 practice (a smart bot
    *  plays the other side). */
   mode: GameMode =
-    typeof location !== 'undefined' && new URLSearchParams(location.search).has('coop4') ? 4 : typeof location !== 'undefined' && new URLSearchParams(location.search).has('vs') ? 'vs' : typeof location !== 'undefined' && new URLSearchParams(location.search).has('solo') ? 'solo' : 2;
+    typeof location !== 'undefined' && new URLSearchParams(location.search).has('coop4') ? 4 : typeof location !== 'undefined' && new URLSearchParams(location.search).has('vs') ? 'vs' : typeof location !== 'undefined' && new URLSearchParams(location.search).has('solo') ? 'solo' : typeof location !== 'undefined' && new URLSearchParams(location.search).has('hex') ? 'hex' : 2;
   /** 난이도 쉬움 (a room's: from its start message; alone: this player's choice, src/game/difficulty.ts). */
   easy = false;
   /** 오늘의 도전 room game: the sim's keyed rolls (from the start message). */
@@ -92,6 +93,8 @@ export class Client {
   stats!: GameStats;
   /** 합성 by hand: null = off; else the unit ids picked so far (src/game/merge.ts). */
   mergePick: number[] | null = null;
+  /** 축성: wall mode (a tap on an empty hex builds a wall; the HUD's 성벽 button). */
+  wallMode = false;
   detail = false; // the selected unit's full info card is open (정보 button, right-click, long press; never a plain click)
   speed = NET.speedBase; // real-time factor (NET.speedBase = x1 on the speed buttons)
   paused = false;
@@ -149,15 +152,16 @@ export class Client {
     if (this.stats) this.stats.reset(this.sim);
     else this.stats = new GameStats(this.sim);
     this.mergePick = null;
+    this.wallMode = false;
     if (this.mode === 4) this.auto = [false, true, true, true];
     if (this.mode === 'vs') this.auto = [false, true]; // 2인 경쟁 practice: a smart bot is the other player
-    if (this.mode === 'solo') this.auto = [false]; // 1인: just me
+    if (oneRoad(this.mode)) this.auto = [false]; // 1인 / 축성: just me
     this.queue = [];
     this.selected = null;
     this.acc = 0;
     this.log = [];
     this.cmdLog.clear();
-    this.inLog = !this.net && this.mode === 'solo' ? [] : null;
+    this.inLog = !this.net && oneRoad(this.mode) ? [] : null;
     this.logHold = 0;
     this.ownTo = -1;
     this.snapRound = 0;
@@ -227,7 +231,7 @@ export class Client {
 
   /** 1인 room, my seat: my client leads the game (runs it at its own pace; the room records and relays it). */
   get leads(): boolean {
-    return !!this.net && this.netStarted && this.mode === 'solo' && this.net.seated;
+    return !!this.net && this.netStarted && oneRoad(this.mode) && this.net.seated;
   }
 
   send(cmd: Command) {
@@ -294,7 +298,7 @@ export class Client {
       if (this.sim.tick % 5 === 0) {
         for (let team = 0; team < this.sim.teams.length; team++) {
           if (!this.auto[team]) continue;
-          const c = this.sim.mode !== undefined ? smartBotCommand(this.sim, team, team + 1) : botCommand(this.sim, team);
+          const c = this.sim.mode === 'hex' ? hexBotCommand(this.sim, team, team + 1) : this.sim.mode !== undefined ? smartBotCommand(this.sim, team, team + 1) : botCommand(this.sim, team);
           if (c) cmds.push(c);
         }
       }
@@ -517,7 +521,7 @@ export class Client {
     if (t % NET.hashEvery === 0) {
       const h = hashState(this.sim);
       // 1인 rooms: my summary rides along (no extra message): the record if I leave mid-game (the same rule as 1인 alone)
-      net.send({ t: 'hash', tick: t, h, r: this.sim.round, ...(this.mode === 'solo' && t % NET.soloSumEvery === 0 ? { sum: this.summary() } : {}) });
+      net.send({ t: 'hash', tick: t, h, r: this.sim.round, ...(oneRoad(this.mode) && t % NET.soloSumEvery === 0 ? { sum: this.summary() } : {}) });
       // every few rounds the host also sends the whole state (compressed): late joiners replay from there
       if (net.isHost && this.sim.phase === 'running' && this.sim.round >= this.snapRound + NET.snapEveryRounds) {
         this.snapRound = this.sim.round;

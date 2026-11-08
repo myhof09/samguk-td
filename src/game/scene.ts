@@ -25,6 +25,9 @@ import {
   GEO,
   GEO4,
   GEOVS,
+  GEOHEX,
+  hexBusy,
+  unitMaxHp,
   type GameMode,
   getDef,
   mergeCandidates,
@@ -49,6 +52,8 @@ import { enemyTipHtml, unitTipHtml } from './unitcard';
 import { KINGDOM, kingdomColor } from './kingdoms';
 import { MapArt, PX_OVAL } from './mapart';
 import { MapArtVs } from './mapartvs';
+import { hexCorners, MapArtHex, wallKey } from './mapart-hex';
+import { HEX_R } from '../sim/map';
 import { art4Urls, MapArt4, preloadArt4, TEAM4 } from '../map4/art4';
 import { MAP4 } from '../map4/geo4';
 import { GENERAL_INFO } from './generalInfo';
@@ -151,11 +156,33 @@ let MODE4 = typeof location !== 'undefined' && new URLSearchParams(location.sear
 let MODEVS = !MODE4 && typeof location !== 'undefined' && new URLSearchParams(location.search).has('vs');
 // 1인 (?solo, or a game from the 1인 button): the 2인 경쟁 map as is, the other half empty (the sim has only my road)
 let MODESOLO = !MODE4 && !MODEVS && typeof location !== 'undefined' && new URLSearchParams(location.search).has('solo');
-let G: MapGeo = MODE4 ? GEO4 : MODEVS || MODESOLO ? GEOVS : GEO;
-let ZONES = MODE4 ? [0, 1, 2, 3] : [0, 1];
+// 축성 (?hex, or a room's 축성 game): the tall hex field (src/sim/map.ts buildMapHex), its barracks block on the left
+let MODEHEX = !MODE4 && !MODEVS && !MODESOLO && typeof location !== 'undefined' && new URLSearchParams(location.search).has('hex');
+const geoFor = () => (MODE4 ? GEO4 : MODEVS || MODESOLO ? GEOVS : MODEHEX ? GEOHEX : GEO);
+let G: MapGeo = geoFor();
+let ZONES = MODE4 ? [0, 1, 2, 3] : MODEHEX ? [0] : [0, 1];
 export const TEAM_NAMES = [t('홍군'), t('청군'), t('황군'), t('녹군')];
 /** Barracks row top (px) of a zone: under its loop. */
 const barY = (zone: number) => (MODE4 ? MY + ((G.zoneOffsetY?.[zone] ?? 0) + G.gridH + 2) * T + 14 : BAR_Y);
+/** A barracks slot's top-left corner (world px): a row under the board; 축성: the 3 x 3 block left of the field. */
+const slotXY = (zone: number, slot: number) => (MODEHEX ? { x: px(G.hex!.slots[slot].x), y: py(G.hex!.slots[slot].y) } : { x: px(G.zoneOffsetX[zone] + slot), y: barY(zone) });
+/** 축성: a hex's outline (world px) on a graphics, filled and / or stroked by the caller's styles. */
+function hexShape(g: Phaser.GameObjects.Graphics, cx: number, cy: number, r: number) {
+  g.beginPath();
+  hexCorners(cx, cy, r).forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
+  g.closePath();
+}
+/** A cell's highlight (filled, and a frame of `line` px if given): a square tile, or the hex on the 축성 field. */
+function cellMark(g: Phaser.GameObjects.Graphics, cx: number, cy: number, inset: number, line = 0) {
+  if (MODEHEX) {
+    hexShape(g, cx, cy, HEX_R * T - inset);
+    g.fillPath();
+    if (line) g.strokePath();
+    return;
+  }
+  g.fillRect(cx - T / 2 + inset, cy - T / 2 + inset, T - 2 * inset, T - 2 * inset);
+  if (line) g.strokeRect(cx - T / 2 + inset + 1, cy - T / 2 + inset + 1, T - 2 * inset - 2, T - 2 * inset - 2);
+}
 /** The world (px): the map with its margins (the 2-player map = the canvas). */
 let WORLD_W = MX + (G.width + MARGIN.right) * T;
 let WORLD_H = MY + (G.height + MARGIN.bottom) * T;
@@ -166,7 +193,7 @@ function prefetchMaps() {
   if (prefetched || typeof fetch === 'undefined') return;
   prefetched = true;
   setTimeout(() => {
-    for (const u of [...MapArt.urls(), ...MapArtVs.urls(), ...art4Urls()]) void fetch(u, { priority: 'low' } as RequestInit).catch(() => {});
+    for (const u of [...MapArt.urls(), ...MapArtVs.urls(), ...MapArtHex.urls(), ...art4Urls()]) void fetch(u, { priority: 'low' } as RequestInit).catch(() => {});
   }, 20_000);
 }
 
@@ -174,8 +201,9 @@ function setMapMode(mode: GameMode) {
   MODE4 = mode === 4;
   MODEVS = mode === 'vs';
   MODESOLO = mode === 'solo';
-  G = MODE4 ? GEO4 : MODEVS || MODESOLO ? GEOVS : GEO;
-  ZONES = MODE4 ? [0, 1, 2, 3] : [0, 1];
+  MODEHEX = mode === 'hex';
+  G = geoFor();
+  ZONES = MODE4 ? [0, 1, 2, 3] : MODEHEX ? [0] : [0, 1];
   WORLD_W = MX + (G.width + MARGIN.right) * T;
   WORLD_H = MY + (G.height + MARGIN.bottom) * T;
 }
@@ -311,8 +339,25 @@ function categoryIcon(g: Phaser.GameObjects.Graphics, cat: Category, x: number, 
 }
 const DRAG_PX = 8; // a drag starts past this many screen px (a tap stays a tap; a phone's scaled-down stage too)
 const LONG_PRESS_MS = 400; // a finger held still this long: the info card
+const CASTLE_HEX_BELOW = 72; // 축성: the castle image's px under its gate point (the frame's bottom)
+const WALL_TAP_MS = 2500; // 축성 wall mode: a second tap on the same wall within this pulls it down
 const LIFT = 0.85; // a finger drag: the general is drawn this many tiles above the finger (not under it), and it
 // lands on the tile it is drawn over (the highlighted one), not the one under the finger
+
+/**
+ * Where an enemy is `d` tiles further on its way (the view's smoothing between ticks, a projectile's lead): along its
+ * path; 축성: toward the hex it walks to (it stands still while it strikes a blocker), never past that hex's centre.
+ */
+function enemyAhead(e: Enemy, d: number): { x: number; y: number } {
+  if (!MODEHEX) return pointAt(G.paths[e.side], e.dist + d);
+  if (e.atk !== undefined || e.hc === undefined || d <= 0) return { x: e.x, y: e.y };
+  const to = e.hc === -2 ? G.castle : G.hex!.cells[e.hc];
+  const dx = to.x - e.x;
+  const dy = to.y - e.y;
+  const len = Math.sqrt(dx * dx + dy * dy);
+  if (len <= d || len === 0) return { x: to.x, y: to.y };
+  return { x: e.x + (dx / len) * d, y: e.y + (dy / len) * d };
+}
 
 const px = (tx: number) => MX + tx * T;
 const py = (ty: number) => MY + ty * T;
@@ -393,7 +438,11 @@ export class GameScene extends Phaser.Scene {
   private stO!: StampLayer;
   private badgeText = new Map<number, Phaser.GameObjects.Text>();
   private badgeSeen = new Set<number>();
-  private art!: MapArt | MapArt4 | MapArtVs;
+  private art!: MapArt | MapArt4 | MapArtVs | MapArtHex;
+  private walls = new Map<number, Phaser.GameObjects.Image>(); // 축성: one image per wall (by hex)
+  private wallTap = { cell: -1, at: 0 }; // 축성: a wall tapped once in wall mode (a second tap soon pulls it down)
+  private blowAt = new Map<number, number>(); // 축성: hex -> time of the last blow on it (a shake / flash)
+  private hexG?: Phaser.GameObjects.Graphics;
   private castleBar?: CastleBar;
   private castleBars: CastleBar[] = []; // 2인 경쟁: one per player's castle
   private vfx!: Vfx;
@@ -436,8 +485,9 @@ export class GameScene extends Phaser.Scene {
     }
     // only this mode's map (each is 1.3-3.9 MB and a big texture); a mode switch restarts the scene, which loads the
     // next one (prefetched a little after the start: prefetchMaps)
-    MapArt.preload(this, !MODE4 && !MODEVS && !MODESOLO); // the arena atlas; the 2인 협동 GPT map
+    MapArt.preload(this, !MODE4 && !MODEVS && !MODESOLO && !MODEHEX); // the arena atlas; the 2인 협동 GPT map
     if (MODEVS || MODESOLO) MapArtVs.preload(this); // 2인 경쟁 / 1인 map
+    if (MODEHEX) MapArtHex.preload(this); // 축성: its castle (the ground is drawn in code)
     if (MODE4) preloadArt4(this); // the 4-player map's GPT art and atlas
     Vfx.preload(this);
     const ei = Object.entries(ENEMY_URLS).find(([p]) => p.endsWith('.webp'))?.[1];
@@ -480,6 +530,8 @@ export class GameScene extends Phaser.Scene {
     this.badgeSeen = new Set();
     this.castleBar = undefined;
     this.castleBars = [];
+    this.walls = new Map();
+    this.blowAt = new Map();
     this.camView = '';
     this.zoneTag = undefined; // (the scene's objects are new after a restart)
     this.zoneKey = '';
@@ -493,9 +545,9 @@ export class GameScene extends Phaser.Scene {
     const onRes = () => {
       this.cameras.main.setViewport(0, 0, this.scale.width, this.scale.height);
       if (PHONE_CAM) this.pcam.key = ''; // framePhone fits it again
-      else if (MODE4) this.camView = ''; // frameCamera fits it again
+      else if (MODE4 || MODEHEX) this.camView = ''; // frameCamera fits it again
       else this.cameras.main.setZoom(RES).centerOn(CANVAS_W / 2, CANVAS_H / 2);
-      this.baseZoom = PHONE_CAM ? 0 : MODE4 ? 0 : RES;
+      this.baseZoom = PHONE_CAM ? 0 : MODE4 || MODEHEX ? 0 : RES;
     };
     onRes();
     this.game.events.on('renderres', onRes);
@@ -503,11 +555,13 @@ export class GameScene extends Phaser.Scene {
     for (const def of this.hasSprite) this.textures.get(spriteKey(def)).setFilter(Phaser.Textures.FilterMode.LINEAR); // 2x art, drawn smaller
     this.art = MODE4
       ? new MapArt4(this, MAP4, { T, M: MARGIN.left, W: WORLD_W, H: WORLD_H, px, py, barY, sea: 40 * T })
+      : MODEHEX
+        ? new MapArtHex(this, { T, px, py, barY: BAR_Y, margin: MARGIN, W: WORLD_W, H: WORLD_H })
       : MODEVS || MODESOLO
         ? new MapArtVs(this, { T, px, py, barY: BAR_Y, margin: MARGIN }, MODESOLO)
         : new MapArt(this, { T, px, py, barY: BAR_Y, margin: MARGIN });
     if (PHONE_CAM) this.framePhone(0);
-    else if (MODE4) this.frameCamera();
+    else if (MODE4 || MODEHEX) this.frameCamera();
     if (!this.art.draw()) this.drawShapes(); // no atlas: placeholder shapes
     this.outsideFill();
     this.drawBarracks();
@@ -517,6 +571,7 @@ export class GameScene extends Phaser.Scene {
     this.wfx = new WeaponFx(this, T);
     this.wBadge = new Map();
     this.marks = this.add.graphics().setDepth(11);
+    this.hexG = this.add.graphics().setDepth(12); // 축성: wall / unit HP bars
     this.stG = new StampLayer(this, 0);
     this.stM = new StampLayer(this, 11);
     this.stO = new StampLayer(this, 30);
@@ -618,7 +673,7 @@ export class GameScene extends Phaser.Scene {
   private drawBarracks() {
     const s = this.add.graphics();
     this.barLabels = ZONES.map((zone) =>
-      this.add.text(px(G.zoneOffsetX[zone]) + 4, barY(zone) - 15, tt`${TEAM_NAMES[zone]} 병영`, {
+      this.add.text(slotXY(zone, 0).x + 4, slotXY(zone, 0).y - 15, tt`${TEAM_NAMES[zone]} 병영`, {
         fontSize: '13px',
         fontStyle: 'bold',
         color: '#f7ecd2',
@@ -632,8 +687,8 @@ export class GameScene extends Phaser.Scene {
         if (this.art.ready) continue; // the map art paints woven mats there
         s.lineStyle(1, 0x607d8b, 1);
         s.fillStyle(0x1c262b, 0.85);
-        s.fillRect(px(G.zoneOffsetX[zone] + i) + 2, barY(zone) + 2, T - 4, T - 4);
-        s.strokeRect(px(G.zoneOffsetX[zone] + i) + 2, barY(zone) + 2, T - 4, T - 4);
+        s.fillRect(slotXY(zone, i).x + 2, slotXY(zone, i).y + 2, T - 4, T - 4);
+        s.strokeRect(slotXY(zone, i).x + 2, slotXY(zone, i).y + 2, T - 4, T - 4);
       }
     }
   }
@@ -667,7 +722,7 @@ export class GameScene extends Phaser.Scene {
         const p = cellPos(G, zone, c);
         add('cell', zone, c, px(p.x - 0.5), py(p.y - 0.5));
       }
-      for (let i = 0; i < BALANCE.team.barracksSlots; i++) add('slot', zone, i, px(G.zoneOffsetX[zone] + i), barY(zone));
+      for (let i = 0; i < BALANCE.team.barracksSlots; i++) add('slot', zone, i, slotXY(zone, i).x, slotXY(zone, i).y);
     }
     G.centerCells.forEach((c, i) => add('shared', CENTER_ZONE, i, px(c.x - 0.5), py(c.y - 0.5)));
     const seen = new Set<string>();
@@ -684,7 +739,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   private slotPos(zone: number, slot: number) {
-    return { x: px(G.zoneOffsetX[zone] + slot + 0.5), y: barY(zone) + T / 2 };
+    const p = slotXY(zone, slot);
+    return { x: p.x + T / 2, y: p.y + T / 2 };
   }
 
   private unitScreenPos(u: Unit) {
@@ -786,6 +842,11 @@ export class GameScene extends Phaser.Scene {
     for (const zone of ZONES) {
       const cell = cellAt(G, zone, tx, ty);
       if (cell >= 0) return { zone, cell, slot: -1 };
+      if (MODEHEX) {
+        const k = G.hex!.slots.findIndex((q) => tx >= q.x && tx < q.x + 1 && ty >= q.y && ty < q.y + 1);
+        if (k >= 0) return { zone, cell: -1, slot: k };
+        continue;
+      }
       const sx = Math.floor(tx) - G.zoneOffsetX[zone];
       if (y >= barY(zone) && y < barY(zone) + T && sx >= 0 && sx < BALANCE.team.barracksSlots) return { zone, cell: -1, slot: sx };
     }
@@ -962,7 +1023,7 @@ export class GameScene extends Phaser.Scene {
     if (PHONE_CAM) {
       this.pcam.uz = 1;
       this.pcam.key = ''; // framePhone frames the camp again
-    } else if (MODE4) this.camView = '';
+    } else if (MODE4 || MODEHEX) this.camView = '';
     else {
       this.cameras.main.setZoom(RES).centerOn(CANVAS_W / 2, CANVAS_H / 2);
       this.baseZoom = RES;
@@ -972,7 +1033,7 @@ export class GameScene extends Phaser.Scene {
   /** 관전 팀 보기: fit that team's zone (phones and the 4-player map: their usual framing of it). */
   private fitTeam() {
     const c = this.client;
-    if (PHONE_CAM || MODE4) return this.fitView();
+    if (PHONE_CAM || MODE4 || MODEHEX) return this.fitView();
     const box = this.camps()[c.team];
     if (!box) return this.fitView();
     const cam = this.cameras.main;
@@ -1093,6 +1154,20 @@ export class GameScene extends Phaser.Scene {
     if (!sp || (sp.zone !== c.team && sp.zone !== CENTER_ZONE)) return;
     const there = this.unitAtSpot(sp);
     const sel = c.selected !== null ? s.units.find((u) => u.id === c.selected && u.team === c.team) : undefined;
+    // 축성 wall mode: a tap on an empty hex builds a wall; on a wall, a second tap pulls it down (nothing back)
+    if (MODEHEX && c.wallMode && sp.cell >= 0 && !there && !sel) {
+      if (s.walls?.some((w) => w.cell === sp.cell)) {
+        const again = this.wallTap.cell === sp.cell && this.time.now - this.wallTap.at < WALL_TAP_MS;
+        this.wallTap = again ? { cell: -1, at: 0 } : { cell: sp.cell, at: this.time.now };
+        if (again) c.send({ t: 'unwall', seat: c.seat, cell: sp.cell });
+        else c.addLog(t('한 번 더 누르면 성벽을 허물어요 (돌려받는 금은 없어요)'), 'warn');
+      } else {
+        const why = hexBusy(s, sp.cell);
+        if (why) c.addLog(td(why), 'warn');
+        else c.send({ t: 'wall', seat: c.seat, cell: sp.cell });
+      }
+      return;
+    }
 
     if (there && press && press.unit === there.id) {
       // click on a unit: select it; clicking the selected one again deselects. Merging is explicit (the info card's
@@ -1286,6 +1361,46 @@ export class GameScene extends Phaser.Scene {
    * Sim events -> visuals. A bow attack's arrow is in the air for a moment: the hit flash, damage numbers,
    * kill effects and proc impacts of that attack wait until it lands (the sim already decided them).
    */
+  /** 축성: each wall (its image, shaken / reddened by a blow, darker as it cracks), its HP bar once hurt, a wall
+   *  tapped once in wall mode pulsing red; each hurt unit's HP bar. */
+  private drawWalls(now: number) {
+    const s = this.client.sim;
+    const hg = this.hexG;
+    hg?.clear();
+    if (!this.textures.exists(wallKey(1)) || !G.hex) return;
+    const seen = new Set<number>();
+    const bar = (x: number, y: number, k: number) => {
+      if (!hg) return;
+      const w = T * 0.7;
+      hg.fillStyle(0x000000, 0.7);
+      hg.fillRect(x - w / 2 - 1, y - 1, w + 2, 5);
+      hg.fillStyle(k > 0.5 ? 0x7bd36b : k > 0.25 ? 0xf2c14e : 0xe0503c, 1);
+      hg.fillRect(x - w / 2, y, Math.max(1, w * k), 3);
+    };
+    for (const w of s.walls ?? []) {
+      seen.add(w.cell);
+      const p = G.hex.cells[w.cell];
+      let img = this.walls.get(w.cell);
+      // (the art is 2x: 96 px wide, its top face's centre at 45% of its height)
+      if (!img) this.walls.set(w.cell, (img = this.add.image(px(p.x), py(p.y), wallKey(1)).setOrigin(0.5, 0.45).setScale(T / 96).setDepth(3)));
+      const hit = now - (this.blowAt.get(w.cell) ?? -1e9) < 140;
+      const k = w.hp / BALANCE.hex.wallHp;
+      if (img.texture.key !== wallKey(k)) img.setTexture(wallKey(k));
+      const marked = this.wallTap.cell === w.cell && now - this.wallTap.at < WALL_TAP_MS;
+      if (hit || marked) img.setTint(0xff9a8a);
+      else img.clearTint();
+      img.setAlpha(marked ? 0.65 + 0.35 * Math.sin(now / 70) : 1);
+      img.x = px(p.x) + (hit ? Math.sin(now / 9) * 1.5 : 0);
+      if (k < 1) bar(px(p.x), py(p.y) - T * 0.42, k);
+    }
+    for (const [cell, img] of this.walls) if (!seen.has(cell)) (img.destroy(), this.walls.delete(cell));
+    for (const u of s.units) {
+      if (u.cell < 0 || u.hp === undefined) continue;
+      const p = G.hex.cells[u.cell];
+      if (p) bar(px(p.x), py(p.y) - T * 0.5, u.hp / unitMaxHp(u));
+    }
+  }
+
   private onSimEvents(ev: SimEvent[]) {
     const now = this.time.now;
     const c = this.client;
@@ -1435,6 +1550,7 @@ export class GameScene extends Phaser.Scene {
 
   /** The center of a player's board (world px). */
   private zoneCenter(zone: number) {
+    if (MODEHEX) return { x: px(G.castle.x), y: py(G.height / 2) };
     return { x: px(G.zoneOffsetX[zone] + 1 + G.gridW / 2), y: py((G.zoneOffsetY?.[zone] ?? 0) + 1 + G.gridH / 2) };
   }
 
@@ -1524,7 +1640,7 @@ export class GameScene extends Phaser.Scene {
     if (g.e.slowTicks > 0) spd *= 1 - g.e.slow;
     if (g.e.stunTicks) spd = 0;
     const paused = c.paused || !!c.net?.paused;
-    return pointAt(G.paths[g.e.side], g.e.dist + (paused ? 0 : (spd * (now - g.at) * speed) / (1000 / BALANCE.ticksPerSecond)));
+    return enemyAhead(g.e, paused ? 0 : (spd * (now - g.at) * speed) / (1000 / BALANCE.ticksPerSecond));
   }
 
   private applyEvent(e: SimEvent) {
@@ -1615,6 +1731,16 @@ export class GameScene extends Phaser.Scene {
         this.resistShown.set(e.enemy, now + 1500);
         this.floatText(px(e.x), py(e.y) - 30, t('보스 저항'), '#80deea', 11);
       }
+    } else if (e.e === 'blow') {
+      this.blowAt.set(e.cell, now);
+      const p = G.hex?.cells[e.cell];
+      if (p) this.vfx.burst(px(p.x), py(p.y) - 6, e.unit === undefined ? 0xc9b89a : 0xff6b5a, 0.35);
+    } else if (e.e === 'wallDown') {
+      const p = G.hex?.cells[e.cell];
+      if (p) (this.vfx.burst(px(p.x), py(p.y), 0x9a8f80, 1.1), this.floatText(px(p.x), py(p.y) - 14, t('성벽 붕괴'), '#ffcc80', 13));
+    } else if (e.e === 'unitDown') {
+      const p = G.hex?.cells[e.cell];
+      if (p) (this.vfx.burst(px(p.x), py(p.y), 0xff5252, 1.1), this.floatText(px(p.x), py(p.y) - 14, tt`${td(getDef(e.def).name)} 쓰러짐`, '#ff8a80', 13));
     } else if (e.e === 'leak') {
       // 2인 경쟁: the castle of that enemy's player
       const side = MODEVS ? e.side : 0;
@@ -1930,7 +2056,7 @@ export class GameScene extends Phaser.Scene {
     const speed = Math.max(1, this.client.net ? this.client.net.speed : this.client.speed);
     let spd = enemySpeed(e);
     if (e.slowTicks > 0) spd *= 1 - e.slow;
-    return pointAt(G.paths[e.side], e.dist + (spd * ms * speed) / (1000 / BALANCE.ticksPerSecond));
+    return enemyAhead(e, (spd * ms * speed) / (1000 / BALANCE.ticksPerSecond));
   }
 
   private unitFx(id: number) {
@@ -1965,10 +2091,11 @@ export class GameScene extends Phaser.Scene {
     const a = k < 0 || k >= 1 || mine < 0 ? 0 : k < 0.15 ? k / 0.15 : k > 0.7 ? (1 - k) / 0.3 : 1;
     this.zoneTag?.setVisible(a > 0);
     if (!a) return;
-    const x = px(G.zoneOffsetX[mine]);
-    const y = py(G.zoneOffsetY?.[mine] ?? 0);
-    const w = (G.gridW + 2) * T;
-    const h = barY(mine) + T + 4 - y;
+    const box = MODEHEX ? this.camps()[0] : null;
+    const x = box ? box.x : px(G.zoneOffsetX[mine]);
+    const y = box ? box.y : py(G.zoneOffsetY?.[mine] ?? 0);
+    const w = box ? box.w : (G.gridW + 2) * T;
+    const h = box ? box.h : barY(mine) + T + 4 - y;
     const pulse = 0.85 + 0.15 * Math.sin(now / 160);
     for (let i = 0; i < 4; i++) {
       g.lineStyle(12 - i * 3, 0xffe28a, 0.16 * a * pulse * (i + 1));
@@ -1991,6 +2118,12 @@ export class GameScene extends Phaser.Scene {
 
   /** Each camp's frame (world px): its board with the roads around it and its barracks. */
   private camps(): { x: number; y: number; w: number; h: number }[] {
+    if (MODEHEX) {
+      // 축성: the barracks block, the field from the flag down to the castle
+      const x0 = px(G.hex!.slots[0].x) - 6;
+      const y0 = py(G.hex!.flag.y - 0.2) - 86; // (the enemy camp's roofs over the flag: src/game/mapart-hex.ts)
+      return [{ x: x0, y: y0, w: px(G.width + 0.3) - x0, h: py(G.castle.y) + CASTLE_HEX_BELOW - y0 }];
+    }
     return ZONES.map((z) => {
       const ox = G.zoneOffsetX[z];
       if (MODE4) {
@@ -2016,7 +2149,7 @@ export class GameScene extends Phaser.Scene {
     // the field's space: right of the left column, under the top bar (src/game/res.ts PHONE_VIEW)
     const sw = STAGE_WIDTH - PHONE_VIEW.x - PHONE_VIEW.r;
     const sh = CANVAS_H - PHONE_VIEW.y;
-    const key = `${c.team}@${RES}@${STAGE_WIDTH}@${PHONE_VIEW.x},${PHONE_VIEW.y},${PHONE_VIEW.r}@${MODE4}@${MODEVS}@${MODESOLO}`;
+    const key = `${c.team}@${RES}@${STAGE_WIDTH}@${PHONE_VIEW.x},${PHONE_VIEW.y},${PHONE_VIEW.r}@${MODE4}@${MODEVS}@${MODESOLO}@${MODEHEX}`;
     if (key !== this.pcam.key) {
       this.pcam.key = key;
       // the viewport: right of the left column, under the top bar, to the screen's right edge (the map shows behind the
@@ -2025,10 +2158,11 @@ export class GameScene extends Phaser.Scene {
       const camps = this.camps();
       const mine = Math.max(0, Math.min(camps.length - 1, c.team));
       const box = camps[mine];
-      const tablet = sw / sh < 1.6 && !MODE4;
+      const tablet = sw / sh < 1.6 && !MODE4 && !MODEHEX;
       const h = tablet ? WORLD_H - box.y : box.h;
       let zoom = Math.min(sh / h, sw / box.w);
-      zoom = Math.max(zoom, (STAGE_WIDTH - PHONE_VIEW.x) / WORLD_W, sh / WORLD_H); // the whole viewport stays on the map
+      // the whole viewport stays on the map (축성: the tall field whole, forest around it)
+      if (!MODEHEX) zoom = Math.max(zoom, (STAGE_WIDTH - PHONE_VIEW.x) / WORLD_W, sh / WORLD_H);
       this.pcam.zoom = zoom;
       const off = this.phoneOff(zoom);
       // my camp in the middle of the free space, then the view kept on the map
@@ -2130,12 +2264,28 @@ export class GameScene extends Phaser.Scene {
   /** Past the map's edges (a zoomed-out view, a screen wider than the map): plain forest green, no play field (the
    *  4-player art has its own). */
   private outsideFill() {
-    if (MODE4) return;
+    if (MODE4 || (MODEHEX && this.art.ready)) return; // (축성: its forest reaches past the map)
     const pad = 40 * T;
     this.add.rectangle(-pad, -pad, WORLD_W + 2 * pad, WORLD_H + 2 * pad, 0x1d3a18, 1).setOrigin(0, 0).setDepth(-40);
   }
 
   frameCamera() {
+    if (MODEHEX) {
+      // 축성: the tall field and its barracks fill the room between the HUD's top bar and bottom panels
+      if (this.pcam.key) ((this.pcam.key = ''), (this.camView = ''), this.cameras.main.setViewport(0, 0, this.scale.width, this.scale.height));
+      const key = `hex@${RES}`;
+      if (key === this.camView) return;
+      this.camView = key;
+      const cam = this.cameras.main;
+      cam.removeBounds();
+      const box = this.camps()[0];
+      const room = { x: 150, y: 46, w: 900, h: 600 };
+      const zoom = Math.min(room.w / box.w, room.h / box.h);
+      cam.setZoom(zoom * RES);
+      this.baseZoom = zoom * RES;
+      cam.centerOn(box.x + box.w / 2 + (CANVAS_W / 2 - (room.x + room.w / 2)) / zoom, box.y + box.h / 2 + (CANVAS_H / 2 - (room.y + room.h / 2)) / zoom);
+      return;
+    }
     if (!MODE4) {
       // (back from the phone camera, e.g. a phone turned upright: the plain 2-player view)
       if (this.pcam.key) {
@@ -2175,7 +2325,7 @@ export class GameScene extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     // a game of the other mode started (a room's 4인용 / 2인용): switch the map and rebuild the scene
-    if ((this.client.mode === 4) !== MODE4 || (this.client.mode === 'vs') !== MODEVS || (this.client.mode === 'solo') !== MODESOLO) {
+    if ((this.client.mode === 4) !== MODE4 || (this.client.mode === 'vs') !== MODEVS || (this.client.mode === 'solo') !== MODESOLO || (this.client.mode === 'hex') !== MODEHEX) {
       setMapMode(this.client.mode);
       this.scene.restart();
       return;
@@ -2239,14 +2389,16 @@ export class GameScene extends Phaser.Scene {
       const def = getDef(focus.def);
       for (let cell = 0; cell < G.cellCount; cell++) {
         const p = cellPos(G, focus.team, cell);
-        g.fillStyle(canStandOn(def, cell) ? 0x81c784 : 0xe57373, this.lastTouch ? 0.26 : 0.14); // (a phone: tap the general, then a lit tile)
-        g.fillRect(px(p.x - 0.5) + 1, py(p.y - 0.5) + 1, T - 2, T - 2);
+        // (축성: a wall, the flag's / castle's hex or an enemy there: not now; a unit there swaps)
+        const ok = canStandOn(def, cell) && (!MODEHEX || !!unitAtCell(s, focus.team, cell) || !hexBusy(s, cell));
+        g.fillStyle(ok ? 0x81c784 : 0xe57373, this.lastTouch ? 0.26 : 0.14); // (a phone: tap the general, then a lit tile)
+        cellMark(g, px(p.x), py(p.y), 1);
       }
       // every barracks slot takes any general (a taken one swaps)
       for (let k = 0; k < BALANCE.team.barracksSlots; k++) {
         if (focus.slot === k) continue;
         g.fillStyle(0x81c784, this.lastTouch ? 0.26 : 0.14);
-        g.fillRect(px(G.zoneOffsetX[focus.team] + k) + 1, barY(focus.team) + 1, T - 2, T - 2);
+        g.fillRect(slotXY(focus.team, k).x + 1, slotXY(focus.team, k).y + 1, T - 2, T - 2);
       }
       const full = !MODE4 && !isCenterCell(focus.cell) && centerCount(s, focus.team) >= BALANCE.center.maxUnitsPerTeam;
       for (const p of G.centerCells) {
@@ -2255,6 +2407,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
     this.myZone(g, now);
+    if (MODEHEX) this.drawWalls(now);
 
     // the drop target under the pointer while dragging: a bright frame on that cell / barracks slot
     if (dragging) {
@@ -2263,12 +2416,15 @@ export class GameScene extends Phaser.Scene {
       (window as unknown as { __dragSpot: unknown }).__dragSpot = sp; // tests: the highlighted drop tile
       if (sp && (sp.zone === c.team || sp.zone === CENTER_ZONE)) {
         const p = sp.zone === CENTER_ZONE ? G.centerCells[sp.cell] : sp.cell >= 0 ? cellPos(G, sp.zone, sp.cell) : null;
-        const [x0, y0] = p ? [px(p.x - 0.5), py(p.y - 0.5)] : [px(G.zoneOffsetX[sp.zone] + sp.slot), barY(sp.zone)];
-        const ok = sp.cell < 0 || sp.zone === CENTER_ZONE || canStandOn(getDef(dragging.def), sp.cell);
+        const [x0, y0] = p ? [px(p.x - 0.5), py(p.y - 0.5)] : [slotXY(sp.zone, sp.slot).x, slotXY(sp.zone, sp.slot).y];
+        const ok = sp.cell < 0 || sp.zone === CENTER_ZONE || (canStandOn(getDef(dragging.def), sp.cell) && (!MODEHEX || !!unitAtCell(s, c.team, sp.cell) || !hexBusy(s, sp.cell)));
         g.fillStyle(ok ? 0xfff176 : 0xe57373, 0.28);
-        g.fillRect(x0 + 1, y0 + 1, T - 2, T - 2);
         g.lineStyle(3, ok ? 0xfff176 : 0xe57373, 0.95);
-        g.strokeRect(x0 + 2, y0 + 2, T - 4, T - 4);
+        if (p) cellMark(g, x0 + T / 2, y0 + T / 2, 1, 3);
+        else {
+          g.fillRect(x0 + 1, y0 + 1, T - 2, T - 2);
+          g.strokeRect(x0 + 2, y0 + 2, T - 4, T - 4);
+        }
       }
     }
 
@@ -2306,9 +2462,8 @@ export class GameScene extends Phaser.Scene {
         const pos = cellPos(G, isCenterCell(cmd.cell) ? CENTER_ZONE : c.team, cmd.cell);
         const a = 0.45 + 0.4 * Math.sin(now / 90);
         marks.fillStyle(0xffe082, 0.18);
-        marks.fillRect(px(pos.x - 0.5) + 3, py(pos.y - 0.5) + 3, T - 6, T - 6);
         marks.lineStyle(2, 0xffe082, a);
-        marks.strokeRect(px(pos.x - 0.5) + 3, py(pos.y - 0.5) + 3, T - 6, T - 6);
+        cellMark(marks, px(pos.x), py(pos.y), 3, 2);
       }
     }
     for (const u of s.units) {
@@ -2570,10 +2725,13 @@ export class GameScene extends Phaser.Scene {
               ? canStandOn(getDef(dragging.def), sp.cell) && !(isCenterCell(dragging.cell) && isLocked(s, dragging))
               : !isLocked(s, dragging);
         const pos = sp.cell >= 0 ? cellPos(G, sp.zone, sp.cell) : null;
-        const rx = pos ? px(pos.x - 0.5) : px(G.zoneOffsetX[sp.zone as 0 | 1] + sp.slot);
-        const ry = pos ? py(pos.y - 0.5) : BAR_Y;
+        const rx = pos ? px(pos.x - 0.5) : slotXY(sp.zone, sp.slot).x;
+        const ry = pos ? py(pos.y - 0.5) : slotXY(sp.zone, sp.slot).y;
         this.over.lineStyle(3, ok ? 0x81c784 : 0xe57373, 1);
-        this.over.strokeRect(rx + 2, ry + 2, T - 4, T - 4);
+        if (pos && MODEHEX) {
+          hexShape(this.over, rx + T / 2, ry + T / 2, HEX_R * T - 2);
+          this.over.strokePath();
+        } else this.over.strokeRect(rx + 2, ry + 2, T - 4, T - 4);
       }
     }
 
@@ -2612,7 +2770,7 @@ export class GameScene extends Phaser.Scene {
       let spd = enemySpeed(e);
       if (e.slowTicks > 0) spd *= 1 - e.slow;
       if (e.stunTicks) spd = 0;
-      const p = c.paused ? enemyPos(e) : pointAt(G.paths[e.side], e.dist + spd * this.alpha);
+      const p = c.paused ? enemyPos(e) : enemyAhead(e, spd * this.alpha);
       const x = px(p.x);
       const y = py(p.y);
       seenE.add(e.id);

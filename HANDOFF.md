@@ -72,6 +72,17 @@
   Phaser canvas text uses the system font (not the CJK subsets); the records window / lobby with a live room server were
   checked only for keys, not by eye in zh / ja.
 
+## 2026-11-08 (deployed web + onestore)
+- 축성 room mode 'hex' (방 만들기 > 축성; offline `?hex`): 1인 on a 9 x 11 hex field (`src/sim/map.ts buildMapHex`, cells
+  under CENTER_BASE). Enemies walk hex to hex on a BFS field (`src/sim/hex.ts`); cut off they strike the nearest wall / unit
+  (`blow`). Walls: `wall` / `unwall` commands (rooms allow them; they count as moves while paused), 10 free then
+  `hex.wallCost`. Units have field HP (`hex.unitHp`, full each round). Prep 60 s (`hex.prepExtra`). Enemy HP x
+  `hex.enemyHp` 0.9 (the user's call after play; bot parity was 0.28, `scripts/hexsim.ts`, hex bot `src/sim/hexbot.ts`).
+  Records: CoopMode 3, `Profile.hex`, `hof3`, at the game's end only (no replay check). `scripts/hexroomtest.ts`.
+  Art: `art/map/hex/` (Codex sheet, credits), forest / camp / barracks cropped from `gptvs.webp` (`src/game/mapart-hex.ts`).
+- Lobby redesign (`src/game/lobby.ts`): mode tabs, room table + filters, 빠른 참가, 오늘의 도전 in the button row,
+  avatar picker (`src/game/avatar.ts`, localStorage only, unlocks from game events).
+
 ## Open / next
 - 산해경 has no own music and no fog / brothers effect art (code-drawn fog only).
 - Awakening chances of the new generals were matched from a 20-game sample (rare generals stood on the field only 25-116

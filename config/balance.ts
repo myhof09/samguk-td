@@ -30,6 +30,25 @@ export const BALANCE = {
     corridorExtraRows: 3, // the corridor continues this many rows below the loops; castle in the last row
   },
 
+  // 축성 (1인, its own room mode): a tall hex field; enemies come in single file from the flag at the top centre and
+  // find their way through the open hexes to the castle at the bottom centre. Walls and units on the field block them;
+  // with no open way left they attack the nearest blocking wall or unit.
+  hex: {
+    cols: 9,
+    rows: 11, // (cells stay under CENTER_BASE 100: cell ids from 100 up are the 2-player map's shared cells)
+    wallHp: 60,
+    wallCost: 2, // gold per wall after the free ones
+    freeWalls: 10,
+    // a unit on the field can be hit (HP by tier: normal .. ancient); it heals in full at every round start, and dies at 0
+    unitHp: [40, 60, 90, 150, 250, 400],
+    // a blocked enemy's damage per second to the wall / unit it attacks = its castle damage (castle.damageByEnemyTier
+    // or its own leak) x atkMult
+    atkMult: 1,
+    // every enemy's HP x this (the same enemies as 1인; the user's call, 2026-11-08: 0.28 / 0.5 too easy, then 1, now 0.9)
+    enemyHp: 0.9,
+    prepExtra: 55, // seconds of prep on top of rounds.prepSeconds (time to lay the first walls: 1 minute in all)
+  },
+
   castle: {
     hp: 100,
     // every enemy that reaches the castle deals its tier's full amount (clumps are not split: 5 normals = 10).

@@ -53,6 +53,88 @@ export interface MapGeo {
   zones?: number;
   // 2인 경쟁 only: each player's own castle (castle = the left one), path i ends at castles[i]
   castles?: Pt[];
+  // 축성 only: the hex field (cells = its hexes; paths[0] is just the straight line flag -> castle)
+  hex?: HexGrid;
+}
+
+/**
+ * 축성: pointy-top hexes in rows (odd rows shifted half a hex right, one hex shorter, so the field is bounded straight
+ * on both sides). Cell index = reading order. The flag (enemy spawn) is above the top row's middle hex, the castle under
+ * the bottom row's middle hex; those two hexes stay open. The barracks: a 3 x 3 block left of the field.
+ */
+export interface HexGrid {
+  cols: number;
+  rows: number;
+  cells: Pt[]; // hex centres (tiles)
+  rc: [number, number][]; // per cell: column, row
+  nb: number[][]; // per cell: its neighbours (fixed order: E, W, SE, SW, NE, NW)
+  spawnCell: number; // the top row's middle hex (enemies enter here)
+  castleCell: number; // the bottom row's middle hex (enemies leave here for the castle)
+  flag: Pt;
+  slots: Pt[]; // barracks slot top-left corners (tiles)
+}
+
+/** 축성: row spacing of the hexes (tiles; pointy-top hexes one tile wide). */
+export const HEX_DY = 0.866;
+/** 축성: a hex's corner radius (tiles). */
+export const HEX_R = 0.577;
+
+export function buildMapHex(cols = BALANCE.hex.cols, rows = BALANCE.hex.rows): MapGeo {
+  const x0 = 3.5; // the barracks block and a gap on the left
+  const y0 = 1.2; // the flag above
+  const cells: Pt[] = [];
+  const rc: [number, number][] = [];
+  const at = new Map<string, number>();
+  for (let r = 0; r < rows; r++) {
+    const odd = r % 2;
+    for (let c = 0; c < cols - odd; c++) {
+      at.set(`${c},${r}`, cells.length);
+      cells.push({ x: x0 + 0.5 + c + odd * 0.5, y: y0 + r * HEX_DY });
+      rc.push([c, r]);
+    }
+  }
+  const nb = rc.map(([c, r]) => {
+    const odd = r % 2;
+    // odd rows sit half a hex right: their lower / upper neighbours are columns c and c + 1; even rows c - 1 and c
+    const dl = odd ? 0 : -1;
+    const list: [number, number][] = [[c + 1, r], [c - 1, r], [c + dl + 1, r + 1], [c + dl, r + 1], [c + dl + 1, r - 1], [c + dl, r - 1]];
+    return list.map(([x, y]) => at.get(`${x},${y}`)).filter((i): i is number => i !== undefined);
+  });
+  if (cells.length > CENTER_BASE) throw new Error('hex field: too many cells (ids from CENTER_BASE up are shared cells)');
+  const mid = Math.floor(cols / 2);
+  const spawnCell = at.get(`${mid},0`)!;
+  const castleCell = at.get(`${mid},${rows - 1}`)!;
+  const flag = { x: cells[spawnCell].x, y: y0 - 0.9 };
+  const castle = { x: cells[castleCell].x, y: cells[castleCell].y + 1.45 };
+  const slots: Pt[] = [];
+  for (let i = 0; i < BALANCE.team.barracksSlots; i++) slots.push({ x: (i % 3) * 1.05, y: y0 + 4 + Math.floor(i / 3) * 1.05 });
+  const path = makePath(flag, [[cells[spawnCell], AREA_A], [cells[castleCell], AREA_A], [castle, AREA_A]]);
+  return {
+    gridW: cols,
+    gridH: rows,
+    width: x0 + cols,
+    height: castle.y + 1.5, // (the castle picture reaches ~1.4 tiles under its gate)
+    zoneOffsetX: [x0],
+    corridorX: Math.floor(castle.x),
+    corridorTop: 0,
+    corridorBottom: 0,
+    castle,
+    paths: [path],
+    cellCount: cells.length,
+    centerCells: [],
+    hex: { cols, rows, cells, rc, nb, spawnCell, castleCell, flag, slots },
+  };
+}
+
+/** 축성: the hex (tx, ty) is in (the nearest centre: hexes tile the plane), or -1 off the field. */
+export function hexAt(h: HexGrid, tx: number, ty: number): number {
+  let best = -1;
+  let bd = HEX_R * HEX_R;
+  for (let i = 0; i < h.cells.length; i++) {
+    const d = (h.cells[i].x - tx) * (h.cells[i].x - tx) + (h.cells[i].y - ty) * (h.cells[i].y - ty);
+    if (d < bd) ((bd = d), (best = i));
+  }
+  return best;
 }
 
 /** Cell ids >= CENTER_BASE are shared center cells; below are per-team zone cells. */
@@ -216,19 +298,21 @@ export function cellLocal(geo: MapGeo, cell: number): { gx: number; gy: number }
 /** Tile-center position of a cell (zone cell of `zone`, or a shared center cell). */
 export function cellPos(geo: MapGeo, zone: number, cell: number): Pt {
   if (isCenterCell(cell)) return geo.centerCells[cell - CENTER_BASE];
+  if (geo.hex) return geo.hex.cells[cell];
   const { gx, gy } = cellLocal(geo, cell);
   return { x: geo.zoneOffsetX[zone] + gx + 0.5, y: (geo.zoneOffsetY?.[zone] ?? 0) + gy + 0.5 };
 }
 
 /** True when the cell touches a road (allowed for melee units). Center cells all touch the corridor. */
 export function cellNextToRoad(geo: MapGeo, cell: number): boolean {
-  if (isCenterCell(cell)) return true;
+  if (isCenterCell(cell) || geo.hex) return true; // (축성: every hex is on the enemies' way)
   const { gx, gy } = cellLocal(geo, cell);
   return gx === 1 || gx === geo.gridW || gy === 1 || gy === geo.gridH;
 }
 
 /** Zone cell index at tile coordinates, or -1. */
 export function cellAt(geo: MapGeo, zone: number, tx: number, ty: number): number {
+  if (geo.hex) return hexAt(geo.hex, tx, ty);
   const gx = Math.floor(tx) - geo.zoneOffsetX[zone];
   const gy = Math.floor(ty) - (geo.zoneOffsetY?.[zone] ?? 0);
   if (gx < 1 || gx > geo.gridW || gy < 1 || gy > geo.gridH) return -1;

@@ -1,0 +1,74 @@
+{
+  "date": "2026-11-08",
+  "model": "ChatGPT/Codex image generation; underlying model not exposed",
+  "tool": "image_gen.imagegen built-in",
+  "license": "OpenAI output terms, user-owned output",
+  "prompts": [
+    "Use case: stylized-concept. Create ONE production sprite sheet for fortress mode in our Three Kingdoms pixel art game. Input image 1 and 2 are OUR art, style references only: match their detailed crisp pixel-art texture, warm sandy earth, grey castle stone, red banners, top-down three-quarter lighting. Flat pure #00FF00 chroma key background everywhere between objects; no green within assets, no cast shadows outside silhouettes, no text/labels/grid/watermarks. Exactly 11 isolated items in a spacious regular 4-column by 3-row grid, each cell same size with large clear green margins. Row 1: four different subtle packed sandy-earth ground hex tiles. Each hex has points at TOP and BOTTOM, straight vertical left and right sides. Exact top polygon vertices proportional to width W and height H: (W/2,0),(W,H/4),(W,3H/4),(W/2,H),(0,3H/4),(0,H/4); W:H = 1:1.155. Thin darker brown rim, no stone side. Row 2 columns 1,2,3: matching stone hex wall platforms intact, cracked, almost broken respectively; same full hex footprint even damaged, grey stone top matching castle masonry, short visible stone side under front ~12% additional height, no tall walls. Row 2 column 4: red war banner on wooden pole with small dirt/stone hex marker, fits on one tile. Row 3 columns 1,2,3: vertical palisade/stone border strip middle repeat segment, top cap, bottom cap. All three same width and material and vertical orientation: wooden posts with low stone footing, middle segment straight cut horizontal ends to tile vertically seamlessly, end caps clearly finish top/bottom respectively. Row 3 column 4 EMPTY GREEN. Keep each item centered in its own cell, similar scale, hex width about 70% of cell width, enough margins to cut individually. Pixel-art bitmap assets, no smoothing or vector appearance. All 7 hex shapes aligned identically."
+  ],
+  "references": [
+    "art/map/gptvs.webp",
+    "art/map/gptvs_castle.webp"
+  ],
+  "credits_note": "Only art/map/hex/ authorized. Integrator may copy credits from this log into docs/credits.md.",
+  "assets": {
+    "border_bottom.png": [
+      40,
+      96
+    ],
+    "border_mid.png": [
+      40,
+      96
+    ],
+    "border_top.png": [
+      40,
+      112
+    ],
+    "flag.png": [
+      64,
+      111
+    ],
+    "ground_0.png": [
+      96,
+      111
+    ],
+    "ground_1.png": [
+      96,
+      111
+    ],
+    "ground_2.png": [
+      96,
+      111
+    ],
+    "ground_3.png": [
+      96,
+      111
+    ],
+    "wall_0.png": [
+      96,
+      124
+    ],
+    "wall_1.png": [
+      96,
+      124
+    ],
+    "wall_2.png": [
+      96,
+      124
+    ]
+  },
+  "sheet_size": [
+    1448,
+    1086
+  ],
+  "processing": {
+    "tool": "Pillow via D:/ai-game/_tools/ComfyUI/ComfyUI_windows_portable/python_embeded/python.exe",
+    "steps": [
+      "Green chroma key and despill",
+      "Nearest-neighbor sizing",
+      "Exact 96x111 ground hex mask",
+      "Identical border connection rows"
+    ],
+    "validation": "11 transparent sprites; no chroma-green opaque pixels; matching border repeat seam; inspected preview visually"
+  }
+}

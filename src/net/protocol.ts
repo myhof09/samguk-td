@@ -10,7 +10,8 @@ export const ROOM_CODE = 'MAIN';
 
 /** While a game is paused the pieces stay where they are (the room refuses, the client does not send). */
 export const PAUSE_NO_MOVE = '일시정지 중에는 유닛을 옮길 수 없어요';
-export const isMove = (cmd: { t?: unknown } | null | undefined): boolean => cmd?.t === 'place' || cmd?.t === 'store';
+// (축성: building or pulling down a wall is a move too)
+export const isMove = (cmd: { t?: unknown } | null | undefined): boolean => cmd?.t === 'place' || cmd?.t === 'store' || cmd?.t === 'wall' || cmd?.t === 'unwall';
 
 export const NET = {
   // no room clock: the room seals ticks (by wall-clock time) whenever a message arrives, and seals a command's tick
@@ -76,14 +77,17 @@ export interface LobbyPlayer {
 }
 
 /** Room status pushed to the lobby screen (Lobby DO). Rooms are made on demand: 방 1-N (src/net/rooms.ts MAX_ROOMS). */
-/** A room's game: 2 = 2인 협동, 4 = 4인 협동, 'vs' = 2인 경쟁, 'solo' = 1인 (web: one seat, spectators watch). */
-export type RoomMode = 2 | 4 | 'vs' | 'solo';
-export const roomMode = (m: unknown): RoomMode => (m === 4 ? 4 : m === 'vs' ? 'vs' : m === 'solo' ? 'solo' : 2);
+/** A room's game: 2 = 2인 협동, 4 = 4인 협동, 'vs' = 2인 경쟁, 'solo' = 1인, 'hex' = 축성 (1인 on the hex field)
+ *  (the one-seat modes: one seat, spectators watch). */
+export type RoomMode = 2 | 4 | 'vs' | 'solo' | 'hex';
+export const roomMode = (m: unknown): RoomMode => (m === 4 ? 4 : m === 'vs' ? 'vs' : m === 'solo' ? 'solo' : m === 'hex' ? 'hex' : 2);
 /** The optional `mode` field of a message / record for a room mode (2 = absent). */
-export const modeField = (m: RoomMode): { mode?: 4 | 'vs' | 'solo' } => (m === 2 ? {} : { mode: m });
-export const MODE_NAME: Record<string, string> = { 2: '2인 협동', 4: '4인 협동', vs: '2인 경쟁', solo: '1인' };
-/** Seats of a room mode: 4인 4, 1인 1, else 2. */
-export const seatsOfMode = (m: RoomMode | undefined): number => (m === 4 ? NET.seats4 : m === 'solo' ? 1 : NET.seats);
+export const modeField = (m: RoomMode): { mode?: 4 | 'vs' | 'solo' | 'hex' } => (m === 2 ? {} : { mode: m });
+export const MODE_NAME: Record<string, string> = { 2: '2인 협동', 4: '4인 협동', vs: '2인 경쟁', solo: '1인', hex: '축성' };
+/** One player alone in the room (1인, 축성): their client leads the game, the room relays and records it. */
+export const oneSeat = (m: RoomMode | undefined): boolean => m === 'solo' || m === 'hex';
+/** Seats of a room mode: 4인 4, 1인 / 축성 1, else 2. */
+export const seatsOfMode = (m: RoomMode | undefined): number => (m === 4 ? NET.seats4 : oneSeat(m) ? 1 : NET.seats);
 /** 난이도: 쉬움 (enemy HP x BALANCE.enemies.easyHp, never ranked) or 어려움 (absent). */
 export const easyField = (easy: unknown): { easy?: true } => (easy === true ? { easy: true } : {});
 export const DIFF_NAME = (easy: boolean | undefined) => (easy ? '쉬움' : '어려움');
@@ -97,7 +101,7 @@ export interface RoomInfo {
   spectators: number;
   names?: string[]; // players by seat (홍군, 청군, 4인용 also 황군, 녹군; '' = 빈 자리): sent with the status (seat changes only)
   tis?: string[]; // their titles by seat (업적; '' = none; absent = nobody has one)
-  mode?: 4 | 'vs' | 'solo'; // 4인용 / 2인 경쟁 / 1인 room (absent = 2인 협동)
+  mode?: 4 | 'vs' | 'solo' | 'hex'; // 4인용 / 2인 경쟁 / 1인 / 축성 room (absent = 2인 협동)
   easy?: true; // 난이도 쉬움 (absent = 어려움)
   daily?: string; // 오늘의 도전 room: the day
   owner?: string; // (the Lobby only, never sent) its player's pub
@@ -162,11 +166,11 @@ export type ServerMsg =
       priority: string[]; // those players' pids
       surrender: string[]; // pids that voted to surrender
       next?: string[]; // pids that voted for 다음 웨이브
-      mode?: 4 | 'vs' | 'solo'; // 4인용 / 2인 경쟁 / 1인 room
+      mode?: 4 | 'vs' | 'solo' | 'hex'; // 4인용 / 2인 경쟁 / 1인 / 축성 room
       easy?: true; // 난이도 쉬움
       daily?: string; // 오늘의 도전 room: the day
     }
-  | { t: 'start'; seed: number; mode?: 4 | 'vs' | 'solo'; easy?: true; daily?: 1 } // mode: the 4-player map / 2인 경쟁; easy: 난이도 쉬움; daily: 오늘의 도전 (keyed rolls)
+  | { t: 'start'; seed: number; mode?: 4 | 'vs' | 'solo' | 'hex'; easy?: true; daily?: 1 } // mode: the 4-player map / 2인 경쟁; easy: 난이도 쉬움; daily: 오늘의 도전 (keyed rolls)
   | { t: 'turn'; from?: number; upTo: number; cmds: TurnCmd[]; ck?: [number, string] } // from: the sealed edge before it (a gap = a missed turn); ck (spectators): the players' agreed state hash at a tick
   | { t: 'status'; speed: number; paused: boolean; pausedBy: string; pausedByPid: string; pauseLeftMs: number }
   | { t: 'snap_req' }
@@ -174,7 +178,7 @@ export type ServerMsg =
   | { t: 'load'; tick: number; state: string; cmds: TurnCmd[] }
   // late join / reconnect: the seed and every sealed command of the game (no snapshot needed)
   // late join / reconnect: the seed and every command, or (snap) the latest confirmed snapshot + the commands after it
-  | { t: 'resume'; seed: number; upTo: number; cmds: TurnCmd[]; snap?: { tick: number; data: string }; mode?: 4 | 'vs' | 'solo'; easy?: true; daily?: 1 }
+  | { t: 'resume'; seed: number; upTo: number; cmds: TurnCmd[]; snap?: { tick: number; data: string }; mode?: 4 | 'vs' | 'solo' | 'hex'; easy?: true; daily?: 1 }
   | { t: 'reject'; reason: string }
   | { t: 'desync'; tick: number }
   | { t: 'afk'; until: number } // you sent no command for 3 rounds: act before `until` or lose the seat

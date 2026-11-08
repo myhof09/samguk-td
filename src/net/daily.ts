@@ -24,7 +24,7 @@ export const DAILY = {
 };
 
 /** Enemies of a round's wave on one road, at the least (no 사흉). No RNG: the counts do not depend on the seed. */
-export function waveCountFloor(round: number, mode: 1 | 2 | 4 = 1): number {
+export function waveCountFloor(round: number, mode: 1 | 2 | 3 | 4 = 1): number {
   if (isBossRound(round)) return 1;
   const R = BALANCE.rounds;
   const plan = planRound(round);
@@ -34,22 +34,23 @@ export function waveCountFloor(round: number, mode: 1 | 2 | 4 = 1): number {
 }
 
 /** HP of a round's wave on one road, at the least: every base enemy of the weakest kind (a clump shares one's HP). */
-export function waveHpFloor(round: number, mode: 1 | 2 | 4 = 1): number {
+export function waveHpFloor(round: number, mode: 1 | 2 | 3 | 4 = 1): number {
   const four = mode === 4;
   const all = four ? BALANCE.coop4.hpMult * coop4HpStep(round) : round >= BALANCE.duo.lateHpFrom ? BALANCE.duo.lateHpMult : 1;
-  if (isBossRound(round)) return enemyMaxHp(round, 'boss') * all * (four ? BALANCE.coop4.bossHpMult : 1);
+  if (isBossRound(round)) return enemyMaxHp(round, 'boss') * all * (four ? BALANCE.coop4.bossHpMult : 1) * (mode === 3 ? BALANCE.hex.enemyHp : 1);
   const R = BALANCE.rounds;
   const n2 = R.enemiesBase + Math.floor(R.enemiesPerRound * (planRound(round) - 1));
   const n = four ? Math.max(1, Math.round(n2 * BALANCE.coop4.waveShare)) : n2;
   const kinds = round >= BALANCE.shanhai.from ? BALANCE.shanhai.kinds : round >= BALANCE.wukong.from ? BALANCE.wukong.kinds : null;
   const weakest = kinds ? Math.min(...Object.values(kinds).map((k) => k.hp)) : 1;
-  return n * enemyMaxHp(round, 'normal') * (four ? 1 : duoHpMult(round)) * all * weakest;
+  return n * enemyMaxHp(round, 'normal') * (four ? 1 : duoHpMult(round)) * all * weakest * (mode === 3 ? BALANCE.hex.enemyHp : 1); // (축성: its own HP)
 }
 
-// (running totals of the floors: index r = rounds 1..r; 1인 and 2인 share theirs: two roads, the same enemies)
+// (running totals of the floors: index r = rounds 1..r; 1인 and 2인 share theirs: two roads, the same enemies; 축성 =
+// 1인's with its own HP)
 const floors = new Map<number, { n: number[]; hp: number[] }>();
-function waveFloors(mode: 1 | 2 | 4) {
-  const key = mode === 4 ? 4 : 1;
+function waveFloors(mode: 1 | 2 | 3 | 4) {
+  const key = mode === 4 || mode === 3 ? mode : 1;
   const known = floors.get(key);
   if (known) return known;
   const f = { n: [0], hp: [0] };
@@ -66,7 +67,7 @@ function waveFloors(mode: 1 | 2 | 4) {
  *  road only by a kill or a leak and the castle takes few leaks, so a real game has killed nearly all the waves before
  *  its round, however early it called them. `kills` and `dmg`: the whole game's, every team's (a weak partner is not
  *  cut for the other's kills). Only the record's own numbers; replay-checked offline as before. */
-export function dailyPlausibleRound(round: number, kills: number, dmg: number, mode: 1 | 2 | 4 = 1): number {
+export function dailyPlausibleRound(round: number, kills: number, dmg: number, mode: 1 | 2 | 3 | 4 = 1): number {
   const f = waveFloors(mode);
   const sides = mode === 4 ? DAILY.sides4 : DAILY.sides;
   let r = Math.min(round, BALANCE.rounds.total);

@@ -237,6 +237,13 @@ No FLUX.1 dev art is in the game or in this project's art folders any more (chec
 | 53 weapon icons (`src/assets/weapons/<id>.png`) and their badges | GPT image generation by 매드라이프, contributed via the GitHub repo myhof09/lc-madlife (`results/`), allowed for use in this game; the originals are kept in `art/ref/gpt-weapons/<장수명>.png` (1024 px) | trimmed and centered by `art/weapons/cut_weapons.py`, no redraw. The badge (`weaponBadge`) adds a bold outline and a gold frame; a long thin weapon's badge shows its head end. A general without a file falls back to a placeholder drawn in code |
 | awakening moment, weapon spirits, trails, gold glow (`src/game/weaponfx.ts`) | drawn in code (Phaser graphics; the spirit is the weapon icon tinted gold) | |
 
+## 축성 field art (2026-11-08)
+
+| Asset | Source | Notes |
+|---|---|---|
+| Hex ground tiles (4), hex wall in 3 damage states, palisade border (top / middle / bottom), spawn flag (`art/map/hex/*.png`) | ChatGPT/Codex image generation (one sheet, `art/map/hex/sheet_1.png`; prompt, date and model in `art/map/hex/log.json`); our own map art (`art/map/gptvs.webp`, `gptvs_castle.webp`) as the style reference only | OpenAI output terms: the user owns the outputs. Cut from the #00FF00 sheet with Pillow |
+| The forest, camp gate and barracks bar around the field | the user's GPT 2인 경쟁 / 1인 map (`art/map/gptvs.webp`), crops composed in code (`src/game/mapart-hex.ts`) | |
+
 ## Title screen and menu art (2026-10-30)
 
 | Art | Made from | Notes |
