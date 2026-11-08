@@ -2,8 +2,7 @@
 //
 // Blocked hexes = walls and units on the field. Two distance fields over the OPEN hexes, rebuilt only when the blocked
 // set changes (a small cache keyed by that set: derived data, never part of the state):
-// - `castle`: steps to the castle hex (-1 = no open way from there); a way only counts when it never steps up (back
-//   toward the flag): sideways and down only, so a wall in front makes enemies strike instead of turning back;
+// - `castle`: steps to the castle hex (-1 = no open way from there);
 // - `block`: steps to the nearest open hex next to a blocker (where a cut-off enemy stands to attack it), and per such
 //   hex the blocker it attacks.
 // An enemy walks from hex centre to hex centre: downhill on `castle` while it has a way, else downhill on `block`, then
@@ -78,8 +77,7 @@ export function hexField(s: SimState, h: HexGrid): HexField {
   castle[h.castleCell] = 0;
   while (q.length) {
     const next: number[] = [];
-    // (o -> c must not be a step up: enemies never walk back toward the flag; a way that needs it does not count)
-    for (const c of q) for (const o of nb[c]) if (!blocked[o] && castle[o] < 0 && h.rc[o][1] <= h.rc[c][1]) ((castle[o] = castle[c] + 1), next.push(o));
+    for (const c of q) for (const o of nb[c]) if (!blocked[o] && castle[o] < 0) ((castle[o] = castle[c] + 1), next.push(o));
     q = next;
   }
   // block field: from every open hex that touches a blocker (its target: the first blocker in walking order)
@@ -102,7 +100,7 @@ export function hexField(s: SimState, h: HexGrid): HexField {
 /** The next hex from c toward the castle (or toward the nearest blocker when cut off); -1 = stay (attack or stuck). */
 export function nextHex(h: HexGrid, f: HexField, c: number): number {
   const nb = hexNeighbours(h)[c];
-  if (f.castle[c] > 0) return nb.find((o) => f.castle[o] === f.castle[c] - 1 && h.rc[o][1] >= h.rc[c][1]) ?? -1;
+  if (f.castle[c] > 0) return nb.find((o) => f.castle[o] === f.castle[c] - 1) ?? -1;
   if (f.castle[c] === 0) return -1; // (the castle hex: the castle itself is next)
   if (f.block[c] > 0) return nb.find((o) => !f.blocked[o] && f.block[o] === f.block[c] - 1) ?? -1;
   return -1;
