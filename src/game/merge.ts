@@ -2,7 +2,7 @@
 // then the command.
 
 import { BALANCE } from '../../config/balance';
-import { mergePickable, mergePickReady, mergePartners, type Unit } from '../sim';
+import { canMerge, mergeCandidates, mergePickable, mergePickReady, mergePartners, type Unit } from '../sim';
 import type { Client } from './client';
 import { tt } from '../i18n';
 
@@ -17,6 +17,24 @@ export function requestMerge(client: Client, unitId: number): boolean {
   }
   client.send({ t: 'merge', seat: client.seat, unit: u.id, with: partners.map((p) => p.id) });
   return true;
+}
+
+/**
+ * 합성 by drag: a unit dropped on another of mine of the same tier merges them with one more of that tier (the target
+ * keeps its place and becomes the result). The 2 partners [dragged, third], or null (no third / not mergeable: the
+ * drop swaps as before).
+ */
+export function dragMergeWith(client: Client, dragId: number, targetId: number): Unit[] | null {
+  const s = client.sim;
+  const busy = mergeBusy(client);
+  const mine = (id: number) => s.units.find((x) => x.id === id && x.team === client.team && !busy.has(x.id));
+  const a = mine(dragId);
+  const b = mine(targetId);
+  if (!a || !b || a === b || !canMerge(s, a)) return null;
+  const twins = mergeCandidates(s, b);
+  if (!twins.includes(a)) return null;
+  const third = mergePartners(s, b).concat(twins).find((o) => o !== a && o !== b && !busy.has(o.id));
+  return third ? [a, third] : null;
 }
 
 // ---------------------------------------------------------------- 합성 by hand

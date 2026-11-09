@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../config/balance';
 import { canMerge, createSim, GENERALS_BY_TIER, mergeCandidates, mergePickable, mergePickReady, soldierKey, step, unitDef, type Command, type SimState, type Unit } from '../src/sim';
-import { cancelMerge, confirmMerge, enterMerge, mergePickableNow, toggleMergePick } from '../src/game/merge';
+import { cancelMerge, confirmMerge, dragMergeWith, enterMerge, mergePickableNow, toggleMergePick } from '../src/game/merge';
 import type { Client } from '../src/game/client';
 
 /**
@@ -128,5 +128,31 @@ describe('합성 by hand: the client flow', () => {
     cancelMerge(client);
     expect(client.mergePick).toBeNull();
     expect(mergePickableNow(client).size).toBe(0);
+  });
+});
+
+describe('합성 by drag', () => {
+  it('a unit dropped on one of its tier merges with a third of that tier, the sim agrees; no third / other tier / padlock: no merge', () => {
+    const s = richGame(5);
+    const client = { sim: s, team: 0, seat: 1, pendingCmds: [] as { cmd: Command }[] } as unknown as Client;
+    const ofTier = (t: number) => mine(s).filter((u) => tierOf(u) === t && !u.keep);
+    const [a, b] = ofTier(0);
+    const w = dragMergeWith(client, a.id, b.id)!;
+    expect(w).toHaveLength(2);
+    expect(w[0]).toBe(a);
+    expect(tierOf(w[1])).toBe(0);
+    expect([a.id, b.id]).not.toContain(w[1].id);
+    // the command the drop sends merges in the sim: the target becomes the result, the two partners are gone
+    s.phase = 'running';
+    step(s, [{ t: 'merge', seat: 1, unit: b.id, with: w.map((u) => u.id) }]);
+    expect(s.units.some((u) => u.id === a.id || u.id === w[1].id)).toBe(false);
+    expect(tierOf(s.units.find((u) => u.id === b.id)!)).toBeGreaterThan(0);
+    // tier 2 has only 2 (no third), different tiers, a padlocked unit, the other team's unit: no merge (the drop swaps)
+    const [c2, d2] = ofTier(2);
+    expect(dragMergeWith(client, c2.id, d2.id)).toBeNull();
+    expect(dragMergeWith(client, ofTier(1)[0].id, ofTier(0)[0].id)).toBeNull();
+    const locked = mine(s).find((u) => u.keep)!;
+    expect(dragMergeWith(client, locked.id, ofTier(3)[0].id)).toBeNull();
+    expect(dragMergeWith(client, ofTier(0)[0].id, s.units.find((u) => u.team === 1)!.id)).toBeNull();
   });
 });
