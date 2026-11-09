@@ -1,6 +1,7 @@
 {
  "2026-11-09": [
-  "Box select: drag from an empty spot with the mouse to draw a box. The 3 units of the same tier inside are picked and the merge window opens; press C to merge them."
+  "Box select: drag from an empty spot with the mouse to draw a box. The 3 units of the same tier inside are picked, and pressing C merges them right away. If you have zoomed in, or on a 4-player map, hold Shift while you drag.",
+  "The Bare Hands and Bare-Hand Master achievements now still count if you merge later, as long as you reached round 30 and round 50 without merging."
  ],
  "2026-11-08": [
   "New mode: Fortress. Defend your castle alone on a tall hex field. Enemies come out of the flag at the top in single file and follow the open hexes to the castle. Block the way with walls and generals to build a maze. If the way is fully blocked, enemies break the nearest wall or general.",
