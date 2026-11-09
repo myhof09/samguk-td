@@ -47,7 +47,7 @@ import {
 } from '../sim';
 import type { Client } from './client';
 import { setPlayRects } from './hudfit';
-import { cancelMerge, mergePickableNow, toggleMergePick } from './merge';
+import { boxMergePick, cancelMerge, mergePickableNow, toggleMergePick } from './merge';
 import { enemyTipHtml, unitTipHtml } from './unitcard';
 import { KINGDOM, kingdomColor } from './kingdoms';
 import { MapArt, PX_OVAL } from './mapart';
@@ -923,6 +923,10 @@ export class GameScene extends Phaser.Scene {
     const sp = this.spotAt(p.worldX, p.worldY) ?? this.spotNear(p.worldX, p.worldY, touch, mine);
     const there = sp ? this.unitAtSpot(sp) : undefined;
     this.longPressed = false;
+    // (zoomed in / 4인: a plain drag pans the camera, Shift + drag draws the box)
+    const shift = !!(p.event as MouseEvent | undefined)?.shiftKey;
+    this.box = !touch && !p.rightButtonDown() && !(there && there.team === c.team) && !c.wallMode && !c.spectating && (!this.pan || shift) ? { x0: p.worldX, y0: p.worldY, x1: p.worldX, y1: p.worldY, sx: p.x, sy: p.y, on: false } : null;
+    if (this.box) this.pan = null;
     if (c.mergePick) {
       // 합성 by hand: a tap picks / unpicks (decided on release, so a camera drag is not a pick); my own units can
       // still be dragged to move them (the select mode stays on)
@@ -1079,6 +1083,13 @@ export class GameScene extends Phaser.Scene {
       this.pinch.d = d;
       return;
     }
+    const box = this.box;
+    if (box && p.isDown) {
+      box.x1 = p.worldX;
+      box.y1 = p.worldY;
+      if (!box.on && Math.hypot(p.x - box.sx, p.y - box.sy) > this.dragPx()) box.on = true;
+      return;
+    }
     const pan = this.pan;
     if (pan && !this.press && p.isDown) {
       if (!pan.on && Math.hypot(p.x - pan.x, p.y - pan.y) > this.dragPx()) {
@@ -1102,6 +1113,30 @@ export class GameScene extends Phaser.Scene {
   }
 
   private mergeTap = -1; // 합성 by hand: the unit the press began on (-1 = none)
+  // 합성 by box (mouse, like a StarCraft group select): a left drag from off my units draws this box (world px); on
+  // release the units inside go to the 합성 select mode, picked (C / 확인 merges)
+  private box: { x0: number; y0: number; x1: number; y1: number; sx: number; sy: number; on: boolean } | null = null;
+  /** 합성 by box: my units drawn inside the box (field cells and barracks slots) -> the 합성 select mode. */
+  private boxPick(b: { x0: number; y0: number; x1: number; y1: number }) {
+    const c = this.client;
+    const [xa, xb] = [Math.min(b.x0, b.x1), Math.max(b.x0, b.x1)];
+    const [ya, yb] = [Math.min(b.y0, b.y1), Math.max(b.y0, b.y1)];
+    const inside = c.sim.units.filter((u) => {
+      if (u.team !== c.team) return false;
+      let x: number;
+      let y: number;
+      if (u.cell >= 0) {
+        const q = cellPos(G, isCenterCell(u.cell) ? CENTER_ZONE : c.team, u.cell);
+        [x, y] = [px(q.x), py(q.y)];
+      } else if (u.slot >= 0) {
+        const q = slotXY(c.team, u.slot);
+        [x, y] = [q.x + T / 2, q.y + T / 2];
+      } else return false;
+      return x >= xa && x <= xb && y >= ya && y <= yb;
+    });
+    if (!boxMergePick(c, inside)) c.addLog(tt`같은 등급 ${BALANCE.merge.count}명이 필요해요`, 'warn');
+  }
+
   private onUp(p: Phaser.Input.Pointer) {
     const c = this.client;
     const s = c.sim;
@@ -1114,6 +1149,14 @@ export class GameScene extends Phaser.Scene {
     // would deselect / move the selected general before the button's click (합성 on the card over the barracks)
     if (!this.downOnMap) return;
     this.downOnMap = false;
+    const box = this.box;
+    this.box = null;
+    if (box?.on) {
+      this.cancelPress();
+      this.mergeTap = -1;
+      this.boxPick(box);
+      return;
+    }
     const pan = this.pan;
     const panned = pan?.on;
     this.pan = null;
@@ -2426,6 +2469,15 @@ export class GameScene extends Phaser.Scene {
           g.strokeRect(x0 + 2, y0 + 2, T - 4, T - 4);
         }
       }
+    }
+
+    // 합성 by box: the box being drawn
+    if (this.box?.on) {
+      const b = this.box;
+      g.fillStyle(0x9ccc65, 0.12);
+      g.lineStyle(2, 0x9ccc65, 0.95);
+      g.fillRect(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1), Math.abs(b.x1 - b.x0), Math.abs(b.y1 - b.y0));
+      g.strokeRect(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1), Math.abs(b.x1 - b.x0), Math.abs(b.y1 - b.y0));
     }
 
     // units: each one fits inside its own cell (sprite, tier base, marks, glow, particles)

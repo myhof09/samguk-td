@@ -1851,5 +1851,7 @@
  "세로로 긴 <b>육각형 전장</b>에서 혼자 성을 지킵니다. 적은 위쪽 <b>깃발</b>에서 한 줄로 나와, 빈 칸을 따라 가장 짧은 길로 아래쪽 <b>성</b>까지 갑니다.": "You guard the castle alone on a tall <b>hexagonal battlefield</b>. Enemies come out of the <b>flag</b> at the top in a line and take the shortest path through empty cells down to the <b>castle</b> at the bottom.",
  "적과 보스는 1인과 같고 체력은 1인의 <b>{0}배</b>입니다. 첫 준비 시간은 <b>{1}초</b>입니다.": "Enemies and bosses are the same as solo, with <b>{0}x</b> solo HP. The first prep time is <b>{1}s</b>.",
  "<b>성벽</b> 버튼을 켜고 빈 칸을 누르면 쌓습니다. 처음 <b>{0}개</b>는 무료, 그다음은 하나에 <b>{1}원</b>입니다.": "Turn on the <b>Wall</b> button and tap an empty cell to stack one. The first <b>{0}</b> are free, then <b>{1} gold</b> each.",
- "치명타 {0}% (피해 {1}배)": "Crit {0}% (damage x{1})"
+ "치명타 {0}% (피해 {1}배)": "Crit {0}% (damage x{1})",
+ "C 또는 확인을 누르면 합성돼요": "Press C or OK to merge",
+ "<b>상자로 고르기</b>(마우스): 빈 곳에서 끌어 상자를 그리면 안에 든 같은 등급 유닛 3명이 골라지고 합성 창이 열립니다. <b>C</b>를 누르면 합성됩니다.": "<b>Box select</b> (mouse): drag from an empty spot to draw a box; the 3 units of the same tier inside are picked and the merge window opens. Press <b>C</b> to merge."
 }

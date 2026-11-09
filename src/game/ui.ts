@@ -906,7 +906,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       if (openWin) show('');
       else if (client.mergePick) cancelMerge(client);
       else client.selected = null;
-    } else if (k === 'enter' && client.mergePick) {
+    } else if ((k === 'enter' || k === 'c') && client.mergePick) {
       if (confirmMerge(client)) e.preventDefault();
     } else if (k === ' ') {
       togglePause();
@@ -1210,7 +1210,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const key = `${pick.join(',')}|${ready}|` + [...groups].map(([t, g]) => `${t}:${g.length}`).join(',');
       if (key !== mergeKey) {
         mergeKey = key;
-        const hint = ready ? t('확인을 누르면 합성돼요') : firstDef ? tt`${TIER_KO[firstDef.tier]} 등급 ${BALANCE.merge.count - pick.length}명 더 골라 주세요` : tt`같은 등급 ${BALANCE.merge.count}명을 눌러 고르세요 (흐린 유닛은 고를 수 없어요)`;
+        const hint = ready ? t('C 또는 확인을 누르면 합성돼요') : firstDef ? tt`${TIER_KO[firstDef.tier]} 등급 ${BALANCE.merge.count - pick.length}명 더 골라 주세요` : tt`같은 등급 ${BALANCE.merge.count}명을 눌러 고르세요 (흐린 유닛은 고를 수 없어요)`;
         mergePop.innerHTML =
           tt`<div class="mphead">합성 <b>${pick.length}/${BALANCE.merge.count}</b></div><p class="mphint">${hint}</p>` +
           tt`<div class="mpbtns">${ready ? t('<button class="wbtn mpgo" data-a="ok">확인</button>') : ''}<button class="wbtn mpno" data-a="no">취소</button></div>` +

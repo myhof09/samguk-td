@@ -2,7 +2,7 @@
 // then the command.
 
 import { BALANCE } from '../../config/balance';
-import { mergePickable, mergePickReady, mergePartners, type Unit } from '../sim';
+import { mergePickable, mergePickReady, mergePartners, unitDef, type Unit } from '../sim';
 import type { Client } from './client';
 import { tt } from '../i18n';
 
@@ -69,5 +69,22 @@ export function confirmMerge(client: Client): boolean {
   if (!pick || !mergePickReadyNow(client)) return false;
   client.send({ t: 'merge', seat: client.seat, unit: pick[0], with: pick.slice(1) });
   client.mergePick = [];
+  return true;
+}
+
+/**
+ * 합성 by box: the units drawn inside a box -> the select mode with them picked. Of the boxed units that can be picked,
+ * the tier with the most (ties: the lower tier), up to 3 (field units first: the first pick keeps its place and becomes
+ * the result). Fewer than 3: they are picked and the mode asks for the rest. False when none of them can merge.
+ */
+export function boxMergePick(client: Client, units: Unit[]): boolean {
+  const ok = mergePickable(client.sim, client.team, [], mergeBusy(client));
+  const pool = units.filter((u) => ok.has(u.id));
+  if (!pool.length) return false;
+  const byTier = new Map<number, Unit[]>();
+  for (const u of pool) byTier.set(unitDef(u).tier, [...(byTier.get(unitDef(u).tier) ?? []), u]);
+  const [, best] = [...byTier].sort((a, b) => b[1].length - a[1].length || a[0] - b[0])[0];
+  enterMerge(client);
+  client.mergePick = best.sort((a, b) => Number(b.cell >= 0) - Number(a.cell >= 0) || a.id - b.id).slice(0, BALANCE.merge.count).map((u) => u.id);
   return true;
 }

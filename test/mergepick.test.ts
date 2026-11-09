@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../config/balance';
 import { canMerge, createSim, GENERALS_BY_TIER, mergeCandidates, mergePickable, mergePickReady, soldierKey, step, unitDef, type Command, type SimState, type Unit } from '../src/sim';
-import { cancelMerge, confirmMerge, enterMerge, mergePickableNow, toggleMergePick } from '../src/game/merge';
+import { boxMergePick, cancelMerge, confirmMerge, enterMerge, mergePickableNow, toggleMergePick } from '../src/game/merge';
 import type { Client } from '../src/game/client';
 
 /**
@@ -128,5 +128,26 @@ describe('합성 by hand: the client flow', () => {
     cancelMerge(client);
     expect(client.mergePick).toBeNull();
     expect(mergePickableNow(client).size).toBe(0);
+  });
+});
+
+describe('합성 by box', () => {
+  it('boxed units go to the select mode: the tier with the most, up to 3, field units first; none mergeable: false', () => {
+    const s = richGame(5);
+    const client = { sim: s, team: 0, seat: 1, mergePick: null as number[] | null, selected: null, detail: false, pendingCmds: [] as { cmd: Command }[] } as unknown as Client;
+    const ofTier = (t: number) => mine(s).filter((u) => tierOf(u) === t && !u.keep);
+    // 4 tier-0 and 1 tier-1 boxed: three tier-0 picked, the one on the field first
+    const t0 = ofTier(0).slice(0, 4);
+    t0[2].cell = 0;
+    t0[2].slot = -1;
+    expect(boxMergePick(client, [...t0, ofTier(1)[0]])).toBe(true);
+    expect(client.mergePick).toHaveLength(3);
+    expect(client.mergePick![0]).toBe(t0[2].id);
+    expect(client.mergePick!.every((id) => tierOf(s.units.find((u) => u.id === id)!) === 0)).toBe(true);
+    // 2 of a tier with a full set in the team: both picked, the mode asks for one more
+    expect(boxMergePick(client, ofTier(1).slice(0, 2))).toBe(true);
+    expect(client.mergePick).toHaveLength(2);
+    // ancients and a tier without a full set (tier 2 has 2): nothing to pick
+    expect(boxMergePick(client, [...ofTier(2), ...ofTier(5)])).toBe(false);
   });
 });
