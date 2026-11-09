@@ -47,7 +47,7 @@ import {
 } from '../sim';
 import type { Client } from './client';
 import { setPlayRects } from './hudfit';
-import { cancelMerge, dragMergeWith, mergePickableNow, toggleMergePick } from './merge';
+import { cancelMerge, mergePickableNow, toggleMergePick } from './merge';
 import { enemyTipHtml, unitTipHtml } from './unitcard';
 import { KINGDOM, kingdomColor } from './kingdoms';
 import { MapArt, PX_OVAL } from './mapart';
@@ -1144,12 +1144,8 @@ export class GameScene extends Phaser.Scene {
 
     if (press?.dragging) {
       if (sp && (sp.zone === c.team || sp.zone === CENTER_ZONE)) {
-        // on a unit of mine of the same tier (and a third of it exists): 합성 there; else a cell: place (taken: swap);
-        // a barracks slot: that slot (taken: swap), from the field or another slot
-        const onto = this.unitAtSpot(sp);
-        const merge = onto ? dragMergeWith(c, press.unit, onto.id) : null;
-        if (onto && merge) c.send({ t: 'merge', seat: c.seat, unit: onto.id, with: merge.map((u) => u.id) });
-        else if (sp.cell >= 0) c.send({ t: 'place', seat: c.seat, unit: press.unit, cell: sp.cell });
+        // a cell: place (taken: swap); a barracks slot: that slot (taken: swap), from the field or another slot
+        if (sp.cell >= 0) c.send({ t: 'place', seat: c.seat, unit: press.unit, cell: sp.cell });
         else if (sp.slot >= 0) c.send({ t: 'store', seat: c.seat, unit: press.unit, slot: sp.slot });
       }
       c.selected = null;
@@ -2421,13 +2417,9 @@ export class GameScene extends Phaser.Scene {
       if (sp && (sp.zone === c.team || sp.zone === CENTER_ZONE)) {
         const p = sp.zone === CENTER_ZONE ? G.centerCells[sp.cell] : sp.cell >= 0 ? cellPos(G, sp.zone, sp.cell) : null;
         const [x0, y0] = p ? [px(p.x - 0.5), py(p.y - 0.5)] : [slotXY(sp.zone, sp.slot).x, slotXY(sp.zone, sp.slot).y];
-        // over a unit it would merge with (합성 by drag): a violet frame, the result's spot
-        const onto = this.unitAtSpot(sp);
-        const merging = !!onto && !!dragMergeWith(c, dragging.id, onto.id);
-        const ok = merging || sp.cell < 0 || sp.zone === CENTER_ZONE || (canStandOn(getDef(dragging.def), sp.cell) && (!MODEHEX || !!unitAtCell(s, c.team, sp.cell) || !hexBusy(s, sp.cell)));
-        const col = merging ? 0xce93d8 : ok ? 0xfff176 : 0xe57373;
-        g.fillStyle(col, merging ? 0.4 : 0.28);
-        g.lineStyle(3, col, 0.95);
+        const ok = sp.cell < 0 || sp.zone === CENTER_ZONE || (canStandOn(getDef(dragging.def), sp.cell) && (!MODEHEX || !!unitAtCell(s, c.team, sp.cell) || !hexBusy(s, sp.cell)));
+        g.fillStyle(ok ? 0xfff176 : 0xe57373, 0.28);
+        g.lineStyle(3, ok ? 0xfff176 : 0xe57373, 0.95);
         if (p) cellMark(g, x0 + T / 2, y0 + T / 2, 1, 3);
         else {
           g.fillRect(x0 + 1, y0 + 1, T - 2, T - 2);
