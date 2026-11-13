@@ -230,6 +230,28 @@ No FLUX.1 dev art is in the game or in this project's art folders any more (chec
 | 조선 12 + 일본 13 weapon icons (`src/assets/weapons/<id>.png`, `large/<id>.webp`): 대우전 독전검 천강홍의장군기 현자총통 각궁 화차 쌍철퇴 정충검 선장 환도 징비록 비격진천뢰 / 다네가시마 산초모 군배 톤보키리 십문자창 삼시 금선 마표 닌자도 적비창 적귀창 야타가라스 철포 병할창 딱따구리 병법서 | **GPT image (user-generated)**: the user's four GPT weapon sheets `art/ref/조선무기1.png`, `조선무기2.png`, `일본무기1.png`, `일본무기2.png` (supplied 2026-11-01; black background, one weapon per cell, in the order of the portrait sheets) | `art/weapons/cut_new_weapon_sheets.py`: equal grid cells, each cut out with BiRefNet (ComfyUI), then `art/weapons/cut_weapons.py` as for every weapon (128 px icon + 512 px WebP); no redraw. The originals in `art/ref/` are not imported, so not in the bundle |
 | 조합 8종 (조선·일본): 임진 3대첩, 행주의 화약, 홍의장군과 의병, 삼도 수군, 가와나카지마, 도쿠가와 가신단, 나가시노, 전국의 창 (`art/events/combo_<id>.png`) | **GPT image (user-generated)**: the user's four GPT sheets `art/ref/조선조합1.png`, `조선조합2.png`, `일본조합1.png`, `일본조합2.png` (supplied 2026-11-01; two square cells each, left then right), cells kept in `art/ref/gpt-events/combo_<id>.png` | `art/tools/gencombo_sheets.py`: the cell cut from the sheet, then `gencombo.card` like every GPT card (575x421 from the middle, the red seal with the four hanja drawn in code: Yuji Boku / Noto Sans KR Black); no redraw. The originals in `art/ref/` are not imported, so not in the bundle |
 
+## 백귀야행 (rounds 101-110) enemy art (2026-11-14)
+
+도깨비 / 강시 / 오니, the 9 mini-bosses (4 walk frames + wind-up / cast / recover each) and 염라대왕 (walk, skill
+motion, info-card portrait): made by Codex in the art repo (D:/ai-game/art/samguk-td/yokai110, only the files of its
+qc/release.json), integrated by `art/enemies/add_yokai.py` (mid-bosses scaled 192 -> 140, smooth). References were
+the user's own samguk-td enemy art only; the Codex image-generation batch (23 generations) was approved by the user
+for this batch. No third-party art, no Hunyuan, no non-commercial FLUX.
+
+| Model / tool / input | License / terms | Use |
+| --- | --- | --- |
+| FLUX.2 klein **4B** fp8, `flux-2-klein-4b-fp8.safetensors` | [Apache-2.0](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) | New enemy masters and consistent motion rendering from our references |
+| Qwen3 4B text encoder, `qwen_3_4b.safetensors` | Apache-2.0 | FLUX.2 text conditioning |
+| FLUX.2 VAE, `flux2-vae.safetensors` | Apache-2.0 (installed tool inventory) | FLUX.2 image encoding / decoding |
+| Animagine XL 4.0 Opt | [CreativeML Open RAIL++-M](https://huggingface.co/cagliostrolab/animagine-xl-4.0) | SDXL pose-guide rendering |
+| SDXL base 1.0 + SDXL VAE | CreativeML Open RAIL++-M | 768px single-subject OpenPose studies; Animagine 512px studies were visually rejected |
+| ChatGPT/Codex built-in image generation (exact model not reported by CLI) | OpenAI output terms, user owns outputs (tool inventory) | Dokkaebi review plus the 23-generation batch explicitly approved by user, approval message a1e166ee-16b0-4890-98b8-dc8537ff6551; no extra generations authorized |
+| xinsir ControlNet OpenPose SDXL 1.0 | Apache-2.0 | Reusable edited COCO-18 skeletons, exact stance / contact / action guides |
+| Sprite Aligner | Our tool (myhof09/sprite-aligner) | Keying, despill, common-scale alignment, key verification and strip exports |
+| `style_batch.py`, `style_kit.py` and `yokai110_batch.py` | Project-owned | Single drawing queue, immutable source candidates, picks, shared post-process, final pivots / metadata |
+| Existing samguk-td enemy / Chiyou art | User-owned GPT-generated game art; existing project credits apply | Style / scale / portrait-format reference only |
+| deepghs anime_face_detection face_detect_v1.4_n | MIT | CPU face localization for Chiyou-compatible portrait framing |
+
 ## 무기 각성 (2026-10-30)
 
 | Art | Made from | Notes |

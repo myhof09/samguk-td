@@ -105,7 +105,7 @@ const KIND_STAND_IN: Record<string, { faction: string; armored: boolean; tint: n
   taowu: { faction: 'mongol', armored: true, tint: 0x8a6e5a }, // 도올: boar brown
   qiongqi: { faction: 'nanman', armored: true, tint: 0xd06464 }, // 궁기: red tiger
   brother: { faction: 'terracotta', armored: true, tint: 0xc9a26a }, // 청동 형제: bronze
-  // 백귀야행 (101-110): PLACEHOLDERS until their own art (yokai_<kind>): an earlier kind's frame, recoloured
+  // 백귀야행 (101-110): Codex's art (yokai_<kind>, art/enemies/add_yokai.py); these only with an old atlas
   dokkaebi: { faction: 'nanman', armored: false, tint: 0x6fa8ff, frame: 'wukong_ox' }, // 도깨비: blue horned goblin
   jiangshi: { faction: 'wuhuan', armored: false, tint: 0x9fd8b0, frame: 'wukong_trick' }, // 강시: pale green corpse
   oni: { faction: 'mongol', armored: true, tint: 0xff5a4a, frame: 'wukong_bull' }, // 오니: red ogre
@@ -139,7 +139,7 @@ export const KIND_KO: Record<string, string> = {
 const STAND_IN: Record<string, { frame: (f: string) => string; tint: number }> = {
   terracotta: { frame: (f) => f.replace(/^terracotta_/, 'mongol_'), tint: 0xc8915c },
   boss_100: { frame: () => 'boss_90', tint: 0xd4a85a }, // 치우천왕 with an old atlas: 손오공's frame in bronze
-  boss_110: { frame: () => 'boss_100', tint: 0xff6a5a }, // 염라대왕: PLACEHOLDER until his own art: 치우천왕's frame in hellfire red
+  boss_110: { frame: () => 'boss_100', tint: 0xff6a5a }, // 염라대왕 with an old atlas: 치우천왕's frame in hellfire red
 };
 const ZOOM_STEP = 1.25; // one wheel notch / +/− press
 const ZOOM_MAX = 2; // x the usual view (the least: the whole map on the screen)
@@ -1304,8 +1304,13 @@ export class GameScene extends Phaser.Scene {
         else if (d < 700) frame = 'boss_90_recover';
       }
     }
-    // 백귀야행 mini-bosses' skill motion: yokai_<kind>_windup / _cast / _recover when drawn (Codex, later); until then a
-    // rise during the wind-up and a little hop when it acts (PLACEHOLDER)
+    // 염라대왕's 생사부 심판: boss_110_windup while the circle is warned, then _cast / _recover as it comes down
+    if (e.kind === 'yeomra' && e.fog && atlas.has('boss_110_windup')) {
+      const d = ((s.tick - e.fog.on) / BALANCE.ticksPerSecond) * 1000;
+      frame = d < 0 ? 'boss_110_windup' : d < 400 ? 'boss_110_cast' : d < 700 ? 'boss_110_recover' : frame;
+    }
+    // 백귀야행 mini-bosses' skill motion: yokai_<kind>_windup / _cast / _recover (art/enemies/add_yokai.py); without
+    // them (an old atlas) a rise during the wind-up and a little hop when it acts
     let skillTint = 0;
     if (e.kind && e.kind in BALANCE.yokai.skills) {
       const castAt = this.ykCast.get(e.id) ?? -1e9;

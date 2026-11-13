@@ -300,10 +300,150 @@
     "h": 192
    }
   },
-  "boss_80_0": {
+  "boss_110_0": {
    "frame": {
     "x": 1158,
     "y": 265,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "boss_110_1": {
+   "frame": {
+    "x": 1351,
+    "y": 265,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "boss_110_2": {
+   "frame": {
+    "x": 1544,
+    "y": 265,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "boss_110_3": {
+   "frame": {
+    "x": 1737,
+    "y": 265,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "boss_110_windup": {
+   "frame": {
+    "x": 0,
+    "y": 458,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "boss_110_cast": {
+   "frame": {
+    "x": 193,
+    "y": 458,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "boss_110_recover": {
+   "frame": {
+    "x": 386,
+    "y": 458,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "boss_80_0": {
+   "frame": {
+    "x": 579,
+    "y": 458,
     "w": 288,
     "h": 190
    },
@@ -322,8 +462,8 @@
   },
   "boss_80_1": {
    "frame": {
-    "x": 1447,
-    "y": 265,
+    "x": 868,
+    "y": 458,
     "w": 288,
     "h": 190
    },
@@ -342,8 +482,8 @@
   },
   "boss_80_2": {
    "frame": {
-    "x": 1736,
-    "y": 265,
+    "x": 1157,
+    "y": 458,
     "w": 288,
     "h": 190
    },
@@ -362,7 +502,7 @@
   },
   "boss_80_3": {
    "frame": {
-    "x": 0,
+    "x": 1446,
     "y": 458,
     "w": 288,
     "h": 190
@@ -382,8 +522,1268 @@
   },
   "shanhai_taotie": {
    "frame": {
-    "x": 289,
+    "x": 1735,
     "y": 458,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_kappa_0": {
+   "frame": {
+    "x": 1876,
+    "y": 458,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_kappa_1": {
+   "frame": {
+    "x": 0,
+    "y": 651,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_kappa_2": {
+   "frame": {
+    "x": 141,
+    "y": 651,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_kappa_3": {
+   "frame": {
+    "x": 282,
+    "y": 651,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_kappa_windup": {
+   "frame": {
+    "x": 423,
+    "y": 651,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_kappa_cast": {
+   "frame": {
+    "x": 564,
+    "y": 651,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_kappa_recover": {
+   "frame": {
+    "x": 705,
+    "y": 651,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_jangsan_0": {
+   "frame": {
+    "x": 846,
+    "y": 651,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_jangsan_1": {
+   "frame": {
+    "x": 987,
+    "y": 651,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_jangsan_2": {
+   "frame": {
+    "x": 1128,
+    "y": 651,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_jangsan_3": {
+   "frame": {
+    "x": 1269,
+    "y": 651,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_jangsan_windup": {
+   "frame": {
+    "x": 1410,
+    "y": 651,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_jangsan_cast": {
+   "frame": {
+    "x": 1551,
+    "y": 651,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_jangsan_recover": {
+   "frame": {
+    "x": 1692,
+    "y": 651,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_baize_0": {
+   "frame": {
+    "x": 1833,
+    "y": 651,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_baize_1": {
+   "frame": {
+    "x": 0,
+    "y": 792,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_baize_2": {
+   "frame": {
+    "x": 141,
+    "y": 792,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_baize_3": {
+   "frame": {
+    "x": 282,
+    "y": 792,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_baize_windup": {
+   "frame": {
+    "x": 423,
+    "y": 792,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_baize_cast": {
+   "frame": {
+    "x": 564,
+    "y": 792,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_baize_recover": {
+   "frame": {
+    "x": 705,
+    "y": 792,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_tengu_0": {
+   "frame": {
+    "x": 846,
+    "y": 792,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_tengu_1": {
+   "frame": {
+    "x": 987,
+    "y": 792,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_tengu_2": {
+   "frame": {
+    "x": 1128,
+    "y": 792,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_tengu_3": {
+   "frame": {
+    "x": 1269,
+    "y": 792,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_tengu_windup": {
+   "frame": {
+    "x": 1410,
+    "y": 792,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_tengu_cast": {
+   "frame": {
+    "x": 1551,
+    "y": 792,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_tengu_recover": {
+   "frame": {
+    "x": 1692,
+    "y": 792,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_imugi_0": {
+   "frame": {
+    "x": 1833,
+    "y": 792,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_imugi_1": {
+   "frame": {
+    "x": 0,
+    "y": 933,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_imugi_2": {
+   "frame": {
+    "x": 141,
+    "y": 933,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_imugi_3": {
+   "frame": {
+    "x": 282,
+    "y": 933,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_imugi_windup": {
+   "frame": {
+    "x": 423,
+    "y": 933,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_imugi_cast": {
+   "frame": {
+    "x": 564,
+    "y": 933,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_imugi_recover": {
+   "frame": {
+    "x": 705,
+    "y": 933,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_nue_0": {
+   "frame": {
+    "x": 846,
+    "y": 933,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_nue_1": {
+   "frame": {
+    "x": 987,
+    "y": 933,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_nue_2": {
+   "frame": {
+    "x": 1128,
+    "y": 933,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_nue_3": {
+   "frame": {
+    "x": 1269,
+    "y": 933,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_nue_windup": {
+   "frame": {
+    "x": 1410,
+    "y": 933,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_nue_cast": {
+   "frame": {
+    "x": 1551,
+    "y": 933,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_nue_recover": {
+   "frame": {
+    "x": 1692,
+    "y": 933,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_bulgasari_0": {
+   "frame": {
+    "x": 1833,
+    "y": 933,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_bulgasari_1": {
+   "frame": {
+    "x": 0,
+    "y": 1074,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_bulgasari_2": {
+   "frame": {
+    "x": 141,
+    "y": 1074,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_bulgasari_3": {
+   "frame": {
+    "x": 282,
+    "y": 1074,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_bulgasari_windup": {
+   "frame": {
+    "x": 423,
+    "y": 1074,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_bulgasari_cast": {
+   "frame": {
+    "x": 564,
+    "y": 1074,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_bulgasari_recover": {
+   "frame": {
+    "x": 705,
+    "y": 1074,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_kui_0": {
+   "frame": {
+    "x": 846,
+    "y": 1074,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_kui_1": {
+   "frame": {
+    "x": 987,
+    "y": 1074,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_kui_2": {
+   "frame": {
+    "x": 1128,
+    "y": 1074,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_kui_3": {
+   "frame": {
+    "x": 1269,
+    "y": 1074,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_kui_windup": {
+   "frame": {
+    "x": 1410,
+    "y": 1074,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_kui_cast": {
+   "frame": {
+    "x": 1551,
+    "y": 1074,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_kui_recover": {
+   "frame": {
+    "x": 1692,
+    "y": 1074,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_shuten_0": {
+   "frame": {
+    "x": 1833,
+    "y": 1074,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_shuten_1": {
+   "frame": {
+    "x": 0,
+    "y": 1215,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_shuten_2": {
+   "frame": {
+    "x": 141,
+    "y": 1215,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_shuten_3": {
+   "frame": {
+    "x": 282,
+    "y": 1215,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_shuten_windup": {
+   "frame": {
+    "x": 423,
+    "y": 1215,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_shuten_cast": {
+   "frame": {
+    "x": 564,
+    "y": 1215,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_shuten_recover": {
+   "frame": {
+    "x": 705,
+    "y": 1215,
     "w": 140,
     "h": 140
    },
@@ -402,8 +1802,8 @@
   },
   "shanhai_hundun": {
    "frame": {
-    "x": 430,
-    "y": 458,
+    "x": 846,
+    "y": 1215,
     "w": 140,
     "h": 137
    },
@@ -422,8 +1822,8 @@
   },
   "shanhai_qiongqi": {
    "frame": {
-    "x": 571,
-    "y": 458,
+    "x": 987,
+    "y": 1215,
     "w": 132,
     "h": 134
    },
@@ -442,8 +1842,8 @@
   },
   "shanhai_taowu": {
    "frame": {
-    "x": 704,
-    "y": 458,
+    "x": 1120,
+    "y": 1215,
     "w": 134,
     "h": 128
    },
@@ -462,8 +1862,8 @@
   },
   "yellow_spear_s": {
    "frame": {
-    "x": 839,
-    "y": 458,
+    "x": 1255,
+    "y": 1215,
     "w": 96,
     "h": 101
    },
@@ -482,8 +1882,8 @@
   },
   "yellow_spear_a": {
    "frame": {
-    "x": 936,
-    "y": 458,
+    "x": 1352,
+    "y": 1215,
     "w": 96,
     "h": 101
    },
@@ -502,8 +1902,8 @@
   },
   "terracotta_spear_s": {
    "frame": {
-    "x": 1033,
-    "y": 458,
+    "x": 1449,
+    "y": 1215,
     "w": 96,
     "h": 101
    },
@@ -522,8 +1922,8 @@
   },
   "terracotta_spear_a": {
    "frame": {
-    "x": 1130,
-    "y": 458,
+    "x": 1546,
+    "y": 1215,
     "w": 96,
     "h": 101
    },
@@ -542,8 +1942,8 @@
   },
   "terracotta_spear_s_c": {
    "frame": {
-    "x": 1227,
-    "y": 458,
+    "x": 1643,
+    "y": 1215,
     "w": 96,
     "h": 101
    },
@@ -562,8 +1962,8 @@
   },
   "terracotta_spear_a_c": {
    "frame": {
-    "x": 1324,
-    "y": 458,
+    "x": 1740,
+    "y": 1215,
     "w": 96,
     "h": 101
    },
@@ -582,8 +1982,8 @@
   },
   "wuhuan_spear_s": {
    "frame": {
-    "x": 1421,
-    "y": 458,
+    "x": 1837,
+    "y": 1215,
     "w": 96,
     "h": 100
    },
@@ -602,8 +2002,8 @@
   },
   "wuhuan_spear_a": {
    "frame": {
-    "x": 1518,
-    "y": 458,
+    "x": 1934,
+    "y": 1215,
     "w": 96,
     "h": 100
    },
@@ -622,8 +2022,8 @@
   },
   "yuan_spear_s": {
    "frame": {
-    "x": 1615,
-    "y": 458,
+    "x": 0,
+    "y": 1356,
     "w": 96,
     "h": 99
    },
@@ -642,8 +2042,8 @@
   },
   "yuan_spear_a": {
    "frame": {
-    "x": 1712,
-    "y": 458,
+    "x": 97,
+    "y": 1356,
     "w": 96,
     "h": 99
    },
@@ -662,8 +2062,8 @@
   },
   "shanhai_brother": {
    "frame": {
-    "x": 1809,
-    "y": 458,
+    "x": 194,
+    "y": 1356,
     "w": 96,
     "h": 98
    },
@@ -682,8 +2082,8 @@
   },
   "yellow_sword_s": {
    "frame": {
-    "x": 1906,
-    "y": 458,
+    "x": 291,
+    "y": 1356,
     "w": 96,
     "h": 96
    },
@@ -702,8 +2102,8 @@
   },
   "yellow_sword_a": {
    "frame": {
-    "x": 0,
-    "y": 649,
+    "x": 388,
+    "y": 1356,
     "w": 96,
     "h": 96
    },
@@ -722,8 +2122,8 @@
   },
   "yellow_cavalry_s": {
    "frame": {
-    "x": 97,
-    "y": 649,
+    "x": 485,
+    "y": 1356,
     "w": 96,
     "h": 96
    },
@@ -742,8 +2142,8 @@
   },
   "yellow_cavalry_a": {
    "frame": {
-    "x": 194,
-    "y": 649,
+    "x": 582,
+    "y": 1356,
     "w": 96,
     "h": 96
    },
@@ -762,8 +2162,8 @@
   },
   "yellow_bow_s": {
    "frame": {
-    "x": 291,
-    "y": 649,
+    "x": 679,
+    "y": 1356,
     "w": 96,
     "h": 96
    },
@@ -782,8 +2182,8 @@
   },
   "yellow_bow_a": {
    "frame": {
-    "x": 388,
-    "y": 649,
+    "x": 776,
+    "y": 1356,
     "w": 96,
     "h": 96
    },
@@ -802,8 +2202,8 @@
   },
   "yellow_strategist_s": {
    "frame": {
-    "x": 485,
-    "y": 649,
+    "x": 873,
+    "y": 1356,
     "w": 96,
     "h": 96
    },
@@ -822,8 +2222,8 @@
   },
   "yellow_strategist_a": {
    "frame": {
-    "x": 582,
-    "y": 649,
+    "x": 970,
+    "y": 1356,
     "w": 96,
     "h": 96
    },
@@ -842,8 +2242,8 @@
   },
   "dong_sword_s": {
    "frame": {
-    "x": 679,
-    "y": 649,
+    "x": 1067,
+    "y": 1356,
     "w": 96,
     "h": 96
    },
@@ -862,8 +2262,8 @@
   },
   "dong_sword_a": {
    "frame": {
-    "x": 776,
-    "y": 649,
+    "x": 1164,
+    "y": 1356,
     "w": 96,
     "h": 96
    },
@@ -882,8 +2282,8 @@
   },
   "dong_spear_s": {
    "frame": {
-    "x": 873,
-    "y": 649,
+    "x": 1261,
+    "y": 1356,
     "w": 96,
     "h": 96
    },
@@ -902,8 +2302,8 @@
   },
   "dong_spear_a": {
    "frame": {
-    "x": 970,
-    "y": 649,
+    "x": 1358,
+    "y": 1356,
     "w": 96,
     "h": 96
    },
@@ -922,8 +2322,8 @@
   },
   "dong_cavalry_s": {
    "frame": {
-    "x": 1067,
-    "y": 649,
+    "x": 1455,
+    "y": 1356,
     "w": 96,
     "h": 96
    },
@@ -942,8 +2342,8 @@
   },
   "dong_cavalry_a": {
    "frame": {
-    "x": 1164,
-    "y": 649,
+    "x": 1552,
+    "y": 1356,
     "w": 96,
     "h": 96
    },
@@ -962,8 +2362,8 @@
   },
   "dong_bow_s": {
    "frame": {
-    "x": 1261,
-    "y": 649,
+    "x": 1649,
+    "y": 1356,
     "w": 96,
     "h": 96
    },
@@ -982,8 +2382,8 @@
   },
   "dong_bow_a": {
    "frame": {
-    "x": 1358,
-    "y": 649,
+    "x": 1746,
+    "y": 1356,
     "w": 96,
     "h": 96
    },
@@ -1002,8 +2402,8 @@
   },
   "dong_strategist_s": {
    "frame": {
-    "x": 1455,
-    "y": 649,
+    "x": 1843,
+    "y": 1356,
     "w": 96,
     "h": 96
    },
@@ -1022,8 +2422,8 @@
   },
   "dong_strategist_a": {
    "frame": {
-    "x": 1552,
-    "y": 649,
+    "x": 1940,
+    "y": 1356,
     "w": 96,
     "h": 96
    },
@@ -1042,8 +2442,8 @@
   },
   "yuan_sword_s": {
    "frame": {
-    "x": 1649,
-    "y": 649,
+    "x": 0,
+    "y": 1456,
     "w": 96,
     "h": 96
    },
@@ -1062,8 +2462,8 @@
   },
   "yuan_sword_a": {
    "frame": {
-    "x": 1746,
-    "y": 649,
+    "x": 97,
+    "y": 1456,
     "w": 96,
     "h": 96
    },
@@ -1082,8 +2482,8 @@
   },
   "yuan_cavalry_s": {
    "frame": {
-    "x": 1843,
-    "y": 649,
+    "x": 194,
+    "y": 1456,
     "w": 96,
     "h": 96
    },
@@ -1102,8 +2502,8 @@
   },
   "yuan_cavalry_a": {
    "frame": {
-    "x": 1940,
-    "y": 649,
+    "x": 291,
+    "y": 1456,
     "w": 96,
     "h": 96
    },
@@ -1122,8 +2522,8 @@
   },
   "yuan_bow_s": {
    "frame": {
-    "x": 0,
-    "y": 746,
+    "x": 388,
+    "y": 1456,
     "w": 96,
     "h": 96
    },
@@ -1142,8 +2542,8 @@
   },
   "yuan_bow_a": {
    "frame": {
-    "x": 97,
-    "y": 746,
+    "x": 485,
+    "y": 1456,
     "w": 96,
     "h": 96
    },
@@ -1162,8 +2562,8 @@
   },
   "yuan_strategist_s": {
    "frame": {
-    "x": 194,
-    "y": 746,
+    "x": 582,
+    "y": 1456,
     "w": 96,
     "h": 96
    },
@@ -1182,8 +2582,8 @@
   },
   "yuan_strategist_a": {
    "frame": {
-    "x": 291,
-    "y": 746,
+    "x": 679,
+    "y": 1456,
     "w": 96,
     "h": 96
    },
@@ -1202,8 +2602,8 @@
   },
   "nanman_sword_s": {
    "frame": {
-    "x": 388,
-    "y": 746,
+    "x": 776,
+    "y": 1456,
     "w": 96,
     "h": 96
    },
@@ -1222,8 +2622,8 @@
   },
   "nanman_sword_a": {
    "frame": {
-    "x": 485,
-    "y": 746,
+    "x": 873,
+    "y": 1456,
     "w": 96,
     "h": 96
    },
@@ -1242,8 +2642,8 @@
   },
   "nanman_spear_s": {
    "frame": {
-    "x": 582,
-    "y": 746,
+    "x": 970,
+    "y": 1456,
     "w": 96,
     "h": 96
    },
@@ -1262,8 +2662,8 @@
   },
   "nanman_spear_a": {
    "frame": {
-    "x": 679,
-    "y": 746,
+    "x": 1067,
+    "y": 1456,
     "w": 96,
     "h": 96
    },
@@ -1282,8 +2682,8 @@
   },
   "nanman_cavalry_s": {
    "frame": {
-    "x": 776,
-    "y": 746,
+    "x": 1164,
+    "y": 1456,
     "w": 96,
     "h": 96
    },
@@ -1302,8 +2702,8 @@
   },
   "nanman_cavalry_a": {
    "frame": {
-    "x": 873,
-    "y": 746,
+    "x": 1261,
+    "y": 1456,
     "w": 96,
     "h": 96
    },
@@ -1322,8 +2722,8 @@
   },
   "nanman_bow_s": {
    "frame": {
-    "x": 970,
-    "y": 746,
+    "x": 1358,
+    "y": 1456,
     "w": 96,
     "h": 96
    },
@@ -1342,8 +2742,8 @@
   },
   "nanman_bow_a": {
    "frame": {
-    "x": 1067,
-    "y": 746,
+    "x": 1455,
+    "y": 1456,
     "w": 96,
     "h": 96
    },
@@ -1362,8 +2762,8 @@
   },
   "nanman_strategist_s": {
    "frame": {
-    "x": 1164,
-    "y": 746,
+    "x": 1552,
+    "y": 1456,
     "w": 96,
     "h": 96
    },
@@ -1382,8 +2782,8 @@
   },
   "nanman_strategist_a": {
    "frame": {
-    "x": 1261,
-    "y": 746,
+    "x": 1649,
+    "y": 1456,
     "w": 96,
     "h": 96
    },
@@ -1402,8 +2802,8 @@
   },
   "wuhuan_sword_s": {
    "frame": {
-    "x": 1358,
-    "y": 746,
+    "x": 1746,
+    "y": 1456,
     "w": 96,
     "h": 96
    },
@@ -1422,8 +2822,8 @@
   },
   "wuhuan_sword_a": {
    "frame": {
-    "x": 1455,
-    "y": 746,
+    "x": 1843,
+    "y": 1456,
     "w": 96,
     "h": 96
    },
@@ -1442,8 +2842,8 @@
   },
   "wuhuan_cavalry_s": {
    "frame": {
-    "x": 1552,
-    "y": 746,
+    "x": 1940,
+    "y": 1456,
     "w": 96,
     "h": 96
    },
@@ -1462,8 +2862,8 @@
   },
   "wuhuan_cavalry_a": {
    "frame": {
-    "x": 1649,
-    "y": 746,
+    "x": 0,
+    "y": 1553,
     "w": 96,
     "h": 96
    },
@@ -1482,8 +2882,8 @@
   },
   "wuhuan_bow_s": {
    "frame": {
-    "x": 1746,
-    "y": 746,
+    "x": 97,
+    "y": 1553,
     "w": 96,
     "h": 96
    },
@@ -1502,8 +2902,8 @@
   },
   "wuhuan_bow_a": {
    "frame": {
-    "x": 1843,
-    "y": 746,
+    "x": 194,
+    "y": 1553,
     "w": 96,
     "h": 96
    },
@@ -1522,8 +2922,8 @@
   },
   "wuhuan_strategist_s": {
    "frame": {
-    "x": 1940,
-    "y": 746,
+    "x": 291,
+    "y": 1553,
     "w": 96,
     "h": 96
    },
@@ -1542,8 +2942,8 @@
   },
   "wuhuan_strategist_a": {
    "frame": {
-    "x": 0,
-    "y": 843,
+    "x": 388,
+    "y": 1553,
     "w": 96,
     "h": 96
    },
@@ -1562,8 +2962,8 @@
   },
   "mongol_sword_s": {
    "frame": {
-    "x": 97,
-    "y": 843,
+    "x": 485,
+    "y": 1553,
     "w": 96,
     "h": 96
    },
@@ -1582,8 +2982,8 @@
   },
   "mongol_sword_a": {
    "frame": {
-    "x": 194,
-    "y": 843,
+    "x": 582,
+    "y": 1553,
     "w": 96,
     "h": 96
    },
@@ -1602,8 +3002,8 @@
   },
   "mongol_spear_s": {
    "frame": {
-    "x": 291,
-    "y": 843,
+    "x": 679,
+    "y": 1553,
     "w": 96,
     "h": 96
    },
@@ -1622,8 +3022,8 @@
   },
   "mongol_spear_a": {
    "frame": {
-    "x": 388,
-    "y": 843,
+    "x": 776,
+    "y": 1553,
     "w": 96,
     "h": 96
    },
@@ -1642,8 +3042,8 @@
   },
   "mongol_cavalry_s": {
    "frame": {
-    "x": 485,
-    "y": 843,
+    "x": 873,
+    "y": 1553,
     "w": 96,
     "h": 96
    },
@@ -1662,8 +3062,8 @@
   },
   "mongol_cavalry_a": {
    "frame": {
-    "x": 582,
-    "y": 843,
+    "x": 970,
+    "y": 1553,
     "w": 96,
     "h": 96
    },
@@ -1682,8 +3082,8 @@
   },
   "mongol_bow_s": {
    "frame": {
-    "x": 679,
-    "y": 843,
+    "x": 1067,
+    "y": 1553,
     "w": 96,
     "h": 96
    },
@@ -1702,8 +3102,8 @@
   },
   "mongol_bow_a": {
    "frame": {
-    "x": 776,
-    "y": 843,
+    "x": 1164,
+    "y": 1553,
     "w": 96,
     "h": 96
    },
@@ -1722,8 +3122,8 @@
   },
   "mongol_strategist_s": {
    "frame": {
-    "x": 873,
-    "y": 843,
+    "x": 1261,
+    "y": 1553,
     "w": 96,
     "h": 96
    },
@@ -1742,8 +3142,8 @@
   },
   "mongol_strategist_a": {
    "frame": {
-    "x": 970,
-    "y": 843,
+    "x": 1358,
+    "y": 1553,
     "w": 96,
     "h": 96
    },
@@ -1762,8 +3162,8 @@
   },
   "terracotta_sword_s": {
    "frame": {
-    "x": 1067,
-    "y": 843,
+    "x": 1455,
+    "y": 1553,
     "w": 96,
     "h": 96
    },
@@ -1782,8 +3182,8 @@
   },
   "terracotta_sword_a": {
    "frame": {
-    "x": 1164,
-    "y": 843,
+    "x": 1552,
+    "y": 1553,
     "w": 96,
     "h": 96
    },
@@ -1802,8 +3202,8 @@
   },
   "terracotta_cavalry_s": {
    "frame": {
-    "x": 1261,
-    "y": 843,
+    "x": 1649,
+    "y": 1553,
     "w": 96,
     "h": 96
    },
@@ -1822,8 +3222,8 @@
   },
   "terracotta_cavalry_a": {
    "frame": {
-    "x": 1358,
-    "y": 843,
+    "x": 1746,
+    "y": 1553,
     "w": 96,
     "h": 96
    },
@@ -1842,8 +3242,8 @@
   },
   "terracotta_bow_s": {
    "frame": {
-    "x": 1455,
-    "y": 843,
+    "x": 1843,
+    "y": 1553,
     "w": 96,
     "h": 96
    },
@@ -1862,8 +3262,8 @@
   },
   "terracotta_bow_a": {
    "frame": {
-    "x": 1552,
-    "y": 843,
+    "x": 1940,
+    "y": 1553,
     "w": 96,
     "h": 96
    },
@@ -1882,8 +3282,8 @@
   },
   "terracotta_strategist_s": {
    "frame": {
-    "x": 1649,
-    "y": 843,
+    "x": 0,
+    "y": 1650,
     "w": 96,
     "h": 96
    },
@@ -1902,8 +3302,8 @@
   },
   "terracotta_strategist_a": {
    "frame": {
-    "x": 1746,
-    "y": 843,
+    "x": 97,
+    "y": 1650,
     "w": 96,
     "h": 96
    },
@@ -1922,8 +3322,8 @@
   },
   "terracotta_sword_s_c": {
    "frame": {
-    "x": 1843,
-    "y": 843,
+    "x": 194,
+    "y": 1650,
     "w": 96,
     "h": 96
    },
@@ -1942,8 +3342,8 @@
   },
   "terracotta_sword_a_c": {
    "frame": {
-    "x": 1940,
-    "y": 843,
+    "x": 291,
+    "y": 1650,
     "w": 96,
     "h": 96
    },
@@ -1962,8 +3362,8 @@
   },
   "terracotta_cavalry_s_c": {
    "frame": {
-    "x": 0,
-    "y": 940,
+    "x": 388,
+    "y": 1650,
     "w": 96,
     "h": 96
    },
@@ -1982,8 +3382,8 @@
   },
   "terracotta_cavalry_a_c": {
    "frame": {
-    "x": 97,
-    "y": 940,
+    "x": 485,
+    "y": 1650,
     "w": 96,
     "h": 96
    },
@@ -2002,8 +3402,8 @@
   },
   "terracotta_bow_s_c": {
    "frame": {
-    "x": 194,
-    "y": 940,
+    "x": 582,
+    "y": 1650,
     "w": 96,
     "h": 96
    },
@@ -2022,8 +3422,8 @@
   },
   "terracotta_bow_a_c": {
    "frame": {
-    "x": 291,
-    "y": 940,
+    "x": 679,
+    "y": 1650,
     "w": 96,
     "h": 96
    },
@@ -2042,8 +3442,8 @@
   },
   "terracotta_strategist_s_c": {
    "frame": {
-    "x": 388,
-    "y": 940,
+    "x": 776,
+    "y": 1650,
     "w": 96,
     "h": 96
    },
@@ -2062,8 +3462,8 @@
   },
   "terracotta_strategist_a_c": {
    "frame": {
-    "x": 485,
-    "y": 940,
+    "x": 873,
+    "y": 1650,
     "w": 96,
     "h": 96
    },
@@ -2082,8 +3482,8 @@
   },
   "wukong_monkey": {
    "frame": {
-    "x": 582,
-    "y": 940,
+    "x": 970,
+    "y": 1650,
     "w": 96,
     "h": 96
    },
@@ -2102,8 +3502,8 @@
   },
   "wukong_ox": {
    "frame": {
-    "x": 679,
-    "y": 940,
+    "x": 1067,
+    "y": 1650,
     "w": 96,
     "h": 96
    },
@@ -2122,8 +3522,8 @@
   },
   "wukong_trick": {
    "frame": {
-    "x": 776,
-    "y": 940,
+    "x": 1164,
+    "y": 1650,
     "w": 96,
     "h": 96
    },
@@ -2142,8 +3542,8 @@
   },
   "wukong_imp": {
    "frame": {
-    "x": 873,
-    "y": 940,
+    "x": 1261,
+    "y": 1650,
     "w": 96,
     "h": 96
    },
@@ -2162,8 +3562,8 @@
   },
   "wukong_bull": {
    "frame": {
-    "x": 970,
-    "y": 940,
+    "x": 1358,
+    "y": 1650,
     "w": 96,
     "h": 96
    },
@@ -2182,8 +3582,8 @@
   },
   "shanhai_fox": {
    "frame": {
-    "x": 1067,
-    "y": 940,
+    "x": 1455,
+    "y": 1650,
     "w": 96,
     "h": 96
    },
@@ -2202,8 +3602,8 @@
   },
   "shanhai_bifang": {
    "frame": {
-    "x": 1164,
-    "y": 940,
+    "x": 1552,
+    "y": 1650,
     "w": 96,
     "h": 96
    },
@@ -2222,8 +3622,8 @@
   },
   "shanhai_xiangliu": {
    "frame": {
-    "x": 1261,
-    "y": 940,
+    "x": 1649,
+    "y": 1650,
     "w": 96,
     "h": 96
    },
@@ -2242,8 +3642,8 @@
   },
   "shanhai_crow": {
    "frame": {
-    "x": 1358,
-    "y": 940,
+    "x": 1746,
+    "y": 1650,
     "w": 96,
     "h": 96
    },
@@ -2259,13 +3659,513 @@
     "w": 96,
     "h": 96
    }
+  },
+  "yokai_dokkaebi_0": {
+   "frame": {
+    "x": 1843,
+    "y": 1650,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "yokai_dokkaebi_1": {
+   "frame": {
+    "x": 1940,
+    "y": 1650,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "yokai_dokkaebi_2": {
+   "frame": {
+    "x": 0,
+    "y": 1747,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "yokai_dokkaebi_3": {
+   "frame": {
+    "x": 97,
+    "y": 1747,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "yokai_jiangshi_0": {
+   "frame": {
+    "x": 194,
+    "y": 1747,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "yokai_jiangshi_1": {
+   "frame": {
+    "x": 291,
+    "y": 1747,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "yokai_jiangshi_2": {
+   "frame": {
+    "x": 388,
+    "y": 1747,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "yokai_jiangshi_3": {
+   "frame": {
+    "x": 485,
+    "y": 1747,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "yokai_oni_0": {
+   "frame": {
+    "x": 582,
+    "y": 1747,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "yokai_oni_1": {
+   "frame": {
+    "x": 679,
+    "y": 1747,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "yokai_oni_2": {
+   "frame": {
+    "x": 776,
+    "y": 1747,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "yokai_oni_3": {
+   "frame": {
+    "x": 873,
+    "y": 1747,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "yokai_dokkaebi": {
+   "frame": {
+    "x": 1843,
+    "y": 1650,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "yokai_jiangshi": {
+   "frame": {
+    "x": 194,
+    "y": 1747,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "yokai_oni": {
+   "frame": {
+    "x": 582,
+    "y": 1747,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "yokai_kappa": {
+   "frame": {
+    "x": 1876,
+    "y": 458,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_jangsan": {
+   "frame": {
+    "x": 846,
+    "y": 651,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_baize": {
+   "frame": {
+    "x": 1833,
+    "y": 651,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_tengu": {
+   "frame": {
+    "x": 846,
+    "y": 792,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_imugi": {
+   "frame": {
+    "x": 1833,
+    "y": 792,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_nue": {
+   "frame": {
+    "x": 846,
+    "y": 933,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_bulgasari": {
+   "frame": {
+    "x": 1833,
+    "y": 933,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_kui": {
+   "frame": {
+    "x": 846,
+    "y": 1074,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "yokai_shuten": {
+   "frame": {
+    "x": 1833,
+    "y": 1074,
+    "w": 140,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 140
+   }
+  },
+  "boss_110": {
+   "frame": {
+    "x": 1158,
+    "y": 265,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
   }
  },
  "meta": {
   "image": "enemies_atlas.webp",
   "size": {
    "w": 2048,
-   "h": 1036
+   "h": 1843
   },
   "scale": "1"
  }

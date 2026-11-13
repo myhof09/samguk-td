@@ -16,7 +16,7 @@ const ATLAS_URL = Object.entries(ATLAS).find(([p]) => p.endsWith('.webp'))?.[1] 
 const ATLAS_JSON = Object.entries(ATLAS).find(([p]) => p.endsWith('.json'))?.[1] as
   | { frames: Record<string, { frame: { x: number; y: number; w: number; h: number } }>; meta: { size: { w: number; h: number } } }
   | undefined;
-const BOSS_PORTRAIT = import.meta.glob('../assets/portraits/boss_{90,100}.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const BOSS_PORTRAIT = import.meta.glob('../assets/portraits/boss_{90,100,110}.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
 function read(): Set<string> {
   try {
