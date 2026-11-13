@@ -84,6 +84,11 @@ const ENEMY_LETTER: Record<Category, string> = { sword: t('검'), spear: t('창'
 // Enemy sprites (art/enemies): <faction>_<category>_<s|a> (s: normal / rare, a: armored elite / legend), boss_<round>
 const ENEMY_URLS = import.meta.glob('../../art/enemies_atlas.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const ENEMY_ATLAS = 'enemies';
+// 백귀야행 (rounds 101-110, art/enemies/add_yokai.py): their own atlas, loaded in the background once the game is at
+// round 90 or later (a late watcher too), so the first load stays as it was; until it is in, the tinted stand-ins
+const YOKAI_URLS = import.meta.glob('../../art/enemies_yokai.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const YOKAI_ATLAS = 'enemies_yokai';
+const YOKAI_FROM = 90;
 const FACTION_IDS = ['yellow', 'dong', 'yuan', 'nanman', 'wuhuan', 'mongol', 'terracotta', 'wukong', 'shanhai', 'yokai']; // BALANCE.factions order
 // 제천대성 (81-90): the user's GPT art, one frame per kind (wukong_<kind>, art/enemies/cut_wukong.py); without it (an
 // old atlas): another faction's frame, tinted
@@ -1287,11 +1292,11 @@ export class GameScene extends Phaser.Scene {
     let standIn = 0; // a tint while the frame is another's
     const ks = e.kind ? KIND_STAND_IN[e.kind] : undefined;
     const kf = `${YOKAI_KINDS.has(e.kind ?? '') ? 'yokai' : SHANHAI_KINDS.has(e.kind ?? '') ? 'shanhai' : 'wukong'}_${e.kind === 'ember' ? 'bifang' : e.kind}`;
-    if (ks && !this.textures.get(ENEMY_ATLAS).has(kf)) {
-      frame = ks.frame && this.textures.get(ENEMY_ATLAS).has(ks.frame) ? ks.frame : `${ks.faction}_${e.category}_${ks.armored ? 'a' : 's'}`;
+    const atlas = this.enemyAtlas; // (both enemy atlases)
+    if (ks && !atlas.has(kf)) {
+      frame = ks.frame && atlas.has(ks.frame) ? ks.frame : `${ks.faction}_${e.category}_${ks.armored ? 'a' : 's'}`;
       standIn = ks.tint;
     } else if (ks) frame = kf;
-    const atlas = this.textures.get(ENEMY_ATLAS);
     let rise = 0;
     if (e.kind === 'wukong') {
       const st = this.staff.get(e.id);
@@ -1328,7 +1333,11 @@ export class GameScene extends Phaser.Scene {
     // 병마용 crumbled / risen (its last life): the same soldier as a clay statue (<frame>_c), when drawn
     const clay = (e.revived || e.reviveTicks) && atlas.has(`${frame}_c`);
     if (clay) frame = `${frame}_c`;
-    if (o.img.frame.name !== frame && this.textures.get(ENEMY_ATLAS).has(frame)) o.img.setFrame(frame);
+    if (o.img.frame.name !== frame && atlas.has(frame)) {
+      const key = this.textures.get(ENEMY_ATLAS).has(frame) ? ENEMY_ATLAS : YOKAI_ATLAS;
+      if (o.img.texture.key !== key) o.img.setTexture(key, frame);
+      else o.img.setFrame(frame);
+    }
     // facing: sprites look right; flip while moving left (keep the last facing on vertical legs)
     if (Math.abs(mx) > 0.2) o.flip = mx < 0;
     o.x = x - o.nx * lane;
@@ -2441,7 +2450,25 @@ export class GameScene extends Phaser.Scene {
     cam.centerOn(box.x + box.w / 2 + (CANVAS_W / 2 - (room.x + room.w / 2)) / zoom, box.y + box.h / 2 + (CANVAS_H / 2 - (room.y + room.h / 2)) / zoom);
   }
 
+  /** The enemy frames that are loaded: the main atlas and, once in, the 백귀야행 one. */
+  private enemyAtlas = {
+    has: (f: string) => this.textures.get(ENEMY_ATLAS).has(f) || (this.textures.exists(YOKAI_ATLAS) && this.textures.get(YOKAI_ATLAS).has(f)),
+  };
+  private yokaiLoading = false;
+  /** From round YOKAI_FROM on (also when joining a game there): the 백귀야행 atlas in the background, once. */
+  private loadYokai() {
+    if (this.yokaiLoading || this.client.sim.round < YOKAI_FROM || this.textures.exists(YOKAI_ATLAS)) return;
+    const img = Object.entries(YOKAI_URLS).find(([p]) => p.endsWith('.webp'))?.[1];
+    const json = Object.entries(YOKAI_URLS).find(([p]) => p.endsWith('.json'))?.[1];
+    if (!img || !json) return;
+    this.yokaiLoading = true;
+    this.load.atlas(YOKAI_ATLAS, img, json);
+    this.load.once('complete', () => (this.yokaiLoading = false));
+    this.load.start();
+  }
+
   update(_time: number, delta: number) {
+    this.loadYokai();
     // a game of the other mode started (a room's 4인용 / 2인용): switch the map and rebuild the scene
     if ((this.client.mode === 4) !== MODE4 || (this.client.mode === 'vs') !== MODEVS || (this.client.mode === 'solo') !== MODESOLO || (this.client.mode === 'hex') !== MODEHEX) {
       setMapMode(this.client.mode);

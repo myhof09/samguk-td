@@ -5,7 +5,7 @@
 // and clean, 전설 bigger with a glow, 고대 and 각성 the biggest.
 //   npx tsx scripts/fx-recipes.ts      -> art/fx-recipes/<key>.safx.json + index.json   (then scripts/build-fx.mjs)
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { GENERALS } from '../config/balance';
+import { BALANCE, GENERALS } from '../config/balance';
 import { GENERAL_TEXT } from '../config/generalText';
 import { KIT } from '../config/kits';
 import { ELEMENT_OF, FX_COLOR, KIT_ELEMENT, type Element } from '../src/game/fxcolors';
@@ -565,6 +565,31 @@ for (const [k, label, f, o, pal, use] of COMBO) {
   const cr = quake(1), ri = aura(1);
   add('boss_crumble', '병마용 · 무너짐', '삼국지 TD · 보스', 'at', 18, recipe('병마용 무너짐', 1, cr.layers, ['#3a2a1a', '#7a5a3a', '#b08a5a', '#d8b07a'], { impact: cr.imp, blend: 'normal' }));
   add('boss_rise', '병마용 · 흙인형 부활', '삼국지 TD · 보스', 'at', 18, recipe('흙인형 부활', 1, ri.layers, ['#3a2a1a', '#7a5a3a', '#d8b07a', '#f4dca8'], { impact: ri.imp, frames: ri.F }));
+}
+
+// the 조합 of 2026-11-14: the shape of their kind (config fx; 4 members: each his own burst) in the 조합's colors, with a
+// recolored pixelfx accent of its own (scripts/fx-accents.mjs cb_<id>); keys combo_<id>_act / combo_<id>_<member>
+{
+  const SHAPE_OF: Record<string, [Shape, Record<string, unknown>, Use]> = {
+    line: [slash as Shape, { thick: 9 }, 'each'], burst: [impact as Shape, { points: 4 }, 'at'], strongest: [bolt as Shape, {}, 'each'],
+    volley: [impact as Shape, { points: 3, ring: false }, 'each'], member: [blast as Shape, { smoke: false }, 'at'],
+  };
+  const PAL_OF: Record<string, string[]> = {
+    fancheng: ramp(0xd02a2a), simashi: ramp(0x9a4ae0), shouchan: GOLD, shuijing: ramp(0xdff0ff), hanzhong: GOLD, jingzhou: ramp(0x3fb05a),
+    yiling: PAL.fire, jiujiang: ramp(0xe83030), zhushi: ramp(0x4a9aff), junfa: GOLD, dongzhuo: PAL.fire, jingyi: ramp(0xb8c8dc),
+    liezhuan: ramp(0xe83030), samguk: GOLD, gyeokto: PAL.lightning, jingbi: ramp(0x3fb05a), oda: PAL.fire, hoiimou: PAL.lightning, osaka: ramp(0xd0352f),
+  };
+  for (const [id, c] of Object.entries(BALANCE.combos) as [string, { name: string; fx?: string; members: readonly string[] }][]) {
+    if (!PAL_OF[id]) continue;
+    const A = ACCENTS[`cb_${id}`];
+    const kinds = c.fx ? [['act', c.fx]] : c.members.map((m) => [m, 'member']);
+    for (const [kind, fx] of kinds) {
+      const [f, o, use] = SHAPE_OF[fx];
+      const b = f(2, o as never);
+      const F = Math.max(b.F ?? FRAMES[2], A.frames);
+      add(`combo_${id}_${kind}`, `${c.name}${kind === 'act' ? '' : ` · ${kind}`}`, '삼국지 TD · 조합', use, 34, recipe(c.name, 2, [...b.layers, accent(`cb_${id}`, A.frames, A.frames)], PAL_OF[id], { impact: b.imp, frames: F }));
+    }
+  }
 }
 
 // 백귀야행 mini-bosses' skills (2026-11-14): a recolored pixelfx accent (scripts/fx-accents.mjs yk_<kind>) over a few

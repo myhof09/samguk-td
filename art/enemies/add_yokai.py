@@ -4,8 +4,9 @@ Frames come with the feet on the bottom row (bottom-center pivot, no shadow). Si
 도깨비 / 강시 / 오니 on 96 px as drawn (as 구미호), the mid-bosses 192 -> 140 px (as the 사흉; painted art: smooth
 LANCZOS, not nearest), 염라대왕 on 192 as drawn (as 치우천왕).
     python art/enemies/add_yokai.py   -> yokai_<kind>(_0.._3, _windup / _cast / _recover) and boss_110(_0.._3, ...)
-                                         added to art/enemies_atlas.webp/.json (every other frame kept pixel for
-                                         pixel), src/assets/portraits/boss_110.webp, docs/yokai_sheet.png
+                                         in their own atlas art/enemies_yokai.webp/.json (the game loads it in the
+                                         background from round 90: the first load stays as small as before),
+                                         src/assets/portraits/boss_110.webp, docs/yokai_sheet.png
 """
 import json, os, shutil, sys
 
@@ -43,27 +44,23 @@ def main():
     # the standing frame of each kind (the game looks for <frame> first, then walks <frame>_0.._3): its first step,
     # the same rectangle in the JSON (no second copy of the pixels)
     alias = {k[:-2]: k for k in new if k.endswith("_0")}
-    at = np.asarray(Image.open(os.path.join(ROOT, "art", "enemies_atlas.webp")).convert("RGBA"))
-    frames = {}
-    for kname, v in json.load(open(os.path.join(ROOT, "art", "enemies_atlas.json")))["frames"].items():
-        fr = v["frame"]
-        if kname not in new:
-            frames[kname] = at[fr["y"]:fr["y"] + fr["h"], fr["x"]:fr["x"] + fr["w"]].copy()
-    frames.update(new)
+    frames = dict(new)  # their own atlas (loaded by the game only from round 90: src/game/scene.ts)
     sh, pos = BE.pack(frames)
-    out = os.path.join(ROOT, "art", "enemies_atlas.webp")
+    out = os.path.join(ROOT, "art", "enemies_yokai.webp")
     sh.save(out, "WEBP", lossless=True, method=6)
     js = {"frames": {n: {"frame": {"x": x, "y": y, "w": w, "h": h}, "rotated": False, "trimmed": False,
                          "spriteSourceSize": {"x": 0, "y": 0, "w": w, "h": h}, "sourceSize": {"w": w, "h": h}}
                      for n, (x, y, w, h) in pos.items()},
-          "meta": {"image": "enemies_atlas.webp", "size": {"w": sh.width, "h": sh.height}, "scale": "1"}}
+          "meta": {"image": "enemies_yokai.webp", "size": {"w": sh.width, "h": sh.height}, "scale": "1"}}
     for stand, first in alias.items():
         js["frames"][stand] = js["frames"][first]
-    json.dump(js, open(os.path.join(ROOT, "art", "enemies_atlas.json"), "w"), indent=1)
+    json.dump(js, open(os.path.join(ROOT, "art", "enemies_yokai.json"), "w"), indent=1)
     print("atlas", sh.size, os.path.getsize(out) // 1024, "KB,", len(frames), "frames,", len(new), "new")
     shutil.copyfile(os.path.join(SRC, "portrait", "boss_110_final.webp"), os.path.join(ROOT, "src", "assets", "portraits", "boss_110.webp"))
     # a review sheet on green: the standing frames, with 구미호 / 도철 / 치우천왕 for scale
-    show = {k: frames[k] for k in ("shanhai_fox", "shanhai_taotie", "boss_100") if k in frames}
+    at = np.asarray(Image.open(os.path.join(ROOT, "art", "enemies_atlas.webp")).convert("RGBA"))
+    old = json.load(open(os.path.join(ROOT, "art", "enemies_atlas.json")))["frames"]
+    show = {k: at[old[k]["frame"]["y"]:old[k]["frame"]["y"] + old[k]["frame"]["h"], old[k]["frame"]["x"]:old[k]["frame"]["x"] + old[k]["frame"]["w"]] for k in ("shanhai_fox", "shanhai_taotie", "boss_100")}
     show.update({stand: new[first] for stand, first in alias.items()})
     W = sum(v.shape[1] for v in show.values()) + 10 * len(show)
     H = max(v.shape[0] for v in show.values())

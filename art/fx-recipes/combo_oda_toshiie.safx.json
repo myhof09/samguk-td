@@ -1,0 +1,149 @@
+{
+ "format": "sa-fx@1",
+ "name": "오다 가신단",
+ "size": 64,
+ "frames": 12,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 2,
+ "seed": 343,
+ "palette": [
+  "#5a0e08",
+  "#b8261a",
+  "#ff6a2a",
+  "#ffb347",
+  "#fff1c2"
+ ],
+ "layers": [
+  {
+   "type": "glow",
+   "y": 0.56,
+   "radius": [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     20,
+     "out"
+    ],
+    [
+     9,
+     12
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ],
+   "power": 1.2,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "star",
+   "points": 7,
+   "inner": 0.6,
+   "y": 0.56,
+   "size": [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     13,
+     "out"
+    ],
+    [
+     8,
+     7
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.8,
+   "rot": [
+    [
+     0,
+     0
+    ],
+    [
+     11,
+     40
+    ]
+   ],
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 10,
+   "start": 1,
+   "life": 6,
+   "outward": true,
+   "w": 10,
+   "h": 8,
+   "speed": 1.6,
+   "drag": 0.1,
+   "shape": "dot",
+   "stretch": 2.5,
+   "y": 0.56,
+   "size": 1,
+   "gravity": 0.06,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "image",
+   "src": "accent:cb_oda",
+   "frameWidth": 12,
+   "to": 11,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

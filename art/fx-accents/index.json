@@ -202,5 +202,119 @@
   "size": 48,
   "frames": 10,
   "impact": 2
+ },
+ "cb_fancheng": {
+  "id": "melee/heavy-cleave",
+  "size": 64,
+  "frames": 12,
+  "impact": 3
+ },
+ "cb_simashi": {
+  "id": "shadow/hex-sigil",
+  "size": 64,
+  "frames": 12,
+  "impact": 2
+ },
+ "cb_shouchan": {
+  "id": "holy/halo",
+  "size": 64,
+  "frames": 14,
+  "impact": 3
+ },
+ "cb_shuijing": {
+  "id": "holy/feather-burst",
+  "size": 64,
+  "frames": 14,
+  "impact": 3
+ },
+ "cb_hanzhong": {
+  "id": "impacts/crit-hit",
+  "size": 64,
+  "frames": 12,
+  "impact": 1
+ },
+ "cb_jingzhou": {
+  "id": "holy/heal-aoe",
+  "size": 64,
+  "frames": 14,
+  "impact": 3
+ },
+ "cb_yiling": {
+  "id": "fire/fire-ring",
+  "size": 64,
+  "frames": 14,
+  "impact": 2
+ },
+ "cb_jiujiang": {
+  "id": "melee/spear-sweep",
+  "size": 64,
+  "frames": 12,
+  "impact": 2
+ },
+ "cb_zhushi": {
+  "id": "holy/divine-shield",
+  "size": 64,
+  "frames": 14,
+  "impact": 3
+ },
+ "cb_junfa": {
+  "id": "melee/heavy-cleave",
+  "size": 64,
+  "frames": 12,
+  "impact": 3
+ },
+ "cb_dongzhuo": {
+  "id": "fire/flame-pillar",
+  "size": 64,
+  "frames": 12,
+  "impact": 2
+ },
+ "cb_jingyi": {
+  "id": "melee/thrust",
+  "size": 64,
+  "frames": 12,
+  "impact": 2
+ },
+ "cb_liezhuan": {
+  "id": "impacts/crit-hit",
+  "size": 64,
+  "frames": 12,
+  "impact": 1
+ },
+ "cb_samguk": {
+  "id": "melee/spear-sweep",
+  "size": 64,
+  "frames": 12,
+  "impact": 2
+ },
+ "cb_gyeokto": {
+  "id": "lightning/lightning-strike",
+  "size": 64,
+  "frames": 14,
+  "impact": 2
+ },
+ "cb_jingbi": {
+  "id": "holy/blessing",
+  "size": 64,
+  "frames": 14,
+  "impact": 3
+ },
+ "cb_oda": {
+  "id": "impacts/bullet-impact",
+  "size": 64,
+  "frames": 12,
+  "impact": 1
+ },
+ "cb_hoiimou": {
+  "id": "lightning/zap-hit",
+  "size": 64,
+  "frames": 12,
+  "impact": 2
+ },
+ "cb_osaka": {
+  "id": "melee/double-slash",
+  "size": 64,
+  "frames": 12,
+  "impact": 3
  }
 }

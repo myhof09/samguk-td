@@ -1830,6 +1830,406 @@
   "file": "boss_rise.safx.json"
  },
  {
+  "key": "combo_fancheng_act",
+  "label": "번성 전투",
+  "group": "삼국지 TD · 조합",
+  "use": "each",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_fancheng_act.safx.json"
+ },
+ {
+  "key": "combo_simashi_act",
+  "label": "사마씨의 천하",
+  "group": "삼국지 TD · 조합",
+  "use": "each",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_simashi_act.safx.json"
+ },
+ {
+  "key": "combo_shouchan_act",
+  "label": "위제 수선",
+  "group": "삼국지 TD · 조합",
+  "use": "each",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_shouchan_act.safx.json"
+ },
+ {
+  "key": "combo_shuijing_xushu",
+  "label": "수경 문하 · xushu",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_shuijing_xushu.safx.json"
+ },
+ {
+  "key": "combo_shuijing_zhugeliang",
+  "label": "수경 문하 · zhugeliang",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_shuijing_zhugeliang.safx.json"
+ },
+ {
+  "key": "combo_shuijing_pangtong",
+  "label": "수경 문하 · pangtong",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_shuijing_pangtong.safx.json"
+ },
+ {
+  "key": "combo_shuijing_huangyueying",
+  "label": "수경 문하 · huangyueying",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_shuijing_huangyueying.safx.json"
+ },
+ {
+  "key": "combo_hanzhong_huangzhong",
+  "label": "한중 공방 · huangzhong",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_hanzhong_huangzhong.safx.json"
+ },
+ {
+  "key": "combo_hanzhong_yanyan",
+  "label": "한중 공방 · yanyan",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_hanzhong_yanyan.safx.json"
+ },
+ {
+  "key": "combo_hanzhong_fazheng",
+  "label": "한중 공방 · fazheng",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_hanzhong_fazheng.safx.json"
+ },
+ {
+  "key": "combo_hanzhong_wangping",
+  "label": "한중 공방 · wangping",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_hanzhong_wangping.safx.json"
+ },
+ {
+  "key": "combo_jingzhou_liubei",
+  "label": "형주 평정 · liubei",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_jingzhou_liubei.safx.json"
+ },
+ {
+  "key": "combo_jingzhou_zhaoyun",
+  "label": "형주 평정 · zhaoyun",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_jingzhou_zhaoyun.safx.json"
+ },
+ {
+  "key": "combo_jingzhou_weiyan",
+  "label": "형주 평정 · weiyan",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_jingzhou_weiyan.safx.json"
+ },
+ {
+  "key": "combo_jingzhou_guanping",
+  "label": "형주 평정 · guanping",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_jingzhou_guanping.safx.json"
+ },
+ {
+  "key": "combo_yiling_act",
+  "label": "이릉 전투",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_yiling_act.safx.json"
+ },
+ {
+  "key": "combo_jiujiang_act",
+  "label": "손견의 옛 장수",
+  "group": "삼국지 TD · 조합",
+  "use": "each",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_jiujiang_act.safx.json"
+ },
+ {
+  "key": "combo_zhushi_act",
+  "label": "오의 버팀목",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_zhushi_act.safx.json"
+ },
+ {
+  "key": "combo_junfa_yuanshu",
+  "label": "사방의 군벌 · yuanshu",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_junfa_yuanshu.safx.json"
+ },
+ {
+  "key": "combo_junfa_liubiao",
+  "label": "사방의 군벌 · liubiao",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_junfa_liubiao.safx.json"
+ },
+ {
+  "key": "combo_junfa_gongsunzan",
+  "label": "사방의 군벌 · gongsunzan",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_junfa_gongsunzan.safx.json"
+ },
+ {
+  "key": "combo_junfa_mateng",
+  "label": "사방의 군벌 · mateng",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_junfa_mateng.safx.json"
+ },
+ {
+  "key": "combo_dongzhuo_lubu",
+  "label": "동탁의 휘하 · lubu",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_dongzhuo_lubu.safx.json"
+ },
+ {
+  "key": "combo_dongzhuo_huaxiong",
+  "label": "동탁의 휘하 · huaxiong",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_dongzhuo_huaxiong.safx.json"
+ },
+ {
+  "key": "combo_dongzhuo_jiaxu",
+  "label": "동탁의 휘하 · jiaxu",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_dongzhuo_jiaxu.safx.json"
+ },
+ {
+  "key": "combo_dongzhuo_diaochan",
+  "label": "동탁의 휘하 · diaochan",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_dongzhuo_diaochan.safx.json"
+ },
+ {
+  "key": "combo_jingyi_act",
+  "label": "형·익의 종실",
+  "group": "삼국지 TD · 조합",
+  "use": "each",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_jingyi_act.safx.json"
+ },
+ {
+  "key": "combo_liezhuan_act",
+  "label": "열전의 기인",
+  "group": "삼국지 TD · 조합",
+  "use": "each",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_liezhuan_act.safx.json"
+ },
+ {
+  "key": "combo_samguk_act",
+  "label": "삼국의 명장",
+  "group": "삼국지 TD · 조합",
+  "use": "each",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_samguk_act.safx.json"
+ },
+ {
+  "key": "combo_gyeokto_act",
+  "label": "외적 격퇴",
+  "group": "삼국지 TD · 조합",
+  "use": "each",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_gyeokto_act.safx.json"
+ },
+ {
+  "key": "combo_jingbi_act",
+  "label": "징비록",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_jingbi_act.safx.json"
+ },
+ {
+  "key": "combo_oda_nobunaga",
+  "label": "오다 가신단 · nobunaga",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_oda_nobunaga.safx.json"
+ },
+ {
+  "key": "combo_oda_katsuie",
+  "label": "오다 가신단 · katsuie",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_oda_katsuie.safx.json"
+ },
+ {
+  "key": "combo_oda_toshiie",
+  "label": "오다 가신단 · toshiie",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_oda_toshiie.safx.json"
+ },
+ {
+  "key": "combo_oda_mitsuhide",
+  "label": "오다 가신단 · mitsuhide",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_oda_mitsuhide.safx.json"
+ },
+ {
+  "key": "combo_hoiimou_magoichi",
+  "label": "노부나가 포위망 · magoichi",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_hoiimou_magoichi.safx.json"
+ },
+ {
+  "key": "combo_hoiimou_shingen",
+  "label": "노부나가 포위망 · shingen",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_hoiimou_shingen.safx.json"
+ },
+ {
+  "key": "combo_hoiimou_kenshin",
+  "label": "노부나가 포위망 · kenshin",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_hoiimou_kenshin.safx.json"
+ },
+ {
+  "key": "combo_hoiimou_motonari",
+  "label": "노부나가 포위망 · motonari",
+  "group": "삼국지 TD · 조합",
+  "use": "at",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_hoiimou_motonari.safx.json"
+ },
+ {
+  "key": "combo_osaka_act",
+  "label": "오사카 전투",
+  "group": "삼국지 TD · 조합",
+  "use": "each",
+  "reach": 34,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "combo_osaka_act.safx.json"
+ },
+ {
   "key": "yk_kappa",
   "label": "갓파 · 물보라",
   "group": "삼국지 TD · 보스",

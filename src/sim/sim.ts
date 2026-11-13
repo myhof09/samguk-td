@@ -1776,6 +1776,8 @@ function comboActs(s: SimState, ev: SimEvent[]) {
 }
 
 const member = (s: SimState, team: TeamId, skill: string) => s.units.find((o) => o.team === team && o.cell >= 0 && unitDef(o).skill === skill);
+/** The 4-member 조합 of 2026-11-14: each member his own burst (comboAction). */
+const BURST4 = new Set<string>(['shuijing', 'hanzhong', 'jingzhou', 'junfa', 'dongzhuo', 'oda', 'hoiimou']);
 const alive = (list: Enemy[]) => list.filter((e) => e.hp > 0);
 
 /** The enemy in `list` with the most others within r (ties: farthest along the road). */
@@ -1834,6 +1836,67 @@ function comboAction(s: SimState, team: TeamId, id: ComboId, kind: string, ev: S
   const strongest = (list: Enemy[], n: number) => [...list].sort((a, b) => b.hp - a.hp || a.id - b.id).slice(0, n);
   const members = (CB[id].members as readonly string[]).map((m) => member(s, team, m)).filter((u): u is Unit => !!u);
   if (members.length < CB[id].members.length) return false;
+  // 2026-11-14: the new 조합 by kind (config fx), the same mechanics as the older ones named in BALANCE.combos
+  const G = CB[id] as unknown as { fx?: string; every: number; mult: number; radius: number; len: number; width: number; n: number; bolts: number; vuln: number; seconds: number } & Record<string, unknown>;
+  if (G.fx) {
+    const lead = members[0];
+    switch (G.fx) {
+      case 'line': {
+        const far = members.reduce((a, u) => (unitRangeOf(s, u, unitDef(u)) > unitRangeOf(s, a, unitDef(a)) ? u : a));
+        const list = inRange(far);
+        if (!list.length) return false;
+        const t = list.reduce((a, e) => (e.dist > a.dist ? e : a));
+        const { hit: victims, pts } = stretch(s, unitArea(far), t, t.dist - G.len, t.dist + 0.5, G.width);
+        for (const e of victims) for (const u of members) memberHit(s, u, e, G.mult, ev);
+        fx(far, pts, G.width);
+        return true;
+      }
+      case 'burst': {
+        const c = densest(s, unitArea(lead), members.flatMap(inRange), G.radius);
+        if (!c) return false;
+        for (const e of alive(enemiesNear(s, c.area, c.x, c.y, G.radius))) for (const m of members) memberHit(s, m, e, G.mult, ev);
+        fx(lead, [c.x, c.y], G.radius);
+        return true;
+      }
+      case 'strongest': {
+        const struck = strongest(inZone(lead), G.n);
+        for (const e of struck) for (const m of members) memberHit(s, m, e, G.mult, ev);
+        if (!struck.length) return false;
+        fx(lead, struck.flatMap((e) => [e.x, e.y]));
+        return true;
+      }
+      case 'volley': {
+        const targets = [...new Set(members.flatMap(inRange))].sort((a, b) => b.dist - a.dist || a.id - b.id);
+        if (!targets.length) return false;
+        const pts: number[] = [];
+        for (let i = 0; i < G.bolts; i++) {
+          const e = targets[i % targets.length];
+          memberHit(s, members[i % members.length], e, G.mult, ev);
+          pts.push(e.x, e.y);
+        }
+        fx(lead, pts);
+        return true;
+      }
+      case 'amp': {
+        const marked = inRange(lead);
+        for (const e of marked) addAmp(e, lead.def, G.vuln, secs(G.seconds));
+        if (!marked.length) return false;
+        fx(lead, marked.flatMap((e) => [e.x, e.y]), unitRangeOf(s, lead, unitDef(lead)));
+        return true;
+      }
+    }
+    return false;
+  }
+  if (BURST4.has(id)) {
+    // 4 members: this member's own burst on the thickest group in his range (as 행주의 화약)
+    const K = G[kind] as { mult: number; radius: number };
+    const u = member(s, team, kind)!;
+    const c = densest(s, unitArea(u), inRange(u), K.radius);
+    if (!c) return false;
+    for (const e of alive(enemiesNear(s, unitArea(u), c.x, c.y, K.radius))) memberHit(s, u, e, K.mult, ev);
+    fx(u, [c.x, c.y], K.radius);
+    return true;
+  }
   switch (`${id}.${kind}`) {
     case 'dudu.zhouyu': {
       const K = CB.dudu.zhouyu;

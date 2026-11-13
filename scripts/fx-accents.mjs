@@ -61,6 +61,26 @@ export const ACCENTS = {
   yk_tengu: ['nature/tornado', P.wind, 64, 12, 2],
   yk_kui: ['lightning/thunderclap', P.sky, 64, 12, 2],
   yk_kui_hit: ['status/stunned', P.sky, 48, 10, 2],
+  // 2026-11-14: the new 조합 (scripts/fx-recipes.ts cb_<id>)
+  cb_fancheng: ['melee/heavy-cleave', P.crimson, 64, 12, 3],
+  cb_simashi: ['shadow/hex-sigil', P.violet, 64, 12, 2],
+  cb_shouchan: ['holy/halo', P.gold, 64, 14, 3],
+  cb_shuijing: ['holy/feather-burst', P.white, 64, 14, 3],
+  cb_hanzhong: ['impacts/crit-hit', P.gold, 64, 12, 1],
+  cb_jingzhou: ['holy/heal-aoe', P.green, 64, 14, 3],
+  cb_yiling: ['fire/fire-ring', P.fire, 64, 14, 2],
+  cb_jiujiang: ['melee/spear-sweep', P.red, 64, 12, 2],
+  cb_zhushi: ['holy/divine-shield', P.sky, 64, 14, 3],
+  cb_junfa: ['melee/heavy-cleave', P.gold, 64, 12, 3],
+  cb_dongzhuo: ['fire/flame-pillar', P.fire, 64, 12, 2],
+  cb_jingyi: ['melee/thrust', P.silver, 64, 12, 2],
+  cb_liezhuan: ['impacts/crit-hit', P.red, 64, 12, 1],
+  cb_samguk: ['melee/spear-sweep', P.gold, 64, 12, 2],
+  cb_gyeokto: ['lightning/lightning-strike', P.sky, 64, 14, 2],
+  cb_jingbi: ['holy/blessing', P.green, 64, 14, 3],
+  cb_oda: ['impacts/bullet-impact', P.fire, 64, 12, 1],
+  cb_hoiimou: ['lightning/zap-hit', P.sky, 64, 12, 2],
+  cb_osaka: ['melee/double-slash', P.red, 64, 12, 3],
 };
 
 /** Resize RGBA (nearest) to fit within W x H, centred on a W x H canvas. */

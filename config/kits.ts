@@ -73,9 +73,9 @@ export const KITS: Kit[] = [
   e('kansuke', '안개 독운', { t: 9 }, 'cloud', 2.35, { cloud: { r: 1.3, sec: 4, dps: 0.4, slow: 0.25 } }, 'a green mist rolls onto the road and lingers, enemies inside stagger'),
 
   // ---------------- 2026-11-14: the 24 new generals of every kingdom (base: scripts/kits-calibrate.ts)
-  e('dengai', '음평 강하', { t: 9 }, 'rain', 1.15, { rain: { r: 1.4, warn: 1, pulses: 4, gap: 0.35, mult: 0.5 } }, 'a marked circle on the road, then soldiers drop from the cliffs in waves'),
-  e('lukang', '서릉 방진', { t: 8 }, 'bolts', 2.3, { n: 3, fx: { area: { r: 1, mult: 1 }, slow: { pct: 0.25, sec: 1.5 } } }, 'three heavy crossbow bolts from the walls, each bursting in a ring'),
-  e('gwanggaeto', '개마무사 돌격', { t: 7 }, 'fx', 1.29, { fx: { line: { len: 5, w: 0.6, mult: 3 }, knock: { tiles: 0.4 }, brk: { pct: 0.15, sec: 3 } } }, 'armored horsemen thunder down the road, a wide golden streak'),
+  e('dengai', '음평 강하', { t: 9 }, 'rain', 1.2, { rain: { r: 1.4, warn: 1, pulses: 4, gap: 0.35, mult: 0.5 } }, 'a marked circle on the road, then soldiers drop from the cliffs in waves'),
+  e('lukang', '서릉 방진', { t: 8 }, 'bolts', 3.7, { n: 3, fx: { area: { r: 1, mult: 1 }, slow: { pct: 0.25, sec: 1.5 } } }, 'three heavy crossbow bolts from the walls, each bursting in a ring'),
+  e('gwanggaeto', '개마무사 돌격', { t: 7 }, 'fx', 1.34, { fx: { line: { len: 5, w: 0.6, mult: 3 }, knock: { tiles: 0.4 }, brk: { pct: 0.15, sec: 3 } } }, 'armored horsemen thunder down the road, a wide golden streak'),
   e('zhonghui', '검각 우회', { t: 9 }, 'volley', 0.45, { n: 4, fx: { multi: { hits: 1, mult: 1.5 } } }, 'four sword strikes leap from enemy to enemy along the pass'),
   e('caopi', '기사 연사', { n: 4 }, 'fx', 1.53, { fx: { multi: { hits: 3, mult: 0.5 }, slow: { pct: 0.2, sec: 1.5 } } }, 'three quick arrows from horseback'),
   e('yuejin', '선등 돌격', { t: 7 }, 'fx', 1.43, { fx: { line: { len: 4, w: 0.5, mult: 2.5 }, knock: { tiles: 0.4 } } }, 'a vanguard charge, dust and a short knockback'),
@@ -85,7 +85,7 @@ export const KITS: Kit[] = [
   e('diaochan', '폐월', { t: 10 }, 'smoke', 0.57, { smoke: { r: 1.1, sec: 0.8, vuln: 0.2, vsec: 3 } }, 'a veil of moonlit petals, the enemies inside stand still'),
   e('liubiao', '단기입형주', { t: 8 }, 'fx', 1.44, { fx: { line: { len: 4, w: 0.5, mult: 2.2 }, brk: { pct: 0.12, sec: 3 } } }, 'a lone rider charges, a pale blue streak'),
   e('huatuo', '마비산', { t: 9 }, 'cloud', 1.6, { cloud: { r: 1.3, sec: 4, dps: 0.35, slow: 0.3 } }, 'a herbal haze settles on the road, enemies inside slow and sway'),
-  e('euljimundeok', '살수 수공', { t: 10 }, 'fx', 2.99, { fx: { area: { r: 1.6, mult: 1.4 }, slow: { pct: 0.4, sec: 2 } } }, 'a flood bursts over the road, a wide blue wave'),
+  e('euljimundeok', '살수 수공', { t: 10 }, 'fx', 4.5, { fx: { area: { r: 1.6, mult: 1.4 }, slow: { pct: 0.4, sec: 2 } } }, 'a flood bursts over the road, a wide blue wave'),
   e('gangamchan', '귀주 협공', { t: 8 }, 'bolts', 1.24, { n: 3, fx: { line: { len: 3, w: 0.5, mult: 1.4 } } }, 'three cavalry strikes from both sides, crossing streaks'),
   e('xushu', '팔문금쇄 간파', { t: 9 }, 'fx', 3.06, { fx: { area: { r: 1.3, mult: 1 }, brk: { pct: 0.15, sec: 3, r: 1.3 } } }, 'the eight-gate formation breaks apart, a cracked ring'),
   e('wangping', '무당비군', { n: 5 }, 'fx', 1.24, { fx: { line: { len: 3, w: 0.5, mult: 1.2 }, slow: { pct: 0.2, sec: 1.5 } } }, 'a disciplined spear line pushes forward'),

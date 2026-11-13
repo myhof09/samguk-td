@@ -1,0 +1,155 @@
+{
+ "format": "sa-fx@1",
+ "name": "징비록",
+ "size": 64,
+ "frames": 14,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 1,
+ "seed": 313,
+ "palette": [
+  "#123119",
+  "#276d38",
+  "#3fb05a",
+  "#9fd8ad",
+  "#e2f3e6"
+ ],
+ "layers": [
+  {
+   "type": "glow",
+   "y": 0.5,
+   "radius": 16,
+   "power": 2,
+   "strength": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     0.65,
+     "out"
+    ],
+    [
+     11,
+     0
+    ]
+   ],
+   "cutoff": 0.2,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "radius": [
+    [
+     0,
+     3
+    ],
+    [
+     9,
+     18,
+     "out"
+    ]
+   ],
+   "thick": 1,
+   "opacity": [
+    [
+     0,
+     1
+    ],
+    [
+     9,
+     0
+    ]
+   ],
+   "cutoff": 0.5
+  },
+  {
+   "type": "sparks",
+   "count": 10,
+   "start": 0,
+   "life": 5,
+   "outward": true,
+   "w": 10,
+   "h": 8,
+   "speed": 2,
+   "drag": 0.1,
+   "shape": "streak",
+   "stretch": 2.5,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "star",
+   "points": 4,
+   "inner": 0.25,
+   "rot": 45,
+   "size": [
+    [
+     0,
+     4
+    ],
+    [
+     1,
+     11,
+     "out"
+    ],
+    [
+     5,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.55,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "image",
+   "src": "accent:cb_jingbi",
+   "frameWidth": 14,
+   "to": 13,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

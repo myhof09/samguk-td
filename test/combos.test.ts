@@ -45,12 +45,23 @@ function near(): number {
 }
 
 describe('조합', () => {
-  it('19 combinations: 4 of four members, 15 of three; every member a real general; a general can be in several', () => {
-    expect(Object.keys(CB).length).toBe(19);
-    expect(Object.values(CB).filter((c) => c.members.length === 4).length).toBe(4);
+  it('38 combinations: 12 of four members, 26 of three; every member a real general; a general can be in several', () => {
+    expect(Object.keys(CB).length).toBe(38); // (19 more 2026-11-14)
+    expect(Object.values(CB).filter((c) => c.members.length === 4).length).toBe(12);
     for (const c of Object.values(CB)) for (const m of c.members) expect(NAME[m]).toBeTruthy();
     expect(combosOf('zhouyu')).toEqual(['dudu']);
     expect(combosOf('guanyu')).toEqual([]);
+  });
+
+  it('2026-11-14: every general in 1 or 2 조합 / events, 7 of them per kingdom', () => {
+    const B = BALANCE as unknown as Record<string, { generals: string[] }>;
+    const groups: [string, string[]][] = [
+      ['촉', B.oath.generals], ['위', B.guard.generals], ['오', B.tiger.generals], ['촉', B.five.generals],
+      ...Object.values(CB).map((c) => [c.kingdom, [...c.members]] as [string, string[]]),
+    ];
+    const n = (id: string) => groups.filter(([, m]) => m.includes(id)).length;
+    for (const g of Object.values(GENERALS).flat()) expect([1, 2], g.name).toContain(n(g.id));
+    for (const k of BALANCE.realm.kingdoms) expect(groups.filter(([kk]) => kk === k).length, k).toBe(7);
   });
 
   for (const [id, c] of Object.entries(CB)) {

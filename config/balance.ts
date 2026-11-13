@@ -607,7 +607,7 @@ export const BALANCE = {
       xiahouyuan: { every: 8, mult: 1.125, radius: 1.0 }, // arrow rain on the densest group in range
       caoren: { every: 20, radius: 2, seconds: 2.25, bossSeconds: 0.75 }, // 팔괘 seal: everyone on it rooted
     },
-    wuzi: { name: '오자양장', han: '五子良將', kingdom: '위', members: ['zhangliao', 'zhanghe', 'xuhuang'], every: 15, mult: 0.48, len: 3, width: 0.7 },
+    wuzi: { name: '오자양장', han: '五子良將', kingdom: '위', members: ['zhangliao', 'zhanghe', 'xuhuang', 'yuejin'], every: 15, mult: 0.48, len: 3, width: 0.7 }, // (악진 2026-11-14)
     weimou: { name: '위의 모사', han: '魏之謀士', kingdom: '위', members: ['xunyu', 'guojia', 'simayi'], every: 18, radius: 0.8, seconds: 2.25 },
     zhinang: { name: '촉한의 지낭', han: '蜀漢智囊', kingdom: '촉', members: ['zhugeliang', 'pangtong', 'fazheng'], every: 20, radius: 3, slow: 0.6, seconds: 3 }, // the maze slows on top of other slows
     beifa: { name: '북벌의 선봉', han: '北伐先鋒', kingdom: '촉', members: ['jiangwei', 'weiyan', 'madai'], every: 12, bolts: 10, mult: 2.25 },
@@ -637,6 +637,60 @@ export const BALANCE = {
     },
     nagashino: { name: '나가시노', han: '長篠合戰', kingdom: '일본', members: ['nobunaga', 'ieyasu', 'masakage'], every: 12, bolts: 9, mult: 0.825 },
     sengoku: { name: '전국의 창', han: '戰國之槍', kingdom: '일본', members: ['tadakatsu', 'yukimura', 'katsuie'], every: 12, mult: 0.45, len: 3.5, width: 0.7 },
+    // ---- 2026-11-14: 7 per kingdom (조합 + 이벤트), every general in 1-2. The new ones by kind (sim.ts comboGeneric):
+    //   fx line      every s the members strike together down the road behind the front enemy (as 오자양장)
+    //   fx burst     every s on the thickest group in their range, each member hits all of it (as 하북 제패)
+    //   fx strongest every s the n highest-HP enemies of the zone, each member hits each (as 가와나카지마)
+    //   fx volley    every s `bolts` shots down the road, the members in turn (as 북벌의 선봉)
+    //   fx amp       every s every enemy in the first member's range takes more damage (as 하비성의 맹세)
+    //   4 members: each member's own burst on the thickest group in his range (as 행주의 화약)
+    fancheng: { name: '번성 전투', han: '樊城之戰', kingdom: '위', members: ['caoren', 'pangde', 'xuhuang'], fx: 'strongest', every: 15, n: 3, mult: 2.1 },
+    simashi: { name: '사마씨의 천하', han: '司馬天下', kingdom: '위', members: ['simayi', 'dengai', 'zhonghui'], fx: 'volley', every: 12, bolts: 9, mult: 1.4 },
+    shouchan: { name: '위제 수선', han: '受禪臺', kingdom: '위', members: ['caopi', 'zhangliao', 'xuchu'], fx: 'line', every: 15, mult: 0.56, len: 3, width: 0.7 },
+    shuijing: {
+      name: '수경 문하', han: '水鏡門下', kingdom: '촉', members: ['xushu', 'zhugeliang', 'pangtong', 'huangyueying'],
+      xushu: { every: 12, mult: 2.5, radius: 1.0 }, zhugeliang: { every: 14, mult: 1.17, radius: 1.1 },
+      pangtong: { every: 12, mult: 1.85, radius: 1.0 }, huangyueying: { every: 10, mult: 0.35, radius: 0.9 },
+    },
+    hanzhong: {
+      name: '한중 공방', han: '漢中之戰', kingdom: '촉', members: ['huangzhong', 'yanyan', 'fazheng', 'wangping'],
+      huangzhong: { every: 12, mult: 0.92, radius: 0.9 }, yanyan: { every: 12, mult: 0.38, radius: 1.0 },
+      fazheng: { every: 14, mult: 2.5, radius: 1.1 }, wangping: { every: 12, mult: 1.0, radius: 1.0 },
+    },
+    jingzhou: {
+      name: '형주 평정', han: '荊州平定', kingdom: '촉', members: ['liubei', 'zhaoyun', 'weiyan', 'guanping'],
+      liubei: { every: 14, mult: 1.05, radius: 1.1 }, zhaoyun: { every: 10, mult: 3.6, radius: 0.9 },
+      weiyan: { every: 12, mult: 0.97, radius: 1.0 }, guanping: { every: 12, mult: 2.3, radius: 1.0 },
+    },
+    yiling: { name: '이릉 전투', han: '夷陵之戰', kingdom: '오', members: ['luxun', 'xusheng', 'dingfeng'], fx: 'burst', every: 12, mult: 0.6, radius: 1.2 },
+    jiujiang: { name: '손견의 옛 장수', han: '孫堅舊將', kingdom: '오', members: ['sunjian', 'chengpu', 'huanggai'], fx: 'line', every: 15, mult: 0.45, len: 3, width: 0.7 },
+    zhushi: { name: '오의 버팀목', han: '吳之柱石', kingdom: '오', members: ['lukang', 'dingfeng', 'sunquan'], fx: 'burst', every: 12, mult: 0.6, radius: 1.2 },
+    junfa: {
+      name: '사방의 군벌', han: '四方軍閥', kingdom: '군웅', members: ['yuanshu', 'liubiao', 'gongsunzan', 'mateng'],
+      yuanshu: { every: 14, mult: 2.5, radius: 1.1 }, liubiao: { every: 12, mult: 3.4, radius: 1.0 },
+      gongsunzan: { every: 10, mult: 6, radius: 0.9 }, mateng: { every: 12, mult: 2.3, radius: 1.0 },
+    },
+    dongzhuo: {
+      name: '동탁의 휘하', han: '董卓麾下', kingdom: '군웅', members: ['lubu', 'huaxiong', 'jiaxu', 'diaochan'],
+      lubu: { every: 10, mult: 6, radius: 0.9 }, huaxiong: { every: 12, mult: 1.7, radius: 1.0 },
+      jiaxu: { every: 14, mult: 2.8, radius: 1.1 }, diaochan: { every: 12, mult: 2.0, radius: 1.0 },
+    },
+    jingyi: { name: '형·익의 종실', han: '荊益宗室', kingdom: '군웅', members: ['liubiao', 'huangzu', 'zhangren'], fx: 'volley', every: 12, bolts: 9, mult: 0.9 },
+    liezhuan: { name: '열전의 기인', han: '列傳奇人', kingdom: '군웅', members: ['xiangyu', 'huatuo', 'diaochan'], fx: 'strongest', every: 15, n: 3, mult: 1.6 },
+    samguk: { name: '삼국의 명장', han: '三國名將', kingdom: '조선', members: ['gwanggaeto', 'euljimundeok', 'gyebaek'], fx: 'line', every: 15, mult: 2.0, len: 3, width: 0.7 },
+    gyeokto: { name: '외적 격퇴', han: '擊退外寇', kingdom: '조선', members: ['gangamchan', 'yiseonggye', 'jeonggiryong'], fx: 'strongest', every: 15, n: 3, mult: 2.6 },
+    jingbi: { name: '징비록', han: '懲毖錄', kingdom: '조선', members: ['ryuseongnyong', 'gwakjaeu', 'samyeong'], fx: 'burst', every: 12, mult: 0.8, radius: 1.2 },
+    oda: {
+      name: '오다 가신단', han: '織田家臣', kingdom: '일본', members: ['nobunaga', 'katsuie', 'toshiie', 'mitsuhide'],
+      nobunaga: { every: 10, mult: 4.6, radius: 0.9 }, katsuie: { every: 12, mult: 2.5, radius: 1.0 },
+      toshiie: { every: 12, mult: 2.9, radius: 1.0 }, mitsuhide: { every: 14, mult: 2.3, radius: 1.1 },
+    },
+    hoiimou: {
+      name: '노부나가 포위망', han: '信長包圍網', kingdom: '일본', members: ['magoichi', 'shingen', 'kenshin', 'motonari'],
+      magoichi: { every: 10, mult: 1.45, radius: 0.9 }, shingen: { every: 12, mult: 2.3, radius: 1.0 },
+      kenshin: { every: 12, mult: 2.3, radius: 1.0 }, motonari: { every: 14, mult: 2.3, radius: 1.1 },
+    },
+    osaka: { name: '오사카 전투', han: '大坂之陣', kingdom: '일본', members: ['yukimura', 'masamune', 'musashi'], fx: 'line', every: 12, mult: 0.64, len: 3.5, width: 0.7 },
   },
 
   factions: ['황건적', '동탁군', '원소군', '남만', '오환', '몽고군', '병마용', '제천대성', '산해경', '백귀야행'] as const,
