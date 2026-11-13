@@ -649,7 +649,7 @@ export const BALANCE = {
     shouchan: { name: '위제 수선', han: '受禪臺', kingdom: '위', members: ['caopi', 'zhangliao', 'xuchu'], fx: 'line', every: 15, mult: 0.56, len: 3, width: 0.7 },
     shuijing: {
       name: '수경 문하', han: '水鏡門下', kingdom: '촉', members: ['xushu', 'zhugeliang', 'pangtong', 'huangyueying'],
-      xushu: { every: 12, mult: 2.5, radius: 1.0 }, zhugeliang: { every: 14, mult: 1.17, radius: 1.1 },
+      xushu: { every: 12, mult: 2.5, radius: 1.0 }, zhugeliang: { every: 14, mult: 0.92, radius: 1.1 },
       pangtong: { every: 12, mult: 1.85, radius: 1.0 }, huangyueying: { every: 10, mult: 0.35, radius: 0.9 },
     },
     hanzhong: {
