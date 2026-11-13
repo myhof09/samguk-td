@@ -567,6 +567,13 @@ for (const [k, label, f, o, pal, use] of COMBO) {
   add('boss_rise', '병마용 · 흙인형 부활', '삼국지 TD · 보스', 'at', 18, recipe('흙인형 부활', 1, ri.layers, ['#3a2a1a', '#7a5a3a', '#d8b07a', '#f4dca8'], { impact: ri.imp, frames: ri.F }));
 }
 
+// enemies' footsteps: a small dust puff at the feet (src/game/scene.ts; bosses every few steps, 1 in 5 grunts)
+{
+  const A = ACCENTS.dust_step, DUST = ['#4a3c2a', '#7a6a50', '#a8967a', '#d0c0a0'];
+  const L: Layer[] = [{ type: 'smoke', y: 0.8, w: 10, count: 4, start: 0, life: 8, rise: 0.25, spread: 0.6, sizeFrom: 1, sizeTo: 3, bright: 0.6 }, accent('dust_step', A.frames, A.frames)];
+  add('dust_step', '적 발걸음 먼지', '삼국지 TD · 적', 'at', 12, recipe('발걸음 먼지', 1, L, DUST, { impact: A.impact, frames: A.frames, blend: 'normal', size: 32 }));
+}
+
 // the 조합 of 2026-11-14: the shape of their kind (config fx; 4 members: each his own burst) in the 조합's colors, with a
 // recolored pixelfx accent of its own (scripts/fx-accents.mjs cb_<id>); keys combo_<id>_act / combo_<id>_<member>
 {

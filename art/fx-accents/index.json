@@ -203,6 +203,12 @@
   "frames": 10,
   "impact": 2
  },
+ "dust_step": {
+  "id": "spawn/poof",
+  "size": 32,
+  "frames": 10,
+  "impact": 2
+ },
  "cb_fancheng": {
   "id": "melee/heavy-cleave",
   "size": 64,

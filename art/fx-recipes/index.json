@@ -1830,6 +1830,16 @@
   "file": "boss_rise.safx.json"
  },
  {
+  "key": "dust_step",
+  "label": "적 발걸음 먼지",
+  "group": "삼국지 TD · 적",
+  "use": "at",
+  "reach": 12,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "dust_step.safx.json"
+ },
+ {
   "key": "combo_fancheng_act",
   "label": "번성 전투",
   "group": "삼국지 TD · 조합",

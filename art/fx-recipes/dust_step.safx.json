@@ -1,0 +1,60 @@
+{
+ "format": "sa-fx@1",
+ "name": "발걸음 먼지",
+ "size": 32,
+ "frames": 10,
+ "fps": 24,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 2,
+ "seed": 388,
+ "palette": [
+  "#4a3c2a",
+  "#7a6a50",
+  "#a8967a",
+  "#d0c0a0"
+ ],
+ "layers": [
+  {
+   "type": "smoke",
+   "y": 0.8,
+   "w": 10,
+   "count": 4,
+   "start": 0,
+   "life": 8,
+   "rise": 0.25,
+   "spread": 0.6,
+   "sizeFrom": 1,
+   "sizeTo": 3,
+   "bright": 0.6,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "image",
+   "src": "accent:dust_step",
+   "frameWidth": 10,
+   "to": 9,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

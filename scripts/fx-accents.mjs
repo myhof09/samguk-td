@@ -23,6 +23,7 @@ const P = {
   red: ['#2a0404', '#8a1010', '#e83030', '#ff9a8a', '#fff0f0'],
   wind: ['#0e2a30', '#3a7a86', '#9ad8e0', '#e8fbff', '#ffffff'],
   dusk: ['#2a2238', '#4a3e62', '#7a6a98', '#b0a0cc', '#e8e0f4'], // (bright enough: fit() drops near-black)
+  dust: ['#4a3c2a', '#7a6a50', '#a8967a', '#d0c0a0', '#ece2cc'],
 };
 // key: pixelfx id, palette, canvas px of the recipe it goes into, frames, impact frame there
 export const ACCENTS = {
@@ -61,6 +62,8 @@ export const ACCENTS = {
   yk_tengu: ['nature/tornado', P.wind, 64, 12, 2],
   yk_kui: ['lightning/thunderclap', P.sky, 64, 12, 2],
   yk_kui_hit: ['status/stunned', P.sky, 48, 10, 2],
+  // enemies' footsteps (src/game/scene.ts: a dust puff every few steps, bosses and some grunts)
+  dust_step: ['spawn/poof', P.dust, 32, 10, 2],
   // 2026-11-14: the new 조합 (scripts/fx-recipes.ts cb_<id>)
   cb_fancheng: ['melee/heavy-cleave', P.crimson, 64, 12, 3],
   cb_simashi: ['shadow/hex-sigil', P.violet, 64, 12, 2],

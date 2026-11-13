@@ -3,6 +3,7 @@
 import { PHONE_CAM, PHONE_VIEW, RES, STAGE_WIDTH, textRes } from './res';
 import { loadingDone, loadingProgress } from '../platform/onestore';
 import spriteMetrics from '../../art/sprites/metrics.json';
+import feetRows from '../../art/enemies_feet.json';
 import Phaser from 'phaser';
 import { CastleBar } from './castlebar';
 import { BALANCE, LOOK, type Category } from '../../config/balance';
@@ -88,6 +89,14 @@ const ENEMY_ATLAS = 'enemies';
 // round 90 or later (a late watcher too), so the first load stays as it was; until it is in, the tinted stand-ins
 const YOKAI_URLS = import.meta.glob('../../art/enemies_yokai.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const YOKAI_ATLAS = 'enemies_yokai';
+// each frame's empty rows under the feet (art/enemies/feet.py): an enemy stands with its visible feet on its road point
+const FEET: Record<string, number> = feetRows as Record<string, number>;
+// fliers: a slow float above their shadow, no steps (텐구 / 누에 are drawn hovering: their gap stays; the older ones lift)
+const FLY = new Set(['crow', 'bifang', 'ember', 'tengu', 'nue']);
+const FLY_DRAWN = new Set(['tengu', 'nue']);
+const SHADOW = 'eshadow';
+const STRIDE = { light: 9, heavy: 15 }; // screen px of road per step
+const DUST_PER_S = 12; // footstep dust puffs a second at most (the whole field)
 const YOKAI_FROM = 90;
 const FACTION_IDS = ['yellow', 'dong', 'yuan', 'nanman', 'wuhuan', 'mongol', 'terracotta', 'wukong', 'shanhai', 'yokai']; // BALANCE.factions order
 // 제천대성 (81-90): the user's GPT art, one frame per kind (wukong_<kind>, art/enemies/cut_wukong.py); without it (an
@@ -148,7 +157,6 @@ const STAND_IN: Record<string, { frame: (f: string) => string; tint: number }> =
 };
 const ZOOM_STEP = 1.25; // one wheel notch / +/− press
 const ZOOM_MAX = 2; // x the usual view (the least: the whole map on the screen)
-const WALK_MS = 110; // a boss with walk frames (<frame>_0 .. _3: 진시황's horses and wheels) changes frame this often
 
 // on-screen scale of the 48 px enemy sprites (bosses: 96 px) by tier: a bit smaller than our units; bosses ~1.9x
 // the enemy atlas is 2x (art/enemies/build_enemies.py: enemies 96 px, bosses 192 px): half of the 1x factors
@@ -422,7 +430,10 @@ export class GameScene extends Phaser.Scene {
   private unitText = new Map<number, Phaser.GameObjects.Text>();
   private unitSprite = new Map<number, Phaser.GameObjects.Image>();
   private enemyText = new Map<number, Phaser.GameObjects.Text>();
-  private enemyPool: { img: Phaser.GameObjects.Image; base: Phaser.GameObjects.Image }[] = []; // reused enemy sprites
+  private enemyPool: { img: Phaser.GameObjects.Image; base: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image }[] = []; // reused enemy sprites
+  private dustBudget = DUST_PER_S;
+  private dustAt = 0;
+  private stepShakeAt = 0;
   private hitStopUntil = 0; // big AoE kill: effects freeze for a moment
   // 손오공 (boss 90): 여의봉 (warning -> strike -> recover poses, the circle, the impact frames), 반도 복숭아 (a green
   // flash), the skill names over his head. Visual only: driven by the sim's staffWarn / staffStrike / peach events.
@@ -436,7 +447,8 @@ export class GameScene extends Phaser.Scene {
   private primed = new Set<string>(); // weapon ids whose art is fetched (before any awakening)
   private wkLabels: { text: Phaser.GameObjects.Text; enemy: number; born: number }[] = [];
   private staffG!: Phaser.GameObjects.Graphics;
-  private enemyImg = new Map<number, { img: Phaser.GameObjects.Image; base: Phaser.GameObjects.Image; x: number; y: number; nx: number; ny: number; flip: boolean; round: number; name?: Phaser.GameObjects.Text }>();
+  // walk: screen px moved so far (the step phase follows the road, not the clock), steps: landings so far
+  private enemyImg = new Map<number, { img: Phaser.GameObjects.Image; base: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; x: number; y: number; nx: number; ny: number; flip: boolean; round: number; walk: number; steps: number; name?: Phaser.GameObjects.Text }>();
   private shots: Shot[] = [];
   private attackAt = new Map<number, number>(); // unit id -> time of its last attack (pulse restarts, never stacks)
   // unit id -> facing (sprites look right; flipped = looking left) and when it last turned
@@ -1269,7 +1281,9 @@ export class GameScene extends Phaser.Scene {
       const pooled = this.enemyPool.pop();
       const base = (pooled?.base ?? this.add.image(0, 0, PX_OVAL).setDepth(19)).setVisible(true);
       const img = (pooled?.img ?? this.add.image(0, 0, ENEMY_ATLAS).setOrigin(0.5, 1).setDepth(20)).setVisible(true).clearTint();
-      o = { img, base, x, y, flip: false, round: s.round, nx: 0, ny: 1 };
+      // the ground shadow: every one at the same depth under all the enemies (one batch, one texture)
+      const shadow = (pooled?.shadow ?? this.add.image(0, 0, this.shadowTex()).setDepth(18.9)).setVisible(true);
+      o = { img, base, shadow, x, y, flip: false, round: s.round, nx: 0, ny: 1, walk: ((e.id * 7919) % 97) / 9, steps: 0 };
       this.enemyImg.set(e.id, o);
     }
     // a little spread across the road width (visual only, stable per enemy) so clumps do not stack into one blob
@@ -1281,6 +1295,7 @@ export class GameScene extends Phaser.Scene {
       o.ny = mx / len;
     }
     o.y = y;
+    if (len < 40) o.walk += len; // (a jump - a new road, a knockback - is not a step)
     const lane = ((((e.id * 2654435761) >>> 0) % 1000) / 1000 - 0.5) * 14;
     x += o.nx * lane;
     y += o.ny * lane;
@@ -1325,7 +1340,12 @@ export class GameScene extends Phaser.Scene {
       else if (motion === 'windup') ((rise = 6 * (0.5 + 0.5 * Math.sin(now / 90))), (skillTint = 0xfff0a0));
       else if (motion === 'cast') rise = 10 * (1 - d / 350);
     }
-    if (atlas.has(`${frame}_0`)) frame = `${frame}_${!e.stunTicks && !this.client.paused ? Math.floor(now / WALK_MS + e.id) % 4 : 0}`; // walk frames
+    // steps: the phase follows the road walked (stops when it stops, slower when slowed); fliers float instead
+    const heavy = boss || isFiend(e);
+    const fly = FLY.has(e.kind ?? '');
+    const phase = o.walk / (heavy ? STRIDE.heavy : STRIDE.light);
+    const walkFrames = atlas.has(`${frame}_0`);
+    if (walkFrames) frame = `${frame}_${Math.floor(phase * 2) % 4}`; // walk frames: two a step, tied to the road (no sliding feet)
     else if (!atlas.has(frame) && !ks) {
       const si = STAND_IN[boss ? frame : fac];
       if (si) ((frame = si.frame(frame)), (standIn = si.tint));
@@ -1341,17 +1361,34 @@ export class GameScene extends Phaser.Scene {
     // facing: sprites look right; flip while moving left (keep the last facing on vertical legs)
     if (Math.abs(mx) > 0.2) o.flip = mx < 0;
     o.x = x - o.nx * lane;
-    const moving = !e.stunTicks && !this.client.paused;
-    const step = moving ? Math.floor(now / 170 + e.id * 0.37) % 2 : 0; // 2-frame walk: up / down
     // bosses: the elephant (50R) and the final boss 추악 (60R) are drawn larger
     // (진시황 at 징기스칸's factor: his canvas is 1.5x as wide, so he is 1.5x the size)
     const fiend = isFiend(e); // 사흉: mini-bosses with their name; their frames are 1.5x a soldier's, shown at a soldier's scale
     const k = (ENEMY_SCALE[e.tier] ?? 0.8) * (e.kind === 'imp' || e.kind === 'ember' ? 0.75 : e.kind === 'bull' || e.kind === 'xiangliu' ? 1.12 : fiend ? ENEMY_SCALE.normal / ENEMY_SCALE.legend : 1) * (boss ? ({ 50: 1.12, 60: 1.2, 70: 1.25, 80: 1.25, 90: 1.25, 100: 1.25, 110: 1.35 } as Record<number, number>)[bossRound] ?? 1 : 1);
-    const feet = Math.round(y + (boss ? 16 : 10));
+    // the feet on the road point: the frame's empty rows under them go below it (fliers drawn hovering keep their gap)
+    const feet = Math.round(y);
+    const pad = FLY_DRAWN.has(e.kind ?? '') ? 0 : (FEET[frame] ?? 0) * k;
+    // no walk frames: a bounce each step (up between landings), a little squash on landing, a ±3° waddle
+    const sw = Math.abs(Math.sin(phase * Math.PI));
+    const land = !walkFrames && !fly ? (1 - sw) ** 6 : 0;
+    const bounce = fly ? 2 * Math.sin(now / 380 + e.id) - (FLY_DRAWN.has(e.kind ?? '') ? 0 : 9) : walkFrames ? 0 : -sw * (heavy ? 3 : 2);
+    const squash = land * (heavy ? 0.1 : 0.05);
+    const tilt = walkFrames || fly ? 0 : ((3 * Math.PI) / 180) * Math.sin(phase * Math.PI);
     o.img
-      .setPosition(Math.round(x), feet - step - Math.round(rise))
-      .setScale(k * (o.flip ? -1 : 1), k * (step ? 0.97 : 1))
-      .setDepth(20 + y / 1000);
+      .setPosition(Math.round(x), feet + pad + bounce - Math.round(rise))
+      .setScale(k * (1 + squash) * (o.flip ? -1 : 1), k * (1 - squash))
+      .setRotation(tilt)
+      .setDepth(20 + feet / 1000);
+    // a landing (each step): heavy ones shake the screen a hair, some kick up dust
+    const stepNo = Math.floor(phase);
+    if (stepNo !== o.steps && !fly && !e.stunTicks) {
+      o.steps = stepNo;
+      if (heavy && !prefs.reduceFx && now - this.stepShakeAt > 300) ((this.stepShakeAt = now), this.cameras.main.shake(70, 0.0012));
+      if ((heavy || e.id % 5 === 0) && stepNo % 3 === 0 && this.dust(now)) this.vfx.sheet('dust_step', Math.round(x), feet, { depth: 19.5, scale: heavy ? 1.3 : 0.8 });
+    }
+    // the shadow on the ground (fliers: left on the ground under them, a little smaller)
+    const sw0 = Math.max(o.img.frame.realWidth * k * (heavy ? 0.7 : 0.55), (boss ? 40 : 20) * 1.35) * (fly ? 0.8 : 1); // (wider than the tier ring on it)
+    o.shadow.setPosition(Math.round(x), feet + 1).setDisplaySize(sw0, sw0 * 0.32).setAlpha(fly ? 0.25 : 0.35);
     const hit = (this.hitFlash.get(e.id) ?? 0) > now;
     o.img.setAlpha(e.reviveTicks ? 0.55 : 1); // 병마용 crumbled: rising again soon
     if (e.reviveTicks) o.img.setTint(clay ? 0xb0a090 : 0x8a7a6a);
@@ -2450,6 +2487,35 @@ export class GameScene extends Phaser.Scene {
     cam.centerOn(box.x + box.w / 2 + (CANVAS_W / 2 - (room.x + room.w / 2)) / zoom, box.y + box.h / 2 + (CANVAS_H / 2 - (room.y + room.h / 2)) / zoom);
   }
 
+  /** The soft dark ellipse under the enemies' feet (baked once). */
+  private shadowTex(): string {
+    if (this.textures.exists(SHADOW)) return SHADOW;
+    const c = this.textures.createCanvas(SHADOW, 64, 24)!;
+    const ctx = c.getContext();
+    ctx.translate(32, 12);
+    ctx.scale(1, 12 / 32);
+    const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, 32);
+    gr.addColorStop(0, 'rgba(0,0,0,1)');
+    gr.addColorStop(0.6, 'rgba(0,0,0,0.7)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = gr;
+    ctx.beginPath();
+    ctx.arc(0, 0, 32, 0, Math.PI * 2);
+    ctx.fill();
+    c.refresh();
+    return SHADOW;
+  }
+
+  /** A footstep dust puff allowed now (at most DUST_PER_S a second over the whole field), and only when it exists. */
+  private dust(now: number): boolean {
+    if (prefs.reduceFx || !this.vfx.hasSheet('dust_step')) return false;
+    this.dustBudget = Math.min(DUST_PER_S, this.dustBudget + ((now - this.dustAt) / 1000) * DUST_PER_S);
+    this.dustAt = now;
+    if (this.dustBudget < 1) return false;
+    this.dustBudget--;
+    return true;
+  }
+
   /** The enemy frames that are loaded: the main atlas and, once in, the 백귀야행 one. */
   private enemyAtlas = {
     has: (f: string) => this.textures.get(ENEMY_ATLAS).has(f) || (this.textures.exists(YOKAI_ATLAS) && this.textures.get(YOKAI_ATLAS).has(f)),
@@ -2954,7 +3020,8 @@ export class GameScene extends Phaser.Scene {
       o.name?.destroy();
       o.img.setVisible(false);
       o.base.setVisible(false);
-      this.enemyPool.push({ img: o.img, base: o.base });
+      o.shadow.setVisible(false);
+      this.enemyPool.push({ img: o.img, base: o.base, shadow: o.shadow });
       this.enemyImg.delete(id);
     }
     for (const [id, t] of this.enemyText) if (!seenE.has(id)) (t.destroy(), this.enemyText.delete(id));
