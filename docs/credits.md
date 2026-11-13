@@ -252,6 +252,13 @@ for this batch. No third-party art, no Hunyuan, no non-commercial FLUX.
 | Existing samguk-td enemy / Chiyou art | User-owned GPT-generated game art; existing project credits apply | Style / scale / portrait-format reference only |
 | deepghs anime_face_detection face_detect_v1.4_n | MIT | CPU face localization for Chiyou-compatible portrait framing |
 
+## 24 new generals and 19 조합 cards (2026-11-14)
+
+Portraits (144 px), field sprites (192 px) and 조합 cards (575 x 421): made by Codex in the art repo
+(D:/ai-game/art/samguk-td/roster24, the files of its release.json only; the user approved sending our own samguk-td art
+as references to the Codex image generation for this batch). Weapon icons of the 24: the user's own GPT art
+(art/ref/gpt-weapons, cut by art/weapons/cut_weapons.py). No third-party art, no Hunyuan, no non-commercial FLUX.
+
 ## 무기 각성 (2026-10-30)
 
 | Art | Made from | Notes |
