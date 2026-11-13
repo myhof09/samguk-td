@@ -3,7 +3,7 @@
 ## Live
 - **2026-11-14**: web + OneStore = 54332e8-202611131856 (rounds 101-110 백귀야행 with Codex art loaded from round 90, 염라대왕;
   110R rankings in keys hofx<mode>; 24 new generals (roster 2) + 19 new 조합 with art; enemies walk on the ground; per
-  mini-boss HP). Web maintenance off. Global still on its old build (waits for the user). Barracks attacks: asked, then
+  mini-boss HP). Web maintenance off. Global = c0e67c6-202611131905 (same code; patch screen on, waited for its games, off). Barracks attacks: asked, then
   cancelled by the user (not built).
 - **2026-11-08 late**: web + OneStore = f4275b6 (축성: strike only when every way is shut; 9c278c5 reverted). Global left on
   5f13006 (user: its pathing is already right; it lacks only the 게임 방법 tidy, 4ac018c). All patch screens off.
