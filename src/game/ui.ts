@@ -936,6 +936,12 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
                   ? tt`라운드 ${e.round} 시작 — 산해경의 신수들이 깨어납니다! (필방은 쓰러지면 불씨 둘로 흩어지고, 상류는 상처가 다시 아뭅니다)`
                   : BALANCE.shanhai.fiends[e.round]
                     ? tt`라운드 ${e.round} 시작 — ${KIND_KO[BALANCE.shanhai.fiends[e.round]]} 등장! (흉수: 체력이 매우 높습니다)`
+                    : e.round === BALANCE.yokai.from
+                      ? tt`라운드 ${e.round} 시작 — 백귀야행! 도깨비 · 강시 · 오니가 몰려오고, 끝에 ${KIND_KO[BALANCE.yokai.bosses[e.round]]}이(가) 나타납니다 (강시는 쓰러져도 한 번 다시 일어섭니다)`
+                      : BALANCE.yokai.bosses[e.round]
+                        ? tt`라운드 ${e.round} 시작 — 이번 라운드 끝에 ${KIND_KO[BALANCE.yokai.bosses[e.round]]} 등장! (요괴 우두머리: 체력이 매우 높습니다)`
+                        : e.round === BALANCE.rounds.total
+                          ? tt`라운드 ${e.round} 시작 — 최종 보스 ${td(BOSS_NAME[e.round] ?? '')}! 저승의 심판이 시작됩니다`
               : tt`라운드 ${e.round} 시작${isBossRound(e.round) ? tt` — 보스 ${td(BOSS_NAME[e.round] ?? '')}!` : ''}`,
           'round',
         );
@@ -953,6 +959,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       else if (e.e === 'mongolBeaten') client.addLog(t('징기스칸 격파! 몽고 격퇴 — 이제 진시황의 병마용이 옵니다'), 'good');
       else if (e.e === 'qinBeaten') client.addLog(t('진시황 격파! — 이제 제천대성 손오공의 요괴들이 옵니다'), 'good');
       else if (e.e === 'wukongBeaten') client.addLog(t('손오공 격파! 90라운드를 버티면 클리어 — 이제 산해경의 신수들과 치우천왕이 옵니다'), 'good');
+      else if (e.e === 'chiyouBeaten') client.addLog(t('치우천왕 격파! — 이제 백귀야행의 요괴들과 최종 보스 염라대왕이 옵니다'), 'good');
       else if (e.e === 'draw' && getDef(e.def).tier >= 3) client.addLog(tt`${teamLabel(e.team, client.mode === 4)} 뽑기: ${TIER_KO[getDef(e.def).tier]} ${td(getDef(e.def).name)}!`, 'good');
       else if (e.e === 'startGold' && e.team === client.team && !client.spectating && !client.catchingUp) {
         // the start gold's part for this round: a small "+N" rising from my gold

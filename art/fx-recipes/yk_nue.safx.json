@@ -1,0 +1,72 @@
+{
+ "format": "sa-fx@1",
+ "name": "누에 · 먹구름",
+ "size": 64,
+ "frames": 14,
+ "fps": 24,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 3,
+ "seed": 210,
+ "palette": [
+  "#2a2238",
+  "#4a3e62",
+  "#7a6a98",
+  "#b0a0cc",
+  "#e8e0f4"
+ ],
+ "layers": [
+  {
+   "type": "smoke",
+   "y": 0.55,
+   "w": 26,
+   "count": 10,
+   "start": 0,
+   "life": 12,
+   "rise": 0.15,
+   "spread": 0.6,
+   "sizeFrom": 4,
+   "sizeTo": 10,
+   "bright": 0.5,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "y": 0.5,
+   "w": 24,
+   "h": 14,
+   "count": 5,
+   "start": 3,
+   "life": 4,
+   "outward": false,
+   "shape": "streak",
+   "size": 1,
+   "palette": [
+    "#3a2a6a",
+    "#b0a0ff",
+    "#ffffff"
+   ],
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

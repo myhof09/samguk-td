@@ -297,7 +297,7 @@ const G: Record<string, [string, Record<string, unknown>?, Use?]> = {
 // 희귀 (영웅): a themed variant of the shared shapes (palette / shape), no extra pictures.
 type Motif = (r: R, F: number, imp: number) => Layer[];
 /** The pixelfx accents (scripts/fx-accents.mjs): canvas px and frames of each strip. */
-const ACCENTS: Record<string, { size: number; frames: number }> = JSON.parse(readFileSync(new URL('../art/fx-accents/index.json', import.meta.url), 'utf8'));
+const ACCENTS: Record<string, { size: number; frames: number; impact: number }> = JSON.parse(readFileSync(new URL('../art/fx-accents/index.json', import.meta.url), 'utf8'));
 const dragon = (pal: string[], o: { rot?: number; y?: number; flip?: boolean } = {}): Motif => (r, F, imp) => [{
   type: 'slash', shape: 'ribbon', y: o.y ?? 0.5, radius: px(r, 22), aspect: 0.55, start: o.flip ? 150 : -150, sweep: o.flip ? -300 : 300, rot: o.rot ?? 0, taper: 1.2,
   head: ks([0, 0], [imp, 0.85, 'out'], [F - 1, 1.35]), tail: 0.8, thick: ks([0, 1], [imp, px(r, 6), 'out'], [F - 1, 1]), echo: { copies: 2, step: 1, decay: 0.5 }, palette: pal,
@@ -515,6 +515,36 @@ for (const [k, label, f, o, pal, use] of COMBO) {
   const cr = quake(1), ri = aura(1);
   add('boss_crumble', '병마용 · 무너짐', '삼국지 TD · 보스', 'at', 18, recipe('병마용 무너짐', 1, cr.layers, ['#3a2a1a', '#7a5a3a', '#b08a5a', '#d8b07a'], { impact: cr.imp, blend: 'normal' }));
   add('boss_rise', '병마용 · 흙인형 부활', '삼국지 TD · 보스', 'at', 18, recipe('흙인형 부활', 1, ri.layers, ['#3a2a1a', '#7a5a3a', '#d8b07a', '#f4dca8'], { impact: ri.imp, frames: ri.F }));
+}
+
+// 백귀야행 mini-bosses' skills (2026-11-14): a recolored pixelfx accent (scripts/fx-accents.mjs yk_<kind>) over a few
+// sa-fx layers of their own (glow, ring, sparks), at the boss (갓파 / 기: at their circle); yk_kui_hit on each general hit
+{
+  const SEA = ['#04203a', '#0a5a8a', '#2aa0d0', '#9ae8ff', '#f0ffff'], SKY = ['#0a1a3a', '#1f4a9a', '#4a9aff', '#bfe0ff', '#ffffff'];
+  const GLD = ['#3a2604', '#9a6a10', '#f0c040', '#fff0a0', '#ffffff'], DUSK = ['#2a2238', '#4a3e62', '#7a6a98', '#b0a0cc', '#e8e0f4'];
+  const SIL = ['#1a2230', '#5a6a80', '#b8c8dc', '#eef4ff', '#ffffff'], RED = ['#2a0404', '#8a1010', '#e83030', '#ff9a8a', '#fff0f0'];
+  const WND = ['#0e2a30', '#3a7a86', '#9ad8e0', '#e8fbff'];
+  const YK: [string, string, string[], (F: number, imp: number) => Layer[], 'add' | 'normal'][] = [
+    ['kappa', '갓파 · 물보라', SEA, (F, i) => [{ type: 'ring', y: 0.7, aspect: 0.4, radius: ks([i - 1, 4], [F - 1, 30, 'out']), thick: 2, gaps: 10, opacity: ks([i - 1, 0], [i, 1], [F - 1, 0]) }], 'add'],
+    ['jangsan', '장산범 · 괴성', DUSK, (F, i) => [0, 2, 4].map((d) => ({ type: 'ring', y: 0.5, aspect: 0.6, radius: ks([i + d, 4], [Math.min(F - 1, i + d + 6), 26, 'out']), thick: 1, opacity: ks([i + d - 1, 0], [i + d, 1], [Math.min(F - 1, i + d + 7), 0]) })), 'normal'],
+    ['baize', '백택 · 벽사 부적', GLD, (F, i) => [{ type: 'glow', y: 0.5, radius: 22, aspect: 1.2, power: 1.6, strength: ks([0, 0], [i, 0.8, 'out'], [F - 1, 0]) }], 'add'],
+    ['tengu', '텐구 · 돌풍', WND, (F, i) => [{ type: 'line', x0: 0.05, y0: 0.55, x1: 0.95, y1: 0.55, count: 3, spacing: 4, jitter: 3, head: ks([0, 0], [i, 1, 'out'], [F - 1, 1.5]), tail: 0.7, taper: 1, thick: 2 }], 'add'],
+    ['imugi', '이무기 · 몸통 박치기', SEA, (F, i) => [{ type: 'flash', shape: 'diamond', y: 0.62, aspect: 1.8, size: ks([i - 1, 0], [i, 20, 'out'], [i + 4, 0, 'in']), falloff: 0.8 }, ...[0, 2].map((d) => ({ type: 'ring', y: 0.75, aspect: 0.35, radius: ks([i + d, 4], [F - 1, 30 - d * 4, 'out']), thick: 2, opacity: ks([i + d - 1, 0], [i + d, 1], [F - 1, 0]) })), { type: 'sparks', y: 0.75, count: 12, start: i, life: 7, outward: true, w: 20, h: 4, speed: 1.6, drag: 0.1, gravity: 0.06, angle: -90, spread: 140, shape: 'square', size: 1 }], 'add'],
+    ['nue', '누에 · 먹구름', DUSK, (F) => [{ type: 'smoke', y: 0.55, w: 26, count: 10, start: 0, life: F - 2, rise: 0.15, spread: 0.6, sizeFrom: 4, sizeTo: 10, bright: 0.5 }, { type: 'sparks', y: 0.5, w: 24, h: 14, count: 5, start: 3, life: 4, outward: false, shape: 'streak', size: 1, palette: ['#3a2a6a', '#b0a0ff', '#ffffff'] }], 'normal'],
+    ['bulgasari', '불가사리 · 쇠 먹기', SIL, (F, i) => [{ type: 'ring', y: 0.55, aspect: 0.8, radius: ks([0, 30], [i + 2, 8, 'in']), thick: 2, gaps: 8, opacity: ks([0, 0.4], [i, 1], [i + 3, 0]) }, { type: 'sparks', count: 14, start: 0, stream: i, life: 6, outward: false, w: 34, h: 26, speed: 1.4, drag: 0.1, shape: 'diamond', size: 1 }, { type: 'glow', y: 0.55, radius: 18, aspect: 1.1, power: 1.8, strength: ks([i, 0], [i + 2, 0.8, 'out'], [F - 1, 0]) }], 'add'],
+    ['kui', '기 · 뇌고', SKY, (_F, i) => [{ type: 'flash', shape: 'circle', y: 0.55, size: ks([i - 1, 0], [i, 22, 'out'], [i + 4, 0, 'in']), falloff: 0.7 }], 'add'],
+    ['shuten', '슈텐도지 · 술 마시기', RED, (F, i) => [{ type: 'glow', y: 0.55, radius: 20, aspect: 1.2, power: 1.6, strength: ks([0, 0], [i, 0.7, 'out'], [F - 1, 0]) }, { type: 'sparks', y: 0.75, w: 26, h: 4, count: 12, start: i - 1, stream: F - i - 3, life: 7, outward: false, angle: -90, spread: 30, speed: 0.9, gravity: -0.02, shape: 'streak', stretch: 2 }], 'add'],
+  ];
+  // (이무기 / 누에 / 불가사리 / 슈텐도지: their pixelfx accents did not read at this size or take the palette: sa-fx layers only)
+  const OWN = new Set(['imugi', 'nue', 'bulgasari', 'shuten']);
+  for (const [k, label, pal, extra, blend] of YK) {
+    const key = `yk_${k}`, A = OWN.has(k) ? { frames: 14, impact: 3 } : ACCENTS[key];
+    add(key, label, '삼국지 TD · 보스', 'at', 40, recipe(label, 2, [...extra(A.frames, A.impact), ...(OWN.has(k) ? [] : [accent(key, A.frames, A.frames)])], pal, { impact: A.impact, frames: A.frames, blend }));
+  }
+  const H = ACCENTS.yk_kui_hit;
+  add('yk_kui_hit', '기 · 뇌고 (기절)', '삼국지 TD · 보스', 'at', 18, recipe('뇌고 기절', 1, [accent('yk_kui_hit', H.frames, H.frames)], SKY, { impact: H.impact, frames: H.frames }));
+  const d = rainHit(1);
+  add('yk_kappa_hit', '갓파 · 물보라 (젖음)', '삼국지 TD · 보스', 'at', 18, recipe('물보라 젖음', 1, d.layers, SEA, { impact: d.imp }));
 }
 
 // ---------------------------------------------------------------- write

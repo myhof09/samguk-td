@@ -1,0 +1,70 @@
+{
+ "format": "sa-fx@1",
+ "name": "백택 · 벽사 부적",
+ "size": 64,
+ "frames": 14,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 3,
+ "seed": 458,
+ "palette": [
+  "#3a2604",
+  "#9a6a10",
+  "#f0c040",
+  "#fff0a0",
+  "#ffffff"
+ ],
+ "layers": [
+  {
+   "type": "glow",
+   "y": 0.5,
+   "radius": 22,
+   "aspect": 1.2,
+   "power": 1.6,
+   "strength": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     0.8,
+     "out"
+    ],
+    [
+     13,
+     0
+    ]
+   ],
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "image",
+   "src": "accent:yk_baize",
+   "frameWidth": 14,
+   "to": 13,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

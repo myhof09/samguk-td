@@ -180,7 +180,7 @@ export class Client {
     const s = this.sim;
     // 궁합: each team's generals on the field at the end
     const field = s.teams.map((_, t) => [...new Set(s.units.filter((u) => u.team === t && u.cell >= 0 && u.def.startsWith('g:')).map((u) => u.def))].sort());
-    return { round: s.round, won: isClear(s), ...(s.phase === 'won' ? { conquered: true } : {}), ...(s.easy ? { easy: true } : {}), ...(s.qinBeaten ? { qin: true } : {}), ...(s.wukongBeaten ? { wukong: true } : {}), ...(s.mongolBeaten ? { mongol: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats, rt: s.roundTick, up: s.teams.map((T) => [...T.upgrades]), field, line: s.teams.map((_, t) => lineCount(s, t)), awk: s.teams.map((T) => [...(T.awakened ?? [])]), ev: s.teams.map((_, t) => eventsOf(s, t)), ...(s.vsWinner !== undefined ? { vs: { winner: s.vsWinner } } : {}) };
+    return { round: s.round, won: isClear(s), ...(s.phase === 'won' ? { conquered: true } : {}), ...(s.easy ? { easy: true } : {}), ...(s.qinBeaten ? { qin: true } : {}), ...(s.wukongBeaten ? { wukong: true } : {}), ...(s.chiyouBeaten ? { chiyou: true } : {}), ...(s.mongolBeaten ? { mongol: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats, rt: s.roundTick, up: s.teams.map((T) => [...T.upgrades]), field, line: s.teams.map((_, t) => lineCount(s, t)), awk: s.teams.map((T) => [...(T.awakened ?? [])]), ev: s.teams.map((_, t) => eventsOf(s, t)), ...(s.vsWinner !== undefined ? { vs: { winner: s.vsWinner } } : {}) };
   }
 
   get team() {

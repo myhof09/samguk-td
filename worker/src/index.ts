@@ -41,7 +41,7 @@ import { BUILD_ID, isNewerBuild } from '../../src/net/version';
 import { addDailyRow, attemptKey, DAILY, DAILY_DAY_KEY, DAILY_HIST_KEY, DAILY_LOST_MSG, DAILY_LOST_USED_MSG, DAILY_VOID_KEY, dailyDecision, dailyRank, dailyRankKey, dailyRowOf, dailySeed, dayKey, voidAttempt, type DailyAttempt, type DailyDay, type DailyRow, type DailyStatus, type DailyVoid } from '../../src/net/daily';
 import { achDaily, achDailyWin, achEasy, achGame, achGameOf, achKey, achSpectate, achVsWin, ACH, emptyAch, isSeasonTitle, seasonHolders, titlesOf, titleValid, TITLES_KEY, type AchState } from '../../src/net/achieve';
 import { BALANCE } from '../../config/balance';
-import { backedGame, detKey, type GameDetail, type KV, checkClear, type ClearFlag, CLEAR, CLEAR_RULE, emptyHofClear, FLAGS_KEY, hofClearKey, myClearRanks, rebuildHofClear, type HofClear, forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof3Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, RANK_RULE, rebuildHof, recordGames, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary, RECORDS, type RankName, type HofRow, updateHof, updateHofClear } from '../../src/net/records';
+import { backedGame, detKey, type GameDetail, type KV, checkClear, type ClearFlag, CLEAR, CLEAR_RULE, emptyHofClear, FLAGS_KEY, hofClearKey, hofClear100Key, myClearRanks, rebuildHofClear, type HofClear, forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof3Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, RANK_RULE, rebuildHof, recordGames, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary, RECORDS, type RankName, type HofRow, updateHof, updateHofClear } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
 import { afterCloseAsk, createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, needsVerify, newRoom, nextCloseAt, reportDue, roomList, roomWakeAction, ROOMS_FULL, staleEmpty, takeVerify, withEmptySince, type Rooms } from '../../src/net/rooms';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
@@ -93,7 +93,7 @@ const VRES_KEY = 'vres'; // VerifyLog[]: the last checks
 const VPEND_MAX = 2000; // waiting at most (the oldest go)
 const SOLO_MAX_LOG = 400_000; // characters of a packed input log
 const SOLO_MAX_BODY = 450_000;
-/** The tabs a candidate is judged by (every edition shows the web's rankings): 평균 피해량 (+ 정복 시간 / 100R 클리어
+/** The tabs a candidate is judged by (every edition shows the web's rankings): 평균 피해량 (+ 정복 시간 / 110R 클리어
  *  by the clear itself). */
 const CAND_TABS: RankName[] = GLOBAL ? ['avg', 'round'] : ['avg']; // (the global edition also shows 최고 라운드)
 /** The room's command log -> packed text (the same as the client's: no seat, tick deltas, deflate-raw, base64). */
@@ -1195,7 +1195,7 @@ export class Room extends DurableObject<Env> {
     await this.armEmpty();
     // one result row here; the players' records (one write each + the hall of fame) in the Lobby DO
     await this.ctx.storage.put(`result:${Date.now()}`, { won, round, castleHp, ticks, players, reason: reason ?? '' });
-    // a round-100 clear (not 쉬움): timed by the room's own clock from round 1's start (pauses included), checked
+    // a final-round (110) clear (not 쉬움): timed by the room's own clock from round 1's start (pauses included), checked
     // against the floor (every wave spawned in full at 2x); too fast = not a clear, close to it = flagged for the admin
     let clearMs = 0;
     let flag: ClearFlag | undefined;
@@ -1782,7 +1782,7 @@ export class Lobby extends DurableObject<Env> {
       const tab = url.searchParams.get('tab'); // one ranking per request (avg / round / time / c100); absent = the three old ones
       const me = (url.searchParams.get('me') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16);
       if (tab === 'time' || tab === 'c100') {
-        // 정복 시간 / 100R 클리어 횟수: the current season only (one key read + my profile)
+        // 정복 시간 / 110R 클리어 횟수: the current season only (one key read + my profile)
         const cur = { ...tag, season: info.no };
         const { all, ...h } = await this.clearReady(info.no, mode);
         const pr = me ? await this.ctx.storage.get<Profile>(profileKey(me, info.no)) : undefined;
@@ -2071,7 +2071,7 @@ export class Lobby extends DurableObject<Env> {
     return { ok: true, nick: pr.nick };
   }
 
-  /** A flagged round-100 clear for the admin (one read + one write; only for flagged clears). */
+  /** A flagged final-round clear for the admin (one read + one write; only for flagged clears). */
   private async addFlag(f: ClearFlag) {
     console.log('clear flagged', JSON.stringify(f));
     const list = (await this.ctx.storage.get<ClearFlag[]>(FLAGS_KEY)) ?? [];
@@ -2081,8 +2081,8 @@ export class Lobby extends DurableObject<Env> {
     return (await this.ctx.storage.get<ClearFlag[]>(FLAGS_KEY)) ?? [];
   }
 
-  /** The 정복 시간 / 100R 클리어 횟수 rankings with their `all` lists: built once from every profile of the season when
-   *  missing (the clears before 2026-11-02 count; their time was never measured), then kept up by each clear. */
+  /** The 정복 시간 / 110R 클리어 횟수 rankings with their `all` lists, kept up by each clear. A missing key is an empty
+   *  ranking (no 110R clear before 2026-11-14: no profile read); one of an older rule is rebuilt from the profiles. */
   private async clearReady(season: number, mode: CoopMode): Promise<HofClear> {
     const key = hofClearKey(mode, season);
     let h: HofClear = { ...emptyHofClear(), ...((await this.ctx.storage.get<HofClear>(key)) ?? {}) };
@@ -2385,7 +2385,7 @@ export class Lobby extends DurableObject<Env> {
   }
 
   async wipeSeason(no: number): Promise<{ season: number; deleted: number }> {
-    const keys = [...(await this.ctx.storage.list({ start: `p${no}:`, end: `p${no};` })).keys(), ...(await this.ctx.storage.list({ start: `gd${no}:`, end: `gd${no};` })).keys(), hofKey(no), hof4Key(no), hof1Key(no), hof3Key(no), hofVsKey(no), hofClearKey(1, no), hofClearKey(2, no), hofClearKey(3, no), hofClearKey(4, no)].filter((k) => isSeasonRecordKey(k, no));
+    const keys = [...(await this.ctx.storage.list({ start: `p${no}:`, end: `p${no};` })).keys(), ...(await this.ctx.storage.list({ start: `gd${no}:`, end: `gd${no};` })).keys(), hofKey(no), hof4Key(no), hof1Key(no), hof3Key(no), hofVsKey(no), hofClearKey(1, no), hofClearKey(2, no), hofClearKey(3, no), hofClearKey(4, no), ...([1, 2, 3, 4] as const).map((m) => hofClear100Key(m, no))].filter((k) => isSeasonRecordKey(k, no));
     let deleted = 0;
     for (let i = 0; i < keys.length; i += 128) deleted += await this.ctx.storage.delete(keys.slice(i, i + 128));
     console.log('season wipe', no, deleted, 'keys');

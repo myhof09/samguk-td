@@ -1,0 +1,144 @@
+{
+ "format": "sa-fx@1",
+ "name": "이무기 · 몸통 박치기",
+ "size": 64,
+ "frames": 14,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 3,
+ "seed": 11,
+ "palette": [
+  "#04203a",
+  "#0a5a8a",
+  "#2aa0d0",
+  "#9ae8ff",
+  "#f0ffff"
+ ],
+ "layers": [
+  {
+   "type": "flash",
+   "shape": "diamond",
+   "y": 0.62,
+   "aspect": 1.8,
+   "size": [
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     20,
+     "out"
+    ],
+    [
+     7,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.8,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.75,
+   "aspect": 0.35,
+   "radius": [
+    [
+     3,
+     4
+    ],
+    [
+     13,
+     30,
+     "out"
+    ]
+   ],
+   "thick": 2,
+   "opacity": [
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     13,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.75,
+   "aspect": 0.35,
+   "radius": [
+    [
+     5,
+     4
+    ],
+    [
+     13,
+     22,
+     "out"
+    ]
+   ],
+   "thick": 2,
+   "opacity": [
+    [
+     4,
+     0
+    ],
+    [
+     5,
+     1
+    ],
+    [
+     13,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "y": 0.75,
+   "count": 12,
+   "start": 3,
+   "life": 7,
+   "outward": true,
+   "w": 20,
+   "h": 4,
+   "speed": 1.6,
+   "drag": 0.1,
+   "gravity": 0.06,
+   "angle": -90,
+   "spread": 140,
+   "shape": "square",
+   "size": 1,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

@@ -28,8 +28,8 @@ const spawnAll = (s: SimState) => {
 };
 
 describe('진시황의 병마용 (71-80)', () => {
-  it('100 rounds; HP of 71..79 = round 69 x 1.05 .. 1.45; 진시황 = 징기스칸 x1.4', () => {
-    expect(BALANCE.rounds.total).toBe(100);
+  it('110 rounds; HP of 71..79 = round 69 x 1.05 .. 1.45; 진시황 = 징기스칸 x1.4', () => {
+    expect(BALANCE.rounds.total).toBe(110);
     for (const t of ['normal', 'rare', 'elite', 'legend'] as const)
       for (let r = 71; r <= 79; r++) expect(enemyBaseHp(r, t)).toBe(Math.round(enemyBaseHp(69, t) * (1 + 0.05 * (r - 70))));
     expect(enemyBaseHp(80, 'boss')).toBe(Math.round(enemyBaseHp(70, 'boss') * 1.4));

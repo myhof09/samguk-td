@@ -1,4 +1,4 @@
-// The end-of-game summary after a full game: 100 rounds, 치우천왕 defeated (완전 정복) -> the summary has 100 rounds of
+// The end-of-game summary after a full game: 110 rounds, 염라대왕 defeated (완전 정복) -> the summary has 110 rounds of
 // damage and its graph draws them; any number of rounds draws (1 round: a point; nothing: a short message); the finished
 // rounds come back after a reload (this tab's copy).
 import { describe, expect, it } from 'vitest';
@@ -34,19 +34,20 @@ const info = (s: SimState) => ({ mode: '1인', me: 0, round: s.round, result: { 
 
 describe('end-of-game summary', () => {
   for (const mode of ['solo', undefined, 4] as const) {
-    it(`a full ${mode ?? 2}-player game to 완전 정복: 100 rounds in the summary, the graph draws them`, () => {
+    it(`a full ${mode ?? 2}-player game to 완전 정복: 110 rounds in the summary, the graph draws them`, () => {
       const { s, stats } = fullGame(mode);
       expect(s.phase).toBe('won');
       expect(s.round).toBe(BALANCE.rounds.total);
       const sum = buildSummary(s, stats, info(s), false);
-      expect(sum.chart.rounds).toEqual(Array.from({ length: 100 }, (_, i) => i + 1));
-      for (const ser of sum.chart.series) expect(ser).toHaveLength(100);
-      expect(sum.chart.series[0].slice(90).every((v) => v > 0)).toBe(true); // rounds 91-100 have their damage
+      expect(sum.chart.rounds).toEqual(Array.from({ length: 110 }, (_, i) => i + 1));
+      for (const ser of sum.chart.series) expect(ser).toHaveLength(110);
+      expect(sum.chart.series[0].slice(90).every((v) => v > 0)).toBe(true); // rounds 91-110 have their damage
       expect(sum.chart.boss).toContain(100);
+      expect(sum.chart.boss).toContain(110);
       const html = summaryHtml(sum);
       const pts = /<polyline[^>]*points="([^"]+)"/.exec(html)?.[1].trim().split(' ') ?? [];
-      expect(pts).toHaveLength(100);
-      expect(html).toContain('100R');
+      expect(pts).toHaveLength(110);
+      expect(html).toContain('110R');
       expect(html).not.toContain('라운드별 피해 기록이 없어요');
     }, 120_000);
   }

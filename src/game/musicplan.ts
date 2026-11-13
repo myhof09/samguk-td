@@ -17,18 +17,18 @@ export const MUSIC_CATEGORIES: { key: string; label: string; lists: string[] }[]
   { key: 'qinshihuang', label: t('진시황 (80라운드)'), lists: ['qinshihuang'] },
   { key: 'wukong', label: t('제천대성 (81~89라운드)'), lists: ['wukong'] },
   { key: 'wukong_boss', label: t('손오공 (90라운드)'), lists: ['wukong_boss'] },
-  { key: 'shanhai', label: t('산해경 (91~99라운드)'), lists: ['shanhai'] },
-  { key: 'chiyou', label: t('치우천왕 (100라운드)'), lists: ['chiyou'] },
+  { key: 'shanhai', label: t('산해경 · 백귀야행 (91~109라운드)'), lists: ['shanhai'] },
+  { key: 'chiyou', label: t('치우천왕 · 염라대왕 (100 · 110라운드)'), lists: ['chiyou'] },
   { key: 'jingle', label: t('승리 · 패배'), lists: ['victory', 'defeat', 'final_win'] },
 ];
 
 /** The playlist of a boss round: boss10..boss50, final (60, 추악), genghis (70), qinshihuang (80), wukong_boss (90, 손오공),
- *  chiyou (100, 치우천왕). */
+ *  chiyou (100, 치우천왕; 110, 염라대왕, until he has his own music). */
 const bossList = (round: number) =>
   round === 60 ? 'final' : round === 70 ? 'genghis' : round === 80 ? 'qinshihuang' : round >= BALANCE.shanhai.from ? 'chiyou' : round >= BALANCE.wukong.from ? 'wukong_boss' : `boss${round}`;
 
 /** The playlist of a normal round: block1..6 (1-10 ... 51-59), mongol (61-69), terracotta (71-79), wukong (81-89),
- *  shanhai (91-99). */
+ *  shanhai (91-99, and 101-109 until 백귀야행 has its own music). */
 function roundList(round: number): string {
   if (round >= BALANCE.shanhai.from) return 'shanhai';
   if (round >= BALANCE.wukong.from) return 'wukong';

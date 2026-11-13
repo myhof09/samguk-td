@@ -1448,5 +1448,115 @@
   "anchor": "feet",
   "pivot": 0.8,
   "file": "boss_rise.safx.json"
+ },
+ {
+  "key": "yk_kappa",
+  "label": "갓파 · 물보라",
+  "group": "삼국지 TD · 보스",
+  "use": "at",
+  "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "yk_kappa.safx.json"
+ },
+ {
+  "key": "yk_jangsan",
+  "label": "장산범 · 괴성",
+  "group": "삼국지 TD · 보스",
+  "use": "at",
+  "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "yk_jangsan.safx.json"
+ },
+ {
+  "key": "yk_baize",
+  "label": "백택 · 벽사 부적",
+  "group": "삼국지 TD · 보스",
+  "use": "at",
+  "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "yk_baize.safx.json"
+ },
+ {
+  "key": "yk_tengu",
+  "label": "텐구 · 돌풍",
+  "group": "삼국지 TD · 보스",
+  "use": "at",
+  "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "yk_tengu.safx.json"
+ },
+ {
+  "key": "yk_imugi",
+  "label": "이무기 · 몸통 박치기",
+  "group": "삼국지 TD · 보스",
+  "use": "at",
+  "reach": 40,
+  "anchor": "feet",
+  "pivot": 0.75,
+  "file": "yk_imugi.safx.json"
+ },
+ {
+  "key": "yk_nue",
+  "label": "누에 · 먹구름",
+  "group": "삼국지 TD · 보스",
+  "use": "at",
+  "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "yk_nue.safx.json"
+ },
+ {
+  "key": "yk_bulgasari",
+  "label": "불가사리 · 쇠 먹기",
+  "group": "삼국지 TD · 보스",
+  "use": "at",
+  "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "yk_bulgasari.safx.json"
+ },
+ {
+  "key": "yk_kui",
+  "label": "기 · 뇌고",
+  "group": "삼국지 TD · 보스",
+  "use": "at",
+  "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "yk_kui.safx.json"
+ },
+ {
+  "key": "yk_shuten",
+  "label": "슈텐도지 · 술 마시기",
+  "group": "삼국지 TD · 보스",
+  "use": "at",
+  "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "yk_shuten.safx.json"
+ },
+ {
+  "key": "yk_kui_hit",
+  "label": "기 · 뇌고 (기절)",
+  "group": "삼국지 TD · 보스",
+  "use": "at",
+  "reach": 18,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "yk_kui_hit.safx.json"
+ },
+ {
+  "key": "yk_kappa_hit",
+  "label": "갓파 · 물보라 (젖음)",
+  "group": "삼국지 TD · 보스",
+  "use": "at",
+  "reach": 18,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "yk_kappa_hit.safx.json"
  }
 ]

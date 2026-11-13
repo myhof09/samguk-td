@@ -151,10 +151,11 @@ describe('몽고군 rounds 61-70', () => {
     expect(lost95.row.conquered).toBeUndefined();
     const lost90 = gameRecords({ ...sum(90, true, false, true), qin: true }, [p], 4)[0];
     expect(lost90.bosses).toContainEqual([90, false]);
-    const won80 = gameRecords({ ...sum(100, true, true, true), qin: true, wukong: true }, [p], 5)[0];
+    const won80 = gameRecords({ ...sum(110, true, true, true), qin: true, wukong: true, chiyou: true }, [p], 5)[0];
     expect(won80.bosses).toContainEqual([80, true]);
     expect(won80.bosses).toContainEqual([90, true]);
     expect(won80.bosses).toContainEqual([100, true]);
+    expect(won80.bosses).toContainEqual([110, true]);
     expect(won80.row.conquered).toBe(true);
     addGame(pr, won80);
     expect(pr.conquests).toBe(1);

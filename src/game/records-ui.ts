@@ -115,7 +115,7 @@ const MODES: [Mode, string][] = [
   [4, t('4인')],
   ['vs', t('경쟁')],
 ];
-// The co-op rankings (every edition, as the web's): three tabs, one request each (평균 피해량 / 정복 시간 / 100R 클리어
+// The co-op rankings (every edition, as the web's): three tabs, one request each (평균 피해량 / 정복 시간 / 110R 클리어
 // 횟수); the old three columns (평균 피해량 / 최고 도달 라운드 / 클리어 횟수) are gone. The global edition also has 최고 라운드.
 type Kind = 'avg' | 'round' | 'time' | 'c100';
 interface View {
@@ -176,7 +176,7 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
     const sz = seasons;
     const daily = v.tab === 'daily';
     const kinds = v.tab === 'rank' && v.mode !== 'vs';
-    const pastOk = !daily && !!sz && sz.prev >= 0 && !(kinds && !perSeason(v.kind)); // (정복 시간 / 100R 클리어: the current season only)
+    const pastOk = !daily && !!sz && sz.prev >= 0 && !(kinds && !perSeason(v.kind)); // (정복 시간 / 110R 클리어: the current season only)
     plate.innerHTML = daily
       ? esc(t('오늘의 도전'))
       : !sz
@@ -189,7 +189,7 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
     const mine = v.pub === me;
     const left = daily ? '' : chips('mode', MODES.map(([k, t]) => [String(k), t]), String(v.mode), 'recchips recmodes');
     const right = kinds
-      ? chips('kind', [['avg', t('평균 피해량')], ...(GLOBAL ? ([['round', t('최고 라운드')]] as [string, string][]) : []), ['time', t('정복 시간')], ['c100', t('100R 클리어')]], v.kind, 'recchips reckinds')
+      ? chips('kind', [['avg', t('평균 피해량')], ...(GLOBAL ? ([['round', t('최고 라운드')]] as [string, string][]) : []), ['time', t('정복 시간')], ['c100', t('110R 클리어')]], v.kind, 'recchips reckinds')
       : v.tab === 'me'
       ? chips('diff', [['hard', t('어려움')], ['easy', t('쉬움')]], v.easy ? 'easy' : 'hard', DIFF_UI ? 'recchips recdiff diffbold' : 'recchips recdiff')
       : '';
@@ -363,7 +363,7 @@ function profileHtml(pr: Profile, mine: boolean, match: string, nick: string, ea
     <details class="pmore"><summary>자세히</summary>
     <div class="pstats">
       <div><i>몽고 격퇴</i><b>${pr.mongols ?? 0}</b><small>70라운드 징기스칸</small></div>
-      <div><i>완전 정복</i><b>${pr.conquests ?? 0}</b><small>100라운드 치우천왕</small></div>
+      <div><i>완전 정복</i><b>${pr.conquests ?? 0}</b><small>110라운드 염라대왕</small></div>
       <div><i>총 플레이 시간</i><b>${mins >= 60 ? tt`${Math.floor(mins / 60)}시간 ${mins % 60}분` : tt`${mins}분`}</b></div>
       <div><i>팀 처치 (앉아 있던 동안)</i><b>${pr.kills.toLocaleString()}</b></div>
       <div><i>뽑기</i><b>${pr.draws.toLocaleString()}</b></div>
@@ -502,11 +502,11 @@ function hofKindHtml(h: { rows: HofRow[]; me?: MyRank }, kind: Kind, mode: 1 | 2
     col = hofCol({ title: t('최고 도달 라운드'), metric: t('도달한 가장 높은 라운드 · 날짜'), rows, value: (v) => tt`${v}R`, sub: (r) => (day(r.n) ? shortDate(r.n) : ''), tip: (r) => tt`${r.v}라운드${day(r.n) ? tt` · ${day(r.n)} 도달` : ''}`, empty: t('아직 기록이 없어요'), me: h.me, unranked: '', game: true }, me);
     rule = t('어려움 게임만 · 도달한 가장 높은 라운드 · 같으면 먼저 도달한 기록이 위');
   } else if (kind === 'time') {
-    col = hofCol({ title: t('정복 시간'), metric: t('100라운드 클리어까지 걸린 시간 · 날짜'), rows, value: fmtClear, sub: (r) => (day(r.n) ? shortDate(r.n) : ''), tip: (r) => tt`100라운드 클리어 ${fmtClear(r.v)}${day(r.n) ? tt` · ${day(r.n)}` : ''}`, empty: t('아직 시간이 기록된 100라운드 클리어가 없어요'), me: h.me, unranked: t('내 정복 시간: 아직 없어요 (100라운드를 클리어하면 기록돼요)'), game: true }, me);
-    rule = t('어려움 게임만 · 1라운드 시작부터 100라운드 치우천왕을 물리칠 때까지 실제 걸린 시간 (2배속 그대로, 일시정지 시간 포함) · 같으면 먼저 세운 기록이 위');
+    col = hofCol({ title: t('정복 시간'), metric: t('110라운드 클리어까지 걸린 시간 · 날짜'), rows, value: fmtClear, sub: (r) => (day(r.n) ? shortDate(r.n) : ''), tip: (r) => tt`110라운드 클리어 ${fmtClear(r.v)}${day(r.n) ? tt` · ${day(r.n)}` : ''}`, empty: t('아직 시간이 기록된 110라운드 클리어가 없어요'), me: h.me, unranked: t('내 정복 시간: 아직 없어요 (110라운드를 클리어하면 기록돼요)'), game: true }, me);
+    rule = t('어려움 게임만 · 1라운드 시작부터 110라운드 염라대왕을 물리칠 때까지 실제 걸린 시간 (2배속 그대로, 일시정지 시간 포함) · 같으면 먼저 세운 기록이 위');
   } else {
-    col = hofCol({ title: t('100R 클리어 횟수'), metric: t('치우천왕을 물리친 횟수 · 최고 시간'), rows, value: (v) => tt`${v}회`, sub: (r) => (r.n > 0 && r.n < 9e15 ? fmtClear(r.n) : ''), tip: (r) => tt`100라운드 클리어 ${r.v}회${r.n > 0 && r.n < 9e15 ? tt` · 최고 ${fmtClear(r.n)}` : ''}`, empty: t('아직 100라운드를 클리어한 장수가 없습니다'), me: h.me, unranked: t('내 100라운드 클리어: 아직 없어요') }, me);
-    rule = t('어려움 게임만 · 100라운드 치우천왕을 물리친 횟수 · 같으면 정복 시간이 빠른 순');
+    col = hofCol({ title: t('110R 클리어 횟수'), metric: t('염라대왕을 물리친 횟수 · 최고 시간'), rows, value: (v) => tt`${v}회`, sub: (r) => (r.n > 0 && r.n < 9e15 ? fmtClear(r.n) : ''), tip: (r) => tt`110라운드 클리어 ${r.v}회${r.n > 0 && r.n < 9e15 ? tt` · 최고 ${fmtClear(r.n)}` : ''}`, empty: t('아직 110라운드를 클리어한 장수가 없습니다'), me: h.me, unranked: t('내 110라운드 클리어: 아직 없어요') }, me);
+    rule = t('어려움 게임만 · 110라운드 염라대왕을 물리친 횟수 · 같으면 정복 시간이 빠른 순');
   }
   return `<div class="hofcols onecol">${col}</div><p class="dim small">${rule}${mode === 1 ? t(' · 1인 플레이만') : mode === 3 ? t(' · 축성만') : ''}${past ? t(' · 지난 시즌 (읽기 전용)') : ''} · ${t('이름을 누르면 기록')}</p>${findBox}`;
 }

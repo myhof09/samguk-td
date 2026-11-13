@@ -1,0 +1,69 @@
+{
+ "format": "sa-fx@1",
+ "name": "갓파 · 물보라",
+ "size": 64,
+ "frames": 12,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 2,
+ "seed": 254,
+ "palette": [
+  "#04203a",
+  "#0a5a8a",
+  "#2aa0d0",
+  "#9ae8ff",
+  "#f0ffff"
+ ],
+ "layers": [
+  {
+   "type": "ring",
+   "y": 0.7,
+   "aspect": 0.4,
+   "radius": [
+    [
+     1,
+     4
+    ],
+    [
+     11,
+     30,
+     "out"
+    ]
+   ],
+   "thick": 2,
+   "gaps": 10,
+   "opacity": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     11,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "image",
+   "src": "accent:yk_kappa",
+   "frameWidth": 12,
+   "to": 11,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

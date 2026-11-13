@@ -37,6 +37,7 @@ export interface Unit {
   stackTarget?: number; // 장합: enemy id of the current streak
   stacks?: number;
   hasteTicks?: number; // 조조's 호령: attacks faster while > 0
+  soakTicks?: number; // 갓파's 물보라: attacks slower while > 0 (BALANCE.yokai.skills.kappa.speed)
   sealTicks?: number; // 손오공's 여의봉 / 치우천왕's 안개: a general hit cannot attack (nor cast) while > 0
   awk?: number; // 무기 각성: attacks counted for an every-N-th-attack awakened skill
   awkAt?: number; // 무기 각성: the tick a timed awakened skill is next ready
@@ -84,6 +85,15 @@ export interface Enemy {
   fog?: { x: number; y: number; on: number; off: number }; // 치우천왕: the fog circle, from tick on (warned before) to off
   bros?: number; // 치우천왕: 청동 형제 calls used (BALANCE.shanhai.brothers.at)
   enraged?: true; // 치우천왕: 격노
+  // 백귀야행 mini-bosses' skills (BALANCE.yokai.skills): the tick the next one winds up, the wind-up (acts at `at`; x / y:
+  // its circle, if any), and what is on now (until the tick in each)
+  skillAt?: number;
+  cast?: { at: number; x: number; y: number };
+  skillUsed?: true; // 장산범 / 슈텐도지: their once-only skill used
+  ward?: number; // 백택: no damage until this tick
+  hidden?: number; // 누에: nobody targets or hurts it until this tick
+  iron?: number; // 불가사리: damage x armor until this tick
+  rush?: { k: number; until: number }; // 텐구 / 이무기: speed x k until the tick
   burnDef?: string; // who set it burning (육손, 황개, 가후): the damage meter
   guarded?: true; // 주태 hit it: half castle damage if it gets through (not bosses)
   supBy?: Record<string, number>; // 무기 각성: "team:name" of a support general whose slow / debuff is on it -> until tick
@@ -173,12 +183,25 @@ export function storageTakeable(s: SimState, team: TeamId): number {
  *  삼족오, 필방, 상류, 불씨, 사흉 (도철 · 혼돈 · 도올 · 궁기), 치우천왕 and his 청동 형제 (BALANCE.shanhai). */
 export type EnemyKind =
   | 'monkey' | 'ox' | 'trick' | 'bull' | 'imp' | 'wukong'
-  | 'fox' | 'crow' | 'bifang' | 'xiangliu' | 'ember' | 'taotie' | 'hundun' | 'taowu' | 'qiongqi' | 'chiyou' | 'brother';
+  | 'fox' | 'crow' | 'bifang' | 'xiangliu' | 'ember' | 'taotie' | 'hundun' | 'taowu' | 'qiongqi' | 'chiyou' | 'brother'
+  | 'dokkaebi' | 'jiangshi' | 'oni' | 'kappa' | 'jangsan' | 'baize' | 'tengu' | 'imugi' | 'nue' | 'bulgasari' | 'kui' | 'shuten' | 'yeomra' | 'shade';
 
-/** The 81-100 kinds rolled from the tier (HP / speed factors), 81-90's or 91-100's. */
-export const kindDef = (k: EnemyKind | undefined) => (k ? BALANCE.wukong.kinds[k] ?? BALANCE.shanhai.kinds[k] : undefined);
-/** 사흉: the four mini-bosses of 91-99. */
-export const isFiend = (e: { kind?: EnemyKind }) => e.kind === 'taotie' || e.kind === 'hundun' || e.kind === 'taowu' || e.kind === 'qiongqi';
+/** The 81-110 kinds rolled from the tier (HP / speed factors), 81-90's, 91-100's or 101-110's. */
+export const kindDef = (k: EnemyKind | undefined) => (k ? BALANCE.wukong.kinds[k] ?? BALANCE.shanhai.kinds[k] ?? BALANCE.yokai.kinds[k] : undefined);
+/** The mini-bosses' traits: the 사흉 of 91-99 and the 백귀야행 mini-bosses of 101-109 (BALANCE.yokai.traits). */
+const FIEND_TRAIT: Record<string, 'glutton' | 'unstoppable' | 'armor' | 'fast' | 'regen'> = { taotie: 'glutton', hundun: 'unstoppable', taowu: 'armor', qiongqi: 'fast', ...BALANCE.yokai.traits };
+export const traitOf = (e: { kind?: EnemyKind }) => (e.kind ? FIEND_TRAIT[e.kind] : undefined);
+/** 사흉 (91-99) and the 백귀야행 mini-bosses (101-109). */
+export const isFiend = (e: { kind?: EnemyKind }) => traitOf(e) !== undefined;
+/** Damage taken x this at `tick`: 도올 / 불가사리 / 슈텐도지 (armor), 오니; 불가사리's 쇠 먹기 on top. */
+function armorOf(e: Enemy, tick: number): number {
+  if ((e.iron ?? 0) > tick) return BALANCE.yokai.trait.armor * BALANCE.yokai.skills.bulgasari.armor;
+  if (e.kind === 'oni') return BALANCE.yokai.oniArmor;
+  if (traitOf(e) !== 'armor') return 1;
+  return e.kind === 'taowu' ? BALANCE.shanhai.fiend.taowuArmor : BALANCE.yokai.trait.armor;
+}
+/** 혼돈 / 백택 / 누에: nothing holds it. */
+const unstoppable = (e: Enemy) => traitOf(e) === 'unstoppable';
 
 export interface Spawn {
   tier: EnemyTier;
@@ -219,10 +242,11 @@ export interface SimState {
   mongolBeaten?: true; // 몽고 격퇴: a round-70 boss (징기스칸) killed; the game goes on into the 병마용 rounds (71-80)
   qinBeaten?: true; // 진시황 격파: a round-80 boss killed; the game goes on into the 제천대성 rounds (81-90)
   wukongBeaten?: true; // 손오공 격파: a round-90 boss killed; the game goes on into the 산해경 rounds (91-100)
+  chiyouBeaten?: true; // 치우천왕 격파: a round-100 boss killed; the game goes on into the 백귀야행 rounds (101-110)
   mode?: SimMode; // 4: the 4-player co-op map (src/map4); 'vs': 2인 경쟁 (buildMapVs); 'solo': 1인 (buildMapSolo); absent = the 2-player co-op map
   // 1인 only: the enemies that the 2-player map sends in from the far end, spawned here at the tick they would have
   // reached this field (spawn tick + crossTicks), whatever round it is by then
-  delayed?: { at: number; w: Spawn; pace: number; r: number; faction: number }[];
+  delayed?: { at: number; w: Spawn; pace: number; r: number; faction: number; born?: number }[];
   // 다음 웨이브 (or a round's time up) before its wave spawned in full: the rest of that wave keeps spawning on its own
   // timing (absolute ticks), as enemies of its round, while the next wave comes (waves stack; absent until the first)
   carry?: { at: number; w: Spawn; r: number; faction: number }[];
@@ -323,6 +347,7 @@ export type SimEvent =
   | { e: 'mongolBeaten' } // 징기스칸 killed: 몽고 격퇴 (the record), the 병마용 come next
   | { e: 'qinBeaten' } // 진시황 killed: 진시황 격파 (the record), the 제천대성 rounds come next
   | { e: 'wukongBeaten' } // 손오공 killed: 손오공 격파 (the record), the 산해경 rounds come next
+  | { e: 'chiyouBeaten' } // 치우천왕 killed: the 백귀야행 rounds come next
   | { e: 'fogWarn'; enemy: number; x: number; y: number; r: number } // 치우천왕's 안개: the warning circle (tiles)
   | { e: 'fog'; enemy: number; units: number[] } // the fog falls: the generals blinded now
   | { e: 'brothers'; enemy: number; x: number; y: number; n: number } // 치우천왕 calls his 청동 형제
@@ -333,6 +358,8 @@ export type SimEvent =
   | { e: 'staffWarn'; enemy: number; x: number; y: number; r: number } // 손오공's 여의봉: the warning circle (tiles)
   | { e: 'staffStrike'; enemy: number; x: number; y: number; r: number; units: number[] } // the strike: the sealed generals
   | { e: 'peach'; enemy: number; x: number; y: number; amount: number } // 손오공's 반도 복숭아: healed
+  | { e: 'yokaiWarn'; enemy: number; kind: EnemyKind; x: number; y: number; r: number } // a 백귀야행 mini-boss winds up its skill (r: its circle, 0 = none; x / y: the circle's centre or the boss)
+  | { e: 'yokaiSkill'; enemy: number; kind: EnemyKind; x: number; y: number; r: number; units: number[] } // ...and uses it (units: the generals it hit)
   | { e: 'crumble'; enemy: number; x: number; y: number; rise: boolean } // 병마용: crumbled (rise false) / rose again (true)
   // a general's skill fired (active, proc or line/cone attack): position, optional points (x,y pairs) and radius
   | { e: 'skill'; unit: number; id: string; x: number; y: number; pts?: number[]; r?: number; target?: number } // target: aimed enemy (visual lead)
@@ -376,17 +403,35 @@ export const geoOf = (s: { mode?: SimMode }): MapGeo => (s.mode === 4 ? GEO4 : s
  * bridge, then ours) first stands on our field (area A), walking unhindered at its speed. The same running sum as
  * moveEnemies, so it is the exact tick the 2-player game shows it there.
  */
-export function crossTicks(e: Pick<Enemy, 'tier' | 'pace'> & { category?: Category }): number {
+export function crossTicks(e: Pick<Enemy, 'tier' | 'pace'> & { category?: Category; kind?: EnemyKind }): number {
   const far = GEO.paths[1];
   const need = far.cum[far.areas.indexOf(AREA_A)]; // where our field's first segment begins
   const speed = enemySpeed(e);
+  // 텐구 / 이무기: their rushes on the way (on a fixed clock from the spawn, so known ahead: yokaiClock)
+  const R = e.kind === 'tengu' || e.kind === 'imugi' ? BALANCE.yokai.skills[e.kind] : undefined;
   let dist = 0;
   let k = 0;
   do {
-    dist += speed;
+    dist += R && yokaiClock(e.kind!, 0, k - 1).until! >= k && k > 0 ? speed * R.speed : speed; // (the move at tick k)
     k++;
   } while (dist <= need);
   return k - 1;
+}
+
+/**
+ * A timed 백귀야행 mini-boss skill's clock (yokaiActs, unhindered: it runs on time whatever happens), as it stands
+ * after tick `now` for one spawned at `born`: the next wind-up tick, a wind-up under way (acts at `cast`), and the last
+ * act's effect end (`until`, the act tick + its seconds; -1 = none yet). 1인 uses it for the far end's twins.
+ */
+export function yokaiClock(kind: EnemyKind, born: number, now: number): { skillAt: number; cast?: number; until?: number } {
+  const S = BALANCE.yokai.skills[kind as keyof typeof BALANCE.yokai.skills] as { every?: number; warn: number; seconds?: number };
+  if (S?.every === undefined) return { skillAt: born };
+  const E = secs(S.every), W = secs(S.warn), D = secs(S.seconds ?? 0);
+  let w = born + E; // the first wind-up
+  let until = -1;
+  while (w + E <= now) ((until = w + W + D), (w += E)); // (every act before the last wind-up)
+  if (w > now) return { skillAt: w, until };
+  return w + W <= now ? { skillAt: w + E, until: w + W + D } : { skillAt: w + E, cast: w + W, until };
 }
 /** 2인 경쟁: this player's castle has fallen (they play no more). */
 export const hasFallen = (s: SimState, team: TeamId): boolean => (s.fellAt?.[team] ?? -1) >= 0;
@@ -601,6 +646,7 @@ function baseTicks(def: UnitDef, tierSpeed: number): number {
 export function cooldownTicks(def: UnitDef, u?: Unit): number {
   let speed = (def.skill === 'xiahouyuan' ? 1 + BALANCE.skills.xiahouyuan.speed : 1) * BALANCE.units.tierSpeed[def.tier];
   if (u?.hasteTicks) speed *= 1 + BALANCE.skills.caocao.haste;
+  if (u?.soakTicks) speed *= BALANCE.yokai.skills.kappa.speed; // 갓파's 물보라
   const slow = def.skill === 'xuchu' ? BALANCE.skills.xuchu.cooldownMult : 1;
   return Math.max(1, Math.round((BALANCE.units.byCategory[def.category].cooldown * slow * TPS) / speed));
 }
@@ -706,6 +752,12 @@ export function hpBandAt(round: number): number {
 
 /** An enemy's HP before the round band (the later eras are built from earlier rounds' base HP). */
 export function enemyBaseHp(round: number, tier: EnemyTier): number {
+  const YK = BALANCE.yokai;
+  if (round >= YK.from) {
+    // 백귀야행: round r - 10's HP x hpMult; 염라대왕 (110) = 치우천왕 (100) x bossMult
+    if (tier === 'boss') return Math.round(enemyBaseHp(YK.from - 1, 'boss') * YK.bossMult);
+    return Math.round(enemyBaseHp(round - YK.mirror, tier) * YK.hpMult);
+  }
   const SH = BALANCE.shanhai;
   if (round >= SH.from) {
     // 산해경: round r - 10's HP x hpMult; 치우천왕 (100) = 손오공 (90) x bossMult
@@ -761,9 +813,9 @@ export function roundAllowance(round: number, mode?: number | string): number {
 export const isBossRound = (round: number) => round % BALANCE.rounds.bossEvery === 0;
 
 /** Enemy speed in tiles per tick (몽고군 faster, cavalry faster), before slows / stuns. */
-export function enemySpeed(e: Pick<Enemy, 'tier' | 'pace'> & { category?: Category }): number {
+export function enemySpeed(e: Pick<Enemy, 'tier' | 'pace'> & { category?: Category; rush?: Enemy['rush'] }): number {
   const cat = e.category ? (BALANCE.enemies.categorySpeed[e.category] ?? 1) : 1;
-  return (BALANCE.enemies.speed[e.tier] * (e.pace ?? 1) * cat) / TPS;
+  return (BALANCE.enemies.speed[e.tier] * (e.pace ?? 1) * cat * (e.rush?.k ?? 1)) / TPS; // (텐구 / 이무기: their rush)
 }
 
 /** Speed factor of the enemies of a round (late rounds faster; 1 = base speed; x midSpeedMult from midFrom). */
@@ -1258,7 +1310,7 @@ function startRound(s: SimState, ev: SimEvent[]) {
   if (s.round + 1 >= BALANCE.mongol.from && s.round + 1 < BALANCE.terracotta.from) s.nextCategory = BALANCE.mongol.mainCategory; // 몽고군: cavalry
   if (isBossRound(s.round + 1)) s.nextCategory = s.bossCategory[s.round + 1] ?? s.nextCategory; // rolled at game start
   s.nextWave = s.round < BALANCE.rounds.total ? buildWave(s, s.round + 1, s.nextCategory) : [];
-  s.faction = s.round >= BALANCE.shanhai.from ? BALANCE.shanhai.faction : s.round >= BALANCE.wukong.from ? BALANCE.wukong.faction : s.round >= BALANCE.terracotta.from ? BALANCE.terracotta.faction : s.round >= BALANCE.mongol.from ? BALANCE.mongol.faction : (s.round - 1) % BALANCE.factionCycle;
+  s.faction = s.round >= BALANCE.yokai.from ? BALANCE.yokai.faction : s.round >= BALANCE.shanhai.from ? BALANCE.shanhai.faction : s.round >= BALANCE.wukong.from ? BALANCE.wukong.faction : s.round >= BALANCE.terracotta.from ? BALANCE.terracotta.faction : s.round >= BALANCE.mongol.from ? BALANCE.mongol.faction : (s.round - 1) % BALANCE.factionCycle;
   // early rounds: the round's income at its start (later rounds pay it with the kills, see buildWave)
   if (s.round <= BALANCE.rounds.flatAllowanceRounds) for (const t of teamIds(s)) addGold(s, t, roundAllowance(s.round, s.mode) * 100);
   if (s.round > 1) {
@@ -1316,7 +1368,7 @@ export function buildWave(s: SimState, round: number, main: Category): Spawn[] {
   // the round's income (hundredths) spread over its spawns: every spawn is one enemy per side
   const income = round > BALANCE.rounds.flatAllowanceRounds ? roundAllowance(round, s.mode) * 100 : 0;
   const withShares = (w: Spawn[]) => w.map((x, k) => ({ ...x, share: splitInt(income, w.length, k) }));
-  if (isBossRound(round)) return withShares([{ ...one('boss', main, 0), ...(round >= BALANCE.shanhai.from ? { kind: 'chiyou' as EnemyKind } : round >= BALANCE.wukong.from ? { kind: 'wukong' as EnemyKind } : {}) }]);
+  if (isBossRound(round)) return withShares([{ ...one('boss', main, 0), ...(round >= BALANCE.yokai.from ? { kind: 'yeomra' as EnemyKind } : round >= BALANCE.shanhai.from ? { kind: 'chiyou' as EnemyKind } : round >= BALANCE.wukong.from ? { kind: 'wukong' as EnemyKind } : {}) }]);
   if (s.mode === 'vs') {
     // 2인 경쟁: each player gets BOTH sides of the co-op wave: the co-op wave twice, the second copy half a spawn
     // interval later (counts, HP, tiers, density as co-op; both copies drawn from one co-op wave of the same RNG)
@@ -1347,8 +1399,12 @@ export function buildWave(s: SimState, round: number, main: Category): Spawn[] {
       }
     }
     // 제천대성: the tier roll picks the kind (normal: 원숭이병 / 소머리 half each, rare: 둔갑 요괴, elite and legend: 우마왕)
-    // 산해경 the same way (normal: 구미호 / 삼족오, rare: 필방, elite and legend: 상류)
-    if (round >= BALANCE.shanhai.from) {
+    // 산해경 the same way (normal: 구미호 / 삼족오, rare: 필방, elite and legend: 상류); 백귀야행 (normal: 도깨비, rare:
+    // 강시, elite and legend: 오니; no extra RNG draw)
+    if (round >= BALANCE.yokai.from) {
+      const kind: EnemyKind = tier === 'normal' ? 'dokkaebi' : tier === 'rare' ? 'jiangshi' : 'oni';
+      base.push({ tier: BALANCE.yokai.kinds[kind].tier, category, kind });
+    } else if (round >= BALANCE.shanhai.from) {
       const kind: EnemyKind = tier === 'normal' ? (rand(s) < 0.5 ? 'fox' : 'crow') : tier === 'rare' ? 'bifang' : 'xiangliu';
       base.push({ tier: BALANCE.shanhai.kinds[kind].tier, category, kind });
     } else if (round >= BALANCE.wukong.from) {
@@ -1391,6 +1447,16 @@ export function buildWave(s: SimState, round: number, main: Category): Spawn[] {
     const leak = F.leak * (fiend === 'taotie' ? F.taotieLeak : 1);
     wave.push({ tier: 'legend', category: main, kind: fiend, at, hp, coins: BALANCE.enemies.killCoins.boss, leak, share: 0 });
     wave.sort((a, b) => a.at - b.at);
+  }
+  // 백귀야행 (101-109): the round's mini-boss after its grunts (one interval after the last), HP as a 사흉's
+  const yb = BALANCE.yokai.bosses[round] as EnemyKind | undefined;
+  if (yb) {
+    const Y = BALANCE.yokai;
+    const leg = one('legend', main, 0);
+    const at = wave.reduce((m, x) => Math.max(m, x.at), 0) + interval;
+    const hp = Math.round(((leg.hp / BALANCE.enemies.hpNormal) * BALANCE.enemies.hpBoss * Y.boss.hp * lateHpOf(round, true)) / lateHpOf(round, false)); // (a boss)
+    const leak = Y.boss.leak * (Y.traits[yb] === 'glutton' ? Y.trait.gluttonLeak : 1);
+    wave.push({ tier: 'legend', category: main, kind: yb, at, hp, coins: BALANCE.enemies.killCoins.boss, leak, share: 0 });
   }
   return withShares(wave);
 }
@@ -1440,7 +1506,7 @@ function spawnOne(s: SimState, w: Spawn, late?: NonNullable<SimState['delayed']>
   for (const side of sides) {
     if (vs && hasFallen(s, side)) continue; // 2인 경쟁: a fallen player's road stays empty
     const hp = boss ? (four ? Math.round(w.hp * BALANCE.coop4.bossHpMult) : w.hp * 2) : w.hp;
-    const pace = late ? late.pace : gamePace(s, round) * (boss && four ? BALANCE.coop4.bossSpeedMult : 1) * (kindDef(w.kind)?.speed ?? 1) * (w.kind === 'qiongqi' ? BALANCE.shanhai.fiend.qiongqiSpeed : 1);
+    const pace = late ? late.pace : gamePace(s, round) * (boss && four ? BALANCE.coop4.bossSpeedMult : 1) * (kindDef(w.kind)?.speed ?? 1) * (w.kind === 'qiongqi' ? BALANCE.shanhai.fiend.qiongqiSpeed : traitOf(w) === 'fast' ? BALANCE.yokai.trait.fastSpeed : 1);
     const start = geoOf(s).paths[side].points[0];
     s.enemies.push({
       id: s.nextId++,
@@ -1460,6 +1526,8 @@ function spawnOne(s: SimState, w: Spawn, late?: NonNullable<SimState['delayed']>
       ...(w.kind ? { kind: w.kind } : {}),
       ...(w.kind === 'wukong' ? { staffAt: s.tick + secs(BALANCE.wukong.staff.every) } : {}),
       ...(w.kind === 'chiyou' ? { fogAt: s.tick + secs(BALANCE.shanhai.fog.every) } : {}),
+      ...(w.kind === 'yeomra' ? { fogAt: s.tick + secs(BALANCE.yokai.judge.every) } : {}),
+      ...(late?.born !== undefined && w.kind ? yokaiTwin(s, w.kind, late.born) : {}),
       slowTicks: 0,
       slow: 0,
       coins: w.coins,
@@ -1468,7 +1536,7 @@ function spawnOne(s: SimState, w: Spawn, late?: NonNullable<SimState['delayed']>
     });
     // 1인: the far end's twin of this enemy (not the boss: it only ever comes in at our end) shows up when it would
     // have crossed over, with this enemy's own speed and faction
-    if (solo && !late && !boss) s.delayed!.push({ at: s.tick + crossTicks({ tier: w.tier, category: w.category, pace }), w, pace, r: round, faction });
+    if (solo && !late && !boss) s.delayed!.push({ at: s.tick + crossTicks({ tier: w.tier, category: w.category, pace, kind: w.kind }), w, pace, r: round, faction, born: s.tick });
   }
 }
 
@@ -1491,8 +1559,11 @@ const d2 = (e: Enemy, x: number, y: number) => (e.x - x) * (e.x - x) + (e.y - y)
 
 /** Living enemies of one area within r of (x, y), in spawn order (the fixed target order). */
 function enemiesNear(s: SimState, area: Area, x: number, y: number, r: number): Enemy[] {
-  return s.enemies.filter((e) => e.hp > 0 && e.area === area && within(e, x, y, r));
+  return s.enemies.filter((e) => e.hp > 0 && e.area === area && within(e, x, y, r) && !((e.hidden ?? 0) > s.tick)); // (누에's 먹구름: not a target)
 }
+
+/** 백택's 벽사 부적 / 누에's 먹구름: no damage gets through now. */
+const shielded = (s: SimState, e: Enemy) => (e.ward ?? 0) > s.tick || (e.hidden ?? 0) > s.tick;
 
 /** Nearest first, ties by spawn order. */
 function byDistance(list: Enemy[], x: number, y: number): Enemy[] {
@@ -2330,16 +2401,17 @@ function sunjianBonus(s: SimState, u: Unit, e: Enemy): number {
   return give;
 }
 
-/** 병마용 (rounds 71-80): a non-boss soldier's first death is not one - it crumbles and rises again (see moveEnemies). */
+/** 병마용 (rounds 71-80): a non-boss soldier's first death is not one - it crumbles and rises again (see moveEnemies).
+ *  강시 (101-110) the same way. */
 function crumbles(e: Enemy): boolean {
-  return e.faction === BALANCE.terracotta.faction && e.tier !== 'boss' && !e.revived;
+  return ((e.faction === BALANCE.terracotta.faction && e.tier !== 'boss') || e.kind === 'jiangshi') && !e.revived;
 }
 
 function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent[], by?: string) {
   if (crumbles(e)) {
     // no coins, no kill yet: it lies there (no target) and rises after reviveSeconds
     e.revived = true;
-    e.reviveTicks = secs(BALANCE.terracotta.reviveSeconds);
+    e.reviveTicks = secs(e.kind === 'jiangshi' ? BALANCE.yokai.jiangshi.seconds : BALANCE.terracotta.reviveSeconds);
     ev.push({ e: 'crumble', enemy: e.id, x: e.x, y: e.y, rise: false });
     return;
   }
@@ -2385,6 +2457,11 @@ function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent
   if (e.tier === 'boss' && s.round === BALANCE.shanhai.from - 1 && !s.wukongBeaten) {
     s.wukongBeaten = true;
     ev.push({ e: 'wukongBeaten' });
+  }
+  // 치우천왕 killed: the game goes on into the 백귀야행 rounds
+  if (e.tier === 'boss' && s.round === BALANCE.yokai.from - 1 && !s.chiyouBeaten) {
+    s.chiyouBeaten = true;
+    ev.push({ e: 'chiyouBeaten' });
   }
   if (e.kind === 'trick') split(s, e, ev);
   if (e.kind === 'bifang') split(s, e, ev, 'ember');
@@ -2478,6 +2555,95 @@ function wukongActs(s: SimState, ev: SimEvent[]) {
   }
 }
 
+/**
+ * 백귀야행 (101-109), every tick: the mini-bosses' skills (BALANCE.yokai.skills), 손오공's way: a wind-up (`yokaiWarn`,
+ * a circle over the generals for 갓파 / 기), `warn` s later the act (`yokaiSkill`). Timed ones first after `every` s,
+ * then every `every` s; 장산범 / 슈텐도지 once, the first time their HP falls below `below`.
+ */
+function yokaiActs(s: SimState, ev: SimEvent[]) {
+  if (s.round < BALANCE.yokai.from) return;
+  const SKL = BALANCE.yokai.skills;
+  for (const e of [...s.enemies]) {
+    if (e.hp <= 0 || e.reviveTicks || !e.kind || !(e.kind in SKL)) continue;
+    if (e.rush && s.tick >= e.rush.until) e.rush = undefined;
+    const k = e.kind as keyof typeof SKL;
+    const S = SKL[k] as { every?: number; warn: number; radius?: number; below?: number };
+    if (!e.cast) {
+      const due = S.below !== undefined ? !e.skillUsed && e.hp < e.maxHp * S.below : s.tick >= (e.skillAt ??= s.tick + secs(S.every!));
+      if (!due) continue;
+      if (S.below !== undefined) e.skillUsed = true;
+      else e.skillAt! += secs(S.every!);
+      const at = S.radius ? staffAim(s, e, S.radius) : { x: e.x, y: e.y };
+      e.cast = { at: s.tick + secs(S.warn), x: at.x, y: at.y };
+      ev.push({ e: 'yokaiWarn', enemy: e.id, kind: e.kind, x: at.x, y: at.y, r: S.radius ?? 0 });
+      continue;
+    }
+    if (s.tick < e.cast.at) continue;
+    const { x, y } = e.cast;
+    e.cast = undefined;
+    const units: number[] = [];
+    // the generals in the circle, the nearest first (ties: the older unit)
+    const inCircle = (r: number, max: number) =>
+      staffTargets(s, e)
+        .map((g) => ({ u: g.u, d2: (g.x - x) ** 2 + (g.y - y) ** 2 }))
+        .filter((g) => g.d2 <= r * r)
+        .sort((a, b) => a.d2 - b.d2 || a.u.id - b.u.id)
+        .slice(0, max)
+        .map((g) => g.u);
+    if (k === 'kappa') for (const u of inCircle(SKL.kappa.radius, SKL.kappa.max)) ((u.soakTicks = secs(SKL.kappa.seconds)), units.push(u.id));
+    else if (k === 'kui') for (const u of inCircle(SKL.kui.radius, SKL.kui.max)) ((u.sealTicks = Math.max(u.sealTicks ?? 0, secs(SKL.kui.seconds))), units.push(u.id));
+    else if (k === 'baize') e.ward = s.tick + secs(SKL.baize.seconds);
+    else if (k === 'nue') e.hidden = s.tick + secs(SKL.nue.seconds);
+    else if (k === 'bulgasari') e.iron = s.tick + secs(SKL.bulgasari.seconds);
+    else if (k === 'tengu' || k === 'imugi') e.rush = { k: SKL[k].speed, until: s.tick + secs(SKL[k].seconds) };
+    else if (k === 'shuten') {
+      e.hp = Math.min(e.maxHp, e.hp + Math.round(e.maxHp * SKL.shuten.heal));
+      e.pace = (e.pace ?? 1) * SKL.shuten.speed;
+    } else if (k === 'jangsan') {
+      const J = SKL.jangsan;
+      const hp = Math.max(1, Math.round(e.maxHp * J.hpShare));
+      for (let c = 0; c < J.count; c++)
+        s.enemies.push({
+          id: s.nextId++,
+          side: e.side,
+          tier: 'elite',
+          category: e.category,
+          faction: e.faction,
+          ...(e.pace !== undefined ? { pace: e.pace } : {}),
+          hp,
+          maxHp: hp,
+          dist: Math.max(0, e.dist - (c + 1) * 0.3), // just behind it
+          x: e.x,
+          y: e.y,
+          area: e.area,
+          ...(e.hc !== undefined ? { hc: e.hc } : {}),
+          ...(e.r !== undefined ? { r: e.r } : {}),
+          kind: 'shade',
+          slowTicks: 0,
+          slow: 0,
+          coins: 0,
+          leak: J.leak,
+          share: 0,
+        });
+    }
+    ev.push({ e: 'yokaiSkill', enemy: e.id, kind: e.kind, x, y, r: S.radius ?? 0, units });
+  }
+}
+
+/** 1인: a far-end twin's skill state as its 2-player self has it on arrival (yokaiClock, up to the tick before). */
+function yokaiTwin(s: SimState, kind: EnemyKind, born: number): Partial<Enemy> {
+  const S = BALANCE.yokai.skills[kind as keyof typeof BALANCE.yokai.skills] as { every?: number } | undefined;
+  if (S?.every === undefined) return {};
+  const c = yokaiClock(kind, born, s.tick - 1);
+  const live = c.until !== undefined && c.until > s.tick - 1 ? c.until : undefined;
+  const p = geoOf(s).paths[0].points[0];
+  return {
+    skillAt: c.skillAt,
+    ...(c.cast !== undefined ? { cast: { at: c.cast, x: p.x, y: p.y } } : {}),
+    ...(live === undefined ? {} : kind === 'tengu' || kind === 'imugi' ? { rush: { k: BALANCE.yokai.skills[kind].speed, until: live } } : kind === 'baize' ? { ward: live } : kind === 'nue' ? { hidden: live } : kind === 'bulgasari' ? { iron: live } : {}),
+  };
+}
+
 /** The generals 손오공's 여의봉 may hit (on the board; in 2인 경쟁 his player's only), with their tile centres. */
 function staffTargets(s: SimState, e: Enemy): { u: Unit; x: number; y: number }[] {
   const geo = geoOf(s);
@@ -2517,13 +2683,18 @@ function staffAim(s: SimState, e: Enemy, radius: number = BALANCE.wukong.staff.r
  * enrage.speed and the fog every enrage.fogEvery s).
  */
 function shanhaiActs(s: SimState, ev: SimEvent[]) {
-  const H = BALANCE.shanhai;
-  if (s.round < H.from) return;
+  const SH = BALANCE.shanhai;
+  const YK = BALANCE.yokai;
+  if (s.round < SH.from) return;
   const second = s.roundTick % TPS === 0;
   for (const e of [...s.enemies]) {
     if (e.hp <= 0 || e.reviveTicks) continue;
-    if (e.kind === 'xiangliu' && second) e.hp = Math.min(e.maxHp, e.hp + Math.max(1, Math.round(e.maxHp * H.regen)));
-    if (e.kind !== 'chiyou') continue;
+    if (e.kind === 'xiangliu' && second) e.hp = Math.min(e.maxHp, e.hp + Math.max(1, Math.round(e.maxHp * SH.regen)));
+    if (second && traitOf(e) === 'regen') e.hp = Math.min(e.maxHp, e.hp + Math.max(1, Math.round(e.maxHp * YK.trait.regen))); // 갓파 / 이무기
+    if (e.kind !== 'chiyou' && e.kind !== 'yeomra') continue;
+    // 염라대왕 (110): 치우천왕's acts with his own numbers: 생사부 심판 (the fog), 옥졸 (the brothers, as oni), 업화 (격노)
+    const yama = e.kind === 'yeomra';
+    const H = yama ? { enrage: { ...YK.enrage, fogEvery: YK.enrage.judgeEvery }, brothers: YK.wardens, fog: YK.judge } : SH;
     if (!e.enraged && e.hp < e.maxHp * H.enrage.below) {
       e.enraged = true;
       e.pace = (e.pace ?? 1) * H.enrage.speed;
@@ -2549,7 +2720,7 @@ function shanhaiActs(s: SimState, ev: SimEvent[]) {
           y: e.y,
           area: e.area,
           ...(e.r !== undefined ? { r: e.r } : {}),
-          kind: 'brother',
+          kind: yama ? 'oni' : 'brother',
           slowTicks: 0,
           slow: 0,
           coins: 0,
@@ -2741,7 +2912,7 @@ function awakenFire(s: SimState, u: Unit, def: UnitDef, aw: Pick<Awaken, 'id' | 
 }
 
 function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: number, crit: boolean, ev: SimEvent[]) {
-  if (e.hp <= 0) return;
+  if (e.hp <= 0 || shielded(s, e)) return;
   const ci = counterIndex(def.category, e.category);
   let cm = counterMultiplier(def.category, e.category, e.tier === 'boss');
   if (def.skill === 'lingtong') cm = Math.max(1, cm); // 능통: never at a disadvantage
@@ -2749,7 +2920,7 @@ function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: 
   const amp = ampOf(e);
   dmg *= 1 + amp; // 받는 피해 증가
   if (e.tier !== 'normal') dmg *= 1 + huntOf(s, u.team); // 일본
-  if (e.kind === 'taowu') dmg *= BALANCE.shanhai.fiend.taowuArmor; // 도올: hard to hurt
+  dmg *= armorOf(e, s.tick); // 도올 / 불가사리 / 슈텐도지 / 오니: hard to hurt
   dmg = Math.max(1, Math.round(dmg));
   const dealt = Math.min(dmg, Math.max(0, e.hp));
   e.hp -= dmg;
@@ -2774,8 +2945,8 @@ function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: 
 
 /** Damage over time (burning, burning ground): no counters, credited to the team (and `def` on the meter). */
 function burn(s: SimState, e: Enemy, amount: number, team: TeamId, def: string, ev: SimEvent[]) {
-  if (e.hp <= 0) return;
-  const dmg = Math.max(1, Math.round(amount * (e.kind === 'taowu' ? BALANCE.shanhai.fiend.taowuArmor : 1)));
+  if (e.hp <= 0 || shielded(s, e)) return;
+  const dmg = Math.max(1, Math.round(amount * armorOf(e, s.tick)));
   const dealt = Math.min(dmg, e.hp);
   e.hp -= dmg;
   credit(s, team, def, dealt);
@@ -2805,7 +2976,7 @@ export function applyControl(e: Enemy, strength: number, ticks: number, ev: SimE
 
 /** Move an enemy back along its path (허저); a boss is pushed only controlFactor as far. */
 function knockback(s: SimState, e: Enemy, tiles: number, ev: SimEvent[]) {
-  if (e.kind === 'hundun') return; // 혼돈: nothing holds it
+  if (unstoppable(e)) return; // 혼돈 / 백택 / 누에: nothing holds it
   if (e.tier === 'boss') {
     tiles *= BALANCE.boss.controlFactor;
     ev.push({ e: 'resist', enemy: e.id, x: e.x, y: e.y });
@@ -3420,6 +3591,7 @@ function unitsActInner(s: SimState, ev: SimEvent[]) {
   for (const u of s.units) {
     if (u.cell < 0) continue;
     if (u.hasteTicks) u.hasteTicks--;
+    if (u.soakTicks) u.soakTicks--;
     if (u.awkBuff && --u.awkBuff.ticks <= 0) delete u.awkBuff;
     if (u.sealTicks) {
       u.sealTicks--;
@@ -3462,14 +3634,14 @@ function moveEnemies(s: SimState, ev: SimEvent[]) {
     if (e.reviveTicks) {
       // 병마용: crumbled on the road, rising again with a share of its HP
       if (--e.reviveTicks === 0) {
-        e.hp = Math.max(1, Math.round(e.maxHp * BALANCE.terracotta.revive));
+        e.hp = Math.max(1, Math.round(e.maxHp * (e.kind === 'jiangshi' ? BALANCE.yokai.jiangshi.revive : BALANCE.terracotta.revive)));
         ev.push({ e: 'crumble', enemy: e.id, x: e.x, y: e.y, rise: true });
       }
       keep.push(e);
       continue;
     }
     if (e.amp) ampTick(e);
-    if (e.kind === 'hundun') ((e.stunTicks = 0), (e.slowTicks = 0), (e.backTicks = 0), (e.mazeTicks = 0)); // 혼돈: nothing holds it
+    if (unstoppable(e)) ((e.stunTicks = 0), (e.slowTicks = 0), (e.backTicks = 0), (e.mazeTicks = 0)); // 혼돈 / 백택 / 누에: nothing holds it
     if (e.stunTicks) {
       e.stunTicks--; // stunned / frozen: does not move
       keep.push(e);
@@ -3660,6 +3832,7 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
     moveEnemies(s, ev);
     if (s.phase === 'running') wukongActs(s, ev);
     if (s.phase === 'running') shanhaiActs(s, ev);
+    if (s.phase === 'running') yokaiActs(s, ev);
     if (s.phase === 'running') unitsAct(s, ev);
     if (s.phase === 'running') comboActs(s, ev); // 조합 timers
     // 적벽대화: the fire wave on its clock

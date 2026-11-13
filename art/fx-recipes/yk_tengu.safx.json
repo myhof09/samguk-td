@@ -1,0 +1,75 @@
+{
+ "format": "sa-fx@1",
+ "name": "텐구 · 돌풍",
+ "size": 64,
+ "frames": 12,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 2,
+ "seed": 428,
+ "palette": [
+  "#0e2a30",
+  "#3a7a86",
+  "#9ad8e0",
+  "#e8fbff"
+ ],
+ "layers": [
+  {
+   "type": "line",
+   "x0": 0.05,
+   "y0": 0.55,
+   "x1": 0.95,
+   "y1": 0.55,
+   "count": 3,
+   "spacing": 4,
+   "jitter": 3,
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     1,
+     "out"
+    ],
+    [
+     11,
+     1.5
+    ]
+   ],
+   "tail": 0.7,
+   "taper": 1,
+   "thick": 2,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "image",
+   "src": "accent:yk_tengu",
+   "frameWidth": 12,
+   "to": 11,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

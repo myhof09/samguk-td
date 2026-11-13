@@ -44,7 +44,7 @@ export function closeResult() {
 
 export function showResult(s: SimState, info: ResultInfo, act: ResultActions, stats: GameStats) {
   closeResult();
-  const conquered = s.phase === 'won'; // 완전 정복: 치우천왕 (100) beaten, the end
+  const conquered = s.phase === 'won'; // 완전 정복: 염라대왕 (110) beaten, the end
   const cleared = info.won || conquered || isClear(s); // CLEAR: round 90 survived
   // 2인 경쟁: who won (decided when the first castle fell; the winner may have played on)
   const vs = s.mode === 'vs' && s.vsWinner !== undefined;

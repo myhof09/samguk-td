@@ -34,7 +34,7 @@ const near = (a: number, b: number) => Math.abs(a / b - 1) < 2e-4; // (each step
 
 describe('산해경 (91-100)', () => {
   it('HP: round r = round r - 10 x1.2 (91-99, every tier, after all multipliers); 치우천왕 = 손오공 x1.5; the plan of 81-89', () => {
-    expect(BALANCE.rounds.total).toBe(100);
+    expect(BALANCE.rounds.total).toBe(110); // (101-110: test/yokai.test.ts)
     for (let r = 91; r <= 99; r++) {
       for (const t of ['normal', 'rare', 'elite', 'legend'] as const) {
         expect(enemyBaseHp(r, t)).toBe(Math.round(enemyBaseHp(r - 10, t) * 1.2));
@@ -170,7 +170,7 @@ describe('산해경 (91-100)', () => {
     expect(step(s).some((e) => e.e === 'brothers' || e.e === 'enrage')).toBe(false);
   });
 
-  it('손오공 (90) killed goes on into 91; 치우천왕 (100) killed with the wave gone = 완전 정복', () => {
+  it('손오공 (90) killed goes on into 91; 치우천왕 (100) killed goes on into 101 (백귀야행)', () => {
     const s = at(90, 3);
     spawnAll(s);
     const wk = s.enemies.find((e) => e.tier === 'boss')!;
@@ -183,9 +183,13 @@ describe('산해경 (91-100)', () => {
     expect(s.round).toBe(91);
     const t = at(100, 3);
     spawnAll(t);
+    const cy = t.enemies.find((e) => e.tier === 'boss')!;
+    cy.hp = 0;
+    expect(killEnemyForTest(t, 0, cy).some((e) => e.e === 'chiyouBeaten')).toBe(true);
     t.enemies = [];
-    step(t);
-    expect(t.phase).toBe('won');
+    for (let i = 0; i < 200 && t.round === 100; i++) step(t);
+    expect(t.phase).toBe('running');
+    expect(t.round).toBe(101);
     expect(BALANCE.bossReward[100]).toEqual([0, 0, 60, 30, 5, 5]);
   });
 

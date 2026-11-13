@@ -1,0 +1,37 @@
+{
+ "format": "sa-fx@1",
+ "name": "뇌고 기절",
+ "size": 48,
+ "frames": 10,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 2,
+ "seed": 31,
+ "palette": [
+  "#0a1a3a",
+  "#1f4a9a",
+  "#4a9aff",
+  "#bfe0ff",
+  "#ffffff"
+ ],
+ "layers": [
+  {
+   "type": "image",
+   "src": "accent:yk_kui_hit",
+   "frameWidth": 10,
+   "to": 9,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

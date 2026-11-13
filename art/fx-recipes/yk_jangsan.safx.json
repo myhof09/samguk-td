@@ -1,0 +1,130 @@
+{
+ "format": "sa-fx@1",
+ "name": "장산범 · 괴성",
+ "size": 64,
+ "frames": 12,
+ "fps": 24,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 2,
+ "seed": 404,
+ "palette": [
+  "#2a2238",
+  "#4a3e62",
+  "#7a6a98",
+  "#b0a0cc",
+  "#e8e0f4"
+ ],
+ "layers": [
+  {
+   "type": "ring",
+   "y": 0.5,
+   "aspect": 0.6,
+   "radius": [
+    [
+     2,
+     4
+    ],
+    [
+     8,
+     26,
+     "out"
+    ]
+   ],
+   "thick": 1,
+   "opacity": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     9,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.5,
+   "aspect": 0.6,
+   "radius": [
+    [
+     4,
+     4
+    ],
+    [
+     10,
+     26,
+     "out"
+    ]
+   ],
+   "thick": 1,
+   "opacity": [
+    [
+     3,
+     0
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     11,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.5,
+   "aspect": 0.6,
+   "radius": [
+    [
+     6,
+     4
+    ],
+    [
+     11,
+     26,
+     "out"
+    ]
+   ],
+   "thick": 1,
+   "opacity": [
+    [
+     5,
+     0
+    ],
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "image",
+   "src": "accent:yk_jangsan",
+   "frameWidth": 12,
+   "to": 11,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

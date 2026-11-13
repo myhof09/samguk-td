@@ -1,0 +1,81 @@
+{
+ "format": "sa-fx@1",
+ "name": "슈텐도지 · 술 마시기",
+ "size": 64,
+ "frames": 14,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 3,
+ "seed": 330,
+ "palette": [
+  "#2a0404",
+  "#8a1010",
+  "#e83030",
+  "#ff9a8a",
+  "#fff0f0"
+ ],
+ "layers": [
+  {
+   "type": "glow",
+   "y": 0.55,
+   "radius": 20,
+   "aspect": 1.2,
+   "power": 1.6,
+   "strength": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     0.7,
+     "out"
+    ],
+    [
+     13,
+     0
+    ]
+   ],
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "y": 0.75,
+   "w": 26,
+   "h": 4,
+   "count": 12,
+   "start": 2,
+   "stream": 8,
+   "life": 7,
+   "outward": false,
+   "angle": -90,
+   "spread": 30,
+   "speed": 0.9,
+   "gravity": -0.02,
+   "shape": "streak",
+   "stretch": 2,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

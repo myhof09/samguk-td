@@ -1,7 +1,7 @@
 // 오늘의 도전 (from 2026-11-02): one 1인 어려움 game a day on a seed the server picks for the day (the same for everyone
 // on a build's own server). The day turns at 00:00 KST (global edition: 00:00 UTC). One attempt per player AND per
 // device a day, counted from the moment the game starts (a crash or a dropped connection: the same run can be resumed
-// within DAILY.holdMs). Ranking: round reached, then the faster round-100 clear, then the higher damage; only verified
+// within DAILY.holdMs). Ranking: round reached, then the faster final-round (110) clear, then the higher damage; only verified
 // games are final (the others show ⏳ until the offline check). Each day's top 10 is kept as history. Pure (the Lobby
 // and Room DOs use it, tested in Node).
 
@@ -41,7 +41,7 @@ export function waveHpFloor(round: number, mode: 1 | 2 | 3 | 4 = 1): number {
   const R = BALANCE.rounds;
   const n2 = R.enemiesBase + Math.floor(R.enemiesPerRound * (planRound(round) - 1));
   const n = four ? Math.max(1, Math.round(n2 * BALANCE.coop4.waveShare)) : n2;
-  const kinds = round >= BALANCE.shanhai.from ? BALANCE.shanhai.kinds : round >= BALANCE.wukong.from ? BALANCE.wukong.kinds : null;
+  const kinds = round >= BALANCE.yokai.from ? BALANCE.yokai.kinds : round >= BALANCE.shanhai.from ? BALANCE.shanhai.kinds : round >= BALANCE.wukong.from ? BALANCE.wukong.kinds : null;
   const weakest = kinds ? Math.min(...Object.values(kinds).map((k) => k.hp)) : 1;
   return n * enemyMaxHp(round, 'normal') * (four ? 1 : duoHpMult(round)) * all * weakest * (mode === 3 ? BALANCE.hex.enemyHp : 1); // (축성: its own HP)
 }
@@ -93,7 +93,7 @@ export interface DailyRow {
   pub: string;
   nick: string;
   round: number;
-  ms: number; // 정복 시간 of a round-100 clear (0 = no clear)
+  ms: number; // 정복 시간 of a final-round (110) clear (0 = no clear)
   dmg: number;
   at: number;
   rc?: number; // the round the game reported, when its numbers back less (dailyPlausibleRound)

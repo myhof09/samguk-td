@@ -166,5 +166,41 @@
   "size": 64,
   "frames": 14,
   "impact": 3
+ },
+ "yk_kappa": {
+  "id": "water/geyser",
+  "size": 64,
+  "frames": 12,
+  "impact": 2
+ },
+ "yk_jangsan": {
+  "id": "shadow/dark-explosion",
+  "size": 64,
+  "frames": 12,
+  "impact": 2
+ },
+ "yk_baize": {
+  "id": "holy/divine-shield",
+  "size": 64,
+  "frames": 14,
+  "impact": 3
+ },
+ "yk_tengu": {
+  "id": "nature/tornado",
+  "size": 64,
+  "frames": 12,
+  "impact": 2
+ },
+ "yk_kui": {
+  "id": "lightning/thunderclap",
+  "size": 64,
+  "frames": 12,
+  "impact": 2
+ },
+ "yk_kui_hit": {
+  "id": "status/stunned",
+  "size": 48,
+  "frames": 10,
+  "impact": 2
  }
 }

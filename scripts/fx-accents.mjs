@@ -21,6 +21,8 @@ const P = {
   poison: ['#0a200a', '#1f5a1a', '#4ab83a', '#b8f08a', '#f0fff0'],
   white: ['#30343c', '#7a808c', '#c8ccd4', '#f4f6fa', '#ffffff'],
   red: ['#2a0404', '#8a1010', '#e83030', '#ff9a8a', '#fff0f0'],
+  wind: ['#0e2a30', '#3a7a86', '#9ad8e0', '#e8fbff', '#ffffff'],
+  dusk: ['#2a2238', '#4a3e62', '#7a6a98', '#b0a0cc', '#e8e0f4'], // (bright enough: fit() drops near-black)
 };
 // key: pixelfx id, palette, canvas px of the recipe it goes into, frames, impact frame there
 export const ACCENTS = {
@@ -52,6 +54,13 @@ export const ACCENTS = {
   zhangliao: ['melee/double-slash', P.sky, 64, 12, 3],
   sunquan: ['holy/halo', P.gold, 64, 16, 3],
   shingen: ['nature/tornado', P.sea, 64, 14, 3],
+  // 백귀야행 mini-bosses' skills (2026-11-14; scripts/fx-recipes.ts yk_<kind>)
+  yk_kappa: ['water/geyser', P.sea, 64, 12, 2],
+  yk_jangsan: ['shadow/dark-explosion', P.dusk, 64, 12, 2],
+  yk_baize: ['holy/divine-shield', P.gold, 64, 14, 3],
+  yk_tengu: ['nature/tornado', P.wind, 64, 12, 2],
+  yk_kui: ['lightning/thunderclap', P.sky, 64, 12, 2],
+  yk_kui_hit: ['status/stunned', P.sky, 48, 10, 2],
 };
 
 /** Resize RGBA (nearest) to fit within W x H, centred on a W x H canvas. */

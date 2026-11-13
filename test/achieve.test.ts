@@ -20,7 +20,7 @@ describe('업적: one game', () => {
 
   it('a total conquest unlocks the bosses, 완전 정복 and its time tiers by the room clock', () => {
     const st = emptyAch(T0);
-    const got = achGame(st, conquest({ ms: 24.5 * 60_000, awk: 2, line: { '관우': 1 } }));
+    const got = achGame(st, conquest({ ms: 26.5 * 60_000, awk: 2, line: { '관우': 1 } }));
     expect(got).toEqual(expect.arrayContaining(['round30', 'round60', 'clear', 'boss70', 'boss80', 'boss90', 'conq', 'time30', 'time25']));
     expect(got).not.toContain('time24');
     expect(got).not.toContain('conqSolo'); // (2인)

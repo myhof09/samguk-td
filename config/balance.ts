@@ -241,7 +241,7 @@ export const BALANCE = {
   rounds: {
     // 70 rounds: surviving round 60 (추악) is a CLEAR (records as before), then the 몽고군 invade (61-70); the
     // round-70 boss 징기스칸 defeated = 완전 정복
-    total: 100, // 61-70 몽고군, 71-80 진시황의 병마용, 81-90 제천대성 손오공, 91-100 산해경 (100 치우천왕: 완전 정복)
+    total: 110, // 61-70 몽고군, 71-80 진시황의 병마용, 81-90 제천대성 손오공, 91-100 산해경, 101-110 백귀야행 (110 염라대왕: 완전 정복)
     clearRound: 60, // the sim's round-60 rule (추악: no time limit, the wave must be gone); not the CLEAR any more
     // CLEAR (records, rankings, the result screen; 2026-11-01): round 90 survived (손오공's round over, round 91 reached)
     recordClearRound: 90,
@@ -346,7 +346,8 @@ export const BALANCE = {
     70: [0, 0, 60, 30, 5, 5], // 징기스칸 (몽고 격퇴): the game goes on into the 병마용 rounds
     80: [0, 0, 60, 30, 5, 5], // 진시황: the game goes on into the 제천대성 rounds
     90: [0, 0, 60, 30, 5, 5], // 손오공: the game goes on into the 산해경 rounds
-    100: [0, 0, 60, 30, 5, 5], // 치우천왕 (완전 정복: the end of the game)
+    100: [0, 0, 60, 30, 5, 5], // 치우천왕: the game goes on into the 백귀야행 rounds
+    110: [0, 0, 60, 30, 5, 5], // 염라대왕 (완전 정복: the end of the game)
   } as Record<number, number[]>,
 
   // rounds 61-70, the 몽고군 invasion: each round = the enemies of round r - mirror (counts, density, tier chances)
@@ -418,6 +419,58 @@ export const BALANCE = {
     fog: { every: 12, warn: 1.5, seconds: 4, radius: 2.5, max: 9 },
     brothers: { at: [0.7, 0.4], count: 4, hpShare: 0.02, leak: 8 }, // 청동 형제 (elite)
     enrage: { below: 0.3, speed: 1.4, fogEvery: 7 },
+  },
+
+  // rounds 101-110, 백귀야행 (Korean / Japanese / Chinese yokai; 2026-11-13): the 산해경 plan one era on: round r's
+  // enemies = round r - 10's (counts, density, tier chances, speed) with HP x hpMult; by the tier roll: normal -> 도깨비
+  // (KR), rare -> 강시 (CN; killed the first time it rises again after jiangshi.seconds with jiangshi.revive of its
+  // HP, coins on its last death), elite / legend -> 오니 (JP; takes oniArmor damage). Rounds 101-109: the grunts first,
+  // then the round's mini-boss (bosses: round -> kind, at the end of the wave, one interval after the last grunt):
+  // HP = the round's legend x boss.hp as a boss (like the 사흉), castle damage boss.leak, a trait each (traits).
+  // Round 110's boss 염라대왕 (King Yama): 치우천왕's HP x bossMult at his speed; 생사부 심판 (judgement: like 치우천왕's
+  // fog, a circle over the generals that cannot attack for judge.seconds), 옥졸 (wardens: oni called the first time
+  // his HP falls below each wardens.at), 업화 (hellfire: below enrage.below faster, judgement every enrage.judgeEvery s)
+  yokai: {
+    from: 101,
+    mirror: 10,
+    hpMult: 1.2,
+    faction: 9, // index in factions
+    kinds: {
+      dokkaebi: { tier: 'normal', hp: 0.85, speed: 1.15 }, // 도깨비 (the 구미호 / 삼족오 average)
+      jiangshi: { tier: 'rare', hp: 0.6, speed: 1.0 }, // 강시 (+ its second life: as a 필방 with its 불씨)
+      oni: { tier: 'elite', hp: 1.5, speed: 0.9 }, // 오니
+    } as Record<string, { tier: 'normal' | 'rare' | 'elite'; hp: number; speed: number }>,
+    jiangshi: { revive: 1.0, seconds: 1 },
+    oniArmor: 0.85,
+    bosses: { 101: 'kappa', 102: 'jangsan', 103: 'baize', 104: 'tengu', 105: 'imugi', 106: 'nue', 107: 'bulgasari', 108: 'kui', 109: 'shuten' } as Record<number, string>,
+    boss: { hp: 0.5, leak: 30 },
+    // the mini-bosses' traits: glutton = castle damage x gluttonLeak, unstoppable = no slows / stuns, armor = damage x
+    // armor, fast = speed x fastSpeed, regen = regen of its max HP a second
+    traits: { kappa: 'regen', jangsan: 'fast', baize: 'unstoppable', tengu: 'fast', imugi: 'regen', nue: 'unstoppable', bulgasari: 'armor', kui: 'glutton', shuten: 'armor' } as Record<string, 'glutton' | 'unstoppable' | 'armor' | 'fast' | 'regen'>,
+    trait: { gluttonLeak: 2, armor: 0.7, fastSpeed: 1.5, regen: 0.02 },
+    // the mini-bosses' active skills (2026-11-14), on top of their traits, timed like 손오공's 여의봉: first `every` s
+    // after it spawns, then every `every` s; `warn` s of wind-up (the motion) before it acts. Seals / stuns on generals
+    // stay short. 갓파 물보라: a circle over the generals (as 여의봉's aim), those inside attack x speed for seconds;
+    // 장산범 괴성: once below `below`, `count` 그림자 분신 (each hpShare of its max HP, no coins); 백택 벽사 부적: no
+    // damage for seconds; 텐구 돌풍 / 이무기 몸통 박치기: speed x speed for seconds; 누에 먹구름: nobody can target or hurt
+    // it for seconds; 불가사리 쇠 먹기: damage taken x armor for seconds; 기 뇌고: a circle over the generals, at most `max`
+    // (the nearest) cannot attack for seconds; 슈텐도지 술 마시기: once below `below`, heals `heal` of its max HP and
+    // speed x speed for good
+    skills: {
+      kappa: { every: 9, warn: 1, radius: 2, speed: 0.6, seconds: 3, max: 9 },
+      jangsan: { below: 0.5, count: 2, hpShare: 0.08, leak: 8, warn: 0.8 },
+      baize: { every: 10, warn: 0.8, seconds: 2 },
+      tengu: { every: 7, warn: 0.6, speed: 3, seconds: 0.6 },
+      imugi: { every: 9, warn: 0.8, speed: 2, seconds: 1.5 },
+      nue: { every: 10, warn: 0.8, seconds: 2 },
+      bulgasari: { every: 10, warn: 0.8, armor: 0.5, seconds: 3 },
+      kui: { every: 10, warn: 1, radius: 2.5, max: 2, seconds: 1.5 },
+      shuten: { below: 0.4, warn: 0.8, heal: 0.15, speed: 1.4 },
+    },
+    bossMult: 1.5, // 염라대왕's HP / 치우천왕's
+    judge: { every: 12, warn: 1.5, seconds: 4, radius: 2.5, max: 9 },
+    wardens: { at: [0.7, 0.4], count: 4, hpShare: 0.02, leak: 8 }, // 옥졸 (elite oni)
+    enrage: { below: 0.3, speed: 1.4, judgeEvery: 7 },
   },
 
   mongol: {
@@ -586,7 +639,7 @@ export const BALANCE = {
     sengoku: { name: '전국의 창', han: '戰國之槍', kingdom: '일본', members: ['tadakatsu', 'yukimura', 'katsuie'], every: 12, mult: 0.45, len: 3.5, width: 0.7 },
   },
 
-  factions: ['황건적', '동탁군', '원소군', '남만', '오환', '몽고군', '병마용', '제천대성', '산해경'] as const,
+  factions: ['황건적', '동탁군', '원소군', '남만', '오환', '몽고군', '병마용', '제천대성', '산해경', '백귀야행'] as const,
   factionCycle: 5, // rounds 1-60 cycle through the first five; 몽고군 only in 61-70
 };
 
@@ -704,7 +757,7 @@ export const LOOK = {
     strategist: 0x9a52d6,
   } as Record<Category, number>,
   tierRingColor: [0x9e9e9e, 0xe0e0e0, 0x6fd3ff, 0xffd34d, 0xff7a3d, 0xff3df0],
-  factionColor: [0xc9a227, 0x6b4a3a, 0x3a5a8c, 0x2f7d5b, 0x8c3a6a, 0x4a5a78, 0xa0703f, 0xd9a03a], // 몽고군: deep blue-grey (gold trim on the sprites); 병마용: clay; 제천대성: gold
+  factionColor: [0xc9a227, 0x6b4a3a, 0x3a5a8c, 0x2f7d5b, 0x8c3a6a, 0x4a5a78, 0xa0703f, 0xd9a03a, 0xc9a227, 0x8a1f2a], // 몽고군: deep blue-grey (gold trim on the sprites); 병마용: clay; 제천대성: gold; 산해경: gold (as before); 백귀야행: hell red
   // generals' special factions (GeneralDef.faction): badge color on the unit card
   generalFaction: { 위: '#3b5478', 촉: '#4b7552', 오: '#8e3a2f', 군웅: '#77746c', 조선: '#1f8f9f', 일본: '#9b3b4e' } as Record<string, string>, // = src/game/kingdoms.ts
   // damage number color by counter index (same order as BALANCE.counter)

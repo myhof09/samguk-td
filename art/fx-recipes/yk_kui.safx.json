@@ -1,0 +1,70 @@
+{
+ "format": "sa-fx@1",
+ "name": "기 · 뇌고",
+ "size": 64,
+ "frames": 12,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 2,
+ "seed": 99,
+ "palette": [
+  "#0a1a3a",
+  "#1f4a9a",
+  "#4a9aff",
+  "#bfe0ff",
+  "#ffffff"
+ ],
+ "layers": [
+  {
+   "type": "flash",
+   "shape": "circle",
+   "y": 0.55,
+   "size": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     22,
+     "out"
+    ],
+    [
+     6,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.7,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "image",
+   "src": "accent:yk_kui",
+   "frameWidth": 12,
+   "to": 11,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

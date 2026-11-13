@@ -316,7 +316,7 @@ export function unitTipHtml(s: SimState, u: Unit): string {
   );
 }
 
-const BOSS_PORTRAIT: Record<string, string> = { 손오공: 'boss_90', 치우천왕: 'boss_100' };
+const BOSS_PORTRAIT: Record<string, string> = { 손오공: 'boss_90', 치우천왕: 'boss_100', 염라대왕: 'boss_100' }; // 염라대왕: PLACEHOLDER (치우천왕's) until his own
 const ENEMY_TIER_KO: Record<string, string> = { normal: t('일반'), rare: t('희귀'), elite: t('정예'), legend: t('전설'), boss: t('보스') };
 
 /** Hover tooltip of an enemy or a boss: name, tier, category; HP, speed, castle damage; the category that beats it. */
