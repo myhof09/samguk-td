@@ -444,6 +444,8 @@ export const BALANCE = {
     oniArmor: 0.85,
     bosses: { 101: 'kappa', 102: 'jangsan', 103: 'baize', 104: 'tengu', 105: 'imugi', 106: 'nue', 107: 'bulgasari', 108: 'kui', 109: 'shuten' } as Record<number, string>,
     boss: { hp: 0.625, leak: 30 }, // (0.5 until 2026-11-14: castle damage a round below 91-99's)
+    // and each mini-boss x its own factor (2026-11-14: tuned so every round's castle damage is alike, not just the mean)
+    bossHp: { kappa: 1.1, jangsan: 1.3, baize: 1.9, tengu: 1.3, imugi: 0.95, nue: 1.03, bulgasari: 0.4, kui: 0.5, shuten: 1 } as Record<string, number>,
     // the mini-bosses' traits: glutton = castle damage x gluttonLeak, unstoppable = no slows / stuns, armor = damage x
     // armor, fast = speed x fastSpeed, regen = regen of its max HP a second
     traits: { kappa: 'regen', jangsan: 'fast', baize: 'unstoppable', tengu: 'fast', imugi: 'regen', nue: 'unstoppable', bulgasari: 'armor', kui: 'glutton', shuten: 'armor' } as Record<string, 'glutton' | 'unstoppable' | 'armor' | 'fast' | 'regen'>,

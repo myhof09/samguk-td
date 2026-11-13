@@ -195,7 +195,7 @@ export const traitOf = (e: { kind?: EnemyKind }) => (e.kind ? FIEND_TRAIT[e.kind
 export const isFiend = (e: { kind?: EnemyKind }) => traitOf(e) !== undefined;
 /** Damage taken x this at `tick`: 도올 / 불가사리 / 슈텐도지 (armor), 오니; 불가사리's 쇠 먹기 on top. */
 function armorOf(e: Enemy, tick: number): number {
-  if ((e.iron ?? 0) > tick) return BALANCE.yokai.trait.armor * BALANCE.yokai.skills.bulgasari.armor;
+  if ((e.iron ?? 0) > tick) return BALANCE.yokai.skills.bulgasari.armor; // 쇠 먹기: instead of its armor trait (not on top: x0.35 was too hard)
   if (e.kind === 'oni') return BALANCE.yokai.oniArmor;
   if (traitOf(e) !== 'armor') return 1;
   return e.kind === 'taowu' ? BALANCE.shanhai.fiend.taowuArmor : BALANCE.yokai.trait.armor;
@@ -1454,7 +1454,7 @@ export function buildWave(s: SimState, round: number, main: Category): Spawn[] {
     const Y = BALANCE.yokai;
     const leg = one('legend', main, 0);
     const at = wave.reduce((m, x) => Math.max(m, x.at), 0) + interval;
-    const hp = Math.round(((leg.hp / BALANCE.enemies.hpNormal) * BALANCE.enemies.hpBoss * Y.boss.hp * lateHpOf(round, true)) / lateHpOf(round, false)); // (a boss)
+    const hp = Math.round(((leg.hp / BALANCE.enemies.hpNormal) * BALANCE.enemies.hpBoss * Y.boss.hp * (Y.bossHp[yb] ?? 1) * lateHpOf(round, true)) / lateHpOf(round, false)); // (a boss)
     const leak = Y.boss.leak * (Y.traits[yb] === 'glutton' ? Y.trait.gluttonLeak : 1);
     wave.push({ tier: 'legend', category: main, kind: yb, at, hp, coins: BALANCE.enemies.killCoins.boss, leak, share: 0 });
   }
