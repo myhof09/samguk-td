@@ -1,0 +1,155 @@
+{
+ "format": "sa-fx@1",
+ "name": "강감찬 · 귀주 협공",
+ "size": 64,
+ "frames": 12,
+ "fps": 24,
+ "durations": [
+  42,
+  82,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42
+ ],
+ "hitStop": 40,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 1,
+ "seed": 835,
+ "palette": [
+  "#1c2a6e",
+  "#4a7cff",
+  "#9cc8ff",
+  "#cfe8ff",
+  "#ffffff"
+ ],
+ "layers": [
+  {
+   "type": "glow",
+   "y": 0.5,
+   "radius": 16,
+   "power": 2,
+   "strength": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     0.65,
+     "out"
+    ],
+    [
+     11,
+     0
+    ]
+   ],
+   "cutoff": 0.2,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 10,
+   "start": 0,
+   "life": 5,
+   "outward": true,
+   "w": 10,
+   "h": 8,
+   "speed": 2,
+   "drag": 0.1,
+   "shape": "streak",
+   "stretch": 2.5,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "star",
+   "points": 3,
+   "inner": 0.25,
+   "rot": 45,
+   "size": [
+    [
+     0,
+     4
+    ],
+    [
+     1,
+     11,
+     "out"
+    ],
+    [
+     5,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.55,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 5,
+   "start": 1,
+   "life": 5,
+   "outward": true,
+   "w": 12,
+   "h": 8,
+   "speed": 0.9,
+   "drag": 0.2,
+   "shape": "diamond",
+   "size": 1,
+   "palette": [
+    "#9cc8ff",
+    "#cfe8ff",
+    "#ffffff"
+   ],
+   "opacity": [
+    [
+     1,
+     1
+    ],
+    [
+     11,
+     0
+    ]
+   ]
+  }
+ ]
+}

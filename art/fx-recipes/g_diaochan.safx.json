@@ -1,0 +1,200 @@
+{
+ "format": "sa-fx@1",
+ "name": "초선 · 폐월",
+ "size": 64,
+ "frames": 12,
+ "fps": 24,
+ "durations": [
+  42,
+  42,
+  82,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42
+ ],
+ "hitStop": 40,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 2,
+ "seed": 104,
+ "palette": [
+  "#432734",
+  "#955672",
+  "#f08ab8",
+  "#f8c5dc",
+  "#fdedf4"
+ ],
+ "layers": [
+  {
+   "type": "glow",
+   "y": 0.5,
+   "radius": 16,
+   "power": 2,
+   "strength": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     0.65,
+     "out"
+    ],
+    [
+     11,
+     0
+    ]
+   ],
+   "cutoff": 0.2,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "radius": [
+    [
+     0,
+     3
+    ],
+    [
+     9,
+     20,
+     "out"
+    ]
+   ],
+   "thick": [
+    [
+     0,
+     2
+    ],
+    [
+     11,
+     1
+    ]
+   ],
+   "gaps": 5,
+   "spin": [
+    [
+     0,
+     0
+    ],
+    [
+     11,
+     60
+    ]
+   ],
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "star",
+   "points": 5,
+   "inner": 0.5,
+   "size": [
+    [
+     0,
+     3
+    ],
+    [
+     2,
+     10,
+     "out"
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.7,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 10,
+   "start": 1,
+   "life": 6,
+   "outward": true,
+   "w": 0,
+   "h": 0,
+   "speed": 1.68,
+   "drag": 0.1,
+   "shape": "streak",
+   "stretch": 2.5,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 5,
+   "start": 2,
+   "life": 5,
+   "outward": true,
+   "w": 12,
+   "h": 8,
+   "speed": 0.9,
+   "drag": 0.2,
+   "shape": "diamond",
+   "size": 1,
+   "palette": [
+    "#f08ab8",
+    "#f8c5dc",
+    "#fdedf4"
+   ],
+   "opacity": [
+    [
+     2,
+     1
+    ],
+    [
+     11,
+     0
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,161 @@
+{
+ "format": "sa-fx@1",
+ "name": "조비 · 기사 연사",
+ "size": 64,
+ "frames": 12,
+ "fps": 24,
+ "durations": [
+  42,
+  82,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42
+ ],
+ "hitStop": 40,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 1,
+ "seed": 507,
+ "palette": [
+  "#1e223c",
+  "#424c86",
+  "#6a7ad8",
+  "#b5bdec",
+  "#e9ebf9"
+ ],
+ "layers": [
+  {
+   "type": "smoke",
+   "x": 0.12,
+   "y": 0.5,
+   "w": 8,
+   "count": 6,
+   "life": 10,
+   "rise": 0.35,
+   "spread": 0.4,
+   "sizeFrom": 2,
+   "sizeTo": 6,
+   "bright": 0.9,
+   "palette": [
+    "#6a6a72",
+    "#b4b4bc",
+    "#ececf0"
+   ],
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "x0": 0.1,
+   "y0": 0.5,
+   "x1": 0.98,
+   "y1": 0.5,
+   "count": 3,
+   "spacing": 4,
+   "jitter": 4,
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1,
+     "out"
+    ],
+    [
+     11,
+     1.6
+    ]
+   ],
+   "tail": 0.5,
+   "taper": 1,
+   "thick": 1,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "star",
+   "points": 6,
+   "inner": 0.4,
+   "x": 0.1,
+   "size": [
+    [
+     0,
+     6
+    ],
+    [
+     3,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.5,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 5,
+   "start": 1,
+   "life": 5,
+   "outward": true,
+   "w": 12,
+   "h": 8,
+   "speed": 0.9,
+   "drag": 0.2,
+   "shape": "diamond",
+   "size": 1,
+   "palette": [
+    "#6a7ad8",
+    "#b5bdec",
+    "#e9ebf9"
+   ],
+   "opacity": [
+    [
+     1,
+     1
+    ],
+    [
+     11,
+     0
+    ]
+   ]
+  }
+ ]
+}

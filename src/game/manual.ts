@@ -131,7 +131,7 @@ function pages(): { title: string; html: string }[] {
         ) +
         h(t('진영 통일')) +
         ul(
-          tt`한 진영 장수 13명 중 <b>${B.realm.need}명 이상</b>이 모든 플레이어의 필드를 합쳐 함께 있으면 <b>맵의 모든 유닛</b>이 강해집니다.`,
+          tt`한 진영 장수 ${Object.values(GENERALS).flat().filter((g) => g.faction === '위').length}명 중 <b>${B.realm.need}명 이상</b>이 모든 플레이어의 필드를 합쳐 함께 있으면 <b>맵의 모든 유닛</b>이 강해집니다.`,
           ...BALANCE.realm.kingdoms.map((k) => `${flagHtml(k)}<b>${td(k)} · ${td(BALANCE.realm.names[k])}</b>: ${REALM_EFFECT[k]}`),
           t('정보창에 진영별 모인 인원이 보입니다 (마우스를 올리면 없는 장수).'),
         ),

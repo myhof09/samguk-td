@@ -1,0 +1,214 @@
+{
+ "format": "sa-fx@1",
+ "name": "육항 · 서릉 방진",
+ "size": 96,
+ "frames": 14,
+ "fps": 24,
+ "durations": [
+  42,
+  102,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42
+ ],
+ "hitStop": 60,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 1,
+ "seed": 183,
+ "palette": [
+  "#1c2a6e",
+  "#4a7cff",
+  "#9cc8ff",
+  "#cfe8ff",
+  "#ffffff"
+ ],
+ "layers": [
+  {
+   "type": "glow",
+   "y": 0.5,
+   "radius": 33,
+   "power": 2,
+   "strength": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     0.85,
+     "out"
+    ],
+    [
+     13,
+     0
+    ]
+   ],
+   "cutoff": 0.2,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.5,
+   "radius": [
+    [
+     1,
+     6
+    ],
+    [
+     12,
+     42,
+     "out"
+    ]
+   ],
+   "thick": 1,
+   "opacity": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     13,
+     0
+    ]
+   ],
+   "cutoff": 0.5
+  },
+  {
+   "type": "ring",
+   "radius": [
+    [
+     0,
+     5
+    ],
+    [
+     11,
+     27,
+     "out"
+    ]
+   ],
+   "thick": 1,
+   "opacity": [
+    [
+     0,
+     1
+    ],
+    [
+     11,
+     0
+    ]
+   ],
+   "cutoff": 0.5
+  },
+  {
+   "type": "sparks",
+   "count": 14,
+   "start": 0,
+   "life": 5,
+   "outward": true,
+   "w": 15,
+   "h": 12,
+   "speed": 2,
+   "drag": 0.1,
+   "shape": "streak",
+   "stretch": 2.5,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "star",
+   "points": 3,
+   "inner": 0.25,
+   "rot": 45,
+   "size": [
+    [
+     0,
+     6
+    ],
+    [
+     1,
+     17,
+     "out"
+    ],
+    [
+     5,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.55,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 7,
+   "start": 1,
+   "life": 5,
+   "outward": true,
+   "w": 18,
+   "h": 12,
+   "speed": 0.9,
+   "drag": 0.2,
+   "shape": "diamond",
+   "size": 1,
+   "palette": [
+    "#9cc8ff",
+    "#cfe8ff",
+    "#ffffff"
+   ],
+   "opacity": [
+    [
+     1,
+     1
+    ],
+    [
+     13,
+     0
+    ]
+   ]
+  }
+ ]
+}

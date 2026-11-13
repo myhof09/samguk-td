@@ -44,8 +44,8 @@ function firstAttack(s: SimState, unit: number): Extract<SimEvent, { e: 'dmg' }>
 }
 
 describe('항우', () => {
-  it('ancient spear of 군웅: 9 ancients, in the draw / merge / boss reward pool, counts for the 군웅 synergy', () => {
-    expect(GENERALS.ancient.length).toBe(9);
+  it('ancient spear of 군웅: 12 ancients, in the draw / merge / boss reward pool, counts for the 군웅 synergy', () => {
+    expect(GENERALS.ancient.length).toBe(12); // (3 more 2026-11-14)
     const d = getDef('g:항우');
     expect([d.tier, d.category, d.faction, d.skill]).toEqual([5, 'spear', '군웅', 'xiangyu']);
     expect(GENERALS_BY_TIER[5].map((x) => x.skill)).toContain('xiangyu');

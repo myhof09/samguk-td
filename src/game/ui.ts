@@ -199,7 +199,7 @@ function helpHtml(): string {
 
 const GENERAL_NAME: Record<string, string> = Object.fromEntries(Object.values(GENERALS).flat().map((g) => [g.id, g.name]));
 
-/** 진영 통일 progress (the whole team's fields): a flag and n/12 per kingdom that has any; the missing ones on hover. */
+/** 진영 통일 progress (the whole team's fields): a flag and n/realm.need per kingdom that has any; the missing ones on hover. */
 function realmLine(s: SimState): string {
   const parts = BALANCE.realm.kingdoms
     .map((k) => {

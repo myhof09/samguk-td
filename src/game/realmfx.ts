@@ -1,10 +1,10 @@
-// 진영 통일 on screen (client only: the sim decided it). The first time a kingdom's 12 of 13 stand together in a game: a
+// 진영 통일 on screen (client only: the sim decided it). The first time a kingdom's realm.need of its generals stand together in a game: a
 // full-width band with its flag, the title and the effect (~3 s, the game keeps running; no white flash - only the
 // soft pulse of src/game/screenfx.ts, which 화면 번쩍임 줄이기 turns off). Later in the game: a small toast. It is the
 // whole team's, so everyone sees the same; a catch-up replay emits no events, so nothing plays then. 적벽대화's fire
 // waves are drawn by the scene (src/game/scene.ts).
 
-import { BALANCE } from '../../config/balance';
+import { BALANCE, GENERALS } from '../../config/balance';
 import type { SimEvent } from '../sim';
 import { audio } from './audio';
 import { queueCard } from './cardqueue';
@@ -12,6 +12,9 @@ import type { Client } from './client';
 import { flagHtml, kingdomColor, KINGDOM } from './kingdoms';
 import { screenPulse } from './screenfx';
 import { td, tt } from '../i18n';
+
+/** Each kingdom's number of generals (진영 통일: realm.need of them). */
+const KINGDOM_SIZE: Record<string, number> = Object.fromEntries(BALANCE.realm.kingdoms.map((k) => [k, Object.values(GENERALS).flat().filter((g) => g.faction === k).length]));
 
 const R = BALANCE.realm;
 const SHOW_MS = 3000;
@@ -48,7 +51,7 @@ export function mountRealmFx(client: Client, stage: HTMLElement) {
     box.className = 'realm-band';
     box.style.setProperty('--kc', kingdomColor(k));
     box.innerHTML = tt`${flagHtml(k, 'l', `${k} (${KINGDOM[k]?.han ?? ''})`)}
-      <div class="realm-text"><small>진영 통일 · ${td(k)} 장수 13명 중 ${R.need}명</small><b>${td(R.names[k])}</b><i>${REALM_EFFECT[k]}</i></div>`;
+      <div class="realm-text"><small>진영 통일 · ${td(k)} 장수 ${KINGDOM_SIZE[k]}명 중 ${R.need}명</small><b>${td(R.names[k])}</b><i>${REALM_EFFECT[k]}</i></div>`;
     layer.append(box);
     screenPulse(kingdomColor(k));
     audio.play('rev_ancient');

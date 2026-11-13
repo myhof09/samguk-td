@@ -1,0 +1,239 @@
+{
+ "format": "sa-fx@1",
+ "name": "초선 · 폐월 각성",
+ "size": 96,
+ "frames": 16,
+ "fps": 24,
+ "durations": [
+  42,
+  42,
+  142,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42
+ ],
+ "hitStop": 100,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 2,
+ "seed": 362,
+ "palette": [
+  "#432734",
+  "#955672",
+  "#f08ab8",
+  "#f8c5dc",
+  "#fdedf4"
+ ],
+ "layers": [
+  {
+   "type": "glow",
+   "y": 0.5,
+   "radius": 33,
+   "power": 2,
+   "strength": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     0.85,
+     "out"
+    ],
+    [
+     15,
+     0
+    ]
+   ],
+   "cutoff": 0.2,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.5,
+   "radius": [
+    [
+     1,
+     6
+    ],
+    [
+     14,
+     42,
+     "out"
+    ]
+   ],
+   "thick": 1,
+   "opacity": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     15,
+     0
+    ]
+   ],
+   "cutoff": 0.5
+  },
+  {
+   "type": "ring",
+   "radius": [
+    [
+     0,
+     5
+    ],
+    [
+     13,
+     30,
+     "out"
+    ]
+   ],
+   "thick": [
+    [
+     0,
+     2
+    ],
+    [
+     15,
+     1
+    ]
+   ],
+   "gaps": 5,
+   "spin": [
+    [
+     0,
+     0
+    ],
+    [
+     15,
+     60
+    ]
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "star",
+   "points": 5,
+   "inner": 0.5,
+   "size": [
+    [
+     0,
+     5
+    ],
+    [
+     2,
+     15,
+     "out"
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.7,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 18,
+   "start": 1,
+   "life": 6,
+   "outward": true,
+   "w": 0,
+   "h": 0,
+   "speed": 2.38,
+   "drag": 0.1,
+   "shape": "streak",
+   "stretch": 2.5,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 14,
+   "start": 2,
+   "stream": 10,
+   "life": 7,
+   "outward": true,
+   "w": 45,
+   "h": 33,
+   "speed": 0.4,
+   "drag": 0.1,
+   "shape": "plus",
+   "size": 1,
+   "palette": [
+    "#432734",
+    "#955672",
+    "#f08ab8",
+    "#f8c5dc",
+    "#fdedf4"
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

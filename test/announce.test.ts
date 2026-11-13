@@ -38,7 +38,7 @@ function botGame(seed: number, toRound: number): { s: SimState; plans: string[];
 describe('general quotes', () => {
   it('every general has a line; the doc is generated from the config', () => {
     const ids = [...GENERALS.rare, ...GENERALS.legend, ...GENERALS.ancient].map((g) => g.id);
-    expect(ids.length).toBe(78); // (항우 2026-10-28; 조선 + 일본 2026-11-01)
+    expect(ids.length).toBe(102); // (항우 2026-10-28; 조선 + 일본 2026-11-01; 24 more 2026-11-14)
     for (const id of ids) {
       expect(GENERAL_QUOTES[id]?.ko.length, id).toBeGreaterThan(4);
       expect(GENERAL_QUOTES[id]?.src.length, id).toBeGreaterThan(2);

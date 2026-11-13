@@ -204,7 +204,7 @@ export const BALANCE = {
     atk: { rare: 0.3, legend: 0.25, ancient: 0.25 },
     supportStrategist: 3,
     support: { caoren: 1, xuhuang: 4, gaoshun: 1.5, jiangwei: 3, zhangliao: 1.5 },
-    chance: { '하후돈': 0.001033, '허저': 0.002033, '위연': 0.003267, '감녕': 0.002667, '전위': 0.001633, '장합': 0.0048, '서황': 0.000633, '하후연': 0.001567, '황충': 0.001033, '태사자': 0.0013, '안량': 0.001833, '공손찬': 0.0015, '손견': 0.001033, '여몽': 0.000367, '노숙': 0.0005, '곽가': 0.000533, '방덕': 0.0049, '조인': 0.001167, '순욱': 0.000367, '방통': 0.000633, '마대': 0.001733, '엄안': 0.002, '법정': 0.0005, '주태': 0.004233, '황개': 0.0012, '능통': 0.001633, '손상향': 0.000967, '화웅': 0.002167, '고순': 0.000833, '장수': 0.001467, '문추': 0.0024, '마등': 0.002267, '장임': 0.001633, '황조': 0.001167, '진궁': 0.001033, '유비': 0.000633, '장료': 0.0004, '장비': 0.000733, '손책': 0.0007, '조운': 0.001, '마초': 0.001233, '사마의': 0.0003, '육손': 0.000333, '강유': 0.0002, '손권': 0.000733, '가후': 0.000267, '조조': 0.000367, '관우': 0.000167, '여포': 0.000167, '항우': 0.0001, '주유': 0.000233, '제갈량': 0.000167, '이순신': 0.0002, '오다 노부나가': 0.000508, '우에스기 겐신': 0.000367, '이성계': 0.0007, '권율': 0.000633, '곽재우': 0.000165, '다케다 신겐': 0.001752, '혼다 다다카쓰': 0.0005, '사나다 유키무라': 0.000877, '모리 모토나리': 0.0003, '도쿠가와 이에야스': 0.0003, '김시민': 0.000663, '이억기': 0.0013, '변이중': 0.0013, '김덕령': 0.000823, '정운': 0.002406, '사명대사': 0.002694, '정기룡': 0.0018, '류성룡': 0.0005, '이장손': 0.000288, '핫토리 한조': 0.0015, '야마가타 마사카게': 0.0018, '이이 나오마사': 0.0018, '사이카 마고이치': 0.0013, '시바타 가쓰이에': 0.002438, '야마모토 간스케': 0.000266 } as Record<string, number>,
+    chance: { '하후돈': 0.001033, '허저': 0.002033, '위연': 0.003267, '감녕': 0.002667, '전위': 0.001633, '장합': 0.0048, '서황': 0.000633, '하후연': 0.001567, '황충': 0.001033, '태사자': 0.0013, '안량': 0.001833, '공손찬': 0.0015, '손견': 0.001033, '여몽': 0.000367, '노숙': 0.0005, '곽가': 0.000533, '방덕': 0.0049, '조인': 0.001167, '순욱': 0.000367, '방통': 0.000633, '마대': 0.001733, '엄안': 0.002, '법정': 0.0005, '주태': 0.004233, '황개': 0.0012, '능통': 0.001633, '손상향': 0.000967, '화웅': 0.002167, '고순': 0.000833, '장수': 0.001467, '문추': 0.0024, '마등': 0.002267, '장임': 0.001633, '황조': 0.001167, '진궁': 0.001033, '유비': 0.000633, '장료': 0.0004, '장비': 0.000733, '손책': 0.0007, '조운': 0.001, '마초': 0.001233, '사마의': 0.0003, '육손': 0.000333, '강유': 0.0002, '손권': 0.000733, '가후': 0.000267, '조조': 0.000367, '관우': 0.000167, '여포': 0.000167, '항우': 0.0001, '주유': 0.000233, '제갈량': 0.000167, '이순신': 0.0002, '오다 노부나가': 0.000508, '우에스기 겐신': 0.000367, '이성계': 0.0007, '권율': 0.000633, '곽재우': 0.000165, '다케다 신겐': 0.001752, '혼다 다다카쓰': 0.0005, '사나다 유키무라': 0.000877, '모리 모토나리': 0.0003, '도쿠가와 이에야스': 0.0003, '김시민': 0.000663, '이억기': 0.0013, '변이중': 0.0013, '김덕령': 0.000823, '정운': 0.002406, '사명대사': 0.002694, '정기룡': 0.0018, '류성룡': 0.0005, '이장손': 0.000288, '핫토리 한조': 0.0015, '야마가타 마사카게': 0.0018, '이이 나오마사': 0.0018, '사이카 마고이치': 0.0013, '시바타 가쓰이에': 0.002438, '야마모토 간스케': 0.000266, '등애': 0.000133, '육항': 0.000314, '광개토대왕': 0.000167, '종회': 0.000555, '조비': 0.001328, '악진': 0.001328, '정봉': 0.000555, '서성': 0.000577, '원술': 0.000555, '초선': 0.000555, '유표': 0.001328, '화타': 0.000277, '을지문덕': 0.000277, '강감찬': 0.001328, '서서': 0.000499, '왕평': 0.001922, '황월영': 0.001294, '관평': 0.002107, '정보': 0.001922, '계백': 0.002133, '마에다 도시이에': 0.001922, '다테 마사무네': 0.002107, '미야모토 무사시': 0.002133, '아케치 미쓰히데': 0.001294 } as Record<string, number>,
   },
 
   // 진영 시너지: N generals of one kingdom on a player's field (N >= from, units not names) -> EVERY unit on the map
@@ -567,13 +567,13 @@ export const BALANCE = {
     takePerRound: 10,
   },
 
-  // 진영 통일 (2-player and 4-player): 12 of the 13 generals of one kingdom (realm.need) on the fields of the whole team at once (every
-  // player's field, 4-player shared-road units too; 이순신 does not count) -> every unit of every player, soldiers too,
+  // 진영 통일 (2-player and 4-player): 16 of the 17 generals of one kingdom (realm.need) on the fields of the whole team at once (every
+  // player's field, 4-player shared-road units too) -> every unit of every player, soldiers too,
   // while it lasts. Stacks with the 진영 시너지 and the other events.
   realm: {
-    // 2026-11-01: 6 kingdoms; a kingdom is united with `need` of its 13 generals (was all 13, with four kingdoms)
+    // 2026-11-01: 6 kingdoms; a kingdom is united with `need` of its generals (2026-11-14: 16 of 17; was 12 of 13)
     kingdoms: ['위', '촉', '오', '군웅', '조선', '일본'] as const,
-    need: 12,
+    need: 16,
     names: { 위: '천하통일의 패업', 촉: '한실 부흥', 오: '적벽대화', 군웅: '군웅할거', 조선: '임진대첩', 일본: '천하포무' } as Record<string, string>,
     range: 0.2, // 조선: attack range
     hunt: 0.25, // 일본: damage to rare / elite / legend / boss enemies
@@ -659,6 +659,10 @@ export const SOLDIER_SHORT: Record<Category, [string, string, string]> = {
 };
 
 // Roster, tiers and categories as in docs/generals.md; each general's skill is BALANCE.skills[id].
+/** The general pool's version: +1 whenever a general is added or removed (1인 records carry it; scripts/verify.ts
+ *  replays a game only with a sim of the same roster). 1 = the 78 of 2026-11-01, 2 = 102 (2026-11-14). */
+export const ROSTER = 2;
+
 export const GENERALS: Record<'rare' | 'legend' | 'ancient', GeneralDef[]> = {
   ancient: [
     { id: 'caocao', name: '조조', short: '조조', category: 'sword', faction: '위' },
@@ -670,6 +674,10 @@ export const GENERALS: Record<'rare' | 'legend' | 'ancient', GeneralDef[]> = {
     { id: 'yisunsin', name: '이순신', short: '순신', category: 'bow', faction: '조선' },
     { id: 'nobunaga', name: '오다 노부나가', short: '노부', category: 'bow', faction: '일본' },
     { id: 'kenshin', name: '우에스기 겐신', short: '겐신', category: 'sword', faction: '일본' },
+    // 2026-11-14 (roster 2)
+    { id: 'dengai', name: '등애', short: '등애', category: 'spear', faction: '위' },
+    { id: 'lukang', name: '육항', short: '육항', category: 'bow', faction: '오' },
+    { id: 'gwanggaeto', name: '광개토대왕', short: '광개토', category: 'cavalry', faction: '조선' },
   ],
   legend: [
     { id: 'liubei', name: '유비', short: '유비', category: 'sword', faction: '촉' },
@@ -691,6 +699,18 @@ export const GENERALS: Record<'rare' | 'legend' | 'ancient', GeneralDef[]> = {
     { id: 'yukimura', name: '사나다 유키무라', short: '유키', category: 'spear', faction: '일본' },
     { id: 'motonari', name: '모리 모토나리', short: '모토', category: 'strategist', faction: '일본' },
     { id: 'ieyasu', name: '도쿠가와 이에야스', short: '이에', category: 'strategist', faction: '일본' },
+    // 2026-11-14 (roster 2)
+    { id: 'zhonghui', name: '종회', short: '종회', category: 'sword', faction: '위' },
+    { id: 'caopi', name: '조비', short: '조비', category: 'cavalry', faction: '위' },
+    { id: 'yuejin', name: '악진', short: '악진', category: 'cavalry', faction: '위' },
+    { id: 'dingfeng', name: '정봉', short: '정봉', category: 'sword', faction: '오' },
+    { id: 'xusheng', name: '서성', short: '서성', category: 'spear', faction: '오' },
+    { id: 'yuanshu', name: '원술', short: '원술', category: 'sword', faction: '군웅' },
+    { id: 'diaochan', name: '초선', short: '초선', category: 'sword', faction: '군웅' },
+    { id: 'liubiao', name: '유표', short: '유표', category: 'cavalry', faction: '군웅' },
+    { id: 'huatuo', name: '화타', short: '화타', category: 'strategist', faction: '군웅' },
+    { id: 'euljimundeok', name: '을지문덕', short: '을지', category: 'strategist', faction: '조선' },
+    { id: 'gangamchan', name: '강감찬', short: '감찬', category: 'cavalry', faction: '조선' },
   ],
   rare: [
     { id: 'xiahoudun', name: '하후돈', short: '돈', category: 'sword', faction: '위' },
@@ -743,6 +763,17 @@ export const GENERALS: Record<'rare' | 'legend' | 'ancient', GeneralDef[]> = {
     { id: 'magoichi', name: '사이카 마고이치', short: '마고', category: 'bow', faction: '일본' },
     { id: 'katsuie', name: '시바타 가쓰이에', short: '가쓰', category: 'spear', faction: '일본' },
     { id: 'kansuke', name: '야마모토 간스케', short: '간스', category: 'strategist', faction: '일본' },
+    // 2026-11-14 (roster 2)
+    { id: 'xushu', name: '서서', short: '서서', category: 'strategist', faction: '촉' },
+    { id: 'wangping', name: '왕평', short: '왕평', category: 'spear', faction: '촉' },
+    { id: 'huangyueying', name: '황월영', short: '월영', category: 'bow', faction: '촉' },
+    { id: 'guanping', name: '관평', short: '관평', category: 'cavalry', faction: '촉' },
+    { id: 'chengpu', name: '정보', short: '정보', category: 'spear', faction: '오' },
+    { id: 'gyebaek', name: '계백', short: '계백', category: 'sword', faction: '조선' },
+    { id: 'toshiie', name: '마에다 도시이에', short: '도시이에', category: 'spear', faction: '일본' },
+    { id: 'masamune', name: '다테 마사무네', short: '마사무네', category: 'cavalry', faction: '일본' },
+    { id: 'musashi', name: '미야모토 무사시', short: '무사시', category: 'sword', faction: '일본' },
+    { id: 'mitsuhide', name: '아케치 미쓰히데', short: '미쓰히데', category: 'bow', faction: '일본' },
   ],
 };
 

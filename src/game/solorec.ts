@@ -1,5 +1,5 @@
 // 1인 records (client side): the game runs on this device alone (no room, no socket), so the record is ONE request at
-// its end or when it was left: POST /solo/record {pid, u, t, nick, sum, playMs, tok, log, build, ticks} (src/net/records.ts
+// its end or when it was left: POST /solo/record {pid, u, t, nick, sum, playMs, tok, log, build, roster, ticks} (src/net/records.ts
 // soloGame decides what counts: every game from round 1, plausible numbers). To keep "quit and start over" from erasing a
 // bad game, the summary is also kept in this browser (localStorage, no request) at every round; a game that was never
 // finished (closed tab, killed app) is sent from there the next time the game opens.
@@ -8,6 +8,7 @@
 // storage) one small GET /solo/token goes before the game. The record carries the input log (commands with ticks):
 // the server keeps it only for ranking candidates and the admin's PC re-simulates those.
 import type { Client } from './client';
+import { ROSTER } from '../../config/balance';
 import { RECORDS, type GameSummary } from '../net/records';
 import { packLog, readToken, type LogEntry } from '../net/replay';
 import { BUILD_ID } from '../net/version';
@@ -80,7 +81,7 @@ async function send(url: string, who: SoloWho, sum: GameSummary, playMs: number,
   const log = extra.log ? await packLog(extra.log).catch(() => undefined) : undefined;
   const body = JSON.stringify({
     pid: who.pid, u: who.u, ...(who.t ? { t: who.t } : {}), nick: who.nick, sum, playMs: Math.round(playMs),
-    ...(extra.tok ? { tok: extra.tok, build: BUILD_ID, ticks: extra.ticks } : {}), ...(log ? { log } : {}),
+    ...(extra.tok ? { tok: extra.tok, build: BUILD_ID, roster: ROSTER, ticks: extra.ticks } : {}), ...(log ? { log } : {}),
   });
   // (keepalive: it still goes when the page is closing; then the reply - the next token - is simply lost)
   try {

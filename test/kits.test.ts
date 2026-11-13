@@ -54,16 +54,13 @@ const run = (s: SimState, ticks: number) => {
 const dmgBy = (ev: SimEvent[], by: string) => ev.filter((e) => e.e === 'dmg' && e.by === by).reduce((a, e) => a + (e as Extract<SimEvent, { e: 'dmg' }>).dealt, 0);
 
 describe('the 25 generals of 조선 and 일본', () => {
-  it('rosters: 13 each, the same tier and category mix as 오 (조선) and 촉 (일본)', () => {
+  it('rosters: 17 each, 2 ancient / 5 legend / 10 rare in every kingdom (2026-11-14); a weapon for every kit', () => {
     const all = Object.entries(GENERALS).flatMap(([tier, list]) => list.map((g) => ({ ...g, tier })));
-    const mix = (f: string) => {
+    for (const f of BALANCE.realm.kingdoms) {
       const l = all.filter((g) => g.faction === f);
-      const by = (key: 'tier' | 'category') => Object.fromEntries([...new Set(l.map((g) => g[key]))].sort().map((v) => [v, l.filter((g) => g[key] === v).length]));
-      return { n: l.length, tier: by('tier'), cat: by('category') };
-    };
-    expect(mix('조선')).toEqual(mix('오'));
-    expect(mix('일본')).toEqual(mix('촉'));
-    expect(KITS.length).toBe(25); // every one of them but 이순신 (his own skill)
+      expect({ n: l.length, ancient: l.filter((g) => g.tier === 'ancient').length, legend: l.filter((g) => g.tier === 'legend').length }, f).toEqual({ n: 17, ancient: 2, legend: 5 });
+    }
+    expect(KITS.length).toBe(49); // 조선 / 일본 but 이순신 (his own skill) + the 24 of 2026-11-14
     for (const k of KITS) expect(AWAKEN.find((a) => a.id === k.id), k.id).toBeTruthy();
   });
 

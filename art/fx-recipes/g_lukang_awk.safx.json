@@ -1,0 +1,220 @@
+{
+ "format": "sa-fx@1",
+ "name": "육항 · 서릉 방진 각성",
+ "size": 96,
+ "frames": 16,
+ "fps": 24,
+ "durations": [
+  42,
+  172,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42
+ ],
+ "hitStop": 130,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 1,
+ "seed": 204,
+ "palette": [
+  "#1c2a6e",
+  "#4a7cff",
+  "#9cc8ff",
+  "#cfe8ff",
+  "#ffffff"
+ ],
+ "layers": [
+  {
+   "type": "glow",
+   "y": 0.5,
+   "radius": 33,
+   "power": 2,
+   "strength": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     0.85,
+     "out"
+    ],
+    [
+     15,
+     0
+    ]
+   ],
+   "cutoff": 0.2,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.5,
+   "radius": [
+    [
+     1,
+     6
+    ],
+    [
+     14,
+     42,
+     "out"
+    ]
+   ],
+   "thick": 1,
+   "opacity": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     15,
+     0
+    ]
+   ],
+   "cutoff": 0.5
+  },
+  {
+   "type": "ring",
+   "radius": [
+    [
+     0,
+     5
+    ],
+    [
+     13,
+     27,
+     "out"
+    ]
+   ],
+   "thick": 1,
+   "opacity": [
+    [
+     0,
+     1
+    ],
+    [
+     13,
+     0
+    ]
+   ],
+   "cutoff": 0.5
+  },
+  {
+   "type": "sparks",
+   "count": 18,
+   "start": 0,
+   "life": 5,
+   "outward": true,
+   "w": 15,
+   "h": 12,
+   "speed": 2,
+   "drag": 0.1,
+   "shape": "streak",
+   "stretch": 2.5,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "star",
+   "points": 3,
+   "inner": 0.25,
+   "rot": 45,
+   "size": [
+    [
+     0,
+     6
+    ],
+    [
+     1,
+     17,
+     "out"
+    ],
+    [
+     5,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.55,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 14,
+   "start": 1,
+   "stream": 11,
+   "life": 7,
+   "outward": true,
+   "w": 45,
+   "h": 33,
+   "speed": 0.4,
+   "drag": 0.1,
+   "shape": "plus",
+   "size": 1,
+   "palette": [
+    "#04203a",
+    "#0a5a8a",
+    "#2aa0d0",
+    "#9ae8ff",
+    "#f0ffff"
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

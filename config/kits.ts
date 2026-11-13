@@ -1,4 +1,5 @@
-// 2026-11-01: the skills of the 24 generals of the two new kingdoms (조선, 일본; 이순신 keeps his own in BALANCE.skills).
+// 2026-11-01: the skills of the 24 generals of the two new kingdoms (조선, 일본; 이순신 keeps his own in BALANCE.skills);
+// 2026-11-14: the 24 new generals of every kingdom too.
 // One data-driven engine (sim.ts kitFire) instead of a case per general; the numbers live here, the text is built from them.
 //   fx      the shared effects of config/weapons.ts (area / line / chain / multi / exec / burn / slow / knock / brk / aura) on the
 //           densest group in his range (timed) or on the target of every n-th attack
@@ -70,6 +71,32 @@ export const KITS: Kit[] = [
   e('magoichi', '철포대 일제사격', { n: 5 }, 'fx', 1.63, { fx: { line: { len: 6, w: 0.35, mult: 1.1 } } }, 'a matchlock volley, thin piercing tracer lines'),
   e('katsuie', '병할', { n: 4 }, 'fx', 1.03, { fx: { area: { r: 1, mult: 0.9 }, knock: { tiles: 0.5 }, brk: { pct: 0.12, sec: 3, r: 1 } } }, 'a jar-smashing spear blow, a shock ring'),
   e('kansuke', '안개 독운', { t: 9 }, 'cloud', 2.35, { cloud: { r: 1.3, sec: 4, dps: 0.4, slow: 0.25 } }, 'a green mist rolls onto the road and lingers, enemies inside stagger'),
+
+  // ---------------- 2026-11-14: the 24 new generals of every kingdom (base: scripts/kits-calibrate.ts)
+  e('dengai', '음평 강하', { t: 9 }, 'rain', 1.15, { rain: { r: 1.4, warn: 1, pulses: 4, gap: 0.35, mult: 0.5 } }, 'a marked circle on the road, then soldiers drop from the cliffs in waves'),
+  e('lukang', '서릉 방진', { t: 8 }, 'bolts', 2.3, { n: 3, fx: { area: { r: 1, mult: 1 }, slow: { pct: 0.25, sec: 1.5 } } }, 'three heavy crossbow bolts from the walls, each bursting in a ring'),
+  e('gwanggaeto', '개마무사 돌격', { t: 7 }, 'fx', 1.29, { fx: { line: { len: 5, w: 0.6, mult: 3 }, knock: { tiles: 0.4 }, brk: { pct: 0.15, sec: 3 } } }, 'armored horsemen thunder down the road, a wide golden streak'),
+  e('zhonghui', '검각 우회', { t: 9 }, 'volley', 0.45, { n: 4, fx: { multi: { hits: 1, mult: 1.5 } } }, 'four sword strikes leap from enemy to enemy along the pass'),
+  e('caopi', '기사 연사', { n: 4 }, 'fx', 1.53, { fx: { multi: { hits: 3, mult: 0.5 }, slow: { pct: 0.2, sec: 1.5 } } }, 'three quick arrows from horseback'),
+  e('yuejin', '선등 돌격', { t: 7 }, 'fx', 1.43, { fx: { line: { len: 4, w: 0.5, mult: 2.5 }, knock: { tiles: 0.4 } } }, 'a vanguard charge, dust and a short knockback'),
+  e('dingfeng', '설중 단병', { n: 4 }, 'fx', 0.48, { fx: { multi: { hits: 2, mult: 0.7 }, exec: { below: 0.1 } } }, 'two short-blade slashes in a flurry of snow'),
+  e('xusheng', '의성 위장', { t: 11 }, 'decoy', 1.31, { decoy: { r: 1.3, sec: 1.5, vuln: 0.15, vsec: 4 } }, 'a fake wall rises on the road, enemies stop in front of it'),
+  e('yuanshu', '옥새의 위세', { t: 10 }, 'fx', 0.43, { fx: { area: { r: 1.3, mult: 1.2 }, aura: { atk: 0.12, sec: 4 } } }, 'the imperial seal glows gold, a ring of light over the field'),
+  e('diaochan', '폐월', { t: 10 }, 'smoke', 0.57, { smoke: { r: 1.1, sec: 0.8, vuln: 0.2, vsec: 3 } }, 'a veil of moonlit petals, the enemies inside stand still'),
+  e('liubiao', '단기입형주', { t: 8 }, 'fx', 1.44, { fx: { line: { len: 4, w: 0.5, mult: 2.2 }, brk: { pct: 0.12, sec: 3 } } }, 'a lone rider charges, a pale blue streak'),
+  e('huatuo', '마비산', { t: 9 }, 'cloud', 1.6, { cloud: { r: 1.3, sec: 4, dps: 0.35, slow: 0.3 } }, 'a herbal haze settles on the road, enemies inside slow and sway'),
+  e('euljimundeok', '살수 수공', { t: 10 }, 'fx', 2.99, { fx: { area: { r: 1.6, mult: 1.4 }, slow: { pct: 0.4, sec: 2 } } }, 'a flood bursts over the road, a wide blue wave'),
+  e('gangamchan', '귀주 협공', { t: 8 }, 'bolts', 1.24, { n: 3, fx: { line: { len: 3, w: 0.5, mult: 1.4 } } }, 'three cavalry strikes from both sides, crossing streaks'),
+  e('xushu', '팔문금쇄 간파', { t: 9 }, 'fx', 3.06, { fx: { area: { r: 1.3, mult: 1 }, brk: { pct: 0.15, sec: 3, r: 1.3 } } }, 'the eight-gate formation breaks apart, a cracked ring'),
+  e('wangping', '무당비군', { n: 5 }, 'fx', 1.24, { fx: { line: { len: 3, w: 0.5, mult: 1.2 }, slow: { pct: 0.2, sec: 1.5 } } }, 'a disciplined spear line pushes forward'),
+  e('huangyueying', '연노', { n: 4 }, 'fx', 1.97, { fx: { multi: { hits: 3, mult: 0.4 } } }, 'a repeating crossbow clatters, three bolts in a row'),
+  e('guanping', '부자 협공', { n: 4 }, 'fx', 1.82, { fx: { area: { r: 1, mult: 0.9 }, knock: { tiles: 0.4 } } }, 'a sweeping blade blow beside his father, a green arc'),
+  e('chengpu', '철척사모', { n: 5 }, 'fx', 1.14, { fx: { line: { len: 3.5, w: 0.5, mult: 1.1 }, burn: { sec: 3, dps: 0.3 } } }, 'a snake spear thrust trailing fire'),
+  e('gyebaek', '황산벌 결사', { n: 4 }, 'fx', 0.59, { fx: { multi: { hits: 2, mult: 0.6 }, brk: { pct: 0.12, sec: 3 } } }, 'two desperate sword blows, a red crack'),
+  e('toshiie', '창의 마타자', { n: 4 }, 'fx', 1.08, { fx: { line: { len: 3.5, w: 0.5, mult: 1.1 }, area: { r: 0.9, mult: 0.6 } } }, 'a long spear thrust ending in a burst'),
+  e('masamune', '기마 철포', { t: 7 }, 'volley', 1.96, { n: 4, fx: { line: { len: 5, w: 0.4, mult: 1.2 } } }, 'mounted gunners fire on the move, tracer lines'),
+  e('musashi', '이천일류', { n: 3 }, 'fx', 0.55, { fx: { multi: { hits: 2, mult: 0.6 }, exec: { below: 0.08 } } }, 'two swords cross in one clean flash'),
+  e('mitsuhide', '혼노지 화공', { t: 9 }, 'fx', 1.13, { fx: { area: { r: 1.3, mult: 1 }, burn: { sec: 4, dps: 0.35 } } }, 'a temple fire bursts, flames linger'),
 ];
 
 export const KIT = new Map(KITS.map((k) => [k.id, k]));

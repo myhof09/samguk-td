@@ -1,0 +1,231 @@
+{
+ "format": "sa-fx@1",
+ "name": "광개토대왕 · 개마무사 돌격",
+ "size": 96,
+ "frames": 14,
+ "fps": 24,
+ "durations": [
+  42,
+  42,
+  42,
+  102,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42
+ ],
+ "hitStop": 60,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 3,
+ "seed": 33,
+ "palette": [
+  "#3f2d09",
+  "#8b6314",
+  "#e0a020",
+  "#f0d090",
+  "#faf1de"
+ ],
+ "layers": [
+  {
+   "type": "glow",
+   "y": 0.55,
+   "radius": 33,
+   "power": 2,
+   "strength": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     0.85,
+     "out"
+    ],
+    [
+     13,
+     0
+    ]
+   ],
+   "cutoff": 0.6,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.55,
+   "radius": [
+    [
+     2,
+     6
+    ],
+    [
+     12,
+     42,
+     "out"
+    ]
+   ],
+   "thick": 1,
+   "opacity": [
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     13,
+     0
+    ]
+   ],
+   "cutoff": 0.5
+  },
+  {
+   "type": "smoke",
+   "x": 0.3,
+   "y": 0.68,
+   "w": 36,
+   "count": 8,
+   "life": 12,
+   "rise": 0.3,
+   "spread": 0.5,
+   "sizeFrom": 3,
+   "sizeTo": 8,
+   "bright": 0.5,
+   "palette": [
+    "#4a3f33",
+    "#8a7a62",
+    "#c8b896"
+   ],
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "x0": 0.05,
+   "y0": 0.55,
+   "x1": 0.95,
+   "y1": 0.55,
+   "count": 3,
+   "spacing": 9,
+   "jitter": 9,
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     1.1,
+     "out"
+    ],
+    [
+     13,
+     1.6
+    ]
+   ],
+   "tail": 0.6,
+   "taper": 1.2,
+   "thick": 6,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "diamond",
+   "x": 0.86,
+   "y": 0.55,
+   "size": [
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     9,
+     "out"
+    ],
+    [
+     6,
+     0
+    ]
+   ],
+   "aspect": 0.6,
+   "falloff": 0.4,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 7,
+   "start": 3,
+   "life": 5,
+   "outward": true,
+   "w": 18,
+   "h": 12,
+   "speed": 0.9,
+   "drag": 0.2,
+   "shape": "diamond",
+   "size": 1,
+   "palette": [
+    "#e0a020",
+    "#f0d090",
+    "#faf1de"
+   ],
+   "opacity": [
+    [
+     3,
+     1
+    ],
+    [
+     13,
+     0
+    ]
+   ]
+  }
+ ]
+}

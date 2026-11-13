@@ -1,0 +1,165 @@
+{
+ "format": "sa-fx@1",
+ "name": "원술 · 옥새의 위세",
+ "size": 64,
+ "frames": 16,
+ "fps": 24,
+ "durations": [
+  42,
+  42,
+  42,
+  82,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42
+ ],
+ "hitStop": 40,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 3,
+ "seed": 867,
+ "palette": [
+  "#433c22",
+  "#95864a",
+  "#f0d878",
+  "#f8ecbc",
+  "#fdf9eb"
+ ],
+ "layers": [
+  {
+   "type": "glow",
+   "y": 0.6,
+   "radius": 16,
+   "aspect": 1.2,
+   "power": 2.5,
+   "strength": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     0.55
+    ],
+    [
+     15,
+     0
+    ]
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.8,
+   "aspect": 0.32,
+   "radius": [
+    [
+     0,
+     6
+    ],
+    [
+     5,
+     22,
+     "out"
+    ]
+   ],
+   "thick": 1,
+   "gaps": 6,
+   "spin": [
+    [
+     0,
+     0
+    ],
+    [
+     15,
+     60
+    ]
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "y": 0.8,
+   "w": 30,
+   "h": 6,
+   "count": 10,
+   "stream": 10,
+   "life": 8,
+   "outward": false,
+   "angle": -90,
+   "spread": 10,
+   "speed": 1,
+   "drag": 0,
+   "shape": "streak",
+   "stretch": 2,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "count": 5,
+   "start": 3,
+   "life": 5,
+   "outward": true,
+   "w": 12,
+   "h": 8,
+   "speed": 0.9,
+   "drag": 0.2,
+   "shape": "diamond",
+   "size": 1,
+   "palette": [
+    "#f0d878",
+    "#f8ecbc",
+    "#fdf9eb"
+   ],
+   "opacity": [
+    [
+     3,
+     1
+    ],
+    [
+     15,
+     0
+    ]
+   ]
+  }
+ ]
+}

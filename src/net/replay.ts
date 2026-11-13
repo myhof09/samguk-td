@@ -37,6 +37,7 @@ export interface VerifyEntry {
   at: number; // recorded (server ms)
   t0: number; // token issued / the room's game started (server ms)
   build: string; // the client build (offline) / the room's build: the sim to replay with
+  roster?: number; // the general pool it was played with (config ROSTER; absent = 1, before 2026-11-14)
   seed: number;
   easy: boolean;
   daily?: true; // 오늘의 도전: the sim's keyed rolls (createSim's daily)

@@ -1080,6 +1080,386 @@
   "file": "g_kansuke.safx.json"
  },
  {
+  "key": "g_dengai",
+  "label": "등애 · 음평 강하 (표시)",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_dengai.safx.json"
+ },
+ {
+  "key": "g_dengai_hit",
+  "label": "등애 · 음평 강하 (화살비)",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_dengai_hit.safx.json"
+ },
+ {
+  "key": "g_lukang",
+  "label": "육항 · 서릉 방진",
+  "group": "삼국지 TD · 장수",
+  "use": "each",
+  "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_lukang.safx.json"
+ },
+ {
+  "key": "g_lukang_awk",
+  "label": "육항 · 서릉 방진 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "each",
+  "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_lukang_awk.safx.json"
+ },
+ {
+  "key": "g_gwanggaeto",
+  "label": "광개토대왕 · 개마무사 돌격",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_gwanggaeto.safx.json"
+ },
+ {
+  "key": "g_gwanggaeto_awk",
+  "label": "광개토대왕 · 개마무사 돌격 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "aim",
+  "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_gwanggaeto_awk.safx.json"
+ },
+ {
+  "key": "g_zhonghui",
+  "label": "종회 · 검각 우회",
+  "group": "삼국지 TD · 장수",
+  "use": "each",
+  "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_zhonghui.safx.json"
+ },
+ {
+  "key": "g_zhonghui_awk",
+  "label": "종회 · 검각 우회 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "each",
+  "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_zhonghui_awk.safx.json"
+ },
+ {
+  "key": "g_caopi",
+  "label": "조비 · 기사 연사",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_caopi.safx.json"
+ },
+ {
+  "key": "g_caopi_awk",
+  "label": "조비 · 기사 연사 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "aim",
+  "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_caopi_awk.safx.json"
+ },
+ {
+  "key": "g_yuejin",
+  "label": "악진 · 선등 돌격",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_yuejin.safx.json"
+ },
+ {
+  "key": "g_yuejin_awk",
+  "label": "악진 · 선등 돌격 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "aim",
+  "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_yuejin_awk.safx.json"
+ },
+ {
+  "key": "g_dingfeng",
+  "label": "정봉 · 설중 단병",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_dingfeng.safx.json"
+ },
+ {
+  "key": "g_dingfeng_awk",
+  "label": "정봉 · 설중 단병 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_dingfeng_awk.safx.json"
+ },
+ {
+  "key": "g_xusheng",
+  "label": "서성 · 의성 위장",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_xusheng.safx.json"
+ },
+ {
+  "key": "g_xusheng_awk",
+  "label": "서성 · 의성 위장 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 39,
+  "anchor": "feet",
+  "pivot": 0.78,
+  "file": "g_xusheng_awk.safx.json"
+ },
+ {
+  "key": "g_yuanshu",
+  "label": "원술 · 옥새의 위세",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 26,
+  "anchor": "feet",
+  "pivot": 0.8,
+  "file": "g_yuanshu.safx.json"
+ },
+ {
+  "key": "g_yuanshu_awk",
+  "label": "원술 · 옥새의 위세 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 39,
+  "anchor": "feet",
+  "pivot": 0.8,
+  "file": "g_yuanshu_awk.safx.json"
+ },
+ {
+  "key": "g_diaochan",
+  "label": "초선 · 폐월",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_diaochan.safx.json"
+ },
+ {
+  "key": "g_diaochan_awk",
+  "label": "초선 · 폐월 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_diaochan_awk.safx.json"
+ },
+ {
+  "key": "g_liubiao",
+  "label": "유표 · 단기입형주",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_liubiao.safx.json"
+ },
+ {
+  "key": "g_liubiao_awk",
+  "label": "유표 · 단기입형주 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "aim",
+  "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_liubiao_awk.safx.json"
+ },
+ {
+  "key": "g_huatuo",
+  "label": "화타 · 마비산",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_huatuo.safx.json"
+ },
+ {
+  "key": "g_huatuo_awk",
+  "label": "화타 · 마비산 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 39,
+  "anchor": "feet",
+  "pivot": 0.78,
+  "file": "g_huatuo_awk.safx.json"
+ },
+ {
+  "key": "g_euljimundeok",
+  "label": "을지문덕 · 살수 수공",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_euljimundeok.safx.json"
+ },
+ {
+  "key": "g_euljimundeok_awk",
+  "label": "을지문덕 · 살수 수공 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "at",
+  "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_euljimundeok_awk.safx.json"
+ },
+ {
+  "key": "g_gangamchan",
+  "label": "강감찬 · 귀주 협공",
+  "group": "삼국지 TD · 장수",
+  "use": "each",
+  "reach": 26,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_gangamchan.safx.json"
+ },
+ {
+  "key": "g_gangamchan_awk",
+  "label": "강감찬 · 귀주 협공 (각성)",
+  "group": "삼국지 TD · 무기 각성",
+  "use": "each",
+  "reach": 39,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_gangamchan_awk.safx.json"
+ },
+ {
+  "key": "g_xushu",
+  "label": "서서 · 팔문금쇄 간파",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_xushu.safx.json"
+ },
+ {
+  "key": "g_wangping",
+  "label": "왕평 · 무당비군",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_wangping.safx.json"
+ },
+ {
+  "key": "g_huangyueying",
+  "label": "황월영 · 연노",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_huangyueying.safx.json"
+ },
+ {
+  "key": "g_guanping",
+  "label": "관평 · 부자 협공",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_guanping.safx.json"
+ },
+ {
+  "key": "g_chengpu",
+  "label": "정보 · 철척사모",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_chengpu.safx.json"
+ },
+ {
+  "key": "g_gyebaek",
+  "label": "계백 · 황산벌 결사",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_gyebaek.safx.json"
+ },
+ {
+  "key": "g_toshiie",
+  "label": "마에다 도시이에 · 창의 마타자",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_toshiie.safx.json"
+ },
+ {
+  "key": "g_masamune",
+  "label": "다테 마사무네 · 기마 철포",
+  "group": "삼국지 TD · 장수",
+  "use": "aim",
+  "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_masamune.safx.json"
+ },
+ {
+  "key": "g_musashi",
+  "label": "미야모토 무사시 · 이천일류",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_musashi.safx.json"
+ },
+ {
+  "key": "g_mitsuhide",
+  "label": "아케치 미쓰히데 · 혼노지 화공",
+  "group": "삼국지 TD · 장수",
+  "use": "at",
+  "reach": 19.5,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "g_mitsuhide.safx.json"
+ },
+ {
   "key": "g_yisunsin_charge",
   "label": "이순신 · 거북선 돌격",
   "group": "삼국지 TD · 장수",

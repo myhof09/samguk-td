@@ -463,5 +463,125 @@
   "cx": 0,
   "h": 104,
   "w": 192
+ },
+ "generals/caopi": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/chengpu": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/dengai": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/diaochan": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/dingfeng": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/euljimundeok": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/gangamchan": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/guanping": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/gwanggaeto": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/gyebaek": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/huangyueying": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/huatuo": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/liubiao": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/lukang": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/masamune": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/mitsuhide": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/musashi": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/toshiie": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/wangping": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/xusheng": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/xushu": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/yuanshu": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/yuejin": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/zhonghui": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
  }
 }

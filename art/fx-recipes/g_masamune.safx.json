@@ -1,0 +1,117 @@
+{
+ "format": "sa-fx@1",
+ "name": "다테 마사무네 · 기마 철포",
+ "size": 48,
+ "frames": 10,
+ "fps": 24,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 1,
+ "seed": 548,
+ "palette": [
+  "#14142a",
+  "#3a3a6a",
+  "#8a8ac8",
+  "#e8e8ff"
+ ],
+ "layers": [
+  {
+   "type": "smoke",
+   "x": 0.12,
+   "y": 0.5,
+   "w": 6,
+   "count": 5,
+   "life": 8,
+   "rise": 0.35,
+   "spread": 0.4,
+   "sizeFrom": 2,
+   "sizeTo": 5,
+   "bright": 0.9,
+   "palette": [
+    "#6a6a72",
+    "#b4b4bc",
+    "#ececf0"
+   ],
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "x0": 0.1,
+   "y0": 0.5,
+   "x1": 0.98,
+   "y1": 0.5,
+   "count": 2,
+   "spacing": 3,
+   "jitter": 3,
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1,
+     "out"
+    ],
+    [
+     9,
+     1.6
+    ]
+   ],
+   "tail": 0.5,
+   "taper": 1,
+   "thick": 1,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "star",
+   "points": 6,
+   "inner": 0.4,
+   "x": 0.1,
+   "size": [
+    [
+     0,
+     5
+    ],
+    [
+     3,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.5,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

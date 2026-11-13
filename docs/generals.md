@@ -29,6 +29,9 @@ VFX rule: each skill gets 1-3 effect illustrations made with FLUX (512x512, blac
 | yisunsin | 이순신 | bow | 천자총통 · 거북선 돌격 (active 4s): an iron cannonball on the densest group in range (x2.1 damage, radius 0.9); every 3th shot the turtle ship also rams down the road (3 tiles, x3 damage, pushes enemies back 0.4 tiles) | 천자총통 · 거북선 돌격 (4초마다): 적이 가장 몰린 곳에 쇠 포탄 (2.1배 범위 피해), 3번째마다 거북선이 길을 따라 돌격해 3배 피해 + 뒤로 밀침 | a dark iron cannonball arcs from the ship and lands with a boom, smoke and dirt; the ship charge leaves a wake of spray and dust |
 | nobunaga | 오다 노부나가 | bow | 철포 3단 사격 (active 6s): 8 strongest enemies in range each take: piercing line 6 tiles x1.4 | 철포 3단 사격 (6초마다): 사거리 안 가장 강한 적 8명에게 각각: 일직선 6칸 관통 1.4배 피해 | three matchlock volleys in a row, white gun smoke and long tracer lines |
 | kenshin | 우에스기 겐신 | sword | 비사문천의 낙뢰 (active 8s): 3 strikes on the strongest enemies in range, each: chain 2 jumps x1.2 | 비사문천의 낙뢰 (8초마다): 사거리 안 가장 강한 적 3명에게 각각 낙뢰: 2번 튀는 연쇄 1.2배 피해 | three bolts from the sky, each jumping on to two more enemies |
+| dengai | 등애 | spear | 음평 강하 (active 9s): marks a circle (radius 1.4); 1s later 4 barrages of x0.5 | 음평 강하 (9초마다): 반경 1.4칸을 표시하고 1초 뒤 4연속 화살비 (매번 0.5배) | a marked circle on the road, then soldiers drop from the cliffs in waves |
+| lukang | 육항 | bow | 서릉 방진 (active 8s): 3 strikes on the strongest enemies in range, each: blast radius 1 x1, slow 25% 1.5s | 서릉 방진 (8초마다): 사거리 안 가장 강한 적 3명에게 각각 낙뢰: 반경 1칸 1배 범위 피해, 25% 감속 1.5초 | three heavy crossbow bolts from the walls, each bursting in a ring |
+| gwanggaeto | 광개토대왕 | cavalry | 개마무사 돌격 (active 7s): piercing line 5 tiles x3, knockback 0.4, +15% damage taken 3s on the densest group in range | 개마무사 돌격 (7초마다): 일직선 5칸 관통 3배 피해, 0.4칸 밀어냄, 받는 피해 증가 +15% (3초) | armored horsemen thunder down the road, a wide golden streak |
 
 ## Legend (gold ring)
 
@@ -53,6 +56,17 @@ VFX rule: each skill gets 1-3 effect illustrations made with FLUX (512x512, blac
 | yukimura | 사나다 유키무라 | spear | 십문자 돌파 (proc: every 4 hits): blast radius 1.3 x0.7, piercing line 4 tiles x1.3 on the densest group in range | 십문자 돌파 (4번째 공격마다): 반경 1.3칸 0.7배 범위 피해, 일직선 4칸 관통 1.3배 피해 | a cross-shaped thrust, red sparks |
 | motonari | 모리 모토나리 | strategist | 삼시의 가르침 (active 9s): 3 strikes on the strongest enemies in range, each: 1 hit(s) x1.6, +12% damage taken 4s | 삼시의 가르침 (9초마다): 사거리 안 가장 강한 적 3명에게 각각 낙뢰: 1번 1.6배 타격, 받는 피해 증가 +12% (4초) | three arrows fly together and none breaks |
 | ieyasu | 도쿠가와 이에야스 | strategist | 인내의 맹주 (active 12s): slow 25% 3s, zone allies attack +15% 6s on the densest group in range | 인내의 맹주 (12초마다): 25% 감속 3초, 같은 구역 아군 공격력 +15% (6초) | a gold fan banner, a heavy calm ring that slows the field |
+| zhonghui | 종회 | sword | 검각 우회 (active 9s): 4 strongest enemies in range each take: 1 hit(s) x1.5 | 검각 우회 (9초마다): 사거리 안 가장 강한 적 4명에게 각각: 1번 1.5배 타격 | four sword strikes leap from enemy to enemy along the pass |
+| caopi | 조비 | cavalry | 기사 연사 (proc: every 4 hits): 3 hit(s) x0.5, slow 20% 1.5s on the densest group in range | 기사 연사 (4번째 공격마다): 3번 0.5배 타격, 20% 감속 1.5초 | three quick arrows from horseback |
+| yuejin | 악진 | cavalry | 선등 돌격 (active 7s): piercing line 4 tiles x2.5, knockback 0.4 on the densest group in range | 선등 돌격 (7초마다): 일직선 4칸 관통 2.5배 피해, 0.4칸 밀어냄 | a vanguard charge, dust and a short knockback |
+| dingfeng | 정봉 | sword | 설중 단병 (proc: every 4 hits): 2 hit(s) x0.7, execute below 10% (not bosses) on the densest group in range | 설중 단병 (4번째 공격마다): 2번 0.7배 타격, 체력 10% 이하 처치 (보스 제외) | two short-blade slashes in a flurry of snow |
+| xusheng | 서성 | spear | 의성 위장 (active 11s): a decoy: enemies within 1.3 stop for 1.5s (bosses 30%) and take +15% damage for 4s | 의성 위장 (11초마다): 미끼를 세움: 반경 1.3칸 적이 1.5초 멈춤 (보스는 30%) + 받는 피해 증가 +15% (4초) | a fake wall rises on the road, enemies stop in front of it |
+| yuanshu | 원술 | sword | 옥새의 위세 (active 10s): blast radius 1.3 x1.2, zone allies attack +12% 4s on the densest group in range | 옥새의 위세 (10초마다): 반경 1.3칸 1.2배 범위 피해, 같은 구역 아군 공격력 +12% (4초) | the imperial seal glows gold, a ring of light over the field |
+| diaochan | 초선 | sword | 폐월 (active 10s): smoke bomb (radius 1.1): stun 0.8s (bosses 30%), +20% damage taken 3s | 폐월 (10초마다): 연막탄 (반경 1.1칸): 0.8초 기절 (보스는 30%) + 받는 피해 증가 +20% (3초) | a veil of moonlit petals, the enemies inside stand still |
+| liubiao | 유표 | cavalry | 단기입형주 (active 8s): piercing line 4 tiles x2.2, +12% damage taken 3s on the densest group in range | 단기입형주 (8초마다): 일직선 4칸 관통 2.2배 피해, 받는 피해 증가 +12% (3초) | a lone rider charges, a pale blue streak |
+| huatuo | 화타 | strategist | 마비산 (active 9s): a lingering cloud on the densest group (radius 1.3) for 4s: 35% of his attack per second and slow 30% | 마비산 (9초마다): 적이 몰린 길에 독 안개가 4초 남음 (반경 1.3칸): 초당 공격력의 35% 피해 + 30% 감속 | a herbal haze settles on the road, enemies inside slow and sway |
+| euljimundeok | 을지문덕 | strategist | 살수 수공 (active 10s): blast radius 1.6 x1.4, slow 40% 2s on the densest group in range | 살수 수공 (10초마다): 반경 1.6칸 1.4배 범위 피해, 40% 감속 2초 | a flood bursts over the road, a wide blue wave |
+| gangamchan | 강감찬 | cavalry | 귀주 협공 (active 8s): 3 strikes on the strongest enemies in range, each: piercing line 3 tiles x1.4 | 귀주 협공 (8초마다): 사거리 안 가장 강한 적 3명에게 각각 낙뢰: 일직선 3칸 관통 1.4배 피해 | three cavalry strikes from both sides, crossing streaks |
 
 ## Rare (purple ring)
 
@@ -108,6 +122,16 @@ VFX rule: each skill gets 1-3 effect illustrations made with FLUX (512x512, blac
 | magoichi | 사이카 마고이치 | bow | 철포대 일제사격 (proc: every 5 hits): piercing line 6 tiles x1.1 on the densest group in range | 철포대 일제사격 (5번째 공격마다): 일직선 6칸 관통 1.1배 피해 | a matchlock volley, thin piercing tracer lines |
 | katsuie | 시바타 가쓰이에 | spear | 병할 (proc: every 4 hits): blast radius 1 x0.9, knockback 0.5, +12% damage taken 3s on the densest group in range | 병할 (4번째 공격마다): 반경 1칸 0.9배 범위 피해, 0.5칸 밀어냄, 받는 피해 증가 +12% (3초) | a jar-smashing spear blow, a shock ring |
 | kansuke | 야마모토 간스케 | strategist | 안개 독운 (active 9s): a lingering cloud on the densest group (radius 1.3) for 4s: 40% of his attack per second and slow 25% | 안개 독운 (9초마다): 적이 몰린 길에 독 안개가 4초 남음 (반경 1.3칸): 초당 공격력의 40% 피해 + 25% 감속 | a green mist rolls onto the road and lingers, enemies inside stagger |
+| xushu | 서서 | strategist | 팔문금쇄 간파 (active 9s): blast radius 1.3 x1, +15% damage taken 3s on the densest group in range | 팔문금쇄 간파 (9초마다): 반경 1.3칸 1배 범위 피해, 받는 피해 증가 +15% (3초) | the eight-gate formation breaks apart, a cracked ring |
+| wangping | 왕평 | spear | 무당비군 (proc: every 5 hits): piercing line 3 tiles x1.2, slow 20% 1.5s on the densest group in range | 무당비군 (5번째 공격마다): 일직선 3칸 관통 1.2배 피해, 20% 감속 1.5초 | a disciplined spear line pushes forward |
+| huangyueying | 황월영 | bow | 연노 (proc: every 4 hits): 3 hit(s) x0.4 on the densest group in range | 연노 (4번째 공격마다): 3번 0.4배 타격 | a repeating crossbow clatters, three bolts in a row |
+| guanping | 관평 | cavalry | 부자 협공 (proc: every 4 hits): blast radius 1 x0.9, knockback 0.4 on the densest group in range | 부자 협공 (4번째 공격마다): 반경 1칸 0.9배 범위 피해, 0.4칸 밀어냄 | a sweeping blade blow beside his father, a green arc |
+| chengpu | 정보 | spear | 철척사모 (proc: every 5 hits): piercing line 3.5 tiles x1.1, burn 3s on the densest group in range | 철척사모 (5번째 공격마다): 일직선 3.5칸 관통 1.1배 피해, 3초 화상 | a snake spear thrust trailing fire |
+| gyebaek | 계백 | sword | 황산벌 결사 (proc: every 4 hits): 2 hit(s) x0.6, +12% damage taken 3s on the densest group in range | 황산벌 결사 (4번째 공격마다): 2번 0.6배 타격, 받는 피해 증가 +12% (3초) | two desperate sword blows, a red crack |
+| toshiie | 마에다 도시이에 | spear | 창의 마타자 (proc: every 4 hits): blast radius 0.9 x0.6, piercing line 3.5 tiles x1.1 on the densest group in range | 창의 마타자 (4번째 공격마다): 반경 0.9칸 0.6배 범위 피해, 일직선 3.5칸 관통 1.1배 피해 | a long spear thrust ending in a burst |
+| masamune | 다테 마사무네 | cavalry | 기마 철포 (active 7s): 4 strongest enemies in range each take: piercing line 5 tiles x1.2 | 기마 철포 (7초마다): 사거리 안 가장 강한 적 4명에게 각각: 일직선 5칸 관통 1.2배 피해 | mounted gunners fire on the move, tracer lines |
+| musashi | 미야모토 무사시 | sword | 이천일류 (proc: every 3 hits): 2 hit(s) x0.6, execute below 8% (not bosses) on the densest group in range | 이천일류 (3번째 공격마다): 2번 0.6배 타격, 체력 8% 이하 처치 (보스 제외) | two swords cross in one clean flash |
+| mitsuhide | 아케치 미쓰히데 | bow | 혼노지 화공 (active 9s): blast radius 1.3 x1, burn 4s on the densest group in range | 혼노지 화공 (9초마다): 반경 1.3칸 1배 범위 피해, 4초 화상 | a temple fire bursts, flames linger |
 <!-- /generated -->
 
 ## Soldiers (basic attacks, by category)

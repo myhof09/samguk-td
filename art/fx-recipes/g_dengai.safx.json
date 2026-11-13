@@ -1,0 +1,80 @@
+{
+ "format": "sa-fx@1",
+ "name": "등애 · 음평 강하 표시",
+ "size": 96,
+ "frames": 16,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 0,
+ "seed": 285,
+ "palette": [
+  "#5a0e08",
+  "#b8261a",
+  "#ff6a2a",
+  "#ffb347",
+  "#fff1c2"
+ ],
+ "layers": [
+  {
+   "type": "ring",
+   "y": 0.6,
+   "aspect": 0.45,
+   "radius": [
+    [
+     0,
+     39
+    ],
+    [
+     4,
+     33,
+     "out"
+    ]
+   ],
+   "thick": 2,
+   "gaps": 12,
+   "spin": [
+    [
+     0,
+     0
+    ],
+    [
+     15,
+     45
+    ]
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.6,
+   "aspect": 0.45,
+   "radius": 18,
+   "thick": 1,
+   "opacity": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     15,
+     0
+    ]
+   ]
+  }
+ ]
+}

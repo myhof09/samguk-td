@@ -48,6 +48,12 @@ function checkoutFor(build: string): string | null {
   return dir;
 }
 
+/** A checkout's general pool version (config/balance.ts ROSTER; none = 1, the pool before 2026-11-14). */
+function rosterOf(dir: string): number {
+  const m = readFileSync(path.join(dir, 'config', 'balance.ts'), 'utf8').match(/export const ROSTER = (\d+);/);
+  return m ? Number(m[1]) : 1;
+}
+
 function replay(dir: string, entries: VerifyEntry[]): { id: string; ok: boolean; why: string }[] {
   const runner = path.join(dir, 'scripts', '_replay-run.ts');
   copyFileSync(path.join(ROOT, 'scripts', 'replay-run.ts'), runner);
@@ -80,9 +86,16 @@ for (const ed of editions.length ? editions : Object.keys(SITES)) {
       perBuild.push(`${build || '(no build)'}: ${list.length} old (build not found: no badge, kept)`);
       continue;
     }
+    // the general pool: replay only with a checkout of the same roster (config ROSTER; a record without one = 1)
+    const have = rosterOf(dir);
+    const mismatch = list.filter((e) => (e.roster ?? 1) !== have);
+    for (const e of mismatch) results.push({ id: e.id, ok: false, why: `장수 목록 ${e.roster ?? 1} != ${have} (${build}): 검증 불가`, old: true });
+    if (mismatch.length) perBuild.push(`${build}: ${mismatch.length} with another roster (no badge, kept)`);
+    const same = list.filter((e) => (e.roster ?? 1) === have);
+    if (!same.length) continue;
     let ok = 0;
     let rej = 0;
-    for (const r of replay(dir, list)) {
+    for (const r of replay(dir, same)) {
       const e = list.find((x) => x.id === r.id)!;
       console.log(`${ed} ${r.ok ? 'OK ' : 'REJ'} ${e.nick} (${e.pub}) ${e.src} round ${e.claim.round}: ${r.why}`);
       results.push(r);

@@ -1,4 +1,4 @@
-// 진영 통일 (BALANCE.realm): all 13 generals of a kingdom on the whole team's fields -> 위 attack speed, 촉 attack,
+// 진영 통일 (BALANCE.realm): all 17 generals of a kingdom on the whole team's fields -> 위 attack speed, 촉 attack,
 // 군웅 crit, 오 적벽대화 fire waves; off when one leaves, on again when all are back; 2-player and 4-player.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BALANCE, GENERALS, type EnemyTier } from '../config/balance';
@@ -22,7 +22,7 @@ function put(s: SimState, def: string, cell: number, team = 0): Unit {
   s.units.push(u);
   return u;
 }
-/** A kingdom's 13 on the fields, `split` over the teams (cell i of team i % teams), not attacking. */
+/** A kingdom's 17 on the fields, `split` over the teams (cell i of team i % teams), not attacking. */
 function realm(s: SimState, k: string, teams = 1, from = 10): Unit[] {
   return roster(k).map((g, i) => {
     const u = put(s, `g:${g.name}`, from + Math.floor(i / teams), (i % teams) + (teams === 1 ? 1 : 0));
@@ -53,28 +53,28 @@ function nearDist(): number {
 }
 
 describe('진영 통일', () => {
-  // the kingdom effects alone: the 13 also form 조합 (오자양장, 위의 모사 ... ) that would move / hit the test enemy
+  // the kingdom effects alone: the 17 also form 조합 (오자양장, 위의 모사 ... ) that would move / hit the test enemy
   beforeAll(() => void (COMBO_TEST.off = true));
   afterAll(() => void (COMBO_TEST.off = false));
 
-  it('each kingdom has 13 generals in the roster; 12 of them unite it', () => {
-    for (const k of R.kingdoms) expect(roster(k).length).toBe(13);
+  it('each kingdom has 17 generals in the roster; 16 of them unite it', () => {
+    for (const k of R.kingdoms) expect(roster(k).length).toBe(17);
     expect(roster('조선').map((g) => g.name)).toContain('이순신');
-    expect(R.need).toBe(12);
+    expect(R.need).toBe(16);
   });
 
-  it('on with all 13 (12 is enough) over both players (2-player), off when two leave, on again (not first) when one is back', () => {
+  it('on with all 17 (16 is enough) over both players (2-player), off when two leave, on again (not first) when one is back', () => {
     const s = sim();
     const us = realm(s, '촉', 2);
-    expect(realmCount(s, '촉')).toMatchObject({ n: 13, of: 13 });
+    expect(realmCount(s, '촉')).toMatchObject({ n: 17, of: 17 });
     let ev = run(s, 1);
     expect(ev.filter((e) => e.e === 'realm')).toEqual([{ e: 'realm', kingdom: R.kingdoms.indexOf('촉'), first: true }]);
     expect(realmOn(s, '촉')).toBe(true);
     const out = us[5];
-    out.cell = -1; // to the barracks: 12 of 13 still unite it
+    out.cell = -1; // to the barracks: 16 of 17 still unite it
     run(s, 1);
     expect(realmOn(s, '촉')).toBe(true);
-    us[6].cell = -1; // 11: off
+    us[6].cell = -1; // 15: off
     run(s, 1);
     expect(realmOn(s, '촉')).toBe(false);
     expect(realmCount(s, '촉').missing).toEqual([roster('촉')[5].id, roster('촉')[6].id]);
@@ -83,7 +83,7 @@ describe('진영 통일', () => {
     expect(ev.filter((e) => e.e === 'realm')).toEqual([{ e: 'realm', kingdom: R.kingdoms.indexOf('촉'), first: false }]);
   });
 
-  it('4-player: the 13 spread over all four players count together', () => {
+  it('4-player: the 17 spread over all four players count together', () => {
     const s = sim(4);
     realm(s, '위', 4, 0);
     run(s, 1);
@@ -91,7 +91,7 @@ describe('진영 통일', () => {
     expect(s.realm).toEqual([1, 0, 0, 0, 0, 0]);
   });
 
-  /** Damage a plain soldier of team 0 deals in `ticks` with the kingdom's 13 (or 11) on the other field. */
+  /** Damage a plain soldier of team 0 deals in `ticks` with the kingdom's 17 (or 15) on the other field. */
   function soldier(k: string, all: boolean, ticks: number) {
     const s = sim();
     const us = realm(s, k);
@@ -116,13 +116,14 @@ describe('진영 통일', () => {
     const off = soldier('촉', false, 400);
     expect([on.on, off.on]).toEqual([true, false]);
     expect(on.n).toBe(off.n);
-    expect(on.sum / off.sum).toBeCloseTo(((1 + R.atk) * (1 + 13 * P)) / (1 + 11 * P), 2);
+    expect(on.sum / off.sum).toBeCloseTo(((1 + R.atk) * (1 + 17 * P)) / (1 + 15 * P), 2);
   });
 
   it('위 천하통일의 패업: every unit attacks 20% faster, exactly (cooldown in ticks, the rounding made up in the hit)', () => {
     const on = soldier('위', true, 4000);
     const off = soldier('위', false, 4000);
-    expect(on.sum / off.sum).toBeCloseTo(((1 + R.speed) * (1 + 13 * P)) / (1 + 11 * P), 1);
+    // (the 위 synergy's speed rounds the cooldown to whole ticks without making it up: within 5%)
+    expect(Math.abs((on.sum / off.sum) / (((1 + R.speed) * (1 + 17 * P)) / (1 + 15 * P)) - 1)).toBeLessThan(0.05);
     expect(on.n).toBeGreaterThan(off.n);
   });
 

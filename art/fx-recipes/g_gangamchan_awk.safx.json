@@ -1,0 +1,220 @@
+{
+ "format": "sa-fx@1",
+ "name": "강감찬 · 귀주 협공 각성",
+ "size": 96,
+ "frames": 16,
+ "fps": 24,
+ "durations": [
+  42,
+  142,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42
+ ],
+ "hitStop": 100,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 1,
+ "seed": 808,
+ "palette": [
+  "#1c2a6e",
+  "#4a7cff",
+  "#9cc8ff",
+  "#cfe8ff",
+  "#ffffff"
+ ],
+ "layers": [
+  {
+   "type": "glow",
+   "y": 0.5,
+   "radius": 33,
+   "power": 2,
+   "strength": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     0.85,
+     "out"
+    ],
+    [
+     15,
+     0
+    ]
+   ],
+   "cutoff": 0.2,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.5,
+   "radius": [
+    [
+     1,
+     6
+    ],
+    [
+     14,
+     42,
+     "out"
+    ]
+   ],
+   "thick": 1,
+   "opacity": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     15,
+     0
+    ]
+   ],
+   "cutoff": 0.5
+  },
+  {
+   "type": "sparks",
+   "count": 18,
+   "start": 0,
+   "life": 5,
+   "outward": true,
+   "w": 15,
+   "h": 12,
+   "speed": 2,
+   "drag": 0.1,
+   "shape": "streak",
+   "stretch": 2.5,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "star",
+   "points": 3,
+   "inner": 0.25,
+   "rot": 45,
+   "size": [
+    [
+     0,
+     6
+    ],
+    [
+     1,
+     17,
+     "out"
+    ],
+    [
+     5,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.55,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "slash",
+   "shape": "halfmoon",
+   "radius": 45,
+   "aspect": 0.45,
+   "start": -100,
+   "sweep": 200,
+   "taper": 1.1,
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1.05,
+     "out"
+    ],
+    [
+     15,
+     1.4
+    ]
+   ],
+   "tail": 0.85,
+   "thick": [
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     21,
+     "out"
+    ],
+    [
+     15,
+     1
+    ]
+   ],
+   "palette": [
+    "#362d3f",
+    "#77638b",
+    "#c0a0e0",
+    "#e0d0f0",
+    "#f6f1fa"
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

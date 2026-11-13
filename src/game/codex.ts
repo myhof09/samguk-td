@@ -4,7 +4,7 @@
 //   tab 장수: a filterable grid (kingdom, tier, category, name) -> a general's page (art, portrait, skill, base numbers,
 //            counters, its events / 조합)
 //   tab 조합 이벤트: each event with its art, members (-> their page), effect and rule
-//   tab 진영 시너지: per kingdom the N-general synergy, the 12-of-13 진영 통일 and its 13 members
+//   tab 진영 시너지: per kingdom the N-general synergy, the 진영 통일 (realm.need of the kingdom's generals) and its members
 // "써 봄" marks: the generals of my own profile when it was loaded this visit (기록지), else none.
 
 import { BALANCE, CATEGORIES, GENERALS, type Category } from '../../config/balance';
@@ -265,7 +265,7 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn'; general?: string
           return tt`<div class="cxkingdom" style="--kc:${kingdomColor(k)}">
             <div class="cxkhead">${flagHtml(k, 'l')}<b>${esc(td(k))}</b></div>
             <p><b>${esc(td(k))} 시너지</b>: ${S.from}명부터 · N명 → ${eff} +N% (예: ${S.from}명 +${Math.round(S.from * S.perGeneral * 100)}%, 9명 +${Math.round(9 * S.perGeneral * 100)}%)${S.effect[k] === 'crit' ? tt` · 치명타 피해 ${S.critMult}배` : ''}</p>
-            <p><b>${esc(td(R.names[k]))}</b> (13명 중 ${R.need}명): ${esc(REALM_EFFECT[k])}</p>
+            <p><b>${esc(td(R.names[k]))}</b> (${members.length}명 중 ${R.need}명): ${esc(REALM_EFFECT[k])}</p>
             <div class="cxmembers">${members.map((d) => `<button class="tile cxmember" data-gen="${d.skill}" title="${esc(td(d.name))}">${face(d)}<span>${esc(td(d.name))}</span></button>`).join('')}</div>
           </div>`;
         })

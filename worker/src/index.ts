@@ -40,7 +40,7 @@ import { easyField, isMove, modeField, NET, oneSeat, PAUSE_NO_MOVE, ROOM_CODE, r
 import { BUILD_ID, isNewerBuild } from '../../src/net/version';
 import { addDailyRow, attemptKey, DAILY, DAILY_DAY_KEY, DAILY_HIST_KEY, DAILY_LOST_MSG, DAILY_LOST_USED_MSG, DAILY_VOID_KEY, dailyDecision, dailyRank, dailyRankKey, dailyRowOf, dailySeed, dayKey, voidAttempt, type DailyAttempt, type DailyDay, type DailyRow, type DailyStatus, type DailyVoid } from '../../src/net/daily';
 import { achDaily, achDailyWin, achEasy, achGame, achGameOf, achKey, achSpectate, achVsWin, ACH, emptyAch, isSeasonTitle, seasonHolders, titlesOf, titleValid, TITLES_KEY, type AchState } from '../../src/net/achieve';
-import { BALANCE } from '../../config/balance';
+import { BALANCE, ROSTER } from '../../config/balance';
 import { backedGame, detKey, type GameDetail, type KV, checkClear, type ClearFlag, CLEAR, CLEAR_RULE, emptyHofClear, FLAGS_KEY, hofClearKey, hofClear100Key, myClearRanks, rebuildHofClear, type HofClear, forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof3Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, RANK_RULE, rebuildHof, recordGames, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary, RECORDS, type RankName, type HofRow, updateHof, updateHofClear } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
 import { afterCloseAsk, createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, needsVerify, newRoom, nextCloseAt, reportDue, roomList, roomWakeAction, ROOMS_FULL, staleEmpty, takeVerify, withEmptySince, type Rooms } from '../../src/net/rooms';
@@ -85,7 +85,7 @@ const GUEST = GLOBAL ? 'Guest' : '무명'; // a nickname that is empty (or, in t
 
 // ---------------------------------------------------------------- 1인 기록 검증 (src/net/replay.ts, scripts/verify.ts)
 /** A 1인 game's replay data from the room (its seed and sealed commands) or the client (token seed, packed log). */
-type ReplayData = { src: 'solo' | 'room'; t0: number; build: string; seed: number; easy: boolean; daily?: true; ticks: number; log: string | [number, Command][] };
+type ReplayData = { src: 'solo' | 'room'; t0: number; build: string; roster: number; seed: number; easy: boolean; daily?: true; ticks: number; log: string | [number, Command][] };
 interface PendingRow { id: string; pub: string; mode: CoopMode; season: number; at: number; daily?: string } // daily: a 오늘의 도전 game (its day)
 interface VerifyLog { id: string; pub: string; nick: string; season: number; ok: boolean; why: string; at: number }
 const VPEND_KEY = 'vpend'; // PendingRow[]: ranking candidates waiting for the offline check
@@ -1169,7 +1169,7 @@ export class Room extends DurableObject<Env> {
     this.reports.clear();
     // 1인 기록 검증: the room's own seed and every sealed command (the room is the authority on them; only the summary
     // came from the client), for the offline check when the game is a ranking candidate
-    const soloReplay: ReplayData | undefined = solo && !hex && !easy ? { src: 'room', t0: this.startedAt, build: BUILD_ID, seed: this.seed, easy, ...(this.book.daily ? { daily: true as const } : {}), ticks, log: this.log.map(([t, c]) => [t, c]) } : undefined;
+    const soloReplay: ReplayData | undefined = solo && !hex && !easy ? { src: 'room', t0: this.startedAt, build: BUILD_ID, roster: ROSTER, seed: this.seed, easy, ...(this.book.daily ? { daily: true as const } : {}), ticks, log: this.log.map(([t, c]) => [t, c]) } : undefined;
     this.flushSpec(); // (the spectators get every sealed tick before the result)
     // every seat frees; this game's players may sit first for RULES.priorityMs
     endGame(this.book, Date.now());
@@ -1987,7 +1987,7 @@ export class Lobby extends DurableObject<Env> {
     const id = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
     const claim: Claim = { round: g.row.round, won: g.row.won, conquered: !!g.row.conquered, dmg: g.row.dmg, kills: g.kills };
     const log = typeof r.log === 'string' ? r.log : await packLogServer(r.log);
-    const e: VerifyEntry = { id, src: r.src, pub: g.p.pub, nick: g.p.nick, season, mode: 1, at: g.row.at, t0: r.t0, build: r.build, seed: r.seed, easy: r.easy, ...(r.daily ? { daily: true as const } : {}), ticks: r.ticks, log, claim };
+    const e: VerifyEntry = { id, src: r.src, pub: g.p.pub, nick: g.p.nick, season, mode: 1, at: g.row.at, t0: r.t0, build: r.build, roster: r.roster, seed: r.seed, easy: r.easy, ...(r.daily ? { daily: true as const } : {}), ticks: r.ticks, log, claim };
     await this.ctx.storage.put(`vlog:${id}`, e);
     const list = await this.pendingList();
     list.push({ id, pub: g.p.pub, mode: 1, season, at: g.row.at, ...(daily ? { daily } : {}) });
@@ -2111,7 +2111,7 @@ export class Lobby extends DurableObject<Env> {
 
   private async soloRecordIn(raw: string): Promise<{ ok: boolean; counted?: boolean; error?: string }> {
     if (raw.length > SOLO_MAX_BODY) return { ok: false, error: 'too large' };
-    let b: { pid?: unknown; u?: unknown; t?: unknown; nick?: unknown; sum?: unknown; playMs?: unknown; tok?: unknown; log?: unknown; build?: unknown; ticks?: unknown };
+    let b: { pid?: unknown; u?: unknown; t?: unknown; nick?: unknown; sum?: unknown; playMs?: unknown; tok?: unknown; log?: unknown; build?: unknown; roster?: unknown; ticks?: unknown };
     try {
       b = JSON.parse(raw);
     } catch {
@@ -2145,7 +2145,7 @@ export class Lobby extends DurableObject<Env> {
     if (this.soloAt.size > 500) for (const [k, t] of this.soloAt) if (now - t > SOLO.minGapMs) this.soloAt.delete(k);
     const log = typeof b.log === 'string' && b.log.length < SOLO_MAX_LOG ? b.log : '';
     const ticks = Number(b.ticks);
-    const replay: ReplayData | undefined = log && Number.isInteger(ticks) ? { src: 'solo', t0: tok.t, build: String(b.build ?? '').slice(0, 40), seed: tok.s, easy, ticks, log } : undefined;
+    const replay: ReplayData | undefined = log && Number.isInteger(ticks) ? { src: 'solo', t0: tok.t, build: String(b.build ?? '').slice(0, 40), roster: Number.isInteger(b.roster) ? Number(b.roster) : 1, seed: tok.s, easy, ticks, log } : undefined;
     await this.record([game], 1, easy, undefined, replay); // (1인: the client's own game)
     return { ok: true, counted: true };
   }

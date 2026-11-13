@@ -1,0 +1,188 @@
+{
+ "format": "sa-fx@1",
+ "name": "조비 · 기사 연사 각성",
+ "size": 96,
+ "frames": 16,
+ "fps": 24,
+ "durations": [
+  42,
+  142,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42
+ ],
+ "hitStop": 100,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 1,
+ "seed": 212,
+ "palette": [
+  "#1e223c",
+  "#424c86",
+  "#6a7ad8",
+  "#b5bdec",
+  "#e9ebf9"
+ ],
+ "layers": [
+  {
+   "type": "smoke",
+   "x": 0.12,
+   "y": 0.5,
+   "w": 12,
+   "count": 8,
+   "life": 14,
+   "rise": 0.35,
+   "spread": 0.4,
+   "sizeFrom": 3,
+   "sizeTo": 9,
+   "bright": 0.9,
+   "palette": [
+    "#6a6a72",
+    "#b4b4bc",
+    "#ececf0"
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "x0": 0.1,
+   "y0": 0.5,
+   "x1": 0.98,
+   "y1": 0.5,
+   "count": 3,
+   "spacing": 6,
+   "jitter": 6,
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1,
+     "out"
+    ],
+    [
+     15,
+     1.6
+    ]
+   ],
+   "tail": 0.5,
+   "taper": 1,
+   "thick": 1,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "flash",
+   "shape": "star",
+   "points": 6,
+   "inner": 0.4,
+   "x": 0.1,
+   "size": [
+    [
+     0,
+     9
+    ],
+    [
+     3,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.5,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "line",
+   "x0": 0.02,
+   "y0": 0.5,
+   "x1": 0.9,
+   "y1": 0.5,
+   "count": 3,
+   "spacing": 6,
+   "jitter": 5,
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     1,
+     "out"
+    ],
+    [
+     15,
+     1.5
+    ]
+   ],
+   "tail": 0.7,
+   "taper": 1,
+   "thick": 3,
+   "echo": {
+    "copies": 3,
+    "step": 1,
+    "decay": 0.55
+   },
+   "palette": [
+    "#1e223c",
+    "#424c86",
+    "#6a7ad8",
+    "#b5bdec",
+    "#e9ebf9"
+   ],
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}
