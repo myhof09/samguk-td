@@ -20,3 +20,8 @@
   `npx vitest run` (test/i18n.test.ts) fails when a catalog entry or an English note is missing. The global edition is
   deployed only on the user's word (`node scripts/deploy-all.mjs --only=global`); a plain deploy is web + onestore.
 
+
+## 에셋 스튜디오 (2026-11-15)
+- "에셋 스튜디오 돌려줘" for a new image: run `py -3.13 D:/ai-game/_tools/asset_studio/auto.py <image> --game samguk-nerf` (it decides:
+  pixel art -> the 자동 정리 preset, painted art -> the studio's painted chain; results next to the image) and report only its
+  3 output lines (the flags and the output path). Settings: `_tools/asset_studio/configs/pixel/samguk-nerf.json` (도트 도구 page).
