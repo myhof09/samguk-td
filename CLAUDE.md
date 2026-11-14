@@ -39,3 +39,8 @@
 5. Screenshots only when truly needed; keep reports short.
 6. Secrets: API keys only in .env (gitignored); never print, paste or commit them.
 7. Ask me before deploys, git push, deletes, global installs or anything touching secrets.
+
+## 에셋 스튜디오 (2026-11-15)
+- "에셋 스튜디오 돌려줘" for a new image: run `py -3.13 D:/ai-game/_tools/asset_studio/auto.py <image> --game samguk-td` (it decides:
+  pixel art -> the 자동 정리 preset, painted art -> the studio's painted chain; results next to the image) and report only its
+  3 output lines (the flags and the output path). Settings: `_tools/asset_studio/configs/pixel/samguk-td.json` (도트 도구 page).
