@@ -22,7 +22,7 @@ const auth = { Authorization: `Bearer ${secret}` };
 const git = (...a: string[]) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 
 /** The checkout to replay a build's games in, or null (unknown build). */
-function checkoutFor(build: string): string | null {
+function checkoutFor(build: string, clean = false): string | null {
   const commit = build.split('-')[0];
   if (!/^[0-9a-f]{7,40}$/.test(commit)) return null;
   try {
@@ -40,7 +40,7 @@ function checkoutFor(build: string): string | null {
   const same =
     spawnSync('git', ['diff', '--quiet', commit, '--', 'src/sim', 'config'], { cwd: ROOT }).status === 0 &&
     !String(spawnSync('git', ['status', '--porcelain', '--untracked-files=all', '--', 'src/sim', 'config'], { cwd: ROOT, encoding: 'utf8' }).stdout).trim();
-  if (same) return ROOT;
+  if (same && !clean) return ROOT;
   const dir = path.join(BUILDS, commit);
   if (!existsSync(dir)) {
     mkdirSync(BUILDS, { recursive: true });
@@ -97,7 +97,19 @@ for (const ed of editions.length ? editions : Object.keys(SITES)) {
     if (!same.length) continue;
     let ok = 0;
     let rej = 0;
-    for (const r of replay(dir, same)) {
+    let res = replay(dir, same);
+    // a rejection is final only from the build's own commit, checked out clean: one reached here (this checkout) is
+    // replayed again in a worktree of that commit, and that answer counts (nobody hidden by a local file)
+    const rejIds = res.filter((r) => !r.ok).map((r) => r.id);
+    if (dir === ROOT && rejIds.length) {
+      const clean = checkoutFor(build, true);
+      if (clean) {
+        const again = new Map(replay(clean, same.filter((e) => rejIds.includes(e.id))).map((r) => [r.id, r]));
+        res = res.map((r) => again.get(r.id) ?? r);
+        perBuild.push(`${build}: ${rejIds.length} rejection(s) re-checked in a clean worktree, ${[...again.values()].filter((r) => !r.ok).length} confirmed`);
+      }
+    }
+    for (const r of res) {
       const e = list.find((x) => x.id === r.id)!;
       console.log(`${ed} ${r.ok ? 'OK ' : 'REJ'} ${e.nick} (${e.pub}) ${e.src} round ${e.claim.round}: ${r.why}`);
       results.push(r);
