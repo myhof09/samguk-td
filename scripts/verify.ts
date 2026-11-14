@@ -20,7 +20,6 @@ if (process.env.ROOM_HTTP) SITES.local = process.env.ROOM_HTTP;
 const secret = process.env.ADMIN_SECRET ?? readFileSync(path.join(ROOT, '.admin_secret.txt'), 'utf8').trim();
 const auth = { Authorization: `Bearer ${secret}` };
 const git = (...a: string[]) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-const head = git('rev-parse', 'HEAD');
 
 /** The checkout to replay a build's games in, or null (unknown build). */
 function checkoutFor(build: string): string | null {
@@ -36,8 +35,11 @@ function checkoutFor(build: string): string | null {
       return null;
     }
   }
-  // the same sim as today's: replay here
-  const same = spawnSync('git', ['diff', '--quiet', commit, head, '--', 'src/sim', 'config'], { cwd: ROOT }).status === 0;
+  // the same sim as this checkout's FILES (the working tree, not just HEAD: uncommitted work in src/sim / config once
+  // replayed old games with a sim they were not played on, 2026-11-14): replay here
+  const same =
+    spawnSync('git', ['diff', '--quiet', commit, '--', 'src/sim', 'config'], { cwd: ROOT }).status === 0 &&
+    !String(spawnSync('git', ['status', '--porcelain', '--untracked-files=all', '--', 'src/sim', 'config'], { cwd: ROOT, encoding: 'utf8' }).stdout).trim();
   if (same) return ROOT;
   const dir = path.join(BUILDS, commit);
   if (!existsSync(dir)) {
