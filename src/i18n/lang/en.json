@@ -2107,5 +2107,7 @@
  "비사문천의 낙뢰 (8초마다): 사거리 안 가장 강한 적 3명에게 각각 낙뢰: 2번 튀는 연쇄 1.32배 피해": "Bishamonten's Lightning (every 8s): lightning on each of the 3 strongest enemies in range: a chain of 2 jumps for x1.32 damage",
  "음평 강하 (9초마다): 반경 1.4칸을 표시하고 1초 뒤 4연속 화살비 (매번 0.6배)": "Yinping Descent (every 9s): marks a radius of 1.4 tiles, then 1s later a 4-hit arrow rain (x0.6 each)",
  "서릉 방진 (8초마다): 사거리 안 가장 강한 적 3명에게 각각 낙뢰: 반경 1칸 0.6배 범위 피해, 25% 감속 1.5초": "Xiling Formation (every 8s): lightning on each of the 3 strongest enemies in range: x0.6 area damage in a radius of 1 tile, 25% slow for 1.5s",
- "개마무사 돌격 (7초마다): 일직선 5칸 관통 3.43배 피해, 0.4칸 밀어냄, 받는 피해 증가 +15% (3초)": "Armored Cavalry Charge (every 7s): pierces a straight line of 5 tiles for x3.43 damage, pushes back 0.4 tiles, damage taken +15% (3s)"
+ "개마무사 돌격 (7초마다): 일직선 5칸 관통 3.43배 피해, 0.4칸 밀어냄, 받는 피해 증가 +15% (3초)": "Armored Cavalry Charge (every 7s): pierces a straight line of 5 tiles for x3.43 damage, pushes back 0.4 tiles, damage taken +15% (3s)",
+ "⬇️ 장수 하향": "⬇️ General nerfs",
+ "⚖️ 밸런스 조정": "⚖️ Balance"
 }

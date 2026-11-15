@@ -6,7 +6,7 @@ import { patchNotesEn, t, tt } from '../i18n';
 
 type Day = { date: string; summary?: boolean; items: [string, string][] };
 const DAYS = NOTES as Day[];
-const CATS: Record<string, string> = { graphics: t('🎨 그래픽'), new: t('🆕 새 기능'), map: t('🗺️ 맵·라운드'), fix: t('🐞 버그 수정'), music: t('🎵 음악'), buff: t('⬆️ 장수 상향') }; // buff: only when the user says to publish it
+const CATS: Record<string, string> = { graphics: t('🎨 그래픽'), new: t('🆕 새 기능'), map: t('🗺️ 맵·라운드'), fix: t('🐞 버그 수정'), music: t('🎵 음악'), buff: t('⬆️ 장수 상향'), nerf: t('⬇️ 장수 하향'), balance: t('⚖️ 밸런스 조정') }; // buff / nerf / balance: only when the user says to publish it
 const KEY = 'samguk.patchSeen';
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
