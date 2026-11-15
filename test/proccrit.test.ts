@@ -33,7 +33,7 @@ describe('proc-crit chance', () => {
     for (const [n, c] of [['화웅', 6], ['고순', 7], ['장수', 8]] as const) put(s, n, c); // 군웅 3
     const syn = synergy(s);
     expect(syn.skill).toBeGreaterThan(0);
-    expect(syn.crit).toBeCloseTo(0.03, 9);
+    expect(syn.crit).toBeCloseTo(3 * BALANCE.synergy.perGeneral, 9);
     expect(procCritChance(s, sc)).toBeCloseTo(SK.sunce.chance * (1 + syn.skill) + syn.crit, 9);
   });
 });
@@ -95,9 +95,9 @@ describe('one roll, the skill multiplier', () => {
     expect(r.ratio[1]).toBeCloseTo(SK.sunce.mult, 3);
   });
 
-  it('a soldier keeps the x2 crit roll (군웅 3%)', () => {
+  it('a soldier keeps the x2 crit roll (군웅 3 x perGeneral)', () => {
     const r = run('s:bow:2');
-    expect(r.rate).toBeCloseTo(0.03, 1.6);
+    expect(r.rate).toBeCloseTo(3 * BALANCE.synergy.perGeneral, 1.6);
     expect(r.ratio[0]).toBeCloseTo(BALANCE.synergy.critMult, 3);
   });
 });

@@ -208,13 +208,13 @@ export const BALANCE = {
   },
 
   // 진영 시너지: N generals of one kingdom on a player's field (N >= from, units not names) -> EVERY unit on the map
-  // (both players, soldiers too) gets the kingdom's bonus, N x perGeneral (5 -> 5%, 9 -> 9%); two players' bonuses of
+  // (both players, soldiers too) gets the kingdom's bonus, N x perGeneral (2026-11-15: 2% each, 5 -> 10%, 9 -> 18%); two players' bonuses of
   // one kingdom add up. All four are worth about +N% damage:
   //   촉 공격력 +N% · 위 공격 속도 +N% · 오 스킬 쿨다운 N% 빠름 + 확률 스킬 발동률 x(1+N%) · 군웅 N% 확률로 치명타 x2
   //   조선 사거리 +N% · 일본 희귀 이상 적에게 주는 피해 +N%
   synergy: {
     from: 3,
-    perGeneral: 0.01,
+    perGeneral: 0.02, // (0.01 until 2026-11-15)
     kingdoms: ['위', '촉', '오', '군웅', '조선', '일본'],
     anyKingdom: [] as string[], // (이순신 was +1 in every kingdom until 2026-11-01: now 조선 only)
     // 조선 사거리 +N% · 일본 정예 이상 적에게 피해 +N% (rare / elite / legend / boss enemies)

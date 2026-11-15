@@ -125,7 +125,7 @@ function pages(): { title: string; html: string }[] {
       html:
         h(t('진영 시너지')) +
         ul(
-          tt`장수마다 진영이 있습니다 (칸 왼쪽 위 깃발). 한 플레이어 필드에 같은 진영 장수가 <b>${B.synergy.from}명 이상</b>이면 <b>맵의 모든 유닛</b>이 인원수(N)만큼 강해집니다 (${B.synergy.from}명이면 N = ${Math.round(B.synergy.from * B.synergy.perGeneral * 100)}).`,
+          tt`장수마다 진영이 있습니다 (칸 왼쪽 위 깃발). 한 플레이어 필드에 같은 진영 장수가 <b>${B.synergy.from}명 이상</b>이면 <b>맵의 모든 유닛</b>이 인원수에 비례해 N%만큼 강해집니다 (${B.synergy.from}명이면 N = ${Math.round(B.synergy.from * B.synergy.perGeneral * 100)}).`,
           ...SYN.map(([k, x]) => `${flagHtml(k)}<b>${td(k)}</b> ${x}`),
           t('같은 진영 시너지를 여러 명이 켜면 가장 높은 것 하나만 적용됩니다. 켜진 시너지는 왼쪽 정보창 위에 보입니다.'),
         ) +

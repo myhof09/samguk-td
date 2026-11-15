@@ -264,7 +264,7 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn'; general?: string
           const eff = WHAT[S.effect[k]];
           return tt`<div class="cxkingdom" style="--kc:${kingdomColor(k)}">
             <div class="cxkhead">${flagHtml(k, 'l')}<b>${esc(td(k))}</b></div>
-            <p><b>${esc(td(k))} 시너지</b>: ${S.from}명부터 · N명 → ${eff} +N% (예: ${S.from}명 +${Math.round(S.from * S.perGeneral * 100)}%, 9명 +${Math.round(9 * S.perGeneral * 100)}%)${S.effect[k] === 'crit' ? tt` · 치명타 피해 ${S.critMult}배` : ''}</p>
+            <p><b>${esc(td(k))} 시너지</b>: ${S.from}명부터 · ${eff} 상승 (예: ${S.from}명 +${Math.round(S.from * S.perGeneral * 100)}%, 9명 +${Math.round(9 * S.perGeneral * 100)}%)${S.effect[k] === 'crit' ? tt` · 치명타 피해 ${S.critMult}배` : ''}</p>
             <p><b>${esc(td(R.names[k]))}</b> (${members.length}명 중 ${R.need}명): ${esc(REALM_EFFECT[k])}</p>
             <div class="cxmembers">${members.map((d) => `<button class="tile cxmember" data-gen="${d.skill}" title="${esc(td(d.name))}">${face(d)}<span>${esc(td(d.name))}</span></button>`).join('')}</div>
           </div>`;

@@ -22,17 +22,17 @@ describe('진영 시너지', () => {
     for (let i = 0; i < 2; i++) put(s, SHU[i], i);
     expect(synergy(s).atk).toBe(0);
     put(s, SHU[2], 2);
-    expect(synergy(s).atk).toBeCloseTo(0.03, 9);
+    expect(synergy(s).atk).toBeCloseTo(3 * BALANCE.synergy.perGeneral, 9);
     put(s, SHU[3], 3);
     put(s, SHU[4], 4);
-    expect(synergy(s).atk).toBeCloseTo(0.05, 9);
+    expect(synergy(s).atk).toBeCloseTo(5 * BALANCE.synergy.perGeneral, 9);
     for (let i = 0; i < 6; i++) put(s, WEI[i], i, 1); // the other player: 6 위
-    expect(synergy(s)).toEqual({ atk: expect.closeTo(0.05, 9), speed: expect.closeTo(0.06, 9), skill: 0, crit: 0, range: 0, hunt: 0 });
+    expect(synergy(s)).toEqual({ atk: expect.closeTo(5 * BALANCE.synergy.perGeneral, 9), speed: expect.closeTo(6 * BALANCE.synergy.perGeneral, 9), skill: 0, crit: 0, range: 0, hunt: 0 });
     for (let i = 0; i < 4; i++) put(s, SHU[i], 10 + i, 1); // 4 촉 on the other field: mine (5) is higher, 5% only
-    expect(synergy(s).atk).toBeCloseTo(0.05, 9);
+    expect(synergy(s).atk).toBeCloseTo(5 * BALANCE.synergy.perGeneral, 9);
     put(s, SHU[4], 14, 1);
     put(s, SHU[5], 15, 1); // the other field now 6 촉: 6% (not 5 + 6)
-    expect(synergy(s).atk).toBeCloseTo(0.06, 9);
+    expect(synergy(s).atk).toBeCloseTo(6 * BALANCE.synergy.perGeneral, 9);
     expect(activeSynergies(s).map((a) => [a.kingdom, a.team, a.n])).toEqual([['위', 1, 6], ['촉', 1, 6]]);
     s.units.push({ id: s.nextId++, team: 0, def: 'g:조조', cell: -1, slot: 0, cooldown: 0, born: 0 });
     expect(kingdomCount(s, 0, '위')).toBe(0);
@@ -49,14 +49,14 @@ describe('진영 시너지', () => {
     const t = createSim(6);
     for (const [i, n] of ['이순신', '이성계', '권율'].entries()) put(t, n, i);
     expect(activeSynergies(t).map((a) => [a.kingdom, a.n, a.effect])).toEqual([['조선', 3, 'range']]);
-    expect(synergy(t).range).toBeCloseTo(0.03, 9);
+    expect(synergy(t).range).toBeCloseTo(3 * BALANCE.synergy.perGeneral, 9);
     const u = createSim(7);
     for (const [i, n] of ['오다 노부나가', '우에스기 겐신', '다케다 신겐', '혼다 다다카쓰'].entries()) put(u, n, i);
-    expect(synergy(u).hunt).toBeCloseTo(0.04, 9);
+    expect(synergy(u).hunt).toBeCloseTo(4 * BALANCE.synergy.perGeneral, 9);
     expect(synergy(u).range).toBe(0);
   });
 
-  it('it reaches every unit on the map: a soldier of the other player hits 5% harder with my 5 촉', () => {
+  it('it reaches every unit on the map: a soldier of the other player hits 5 x perGeneral harder with my 5 촉', () => {
     const hit = (withShu: boolean) => {
       const s = createSim(2);
       s.phase = 'running';
@@ -79,17 +79,17 @@ describe('진영 시너지', () => {
       for (let i = 0; i < 2; i++) ev.push(...step(s));
       return (ev.find((x) => x.e === 'dmg' && x.enemy === e.id) as Extract<SimEvent, { e: 'dmg' }>).amount;
     };
-    expect(hit(true) / hit(false)).toBeCloseTo(1.05, 2);
+    expect(hit(true) / hit(false)).toBeCloseTo(1 + 5 * BALANCE.synergy.perGeneral, 2);
   });
 
   it('위 speeds every attack up; 군웅 crits come in at their chance', () => {
     const s = createSim(3);
     for (let i = 0; i < 6; i++) put(s, WEI[i], i);
-    expect(synergy(s).speed).toBeCloseTo(0.06, 9);
+    expect(synergy(s).speed).toBeCloseTo(6 * BALANCE.synergy.perGeneral, 9);
     expect(cooldownTicks(getDef('s:sword:0'))).toBeGreaterThan(1);
     const q = createSim(4);
     for (const [i, n] of ['여포', '안량', '공손찬', '화웅', '고순', '장수', '문추', '마등', '장임'].entries()) put(q, n, i);
-    expect(synergy(q).crit).toBeCloseTo(0.09, 9);
+    expect(synergy(q).crit).toBeCloseTo(9 * BALANCE.synergy.perGeneral, 9);
     expect(BALANCE.synergy.critMult).toBe(2);
   });
 });
