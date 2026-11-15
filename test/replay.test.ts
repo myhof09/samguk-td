@@ -92,11 +92,13 @@ describe('offline re-simulation (scripts/replay-run.ts)', () => {
       { id: 'round', ...base, claim: { ...g.claim, round: g.claim.round + 5 } },
       { id: 'fast', ...base, at: 1000, claim: g.claim },
       { id: 'seed', ...base, seed: 4243, claim: g.claim },
+      { id: 'under10', ...base, claim: { ...g.claim, dmg: g.claim.dmg * 1.09, kills: Math.floor(g.claim.kills * 1.09) } }, // small differences pass
+      { id: 'over10', ...base, claim: { ...g.claim, kills: Math.ceil(g.claim.kills * 1.1) } },
     ];
     const root = path.resolve(import.meta.dirname, '..');
     const r = spawnSync(process.execPath, [path.join(root, 'node_modules/tsx/dist/cli.mjs'), path.join(root, 'scripts/replay-run.ts')], { input: JSON.stringify(input), encoding: 'utf8' });
     expect(r.status).toBe(0);
     const out = Object.fromEntries((JSON.parse(r.stdout) as { id: string; ok: boolean }[]).map((x) => [x.id, x.ok]));
-    expect(out).toEqual({ honest: true, dmg: false, round: false, fast: false, seed: false });
+    expect(out).toEqual({ honest: true, dmg: false, round: false, fast: false, seed: false, under10: true, over10: false });
   }, 60_000);
 });

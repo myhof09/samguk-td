@@ -19,8 +19,8 @@ No simulation on the server and no extra request per game; the replay runs on th
 5. **Offline check.** `node scripts/admin.mjs verify` (hourly by the Windows task) downloads the waiting candidates,
    re-simulates each with the sim of the build it was played on (this checkout, or a git worktree of that commit under
    `D:/ai-game/samguk-td-private/verify-builds/`), and posts the results: verified = the badge goes; rejected = the
-   player is hidden from that mode's rankings (`Profile.hide`, the data stays). Rejected when the claim is higher than
-   the replay (round, damage, kills), claims a clear / 완전 정복 that did not happen, or came faster than 2.6× allows.
+   player is hidden from that mode's rankings (`Profile.hide`, the data stays). Rejected when the claim is 10% or more
+   above the replay (round, damage, kills), claims a 완전 정복 that did not happen, or came faster than 2.6× allows.
 
 Admin: `node scripts/admin.mjs hide <pub> <mode> [season] [why]` / `unhide <pub> <mode> [season]`.
 Rankings keep 20 rows and show 10, so a hidden player leaves no gap.

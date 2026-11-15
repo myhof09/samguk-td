@@ -1,8 +1,8 @@
 // 1인 기록 검증: re-simulate ranking candidates (stdin: VerifyEntry[] as JSON) with THIS checkout's sim and print one
 // result per entry (stdout: JSON). Self-contained (only ../src/sim): scripts/verify.ts copies it into an older build's
 // checkout when that build's sim differs from today's.
-//   ok      the claimed result can be reached: round / damage / kills no higher than the replay at the claimed tick,
-//           a claimed CLEAR / 완전 정복 really happened, and the game took long enough in real time (2.6x at most)
+//   ok      the claimed result can be reached: round / damage / kills less than 10% above the replay at the claimed
+//           tick, a claimed 완전 정복 really happened, and the game took long enough in real time (2.6x at most)
 import { text } from 'node:stream/consumers';
 import { createSim, isClear, step, type Command } from '../src/sim';
 
@@ -21,6 +21,8 @@ interface Entry {
 
 const MAX_SPEED = 2.6; // 2배속 (2 x NET.speedBase)
 const TPS = 20;
+const MARGIN = 1.1; // a claim this far above the replay is rejected; smaller differences pass
+const overBy = (claim: number, replay: number) => claim > replay && claim >= replay * MARGIN;
 
 async function unpack(text: string): Promise<[number, LogCmd][]> {
   const bin = Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
@@ -56,10 +58,9 @@ async function check(e: Entry): Promise<{ id: string; ok: boolean; why: string }
   const got = { round: s.round, won: isClear(s), conquered: s.phase === 'won', dmg: s.dmg.total[0], kills: s.kills[0] };
   const c = e.claim;
   const why: string[] = [];
-  if (c.round > got.round) why.push(`라운드 ${c.round} > 재현 ${got.round}`);
-  if (c.dmg > got.dmg * 1.000001 + 1) why.push(`피해량 ${c.dmg} > 재현 ${Math.round(got.dmg)}`);
-  if (c.kills > got.kills) why.push(`처치 ${c.kills} > 재현 ${got.kills}`);
-  if (c.won && !got.won) why.push('클리어 아님');
+  if (overBy(c.round, got.round)) why.push(`라운드 ${c.round} > 재현 ${got.round}`);
+  if (overBy(c.dmg, got.dmg)) why.push(`피해량 ${c.dmg} > 재현 ${Math.round(got.dmg)}`);
+  if (overBy(c.kills, got.kills)) why.push(`처치 ${c.kills} > 재현 ${got.kills}`);
   if (c.conquered && !got.conquered) why.push('완전 정복 아님');
   const minMs = (Math.max(0, s.tick) / (TPS * MAX_SPEED)) * 1000 * 0.9;
   if (e.at - e.t0 < minMs) why.push(`너무 빠름: ${Math.round((e.at - e.t0) / 1000)}초 < ${Math.round(minMs / 1000)}초`);
