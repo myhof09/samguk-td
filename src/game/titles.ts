@@ -1,7 +1,7 @@
 // 칭호 next to a nickname (room list, room lobby, rankings, 기록지, spectating, game details): an achievement's title, or a
 // seasonal one with its season ("S3 정복왕 (1인)"). DOM-free and light (no scene / Phaser), for every screen.
 
-import { ACH_BY_ID, SEASON_TITLES } from '../net/achieve';
+import { ACH_BY_ID, isRedTitle, SEASON_TITLES } from '../net/achieve';
 import { seasonNo } from '../net/season';
 import { td } from '../i18n';
 
@@ -25,6 +25,6 @@ export function titleText(id: string | undefined): string {
 export function titleTag(id: string | undefined): string {
   const text = titleText(id);
   if (!text) return '';
-  const tier = id!.startsWith('a:') ? ACH_BY_ID[id!.slice(2)]?.tier ?? 0 : 4;
+  const tier = isRedTitle(id) ? 'red' : id!.startsWith('a:') ? ACH_BY_ID[id!.slice(2)]?.tier ?? 0 : 4; // (a first place: red)
   return `<span class="ptitle pt${tier}">${esc(text)}</span>`;
 }

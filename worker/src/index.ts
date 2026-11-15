@@ -1883,11 +1883,18 @@ export class Lobby extends DurableObject<Env> {
     const no = (await this.season()).no;
     const time: Partial<Record<CoopMode, HofRow[]>> = {};
     const round: Partial<Record<CoopMode, HofRow[]>> = {};
+    const avg: Partial<Record<CoopMode, HofRow[]>> = {};
+    const clears: Partial<Record<CoopMode, HofRow[]>> = {};
     for (const m of [1, 2, 4] as const) {
-      time[m] = (await this.ctx.storage.get<HofClear>(hofClearKey(m, no)))?.time ?? [];
-      round[m] = (await this.ctx.storage.get<Hof>(hofKeyOf(m, no)))?.round ?? [];
+      // (the same two keys as before: 평균 피해량 1위 / 클리어 횟수 1위 come out of them too, no extra read)
+      const hc = await this.ctx.storage.get<HofClear>(hofClearKey(m, no));
+      const h = await this.ctx.storage.get<Hof>(hofKeyOf(m, no));
+      time[m] = hc?.time ?? [];
+      clears[m] = hc?.c100 ?? [];
+      round[m] = h?.round ?? [];
+      avg[m] = h?.avg ?? [];
     }
-    this.holders = seasonHolders(time, round, (await this.ctx.storage.get<HofVs>(hofVsKey(no)))?.wins ?? []);
+    this.holders = seasonHolders(time, round, (await this.ctx.storage.get<HofVs>(hofVsKey(no)))?.wins ?? [], avg, clears);
     this.holdersAt = Date.now();
     return this.holders;
   }

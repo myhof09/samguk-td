@@ -51,8 +51,8 @@ export const KITS: Kit[] = [
   e('ryuseongnyong', '징비 책략', { t: 10 }, 'fx', 3.65, { fx: { aura: { haste: 0.12, sec: 5 }, brk: { pct: 0.1, sec: 4, r: 2.5 } } }, 'a scroll unrolls over the field, a calm blue ring'),
   e('ijangson', '비격진천뢰', { t: 8 }, 'mine', 2.33, { mine: { max: 2, r: 1.2, fuse: 3, trigger: 0.5, mult: 2.5 } }, 'a round iron bomb sits on the road and bursts into fire and iron shards'),
   // ---------------- 일본
-  e('nobunaga', '철포 3단 사격', { t: 6 }, 'volley', 0.29, { n: 8, fx: { line: { len: 6, w: 0.5, mult: 1.4 } } }, 'three matchlock volleys in a row, white gun smoke and long tracer lines'),
-  e('kenshin', '비사문천의 낙뢰', { t: 8 }, 'bolts', 0.76, { n: 3, fx: { chain: { n: 2, jump: 1.5, mult: 1.2, decay: 0.8 } } }, 'three bolts from the sky, each jumping on to two more enemies'),
+  e('nobunaga', '철포 3단 사격', { t: 6 }, 'volley', 0.306, { n: 8, fx: { line: { len: 6, w: 0.5, mult: 1.476 } } }, 'three matchlock volleys in a row, white gun smoke and long tracer lines'),
+  e('kenshin', '비사문천의 낙뢰', { t: 8 }, 'bolts', 0.836, { n: 3, fx: { chain: { n: 2, jump: 1.5, mult: 1.32, decay: 0.8 } } }, 'three bolts from the sky, each jumping on to two more enemies'),
   e('shingen', '풍림화산', { t: 5 }, 'cycle', 1.29, {
     cycle: [
       { aura: { haste: 0.15, sec: 4 } }, // 風
@@ -73,9 +73,9 @@ export const KITS: Kit[] = [
   e('kansuke', '안개 독운', { t: 9 }, 'cloud', 2.35, { cloud: { r: 1.3, sec: 4, dps: 0.4, slow: 0.25 } }, 'a green mist rolls onto the road and lingers, enemies inside stagger'),
 
   // ---------------- 2026-11-14: the 24 new generals of every kingdom (base: scripts/kits-calibrate.ts)
-  e('dengai', '음평 강하', { t: 9 }, 'rain', 1.2, { rain: { r: 1.4, warn: 1, pulses: 4, gap: 0.35, mult: 0.5 } }, 'a marked circle on the road, then soldiers drop from the cliffs in waves'),
-  e('lukang', '서릉 방진', { t: 8 }, 'bolts', 3.7, { n: 3, fx: { area: { r: 1, mult: 1 }, slow: { pct: 0.25, sec: 1.5 } } }, 'three heavy crossbow bolts from the walls, each bursting in a ring'),
-  e('gwanggaeto', '개마무사 돌격', { t: 7 }, 'fx', 1.34, { fx: { line: { len: 5, w: 0.6, mult: 3 }, knock: { tiles: 0.4 }, brk: { pct: 0.15, sec: 3 } } }, 'armored horsemen thunder down the road, a wide golden streak'),
+  e('dengai', '음평 강하', { t: 9 }, 'rain', 1.44, { rain: { r: 1.4, warn: 1, pulses: 4, gap: 0.35, mult: 0.6 } }, 'a marked circle on the road, then soldiers drop from the cliffs in waves'),
+  e('lukang', '서릉 방진', { t: 8 }, 'bolts', 2.22, { n: 3, fx: { area: { r: 1, mult: 0.6 }, slow: { pct: 0.25, sec: 1.5 } } }, 'three heavy crossbow bolts from the walls, each bursting in a ring'),
+  e('gwanggaeto', '개마무사 돌격', { t: 7 }, 'fx', 1.531, { fx: { line: { len: 5, w: 0.6, mult: 3.429 }, knock: { tiles: 0.4 }, brk: { pct: 0.15, sec: 3 } } }, 'armored horsemen thunder down the road, a wide golden streak'),
   e('zhonghui', '검각 우회', { t: 9 }, 'volley', 0.45, { n: 4, fx: { multi: { hits: 1, mult: 1.5 } } }, 'four sword strikes leap from enemy to enemy along the pass'),
   e('caopi', '기사 연사', { n: 4 }, 'fx', 1.53, { fx: { multi: { hits: 3, mult: 0.5 }, slow: { pct: 0.2, sec: 1.5 } } }, 'three quick arrows from horseback'),
   e('yuejin', '선등 돌격', { t: 7 }, 'fx', 1.43, { fx: { line: { len: 4, w: 0.5, mult: 2.5 }, knock: { tiles: 0.4 } } }, 'a vanguard charge, dust and a short knockback'),

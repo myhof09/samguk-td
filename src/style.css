@@ -4201,7 +4201,10 @@ html.phonecam #hud .topbar > .infocard.unitmode .cardtoggle { position: absolute
 .ptitle.pt2 { color: #f0c03a; }
 .ptitle.pt3 { color: #ff7ad1; }
 .ptitle.pt4 { color: #6fd3ff; }
+/* a first place (seasonal 1위 / 오늘의 패자): red, filled, so it stands apart from every other title */
+.ptitle.ptred { color: #fff; background: linear-gradient(180deg, #e8433a, #a3151a); border-color: #ff8a80; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5); box-shadow: 0 0 6px rgba(255, 60, 50, 0.55); }
 .hanji .ptitle { background: rgba(60, 30, 10, 0.82); }
+.hanji .ptitle.ptred { background: linear-gradient(180deg, #e8433a, #a3151a); }
 .achmodal .win { max-width: 640px; }
 .achpick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
 .achsum { margin: 8px 0 2px; }
