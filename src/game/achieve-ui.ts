@@ -5,6 +5,7 @@
 
 import { ACH_BY_ID, ACHS, achProgress, GROUPS, SEASON_TITLES, TIER_NAME, type AchState } from '../net/achieve';
 import { titleText } from './titles';
+import { noteItems } from './items-ui';
 import { validAccount } from './auth';
 import { myPub, myUid } from './records-ui';
 import { t, td, tt } from '../i18n';
@@ -21,7 +22,9 @@ interface AchView {
 async function loadAch(server: string): Promise<AchView> {
   const r = await fetch(`${httpBase(server)}/ach?p=${await myPub()}`, { cache: 'no-store' });
   if (!r.ok) throw new Error(String(r.status));
-  return (await r.json()) as AchView;
+  const v = (await r.json()) as AchView;
+  noteItems(v.st?.items, v.st?.itemSeen); // (일기토 도감)
+  return v;
 }
 
 function who() {

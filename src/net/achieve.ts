@@ -40,6 +40,10 @@ export interface AchGame {
   combos: string[]; // 조합 (BALANCE.combos ids and the named sets) that turned on
   realms: string[]; // 진영 통일 kingdoms that turned on
   merge: number; // the round of the first 합성 (0 = none)
+  duelW?: number; // 1인 일기토 won (2026-11-17)
+  duel1v1?: boolean; // ...a 1v1 among them
+  items?: string[]; // 일기토 items got (ids)
+  itemSeen?: string[]; // ...and shown as a prize
 }
 
 /** A player's permanent state (`ach:<pub>`). */
@@ -59,6 +63,9 @@ export interface AchState {
   combos: string[];
   realms: string[];
   mates: Record<string, number>; // pub -> games together (ACH.mates kept)
+  duelW?: number; // 일기토 won
+  items?: string[]; // 일기토 도감: items ever got (ids)
+  itemSeen?: string[]; // ...ever shown as a prize
   title?: string; // the title shown next to the nickname ('' / absent = none)
 }
 
@@ -115,6 +122,9 @@ export const ACHS: AchDef[] = [
   D('combo5', '수집', 0, '조합 발견', '조합 5가지 발동', { goal: 5 }),
   D('comboAll', '수집', 2, '조합 전서', '모든 조합 발동', { goal: -1, title: '책사' }),
   D('awk1', '수집', 0, '첫 각성', '무기 각성 1회', { goal: 1 }),
+  D('items10', '수집', 0, '마구간지기', '일기토 장비 10종 모으기', { goal: 10 }),
+  D('items25', '수집', 1, '명마 수집가', '일기토 장비 25종 모으기', { goal: 25 }),
+  D('items50', '수집', 3, '백락', '일기토 장비 50종 모두 모으기', { goal: 50, title: '백락' }),
   D('awk50', '수집', 1, '각성의 대가', '무기 각성 누적 50회', { goal: 50 }),
   D('awk6', '수집', 2, '신병 강림', '한 판에 무기 각성 6회', { title: '신병의 주인' }),
   D('awk300', '수집', 3, '병기의 신', '무기 각성 누적 300회', { goal: 300, title: '병기의 신' }),
@@ -129,6 +139,8 @@ export const ACHS: AchDef[] = [
   D('noAwk', '도전', 2, '맨몸의 영웅', '무기 각성 없이 완전 정복', { title: '범인의 영웅' }),
   D('streak3', '도전', 3, '연승', '완전 정복 3판 연속', { goal: 3 }),
 
+  D('duelWin1', '도전', 0, '첫 일기토', '일기토 첫 승리', { goal: 1 }),
+  D('duel1v1', '도전', 1, '일기토의 달인', '1:1 일기토 승리'),
   D('daily1', '도전', 0, '오늘의 도전', '오늘의 도전 첫 참여'),
   D('dailyWin', '도전', 3, '오늘의 1위', '오늘의 도전 1위 (그날이 끝났을 때)', { title: '오늘의 패자', red: true }),
 
@@ -165,6 +177,7 @@ export function achProgress(a: AchDef, st: AchState | null | undefined): [number
     combo5: s.combos.length, comboAll: s.combos.length, awk1: s.awk, awk50: s.awk, hardOnly: s.easy ? 0 : s.conq,
     streak3: s.streak, mate10: Math.max(0, ...Object.values(s.mates)), spec10: s.spec, vs50: s.vsWins,
     conq50: s.conq, awk300: s.awk, mate50: Math.max(0, ...Object.values(s.mates)), vs200: s.vsWins,
+    duelWin1: s.duelW ?? 0, items10: s.items?.length ?? 0, items25: s.items?.length ?? 0, items50: s.items?.length ?? 0,
   };
   const ck = kingdomOfCol(a.id);
   if (ck) n[a.id] = s.gens.filter((name) => def(name)?.faction === ck).length;
@@ -194,6 +207,9 @@ export function achGame(st: AchState, g: AchGame): string[] {
   add(st.combos, g.combos);
   add(st.realms, g.realms.filter((k) => (KINGDOMS as readonly string[]).includes(k)));
   for (const m of g.mates) st.mates[m] = (st.mates[m] ?? 0) + 1;
+  if (g.duelW) st.duelW = (st.duelW ?? 0) + g.duelW;
+  if (g.items?.length) add((st.items ??= []), g.items);
+  if (g.itemSeen?.length) add((st.itemSeen ??= []), g.itemSeen);
   const mates = Object.entries(st.mates);
   if (mates.length > ACH.mates) st.mates = Object.fromEntries(mates.sort((a, b) => b[1] - a[1]).slice(0, ACH.mates));
 
@@ -235,6 +251,7 @@ export function achGame(st: AchState, g: AchGame): string[] {
     midnight: C && new Date(g.at + KST).getUTCHours() === 0,
     chibi: C && !!g.line['주유'] && !!g.line['제갈량'],
     threeK: C && ['위', '촉', '오'].every((k) => byKingdom(k) >= 3),
+    duel1v1: !!g.duel1v1,
   };
   for (const k of KINGDOMS) hit[`realm_${REALM_ID[k]}`] = st.realms.includes(k);
   return unlock(st, g.at, hit);
@@ -297,6 +314,7 @@ export function achGameOf(g: PlayerGame, mode: CoopMode): AchGame {
     combos: g.ev?.c ?? [],
     realms: g.ev?.r ?? [],
     merge: g.ev?.m ?? 0,
+    ...(g.duel ? { duelW: g.duel.w, duel1v1: g.duel.o > 0, items: g.duel.g, itemSeen: g.duel.s } : {}),
   };
 }
 

@@ -51,6 +51,10 @@ import {
 } from '../sim';
 import { champName, DuelPanel, duelCellAt, duelFighter } from './duelview';
 import { rememberChamp } from './champLog';
+import { rememberItem } from './items-ui';
+import { ITEM_BY_ID } from '../../config/items';
+import { DUEL } from '../../config/duel';
+const ITEM_GRADE_HEX = [0xc8c0b0, 0x5aa0e8, 0xc070f0, 0xf0b030];
 import type { Client } from './client';
 import { setPlayRects } from './hudfit';
 import { boxMergePick, cancelMerge, mergePickableNow, toggleMergePick } from './merge';
@@ -90,6 +94,10 @@ const ENEMY_LETTER: Record<Category, string> = { sword: t('검'), spear: t('창'
 // Enemy sprites (art/enemies): <faction>_<category>_<s|a> (s: normal / rare, a: armored elite / legend), boss_<round>
 const ENEMY_URLS = import.meta.glob('../../art/enemies_atlas.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const ENEMY_ATLAS = 'enemies';
+// 일기토 champions (art/champions, scripts/build-champions.py): loaded when the first duel with one opens
+const CHAMP_URLS = import.meta.glob('../../art/champions/champions.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const CHAMP_ATLAS = 'champions';
+const CHAMP_SCALE = 0.6; // (a bit bigger than a general: the duel's one big enemy)
 // 백귀야행 (rounds 101-110, art/enemies/add_yokai.py): their own atlas, loaded in the background once the game is at
 // round 90 or later (a late watcher too), so the first load stays as it was; until it is in, the tinted stand-ins
 const YOKAI_URLS = import.meta.glob('../../art/enemies_yokai.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -507,6 +515,7 @@ export class GameScene extends Phaser.Scene {
   // the time each general went down (its tilt and fade)
   private duelSnap = { clk: -1, prev: new Map<string, { x: number; y: number }>(), cur: new Map<string, { x: number; y: number }>() };
   private duelKo = new Map<number, number>();
+  private champ?: { img: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; walk: number; x: number; y: number; id: number };
   // An enemy the sim killed on fire stays on screen, still walking, until the projectile that killed it lands
   // (view only): last frame's enemies, ids with a hit still in the air (until when), and the walking copies.
   private lastEnemies = new Map<number, Enemy>();
@@ -1847,6 +1856,26 @@ export class GameScene extends Phaser.Scene {
     const now = this.time.now;
     if (e.e === 'duelWarn') this.duelWarns.push({ ...e, until: now + 900 });
     if (e.e === 'duelOpen') (this.duelPanel ??= new DuelPanel(this.client)).banner();
+    if (e.e === 'duelOpen' && e.champ && !this.textures.exists(CHAMP_ATLAS)) {
+      const img = Object.entries(CHAMP_URLS).find(([k]) => k.endsWith('.webp'))?.[1];
+      const json = Object.entries(CHAMP_URLS).find(([k]) => k.endsWith('.json'))?.[1];
+      if (img && json && !this.load.isLoading()) {
+        this.load.atlas(CHAMP_ATLAS, img, json);
+        this.load.start();
+      }
+    }
+    if (e.e === 'duelItem') {
+      // the prize: over its new owner (a famous horse on its rider: a line of its own)
+      const it = ITEM_BY_ID[e.item];
+      const u = e.unit !== undefined ? this.client.sim.units.find((o) => o.id === e.unit) : undefined;
+      if (it && u) {
+        const p = this.unitScreenPos(u);
+        const owner = it.owners?.includes(getDef(u.def).name);
+        this.floatText(p.x, p.y - T, owner ? tt`${td(it.name)}${t('이(가) 주인을 알아봅니다!')}` : tt`장비 획득: ${td(it.name)}`, owner ? '#ffd54f' : '#fff3c4', owner ? 16 : 14);
+      }
+      if (!this.client.spectating) rememberItem(e.item, true);
+    }
+    if (e.e === 'duelOpen' && !this.client.spectating && this.client.sim.duel) rememberItem(this.client.sim.duel.item, false);
     if (e.e === 'duelCast') {
       // the champion's swing: its sheet at the aim (a charge: along its line; a volley: on every general it hit)
       this.duelWarns = this.duelWarns.filter((w) => w.enemy !== e.enemy);
@@ -2848,6 +2877,13 @@ export class GameScene extends Phaser.Scene {
         }
       }
       seenU.add(u.id);
+      // 일기토 item (placeholder look): a small diamond in its grade's color at the cell's top-right
+      if (u.item && ITEM_BY_ID[u.item]) {
+        const gx = x + T / 2 - 9;
+        const gy = y - T / 2 + 9;
+        marks.fillStyle(ITEM_GRADE_HEX[ITEM_BY_ID[u.item].grade], 1).lineStyle(1.5, 0x2a1a08, 1);
+        marks.beginPath().moveTo(gx, gy - 6).lineTo(gx + 5, gy).lineTo(gx, gy + 6).lineTo(gx - 5, gy).closePath().fillPath().strokePath();
+      }
       const sprite = this.hasSprite.has(def.key);
       if (sprite) {
         let img = this.unitSprite.get(u.id);
@@ -3125,10 +3161,13 @@ export class GameScene extends Phaser.Scene {
     // 일기토: the enemy side (the duel's own sim), drawn like any enemy (step bounce, shadow, hit flash, HP bar)
     if (s.duel && this.textures.exists(ENEMY_ATLAS))
       for (const e of s.duel.sub.enemies) {
-        seenE.add(e.id);
         const p = this.duelAt(`e${e.id}`, e.x, e.y);
+        const foe = s.duel.foes.find((f) => f.id === e.id);
+        if (foe?.champ && s.duel.champ && this.textures.exists(CHAMP_ATLAS) && this.drawChampion(e, foe, s.duel.champ, px(p.x), py(p.y), now)) continue;
+        seenE.add(e.id);
         this.drawEnemy(e, px(p.x), py(p.y), now);
       }
+    if (this.champ && !(s.duel?.sub.enemies.some((e) => e.id === this.champ!.id))) (this.champ.img.setVisible(false), this.champ.shadow.setVisible(false));
     for (const [id, o] of this.enemyImg) {
       if (seenE.has(id)) continue;
       o.name?.destroy();
@@ -3145,6 +3184,42 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** A selection / highlight frame around the unit at x, y (the cell inset by d), as a baked image (stamps.ts). */
+  /** 일기토: the champion's own art (base / strike frames): its walk bounces, it faces its target, the wind-up leans it
+   *  back and squashes it, the cast shows the strike frame through the recover, a hit flashes it white. */
+  private drawChampion(e: Enemy, foe: { st?: number; stT?: number; tgt: number }, id: string, x: number, y: number, now: number): boolean {
+    const base = `${id}_base`;
+    if (!this.textures.get(CHAMP_ATLAS).has(base)) return false;
+    let c = this.champ;
+    if (!c || c.id !== e.id) {
+      c?.img.destroy();
+      c?.shadow.destroy();
+      c = this.champ = { img: this.add.image(x, y, CHAMP_ATLAS, base).setOrigin(0.5, 1).setDepth(20.5), shadow: this.add.image(x, y, this.shadowTex()).setDepth(18.9), walk: 0, x, y, id: e.id };
+    }
+    const dx = x - c.x;
+    const len = Math.hypot(dx, y - c.y);
+    if (len < 40) c.walk += len;
+    ((c.x = x), (c.y = y));
+    const tgt = this.client.sim.duel?.side[foe.tgt];
+    const flip = Math.abs(dx) > 0.4 ? dx < 0 : tgt ? px(tgt.x) < x : true;
+    const W = BALANCE.ticksPerSecond;
+    const wind = foe.st === 1 ? 1 - (foe.stT ?? 0) / (DUEL.champ.windup * W) : 0;
+    const strike = foe.st === 2;
+    const ph = Math.sin((c.walk / 18) * Math.PI);
+    const k = CHAMP_SCALE;
+    const sq = wind * 0.08;
+    c.img
+      .setFrame(strike ? `${id}_strike` : base)
+      .setVisible(true)
+      .setPosition(Math.round(x), Math.round(y + 6 - Math.abs(ph) * 3))
+      .setFlipX(flip)
+      .setScale(k * (1 + sq), k * (1 - sq))
+      .setRotation((flip ? 1 : -1) * wind * 0.14 + ((3 * Math.PI) / 180) * ph);
+    if ((this.hitFlash.get(e.id) ?? 0) > now) c.img.setTintFill(0xffffff);
+    else c.img.clearTint();
+    c.shadow.setVisible(true).setPosition(Math.round(x), Math.round(y + 6)).setDisplaySize(T * 1.1, T * 0.32);
+    return true;
+  }
+
   /** 일기토: a duel unit's position between the last two input-clock steps (tiles). */
   private duelAt(key: string, x: number, y: number): { x: number; y: number } {
     const a = this.duelSnap.prev.get(key);

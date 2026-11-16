@@ -9,10 +9,11 @@
 // movement, the targeting and the enemies' side are this file's.
 import { BALANCE, type Category, type EnemyTier } from '../../config/balance';
 import { CHAMPIONS, championsOf, DUEL, duelBracket, type Champion, type ChampSkill, type DuelKind } from '../../config/duel';
+import { DUEL_ITEM, ITEM_BY_ID, itemsOfGrade } from '../../config/items';
 import { counterMultiplier } from './defs';
 import { AREA_DUEL, DUEL_BASE, buildMapVs, cellPos, makePath, type MapGeo, type Pt } from './map';
 import { keyed, pickWeighted, rand } from './rng';
-import { duelUnitsAct, GEOSOLO, synergy, unitDef, type Command, type Enemy, type SimEvent, type SimState, type Unit } from './sim';
+import { duelUnitsAct, GEOSOLO, itemVal, synergy, unitDef, type Command, type Enemy, type SimEvent, type SimState, type Unit } from './sim';
 
 export interface DuelFighter {
   u: number; // the field unit's id (the duel sim's copy has the same id)
@@ -56,6 +57,7 @@ export interface Duel {
   cat: Category; // the enemy side's category (counters)
   theme: number; // BALANCE.factions index
   champ?: string; // config/duel.ts CHAMPIONS id
+  item: string; // the prize (config/items.ts), rolled as it opens and shown
   phase: 'place' | 'enter' | 'fight' | 'exit';
   t: number; // frames in this phase
   place: number[]; // per duel cell (cells()), the field unit placed there (-1: none)
@@ -122,13 +124,47 @@ export function forceDuel(s: SimState, n: number, kind: DuelKind, champId?: stri
 function setupDuel(s: SimState, n: number, kind: DuelKind, champ: Champion | undefined, R: { rng: number }, ev: SimEvent[]) {
   const cat: Category = champ ? champ.category : s.waveCategory;
   const sub = duelSim(s, R);
-  const d: Duel = { r: s.round, n, kind, cat, theme: s.faction, ...(champ ? { champ: champ.id } : {}), phase: 'place', t: 0, place: DUEL_CELLS.map(() => -1), side: [], foes: [], sub };
+  const item = rollItem(s);
+  const d: Duel = { r: s.round, n, kind, cat, theme: s.faction, ...(champ ? { champ: champ.id } : {}), item, phase: 'place', t: 0, place: DUEL_CELLS.map(() => -1), side: [], foes: [], sub };
   spawnFoes(s, d, R);
+  sub.duelCounter = DUEL.counterK[kind][n - 1];
   s.duel = d;
   s.duelT ??= 0;
   s.duels ??= { n: 0, w: 0, d: 0 };
   if (champ && !(s.duels.m ??= []).includes(champ.id)) s.duels.m.push(champ.id); // (도감: met)
+  const seen = (s.items ??= { seen: [], got: [] }).seen;
+  if (!seen.includes(item)) seen.push(item);
   ev.push({ e: 'duelOpen', n, kind, ...(champ ? { champ: champ.id } : {}), cat });
+}
+
+/** The prize: a grade by DUEL_ITEM.odds (the same for every size), an item of it (its own keyed rolls). */
+function rollItem(s: SimState): string {
+  const R = keyed(s.duelSeed ?? 0, 'duel', s.round, 'item');
+  const list = itemsOfGrade(pickWeighted(R, DUEL_ITEM.odds));
+  return list[Math.floor(rand(R) * list.length)].id;
+}
+
+/** A won duel's prize to one general of the winning side: one without an item first (a keyed pick); else the one
+ *  with the lowest grade, replaced when the prize is not lower; else nobody (the 도감 still counts it). */
+function award(s: SimState, d: Duel, ev: SimEvent[]) {
+  const it = ITEM_BY_ID[d.item];
+  const side = d.side.map((f) => s.units.find((u) => u.id === f.u)).filter((u): u is Unit => !!u);
+  const got = (s.items ??= { seen: [], got: [] }).got;
+  if (!got.includes(d.item)) got.push(d.item);
+  if (!it || !side.length) return;
+  const R = keyed(s.duelSeed ?? 0, 'duel', s.round, 'who');
+  const free = side.filter((u) => !u.item);
+  let to: Unit | undefined;
+  if (free.length) to = free[Math.floor(rand(R) * free.length)];
+  else {
+    const low = [...side].sort((a, b) => ITEM_BY_ID[a.item!].grade - ITEM_BY_ID[b.item!].grade || a.id - b.id)[0];
+    if (ITEM_BY_ID[low.item!].grade <= it.grade) to = low;
+  }
+  if (!to) return void ev.push({ e: 'duelItem', item: d.item });
+  const replaced = to.item;
+  to.item = d.item;
+  delete to.itemHaste;
+  ev.push({ e: 'duelItem', item: d.item, unit: to.id, ...(replaced ? { replaced } : {}) });
 }
 
 /** The field generals a duel can take (the player's, rare and up). */
@@ -257,7 +293,7 @@ function startEnter(s: SimState, d: Duel) {
     const u = s.units.find((o) => o.id === uid)!;
     const def = unitDef(u);
     const home = cellPos(GEOSOLO, 0, u.cell);
-    const max = DUEL.hp[def.tier];
+    const max = Math.round(DUEL.hp[def.tier] * (1 + itemVal(u, 'hp')));
     d.side.push({ u: uid, def: u.def, x: home.x, y: home.y, hx: home.x, hy: home.y, px: DUEL_CELLS[i].x, py: DUEL_CELLS[i].y, hp: max, max, tgt: -1, rt: 0, ...(isFrontCell(i) ? { front: 1 as const } : {}) });
   });
   d.phase = 'enter';
@@ -322,9 +358,14 @@ function beginFight(s: SimState, d: Duel) {
     const u = s.units.find((o) => o.id === f.u)!;
     const name = unitDef(u).name;
     const pair = champ?.pair?.includes(name) ? DUEL.pairBonus : 0;
-    return { ...JSON.parse(JSON.stringify(u)), cell: DUEL_BASE + i, slot: -1, cooldown: 0, ...(pair ? { duelAtk: pair } : {}) } as Unit;
+    const c = { ...JSON.parse(JSON.stringify(u)), cell: DUEL_BASE + i, slot: -1, cooldown: 0, ...(pair ? { duelAtk: pair } : {}) } as Unit;
+    if (c.skillCd && itemVal(c, 'charge')) c.skillCd = Math.round(c.skillCd * (1 - itemVal(c, 'charge'))); // 안장 주머니
+    return c;
   });
 }
+
+/** A counter multiplier at this duel's strength (DUEL.counterK). */
+const cmK = (d: Duel, m: number) => 1 + (m - 1) * (d.sub.duelCounter ?? 1);
 
 const d2 = (ax: number, ay: number, bx: number, by: number) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
 
@@ -345,7 +386,7 @@ function fight(s: SimState, d: Duel, ev: SimEvent[]) {
       f.tgt = t.id;
       f.rt = frames(DUEL.retarget);
     }
-    const speed = (cat === 'cavalry' ? DUEL.speed.cavalry : DUEL.speed.general) / TPS;
+    const speed = ((cat === 'cavalry' ? DUEL.speed.cavalry : DUEL.speed.general) * (1 + itemVal(unit, 'move'))) / TPS;
     const range = DUEL.range[cat];
     const dist = Math.sqrt(d2(f.x, f.y, t.x, t.y));
     if (!DUEL.melee[cat]) {
@@ -430,7 +471,7 @@ function fight(s: SimState, d: Duel, ev: SimEvent[]) {
     if (f.cd > 0) f.cd--;
     if (f.cd <= 0 && dist <= reach + 0.05) {
       f.cd = frames(1);
-      hurt(d, ti, f.dps * counterMultiplier(e.category, unitDef(sub.units.find((u) => u.id === g.u) ?? { def: g.def } as Unit).category), ev);
+      hurt(d, ti, f.dps * cmK(d, counterMultiplier(e.category, unitDef(sub.units.find((u) => u.id === g.u) ?? ({ def: g.def } as Unit)).category)), ev);
     }
   }
   // 4 nobody overlaps; everyone stays in the arena, on the 1/1024 grid
@@ -446,6 +487,8 @@ function fight(s: SimState, d: Duel, ev: SimEvent[]) {
     s.duels.n++;
     if (d.won) s.duels.w++;
     if (d.won && d.champ && !(s.duels.b ??= []).includes(d.champ)) s.duels.b.push(d.champ); // (도감: beaten)
+    if (d.won && d.n === 1) s.duels.o = (s.duels.o ?? 0) + 1;
+    if (d.won) award(s, d, ev);
   }
 }
 
@@ -528,12 +571,13 @@ function champCast(d: Duel, e: Enemy, f: DuelFoe, ev: SimEvent[]) {
   for (const i of hitIdx) {
     const o = d.side[i];
     const unit = d.sub.units.find((u) => u.id === o.u);
-    const dmg = f.hit! * counterMultiplier(e.category, unitDef(unit ?? ({ def: o.def } as Unit)).category);
+    const dmg = f.hit! * cmK(d, counterMultiplier(e.category, unitDef(unit ?? ({ def: o.def } as Unit)).category));
     hurt(d, i, dmg, ev);
     if (!o.ko) {
       const dd = Math.sqrt(d2(o.x, o.y, e.x, e.y));
-      if (dd > 1e-6) ((o.x = o.x + ((o.x - e.x) / dd) * DUEL.champKnock), (o.y = o.y + ((o.y - e.y) / dd) * DUEL.champKnock));
-      if (k === 'hex' && unit) unit.sealTicks = Math.max(unit.sealTicks ?? 0, frames(1)); // 요술: a moment it cannot act
+      const kb = DUEL.champKnock * (1 - (unit ? itemVal(unit, 'knockRes') : 0));
+      if (dd > 1e-6) ((o.x = o.x + ((o.x - e.x) / dd) * kb), (o.y = o.y + ((o.y - e.y) / dd) * kb));
+      if (k === 'hex' && unit) unit.sealTicks = Math.max(unit.sealTicks ?? 0, Math.round(frames(1) * (1 - itemVal(unit, 'ccRes')))); // 요술: a moment it cannot act
     }
   }
   ev.push({ e: 'duelCast', enemy: e.id, shape: k, x: f.ax!, y: f.ay!, r: champR(d), ...(f.ax1 !== undefined ? { x1: f.ax1, y1: f.ay1! } : {}), units: hitIdx.map((i) => d.side[i].u) });
@@ -542,7 +586,8 @@ function champCast(d: Duel, e: Enemy, f: DuelFoe, ev: SimEvent[]) {
 function hurt(d: Duel, i: number, dmg: number, ev: SimEvent[]) {
   const o = d.side[i];
   if (o.ko) return;
-  const v = Math.max(1, Math.round(dmg));
+  const unit = d.sub.units.find((u) => u.id === o.u);
+  const v = Math.max(1, Math.round(dmg * (1 - (unit ? itemVal(unit, 'guard') : 0))));
   o.hp = Math.max(0, o.hp - v);
   if (o.hp <= 0) {
     o.ko = 1;

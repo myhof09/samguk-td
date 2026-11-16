@@ -3,6 +3,7 @@
 // card above it (selection / next wave), a compact box for the other team, collapsible chat, settings and
 // help windows. Developer controls only with ?dev=1. Reads sim state, sends commands through the client.
 
+import { ITEM_BY_ID } from '../../config/items';
 import { noteAvatarEvents } from './avatar';
 import { titleTag } from './titles';
 import { mountAnnouncer } from './announce';
@@ -870,7 +871,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       if (!u) return;
       const d = getDef(u.def);
       const coins = BALANCE.units.sellRefundByTier[d.tier];
-      if (d.tier >= FIRST_GENERAL_TIER && !(await ask(tt`${td(d.name)}${objectParticle(td(d.name))} 팔고 ${coins}원을 받을까요?`, t('팔기')))) return;
+      // (일기토 item: it goes with the general; said in the question)
+      const it = u.item ? ITEM_BY_ID[u.item] : undefined;
+      const q = it ? tt`${td(d.name)}${objectParticle(td(d.name))} 팔고 ${coins}원을 받을까요? 장비 ${td(it.name)}도 함께 사라져요.` : tt`${td(d.name)}${objectParticle(td(d.name))} 팔고 ${coins}원을 받을까요?`;
+      if ((d.tier >= FIRST_GENERAL_TIER || it) && !(await ask(q, t('팔기')))) return;
     }
     client.send({ t: kind, seat: client.seat, unit });
   };

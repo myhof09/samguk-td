@@ -4841,3 +4841,19 @@ html:not(.tight):not(.phonecam) #hud .mybar:has(.wallbtn:not([style*="none"])) {
 .duel-band .dm { font-size: 14px; color: #ffe8c0; margin-top: 4px; }
 @keyframes duel-band { 0% { opacity: 0; clip-path: inset(0 50% 0 50%); } 12%, 84% { opacity: 1; clip-path: inset(0 0 0 0); } 100% { opacity: 0; } }
 @keyframes duel-brush { 0% { opacity: 0; clip-path: inset(0 100% 0 0); filter: blur(2px); } 100% { opacity: 1; clip-path: inset(0 0 0 0); filter: none; } }
+/* 일기토 items (src/game/items-ui.ts): a placeholder icon (grade color, 馬 / 具) until the horse / gear art comes */
+.itemicon { display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: 6px; font-family: 'TitleHanja', serif; font-weight: bold; color: #2a1a08; box-shadow: inset 0 0 0 2px rgba(42, 26, 8, 0.6); }
+.itemicon.g0 { background: #d8d0c0; } .itemicon.g1 { background: #8cc0f0; } .itemicon.g2 { background: #d0a0f4; } .itemicon.g3 { background: #f4c860; }
+.ig0 { color: #8a8070; } .ig1 { color: #2a70c0; } .ig2 { color: #9040c0; } .ig3 { color: #c08000; }
+.uitem, .tipitem { display: flex; gap: 8px; align-items: flex-start; margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(90, 60, 20, 0.35); }
+.uitem p, .tipitem p { margin: 1px 0; font-size: 12px; }
+.uitem small { font-size: 11px; color: #7a6040; }
+.uitem .iowner, .tipitem .iowner { display: block; font-size: 11px; font-style: normal; color: #c08000; }
+.cxitem { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; width: 92px; min-height: 92px; padding: 6px 4px; cursor: help; text-align: center; }
+.cxitem span { font-size: 12px; font-weight: bold; }
+.cxitem small { font-size: 10px; color: #6a5030; line-height: 1.2; }
+.cxitem.unknown { opacity: 0.45; filter: grayscale(1); }
+.cxitem.seen { opacity: 0.8; }
+.cxitem.got { box-shadow: inset 0 0 0 2px #d4a020, 0 0 6px rgba(212, 160, 32, 0.6); }
+.cxchamp .cxchampimg { display: block; height: 64px; background-repeat: no-repeat; }
+.cxchamp.unknown .cxchampimg { filter: brightness(0) opacity(0.5); }

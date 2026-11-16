@@ -4,6 +4,7 @@
 // their pixel sprite at 3x, nearest-neighbor, framed in the tier color (a general
 // without a portrait falls back to the pixel sprite).
 
+import { itemRow } from './items-ui';
 import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, TIERS, type Category } from '../../config/balance';
 import { awakenedOn, allyBuffs, buffGiven, comboOn, combosOf, critBonus, fiveBuff, PROC_CRIT, procCritParts, counterIndex, cooldownTicks, fiveOn, getDef, guardOn, isCenterCell, kingdomCount, oathOn, realmOn, synergy, tigerOn, unitRangeOf, TPS, unitAttack, type SimState, type Unit, type UnitDef } from '../sim';
 import { COMBO_EFFECT } from './combofx';
@@ -250,7 +251,8 @@ export function unitCardHtml(s: SimState, u: Unit, opt: { mergeable: number; loc
     eventRow(s, u, d) +
     buffRows(s, u) +
     `</div></div>` +
-    weaponRow(s, u, d)
+    weaponRow(s, u, d) +
+    itemRow(u)
   );
 }
 
@@ -312,6 +314,7 @@ export function unitTipHtml(s: SimState, u: Unit): string {
     `<div class="tiprows">${rows.join('')}</div>` +
     (sk ? `<div class="tipskill"><b>${esc(sk.name)}</b>${sk.when ? `<small>${esc(sk.when)}</small>` : ''}<p>${esc(shortSkill(sk.desc))}</p></div>` : '') +
     (w ? `<div class="tipweapon"><img src="${weaponIconUrl(w.id)}" alt=""><b>${esc(td(w.weapon))}</b><small>${esc(td(w.skill))}</small></div>` : '') +
+    itemRow(u, true) +
     (ev.length ? `<div class="tipev">${ev.map((e) => `<span>${e}</span>`).join('')}</div>` : '')
   );
 }

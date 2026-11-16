@@ -3,6 +3,8 @@
 // own drawing; src/game/scene.ts asks here where a duel general stands).
 import type { Client } from './client';
 import { championById, DUEL } from '../../config/duel';
+import { ITEM_BY_ID } from '../../config/items';
+import { itemName } from './items-ui';
 import { DUEL_CELLS, type Duel, type DuelFighter, type SimState } from '../sim';
 import { t, td, tt } from '../i18n';
 
@@ -62,7 +64,8 @@ export class DuelPanel {
     document.querySelector('.duel-band')?.remove();
     const b = document.createElement('div');
     b.className = 'duel-band';
-    b.innerHTML = `<div class="dh">一騎討</div><div class="dk">${tt`일기토! ${d.n} 대 ${d.n}`}</div><div class="dm">${t(KIND[d.kind])}${d.champ ? ` · ${champName(d)}` : ''} · ${t(CAT[d.cat])}</div>`;
+    const it = ITEM_BY_ID[d.item];
+    b.innerHTML = `<div class="dh">一騎討</div><div class="dk">${tt`일기토! ${d.n} 대 ${d.n}`}</div><div class="dm">${t(KIND[d.kind])}${d.champ ? ` · ${champName(d)}` : ''} · ${t(CAT[d.cat])}</div>${it ? `<div class="dm">${tt`보상: ${itemName(it)}`}</div>` : ''}`;
     document.body.append(b);
     setTimeout(() => b.remove(), 2700);
   }
@@ -76,7 +79,8 @@ export class DuelPanel {
     }
     const placed = d.place.filter((u) => u >= 0).length;
     const head = tt`일기토! ${d.n} 대 ${d.n}`;
-    const foe = `${t(KIND[d.kind])}${d.champ ? ` · ${champName(d)}` : ''} · ${t(CAT[d.cat])}`;
+    const it = ITEM_BY_ID[d.item];
+    const foe = `${t(KIND[d.kind])}${d.champ ? ` · ${champName(d)}` : ''} · ${t(CAT[d.cat])}${it ? ` · ${tt`보상: ${itemName(it)}`}` : ''}`;
     let line = '';
     if (d.phase === 'place') line = tt`장수 배치 ${placed}/${d.n} · ${Math.max(0, Math.ceil(DUEL.placeSeconds - d.t / TPS))}초`;
     else if (d.phase === 'fight') line = tt`남은 시간 ${Math.max(0, Math.ceil(DUEL.fightSeconds - d.t / TPS))}초`;

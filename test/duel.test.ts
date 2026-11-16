@@ -5,7 +5,9 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../config/balance';
 import { CHAMPIONS, DUEL } from '../config/duel';
-import { allDefs, clockOf, createSim, DUEL_CELLS, duelComesAt, duelGame, fieldGenerals, forceDuel, hashState, isFrontCell, smartBotCommand, step, synergy, type Command, type SimState } from '../src/sim';
+import { DUEL_ITEM, ITEM_BY_ID, ITEMS } from '../config/items';
+import { achGame, achGameOf, achProgress, ACH_BY_ID, emptyAch } from '../src/net/achieve';
+import { allDefs, clockOf, createSim, doMerge, itemVal, killEnemyForTest, DUEL_CELLS, duelComesAt, duelGame, fieldGenerals, forceDuel, hashState, isFrontCell, smartBotCommand, step, synergy, type Command, type SimState } from '../src/sim';
 import { addGame, duelMs, duelValue, emptyHof, emptyProfile, gameRecords, RECORDS, updateHof, validSummary, type GameSummary, type Profile } from '../src/net/records';
 import { packLog, type LogEntry } from '../src/net/replay';
 
@@ -28,7 +30,8 @@ function grow(seed: number, round: number, keepDuels = false): SimState {
 }
 
 /** The world without the duel's own fields. */
-const world = (s: SimState) => hashState({ ...s, duelT: undefined, duels: undefined, duelAt: undefined, duel: undefined } as SimState);
+const world = (s: SimState) =>
+  hashState({ ...s, duelT: undefined, duels: undefined, duelAt: undefined, duel: undefined, items: undefined, units: s.units.map(({ item: _i, ...u }) => u) } as SimState);
 
 function runDuel(s: SimState, cmds: Command[] = []) {
   step(s, cmds);
@@ -50,7 +53,7 @@ describe('일기토', () => {
     expect(hits / rounds).toBeLessThan(0.012);
   });
 
-  it('stands the whole game still; declined or fought, the world goes on exactly as without it', () => {
+  it('stands the whole game still; declined or fought, the world goes on exactly as without it (but the prize)', () => {
     const base = grow(77, 24);
     for (const how of ['decline', 'fight'] as const) {
       const a = JSON.parse(JSON.stringify(base)) as SimState;
@@ -70,7 +73,7 @@ describe('일기토', () => {
           const c = s.tick % 5 === 0 ? smartBotCommand(s, 0, 1) : undefined;
           step(s, c ? [c] : []);
         }
-      if (how === 'fight' && !a.duels!.w) continue; // (a lost fight stuns its generals: the world differs by that)
+      if (how === 'fight') continue; // (from here a won fight's prize / a lost fight's stun makes the world differ)
       expect(world(a)).toBe(world(b));
     }
   });
@@ -141,6 +144,8 @@ describe('일기토', () => {
     }
     expect(placed).toBe(true);
     expect(s.duels?.n).toBe(1);
+    expect(s.items?.seen).toHaveLength(1); // the prize shown; won: it is on one of the generals now
+    if (s.duels?.w) expect(s.units.some((u) => u.item === s.items!.got[0])).toBe(true);
     const claim = { round: s.round, won: false, conquered: false, dmg: s.dmg.total[0], kills: s.kills[0] };
     const base = { seed: 26, easy: false, ticks: clockOf(s), log: await packLog(log), t0: 0, at: 10_000_000, claim };
     const input = [{ id: 'v2', ...base, lv: 2 }, { id: 'v1', ...base }];
@@ -181,5 +186,59 @@ describe('일기토', () => {
     const h = updateHof(updateHof(emptyHof(), pr), other);
     expect(h.duel?.map((r) => [r.pub, r.v, r.n])).toEqual([['b2', 600, 20], ['a1', 600, 10]]);
     expect(RECORDS.duelMin).toBe(10);
+  });
+
+  it('items: 50 (40 horses + 10 gear), a won duel gives its prize to a general; a merge keeps the best; a horse adds cavalry', () => {
+    expect(ITEMS).toHaveLength(50);
+    expect(ITEMS.filter((i) => i.kind === 'horse')).toHaveLength(40);
+    expect([0, 1, 2, 3].map((g) => ITEMS.filter((i) => i.grade === g).length)).toEqual([20, 16, 10, 4]);
+    // the prize of a duel won by giving the enemy no HP
+    const s = grow(77, 24);
+    const d = forceDuel(s, 2, 'swarm');
+    for (const e of d.sub.enemies) ((e.hp = 1), (e.maxHp = 1));
+    const ev = [];
+    step(s, [{ t: 'duelStart', seat: 1 }]);
+    while (s.duel) ev.push(...step(s, []));
+    const got = ev.find((e) => e.e === 'duelItem') as { item: string; unit?: number } | undefined;
+    expect(got?.item).toBe(d.item);
+    expect(s.units.find((u) => u.id === got!.unit)?.item).toBe(d.item);
+    // a merge keeps the best item of the three
+    const t = createSim(2, 'solo');
+    const mk = (item?: string) => {
+      const u = { id: t.nextId++, team: 0, def: 's:sword:0', cell: -1, slot: t.units.length, cooldown: 0, ...(item ? { item } : {}) };
+      t.units.push(u);
+      return u;
+    };
+    const a = mk('pony');
+    const b = mk('chitu');
+    const c = mk();
+    doMerge(t, a, [], [b, c]);
+    expect(a.item).toBe('chitu');
+    // a horse: a cavalry general x1.5; a famous one on its owner x1.3; gear x1
+    expect(itemVal({ def: 'g:여포', item: 'chitu' }, 'aspd')).toBeCloseTo(ITEM_BY_ID.chitu.v * DUEL_ITEM.cavalryMult * DUEL_ITEM.ownerMult);
+    expect(itemVal({ def: 'g:관우', item: 'chitu' }, 'aspd')).toBeCloseTo(ITEM_BY_ID.chitu.v * DUEL_ITEM.ownerMult);
+    expect(itemVal({ def: 'g:관우', item: 'bell' }, 'aspd')).toBe(0);
+    // a bow general with a horse hits a bow enemy (cavalry is strong there) harder than without
+    const hitWith = (item?: string) => {
+      const w = createSim(4);
+      w.phase = 'running';
+      w.units.push({ id: 1, team: 0, def: 'g:황충', cell: 0, slot: -1, cooldown: 0, ...(item ? { item } : {}) });
+      const e = { id: 9, side: 0, tier: 'normal' as const, category: 'bow' as const, faction: 0, hp: 1e12, maxHp: 1e12, dist: 1, x: 1.5, y: 0.5, area: 0, slowTicks: 0, slow: 0 };
+      w.enemies.push(e);
+      for (let i = 0; i < 200; i++) step(w, []);
+      return 1e12 - e.hp;
+    };
+    expect(hitWith('posthorse')).toBeGreaterThan(hitWith());
+    void killEnemyForTest;
+  });
+
+  it('records the items seen / got and the duel achievements (first win, a 1v1 win, 10 / 25 / 50 items)', () => {
+    const st = emptyAch(1);
+    const ids = ITEMS.slice(0, 10).map((i) => i.id);
+    const g = { duel: { n: 3, w: 2, m: [], b: [], o: 1, s: ids, g: ids } } as unknown as Parameters<typeof achGameOf>[0];
+    const pg = { ...g, row: { at: 5, round: 30, won: false }, bosses: [], mates: [], awk: [] } as unknown as Parameters<typeof achGameOf>[0];
+    const got = achGame(st, achGameOf(pg, 1));
+    expect(got).toEqual(expect.arrayContaining(['duelWin1', 'duel1v1', 'items10']));
+    expect(achProgress(ACH_BY_ID.items25, st)).toEqual([10, 25]);
   });
 });

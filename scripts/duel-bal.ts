@@ -8,7 +8,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { BALANCE, type Category } from '../config/balance';
 import { championsOf, DUEL, duelBracket, type DuelKind } from '../config/duel';
 import { clockOf, counterMultiplier, createSim, DUEL_CELLS, fieldGenerals, forceDuel, isFrontCell, smartBotCommand, step, unitDef, type Command, type SimState } from '../src/sim';
-import { keyed, rand } from '../src/sim/rng';
+import { keyed, pickWeighted, rand } from '../src/sim/rng';
+import { DUEL_ITEM, itemsOfGrade } from '../config/items';
 
 const mode = process.argv[2] ?? 'win';
 const GAMES = Number(process.argv[3] ?? 6);
@@ -54,6 +55,14 @@ const clone = (s: SimState): SimState => JSON.parse(JSON.stringify(s));
 /** One duel from a field: picks by the policy, placement (good: melee front / ranged back; bad: the other way). */
 function duel(field: SimState, n: number, kind: DuelKind, policy: Policy, seed: number, dps?: Map<string, number>): { won: boolean; sec: number; n: number } | null {
   const s = clone(field);
+  // items as a real game would have them by this round: a won duel's prize, ~0.62 x 1% per normal round from 21
+  const IR = keyed(seed, 'items');
+  const before = Math.max(0, s.round - DUEL.from - Math.floor((s.round - DUEL.from) / 10));
+  if (rand(IR) < Math.min(0.9, 0.0062 * before)) {
+    const gs = fieldGenerals(s);
+    const list = itemsOfGrade(pickWeighted(IR, DUEL_ITEM.odds));
+    if (gs.length) gs[Math.floor(rand(IR) * gs.length)].item = list[Math.floor(rand(IR) * list.length)].id;
+  }
   const champs = championsOf(s.faction);
   const d = forceDuel(s, n, kind, champs[seed % champs.length].id, seed);
   if (d.n < n) return null;
@@ -149,6 +158,7 @@ if (mode === 'dps') {
   const hpN = DUEL.hpN as Record<DuelKind, number[]>;
   const atkN = DUEL.atkN as Record<DuelKind, number[]>;
   const bK = DUEL.bK as number[];
+  const cK = DUEL.counterK as Record<DuelKind, number[]>;
   for (let it = 0; it < Number(process.argv[5] ?? 4); it++) {
     const t0 = Date.now();
     const out: string[] = [];
@@ -168,9 +178,21 @@ if (mode === 'dps') {
             }
           }
         for (const [b, o] of Object.entries(perB)) ((bw[+b] ??= [0, 0]), (bw[+b][0] += o[0]), (bw[+b][1] += o[1]));
+        // bad matchups (the worst counters): their win rate moves the counters' strength toward 30%
+        let bw2 = 0, bc = 0;
+        for (let b = 0; b < 9; b++)
+          for (const f of byB.get(b) ?? [])
+            for (let k = 0; k < Math.max(2, TRIALS >> 1); k++) {
+              const r = duel(f, n, kind, 'bad', 101 + k + n * 31 + b * 977 + it * 13, dpsCache.get(f));
+              if (!r) continue;
+              bc++;
+              if (r.won) bw2++;
+            }
+        const bad = bw2 / Math.max(1, bc);
         const wr = w / Math.max(1, c);
         const sec = w ? t / w : 20;
-        out.push(`${kind} ${n}v${n}: ${Math.round(wr * 100)}% ${sec.toFixed(1)}s (${c}) hp ${hpN[kind][n - 1].toFixed(2)} atk ${atkN[kind][n - 1].toFixed(2)}`);
+        out.push(`${kind} ${n}v${n}: ${Math.round(wr * 100)}% ${sec.toFixed(1)}s bad ${Math.round(bad * 100)}% (${c}) hp ${hpN[kind][n - 1].toFixed(2)} atk ${atkN[kind][n - 1].toFixed(2)} ck ${cK[kind][n - 1].toFixed(2)}`);
+        cK[kind][n - 1] = +Math.min(3, Math.max(0.3, cK[kind][n - 1] * Math.exp(1.8 * (bad - 0.3)))).toFixed(3);
         hpN[kind][n - 1] = +(hpN[kind][n - 1] * Math.min(1.4, Math.max(0.7, 12 / sec)) ** 0.8).toFixed(3);
         atkN[kind][n - 1] = +(atkN[kind][n - 1] * Math.exp(1.6 * (wr - 0.66))).toFixed(3);
       }
@@ -181,6 +203,7 @@ if (mode === 'dps') {
     for (const line of out) console.log(line);
     console.log(`hpN: ${JSON.stringify(hpN)}`);
     console.log(`atkN: ${JSON.stringify(atkN)}`);
+    console.log(`counterK: ${JSON.stringify(cK)}`);
   }
 } else {
   const dpsCache = new Map<SimState, Map<string, number>>();

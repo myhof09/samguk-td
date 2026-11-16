@@ -7,6 +7,7 @@
 import { BALANCE } from '../../config/balance';
 import { BOSS_ROUNDS } from '../../config/bosses';
 import { CHAMPIONS, DUEL } from '../../config/duel';
+import { ITEM_BY_ID, ITEMS } from '../../config/items';
 import { NET } from './protocol';
 import { getDef, TPS, type TeamDamage, type TeamStats } from '../sim';
 import { dailyPlausibleRound } from './daily';
@@ -46,7 +47,7 @@ export interface GameSummary {
   rt?: number; // the last round's ticks so far (dmg.hist / dmg.len hold the finished rounds)
   up?: number[][]; // per team: the three upgrade lines' levels at the end
   ev?: GameEvents[]; // per team: what turned on in the game (업적; from 2026-11-02)
-  duel?: { n: number; w: number; d: number; f: number; m?: string[]; b?: string[] }; // 1인 일기토 (2026-11-17): fought, won, declined, frames spent in duels (not in 정복 시간), champions met / beaten (ids)
+  duel?: { n: number; w: number; d: number; f: number; m?: string[]; b?: string[]; o?: number; s?: string[]; g?: string[] }; // 1인 일기토 (2026-11-17): fought, won, declined, frames spent in duels (not in 정복 시간), champions met / beaten (ids), 1v1 duels won, items seen / got (ids)
 }
 
 /** 일기토 time left out of a 정복 시간 (ms): its frames at x1 (a duel always runs at x1 = NET.speedBase real time), at most
@@ -306,7 +307,8 @@ export function validSummary(x: unknown, round: number, teams: number): GameSumm
   // 일기토: counts that fit a game (a duel at most every other round), champions by id
   const champIds = (v: unknown) => v === undefined || (Array.isArray(v) && v.length <= CHAMPIONS.length && v.every((k) => typeof k === 'string' && CHAMPIONS.some((c) => c.id === k)));
   const int = (v: unknown, max: number) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max;
-  if (s.duel !== undefined && !(s.duel && typeof s.duel === 'object' && int(s.duel.n, 60) && int(s.duel.w, s.duel.n) && int(s.duel.d, 60) && int(s.duel.f, 10_000_000) && champIds(s.duel.m) && champIds(s.duel.b))) return null;
+  const itemIds = (v: unknown) => v === undefined || (Array.isArray(v) && v.length <= ITEMS.length && v.every((k) => typeof k === 'string' && !!ITEM_BY_ID[k]));
+  if (s.duel !== undefined && !(s.duel && typeof s.duel === 'object' && int(s.duel.n, 60) && int(s.duel.w, s.duel.n) && int(s.duel.d, 60) && int(s.duel.f, 10_000_000) && champIds(s.duel.m) && champIds(s.duel.b) && (s.duel.o === undefined || int(s.duel.o, s.duel.w)) && itemIds(s.duel.s) && itemIds(s.duel.g))) return null;
   if (round >= 0 && Math.abs((s.round | 0) - round) > 1) return null;
   if (JSON.stringify(s).length > 40_000) return null;
   return s;
@@ -424,7 +426,7 @@ export interface PlayerGame {
   det?: GameDetail; // 게임 상세 (a client from 2026-11-02 on)
   used?: string[]; // 업적 (도감): the generals that played (dealt damage or stood on the field), names (def keys without 'g:')
   ev?: GameEvents; // 업적: what turned on for this team
-  duel?: { n: number; w: number; m: string[]; b: string[] }; // 1인 일기토: fought, won, champions met / beaten
+  duel?: { n: number; w: number; m: string[]; b: string[]; o: number; s: string[]; g: string[] }; // 1인 일기토: fought, won, champions met / beaten, 1v1 won, items seen / got
 }
 
 /** The rows to record for a finished game (eligible players only). */
@@ -459,7 +461,7 @@ export function gameRecords(sum: GameSummary, players: EndPlayer[], at: number):
       ...(sum.dmg.hist ? { det: detailOf(sum, t, p) } : {}),
       used: [...new Set([...Object.keys(byDef), ...Object.keys(sum.dmg.field?.[t] ?? {}), ...Object.keys(sum.line?.[t] ?? {})])].filter((k) => k.startsWith('g:') && knownDef(k)).map((k) => k.slice(2)).slice(0, 120),
       ...(sum.ev?.[t] ? { ev: { c: sum.ev[t].c.slice(0, 40), r: sum.ev[t].r.slice(0, 10), m: sum.ev[t].m } } : {}),
-      ...(sum.duel && t === 0 && (sum.duel.n || sum.duel.m?.length) ? { duel: { n: sum.duel.n, w: sum.duel.w, m: sum.duel.m ?? [], b: sum.duel.b ?? [] } } : {}),
+      ...(sum.duel && t === 0 && (sum.duel.n || sum.duel.m?.length || sum.duel.s?.length) ? { duel: { n: sum.duel.n, w: sum.duel.w, m: sum.duel.m ?? [], b: sum.duel.b ?? [], o: sum.duel.o ?? 0, s: sum.duel.s ?? [], g: sum.duel.g ?? [] } } : {}),
     });
   }
   return out;

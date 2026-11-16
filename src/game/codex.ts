@@ -20,7 +20,13 @@ import { myProfileCache, season1Of } from './records-ui';
 import { account } from './auth';
 import { everAwakened, noteAwakened } from './awakenLog';
 import { champSeen, noteChamps } from './champLog';
+import { itemEffect, itemIcon, itemSeen } from './items-ui';
+import { DUEL_ITEM, ITEM_GRADES, ITEMS } from '../../config/items';
 import { CHAMPIONS } from '../../config/duel';
+import champAtlas from '../../art/champions/champions.json';
+const CHAMP_IMG = Object.values(import.meta.glob('../../art/champions/champions.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>)[0];
+const CHAMP_FRAMES = Object.fromEntries(Object.entries(champAtlas.frames).map(([k, v]) => [k, v.frame])) as Record<string, { x: number; y: number; w: number; h: number }>;
+const CHAMP_SHEET = champAtlas.meta.size;
 import { weaponIconUrl, weaponOf } from './weaponArt';
 import { awakenNums, awakenPlain, awakenTrigger } from './weaponText';
 import OATH_ART from '../../art/events/도원결의.webp?url';
@@ -118,12 +124,12 @@ function weaponHtml(d: UnitDef, woke: boolean): string {
     <div class="cxskill"><b>각성 · ${esc(w.skill)}</b> <small>${esc(awakenTrigger(w))}</small><p>${esc(awakenPlain(w.fx))}</p><p class="dim small">${esc(awakenNums(w.fx))} · 공격력 +${Math.round(BALANCE.awaken.atk[(['rare', 'legend', 'ancient'] as const)[d.tier - 3]] * 100)}%</p></div></div></div>`;
 }
 
-export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn' | 'champ'; general?: string; event?: string }) {
+export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn' | 'champ' | 'item'; general?: string; event?: string }) {
   document.querySelector('.codexmodal')?.remove();
   const m = document.createElement('div');
   m.className = 'modal creditsmodal codexmodal';
   m.innerHTML = t(`<div class="win hanji"><div class="winhead wood"><b>장수 도감</b><button class="icon">✕</button></div><div class="winbody">
-    <div class="modetabs cxtabs"><button class="wbtn" data-t="gen">장수</button><button class="wbtn" data-t="ev">조합 이벤트</button><button class="wbtn" data-t="syn">진영 시너지</button><button class="wbtn" data-t="champ">일기토 적장</button></div>
+    <div class="modetabs cxtabs"><button class="wbtn" data-t="gen">장수</button><button class="wbtn" data-t="ev">조합 이벤트</button><button class="wbtn" data-t="syn">진영 시너지</button><button class="wbtn" data-t="champ">일기토 적장</button><button class="wbtn" data-t="item">일기토 장비</button></div>
     <div class="cxbody"></div></div></div>`);
   const body = m.querySelector<HTMLDivElement>('.cxbody')!;
   const close = () => m.remove();
@@ -136,9 +142,9 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn' | 'champ'; genera
   const woke = awakenedSet();
   const filter = { k: '', t: '', c: '', q: '' };
 
-  const setTab = (t: 'gen' | 'ev' | 'syn' | 'champ') => m.querySelectorAll<HTMLButtonElement>('.cxtabs [data-t]').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
+  const setTab = (t: 'gen' | 'ev' | 'syn' | 'champ' | 'item') => m.querySelectorAll<HTMLButtonElement>('.cxtabs [data-t]').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
   m.querySelectorAll<HTMLButtonElement>('.cxtabs [data-t]').forEach((b) => {
-    b.onclick = () => (b.dataset.t === 'gen' ? grid() : b.dataset.t === 'ev' ? events() : b.dataset.t === 'champ' ? champions() : synergies());
+    b.onclick = () => (b.dataset.t === 'gen' ? grid() : b.dataset.t === 'ev' ? events() : b.dataset.t === 'champ' ? champions() : b.dataset.t === 'item' ? itemsTab() : synergies());
   });
   /** Links inside a tab: a general's page, an event. */
   const wire = () => {
@@ -290,7 +296,27 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn' | 'champ'; genera
             const v = seen[c.id] ?? 0;
             const name = v ? esc(td(c.name)) : '???';
             const tip = v ? `${td(c.name)} (${c.han}) · ${CAT[c.category]}${c.pair ? ` · ${tt`명승부: ${c.pair.map((p) => td(p)).join(', ')}`}` : ''}` : t('아직 만나지 않았어요');
-            return `<div class="tile cxchamp ${v === 2 ? 'beat' : v ? 'met' : 'unknown'}" title="${esc(tip)}"><b class="cxhan">${v ? esc(c.han) : '?'}</b><span>${name}</span><small>${v === 2 ? t('격파') : v ? t('만남') : ''}</small></div>`;
+            const fr = CHAMP_FRAMES[`${c.id}_base`];
+            const pic = fr && CHAMP_IMG ? `<i class="cxchampimg" style="background-image:url(${CHAMP_IMG});background-size:${(CHAMP_SHEET.w * 64) / fr.h}px ${(CHAMP_SHEET.h * 64) / fr.h}px;background-position:-${(fr.x * 64) / fr.h}px -${(fr.y * 64) / fr.h}px;width:${(fr.w * 64) / fr.h}px"></i>` : '';
+            return `<div class="tile cxchamp ${v === 2 ? 'beat' : v ? 'met' : 'unknown'}" title="${esc(tip)}">${pic || `<b class="cxhan">${v ? esc(c.han) : '?'}</b>`}<span>${name}</span><small>${v === 2 ? t('격파') : v ? t('만남') : ''}</small></div>`;
+          })
+          .join('')}</div></div>`)
+        .join('')}</div>`;
+  }
+
+  // ---------------------------------------------------------------- 일기토 장비 (unseen / seen / got)
+  function itemsTab() {
+    setTab('item');
+    const seen = itemSeen();
+    const got = ITEMS.filter((i) => seen[i.id] === 2).length;
+    const met = ITEMS.filter((i) => seen[i.id]).length;
+    body.innerHTML = `<p class="small cxrule">${tt`일기토에서 이기면 받는 장비예요 (그 판에서만). 본 장비 <b>${met}</b>/${ITEMS.length} · 얻은 장비 <b>${got}</b>/${ITEMS.length}`}<br>${esc(t('말: 기병으로도 계산 (상성은 유리한 쪽) · 기병이 타면 효과 1.5배'))} · ${esc(t('명마가 주인을 만나면 효과 1.3배'))}</p>
+      <div class="cxkingdoms">${[3, 2, 1, 0]
+        .map((g) => `<div class="cxkingdom cxitems"><div class="cxkhead"><b class="ig${g}">${esc(t(ITEM_GRADES[g]))}</b> <small>${tt`확률 ${DUEL_ITEM.odds[g]}%`}</small></div><div class="cxmembers">${ITEMS.filter((i) => i.grade === g)
+          .map((i) => {
+            const v = seen[i.id] ?? 0;
+            const tip = v ? `${td(i.name)} · ${itemEffect(i)}${i.owners ? ` · ${tt`주인: ${i.owners.map((o) => td(o)).join(', ')}`}` : ''}` : t('아직 보지 못했어요');
+            return `<div class="tile cxitem ${v === 2 ? 'got' : v ? 'seen' : 'unknown'}" title="${esc(tip)}">${itemIcon(i, 30)}<span>${v ? esc(td(i.name)) : '???'}</span><small>${v ? esc(itemEffect(i)) : ''}</small></div>`;
           })
           .join('')}</div></div>`)
         .join('')}</div>`;
@@ -300,5 +326,6 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn' | 'champ'; genera
   else if (start?.tab === 'ev') events(start.event);
   else if (start?.tab === 'syn') synergies();
   else if (start?.tab === 'champ') champions();
+  else if (start?.tab === 'item') itemsTab();
   else grid();
 }
