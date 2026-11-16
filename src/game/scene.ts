@@ -515,6 +515,7 @@ export class GameScene extends Phaser.Scene {
   // the time each general went down (its tilt and fade)
   private duelSnap = { clk: -1, prev: new Map<string, { x: number; y: number }>(), cur: new Map<string, { x: number; y: number }>() };
   private duelKo = new Map<number, number>();
+  private champLoad = false;
   private champ?: { img: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; walk: number; x: number; y: number; id: number };
   // An enemy the sim killed on fire stays on screen, still walking, until the projectile that killed it lands
   // (view only): last frame's enemies, ids with a hit still in the air (until when), and the walking copies.
@@ -1859,9 +1860,11 @@ export class GameScene extends Phaser.Scene {
     if (e.e === 'duelOpen' && e.champ && !this.textures.exists(CHAMP_ATLAS)) {
       const img = Object.entries(CHAMP_URLS).find(([k]) => k.endsWith('.webp'))?.[1];
       const json = Object.entries(CHAMP_URLS).find(([k]) => k.endsWith('.json'))?.[1];
-      if (img && json && !this.load.isLoading()) {
+      // (queued even while the loader is busy with something else: it takes it in that run; started when idle)
+      if (img && json && !this.champLoad) {
+        this.champLoad = true;
         this.load.atlas(CHAMP_ATLAS, img, json);
-        this.load.start();
+        if (!this.load.isLoading()) this.load.start();
       }
     }
     if (e.e === 'duelItem') {
@@ -3217,6 +3220,10 @@ export class GameScene extends Phaser.Scene {
     if ((this.hitFlash.get(e.id) ?? 0) > now) c.img.setTintFill(0xffffff);
     else c.img.clearTint();
     c.shadow.setVisible(true).setPosition(Math.round(x), Math.round(y + 6)).setDisplaySize(T * 1.1, T * 0.32);
+    // its HP bar over the head (the frame's figure is ~3/4 of the frame's height)
+    const top = y + 6 - c.img.displayHeight * 0.8;
+    this.over.fillStyle(0x000000, 0.7).fillRect(x - T * 0.6, top - 8, T * 1.2, 6);
+    this.over.fillStyle(0xef5350, 1).fillRect(x - T * 0.6 + 1, top - 7, (T * 1.2 - 2) * Math.max(0, e.hp / e.maxHp), 4);
     return true;
   }
 
