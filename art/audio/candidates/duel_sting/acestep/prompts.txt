@@ -1,0 +1,6 @@
+duel_sting_1: seed 101, 90 bpm, D minor, 8s, lyrics [Instrumental]
+  tags: short dramatic sting, huge taiko war drum hits, three heavy drum strikes then a gong crash, suspense, duel begins, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+duel_sting_2: seed 102, 90 bpm, D minor, 8s, lyrics [Instrumental]
+  tags: short dramatic sting, huge taiko war drum hits, three heavy drum strikes then a gong crash, suspense, duel begins, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental
+duel_sting_3: seed 103, 90 bpm, D minor, 8s, lyrics [Instrumental]
+  tags: short dramatic sting, huge taiko war drum hits, three heavy drum strikes then a gong crash, suspense, duel begins, ancient chinese, three kingdoms era, traditional chinese instruments, cinematic game soundtrack, high quality, instrumental

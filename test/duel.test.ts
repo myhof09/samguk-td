@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../config/balance';
 import { CHAMPIONS, DUEL } from '../config/duel';
 import { allDefs, clockOf, createSim, DUEL_CELLS, duelComesAt, duelGame, fieldGenerals, forceDuel, hashState, isFrontCell, smartBotCommand, step, synergy, type Command, type SimState } from '../src/sim';
-import { duelMs } from '../src/net/records';
+import { addGame, duelMs, duelValue, emptyHof, emptyProfile, gameRecords, RECORDS, updateHof, validSummary, type GameSummary, type Profile } from '../src/net/records';
 import { packLog, type LogEntry } from '../src/net/replay';
 
 /** The smart bot plays a 1인 game up to `round` (castle kept standing); no duel of its own on the way. */
@@ -163,5 +163,23 @@ describe('일기토', () => {
     for (let t = 0; t < BALANCE.factions.length; t++) expect(CHAMPIONS.filter((c) => c.theme === t)).toHaveLength(5);
     expect(CHAMPIONS.filter((c) => names.has(c.name))).toEqual([]);
     for (const c of CHAMPIONS) for (const p of c.pair ?? []) expect(names.has(p)).toBe(true);
+  });
+
+  it('records duels: fought / won and the champions met / beaten; the win-rate ranking from 10 duels, ties: more duels', () => {
+    const sum = (n: number, w: number, m: string[] = [], b: string[] = []) =>
+      ({ round: 30, won: false, kills: [100], dmg: { total: [1000], round: [0], byDef: [{}] }, stats: { draws: [5], firstAncient: [0], killsAt: [[0]], drawsAt: [[0]] }, duel: { n, w, d: 1, f: 900, m, b } }) as unknown as GameSummary;
+    expect(validSummary(sum(2, 1, ['lijue'], ['lijue']), -1, 1)).toBeTruthy();
+    expect(validSummary(sum(2, 3), -1, 1)).toBeNull(); // more wins than duels
+    expect(validSummary(sum(1, 0, ['nobody']), -1, 1)).toBeNull(); // not a champion
+    const pr: Profile = emptyProfile('a1', 'A');
+    for (const s of [sum(4, 3, ['lijue', 'guosi'], ['lijue']), sum(5, 2, ['guosi'], ['guosi'])]) addGame(pr, gameRecords(s, [{ pub: 'a1', nick: 'A', seat: 1, joinRound: 0, playMs: 600_000 }], 1)[0]);
+    expect(pr.duel).toEqual([9, 5]);
+    expect(pr.champ).toEqual({ lijue: 2, guosi: 2 });
+    expect(duelValue(pr)).toBeNull(); // 9 duels: not ranked yet
+    pr.duel = [10, 6];
+    const other = { ...emptyProfile('b2', 'B'), games: 3, duel: [20, 12] as [number, number] };
+    const h = updateHof(updateHof(emptyHof(), pr), other);
+    expect(h.duel?.map((r) => [r.pub, r.v, r.n])).toEqual([['b2', 600, 20], ['a1', 600, 10]]);
+    expect(RECORDS.duelMin).toBe(10);
   });
 });

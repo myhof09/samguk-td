@@ -75,7 +75,24 @@ def make(src, text, name):
     return os.path.getsize(path)
 
 
+def duel_fonts():
+    """일기토 (src/game/duelview.ts, the 도감's 적장 cards): the banner's 一騎討 and every champion's name in characters
+    (config/duel.ts han) in Yuji Boku, the banner's Korean in KCC안중근체. Loaded only when a duel / that tab shows them."""
+    import re
+    root = os.path.dirname(os.path.dirname(HERE))
+    han = "".join(re.findall(r"C\('[a-z]+', '[^']*', '([^']*)'", open(os.path.join(root, "config", "duel.ts"), encoding="utf-8").read()))
+    text = "一騎討" + han
+    yuji = os.path.join(SRC, "yujiboku_YujiBoku-Regular.ttf")
+    missing = [c for c in set(text) if ord(c) not in TTFont(yuji).getBestCmap()]
+    print("duel-hanja:", len(set(text)), "glyphs, missing:", "".join(missing) or "none")
+    print("duel-hanja.woff", make(yuji, text, "duel-hanja.woff"), "bytes")
+    ko, _ = korean_source()
+    print("duel-ko.woff", make(ko, "일기토! 대 승리 패배 격파", "duel-ko.woff"), "bytes")
+
+
 def main():
+    if "duel" in os.sys.argv[1:]:
+        return duel_fonts()
     ko, ko_name = korean_source()
     print("korean:", ko_name, os.path.basename(ko))
     print("title-ko.woff", make(ko, KOREAN, "title-ko.woff"), "bytes")

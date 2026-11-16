@@ -2174,5 +2174,17 @@
  "이바라키도지": "Ibaraki-doji",
  "누라리횬": "Nurarihyon",
  "가샤도쿠로": "Gashadokuro",
- "야마우바": "Yamauba"
+ "야마우바": "Yamauba",
+ "일기토 승률": "Duel win rate",
+ "일기토 승률 · 일기토 수": "Duel win rate · Duels played",
+ "{0}번": "{0} duels",
+ "일기토 {0}번 중 {1}번 승리": "Won {1} of {0} duels",
+ "일기토 승률 순위는 {0}번부터예요": "Duel win-rate ranking starts at {0} duels",
+ "1인 플레이의 일기토 · {0}번부터 순위 · 거절한 일기토는 빼고, 시간 초과는 패배 · 같으면 일기토를 더 많이 한 순": "Solo play duels · Ranked from {0} duels · Declined duels excluded, a timeout counts as a loss · Ties: more duels first",
+ "일기토 적장": "Duel enemy champions",
+ "1인 플레이에서 드물게 열리는 <b>일기토</b>의 적장이에요. 만난 적장 <b>{0}</b>/{1} · 격파 <b>{2}</b>/{3}": "Enemy champions from <b>Duels</b>, a rare event in solo play. Champions met <b>{0}</b>/{1} · Defeated <b>{2}</b>/{3}",
+ "아직 만나지 않았어요": "Not met yet",
+ "격파": "Defeated",
+ "만남": "Met",
+ "명승부: {0}": "Famous matchup: {0}"
 }

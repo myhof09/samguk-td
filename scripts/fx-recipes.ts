@@ -629,6 +629,29 @@ for (const [k, label, f, o, pal, use] of COMBO) {
   add('yk_kappa_hit', '갓파 · 물보라 (젖음)', '삼국지 TD · 보스', 'at', 18, recipe('물보라 젖음', 1, d.layers, SEA, { impact: d.imp }));
 }
 
+// 일기토 (2026-11-17): the champions' five skills (at the aim: a cleave's cone / a slam's circle / a charge's end / each
+// volley target / a hex circle), a general's hit, a knocked-out general's stars and the win burst. A recolored pixelfx
+// accent (scripts/fx-accents.mjs du_<key>) over a couple of sa-fx layers each
+{
+  const RED = ['#2a0404', '#8a1010', '#e83030', '#ff9a8a', '#fff0f0'], DUST = ['#4a3c2a', '#7a6a50', '#a8967a', '#d0c0a0', '#ece2cc'];
+  const SIL = ['#1a2230', '#5a6a80', '#b8c8dc', '#eef4ff', '#ffffff'], VIO = ['#1a0a2a', '#4a1a7a', '#9a4ae0', '#d8a8ff', '#fff0ff'];
+  const GLD = ['#3a2604', '#9a6a10', '#f0c040', '#fff0a0', '#ffffff'], WHT = ['#30343c', '#7a808c', '#c8ccd4', '#f4f6fa', '#ffffff'];
+  const DU: [string, string, string[], (F: number, i: number) => Layer[], 'add' | 'normal', number][] = [
+    ['cleave', '일기토 · 적장 휘두르기', RED, (F, i) => [{ type: 'sparks', y: 0.55, count: 10, start: i, life: 6, outward: true, w: 30, h: 10, speed: 1.6, drag: 0.12, shape: 'streak', size: 1 }, { type: 'glow', y: 0.55, radius: 18, aspect: 1.6, power: 1.8, strength: ks([i - 1, 0], [i, 0.7, 'out'], [F - 1, 0]) }], 'add', 40],
+    ['slam', '일기토 · 적장 내려찍기', DUST, (F, i) => [0, 2].map((d) => ({ type: 'ring', y: 0.75, aspect: 0.35, radius: ks([i + d, 4], [F - 1, 30 - d * 5, 'out']), thick: 2, opacity: ks([i + d - 1, 0], [i + d, 1], [F - 1, 0]) })), 'normal', 40],
+    ['charge', '일기토 · 적장 돌격', RED, (F, i) => [{ type: 'line', x0: 0.05, y0: 0.55, x1: 0.95, y1: 0.55, count: 3, spacing: 4, jitter: 2, head: ks([0, 0], [i, 1, 'out'], [F - 1, 1.4]), tail: 0.6, taper: 1, thick: 2 }], 'add', 40],
+    ['volley', '일기토 · 적장 일제 사격', SIL, (_F, i) => [{ type: 'sparks', y: 0.6, count: 8, start: i, life: 5, outward: true, w: 16, h: 6, speed: 1.2, drag: 0.15, shape: 'square', size: 1 }], 'add', 28],
+    ['hex', '일기토 · 적장 요술', VIO, (F, i) => [{ type: 'ring', y: 0.7, aspect: 0.45, radius: ks([0, 26], [i + 2, 10, 'in']), thick: 2, gaps: 8, opacity: ks([0, 0.3], [i, 1], [F - 1, 0]) }, { type: 'glow', y: 0.55, radius: 16, aspect: 1.1, power: 1.6, strength: ks([i, 0], [i + 2, 0.8, 'out'], [F - 1, 0]) }], 'add', 40],
+    ['hit', '일기토 · 장수 피격', WHT, () => [], 'add', 14],
+    ['ko', '일기토 · 장수 쓰러짐', GLD, () => [], 'add', 20],
+    ['win', '일기토 · 승리', GLD, (_F, i) => [{ type: 'flash', shape: 'circle', y: 0.5, size: ks([i - 1, 0], [i, 24, 'out'], [i + 5, 0, 'in']), falloff: 0.7 }], 'add', 44],
+  ];
+  for (const [k, label, pal, extra, blend, scale] of DU) {
+    const key = `du_${k}`, A = ACCENTS[key];
+    add(key, label, '삼국지 TD · 일기토', 'at', scale, recipe(label, 2, [...extra(A.frames, A.impact), accent(key, A.frames, A.frames)], pal, { impact: A.impact, frames: A.frames, blend }));
+  }
+}
+
 // ---------------------------------------------------------------- write
 const DIR = new URL('../art/fx-recipes/', import.meta.url);
 mkdirSync(DIR, { recursive: true });

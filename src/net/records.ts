@@ -6,7 +6,7 @@
 
 import { BALANCE } from '../../config/balance';
 import { BOSS_ROUNDS } from '../../config/bosses';
-import { DUEL } from '../../config/duel';
+import { CHAMPIONS, DUEL } from '../../config/duel';
 import { NET } from './protocol';
 import { getDef, TPS, type TeamDamage, type TeamStats } from '../sim';
 import { dailyPlausibleRound } from './daily';
@@ -14,6 +14,7 @@ import { dailyPlausibleRound } from './daily';
 export const RECORDS = {
   minRounds: 1, // rounds played (seated) for a game to count: every game counts from round 1 (a quit game records the round reached)
   rankMinGames: 10, // recorded games before a player shows in the 평균 피해량 ranking (최고 라운드 / 클리어: from the first game)
+  duelMin: 10, // duels fought (declined ones not) before a player shows in the 1인 일기토 승률 ranking
   joinBy: 1, // seated by this round (the game's start): later joiners play, but the game is not recorded for them
   last: 10, // games kept in a profile
   mates: 10, // other players kept in a profile (the opponents: one player per team)
@@ -45,7 +46,7 @@ export interface GameSummary {
   rt?: number; // the last round's ticks so far (dmg.hist / dmg.len hold the finished rounds)
   up?: number[][]; // per team: the three upgrade lines' levels at the end
   ev?: GameEvents[]; // per team: what turned on in the game (업적; from 2026-11-02)
-  duel?: { n: number; w: number; d: number; f: number }; // 1인 일기토 (2026-11-17): fought, won, declined, frames spent in duels (not in 정복 시간)
+  duel?: { n: number; w: number; d: number; f: number; m?: string[]; b?: string[] }; // 1인 일기토 (2026-11-17): fought, won, declined, frames spent in duels (not in 정복 시간), champions met / beaten (ids)
 }
 
 /** 일기토 time left out of a 정복 시간 (ms): its frames at x1 (a duel always runs at x1 = NET.speedBase real time), at most
@@ -154,6 +155,8 @@ export interface Profile {
   hide?: { why: string; at: number }; // 기록 검증: left out of every ranking of this mode (the data stays; admin / a failed check)
   tokT?: number; // 1인: the issue time of the last game token used (a token is good for one game: only newer ones count)
   dets?: number[]; // 게임 상세 kept (the games' `at`, newest first; top-level profile only)
+  duel?: [number, number]; // 1인 일기토 (its part): duels fought (declined ones not), won; the 일기토 승률 ranking from RECORDS.duelMin
+  champ?: Record<string, number>; // 일기토 도감 (1인 part): champion id -> 1 met, 2 beaten
 }
 
 export interface HofRow {
@@ -169,6 +172,7 @@ export interface Hof {
   avg: HofRow[]; // 평균 피해량 (1+ recorded game)
   round: HofRow[]; // 최고 도달 라운드 (ties: reached first)
   clears: HofRow[]; // 클리어 횟수 (ties: higher clear rate)
+  duel?: HofRow[]; // 일기토 승률 (1인; v = wins per mille, n = duels; RECORDS.duelMin duels; ties: more duels)
   all?: RankAll; // every player's ranking value, for "my rank" (server side; not sent with /hof)
   rule?: number; // RANK_RULE the rows and lists were built under (another: rebuilt from the profiles)
 }
@@ -299,6 +303,10 @@ export function validSummary(x: unknown, round: number, teams: number): GameSumm
     return !!x && typeof x === 'object' && keys(x.c) && keys(x.r) && Number.isInteger(x.m) && x.m >= 0 && x.m <= BALANCE.rounds.total;
   };
   if (s.ev !== undefined && !(Array.isArray(s.ev) && s.ev.length === teams && s.ev.every(evOk))) return null;
+  // 일기토: counts that fit a game (a duel at most every other round), champions by id
+  const champIds = (v: unknown) => v === undefined || (Array.isArray(v) && v.length <= CHAMPIONS.length && v.every((k) => typeof k === 'string' && CHAMPIONS.some((c) => c.id === k)));
+  const int = (v: unknown, max: number) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max;
+  if (s.duel !== undefined && !(s.duel && typeof s.duel === 'object' && int(s.duel.n, 60) && int(s.duel.w, s.duel.n) && int(s.duel.d, 60) && int(s.duel.f, 10_000_000) && champIds(s.duel.m) && champIds(s.duel.b))) return null;
   if (round >= 0 && Math.abs((s.round | 0) - round) > 1) return null;
   if (JSON.stringify(s).length > 40_000) return null;
   return s;
@@ -416,6 +424,7 @@ export interface PlayerGame {
   det?: GameDetail; // 게임 상세 (a client from 2026-11-02 on)
   used?: string[]; // 업적 (도감): the generals that played (dealt damage or stood on the field), names (def keys without 'g:')
   ev?: GameEvents; // 업적: what turned on for this team
+  duel?: { n: number; w: number; m: string[]; b: string[] }; // 1인 일기토: fought, won, champions met / beaten
 }
 
 /** The rows to record for a finished game (eligible players only). */
@@ -450,6 +459,7 @@ export function gameRecords(sum: GameSummary, players: EndPlayer[], at: number):
       ...(sum.dmg.hist ? { det: detailOf(sum, t, p) } : {}),
       used: [...new Set([...Object.keys(byDef), ...Object.keys(sum.dmg.field?.[t] ?? {}), ...Object.keys(sum.line?.[t] ?? {})])].filter((k) => k.startsWith('g:') && knownDef(k)).map((k) => k.slice(2)).slice(0, 120),
       ...(sum.ev?.[t] ? { ev: { c: sum.ev[t].c.slice(0, 40), r: sum.ev[t].r.slice(0, 10), m: sum.ev[t].m } } : {}),
+      ...(sum.duel && t === 0 && (sum.duel.n || sum.duel.m?.length) ? { duel: { n: sum.duel.n, w: sum.duel.w, m: sum.duel.m ?? [], b: sum.duel.b ?? [] } } : {}),
     });
   }
   return out;
@@ -563,6 +573,12 @@ export function addGame(pr: Profile, g: PlayerGame): Profile {
   }
   pr.last = [r, ...pr.last].slice(0, RECORDS.last);
   for (const n of g.awk ?? []) (pr.awk ??= {})[n] = (pr.awk[n] ?? 0) + 1;
+  if (g.duel) {
+    // 일기토: the duels fought / won (the win-rate ranking), the champions met / beaten (도감)
+    if (g.duel.n) pr.duel = [(pr.duel?.[0] ?? 0) + g.duel.n, (pr.duel?.[1] ?? 0) + g.duel.w];
+    for (const id of g.duel.m) (pr.champ ??= {})[id] = Math.max(pr.champ[id] ?? 0, 1);
+    for (const id of g.duel.b) (pr.champ ??= {})[id] = 2;
+  }
   if (r.conquered && r.ms && !(r.ms >= (pr.best110Ms ?? Infinity))) {
     pr.best110Ms = r.ms;
     pr.best110At = r.at;
@@ -611,7 +627,7 @@ export function updateHof(h: Hof, pr: Profile): Hof {
   if (!pr.games) return h;
   if (pr.hide) {
     // 기록 검증: hidden from this mode's rankings (the row goes; the data stays in the profile)
-    for (const k of ['avg', 'round', 'clears'] as const) h[k] = (h[k] ?? []).filter((x) => x.pub !== pr.pub);
+    for (const k of ['avg', 'round', 'clears', 'duel'] as const) h[k] = (h[k] ?? []).filter((x) => x.pub !== pr.pub);
     return h;
   }
   const put = (list: HofRow[] | undefined, row: HofRow, order: (a: HofRow, b: HofRow) => number) =>
@@ -622,7 +638,16 @@ export function updateHof(h: Hof, pr: Profile): Hof {
   else h.avg = (h.avg ?? []).filter((x) => x.pub !== pr.pub);
   h.round = put(h.round, { ...base, v: pr.bestRound, n: pr.bestRoundAt || Number.MAX_SAFE_INTEGER }, (a, b) => b.v - a.v || a.n - b.n);
   h.clears = put(h.clears, { ...base, v: pr.clears, n: pr.games }, (a, b) => b.v - a.v || b.v / Math.max(1, b.n) - a.v / Math.max(1, a.n));
+  // 일기토 승률 (only 1인 has duels): from RECORDS.duelMin duels fought; declined ones never count, a timeout is a loss
+  const dv = duelValue(pr);
+  if (dv) h.duel = put(h.duel, { ...base, ...dv }, (a, b) => b.v - a.v || b.n - a.n);
   return h;
+}
+
+/** A profile's 일기토 승률 row value (wins per mille, duels), or null under RECORDS.duelMin duels. */
+export function duelValue(pr: Pick<Profile, 'duel'> | undefined): { v: number; n: number } | null {
+  const d = pr?.duel;
+  return d && d[0] >= RECORDS.duelMin ? { v: Math.round((d[1] * 1000) / d[0]), n: d[0] } : null;
 }
 
 /** 마의 라운드: the round reached most often in a loss ('' when never lost). */

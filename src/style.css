@@ -4814,3 +4814,30 @@ html:not(.tight):not(.phonecam) #hud .mybar:has(.wallbtn:not([style*="none"])) {
 .duel-panel span { font-size: 13px; }
 .duel-panel i { font-style: normal; font-size: 13px; color: #ffe0b2; }
 .duel-panel .duel-btns { display: flex; gap: 6px; }
+/* 장수 도감 · 일기토 적장: a card per champion (unknown: dim, met, beaten: gold) until their art comes */
+.cxchamp { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 74px; min-height: 84px; padding: 6px 4px; cursor: help; }
+.cxchamp .cxhan { font-family: 'DuelHanja', 'TitleHanja', serif; font-size: 20px; line-height: 1.1; color: #5a3a10; white-space: nowrap; overflow: hidden; max-width: 80px; text-overflow: ellipsis; }
+.cxchamp span { font-size: 12px; font-weight: bold; }
+.cxchamp small { font-size: 10.5px; color: #7a5a30; min-height: 1em; }
+.cxchamp.unknown { opacity: 0.45; filter: grayscale(1); }
+.cxchamp.beat { box-shadow: inset 0 0 0 2px #d4a020, 0 0 6px rgba(212, 160, 32, 0.6); }
+.cxchamp.beat small { color: #b07800; font-weight: bold; }
+@font-face {
+  font-family: 'DuelHanja'; /* 一騎討 and the 일기토 champions' names: Yuji Boku (OFL; art/fonts/subset.py duel) */
+  src: url('./assets/fonts/duel-hanja.woff') format('woff');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'DuelKo'; /* the 일기토 banner's Korean: KCC안중근체 (OFL) */
+  src: url('./assets/fonts/duel-ko.woff') format('woff');
+  font-display: swap;
+}
+/* 일기토 banner: an ink band with 一騎討 brushed in, the matchup under it (src/game/duelview.ts) */
+.duel-band { position: fixed; left: 0; right: 0; top: 38%; z-index: 45; pointer-events: none; display: flex; flex-direction: column; align-items: center; padding: 14px 0 12px;
+  background: linear-gradient(90deg, transparent, rgba(12, 6, 4, 0.9) 18%, rgba(18, 8, 6, 0.94) 50%, rgba(12, 6, 4, 0.9) 82%, transparent);
+  border-top: 2px solid rgba(214, 160, 70, 0.75); border-bottom: 2px solid rgba(214, 160, 70, 0.75); animation: duel-band 2600ms ease both; }
+.duel-band .dh { font-family: 'DuelHanja', 'TitleHanja', serif; font-size: 64px; line-height: 1; color: #f4e2b8; letter-spacing: 10px; text-shadow: 0 0 2px #000, 3px 3px 0 #6a1010; animation: duel-brush 900ms cubic-bezier(.2,.8,.2,1) both; }
+.duel-band .dk { font-family: 'DuelKo', 'TitleKo', serif; font-size: 26px; color: #ffd54f; margin-top: 2px; }
+.duel-band .dm { font-size: 14px; color: #ffe8c0; margin-top: 4px; }
+@keyframes duel-band { 0% { opacity: 0; clip-path: inset(0 50% 0 50%); } 12%, 84% { opacity: 1; clip-path: inset(0 0 0 0); } 100% { opacity: 0; } }
+@keyframes duel-brush { 0% { opacity: 0; clip-path: inset(0 100% 0 0); filter: blur(2px); } 100% { opacity: 1; clip-path: inset(0 0 0 0); filter: none; } }

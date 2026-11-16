@@ -1,0 +1,102 @@
+{
+ "format": "sa-fx@1",
+ "name": "일기토 · 적장 요술",
+ "size": 64,
+ "frames": 12,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 2,
+ "seed": 625,
+ "palette": [
+  "#1a0a2a",
+  "#4a1a7a",
+  "#9a4ae0",
+  "#d8a8ff",
+  "#fff0ff"
+ ],
+ "layers": [
+  {
+   "type": "ring",
+   "y": 0.7,
+   "aspect": 0.45,
+   "radius": [
+    [
+     0,
+     26
+    ],
+    [
+     4,
+     10,
+     "in"
+    ]
+   ],
+   "thick": 2,
+   "gaps": 8,
+   "opacity": [
+    [
+     0,
+     0.3
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     11,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "glow",
+   "y": 0.55,
+   "radius": 16,
+   "aspect": 1.1,
+   "power": 1.6,
+   "strength": [
+    [
+     2,
+     0
+    ],
+    [
+     4,
+     0.8,
+     "out"
+    ],
+    [
+     11,
+     0
+    ]
+   ],
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "image",
+   "src": "accent:du_hex",
+   "frameWidth": 12,
+   "to": 11,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

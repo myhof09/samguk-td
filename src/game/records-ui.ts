@@ -117,7 +117,7 @@ const MODES: [Mode, string][] = [
 ];
 // The co-op rankings (every edition, as the web's): three tabs, one request each (평균 피해량 / 정복 시간 / 110R 클리어
 // 횟수); the old three columns (평균 피해량 / 최고 도달 라운드 / 클리어 횟수) are gone. The global edition also has 최고 라운드.
-type Kind = 'avg' | 'round' | 'time' | 'c100';
+type Kind = 'avg' | 'round' | 'time' | 'c100' | 'duel'; // (duel: 일기토 승률, 1인 only)
 interface View {
   past: boolean; // 지난 시즌
   tab: 'rank' | 'daily' | 'me'; // daily: 오늘의 도전 (today's ranking and the past days' top 10)
@@ -189,7 +189,7 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
     const mine = v.pub === me;
     const left = daily ? '' : chips('mode', MODES.map(([k, t]) => [String(k), t]), String(v.mode), 'recchips recmodes');
     const right = kinds
-      ? chips('kind', [['avg', t('평균 피해량')], ...(GLOBAL ? ([['round', t('최고 라운드')]] as [string, string][]) : []), ['time', t('정복 시간')], ['c100', t('110R 클리어')]], v.kind, 'recchips reckinds')
+      ? chips('kind', [['avg', t('평균 피해량')], ...(GLOBAL ? ([['round', t('최고 라운드')]] as [string, string][]) : []), ['time', t('정복 시간')], ['c100', t('110R 클리어')], ...(v.mode === 1 ? ([['duel', t('일기토 승률')]] as [string, string][]) : [])], v.kind, 'recchips reckinds')
       : v.tab === 'me'
       ? chips('diff', [['hard', t('어려움')], ['easy', t('쉬움')]], v.easy ? 'easy' : 'hard', DIFF_UI ? 'recchips recdiff diffbold' : 'recchips recdiff')
       : '';
@@ -201,7 +201,7 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
         (b.onclick = () => {
           const mode: Mode = b.dataset.mode === 'vs' ? 'vs' : (Number(b.dataset.mode) as 1 | 2 | 3 | 4);
           saveMode(mode);
-          go({ mode });
+          go({ mode, ...(mode !== 1 && v.kind === 'duel' ? { kind: 'avg' as Kind } : {}) }); // (일기토 승률: 1인 only)
         }),
     );
     head.querySelectorAll<HTMLButtonElement>('[data-kind]').forEach((b) => (b.onclick = () => go({ kind: b.dataset.kind as Kind, ...(perSeason(b.dataset.kind as Kind) ? {} : { past: false }) })));
@@ -504,6 +504,10 @@ function hofKindHtml(h: { rows: HofRow[]; me?: MyRank }, kind: Kind, mode: 1 | 2
   } else if (kind === 'time') {
     col = hofCol({ title: t('정복 시간'), metric: t('110라운드 클리어까지 걸린 시간 · 날짜'), rows, value: fmtClear, sub: (r) => (day(r.n) ? shortDate(r.n) : ''), tip: (r) => tt`110라운드 클리어 ${fmtClear(r.v)}${day(r.n) ? tt` · ${day(r.n)}` : ''}`, empty: t('아직 시간이 기록된 110라운드 클리어가 없어요'), me: h.me, unranked: t('내 정복 시간: 아직 없어요 (110라운드를 클리어하면 기록돼요)'), game: true }, me);
     rule = t('어려움 게임만 · 1라운드 시작부터 110라운드 염라대왕을 물리칠 때까지 실제 걸린 시간 (2배속 그대로, 일시정지 시간 포함) · 같으면 먼저 세운 기록이 위');
+  } else if (kind === 'duel') {
+    const n = h.me?.n ?? 0;
+    col = hofCol({ title: t('일기토 승률'), metric: t('일기토 승률 · 일기토 수'), rows, value: (v) => `${(v / 10).toFixed(1)}%`, sub: (r) => tt`${r.n}번`, tip: (r) => tt`일기토 ${r.n}번 중 ${Math.round((r.v * r.n) / 1000)}번 승리`, empty: t('아직 기록이 없어요'), me: h.me, unranked: n ? '' : tt`일기토 승률 순위는 ${RECORDS.duelMin}번부터예요` }, me);
+    rule = tt`1인 플레이의 일기토 · ${RECORDS.duelMin}번부터 순위 · 거절한 일기토는 빼고, 시간 초과는 패배 · 같으면 일기토를 더 많이 한 순`;
   } else {
     col = hofCol({ title: t('110R 클리어 횟수'), metric: t('염라대왕을 물리친 횟수 · 최고 시간'), rows, value: (v) => tt`${v}회`, sub: (r) => (r.n > 0 && r.n < 9e15 ? fmtClear(r.n) : ''), tip: (r) => tt`110라운드 클리어 ${r.v}회${r.n > 0 && r.n < 9e15 ? tt` · 최고 ${fmtClear(r.n)}` : ''}`, empty: t('아직 110라운드를 클리어한 장수가 없습니다'), me: h.me, unranked: t('내 110라운드 클리어: 아직 없어요') }, me);
     rule = t('어려움 게임만 · 110라운드 염라대왕을 물리친 횟수 · 같으면 정복 시간이 빠른 순');

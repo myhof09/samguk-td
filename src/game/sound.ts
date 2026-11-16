@@ -69,6 +69,12 @@ export class SoundDirector {
         audio.play(t >= 5 ? 'tierup_ancient' : t >= 3 ? 'tierup' : 'merge');
         return;
       }
+      case 'duelOpen':
+        audio.play('duel'); // 일기토: the banner's war drums
+        return;
+      case 'duelEnd':
+        if (!e.declined) audio.play(e.won ? 'tierup' : 'merge');
+        return;
       case 'round':
         audio.play(e.round === 60 || e.round === 70 ? 'boss_final' : isBossRound(e.round) || e.round === 61 ? 'boss' : 'round');
         if (e.round > 1 && isBossRound(e.round - 1)) void music.stinger('victory'); // a boss beaten

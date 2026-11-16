@@ -1,0 +1,70 @@
+{
+ "format": "sa-fx@1",
+ "name": "일기토 · 승리",
+ "size": 64,
+ "frames": 14,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 3,
+ "seed": 951,
+ "palette": [
+  "#3a2604",
+  "#9a6a10",
+  "#f0c040",
+  "#fff0a0",
+  "#ffffff"
+ ],
+ "layers": [
+  {
+   "type": "flash",
+   "shape": "circle",
+   "y": 0.5,
+   "size": [
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     24,
+     "out"
+    ],
+    [
+     8,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.7,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "image",
+   "src": "accent:du_win",
+   "frameWidth": 14,
+   "to": 13,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

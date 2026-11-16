@@ -126,6 +126,8 @@ function setupDuel(s: SimState, n: number, kind: DuelKind, champ: Champion | und
   spawnFoes(s, d, R);
   s.duel = d;
   s.duelT ??= 0;
+  s.duels ??= { n: 0, w: 0, d: 0 };
+  if (champ && !(s.duels.m ??= []).includes(champ.id)) s.duels.m.push(champ.id); // (도감: met)
   ev.push({ e: 'duelOpen', n, kind, ...(champ ? { champ: champ.id } : {}), cat });
 }
 
@@ -443,6 +445,7 @@ function fight(s: SimState, d: Duel, ev: SimEvent[]) {
     s.duels ??= { n: 0, w: 0, d: 0 };
     s.duels.n++;
     if (d.won) s.duels.w++;
+    if (d.won && d.champ && !(s.duels.b ??= []).includes(d.champ)) s.duels.b.push(d.champ); // (도감: beaten)
   }
 }
 
@@ -641,5 +644,5 @@ function endDuel(s: SimState, d: Duel, ev: SimEvent[], won: boolean, declined: b
     if (u) u.sealTicks = Math.max(u.sealTicks ?? 0, frames(DUEL.stunSeconds));
   }
   delete s.duel;
-  ev.push({ e: 'duelEnd', won, declined });
+  ev.push({ e: 'duelEnd', won, declined, ...(d.champ ? { champ: d.champ } : {}) });
 }

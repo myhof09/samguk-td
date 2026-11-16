@@ -1,0 +1,37 @@
+{
+ "format": "sa-fx@1",
+ "name": "일기토 · 장수 쓰러짐",
+ "size": 64,
+ "frames": 10,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 2,
+ "seed": 583,
+ "palette": [
+  "#3a2604",
+  "#9a6a10",
+  "#f0c040",
+  "#fff0a0",
+  "#ffffff"
+ ],
+ "layers": [
+  {
+   "type": "image",
+   "src": "accent:du_ko",
+   "frameWidth": 10,
+   "to": 9,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

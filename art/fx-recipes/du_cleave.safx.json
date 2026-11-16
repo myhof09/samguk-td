@@ -1,0 +1,95 @@
+{
+ "format": "sa-fx@1",
+ "name": "일기토 · 적장 휘두르기",
+ "size": 64,
+ "frames": 12,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 3,
+ "seed": 829,
+ "palette": [
+  "#2a0404",
+  "#8a1010",
+  "#e83030",
+  "#ff9a8a",
+  "#fff0f0"
+ ],
+ "layers": [
+  {
+   "type": "sparks",
+   "y": 0.55,
+   "count": 10,
+   "start": 3,
+   "life": 6,
+   "outward": true,
+   "w": 30,
+   "h": 10,
+   "speed": 1.6,
+   "drag": 0.12,
+   "shape": "streak",
+   "size": 1,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "glow",
+   "y": 0.55,
+   "radius": 18,
+   "aspect": 1.6,
+   "power": 1.8,
+   "strength": [
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     0.7,
+     "out"
+    ],
+    [
+     11,
+     0
+    ]
+   ],
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "image",
+   "src": "accent:du_cleave",
+   "frameWidth": 12,
+   "to": 11,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

@@ -209,6 +209,54 @@
   "frames": 10,
   "impact": 2
  },
+ "du_cleave": {
+  "id": "melee/heavy-cleave",
+  "size": 64,
+  "frames": 12,
+  "impact": 3
+ },
+ "du_slam": {
+  "id": "impacts/ground-slam",
+  "size": 64,
+  "frames": 12,
+  "impact": 2
+ },
+ "du_charge": {
+  "id": "melee/thrust",
+  "size": 64,
+  "frames": 12,
+  "impact": 2
+ },
+ "du_volley": {
+  "id": "projectiles/arrow",
+  "size": 48,
+  "frames": 10,
+  "impact": 2
+ },
+ "du_hex": {
+  "id": "status/cursed",
+  "size": 64,
+  "frames": 12,
+  "impact": 2
+ },
+ "du_hit": {
+  "id": "impacts/hit-spark",
+  "size": 32,
+  "frames": 8,
+  "impact": 1
+ },
+ "du_ko": {
+  "id": "status/stunned",
+  "size": 48,
+  "frames": 10,
+  "impact": 2
+ },
+ "du_win": {
+  "id": "holy/sunburst",
+  "size": 64,
+  "frames": 14,
+  "impact": 3
+ },
  "cb_fancheng": {
   "id": "melee/heavy-cleave",
   "size": 64,

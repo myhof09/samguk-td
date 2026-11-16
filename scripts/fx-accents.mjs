@@ -64,6 +64,15 @@ export const ACCENTS = {
   yk_kui_hit: ['status/stunned', P.sky, 48, 10, 2],
   // enemies' footsteps (src/game/scene.ts: a dust puff every few steps, bosses and some grunts)
   dust_step: ['spawn/poof', P.dust, 32, 10, 2],
+  // 일기토 (2026-11-17): the champions' skills (src/game/scene.ts duelCast), a general's hit and knock-out, the win
+  du_cleave: ['melee/heavy-cleave', P.crimson, 64, 12, 3],
+  du_slam: ['impacts/ground-slam', P.dust, 64, 12, 2],
+  du_charge: ['melee/thrust', P.red, 64, 12, 2],
+  du_volley: ['projectiles/arrow', P.silver, 48, 10, 2],
+  du_hex: ['status/cursed', P.violet, 64, 12, 2],
+  du_hit: ['impacts/hit-spark', P.white, 32, 8, 1],
+  du_ko: ['status/stunned', P.gold, 48, 10, 2],
+  du_win: ['holy/sunburst', P.gold, 64, 14, 3],
   // 2026-11-14: the new 조합 (scripts/fx-recipes.ts cb_<id>)
   cb_fancheng: ['melee/heavy-cleave', P.crimson, 64, 12, 3],
   cb_simashi: ['shadow/hex-sigil', P.violet, 64, 12, 2],

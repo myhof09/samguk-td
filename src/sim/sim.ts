@@ -289,13 +289,13 @@ export interface SimState {
   leaks: number;
   // 일기토 (1인 only; src/sim/duel.ts): the seed of its rolls, the tick the next one opens (absent: none coming), the
   // one under way (the world does not step meanwhile: s.tick stands still), the frames spent in duels so far (the input
-  // clock: clockOf), the duels so far (n fought, w won, d declined); duelSyn: a duel's own sim only, the field's 진영
+  // clock: clockOf), the duels so far (n fought, w won, d declined, champions met / beaten); duelSyn: a duel's own sim only, the field's 진영
   // 시너지 (its generals still count on their cells)
   duelSeed?: number;
   duelAt?: number;
   duel?: Duel;
   duelT?: number;
-  duels?: { n: number; w: number; d: number };
+  duels?: { n: number; w: number; d: number; m?: string[]; b?: string[] }; // (m / b: the champions met / beaten, ids)
   duelSyn?: Synergy;
   // team damage meter: HP actually removed by each team's units (basic hits, skills, burning), per game and
   // per round, and per unit type (top general at the end). Integers: part of the deterministic state.
@@ -400,7 +400,7 @@ export type SimEvent =
   // x / y the aim, x1 / y1 a line's end, r its size); a duel general hit (unit: the field unit's id; ko: down)
   | { e: 'duelOpen'; n: number; kind: string; champ?: string; cat: Category }
   | { e: 'duelFight' }
-  | { e: 'duelEnd'; won: boolean; declined: boolean }
+  | { e: 'duelEnd'; won: boolean; declined: boolean; champ?: string }
   | { e: 'duelWarn'; enemy: number; shape: string; x: number; y: number; r: number; x1?: number; y1?: number }
   | { e: 'duelCast'; enemy: number; shape: string; x: number; y: number; r: number; x1?: number; y1?: number; units: number[] }
   | { e: 'duelHit'; unit: number; dmg: number; x: number; y: number; ko: boolean }

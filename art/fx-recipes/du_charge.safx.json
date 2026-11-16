@@ -1,0 +1,76 @@
+{
+ "format": "sa-fx@1",
+ "name": "일기토 · 적장 돌격",
+ "size": 64,
+ "frames": 12,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 2,
+ "seed": 633,
+ "palette": [
+  "#2a0404",
+  "#8a1010",
+  "#e83030",
+  "#ff9a8a",
+  "#fff0f0"
+ ],
+ "layers": [
+  {
+   "type": "line",
+   "x0": 0.05,
+   "y0": 0.55,
+   "x1": 0.95,
+   "y1": 0.55,
+   "count": 3,
+   "spacing": 4,
+   "jitter": 2,
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     1,
+     "out"
+    ],
+    [
+     11,
+     1.4
+    ]
+   ],
+   "tail": 0.6,
+   "taper": 1,
+   "thick": 2,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "image",
+   "src": "accent:du_charge",
+   "frameWidth": 12,
+   "to": 11,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

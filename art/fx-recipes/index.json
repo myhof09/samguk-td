@@ -2348,5 +2348,85 @@
   "anchor": "body",
   "pivot": 0.5,
   "file": "yk_kappa_hit.safx.json"
+ },
+ {
+  "key": "du_cleave",
+  "label": "일기토 · 적장 휘두르기",
+  "group": "삼국지 TD · 일기토",
+  "use": "at",
+  "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "du_cleave.safx.json"
+ },
+ {
+  "key": "du_slam",
+  "label": "일기토 · 적장 내려찍기",
+  "group": "삼국지 TD · 일기토",
+  "use": "at",
+  "reach": 40,
+  "anchor": "feet",
+  "pivot": 0.75,
+  "file": "du_slam.safx.json"
+ },
+ {
+  "key": "du_charge",
+  "label": "일기토 · 적장 돌격",
+  "group": "삼국지 TD · 일기토",
+  "use": "at",
+  "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "du_charge.safx.json"
+ },
+ {
+  "key": "du_volley",
+  "label": "일기토 · 적장 일제 사격",
+  "group": "삼국지 TD · 일기토",
+  "use": "at",
+  "reach": 28,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "du_volley.safx.json"
+ },
+ {
+  "key": "du_hex",
+  "label": "일기토 · 적장 요술",
+  "group": "삼국지 TD · 일기토",
+  "use": "at",
+  "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "du_hex.safx.json"
+ },
+ {
+  "key": "du_hit",
+  "label": "일기토 · 장수 피격",
+  "group": "삼국지 TD · 일기토",
+  "use": "at",
+  "reach": 14,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "du_hit.safx.json"
+ },
+ {
+  "key": "du_ko",
+  "label": "일기토 · 장수 쓰러짐",
+  "group": "삼국지 TD · 일기토",
+  "use": "at",
+  "reach": 20,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "du_ko.safx.json"
+ },
+ {
+  "key": "du_win",
+  "label": "일기토 · 승리",
+  "group": "삼국지 TD · 일기토",
+  "use": "at",
+  "reach": 44,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "du_win.safx.json"
  }
 ]

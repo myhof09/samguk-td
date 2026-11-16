@@ -1,0 +1,37 @@
+{
+ "format": "sa-fx@1",
+ "name": "일기토 · 장수 피격",
+ "size": 64,
+ "frames": 8,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 1,
+ "seed": 458,
+ "palette": [
+  "#30343c",
+  "#7a808c",
+  "#c8ccd4",
+  "#f4f6fa",
+  "#ffffff"
+ ],
+ "layers": [
+  {
+   "type": "image",
+   "src": "accent:du_hit",
+   "frameWidth": 8,
+   "to": 7,
+   "opacity": [
+    [
+     4,
+     1
+    ],
+    [
+     7,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

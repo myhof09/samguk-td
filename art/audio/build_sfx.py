@@ -106,6 +106,9 @@ SOUNDS = {
     "merge": lambda: mix(layer("oga/rpg80/item_gem_01.ogg"), layer(UI + "confirmation_002.ogg", gain=0.5)),
     "tierup": lambda: mix(layer(K + "music-jingles/**/jingles_PIZZI04.ogg")),
     "tierup_ancient": lambda: mix(layer("oga/sfx100/gong_01.ogg", gain=0.8), layer(K + "music-jingles/**/jingles_HIT11.ogg", delay=0.05), fade=0.3),
+    # 일기토 (2026-11-17): the banner's sting, our own ACE-Step candidate (three war-drum strikes into a roll; the
+    # Kenney HIT jingles were all under 1.2 s, one hit). candidates/duel_sting/list: seed 101
+    "duel": lambda: mix(layer("candidates/duel_sting/acestep/duel_sting_1.flac", at=0, dur=3.4), fade=0.6),
     "coin": lambda: mix(layer("oga/rpg80/item_coins_01.ogg", dur=0.35)),
     "round": lambda: mix(layer("oga/drums/horde_war_drums_by_william_hector.wav", loud=1.4), fade=0.3),
     "boss": lambda: mix(layer("oga/sfx100/gong_01.ogg", pitch=0.85), layer("oga/rpg80/creature_roar_03.ogg", pitch=0.7, delay=0.25, gain=0.8), fade=0.4),

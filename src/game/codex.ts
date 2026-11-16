@@ -19,6 +19,8 @@ import { fmtDmg } from './fmt';
 import { myProfileCache, season1Of } from './records-ui';
 import { account } from './auth';
 import { everAwakened, noteAwakened } from './awakenLog';
+import { champSeen, noteChamps } from './champLog';
+import { CHAMPIONS } from '../../config/duel';
 import { weaponIconUrl, weaponOf } from './weaponArt';
 import { awakenNums, awakenPlain, awakenTrigger } from './weaponText';
 import OATH_ART from '../../art/events/도원결의.webp?url';
@@ -116,12 +118,12 @@ function weaponHtml(d: UnitDef, woke: boolean): string {
     <div class="cxskill"><b>각성 · ${esc(w.skill)}</b> <small>${esc(awakenTrigger(w))}</small><p>${esc(awakenPlain(w.fx))}</p><p class="dim small">${esc(awakenNums(w.fx))} · 공격력 +${Math.round(BALANCE.awaken.atk[(['rare', 'legend', 'ancient'] as const)[d.tier - 3]] * 100)}%</p></div></div></div>`;
 }
 
-export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn'; general?: string; event?: string }) {
+export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn' | 'champ'; general?: string; event?: string }) {
   document.querySelector('.codexmodal')?.remove();
   const m = document.createElement('div');
   m.className = 'modal creditsmodal codexmodal';
   m.innerHTML = t(`<div class="win hanji"><div class="winhead wood"><b>장수 도감</b><button class="icon">✕</button></div><div class="winbody">
-    <div class="modetabs cxtabs"><button class="wbtn" data-t="gen">장수</button><button class="wbtn" data-t="ev">조합 이벤트</button><button class="wbtn" data-t="syn">진영 시너지</button></div>
+    <div class="modetabs cxtabs"><button class="wbtn" data-t="gen">장수</button><button class="wbtn" data-t="ev">조합 이벤트</button><button class="wbtn" data-t="syn">진영 시너지</button><button class="wbtn" data-t="champ">일기토 적장</button></div>
     <div class="cxbody"></div></div></div>`);
   const body = m.querySelector<HTMLDivElement>('.cxbody')!;
   const close = () => m.remove();
@@ -134,9 +136,9 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn'; general?: string
   const woke = awakenedSet();
   const filter = { k: '', t: '', c: '', q: '' };
 
-  const setTab = (t: 'gen' | 'ev' | 'syn') => m.querySelectorAll<HTMLButtonElement>('.cxtabs [data-t]').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
+  const setTab = (t: 'gen' | 'ev' | 'syn' | 'champ') => m.querySelectorAll<HTMLButtonElement>('.cxtabs [data-t]').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
   m.querySelectorAll<HTMLButtonElement>('.cxtabs [data-t]').forEach((b) => {
-    b.onclick = () => (b.dataset.t === 'gen' ? grid() : b.dataset.t === 'ev' ? events() : synergies());
+    b.onclick = () => (b.dataset.t === 'gen' ? grid() : b.dataset.t === 'ev' ? events() : b.dataset.t === 'champ' ? champions() : synergies());
   });
   /** Links inside a tab: a general's page, an event. */
   const wire = () => {
@@ -273,8 +275,30 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn'; general?: string
     wire();
   }
 
+  // ---------------------------------------------------------------- 일기토 적장 (met / beaten)
+  function champions() {
+    setTab('champ');
+    noteChamps(myProfileCache()?.one?.champ);
+    const seen = champSeen();
+    const met = CHAMPIONS.filter((c) => seen[c.id]).length;
+    const beat = CHAMPIONS.filter((c) => seen[c.id] === 2).length;
+    const CAT: Record<string, string> = { sword: t('검'), spear: t('창'), cavalry: t('기병'), bow: t('궁'), strategist: t('책략') };
+    body.innerHTML = `<p class="small cxrule">${tt`1인 플레이에서 드물게 열리는 <b>일기토</b>의 적장이에요. 만난 적장 <b>${met}</b>/${CHAMPIONS.length} · 격파 <b>${beat}</b>/${CHAMPIONS.length}`}</p>
+      <div class="cxkingdoms">${BALANCE.factions
+        .map((f, i) => `<div class="cxkingdom cxchamps"><div class="cxkhead"><b>${esc(td(f))}</b></div><div class="cxmembers">${CHAMPIONS.filter((c) => c.theme === i)
+          .map((c) => {
+            const v = seen[c.id] ?? 0;
+            const name = v ? esc(td(c.name)) : '???';
+            const tip = v ? `${td(c.name)} (${c.han}) · ${CAT[c.category]}${c.pair ? ` · ${tt`명승부: ${c.pair.map((p) => td(p)).join(', ')}`}` : ''}` : t('아직 만나지 않았어요');
+            return `<div class="tile cxchamp ${v === 2 ? 'beat' : v ? 'met' : 'unknown'}" title="${esc(tip)}"><b class="cxhan">${v ? esc(c.han) : '?'}</b><span>${name}</span><small>${v === 2 ? t('격파') : v ? t('만남') : ''}</small></div>`;
+          })
+          .join('')}</div></div>`)
+        .join('')}</div>`;
+  }
+
   if (start?.general) general(start.general);
   else if (start?.tab === 'ev') events(start.event);
   else if (start?.tab === 'syn') synergies();
+  else if (start?.tab === 'champ') champions();
   else grid();
 }

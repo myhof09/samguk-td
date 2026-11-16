@@ -1,0 +1,62 @@
+{
+ "format": "sa-fx@1",
+ "name": "일기토 · 적장 일제 사격",
+ "size": 64,
+ "frames": 10,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 2,
+ "seed": 781,
+ "palette": [
+  "#1a2230",
+  "#5a6a80",
+  "#b8c8dc",
+  "#eef4ff",
+  "#ffffff"
+ ],
+ "layers": [
+  {
+   "type": "sparks",
+   "y": 0.6,
+   "count": 8,
+   "start": 2,
+   "life": 5,
+   "outward": true,
+   "w": 16,
+   "h": 6,
+   "speed": 1.2,
+   "drag": 0.15,
+   "shape": "square",
+   "size": 1,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "image",
+   "src": "accent:du_volley",
+   "frameWidth": 10,
+   "to": 9,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

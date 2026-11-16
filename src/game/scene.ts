@@ -47,8 +47,10 @@ import {
   type Unit,
   DUEL_CELLS,
   isFrontCell,
+  ARENA,
 } from '../sim';
-import { DuelPanel, duelCellAt, duelFighter } from './duelview';
+import { champName, DuelPanel, duelCellAt, duelFighter } from './duelview';
+import { rememberChamp } from './champLog';
 import type { Client } from './client';
 import { setPlayRects } from './hudfit';
 import { boxMergePick, cancelMerge, mergePickableNow, toggleMergePick } from './merge';
@@ -501,6 +503,10 @@ export class GameScene extends Phaser.Scene {
   private duelWalk = new Map<number, { x: number; y: number; w: number }>();
   private duelWarns: { enemy: number; shape: string; x: number; y: number; r: number; x1?: number; y1?: number; until: number }[] = [];
   private duelFlash = new Map<number, number>();
+  // 일기토: positions at the last two input-clock steps (u<id>: a general, e<id>: an enemy) for the in-between frames,
+  // the time each general went down (its tilt and fade)
+  private duelSnap = { clk: -1, prev: new Map<string, { x: number; y: number }>(), cur: new Map<string, { x: number; y: number }>() };
+  private duelKo = new Map<number, number>();
   // An enemy the sim killed on fire stays on screen, still walking, until the projectile that killed it lands
   // (view only): last frame's enemies, ids with a hit still in the air (until when), and the walking copies.
   private lastEnemies = new Map<number, Enemy>();
@@ -798,14 +804,23 @@ export class GameScene extends Phaser.Scene {
   private unitScreenPos(u: Unit) {
     const f = duelFighter(this.client.sim, u.id);
     if (f) {
-      // 일기토: where it stands in the duel, a little bounce per step (the distance it walked)
-      const x = px(f.x);
-      const y = py(f.y);
+      // 일기토: where it stands in the duel (between the sim's steps), a little bounce per step (the distance it walked),
+      // facing where it walks, or its target when it stands
+      const p = this.duelAt(`u${u.id}`, f.x, f.y);
+      const x = px(p.x);
+      const y = py(p.y);
       const w = this.duelWalk.get(u.id) ?? { x, y, w: 0 };
-      const len = Math.hypot(x - w.x, y - w.y);
+      const dx = x - w.x;
+      const len = Math.hypot(dx, y - w.y);
       if (len < 40) w.w += len;
       ((w.x = x), (w.y = y));
       this.duelWalk.set(u.id, w);
+      const now = this.time.now;
+      if (Math.abs(dx) > 0.4) this.face(u.id, dx, now);
+      else if (f.tgt >= 0) {
+        const e = this.client.sim.duel?.sub.enemies.find((o) => o.id === f.tgt);
+        if (e) this.face(u.id, e.x - f.x, now);
+      }
       return { x, y: y - Math.abs(Math.sin((w.w / 14) * Math.PI)) * 3 };
     }
     if (u.cell >= 0) {
@@ -1831,15 +1846,43 @@ export class GameScene extends Phaser.Scene {
   private applyEvent(e: SimEvent) {
     const now = this.time.now;
     if (e.e === 'duelWarn') this.duelWarns.push({ ...e, until: now + 900 });
+    if (e.e === 'duelOpen') (this.duelPanel ??= new DuelPanel(this.client)).banner();
     if (e.e === 'duelCast') {
+      // the champion's swing: its sheet at the aim (a charge: along its line; a volley: on every general it hit)
       this.duelWarns = this.duelWarns.filter((w) => w.enemy !== e.enemy);
+      const key = `du_${e.shape}`;
+      if (e.shape === 'volley')
+        for (const id of e.units) {
+          const f = this.client.sim.duel?.side.find((o) => o.u === id);
+          if (f) this.vfx.sheet(key, px(f.x), py(f.y) - T * 0.4);
+        }
+      else if (e.shape === 'charge' && e.x1 !== undefined) this.vfx.sheet(key, px((e.x + e.x1) / 2), py((e.y + e.y1!) / 2) - T * 0.3, { rot: Math.atan2(e.y1! - e.y, e.x1 - e.x), scale: Math.max(1, Math.hypot(e.x1 - e.x, e.y1! - e.y) / 2) });
+      else if (e.shape === 'cleave' && e.x1 !== undefined) this.vfx.sheet(key, px(e.x), py(e.y) - T * 0.4, { flip: e.x1 < e.x, scale: 1.3 });
+      else this.vfx.sheet(key, px(e.x), py(e.y) - T * 0.2, { scale: e.r / 1.2 });
       if (!prefs.reduceFx) this.cameras.main.shake(120, 0.003);
     }
     if (e.e === 'duelHit') {
       this.floatDamage(px(e.x), py(e.y) - T * 0.6, e.dmg, '#ff6b6b', false);
       this.duelFlash.set(e.unit, now + 90);
+      this.vfx.sheet('du_hit', px(e.x), py(e.y) - T * 0.4);
+      if (e.ko && !this.duelKo.has(e.unit)) {
+        this.duelKo.set(e.unit, now);
+        this.vfx.sheet('du_ko', px(e.x), py(e.y) - T * 0.9);
+      }
     }
-    if (e.e === 'duelEnd' && !e.declined) this.duelWalk.clear();
+    if (e.e === 'duelEnd') {
+      this.duelWalk.clear();
+      this.duelKo.clear();
+      this.duelSnap.prev.clear();
+      this.duelSnap.cur.clear();
+      for (const img of this.unitSprite.values()) img.setAlpha(1).setRotation(0).clearTint();
+    }
+    if (e.e === 'duelFight') this.duelKo.clear();
+    // 일기토 도감: the champions of my own duels (a spectator's view does not count)
+    if (!this.client.spectating) {
+      if (e.e === 'duelOpen' && e.champ) rememberChamp(e.champ, false);
+      if (e.e === 'duelEnd' && e.won && e.champ) rememberChamp(e.champ, true);
+    }
     this.sounds.event(e);
     this.skillFx.handle(e);
     if (e.e === 'chibi') this.chibiSweep();
@@ -3007,11 +3050,22 @@ export class GameScene extends Phaser.Scene {
     }
 
     // 일기토: a downed general tilts and fades; a hit one flashes white
-    if (s.duel)
+    if (s.duel && s.duel.phase !== 'place')
       for (const f of s.duel.side) {
         const img = this.unitSprite.get(f.u);
         if (!img) continue;
-        img.setAlpha(f.ko ? 0.35 : 1).setRotation(f.ko ? 1.2 : 0);
+        const ko = this.duelKo.get(f.u);
+        if (ko !== undefined) {
+          // down: tips over (away from where it faced) and fades over 0.4 s
+          const k = Math.min(1, (now - ko) / 400);
+          img.setAlpha(1 - 0.65 * k).setRotation((img.flipX ? -1 : 1) * 1.25 * k);
+        } else {
+          // walking: a +-3 degree waddle and a little squash at each landing (the same step as the bounce)
+          const w = this.duelWalk.get(f.u)?.w ?? 0;
+          const ph = Math.sin((w / 14) * Math.PI);
+          const land = (1 - Math.abs(ph)) ** 6;
+          img.setAlpha(1).setRotation(((3 * Math.PI) / 180) * ph).setScale(img.scaleX * (1 + land * 0.05), img.scaleY * (1 - land * 0.05));
+        }
         if ((this.duelFlash.get(f.u) ?? 0) > now) img.setTintFill(0xffffff);
         else img.clearTint();
       }
@@ -3072,7 +3126,8 @@ export class GameScene extends Phaser.Scene {
     if (s.duel && this.textures.exists(ENEMY_ATLAS))
       for (const e of s.duel.sub.enemies) {
         seenE.add(e.id);
-        this.drawEnemy(e, px(e.x), py(e.y), now);
+        const p = this.duelAt(`e${e.id}`, e.x, e.y);
+        this.drawEnemy(e, px(p.x), py(p.y), now);
       }
     for (const [id, o] of this.enemyImg) {
       if (seenE.has(id)) continue;
@@ -3090,6 +3145,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** A selection / highlight frame around the unit at x, y (the cell inset by d), as a baked image (stamps.ts). */
+  /** 일기토: a duel unit's position between the last two input-clock steps (tiles). */
+  private duelAt(key: string, x: number, y: number): { x: number; y: number } {
+    const a = this.duelSnap.prev.get(key);
+    const b = this.duelSnap.cur.get(key);
+    if (!a || !b) return { x, y };
+    const k = Math.max(0, Math.min(1, this.alpha));
+    return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+  }
+
   /** 일기토 (placeholder looks): the duel cells while placing (front column orange) and a line from each placed general
    *  to its cell; a champion's wind-up shapes; the duel generals' HP bars. Plus the panel over the map. */
   private drawDuel(g: Phaser.GameObjects.Graphics, now: number) {
@@ -3100,6 +3164,22 @@ export class GameScene extends Phaser.Scene {
       this.duelWarns.length = 0;
       return;
     }
+    // the positions of this input-clock step (the frames in between draw between the last two)
+    const clk = s.tick + (s.duelT ?? 0);
+    if (clk !== this.duelSnap.clk) {
+      const snap = this.duelSnap;
+      snap.clk = clk;
+      [snap.prev, snap.cur] = [snap.cur, snap.prev];
+      snap.cur.clear();
+      for (const f of d.side) snap.cur.set(`u${f.u}`, { x: f.x, y: f.y });
+      for (const e of d.sub.enemies) snap.cur.set(`e${e.id}`, { x: e.x, y: e.y });
+    }
+    // the world stands still: its half of the map dimmed (my board, its road and the castle)
+    this.over.fillStyle(0x0a0604, 0.42).fillRect(0, 0, px(G.zoneOffsetX[1] - 1.5), WORLD_H);
+    // the champion's name over its head; the win: a burst over the arena
+    const champ = d.champ ? d.sub.enemies.find((e) => e.tier === 'legend') : undefined;
+    if (champ) this.wkLabel(champ.id, champName(d), '#ffd54f', now);
+    if (d.phase === 'exit' && d.won && d.t === 1) this.vfx.sheet('du_win', px((ARENA.x0 + ARENA.x1) / 2), py(ARENA.y1 / 2), { scale: 2 });
     if (d.phase === 'place') {
       DUEL_CELLS.forEach((p, i) => {
         const on = d.place[i] >= 0;
@@ -3119,6 +3199,12 @@ export class GameScene extends Phaser.Scene {
       g.fillStyle(0xff3b30, a).lineStyle(2, 0xff3b30, 0.9);
       if (w.shape === 'charge' && w.x1 !== undefined) {
         g.lineStyle(w.r * 2 * T, 0xff3b30, a).lineBetween(px(w.x), py(w.y), px(w.x1), py(w.y1!));
+      } else if (w.shape === 'cleave' && w.x1 !== undefined) {
+        // a cone toward the aim: 60 degrees each side (the sim's cos >= 0.5)
+        const ang = Math.atan2(w.y1! - w.y, w.x1 - w.x);
+        g.slice(px(w.x), py(w.y), w.r * T, ang - Math.PI / 3, ang + Math.PI / 3, false);
+        g.fillPath();
+        g.strokePath();
       } else if (w.shape === 'volley') {
         for (const f of d.side) if (!f.ko) g.fillCircle(px(f.x), py(f.y), w.r * T);
       } else {

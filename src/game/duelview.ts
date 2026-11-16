@@ -55,6 +55,18 @@ export class DuelPanel {
     this.no.onclick = () => this.client.send({ t: 'duelDecline', seat: this.client.seat });
   }
 
+  /** 일기토 opens: the ink banner (一騎討, the matchup) for a moment over the map. */
+  banner() {
+    const d = this.client.sim.duel;
+    if (!d) return;
+    document.querySelector('.duel-band')?.remove();
+    const b = document.createElement('div');
+    b.className = 'duel-band';
+    b.innerHTML = `<div class="dh">一騎討</div><div class="dk">${tt`일기토! ${d.n} 대 ${d.n}`}</div><div class="dm">${t(KIND[d.kind])}${d.champ ? ` · ${champName(d)}` : ''} · ${t(CAT[d.cat])}</div>`;
+    document.body.append(b);
+    setTimeout(() => b.remove(), 2700);
+  }
+
   /** Every frame: the text only when it changed. */
   update() {
     const d = this.client.sim.duel;

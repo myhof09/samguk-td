@@ -77,6 +77,10 @@ packs stay local (`art/audio/kenney/`, `art/audio/oga/`, gitignored). CC0 = publ
 | opengameart.org/content/fire-crackling | Antum Deluge | CC0 | fire-1 (sk_zhouyu, sk_luxun) |
 | opengameart.org/content/classic-fanfare-lick | fvcalderan | CC0 | fanfare_3 (victory) |
 
+One SFX is not from a pack: `duel` (the 일기토 banner's war drums, 2026-11-17) is our own output of ACE-Step 1.5 (MIT,
+generated locally; prompt `duel_sting` in `art/audio/gen_music.py`, seed 101, its first 3.4 s), no attribution needed.
+The Kenney CC0 HIT jingles were the other candidate (all under 1.2 s with one hit).
+
 ### 제천대성 (rounds 81-90) credit lines
 
 The authors' own wording, as their pages ask:
@@ -192,8 +196,8 @@ modified version); the fonts are not sold. Checked 2026-10-27.
 
 | Work | Author | Source | License | Used for |
 |---|---|---|---|---|
-| KCC안중근체 (KCC-Ahnjunggeun) | 한국저작권위원회 (Korea Copyright Commission) | gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13214025&menuNo=200023 | OFL (출처표시: 한국저작권위원회 공유마당) | "삼국지( )" in the title, the title buttons |
-| Yuji Boku | The Yuji Project Authors (Kinuta Font Factory) | github.com/google/fonts/tree/main/ofl/yujiboku | OFL 1.1 | 三國志 in the title (KCC안중근체 has no 三 國 志) |
+| KCC안중근체 (KCC-Ahnjunggeun) | 한국저작권위원회 (Korea Copyright Commission) | gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13214025&menuNo=200023 | OFL (출처표시: 한국저작권위원회 공유마당) | "삼국지( )" in the title, the title buttons, the 일기토 banner's Korean (duel-ko.woff) |
+| Yuji Boku | The Yuji Project Authors (Kinuta Font Factory) | github.com/google/fonts/tree/main/ofl/yujiboku | OFL 1.1 | 三國志 in the title (KCC안중근체 has no 三 國 志); 一騎討 on the 일기토 banner and the duel champions' names in the 도감 (duel-hanja.woff; 傕 蹋 not in it: the fallback font) |
 | Noto Sans KR (Black) | Google / Adobe (Noto project) | github.com/notofonts/noto-cjk (the Windows-installed variable font, its own OFL 1.1 name table) | OFL 1.1 | the kingdom flags' hanja 魏 蜀 吳 (U+5433) 群雄 (`kingdom-hanja.woff`; Yuji Boku has no U+5433); 다케다 신겐's 風林火山 effect glyphs (`scripts/fx-glyphs.py` -> `art/fx-accents/glyph_*.png`, drawn into the skill atlas) |
 
 **KCC안중근체:** based on 안중근 의사's handwriting (〈장부가〉 manuscript), made and distributed by 한국저작권위원회.

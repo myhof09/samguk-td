@@ -24,6 +24,8 @@ SPECS = {
     "block4": [("rising tension, ostinato strings, low pounding drums, erhu, suspense, building up, dark, " + BASE, 120, "C minor", 120, INSTR, [51, 52])],
     "block5": [("crisis, heavy war drums, dark epic orchestra, brass stabs, erhu, urgent, desperate, " + BASE, 146, "F minor", 120, INSTR, [61, 62])],
     "block6": [("grand epic war, huge war drums, brass and horns, guzheng and erhu melody, male choir, heroic, urgent, climactic, " + BASE, 150, "E minor", 120, INSTR, [71, 72])],
+    # 일기토 sting (2026-11-17): a few seconds of war drums for the banner (art/audio/build_sfx.py trims it)
+    "duel_sting": [("short dramatic sting, huge taiko war drum hits, three heavy drum strikes then a gong crash, suspense, duel begins, " + BASE, 90, "D minor", 8, INSTR, [101, 102, 103])],
     "boss": [("boss battle, menacing, heavy war drums, low brass, erhu, dark and intense, " + BASE, 150, "B minor", 120, INSTR, [81, 82])],
     "final": [
         ("final boss, majestic and solemn, slow heavy opening with deep war drums and a low horn, building into a massive epic battle, brass and horns, erhu and guzheng melody, suona calls, dizi, male choir chanting, rising to a climax, overwhelming, " + BASE, 92, "D minor", 150, INSTR, [91, 92]),
