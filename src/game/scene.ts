@@ -826,11 +826,15 @@ export class GameScene extends Phaser.Scene {
       ((w.x = x), (w.y = y));
       this.duelWalk.set(u.id, w);
       const now = this.time.now;
-      if (Math.abs(dx) > 0.4) this.face(u.id, dx, now);
-      else if (f.tgt >= 0) {
-        const e = this.client.sim.duel?.sub.enemies.find((o) => o.id === f.tgt);
-        if (e) this.face(u.id, e.x - f.x, now);
-      }
+      const fighting = this.client.sim.duel?.phase === 'fight';
+      const e = fighting && f.tgt >= 0 ? this.client.sim.duel?.sub.enemies.find((o) => o.id === f.tgt) : undefined;
+      if (e) {
+        // straight at it (no hold: the fight turns fast)
+        const left = e.x < f.x;
+        const fc = this.facing.get(u.id);
+        if (!fc) this.facing.set(u.id, { left, at: now });
+        else if (fc.left !== left && Math.abs(e.x - f.x) > 0.05) ((fc.left = left), (fc.at = now));
+      } else if (Math.abs(dx) > 0.4) this.face(u.id, dx, now);
       return { x, y: y - Math.abs(Math.sin((w.w / 14) * Math.PI)) * 3 };
     }
     if (u.cell >= 0) {
@@ -1332,7 +1336,7 @@ export class GameScene extends Phaser.Scene {
    * One enemy: its sprite (faction, category, tier), a red enemy base, a 2-frame walk bob, facing its direction
    * along the road, white hit flash, status tints, HP bar (boss: wide, with its name) and a small category letter.
    */
-  private drawEnemy(e: Enemy, x: number, y: number, now: number) {
+  private drawEnemy(e: Enemy, x: number, y: number, now: number, faceX?: number) {
     const s = this.client.sim;
     let o = this.enemyImg.get(e.id);
     if (!o) {
@@ -1417,7 +1421,8 @@ export class GameScene extends Phaser.Scene {
       else o.img.setFrame(frame);
     }
     // facing: sprites look right; flip while moving left (keep the last facing on vertical legs)
-    if (Math.abs(mx) > 0.2) o.flip = mx < 0;
+    if (faceX !== undefined) o.flip = faceX < x; // (일기토: toward its target)
+    else if (Math.abs(mx) > 0.2) o.flip = mx < 0;
     o.x = x - o.nx * lane;
     // bosses: the elephant (50R) and the final boss 추악 (60R) are drawn larger
     // (진시황 at 징기스칸's factor: his canvas is 1.5x as wide, so he is 1.5x the size)
@@ -3168,7 +3173,8 @@ export class GameScene extends Phaser.Scene {
         const foe = s.duel.foes.find((f) => f.id === e.id);
         if (foe?.champ && s.duel.champ && this.textures.exists(CHAMP_ATLAS) && this.drawChampion(e, foe, s.duel.champ, px(p.x), py(p.y), now)) continue;
         seenE.add(e.id);
-        this.drawEnemy(e, px(p.x), py(p.y), now);
+        const tgt = foe && foe.tgt >= 0 ? s.duel.side[foe.tgt] : undefined;
+        this.drawEnemy(e, px(p.x), py(p.y), now, tgt && !tgt.ko ? px(tgt.x) : undefined);
       }
     if (this.champ && !(s.duel?.sub.enemies.some((e) => e.id === this.champ!.id))) (this.champ.img.setVisible(false), this.champ.shadow.setVisible(false));
     for (const [id, o] of this.enemyImg) {
@@ -3202,8 +3208,9 @@ export class GameScene extends Phaser.Scene {
     const len = Math.hypot(dx, y - c.y);
     if (len < 40) c.walk += len;
     ((c.x = x), (c.y = y));
-    const tgt = this.client.sim.duel?.side[foe.tgt];
-    const flip = Math.abs(dx) > 0.4 ? dx < 0 : tgt ? px(tgt.x) < x : true;
+    const tgt = foe.tgt >= 0 ? this.client.sim.duel?.side[foe.tgt] : undefined;
+    // it faces the general it goes for (a knockback or a push never turns it round); no target: where it walks
+    const flip = tgt && !tgt.ko ? px(tgt.x) < x : Math.abs(dx) > 0.4 ? dx < 0 : (c.img.flipX ?? true);
     const W = BALANCE.ticksPerSecond;
     const wind = foe.st === 1 ? 1 - (foe.stT ?? 0) / (DUEL.champ.windup * W) : 0;
     const strike = foe.st === 2;
