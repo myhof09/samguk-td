@@ -45,7 +45,10 @@ import {
   type SimEvent,
   type Enemy,
   type Unit,
+  DUEL_CELLS,
+  isFrontCell,
 } from '../sim';
+import { DuelPanel, duelCellAt, duelFighter } from './duelview';
 import type { Client } from './client';
 import { setPlayRects } from './hudfit';
 import { boxMergePick, cancelMerge, mergePickableNow, toggleMergePick } from './merge';
@@ -492,6 +495,12 @@ export class GameScene extends Phaser.Scene {
   private skillFx!: SkillFx;
   private sounds!: SoundDirector;
   private hitFlash = new Map<number, number>(); // enemy id -> flash white until (ms)
+  // 일기토: the panel, each duel general's walk (distance -> the step bounce), a champion's warning shapes, the
+  // generals' white hit flash (until, ms)
+  private duelPanel?: DuelPanel;
+  private duelWalk = new Map<number, { x: number; y: number; w: number }>();
+  private duelWarns: { enemy: number; shape: string; x: number; y: number; r: number; x1?: number; y1?: number; until: number }[] = [];
+  private duelFlash = new Map<number, number>();
   // An enemy the sim killed on fire stays on screen, still walking, until the projectile that killed it lands
   // (view only): last frame's enemies, ids with a hit still in the air (until when), and the walking copies.
   private lastEnemies = new Map<number, Enemy>();
@@ -787,6 +796,18 @@ export class GameScene extends Phaser.Scene {
   }
 
   private unitScreenPos(u: Unit) {
+    const f = duelFighter(this.client.sim, u.id);
+    if (f) {
+      // 일기토: where it stands in the duel, a little bounce per step (the distance it walked)
+      const x = px(f.x);
+      const y = py(f.y);
+      const w = this.duelWalk.get(u.id) ?? { x, y, w: 0 };
+      const len = Math.hypot(x - w.x, y - w.y);
+      if (len < 40) w.w += len;
+      ((w.x = x), (w.y = y));
+      this.duelWalk.set(u.id, w);
+      return { x, y: y - Math.abs(Math.sin((w.w / 14) * Math.PI)) * 3 };
+    }
     if (u.cell >= 0) {
       const p = cellPos(G, u.team, u.cell);
       return { x: px(p.x), y: py(p.y) };
@@ -1228,6 +1249,18 @@ export class GameScene extends Phaser.Scene {
     // a drag drops where the general is drawn (lifted above a finger); a tap is where the finger is
     const sp = this.spotNear(p.worldX, p.worldY - (press?.dragging ? this.lift() : 0), this.isTouch(p));
 
+    // 일기토 placement: a general dropped on / a tap on a duel cell (a selected general goes there; a placed one taps off)
+    if (s.duel?.phase === 'place') {
+      const wy = p.worldY - (press?.dragging ? this.lift() : 0);
+      const cell = duelCellAt((p.worldX - MX) / T, (wy - MY) / T);
+      if (cell >= 0) {
+        const unit = press?.dragging ? press.unit : c.selected;
+        if (unit !== null && unit !== undefined && s.duel.place[cell] !== unit) c.send({ t: 'duelPlace', seat: c.seat, unit, cell });
+        else if (s.duel.place[cell] >= 0) c.send({ t: 'duelPlace', seat: c.seat, unit: s.duel.place[cell], cell: -1 });
+        c.selected = null;
+        return;
+      }
+    }
     if (press?.dragging) {
       if (sp && (sp.zone === c.team || sp.zone === CENTER_ZONE)) {
         // a cell: place (taken: swap); a barracks slot: that slot (taken: swap), from the field or another slot
@@ -1781,7 +1814,7 @@ export class GameScene extends Phaser.Scene {
   private enemyNow(id: number): { x: number; y: number } | null {
     const g = this.ghosts.get(id);
     if (g) return this.ghostPos(g, this.time.now);
-    const e = this.client.sim.enemies.find((x) => x.id === id);
+    const e = this.client.sim.enemies.find((x) => x.id === id) ?? this.client.sim.duel?.sub.enemies.find((x) => x.id === id);
     return e ? enemyPos(e) : null;
   }
 
@@ -1797,6 +1830,16 @@ export class GameScene extends Phaser.Scene {
 
   private applyEvent(e: SimEvent) {
     const now = this.time.now;
+    if (e.e === 'duelWarn') this.duelWarns.push({ ...e, until: now + 900 });
+    if (e.e === 'duelCast') {
+      this.duelWarns = this.duelWarns.filter((w) => w.enemy !== e.enemy);
+      if (!prefs.reduceFx) this.cameras.main.shake(120, 0.003);
+    }
+    if (e.e === 'duelHit') {
+      this.floatDamage(px(e.x), py(e.y) - T * 0.6, e.dmg, '#ff6b6b', false);
+      this.duelFlash.set(e.unit, now + 90);
+    }
+    if (e.e === 'duelEnd' && !e.declined) this.duelWalk.clear();
     this.sounds.event(e);
     this.skillFx.handle(e);
     if (e.e === 'chibi') this.chibiSweep();
@@ -2619,6 +2662,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.myZone(g, now);
     if (MODEHEX) this.drawWalls(now);
+    this.drawDuel(g, now);
 
     // the drop target under the pointer while dragging: a bright frame on that cell / barracks slot
     if (dragging) {
@@ -2962,6 +3006,15 @@ export class GameScene extends Phaser.Scene {
       g.lineBetween(sh.x0, sh.y0, sh.x1, sh.y1);
     }
 
+    // 일기토: a downed general tilts and fades; a hit one flashes white
+    if (s.duel)
+      for (const f of s.duel.side) {
+        const img = this.unitSprite.get(f.u);
+        if (!img) continue;
+        img.setAlpha(f.ko ? 0.35 : 1).setRotation(f.ko ? 1.2 : 0);
+        if ((this.duelFlash.get(f.u) ?? 0) > now) img.setTintFill(0xffffff);
+        else img.clearTint();
+      }
     // enemies (interpolated along the path), drawn above the unit sprites
     const eg = this.over;
     const seenE = new Set<number>();
@@ -3015,6 +3068,12 @@ export class GameScene extends Phaser.Scene {
       }
       t.setPosition(x, y);
     }
+    // 일기토: the enemy side (the duel's own sim), drawn like any enemy (step bounce, shadow, hit flash, HP bar)
+    if (s.duel && this.textures.exists(ENEMY_ATLAS))
+      for (const e of s.duel.sub.enemies) {
+        seenE.add(e.id);
+        this.drawEnemy(e, px(e.x), py(e.y), now);
+      }
     for (const [id, o] of this.enemyImg) {
       if (seenE.has(id)) continue;
       o.name?.destroy();
@@ -3031,6 +3090,52 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** A selection / highlight frame around the unit at x, y (the cell inset by d), as a baked image (stamps.ts). */
+  /** 일기토 (placeholder looks): the duel cells while placing (front column orange) and a line from each placed general
+   *  to its cell; a champion's wind-up shapes; the duel generals' HP bars. Plus the panel over the map. */
+  private drawDuel(g: Phaser.GameObjects.Graphics, now: number) {
+    const s = this.client.sim;
+    const d = s.duel;
+    if (d || this.duelPanel) (this.duelPanel ??= new DuelPanel(this.client)).update();
+    if (!d) {
+      this.duelWarns.length = 0;
+      return;
+    }
+    if (d.phase === 'place') {
+      DUEL_CELLS.forEach((p, i) => {
+        const on = d.place[i] >= 0;
+        g.fillStyle(isFrontCell(i) ? 0xffb74d : 0x81c784, on ? 0.45 : 0.18 + 0.08 * Math.sin(now / 300));
+        cellMark(g, px(p.x), py(p.y), 2);
+        if (!on) return;
+        const u = s.units.find((o) => o.id === d.place[i]);
+        if (!u) return;
+        const h = this.unitScreenPos(u);
+        g.lineStyle(2, 0xfff176, 0.7).lineBetween(h.x, h.y, px(p.x), py(p.y));
+        g.fillStyle(0xfff176, 0.9).fillCircle(px(p.x), py(p.y), 6);
+      });
+    }
+    this.duelWarns = this.duelWarns.filter((w) => w.until > now);
+    for (const w of this.duelWarns) {
+      const a = 0.25 + 0.2 * Math.sin(now / 60);
+      g.fillStyle(0xff3b30, a).lineStyle(2, 0xff3b30, 0.9);
+      if (w.shape === 'charge' && w.x1 !== undefined) {
+        g.lineStyle(w.r * 2 * T, 0xff3b30, a).lineBetween(px(w.x), py(w.y), px(w.x1), py(w.y1!));
+      } else if (w.shape === 'volley') {
+        for (const f of d.side) if (!f.ko) g.fillCircle(px(f.x), py(f.y), w.r * T);
+      } else {
+        g.fillCircle(px(w.x), py(w.y), w.r * T);
+        g.strokeCircle(px(w.x), py(w.y), w.r * T);
+      }
+    }
+    if (d.phase !== 'place')
+      for (const f of d.side) {
+        if (f.ko) continue;
+        const x = px(f.x) - T * 0.4;
+        const y = py(f.y) - T * 1.05;
+        this.over.fillStyle(0x000000, 0.7).fillRect(x, y, T * 0.8, 5);
+        this.over.fillStyle(0x66bb6a, 1).fillRect(x + 1, y + 1, (T * 0.8 - 2) * (f.hp / f.max), 3);
+      }
+  }
+
   private frame(x: number, y: number, lw: number, d: number, rad: number, color: number, alpha: number) {
     const S = T - 2 - 2 * d;
     const key = bake(this, `rr:${lw}:${d}:${rad}`, S / 2 + lw, (g) => g.lineStyle(lw, 0xffffff, 1).strokeRoundedRect(-S / 2, -S / 2, S, S, rad));

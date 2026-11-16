@@ -17,12 +17,16 @@ interface Entry {
   at: number;
   t0: number;
   claim: { round: number; won: boolean; conquered: boolean; dmg: number; kills: number };
+  lv?: number;
 }
 
 const MAX_SPEED = 2.6; // 2배속 (2 x NET.speedBase)
 const TPS = 20;
 const MARGIN = 1.1; // a claim this far above the replay is rejected; smaller differences pass
 const overBy = (claim: number, replay: number) => claim > replay && claim >= replay * MARGIN;
+// the input clock (log v2, 2026-11-17): the world's ticks plus the 일기토 frames (the world stands still in a duel). An
+// older build's sim has no duels (duelT absent): the plain tick, as before
+const clk = (s: { tick: number; duelT?: number }) => s.tick + (s.duelT ?? 0);
 
 async function unpack(text: string): Promise<[number, LogCmd][]> {
   const bin = Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
@@ -39,15 +43,16 @@ async function check(e: Entry): Promise<{ id: string; ok: boolean; why: string }
     return { id: e.id, ok: false, why: '입력 기록을 읽을 수 없음' };
   }
   const s = createSim(e.seed >>> 0, 'solo', e.easy, !!e.daily);
+  if ((e.lv ?? 1) < 2) delete (s as { duelSeed?: number }).duelSeed; // a log v1 game had no 일기토
   const at = new Map<number, LogCmd[]>();
   for (const [t, c] of log) {
     if (t < 0 || t > e.ticks) return { id: e.id, ok: false, why: `기록 범위 밖의 입력 (tick ${t})` };
     at.set(t, [...(at.get(t) ?? []), c]);
   }
   let hold = false;
-  while (s.tick < e.ticks && s.phase !== 'won' && s.phase !== 'lost') {
+  while (clk(s) < e.ticks && s.phase !== 'won' && s.phase !== 'lost') {
     const cmds: Command[] = [];
-    for (const c of at.get(s.tick) ?? []) {
+    for (const c of at.get(clk(s)) ?? []) {
       if (c.t === '_hold') hold = c.on === 1;
       else cmds.push({ ...c, seat: 1 } as unknown as Command);
     }

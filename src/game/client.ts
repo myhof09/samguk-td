@@ -14,7 +14,7 @@ import { td } from '../i18n';
 import type { RoomLink } from '../net/link';
 import { ticker } from '../net/ticker';
 import { hexBotCommand } from '../sim/hexbot';
-import { botCommand, createSim, hashState, isClear, modeOf, oneRoad, seatTeam, smartBotCommand, step, TPS, type Command, type GameMode, type Seat, type SimEvent, type SimState } from '../sim';
+import { botCommand, clockOf, createSim, hashState, isClear, modeOf, oneRoad, seatTeam, smartBotCommand, step, TPS, type Command, type GameMode, type Seat, type SimEvent, type SimState } from '../sim';
 import type { LogEntry } from '../net/replay';
 
 export const TICK_MS = 1000 / TPS;
@@ -71,6 +71,11 @@ function lineCount(s: SimState, t: number): Record<string, number> {
 
 export class Client {
   sim!: SimState;
+  /** The input clock (src/sim clockOf): commands, logs, sealed turns and checks are stamped with it (일기토 frames
+   *  count; the world's tick stands still in a duel). */
+  get clk(): number {
+    return clockOf(this.sim);
+  }
   seed = 0;
   /** 1인 on this device: every command with its tick (and the start hold) for the record's offline check (null = not logged). */
   inLog: LogEntry[] | null = null;
@@ -180,7 +185,7 @@ export class Client {
     const s = this.sim;
     // 궁합: each team's generals on the field at the end
     const field = s.teams.map((_, t) => [...new Set(s.units.filter((u) => u.team === t && u.cell >= 0 && u.def.startsWith('g:')).map((u) => u.def))].sort());
-    return { round: s.round, won: isClear(s), ...(s.phase === 'won' ? { conquered: true } : {}), ...(s.easy ? { easy: true } : {}), ...(s.qinBeaten ? { qin: true } : {}), ...(s.wukongBeaten ? { wukong: true } : {}), ...(s.chiyouBeaten ? { chiyou: true } : {}), ...(s.mongolBeaten ? { mongol: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats, rt: s.roundTick, up: s.teams.map((T) => [...T.upgrades]), field, line: s.teams.map((_, t) => lineCount(s, t)), awk: s.teams.map((T) => [...(T.awakened ?? [])]), ev: s.teams.map((_, t) => eventsOf(s, t)), ...(s.vsWinner !== undefined ? { vs: { winner: s.vsWinner } } : {}) };
+    return { round: s.round, won: isClear(s), ...(s.phase === 'won' ? { conquered: true } : {}), ...(s.easy ? { easy: true } : {}), ...(s.qinBeaten ? { qin: true } : {}), ...(s.wukongBeaten ? { wukong: true } : {}), ...(s.chiyouBeaten ? { chiyou: true } : {}), ...(s.mongolBeaten ? { mongol: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats, rt: s.roundTick, up: s.teams.map((T) => [...T.upgrades]), field, line: s.teams.map((_, t) => lineCount(s, t)), awk: s.teams.map((T) => [...(T.awakened ?? [])]), ev: s.teams.map((_, t) => eventsOf(s, t)), ...(s.vsWinner !== undefined ? { vs: { winner: s.vsWinner } } : {}), ...(s.duels || s.duelT ? { duel: { ...(s.duels ?? { n: 0, w: 0, d: 0 }), f: s.duelT ?? 0 } } : {}) };
   }
 
   get team() {
@@ -204,7 +209,7 @@ export class Client {
   /** Ticks still to replay before the view is live (late join / reconnect). Nothing once my sim ended: the ticks the
    * room seals until it hears of the end change nothing. */
   get behind() {
-    return this.net && this.netStarted && !this.simEnded ? Math.max(0, this.upTo - this.sim.tick) : 0;
+    return this.net && this.netStarted && !this.simEnded ? Math.max(0, this.upTo - this.clk) : 0;
   }
 
   /** Replaying a late join / reconnect: far behind the room. */
@@ -226,7 +231,7 @@ export class Client {
   /** 따라잡는 중 progress (0..1) from where the catch-up started to the buffer's edge (not the moving live edge). */
   get catchUpProgress(): number {
     const span = this.upTo - this.buffer - this.catchFrom;
-    return span > 0 ? Math.min(1, Math.max(0, (this.sim.tick - this.catchFrom) / span)) : 1;
+    return span > 0 ? Math.min(1, Math.max(0, (this.clk - this.catchFrom) / span)) : 1;
   }
 
   /** 1인 room, my seat: my client leads the game (runs it at its own pace; the room records and relays it). */
@@ -237,9 +242,9 @@ export class Client {
   send(cmd: Command) {
     if (this.spectating || this.catchingUp) return; // no input while catching up
     if ((this.paused || this.net?.paused) && isMove(cmd)) return this.addLog(td(PAUSE_NO_MOVE), 'warn');
-    if (this.leads && this.sim.tick > this.upTo) return void this.queue.push(cmd); // (sent with its tick when it runs)
+    if (this.leads && this.clk > this.upTo) return void this.queue.push(cmd); // (sent with its tick when it runs)
     if (this.net) {
-      this.net.sendCmd(cmd, this.sim.tick + NET.inputDelay, this.sim.round);
+      this.net.sendCmd(cmd, this.clk + NET.inputDelay, this.sim.round);
       this.pendingCmds.push({ cmd, at: performance.now() });
     }
     else this.queue.push(cmd);
@@ -256,7 +261,7 @@ export class Client {
 
   /** Fraction of the next tick already elapsed (for render interpolation). */
   alpha(): number {
-    if (this.paused || (this.net && (this.net.paused || this.sim.tick > this.upTo))) return 0;
+    if (this.paused || (this.net && (this.net.paused || this.clk > this.upTo))) return 0;
     return Math.min(1, this.acc / TICK_MS);
   }
 
@@ -288,14 +293,14 @@ export class Client {
       if (performance.now() < this.holdUntil && this.sim.phase === 'prep') this.sim.prepHold = true;
       else ((this.holdUntil = 0), delete this.sim.prepHold);
     }
-    this.acc += Math.min(deltaMs, 1000) * this.speed;
+    this.acc += Math.min(deltaMs, 1000) * (this.sim.duel ? NET.speedBase : this.speed); // (일기토: always x1)
     let steps = 0;
     while (this.acc >= TICK_MS && steps < 100) {
       this.acc -= TICK_MS;
       steps++;
       const cmds = this.queue;
       this.queue = [];
-      if (this.sim.tick % 5 === 0) {
+      if (!this.sim.duel && this.clk % 5 === 0) { // (일기토: no bot commands)
         for (let team = 0; team < this.sim.teams.length; team++) {
           if (!this.auto[team]) continue;
           const c = this.sim.mode === 'hex' ? hexBotCommand(this.sim, team, team + 1) : this.sim.mode !== undefined ? smartBotCommand(this.sim, team, team + 1) : botCommand(this.sim, team);
@@ -305,11 +310,11 @@ export class Client {
       if (this.inLog) {
         // the replay needs exactly what this step got: the start hold's state and the commands, at this tick
         const hold = this.sim.prepHold ? 1 : 0;
-        if (hold !== this.logHold) this.inLog.push([this.sim.tick, { t: '_hold', on: hold }]);
+        if (hold !== this.logHold) this.inLog.push([this.clk, { t: '_hold', on: hold }]);
         this.logHold = hold;
         for (const c of cmds) {
           const { seat: _seat, ...rest } = c as Command & { seat?: Seat };
-          this.inLog.push([this.sim.tick, rest as LogEntry[1]]);
+          this.inLog.push([this.clk, rest as LogEntry[1]]);
         }
       }
       const ev = step(this.sim, cmds);
@@ -347,11 +352,11 @@ export class Client {
       const now = performance.now();
       if (this.specTurnAt) this.specGapMs = this.specGapMs * 0.8 + Math.min(5000, now - this.specTurnAt) * 0.2;
       this.specTurnAt = now;
-      if (ck && ck[0] > this.sim.tick) this.checks.set(ck[0], ck[1]);
+      if (ck && ck[0] > this.clk) this.checks.set(ck[0], ck[1]);
     }
     for (const [tick, cmd] of cmds) {
       if (tick <= known) continue;
-      if (this.leads && tick < this.sim.tick) continue; // (my own, already run)
+      if (this.leads && tick < this.clk) continue; // (my own, already run)
       this.pushCmd(tick, cmd);
       // my own command (2 players: one seat per team): hurry to it so the result shows right away
       if (!this.spectating && cmd.seat === this.seat) this.ownTo = Math.max(this.ownTo, tick);
@@ -371,7 +376,7 @@ export class Client {
     this.mode = modeOf(this.sim);
     this.seed = seed;
     this.stats.seed = seed >>> 0;
-    const from = this.sim.tick;
+    const from = this.clk;
     for (const t of [...this.cmdLog.keys()]) if (t >= from) this.cmdLog.delete(t);
     this.checks.clear();
     this.loadedAt = performance.now();
@@ -379,7 +384,7 @@ export class Client {
     if (upTo !== undefined) this.upTo = Math.max(this.upTo, upTo);
     this.netStarted = true;
     this.selected = null;
-    this.catchFrom = this.sim.tick;
+    this.catchFrom = this.clk;
     this.snapRound = this.sim.round;
   }
 
@@ -392,8 +397,8 @@ export class Client {
   private updateNet(deltaMs: number) {
     const net = this.net!;
     if (!this.netStarted) return;
-    if (this.leads && this.sim.tick > this.upTo) return this.updateLead(deltaMs); // (after a reconnect: the log first)
-    const left = this.upTo - this.sim.tick + 1; // sealed ticks not run yet
+    if (this.leads && this.clk > this.upTo) return this.updateLead(deltaMs); // (after a reconnect: the log first)
+    const left = this.upTo - this.clk + 1; // sealed ticks not run yet
     const beat = BEAT * net.speed; // ticks one heartbeat seals
     // spectators: a buffer of SPEC_BUFFER batch intervals, the speed nudged toward it (never a stop while it lasts)
     const spec = this.spectating;
@@ -401,7 +406,7 @@ export class Client {
     const far = spec ? 2 * target + 60 : CATCH_UP_AT + 2 * beat;
     const rate = spec
       ? Math.min(SPEC_RATE[1], Math.max(SPEC_RATE[0], 1 + (0.6 * (left - target)) / target))
-      : this.sim.tick <= this.ownTo
+      : this.clk <= this.ownTo
         ? OWN_RATE
         : left < LOW_TICKS
           ? LOW_RATE + ((1 - LOW_RATE) * left) / LOW_TICKS
@@ -412,12 +417,12 @@ export class Client {
     if (!net.paused) this.acc += Math.min(deltaMs, 1000) * net.speed * rate;
     let steps = 0;
     const t0 = performance.now();
-    while (this.sim.tick <= this.upTo && steps < MAX_STEPS && (steps < 50 || performance.now() - t0 < CATCH_UP_MS)) {
-      const behind = this.upTo - this.sim.tick;
+    while (this.clk <= this.upTo && steps < MAX_STEPS && (steps < 50 || performance.now() - t0 < CATCH_UP_MS)) {
+      const behind = this.upTo - this.clk;
       if (this.acc >= TICK_MS) this.acc -= TICK_MS;
       else if (behind < far && !net.paused) break; // paused: finish the already sealed ticks
       steps++;
-      const tick = this.sim.tick;
+      const tick = this.clk;
       const cmds = this.cmdLog.get(tick) ?? [];
       if (this.pendingCmds.length && cmds.length) {
         const ran = new Set(cmds.filter((x) => x.seat === this.seat).map((x) => JSON.stringify(x)));
@@ -432,14 +437,14 @@ export class Client {
     // a command the room never sealed (connection trouble) stops showing as pending after a while
     if (this.pendingCmds.length && performance.now() - this.pendingCmds[0].at > 3000) this.pendingCmds = this.pendingCmds.filter((p) => performance.now() - p.at <= 3000);
     // waiting for the room: do not bank time (it would make a burst later)
-    if (this.sim.tick > this.upTo) this.acc = Math.min(this.acc, TICK_MS);
+    if (this.clk > this.upTo) this.acc = Math.min(this.acc, TICK_MS);
     this.watchdog(net.speed);
   }
 
   /** A spectator: the players' agreed hash at this tick differs from mine -> the latest snapshot again. */
   private check() {
-    const h = this.checks.get(this.sim.tick);
-    for (const t of this.checks.keys()) if (t <= this.sim.tick) this.checks.delete(t);
+    const h = this.checks.get(this.clk);
+    for (const t of this.checks.keys()) if (t <= this.clk) this.checks.delete(t);
     if (h === undefined) return;
     this.checked++;
     if (h === hashState(this.sim)) return;
@@ -460,8 +465,8 @@ export class Client {
   finishSealed() {
     if (!this.net || !this.netStarted) return;
     let n = 0;
-    while (this.sim.tick <= this.upTo && !this.simEnded && n++ < 200_000) {
-      const cmds = this.cmdLog.get(this.sim.tick) ?? [];
+    while (this.clk <= this.upTo && !this.simEnded && n++ < 200_000) {
+      const cmds = this.cmdLog.get(this.clk) ?? [];
       const ev = step(this.sim, cmds);
       this.stats.step(this.sim, ev);
     }
@@ -472,19 +477,19 @@ export class Client {
   /** 1인 room, my seat: run like a game on this device; every command goes to the room with the tick it ran on. */
   private updateLead(deltaMs: number) {
     const net = this.net!;
-    if (!net.paused && !this.simEnded) this.acc += Math.min(deltaMs, 1000) * net.speed;
+    if (!net.paused && !this.simEnded) this.acc += Math.min(deltaMs, 1000) * (this.sim.duel ? NET.speedBase : net.speed); // (일기토: always x1)
     let steps = 0;
     while (this.acc >= TICK_MS && steps < 100 && !this.simEnded) {
       this.acc -= TICK_MS;
       steps++;
-      const tick = this.sim.tick;
+      const tick = this.clk;
       const cmds = this.queue;
       this.queue = [];
       for (const cmd of cmds) net.send({ t: 'cmd', cmd, tick, r: this.sim.round });
       const ev = step(this.sim, cmds);
       this.stats.step(this.sim, ev);
       this.emit(ev);
-      this.upTo = this.sim.tick - 1;
+      this.upTo = this.clk - 1;
       this.afterTick();
     }
     if (steps >= 100) this.acc = 0;
@@ -492,7 +497,7 @@ export class Client {
     const now = performance.now();
     if (now - this.lastProg >= (net.spectators > 0 ? NET.leadProgSpecMs : NET.leadProgMs)) {
       this.lastProg = now;
-      net.send({ t: 'prog', tick: this.sim.tick - 1, r: this.sim.round });
+      net.send({ t: 'prog', tick: this.clk - 1, r: this.sim.round });
     }
   }
 
@@ -502,12 +507,12 @@ export class Client {
    */
   private watchdog(speed: number) {
     const now = performance.now();
-    if (this.sim.tick !== this.progressTick || this.net?.paused) {
-      this.progressTick = this.sim.tick;
+    if (this.clk !== this.progressTick || this.net?.paused) {
+      this.progressTick = this.clk;
       this.progressAt = now;
       return;
     }
-    const overrun = this.simEnded && this.upTo - this.sim.tick > ENDED_OVERRUN * speed;
+    const overrun = this.simEnded && this.upTo - this.clk > ENDED_OVERRUN * speed;
     if ((this.catchingUp || overrun) && now - this.progressAt > STALL_MS) {
       this.progressAt = now;
       this.onStall?.(overrun ? 'ended early' : 'no progress');
@@ -516,7 +521,7 @@ export class Client {
 
   private afterTick() {
     const net = this.net!;
-    const t = this.sim.tick;
+    const t = this.clk;
     if (!net.seated) return; // spectators only watch
     if (t % NET.hashEvery === 0) {
       const h = hashState(this.sim);
@@ -543,6 +548,6 @@ export class Client {
 
   /** Host answers a snapshot request with its current state. */
   sendSnapshot() {
-    this.net?.send({ t: 'snap', tick: this.sim.tick, state: JSON.stringify(this.sim) });
+    this.net?.send({ t: 'snap', tick: this.clk, state: JSON.stringify(this.sim) });
   }
 }

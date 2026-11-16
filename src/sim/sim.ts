@@ -5,11 +5,13 @@
 import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, GENERALS, TIERS, type Category, type EnemyTier } from '../../config/balance';
 import { counterIndex, counterMultiplier, GENERALS_BY_TIER, getDef, soldierKey, type UnitDef } from './defs';
 import { MAP4 } from '../map4/geo4';
-import { AREA_A, AREA_CORRIDOR, areaOfZone, buildMap, buildMap4Geo, buildMapHex, buildMapSolo, buildMapVs, cellNextToRoad, cellPos, hexAt, isCenterCell, isValidCell, pointAt, type Area, type MapGeo } from './map';
+import { AREA_A, AREA_CORRIDOR, AREA_DUEL, DUEL_BASE, areaOfZone, buildMap, buildMap4Geo, buildMapHex, buildMapSolo, buildMapVs, cellNextToRoad, cellPos, hexAt, isCenterCell, isValidCell, pointAt, type Area, type MapGeo } from './map';
 import { hexAlong, hexField, nextHex } from './hex';
 import { keyed, keyedId, pickWeighted, rand, randInt } from './rng';
 import { AWAKEN, type Awaken } from '../../config/weapons';
 import { KIT, type Kit } from '../../config/kits';
+import { DUEL } from '../../config/duel';
+import { duelComesAt, duelCommand, duelGeo, openDuel, stepDuel, type Duel } from './duel';
 
 export const TPS = BALANCE.ticksPerSecond;
 const MAX_TIER = TIERS.length - 1;
@@ -45,6 +47,7 @@ export interface Unit {
   dk?: number; // 오늘의 도전: the unit's identity for its keyed rolls (its summon / reward / merge; absent: the id)
   rc?: number; // ...its rolls so far (attacks, skills)
   hp?: number; // 축성: HP left on the field (absent = full, BALANCE.hex.unitHp by tier; full again at every round start)
+  duelAtk?: number; // 일기토 only (a duel general): damage + this (a famous pair)
 }
 
 export interface Enemy {
@@ -284,6 +287,16 @@ export interface SimState {
   dailyM?: Record<string, number>; // per exact merge (its units' defs): times done (the merged unit's identity)
   dailyAw?: Record<string, number>; // per "team:general": awakening rolls so far
   leaks: number;
+  // 일기토 (1인 only; src/sim/duel.ts): the seed of its rolls, the tick the next one opens (absent: none coming), the
+  // one under way (the world does not step meanwhile: s.tick stands still), the frames spent in duels so far (the input
+  // clock: clockOf), the duels so far (n fought, w won, d declined); duelSyn: a duel's own sim only, the field's 진영
+  // 시너지 (its generals still count on their cells)
+  duelSeed?: number;
+  duelAt?: number;
+  duel?: Duel;
+  duelT?: number;
+  duels?: { n: number; w: number; d: number };
+  duelSyn?: Synergy;
   // team damage meter: HP actually removed by each team's units (basic hits, skills, burning), per game and
   // per round, and per unit type (top general at the end). Integers: part of the deterministic state.
   dmg: TeamDamage;
@@ -325,7 +338,11 @@ export type Command =
   | { t: 'withdraw'; seat: Seat; amount: number } // 4-player map: take the others' gold (limit a round)
   | { t: 'upmode'; seat: Seat; solo: true } // set by the room / a practice game at tick 0: one seated player -> individual upgrades
   | { t: 'wall'; seat: Seat; cell: number } // 축성: build a wall on an empty hex
-  | { t: 'unwall'; seat: Seat; cell: number }; // 축성: pull a wall down (nothing back)
+  | { t: 'unwall'; seat: Seat; cell: number } // 축성: pull a wall down (nothing back)
+  // 일기토: send a field general to a duel cell (cell -1: back off it), start the fight, or say no
+  | { t: 'duelPlace'; seat: Seat; unit: number; cell: number }
+  | { t: 'duelStart'; seat: Seat }
+  | { t: 'duelDecline'; seat: Seat };
 
 export type SimEvent =
   | { e: 'shot'; unit: number; enemy: number; x0: number; y0: number; x1: number; y1: number; category: Category }
@@ -379,6 +396,14 @@ export type SimEvent =
   | { e: 'blow'; enemy: number; cell: number; unit?: number; dmg: number; hp: number }
   | { e: 'wallDown'; cell: number }
   | { e: 'unitDown'; unit: number; def: string; cell: number; team: TeamId }
+  // 일기토: it opens (the placement), the fight starts, it is over; a champion winds up / strikes (shape: its skill;
+  // x / y the aim, x1 / y1 a line's end, r its size); a duel general hit (unit: the field unit's id; ko: down)
+  | { e: 'duelOpen'; n: number; kind: string; champ?: string; cat: Category }
+  | { e: 'duelFight' }
+  | { e: 'duelEnd'; won: boolean; declined: boolean }
+  | { e: 'duelWarn'; enemy: number; shape: string; x: number; y: number; r: number; x1?: number; y1?: number }
+  | { e: 'duelCast'; enemy: number; shape: string; x: number; y: number; r: number; x1?: number; y1?: number; units: number[] }
+  | { e: 'duelHit'; unit: number; dmg: number; x: number; y: number; ko: boolean }
 
 export const GEO: MapGeo = buildMap();
 /** The 4-player co-op map (src/map4/geo4.ts) as a MapGeo. */
@@ -390,13 +415,16 @@ export const GEOSOLO: MapGeo = buildMapSolo();
 /** 축성: the hex field. */
 export const GEOHEX: MapGeo = buildMapHex();
 /** The game modes: 2-player co-op, 4-player co-op, 2인 경쟁, 1인, 축성 (1인 on the hex field). */
-export type SimMode = 4 | 'vs' | 'solo' | 'hex';
+export type SimMode = 4 | 'vs' | 'solo' | 'hex' | 'duel'; // ('duel': a 일기토's own sim, src/sim/duel.ts)
 export type GameMode = 2 | SimMode;
-export const modeOf = (s: { mode?: SimMode }): GameMode => s.mode ?? 2;
+export const modeOf = (s: { mode?: SimMode }): GameMode => (s.mode === 'duel' ? 'solo' : s.mode ?? 2);
+/** The input clock: the world's ticks and every 일기토 frame (the world stands still in a duel). Commands, logs and
+ *  replays are stamped with it; without a duel it is the tick. */
+export const clockOf = (s: Pick<SimState, 'tick' | 'duelT'>): number => s.tick + (s.duelT ?? 0);
 /** One player alone on one road: 1인 and 축성 (the same waves and rewards). */
 export const oneRoad = (m: GameMode | undefined): boolean => m === 'solo' || m === 'hex';
 /** The map a game is played on. */
-export const geoOf = (s: { mode?: SimMode }): MapGeo => (s.mode === 4 ? GEO4 : s.mode === 'vs' ? GEOVS : s.mode === 'solo' ? GEOSOLO : s.mode === 'hex' ? GEOHEX : GEO);
+export const geoOf = (s: { mode?: SimMode }): MapGeo => (s.mode === 'duel' ? duelGeo() : s.mode === 4 ? GEO4 : s.mode === 'vs' ? GEOVS : s.mode === 'solo' ? GEOSOLO : s.mode === 'hex' ? GEOHEX : GEO);
 
 /**
  * 1인: ticks after its spawn tick that an enemy the 2-player map spawns at the FAR end (path 1: its own field, the
@@ -488,6 +516,7 @@ export function createSim(seed: number, mode: GameMode = 2, easy = false, daily 
     s.mode = mode as 'solo' | 'hex';
     s.delayed = [];
   }
+  if (mode === 'solo') s.duelSeed = seed >>> 0; // 일기토: its own rolls (오늘의 도전: the day's seed)
   if (mode === 'hex') {
     s.walls = [];
     s.wallsBuilt = 0;
@@ -610,6 +639,7 @@ export function unitRange(def: UnitDef): number {
 
 /** A unit's attack range now (오호대장군: 마초 longer; 조선's synergy and 임진대첩: everyone's). */
 export function unitRangeOf(s: SimState, u: Unit, def = unitDef(u)): number {
+  if (s.mode === 'duel') return DUEL.range[def.category]; // 일기토: the arena's ranges
   const extra = synFor(s, u.team).range + (realmOn(s, '조선', u.team) ? BALANCE.realm.range : 0);
   return unitRange(def) * (1 + fiveBuff(s, u, BALANCE.five.range)) * (1 + extra);
 }
@@ -657,6 +687,7 @@ export function enemyPos(e: Enemy) {
 
 /** Enemy area a placed unit can shoot: its own loop, or the corridor for center units. */
 export function unitArea(u: Unit): Area {
+  if (u.cell >= DUEL_BASE) return AREA_DUEL;
   return isCenterCell(u.cell) ? AREA_CORRIDOR : areaOfZone(u.team);
 }
 
@@ -965,6 +996,8 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
   if (s.mode === 'vs' && hasFallen(s, team)) return; // 2인 경쟁: a fallen player's commands do nothing
   const T = s.teams[team];
   if (!T) return; // 1인: only seat 1
+  if (c.t === 'duelPlace' || c.t === 'duelStart' || c.t === 'duelDecline') return duelCommand(s, c, ev);
+  if (s.duel) return reject(ev, c.seat, '일기토 중');
   switch (c.t) {
     case 'draw': {
       if (T.coins < BALANCE.draw.cost) return reject(ev, c.seat, '코인 부족');
@@ -1298,6 +1331,10 @@ function startRound(s: SimState, ev: SimEvent[]) {
   s.round++;
   s.roundTick = 0;
   s.advanceAt = -1;
+  // 일기토: a normal round from DUEL.from on may bring one, DUEL.delay s in (its own keyed roll: the same for everyone
+  // in 오늘의 도전; a round cut short takes its duel with it)
+  delete s.duelAt;
+  if (s.duelSeed !== undefined && duelComesAt(s.duelSeed, s.round)) s.duelAt = s.tick + secs(DUEL.delay);
   if (s.mode === 'hex') for (const u of s.units) delete u.hp; // 축성: every unit back to full HP
   s.dmg.round = s.teams.map(() => 0);
   for (const t of teamIds(s)) {
@@ -2275,6 +2312,7 @@ export function synergy(s: SimState, team: TeamId = 0): Synergy {
   return synergyNow(s, team);
 }
 function synergyNow(s: SimState, team: TeamId): Synergy {
+  if (s.duelSyn) return s.duelSyn; // 일기토: the field's
   const out: Synergy = { atk: 0, speed: 0, skill: 0, crit: 0, range: 0, hunt: 0 };
   for (const a of activeSynergies(s, ownScope(s, team))) out[a.effect] += a.value;
   return out;
@@ -2388,6 +2426,7 @@ function hitBase(s: SimState, u: Unit, def: UnitDef): number {
   m *= OWN_MULT[def.skill ?? ''] ?? KIT.get(def.skill ?? '')?.base ?? 1; // (조선 / 일본: config/kits.ts)
   if (awakenedOn(s, u.team, def)) m *= 1 + BALANCE.awaken.atk[TIERS[def.tier] as 'rare']; // 무기 각성
   if (u.awkBuff) m *= 1 + u.awkBuff.atk; // an awakened ally's aura
+  if (u.duelAtk) m *= 1 + u.duelAtk; // 일기토: a famous pair
   if (def.skill === 'pangde') m *= 1 + SK.pangde.base + SK.pangde.max * Math.max(0, 1 - castleHpOf(s, u.team) / BALANCE.castle.hp);
   if (def.skill === 'xiangyu') m *= 1 + SK.xiangyu.lowCastle * Math.min(1, Math.max(0, 1 - castleHpOf(s, u.team) / BALANCE.castle.hp)); // 파부침주
   if (def.skill === 'huaxiong' && u.stackTarget === -s.round) m *= 1 + Math.min(SK.huaxiong.max, SK.huaxiong.perKill * (u.stacks ?? 0));
@@ -3866,6 +3905,7 @@ function fall(s: SimState, team: TeamId) {
 export function step(s: SimState, commands: readonly Command[] = []): SimEvent[] {
   const ev: SimEvent[] = [];
   if (s.phase === 'lost' || s.phase === 'won') return ev;
+  if (s.duel) return stepDuel(s, commands, ev); // 일기토: the world stands still (s.tick too)
   if (s.tick === 0 && s.phase === 'prep') giveStartGold(s, 1, ev); // round 1's start gold: as the game starts, for the prep
   for (const c of commands) applyCommand(s, c, ev);
   if (ASSIST.on && s.phase === 'running') for (const u of s.units) if (u.cell >= 0) assistAdd(ASSIST.field, u.def, 1); // (기여 analysis: field time)
@@ -3938,8 +3978,16 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
     }
   }
   s.tick++;
+  // 일기토: it opens after this world tick (the next steps are the duel's)
+  if (s.duelAt !== undefined && s.tick >= s.duelAt) {
+    delete s.duelAt;
+    if (s.phase === 'running') openDuel(s, ev);
+  }
   return ev;
 }
+
+/** 일기토: the units' turn in a duel's own sim (src/sim/duel.ts). */
+export const duelUnitsAct = (d: SimState, ev: SimEvent[]) => unitsAct(d, ev);
 
 // ---------------------------------------------------------------- 2인 경쟁: the round race
 

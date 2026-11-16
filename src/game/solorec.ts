@@ -81,7 +81,7 @@ async function send(url: string, who: SoloWho, sum: GameSummary, playMs: number,
   const log = extra.log ? await packLog(extra.log).catch(() => undefined) : undefined;
   const body = JSON.stringify({
     pid: who.pid, u: who.u, ...(who.t ? { t: who.t } : {}), nick: who.nick, sum, playMs: Math.round(playMs),
-    ...(extra.tok ? { tok: extra.tok, build: BUILD_ID, roster: ROSTER, ticks: extra.ticks } : {}), ...(log ? { log } : {}),
+    ...(extra.tok ? { tok: extra.tok, build: BUILD_ID, roster: ROSTER, ticks: extra.ticks, lv: 2 } : {}), ...(log ? { log } : {}),
   });
   // (keepalive: it still goes when the page is closing; then the reply - the next token - is simply lost)
   try {
@@ -115,7 +115,7 @@ export function startSoloRecorder(client: Client, url: string, who: () => SoloWh
     const round = client.sim.round;
     if (round === last || round < 1) return;
     last = round;
-    save({ sum: client.summary(), startedAt, at: Date.now(), tok, log: client.inLog ?? undefined, ticks: client.sim.tick });
+    save({ sum: client.summary(), startedAt, at: Date.now(), tok, log: client.inLog ?? undefined, ticks: client.clk });
   }, 1000);
   const finish = () => {
     if (done) return;
@@ -124,7 +124,7 @@ export function startSoloRecorder(client: Client, url: string, who: () => SoloWh
     window.removeEventListener('pagehide', finish);
     save(null);
     const sum = client.summary();
-    if (sum.round >= RECORDS.minRounds) void send(url, who(), sum, Date.now() - startedAt, { tok, log: client.inLog ?? undefined, ticks: client.sim.tick });
+    if (sum.round >= RECORDS.minRounds) void send(url, who(), sum, Date.now() - startedAt, { tok, log: client.inLog ?? undefined, ticks: client.clk });
     else if (tok) set(TOKEN, tok); // not played: the token stays for the next game
   };
   window.addEventListener('pagehide', finish);

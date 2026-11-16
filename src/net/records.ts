@@ -6,6 +6,8 @@
 
 import { BALANCE } from '../../config/balance';
 import { BOSS_ROUNDS } from '../../config/bosses';
+import { DUEL } from '../../config/duel';
+import { NET } from './protocol';
 import { getDef, TPS, type TeamDamage, type TeamStats } from '../sim';
 import { dailyPlausibleRound } from './daily';
 
@@ -43,7 +45,19 @@ export interface GameSummary {
   rt?: number; // the last round's ticks so far (dmg.hist / dmg.len hold the finished rounds)
   up?: number[][]; // per team: the three upgrade lines' levels at the end
   ev?: GameEvents[]; // per team: what turned on in the game (업적; from 2026-11-02)
+  duel?: { n: number; w: number; d: number; f: number }; // 1인 일기토 (2026-11-17): fought, won, declined, frames spent in duels (not in 정복 시간)
 }
+
+/** 일기토 time left out of a 정복 시간 (ms): its frames at x1 (a duel always runs at x1 = NET.speedBase real time), at most
+ *  a whole duel each. */
+export function duelMs(sum: Pick<GameSummary, 'duel'> | undefined): number {
+  const d = sum?.duel;
+  if (!d || !(d.f > 0)) return 0;
+  const most = (d.n + d.d) * DUEL_MAX_FRAMES;
+  return Math.round((Math.min(d.f, most) * 1000) / (BALANCE.ticksPerSecond * NET.speedBase));
+}
+/** A duel's frames at most: the placement, the walks there and back and the fight (config/duel.ts), with room to spare. */
+export const DUEL_MAX_FRAMES = Math.ceil((DUEL.placeSeconds + 2 * (DUEL.walkMax + 1) + DUEL.fightSeconds + 2) * BALANCE.ticksPerSecond);
 
 /** What turned on for a team in a game (업적): 조합 ids (BALANCE.combos and the named sets), 진영 통일 kingdoms, the round of
  *  the first 합성 (0 = none). */

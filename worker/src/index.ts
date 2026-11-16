@@ -41,7 +41,7 @@ import { BUILD_ID, isNewerBuild } from '../../src/net/version';
 import { addDailyRow, attemptKey, DAILY, DAILY_DAY_KEY, DAILY_HIST_KEY, DAILY_LOST_MSG, DAILY_LOST_USED_MSG, DAILY_VOID_KEY, dailyDecision, dailyRank, dailyRankKey, dailyRowOf, dailySeed, dayKey, voidAttempt, type DailyAttempt, type DailyDay, type DailyRow, type DailyStatus, type DailyVoid } from '../../src/net/daily';
 import { achDaily, achDailyWin, achEasy, achGame, achGameOf, achKey, achSpectate, achVsWin, ACH, emptyAch, isSeasonTitle, seasonHolders, titlesOf, titleValid, TITLES_KEY, type AchState } from '../../src/net/achieve';
 import { BALANCE, ROSTER } from '../../config/balance';
-import { backedGame, detKey, type GameDetail, type KV, checkClear, type ClearFlag, CLEAR, CLEAR_RULE, emptyHofClear, FLAGS_KEY, hofClearKey, hofClear100Key, myClearRanks, rebuildHofClear, type HofClear, forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof3Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, RANK_RULE, rebuildHof, recordGames, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary, RECORDS, type RankName, type HofRow, updateHof, updateHofClear } from '../../src/net/records';
+import { backedGame, detKey, duelMs, type GameDetail, type KV, checkClear, type ClearFlag, CLEAR, CLEAR_RULE, emptyHofClear, FLAGS_KEY, hofClearKey, hofClear100Key, myClearRanks, rebuildHofClear, type HofClear, forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof3Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, RANK_RULE, rebuildHof, recordGames, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary, RECORDS, type RankName, type HofRow, updateHof, updateHofClear } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
 import { afterCloseAsk, createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, needsVerify, newRoom, nextCloseAt, reportDue, roomList, roomWakeAction, ROOMS_FULL, staleEmpty, takeVerify, withEmptySince, type Rooms } from '../../src/net/rooms';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
@@ -74,6 +74,7 @@ function isAdmin(req: Request, env: Env): boolean {
 
 const TPS = 20;
 const RESTART_AFTER_MS = 10_000; // an object restarts onto a newer build only if it is older than this (no restart loop)
+const DUEL_CMDS = new Set(['duelPlace', 'duelStart', 'duelDecline']); // 일기토: 1인 rooms only (the client's sim leads)
 const CMD_TYPES = new Set(['draw', 'place', 'store', 'merge', 'keep', 'sell', 'upgrade', 'mergeTier', 'refund', 'deposit', 'withdraw', 'wall', 'unwall']); // (wall / unwall: 축성)
 const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?samguk-td(-one|-global)?\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
   // the global edition only: its itch.io embed (the game runs in an iframe from *.itch.zone / *.hwcdn.net; itch.io pages)
@@ -85,7 +86,7 @@ const GUEST = GLOBAL ? 'Guest' : '무명'; // a nickname that is empty (or, in t
 
 // ---------------------------------------------------------------- 1인 기록 검증 (src/net/replay.ts, scripts/verify.ts)
 /** A 1인 game's replay data from the room (its seed and sealed commands) or the client (token seed, packed log). */
-type ReplayData = { src: 'solo' | 'room'; t0: number; build: string; roster: number; seed: number; easy: boolean; daily?: true; ticks: number; log: string | [number, Command][] };
+type ReplayData = { src: 'solo' | 'room'; t0: number; build: string; roster: number; seed: number; easy: boolean; daily?: true; ticks: number; log: string | [number, Command][]; lv?: number }; // lv: the log's version (2: stamped with the input clock, 일기토)
 interface PendingRow { id: string; pub: string; mode: CoopMode; season: number; at: number; daily?: string } // daily: a 오늘의 도전 game (its day)
 interface VerifyLog { id: string; pub: string; nick: string; season: number; ok: boolean; why: string; at: number }
 const VPEND_KEY = 'vpend'; // PendingRow[]: ranking candidates waiting for the offline check
@@ -697,7 +698,7 @@ export class Room extends DurableObject<Env> {
           // 1인 room: the command at the exact tick the player's client ran it (after everything sealed, not ahead of
           // the clock); 다음 웨이브 and 항복 come this way too. Sealed with the next progress message.
           const cmd = m.cmd as Command & { seat?: number };
-          if (!cmd || !(CMD_TYPES.has(cmd.t) || cmd.t === 'advance' || cmd.t === 'surrender')) return this.send(ws, { t: 'reject', reason: '이 방이 모르는 명령이에요 (새로고침해 주세요)' });
+          if (!cmd || !(CMD_TYPES.has(cmd.t) || DUEL_CMDS.has(cmd.t) || cmd.t === 'advance' || cmd.t === 'surrender')) return this.send(ws, { t: 'reject', reason: '이 방이 모르는 명령이에요 (새로고침해 주세요)' });
           if (!Number.isInteger(m.tick) || m.tick <= this.upTo || m.tick > this.leadMax(now)) return console.log(`room ${this.roomNo}: 1인 command out of order (tick ${m.tick}, sealed ${this.upTo})`);
           cmd.seat = me.seat as 1 | 2;
           if (cmd.t === 'surrender') this.surrendered = true;
@@ -1169,7 +1170,7 @@ export class Room extends DurableObject<Env> {
     this.reports.clear();
     // 1인 기록 검증: the room's own seed and every sealed command (the room is the authority on them; only the summary
     // came from the client), for the offline check when the game is a ranking candidate
-    const soloReplay: ReplayData | undefined = solo && !hex && !easy ? { src: 'room', t0: this.startedAt, build: BUILD_ID, roster: ROSTER, seed: this.seed, easy, ...(this.book.daily ? { daily: true as const } : {}), ticks, log: this.log.map(([t, c]) => [t, c]) } : undefined;
+    const soloReplay: ReplayData | undefined = solo && !hex && !easy ? { src: 'room', t0: this.startedAt, build: BUILD_ID, roster: ROSTER, seed: this.seed, easy, ...(this.book.daily ? { daily: true as const } : {}), ticks, log: this.log.map(([t, c]) => [t, c]), lv: 2 } : undefined;
     this.flushSpec(); // (the spectators get every sealed tick before the result)
     // every seat frees; this game's players may sit first for RULES.priorityMs
     endGame(this.book, Date.now());
@@ -1200,8 +1201,10 @@ export class Room extends DurableObject<Env> {
     let clearMs = 0;
     let flag: ClearFlag | undefined;
     if (summary?.conquered && !easy) {
-      const r1Ticks = ticks - RULES.prepTicks;
-      const ms = this.r1At ? now - this.r1At : 0;
+      // (1인: the 일기토 left out: the world stood still meanwhile, its frames ran at x1)
+      const dms = solo ? duelMs(summary) : 0;
+      const r1Ticks = ticks - RULES.prepTicks - Math.round((dms * TPS) / 1000);
+      const ms = this.r1At ? now - this.r1At - dms : 0;
       const chk = checkClear(r1Ticks, ms);
       if (chk.ok) clearMs = ms;
       else summary = { ...summary, conquered: false };
@@ -1994,7 +1997,7 @@ export class Lobby extends DurableObject<Env> {
     const id = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
     const claim: Claim = { round: g.row.round, won: g.row.won, conquered: !!g.row.conquered, dmg: g.row.dmg, kills: g.kills };
     const log = typeof r.log === 'string' ? r.log : await packLogServer(r.log);
-    const e: VerifyEntry = { id, src: r.src, pub: g.p.pub, nick: g.p.nick, season, mode: 1, at: g.row.at, t0: r.t0, build: r.build, roster: r.roster, seed: r.seed, easy: r.easy, ...(r.daily ? { daily: true as const } : {}), ticks: r.ticks, log, claim };
+    const e: VerifyEntry = { id, src: r.src, pub: g.p.pub, nick: g.p.nick, season, mode: 1, at: g.row.at, t0: r.t0, build: r.build, roster: r.roster, seed: r.seed, easy: r.easy, ...(r.daily ? { daily: true as const } : {}), ticks: r.ticks, log, claim, ...(r.lv ? { lv: r.lv } : {}) };
     await this.ctx.storage.put(`vlog:${id}`, e);
     const list = await this.pendingList();
     list.push({ id, pub: g.p.pub, mode: 1, season, at: g.row.at, ...(daily ? { daily } : {}) });
@@ -2118,7 +2121,7 @@ export class Lobby extends DurableObject<Env> {
 
   private async soloRecordIn(raw: string): Promise<{ ok: boolean; counted?: boolean; error?: string }> {
     if (raw.length > SOLO_MAX_BODY) return { ok: false, error: 'too large' };
-    let b: { pid?: unknown; u?: unknown; t?: unknown; nick?: unknown; sum?: unknown; playMs?: unknown; tok?: unknown; log?: unknown; build?: unknown; roster?: unknown; ticks?: unknown };
+    let b: { pid?: unknown; u?: unknown; t?: unknown; nick?: unknown; sum?: unknown; playMs?: unknown; tok?: unknown; log?: unknown; build?: unknown; roster?: unknown; ticks?: unknown; lv?: unknown };
     try {
       b = JSON.parse(raw);
     } catch {
@@ -2152,7 +2155,7 @@ export class Lobby extends DurableObject<Env> {
     if (this.soloAt.size > 500) for (const [k, t] of this.soloAt) if (now - t > SOLO.minGapMs) this.soloAt.delete(k);
     const log = typeof b.log === 'string' && b.log.length < SOLO_MAX_LOG ? b.log : '';
     const ticks = Number(b.ticks);
-    const replay: ReplayData | undefined = log && Number.isInteger(ticks) ? { src: 'solo', t0: tok.t, build: String(b.build ?? '').slice(0, 40), roster: Number.isInteger(b.roster) ? Number(b.roster) : 1, seed: tok.s, easy, ticks, log } : undefined;
+    const replay: ReplayData | undefined = log && Number.isInteger(ticks) ? { src: 'solo', t0: tok.t, build: String(b.build ?? '').slice(0, 40), roster: Number.isInteger(b.roster) ? Number(b.roster) : 1, seed: tok.s, easy, ticks, log, ...(Number(b.lv) === 2 ? { lv: 2 } : {}) } : undefined;
     await this.record([game], 1, easy, undefined, replay); // (1인: the client's own game)
     return { ok: true, counted: true };
   }

@@ -25,6 +25,8 @@ export const AREA_CORRIDOR = 3;
  *  2-player bridge and corridor numbers, so a unit's area needs only its team). */
 export const AREA_SHARED4 = AREA_CORRIDOR;
 export const areaOfZone = (zone: number): Area => (zone < 2 ? zone : zone + 3);
+/** 일기토 (1인): the arena (src/sim/duel.ts); its generals stand on cells DUEL_BASE + i, at duelPos[i]. */
+export const AREA_DUEL = 9;
 export type Area = number;
 
 export interface Path {
@@ -55,6 +57,8 @@ export interface MapGeo {
   castles?: Pt[];
   // 축성 only: the hex field (cells = its hexes; paths[0] is just the straight line flag -> castle)
   hex?: HexGrid;
+  // 일기토 only: where each duel general stands now (cell DUEL_BASE + i), set before the generals act
+  duelPos?: Pt[];
 }
 
 /**
@@ -139,7 +143,9 @@ export function hexAt(h: HexGrid, tx: number, ty: number): number {
 
 /** Cell ids >= CENTER_BASE are shared center cells; below are per-team zone cells. */
 export const CENTER_BASE = 100;
-export const isCenterCell = (cell: number) => cell >= CENTER_BASE;
+/** 일기토: a duel general's cell (DUEL_BASE + its index); never a field cell. */
+export const DUEL_BASE = 1000;
+export const isCenterCell = (cell: number) => cell >= CENTER_BASE && cell < DUEL_BASE;
 
 export function makePath(start: Pt, legs: [Pt, Area][]): Path {
   const points = [start];
@@ -297,6 +303,7 @@ export function cellLocal(geo: MapGeo, cell: number): { gx: number; gy: number }
 
 /** Tile-center position of a cell (zone cell of `zone`, or a shared center cell). */
 export function cellPos(geo: MapGeo, zone: number, cell: number): Pt {
+  if (cell >= DUEL_BASE && geo.duelPos) return geo.duelPos[cell - DUEL_BASE];
   if (isCenterCell(cell)) return geo.centerCells[cell - CENTER_BASE];
   if (geo.hex) return geo.hex.cells[cell];
   const { gx, gy } = cellLocal(geo, cell);

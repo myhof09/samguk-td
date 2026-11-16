@@ -4806,3 +4806,11 @@ html:not(.tight):not(.phonecam) #hud .mybar .mid:has(.wallbtn:not([style*="none"
 html:not(.tight):not(.phonecam) #hud .mybar .mid:has(.wallbtn:not([style*="none"])) > .draw,
 html:not(.tight):not(.phonecam) #hud .mybar .mid:has(.wallbtn:not([style*="none"])) .midrow .wbtn { flex: 1 1 0; min-height: 0; height: auto; width: 100%; font-size: 15px; padding: 0 8px; }
 html:not(.tight):not(.phonecam) #hud .mybar:has(.wallbtn:not([style*="none"])) { width: 560px; }
+/* 일기토 (1인): the panel over the map while a duel is on (stage 1 look: the banner art comes later) */
+.duel-panel { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 14px; padding: 8px 16px; border-radius: 10px; background: rgba(40, 16, 8, 0.92); border: 2px solid rgba(240, 200, 120, 0.85); color: #fff3d6; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); pointer-events: auto; }
+.duel-panel[hidden] { display: none; }
+.duel-panel > div:first-child { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.duel-panel b { font-size: 20px; color: #ffd54f; letter-spacing: 1px; }
+.duel-panel span { font-size: 13px; }
+.duel-panel i { font-style: normal; font-size: 13px; color: #ffe0b2; }
+.duel-panel .duel-btns { display: flex; gap: 6px; }

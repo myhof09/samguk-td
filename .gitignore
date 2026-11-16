@@ -77,3 +77,4 @@ tools/claude-pxl/dist/
 tools/claude-pxl/**/out/
 drafts/
 scripts/_replay-run.ts
+.duel-fields.json

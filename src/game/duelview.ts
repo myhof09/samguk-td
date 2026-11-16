@@ -1,0 +1,82 @@
+// 일기토 (1인): the panel over the map while a duel is on (what comes, the picks, 시작 / 거절, the time) and the view's
+// helpers for it. Stage 1: placeholder looks (the map shows the generals walking and the enemies through the scene's
+// own drawing; src/game/scene.ts asks here where a duel general stands).
+import type { Client } from './client';
+import { championById, DUEL } from '../../config/duel';
+import { DUEL_CELLS, type Duel, type DuelFighter, type SimState } from '../sim';
+import { t, td, tt } from '../i18n';
+
+const TPS = 20;
+const KIND: Record<string, string> = { swarm: '군졸 무리', champ: '단일 장수', mix: '호위병 + 장수' };
+const CAT: Record<string, string> = { sword: '검', spear: '창', cavalry: '기병', bow: '궁', strategist: '책략' };
+
+/** The duel general drawn for a field unit (enter / fight / exit), or undefined (on its own cell). */
+export function duelFighter(s: SimState, unit: number): DuelFighter | undefined {
+  const d = s.duel;
+  if (!d || d.phase === 'place') return undefined;
+  return d.side.find((f) => f.u === unit);
+}
+
+/** The duel cell under a map point (tiles), or -1. */
+export function duelCellAt(x: number, y: number): number {
+  return DUEL_CELLS.findIndex((p) => Math.abs(p.x - x) <= 0.5 && Math.abs(p.y - y) <= 0.5);
+}
+
+export function champName(d: Duel): string {
+  const c = d.champ ? championById(d.champ) : undefined;
+  return c ? td(c.name) : '';
+}
+
+/** The panel: one DOM box at the top of the map (the shared button styles). */
+export class DuelPanel {
+  private box: HTMLDivElement;
+  private info: HTMLDivElement;
+  private go: HTMLButtonElement;
+  private no: HTMLButtonElement;
+  private shown = '';
+
+  constructor(private client: Client) {
+    this.box = document.createElement('div');
+    this.box.className = 'duel-panel';
+    this.box.hidden = true;
+    this.info = document.createElement('div');
+    this.go = document.createElement('button');
+    this.go.className = 'wbtn primary sm';
+    this.go.textContent = t('시작');
+    this.no = document.createElement('button');
+    this.no.className = 'wbtn sm';
+    this.no.textContent = t('거절');
+    const row = document.createElement('div');
+    row.className = 'duel-btns';
+    row.append(this.go, this.no);
+    this.box.append(this.info, row);
+    document.body.append(this.box);
+    this.go.onclick = () => this.client.send({ t: 'duelStart', seat: this.client.seat });
+    this.no.onclick = () => this.client.send({ t: 'duelDecline', seat: this.client.seat });
+  }
+
+  /** Every frame: the text only when it changed. */
+  update() {
+    const d = this.client.sim.duel;
+    if (!d) {
+      if (!this.box.hidden) ((this.box.hidden = true), (this.shown = ''));
+      return;
+    }
+    const placed = d.place.filter((u) => u >= 0).length;
+    const head = tt`일기토! ${d.n} 대 ${d.n}`;
+    const foe = `${t(KIND[d.kind])}${d.champ ? ` · ${champName(d)}` : ''} · ${t(CAT[d.cat])}`;
+    let line = '';
+    if (d.phase === 'place') line = tt`장수 배치 ${placed}/${d.n} · ${Math.max(0, Math.ceil(DUEL.placeSeconds - d.t / TPS))}초`;
+    else if (d.phase === 'fight') line = tt`남은 시간 ${Math.max(0, Math.ceil(DUEL.fightSeconds - d.t / TPS))}초`;
+    else if (d.phase === 'exit') line = d.won ? t('승리!') : t('패배…');
+    const key = `${head}|${foe}|${line}|${d.phase}|${placed}`;
+    if (key === this.shown) return;
+    this.shown = key;
+    this.box.hidden = false;
+    this.info.innerHTML = `<b>${head}</b><span>${foe}</span><i>${line}</i>`;
+    const placing = d.phase === 'place';
+    this.go.hidden = !placing;
+    this.no.hidden = !placing;
+    this.go.disabled = placed !== d.n;
+  }
+}
