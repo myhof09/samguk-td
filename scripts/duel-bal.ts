@@ -18,6 +18,7 @@ const CACHE = '.duel-fields.json';
 const TPS = BALANCE.ticksPerSecond;
 const ROUNDS = [23, 27, 33, 37, 43, 47, 53, 57, 63, 67, 73, 77, 83, 87, 93, 97, 103, 107];
 const KINDS: DuelKind[] = ['swarm', 'champ', 'mix'];
+const ONLY = process.env.CELLS ? process.env.CELLS.split(',') : null;
 
 /** Field snapshots (the whole sim) at the start of ROUNDS, from GAMES bot games. */
 function fields(): SimState[] {
@@ -165,6 +166,7 @@ if (mode === 'dps') {
     const bw: [number, number][] = [];
     for (const kind of KINDS)
       for (let n = 1; n <= 5; n++) {
+        if (ONLY && !ONLY.includes(`${kind}:${n}`)) continue; // (CELLS=mix:1,...: only these cells)
         let w = 0, c = 0, t = 0;
         const perB: Record<number, [number, number]> = {};
         for (let b = 0; b < 9; b++)
@@ -197,7 +199,7 @@ if (mode === 'dps') {
         atkN[kind][n - 1] = +(atkN[kind][n - 1] * Math.exp(1.6 * (wr - 0.66))).toFixed(3);
       }
     const bline = bw.map((o, b) => `${21 + b * 10}: ${Math.round((100 * o[0]) / o[1])}%`).join(' ');
-    bw.forEach((o, b) => (bK[b] = +(bK[b] * Math.exp(1.2 * (o[0] / o[1] - 0.66))).toFixed(3)));
+    if (!ONLY) bw.forEach((o, b) => (bK[b] = +(bK[b] * Math.exp(1.2 * (o[0] / o[1] - 0.66))).toFixed(3)));
     console.log(`iteration ${it + 1} (${((Date.now() - t0) / 1000).toFixed(0)} s)  brackets ${bline}`);
     console.log(`bK: ${JSON.stringify(bK)}`);
     for (const line of out) console.log(line);

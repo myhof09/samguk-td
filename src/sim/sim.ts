@@ -709,9 +709,9 @@ export function itemVal(u: Pick<Unit, 'item' | 'def'>, stat: ItemStat): number {
   const o = itemOf(u);
   return o && o.it.stat === stat ? o.it.v * o.k : 0;
 }
-/** A round starts: 안장 주머니 charges its general's skill. */
-export function itemsRoundStart(s: SimState) {
-  for (const u of s.units) if (u.item && u.skillCd && itemVal(u, 'charge')) u.skillCd = Math.round(u.skillCd * (1 - itemVal(u, 'charge')));
+/** A skill went off: 안장 주머니 (skillHaste) speeds its general up for a while. */
+function itemOnSkill(u: Unit) {
+  if (u.item && itemVal(u, 'skillHaste')) u.itemHaste = secs(ITEM_BY_ID[u.item]?.sec ?? 3);
 }
 /** A horse makes a non-cavalry general count as cavalry too. */
 export const horseOn = (u: Pick<Unit, 'item'>): boolean => !!u.item && ITEM_BY_ID[u.item]?.kind === 'horse';
@@ -1375,7 +1375,6 @@ function startRound(s: SimState, ev: SimEvent[]) {
   delete s.duelAt;
   if (s.duelSeed !== undefined && duelComesAt(s.duelSeed, s.round)) s.duelAt = s.tick + secs(DUEL.delay);
   if (s.mode === 'hex') for (const u of s.units) delete u.hp; // 축성: every unit back to full HP
-  itemsRoundStart(s);
   s.dmg.round = s.teams.map(() => 0);
   for (const t of teamIds(s)) {
     s.stats.killsAt[t][s.round] = s.kills[t];
@@ -3104,6 +3103,8 @@ function itemHit(s: SimState, u: Unit, e: Enemy): number {
       return BASIC_HIT ? 1 : 1 + v;
     case 'eliteDmg':
       return ELITE_UP.includes(e.tier) ? 1 + v : 1;
+    case 'bossDmg':
+      return e.tier === 'boss' ? 1 + v : 1;
     case 'slowDmg':
       return e.slowTicks > 0 ? 1 + v : 1;
     case 'firstHit': {
@@ -3372,6 +3373,7 @@ function castActive(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
     }
   }
   if (cast) u.skillCd = Math.max(1, Math.round((secs(cfg.cooldown) * (1 - itemVal(u, 'skillCd'))) / (1 + synergy(s, u.team).skill))); // 오 (+ 일기토 item)
+  if (cast) itemOnSkill(u);
 }
 
 /** Enemies within `width` of the line from (x, y) through t, up to `len` tiles from (x, y). */
@@ -3427,7 +3429,7 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
     (realmOn(s, '위', u.team) ? BALANCE.realm.speed : 0) +
     (def.skill ? Math.max(...catsOf(u, def).map((c) => BALANCE.generalCategorySpeed[c] ?? 0)) : 0) + // (+ 천하통일의 패업; a horse: the better)
     itemVal(u, 'aspd') +
-    (u.itemHaste ? itemVal(u, 'killHaste') : 0) +
+    (u.itemHaste ? itemVal(u, 'killHaste') + itemVal(u, 'skillHaste') : 0) +
     itemAura(s, u); // 일기토 items
   if (haste) {
     const c0 = u.cooldown;
@@ -3658,6 +3660,7 @@ function kitTimer(s: SimState, u: Unit, def: UnitDef, k: Kit, ev: SimEvent[]) {
   const t = densest(s, area, list, 1.2) ?? list[0];
   if (!kitFire(s, u, def, k, t, ev)) return;
   u.skillCd = Math.max(1, Math.round((secs(k.trig.t!) * (1 - itemVal(u, 'skillCd'))) / (1 + synFor(s, u.team).skill))); // 오 (+ 일기토 item)
+  itemOnSkill(u);
 }
 
 /** One kit skill on target t; false when it could not go off (a mine: his limit is out). */
@@ -3817,7 +3820,7 @@ function unitsActInner(s: SimState, ev: SimEvent[]) {
     if (target && aw?.trig.n && (u.awk = (u.awk ?? 0) + 1) % aw.trig.n === 0) awakenFire(s, u, def, aw, target, ev);
     // 조선 / 일본: every N-th attack
     const kit = def.skill ? KIT.get(def.skill) : undefined;
-    if (target && kit?.trig.n && (u.hits = (u.hits ?? 0) + 1) % kit.trig.n === 0) kitFire(s, u, def, kit, target, ev);
+    if (target && kit?.trig.n && (u.hits = (u.hits ?? 0) + 1) % kit.trig.n === 0 && kitFire(s, u, def, kit, target, ev)) itemOnSkill(u);
   }
   zoneTick(s, ev);
   burnTick(s, ev);

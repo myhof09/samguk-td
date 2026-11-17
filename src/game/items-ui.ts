@@ -1,8 +1,9 @@
-// 일기토 items (config/items.ts) on screen: the effect line, a unit card / tooltip row, the placeholder icon (until the
-// horse / gear art comes), and this browser's 도감 (seen as a prize / got), merged with the record's (AchState.items /
+// 일기토 items (config/items.ts) on screen: the effect line, a unit card / tooltip row, the icon (art/items), and this browser's 도감 (seen as a prize / got), merged with the record's (AchState.items /
 // itemSeen) whenever the 업적 window loaded it. No requests of its own.
 import { DUEL_ITEM, ITEM_BY_ID, ITEM_GRADES, type ItemDef } from '../../config/items';
 import { getDef, itemOf, type Unit } from '../sim';
+import ICONS from '../../art/items/items.json';
+const ICON_URL = Object.values(import.meta.glob('../../art/items/items.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>)[0];
 import { t, td, tt } from '../i18n';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -32,9 +33,9 @@ export function itemEffect(it: ItemDef, k = 1): string {
     case 'guard': return tt`일기토에서 받는 피해 -${p}%`;
     case 'ccRes': return tt`기절·봉인 시간 -${p}%`;
     case 'move': return tt`일기토 이동 속도 +${p}%`;
-    case 'knockRes': return tt`일기토 넉백 -${p}%`;
     case 'aura': return tt`주변 ${DUEL_ITEM.auraR}칸 아군 공격 속도 +${p}%`;
-    case 'charge': return tt`라운드·일기토 시작 때 스킬 ${p}% 충전`;
+    case 'bossDmg': return tt`보스에게 피해 +${p}%`;
+    case 'skillHaste': return tt`스킬을 쓰면 ${it.sec ?? 3}초간 공격 속도 +${p}%`;
   }
 }
 
@@ -43,9 +44,12 @@ export function itemRule(it: ItemDef): string {
   return it.kind === 'horse' ? t('말: 기병으로도 계산 (상성은 유리한 쪽) · 기병이 타면 효과 1.5배') : t('마구: 병종은 그대로');
 }
 
-/** The placeholder icon: the grade's color, 馬 (horse) / 具 (gear). */
+/** An item's icon (art/items, a CSS sprite of the atlas) on its grade's colour; without the art: 馬 / 具. */
 export function itemIcon(it: ItemDef, size = 28): string {
-  return `<span class="itemicon g${it.grade}" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.6)}px">${it.kind === 'horse' ? '馬' : '具'}</span>`;
+  const f = ICONS.frames[it.id as keyof typeof ICONS.frames] as { x: number; y: number; w: number; h: number } | undefined;
+  if (!f || !ICON_URL) return `<span class="itemicon g${it.grade}" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.6)}px">${it.kind === 'horse' ? '馬' : '具'}</span>`;
+  const k = size / f.h;
+  return `<span class="itemicon art g${it.grade}" style="width:${size}px;height:${size}px;background-image:url(${ICON_URL});background-size:${ICONS.size.w * k}px ${ICONS.size.h * k}px;background-position:${-f.x * k + (size - f.w * k) / 2}px ${-f.y * k}px"></span>`;
 }
 
 export const itemName = (it: ItemDef) => `${td(it.name)} <small class="ig${it.grade}">${t(ITEM_GRADES[it.grade])}</small>`;

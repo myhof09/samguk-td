@@ -42,11 +42,11 @@ export const DUEL = {
   },
   // per kind and size (1v1 .. 5v5), tuned by scripts/duel-bal.ts tune: the enemy side's HP (win time ~12 s) and
   // damage (random picks win ~65%)
-  hpN: { swarm: [1.572, 1.532, 1.769, 1.882, 2.025], champ: [1.416, 1.233, 1.286, 1.387, 1.431], mix: [1.199, 1.208, 1.269, 1.406, 1.5] } as Record<DuelKind, number[]>,
-  atkN: { swarm: [0.621, 0.937, 1.082, 2.069, 2.165], champ: [0.109, 0.673, 0.673, 1.048, 1.101], mix: [0.509, 0.944, 0.971, 1.363, 1.324] } as Record<DuelKind, number[]>,
+  hpN: { swarm: [1.572, 1.532, 1.769, 1.882, 2.025], champ: [1.416, 1.233, 1.286, 1.387, 1.431], mix: [1.212, 1.208, 1.269, 1.406, 1.5] } as Record<DuelKind, number[]>,
+  atkN: { swarm: [0.621, 0.937, 1.082, 2.069, 2.165], champ: [0.109, 0.673, 0.673, 1.048, 1.101], mix: [0.257, 0.944, 0.971, 1.363, 1.324] } as Record<DuelKind, number[]>,
   // per kind and size: how strongly the category counters work inside the duel (both ways): 1 + (m - 1) x k; tuned so
   // bad matchups (the wrong categories) win ~30% (2026-11-17)
-  counterK: { swarm: [1.367, 1.336, 1.304, 1.078, 1.249], champ: [1.138, 1.168, 1.091, 0.813, 0.804], mix: [1.815, 1.37, 1.227, 0.96, 0.804] } as Record<DuelKind, number[]>,
+  counterK: { swarm: [1.367, 1.336, 1.304, 1.078, 1.249], champ: [1.138, 1.168, 1.091, 0.813, 0.804], mix: [1.609, 1.37, 1.227, 0.96, 0.804] } as Record<DuelKind, number[]>,
   // per round bracket (21-30 .. 101-109): the enemy side's power (HP and damage), tuned the same way
   bK: [0.911, 0.927, 0.877, 0.979, 0.917, 0.697, 0.885, 0.782, 0.839] as number[],
   mixChampShare: 0.6, // a mix: the champion's share of the enemy HP (the guards share the rest)

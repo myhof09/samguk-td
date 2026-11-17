@@ -25,9 +25,9 @@ export type ItemStat =
   | 'guard' // damage taken -v (일기토)
   | 'ccRes' // stun / seal time on it -v
   | 'move' // move speed +v (일기토)
-  | 'knockRes' // knockback on it -v (일기토)
   | 'aura' // allies within 1.5 tiles: attack speed +v
-  | 'charge'; // its skill v charged at every round's / duel's start
+  | 'bossDmg' // damage to a boss +v
+  | 'skillHaste'; // its skill went off: attack speed +v for `sec` s
 
 export interface ItemDef {
   id: string;
@@ -36,7 +36,7 @@ export interface ItemDef {
   grade: 0 | 1 | 2 | 3; // 일반 / 희귀 / 전설 / 고대
   stat: ItemStat;
   v: number;
-  sec?: number; // killHaste: how long
+  sec?: number; // killHaste / skillHaste: how long
   owners?: string[]; // a famous horse's historical riders (player generals' names)
 }
 
@@ -61,59 +61,59 @@ const G = (id: string, name: string, grade: ItemDef['grade'], stat: ItemStat, v:
 
 export const ITEMS: ItemDef[] = [
   // 고대: famous horses
-  H('chitu', '적토마', 3, 'aspd', 0.191, { owners: ['여포', '관우'] }),
-  H('wuzhui', '오추마', 3, 'atk', 0.151, { owners: ['항우'] }),
+  H('chitu', '적토마', 3, 'aspd', 0.205, { owners: ['여포', '관우'] }),
+  H('wuzhui', '오추마', 3, 'atk', 0.148, { owners: ['항우'] }),
   H('dilu', '적로', 3, 'skillCd', 0.4, { owners: ['유비'] }),
-  H('jueying', '절영', 3, 'crit', 0.194, { owners: ['조조'] }),
+  H('jueying', '절영', 3, 'crit', 0.214, { owners: ['조조'] }),
   // 전설
-  H('zhuahuang', '조황비전', 2, 'critDmg', 0.8, { owners: ['조조'] }),
+  H('zhuahuang', '조황비전', 2, 'critDmg', 0.481, { owners: ['조조'] }),
   H('zhaoye', '조야옥사자', 2, 'range', 1.2, { owners: ['조운'] }),
-  H('yurincheong', '유린청', 2, 'skillDmg', 0.417, { owners: ['이성계'] }),
-  H('tsukige', '호조쓰키게', 2, 'amp', 0.057, { owners: ['우에스기 겐신'] }),
-  H('hanxue', '한혈마', 2, 'killHaste', 0.6, { sec: 3 }),
-  H('bailong', '백룡마', 2, 'eliteDmg', 0.377),
-  H('qianli', '천리마', 2, 'aspd', 0.113),
-  H('wulong', '오룡구', 2, 'atk', 0.089),
-  G('goldsaddle', '금안장', 2, 'splash', 0.67),
+  H('yurincheong', '유린청', 2, 'skillDmg', 0.5, { owners: ['이성계'] }),
+  H('tsukige', '호조쓰키게', 2, 'amp', 0.054, { owners: ['우에스기 겐신'] }),
+  H('hanxue', '한혈마', 2, 'killHaste', 0.597, { sec: 3 }),
+  H('bailong', '백룡마', 2, 'eliteDmg', 0.416),
+  H('qianli', '천리마', 2, 'aspd', 0.123),
+  H('wulong', '오룡구', 2, 'atk', 0.083),
+  G('goldsaddle', '금안장', 2, 'splash', 0.696),
   G('dragonmail', '용린 마갑', 2, 'guard', 0.6),
   // 희귀
-  H('guaha', '과하마', 1, 'range', 0.519),
-  H('qingcong', '청총마', 1, 'aspd', 0.047),
-  H('wuhua', '오화마', 1, 'crit', 0.045),
-  H('ziliu', '자류마', 1, 'atk', 0.041),
-  H('yincong', '은총마', 1, 'skillCd', 0.097),
-  H('baixue', '백설마', 1, 'skillDmg', 0.137),
-  H('heiyun', '흑운마', 1, 'critDmg', 0.314),
-  H('baowen', '표문마', 1, 'slowDmg', 0.228),
-  H('mongoljun', '몽골 준마', 1, 'killHaste', 0.258, { sec: 2 }),
-  H('xiyu', '서역 준마', 1, 'farDmg', 0.202),
-  H('tieji', '철기마', 1, 'hp', 0.12),
-  H('tuji', '돌격마', 1, 'firstHit', 0.12),
-  H('shanyue', '산악마', 1, 'ccRes', 0.231),
+  H('guaha', '과하마', 1, 'range', 0.8),
+  H('qingcong', '청총마', 1, 'aspd', 0.046),
+  H('wuhua', '오화마', 1, 'crit', 0.039),
+  H('ziliu', '자류마', 1, 'atk', 0.035),
+  H('yincong', '은총마', 1, 'skillCd', 0.128),
+  H('baixue', '백설마', 1, 'skillDmg', 0.184),
+  H('heiyun', '흑운마', 1, 'critDmg', 0.262),
+  H('baowen', '표문마', 1, 'slowDmg', 0.36),
+  H('mongoljun', '몽골 준마', 1, 'killHaste', 0.36, { sec: 2 }),
+  H('xiyu', '서역 준마', 1, 'farDmg', 0.3),
+  H('tieji', '철기마', 1, 'hp', 0.077),
+  H('tuji', '돌격마', 1, 'firstHit', 0.078),
+  H('shanyue', '산악마', 1, 'ccRes', 0.144),
   G('stirrup', '쇠 등자', 1, 'eliteDmg', 0.28),
-  G('bridle', '굴레', 1, 'move', 0.35),
-  G('leathermail', '가죽 마갑', 1, 'guard', 0.328),
+  G('bridle', '굴레', 1, 'aura', 0.2),
+  G('leathermail', '가죽 마갑', 1, 'guard', 0.36),
   // 일반
-  H('pony', '조랑말', 0, 'aspd', 0.015),
-  H('brown', '갈색 군마', 0, 'atk', 0.015),
-  H('whitehorse', '백마', 0, 'crit', 0.012),
-  H('blackhorse', '흑마', 0, 'critDmg', 0.065),
-  H('spotted', '점박이 군마', 0, 'slowDmg', 0.051),
-  H('chestnut', '밤색 말', 0, 'skillDmg', 0.037),
-  H('greyhorse', '회색 말', 0, 'skillCd', 0.02),
-  H('jeju', '제주마', 0, 'range', 0.095),
-  H('mongol', '몽골말', 0, 'killHaste', 0.054, { sec: 2 }),
-  H('packhorse', '짐말', 0, 'hp', 0.075),
-  H('posthorse', '역마', 0, 'move', 0.075),
-  H('hunter', '사냥말', 0, 'farDmg', 0.047),
-  H('mule', '노새', 0, 'ccRes', 0.075),
-  H('racer', '날쌘 말', 0, 'firstHit', 0.066),
-  H('veteran', '늙은 군마', 0, 'eliteDmg', 0.036),
-  G('saddle', '가죽 안장', 0, 'guard', 0.124),
-  G('horseshoe', '말편자', 0, 'knockRes', 0.6),
-  G('reins', '고삐', 0, 'nearDmg', 0.125),
+  H('pony', '조랑말', 0, 'aspd', 0.008),
+  H('brown', '갈색 군마', 0, 'atk', 0.008),
+  H('whitehorse', '백마', 0, 'crit', 0.005),
+  H('blackhorse', '흑마', 0, 'critDmg', 0.037),
+  H('spotted', '점박이 군마', 0, 'slowDmg', 0.034),
+  H('chestnut', '밤색 말', 0, 'skillDmg', 0.023),
+  H('greyhorse', '회색 말', 0, 'skillCd', 0.013),
+  H('jeju', '제주마', 0, 'range', 0.075),
+  H('mongol', '몽골말', 0, 'killHaste', 0.046, { sec: 2 }),
+  H('packhorse', '짐말', 0, 'hp', 0.014),
+  H('posthorse', '역마', 0, 'move', 0.019),
+  H('hunter', '사냥말', 0, 'farDmg', 0.033),
+  H('mule', '노새', 0, 'ccRes', 0.017),
+  H('racer', '날쌘 말', 0, 'firstHit', 0.024),
+  H('veteran', '늙은 군마', 0, 'eliteDmg', 0.021),
+  G('saddle', '가죽 안장', 0, 'guard', 0.2),
+  G('horseshoe', '말편자', 0, 'bossDmg', 0.6),
+  G('reins', '고삐', 0, 'nearDmg', 0.161),
   G('bell', '말방울', 0, 'aura', 0.08),
-  G('saddlebag', '안장 주머니', 0, 'charge', 0.8),
+  G('saddlebag', '안장 주머니', 0, 'skillHaste', 0.6, { sec: 3 }),
 ];
 
 export const ITEM_BY_ID: Record<string, ItemDef> = Object.fromEntries(ITEMS.map((i) => [i.id, i]));

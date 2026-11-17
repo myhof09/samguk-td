@@ -2280,5 +2280,7 @@
  "말편자": "Horseshoe",
  "고삐": "Reins",
  "말방울": "Horse Bell",
- "안장 주머니": "Saddlebag"
+ "안장 주머니": "Saddlebag",
+ "보스에게 피해 +{0}%": "Damage to bosses +{0}%",
+ "스킬을 쓰면 {0}초간 공격 속도 +{1}%": "On skill use: attack speed +{1}% for {0}s"
 }

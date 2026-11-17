@@ -358,9 +358,7 @@ function beginFight(s: SimState, d: Duel) {
     const u = s.units.find((o) => o.id === f.u)!;
     const name = unitDef(u).name;
     const pair = champ?.pair?.includes(name) ? DUEL.pairBonus : 0;
-    const c = { ...JSON.parse(JSON.stringify(u)), cell: DUEL_BASE + i, slot: -1, cooldown: 0, ...(pair ? { duelAtk: pair } : {}) } as Unit;
-    if (c.skillCd && itemVal(c, 'charge')) c.skillCd = Math.round(c.skillCd * (1 - itemVal(c, 'charge'))); // 안장 주머니
-    return c;
+    return { ...JSON.parse(JSON.stringify(u)), cell: DUEL_BASE + i, slot: -1, cooldown: 0, ...(pair ? { duelAtk: pair } : {}) } as Unit;
   });
 }
 
@@ -575,8 +573,7 @@ function champCast(d: Duel, e: Enemy, f: DuelFoe, ev: SimEvent[]) {
     hurt(d, i, dmg, ev);
     if (!o.ko) {
       const dd = Math.sqrt(d2(o.x, o.y, e.x, e.y));
-      const kb = DUEL.champKnock * (1 - (unit ? itemVal(unit, 'knockRes') : 0));
-      if (dd > 1e-6) ((o.x = o.x + ((o.x - e.x) / dd) * kb), (o.y = o.y + ((o.y - e.y) / dd) * kb));
+      if (dd > 1e-6) ((o.x = o.x + ((o.x - e.x) / dd) * DUEL.champKnock), (o.y = o.y + ((o.y - e.y) / dd) * DUEL.champKnock));
       if (k === 'hex' && unit) unit.sealTicks = Math.max(unit.sealTicks ?? 0, Math.round(frames(1) * (1 - itemVal(unit, 'ccRes')))); // 요술: a moment it cannot act
     }
   }

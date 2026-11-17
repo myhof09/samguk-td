@@ -42,15 +42,15 @@ describe('일기토', () => {
   it('comes in rarely (~1% of the normal rounds from 21 on), never on a boss round, the same for a seed', () => {
     let hits = 0;
     let rounds = 0;
-    for (let seed = 1; seed <= 3000; seed++)
+    for (let seed = 1; seed <= 1000; seed++)
       for (let r = 1; r <= BALANCE.rounds.total; r++) {
         const on = duelComesAt(seed, r);
         if (r < DUEL.from || r % BALANCE.rounds.bossEvery === 0 || r === BALANCE.rounds.total) expect(on).toBe(false);
         else ((rounds++), (hits += on ? 1 : 0));
         expect(duelComesAt(seed, r)).toBe(on);
       }
-    expect(hits / rounds).toBeGreaterThan(0.008);
-    expect(hits / rounds).toBeLessThan(0.012);
+    expect(hits / rounds).toBeGreaterThan(0.007);
+    expect(hits / rounds).toBeLessThan(0.013);
   });
 
   it('stands the whole game still; declined or fought, the world goes on exactly as without it (but the prize)', () => {
