@@ -1901,7 +1901,9 @@ export class GameScene extends Phaser.Scene {
         this.floatText(p.x, p.y - T, owner ? tt`${td(it.name)}${t('이(가) 주인을 알아봅니다!')}` : tt`장비 획득: ${td(it.name)}`, owner ? '#ffd54f' : '#fff3c4', owner ? 16 : 14);
       }
       if (!this.client.spectating) rememberItem(e.item, true);
+      (this.duelPanel ??= new DuelPanel(this.client)).result({ won: true, item: e.item, unit: e.unit, replaced: e.replaced });
     }
+    if (e.e === 'duelEnd' && !e.declined && !e.won) (this.duelPanel ??= new DuelPanel(this.client)).result({ won: false });
     if (e.e === 'duelOpen' && !this.client.spectating && this.client.sim.duel) rememberItem(this.client.sim.duel.item, false);
     if (e.e === 'duelCast') {
       // the champion's swing: its sheet at the aim (a charge: along its line; a volley: on every general it hit)

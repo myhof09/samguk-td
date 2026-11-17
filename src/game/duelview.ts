@@ -4,8 +4,8 @@
 import type { Client } from './client';
 import { championById, DUEL } from '../../config/duel';
 import { ITEM_BY_ID } from '../../config/items';
-import { itemName } from './items-ui';
-import { DUEL_CELLS, type Duel, type DuelFighter, type SimState } from '../sim';
+import { itemEffect, itemIcon, itemName, itemRule } from './items-ui';
+import { DUEL_CELLS, getDef, itemOf, type Duel, type DuelFighter, type SimState } from '../sim';
 import { t, td, tt } from '../i18n';
 
 const TPS = 20;
@@ -79,6 +79,27 @@ export class DuelPanel {
     b.innerHTML = `<div class="dh">一騎討</div><div class="dk">${tt`일기토! ${d.n} 대 ${d.n}`}</div><div class="dm">${t(KIND[d.kind])}${d.champ ? ` · ${champName(d)}` : ''} · ${t(CAT[d.cat])}</div>${it ? `<div class="dm">${tt`보상: ${itemName(it)}`}</div>` : ''}`;
     document.body.append(b);
     setTimeout(() => b.remove(), 2700);
+  }
+
+  /** The outcome as a card in the middle for a few seconds: the prize, who got it and what it does (or why nobody
+   *  did); a loss: the generals are stunned for a while. */
+  result(o: { won: boolean; item?: string; unit?: number; replaced?: string }) {
+    document.querySelector('.duel-result')?.remove();
+    const s = this.client.sim;
+    const it = o.item ? ITEM_BY_ID[o.item] : undefined;
+    const u = o.unit !== undefined ? s.units.find((x) => x.id === o.unit) : undefined;
+    const box = document.createElement('div');
+    box.className = `duel-result ${o.won ? 'won' : 'lost'}`;
+    if (!o.won) box.innerHTML = `<b>${t('패배…')}</b><p>${tt`장수들이 ${DUEL.stunSeconds}초 동안 공격하지 못해요`}</p>`;
+    else if (it && u) {
+      const k = itemOf({ ...u, item: it.id })?.k ?? 1;
+      const owner = it.owners?.includes(getDef(u.def).name);
+      const old = o.replaced ? ITEM_BY_ID[o.replaced] : undefined;
+      box.innerHTML = `<b>${t('승리!')}</b><div class="drow">${itemIcon(it, 56)}<div><span class="dlabel">${t('장비 획득')}</span><strong>${itemName(it)}</strong><span class="dwho">${tt`${td(getDef(u.def).name)}에게`}</span></div></div><p>${itemEffect(it, k)}</p><small>${itemRule(it)}</small>${owner ? `<p class="downer">${tt`${td(it.name)}${t('이(가) 주인을 알아봅니다!')}`}</p>` : ''}${old ? `<small>${tt`원래 장비 ${td(old.name)}와 바꿨어요`}</small>` : ''}`;
+    } else if (it) box.innerHTML = `<b>${t('승리!')}</b><div class="drow">${itemIcon(it, 56)}<div><span class="dlabel">${t('장비 획득')}</span><strong>${itemName(it)}</strong></div></div><p>${t('모든 장수가 더 좋은 장비를 갖고 있어 도감에만 기록돼요')}</p>`;
+    else box.innerHTML = `<b>${t('승리!')}</b>`;
+    document.body.append(box);
+    setTimeout(() => box.remove(), o.won ? 4500 : 3000);
   }
 
   /** Every frame: the text only when it changed. */

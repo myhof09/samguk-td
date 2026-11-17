@@ -2283,5 +2283,10 @@
  "안장 주머니": "Saddlebag",
  "보스에게 피해 +{0}%": "Damage to bosses +{0}%",
  "스킬을 쓰면 {0}초간 공격 속도 +{1}%": "On skill use: attack speed +{1}% for {0}s",
- "장수를 오른쪽 칸으로 끌어다 놓으세요 {0}/{1} · {2}초": "Drag generals onto the right-hand cells {0}/{1} · {2}s"
+ "장수를 오른쪽 칸으로 끌어다 놓으세요 {0}/{1} · {2}초": "Drag generals onto the right-hand cells {0}/{1} · {2}s",
+ "장수들이 {0}초 동안 공격하지 못해요": "Generals can't attack for {0}s",
+ "장비 획득": "Item obtained",
+ "{0}에게": "to {0}",
+ "원래 장비 {0}와 바꿨어요": "Swapped out the old item {0}",
+ "모든 장수가 더 좋은 장비를 갖고 있어 도감에만 기록돼요": "Every general already has a better item, so it's only recorded in the codex"
 }
