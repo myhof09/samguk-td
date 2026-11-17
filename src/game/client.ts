@@ -4,6 +4,7 @@
 // ticks and broadcasts the ordered commands; every client runs the same sim on them and may
 // only simulate ticks the room has sealed (<= upTo).
 
+import { CHAMPIONS } from '../../config/duel';
 import type { GameEvents, GameSummary } from '../net/records';
 import { SETS } from '../net/achieve';
 import { BALANCE } from '../../config/balance';
@@ -14,7 +15,7 @@ import { td } from '../i18n';
 import type { RoomLink } from '../net/link';
 import { ticker } from '../net/ticker';
 import { hexBotCommand } from '../sim/hexbot';
-import { botCommand, clockOf, createSim, hashState, isClear, modeOf, oneRoad, seatTeam, smartBotCommand, step, TPS, type Command, type GameMode, type Seat, type SimEvent, type SimState } from '../sim';
+import { botCommand, clockOf, createSim, forceDuel, hashState, isClear, modeOf, oneRoad, seatTeam, smartBotCommand, step, TPS, type Command, type GameMode, type Seat, type SimEvent, type SimState } from '../sim';
 import type { LogEntry } from '../net/replay';
 
 export const TICK_MS = 1000 / TPS;
@@ -322,6 +323,39 @@ export class Client {
       this.emit(ev);
     }
     if (steps >= 100) this.acc = 0;
+  }
+
+  /**
+   * 일기토 test (dev only: ?solo&duel[=swarm|champ|mix][&n=1..5][&round=30][&champ=<id>]): the smart bot plays to that
+   * round in a moment (no duels of its own, the castle kept standing), then a duel opens; when it is over, the next one
+   * opens 3 s later (the same settings). The game does not record anything (no token, no log).
+   */
+  duelTest(p: URLSearchParams) {
+    const kind = (['swarm', 'champ', 'mix'] as const).find((k) => k === p.get('duel'));
+    const n = Math.max(1, Math.min(5, Number(p.get('n')) || 3));
+    const round = Math.max(21, Math.min(109, Number(p.get('round')) || 35));
+    const s = this.sim;
+    this.inLog = null;
+    delete s.duelSeed;
+    while (s.round < round) {
+      const c = !s.duel && s.tick % 5 === 0 ? smartBotCommand(s, 0, 1) : undefined;
+      step(s, c ? [c] : []);
+      if (s.phase === 'lost') ((s.phase = 'running'), (s.castleHp = BALANCE.castle.hp));
+    }
+    let k = 0;
+    const open = () => {
+      if (this.sim !== s || s.duel) return;
+      s.castleHp = BALANCE.castle.hp;
+      const ev: SimEvent[] = [];
+      const kinds = ['swarm', 'champ', 'mix'] as const;
+      forceDuel(s, n, kind ?? kinds[k++ % 3], p.get('champ') ?? CHAMPIONS.filter((c) => c.theme === s.faction)[k % 5]?.id, k, ev);
+      this.emit(ev);
+    };
+    setTimeout(open, 1500); // (the scene listens by then: the banner and the sting)
+    this.onEvents((ev) => {
+      if (ev.some((e) => e.e === 'duelEnd')) setTimeout(open, 3000);
+      if (s.phase === 'lost') ((s.phase = 'running'), (s.castleHp = BALANCE.castle.hp));
+    });
   }
 
   private emit(ev: SimEvent[]) {

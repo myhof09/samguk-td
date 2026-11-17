@@ -51,6 +51,7 @@ function startGame() {
   if (params.has('coop4') || params.has('vs') || params.has('solo') || params.has('hex')) {
     document.getElementById('lobby')?.remove();
     mountUi(client, () => client.reset(randomSeed()), () => (location.href = location.pathname), new ChatPanel(client), dev);
+    if (import.meta.env.DEV && params.has('solo') && params.has('duel')) setTimeout(() => client.duelTest(params), 2500); // 일기토 test (dev server only; once the map is up)
     client.start();
     (window as unknown as { __game: Phaser.Game }).__game = game;
   } else if (params.has('sandbox')) {

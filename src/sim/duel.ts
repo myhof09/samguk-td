@@ -115,9 +115,9 @@ export function openDuel(s: SimState, ev: SimEvent[]): boolean {
 }
 
 /** Tests / balance scripts: a duel of this size and kind now (champion: by id, else the faction's first). */
-export function forceDuel(s: SimState, n: number, kind: DuelKind, champId?: string, seed = 1): Duel {
+export function forceDuel(s: SimState, n: number, kind: DuelKind, champId?: string, seed = 1, ev: SimEvent[] = []): Duel {
   const champ = kind === 'swarm' ? undefined : (CHAMPIONS.find((c) => c.id === champId) ?? championsOf(s.faction)[0]);
-  setupDuel(s, Math.min(n, fieldGenerals(s).length), kind, champ, keyed(seed, 'force'), []);
+  setupDuel(s, Math.min(n, fieldGenerals(s).length), kind, champ, keyed(seed, 'force'), ev);
   return s.duel!;
 }
 
