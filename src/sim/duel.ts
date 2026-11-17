@@ -35,6 +35,7 @@ export interface DuelFighter {
 export interface DuelFoe {
   id: number; // the enemy's id in the duel sim
   champ?: 1;
+  cid?: string; // a champion's config/duel.ts id (its skill, art, name)
   dps: number; // basic damage per second
   cd: number; // frames to its next basic hit
   tgt: number; // fighter index (-1: none)
@@ -56,7 +57,8 @@ export interface Duel {
   kind: DuelKind;
   cat: Category; // the enemy side's category (counters)
   theme: number; // BALANCE.factions index
-  champ?: string; // config/duel.ts CHAMPIONS id
+  champ?: string; // config/duel.ts CHAMPIONS id (the lead one)
+  champs?: string[]; // every champion of this duel: one per general (N; a mix: behind its guards)
   item: string; // the prize (config/items.ts), rolled as it opens and shown
   phase: 'place' | 'enter' | 'fight' | 'exit';
   t: number; // frames in this phase
@@ -123,24 +125,27 @@ export function forceDuel(s: SimState, n: number, kind: DuelKind, champId?: stri
 
 function setupDuel(s: SimState, n: number, kind: DuelKind, champ: Champion | undefined, R: { rng: number }, ev: SimEvent[]) {
   const cat: Category = champ ? champ.category : s.waveCategory;
+  const pool = championsOf(s.faction);
+  const lead = champ ? Math.max(0, pool.indexOf(champ)) : 0;
+  const champs = !champ ? [] : Array.from({ length: Math.min(n, pool.length) }, (_, i) => pool[(lead + i) % pool.length].id);
   const sub = duelSim(s, R);
-  const item = rollItem(s);
-  const d: Duel = { r: s.round, n, kind, cat, theme: s.faction, ...(champ ? { champ: champ.id } : {}), item, phase: 'place', t: 0, place: DUEL_CELLS.map(() => -1), side: [], foes: [], sub };
+  const item = rollItem(s, kind === 'mix' ? 1 : 0);
+  const d: Duel = { r: s.round, n, kind, cat, theme: s.faction, ...(champ ? { champ: champ.id, champs } : {}), item, phase: 'place', t: 0, place: DUEL_CELLS.map(() => -1), side: [], foes: [], sub };
   spawnFoes(s, d, R);
   sub.duelCounter = DUEL.counterK[kind][n - 1];
   s.duel = d;
   s.duelT ??= 0;
   s.duels ??= { n: 0, w: 0, d: 0 };
-  if (champ && !(s.duels.m ??= []).includes(champ.id)) s.duels.m.push(champ.id); // (도감: met)
+  for (const id of champs) if (!(s.duels.m ??= []).includes(id)) s.duels.m.push(id); // (도감: met)
   const seen = (s.items ??= { seen: [], got: [] }).seen;
   if (!seen.includes(item)) seen.push(item);
-  ev.push({ e: 'duelOpen', n, kind, ...(champ ? { champ: champ.id } : {}), cat });
+  ev.push({ e: 'duelOpen', n, kind, ...(champ ? { champ: champ.id, champs } : {}), cat });
 }
 
 /** The prize: a grade by DUEL_ITEM.odds (the same for every size), an item of it (its own keyed rolls). */
-function rollItem(s: SimState): string {
+function rollItem(s: SimState, minGrade = 0): string {
   const R = keyed(s.duelSeed ?? 0, 'duel', s.round, 'item');
-  const list = itemsOfGrade(pickWeighted(R, DUEL_ITEM.odds));
+  const list = itemsOfGrade(pickWeighted(R, DUEL_ITEM.odds.map((w, g) => (g < minGrade ? 0 : w))));
   return list[Math.floor(rand(R) * list.length)].id;
 }
 
@@ -222,12 +227,16 @@ function spawnFoes(s: SimState, d: Duel, R: { rng: number }) {
     const e: Enemy = { id: sub.nextId++, side: 0, tier, category, faction: s.faction, hp: Math.max(1, Math.round(hp)), maxHp: Math.max(1, Math.round(hp)), dist: q(ARENA.x1 - x), x: q(x), y: q(y), area: AREA_DUEL, slowTicks: 0, slow: 0, coins: 0, leak: 0, share: 0 };
     sub.enemies.push(e);
     const f: DuelFoe = { id: e.id, dps, cd: frames(0.5 + rand(R) * 0.5), tgt: -1, rt: 0 };
-    if (champ) Object.assign(f, { champ: 1 as const, next: frames(DUEL.champ.every * 0.6), st: 0 as const, stT: 0, hit: (dpsAll * DUEL.champ.every * 0.4) / Math.max(1, Math.min(d.n, 2)) });
+    const nc = d.champs?.length || 1;
+    if (champ) Object.assign(f, { champ: 1 as const, cid: champ.id, next: frames(DUEL.champ.every * (0.6 + 0.15 * d.foes.filter((o) => o.champ).length)), st: 0 as const, stT: 0, hit: (dpsAll * DUEL.champ.every * 0.4) / Math.max(1, Math.min(d.n, 2)) / nc });
     d.foes.push(f);
   };
-  const champ = d.champ ? CHAMPIONS.find((c) => c.id === d.champ) : undefined;
   const cx = ARENA.x1 - 1.6;
-  if (d.kind === 'champ') add('legend', champ!.category, hpAll, cx, MID_Y, dpsAll * 0.6, champ);
+  if (d.kind === 'champ') {
+    // one champion per general: they share the side's HP and damage, standing in a column
+    const list = (d.champs ?? [d.champ!]).map((id) => CHAMPIONS.find((c) => c.id === id)!);
+    list.forEach((c, i) => add('legend', c.category, hpAll / list.length, cx - (i % 2) * 0.7, MID_Y + (i - (list.length - 1) / 2) * 1.05, (dpsAll * 0.6) / list.length, c));
+  }
   else {
     const n = d.n * (d.kind === 'swarm' ? DUEL.swarm : DUEL.guards);
     const share = d.kind === 'swarm' ? 1 : 1 - DUEL.mixChampShare;
@@ -240,7 +249,10 @@ function spawnFoes(s: SimState, d: Duel, R: { rng: number }) {
       const y = 1.5 + ((row + 0.5) * G.gridH) / rows - 0.5;
       add(i % 4 === 3 ? 'elite' : 'normal', s.waveCategory, (hpAll * share) / n, x, y, (dpsAll * (d.kind === 'swarm' ? 1 : 0.5)) / n);
     }
-    if (d.kind === 'mix') add('legend', champ!.category, hpAll * DUEL.mixChampShare, cx, MID_Y, dpsAll * 0.3, champ);
+    if (d.kind === 'mix') {
+      const list = (d.champs ?? [d.champ!]).map((id) => CHAMPIONS.find((c) => c.id === id)!);
+      list.forEach((c, i) => add('legend', c.category, (hpAll * DUEL.mixChampShare) / list.length, cx - (i % 2) * 0.7, MID_Y + (i - (list.length - 1) / 2) * 1.05, (dpsAll * 0.3) / list.length, c));
+    }
   }
 }
 
@@ -354,11 +366,11 @@ function walk(d: Duel, into: boolean): boolean {
 }
 
 function beginFight(s: SimState, d: Duel) {
-  const champ = d.champ ? CHAMPIONS.find((c) => c.id === d.champ) : undefined;
+  const champs = (d.champs ?? []).map((id) => CHAMPIONS.find((c) => c.id === id));
   d.sub.units = d.side.map((f, i) => {
     const u = s.units.find((o) => o.id === f.u)!;
     const name = unitDef(u).name;
-    const pair = champ?.pair?.includes(name) ? DUEL.pairBonus : 0;
+    const pair = champs.some((c) => c?.pair?.includes(name)) ? DUEL.pairBonus : 0;
     return { ...JSON.parse(JSON.stringify(u)), cell: DUEL_BASE + i, slot: -1, cooldown: 0, ...(pair ? { duelAtk: pair } : {}) } as Unit;
   });
 }
@@ -465,7 +477,7 @@ function fight(s: SimState, d: Duel, ev: SimEvent[]) {
       champAim(d, e, f, g);
       f.st = 1;
       f.stT = frames(DUEL.champ.windup);
-      ev.push({ e: 'duelWarn', enemy: e.id, shape: champSkill(d), x: f.ax!, y: f.ay!, r: champR(d), ...(f.ax1 !== undefined ? { x1: f.ax1, y1: f.ay1! } : {}) });
+      ev.push({ e: 'duelWarn', enemy: e.id, shape: champSkill(f), x: f.ax!, y: f.ay!, r: champR(f), ...(f.ax1 !== undefined ? { x1: f.ax1, y1: f.ay1! } : {}) });
       continue;
     }
     if (dist > reach) {
@@ -491,17 +503,17 @@ function fight(s: SimState, d: Duel, ev: SimEvent[]) {
     s.duels ??= { n: 0, w: 0, d: 0 };
     s.duels.n++;
     if (d.won) s.duels.w++;
-    if (d.won && d.champ && !(s.duels.b ??= []).includes(d.champ)) s.duels.b.push(d.champ); // (도감: beaten)
+    if (d.won) for (const id of d.champs ?? []) if (!(s.duels.b ??= []).includes(id)) s.duels.b.push(id); // (도감: beaten)
     if (d.won && d.n === 1) s.duels.o = (s.duels.o ?? 0) + 1;
     if (d.won) award(s, d, ev);
   }
 }
 
-function champSkill(d: Duel): ChampSkill {
-  return CHAMPIONS.find((c) => c.id === d.champ)?.skill ?? 'slam';
+function champSkill(f: DuelFoe): ChampSkill {
+  return CHAMPIONS.find((c) => c.id === f.cid)?.skill ?? 'slam';
 }
-function champR(d: Duel): number {
-  const k = champSkill(d);
+function champR(f: DuelFoe): number {
+  const k = champSkill(f);
   return k === 'charge' ? 0.6 : k === 'volley' ? 0.7 : k === 'cleave' ? 1.7 : DUEL.champ.r;
 }
 
@@ -509,7 +521,7 @@ function champR(d: Duel): number {
 function champAim(d: Duel, e: Enemy, f: DuelFoe, g: DuelFighter) {
   delete f.ax1;
   delete f.ay1;
-  const k = champSkill(d);
+  const k = champSkill(f);
   if (k === 'charge') {
     const dist = Math.sqrt(d2(e.x, e.y, g.x, g.y)) || 1;
     f.ax = e.x;
@@ -540,7 +552,7 @@ function champAim(d: Duel, e: Enemy, f: DuelFoe, g: DuelFighter) {
 }
 
 function champCast(d: Duel, e: Enemy, f: DuelFoe, ev: SimEvent[]) {
-  const k = champSkill(d);
+  const k = champSkill(f);
   const hitIdx: number[] = [];
   const live = d.side.map((o, i) => [o, i] as const).filter(([o]) => !o.ko);
   if (k === 'charge') {
@@ -584,7 +596,7 @@ function champCast(d: Duel, e: Enemy, f: DuelFoe, ev: SimEvent[]) {
       if (k === 'hex' && unit) unit.sealTicks = Math.max(unit.sealTicks ?? 0, Math.round(frames(1) * (1 - itemVal(unit, 'ccRes')))); // 요술: a moment it cannot act
     }
   }
-  ev.push({ e: 'duelCast', enemy: e.id, shape: k, x: f.ax!, y: f.ay!, r: champR(d), ...(f.ax1 !== undefined ? { x1: f.ax1, y1: f.ay1! } : {}), units: hitIdx.map((i) => d.side[i].u) });
+  ev.push({ e: 'duelCast', enemy: e.id, shape: k, x: f.ax!, y: f.ay!, r: champR(f), ...(f.ax1 !== undefined ? { x1: f.ax1, y1: f.ay1! } : {}), units: hitIdx.map((i) => d.side[i].u) });
 }
 
 function hurt(d: Duel, i: number, dmg: number, ev: SimEvent[]) {
@@ -693,5 +705,5 @@ function endDuel(s: SimState, d: Duel, ev: SimEvent[], won: boolean, declined: b
     if (u) u.sealTicks = Math.max(u.sealTicks ?? 0, frames(DUEL.stunSeconds));
   }
   delete s.duel;
-  ev.push({ e: 'duelEnd', won, declined, ...(d.champ ? { champ: d.champ } : {}) });
+  ev.push({ e: 'duelEnd', won, declined, ...(d.champ ? { champ: d.champ, champs: d.champs ?? [d.champ] } : {}) });
 }

@@ -405,9 +405,9 @@ export type SimEvent =
   | { e: 'unitDown'; unit: number; def: string; cell: number; team: TeamId }
   // 일기토: it opens (the placement), the fight starts, it is over; a champion winds up / strikes (shape: its skill;
   // x / y the aim, x1 / y1 a line's end, r its size); a duel general hit (unit: the field unit's id; ko: down)
-  | { e: 'duelOpen'; n: number; kind: string; champ?: string; cat: Category }
+  | { e: 'duelOpen'; n: number; kind: string; champ?: string; champs?: string[]; cat: Category }
   | { e: 'duelFight' }
-  | { e: 'duelEnd'; won: boolean; declined: boolean; champ?: string }
+  | { e: 'duelEnd'; won: boolean; declined: boolean; champ?: string; champs?: string[] }
   | { e: 'duelWarn'; enemy: number; shape: string; x: number; y: number; r: number; x1?: number; y1?: number }
   | { e: 'duelCast'; enemy: number; shape: string; x: number; y: number; r: number; x1?: number; y1?: number; units: number[] }
   | { e: 'duelHit'; unit: number; dmg: number; x: number; y: number; ko: boolean }

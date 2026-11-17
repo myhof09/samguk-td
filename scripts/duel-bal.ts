@@ -67,17 +67,20 @@ function duel(field: SimState, n: number, kind: DuelKind, policy: Policy, seed: 
   const champs = championsOf(s.faction);
   const d = forceDuel(s, n, kind, champs[seed % champs.length].id, seed);
   if (d.n < n) return null;
+  // a category's counter against the whole enemy side (weighted by HP: several champions can differ)
+  const hpAll = d.sub.enemies.reduce((a, e) => a + e.hp, 0) || 1;
+  const vsFoes = (c: Category) => d.sub.enemies.reduce((a, e) => a + counterMultiplier(c, e.category) * e.hp, 0) / hpAll;
   const R = keyed(seed, 'picks');
   const gens = fieldGenerals(s);
   const score = (u: (typeof gens)[number]) => {
     const def = unitDef(u);
     const aoe = kind === 'swarm' && (def.category === 'strategist' || def.category === 'spear') ? 1.3 : 1;
-    return (dps?.get(def.key) ?? 1) * counterMultiplier(def.category, d.cat) * aoe;
+    return (dps?.get(def.key) ?? 1) * vsFoes(def.category) * aoe;
   };
   // random: any N; good: the best by duel DPS x counter (x AoE against a swarm); bad: the worst counters (a random order
   // among equals), placed at random
   const shuffled = gens.map((u) => [rand(R), u] as const).sort((a, b) => a[0] - b[0]).map(([, u]) => u);
-  const cm = (u: (typeof gens)[number]) => counterMultiplier(unitDef(u).category, d.cat);
+  const cm = (u: (typeof gens)[number]) => vsFoes(unitDef(u).category);
   const picks =
     policy === 'random' ? shuffled.slice(0, n) : policy === 'good' ? [...gens].sort((a, b) => score(b) - score(a) || a.id - b.id).slice(0, n) : [...shuffled].sort((a, b) => cm(a) - cm(b)).slice(0, n);
   const cells = DUEL_CELLS.map((_, i) => i);

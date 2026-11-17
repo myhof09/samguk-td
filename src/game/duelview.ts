@@ -33,8 +33,11 @@ export function duelCellAt(x: number, y: number): number {
 }
 
 export function champName(d: Duel): string {
-  const c = d.champ ? championById(d.champ) : undefined;
-  return c ? td(c.name) : '';
+  return (d.champs ?? (d.champ ? [d.champ] : []))
+    .map((id) => championById(id))
+    .filter((c) => !!c)
+    .map((c) => td(c!.name))
+    .join(' · ');
 }
 
 /** The panel: one DOM box at the top of the map (the shared button styles). */

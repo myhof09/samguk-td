@@ -49,11 +49,11 @@ import {
   isFrontCell,
   ARENA,
 } from '../sim';
-import { champName, DuelPanel, duelCellAt, duelFighter, placedAt } from './duelview';
+import { DuelPanel, duelCellAt, duelFighter, placedAt } from './duelview';
 import { rememberChamp } from './champLog';
 import { rememberItem } from './items-ui';
 import { ITEM_BY_ID } from '../../config/items';
-import { DUEL } from '../../config/duel';
+import { championById, DUEL } from '../../config/duel';
 const ITEM_GRADE_HEX = [0xc8c0b0, 0x5aa0e8, 0xc070f0, 0xf0b030];
 import type { Client } from './client';
 import { setPlayRects } from './hudfit';
@@ -516,7 +516,7 @@ export class GameScene extends Phaser.Scene {
   private duelSnap = { clk: -1, prev: new Map<string, { x: number; y: number }>(), cur: new Map<string, { x: number; y: number }>() };
   private duelKo = new Map<number, number>();
   private champLoad = false;
-  private champ?: { img: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; walk: number; x: number; y: number; id: number };
+  private champs = new Map<number, { img: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; walk: number; x: number; y: number }>();
   // An enemy the sim killed on fire stays on screen, still walking, until the projectile that killed it lands
   // (view only): last frame's enemies, ids with a hit still in the air (until when), and the walking copies.
   private lastEnemies = new Map<number, Enemy>();
@@ -1936,8 +1936,8 @@ export class GameScene extends Phaser.Scene {
     if (e.e === 'duelFight') this.duelKo.clear();
     // 일기토 도감: the champions of my own duels (a spectator's view does not count)
     if (!this.client.spectating) {
-      if (e.e === 'duelOpen' && e.champ) rememberChamp(e.champ, false);
-      if (e.e === 'duelEnd' && e.won && e.champ) rememberChamp(e.champ, true);
+      if (e.e === 'duelOpen') for (const id of e.champs ?? (e.champ ? [e.champ] : [])) rememberChamp(id, false);
+      if (e.e === 'duelEnd' && e.won) for (const id of e.champs ?? (e.champ ? [e.champ] : [])) rememberChamp(id, true);
     }
     this.sounds.event(e);
     this.skillFx.handle(e);
@@ -3190,12 +3190,17 @@ export class GameScene extends Phaser.Scene {
       for (const e of s.duel.sub.enemies) {
         const p = this.duelAt(`e${e.id}`, e.x, e.y);
         const foe = s.duel.foes.find((f) => f.id === e.id);
-        if (foe?.champ && s.duel.champ && this.textures.exists(CHAMP_ATLAS) && this.drawChampion(e, foe, s.duel.champ, px(p.x), py(p.y), now)) continue;
+        if (foe?.cid && this.textures.exists(CHAMP_ATLAS) && this.drawChampion(e, foe, foe.cid, px(p.x), py(p.y), now)) continue;
         seenE.add(e.id);
         const tgt = foe && foe.tgt >= 0 ? s.duel.side[foe.tgt] : undefined;
         this.drawEnemy(e, px(p.x), py(p.y), now, tgt && !tgt.ko ? px(tgt.x) : undefined);
       }
-    if (this.champ && !(s.duel?.sub.enemies.some((e) => e.id === this.champ!.id))) (this.champ.img.setVisible(false), this.champ.shadow.setVisible(false));
+    for (const [id, c] of this.champs)
+      if (!s.duel?.sub.enemies.some((e) => e.id === id)) {
+        c.img.destroy();
+        c.shadow.destroy();
+        this.champs.delete(id);
+      }
     for (const [id, o] of this.enemyImg) {
       if (seenE.has(id)) continue;
       o.name?.destroy();
@@ -3217,11 +3222,10 @@ export class GameScene extends Phaser.Scene {
   private drawChampion(e: Enemy, foe: { st?: number; stT?: number; tgt: number }, id: string, x: number, y: number, now: number): boolean {
     const base = `${id}_base`;
     if (!this.textures.get(CHAMP_ATLAS).has(base)) return false;
-    let c = this.champ;
-    if (!c || c.id !== e.id) {
-      c?.img.destroy();
-      c?.shadow.destroy();
-      c = this.champ = { img: this.add.image(x, y, CHAMP_ATLAS, base).setOrigin(0.5, 1).setDepth(20.5), shadow: this.add.image(x, y, this.shadowTex()).setDepth(18.9), walk: 0, x, y, id: e.id };
+    let c = this.champs.get(e.id);
+    if (!c) {
+      c = { img: this.add.image(x, y, CHAMP_ATLAS, base).setOrigin(0.5, 1).setDepth(20.5), shadow: this.add.image(x, y, this.shadowTex()).setDepth(18.9), walk: 0, x, y };
+      this.champs.set(e.id, c);
     }
     const dx = x - c.x;
     const len = Math.hypot(dx, y - c.y);
@@ -3285,8 +3289,10 @@ export class GameScene extends Phaser.Scene {
     // the world stands still: its half of the map dimmed (my board, its road and the castle)
     this.over.fillStyle(0x0a0604, 0.42).fillRect(0, 0, px(G.zoneOffsetX[1] - 1.5), WORLD_H);
     // the champion's name over its head; the win: a burst over the arena
-    const champ = d.champ ? d.sub.enemies.find((e) => e.tier === 'legend') : undefined;
-    if (champ) this.wkLabel(champ.id, champName(d), '#ffd54f', now);
+    for (const f of d.foes) {
+      const c = f.cid ? championById(f.cid) : undefined;
+      if (c) this.wkLabel(f.id, td(c.name), '#ffd54f', now);
+    }
     if (d.phase === 'exit' && d.won && d.t === 1) this.vfx.sheet('du_win', px((ARENA.x0 + ARENA.x1) / 2), py(ARENA.y1 / 2), { scale: 2 });
     if (d.phase === 'place') {
       DUEL_CELLS.forEach((p, i) => {
