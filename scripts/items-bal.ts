@@ -15,7 +15,7 @@ import { keyed, rand } from '../src/sim/rng';
 const mode = process.argv[2] ?? 'measure';
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 const ITER = Number(process.argv[3] ?? 2);
-const TARGET = [0.13, 0.18, 0.24, 0.32]; // (2026-11-17: the grades spread apart; a 일반 horse's 2nd category alone is ~13%)
+const TARGET = [0.15, 0.22, 0.32, 0.45]; // (2026-11-17: items are rare (~0.5 a full game): stronger, the grades well apart)
 const DUEL_ONLY = new Set(['hp', 'guard', 'move', 'ccRes']);
 const HPS = [1e7, 1e8]; // (high enough that nobody kills them: no kill-cap thresholds, an ancient's gain is not a step)
 const SECONDS = 50;
@@ -166,8 +166,8 @@ for (let it = 0; it < (mode === 'tune' ? ITER : 1); it++) {
       // most stats scale about linearly; damped, and kept sane (a cooldown / guard / resist below 0.8)
       const nv = item.v * Math.min(2, Math.max(0.5, (target / worth) ** 0.8));
       const floor = (ORIG.get(item.id) ?? item.v) * 0.3; // (a horse's 2nd category may already pass the target: its own effect stays noticeable)
-      // at most twice the item's draft value (DRAFT) and sane for the capped stats; at least 30% of where it starts
-      vals.set(item.id, +Math.max(floor, Math.min(['skillCd', 'guard', 'ccRes'].includes(item.stat) ? 0.8 : 9, 2 * (DRAFT[item.id] ?? item.v), nv)).toFixed(3));
+      // at most 3x the item's draft value (DRAFT) and sane for the capped stats; at least 30% of where it starts
+      vals.set(item.id, +Math.max(floor, Math.min(['skillCd', 'guard', 'ccRes'].includes(item.stat) ? 0.8 : 9, 3 * (DRAFT[item.id] ?? item.v), nv)).toFixed(3));
     }
   }
   console.log(`per grade (mean worth): ${byGrade.map((l, g) => `${['일반', '희귀', '전설', '고대'][g]} ${pct(l.reduce((a, b) => a + b, 0) / Math.max(1, l.length))}`).join('  ')}`);
