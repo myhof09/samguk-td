@@ -2282,5 +2282,6 @@
  "말방울": "Horse Bell",
  "안장 주머니": "Saddlebag",
  "보스에게 피해 +{0}%": "Damage to bosses +{0}%",
- "스킬을 쓰면 {0}초간 공격 속도 +{1}%": "On skill use: attack speed +{1}% for {0}s"
+ "스킬을 쓰면 {0}초간 공격 속도 +{1}%": "On skill use: attack speed +{1}% for {0}s",
+ "장수를 오른쪽 칸으로 끌어다 놓으세요 {0}/{1} · {2}초": "Drag generals onto the right-hand cells {0}/{1} · {2}s"
 }

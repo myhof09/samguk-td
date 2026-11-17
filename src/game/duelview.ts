@@ -19,6 +19,14 @@ export function duelFighter(s: SimState, unit: number): DuelFighter | undefined 
   return d.side.find((f) => f.u === unit);
 }
 
+/** While placing: the duel cell (tiles) a field unit was dragged to, or undefined. */
+export function placedAt(s: SimState, unit: number): { x: number; y: number } | undefined {
+  const d = s.duel;
+  if (!d || d.phase !== 'place') return undefined;
+  const i = d.place.indexOf(unit);
+  return i >= 0 ? DUEL_CELLS[i] : undefined;
+}
+
 /** The duel cell under a map point (tiles), or -1. */
 export function duelCellAt(x: number, y: number): number {
   return DUEL_CELLS.findIndex((p) => Math.abs(p.x - x) <= 0.5 && Math.abs(p.y - y) <= 0.5);
@@ -82,7 +90,7 @@ export class DuelPanel {
     const it = ITEM_BY_ID[d.item];
     const foe = `${t(KIND[d.kind])}${d.champ ? ` · ${champName(d)}` : ''} · ${t(CAT[d.cat])}${it ? ` · ${tt`보상: ${itemName(it)}`}` : ''}`;
     let line = '';
-    if (d.phase === 'place') line = tt`장수 배치 ${placed}/${d.n} · ${Math.max(0, Math.ceil(DUEL.placeSeconds - d.t / TPS))}초`;
+    if (d.phase === 'place') line = tt`장수를 오른쪽 칸으로 끌어다 놓으세요 ${placed}/${d.n} · ${Math.max(0, Math.ceil(DUEL.placeSeconds - d.t / TPS))}초`;
     else if (d.phase === 'fight') line = tt`남은 시간 ${Math.max(0, Math.ceil(DUEL.fightSeconds - d.t / TPS))}초`;
     else if (d.phase === 'exit') line = d.won ? t('승리!') : t('패배…');
     const key = `${head}|${foe}|${line}|${d.phase}|${placed}`;

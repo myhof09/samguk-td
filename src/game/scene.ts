@@ -49,7 +49,7 @@ import {
   isFrontCell,
   ARENA,
 } from '../sim';
-import { champName, DuelPanel, duelCellAt, duelFighter } from './duelview';
+import { champName, DuelPanel, duelCellAt, duelFighter, placedAt } from './duelview';
 import { rememberChamp } from './champLog';
 import { rememberItem } from './items-ui';
 import { ITEM_BY_ID } from '../../config/items';
@@ -837,6 +837,8 @@ export class GameScene extends Phaser.Scene {
       } else if (Math.abs(dx) > 0.4) this.face(u.id, dx, now);
       return { x, y: y - Math.abs(Math.sin((w.w / 14) * Math.PI)) * 3 };
     }
+    const at = placedAt(this.client.sim, u.id); // 일기토: dragged to a duel cell (it stands there now)
+    if (at) return { x: px(at.x), y: py(at.y) };
     if (u.cell >= 0) {
       const p = cellPos(G, u.team, u.cell);
       return { x: px(p.x), y: py(p.y) };
@@ -1007,6 +1009,17 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.pinch) return;
     this.downOnMap = true;
+    // 일기토 placement: a general standing on a duel cell can be picked up again (dragged to another cell / back)
+    const dd = c.sim.duel;
+    if (dd?.phase === 'place') {
+      const cell = duelCellAt((p.worldX - MX) / T, (p.worldY - MY) / T);
+      if (cell >= 0 && dd.place[cell] >= 0) {
+        this.pan = null;
+        this.box = null;
+        this.press = { unit: dd.place[cell], x: p.x, y: p.y, dragging: false };
+        return;
+      }
+    }
     // 4-player map, phones and a zoomed-in view: a drag that does not start on one of my units pans the camera
     if (MODE4 || PHONE_CAM || this.zoomedIn()) this.pan = { x: p.x, y: p.y, sx: this.cameras.main.scrollX, sy: this.cameras.main.scrollY, on: false };
     if (PHONE_CAM && this.pan) ((this.pan.sx = this.pcam.cx), (this.pan.sy = this.pcam.cy), (this.pcam.tx = null)); // (a finger stops the snap)
@@ -1286,6 +1299,12 @@ export class GameScene extends Phaser.Scene {
         const unit = press?.dragging ? press.unit : c.selected;
         if (unit !== null && unit !== undefined && s.duel.place[cell] !== unit) c.send({ t: 'duelPlace', seat: c.seat, unit, cell });
         else if (s.duel.place[cell] >= 0) c.send({ t: 'duelPlace', seat: c.seat, unit: s.duel.place[cell], cell: -1 });
+        c.selected = null;
+        return;
+      }
+      if (press?.dragging && s.duel.place.includes(press.unit)) {
+        // dragged from a duel cell to anywhere else: back to its own cell
+        c.send({ t: 'duelPlace', seat: c.seat, unit: press.unit, cell: -1 });
         c.selected = null;
         return;
       }
@@ -3272,14 +3291,8 @@ export class GameScene extends Phaser.Scene {
     if (d.phase === 'place') {
       DUEL_CELLS.forEach((p, i) => {
         const on = d.place[i] >= 0;
-        g.fillStyle(isFrontCell(i) ? 0xffb74d : 0x81c784, on ? 0.45 : 0.18 + 0.08 * Math.sin(now / 300));
+        g.fillStyle(isFrontCell(i) ? 0xffb74d : 0x81c784, on ? 0.3 : 0.18 + 0.08 * Math.sin(now / 300));
         cellMark(g, px(p.x), py(p.y), 2);
-        if (!on) return;
-        const u = s.units.find((o) => o.id === d.place[i]);
-        if (!u) return;
-        const h = this.unitScreenPos(u);
-        g.lineStyle(2, 0xfff176, 0.7).lineBetween(h.x, h.y, px(p.x), py(p.y));
-        g.fillStyle(0xfff176, 0.9).fillCircle(px(p.x), py(p.y), 6);
       });
     }
     this.duelWarns = this.duelWarns.filter((w) => w.until > now);

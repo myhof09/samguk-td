@@ -294,7 +294,8 @@ function startEnter(s: SimState, d: Duel) {
     const def = unitDef(u);
     const home = cellPos(GEOSOLO, 0, u.cell);
     const max = Math.round(DUEL.hp[def.tier] * (1 + itemVal(u, 'hp')));
-    d.side.push({ u: uid, def: u.def, x: home.x, y: home.y, hx: home.x, hy: home.y, px: DUEL_CELLS[i].x, py: DUEL_CELLS[i].y, hp: max, max, tgt: -1, rt: 0, ...(isFrontCell(i) ? { front: 1 as const } : {}) });
+    // (it stands on its duel cell already: placed there by a drag)
+    d.side.push({ u: uid, def: u.def, x: DUEL_CELLS[i].x, y: DUEL_CELLS[i].y, hx: home.x, hy: home.y, px: DUEL_CELLS[i].x, py: DUEL_CELLS[i].y, hp: max, max, tgt: -1, rt: 0, ...(isFrontCell(i) ? { front: 1 as const } : {}) });
   });
   d.phase = 'enter';
   d.t = 0;
@@ -365,6 +366,9 @@ function beginFight(s: SimState, d: Duel) {
 /** A counter multiplier at this duel's strength (DUEL.counterK). */
 const cmK = (d: Duel, m: number) => 1 + (m - 1) * (d.sub.duelCounter ?? 1);
 
+/** The duel sim's events the view shows (the field's own effects). */
+const DUEL_FX = new Set<SimEvent['e']>(['shot', 'dmg', 'skill', 'awkSkill', 'resist']);
+
 const d2 = (ax: number, ay: number, bx: number, by: number) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
 
 function fight(s: SimState, d: Duel, ev: SimEvent[]) {
@@ -419,8 +423,11 @@ function fight(s: SimState, d: Duel, ev: SimEvent[]) {
       }
     }
   }
-  for (const x of subEv) if (x.e === 'dmg') ev.push(x);
-  else if (x.e === 'kill') ev.push({ ...x, coins: 0 });
+  // the generals' own effects out to the view, as on the field: attacks, skills, awakened skills, hits, kills (no gold);
+  // nothing that changes the game (an awakening rolled in here, ...) gets out
+  for (const x of subEv)
+    if (x.e === 'kill') ev.push({ e: 'kill', x: x.x, y: x.y, coins: 0, team: x.team, tier: x.tier, ...(x.by ? { by: x.by } : {}) });
+    else if (DUEL_FX.has(x.e)) ev.push(x);
   d.foes = d.foes.filter((f) => sub.enemies.some((e) => e.id === f.id));
   // 3 the enemy side: target (front row looks closer), walk up, hit; a champion's wind-up / cast / recover
   for (const f of d.foes) {
