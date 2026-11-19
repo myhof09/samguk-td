@@ -38,6 +38,7 @@ import {
   type TeamId,
   type Unit,
   mergeOdds,
+  mythBotCommand,
 } from './sim';
 
 /** Habits of the smart bot (the balance harness may change them for A/B runs). */
@@ -164,6 +165,8 @@ const LEGEND_TIER = 4; // 전설 (TIERS: normal, skilled, elite, rare, legend, a
 /** `only`: balance tests — keep a single category, sell everything else. */
 export function smartBotCommand(s: SimState, team: TeamId, seat: Seat, only?: Category): Command | undefined {
   if (s.phase === 'lost' || s.phase === 'won') return;
+  const myth = mythBotCommand(s, team, seat); // 신화: merge, 나중에, 제갈량's pick
+  if (myth) return myth;
   const T = s.teams[team];
   const mine = s.units.filter((u) => u.team === team);
   // mono-category play (balance checks): only `only` goes on the field (off-category field units are sold);

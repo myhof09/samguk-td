@@ -7,6 +7,7 @@
 import { BALANCE } from '../../config/balance';
 import { BOSS_ROUNDS } from '../../config/bosses';
 import { CHAMPIONS, DUEL } from '../../config/duel';
+import { MYTH_IDS } from '../../config/mythic';
 import { ITEM_BY_ID, ITEMS } from '../../config/items';
 import { NET } from './protocol';
 import { getDef, TPS, type TeamDamage, type TeamStats } from '../sim';
@@ -67,6 +68,8 @@ export interface GameEvents {
   c: string[];
   r: string[];
   m: number;
+  y?: string[]; // 신화 made this game (general ids, each once; 2026-11-19): 업적 / the 신화 도감
+  yn?: number; // ...how many mythics in all
 }
 
 /** A player seated at the end, as the room knows them. */
@@ -301,7 +304,8 @@ export function validSummary(x: unknown, round: number, teams: number): GameSumm
   if (s.line !== undefined && !(Array.isArray(s.line) && s.line.length === teams && s.line.every(counts))) return null;
   const evOk = (e: unknown) => {
     const x = e as GameEvents | undefined;
-    return !!x && typeof x === 'object' && keys(x.c) && keys(x.r) && Number.isInteger(x.m) && x.m >= 0 && x.m <= BALANCE.rounds.total;
+    const myth = !!x && (x.y === undefined || (keys(x.y) && x.y.length <= MYTH_IDS.length && x.y.every((k) => (MYTH_IDS as readonly string[]).includes(k)))) && (x.yn === undefined || (Number.isInteger(x.yn) && x.yn >= 0 && x.yn <= 40));
+    return !!x && typeof x === 'object' && keys(x.c) && keys(x.r) && Number.isInteger(x.m) && x.m >= 0 && x.m <= BALANCE.rounds.total && myth;
   };
   if (s.ev !== undefined && !(Array.isArray(s.ev) && s.ev.length === teams && s.ev.every(evOk))) return null;
   // 일기토: counts that fit a game (a duel at most every other round), champions by id
@@ -460,7 +464,7 @@ export function gameRecords(sum: GameSummary, players: EndPlayer[], at: number):
       awk: (sum.awk?.[t] ?? []).filter((n) => knownDef(`g:${n}`)).slice(0, 60),
       ...(sum.dmg.hist ? { det: detailOf(sum, t, p) } : {}),
       used: [...new Set([...Object.keys(byDef), ...Object.keys(sum.dmg.field?.[t] ?? {}), ...Object.keys(sum.line?.[t] ?? {})])].filter((k) => k.startsWith('g:') && knownDef(k)).map((k) => k.slice(2)).slice(0, 120),
-      ...(sum.ev?.[t] ? { ev: { c: sum.ev[t].c.slice(0, 40), r: sum.ev[t].r.slice(0, 10), m: sum.ev[t].m } } : {}),
+      ...(sum.ev?.[t] ? { ev: { c: sum.ev[t].c.slice(0, 40), r: sum.ev[t].r.slice(0, 10), m: sum.ev[t].m, ...(sum.ev[t].y?.length ? { y: sum.ev[t].y, yn: sum.ev[t].yn ?? sum.ev[t].y!.length } : {}) } } : {}),
       ...(sum.duel && t === 0 && (sum.duel.n || sum.duel.m?.length || sum.duel.s?.length) ? { duel: { n: sum.duel.n, w: sum.duel.w, m: sum.duel.m ?? [], b: sum.duel.b ?? [], o: sum.duel.o ?? 0, s: sum.duel.s ?? [], g: sum.duel.g ?? [] } } : {}),
     });
   }

@@ -257,6 +257,90 @@
   "frames": 14,
   "impact": 3
  },
+ "my_merge": {
+  "id": "holy/resurrection",
+  "size": 96,
+  "frames": 18,
+  "impact": 4
+ },
+ "my_caocao": {
+  "id": "arcane/rune-circle",
+  "size": 96,
+  "frames": 16,
+  "impact": 3
+ },
+ "my_guanyu": {
+  "id": "holy/holy-pillar",
+  "size": 96,
+  "frames": 14,
+  "impact": 3
+ },
+ "my_lubu": {
+  "id": "status/rage",
+  "size": 64,
+  "frames": 12,
+  "impact": 2
+ },
+ "my_xiangyu": {
+  "id": "fire/flame-pillar",
+  "size": 96,
+  "frames": 16,
+  "impact": 3
+ },
+ "my_nobunaga": {
+  "id": "impacts/hit-spark",
+  "size": 64,
+  "frames": 10,
+  "impact": 1
+ },
+ "my_cannon": {
+  "id": "explosions/small-explosion",
+  "size": 48,
+  "frames": 10,
+  "impact": 1
+ },
+ "my_cannon_hit": {
+  "id": "impacts/blunt-hit",
+  "size": 48,
+  "frames": 10,
+  "impact": 1
+ },
+ "my_dengai": {
+  "id": "arcane/blink-in",
+  "size": 64,
+  "frames": 12,
+  "impact": 2
+ },
+ "my_zhouyu": {
+  "id": "status/burning",
+  "size": 48,
+  "frames": 10,
+  "impact": 2
+ },
+ "my_lukang": {
+  "id": "holy/heal",
+  "size": 64,
+  "frames": 14,
+  "impact": 3
+ },
+ "my_gwanggaeto": {
+  "id": "holy/sunburst",
+  "size": 96,
+  "frames": 16,
+  "impact": 3
+ },
+ "my_gwanggaeto_hit": {
+  "id": "impacts/hit-flash",
+  "size": 48,
+  "frames": 10,
+  "impact": 1
+ },
+ "my_stele": {
+  "id": "ui/level-up",
+  "size": 64,
+  "frames": 14,
+  "impact": 3
+ },
  "cb_fancheng": {
   "id": "melee/heavy-cleave",
   "size": 64,

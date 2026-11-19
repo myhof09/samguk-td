@@ -56,6 +56,11 @@ function startGame() {
       const go = () => (game.scene.getScene('game')?.sys.isActive() ? client.duelTest(params) : setTimeout(go, 300));
       setTimeout(go, 500);
     }
+    if (import.meta.env.DEV && params.has('solo') && params.has('myth')) {
+      // 신화 test (dev server only), the same way
+      const go = () => (game.scene.getScene('game')?.sys.isActive() ? client.mythTest(params) : setTimeout(go, 300));
+      setTimeout(go, 500);
+    }
     client.start();
     (window as unknown as { __game: Phaser.Game }).__game = game;
   } else if (params.has('sandbox')) {

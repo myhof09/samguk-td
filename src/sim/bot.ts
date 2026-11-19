@@ -20,6 +20,7 @@ import {
   type SimState,
   type TeamId,
   type Unit,
+  mythBotCommand,
 } from './sim';
 
 /** `only`: balance tests — the bot keeps a single category and sells everything else. */
@@ -42,6 +43,8 @@ export function sharedOrder(s: SimState, team: TeamId): number[] {
 
 export function botCommand(s: SimState, team: TeamId, seat: Seat = team + 1, only?: Category): Command | undefined {
   if (s.phase === 'lost' || s.phase === 'won') return;
+  const myth = mythBotCommand(s, team, seat); // 신화: merge, 나중에, 제갈량's pick
+  if (myth) return myth;
   const T = s.teams[team];
   const mine = s.units.filter((u) => u.team === team);
   const tierOf = (u: Unit) => unitDef(u).tier;

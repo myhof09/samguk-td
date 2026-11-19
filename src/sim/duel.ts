@@ -10,6 +10,7 @@
 import { BALANCE, type Category, type EnemyTier } from '../../config/balance';
 import { CHAMPIONS, championsOf, DUEL, duelBracket, type Champion, type ChampSkill, type DuelKind } from '../../config/duel';
 import { DUEL_ITEM, ITEM_BY_ID, itemsOfGrade } from '../../config/items';
+import { MYTH } from '../../config/mythic';
 import { counterMultiplier } from './defs';
 import { AREA_DUEL, DUEL_BASE, buildMapVs, cellPos, makePath, type MapGeo, type Pt } from './map';
 import { keyed, pickWeighted, rand } from './rng';
@@ -305,7 +306,7 @@ function startEnter(s: SimState, d: Duel) {
     const u = s.units.find((o) => o.id === uid)!;
     const def = unitDef(u);
     const home = cellPos(GEOSOLO, 0, u.cell);
-    const max = Math.round(DUEL.hp[def.tier] * (1 + itemVal(u, 'hp')));
+    const max = Math.round((u.myth ? MYTH.duelHp : DUEL.hp[def.tier]) * (1 + itemVal(u, 'hp')));
     // (it stands on its duel cell already: placed there by a drag)
     d.side.push({ u: uid, def: u.def, x: DUEL_CELLS[i].x, y: DUEL_CELLS[i].y, hx: home.x, hy: home.y, px: DUEL_CELLS[i].x, py: DUEL_CELLS[i].y, hp: max, max, tgt: -1, rt: 0, ...(isFrontCell(i) ? { front: 1 as const } : {}) });
   });

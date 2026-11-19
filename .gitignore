@@ -78,3 +78,8 @@ tools/claude-pxl/**/out/
 drafts/
 scripts/_replay-run.ts
 .duel-fields.json
+
+# 신화 Codex batch (raw sheets, cells, log; build inputs of art/mythic/build_mythic.py) and its content references
+art/mythic/out/
+art/mythic/ref_mythic_*.png
+art/mythic/codex_run.log

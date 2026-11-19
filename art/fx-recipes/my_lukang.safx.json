@@ -1,0 +1,62 @@
+{
+ "format": "sa-fx@1",
+ "name": "신화 육항 · 양육지교",
+ "size": 96,
+ "frames": 14,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 3,
+ "seed": 36,
+ "palette": [
+  "#0a2a14",
+  "#1f6a34",
+  "#3fb05a",
+  "#9ff0a8",
+  "#f0fff0"
+ ],
+ "layers": [
+  {
+   "type": "sparks",
+   "y": 0.6,
+   "count": 8,
+   "start": 3,
+   "life": 7,
+   "outward": false,
+   "angle": -90,
+   "spread": 40,
+   "speed": 0.6,
+   "gravity": -0.02,
+   "shape": "plus",
+   "size": 1,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "image",
+   "src": "accent:my_lukang",
+   "frameWidth": 14,
+   "to": 13,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,34 @@
+# 신화 (mythic) art: codex_batch.py sheet, 4x2 upgrade sheets (top portraits, bottom field sprites), content refs from
+# build_refs.py.  py -3.13 D:/ai-game/_tools/codex-image/codex_batch.py sheet art/mythic/sheets.yaml --out art/mythic/out --post none
+x-upgrade: &up >-
+  richer ornate armor with more gold trim and engraved patterns, a glowing weapon, a soft aura of flames rising
+  behind the figure, divine light from above and a subtle prismatic rainbow sheen along the aura's edges and the
+  armor highlights (subtle, not neon). Mythic, god-like, yet the same character at a glance.
+sheets:
+  - id: mythic_a
+    theme: Three Kingdoms warlords and warriors ascended to a mythic, divine tier
+    content_ref: ref_mythic_a.png
+    upgrade: *up
+    characters:
+      - {id: caocao, name: Cao Cao, description: "the ruler in a dark purple robe with gold trim and a black beard, a straight sword; mythic: an imperial dragon-embroidered robe, a crown of gold, a violet-gold aura"}
+      - {id: guanyu, name: Guan Yu, description: "red face, long black beard, green robe and headscarf, the Green Dragon crescent glaive; mythic: the glaive blade glowing jade green with a dragon motif, jade-green flames"}
+      - {id: lubu, name: Lu Bu, description: "riding the red horse Red Hare, red armor, long pheasant tail feathers on his crown, a sky-piercing halberd; mythic: blazing crimson-gold armor, the halberd glowing, the horse's mane like fire"}
+      - {id: xiangyu, name: Xiang Yu, description: "silver-white hair, ornate silver and gold armor with a red cape, a long spear-glaive; mythic: brighter gold dragon armor, the weapon glowing white-gold, a fierce golden aura"}
+  - id: mythic_b
+    theme: Three Kingdoms and East Asian strategists and admirals ascended to a mythic, divine tier
+    content_ref: ref_mythic_b.png
+    upgrade: *up
+    characters:
+      - {id: zhouyu, name: Zhou Yu, description: "the young Wu commander with long brown hair in a ponytail, red and white attire, a bow wreathed in flames; mythic: phoenix-feather ornaments, the bow and arrows glowing with fire, red-orange flames"}
+      - {id: zhugeliang, name: Zhuge Liang, description: "the strategist with long black hair, a tall black scholar hat, white and pale blue robes and a white feather fan; mythic: robes with star-chart embroidery, the fan glowing, swirling wind and starlight"}
+      - {id: yisunsin, name: Yi Sun-sin, description: "the white-bearded Joseon admiral in red and black armor and helmet with a bow, standing on a small turtle ship with a dragon head and a banner; mythic: gleaming ornate armor, a gilded turtle ship, a glowing bow, sea-blue light"}
+      - {id: nobunaga, name: Oda Nobunaga, description: "the bearded Japanese warlord with wild black hair, black lacquered armor and cape, a matchlock arquebus; mythic: black-and-gold demon-king armor, the arquebus glowing, dark crimson flames"}
+  - id: mythic_c
+    theme: East Asian warlords and generals ascended to a mythic, divine tier
+    content_ref: ref_mythic_c.png
+    upgrade: *up
+    characters:
+      - {id: kenshin, name: Uesugi Kenshin, description: "the young Japanese warlord in a white monk's hood and white robe over dark armor, a katana; mythic: shining white-gold armor with the Bishamonten motif, the katana glowing, holy white light"}
+      - {id: dengai, name: Deng Ai, description: "the old Wei general with a grey beard, ornate navy-blue and gold armor and a winged gold helmet, a spear; mythic: ornate dark armor with gold trim, the spear glowing, earth-gold aura"}
+      - {id: lukang, name: Lu Kang, description: "the bearded Wu general with a topknot in ornate red and gold robes and armor, drawing a gold bow; mythic: ornate armor with gold trim, the bow glowing, warm healing-green and gold light"}
+      - {id: gwanggaeto, name: Gwanggaeto the Great, description: "the Goguryeo king in gold and red lamellar armor with a red-white plumed helmet, riding an armored horse; mythic: a golden crown and gleaming Goguryeo armor, the horse armored in gold, a glowing stele-like golden aura"}

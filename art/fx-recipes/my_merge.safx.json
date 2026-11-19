@@ -1,0 +1,186 @@
+{
+ "format": "sa-fx@1",
+ "name": "신화 강림 · 합체",
+ "size": 96,
+ "frames": 18,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 4,
+ "seed": 456,
+ "palette": [
+  "#3a0a5a",
+  "#e0306a",
+  "#ffb030",
+  "#6af0a0",
+  "#eaf6ff"
+ ],
+ "layers": [
+  {
+   "type": "flash",
+   "shape": "circle",
+   "y": 0.5,
+   "size": [
+    [
+     3,
+     0
+    ],
+    [
+     4,
+     30,
+     "out"
+    ],
+    [
+     10,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.6,
+   "opacity": [
+    [
+     9,
+     1
+    ],
+    [
+     17,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.78,
+   "aspect": 0.35,
+   "radius": [
+    [
+     4,
+     4
+    ],
+    [
+     17,
+     44,
+     "out"
+    ]
+   ],
+   "thick": 2,
+   "gaps": 10,
+   "opacity": [
+    [
+     3,
+     0
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     17,
+     0
+    ]
+   ],
+   "palette": [
+    "#ff5a5a",
+    "#ffb84a",
+    "#ffe95a",
+    "#6af08a",
+    "#5ad8ff",
+    "#8a7aff",
+    "#ff6ae0"
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.78,
+   "aspect": 0.35,
+   "radius": [
+    [
+     6,
+     4
+    ],
+    [
+     17,
+     36,
+     "out"
+    ]
+   ],
+   "thick": 2,
+   "gaps": 10,
+   "opacity": [
+    [
+     5,
+     0
+    ],
+    [
+     6,
+     1
+    ],
+    [
+     17,
+     0
+    ]
+   ],
+   "palette": [
+    "#ff5a5a",
+    "#ffb84a",
+    "#ffe95a",
+    "#6af08a",
+    "#5ad8ff",
+    "#8a7aff",
+    "#ff6ae0"
+   ]
+  },
+  {
+   "type": "sparks",
+   "y": 0.5,
+   "count": 22,
+   "start": 4,
+   "life": 9,
+   "outward": true,
+   "w": 30,
+   "h": 24,
+   "speed": 1.8,
+   "drag": 0.08,
+   "shape": "diamond",
+   "size": 1,
+   "palette": [
+    "#ff5a5a",
+    "#ffb84a",
+    "#ffe95a",
+    "#6af08a",
+    "#5ad8ff",
+    "#8a7aff",
+    "#ff6ae0"
+   ],
+   "opacity": [
+    [
+     9,
+     1
+    ],
+    [
+     17,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "image",
+   "src": "accent:my_merge",
+   "frameWidth": 18,
+   "to": 17,
+   "opacity": [
+    [
+     9,
+     1
+    ],
+    [
+     17,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

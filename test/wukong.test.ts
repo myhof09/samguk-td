@@ -257,6 +257,7 @@ describe('제천대성 손오공 (81-90)', () => {
     // generals on every board cell of both teams, the circle on a cell in the middle of team 0's board
     const geo = geoOf(s);
     s.units = s.units.filter((u) => !u.def.startsWith('g:'));
+    delete s.mr; // (so many copies of one ancient would merge into 신화 at once)
     let id = 9200;
     for (const team of [0, 1] as const)
       for (let c = 0; c < geo.gridW * geo.gridH; c++) s.units.push({ id: id++, team, def: 'g:관우', cell: c, slot: -1, cooldown: 0, born: 0 });

@@ -14,6 +14,7 @@ import { mountHudFit } from './hudfit';
 import { mountRealmFx } from './realmfx';
 import { mountComboFx } from './combofx';
 import { drawPortrait, ICON, unitCardHtml } from './unitcard';
+import { MYTH } from '../../config/mythic';
 import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, GENERALS, type Category } from '../../config/balance';
 import {
   barracksOf,
@@ -84,7 +85,7 @@ const LOG_KEEP_MS = 9000;
 // attacker -> target counter index (BALANCE.counter order) shown as icons
 const MATCH_ICON = ['–', '▲▲', '▲', '▼', '▼▼'];
 const MATCH_CLS = ['even', 'up2', 'up1', 'down1', 'down2'];
-const TIER_CSS = ['#9e9e9e', '#66bb6a', '#42a5f5', '#ab47bc', '#ffca28', '#d81b60']; // scene TIER_COLOR
+const TIER_CSS = ['#9e9e9e', '#66bb6a', '#42a5f5', '#ab47bc', '#ffca28', '#e53935']; // scene TIER_COLOR
 const catSpan = (c: Category) => `<span class="cat cat-${c}">${CATEGORY_KO[c]}</span>`;
 const pct = (m: number) => `${m > 1 ? '+' : ''}${Math.round((m - 1) * 100)}%`;
 
@@ -870,7 +871,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const u = client.sim.units.find((x) => x.id === client.selected);
       if (!u) return;
       const d = getDef(u.def);
-      const coins = BALANCE.units.sellRefundByTier[d.tier];
+      const coins = BALANCE.units.sellRefundByTier[d.tier] * (u.myth ? MYTH.sellMult : 1);
       // (일기토 item: it goes with the general; said in the question)
       const it = u.item ? ITEM_BY_ID[u.item] : undefined;
       const q = it ? tt`${td(d.name)}${objectParticle(td(d.name))} 팔고 ${coins}원을 받을까요? 장비 ${td(it.name)}도 함께 사라져요.` : tt`${td(d.name)}${objectParticle(td(d.name))} 팔고 ${coins}원을 받을까요?`;
@@ -1321,10 +1322,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const locked = isLocked(s, u);
       const lockLeft = locked ? Math.ceil(((u.lockUntil ?? 0) - s.tick) / TPS / (net ? net.speed : client.speed)) : 0; // real seconds
       html = unitCardHtml(s, u, { mergeable: n, locked, lockLeft, mine });
-      if (portraitDef !== u.def) {
-        portraitDef = u.def;
-        portrait.className = `uportrait ptier-${d.tier}`;
-        drawPortrait(portraitCanvas, d);
+      if (portraitDef !== u.def + (u.myth ? '*' : '')) {
+        portraitDef = u.def + (u.myth ? '*' : '');
+        portrait.className = `uportrait ptier-${u.myth ? 6 : d.tier}`;
+        drawPortrait(portraitCanvas, d, !!u.myth);
       }
       setAct(mergeBtn, tt`합성 ${Math.min(n, BALANCE.merge.count)}/${BALANCE.merge.count}`);
       mergeBtn.disabled = !mine || locked || !!u.keep || n < BALANCE.merge.count;
@@ -1332,7 +1333,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       mergeBtn.title = mergeBtn.disabled ? '' : t('이 유닛과 같은 등급 유닛 2명을 합성합니다 (M)');
       setAct(keepBtn, u.keep ? t('잠금 해제') : t('잠금'));
       keepBtn.disabled = !mine;
-      setAct(sellBtn, tt`판매 +${BALANCE.units.sellRefundByTier[d.tier]}원`);
+      setAct(sellBtn, tt`판매 +${BALANCE.units.sellRefundByTier[d.tier] * (u.myth ? MYTH.sellMult : 1)}원`);
       sellBtn.disabled = !mine || locked;
       storeBtn.disabled = !mine || locked || u.cell < 0;
       selRow.style.display = mine ? '' : 'none';

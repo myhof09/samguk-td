@@ -6,6 +6,7 @@
 import { ACH_BY_ID, ACHS, achProgress, GROUPS, SEASON_TITLES, TIER_NAME, type AchState } from '../net/achieve';
 import { titleText } from './titles';
 import { noteItems } from './items-ui';
+import { noteMyths } from './mythic-ui';
 import { validAccount } from './auth';
 import { myPub, myUid } from './records-ui';
 import { t, td, tt } from '../i18n';
@@ -24,6 +25,7 @@ async function loadAch(server: string): Promise<AchView> {
   if (!r.ok) throw new Error(String(r.status));
   const v = (await r.json()) as AchView;
   noteItems(v.st?.items, v.st?.itemSeen); // (일기토 도감)
+  noteMyths(v.st?.myth); // (신화 도감)
   return v;
 }
 

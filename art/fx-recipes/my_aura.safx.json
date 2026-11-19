@@ -1,0 +1,108 @@
+{
+ "format": "sa-fx@1",
+ "name": "신화 오라",
+ "size": 96,
+ "frames": 20,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 3,
+ "seed": 11,
+ "palette": [
+  "#3a0a5a",
+  "#e0306a",
+  "#ffb030",
+  "#6af0a0",
+  "#eaf6ff"
+ ],
+ "layers": [
+  {
+   "type": "ring",
+   "y": 0.8,
+   "aspect": 0.32,
+   "radius": [
+    [
+     0,
+     10
+    ],
+    [
+     19,
+     24,
+     "out"
+    ]
+   ],
+   "thick": 2,
+   "gaps": 12,
+   "spin": [
+    [
+     0,
+     0
+    ],
+    [
+     19,
+     60
+    ]
+   ],
+   "opacity": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     0.9
+    ],
+    [
+     19,
+     0
+    ]
+   ],
+   "palette": [
+    "#ff5a5a",
+    "#ffb84a",
+    "#ffe95a",
+    "#6af08a",
+    "#5ad8ff",
+    "#8a7aff",
+    "#ff6ae0"
+   ]
+  },
+  {
+   "type": "sparks",
+   "y": 0.78,
+   "w": 26,
+   "h": 4,
+   "count": 7,
+   "start": 1,
+   "stream": 12,
+   "life": 9,
+   "outward": false,
+   "angle": -90,
+   "spread": 20,
+   "speed": 0.55,
+   "gravity": -0.01,
+   "shape": "diamond",
+   "size": 1,
+   "palette": [
+    "#ff5a5a",
+    "#ffb84a",
+    "#ffe95a",
+    "#6af08a",
+    "#5ad8ff",
+    "#8a7aff",
+    "#ff6ae0"
+   ],
+   "opacity": [
+    [
+     10,
+     1
+    ],
+    [
+     19,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

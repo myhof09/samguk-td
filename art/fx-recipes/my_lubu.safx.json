@@ -1,0 +1,70 @@
+{
+ "format": "sa-fx@1",
+ "name": "신화 여포 · 배신",
+ "size": 96,
+ "frames": 12,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 2,
+ "seed": 689,
+ "palette": [
+  "#2a0608",
+  "#7a1018",
+  "#d02a2a",
+  "#ff8a6a",
+  "#fff0e0"
+ ],
+ "layers": [
+  {
+   "type": "glow",
+   "y": 0.55,
+   "radius": 16,
+   "aspect": 1.2,
+   "power": 1.6,
+   "strength": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     0.8,
+     "out"
+    ],
+    [
+     11,
+     0
+    ]
+   ],
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "image",
+   "src": "accent:my_lubu",
+   "frameWidth": 12,
+   "to": 11,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

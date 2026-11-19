@@ -44,6 +44,7 @@ async function check(e: Entry): Promise<{ id: string; ok: boolean; why: string }
   }
   const s = createSim(e.seed >>> 0, 'solo', e.easy, !!e.daily);
   if ((e.lv ?? 1) < 2) delete (s as { duelSeed?: number }).duelSeed; // a log v1 game had no 일기토
+  if ((e.lv ?? 1) < 3) delete (s as { mr?: 1 }).mr; // ...a log before v3 no 신화
   const at = new Map<number, LogCmd[]>();
   for (const [t, c] of log) {
     if (t < 0 || t > e.ticks) return { id: e.id, ok: false, why: `기록 범위 밖의 입력 (tick ${t})` };

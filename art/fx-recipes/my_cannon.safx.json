@@ -1,0 +1,37 @@
+{
+ "format": "sa-fx@1",
+ "name": "신화 이순신 · 판옥선 포대",
+ "size": 96,
+ "frames": 10,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 1,
+ "seed": 132,
+ "palette": [
+  "#3a0a04",
+  "#9a2410",
+  "#ff6a2a",
+  "#ffc060",
+  "#fff4d0"
+ ],
+ "layers": [
+  {
+   "type": "image",
+   "src": "accent:my_cannon",
+   "frameWidth": 10,
+   "to": 9,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

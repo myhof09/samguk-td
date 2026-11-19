@@ -1,0 +1,37 @@
+{
+ "format": "sa-fx@1",
+ "name": "신화 광개토대왕 · 폭발 적중",
+ "size": 96,
+ "frames": 10,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 1,
+ "seed": 319,
+ "palette": [
+  "#3a2604",
+  "#9a6a10",
+  "#f0c040",
+  "#fff0a0",
+  "#ffffff"
+ ],
+ "layers": [
+  {
+   "type": "image",
+   "src": "accent:my_gwanggaeto_hit",
+   "frameWidth": 10,
+   "to": 9,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

@@ -75,7 +75,7 @@ function isAdmin(req: Request, env: Env): boolean {
 const TPS = 20;
 const RESTART_AFTER_MS = 10_000; // an object restarts onto a newer build only if it is older than this (no restart loop)
 const DUEL_CMDS = new Set(['duelPlace', 'duelStart', 'duelDecline']); // 일기토: 1인 rooms only (the client's sim leads)
-const CMD_TYPES = new Set(['draw', 'place', 'store', 'merge', 'keep', 'sell', 'upgrade', 'mergeTier', 'refund', 'deposit', 'withdraw', 'wall', 'unwall']); // (wall / unwall: 축성)
+const CMD_TYPES = new Set(['draw', 'place', 'store', 'merge', 'keep', 'sell', 'upgrade', 'mergeTier', 'refund', 'deposit', 'withdraw', 'wall', 'unwall', 'mythPick', 'mythBerserk']); // (wall / unwall: 축성; myth*: 신화)
 const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?samguk-td(-one|-global)?\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
   // the global edition only: its itch.io embed (the game runs in an iframe from *.itch.zone / *.hwcdn.net; itch.io pages)
   ...(GLOBAL ? [/^https:\/\/([a-z0-9-]+\.)*(itch\.zone|hwcdn\.net)$/, /^https:\/\/([a-z0-9-]+\.)?itch\.io$/] : []),
@@ -1170,7 +1170,7 @@ export class Room extends DurableObject<Env> {
     this.reports.clear();
     // 1인 기록 검증: the room's own seed and every sealed command (the room is the authority on them; only the summary
     // came from the client), for the offline check when the game is a ranking candidate
-    const soloReplay: ReplayData | undefined = solo && !hex && !easy ? { src: 'room', t0: this.startedAt, build: BUILD_ID, roster: ROSTER, seed: this.seed, easy, ...(this.book.daily ? { daily: true as const } : {}), ticks, log: this.log.map(([t, c]) => [t, c]), lv: 2 } : undefined;
+    const soloReplay: ReplayData | undefined = solo && !hex && !easy ? { src: 'room', t0: this.startedAt, build: BUILD_ID, roster: ROSTER, seed: this.seed, easy, ...(this.book.daily ? { daily: true as const } : {}), ticks, log: this.log.map(([t, c]) => [t, c]), lv: 3 } : undefined;
     this.flushSpec(); // (the spectators get every sealed tick before the result)
     // every seat frees; this game's players may sit first for RULES.priorityMs
     endGame(this.book, Date.now());
@@ -2164,7 +2164,7 @@ export class Lobby extends DurableObject<Env> {
     if (this.soloAt.size > 500) for (const [k, t] of this.soloAt) if (now - t > SOLO.minGapMs) this.soloAt.delete(k);
     const log = typeof b.log === 'string' && b.log.length < SOLO_MAX_LOG ? b.log : '';
     const ticks = Number(b.ticks);
-    const replay: ReplayData | undefined = log && Number.isInteger(ticks) ? { src: 'solo', t0: tok.t, build: String(b.build ?? '').slice(0, 40), roster: Number.isInteger(b.roster) ? Number(b.roster) : 1, seed: tok.s, easy, ticks, log, ...(Number(b.lv) === 2 ? { lv: 2 } : {}) } : undefined;
+    const replay: ReplayData | undefined = log && Number.isInteger(ticks) ? { src: 'solo', t0: tok.t, build: String(b.build ?? '').slice(0, 40), roster: Number.isInteger(b.roster) ? Number(b.roster) : 1, seed: tok.s, easy, ticks, log, ...(Number(b.lv) === 2 || Number(b.lv) === 3 ? { lv: Number(b.lv) } : {}) } : undefined;
     await this.record([game], 1, easy, undefined, replay); // (1인: the client's own game)
     return { ok: true, counted: true };
   }

@@ -2,7 +2,7 @@
 // spawn enemies or a boss into loop A and watch the skills. Natural waves are off, the castle never falls.
 
 import { BALANCE, CATEGORIES, type EnemyTier } from '../../config/balance';
-import { allDefs, botGame, duelGame, createSim, enemyMaxHp, GEO, getDef, hashState, isValidCell, pointAt, step, unitAtCell, type Enemy } from '../sim';
+import { allDefs, botGame, duelGame, mythGame, createSim, enemyMaxHp, GEO, getDef, hashState, isValidCell, pointAt, step, unitAtCell, type Enemy } from '../sim';
 import type Phaser from 'phaser';
 import type { Client } from './client';
 import { audio } from './audio';
@@ -95,7 +95,8 @@ export function mountSandbox(client: Client) {
       const t0 = performance.now();
       const r = botGame(12345);
       const dg = duelGame(12345); // 1인 + 일기토
-      out.textContent = tt`seed 12345 · ${r.round}라운드 · hash ${r.hash} · 일기토 ${dg.hash} · ${Math.round(performance.now() - t0)} ms`;
+      const mg = mythGame(12345); // 1인 + 신화
+      out.textContent = tt`seed 12345 · ${r.round}라운드 · hash ${r.hash} · 일기토 ${dg.hash} · 신화 ${mg.hash} · ${Math.round(performance.now() - t0)} ms`;
     }, 30);
   };
 

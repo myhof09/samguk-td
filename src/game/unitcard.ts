@@ -4,9 +4,11 @@
 // their pixel sprite at 3x, nearest-neighbor, framed in the tier color (a general
 // without a portrait falls back to the pixel sprite).
 
+import { MYTH_PORTRAIT } from './mythart';
+import { MYTH, MYTH_SKILL } from '../../config/mythic';
 import { itemRow } from './items-ui';
 import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, TIERS, type Category } from '../../config/balance';
-import { awakenedOn, allyBuffs, buffGiven, comboOn, combosOf, critBonus, fiveBuff, PROC_CRIT, procCritParts, counterIndex, cooldownTicks, fiveOn, getDef, guardOn, isCenterCell, kingdomCount, oathOn, realmOn, synergy, tigerOn, unitRangeOf, TPS, unitAttack, type SimState, type Unit, type UnitDef } from '../sim';
+import { awakeOn, allyBuffs, buffGiven, comboOn, combosOf, critBonus, fiveBuff, PROC_CRIT, procCritParts, counterIndex, cooldownTicks, fiveOn, getDef, guardOn, isCenterCell, kingdomCount, oathOn, realmOn, synergy, tigerOn, unitRangeOf, TPS, unitAttack, type SimState, type Unit, type UnitDef } from '../sim';
 import { COMBO_EFFECT } from './combofx';
 import { GENERALS as GENERAL_LIST } from '../../config/balance';
 
@@ -140,6 +142,7 @@ function buffRows(s: SimState, u: Unit): string {
 
 /** ★ per tier (일반 1 … 전설 5), 고대 = crown. */
 function tierMark(tier: number): string {
+  if (tier >= 6) return `<span class="tmark tier-6">✦♛</span>`; // 신화
   if (tier >= 5) return `<span class="tmark tier-5">♛</span>`;
   return `<span class="tmark tier-${tier}">${'★'.repeat(tier + 1)}</span>`;
 }
@@ -174,7 +177,7 @@ function bonusParts(s: SimState, u: Unit): { atk: Part[]; speed: Part[]; range: 
       { what: t('도원결의'), v: oathOn(s, u) ? BALANCE.oath.atk : 0 },
       { what: t('오호대장군'), v: fiveBuff(s, u, BALANCE.five.atk) },
       { what: R.names['촉'], v: realmOn(s, '촉') ? R.atk : 0 },
-      { what: t('무기 각성'), v: awakenedOn(s, u.team, getDef(u.def)) ? BALANCE.awaken.atk[TIERS[getDef(u.def).tier] as 'rare'] : 0 },
+      { what: t('무기 각성'), v: awakeOn(s, u, getDef(u.def)) ? BALANCE.awaken.atk[TIERS[getDef(u.def).tier] as 'rare'] : 0 },
       { what: t('각성 장수의 기운'), v: u.awkBuff?.atk ?? 0 },
     ]),
     speed: on([
@@ -205,7 +208,7 @@ const bonus = (p: Part[]) => (p.length ? ` <em class="pbon" title="${esc(p.map((
 function weaponRow(s: SimState, u: Unit, d: ReturnType<typeof getDef>): string {
   const w = d.tier >= FIRST_GENERAL_TIER ? weaponOf(d.skill) : undefined;
   if (!w) return '';
-  const on = awakenedOn(s, u.team, d);
+  const on = awakeOn(s, u, d);
   const bonus = Math.round(BALANCE.awaken.atk[TIERS[d.tier] as 'rare'] * 100);
   return (
     `<div class="uweapon ${on ? 'woke' : ''}"><img class="uwicon" src="${weaponIconUrl(w.id)}" alt="">` +
@@ -234,7 +237,7 @@ export function unitCardHtml(s: SimState, u: Unit, opt: { mergeable: number; loc
     `<div class="usrow ${cls}">${icon}<i>${label}</i><b>${value}${bonus(p)}</b></div>`;
   const pc = procCritLine(s, u);
   return (
-    `<div class="uhead">${nameHead(d, 'u')}<span class="uteam">${u.keep ? tt`${ICON.lock}잠김 · ` : ''}${team}</span></div>` +
+    `<div class="uhead">${nameHead(d, 'u', !!u.myth)}<span class="uteam">${u.keep ? tt`${ICON.lock}잠김 · ` : ''}${team}</span></div>` +
     typeLine(d, level > 0 ? chip(ICON.upgrade, tt`강화 Lv${level}`, 'uplv') : '') +
     `<div class="ubody"><div class="ulist">` +
     stat(ICON.attack, t('공격력'), fmtDmg(Math.round(atk)), b.atk) +
@@ -251,9 +254,28 @@ export function unitCardHtml(s: SimState, u: Unit, opt: { mergeable: number; loc
     eventRow(s, u, d) +
     buffRows(s, u) +
     `</div></div>` +
+    mythRow(s, u) +
     weaponRow(s, u, d) +
     itemRow(u)
   );
+}
+
+/** 신화: its mythic skill and where it stands now (관우's gates, 광개토대왕's lines, 여포's stolen skill, 제갈량's draws,
+ *  항우's berserk round). */
+function mythRow(s: SimState, u: Unit, short = false): string {
+  if (!u.myth) return '';
+  const d = getDef(u.def);
+  const id = d.skill ?? '';
+  const sk = MYTH_SKILL[id];
+  if (!sk) return '';
+  const now: string[] = [];
+  if (id === 'guanyu') now.push(tt`관문 ${u.mGate ?? 0}/${MYTH.guanyu.gates} · 강화 ${u.mLvl ?? 0}/${MYTH.guanyu.levels}단계`);
+  if (id === 'gwanggaeto') now.push(tt`비문 ${u.mLines ?? 0}줄 (피해 +${Math.round(MYTH.gwanggaeto.perLine * Math.min(MYTH.gwanggaeto.maxLines, u.mLines ?? 0) * 100)}%)`);
+  if (id === 'lubu' && u.mSteal) now.push(tt`이번 라운드: ${td(getDef(u.mSteal).name)}의 스킬`);
+  if (id === 'zhugeliang') now.push(tt`남은 천기누설 ${s.my?.charges[u.team] ?? 0}번`);
+  if (id === 'xiangyu' && s.my?.bers[u.team] === s.round) now.push(t('폭주 중!'));
+  if (u.mAwk) now.push(t('신화 각성'));
+  return `<div class="${short ? 'tipskill' : 'uskill'} umyth"><div class="uskhead"><b class="tier-6">${esc(t(sk.name))}</b> <small>${t('신화 스킬')}</small></div><p>${esc(t(sk.text))}</p>${now.length ? `<p class="dim">${esc(now.join(' · '))}</p>` : ''}</div>`;
 }
 
 /** A unit's numbers now: attack per hit, seconds per attack, crit chance (2x crits), DPS (skills' own procs aside). */
@@ -276,8 +298,9 @@ export function shortSkill(desc: string): string {
 const tipRow = (label: string, value: string, more = '', cls = '') => `<div class="tiprow ${cls}"><i>${label}</i><b>${value}</b><span>${more}</span></div>`;
 
 /** The header of the tooltip and the card: the name and the grade stars (nothing else on this line). */
-function nameHead(d: UnitDef, cls: string): string {
-  return `<b class="${cls}name tier-${d.tier}">${esc(td(d.name))}</b><span class="${cls}tier tier-${d.tier}" title="${TIER_KO[d.tier]}">${tierMark(d.tier)}</span>`;
+function nameHead(d: UnitDef, cls: string, myth = false): string {
+  const tier = myth ? 6 : d.tier;
+  return `<b class="${cls}name tier-${tier}">${esc(td(d.name))}</b><span class="${cls}tier tier-${tier}" title="${myth ? t('신화') : TIER_KO[d.tier]}">${tierMark(tier)}</span>`;
 }
 
 /** The second line, each part its own box in a row (wraps whole parts, never overlaps): a general's kingdom flag and
@@ -302,14 +325,15 @@ export function unitTipHtml(s: SimState, u: Unit): string {
   } else if (crit > 0) rows.push(tipRow(t('치명타 확률'), `${pct(crit)}%`));
   rows.push(tipRow(t('초당 피해'), fmtDmg(Math.round(dps)), '', 'dps'));
   // the weapon once it has awakened (its awakened skill in one line)
-  const w = d.tier >= FIRST_GENERAL_TIER && awakenedOn(s, u.team, d) ? weaponOf(d.skill) : undefined;
+  const w = d.tier >= FIRST_GENERAL_TIER && awakeOn(s, u, d) ? weaponOf(d.skill) : undefined;
   const ev: string[] = [];
   if (oathOn(s, u)) ev.push(tt`❀ 도원결의 공격력 +${pct(BALANCE.oath.atk)}%`);
   if (guardOn(s, u)) ev.push(tt`⚔ 악래와 호치 공격 속도 +${pct(BALANCE.guard.speed)}%`);
   if (tigerOn(s, u)) ev.push(tt`🐯 강동의 호랑이 치명타 +${pct(BALANCE.tiger.crit)}%`);
   if (fiveOn(s, u)) ev.push(tt`五 오호대장군 ${fiveBuffText(d.skill ?? '')}`);
   return (
-    `<div class="tiphead">${nameHead(d, 't')}</div>` +
+    `<div class="tiphead">${nameHead(d, 't', !!u.myth)}</div>` +
+    mythRow(s, u, true) +
     typeLine(d) +
     `<div class="tiprows">${rows.join('')}</div>` +
     (sk ? `<div class="tipskill"><b>${esc(sk.name)}</b>${sk.when ? `<small>${esc(sk.when)}</small>` : ''}<p>${esc(shortSkill(sk.desc))}</p></div>` : '') +
@@ -343,8 +367,9 @@ export function enemyTipHtml(e: { tier: string; category: Category; faction: num
   );
 }
 
-/** A general's portrait image (the pixel sprite when it has none; '' = neither). */
-export function portraitUrl(def: UnitDef): string {
+/** A general's portrait image (the pixel sprite when it has none; '' = neither; 신화: its mythic portrait). */
+export function portraitUrl(def: UnitDef, myth = false): string {
+  if (myth && def.skill && MYTH_PORTRAIT[def.skill]) return MYTH_PORTRAIT[def.skill];
   return def.skill ? find(PORTRAITS, `${def.skill}.webp`) || find(GENERALS, `${def.skill}.png`) : '';
 }
 
@@ -397,12 +422,12 @@ function headOf(im: HTMLImageElement): { top: number; cx: number } {
   return { top, cx: mids.length ? mids[mids.length >> 1] : c.width / 2 };
 }
 
-export function drawPortrait(canvas: HTMLCanvasElement, def: UnitDef) {
+export function drawPortrait(canvas: HTMLCanvasElement, def: UnitDef, myth = false) {
   const g = canvas.getContext('2d')!;
   const W = canvas.width;
-  const redraw = () => drawPortrait(canvas, def);
+  const redraw = () => drawPortrait(canvas, def, myth);
   g.clearRect(0, 0, W, W);
-  const concept = find(PORTRAITS, def.skill ? `${def.skill}.webp` : `${def.category}_${def.tier}.webp`); // generals and soldiers
+  const concept = (myth && MYTH_PORTRAIT[def.skill ?? '']) || find(PORTRAITS, def.skill ? `${def.skill}.webp` : `${def.category}_${def.tier}.webp`); // generals and soldiers (신화: its own)
   if (concept) {
     const im = image(concept, redraw);
     if (!im) return;

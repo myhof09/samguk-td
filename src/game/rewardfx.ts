@@ -16,7 +16,7 @@ const PORTRAITS = import.meta.glob('../assets/portraits/*.webp', { eager: true, 
 const GENERAL_SPRITES = import.meta.glob('../../art/sprites/generals/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const SOLDIERS = import.meta.glob('../../art/sprites/soldiers/*_[0-9].png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const find = (urls: Record<string, string>, file: string) => Object.entries(urls).find(([p]) => p.endsWith(`/${file}`))?.[1] ?? '';
-const TIER_COLOR = ['#9e9e9e', '#3fa34d', '#2f7fd0', '#8e3fc2', '#e0a300', '#e0389f'];
+const TIER_COLOR = ['#9e9e9e', '#3fa34d', '#2f7fd0', '#8e3fc2', '#e0a300', '#e53935'];
 const TIER_KO = [t('일반'), t('숙련'), t('정예'), t('희귀'), t('전설'), t('고대')];
 const ITEM = 64; // px per portrait (stage pixels)
 const STOP_AT = 24; // the reward's index in the strip

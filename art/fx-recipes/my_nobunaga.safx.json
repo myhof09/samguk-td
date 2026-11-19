@@ -1,0 +1,61 @@
+{
+ "format": "sa-fx@1",
+ "name": "신화 노부나가 · 삼단 철포",
+ "size": 96,
+ "frames": 10,
+ "fps": 24,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 1,
+ "seed": 791,
+ "palette": [
+  "#3a0a04",
+  "#9a2410",
+  "#ff6a2a",
+  "#ffc060",
+  "#fff4d0"
+ ],
+ "layers": [
+  {
+   "type": "smoke",
+   "y": 0.55,
+   "w": 22,
+   "count": 8,
+   "start": 1,
+   "life": 8,
+   "rise": 0.2,
+   "spread": 0.5,
+   "sizeFrom": 3,
+   "sizeTo": 8,
+   "bright": 0.7,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "image",
+   "src": "accent:my_nobunaga",
+   "frameWidth": 10,
+   "to": 9,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

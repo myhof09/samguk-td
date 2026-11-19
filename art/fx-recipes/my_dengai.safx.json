@@ -1,0 +1,37 @@
+{
+ "format": "sa-fx@1",
+ "name": "신화 등애 · 적진 잠입",
+ "size": 96,
+ "frames": 12,
+ "fps": 24,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 2,
+ "seed": 472,
+ "palette": [
+  "#4a3c2a",
+  "#7a6a50",
+  "#a8967a",
+  "#d0c0a0",
+  "#ece2cc"
+ ],
+ "layers": [
+  {
+   "type": "image",
+   "src": "accent:my_dengai",
+   "frameWidth": 12,
+   "to": 11,
+   "opacity": [
+    [
+     6,
+     1
+    ],
+    [
+     11,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

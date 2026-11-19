@@ -652,6 +652,42 @@ for (const [k, label, f, o, pal, use] of COMBO) {
   }
 }
 
+// 신화 (2026-11-19): the 4 -> 1 merge (a big prismatic burst), the mythic aura at the feet (a soft rainbow ring and rising
+// light, shown every ~1.4 s) and each mythic skill's moment: a recolored pixelfx accent (scripts/fx-accents.mjs my_<key>)
+// over a few sa-fx layers
+{
+  const PRISM = ['#3a0a5a', '#e0306a', '#ffb030', '#6af0a0', '#eaf6ff'], RB = ['#ff5a5a', '#ffb84a', '#ffe95a', '#6af08a', '#5ad8ff', '#8a7aff', '#ff6ae0'];
+  const GLD = ['#3a2604', '#9a6a10', '#f0c040', '#fff0a0', '#ffffff'], FIRE = ['#3a0a04', '#9a2410', '#ff6a2a', '#ffc060', '#fff4d0'];
+  const glowL = (F: number, i: number, r = 20): Layer => ({ type: 'glow', y: 0.55, radius: r, aspect: 1.2, power: 1.6, strength: ks([0, 0], [i, 0.8, 'out'], [F - 1, 0]) });
+  const ringL = (F: number, i: number, r = 30, pal?: string[]): Layer => ({ type: 'ring', y: 0.78, aspect: 0.35, radius: ks([i, 4], [F - 1, r, 'out']), thick: 2, gaps: 10, opacity: ks([i - 1, 0], [i, 1], [F - 1, 0]), ...(pal ? { palette: pal } : {}) });
+  const MY: [string, string, string[], (F: number, i: number) => Layer[], 'add' | 'normal', number][] = [
+    ['merge', '신화 강림 · 합체', PRISM, (F, i) => [{ type: 'flash', shape: 'circle', y: 0.5, size: ks([i - 1, 0], [i, 30, 'out'], [i + 6, 0, 'in']), falloff: 0.6 }, ringL(F, i, 44, RB), ringL(F, i + 2, 36, RB), { type: 'sparks', y: 0.5, count: 22, start: i, life: 9, outward: true, w: 30, h: 24, speed: 1.8, drag: 0.08, shape: 'diamond', size: 1, palette: RB }], 'add', 56],
+    ['caocao', '신화 조조 · 천하통일', PRISM, (F, i) => [glowL(F, i, 24), ringL(F, i, 34)], 'add', 48],
+    ['guanyu', '신화 관우 · 오관참육장', ['#0a2a14', '#1f6a34', '#3fb05a', '#9ff0a8', '#f0fff0'], (F, i) => [glowL(F, i)], 'add', 44],
+    ['lubu', '신화 여포 · 배신', ['#2a0608', '#7a1018', '#d02a2a', '#ff8a6a', '#fff0e0'], (F, i) => [glowL(F, i, 16)], 'add', 32],
+    ['xiangyu', '신화 항우 · 파부침주', ['#2a0608', '#7a1018', '#d02a2a', '#ff8a6a', '#fff0e0'], (F, i) => [glowL(F, i, 22), ringL(F, i, 30)], 'add', 48],
+    ['nobunaga', '신화 노부나가 · 삼단 철포', FIRE, (F, i) => [{ type: 'smoke', y: 0.55, w: 22, count: 8, start: i, life: F - i - 1, rise: 0.2, spread: 0.5, sizeFrom: 3, sizeTo: 8, bright: 0.7 }], 'normal', 40],
+    ['cannon', '신화 이순신 · 판옥선 포대', FIRE, () => [], 'add', 22],
+    ['cannon_hit', '신화 이순신 · 포탄', FIRE, () => [], 'add', 22],
+    ['dengai', '신화 등애 · 적진 잠입', ['#4a3c2a', '#7a6a50', '#a8967a', '#d0c0a0', '#ece2cc'], () => [], 'normal', 30],
+    ['zhouyu', '신화 주유 · 적벽 연소', FIRE, () => [], 'add', 22],
+    ['lukang', '신화 육항 · 양육지교', ['#0a2a14', '#1f6a34', '#3fb05a', '#9ff0a8', '#f0fff0'], (_F, i) => [{ type: 'sparks', y: 0.6, count: 8, start: i, life: 7, outward: false, angle: -90, spread: 40, speed: 0.6, gravity: -0.02, shape: 'plus', size: 1 }], 'add', 30],
+    ['gwanggaeto', '신화 광개토대왕 · 비문 폭발', GLD, (F, i) => [{ type: 'flash', shape: 'circle', y: 0.5, size: ks([i - 1, 0], [i, 28, 'out'], [i + 5, 0, 'in']), falloff: 0.7 }, ringL(F, i, 44)], 'add', 56],
+    ['gwanggaeto_hit', '신화 광개토대왕 · 폭발 적중', GLD, () => [], 'add', 22],
+    ['stele', '신화 광개토대왕 · 비문 한 줄', GLD, () => [], 'add', 30],
+  ];
+  for (const [k, label, pal, extra, blend, scale] of MY) {
+    const key = `my_${k}`, A = ACCENTS[key];
+    add(key, label, '삼국지 TD · 신화', 'at', scale, recipe(label, 3, [...extra(A.frames, A.impact), accent(key, A.frames, A.frames)], pal, { impact: A.impact, frames: A.frames, blend }));
+  }
+  // the aura (no accent): a slow prismatic ground ring and a few rising motes, at the feet
+  const F = 20;
+  add('my_aura', '신화 · 오라', '삼국지 TD · 신화', 'at', 40, recipe('신화 오라', 3, [
+    { type: 'ring', y: 0.8, aspect: 0.32, radius: ks([0, 10], [F - 1, 24, 'out']), thick: 2, gaps: 12, spin: ks([0, 0], [F - 1, 60]), opacity: ks([0, 0], [3, 0.9], [F - 1, 0]), palette: RB },
+    { type: 'sparks', y: 0.78, w: 26, h: 4, count: 7, start: 1, stream: F - 8, life: 9, outward: false, angle: -90, spread: 20, speed: 0.55, gravity: -0.01, shape: 'diamond', size: 1, palette: RB },
+  ], PRISM, { impact: 3, frames: F, blend: 'add' }));
+}
+
 // ---------------------------------------------------------------- write
 const DIR = new URL('../art/fx-recipes/', import.meta.url);
 mkdirSync(DIR, { recursive: true });

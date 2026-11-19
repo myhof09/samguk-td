@@ -1,0 +1,102 @@
+{
+ "format": "sa-fx@1",
+ "name": "신화 광개토대왕 · 비문 폭발",
+ "size": 96,
+ "frames": 16,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 3,
+ "seed": 869,
+ "palette": [
+  "#3a2604",
+  "#9a6a10",
+  "#f0c040",
+  "#fff0a0",
+  "#ffffff"
+ ],
+ "layers": [
+  {
+   "type": "flash",
+   "shape": "circle",
+   "y": 0.5,
+   "size": [
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     28,
+     "out"
+    ],
+    [
+     8,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.7,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.78,
+   "aspect": 0.35,
+   "radius": [
+    [
+     3,
+     4
+    ],
+    [
+     15,
+     44,
+     "out"
+    ]
+   ],
+   "thick": 2,
+   "gaps": 10,
+   "opacity": [
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     15,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "image",
+   "src": "accent:my_gwanggaeto",
+   "frameWidth": 16,
+   "to": 15,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

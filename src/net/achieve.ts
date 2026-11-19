@@ -44,6 +44,8 @@ export interface AchGame {
   duel1v1?: boolean; // ...a 1v1 among them
   items?: string[]; // 일기토 items got (ids)
   itemSeen?: string[]; // ...and shown as a prize
+  myth?: string[]; // 신화 made (general ids, 2026-11-19)
+  mythN?: number; // ...how many
 }
 
 /** A player's permanent state (`ach:<pub>`). */
@@ -66,6 +68,8 @@ export interface AchState {
   duelW?: number; // 일기토 won
   items?: string[]; // 일기토 도감: items ever got (ids)
   itemSeen?: string[]; // ...ever shown as a prize
+  myth?: string[]; // 신화 도감: mythic generals ever made (ids)
+  mythN?: number; // mythics made in all
   title?: string; // the title shown next to the nickname ('' / absent = none)
 }
 
@@ -140,6 +144,9 @@ export const ACHS: AchDef[] = [
   D('streak3', '도전', 3, '연승', '완전 정복 3판 연속', { goal: 3 }),
 
   D('duelWin1', '도전', 0, '첫 일기토', '일기토 첫 승리', { goal: 1 }),
+  D('myth1', '수집', 1, '신화 강림', '첫 신화 장수 만들기', { goal: 1 }),
+  D('myth3', '수집', 2, '신화의 시대', '신화 장수 누적 3명 만들기', { goal: 3 }),
+  D('mythAll', '수집', 3, '신화 도감', '신화 장수 12명 모두 만들기', { goal: 12, title: '신화의 주인' }),
   D('duel1v1', '도전', 1, '일기토의 달인', '1:1 일기토 승리'),
   D('daily1', '도전', 0, '오늘의 도전', '오늘의 도전 첫 참여'),
   D('dailyWin', '도전', 3, '오늘의 1위', '오늘의 도전 1위 (그날이 끝났을 때)', { title: '오늘의 패자', red: true }),
@@ -178,6 +185,7 @@ export function achProgress(a: AchDef, st: AchState | null | undefined): [number
     streak3: s.streak, mate10: Math.max(0, ...Object.values(s.mates)), spec10: s.spec, vs50: s.vsWins,
     conq50: s.conq, awk300: s.awk, mate50: Math.max(0, ...Object.values(s.mates)), vs200: s.vsWins,
     duelWin1: s.duelW ?? 0, items10: s.items?.length ?? 0, items25: s.items?.length ?? 0, items50: s.items?.length ?? 0,
+    myth1: s.mythN ?? 0, myth3: s.mythN ?? 0, mythAll: s.myth?.length ?? 0,
   };
   const ck = kingdomOfCol(a.id);
   if (ck) n[a.id] = s.gens.filter((name) => def(name)?.faction === ck).length;
@@ -210,6 +218,8 @@ export function achGame(st: AchState, g: AchGame): string[] {
   if (g.duelW) st.duelW = (st.duelW ?? 0) + g.duelW;
   if (g.items?.length) add((st.items ??= []), g.items);
   if (g.itemSeen?.length) add((st.itemSeen ??= []), g.itemSeen);
+  if (g.myth?.length) add((st.myth ??= []), g.myth);
+  if (g.mythN) st.mythN = (st.mythN ?? 0) + g.mythN;
   const mates = Object.entries(st.mates);
   if (mates.length > ACH.mates) st.mates = Object.fromEntries(mates.sort((a, b) => b[1] - a[1]).slice(0, ACH.mates));
 
@@ -315,6 +325,7 @@ export function achGameOf(g: PlayerGame, mode: CoopMode): AchGame {
     realms: g.ev?.r ?? [],
     merge: g.ev?.m ?? 0,
     ...(g.duel ? { duelW: g.duel.w, duel1v1: g.duel.o > 0, items: g.duel.g, itemSeen: g.duel.s } : {}),
+    ...(g.ev?.y?.length ? { myth: g.ev.y, mythN: g.ev.yn ?? g.ev.y.length } : {}),
   };
 }
 

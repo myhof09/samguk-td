@@ -7,6 +7,8 @@
 //   tab 진영 시너지: per kingdom the N-general synergy, the 진영 통일 (realm.need of the kingdom's generals) and its members
 // "써 봄" marks: the generals of my own profile when it was loaded this visit (기록지), else none.
 
+import { MYTH, MYTH_IDS, MYTH_SKILL } from '../../config/mythic';
+import { mythMade } from './mythic-ui';
 import { BALANCE, CATEGORIES, GENERALS, type Category } from '../../config/balance';
 import { createSim, getDef, unitRangeOf, type UnitDef } from '../sim';
 import { CATEGORY_ICON, counterLine, fiveBuffText, portraitUrl, shortSkill, splitSkill, unitNumbers } from './unitcard';
@@ -124,12 +126,12 @@ function weaponHtml(d: UnitDef, woke: boolean): string {
     <div class="cxskill"><b>각성 · ${esc(w.skill)}</b> <small>${esc(awakenTrigger(w))}</small><p>${esc(awakenPlain(w.fx))}</p><p class="dim small">${esc(awakenNums(w.fx))} · 공격력 +${Math.round(BALANCE.awaken.atk[(['rare', 'legend', 'ancient'] as const)[d.tier - 3]] * 100)}%</p></div></div></div>`;
 }
 
-export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn' | 'champ' | 'item'; general?: string; event?: string }) {
+export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn' | 'champ' | 'item' | 'myth'; general?: string; event?: string }) {
   document.querySelector('.codexmodal')?.remove();
   const m = document.createElement('div');
   m.className = 'modal creditsmodal codexmodal';
   m.innerHTML = t(`<div class="win hanji"><div class="winhead wood"><b>장수 도감</b><button class="icon">✕</button></div><div class="winbody">
-    <div class="modetabs cxtabs"><button class="wbtn" data-t="gen">장수</button><button class="wbtn" data-t="ev">조합 이벤트</button><button class="wbtn" data-t="syn">진영 시너지</button><button class="wbtn" data-t="champ">일기토 적장</button><button class="wbtn" data-t="item">일기토 장비</button></div>
+    <div class="modetabs cxtabs"><button class="wbtn" data-t="gen">장수</button><button class="wbtn" data-t="ev">조합 이벤트</button><button class="wbtn" data-t="syn">진영 시너지</button><button class="wbtn" data-t="champ">일기토 적장</button><button class="wbtn" data-t="item">일기토 장비</button><button class="wbtn" data-t="myth">신화</button></div>
     <div class="cxbody"></div></div></div>`);
   const body = m.querySelector<HTMLDivElement>('.cxbody')!;
   const close = () => m.remove();
@@ -142,9 +144,9 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn' | 'champ' | 'item
   const woke = awakenedSet();
   const filter = { k: '', t: '', c: '', q: '' };
 
-  const setTab = (t: 'gen' | 'ev' | 'syn' | 'champ' | 'item') => m.querySelectorAll<HTMLButtonElement>('.cxtabs [data-t]').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
+  const setTab = (t: 'gen' | 'ev' | 'syn' | 'champ' | 'item' | 'myth') => m.querySelectorAll<HTMLButtonElement>('.cxtabs [data-t]').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
   m.querySelectorAll<HTMLButtonElement>('.cxtabs [data-t]').forEach((b) => {
-    b.onclick = () => (b.dataset.t === 'gen' ? grid() : b.dataset.t === 'ev' ? events() : b.dataset.t === 'champ' ? champions() : b.dataset.t === 'item' ? itemsTab() : synergies());
+    b.onclick = () => (b.dataset.t === 'gen' ? grid() : b.dataset.t === 'ev' ? events() : b.dataset.t === 'champ' ? champions() : b.dataset.t === 'item' ? itemsTab() : b.dataset.t === 'myth' ? mythTab() : synergies());
   });
   /** Links inside a tab: a general's page, an event. */
   const wire = () => {
@@ -304,6 +306,22 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn' | 'champ' | 'item
         .join('')}</div>`;
   }
 
+  // ---------------------------------------------------------------- 신화 (made / not yet)
+  function mythTab() {
+    setTab('myth');
+    const made = mythMade();
+    body.innerHTML = `<p class="small cxrule">${tt`같은 고대 장수 ${MYTH.need}명을 모으면 하나의 <b class="tier-6">신화</b> 장수로 합칠 수 있어요. 원래 스킬과 각성은 그대로, 신화 스킬이 더해져요. 만든 신화 <b>${MYTH_IDS.filter((i) => made.has(i)).length}</b>/${MYTH_IDS.length}`}</p>
+      <div class="cxmyths">${MYTH_IDS.map((id) => {
+        const d = ALL.find((x) => x.skill === id);
+        if (!d) return '';
+        const on = made.has(id);
+        const sk = MYTH_SKILL[id];
+        const url = portraitUrl(d, true);
+        return `<div class="tile cxcard cxmyth ptier-6 ${on ? 'made' : 'unknown'}" data-gen="${esc(d.name)}"><img src="${url}" alt="" style="${on ? '' : 'filter:grayscale(1) brightness(0.55)'}"><div><b class="tier-6">${esc(td(d.name))}</b> <small>${on ? t('만듦') : t('아직')}</small><p><b>${esc(t(sk.name))}</b> · ${esc(t(sk.text))}</p></div></div>`;
+      }).join('')}</div>`;
+    wire();
+  }
+
   // ---------------------------------------------------------------- 일기토 장비 (unseen / seen / got)
   function itemsTab() {
     setTab('item');
@@ -327,5 +345,6 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn' | 'champ' | 'item
   else if (start?.tab === 'syn') synergies();
   else if (start?.tab === 'champ') champions();
   else if (start?.tab === 'item') itemsTab();
+  else if (start?.tab === 'myth') mythTab();
   else grid();
 }

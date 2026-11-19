@@ -1,0 +1,37 @@
+{
+ "format": "sa-fx@1",
+ "name": "신화 주유 · 적벽 연소",
+ "size": 96,
+ "frames": 10,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 2,
+ "seed": 34,
+ "palette": [
+  "#3a0a04",
+  "#9a2410",
+  "#ff6a2a",
+  "#ffc060",
+  "#fff4d0"
+ ],
+ "layers": [
+  {
+   "type": "image",
+   "src": "accent:my_zhouyu",
+   "frameWidth": 10,
+   "to": 9,
+   "opacity": [
+    [
+     5,
+     1
+    ],
+    [
+     9,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

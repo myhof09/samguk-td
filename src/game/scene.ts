@@ -41,6 +41,7 @@ import {
   pointAt,
   unitAtCell,
   awakenedOn,
+  awakeOn,
   isFiend,
   type SimEvent,
   type Enemy,
@@ -50,6 +51,10 @@ import {
   ARENA,
 } from '../sim';
 import { DuelPanel, duelCellAt, duelFighter, placedAt } from './duelview';
+import { MythUi, mythBanner, noteMyths } from './mythic-ui';
+import { MYTH_SPRITE } from './mythart';
+import { rainbowCss, rainbowHex } from './rainbow';
+import { MYTH_SKILL } from '../../config/mythic';
 import { rememberChamp } from './champLog';
 import { rememberItem } from './items-ui';
 import { ITEM_BY_ID } from '../../config/items';
@@ -275,13 +280,14 @@ const NAME_FONT = 16;
 const PULSE_UP = 60; // attack pulse: 1.0 -> 1.10 in 60 ms, back in 120 ms (ease-out), anchored bottom-center
 const PULSE_DOWN = 120;
 const PULSE_PEAK = 1.1;
-// tier base colors: grey, green, blue, purple, gold, purple-red
-const TIER_COLOR = [0x9e9e9e, 0x66bb6a, 0x42a5f5, 0xab47bc, 0xffca28, 0xd81b60];
+// tier base colors: grey, green, blue, purple, gold, red (신화: index 6, the shared rainbow, set per frame)
+const TIER_COLOR = [0x9e9e9e, 0x66bb6a, 0x42a5f5, 0xab47bc, 0xffca28, 0xe53935, 0xffffff];
 const GLOW_PAD = 3; // px kept free around elite+ sprites for their glow
 // outline glow strength by tier, stepped and soft so it never hides the sprite (normal / skilled: ground ring only)
-const GLOW_STRENGTH = [0, 0, 0.2, 0.35, 0.35, 0.55];
-// general name labels by tier (rare purple, legend gold, ancient purple-red), light enough to read on any ground
-const NAME_COLOR = ['', '', '', '#d79bf0', '#ffd54f', '#ff6fa8'];
+const GLOW_STRENGTH = [0, 0, 0.2, 0.35, 0.35, 0.55, 0.8];
+// general name labels by tier (rare purple, legend gold, ancient red; 신화 the rainbow), light enough to read on any ground
+const NAME_COLOR = ['', '', '', '#d79bf0', '#ffd54f', '#ff6a5a', '#ffffff'];
+const mythKey = (id: string) => `spr_myth_${id}`;
 
 /** Padlock: the unit is never used as merge material. */
 function padlock(g: Phaser.GameObjects.Graphics, x: number, y: number) {
@@ -508,6 +514,8 @@ export class GameScene extends Phaser.Scene {
   // 일기토: the panel, each duel general's walk (distance -> the step bounce), a champion's warning shapes, the
   // generals' white hit flash (until, ms)
   private duelPanel?: DuelPanel;
+  private mythUi?: MythUi;
+  private mythAura = new Map<number, number>(); // 신화: the unit's next aura sheet (ms)
   private duelWalk = new Map<number, { x: number; y: number; w: number }>();
   private duelWarns: { enemy: number; shape: string; x: number; y: number; r: number; x1?: number; y1?: number; until: number }[] = [];
   private duelFlash = new Map<number, number>();
@@ -550,6 +558,10 @@ export class GameScene extends Phaser.Scene {
       this.load.image(spriteKey(`g:${name}`), url);
       this.hasSprite.add(`g:${name}`);
       this.metric.set(spriteKey(`g:${name}`), SPRITE_METRICS[`generals/${id}`]);
+    }
+    for (const [id, url] of Object.entries(MYTH_SPRITE)) {
+      this.load.image(mythKey(id), url);
+      this.metric.set(mythKey(id), SPRITE_METRICS[`generals/${id}`]);
     }
     // only this mode's map (each is 1.3-3.9 MB and a big texture); a mode switch restarts the scene, which loads the
     // next one (prefetched a little after the start: prefetchMaps)
@@ -686,7 +698,7 @@ export class GameScene extends Phaser.Scene {
       lead: (id, ms) => this.leadAt(id, ms),
       awakened: (id) => {
         const u = this.client.sim.units.find((o) => o.id === id);
-        return !!u && awakenedOn(this.client.sim, u.team, getDef(u.def));
+        return !!u && awakeOn(this.client.sim, u, getDef(u.def));
       },
     });
     if (!this.listening) this.client.onEvents((ev) => this.onSimEvents(ev));
@@ -1643,7 +1655,7 @@ export class GameScene extends Phaser.Scene {
         {
           const u = c.sim.units.find((o) => o.id === e.unit);
           const d = u && getDef(u.def);
-          const w = d && awakenedOn(c.sim, u!.team, d) ? weaponOf(d.skill) : undefined;
+          const w = d && awakeOn(c.sim, u!, d) ? weaponOf(d.skill) : undefined;
           if (w) this.wfx.trail({ x: px(e.x0), y: py(e.y0) }, { x: px(e.x1), y: py(e.y1) }, weaponColorNum(w), now);
         }
         this.sounds.shot(e);
@@ -1877,6 +1889,57 @@ export class GameScene extends Phaser.Scene {
     return enemyAhead(g.e, paused ? 0 : (spd * (now - g.at) * speed) / (1000 / BALANCE.ticksPerSecond));
   }
 
+  /** 신화: the merge (rainbow burst + flash + the name), each mythic skill's look, 항우 going berserk. */
+  private mythEvent(e: Extract<SimEvent, { e: 'mythic' | 'mythSkill' | 'mythBerserk' }>) {
+    const s = this.client.sim;
+    const u = s.units.find((o) => o.id === e.unit);
+    const sheet = (key: string, x: number, y: number, o: { scale?: number; rot?: number; depth?: number } = {}) => {
+      if (this.vfx.hasSheet(key)) this.vfx.sheet(key, x, y, o);
+      else this.vfx.burst(x, y, rainbowHex(this.time.now), o.scale ?? 1);
+    };
+    if (e.e === 'mythic') {
+      if (!u) return;
+      if (e.team === this.client.team && !this.client.spectating) noteMyths([getDef(e.def).skill ?? '']);
+      const p = this.unitScreenPos(u);
+      sheet('my_merge', p.x, p.y - T * 0.3, { scale: 1.6, depth: 21 });
+      if (!prefs.reduceFx) {
+        screenPulse('#ffffff');
+        this.vfx.shake(220, 0.006);
+      }
+      const d = getDef(u.def);
+      const sk = MYTH_SKILL[d.skill ?? ''];
+      mythBanner(td(d.name), sk ? t(sk.name) : '');
+      return;
+    }
+    if (e.e === 'mythBerserk') return;
+    const X = px(e.x), Y = py(e.y);
+    switch (e.id) {
+      case 'yisunsin': // a cannon on an empty cell: the puff there, the ball's hit
+        sheet('my_cannon', X, Y - 6, { scale: 0.7 });
+        if (e.pts) this.vfx.later(160, () => sheet('my_cannon_hit', px(e.pts![0]), py(e.pts![1]) - 8, { scale: 0.7 }));
+        return;
+      case 'dengai':
+        sheet('my_dengai', X, Y - 10, { scale: 0.9 });
+        return;
+      case 'zhouyu':
+        for (let i = 0; e.pts && i < e.pts.length && i < 16; i += 2) sheet('my_zhouyu', px(e.pts[i]), py(e.pts[i + 1]) - 8, { scale: 0.6 });
+        return;
+      case 'lukang':
+        sheet('my_lukang', X, Y - 10, { scale: 0.8 });
+        return;
+      case 'gwanggaeto':
+        if (e.pts) {
+          sheet('my_gwanggaeto', X, Y - T * 0.4, { scale: 1.6, depth: 21 });
+          for (let i = 0; i < e.pts.length && i < 40; i += 2) this.vfx.later(80 + i * 6, () => sheet('my_gwanggaeto_hit', px(e.pts![i]), py(e.pts![i + 1]) - 8, { scale: 0.8 }));
+          if (!prefs.reduceFx) this.vfx.shake(260, 0.007);
+        } else sheet('my_stele', X, Y - T * 0.5, { scale: 0.9 });
+        return;
+      default: // 조조 / 관우 / 여포 / 항우 / 노부나가: at the general
+        sheet(`my_${e.id}`, X, Y - T * 0.35, { scale: 1.2, depth: 21 });
+        if (u && e.id === 'guanyu' && e.n) this.floatText(X, Y - T, tt`관문 ${e.n}/5`, '#9cff9c', 13);
+    }
+  }
+
   private applyEvent(e: SimEvent) {
     const now = this.time.now;
     if (e.e === 'duelWarn') this.duelWarns.push({ ...e, until: now + 900 });
@@ -1998,6 +2061,7 @@ export class GameScene extends Phaser.Scene {
       else this.vfx.fx('ring', px(e.x), py(e.y) - 30, { dur: 500, s0: 0.3, s1: 1.4, tint: 0x7dff9a, a0: 0.9 });
     }
     if (e.e === 'awaken') this.awakenShow(e.team, e.name);
+    if (e.e === 'mythic' || e.e === 'mythSkill' || e.e === 'mythBerserk') this.mythEvent(e);
     if (e.e === 'merge') {
       const d = getDef(e.to);
       const w = d.tier >= 3 && awakenedOn(this.client.sim, e.team, d) ? weaponOf(d.skill) : undefined;
@@ -2268,7 +2332,8 @@ export class GameScene extends Phaser.Scene {
       // a merge keeps the unit (its id) but changes who it is: the label follows the current general
       const name = shortName(def.name);
       if (t.text !== name) t.setText(name);
-      if (t.style.color !== NAME_COLOR[l.tier]) t.setColor(NAME_COLOR[l.tier]);
+      const nc = l.tier === 6 ? rainbowCss(this.time.now, (l.u.id % 7) / 7) : NAME_COLOR[l.tier];
+      if (t.style.color !== nc) t.setColor(nc);
       // the selected one: a dark plate (the info card is about it); the hovered one only comes to the front, never
       // darker (a black plate under a dark-robed general read as the unit turning black). Styles change only when
       // they differ: every set* re-renders the label's texture
@@ -2847,13 +2912,13 @@ export class GameScene extends Phaser.Scene {
         g.fillCircle(x, y, unitRangeOf(c.sim, u, def) * T); // (오호대장군: 마초 longer)
         g.strokeCircle(x, y, unitRangeOf(c.sim, u, def) * T);
       }
-      const tier = def.tier;
+      const tier = u.myth ? 6 : def.tier; // (신화: the view's own grade)
       const box = fill * T; // footprint, always inside the cell
       const pad = tier >= 2 ? GLOW_PAD : 0; // room for the glow inside the footprint
       const left = x - T / 2 + 1;
       const top = y - T / 2 + 1;
       const feet = y + box / 2 - feetUp; // common baseline for every unit (the ground oval)
-      const tc = TIER_COLOR[tier];
+      const tc = u.myth ? rainbowHex(now, (u.id % 7) / 7) : TIER_COLOR[tier];
       const gr = isDrag ? this.over : g;
       // tier base: hard-edged pixel oval under the feet, shadow offset to the bottom-right
       const ow = Math.round(box * 0.72);
@@ -2916,11 +2981,17 @@ export class GameScene extends Phaser.Scene {
       const sprite = this.hasSprite.has(def.key);
       if (sprite) {
         let img = this.unitSprite.get(u.id);
-        if (!img || img.texture.key !== spriteKey(def.key)) {
+        const mk = u.myth && def.skill && this.textures.exists(mythKey(def.skill)) ? mythKey(def.skill) : spriteKey(def.key);
+        if (!img || img.texture.key !== mk) {
           img?.destroy();
-          img = this.add.image(0, 0, spriteKey(def.key)).setOrigin(0.5, 1);
-          if (GLOW_STRENGTH[tier] && img.preFX) img.preFX.addGlow(tc, GLOW_STRENGTH[tier], 0, false, 0.1, GLOW_PAD);
+          img = this.add.image(0, 0, mk).setOrigin(0.5, 1);
+          if (GLOW_STRENGTH[tier] && img.preFX) img.preFX.addGlow(u.myth ? 0xfff4d0 : tc, GLOW_STRENGTH[tier], 0, false, 0.1, GLOW_PAD);
           this.unitSprite.set(u.id, img);
+        }
+        // 신화: its aura (sa-fx my_aura, a soft prismatic ring and rising light) every so often at its feet
+        if (u.myth && !prefs.reduceFx && this.vfx.hasSheet('my_aura') && now >= (this.mythAura.get(u.id) ?? 0)) {
+          this.mythAura.set(u.id, now + 1400);
+          this.vfx.sheet('my_aura', Math.round(x), Math.round(feet), { depth: 5, scale: 0.9 });
         }
         // every character (head -> feet; riders: rider + horse) is `fill` of the cell high, one scale in x and y;
         // weapons, capes and tails may stick out of the cell rather than the figure shrinking (SPRITE_METRICS.h)
@@ -2983,7 +3054,7 @@ export class GameScene extends Phaser.Scene {
       // generals: a name label at the cell's bottom (placed after every unit: overlaps are settled then); a center
       // cell's above its team badge. The selected / hovered one first, then the higher tiers.
       if (tier >= 3 && (prefs.nameMode !== 'select' || u === sel)) {
-        const pri = u === sel ? 0 : u.id === hovered ? 1 : 2 + (5 - tier) * 2 + (u.team === c.team ? 0 : 1);
+        const pri = u === sel ? 0 : u.id === hovered ? 1 : 2 + (6 - tier) * 2 + (u.team === c.team ? 0 : 1);
         labels.push({ u, x: Math.round(x), y: Math.round(top + T - (isCenterCell(u.cell) ? 13 : 1)), tier, pri });
       } else this.nameText.get(u.id)?.setVisible(false);
       // generals: their kingdom as a small flag in the top-left corner (진영 시너지 counts them; src/game/kingdoms.ts;
@@ -3015,13 +3086,13 @@ export class GameScene extends Phaser.Scene {
       } else this.kingdomText.get(u.id)?.setVisible(false);
       // legend / ancient: a few floating light particles, kept inside the cell
       if (tier >= 4) {
-        const n = tier === 5 ? 6 : 3;
+        const n = tier === 6 ? 8 : tier === 5 ? 6 : 3;
         for (let i = 0; i < n; i++) {
-          const t = (now / (tier === 5 ? 900 : 1300) + i / n) % 1;
+          const t = (now / (tier >= 5 ? 900 : 1300) + i / n) % 1;
           const pxx = x + Math.sin(now / 600 + i * 2.3) * (box / 2 - 5);
           const pyy = feet - 2 - t * (box - 10);
-          marks.fillStyle(tier === 5 ? 0xff80c0 : 0xfff2a8, (tier === 5 ? 0.9 : 0.7) * Math.sin(t * Math.PI));
-          marks.fillRect(pxx - 1, pyy - 1, tier === 5 ? 3 : 2, tier === 5 ? 3 : 2);
+          marks.fillStyle(tier === 6 ? rainbowHex(now, i / n, 0.72) : tier === 5 ? 0xff7a6a : 0xfff2a8, (tier >= 5 ? 0.9 : 0.7) * Math.sin(t * Math.PI));
+          marks.fillRect(pxx - 1, pyy - 1, tier >= 5 ? 3 : 2, tier >= 5 ? 3 : 2);
         }
       }
       // tier mark (top middle, above the head): stars for soldiers; generals none (their ground oval and glow say it)
@@ -3036,7 +3107,7 @@ export class GameScene extends Phaser.Scene {
         const pw = weaponOf(def.skill);
         if (pw) (primeWeapon(pw.id), this.wfx.keys(pw.id)); // (the big art and the icon / badge, loaded before any awakening)
       }
-      const woke = tier >= 3 && awakenedOn(c.sim, u.team, def) && !this.badgeHold.has(`${u.team}:${def.name}`) ? weaponOf(def.skill) : undefined;
+      const woke = tier >= 3 && awakeOn(c.sim, u, def) && !this.badgeHold.has(`${u.team}:${def.name}`) ? weaponOf(def.skill) : undefined;
       if (woke) {
         // a subtle aura in the general's signature color: low alpha, small, at the feet (효과 줄이기: the ring only)
         const sc = FX_COLOR[def.skill!] ?? 0xffd76a;
@@ -3274,6 +3345,7 @@ export class GameScene extends Phaser.Scene {
     const s = this.client.sim;
     const d = s.duel;
     if (d || this.duelPanel) (this.duelPanel ??= new DuelPanel(this.client)).update();
+    if (s.mr) (this.mythUi ??= new MythUi(this.client)).update(); // 신화: the pick window, 제갈량's 3, 항우's button
     if (!d) {
       this.duelWarns.length = 0;
       return;

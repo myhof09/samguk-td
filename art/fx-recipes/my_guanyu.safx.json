@@ -1,0 +1,70 @@
+{
+ "format": "sa-fx@1",
+ "name": "신화 관우 · 오관참육장",
+ "size": 96,
+ "frames": 14,
+ "fps": 24,
+ "loop": false,
+ "blend": "add",
+ "impactFrame": 3,
+ "seed": 518,
+ "palette": [
+  "#0a2a14",
+  "#1f6a34",
+  "#3fb05a",
+  "#9ff0a8",
+  "#f0fff0"
+ ],
+ "layers": [
+  {
+   "type": "glow",
+   "y": 0.55,
+   "radius": 20,
+   "aspect": 1.2,
+   "power": 1.6,
+   "strength": [
+    [
+     0,
+     0
+    ],
+    [
+     3,
+     0.8,
+     "out"
+    ],
+    [
+     13,
+     0
+    ]
+   ],
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "image",
+   "src": "accent:my_guanyu",
+   "frameWidth": 14,
+   "to": 13,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

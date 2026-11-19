@@ -2428,5 +2428,155 @@
   "anchor": "body",
   "pivot": 0.5,
   "file": "du_win.safx.json"
+ },
+ {
+  "key": "my_merge",
+  "label": "신화 강림 · 합체",
+  "group": "삼국지 TD · 신화",
+  "use": "at",
+  "reach": 56,
+  "anchor": "feet",
+  "pivot": 0.78,
+  "file": "my_merge.safx.json"
+ },
+ {
+  "key": "my_caocao",
+  "label": "신화 조조 · 천하통일",
+  "group": "삼국지 TD · 신화",
+  "use": "at",
+  "reach": 48,
+  "anchor": "feet",
+  "pivot": 0.78,
+  "file": "my_caocao.safx.json"
+ },
+ {
+  "key": "my_guanyu",
+  "label": "신화 관우 · 오관참육장",
+  "group": "삼국지 TD · 신화",
+  "use": "at",
+  "reach": 44,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "my_guanyu.safx.json"
+ },
+ {
+  "key": "my_lubu",
+  "label": "신화 여포 · 배신",
+  "group": "삼국지 TD · 신화",
+  "use": "at",
+  "reach": 32,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "my_lubu.safx.json"
+ },
+ {
+  "key": "my_xiangyu",
+  "label": "신화 항우 · 파부침주",
+  "group": "삼국지 TD · 신화",
+  "use": "at",
+  "reach": 48,
+  "anchor": "feet",
+  "pivot": 0.78,
+  "file": "my_xiangyu.safx.json"
+ },
+ {
+  "key": "my_nobunaga",
+  "label": "신화 노부나가 · 삼단 철포",
+  "group": "삼국지 TD · 신화",
+  "use": "at",
+  "reach": 40,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "my_nobunaga.safx.json"
+ },
+ {
+  "key": "my_cannon",
+  "label": "신화 이순신 · 판옥선 포대",
+  "group": "삼국지 TD · 신화",
+  "use": "at",
+  "reach": 22,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "my_cannon.safx.json"
+ },
+ {
+  "key": "my_cannon_hit",
+  "label": "신화 이순신 · 포탄",
+  "group": "삼국지 TD · 신화",
+  "use": "at",
+  "reach": 22,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "my_cannon_hit.safx.json"
+ },
+ {
+  "key": "my_dengai",
+  "label": "신화 등애 · 적진 잠입",
+  "group": "삼국지 TD · 신화",
+  "use": "at",
+  "reach": 30,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "my_dengai.safx.json"
+ },
+ {
+  "key": "my_zhouyu",
+  "label": "신화 주유 · 적벽 연소",
+  "group": "삼국지 TD · 신화",
+  "use": "at",
+  "reach": 22,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "my_zhouyu.safx.json"
+ },
+ {
+  "key": "my_lukang",
+  "label": "신화 육항 · 양육지교",
+  "group": "삼국지 TD · 신화",
+  "use": "at",
+  "reach": 30,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "my_lukang.safx.json"
+ },
+ {
+  "key": "my_gwanggaeto",
+  "label": "신화 광개토대왕 · 비문 폭발",
+  "group": "삼국지 TD · 신화",
+  "use": "at",
+  "reach": 56,
+  "anchor": "feet",
+  "pivot": 0.78,
+  "file": "my_gwanggaeto.safx.json"
+ },
+ {
+  "key": "my_gwanggaeto_hit",
+  "label": "신화 광개토대왕 · 폭발 적중",
+  "group": "삼국지 TD · 신화",
+  "use": "at",
+  "reach": 22,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "my_gwanggaeto_hit.safx.json"
+ },
+ {
+  "key": "my_stele",
+  "label": "신화 광개토대왕 · 비문 한 줄",
+  "group": "삼국지 TD · 신화",
+  "use": "at",
+  "reach": 30,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "my_stele.safx.json"
+ },
+ {
+  "key": "my_aura",
+  "label": "신화 · 오라",
+  "group": "삼국지 TD · 신화",
+  "use": "at",
+  "reach": 40,
+  "anchor": "feet",
+  "pivot": 0.8,
+  "file": "my_aura.safx.json"
  }
 ]

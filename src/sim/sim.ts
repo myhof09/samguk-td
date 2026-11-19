@@ -13,6 +13,7 @@ import { KIT, type Kit } from '../../config/kits';
 import { DUEL } from '../../config/duel';
 import { DUEL_ITEM, ITEM_BY_ID, type ItemDef, type ItemStat } from '../../config/items';
 import { duelComesAt, duelCommand, duelGeo, openDuel, stepDuel, type Duel } from './duel';
+import { MYTH } from '../../config/mythic';
 
 export const TPS = BALANCE.ticksPerSecond;
 const MAX_TIER = TIERS.length - 1;
@@ -51,6 +52,18 @@ export interface Unit {
   duelAtk?: number; // 일기토 only (a duel general): damage + this (a famous pair)
   item?: string; // 일기토 reward (config/items.ts id): this game only; a merge keeps the best of the three, a sale loses it
   itemHaste?: number; // its item's killHaste: ticks left
+  // 신화 (config/mythic.ts): a mythic general (an ancient's def; its name counts for 조합 / 진영 as before) and its state
+  myth?: 1;
+  mAwk?: 1; // awakened as a mythic (the highest awakening of the 4 merged), whatever its name's own awakening
+  mGate?: number; // 관우: gates passed in a row
+  mGateR?: number; // 관우: the round he last killed an elite / legend / boss enemy
+  mLvl?: number; // 관우: levels done (the awakening boost)
+  mSteal?: string; // 여포: the def key whose skill he stole this round
+  mCd?: number; // 여포: the stolen active skill's timer
+  mHits?: number; // 여포: attacks this round (the stolen passive every MYTH.lubu.every-th)
+  mAt?: number; // 조조 / 노부나가: the tick the mythic skill next starts
+  mOn?: number; // 노부나가: the tick his volley ends
+  mLines?: number; // 광개토대왕: lines on his stele
 }
 
 export interface Enemy {
@@ -113,6 +126,8 @@ export interface Enemy {
   pc?: number;
   atk?: number;
   atkAt?: number;
+  zy?: TeamId; // 신화 주유: burning with his fire (the spread on death; his player's)
+  med?: TeamId; // 신화 육항: hit by him (medicine for his player's castle when it dies)
 }
 
 /** 축성: a wall on a hex (HP left). */
@@ -297,6 +312,8 @@ export interface SimState {
   // 시너지 (its generals still count on their cells)
   duelSeed?: number;
   duelAt?: number;
+  mr?: 1; // 신화 in this game (rule v3, 2026-11-19; a log lv < 3 replays without it)
+  my?: MythState; // 신화: absent until the first window
   duel?: Duel;
   duelT?: number;
   duels?: { n: number; w: number; d: number; m?: string[]; b?: string[]; o?: number }; // (m / b: the champions met / beaten, ids; o: 1v1 duels won)
@@ -310,6 +327,19 @@ export interface SimState {
   // per team, for the players' records: draws, the round of the first ancient unit (0 = none yet), and team
   // kills / draws at the start of each round (index = round), so a mid-game joiner is credited from its round
   stats: TeamStats;
+}
+
+/** 신화 per team (config/mythic.ts). */
+export interface MythState {
+  made: number[]; // mythics made so far (업적, the records)
+  ids: string[][]; // the mythic generals made (skill ids; the 도감)
+  bers: number[]; // 항우: the round his player burned the gold of (0: none)
+  wei: number[]; // 조조: the tick his 위 lasts until
+  draft: ({ opts: string[]; until: number } | null)[]; // 제갈량: a pick-1-of-3 draw waiting
+  charges: number[]; // 제갈량: pick-1-of-3 draws left
+  chargeR: number[]; // 제갈량: the round the last charges came
+  med: number[]; // 육항: medicine dropped this round (counts to MYTH.lukang.per)
+  healed: number[]; // 육항: castle HP healed this round
 }
 
 export interface TeamStats {
@@ -349,7 +379,10 @@ export type Command =
   // 일기토: send a field general to a duel cell (cell -1: back off it), start the fight, or say no
   | { t: 'duelPlace'; seat: Seat; unit: number; cell: number }
   | { t: 'duelStart'; seat: Seat }
-  | { t: 'duelDecline'; seat: Seat };
+  | { t: 'duelDecline'; seat: Seat }
+  // 신화: pick one of 제갈량's 3, burn the round's gold for 항우's 파부침주
+  | { t: 'mythPick'; seat: Seat; i: number }
+  | { t: 'mythBerserk'; seat: Seat };
 
 export type SimEvent =
   | { e: 'shot'; unit: number; enemy: number; x0: number; y0: number; x1: number; y1: number; category: Category }
@@ -413,6 +446,12 @@ export type SimEvent =
   | { e: 'duelHit'; unit: number; dmg: number; x: number; y: number; ko: boolean }
   // 일기토 prize: given to that general (replaced: the item it had; none: every winner had a better one, 도감 only)
   | { e: 'duelItem'; item: string; unit?: number; replaced?: string }
+  // 신화: the merge (unit: the one that stays; used: the 3 used up), a mythic skill went off (id: its skill id; pts / r
+  // as 'skill'; n: 관우's gate, 광개토대왕's lines), 제갈량's 3 to pick from, 항우 went berserk
+  | { e: 'mythic'; team: TeamId; unit: number; def: string; used: string[] }
+  | { e: 'mythSkill'; unit: number; id: string; x: number; y: number; pts?: number[]; r?: number; n?: number }
+  | { e: 'mythDraft'; team: TeamId; opts: string[] }
+  | { e: 'mythBerserk'; team: TeamId; unit: number }
 
 export const GEO: MapGeo = buildMap();
 /** The 4-player co-op map (src/map4/geo4.ts) as a MapGeo. */
@@ -526,6 +565,7 @@ export function createSim(seed: number, mode: GameMode = 2, easy = false, daily 
     s.delayed = [];
   }
   if (mode === 'solo') s.duelSeed = seed >>> 0; // 일기토: its own rolls (오늘의 도전: the day's seed)
+  s.mr = 1; // 신화 (rule v3)
   if (mode === 'hex') {
     s.walls = [];
     s.wallsBuilt = 0;
@@ -650,7 +690,7 @@ export function unitRange(def: UnitDef): number {
 export function unitRangeOf(s: SimState, u: Unit, def = unitDef(u)): number {
   if (s.mode === 'duel') return DUEL.range[def.category] + itemVal(u, 'range'); // 일기토: the arena's ranges
   const extra = synFor(s, u.team).range + (realmOn(s, '조선', u.team) ? BALANCE.realm.range : 0);
-  return unitRange(def) * (1 + fiveBuff(s, u, BALANCE.five.range)) * (1 + extra) + itemVal(u, 'range');
+  return unitRange(def) * (1 + fiveBuff(s, u, BALANCE.five.range)) * (1 + extra) * (u.myth && s.mr ? MYTH.range : 1) + itemVal(u, 'range'); // (신화: longer)
 }
 
 // The 진영 시너지 of the units' turn is worked out once per team (the field cannot change in the middle of it).
@@ -672,7 +712,7 @@ export function unitAttack(s: SimState, u: Unit, def = unitDef(u)): number {
   const perHit = BALANCE.units.attackByTier[def.tier] * c.dpsRatio * c.cooldown * BALANCE.units.categoryMult[def.category];
   // tier power: DPS x tierDps exactly; the faster cooldown (whole ticks) is made up for in each hit's damage
   const hitMult = (BALANCE.units.tierDps[def.tier] * baseTicks(def, BALANCE.units.tierSpeed[def.tier])) / baseTicks(def, 1);
-  return perHit * hitMult * upg * (BALANCE.generalAtk[def.skill ?? ''] ?? 1); // (a general's own base attack)
+  return perHit * hitMult * upg * (BALANCE.generalAtk[def.skill ?? ''] ?? 1) * (u.myth ? (MYTH.atk[unitDef(u).skill ?? ''] ?? 1) : 1); // (a general's own base attack; 신화)
 }
 
 /** Ticks between attacks without haste, at a tier speed factor (1 = the old cooldowns). */
@@ -1036,8 +1076,10 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
   switch (c.t) {
     case 'draw': {
       if (T.coins < BALANCE.draw.cost) return reject(ev, c.seat, '코인 부족');
+      if (s.my?.draft[team]) return reject(ev, c.seat, '천기누설: 먼저 하나를 고르세요');
       const slot = freeSlot(s, team);
       if (slot < 0) return reject(ev, c.seat, '병영이 가득 참');
+      if (s.mr && (s.my?.charges[team] ?? 0) > 0 && mythOf(s, team, 'zhugeliang')) return draftDraw(s, team, ev); // 신화 제갈량
       T.coins -= BALANCE.draw.cost;
       const def = drawFor(s, team);
       s.units.push({ id: s.nextId++, team, def, cell: -1, slot, cooldown: 0, born: s.round, ...(s.dailyN ? { dk: keyedId('s', team, s.dailyN[team]++) } : {}) });
@@ -1138,10 +1180,13 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
       const u = ownUnit(s, c.seat, c.unit);
       if (!u) return reject(ev, c.seat, '유닛 없음');
       if (isLocked(s, u)) return reject(ev, c.seat, '중앙 배치 대기 중');
-      T.coins += BALANCE.units.sellRefundByTier[unitDef(u).tier];
+      T.coins += BALANCE.units.sellRefundByTier[unitDef(u).tier] * (u.myth ? MYTH.sellMult : 1);
       s.units = s.units.filter((x) => x !== u);
       return;
     }
+    case 'mythPick':
+    case 'mythBerserk':
+      return mythCommand(s, c, team, ev);
     case 'upgrade': {
       const g = c.group;
       if (g !== 0 && g !== 1 && g !== 2) return;
@@ -1367,6 +1412,7 @@ function startRound(s: SimState, ev: SimEvent[]) {
     s.teams.forEach((_, t) => (h[t] ??= []).push(s.dmg.round[t]));
     (s.dmg.len ??= []).push(s.roundTick);
   }
+  if (s.mr && s.my) mythRoundEnd(s, ev);
   s.round++;
   s.roundTick = 0;
   s.advanceAt = -1;
@@ -1610,6 +1656,7 @@ function spawnOne(s: SimState, w: Spawn, late?: NonNullable<SimState['delayed']>
       leak: w.leak,
       share: w.share,
     });
+    if (s.mr && s.my) dengaiAmbush(s, s.enemies[s.enemies.length - 1]); // 신화 등애: struck the moment it appears
     // 1인: the far end's twin of this enemy (not the boss: it only ever comes in at our end) shows up when it would
     // have crossed over, with this enemy's own speed and faction
     if (solo && !late && !boss) s.delayed!.push({ at: s.tick + crossTicks({ tier: w.tier, category: w.category, pace, kind: w.kind }), w, pace, r: round, faction, born: s.tick });
@@ -2218,7 +2265,7 @@ function updateRealms(s: SimState, ev: SimEvent[]) {
     for (const team of teamIds(s)) {
       BALANCE.realm.kingdoms.forEach((k, i) => {
         const c = realmCount(s, k, team);
-        const on = c.n >= Math.min(BALANCE.realm.need, c.of) && c.of > 0;
+        const on = (c.n >= Math.min(BALANCE.realm.need, c.of) && c.of > 0) || (k === '위' && weiForced(s, team));
         const was = s.realmVs?.[team]?.[i] ?? 0;
         if (on === (was === 1)) return;
         const all = (s.realmVs ??= teamIds(s).map(() => BALANCE.realm.kingdoms.map(() => 0)));
@@ -2231,7 +2278,7 @@ function updateRealms(s: SimState, ev: SimEvent[]) {
   }
   BALANCE.realm.kingdoms.forEach((k, i) => {
     const c = realmCount(s, k);
-    const on = c.n >= Math.min(BALANCE.realm.need, c.of) && c.of > 0;
+    const on = (c.n >= Math.min(BALANCE.realm.need, c.of) && c.of > 0) || (k === '위' && teamIds(s).some((t) => weiForced(s, t)));
     const was = s.realm?.[i] ?? 0;
     if (on === (was === 1)) return;
     const list = (s.realm ??= BALANCE.realm.kingdoms.map(() => 0));
@@ -2320,9 +2367,10 @@ export function activeSynergies(s: SimState, only?: TeamId): ActiveSynergy[] {
   for (const team of teamIds(s)) {
     if (only !== undefined && team !== only) continue;
     const c = new Map<string, number>();
+    const wei = weiForced(s, team);
     for (const o of s.units) {
       if (o.team !== team || o.cell < 0) continue;
-      const f = unitDef(o).faction;
+      const f = wei && unitDef(o).skill ? '위' : unitDef(o).faction; // (신화 조조's 천하통일: every general is 위)
       if (f) c.set(f, (c.get(f) ?? 0) + 1);
     }
     counts.set(team, c);
@@ -2463,7 +2511,8 @@ function hitBase(s: SimState, u: Unit, def: UnitDef): number {
   if (def.skill === 'lumeng') m *= 1 + Math.min(SK.lumeng.max, SK.lumeng.perRound * Math.max(0, s.round - (u.born ?? s.round)));
   if (def.skill === 'zhangliao' && s.roundTick < secs(SK.zhangliao.seconds)) m *= SK.zhangliao.mult;
   m *= OWN_MULT[def.skill ?? ''] ?? KIT.get(def.skill ?? '')?.base ?? 1; // (조선 / 일본: config/kits.ts)
-  if (awakenedOn(s, u.team, def)) m *= 1 + BALANCE.awaken.atk[TIERS[def.tier] as 'rare']; // 무기 각성
+  if (awakeOn(s, u, def)) m *= 1 + BALANCE.awaken.atk[TIERS[def.tier] as 'rare']; // 무기 각성
+  if (u.myth && s.mode !== 'duel') m *= mythMult(s, u, def); // 신화: 관우's gates, 광개토대왕's lines, 항우's berserk
   if (u.awkBuff) m *= 1 + u.awkBuff.atk; // an awakened ally's aura
   if (u.duelAtk) m *= 1 + u.duelAtk; // 일기토: a famous pair
   if (u.item) m *= 1 + itemVal(u, 'atk'); // 일기토 item
@@ -2560,8 +2609,11 @@ function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent
   // the killer: the tier coins (+ 손견's bonus, hundredths) and, for a normal enemy, its part of the round's income.
   // The one boss of a boss round pays BOTH teams the round's share and the boss coins (the 손견 bonus goes to the
   // killer). Leaks: nothing.
-  const tierCoins = e.coins ?? BALANCE.enemies.killCoins[e.tier];
-  const share = e.share ?? 0;
+  const burned = s.my?.bers[team] === s.round; // 신화 항우's 파부침주: this player's gold of the round is burned
+  const tierCoins = burned ? 0 : e.coins ?? BALANCE.enemies.killCoins[e.tier];
+  const share = burned ? 0 : e.share ?? 0;
+  if (burned) bonus = 0;
+  if (s.mr) mythKilled(s, e, ev);
   let side: { team: TeamId; coins: number } | undefined;
   let coins: number;
   if (e.tier === 'boss' && s.mode === 4) {
@@ -2938,6 +2990,11 @@ export function awakenedOn(s: SimState, team: TeamId, def: UnitDef): boolean {
   return def.tier >= FIRST_GENERAL_TIER && !!s.teams[team]?.awakened?.includes(def.name);
 }
 
+/** This unit is awakened: its name's awakening, or a mythic's own (the 4 merged; 관우's gates). */
+export function awakeOn(s: SimState, u: Unit, def: UnitDef = unitDef(u)): boolean {
+  return !!u.mAwk || !!u.mLvl || awakenedOn(s, u.team, def);
+}
+
 /** A support general's hit leaves its mark: an enemy dying while it lasts gives that general a roll too. */
 function markSupport(s: SimState, u: Unit, def: UnitDef, e: Enemy) {
   const A = BALANCE.awaken;
@@ -2982,7 +3039,7 @@ function awakenRolls(s: SimState, team: TeamId, e: Enemy, by: string | undefined
 function awakenTimer(s: SimState, u: Unit, def: UnitDef, aw: Awaken, ev: SimEvent[]) {
   if (u.awkAt === undefined) u.awkAt = s.tick + secs(aw.trig.t!);
   if (s.tick < u.awkAt) return;
-  const pos = cellPos(geoOf(s), u.team, u.cell);
+  const pos = unitPos(s, u);
   const area = unitArea(u);
   const t = densest(s, area, enemiesNear(s, area, pos.x, pos.y, unitRangeOf(s, u, def)), 1.2);
   if (!t) return;
@@ -2993,7 +3050,7 @@ function awakenTimer(s: SimState, u: Unit, def: UnitDef, aw: Awaken, ev: SimEven
 /** An awakened skill on target t: 받는 피해 증가 (brk) and slow first, then the damage, burning, the execute, the knockback. */
 function awakenFire(s: SimState, u: Unit, def: UnitDef, aw: Pick<Awaken, 'id' | 'fx'>, t: Enemy, ev: SimEvent[], asSkill = false) {
   const fx = aw.fx;
-  const pos = cellPos(geoOf(s), u.team, u.cell);
+  const pos = unitPos(s, u);
   const area = unitArea(u);
   const base = hitBase(s, u, def);
   const hitSet: Enemy[] = [];
@@ -3062,6 +3119,7 @@ function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: 
   if (s.duelCounter !== undefined) cm = 1 + (cm - 1) * s.duelCounter; // 일기토: this duel's counter strength
   let dmg = base * cm * scale;
   if (u.item) dmg *= itemHit(s, u, e); // 일기토 item
+  if (u.myth && s.mr && s.mode !== 'duel') dmg *= mythHit(s, u, def, e, base * scale); // 신화 겐신 / 주유 / 육항
   const amp = ampOf(e);
   dmg *= 1 + amp; // 받는 피해 증가
   if (e.tier !== 'normal') dmg *= 1 + huntOf(s, u.team); // 일본
@@ -3090,7 +3148,11 @@ function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: 
     if (amp && e.hp > 0) addAmp(e, `item:${u.id}`, amp, secs(DUEL_ITEM.ampSec));
     if (e.hp <= 0 && itemVal(u, 'killHaste')) u.itemHaste = secs(ITEM_BY_ID[u.item]?.sec ?? 2);
   }
-  if (e.hp <= 0) killed(s, u.team, e, def.skill === 'sunjian' ? sunjianBonus(s, u, e) : 0, ev, u.def);
+  if (e.hp <= 0) {
+    KILLER = u;
+    killed(s, u.team, e, def.skill === 'sunjian' ? sunjianBonus(s, u, e) : 0, ev, u.def);
+    KILLER = undefined;
+  }
 }
 
 /** 일기토 item: its damage factor on this hit (skill / elite / far / near / first hit / slowed). */
@@ -3202,7 +3264,7 @@ function castActive(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
     u.skillCd!--;
     return;
   }
-  const pos = cellPos(geoOf(s), u.team, u.cell);
+  const pos = unitPos(s, u);
   const area = unitArea(u);
   const range = unitRangeOf(s, u, def); // (조선: longer)
   const near = (r: number) => enemiesNear(s, area, pos.x, pos.y, r);
@@ -3408,13 +3470,14 @@ function coneHits(s: SimState, area: Area, x: number, y: number, t: Enemy, r: nu
 }
 
 function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
-  const pos = cellPos(geoOf(s), u.team, u.cell);
+  const pos = unitPos(s, u);
   const range = unitRangeOf(s, u, def); // (오호대장군: 마초 longer)
   const area = unitArea(u); // zone units shoot only their own loop, center units only the corridor
   const inRange = enemiesNear(s, area, pos.x, pos.y, range);
   if (!inRange.length) return undefined;
   let target = byDistance(inRange, pos.x, pos.y)[0];
   if (def.skill === 'weiyan') target = inRange.reduce((a, e) => (e.hp > a.hp ? e : a));
+  if (u.myth && def.skill === 'kenshin' && s.mode !== 'duel') target = inRange.reduce((a, e) => (e.maxHp > a.maxHp || (e.maxHp === a.maxHp && e.dist > a.dist) ? e : a)); // 신화 겐신 의: the strongest only
   u.cooldown = cooldownTicks(def, u);
   if (xunyuNear(s, u)) u.cooldown = Math.max(1, Math.round(u.cooldown / (1 + SK.xunyu.haste))); // 순욱
   if (u.awkBuff?.haste) u.cooldown = Math.max(1, Math.round(u.cooldown / (1 + u.awkBuff.haste))); // an awakened ally's aura
@@ -3430,7 +3493,8 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
     (def.skill ? Math.max(...catsOf(u, def).map((c) => BALANCE.generalCategorySpeed[c] ?? 0)) : 0) + // (+ 천하통일의 패업; a horse: the better)
     itemVal(u, 'aspd') +
     (u.itemHaste ? itemVal(u, 'killHaste') + itemVal(u, 'skillHaste') : 0) +
-    itemAura(s, u); // 일기토 items
+    itemAura(s, u) + // 일기토 items
+    (u.myth && def.skill === 'xiangyu' && s.my?.bers[u.team] === s.round && s.mode !== 'duel' ? MYTH.xiangyu.haste : 0); // 신화 항우: berserk
   if (haste) {
     const c0 = u.cooldown;
     u.cooldown = Math.max(1, Math.round(c0 / (1 + haste)));
@@ -3653,7 +3717,7 @@ function kitTimer(s: SimState, u: Unit, def: UnitDef, k: Kit, ev: SimEvent[]) {
     u.skillCd!--;
     return;
   }
-  const pos = cellPos(geoOf(s), u.team, u.cell);
+  const pos = unitPos(s, u);
   const area = unitArea(u);
   const list = enemiesNear(s, area, pos.x, pos.y, unitRangeOf(s, u, def));
   if (!list.length) return;
@@ -3665,7 +3729,7 @@ function kitTimer(s: SimState, u: Unit, def: UnitDef, k: Kit, ev: SimEvent[]) {
 
 /** One kit skill on target t; false when it could not go off (a mine: his limit is out). */
 function kitFire(s: SimState, u: Unit, def: UnitDef, k: Kit, t: Enemy, ev: SimEvent[]): boolean {
-  const pos = cellPos(geoOf(s), u.team, u.cell);
+  const pos = unitPos(s, u);
   const area = unitArea(u);
   const inRange = () => enemiesNear(s, area, pos.x, pos.y, unitRangeOf(s, u, def));
   const strongest = (n: number) => inRange().sort((a, b) => b.hp - a.hp || a.id - b.id).slice(0, n);
@@ -3811,17 +3875,20 @@ function unitsActInner(s: SimState, ev: SimEvent[]) {
     }
     const def = unitDef(u);
     if (def.skill) castActive(s, u, def, ev);
-    const aw = awakenedOn(s, u.team, def) ? AWK.get(def.skill!) : undefined;
+    if (u.myth && s.mr && s.mode !== 'duel') mythAct(s, u, def, ev);
+    const aw = awakeOn(s, u, def) ? AWK.get(def.skill!) : undefined;
     if (aw?.trig.t) awakenTimer(s, u, def, aw, ev);
     if (u.cooldown > 0) u.cooldown--;
     if (u.cooldown > 0) continue;
     const target = attack(s, u, def, ev);
+    if (target && u.myth && u.mSteal && s.mode !== 'duel') lubuStrike(s, u, def, target, ev); // 신화 여포: the stolen passive
     // every N-th attack: the awakened skill on the attack's target
     if (target && aw?.trig.n && (u.awk = (u.awk ?? 0) + 1) % aw.trig.n === 0) awakenFire(s, u, def, aw, target, ev);
     // 조선 / 일본: every N-th attack
     const kit = def.skill ? KIT.get(def.skill) : undefined;
     if (target && kit?.trig.n && (u.hits = (u.hits ?? 0) + 1) % kit.trig.n === 0 && kitFire(s, u, def, kit, target, ev)) itemOnSkill(u);
   }
+  if (s.mr && s.mode !== 'duel') mythCannons(s, ev); // 신화 이순신
   zoneTick(s, ev);
   burnTick(s, ev);
   s.enemies = s.enemies.filter((e) => e.hp > 0 || (e.reviveTicks ?? 0) > 0); // (a crumbled 병마용 stays)
@@ -4021,6 +4088,7 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
   enterRewards(s);
   updateTrios(s, ev); // the field changes by commands (and sandbox edits): check every tick
   updateCombos(s, ev);
+  if (s.mr) mythTick(s, ev); // 신화: windows, 제갈량's draws, 조조's 위
   updateRealms(s, ev);
 
   if (s.phase === 'prep') {
@@ -4135,6 +4203,377 @@ export function ticksLeft(s: SimState): number {
 }
 
 /** FNV-1a hash of the full state, for determinism checks / desync detection. */
+// ---------------------------------------------------------------- 신화 (config/mythic.ts)
+
+/** The unit whose hit is killing an enemy now (killed() asks: 관우's gates). */
+let KILLER: Unit | undefined;
+const MY = MYTH;
+const ancient = (u: Unit) => unitDef(u).tier === MAX_TIER;
+
+function mythState(s: SimState): MythState {
+  const n = () => s.teams.map(() => 0);
+  return (s.my ??= { made: n(), ids: s.teams.map(() => []), bers: n(), wei: s.teams.map(() => -1), draft: s.teams.map(() => null), charges: n(), chargeR: n(), med: n(), healed: n() });
+}
+
+/** A mythic of that general on the team's field (제갈량: anywhere, the barracks too). */
+export function mythOf(s: SimState, team: TeamId, id: string): Unit | undefined {
+  return s.units.find((u) => u.team === team && u.myth && unitDef(u).skill === id && (u.cell >= 0 || id === 'zhugeliang'));
+}
+
+/** 조조's 천하통일 on for this player now. */
+export const weiForced = (s: SimState, team: TeamId): boolean => (s.my?.wei[team] ?? -1) > s.tick;
+
+/** The ancients a merge can use (not mythic yet). */
+export const mythCands = (s: SimState, team: TeamId): Unit[] => s.units.filter((u) => u.team === team && !u.myth && ancient(u));
+
+const mythRank = (u: Unit) => {
+  const i = (MY.rank as readonly string[]).indexOf(unitDef(u).skill ?? '');
+  return i < 0 ? 99 : i;
+};
+
+/** The 3 copies of the same general a merge keeping `keep` uses up (the barracks first, then the older; padlocked /
+ *  center-locked ones never), or undefined when there are not 3. */
+export function mythUsed(s: SimState, team: TeamId, keep: Unit): Unit[] | undefined {
+  const pool = mythCands(s, team)
+    .filter((o) => o !== keep && o.def === keep.def && !o.keep && !isLocked(s, o))
+    .sort((a, b) => (a.slot >= 0 ? 0 : 1) - (b.slot >= 0 ? 0 : 1) || a.id - b.id);
+  return pool.length >= MY.need - 1 ? pool.slice(0, MY.need - 1) : undefined;
+}
+
+/** The copy that stays (4 copies of one ancient): an awakened one first, then one on the field, then MYTH.rank. */
+export function mythDefault(s: SimState, team: TeamId): Unit | undefined {
+  return mythCands(s, team)
+    .filter((u) => mythUsed(s, team, u))
+    .sort((a, b) => Number(awakeOn(s, b)) - Number(awakeOn(s, a)) || (a.cell >= 0 ? 0 : 1) - (b.cell >= 0 ? 0 : 1) || mythRank(a) - mythRank(b) || a.id - b.id)[0];
+}
+
+/** Merge: `keep` becomes mythic, the 3 others are used up. */
+function doMyth(s: SimState, team: TeamId, keep: Unit, ev: SimEvent[]): boolean {
+  const used = mythUsed(s, team, keep);
+  if (!used) return false;
+  const all = [keep, ...used];
+  if (all.some((o) => awakeOn(s, o))) keep.mAwk = 1; // the highest awakening of the 4
+  const best = all.filter((o) => o.item && ITEM_BY_ID[o.item]).sort((a, b) => ITEM_BY_ID[b.item!].grade - ITEM_BY_ID[a.item!].grade || (a === keep ? -1 : b === keep ? 1 : 0))[0];
+  if (best) keep.item = best.item;
+  s.units = s.units.filter((x) => !used.includes(x));
+  keep.myth = 1;
+  keep.cooldown = 0;
+  const m = mythState(s);
+  m.made[team]++;
+  const id = unitDef(keep).skill ?? '';
+  if (!m.ids[team].includes(id)) m.ids[team].push(id);
+  if (id === 'lubu') lubuSteal(s, keep);
+  if (id === 'zhugeliang') ((m.charges[team] = MY.zhugeliang.charges), (m.chargeR[team] = s.round));
+  ev.push({ e: 'mythic', team, unit: keep.id, def: keep.def, used: used.map((o) => o.def) });
+  return true;
+}
+
+/** The bots' 신화 play: 제갈량's 3, the first (the highest tier). (The merge itself is automatic.) */
+export function mythBotCommand(s: SimState, team: TeamId, seat: Seat): Command | undefined {
+  return s.mr && s.my?.draft[team] ? { t: 'mythPick', seat, i: 0 } : undefined;
+}
+
+/** Every tick: 4 copies of one ancient merge at once (the default copy stays), 제갈량's draw waiting too long. */
+function mythTick(s: SimState, ev: SimEvent[]) {
+  for (const team of teamIds(s)) {
+    if (!s.teams[team]) continue;
+    if (mythCands(s, team).length >= MY.need) {
+      let d: Unit | undefined;
+      while ((d = mythDefault(s, team))) doMyth(s, team, d, ev); // (8 copies: two mythics)
+    }
+    const dr = s.my?.draft[team];
+    if (dr && s.tick >= dr.until) draftPick(s, team, 0, ev);
+  }
+}
+
+function mythCommand(s: SimState, c: Extract<Command, { t: 'mythPick' | 'mythBerserk' }>, team: TeamId, ev: SimEvent[]) {
+  if (!s.mr) return reject(ev, c.seat, '신화가 없는 게임이에요');
+  const m = mythState(s);
+  switch (c.t) {
+    case 'mythPick':
+      if (!m.draft[team]) return;
+      return draftPick(s, team, c.i | 0, ev);
+    case 'mythBerserk': {
+      const u = mythOf(s, team, 'xiangyu');
+      if (!u || s.phase !== 'running' || s.roundTick >= secs(MY.xiangyu.window) || m.bers[team] === s.round) return reject(ev, c.seat, '지금은 파부침주를 쓸 수 없어요');
+      m.bers[team] = s.round;
+      const p = cellPos(geoOf(s), team, u.cell);
+      ev.push({ e: 'mythBerserk', team, unit: u.id });
+      ev.push({ e: 'mythSkill', unit: u.id, id: 'xiangyu', x: p.x, y: p.y });
+      return;
+    }
+  }
+}
+
+/** 제갈량's 천기누설: a draw rolls 3 (the highest tier first: the default) and waits for the pick. */
+function draftDraw(s: SimState, team: TeamId, ev: SimEvent[]) {
+  const m = mythState(s);
+  s.teams[team].coins -= BALANCE.draw.cost;
+  const opts: string[] = [];
+  for (let i = 0; i < MY.zhugeliang.options; i++) {
+    if (s.daily !== undefined) opts.push(rollDrawDef(keyed(s.daily, 'draft', team, (s.dailyN ??= s.teams.map(() => 0))[team], i)));
+    else opts.push(drawFor(s, team));
+  }
+  if (s.dailyN) s.dailyN[team]++;
+  opts.sort((a, b) => getDef(b).tier - getDef(a).tier);
+  m.charges[team]--;
+  m.draft[team] = { opts, until: s.tick + secs(MY.pickSeconds) };
+  s.stats.draws[team]++;
+  ev.push({ e: 'mythDraft', team, opts });
+}
+
+function draftPick(s: SimState, team: TeamId, i: number, ev: SimEvent[]) {
+  const m = mythState(s);
+  const dr = m.draft[team];
+  if (!dr) return;
+  const def = dr.opts[Math.max(0, Math.min(dr.opts.length - 1, i))];
+  m.draft[team] = null;
+  giveUnit(s, team, def);
+  ev.push({ e: 'draw', team, def });
+}
+
+/** 여포's 배신: the strongest general next to him (within MYTH.lubu.r tiles) lends him its skill this round. */
+function lubuSteal(s: SimState, u: Unit) {
+  delete u.mSteal;
+  u.mCd = 0;
+  u.mHits = 0;
+  if (u.cell < 0) return;
+  const p = cellPos(geoOf(s), u.team, u.cell);
+  const r2 = MY.lubu.r * MY.lubu.r;
+  const near = s.units.filter((o) => {
+    if (o === u || o.team !== u.team || o.cell < 0 || !unitDef(o).skill || unitDef(o).skill === 'lubu') return false;
+    const q = cellPos(geoOf(s), o.team, o.cell);
+    return (q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y) <= r2;
+  });
+  near.sort((a, b) => unitDef(b).tier - unitDef(a).tier || Number(!!b.myth) - Number(!!a.myth) || unitAttack(s, b) - unitAttack(s, a) || a.id - b.id);
+  if (near[0]) u.mSteal = near[0].def;
+}
+
+/** The stolen skill as a def: his own (category, tier, name), its skill id. */
+const stolenDef = (def: UnitDef, key: string): UnitDef => ({ ...def, skill: getDef(key).skill });
+const activeSkill = (id: string) => !!KIT.get(id)?.trig.t || !!(SK as Record<string, { cooldown?: number }>)[id]?.cooldown;
+
+/** 여포: the stolen passive on every MYTH.lubu.every-th attack (an extra strike as that general would). */
+function lubuStrike(s: SimState, u: Unit, def: UnitDef, target: Enemy, ev: SimEvent[]) {
+  const id = getDef(u.mSteal!).skill ?? '';
+  if (activeSkill(id) || (u.mHits = (u.mHits ?? 0) + 1) % MY.lubu.every !== 0) return;
+  const sd = stolenDef(def, u.mSteal!);
+  const kit = KIT.get(id);
+  if (kit?.trig.n) kitFire(s, u, sd, kit, target, ev);
+  else {
+    const cd = u.cooldown;
+    attack(s, u, sd, ev);
+    u.cooldown = cd;
+  }
+  const p = cellPos(geoOf(s), u.team, u.cell);
+  ev.push({ e: 'mythSkill', unit: u.id, id: 'lubu', x: p.x, y: p.y, pts: [target.x, target.y] });
+}
+
+/** Per tick, before its attack: the timed mythic skills (조조, 노부나가, 여포's stolen active, 광개토대왕's blast). */
+function mythAct(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
+  const id = def.skill;
+  if (id === 'caocao') {
+    u.mAt ??= s.tick + secs(3);
+    if (s.tick >= u.mAt && s.enemies.some((e) => e.hp > 0)) {
+      mythState(s).wei[u.team] = s.tick + secs(MY.caocao.sec);
+      u.mAt = s.tick + secs(MY.caocao.every);
+      const p = cellPos(geoOf(s), u.team, u.cell);
+      ev.push({ e: 'mythSkill', unit: u.id, id, x: p.x, y: p.y, r: MY.caocao.sec });
+    }
+  } else if (id === 'nobunaga') {
+    u.mAt ??= s.tick + secs(5);
+    const p = cellPos(geoOf(s), u.team, u.cell);
+    if (s.tick >= u.mAt && enemiesNear(s, unitArea(u), p.x, p.y, unitRangeOf(s, u, def)).length) {
+      u.mOn = s.tick + secs(MY.nobunaga.sec);
+      u.mAt = s.tick + secs(MY.nobunaga.every);
+      ev.push({ e: 'mythSkill', unit: u.id, id, x: p.x, y: p.y, r: MY.nobunaga.sec });
+    }
+    if ((u.mOn ?? 0) > s.tick && s.tick % MY.nobunaga.gap === 0) {
+      const r2 = MY.nobunaga.r * MY.nobunaga.r;
+      const trio = [u, ...s.units
+        .filter((o) => o !== u && o.team === u.team && o.cell >= 0 && unitDef(o).skill && !o.sealTicks)
+        .map((o) => ({ o, q: cellPos(geoOf(s), o.team, o.cell) }))
+        .map(({ o, q }) => ({ o, d: (q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y) }))
+        .filter((x) => x.d <= r2)
+        .sort((a, b) => a.d - b.d || a.o.id - b.o.id)
+        .slice(0, 2)
+        .map((x) => x.o)];
+      const shooter = trio[(s.tick / MY.nobunaga.gap) % trio.length];
+      attack(s, shooter, unitDef(shooter), ev);
+    }
+  } else if (id === 'lubu' && u.mSteal) {
+    const sid = getDef(u.mSteal).skill ?? '';
+    if (activeSkill(sid)) {
+      const keep = u.skillCd;
+      u.skillCd = u.mCd;
+      castActive(s, u, stolenDef(def, u.mSteal), ev);
+      u.mCd = u.skillCd;
+      u.skillCd = keep;
+    }
+  } else if (id === 'gwanggaeto' && u.mAt !== undefined && s.tick >= u.mAt && s.enemies.some((e) => e.hp > 0)) {
+    delete u.mAt;
+    const base = hitBase(s, u, def) * MY.gwanggaeto.mult;
+    const scope = ownScope(s, u.team);
+    const p = cellPos(geoOf(s), u.team, u.cell);
+    const list = s.enemies.filter((e) => e.hp > 0 && (scope === undefined || e.side === scope));
+    ev.push({ e: 'mythSkill', unit: u.id, id, x: p.x, y: p.y, pts: list.flatMap((e) => [e.x, e.y]), n: u.mLines });
+    for (const e of list) burn(s, e, base * (e.tier === 'boss' ? MY.gwanggaeto.boss : 1), u.team, u.def, ev);
+  }
+}
+
+/** 관우's gates, 광개토대왕's lines (and blast), 여포's next steal, 제갈량's charges, 육항's round: as a round ends. */
+function mythRoundEnd(s: SimState, ev: SimEvent[]) {
+  const m = s.my!;
+  for (const u of s.units) {
+    if (!u.myth) continue;
+    const id = unitDef(u).skill;
+    if (id === 'guanyu' && s.round >= 1) {
+      if (u.mGateR === s.round && u.cell >= 0) {
+        u.mGate = (u.mGate ?? 0) + 1;
+        if (u.mGate >= MY.guanyu.gates) {
+          u.mGate = 0;
+          u.mLvl = Math.min(MY.guanyu.levels, (u.mLvl ?? 0) + 1);
+        }
+        const p = cellPos(geoOf(s), u.team, u.cell);
+        ev.push({ e: 'mythSkill', unit: u.id, id, x: p.x, y: p.y, n: u.mGate || MY.guanyu.gates });
+      } else u.mGate = 0;
+    } else if (id === 'gwanggaeto' && s.round >= 1 && u.cell >= 0) {
+      u.mLines = (u.mLines ?? 0) + 1;
+      if (u.mLines % MY.gwanggaeto.blast === 0) u.mAt = s.tick + secs(6); // the blast early in the next round
+    } else if (id === 'lubu') lubuSteal(s, u);
+  }
+  for (const team of teamIds(s)) {
+    m.med[team] = 0;
+    m.healed[team] = 0;
+    if (mythOf(s, team, 'zhugeliang') && s.round + 1 - m.chargeR[team] >= MY.zhugeliang.every) {
+      m.charges[team] = MY.zhugeliang.charges;
+      m.chargeR[team] = s.round + 1;
+    }
+  }
+}
+
+/** 관우's 오관참육장 / 육항's medicine / 주유's spreading fire, as an enemy dies. */
+function mythKilled(s: SimState, e: Enemy, ev: SimEvent[]) {
+  if (KILLER?.myth && ELITE_UP.includes(e.tier) && unitDef(KILLER).skill === 'guanyu') KILLER.mGateR = s.round;
+  if (e.med !== undefined && s.my) {
+    const t = e.med;
+    const m = s.my;
+    if (++m.med[t] >= MY.lukang.per) {
+      m.med[t] = 0;
+      const hp = castleHpOf(s, t);
+      if (m.healed[t] < MY.lukang.max && hp > 0 && hp < BALANCE.castle.hp) {
+        m.healed[t]++;
+        if (s.castles) s.castles[t] = hp + 1;
+        else s.castleHp = hp + 1;
+        const lk = mythOf(s, t, 'lukang');
+        if (lk) ev.push({ e: 'mythSkill', unit: lk.id, id: 'lukang', x: e.x, y: e.y });
+      }
+    }
+  }
+  if (e.zy !== undefined && (e.burnTicks ?? 0) > 0 && e.burnDps) {
+    const z = mythOf(s, e.zy, 'zhouyu');
+    if (!z) return;
+    const near = enemiesNear(s, e.area, e.x, e.y, MY.zhouyu.r).filter((o) => o !== e);
+    if (!near.length) return;
+    const cap = hitBase(s, z, unitDef(z)) * MY.zhouyu.dps * MY.zhouyu.cap;
+    const k = MY.zhouyu.spread * (1 + Math.min(MY.zhouyu.nearMax, MY.zhouyu.perNear * near.length));
+    for (const o of near) {
+      const dps = Math.min(cap, e.burnDps * k) * (o.tier === 'boss' ? MY.zhouyu.boss : 1);
+      if (dps > (o.burnDps ?? 0)) ((o.burnDps = dps), (o.burnDef = z.def), (o.burnTeam = e.zy));
+      o.burnTicks = Math.max(o.burnTicks ?? 0, secs(MY.zhouyu.sec));
+      o.zy = e.zy;
+    }
+    ev.push({ e: 'mythSkill', unit: z.id, id: 'zhouyu', x: e.x, y: e.y, pts: near.flatMap((o) => [o.x, o.y]), r: MY.zhouyu.r });
+  }
+}
+
+/** A mythic's own factor on one hit: 겐신's 의 (the target's HP); 주유 sets it burning, 육항 marks it. */
+function mythHit(s: SimState, u: Unit, def: UnitDef, e: Enemy, base: number): number {
+  switch (def.skill) {
+    case 'kenshin': {
+      // its HP against the enemies around (the median max HP of his area's: a normal enemy of the wave ~1)
+      const hp = s.enemies.filter((o) => o.hp > 0 && o.area === e.area).map((o) => o.maxHp).sort((x, y) => x - y);
+      const k = MY.kenshin.perHp * (e.maxHp / Math.max(1, hp[hp.length >> 1] ?? e.maxHp) - 1);
+      return 1 + Math.min(e.tier === 'boss' ? MY.kenshin.bossCap : MY.kenshin.cap, k);
+    }
+    case 'zhouyu': {
+      const dps = base * MY.zhouyu.dps * (e.tier === 'boss' ? MY.zhouyu.boss : 1);
+      if (dps >= (e.burnDps ?? 0)) ((e.burnDps = dps), (e.burnDef = u.def), (e.burnTeam = u.team));
+      e.burnTicks = Math.max(e.burnTicks ?? 0, secs(MY.zhouyu.sec));
+      e.zy = u.team;
+      return 1;
+    }
+    case 'lukang':
+      e.med = u.team;
+      return 1;
+    default:
+      return 1;
+  }
+}
+
+/** The mythic damage factors on everything he deals: 관우's levels, 광개토대왕's lines, 항우's berserk round. */
+function mythMult(s: SimState, u: Unit, def: UnitDef): number {
+  switch (def.skill) {
+    case 'guanyu':
+      return 1 + MY.guanyu.atk * (u.mLvl ?? 0);
+    case 'gwanggaeto':
+      return 1 + MY.gwanggaeto.perLine * Math.min(MY.gwanggaeto.maxLines, u.mLines ?? 0);
+    case 'xiangyu':
+      return s.my?.bers[u.team] === s.round ? 1 + MY.xiangyu.atk : 1;
+    default:
+      return 1;
+  }
+}
+
+/** Where a unit fights from: its cell; 신화 등애 from the enemies' entrance of his road. */
+export function unitPos(s: SimState, u: Unit): { x: number; y: number } {
+  if (u.myth && s.mr && s.mode !== 'duel' && u.cell >= 0 && !isCenterCell(u.cell) && unitDef(u).skill === 'dengai') {
+    const path = geoOf(s).paths[oneRoad(s.mode) ? 0 : u.team];
+    if (path && path.areas[0] === unitArea(u)) {
+      const p = pointAt(path, 0.6);
+      return { x: p.x, y: p.y };
+    }
+  }
+  return cellPos(geoOf(s), u.team, u.cell);
+}
+
+/** 등애's 적진 잠입: an enemy just appeared at his road's entrance: struck at once. */
+function dengaiAmbush(s: SimState, e: Enemy) {
+  for (const u of s.units) {
+    if (!u.myth || u.cell < 0 || u.sealTicks || unitDef(u).skill !== 'dengai' || unitArea(u) !== e.area) continue;
+    if (!oneRoad(s.mode) && e.side !== u.team) continue;
+    const def = unitDef(u);
+    const ev: SimEvent[] = AMBUSH_EV;
+    hit(s, u, def, hitBase(s, u, def) * MY.dengai.mult * (e.tier === 'boss' ? MY.dengai.boss : 1), e, 1, false, ev);
+    ev.push({ e: 'mythSkill', unit: u.id, id: 'dengai', x: e.x, y: e.y });
+  }
+}
+// (spawnOne has no event list: 등애's ambush events wait here for the tick's list)
+const AMBUSH_EV: SimEvent[] = [];
+
+/** 이순신's 판옥선 포대: every empty cell of his zone fires on its own clock. */
+function mythCannons(s: SimState, ev: SimEvent[]) {
+  if (AMBUSH_EV.length) ev.push(...AMBUSH_EV.splice(0));
+  for (const u of s.units) {
+    if (!u.myth || u.cell < 0 || u.sealTicks || unitDef(u).skill !== 'yisunsin') continue;
+    const geo = geoOf(s);
+    const every = secs(MY.yisunsin.every);
+    const area = areaOfZone(u.team);
+    const def = unitDef(u);
+    let base = -1;
+    for (let c = 0; c < geo.cellCount; c++) {
+      if ((s.tick + c * 3) % every !== 0 || !isValidCell(geo, c)) continue;
+      if (s.units.some((o) => o.team === u.team && o.cell === c) || s.walls?.some((w) => w.cell === c)) continue;
+      const p = cellPos(geo, u.team, c);
+      const t = byDistance(enemiesNear(s, area, p.x, p.y, MY.yisunsin.range), p.x, p.y)[0];
+      if (!t) continue;
+      if (base < 0) base = hitBase(s, u, def) * MY.yisunsin.mult;
+      ev.push({ e: 'mythSkill', unit: u.id, id: 'yisunsin', x: p.x, y: p.y, pts: [t.x, t.y] });
+      hit(s, u, def, base, t, 1, false, ev);
+    }
+  }
+}
+
 export function hashState(s: SimState): string {
   const str = JSON.stringify(s);
   let h = 0x811c9dc5;

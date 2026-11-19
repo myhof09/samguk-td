@@ -72,6 +72,10 @@ export class SoundDirector {
       case 'duelOpen':
         audio.play('duel'); // 일기토: the banner's war drums
         return;
+      case 'mythic': // 신화 강림
+        audio.play('tierup_ancient');
+        audio.play('rev_ancient');
+        return;
       case 'duelEnd':
         if (!e.declined) audio.play(e.won ? 'tierup' : 'merge');
         return;
