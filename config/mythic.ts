@@ -36,7 +36,7 @@ export const MYTH = {
   zhouyu: { dps: 0.2, sec: 4, r: 1.5, spread: 0.85, perNear: 0.08, nearMax: 0.8, boss: 0.5, cap: 3 },
   // 6 제갈량 천기누설: `charges` draws become "pick 1 of 3" (the 3 rolled at the draw; pickSeconds, default the highest
   //   tier); new charges every `every` rounds he is mythic
-  zhugeliang: { charges: 3, every: 10, options: 3 },
+  zhugeliang: { charges: 3, every: 10, options: 3, freezeCd: 4 }, // freezeCd: his own freeze every 4 s (the ancient's 12: the 4 copies' casts in one)
   // 7 이순신 판옥선 포대: every empty cell of his player's zone fires a cannon every `every` s at the nearest enemy within
   //   `range` tiles: x mult of his hit
   yisunsin: { every: 2, range: 3, mult: 0.16 },
@@ -66,7 +66,7 @@ export const MYTH_SKILL: Record<string, { name: string; text: string }> = {
   lubu: { name: '배신', text: '라운드가 시작될 때 옆 장수 한 명의 스킬을 빼앗아 그 라운드 동안 자기 것처럼 써요' },
   xiangyu: { name: '파부침주', text: '라운드 시작 10초 안에 그 라운드의 금을 포기하면 그 라운드 동안 폭주해요 (피해와 공격 속도 크게 증가)' },
   zhouyu: { name: '적벽 연소', text: '공격한 적에게 불을 붙여요. 불붙은 적이 죽으면 주변 적에게 불이 옮겨붙고, 적이 몰려 있을수록 더 세져요' },
-  zhugeliang: { name: '천기누설', text: '다음 뽑기 3번은 세 장수 중 하나를 골라요 (10라운드마다 다시 3번)' },
+  zhugeliang: { name: '천기누설', text: '다음 뽑기 3번은 세 장수 중 하나를 골라요 (10라운드마다 다시 3번). 빙결이 4초마다 나가요' },
   yisunsin: { name: '판옥선 포대', text: '내 구역의 빈 칸마다 판옥선 포대가 생겨 가까운 적을 쏴요' },
   nobunaga: { name: '삼단 철포', text: '18초마다 4초 동안 옆의 두 장수와 번갈아 쉬지 않고 사격해요' },
   kenshin: { name: '의(義)', text: '사거리 안에서 가장 강한 적만 노려요. 적의 체력이 높을수록 피해가 커져요' },

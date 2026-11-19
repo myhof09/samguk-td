@@ -3434,7 +3434,9 @@ function castActive(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
       break;
     }
   }
-  if (cast) u.skillCd = Math.max(1, Math.round((secs(cfg.cooldown) * (1 - itemVal(u, 'skillCd'))) / (1 + synergy(s, u.team).skill))); // 오 (+ 일기토 item)
+  // (신화 제갈량: his freeze on MYTH.zhugeliang.freezeCd, the 4 copies' casts in one)
+  const cd = u.myth && s.mr && id === 'zhugeliang' && unitDef(u).skill === 'zhugeliang' ? MYTH.zhugeliang.freezeCd : cfg.cooldown;
+  if (cast) u.skillCd = Math.max(1, Math.round((secs(cd) * (1 - itemVal(u, 'skillCd'))) / (1 + synergy(s, u.team).skill))); // 오 (+ 일기토 item)
   if (cast) itemOnSkill(u);
 }
 
