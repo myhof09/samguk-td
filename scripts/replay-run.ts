@@ -62,7 +62,7 @@ async function check(e: Entry): Promise<{ id: string; ok: boolean; why: string }
     else delete s.prepHold;
     step(s, cmds);
   }
-  const got = { round: s.round, won: isClear(s), conquered: s.phase === 'won', dmg: s.dmg.total[0], kills: s.kills[0] };
+  const got = { round: s.round, won: isClear(s), conquered: s.phase === 'won' || (s as { conq?: number }).conq !== undefined, dmg: s.dmg.total[0], kills: s.kills[0] };
   const c = e.claim;
   const why: string[] = [];
   if (overBy(c.round, got.round)) why.push(`라운드 ${c.round} > 재현 ${got.round}`);
