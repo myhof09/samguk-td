@@ -526,10 +526,10 @@ describe('skill rules', () => {
     expect(play()).toBe(play());
   });
 
-  it('determinism: a full 60-round bot game hashes the same twice (browser: ?sandbox=1 → 결정성 검사)', async () => {
+  it('determinism: a full bot game into 무한도전 hashes the same twice (browser: ?sandbox=1 → 결정성 검사)', async () => {
     const { botGame } = await import('../src/sim');
     const a = botGame(12345);
-    expect(a.round).toBe(BALANCE.rounds.total);
+    expect(a.round).toBeGreaterThan(BALANCE.rounds.total);
     expect(botGame(12345).hash).toBe(a.hash);
   }, 60_000);
 });

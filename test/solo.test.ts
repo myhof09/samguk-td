@@ -63,8 +63,9 @@ describe('1인 mode', () => {
 
   it('a whole game: per round the same enemies reach my field at the same ticks as in 2-player mode', () => {
     const seed = 20261101;
-    const two = playOut(createSim(seed), (e) => e.area === AREA_A);
-    const one = playOut(createSim(seed, 'solo'), () => true);
+    const old = (s: ReturnType<typeof createSim>) => (delete s.ir, s); // (to 110, as before 무한도전)
+    const two = playOut(old(createSim(seed)), (e) => e.area === AREA_A);
+    const one = playOut(old(createSim(seed, 'solo')), () => true);
     expect([...one.rounds.keys()].sort((a, b) => a - b)).toEqual([...two.rounds.keys()].sort((a, b) => a - b));
     expect(two.rounds.size).toBe(BALANCE.rounds.total);
     let total = 0;
@@ -152,7 +153,7 @@ describe('1인 records', () => {
     expect(soloGame(report(40, 1e14), 1e7, who, 1)).toBeNull();
     expect(soloGame(report(30, 5e9, { won: true }), 1e7, who, 1)).toBeNull();
     expect(soloGame(report(80, 5e9, { won: true, conquered: true }), 1e7, who, 1)).toBeNull();
-    expect(soloGame(report(111), 1e8, who, 1)).toBeNull();
+    expect(soloGame(report(1000), 1e8, who, 1)).toBeNull(); // (무한도전: up to INF.max)
     expect(soloGame(report(100, 5e9, { won: true, conquered: true }), 1e8, who, 1)).toBeNull(); // (완전 정복 is 110 now)
     expect(soloGame(report(90, 5e9, { won: true, conquered: true }), 1e8, who, 1)).toBeNull();
     expect(soloGame(report(10.5), 1e7, who, 1)).toBeNull();

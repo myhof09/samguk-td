@@ -260,7 +260,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
                 return `${td(TEAM_NAME[k] ?? '')} ${fmtDmg(d.total[k] ?? 0)}${top ? ` (${td(getDef(top)?.name ?? '')})` : ''}`;
               })
               .join(' · ');
-            note = tt`지난 판: ${reason ? why[reason] : client.sim.phase === 'won' ? t('완전 정복!') : won ? tt`클리어! (라운드 ${round})` : tt`패배 (라운드 ${round})`} · 피해량 ${tops}`;
+            note = tt`지난 판: ${reason ? why[reason] : client.sim.phase === 'won' || client.sim.conq !== undefined ? t('완전 정복!') : won ? tt`클리어! (라운드 ${round})` : tt`패배 (라운드 ${round})`} · 피해량 ${tops}`;
           } catch (e) {
             note = '';
             console.warn('last-game note', e);

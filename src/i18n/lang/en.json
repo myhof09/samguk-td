@@ -2338,5 +2338,10 @@
  "신화 장수 12명 모두 만들기": "Make all 12 Mythic generals",
  "신화의 주인": "Master of Myth",
  "같은 고대 장수 {0}명을 모으면 하나의 <b class=\"tier-6\">신화</b> 장수로 합칠 수 있어요. 원래 스킬과 각성은 그대로, 신화 스킬이 더해져요. 만든 신화 <b>{1}</b>/{2}": "Gather {0} of the same Ancient general to merge them into one <b class=\"tier-6\">Mythic</b> general. It keeps its original skill and awakening, and gains a mythic skill. Mythics made <b>{1}</b>/{2}",
- "다음 뽑기 3번은 세 장수 중 하나를 골라요 (10라운드마다 다시 3번). 빙결이 4초마다 나가요": "Your next 3 draws let you pick one of three generals (3 more picks every 10 rounds). The freeze now goes off every 4 seconds"
+ "다음 뽑기 3번은 세 장수 중 하나를 골라요 (10라운드마다 다시 3번). 빙결이 4초마다 나가요": "Your next 3 draws let you pick one of three generals (3 more picks every 10 rounds). The freeze now goes off every 4 seconds",
+ "무한도전 {0}라운드 시작 — {1}{2} (적 체력 ×{3})": "Endless Challenge round {0} — {1}{2} (enemy HP x{3})",
+ " · 보스 {0}!": " · Boss {0}!",
+ "∞ {0}": "∞ {0}",
+ "완전 정복! 무한도전 시작": "Total Conquest! Endless Challenge begins",
+ "이제 1~110라운드가 무작위로 나오고, 적 체력이 라운드마다 1.1배씩 늘어나요": "Now rounds 1–110 come in random order, and enemy HP grows x1.1 every round"
 }

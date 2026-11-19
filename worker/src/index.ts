@@ -8,6 +8,7 @@
 //
 // Free-plan numbers: see docs/network.md (one room cannot exceed the daily DO duration).
 
+import { INF } from '../../config/infinite';
 import { DurableObject } from 'cloudflare:workers';
 import {
   back,
@@ -314,6 +315,7 @@ export class Room extends DurableObject<Env> {
   private chat: ChatLine[] = [];
   private startedAt = 0;
   private r1At = 0; // when round 1 started (the first sealed tick past the prep): 정복 시간 counts from it
+  private conqAt = 0; // 무한도전: when round 111 was first reported (110 cleared): 정복 시간 counts to it
   private lastProgressAt = 0;
   private lastCmd = new Map<string, number>(); // pid -> sealed tick of the player's last command (AFK)
   private afkUntil = new Map<string, number>(); // pid -> AFK warning deadline
@@ -886,6 +888,7 @@ export class Room extends DurableObject<Env> {
     this.startedAt = this.lastProgressAt = Date.now();
     this.pausedMs = 0;
     this.r1At = 0;
+    this.conqAt = 0;
     this.lastCmd = new Map(this.book.seats.map((s) => [s.pid, 0]));
     this.afkUntil.clear();
     this.surrender.clear();
@@ -1170,7 +1173,7 @@ export class Room extends DurableObject<Env> {
     this.reports.clear();
     // 1인 기록 검증: the room's own seed and every sealed command (the room is the authority on them; only the summary
     // came from the client), for the offline check when the game is a ranking candidate
-    const soloReplay: ReplayData | undefined = solo && !hex && !easy ? { src: 'room', t0: this.startedAt, build: BUILD_ID, roster: ROSTER, seed: this.seed, easy, ...(this.book.daily ? { daily: true as const } : {}), ticks, log: this.log.map(([t, c]) => [t, c]), lv: 3 } : undefined;
+    const soloReplay: ReplayData | undefined = solo && !hex && !easy ? { src: 'room', t0: this.startedAt, build: BUILD_ID, roster: ROSTER, seed: this.seed, easy, ...(this.book.daily ? { daily: true as const } : {}), ticks, log: this.log.map(([t, c]) => [t, c]), lv: 4 } : undefined;
     this.flushSpec(); // (the spectators get every sealed tick before the result)
     // every seat frees; this game's players may sit first for RULES.priorityMs
     endGame(this.book, Date.now());
@@ -1203,8 +1206,10 @@ export class Room extends DurableObject<Env> {
     if (summary?.conquered && !easy) {
       // (1인: the 일기토 left out: the world stood still meanwhile, its frames ran at x1)
       const dms = solo ? duelMs(summary) : 0;
-      const r1Ticks = ticks - RULES.prepTicks - Math.round((dms * TPS) / 1000);
-      const ms = this.r1At ? now - this.r1At - dms : 0;
+      // (무한도전: to round 110's clear - the clock at it, the room's time of round 111 less the auto-advance pause)
+      const end = this.conqAt ? this.conqAt - Math.round((BALANCE.rounds.advanceSeconds * 1000) / this.speed) : now;
+      const r1Ticks = (Number.isInteger(summary.cq) ? summary.cq! : ticks) - RULES.prepTicks - Math.round((dms * TPS) / 1000);
+      const ms = this.r1At ? end - this.r1At - dms : 0;
       const chk = checkClear(r1Ticks, ms);
       if (chk.ok) clearMs = ms;
       else summary = { ...summary, conquered: false };
@@ -1267,7 +1272,8 @@ export class Room extends DurableObject<Env> {
   /** A seated player's round report (heartbeat / command / hash): a new round resets the 다음 웨이브 votes. */
   private onRound(r: unknown, seated: boolean) {
     const n = typeof r === 'number' ? r | 0 : 0;
-    if (!this.started || !seated || n <= this.reported || n > BALANCE.rounds.total) return;
+    if (!this.started || !seated || n <= this.reported || n > INF.max) return;
+    if (n > BALANCE.rounds.total && !this.conqAt) this.conqAt = Date.now(); // 무한도전: round 111 began (110 cleared)
     this.reported = n;
     if (this.nextVotes.size) this.nextVotes.clear();
     this.changed();
@@ -2164,7 +2170,7 @@ export class Lobby extends DurableObject<Env> {
     if (this.soloAt.size > 500) for (const [k, t] of this.soloAt) if (now - t > SOLO.minGapMs) this.soloAt.delete(k);
     const log = typeof b.log === 'string' && b.log.length < SOLO_MAX_LOG ? b.log : '';
     const ticks = Number(b.ticks);
-    const replay: ReplayData | undefined = log && Number.isInteger(ticks) ? { src: 'solo', t0: tok.t, build: String(b.build ?? '').slice(0, 40), roster: Number.isInteger(b.roster) ? Number(b.roster) : 1, seed: tok.s, easy, ticks, log, ...(Number(b.lv) === 2 || Number(b.lv) === 3 ? { lv: Number(b.lv) } : {}) } : undefined;
+    const replay: ReplayData | undefined = log && Number.isInteger(ticks) ? { src: 'solo', t0: tok.t, build: String(b.build ?? '').slice(0, 40), roster: Number.isInteger(b.roster) ? Number(b.roster) : 1, seed: tok.s, easy, ticks, log, ...([2, 3, 4].includes(Number(b.lv)) ? { lv: Number(b.lv) } : {}) } : undefined;
     await this.record([game], 1, easy, undefined, replay); // (1인: the client's own game)
     return { ok: true, counted: true };
   }

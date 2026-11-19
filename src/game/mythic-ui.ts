@@ -43,6 +43,16 @@ export function mythBanner(name: string, skill: string) {
   setTimeout(() => b.remove(), 2800);
 }
 
+/** 무한도전: round 110 cleared, the game goes on. */
+export function conquerBanner() {
+  document.querySelector('.myth-band')?.remove();
+  const b = document.createElement('div');
+  b.className = 'myth-band';
+  b.innerHTML = `<div class="dh">完全征服</div><div class="dk tier-6">${esc(t('완전 정복! 무한도전 시작'))}</div><div class="dm">${esc(t('이제 1~110라운드가 무작위로 나오고, 적 체력이 라운드마다 1.1배씩 늘어나요'))}</div>`;
+  document.body.append(b);
+  setTimeout(() => b.remove(), 4200);
+}
+
 export class MythUi {
   private draft = document.createElement('div');
   private bers: HTMLButtonElement;

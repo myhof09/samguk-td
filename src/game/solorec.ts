@@ -81,7 +81,7 @@ async function send(url: string, who: SoloWho, sum: GameSummary, playMs: number,
   const log = extra.log ? await packLog(extra.log).catch(() => undefined) : undefined;
   const body = JSON.stringify({
     pid: who.pid, u: who.u, ...(who.t ? { t: who.t } : {}), nick: who.nick, sum, playMs: Math.round(playMs),
-    ...(extra.tok ? { tok: extra.tok, build: BUILD_ID, roster: ROSTER, ticks: extra.ticks, lv: 3 } : {}), ...(log ? { log } : {}),
+    ...(extra.tok ? { tok: extra.tok, build: BUILD_ID, roster: ROSTER, ticks: extra.ticks, lv: 4 } : {}), ...(log ? { log } : {}),
   });
   // (keepalive: it still goes when the page is closing; then the reply - the next token - is simply lost)
   try {

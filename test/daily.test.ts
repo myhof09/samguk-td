@@ -113,9 +113,9 @@ describe('오늘의 도전: 다음 웨이브 and the round that counts', () => {
     expect(real.rc).toBeUndefined();
     for (const seed of [1, 2, 3, 4]) {
       const spam = play(seed, () => true);
-      expect(spam.round).toBe(BALANCE.rounds.total); // (the old ranking's number)
+      expect(spam.round).toBeGreaterThanOrEqual(BALANCE.rounds.total); // (the old ranking's number; 무한도전: on past 110)
       const r = row('spam', spam);
-      expect(r.rc).toBe(BALANCE.rounds.total);
+      expect(r.rc).toBe(spam.round);
       expect(r.round).toBeLessThan(real.round);
       expect(addDailyRow([real], r)[0].pub).toBe('real');
     }
@@ -124,8 +124,9 @@ describe('오늘의 도전: 다음 웨이브 and the round that counts', () => {
   it('spamming it while dying adds nearly nothing to the round the run really held', { timeout: 120_000 }, () => {
     const seed = 4;
     const held = play(seed, () => false);
-    const r = row('dying', play(seed, (s) => s.castleHp <= 50));
-    expect(r.rc).toBe(BALANCE.rounds.total);
+    const dying = play(seed, (s) => s.castleHp <= 50);
+    const r = row('dying', dying);
+    expect(r.rc).toBe(dying.round);
     expect(r.round).toBeLessThanOrEqual(held.round + 2);
   });
 

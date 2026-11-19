@@ -14,6 +14,7 @@ import { DUEL } from '../../config/duel';
 import { DUEL_ITEM, ITEM_BY_ID, type ItemDef, type ItemStat } from '../../config/items';
 import { duelComesAt, duelCommand, duelGeo, openDuel, stepDuel, type Duel } from './duel';
 import { MYTH } from '../../config/mythic';
+import { INF } from '../../config/infinite';
 
 export const TPS = BALANCE.ticksPerSecond;
 const MAX_TIER = TIERS.length - 1;
@@ -312,6 +313,9 @@ export interface SimState {
   // 시너지 (its generals still count on their cells)
   duelSeed?: number;
   duelAt?: number;
+  ir?: 1; // 무한도전 in this game (rule v4, 2026-11-19; a log lv < 4 replays ending at 110)
+  conq?: number; // 무한도전: the input clock (clockOf) when round 110 was cleared (완전 정복; the game goes on)
+  infB?: Record<number, number>; // 무한도전: the round (1-110) each round past 110 plays as
   mr?: 1; // 신화 in this game (rule v3, 2026-11-19; a log lv < 3 replays without it)
   my?: MythState; // 신화: absent until the first window
   duel?: Duel;
@@ -401,6 +405,7 @@ export type SimEvent =
   | { e: 'round'; round: number }
   | { e: 'raceClear'; team: number; round: number } // 2인 경쟁: this player (-1: both at once) cleared the round's wave first
   | { e: 'cleared'; round: number } // round 60 survived (CLEAR): the 몽고군 come next
+  | { e: 'conquer' } // 무한도전: round 110 cleared (완전 정복), the endless rounds come next
   | { e: 'mongolBeaten' } // 징기스칸 killed: 몽고 격퇴 (the record), the 병마용 come next
   | { e: 'qinBeaten' } // 진시황 killed: 진시황 격파 (the record), the 제천대성 rounds come next
   | { e: 'wukongBeaten' } // 손오공 killed: 손오공 격파 (the record), the 산해경 rounds come next
@@ -566,6 +571,7 @@ export function createSim(seed: number, mode: GameMode = 2, easy = false, daily 
   }
   if (mode === 'solo') s.duelSeed = seed >>> 0; // 일기토: its own rolls (오늘의 도전: the day's seed)
   s.mr = 1; // 신화 (rule v3)
+  s.ir = 1; // 무한도전 (rule v4)
   if (mode === 'hex') {
     s.walls = [];
     s.wallsBuilt = 0;
@@ -916,7 +922,9 @@ export function roundAllowance(round: number, mode?: number | string): number {
   return BALANCE.rounds.allowanceBase + BALANCE.rounds.allowancePerRound * (round - 1);
 }
 
-export const isBossRound = (round: number) => round % BALANCE.rounds.bossEvery === 0;
+/** A boss round: every 10th up to 110; past it (무한도전) the round it plays as, when the game is given (else no). */
+export const isBossRound = (round: number, s?: Pick<SimState, 'infB'>) =>
+  round > BALANCE.rounds.total ? !!s && themeRound(s, round) % BALANCE.rounds.bossEvery === 0 : round % BALANCE.rounds.bossEvery === 0;
 
 /** Enemy speed in tiles per tick (몽고군 faster, cavalry faster), before slows / stuns. */
 export function enemySpeed(e: Pick<Enemy, 'tier' | 'pace'> & { category?: Category; rush?: Enemy['rush'] }): number {
@@ -930,6 +938,33 @@ export function roundPace(round: number): number {
   if (round >= BALANCE.mongol.from) return BALANCE.mongol.speedMult * mid;
   for (const [from, to, k] of BALANCE.enemies.speedByRound) if (round >= from && round <= to) return k * mid;
   return mid;
+}
+
+// ---------------------------------------------------------------- 무한도전 (config/infinite.ts)
+
+/** The last round of this game: 110 (old rules) or INF.max. */
+export const lastRound = (s: Pick<SimState, 'ir'>): number => (s.ir ? INF.max : BALANCE.rounds.total);
+
+/** The round (1-110) a round plays as: itself, or past 110 the one rolled for it. */
+export const themeRound = (s: Pick<SimState, 'infB'>, round: number): number => (round > BALANCE.rounds.total ? (s.infB?.[round] ?? BALANCE.rounds.total) : round);
+
+/** 무한도전: roll the round `round` plays as: any of 1-110, bosses too (a boss can come in any endless round). */
+function infBase(s: SimState, round: number): number {
+  const m = (s.infB ??= {});
+  if (m[round] === undefined) m[round] = 1 + randInt(s, BALANCE.rounds.total);
+  return m[round];
+}
+
+/** 무한도전: round `round`'s wave: its base round's (enemies, kinds) at round 110's HP x INF.hpStep^(round - 110) and
+ *  round 110's income. */
+function infWave(s: SimState, round: number, main: Category): Spawn[] {
+  const b = infBase(s, round);
+  const total = BALANCE.rounds.total;
+  const w = buildWave(s, b, main);
+  const k = Math.pow(INF.hpStep, round - total);
+  const hpAt = (r: number, tier: EnemyTier) => enemyMaxHp(r, tier) * (s.mode === 4 ? coop4HpStep(r) : (tier !== 'boss' ? duoHpMult(r) : 1) * (r >= BALANCE.duo.lateHpFrom ? BALANCE.duo.lateHpMult : 1));
+  const income = roundAllowance(total, s.mode) * 100;
+  return w.map((x, i) => ({ ...x, hp: Math.max(1, Math.round((x.hp * hpAt(total, x.tier) * k) / Math.max(1, hpAt(b, x.tier)))), share: splitInt(income, w.length, i) }));
 }
 
 /** 4-player games: late-round enemy HP factor (BALANCE.coop4.hpSteps; bosses too). */
@@ -963,7 +998,7 @@ export const planRound = (round: number): number =>
  * The HUD looks 3 rounds ahead; the smart bot prepares from the round before.
  */
 export function bossAhead(s: SimState, within = 1): { round: number; category: Category; inRounds: number } | undefined {
-  if (isBossRound(s.round) && s.round > 0 && (s.waveSpawned < s.wave.length || s.enemies.some((e) => e.tier === 'boss'))) return { round: s.round, category: s.waveCategory, inRounds: 0 };
+  if (isBossRound(s.round, s) && s.round > 0 && (s.waveSpawned < s.wave.length || s.enemies.some((e) => e.tier === 'boss'))) return { round: s.round, category: s.waveCategory, inRounds: 0 };
   for (let k = 1; k <= within; k++) {
     const r = s.round + k;
     if (r <= BALANCE.rounds.total && isBossRound(r) && s.bossCategory[r]) return { round: r, category: s.bossCategory[r], inRounds: k };
@@ -1229,7 +1264,7 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
       return;
     case 'advance':
       if (s.mode === 'vs') return; // 2인 경쟁: the rounds follow the race (no 다음 웨이브)
-      if (s.phase === 'running' && s.round < BALANCE.rounds.total) startRound(s, ev);
+      if (s.phase === 'running' && s.round < lastRound(s)) startRound(s, ev);
       return;
     case 'surrender':
       if (s.mode === 'vs') return fall(s, team); // 2인 경쟁: this player loses now (the other plays on)
@@ -1429,10 +1464,12 @@ function startRound(s: SimState, ev: SimEvent[]) {
   s.waveCategory = s.nextCategory;
   s.wave = s.nextWave;
   s.nextCategory = CATEGORIES[randInt(s, CATEGORIES.length)];
-  if (s.round + 1 >= BALANCE.mongol.from && s.round + 1 < BALANCE.terracotta.from) s.nextCategory = BALANCE.mongol.mainCategory; // 몽고군: cavalry
-  if (isBossRound(s.round + 1)) s.nextCategory = s.bossCategory[s.round + 1] ?? s.nextCategory; // rolled at game start
-  s.nextWave = s.round < BALANCE.rounds.total ? buildWave(s, s.round + 1, s.nextCategory) : [];
-  s.faction = s.round >= BALANCE.yokai.from ? BALANCE.yokai.faction : s.round >= BALANCE.shanhai.from ? BALANCE.shanhai.faction : s.round >= BALANCE.wukong.from ? BALANCE.wukong.faction : s.round >= BALANCE.terracotta.from ? BALANCE.terracotta.faction : s.round >= BALANCE.mongol.from ? BALANCE.mongol.faction : (s.round - 1) % BALANCE.factionCycle;
+  const nx = s.round + 1 > BALANCE.rounds.total && s.round < lastRound(s) ? infBase(s, s.round + 1) : s.round + 1; // (무한도전: the round it plays as)
+  if (nx >= BALANCE.mongol.from && nx < BALANCE.terracotta.from) s.nextCategory = BALANCE.mongol.mainCategory; // 몽고군: cavalry
+  if (isBossRound(nx)) s.nextCategory = s.bossCategory[nx] ?? s.nextCategory; // rolled at game start
+  s.nextWave = s.round < lastRound(s) ? buildWave(s, s.round + 1, s.nextCategory) : [];
+  const th = themeRound(s, s.round);
+  s.faction = th >= BALANCE.yokai.from ? BALANCE.yokai.faction : th >= BALANCE.shanhai.from ? BALANCE.shanhai.faction : th >= BALANCE.wukong.from ? BALANCE.wukong.faction : th >= BALANCE.terracotta.from ? BALANCE.terracotta.faction : th >= BALANCE.mongol.from ? BALANCE.mongol.faction : (th - 1) % BALANCE.factionCycle;
   // early rounds: the round's income at its start (later rounds pay it with the kills, see buildWave)
   if (s.round <= BALANCE.rounds.flatAllowanceRounds) for (const t of teamIds(s)) addGold(s, t, roundAllowance(s.round, s.mode) * 100);
   if (s.round > 1) {
@@ -1471,6 +1508,7 @@ export function splitInt(total: number, n: number, i: number): number {
 }
 
 export function buildWave(s: SimState, round: number, main: Category): Spawn[] { // (exported for the balance scripts)
+  if (round > BALANCE.rounds.total) return infWave(s, round, main);
   const one = (tier: EnemyTier, category: Category, at: number): Spawn => ({
     tier,
     category,
@@ -4099,7 +4137,7 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
       startRound(s, ev);
     }
   } else if (
-    s.round < BALANCE.rounds.total &&
+    s.round < lastRound(s) &&
     ((s.roundTick >= roundSeconds(s) * TPS && s.round !== BALANCE.rounds.clearRound) ||
       (s.advanceAt >= 0 && s.tick >= s.advanceAt && (s.mode !== 'vs' || s.roundTick >= Math.round(BALANCE.rounds.vsMinSeconds * TPS)))) &&
     !vsPaused(s)
@@ -4131,12 +4169,12 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
         }
     s.roundTick++;
     fieldTime(s);
-    if (
-      s.phase === 'running' &&
-      s.round === BALANCE.rounds.total &&
-      waveGone(s)
-    ) {
-      s.phase = 'won'; // round 100: 치우천왕 defeated, 완전 정복 (the end of the game)
+    if (s.phase === 'running' && s.round === BALANCE.rounds.total && waveGone(s) && s.ir && s.conq === undefined) {
+      s.conq = clockOf(s); // 무한도전: 완전 정복 (the records), the endless rounds come next
+      ev.push({ e: 'conquer' });
+    }
+    if (s.phase === 'running' && s.round === lastRound(s) && waveGone(s)) {
+      s.phase = 'won'; // round 110 (old rules) / the last endless round: the end of the game
     }
     // round 60 survived (추악's wave gone, castle standing): a CLEAR; the game goes on
     if (s.phase === 'running' && !s.cleared && s.round === BALANCE.rounds.clearRound && waveGone(s)) {
@@ -4144,11 +4182,11 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
       ev.push({ e: 'cleared', round: s.round });
     }
     // auto-advance: every enemy of the round spawned and gone -> the next round after a short pause
-    if (s.phase === 'running' && s.round < BALANCE.rounds.total && s.advanceAt < 0 && waveGone(s))
+    if (s.phase === 'running' && s.round < lastRound(s) && s.advanceAt < 0 && waveGone(s))
       s.advanceAt = s.tick + Math.round(BALANCE.rounds.advanceSeconds * TPS);
     // 2인 경쟁: the race: as soon as EITHER player still standing has cleared this round's wave, the next round comes
     // for both (round 60 keeps its rule: it ends when everything is gone)
-    if (s.phase === 'running' && s.mode === 'vs' && s.round < BALANCE.rounds.total && s.round !== BALANCE.rounds.clearRound && s.advanceAt < 0 && s.waveSpawned >= s.wave.length) {
+    if (s.phase === 'running' && s.mode === 'vs' && s.round < lastRound(s) && s.round !== BALANCE.rounds.clearRound && s.advanceAt < 0 && s.waveSpawned >= s.wave.length) {
       const first = teamIds(s).filter((t) => !hasFallen(s, t) && vsWaveLeft(s, t) === 0);
       if (first.length) {
         s.advanceAt = s.tick + Math.round(BALANCE.rounds.advanceSeconds * TPS);

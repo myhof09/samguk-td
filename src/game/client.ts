@@ -186,7 +186,7 @@ export class Client {
     const s = this.sim;
     // 궁합: each team's generals on the field at the end
     const field = s.teams.map((_, t) => [...new Set(s.units.filter((u) => u.team === t && u.cell >= 0 && u.def.startsWith('g:')).map((u) => u.def))].sort());
-    return { round: s.round, won: isClear(s), ...(s.phase === 'won' ? { conquered: true } : {}), ...(s.easy ? { easy: true } : {}), ...(s.qinBeaten ? { qin: true } : {}), ...(s.wukongBeaten ? { wukong: true } : {}), ...(s.chiyouBeaten ? { chiyou: true } : {}), ...(s.mongolBeaten ? { mongol: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats, rt: s.roundTick, up: s.teams.map((T) => [...T.upgrades]), field, line: s.teams.map((_, t) => lineCount(s, t)), awk: s.teams.map((T) => [...(T.awakened ?? [])]), ev: s.teams.map((_, t) => eventsOf(s, t)), ...(s.vsWinner !== undefined ? { vs: { winner: s.vsWinner } } : {}), ...(s.duels || s.duelT ? { duel: { ...(s.duels ?? { n: 0, w: 0, d: 0 }), f: s.duelT ?? 0, ...(s.items ? { s: s.items.seen, g: s.items.got } : {}) } } : {}) };
+    return { round: s.round, won: isClear(s), ...(s.phase === 'won' || s.conq !== undefined ? { conquered: true, ...(s.conq !== undefined ? { cq: s.conq } : {}) } : {}), ...(s.easy ? { easy: true } : {}), ...(s.qinBeaten ? { qin: true } : {}), ...(s.wukongBeaten ? { wukong: true } : {}), ...(s.chiyouBeaten ? { chiyou: true } : {}), ...(s.mongolBeaten ? { mongol: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats, rt: s.roundTick, up: s.teams.map((T) => [...T.upgrades]), field, line: s.teams.map((_, t) => lineCount(s, t)), awk: s.teams.map((T) => [...(T.awakened ?? [])]), ev: s.teams.map((_, t) => eventsOf(s, t)), ...(s.vsWinner !== undefined ? { vs: { winner: s.vsWinner } } : {}), ...(s.duels || s.duelT ? { duel: { ...(s.duels ?? { n: 0, w: 0, d: 0 }), f: s.duelT ?? 0, ...(s.items ? { s: s.items.seen, g: s.items.got } : {}) } } : {}) };
   }
 
   get team() {
@@ -611,7 +611,7 @@ export class Client {
     if (net.isHost && !this.endSent && (this.sim.phase === 'won' || this.sim.phase === 'lost')) {
       this.endSent = true;
       if (this.leads) net.send({ t: 'prog', tick: t - 1, r: this.sim.round }); // (the room has every tick of the result)
-      net.send({ t: 'end', won: isClear(this.sim), conquered: this.sim.phase === 'won', round: this.sim.round, castleHp: this.sim.castleHp, sum: this.summary() });
+      net.send({ t: 'end', won: isClear(this.sim), conquered: this.sim.phase === 'won' || this.sim.conq !== undefined, round: this.sim.round, castleHp: this.sim.castleHp, sum: this.summary() });
     }
   }
 

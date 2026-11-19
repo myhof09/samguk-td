@@ -44,7 +44,7 @@ export interface VerifyEntry {
   ticks: number; // the sim tick of the claimed result (lv 2: the input clock, src/sim clockOf)
   log: string; // packLog()
   claim: Claim;
-  lv?: number; // the log's version: absent = 1 (stamped with the tick; no 일기토), 2 = the input clock (2026-11-17), 3 = 신화 (2026-11-19)
+  lv?: number; // the log's version: absent = 1 (stamped with the tick; no 일기토), 2 = the input clock (2026-11-17), 3 = 신화, 4 = 무한도전 (2026-11-19)
 }
 
 const enc = new TextEncoder();

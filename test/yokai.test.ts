@@ -9,6 +9,7 @@ const YK = BALANCE.yokai;
 
 function at(round: number, seed = 101): SimState {
   const s = createSim(seed, 2);
+  delete s.ir; // (110 the end, as before 무한도전: test/infinite.test.ts has it)
   s.phase = 'running';
   s.round = round - 2;
   s.advanceAt = s.tick;

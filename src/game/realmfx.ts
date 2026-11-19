@@ -41,8 +41,8 @@ export function mountRealmFx(client: Client, stage: HTMLElement) {
       // 2인 경쟁: each player's own 진영 통일 (a player sees only their own)
       if (e.team !== undefined && !client.spectating && e.team !== client.team) continue;
       const k = R.kingdoms[e.kingdom];
+      // the band the first time in a game only; again later (신화 조조 turns 위 on and off): nothing over the map
       if (e.first) queueCard(SHOW_MS, () => band(k));
-      else toast(k);
     }
   });
 
@@ -56,14 +56,5 @@ export function mountRealmFx(client: Client, stage: HTMLElement) {
     screenPulse(kingdomColor(k));
     audio.play('rev_ancient');
     setTimeout(() => box.remove(), SHOW_MS + 100);
-  }
-
-  function toast(k: string) {
-    const t = document.createElement('div');
-    t.className = 'oath-toast realm-toast';
-    t.style.setProperty('--kc', kingdomColor(k));
-    t.innerHTML = `${flagHtml(k)}${td(R.names[k])}! ${REALM_EFFECT[k]}`;
-    layer.append(t);
-    setTimeout(() => t.remove(), 2600);
   }
 }

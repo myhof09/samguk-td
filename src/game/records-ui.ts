@@ -116,7 +116,7 @@ const MODES: [Mode, string][] = [
   ['vs', t('경쟁')],
 ];
 // The co-op rankings (every edition, as the web's): three tabs, one request each (평균 피해량 / 정복 시간 / 110R 클리어
-// 횟수); the old three columns (평균 피해량 / 최고 도달 라운드 / 클리어 횟수) are gone. The global edition also has 최고 라운드.
+// 횟수) and 최고 라운드 (every edition since 무한도전, 2026-11-19; the global edition had it before).
 type Kind = 'avg' | 'round' | 'time' | 'c100' | 'duel'; // (duel: 일기토 승률, 1인 only)
 interface View {
   past: boolean; // 지난 시즌
@@ -189,7 +189,7 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
     const mine = v.pub === me;
     const left = daily ? '' : chips('mode', MODES.map(([k, t]) => [String(k), t]), String(v.mode), 'recchips recmodes');
     const right = kinds
-      ? chips('kind', [['avg', t('평균 피해량')], ...(GLOBAL ? ([['round', t('최고 라운드')]] as [string, string][]) : []), ['time', t('정복 시간')], ['c100', t('110R 클리어')], ...(v.mode === 1 ? ([['duel', t('일기토 승률')]] as [string, string][]) : [])], v.kind, 'recchips reckinds')
+      ? chips('kind', [['avg', t('평균 피해량')], ['round', t('최고 라운드')], ['time', t('정복 시간')], ['c100', t('110R 클리어')], ...(v.mode === 1 ? ([['duel', t('일기토 승률')]] as [string, string][]) : [])], v.kind, 'recchips reckinds')
       : v.tab === 'me'
       ? chips('diff', [['hard', t('어려움')], ['easy', t('쉬움')]], v.easy ? 'easy' : 'hard', DIFF_UI ? 'recchips recdiff diffbold' : 'recchips recdiff')
       : '';

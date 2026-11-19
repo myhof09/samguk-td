@@ -9,11 +9,12 @@ import { DUEL_CELLS, fieldGenerals, isFrontCell } from './duel';
 import { smartBotCommand } from './smartbot';
 import { canStandOn, clockOf, createSim, GEOSOLO, hashState, step, type Command } from './sim';
 
-/** Plays all rounds (castle kept alive so every round runs). Same seed -> same hash on every engine. */
+/** Plays all rounds (castle kept alive so every round runs) and 10 rounds of 무한도전 past 110. Same seed -> same hash
+ *  on every engine. */
 export function botGame(seed: number): { hash: string; round: number; ticks: number; units: number; kills: number[] } {
   const s = createSim(seed);
   const end = (BALANCE.rounds.prepSeconds + BALANCE.rounds.total * BALANCE.rounds.seconds) * BALANCE.ticksPerSecond + 1;
-  while (s.tick < end && s.phase !== 'won') {
+  while ((s.tick < end || s.round <= BALANCE.rounds.total + 10) && s.round <= BALANCE.rounds.total + 10 && s.phase !== 'won') {
     const cmds: Command[] = [];
     if (s.tick % 5 === 0) {
       for (const team of [0, 1] as const) {

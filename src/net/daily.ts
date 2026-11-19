@@ -5,6 +5,7 @@
 // games are final (the others show ⏳ until the offline check). Each day's top 10 is kept as history. Pure (the Lobby
 // and Room DOs use it, tested in Node).
 
+import { INF } from '../../config/infinite';
 import { BALANCE } from '../../config/balance';
 import { coop4HpStep, duoHpMult, enemyMaxHp, isBossRound, planRound, waveDensity } from '../sim';
 
@@ -25,6 +26,7 @@ export const DAILY = {
 
 /** Enemies of a round's wave on one road, at the least (no 사흉). No RNG: the counts do not depend on the seed. */
 export function waveCountFloor(round: number, mode: 1 | 2 | 3 | 4 = 1): number {
+  if (round > BALANCE.rounds.total) return 1; // (무한도전: any round, a boss too)
   if (isBossRound(round)) return 1;
   const R = BALANCE.rounds;
   const plan = planRound(round);
@@ -35,6 +37,8 @@ export function waveCountFloor(round: number, mode: 1 | 2 | 3 | 4 = 1): number {
 
 /** HP of a round's wave on one road, at the least: every base enemy of the weakest kind (a clump shares one's HP). */
 export function waveHpFloor(round: number, mode: 1 | 2 | 3 | 4 = 1): number {
+  // 무한도전: one enemy of the weakest kind at round 110's normal HP x INF.hpStep^(round - 110) (any round can come)
+  if (round > BALANCE.rounds.total) return waveHpFloor(BALANCE.rounds.total - 1, mode) / Math.max(1, waveCountFloor(BALANCE.rounds.total - 1, mode)) * INF.hpStep ** (round - BALANCE.rounds.total) * 0.5;
   const four = mode === 4;
   const all = four ? BALANCE.coop4.hpMult * coop4HpStep(round) : round >= BALANCE.duo.lateHpFrom ? BALANCE.duo.lateHpMult : 1;
   if (isBossRound(round)) return enemyMaxHp(round, 'boss') * all * (four ? BALANCE.coop4.bossHpMult : 1) * (mode === 3 ? BALANCE.hex.enemyHp : 1);
@@ -54,7 +58,7 @@ function waveFloors(mode: 1 | 2 | 3 | 4) {
   const known = floors.get(key);
   if (known) return known;
   const f = { n: [0], hp: [0] };
-  for (let r = 1; r <= BALANCE.rounds.total; r++) {
+  for (let r = 1; r <= INF.max; r++) {
     f.n.push(f.n[r - 1] + waveCountFloor(r, mode));
     f.hp.push(f.hp[r - 1] + waveHpFloor(r, mode));
   }
@@ -70,7 +74,7 @@ function waveFloors(mode: 1 | 2 | 3 | 4) {
 export function dailyPlausibleRound(round: number, kills: number, dmg: number, mode: 1 | 2 | 3 | 4 = 1): number {
   const f = waveFloors(mode);
   const sides = mode === 4 ? DAILY.sides4 : DAILY.sides;
-  let r = Math.min(round, BALANCE.rounds.total);
+  let r = Math.min(round, INF.max);
   for (; r > 1; r--) {
     const before = Math.max(0, r - DAILY.lagRounds);
     if (kills >= sides * f.n[before] - DAILY.leakSlack && dmg >= DAILY.dmgShare * sides * f.hp[before]) break;

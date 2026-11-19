@@ -15,6 +15,7 @@ import { mountRealmFx } from './realmfx';
 import { mountComboFx } from './combofx';
 import { drawPortrait, ICON, unitCardHtml } from './unitcard';
 import { MYTH } from '../../config/mythic';
+import { INF } from '../../config/infinite';
 import { BALANCE, CATEGORIES, FIRST_GENERAL_TIER, GENERALS, type Category } from '../../config/balance';
 import {
   barracksOf,
@@ -27,6 +28,8 @@ import {
   counterIndex,
   getDef,
   isBossRound,
+  lastRound,
+  themeRound,
   mergeCandidates,
   mergePickable,
   mergeSets,
@@ -931,7 +934,9 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       if ((e.e === 'draw' || e.e === 'merge' || e.e === 'mergeBatch' || e.e === 'reward') && hidden(e.team)) continue;
       if (e.e === 'round')
         client.addLog(
-          e.round === BALANCE.mongol.from
+          e.round > BALANCE.rounds.total
+            ? tt`무한도전 ${e.round}라운드 시작 — ${td(BALANCE.factions[client.sim.faction])}${isBossRound(e.round, client.sim) ? tt` · 보스 ${td(BOSS_NAME[themeRound(client.sim, e.round)] ?? '')}!` : ''} (적 체력 ×${(INF.hpStep ** (e.round - BALANCE.rounds.total)).toFixed(1)})`
+            : e.round === BALANCE.mongol.from
             ? tt`라운드 ${e.round} 시작 — 몽고군 침입! (빠르고 단단합니다)`
             : e.round === BALANCE.terracotta.from
               ? tt`라운드 ${e.round} 시작 — 진시황의 병마용이 깨어납니다! (쓰러져도 한 번 다시 일어섭니다)`
@@ -1017,21 +1022,26 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   document.getElementById('stage')!.append(synToast);
   let synSeen: Map<string, ActiveSynergy> | null = null; // kingdom -> the last refresh's synergy in effect
   let synTick = 0;
+  const synToasted = new Set<string>(); // kingdoms toasted this game: the toast only the first time (신화 조조 turns 위 on and off)
   function synergyNews(s: Client['sim']) {
     const now = new Map(activeSynergies(s).map((a) => [a.kingdom, a]));
+    if (s.tick < synTick) synToasted.clear(); // (a new game)
     const fresh = !synSeen || s.tick < synTick || client.catchingUp; // a new game / catching up: no news (a spectator's buffer is not)
     synTick = s.tick;
     if (!fresh) {
       const four = client.mode === 4;
-      const show = (text: string, on: boolean) => {
+      // the log always; the toast over the map only the first time a kingdom switches on in a game
+      const show = (text: string, on: boolean, kingdom: string) => {
         client.addLog(text, on ? 'good' : 'warn');
+        if (!on || synToasted.has(kingdom)) return;
+        synToasted.add(kingdom);
         const t = el('div', `syntoast ${on ? 'on' : 'off'}`, text);
         synToast.append(t);
         setTimeout(() => t.remove(), 3200);
       };
       for (const [key, a] of now)
-        if (!synSeen!.has(key)) show(tt`✦ ${td(a.kingdom)} 시너지 발동! 내 유닛 포함 모든 유닛 ${synWhat(a)} (${teamLabel(a.team, four)} ${td(a.kingdom)} ${a.n}명)`, true);
-      for (const [key, a] of synSeen!) if (!now.has(key)) show(tt`${td(a.kingdom)} 시너지 해제`, false);
+        if (!synSeen!.has(key)) show(tt`✦ ${td(a.kingdom)} 시너지 발동! 내 유닛 포함 모든 유닛 ${synWhat(a)} (${teamLabel(a.team, four)} ${td(a.kingdom)} ${a.n}명)`, true, key);
+      for (const [key, a] of synSeen!) if (!now.has(key)) show(tt`${td(a.kingdom)} 시너지 해제`, false, key);
     }
     synSeen = now;
   }
@@ -1079,7 +1089,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const nextTxt = net ? tt`다음 웨이브${net.next.length ? ` ${net.next.length}/${seatedOn}` : ''}` : t('다음 웨이브');
       if (nextBtn.textContent !== nextTxt) nextBtn.textContent = nextTxt;
       nextBtn.classList.toggle('on', myNext);
-      nextBtn.disabled = s.phase !== 'running' || s.round >= BALANCE.rounds.total;
+      nextBtn.disabled = s.phase !== 'running' || s.round >= lastRound(s);
       const mySur = !!net && net.surrender.includes(net.pid);
       const surTxt = net && net.surrender.length ? tt`항복 ${net.surrender.length}/${seatedOn}` : t('항복');
       setHtml(giveUpBtn, `<i>⚑</i>${surTxt}`);
@@ -1136,8 +1146,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     synLines.style.display = syns.length ? '' : 'none';
     if (!syns.length) synFull.textContent = '';
     chips.innerHTML =
-      chip(t('라운드'), `${s.round}/${BALANCE.rounds.total}${DIFF_UI ? ` ${diffBadge(s.easy)}` : s.easy ? t(' <small class="easytag">쉬움</small>') : ''}`, '', 'key') +
-      chip(isBossRound(s.round) && s.phase === 'running' ? t('보스') : t('시간'), phase, '', 'key') +
+      chip(t('라운드'), `${s.round > BALANCE.rounds.total ? tt`∞ ${s.round}` : `${s.round}/${BALANCE.rounds.total}`}${DIFF_UI ? ` ${diffBadge(s.easy)}` : s.easy ? t(' <small class="easytag">쉬움</small>') : ''}`, '', 'key') +
+      chip(isBossRound(s.round, s) && s.phase === 'running' ? t('보스') : t('시간'), phase, '', 'key') +
       (s.castles
         ? s.castles.map((hp, t) => castleChip(tt`${TEAM_NAME[t].slice(0, 1)} 성`, hp, teamCls(t))).join('')
         : tt`<span class="chip key hp"><i>성</i><span class="hpbar"><span class="${hpCls}" style="width:${Math.max(0, hpFrac) * 100}%"></span></span><b>${s.castleHp}/${BALANCE.castle.hp}</b></span>`) +
@@ -1146,7 +1156,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
             .map((_, t) => `<b class="${teamCls(t)}">${TEAM_NAME[t].slice(0, 1)} ${hasFallen(s, t) ? '-' : vsWaveLeft(s, t)}</b>`)
             .join(' ')}</span>`
         : chip(t('남은 적'), `${s.enemies.length}`)) +
-      (s.round < BALANCE.rounds.total && !isBossRound(s.round + 1) ? tt`<span class="chip nextchip"><i>다음</i>${catSpan(s.nextCategory)}</span>` : '') +
+      (s.round < lastRound(s) && !isBossRound(s.round + 1, s) ? tt`<span class="chip nextchip"><i>다음</i>${catSpan(s.nextCategory)}</span>` : '') +
       ((b) =>
         b && b.inRounds > 0
           ? tt`<span class="chip bosschip"><i>${bossLabel(b.inRounds)}</i>${td(BOSS_NAME[b.round] ?? '')} ${catSpan(b.category)}<i>유리</i>${countersOf(b.category).map(catSpan).join(' ')}</span>`
@@ -1341,15 +1351,15 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       // one compact line: the next wave and the categories that beat it ("다음: 기병 · 검▲ 창▲▲")
       html =
         s.round < BALANCE.rounds.total
-          ? tt`<div class="waveline">다음: ${catSpan(s.nextCategory)}${isBossRound(s.round + 1) ? t(' <b class="bad">보스</b>') : ''} · ${strongHtml(s.nextCategory)}</div>`
+          ? tt`<div class="waveline">다음: ${catSpan(s.nextCategory)}${isBossRound(s.round + 1, s) ? t(' <b class="bad">보스</b>') : ''} · ${strongHtml(s.nextCategory)}</div>`
           : t('<div class="waveline">마지막 라운드</div>');
       selRow.style.display = 'none';
     } else {
-      const nextBoss = isBossRound(s.round + 1);
+      const nextBoss = isBossRound(s.round + 1, s);
       // at most CARD_LINES lines: wave info first, then the newest events (fade after LOG_FADE_MS, gone after LOG_KEEP_MS)
       const lines = [
         bossLine(s),
-        s.round > 0 ? tt`<div>이번 웨이브 ${catSpan(s.waveCategory)}${isBossRound(s.round) ? t(' <b class="bad">보스</b>') : ''} · ${td(BALANCE.factions[s.faction])}${s.faction === BALANCE.terracotta.faction ? t(' <span title="병마용은 처음 쓰러지면 흙인형으로 다시 일어섭니다. 흙인형 = 마지막 목숨">(흙인형 = 마지막 목숨)</span>') : ''}</div>` : '',
+        s.round > 0 ? tt`<div>이번 웨이브 ${catSpan(s.waveCategory)}${isBossRound(s.round, s) ? t(' <b class="bad">보스</b>') : ''} · ${td(BALANCE.factions[s.faction])}${s.faction === BALANCE.terracotta.faction ? t(' <span title="병마용은 처음 쓰러지면 흙인형으로 다시 일어섭니다. 흙인형 = 마지막 목숨">(흙인형 = 마지막 목숨)</span>') : ''}</div>` : '',
         s.round < BALANCE.rounds.total
           ? tt`<div>다음 웨이브 ${catSpan(s.nextCategory)}${nextBoss ? t(' <b class="bad">보스</b>') : ''} · ${matchupHtml(s.nextCategory)}</div>`
           : t('<div>마지막 라운드</div>'),

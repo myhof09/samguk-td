@@ -8,6 +8,7 @@ import { BALANCE } from '../../config/balance';
 import { BOSS_ROUNDS } from '../../config/bosses';
 import { CHAMPIONS, DUEL } from '../../config/duel';
 import { MYTH_IDS } from '../../config/mythic';
+import { INF } from '../../config/infinite';
 import { ITEM_BY_ID, ITEMS } from '../../config/items';
 import { NET } from './protocol';
 import { getDef, TPS, type TeamDamage, type TeamStats } from '../sim';
@@ -32,7 +33,8 @@ export const RECORDS = {
 export interface GameSummary {
   round: number;
   won: boolean; // CLEAR: round 90 survived (BALANCE.rounds.recordClearRound; before 2026-11-01: round 60)
-  conquered?: boolean; // 완전 정복: round 110 (염라대왕) won, the end (before 2026-11-14: round 100; before 2026-11-01: 90; before 2026-10-30: 80)
+  cq?: number; // 무한도전: the input clock when round 110 was cleared (the room's 정복 시간 check)
+  conquered?: boolean; // 완전 정복: round 110 (염라대왕) won (무한도전 from 2026-11-19: the game goes on) (before 2026-11-14: round 100; before 2026-11-01: 90; before 2026-10-30: 80)
   chiyou?: boolean; // 치우천왕 격파: 치우천왕 (round 100) killed (from 2026-11-14)
   wukong?: boolean; // 손오공 격파: 손오공 (round 90) killed
   qin?: boolean; // 진시황 격파: 진시황 (round 80) killed
@@ -297,15 +299,16 @@ export function validSummary(x: unknown, round: number, teams: number): GameSumm
   const counts = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 60 && Object.entries(v).every(([k, n]) => k.length <= 40 && Number.isInteger(n) && n >= 1 && n <= 99);
   if (s.dmg.field !== undefined && !(Array.isArray(s.dmg.field) && s.dmg.field.length === teams && s.dmg.field.every((v) => !!v && typeof v === 'object' && Object.keys(v).length <= 120 && Object.values(v).every((n) => Number.isInteger(n) && n >= 0)))) return null;
   const nums = (v: unknown, max: number) => Array.isArray(v) && v.length <= max && v.every((n) => Number.isFinite(n) && n >= 0);
-  if (s.dmg.hist !== undefined && !(Array.isArray(s.dmg.hist) && s.dmg.hist.length === teams && s.dmg.hist.every((h) => nums(h, BALANCE.rounds.total)))) return null;
-  if (s.dmg.len !== undefined && !nums(s.dmg.len, BALANCE.rounds.total)) return null;
+  if (s.dmg.hist !== undefined && !(Array.isArray(s.dmg.hist) && s.dmg.hist.length === teams && s.dmg.hist.every((h) => nums(h, INF.max)))) return null;
+  if (s.dmg.len !== undefined && !nums(s.dmg.len, INF.max)) return null;
+  if (s.cq !== undefined && !(Number.isInteger(s.cq) && s.cq >= 0)) return null;
   if (s.rt !== undefined && !(Number.isInteger(s.rt) && s.rt >= 0)) return null;
   if (s.up !== undefined && !(Array.isArray(s.up) && s.up.length === teams && s.up.every((u) => nums(u, 3)))) return null;
   if (s.line !== undefined && !(Array.isArray(s.line) && s.line.length === teams && s.line.every(counts))) return null;
   const evOk = (e: unknown) => {
     const x = e as GameEvents | undefined;
     const myth = !!x && (x.y === undefined || (keys(x.y) && x.y.length <= MYTH_IDS.length && x.y.every((k) => (MYTH_IDS as readonly string[]).includes(k)))) && (x.yn === undefined || (Number.isInteger(x.yn) && x.yn >= 0 && x.yn <= 40));
-    return !!x && typeof x === 'object' && keys(x.c) && keys(x.r) && Number.isInteger(x.m) && x.m >= 0 && x.m <= BALANCE.rounds.total && myth;
+    return !!x && typeof x === 'object' && keys(x.c) && keys(x.r) && Number.isInteger(x.m) && x.m >= 0 && x.m <= INF.max && myth;
   };
   if (s.ev !== undefined && !(Array.isArray(s.ev) && s.ev.length === teams && s.ev.every(evOk))) return null;
   // 일기토: counts that fit a game (a duel at most every other round), champions by id
@@ -479,14 +482,14 @@ export function gameRecords(sum: GameSummary, players: EndPlayer[], at: number):
 export const SOLO = {
   minMsPerRound: 3000, // a round cannot be played faster than this even at double speed with a perfect defence
   minGapMs: 20_000, // per player: no second record sooner (the server remembers it, in memory)
-  maxKills: 60_000,
+  maxKills: 2_000_000, // (무한도전: no last round)
 };
 export function soloGame(sum: unknown, playMs: unknown, who: { pub: string; nick: string }, at: number): PlayerGame | null {
   const s = validSummary(sum, -1, 1);
   const round = s?.round;
-  if (!s || typeof round !== 'number' || !Number.isInteger(round) || round < 1 || round > BALANCE.rounds.total) return null;
+  if (!s || typeof round !== 'number' || !Number.isInteger(round) || round < 1 || round > INF.max) return null;
   if (typeof playMs !== 'number' || !Number.isFinite(playMs) || playMs < round * SOLO.minMsPerRound) return null;
-  if (s.kills[0] > SOLO.maxKills || s.dmg.total[0] > 1e13) return null;
+  if (s.kills[0] > SOLO.maxKills || !(s.dmg.total[0] <= 1e13 * (round > BALANCE.rounds.total ? 50 * INF.hpStep ** (round - BALANCE.rounds.total) : 1))) return null; // (무한도전: the HP grows x1.1 a round)
   if (s.won && round <= BALANCE.rounds.recordClearRound && !s.conquered) return null; // a CLEAR needs round 90 survived
   if (s.conquered && round < BALANCE.rounds.total) return null; // 완전 정복 is round 110
   if (s.conquered && playMs < minClearMs()) return null; // faster than every wave can spawn at 2x

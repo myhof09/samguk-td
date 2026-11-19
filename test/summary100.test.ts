@@ -13,6 +13,7 @@ const GEN = 'g:관우';
 /** A whole game with a perfect defence: every enemy dies the tick it shows up, its HP credited to 관우. */
 function fullGame(mode?: 'solo' | 4) {
   const s = createSim(7, mode);
+  delete s.ir; // (the game to 110: 완전 정복 ends it, as before 무한도전)
   const stats = new GameStats(s);
   while (s.phase !== 'won' && s.phase !== 'lost' && s.tick < 600_000) {
     const ev = step(s, []);
@@ -54,6 +55,7 @@ describe('end-of-game summary', () => {
 
   it('one round: a point; no rounds or no damage: a short message instead of an empty chart', () => {
     const s = createSim(1, 'solo');
+    delete s.ir; // (as above)
     const stats = new GameStats(s);
     const one = buildSummary(s, stats, info(s), false);
     expect(summaryHtml({ ...one, chart: { teams: [0], series: [[]], rounds: [], boss: [] } })).toContain('라운드별 피해 기록이 없어요');

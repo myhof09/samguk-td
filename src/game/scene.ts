@@ -51,7 +51,7 @@ import {
   ARENA,
 } from '../sim';
 import { DuelPanel, duelCellAt, duelFighter, placedAt } from './duelview';
-import { MythUi, mythBanner, noteMyths } from './mythic-ui';
+import { conquerBanner, MythUi, mythBanner, noteMyths } from './mythic-ui';
 import { MYTH_SPRITE } from './mythart';
 import { rainbowCss, rainbowHex } from './rainbow';
 import { MYTH_SKILL } from '../../config/mythic';
@@ -2062,6 +2062,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (e.e === 'awaken') this.awakenShow(e.team, e.name);
     if (e.e === 'mythic' || e.e === 'mythSkill' || e.e === 'mythBerserk') this.mythEvent(e);
+    if (e.e === 'conquer') conquerBanner(); // 무한도전 begins
     if (e.e === 'merge') {
       const d = getDef(e.to);
       const w = d.tier >= 3 && awakenedOn(this.client.sim, e.team, d) ? weaponOf(d.skill) : undefined;
