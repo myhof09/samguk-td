@@ -42,6 +42,8 @@ import {
   unitAtCell,
   awakenedOn,
   awakeOn,
+  gwLand,
+  unitPos,
   isFiend,
   type SimEvent,
   type Enemy,
@@ -851,6 +853,15 @@ export class GameScene extends Phaser.Scene {
     }
     const at = placedAt(this.client.sim, u.id); // 일기토: dragged to a duel cell (it stands there now)
     if (at) return { x: px(at.x), y: py(at.y) };
+    if (u.myth && u.cell >= 0 && !isCenterCell(u.cell) && getDef(u.def).skill === 'lubu') {
+      // 신화 여포's 적토마 질주: where he rides on his road now (facing the way he rides)
+      const p = unitPos(this.client.sim, u);
+      const x = px(p.x), y = py(p.y);
+      const last = this.duelWalk.get(u.id);
+      if (last && Math.abs(x - last.x) > 0.5) this.face(u.id, x - last.x, this.time.now);
+      this.duelWalk.set(u.id, { x, y, w: 0 });
+      return { x, y };
+    }
     if (u.cell >= 0) {
       const p = cellPos(G, u.team, u.cell);
       return { x: px(p.x), y: py(p.y) };
@@ -1890,7 +1901,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** 신화: the merge (rainbow burst + flash + the name), each mythic skill's look, 항우 going berserk. */
-  private mythEvent(e: Extract<SimEvent, { e: 'mythic' | 'mythSkill' | 'mythBerserk' }>) {
+  private mythEvent(e: Extract<SimEvent, { e: 'mythic' | 'mythSkill' }>) {
     const s = this.client.sim;
     const u = s.units.find((o) => o.id === e.unit);
     const sheet = (key: string, x: number, y: number, o: { scale?: number; rot?: number; depth?: number } = {}) => {
@@ -1911,7 +1922,6 @@ export class GameScene extends Phaser.Scene {
       mythBanner(td(d.name), sk ? t(sk.name) : '');
       return;
     }
-    if (e.e === 'mythBerserk') return;
     const X = px(e.x), Y = py(e.y);
     switch (e.id) {
       case 'yisunsin': // a cannon on an empty cell: the puff there, the ball's hit
@@ -1924,19 +1934,43 @@ export class GameScene extends Phaser.Scene {
       case 'zhouyu':
         for (let i = 0; e.pts && i < e.pts.length && i < 16; i += 2) sheet('my_zhouyu', px(e.pts[i]), py(e.pts[i + 1]) - 8, { scale: 0.6 });
         return;
-      case 'lukang':
-        sheet('my_lukang', X, Y - 10, { scale: 0.8 });
+      case 'lukang': // 양육지교: the dead enemy bursts on the ones around it
+        sheet('my_lukang', X, Y - 10, { scale: 1.1 });
+        for (let i = 0; e.pts && i < e.pts.length && i < 16; i += 2) this.vfx.later(90, () => sheet('my_gwanggaeto_hit', px(e.pts![i]), py(e.pts![i + 1]) - 8, { scale: 0.6 }));
         return;
-      case 'gwanggaeto':
-        if (e.pts) {
-          sheet('my_gwanggaeto', X, Y - T * 0.4, { scale: 1.6, depth: 21 });
-          for (let i = 0; i < e.pts.length && i < 40; i += 2) this.vfx.later(80 + i * 6, () => sheet('my_gwanggaeto_hit', px(e.pts![i]), py(e.pts![i + 1]) - 8, { scale: 0.8 }));
-          if (!prefs.reduceFx) this.vfx.shake(260, 0.007);
-        } else sheet('my_stele', X, Y - T * 0.5, { scale: 0.9 });
+      case 'xiangyu': // 역발산: hurled from where it was (pts 0, 1) to here; a boss: the heavy blow only
+        if (e.r && e.pts) {
+          const fx = px(e.pts[0]), fy = py(e.pts[1]);
+          this.vfx.projectile('ring', fx, fy - 20, X, Y - 10, 360, { tint: 0xff8a50 }, 0, () => {
+            sheet('my_xiangyu', X, Y - T * 0.3, { scale: 1.1, depth: 21 });
+            if (!prefs.reduceFx) this.vfx.shake(160, 0.005);
+          });
+        } else sheet('my_xiangyu', X, Y - T * 0.3, { scale: 1.3, depth: 21 });
+        return;
+      case 'gwanggaeto': // 영토 확장: the land is drawn every frame (drawLand); a glint on the king now and then
+        sheet('my_stele', X, Y - T * 0.5, { scale: 0.7 });
         return;
       default: // 조조 / 관우 / 여포 / 항우 / 노부나가: at the general
         sheet(`my_${e.id}`, X, Y - T * 0.35, { scale: 1.2, depth: 21 });
         if (u && e.id === 'guanyu' && e.n) this.floatText(X, Y - T, tt`관문 ${e.n}/5`, '#9cff9c', 13);
+    }
+  }
+
+  /** 신화 광개토대왕's 영토 확장: his land on the road, a soft gold band of stones (it grows a tile a round). */
+  private drawLand(g: Phaser.GameObjects.Graphics, now: number) {
+    const s = this.client.sim;
+    for (const u of s.units) {
+      if (!u.myth || u.cell < 0 || getDef(u.def).skill !== 'gwanggaeto') continue;
+      const land = gwLand(s, u);
+      const path = land && G.paths[land.side];
+      if (!land || !path) continue;
+      // (the road is sand-colored: a dark red banner stone with a gold rim reads on it)
+      const a = 0.42 + 0.12 * Math.sin(now / 500);
+      for (let d = land.from; d <= land.to; d += 0.5) {
+        const q = pointAt(path, d);
+        g.fillStyle(0x8e1b1b, a).fillRect(px(q.x) - 6, py(q.y) - 6, 12, 12);
+        g.lineStyle(1.5, 0xffd54f, a + 0.3).strokeRect(px(q.x) - 6, py(q.y) - 6, 12, 12);
+      }
     }
   }
 
@@ -2061,7 +2095,7 @@ export class GameScene extends Phaser.Scene {
       else this.vfx.fx('ring', px(e.x), py(e.y) - 30, { dur: 500, s0: 0.3, s1: 1.4, tint: 0x7dff9a, a0: 0.9 });
     }
     if (e.e === 'awaken') this.awakenShow(e.team, e.name);
-    if (e.e === 'mythic' || e.e === 'mythSkill' || e.e === 'mythBerserk') this.mythEvent(e);
+    if (e.e === 'mythic' || e.e === 'mythSkill') this.mythEvent(e);
     if (e.e === 'conquer') conquerBanner(); // 무한도전 begins
     if (e.e === 'merge') {
       const d = getDef(e.to);
@@ -3346,7 +3380,8 @@ export class GameScene extends Phaser.Scene {
     const s = this.client.sim;
     const d = s.duel;
     if (d || this.duelPanel) (this.duelPanel ??= new DuelPanel(this.client)).update();
-    if (s.mr) (this.mythUi ??= new MythUi(this.client)).update(); // 신화: the pick window, 제갈량's 3, 항우's button
+    if (s.mr) (this.mythUi ??= new MythUi(this.client)).update(); // 신화: 제갈량's 3
+    if (s.mr) this.drawLand(g, now); // 신화 광개토대왕's land
     if (!d) {
       this.duelWarns.length = 0;
       return;

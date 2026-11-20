@@ -53,7 +53,7 @@ function setup(seed: number, x: string, cfg: Cfg, r: number, m: number, bers: bo
       u.myth = 1;
       const id = idOf(n.name);
       if (id === 'guanyu') u.mLvl = r <= 50 ? 0 : MYTH.guanyu.levels;
-      if (id === 'gwanggaeto') u.mLines = Math.min(MYTH.gwanggaeto.maxLines, Math.max(0, r - 46));
+      if (id === 'gwanggaeto') u.mL = Math.max(0, r - 46); // (영토 확장: a tile a round since about 46)
     }
     s.units.push(u);
   };
@@ -71,7 +71,6 @@ function play(seed: number, x: string, cfg: Cfg, r: number, m: number, bers = fa
   const max = (BALANCE.rounds.prepSeconds + 8 * BALANCE.rounds.seconds) * TPS;
   while (s.tick < max && s.round <= to && s.phase !== 'won') {
     const cmds: Command[] = [];
-    if (bers && s.round >= from && s.roundTick === 5) cmds.push({ t: 'mythBerserk', seat: 1 });
     const ev = step(s, cmds);
     for (const e of s.enemies as Enemy[]) {
       if (seen.has(e.id)) continue;
@@ -145,7 +144,7 @@ function botGame(seed: number, myth: boolean) {
   }
   const gy = s.units.find((u) => u.myth && getDef(u.def).skill === 'guanyu');
   const gw = s.units.find((u) => u.myth && getDef(u.def).skill === 'gwanggaeto');
-  return { leak, made: s.my?.made[0] ?? 0, first, ids: s.my?.ids[0] ?? [], gyLvl: gy?.mLvl ?? -1, gwLines: gw?.mLines ?? -1 };
+  return { leak, made: s.my?.made[0] ?? 0, first, ids: s.my?.ids[0] ?? [], gyLvl: gy?.mLvl ?? -1, gwLines: gw?.mL ?? -1 };
 }
 
 function game() {

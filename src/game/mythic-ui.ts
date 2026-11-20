@@ -1,9 +1,9 @@
-// 신화 (config/mythic.ts; 4 copies of one ancient merge by themselves): 제갈량's pick-1-of-3 draw, 항우's 파부침주 button, the
-// 신화 강림 band and this device's 신화 도감. One DOM layer, redrawn only on a change.
+// 신화 (config/mythic.ts; 4 copies of one ancient merge by themselves): 제갈량's pick-1-of-3 draw, the 신화 강림 band and
+// this device's 신화 도감. One DOM layer, redrawn only on a change.
 import type { Client } from './client';
 import { BALANCE } from '../../config/balance';
-import { MYTH, MYTH_SKILL } from '../../config/mythic';
-import { getDef, mythOf } from '../sim';
+import { MYTH_SKILL } from '../../config/mythic';
+import { getDef } from '../sim';
 import { portraitUrl } from './unitcard';
 import { t, td, tt } from '../i18n';
 
@@ -55,17 +55,12 @@ export function conquerBanner() {
 
 export class MythUi {
   private draft = document.createElement('div');
-  private bers: HTMLButtonElement;
   private shownDraft = '';
 
   constructor(private client: Client) {
     this.draft.className = 'myth-panel myth-draft';
     this.draft.hidden = true;
-    this.bers = document.createElement('button');
-    this.bers.className = 'wbtn primary myth-bers';
-    this.bers.hidden = true;
-    this.bers.onclick = () => this.client.send({ t: 'mythBerserk', seat: this.client.seat });
-    document.body.append(this.draft, this.bers);
+    document.body.append(this.draft);
     this.draft.addEventListener('click', (e) => {
       const el = (e.target as HTMLElement).closest<HTMLElement>('[data-i]');
       if (el) this.client.send({ t: 'mythPick', seat: this.client.seat, i: Number(el.dataset.i) });
@@ -74,7 +69,6 @@ export class MythUi {
 
   update() {
     this.updateDraft();
-    this.updateBerserk();
   }
 
   private updateDraft() {
@@ -101,12 +95,4 @@ export class MythUi {
         .join('')}</div>`;
   }
 
-  private updateBerserk() {
-    const s = this.client.sim;
-    const team = this.client.team;
-    const on = !!s.mr && s.phase === 'running' && !s.duel && !this.client.spectating && s.roundTick < MYTH.xiangyu.window * TPS && s.my?.bers[team] !== s.round && !!mythOf(s, team, 'xiangyu');
-    if (this.bers.hidden === !on) return;
-    this.bers.hidden = !on;
-    if (on) this.bers.innerHTML = `<b>${t('파부침주')}</b><small>${t('이번 라운드 금을 포기하고 항우 폭주')}</small>`;
-  }
 }

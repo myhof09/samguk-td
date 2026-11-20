@@ -13,8 +13,8 @@ export const MYTH = {
   range: 1.3, // attack range x (one mythic covers the road the 4 ancients did)
   // base attack x per general (unitAttack): the mythics whose mythic skill is worth more get less (tuned)
   atk: {
-    caocao: 5.9, guanyu: 2.43, lubu: 3.86, xiangyu: 3.69, zhouyu: 1.49, zhugeliang: 7.5,
-    yisunsin: 3.97, nobunaga: 3.99, kenshin: 3.34, dengai: 5.86, lukang: 3.98, gwanggaeto: 2.4,
+    caocao: 5.9, guanyu: 2.43, lubu: 1.25, xiangyu: 3.4, zhouyu: 1.49, zhugeliang: 7.5,
+    yisunsin: 3.97, nobunaga: 3.99, kenshin: 3.34, dengai: 5.86, lukang: 2.8, gwanggaeto: 2.4,
   } as Record<string, number>,
   // the default pick (ties after awakening and field): this order, strongest mythic first
   rank: ['guanyu', 'lubu', 'xiangyu', 'caocao', 'zhouyu', 'zhugeliang', 'yisunsin', 'nobunaga', 'kenshin', 'gwanggaeto', 'dengai', 'lukang'],
@@ -24,12 +24,12 @@ export const MYTH = {
   // 2 관우 오관참육장: a round in which he kills an elite / legend / boss enemy opens the next gate; 5 rounds in a row ->
   //   a level (max `levels`): his awakening on (if it was not) and damage + atk per level; a round without -> back to 0
   guanyu: { gates: 5, levels: 3, atk: 0.25 },
-  // 3 여포 배신: at each round start he steals the skill of the strongest general next to him (within `r` tiles) for the
-  //   round: its active skill on his own timer, its passive on every `every`-th attack (an extra strike, x mult)
-  lubu: { r: 1.6, every: 3, mult: 1 },
-  // 4 항우 파부침주: in the first `window` s of a round his player may burn the round's gold (kills and the boss pay
-  //   nothing to that player this round): he goes berserk for the round, damage + atk, attacks + haste
-  xiangyu: { window: 10, atk: 1.6, haste: 0.6 },
+  // 3 여포 적토마 질주: he does not stand on his cell: he rides up and down his road (his zone's stretch of it, `lap` s
+  //   one way) and his attacks hit every enemy within his range of where he is
+  lubu: { lap: 6 },
+  // 4 항우 역발산: every `every` s he lifts the strongest enemy in range (max HP, never a boss) and hurls it `throw` tiles
+  //   back up the road; where it lands, every enemy within `r` tiles x mult of his hit (a boss in range instead: x bossMult)
+  xiangyu: { every: 6, throw: 4, r: 1.2, mult: 2.5, bossMult: 4 },
   // 5 주유 적벽 연소: his hits set enemies burning (dps x his hit, `sec` s); a burning enemy that dies sets everyone within
   //   `r` tiles burning with its fire x spread, + perNear for each enemy around (max nearMax; at most cap x his own fire);
   //   bosses burn x boss
@@ -49,12 +49,13 @@ export const MYTH = {
   // 10 등애 적진 잠입: he fights from the enemies' entrance (his range from there) and strikes each enemy the moment it
   //   appears there, x mult of his hit (a boss: x boss)
   dengai: { mult: 1.6, boss: 0.5 },
-  // 11 육항 양육지교: enemies he hit drop medicine when they die: every `per` of them heal his castle 1 (at most `max` a
-  //   round, never over full)
-  lukang: { per: 10, max: 3 },
-  // 12 광개토대왕 비문: each round he spends on the field carves a line: damage + perLine for good (at most maxLines
-  //   lines count); every `blast`-th line a blast on every enemy on the map, x mult of his hit (a boss: x boss)
-  gwanggaeto: { perLine: 0.025, maxLines: 30, blast: 10, mult: 10, boss: 0.25 },
+  // 11 육항 양육지교: an enemy he hit that dies bursts: `pct` of its own max HP to every enemy within `r` tiles (a boss
+  //   there: x boss; a burst can set off the next marked one)
+  lukang: { pct: 0.07, r: 1.5, boss: 0.5 },
+  // 12 광개토대왕 영토 확장: his road in front of him is his land: `start` tiles each way from the spot nearest him, + 1 tile
+  //   for every round he ends on the field (at most `max`); enemies on it are slowed `slow` and take + amp damage from
+  //   everyone (a boss: the control rule / half the amp)
+  gwanggaeto: { start: 2, max: 10, slow: 0.25, amp: 0.3 },
 } as const;
 
 export const MYTH_IDS = ['caocao', 'guanyu', 'lubu', 'xiangyu', 'zhouyu', 'zhugeliang', 'yisunsin', 'nobunaga', 'kenshin', 'dengai', 'lukang', 'gwanggaeto'] as const;
@@ -63,14 +64,14 @@ export const MYTH_IDS = ['caocao', 'guanyu', 'lubu', 'xiangyu', 'zhouyu', 'zhuge
 export const MYTH_SKILL: Record<string, { name: string; text: string }> = {
   caocao: { name: '천하통일', text: '20초마다 10초 동안 필드의 모든 장수가 위나라가 되어 위 진영 통일이 발동해요' },
   guanyu: { name: '오관참육장', text: '라운드마다 정예 이상 적을 처치하면 관문을 하나 넘어요. 5라운드 연속이면 영구 각성 강화 (최대 3단계), 놓치면 처음부터' },
-  lubu: { name: '배신', text: '라운드가 시작될 때 옆 장수 한 명의 스킬을 빼앗아 그 라운드 동안 자기 것처럼 써요' },
-  xiangyu: { name: '파부침주', text: '라운드 시작 10초 안에 그 라운드의 금을 포기하면 그 라운드 동안 폭주해요 (피해와 공격 속도 크게 증가)' },
+  lubu: { name: '적토마 질주', text: '칸에 서 있지 않고 적토마를 타고 자기 길을 왕복으로 달리며, 주변의 적을 모두 베어요' },
+  xiangyu: { name: '역발산', text: '6초마다 가장 강한 적을 들어 길 뒤쪽으로 4칸 던져요. 떨어진 자리의 적도 피해를 입어요 (보스는 던지지 못하고 큰 피해)' },
   zhouyu: { name: '적벽 연소', text: '공격한 적에게 불을 붙여요. 불붙은 적이 죽으면 주변 적에게 불이 옮겨붙고, 적이 몰려 있을수록 더 세져요' },
   zhugeliang: { name: '천기누설', text: '다음 뽑기 3번은 세 장수 중 하나를 골라요 (10라운드마다 다시 3번). 빙결이 4초마다 나가요' },
   yisunsin: { name: '판옥선 포대', text: '내 구역의 빈 칸마다 판옥선 포대가 생겨 가까운 적을 쏴요' },
   nobunaga: { name: '삼단 철포', text: '18초마다 4초 동안 옆의 두 장수와 번갈아 쉬지 않고 사격해요' },
   kenshin: { name: '의(義)', text: '사거리 안에서 가장 강한 적만 노려요. 적의 체력이 높을수록 피해가 커져요' },
   dengai: { name: '적진 잠입', text: '적이 나오는 입구에서 싸우며, 적이 나타나는 순간 기습해요' },
-  lukang: { name: '양육지교', text: '공격한 적이 죽으면 약을 떨어뜨려 성을 조금 회복해요 (라운드당 최대 3)' },
-  gwanggaeto: { name: '비문', text: '필드에서 라운드를 버틸 때마다 비석에 한 줄씩 새겨 영구히 강해져요. 10줄마다 맵 전체에 큰 폭발' },
+  lukang: { name: '양육지교', text: '육항이 공격한 적이 죽으면 그 적 최대 체력의 7%가 주변 적에게 터져요. 연쇄로 이어질 수 있어요' },
+  gwanggaeto: { name: '영토 확장', text: '앞의 길이 영토가 되어 적이 느려지고 받는 피해가 30% 늘어나요. 필드에서 라운드를 버틸 때마다 영토가 1칸씩 넓어져요 (최대 10칸)' },
 };

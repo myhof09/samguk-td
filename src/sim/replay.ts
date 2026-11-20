@@ -70,8 +70,7 @@ export function duelGame(seed: number): { hash: string; round: number; clock: nu
 /**
  * 1인 with 신화 (rule v3): the smart bot plays to round 60 (castle kept standing); at round 12 every mythic but 제갈량
  * stands on the field (11 at once: every mythic skill runs), at round 14 four 제갈량 go to the barracks and merge by
- * themselves into a mythic 제갈량 (doMyth: the pick-1-of-3 draws follow, picked by command), 항우 burns the gold of every
- * 3rd round. Same seed -> same hash on every engine.
+ * themselves into a mythic 제갈량 (doMyth: the pick-1-of-3 draws follow, picked by command) . Same seed -> same hash on every engine.
  */
 export function mythGame(seed: number): { hash: string; round: number; made: number; skills: number } {
   const s = createSim(seed, 'solo');
@@ -102,7 +101,6 @@ export function mythGame(seed: number): { hash: string; round: number; made: num
       for (const n of ['제갈량', '제갈량', '제갈량', '제갈량']) s.units.push({ id: s.nextId++, team: 0, def: `g:${n}`, cell: -1, slot: slots.shift()!, cooldown: 0, born: s.round });
     }
     if (s.my?.draft[0] && s.tick % 7 === 0) cmds.push({ t: 'mythPick', seat: 1, i: s.tick % 3 });
-    else if (s.round % 3 === 0 && s.roundTick === 20) cmds.push({ t: 'mythBerserk', seat: 1 });
     else if (s.tick % 5 === 0) {
       const c = smartBotCommand(s, 0, 1);
       if (c) cmds.push(c);

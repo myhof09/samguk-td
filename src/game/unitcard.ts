@@ -270,10 +270,8 @@ function mythRow(s: SimState, u: Unit, short = false): string {
   if (!sk) return '';
   const now: string[] = [];
   if (id === 'guanyu') now.push(tt`관문 ${u.mGate ?? 0}/${MYTH.guanyu.gates} · 강화 ${u.mLvl ?? 0}/${MYTH.guanyu.levels}단계`);
-  if (id === 'gwanggaeto') now.push(tt`비문 ${u.mLines ?? 0}줄 (피해 +${Math.round(MYTH.gwanggaeto.perLine * Math.min(MYTH.gwanggaeto.maxLines, u.mLines ?? 0) * 100)}%)`);
-  if (id === 'lubu' && u.mSteal) now.push(tt`이번 라운드: ${td(getDef(u.mSteal).name)}의 스킬`);
+  if (id === 'gwanggaeto') now.push(tt`영토 앞뒤 ${Math.min(MYTH.gwanggaeto.max, MYTH.gwanggaeto.start + (u.mL ?? 0))}칸`);
   if (id === 'zhugeliang') now.push(tt`남은 천기누설 ${s.my?.charges[u.team] ?? 0}번`);
-  if (id === 'xiangyu' && s.my?.bers[u.team] === s.round) now.push(t('폭주 중!'));
   if (u.mAwk) now.push(t('신화 각성'));
   return `<div class="${short ? 'tipskill' : 'uskill'} umyth"><div class="uskhead"><b class="tier-6">${esc(t(sk.name))}</b> <small>${t('신화 스킬')}</small></div><p>${esc(t(sk.text))}</p>${now.length ? `<p class="dim">${esc(now.join(' · '))}</p>` : ''}</div>`;
 }
