@@ -1,6 +1,6 @@
 // Full screen on phones (both editions and the ONE store web page):
-//  - Android / Chrome: the Fullscreen API (the webkit-prefixed one as a fallback), called right inside the tap, then a
-//    landscape lock where the browser allows it. A refusal or a missing API shows a short toast (never a silent no-op).
+//  - Android / Chrome: the Fullscreen API (the webkit-prefixed one as a fallback), called right inside the tap, then an
+//    orientation lock (phones portrait, tablets landscape) where the browser allows it. A refusal or a missing API shows a short toast (never a silent no-op).
 //  - iPhone Safari has no page full screen: the buttons hide, and once a hint says to add the game to the home screen
 //    (the manifest and the apple-mobile-web-app tags below make that icon open without the browser bars).
 
@@ -38,9 +38,11 @@ export function fsToast(text: string) {
 }
 
 const lockLandscape = () => {
+  // (phones are portrait only; tablets keep landscape)
   const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+  const phone = Math.min(screen.width, screen.height) < 768;
   try {
-    void o?.lock?.('landscape').catch(() => {});
+    void o?.lock?.(phone ? 'portrait' : 'landscape').catch(() => {});
   } catch {
     /* not allowed here */
   }

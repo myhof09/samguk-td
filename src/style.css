@@ -3817,9 +3817,9 @@ button, .lseat, .ohbtn, [role='button'] { touch-action: manipulation; -webkit-ta
 input[type='range'] { touch-action: pan-y; }
 
 
-/* a phone held upright (every edition, every screen; src/game/stage.ts): turn it - no portrait layouts */
+/* a phone held sideways (every edition, every screen; src/game/stage.ts): turn it upright - phones are portrait only */
 .rotatehint { display: none; }
-html.portrait .rotatehint {
+html.sideways .rotatehint {
   display: flex;
   position: fixed;
   inset: 0;
@@ -3831,9 +3831,9 @@ html.portrait .rotatehint {
   text-align: center;
   font-size: 20px;
 }
-html.portrait .rotatehint .rotico { display: block; width: 88px; height: 88px; margin: 0 auto 14px; color: #ffd98a; animation: rotatehint 2.4s ease-in-out infinite; }
-html.portrait .rotatehint p { margin: 0; font-family: var(--font-title); font-size: 24px; color: #ffd98a; }
-@keyframes rotatehint { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+html.sideways .rotatehint .rotico { display: block; width: 88px; height: 88px; margin: 0 auto 14px; color: #ffd98a; animation: rotatehint 2.4s ease-in-out infinite; }
+html.sideways .rotatehint p { margin: 0; font-family: var(--font-title); font-size: 24px; color: #ffd98a; }
+@keyframes rotatehint { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
 
 /* phones: 내 진영 (the view is away from my camp), bottom center inside the safe area */
 #hud .homecam { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--sab, 0px) + 14px); height: 56px; padding: 0 22px; font-size: 22px; z-index: 7; }
