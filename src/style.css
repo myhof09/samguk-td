@@ -5462,3 +5462,107 @@ html.phonecam #lobby .lobbybox:not(.kitlobby) .lactions .wbtn, html.phonecam #lo
 html.phonecam #lobby .lobbybox:not(.kitlobby) .ltitle { font-size: 30px; }
 html.phonecam #lobby .lobbybox.kitlobby .mkroom.mkroom { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
 html.phonecam #lobby .kitlobby .ldailyst { line-height: 1.1; margin-bottom: 2px; }
+
+/* ================================================================ PORTRAIT lobby, the mockup layout (2026-11-21;
+   docs/mockups/lobby_portrait_mockup.png, not shipped). Flat dark, thin gold lines: the header (emblem + 대기실, the
+   profile chip), the mode tabs as one underlined text row, "게임 방 목록" with 필터 / 상태 보기, the room list taking
+   the rest over a faint camp picture, 4 equal action tiles, a slim music line, the bottom nav (icon + label).
+   Line icons are CSS masks for now (the art request: docs/ui-kit.md). */
+.kitlobby .lphdr { display: none; }
+html.phonecam #lobby { background: #140c07; }
+html.phonecam #lobby .lobbybox.kitlobby {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto auto auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas: 'hdr prof' 'tabs tabs' 'head fbtn' 'quick quick' 'err err' 'list list' 'acts acts' 'music music' 'docks docks';
+  gap: 0;
+  padding: max(8px, env(safe-area-inset-top)) 0 0;
+  background: #140c07 !important; border: 0 !important; border-image: none !important; box-shadow: none !important;
+}
+html.phonecam #lobby .kitlobby > * { margin: 0; }
+/* header */
+html.phonecam #lobby .kitlobby .lphdr { grid-area: hdr; display: flex; align-items: center; gap: 10px; padding: 4px 14px 8px; }
+html.phonecam #lobby .kitlobby .lemblem { width: 34px; height: 40px; flex: none; background: linear-gradient(180deg, #a3271c, #6e140d); clip-path: polygon(0 0, 100% 0, 82% 50%, 100% 100%, 0 100%); box-shadow: inset 0 0 0 1px #e0b25e; }
+html.phonecam #lobby .kitlobby .lphdr b { font-family: var(--font-title); font-weight: normal; font-size: 30px; color: #f3dfb3; letter-spacing: 2px; }
+html.phonecam #lobby .kitlobby .lprof { grid-area: prof; align-self: center; margin-right: 12px !important; min-height: 40px; padding: 2px 12px 2px 4px; background: none !important; border: 0 !important; border-left: 1px solid rgba(201, 162, 90, 0.35) !important; border-radius: 0 !important; box-shadow: none !important; }
+html.phonecam #lobby .kitlobby .lprof .lav { transform: scale(0.8); }
+/* mode tabs: one underlined text row */
+html.phonecam #lobby .kitlobby .lmodetabs { grid-area: tabs; gap: 0; padding: 0 6px; border-top: 1px solid rgba(201, 162, 90, 0.35); border-bottom: 1px solid rgba(201, 162, 90, 0.35); }
+html.phonecam #lobby .kitlobby .lmodetabs .ltab { flex: 1 0 auto; min-height: 44px; padding: 0 12px; background: none !important; border: 0 !important; border-image: none !important; border-radius: 0 !important; box-shadow: none !important; filter: none !important; color: #d9c49a; font-size: 15px; font-weight: 700; border-bottom: 3px solid transparent !important; }
+html.phonecam #lobby .kitlobby .lmodetabs .ltab.on { color: #ffe9b0; border-bottom-color: #e0b25e !important; text-shadow: 0 0 6px rgba(255, 210, 120, 0.5); }
+/* the list head: 게임 방 목록, 필터 and 상태 보기 */
+html.phonecam #lobby .kitlobby .listhead { grid-area: head; padding: 10px 14px 6px; align-self: center; }
+html.phonecam #lobby .kitlobby .listhead > b { font-family: var(--font-title); font-weight: normal; font-size: 20px; color: #f3dfb3; }
+html.phonecam #lobby .kitlobby .listhead #feedstatus .dim, html.phonecam #lobby .kitlobby .listhead .lstat { display: none; }
+html.phonecam #lobby .kitlobby .lfbtn { grid-area: fbtn; align-self: center; margin: 6px 12px 0 0 !important; }
+html.phonecam #lobby .kitlobby :is(.lfbtn, #refeed) { min-height: 36px; padding: 0 12px; font-size: 13px; background: rgba(30, 20, 12, 0.9) !important; border: 1px solid rgba(201, 162, 90, 0.7) !important; border-image: none !important; border-radius: 4px !important; box-shadow: none !important; color: #f3dfb3; }
+/* the room list: all the rest, over a faint camp picture; the empty / loading / failed states centred */
+html.phonecam #lobby .kitlobby #roomstatus { grid-area: list; margin: 0 10px !important; padding: 6px 0; border-top: 1px solid rgba(201, 162, 90, 0.25); background: linear-gradient(rgba(20, 12, 7, 0.82), rgba(20, 12, 7, 0.9)), var(--lbg, none) center 70% / cover no-repeat; }
+html.phonecam #lobby .kitlobby #roomstatus > p, html.phonecam #lobby .kitlobby #roomstatus > .lnoconn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 100%; margin: 0; padding: 0 20px; text-align: center; background: none; border: 0; color: #e8d7b0; }
+html.phonecam #lobby .kitlobby .lnoconn p { margin: 0; }
+html.phonecam #lobby .kitlobby .lnoconn .wbtn { min-height: 44px; padding: 0 22px; }
+#lobby .lnoconn { text-align: center; padding: 14px; }
+/* the action row: 4 equal tiles, icon + label - 방 만들기 · 오늘의 도전 · 빠른 참가 (red) · 혼자 연습 */
+html.phonecam #lobby .lobbybox.kitlobby .mkroom.mkroom { grid-area: acts; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px !important; padding: 10px 10px 8px; border-top: 1px solid rgba(201, 162, 90, 0.35); }
+html.phonecam #lobby .kitlobby .mkroom #mkroom { order: 1; } html.phonecam #lobby .kitlobby .mkroom .ldaily { order: 2; }
+html.phonecam #lobby .kitlobby .mkroom #quickjoin { order: 3; } html.phonecam #lobby .kitlobby .mkroom #solo { order: 4; }
+html.phonecam #lobby .kitlobby .mkroom #mkpick:not([hidden]) { order: 5; }
+html.phonecam #lobby .kitlobby .mkroom .ldaily { display: contents; }
+html.phonecam #lobby .kitlobby .mkroom .ldailyst { display: none; }
+html.phonecam #lobby .kitlobby .mkroom :is(#mkroom, .ldailybtn, #quickjoin, #solo) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 76px; padding: 6px 2px; font-size: 13.5px; font-weight: 700; color: #f3dfb3; background: linear-gradient(180deg, #2f2216, #1e140c) !important; border: 1px solid rgba(201, 162, 90, 0.75) !important; border-image: none !important; border-radius: 6px !important; box-shadow: none !important; white-space: nowrap; }
+html.phonecam #lobby .kitlobby .mkroom #quickjoin { background: linear-gradient(180deg, #9c2a1e, #6b150e) !important; border-color: #e9c06a !important; color: #fff4d6; }
+html.phonecam #lobby .kitlobby .mkroom :is(#mkroom, .ldailybtn, #quickjoin, #solo):disabled { opacity: 0.55; }
+html.phonecam #lobby .kitlobby .mkroom .ldailybtn span { display: none; }
+html.phonecam #lobby .kitlobby .mkroom .ldailybtn b { font-weight: 700; }
+html.phonecam #lobby .kitlobby .mkroom :is(#mkroom, .ldailybtn, #quickjoin, #solo)::before { content: ''; display: block; width: 30px; height: 30px; background: #e0b25e; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+html.phonecam #lobby .kitlobby .mkroom #quickjoin::before { background: #fff1c8; }
+html.phonecam #lobby .kitlobby .mkroom #mkroom { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M2 7l10-4 10 4M4 7v13M20 7v13M3 20h18'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3Cpath d='M12 11v4M10 13h4'/%3E%3C/svg%3E"); }
+html.phonecam #lobby .kitlobby .mkroom .ldailybtn { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M5 4h12a2 2 0 0 1 0 4H5zM5 4a2 2 0 0 0 0 4M7 8v12h12V8M10 13l2-2 2 3 2-2'/%3E%3C/svg%3E"); }
+html.phonecam #lobby .kitlobby .mkroom #quickjoin { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 21V3M6 4h12l-3 4 3 4H6M9 8h6M13 6l2 2-2 2'/%3E%3C/svg%3E"); }
+html.phonecam #lobby .kitlobby .mkroom #solo { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 20L18 6M20 20L6 6M15 4l5 0 0 5M9 4L4 4l0 5'/%3E%3C/svg%3E"); }
+/* the music line: slim */
+html.phonecam #lobby .kitlobby #lmusic { grid-area: music; padding: 4px 10px; border-top: 1px solid rgba(201, 162, 90, 0.25); }
+html.phonecam #lobby .kitlobby .lmusic button { min-width: 40px; min-height: 40px; background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; color: #e0b25e; }
+html.phonecam #lobby .kitlobby .lmusic select.uisel { min-height: 38px; background: #1e140c; border: 1px solid rgba(201, 162, 90, 0.7); border-radius: 4px; }
+/* the bottom nav: icon + label, above the home indicator, its background to the screen's edge */
+html.phonecam #lobby .kitlobby .ldockrow { grid-area: docks; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; padding: 4px 6px max(4px, env(safe-area-inset-bottom)); background: #0f0905; border-top: 1px solid rgba(201, 162, 90, 0.35); }
+html.phonecam #lobby .kitlobby .ldock { width: auto; min-width: 0; height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-right: 1px solid rgba(201, 162, 90, 0.2); }
+html.phonecam #lobby .kitlobby .ldock:last-child { border-right: 0; }
+html.phonecam #lobby .kitlobby .ldock img { width: 28px; height: 28px; }
+html.phonecam #lobby .kitlobby .ldock span { position: static; width: auto; height: auto; overflow: visible; clip: auto; font-size: 12.5px; color: #e8d7b0; }
+html.phonecam #lobby .kitlobby .mkroom #solo { grid-area: auto !important; }
+html.phonecam #lobby .kitlobby .mkroom .ldailybtn { order: 2; }
+html.phonecam #lobby .kitlobby .listhead { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
+html.phonecam #lobby .kitlobby .listhead > b { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
+html.phonecam #lobby .kitlobby .listhead #feedstatus { font-size: 0; }
+html.phonecam #lobby .kitlobby .listhead #feedstatus > :not(#refeed) { display: none !important; }
+html.phonecam #lobby .kitlobby .listhead #feedstatus #refeed { font-size: 13px; }
+html.phonecam #lobby .kitlobby .listhead #feedstatus .lkico { display: none; }
+html.phonecam #lobby .kitlobby .lfbtn { margin-top: 0 !important; }
+html.phonecam #lobby .kitlobby #roomstatus { display: flex; flex-direction: column; overflow-y: auto; }
+html.phonecam #lobby .kitlobby #roomstatus > :is(p, .lnoconn) { margin: auto !important; min-height: 0 !important; }
+
+/* the lobby list's camp picture: a little more visible */
+html.phonecam #lobby .kitlobby #roomstatus { background: linear-gradient(rgba(20, 12, 7, 0.66), rgba(20, 12, 7, 0.82)), var(--lbg, none) center 70% / cover no-repeat; }
+/* ---- the same header / tab / bottom-nav style on the title and the room screen (portrait phones) */
+/* title: the dock as the bottom nav (icon + label, flat, above the home indicator, its background to the edge) */
+html.phonecam #title .tdock { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 6px max(4px, env(safe-area-inset-bottom)); background: rgba(15, 9, 5, 0.94); border-top: 1px solid rgba(201, 162, 90, 0.35); }
+html.phonecam #title .tdockrow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; flex-wrap: wrap; }
+html.phonecam #title .tdockbtn { width: auto; height: 58px; padding: 0; gap: 2px; background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; border-right: 1px solid rgba(201, 162, 90, 0.2) !important; border-radius: 0 !important; }
+html.phonecam #title .tdockbtn:nth-child(4n) { border-right: 0 !important; }
+html.phonecam #title .tdockbtn span { position: static; width: auto; height: auto; overflow: visible; clip: auto; font-size: 12px; color: #e8d7b0; white-space: nowrap; }
+html.phonecam #title .tdockbtn img, html.phonecam #title .tdockbtn svg { width: 26px; height: 26px; }
+html.phonecam #title .tlink { font-size: 12px; }
+html.phonecam #title .tbox { padding-bottom: 150px; }
+/* the room screen: the header (emblem + the room's title), the host's chips as one underlined row, the actions at the
+   bottom above the home indicator */
+html.phonecam #lobby .lobbybox:not(.kitlobby) { background: #140c07 !important; border: 0 !important; border-image: none !important; box-shadow: none !important; padding: max(8px, env(safe-area-inset-top)) 0 0 !important; display: flex; flex-direction: column; gap: 8px; }
+html.phonecam #lobby .lobbybox:not(.kitlobby) > :not(.lhead):not(.lactions) { margin-left: 12px; margin-right: 12px; }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .lhead { display: flex; align-items: center; gap: 10px; padding: 4px 14px 8px; border-bottom: 1px solid rgba(201, 162, 90, 0.35); }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .lhead::before { content: ''; width: 30px; height: 36px; flex: none; background: linear-gradient(180deg, #a3271c, #6e140d); clip-path: polygon(0 0, 100% 0, 82% 50%, 100% 100%, 0 100%); box-shadow: inset 0 0 0 1px #e0b25e; }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .lhead .ltitle { display: none; }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .lhead .lsub { font-family: var(--font-title); font-size: 24px; color: #f3dfb3; }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .lmodes { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; gap: 0; border-bottom: 1px solid rgba(201, 162, 90, 0.35); }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .lmodes .wbtn { flex: none; min-height: 40px; padding: 0 12px; background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; filter: none !important; color: #d9c49a; border-bottom: 3px solid transparent !important; border-radius: 0 !important; }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .lmodes .wbtn.on { color: #ffe9b0; border-bottom-color: #e0b25e !important; }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .lactions { position: sticky; bottom: 0; margin: auto 0 0 !important; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); background: #0f0905; border-top: 1px solid rgba(201, 162, 90, 0.35); }
+html.phonecam #title .tdockrow { width: 100%; } html.phonecam #title .tdock { display: flex; flex-direction: column; align-items: stretch; }

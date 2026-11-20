@@ -2383,5 +2383,8 @@
  "메뉴": "Menu",
  "골라서 합성": "Pick to merge",
  "같은 등급을 눌러 고르세요": "Tap units of the same grade",
- "돌아가기": "Back"
+ "돌아가기": "Back",
+ "다시 시도": "Try again",
+ "방 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.": "Couldn't reach the room server. Check your connection and try again.",
+ "대기실": "Lobby"
 }

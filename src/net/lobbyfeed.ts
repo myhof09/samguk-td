@@ -16,6 +16,9 @@ export class LobbyFeed {
   who: { p: string; d: string } | null = null; // profile id and device id for the status
   private ws: WebSocket | null = null;
   private retries = 0;
+  /** The room server could not be reached (no answer within a few seconds, or the retries ran out): the lobby says so
+   *  with 다시 시도 instead of loading forever. */
+  failed = false;
   onChange: () => void = () => {};
 
   constructor(private server: string) {}
@@ -23,10 +26,24 @@ export class LobbyFeed {
   connect() {
     if (this.ws) return;
     const me = this.who ? `&p=${this.who.p}&d=${encodeURIComponent(this.who.d)}` : '';
-    const ws = new WebSocket(`${this.server}/lobby?v=${encodeURIComponent(BUILD_ID)}${me}`);
+    let ws: WebSocket;
+    try {
+      ws = new WebSocket(`${this.server}/lobby?v=${encodeURIComponent(BUILD_ID)}${me}`);
+    } catch {
+      this.failed = true;
+      return void this.onChange();
+    }
     this.ws = ws;
+    this.failed = false;
+    const slow = setTimeout(() => {
+      if (this.ws !== ws || this.open) return;
+      this.failed = true; // (still trying in the background; the lobby shows the message and 다시 시도)
+      this.onChange();
+    }, 8000);
     ws.onopen = () => {
+      clearTimeout(slow);
       this.open = true;
+      this.failed = false;
       this.retries = 0;
       this.onChange();
     };
@@ -53,7 +70,20 @@ export class LobbyFeed {
       this.onChange();
       // dropped (the lobby restarted onto a new deploy, a network blip): back in a moment, a few times
       if (e.code !== 1000 && this.retries < 3) setTimeout(() => this.ws || this.connect(), 1000 * ++this.retries);
+      else if (e.code !== 1000) {
+        clearTimeout(slow);
+        this.failed = true;
+        this.onChange();
+      }
     };
+  }
+
+  /** 다시 시도 (the lobby, after a failure): a fresh connection, the retries counted again. */
+  retry() {
+    this.retries = 0;
+    this.failed = false;
+    this.close();
+    this.connect();
   }
 
   /** Who I am (오늘의 도전 status): a socket already open or opening asks again with it. */

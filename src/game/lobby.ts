@@ -41,6 +41,10 @@ const ROOM_SERVER: string =
   (import.meta.env.VITE_ROOM_URL as string | undefined) ??
   (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)
     ? 'ws://127.0.0.1:8787'
+    : // the dev server opened from a phone on the Wi-Fi (http://192.168.x.x:5190): the room server on the same machine
+      // (wrangler dev --ip 0.0.0.0 --var DEV_LAN:1); dev builds only - a deployed build never takes this branch
+      import.meta.env.DEV && /^\d{1,3}(\.\d{1,3}){3}$/.test(location.hostname)
+      ? `ws://${location.hostname}:8787`
     : // the site's own host (/api: Pages Function -> room Worker), so Korean players enter at the Seoul edge
       `wss://${location.host}/api`);
 
@@ -434,6 +438,12 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
     const mk = root.querySelector<HTMLButtonElement>('#mkroom');
     if (mk) mk.disabled = !feed.open;
     renderDaily();
+    if (!feed.open && feed.failed) {
+      // the room server cannot be reached: say so, with 다시 시도 (not "loading" forever)
+      box.innerHTML = `<div class="lnoconn" role="status"><p>${t('방 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.')}</p><button class="wbtn lretry">${t('다시 시도')}</button></div>`;
+      box.querySelector<HTMLButtonElement>('.lretry')!.onclick = () => feed.retry();
+      return;
+    }
     if (!feed.open && !feed.rooms.length) {
       box.innerHTML = t('<p class="dim">방 상태를 불러오는 중…</p>');
       return;
@@ -631,6 +641,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
       root.innerHTML = tt`
         <div class="lobbybox kitlobby">
           <header class="lhead">${logo ? tt`<h1 class="ltitle llogo"><img src="${logo}" alt="삼국지(三國志)"></h1>` : '<h1 class="ltitle">三國志</h1>'}</header>
+          <div class="lphdr"><span class="lemblem" aria-hidden="true"></span><b>${t('대기실')}</b></div>
           <button id="avatar" class="tile lprof" title="${t('아바타 바꾸기')}"><span class="lav">${avatarFace()}</span><span class="lpname">${validAccount() ? `<b class="acctnick">${esc(validAccount()!.nick)}</b><small class="dim">${t('계정')}</small>` : `<b>${esc(store.get('samguk-nick') || t('손님'))}</b><small class="dim">${t('손님')}</small>`}</span></button>
           <div class="lme">${validAccount() ? tt`<span class="dim small">기록은 계정에 남습니다</span>` : tt`<label>닉네임 (손님) <input id="nick" maxlength="12" value="${esc(store.get('samguk-nick') || '')}" placeholder="닉네임을 적어 주세요"></label>`}<button class="wbtn lavbtn">${t('아바타 바꾸기')}</button></div>
           <div class="lmodetabs" role="tablist">${[['all', t('전체 방')], ['one', t('1인')], ['coop2', t('2인 협동')], ['coop4', t('4인 협동')], ['vs', t('2인 경쟁')]].map(([k, l]) => `<button class="wbtn ltab" role="tab" data-tab="${k}">${l}<b class="tabn"></b></button>`).join('')}</div>
@@ -740,7 +751,12 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
         if (meBox.classList.contains('open') && !meBox.contains(tg) && !tg.closest('#avatar')) meBox.classList.remove('open');
         if (filters.classList.contains('open') && !filters.contains(tg) && tg !== fBtn) filters.classList.remove('open');
       });
-      if (phone()) root.querySelector<HTMLButtonElement>('#solo')!.textContent = t('혼자 연습');
+      if (phone()) {
+        // portrait phones: 혼자 연습 joins the action row (방 만들기 · 오늘의 도전 · 빠른 참가 · 혼자 연습)
+        const solo = root.querySelector<HTMLButtonElement>('#solo')!;
+        solo.textContent = t('혼자 연습');
+        root.querySelector('.mkroom')?.append(solo);
+      }
       root.querySelector<HTMLButtonElement>('#credits')!.onclick = showCredits;
       root.querySelector<HTMLButtonElement>('#totitle')!.onclick = () => mountTitle(ROOM_SERVER, () => ((menuMounted = false), render()));
       root.querySelector<HTMLButtonElement>('#myrec')!.onclick = async () => showProfile(ROOM_SERVER, await myPub());

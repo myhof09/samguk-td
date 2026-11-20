@@ -62,6 +62,7 @@ interface Env {
   LOBBY: DurableObjectNamespace<Lobby>;
   MATCH: DurableObjectNamespace<Match>; // (the onestore edition: matchmaking)
   ADMIN_SECRET?: string; // Worker secret (wrangler secret put): admin actions (scripts/season.mjs); never logged
+  DEV_LAN?: string; // local dev only (`wrangler dev --var DEV_LAN:1`): pages from this machine's LAN address (a phone on the Wi-Fi) are let in; never set on a deployed Worker
 }
 
 /** `Authorization: Bearer <ADMIN_SECRET>`, compared in constant time; no secret configured = no admin. */
@@ -83,6 +84,10 @@ const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?samguk-td(-one|-global)?\.pages\.dev
   // and PLiCy's pages (docs/plicy.md; the loader's game runs from its own origin, so this is only for a direct request from PLiCy)
   ...(GLOBAL ? [/^https:\/\/([a-z0-9-]+\.)?plicy\.net$/] : []),
 ]; // (web, onestore and global sites)
+/** An allowed page origin: the sites, localhost; in local dev (env.DEV_LAN) also a private LAN address (a phone testing
+ *  the dev server on the Wi-Fi, http://192.168.x.x:5190). */
+const LAN = /^http:\/\/(192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(:\d+)?$/;
+const okOrigin = (origin: string, env: Env) => ORIGINS.some((r) => r.test(origin)) || (env.DEV_LAN === '1' && LAN.test(origin));
 const GUEST = GLOBAL ? 'Guest' : '무명'; // a nickname that is empty (or, in the global edition, not allowed)
 
 // ---------------------------------------------------------------- 1인 기록 검증 (src/net/replay.ts, scripts/verify.ts)
@@ -206,7 +211,7 @@ export default {
     const post = url.pathname === '/account/signup' || url.pathname === '/account/login' || url.pathname === '/account/lolcast' || url.pathname === '/create' || url.pathname === '/solo/record' || url.pathname === '/title';
     if (url.pathname === '/profile' || url.pathname === '/hof' || url.pathname === '/find' || url.pathname === '/game' || url.pathname === '/solo/token' || url.pathname === '/ach' || url.pathname === '/daily' || post) {
       const origin = req.headers.get('Origin') ?? '';
-      const cors: Record<string, string> = ORIGINS.some((r) => r.test(origin))
+      const cors: Record<string, string> = okOrigin(origin, env)
         ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin', 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type, X-Samguk-U, X-Samguk-T' }
         : {};
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
@@ -228,7 +233,7 @@ export default {
     const where = room && url.searchParams.get('where') === '1'; // diagnostics (Room.fetch): where the room runs
     if (!where && req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
     const origin = req.headers.get('Origin');
-    if (origin && !ORIGINS.some((r) => r.test(origin))) return new Response('forbidden', { status: 403 });
+    if (origin && !okOrigin(origin, env)) return new Response('forbidden', { status: 403 });
     if (lobby) return lobbyOf(env).fetch(req);
     if (match) return matchOf(env).fetch(req);
     return roomOf(env, roomParam(url.searchParams.get('room'))).fetch(req);

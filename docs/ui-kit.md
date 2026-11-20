@@ -63,6 +63,30 @@ on every side.
   in-game button of another size. `PHONE_ONLY=1` runs the portrait presets 360x740, 393x852 and 430x932 with
   simulated safe areas.
 
+## Portrait screens outside the game (phones)
+
+The title, the lobby and the room screen share one look, based on `docs/mockups/lobby_portrait_mockup.png` (not
+shipped). The style is flat and dark, with thin gold lines and no ornate frames. Each screen has:
+
+- a header: a flag emblem and the screen's title on the left, and the profile chip on the right in the lobby;
+- the mode tabs (and the host's mode chips) as one underlined text row;
+- the content in one column, with the list taking the rest of the height;
+- the actions (in the lobby, four equal tiles with an icon and a label: 방 만들기 · 오늘의 도전 · 빠른 참가 in red ·
+  혼자 연습);
+- a bottom nav with an icon and a label, above the home indicator, with its background running to the screen's edge.
+
+Until the art below exists, the line icons and the flag emblem are CSS. When the room server cannot be reached, the
+lobby shows a message and 다시 시도 instead of loading forever.
+
+**Art request (one Codex sprite sheet, several assets per image, PNG):**
+
+| Asset | Size (px, 2x) | Background |
+|---|---|---|
+| Camp background (tents, banners, spears at dusk; dim, low contrast, for behind the room list) | 786x900 | opaque |
+| Flag emblem (a red war banner on a pole with 三國) | 96x112 | transparent |
+| Action icons: 방 만들기 (gate with +), 오늘의 도전 (map scroll), 빠른 참가 (flag with arrow), 혼자 연습 (crossed spears), in gold line style | 64x64 each | transparent |
+| Bottom-nav icons: 내 기록 (open book), 랭킹 (trophy), 크레딧 (scroll), 대문으로 (gate), in the same gold style | 56x56 each | transparent |
+
 ## Checks
 - `test/ui-kit.test.ts`, run in `npx vitest run`, fails when:
   - a button in `src/` has no kit class;
