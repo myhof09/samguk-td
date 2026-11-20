@@ -63,6 +63,20 @@ on every side.
   in-game button of another size. `PHONE_ONLY=1` runs the portrait presets 360x740, 393x852 and 430x932 with
   simulated safe areas.
 
+## Desktop in a game (flat)
+
+On the desktop, the in-game HUD uses the same flat look as the phone: dark faces, a thin gold line and no ornate
+frames. The rules live in the "DESKTOP in game, group A" block of `src/style.css`, under `html:not(.phonecam)`.
+
+- **Button sizes (stage px):** L 44 (뽑기, red), M 30 (every other button), S 30 square (icon buttons: zoom, ↩).
+  The variables are `--dbtn-l`, `--dbtn-m` and `--dbtn-s`.
+- **Top bar:** it runs the stage's width. Chips show an icon and a value; their labels are hover tooltips. The whole
+  next wave sits in the centre. 2배속, 다음 웨이브 and ☰ 메뉴 are M buttons.
+- **My bar** stays bottom left (gold, 뽑기, 합성, the 3 강화 lines with ↩). The unit card opens above it, and the
+  damage meter sits bottom right.
+- **Icons** are SVG masks (the chips, zoom, ↩).
+- **Unchanged:** hover tooltips, hotkeys, wheel zoom and mouse drag-merge.
+
 ## Grade colours
 
 One set everywhere a grade shows (the merge pop-up and its pick strip, the unit card, codex, tooltips, rewards, the

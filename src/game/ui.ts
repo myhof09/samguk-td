@@ -1117,11 +1117,11 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   });
 
   // ---------------- refresh
-  const chip = (label: string, value: string, cls = '', box = '') => `<span class="chip ${box}"><i>${label}</i><b class="${cls}">${value}</b></span>`;
+  const chip = (label: string, value: string, cls = '', box = '') => `<span class="chip ${box}" title="${label}"><i>${label}</i><b class="${cls}">${value}</b></span>`;
   /** A castle's HP chip (2인 경쟁: one per player, in their color). */
   const castleChip = (label: string, hp: number, cls: string) => {
     const f = Math.max(0, hp) / BALANCE.castle.hp;
-    return `<span class="chip key hp ${cls}"><i>${label}</i><span class="hpbar"><span class="${f > 0.5 ? 'hpok' : f > 0.25 ? 'hpmid' : 'hplow'}" style="width:${f * 100}%"></span></span><b>${hp > 0 ? `${hp}<small class="hpmax">/${BALANCE.castle.hp}</small>` : t('함락')}</b></span>`;
+    return `<span class="chip key hp ${cls}" title="${label}"><i>${label}</i><span class="hpbar"><span class="${f > 0.5 ? 'hpok' : f > 0.25 ? 'hpmid' : 'hplow'}" style="width:${f * 100}%"></span></span><b>${hp > 0 ? `${hp}<small class="hpmax">/${BALANCE.castle.hp}</small>` : t('함락')}</b></span>`;
   };
   // 진영 시너지 in effect (BALANCE.synergy.from+ generals of one kingdom on a player's field, 이순신 counting in every
   // kingdom; the same kingdom twice: the higher): every unit on the map gets it (mine too). Shown as colored lines
@@ -1328,13 +1328,17 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       chip(isBossRound(s.round, s) && s.phase === 'running' ? t('보스') : t('시간'), phase, '', 'key c-time') +
       (s.castles
         ? s.castles.map((hp, t) => castleChip(tt`${TEAM_NAME[t].slice(0, 1)} 성`, hp, teamCls(t))).join('')
-        : tt`<span class="chip key hp c-castle"><i>성</i><span class="hpbar"><span class="${hpCls}" style="width:${Math.max(0, hpFrac) * 100}%"></span></span><b>${s.castleHp}<small class="hpmax">/${BALANCE.castle.hp}</small></b></span>`) +
+        : tt`<span class="chip key hp c-castle" title="성"><i>성</i><span class="hpbar"><span class="${hpCls}" style="width:${Math.max(0, hpFrac) * 100}%"></span></span><b>${s.castleHp}<small class="hpmax">/${BALANCE.castle.hp}</small></b></span>`) +
       (s.mode === 'vs'
         ? tt`<span class="chip c-left" title="이번 웨이브에서 각자 길에 남은 적 (먼저 다 정리한 쪽이 나오면 두 사람 모두 다음 웨이브)"><i>남은 적</i>${s.teams
             .map((_, t) => `<b class="${teamCls(t)}">${TEAM_NAME[t].slice(0, 1)} ${hasFallen(s, t) ? '-' : vsWaveLeft(s, t)}</b>`)
             .join(' ')}</span>`
         : chip(t('남은 적'), `${s.enemies.length}`, '', 'c-left')) +
-      (s.round < lastRound(s) && !isBossRound(s.round + 1, s) ? tt`<span class="chip nextchip"><i>다음</i>${catSpan(s.nextCategory)}</span>` : '') +
+      (s.round < lastRound(s) && !isBossRound(s.round + 1, s)
+        ? PHONE_CAM
+          ? tt`<span class="chip nextchip"><i>다음</i>${catSpan(s.nextCategory)}</span>`
+          : `<span class="chip nextchip" title="${t('다음 웨이브')}"><i>${t('다음:')}</i>${catSpan(s.nextCategory)} · ${strongHtml(s.nextCategory)}</span>` // (desktop: the whole next wave, the bar's centre)
+        : '') +
       ((b) =>
         b && b.inRounds > 0
           ? tt`<span class="chip bosschip"><i>${bossLabel(b.inRounds)}</i>${td(BOSS_NAME[b.round] ?? '')} ${catSpan(b.category)}<i>유리</i>${countersOf(b.category).map(catSpan).join(' ')}</span>`
@@ -1618,7 +1622,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const label = !u && (!!selU || folded);
     const togCls = label ? 'wbtn sm cardtoggle lbl' : 'icon cardtoggle';
     if (cardToggle.className !== togCls) cardToggle.className = togCls;
-    cardToggle.textContent = u ? '✕' : selU ? t('유닛 정보 ▴') : folded ? t('정보 ▴') : compact ? '▴' : '▾';
+    cardToggle.textContent = u ? '✕' : selU ? t('유닛 정보 ▴') : folded ? t('정보 ▴') : compact ? (PHONE_CAM ? '▴' : t('정보 ▴')) : '▾';
     if (PHONE_CAM && open !== cardOpen) {
       cardOpen = open;
       card.style.left = '';
