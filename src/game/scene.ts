@@ -1073,8 +1073,8 @@ export class GameScene extends Phaser.Scene {
       }
     }
     // 4-player map, phones and a zoomed-in view: a drag that does not start on one of my units pans the camera
-    // (portrait: a drag on empty ground pans only in 전체 보기 or pinched in - the view is locked to my camp)
-    if ((MODE4 && !PHONE_CAM) || (PHONE_CAM && (this.viewAll || this.pcam.uz > 1.01)) || this.zoomedIn()) this.pan = { x: p.x, y: p.y, sx: this.cameras.main.scrollX, sy: this.cameras.main.scrollY, on: false };
+    // (portrait: a drag on empty ground pans, kept on the map; a touch on my unit drags the unit)
+    if (MODE4 || PHONE_CAM || this.zoomedIn()) this.pan = { x: p.x, y: p.y, sx: this.cameras.main.scrollX, sy: this.cameras.main.scrollY, on: false };
     if (PHONE_CAM && this.pan) ((this.pan.sx = this.pcam.cx), (this.pan.sy = this.pcam.cy), (this.pcam.tx = null)); // (a finger stops the snap)
     const touch = this.isTouch(p);
     const mine = (q: Spot) => this.unitAtSpot(q)?.team === c.team;
@@ -1178,8 +1178,6 @@ export class GameScene extends Phaser.Scene {
   private pinch: { d: number } | null = null;
   private baseZoom = 0; // PC: the usual view's camera zoom (0 = not framed yet)
   private teamSeq = 0;
-  private allSeq = 0;
-  private viewAll = false; // phones: 메뉴 > 전체 보기 is on (the camera is free; else locked to my camp)
   private emptyTap = { at: 0, x: 0, y: 0 }; // phones: the last tap on empty ground (a second one soon after fits the view)
   private emptyDown = false;
 
@@ -1206,7 +1204,7 @@ export class GameScene extends Phaser.Scene {
       const base = this.pcam.zoom * RES;
       const z0 = base * this.pcam.uz;
       // (locked to my camp: never smaller than its usual fit; 전체 보기: down to the whole map)
-      const z1 = Math.max(this.viewAll ? this.fitAllZoom() : base, Math.min(base * ZOOM_MAX, z0 * f));
+      const z1 = Math.max(base, Math.min(base * ZOOM_MAX, z0 * f)); // (never below my zone's fit: no whole-map view)
       if (Math.abs(z1 - z0) < 1e-6) return;
       const ox = sx - cam.x - cam.width / 2;
       const oy = sy - cam.y - cam.height / 2;
@@ -1233,7 +1231,6 @@ export class GameScene extends Phaser.Scene {
   /** 맞춤: back to the usual view (my camp / zone; the 2-player map whole). */
   fitView() {
     if (PHONE_CAM) {
-      this.viewAll = false;
       this.pcam.uz = 1;
       this.pcam.key = ''; // framePhone frames the camp again
     } else if (MODE4 || MODEHEX) this.camView = '';
@@ -2650,12 +2647,44 @@ export class GameScene extends Phaser.Scene {
         const left = ox < G.corridorX;
         const x0 = left ? ox - 1 : G.corridorX - 1;
         const x1 = left ? G.corridorX + 2 : ox + G.gridW + 3;
-        return { x: px(x0), y: py(oy - 0.5), w: (x1 - x0) * T, h: barY(z) + T + 8 - py(oy - 0.5) };
+        const b4 = { x: px(x0), y: py(oy - 0.5), w: (x1 - x0) * T, h: barY(z) + T + 8 - py(oy - 0.5) };
+        if (!PHONE_CAM || !G.castle) return b4;
+        // (phones: my zone's frame takes in the shared castle too)
+        const cx0 = Math.min(b4.x, px(G.castle.x) - 1.9 * T);
+        const cx1 = Math.max(b4.x + b4.w, px(G.castle.x) + 1.9 * T);
+        const cy1 = Math.max(b4.y + b4.h, py(G.castle.y) + 1.3 * T);
+        const cy0 = Math.min(b4.y, py(G.castle.y) - 2.2 * T);
+        return { x: cx0, y: cy0, w: cx1 - cx0, h: cy1 - cy0 };
       }
       const y0 = MY - 12; // the top road, where the enemies come
       // (the ring: its left road at ox, the board ox+1 .. ox+gridW, its right road at ox+gridW+1 - both roads whole, a
-      // little margin)
-      return { x: px(ox) - 6, y: y0, w: (G.gridW + 2) * T + 12, h: barY(z) + T + 16 - y0 };
+      // little margin) - and on phones the zone's whole enemy road and its castle too (per map: 1인 / 2인 경쟁 on the
+      // versus map, 2인 협동's shared castle), so nothing of mine is cut
+      let x0 = px(ox) - 6;
+      let x1 = x0 + (G.gridW + 2) * T + 12;
+      let y1 = barY(z) + T + 16;
+      let top = y0;
+      if (PHONE_CAM) {
+        // (1인 / 2인 경쟁: the zone's own road, spawn to castle; co-op roads run through shared ground - the castle only)
+        const path = MODEVS || MODESOLO ? (G.paths[z] ?? G.paths[0]) : undefined;
+        for (const q of path?.points ?? []) {
+          x0 = Math.min(x0, px(q.x) - 0.7 * T);
+          x1 = Math.max(x1, px(q.x) + 0.7 * T);
+          top = Math.min(top, py(q.y) - 0.7 * T);
+          y1 = Math.max(y1, py(q.y) + 0.7 * T);
+        }
+        const cs = G.castles?.[z] ?? G.castle;
+        if (cs) {
+          x0 = Math.min(x0, px(cs.x) - 1.9 * T);
+          x1 = Math.max(x1, px(cs.x) + 1.9 * T);
+          y1 = Math.max(y1, py(cs.y) + 1.3 * T);
+        }
+        x0 = Math.max(x0, 0);
+        x1 = Math.min(x1, WORLD_W);
+        top = Math.max(top, 0);
+        y1 = Math.min(y1, WORLD_H);
+      }
+      return { x: x0, y: top, w: x1 - x0, h: y1 - top };
     });
   }
 
@@ -2697,7 +2726,7 @@ export class GameScene extends Phaser.Scene {
       // units big enough to see: a cell at least MIN_TILE_CSS css px (the rest of the camp is a pan away)
       // (portrait: the whole camp across the width wins - ~37-47 css px a cell on 360-430 px wide phones; 축성 / 4인's
       // wider frames keep the minimum)
-      if (MODEHEX || MODE4) zoom = Math.max(zoom, MIN_TILE_CSS / (T * sk));
+      if (MODEHEX) zoom = Math.max(zoom, MIN_TILE_CSS / (T * sk));
       this.pcam.zoom = zoom;
       const off = this.phoneOff(zoom, duelPad);
       // my camp in the middle of the free space, then the view kept on the map
@@ -2784,17 +2813,6 @@ export class GameScene extends Phaser.Scene {
    *  size: its middle on that axis). */
   private phoneLook(x: number, y: number) {
     const z = this.pcam.zoom * this.pcam.uz;
-    if (!this.viewAll && !this.client.sim.duel) {
-      // portrait: the camera is locked to my camp - pinched in, it moves only inside the camp's frame
-      const a = this.pcam.anchors[this.pcam.mine];
-      const b = this.camps()[this.pcam.mine];
-      if (a && b) {
-        const vw = STAGE_WIDTH / z / 2;
-        const vh = CANVAS_H / z / 2;
-        x = Math.max(Math.min(a.x, b.x + vw), Math.min(Math.max(a.x, b.x + b.w - vw), x));
-        y = Math.max(Math.min(a.y, b.y + vh), Math.min(Math.max(a.y, b.y + b.h - vh), y));
-      }
-    }
     const c = this.phoneClamp(x, y, z);
     this.pcam.cx = c.x;
     this.pcam.cy = c.y;
@@ -2805,13 +2823,13 @@ export class GameScene extends Phaser.Scene {
   private homeBtn?: HTMLButtonElement;
   private showHomeBtn() {
     const a = this.pcam.anchors[this.pcam.mine];
-    // (portrait: only 전체 보기 leaves my camp - its 돌아가기 brings the locked view back)
-    const away = PHONE_CAM && !!a && this.viewAll;
+    // (portrait: the view panned or pinched away from my zone's fit - 내 진영 snaps back; a double tap does too)
+    const away = PHONE_CAM && !!a && !this.client.sim.duel && this.pcam.tx === null && (Math.hypot(this.pcam.cx - a.x, this.pcam.cy - a.y) > T / 2 || Math.abs(this.pcam.uz - 1) > 0.01);
     if (!this.homeBtn) {
       if (!away) return;
       const b = document.createElement('button');
       b.className = 'wbtn homecam';
-      b.textContent = t('돌아가기');
+      b.textContent = t('내 진영');
       b.onclick = () => this.fitView();
       document.getElementById('hud')?.append(b);
       this.homeBtn = b;
@@ -2853,12 +2871,25 @@ export class GameScene extends Phaser.Scene {
     // forest patch cut from the map's own left margin, tiled)
     const kk = ground.width / ground.displayWidth;
     const src = ground.texture.getSourceImage() as CanvasImageSource;
-    if (!this.textures.exists('forestpatch')) {
+    this.textures.remove('forestpatch'); // (per map: a new scene, maybe another map)
+    {
       const pw = Math.round(44 * kk);
       const ph = Math.round(96 * kk);
       const ct = this.textures.createCanvas('forestpatch', pw, ph);
       if (ct) {
-        ct.context.drawImage(src, 0, Math.round(300 * kk), pw, ph, 0, 0, pw, ph);
+        // the greenest of a few spots of the map's margin (forest, not a river or a road)
+        let best = { x: 0, y: 300, score: -1e9 };
+        for (const [x, y] of [[0, 300], [WORLD_W - 46, 300], [150, WORLD_H - 130], [WORLD_W - 200, WORLD_H - 130], [0, WORLD_H - 130], [WORLD_W / 2 - 22, 4]]) {
+          ct.context.clearRect(0, 0, pw, ph);
+          ct.context.drawImage(src, Math.round(x * kk), Math.round(y * kk), pw, ph, 0, 0, pw, ph);
+          const d = ct.context.getImageData(0, 0, pw, ph).data;
+          let r = 0, g = 0, bl = 0;
+          for (let i = 0; i < d.length; i += 16) ((r += d[i]), (g += d[i + 1]), (bl += d[i + 2]));
+          const score = g - bl - Math.abs(r - g) * 0.5;
+          if (score > best.score) best = { x, y, score };
+        }
+        ct.context.clearRect(0, 0, pw, ph);
+        ct.context.drawImage(src, Math.round(best.x * kk), Math.round(best.y * kk), pw, ph, 0, 0, pw, ph);
         ct.refresh();
       }
     }
@@ -2978,16 +3009,6 @@ export class GameScene extends Phaser.Scene {
     if (this.client.teamViewSeq !== this.teamSeq) {
       this.teamSeq = this.client.teamViewSeq;
       this.fitTeam();
-    }
-    if (this.client.viewAllSeq !== this.allSeq) {
-      // phones, ☰ 메뉴 > 전체 보기: the whole map (the fit icon or a double tap goes back)
-      this.allSeq = this.client.viewAllSeq;
-      if (PHONE_CAM) {
-        this.viewAll = true; // (pinch and pan free until 돌아가기 / a double tap)
-        const cam = this.cameras.main;
-        this.zoomBy(1e-4, cam.x + cam.width / 2, cam.y + cam.height / 2);
-        this.phoneLook(WORLD_W / 2, WORLD_H / 2);
-      }
     }
     // phones: no zoom buttons, only the small fit icon while the view is zoomed (pinch in / out)
     this.zoomCtl?.classList.toggle('zoomed', PHONE_CAM && Math.abs(this.pcam.uz - 1) > 0.01);

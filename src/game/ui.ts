@@ -350,7 +350,9 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const menuBtn = kit(el('button', 'wbtn menubtn', t('☰ 메뉴')), 'menu');
   const menu = el('div', 'hmenu wood');
   menu.style.display = 'none';
-  menu.append(giveUpBtn, gearBtn, helpBtn, fullBtn, leaveBtn);
+  // phones: the spectator count lives here (the top bar's line 1 has no room for it)
+  const specInfo = el('div', 'hmspec');
+  menu.append(giveUpBtn, gearBtn, helpBtn, fullBtn, leaveBtn, specInfo);
   // the drop-down opens below the whole top-right button group (메뉴's row and, on that side, the 2배속 / panel-tab
   // row under it), right-aligned with 메뉴: it never covers those buttons. Placed again every frame while open.
   const placeMenu = () => {
@@ -888,6 +890,9 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   synSheet.onclick = () => (synSheet.style.display = 'none');
   // phones: the gold (a pop + flash on change) leads the bottom bar
   const goldChip = kit(el('div', 'goldchip'), 'coin');
+  // phones, 2인 / 4인 rooms: the other players at the right end of line 2 (name; 2인 경쟁: their castle)
+  const teamChip = el('div', 'teamchip');
+  top.append(teamChip);
   top.prepend(goldChip);
   onPhoneLayout((l) => {
     if (l.on) {
@@ -1215,7 +1220,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const seatedOn = net ? net.players.filter((p) => p.seat > 0 && p.online).length : 1;
       nextBtn.style.display = giveUpBtn.style.display = canVote ? '' : 'none';
       // (phones: also a spectator of a 2-player game - the whole map from the menu; the default view is one zone)
-      viewBtn.style.display = client.mode === 4 || PHONE_CAM ? '' : 'none'; // (phones: every mode - the camera is locked to my camp)
+      viewBtn.style.display = client.mode === 4 && !PHONE_CAM ? '' : 'none'; // (phones: no whole-map view - pan and 내 진영)
       viewBtn.classList.toggle('on', client.view4All); // (맵 전체: ON)
       teamViewBtn.classList.toggle('on', teamPick.style.display !== 'none');
       const myNext = !!net && net.next.includes(net.pid);
@@ -1277,7 +1282,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       // ON: the same button glowing, its x2 badge lit (the label stays: no '끄기'; the badge is always there, unlit when
       // off, so the button never changes size)
       const lit = `<b class="x2lit${fast ? ' lit' : ''}">×2</b>`;
-      setHtml(x2Btn, net ? `${t('2배속 투표')} <b>${votes}/${seated.length}</b>${mine ? ' ✓' : ''}${lit}` : `${t('2배속')}${lit}`);
+      // (phones: the short "2배속 0/1" - it shares line 1 of the top bar with the chips)
+      setHtml(x2Btn, net ? `${PHONE_CAM ? t('2배속') : t('2배속 투표')} <b>${votes}/${seated.length}</b>${mine ? ' ✓' : ''}${lit}` : `${t('2배속')}${lit}`);
       x2Btn.classList.toggle('on', mine);
     }
     const syns = activeSynergies(s, s.mode === 'vs' ? ownScope(s, team) : undefined);
@@ -1289,6 +1295,19 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     );
     synLines.style.display = syns.length ? '' : 'none';
     if (!syns.length) synFull.textContent = '';
+    {
+      const others = PHONE_CAM && net && client.mode !== 'solo' && client.mode !== 'hex' ? net.players.filter((p) => p.seat > 0 && p.seat - 1 !== team) : [];
+      const th = others
+        .map((p) => {
+          const ot = p.seat - 1;
+          const hp = s.castles ? ` ${s.castles[ot] ?? 0}` : '';
+          return `<span class="${teamCls(ot as TeamId)}${p.online ? '' : ' off'}">${escName(p.nick || t('무명'))}${hp}</span>`;
+        })
+        .join('');
+      if (teamChip.dataset.k !== th) ((teamChip.dataset.k = th), (teamChip.innerHTML = th));
+      const sp = PHONE_CAM && net ? `${t('관전')} ${tt`${net.spectators}명`}` : '';
+      if (specInfo.textContent !== sp) specInfo.textContent = sp;
+    }
     chips.innerHTML =
       chip(t('라운드'), `${s.round > BALANCE.rounds.total ? tt`∞ ${s.round}` : `${s.round}/${BALANCE.rounds.total}`}${DIFF_UI ? ` ${diffBadge(s.easy)}` : s.easy ? t(' <small class="easytag">쉬움</small>') : ''}`, '', 'key c-round') +
       chip(isBossRound(s.round, s) && s.phase === 'running' ? t('보스') : t('시간'), phase, '', 'key c-time') +
@@ -1305,7 +1324,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
         b && b.inRounds > 0
           ? tt`<span class="chip bosschip"><i>${bossLabel(b.inRounds)}</i>${td(BOSS_NAME[b.round] ?? '')} ${catSpan(b.category)}<i>유리</i>${countersOf(b.category).map(catSpan).join(' ')}</span>`
           : '')(bossAhead(s, BOSS_WARN_ROUNDS)) +
-      (net ? chip(t('관전'), tt`${net.spectators}명`) : '') +
+      (net && !PHONE_CAM ? chip(t('관전'), tt`${net.spectators}명`) : '') + // (phones: in the menu)
       (paused ? t('<span class="chip warnchip">일시정지 · 이동 불가</span>') : '') +
       (speed > 0 && speed !== 1 ? `<span class="chip">x${+speed.toFixed(1)}</span>` : '') +
       (net && !net.open ? t('<span class="chip warnchip">재접속 중</span>') : '') +

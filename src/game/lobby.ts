@@ -677,10 +677,20 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
         }
         error = '';
         root.querySelector('#lobbyerr')!.textContent = '';
-        mk.hidden = true;
+        if (!mkSheet) mk.hidden = true; // (portrait: the action tiles stay; the picker is a bottom sheet over them)
         pick.hidden = false;
       };
-      if (DIFF_UI) {
+      // portrait phones: 방 만들기 is a bottom sheet - its title and ✕, "게임 방식" (5 tiles), "난이도" (쉬움 / 어려움) and
+      // one big 방 만들기 (the mode is chosen first, as in the ONE store / global editions)
+      const mkSheet = document.documentElement.classList.contains('phonecam');
+      if (mkSheet) {
+        pick.classList.add('mksheet');
+        pick.insertAdjacentHTML('afterbegin', `<div class="mkhead"><b>${t('방 만들기')}</b><button class="icon mkx" aria-label="${t('닫기')}">✕</button></div><div class="mksec">${t('게임 방식')}</div>`);
+        pick.querySelector('.ldiff')?.insertAdjacentHTML('afterbegin', `<div class="mksec">${t('난이도')}</div>`);
+        pick.querySelector('.ldiff')?.insertAdjacentHTML('beforeend', `<p class="mknote">${t('쉬움은 랭킹에 반영되지 않아요.')}</p>`);
+        pick.querySelector<HTMLButtonElement>('.mkx')!.onclick = () => ((mk.hidden = false), (pick.hidden = true));
+      }
+      if (DIFF_UI || mkSheet) {
         // OneStore / global: a mode is chosen (shown like the difficulty), then 만들기 makes the room
         let chosen = store.get('samguk-lastmode') || '2';
         const modes = [...pick.querySelectorAll<HTMLButtonElement>('button[data-mode]')].filter((b) => b.dataset.mode !== '0');
@@ -688,7 +698,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
         mark();
         const go = document.createElement('button');
         go.className = 'hero lgo lmkgo';
-        go.textContent = t('만들기');
+        go.textContent = mkSheet ? t('방 만들기') : t('만들기');
         pick.querySelector('.ldiff')?.after(go);
         go.onclick = () => {
           store.set('samguk-lastmode', chosen);
@@ -756,6 +766,8 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
         const solo = root.querySelector<HTMLButtonElement>('#solo')!;
         solo.textContent = t('혼자 연습');
         root.querySelector('.mkroom')?.append(solo);
+        // the list head: 게임 방 목록 on the left, 새로고침 and 필터 side by side at its right end
+        root.querySelector('.listhead')?.append(fBtn);
       }
       root.querySelector<HTMLButtonElement>('#credits')!.onclick = showCredits;
       root.querySelector<HTMLButtonElement>('#totitle')!.onclick = () => mountTitle(ROOM_SERVER, () => ((menuMounted = false), render()));

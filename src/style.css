@@ -5569,3 +5569,97 @@ html.phonecam :is(.recwin .rectabs, .codexmodal .cxtabs) .wbtn::before, html.pho
 /* the result screen: across the width, one column, its buttons at the bottom */
 html.phonecam .resultmodal.sumry .win { width: calc(100vw - 16px); max-width: none; }
 html.phonecam .sumry .sgrid { grid-template-columns: 1fr; }
+
+/* ================================================================ PORTRAIT fixes 3 (iPhone check 3) */
+/* the top bar: a grid - line 1 the chips and, at its right end, 2배속 + ☰; line 2 the solid 다음 웨이브 strip */
+html.phonecam #hud .topbar { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: calc(44 * var(--cpx)) calc(24 * var(--cpx)); grid-template-areas: 'chips icons' 'card card'; column-gap: calc(4 * var(--cpx)); align-items: center; }
+html.phonecam #hud .topbar .chips { grid-area: chips; overflow: hidden; }
+html.phonecam #hud .topbar .icons { grid-area: icons; }
+html.phonecam #hud .topbar > .infocard.compact:not(.unitmode) { grid-area: card; align-self: stretch; height: auto; background: #1a110a !important; }
+html.phonecam #hud .topbar .chip, html.phonecam #hud .topbar .chip.key { padding: 0 calc(4 * var(--cpx)) !important; }
+html.phonecam #hud .topbar .icons .x2btn { min-width: 0; padding: 0 calc(6 * var(--cpx)); }
+html.phonecam #hud .hmenu .hmspec { grid-column: 1 / -1; padding: calc(4 * var(--cpx)) calc(8 * var(--cpx)); font-size: calc(13 * var(--cpx)); color: #e8d7b0; }
+html.phonecam #hud .hmenu .hmspec:empty { display: none; }
+/* the synergy strip: a solid dark backing right on the bottom bar */
+html.phonecam #hud .synstrip:not([style*='none']) { background: #120b06 !important; border-top: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.3); }
+/* 내 진영: bottom right, above the strips */
+html.phonecam #hud .homecam { left: auto !important; right: calc(var(--sar) + 8 * var(--cpx)) !important; transform: none !important; height: var(--btn-m) !important; font-size: var(--btn-fm) !important; }
+/* symbols as text, never colour emoji (iOS draws ⏮ ⏭ ◀ ▶ ✔ ⚔ as emoji otherwise); the music buttons' own icons */
+body { font-variant-emoji: text; }
+.lmusic .micon { width: 1.1em; height: 1.1em; vertical-align: -0.15em; }
+
+/* ================================================================ PORTRAIT lobby fixes (iPhone check 3) */
+/* the list head: 게임 방 목록 left; 새로고침 and 필터 together at the right edge, the same size and baseline */
+html.phonecam #lobby .lobbybox.kitlobby { grid-template-areas: 'hdr prof' 'tabs tabs' 'head head' 'quick quick' 'err err' 'list list' 'acts acts' 'music music' 'docks docks'; }
+html.phonecam #lobby .kitlobby .listhead { justify-content: flex-start; gap: 6px; }
+html.phonecam #lobby .kitlobby .listhead > b { margin-right: auto; }
+html.phonecam #lobby .kitlobby .listhead #feedstatus { flex: none; display: inline-flex; }
+html.phonecam #lobby .kitlobby .listhead :is(#refeed, .lfbtn) { flex: none; display: inline-flex; align-items: center; justify-content: center; height: 34px !important; min-height: 34px !important; margin: 0 !important; padding: 0 12px !important; font-size: 13px !important; line-height: 1; }
+/* the room list: the whole area, the faint camp picture behind it; the empty / loading / failed text centred on it */
+html.phonecam #lobby .kitlobby #roomstatus { max-height: none !important; height: auto; min-height: 0; align-self: stretch; justify-content: center; }
+html.phonecam #lobby .kitlobby #roomstatus > :is(p, .lnoconn) { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 24px !important; font-size: 14px; color: #e8d7b0; text-shadow: 0 1px 3px #000; }
+/* 방 만들기: a bottom sheet over the lobby - title + ✕, 게임 방식 (5 tiles: 1인 · 축성 · 2인 경쟁 / 2인 협동 · 4인 협동),
+   난이도 (쉬움 / 어려움), one big 방 만들기 */
+html.phonecam #lobby .kitlobby #mkpick.mksheet:not([hidden]) { position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 0 max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); background: #1a110a; border-top: 1px solid #c9a25a; border-radius: 14px 14px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.7); }
+html.phonecam #lobby #mkpick.mksheet > .dim.small, html.phonecam #lobby #mkpick.mksheet .linkbtn[data-mode='0'] { display: none !important; }
+html.phonecam #lobby #mkpick.mksheet .mkhead { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; padding: 14px 0 10px; border-bottom: 1px solid rgba(201, 162, 90, 0.35); }
+html.phonecam #lobby #mkpick.mksheet .mkhead b { font-family: var(--font-title); font-weight: normal; font-size: 24px; color: #f3dfb3; }
+html.phonecam #lobby #mkpick.mksheet .mkx { width: 44px; height: 44px; background: none !important; border: 0 !important; color: #e0b25e; font-size: 22px; }
+html.phonecam #lobby #mkpick.mksheet .mksec { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: 15px; font-weight: 700; color: #f3dfb3; }
+html.phonecam #lobby #mkpick.mksheet .mksec::after { content: ''; flex: 1; height: 1px; background: rgba(201, 162, 90, 0.35); }
+html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode] { grid-column: span 2; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 92px; padding: 8px 4px; font-size: 15px; font-weight: 700; color: #f3dfb3; background: #241810 !important; border: 1px solid rgba(201, 162, 90, 0.55) !important; border-image: none !important; border-radius: 6px !important; box-shadow: none !important; filter: none !important; }
+html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode='solo'] { order: 1; } html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode='hex'] { order: 2; }
+html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode='vs'] { order: 3; }
+html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode='2'] { order: 4; grid-column: span 3; } html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode='4'] { order: 5; grid-column: span 3; }
+html.phonecam #lobby #mkpick.mksheet .mkhead, html.phonecam #lobby #mkpick.mksheet > .mksec { order: 0; }
+html.phonecam #lobby #mkpick.mksheet .ldiff, html.phonecam #lobby #mkpick.mksheet .lmkgo { order: 6; }
+html.phonecam #lobby #mkpick.mksheet .lmkgo { order: 7; }
+html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode].on { border: 2px solid #e9c06a !important; background: #2f2012 !important; color: #fff1c8; }
+html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode].on::after { content: '✓'; position: absolute; top: 6px; right: 9px; color: #e9c06a; font-weight: 900; }
+html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode]::before { content: ''; width: 36px; height: 36px; background: #e0b25e; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode='solo'] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='7' r='3.5'/%3E%3Cpath d='M4 21c0-4.5 3.6-7.5 8-7.5s8 3 8 7.5M9 3.5c1-1.5 5-1.5 6 0'/%3E%3C/svg%3E"); }
+html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode='hex'] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M2 21V10h3V8h3v2h2V5l2-2 2 2v5h2V8h3v2h3v11zM10 21v-5a2 2 0 0 1 4 0v5'/%3E%3C/svg%3E"); }
+html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode='vs'] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M4 4l14 14M20 4L6 18M15 18l3-3M9 18l-3-3M17 20l3 0M7 20l-3 0'/%3E%3C/svg%3E"); }
+html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode='2'] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M5 21V4h6l-1.5 3L11 10H5M14 21V6h6l-1.5 3L20 12h-6'/%3E%3C/svg%3E"); }
+html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode='4'] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.4' stroke-linejoin='round'%3E%3Cpath d='M2 21V5h4l-1 2 1 2H2M8 21V7h4l-1 2 1 2H8M14 21V5h4l-1 2 1 2h-4M20 21V7h3l-1 2 1 2h-3'/%3E%3C/svg%3E"); }
+html.phonecam #lobby #mkpick.mksheet .ldiff { grid-column: 1 / -1; display: flex !important; flex-direction: column; gap: 6px; }
+html.phonecam #lobby #mkpick.mksheet .ldiff > .dim.small { display: none; }
+html.phonecam #lobby #mkpick.mksheet .ldiff :is(.diffchips, .diffpick, .diffbold) { display: flex !important; gap: 0; width: 100%; }
+html.phonecam #lobby #mkpick.mksheet .ldiff .diffdesc { display: none; }
+html.phonecam #lobby #mkpick.mksheet .ldiff .wbtn[data-diff] { flex: 1 1 0; min-height: 46px; font-size: 16px; font-weight: 700; color: #d9c49a; background: #241810 !important; border: 1px solid rgba(201, 162, 90, 0.55) !important; border-image: none !important; border-radius: 0 !important; box-shadow: none !important; filter: none !important; }
+html.phonecam #lobby #mkpick.mksheet .ldiff .wbtn[data-diff='easy'] { order: -1; border-radius: 6px 0 0 6px !important; }
+html.phonecam #lobby #mkpick.mksheet .ldiff .wbtn[data-diff='hard'] { border-radius: 0 6px 6px 0 !important; }
+html.phonecam #lobby #mkpick.mksheet .ldiff .wbtn[data-diff].on { border: 2px solid #e9c06a !important; background: #2f2012 !important; color: #fff1c8; }
+html.phonecam #lobby #mkpick.mksheet .ldiff .wbtn[data-diff].on::before { content: '✓ '; color: #e9c06a; }
+html.phonecam #lobby #mkpick.mksheet .mknote { margin: 2px 0 0; text-align: center; font-size: 13px; color: #c8b28a; }
+html.phonecam #lobby #mkpick.mksheet .lmkgo { grid-column: 1 / -1; min-height: 56px; margin-top: 6px; font-size: 20px; font-weight: 800; color: #fff4d6; background: linear-gradient(180deg, #a52c1f, #6d120c) !important; border: 1px solid #e9c06a !important; border-image: none !important; border-radius: 8px !important; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5) !important; }
+/* leftover ornate buttons on the portrait screens (the filter sheet, the room screen, the windows): flat */
+html.phonecam :is(#lobby, body > .modal) :is(.wbtn, .lgo):not(.mksheet *):not(.ltab):not(.ldock):not(.lfbtn):not(#refeed):not(#mkroom):not(.ldailybtn):not(#quickjoin):not(#solo):not(.lprof):not(.hero):not(.primary) { background: linear-gradient(180deg, #2f2216, #1e140c) !important; border: 1px solid rgba(201, 162, 90, 0.7) !important; border-image: none !important; border-radius: 6px !important; box-shadow: none !important; color: #f3dfb3; }
+html.phonecam :is(#lobby, body > .modal) :is(.wbtn, .lgo).on:not(.mksheet *):not(.ltab) { border: 2px solid #e9c06a !important; color: #fff1c8; }
+html.phonecam :is(#lobby, body > .modal) :is(.hero, .wbtn.primary, .lgo.ready):not(.mksheet *):not(#quickjoin):not(#mkroom):not(.ldailybtn):not(#solo) { background: linear-gradient(180deg, #a52c1f, #6d120c) !important; border: 1px solid #e9c06a !important; border-image: none !important; border-radius: 6px !important; color: #fff4d6; }
+html.phonecam :is(#lobby, body > .modal) :is(.wbtn, .lgo, .hero)::before, html.phonecam :is(#lobby, body > .modal) :is(.wbtn, .lgo, .hero)::after { border-image: none !important; }
+/* 2인 경쟁: the two castle chips as team-coloured numbers with the castle icon (no "홍 성" / "청 성" text) */
+html.phonecam #hud .topbar .chip.hp:not(.c-castle) > i { display: none !important; }
+html.phonecam #hud .topbar .chip.hp:not(.c-castle)::before { content: ''; flex: none; width: calc(14 * var(--cpx)); height: calc(14 * var(--cpx)); background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linejoin='round'%3E%3Cpath d='M4 21V9h3V5h3v4h4V5h3v4h3v12zM10 21v-5h4v5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linejoin='round'%3E%3Cpath d='M4 21V9h3V5h3v4h4V5h3v4h3v12zM10 21v-5h4v5'/%3E%3C/svg%3E") center / contain no-repeat; }
+html.phonecam #hud .topbar .chip.hp.teamA { color: #ff8a7a !important; } html.phonecam #hud .topbar .chip.hp.teamB { color: #8ab8ff !important; }
+html.phonecam #hud .topbar .chip.hp:is(.teamA, .teamB) b { color: inherit !important; }
+html.phonecam #hud .topbar .chip.c-left b { white-space: nowrap; }
+/* 360 px wide: line 1 a little tighter (the enemy count never cut) */
+@media (max-width: 380px) { html.phonecam #hud .topbar .chip, html.phonecam #hud .topbar .chip.key { font-size: calc(13.5 * var(--cpx)) !important; padding: 0 calc(3 * var(--cpx)) !important; gap: calc(2 * var(--cpx)) !important; } html.phonecam #hud .topbar .chip:is(.c-round, .c-time, .c-castle, .c-left)::before { width: calc(13 * var(--cpx)); height: calc(13 * var(--cpx)); } }
+/* phones, 2인 / 4인 rooms: the other players on line 2's right end (the wave text keeps the rest) */
+#hud .teamchip { display: none; }
+html.phonecam #hud .topbar { grid-template-areas: 'chips icons' 'card team' !important; }
+html.phonecam #hud .topbar > .infocard.compact:not(.unitmode) { grid-column: 1 / -1; grid-row: 2; }
+html.phonecam #hud .topbar .teamchip:not(:empty) { grid-area: team; z-index: 1; display: flex; align-items: center; gap: calc(4 * var(--cpx)); padding: 0 calc(4 * var(--cpx)); max-width: calc(150 * var(--cpx)); overflow: hidden; font-size: calc(11.5 * var(--cpx)); font-weight: 700; white-space: nowrap; }
+html.phonecam #hud .topbar .teamchip span { overflow: hidden; text-overflow: ellipsis; padding: 0 calc(5 * var(--cpx)); border-radius: calc(8 * var(--cpx)); background: rgba(0, 0, 0, 0.45); }
+html.phonecam #hud .topbar .teamchip .teamA { color: #ff8a7a; } html.phonecam #hud .topbar .teamchip .teamB { color: #8ab8ff; }
+html.phonecam #hud .topbar .teamchip .teamC { color: #ffe066; } html.phonecam #hud .topbar .teamchip .teamD { color: #6fdc8c; }
+html.phonecam #hud .topbar .teamchip .off { opacity: 0.5; }
+/* spectating on a phone: the bottom bar - 팀 보기 / the free seats (M), the upgrade levels as one small line */
+html.phonecam body.spectating #hud .phcol .spec { flex-direction: row !important; flex: 0 1 auto; }
+html.phonecam body.spectating #hud .phcol .spec :is(.rowx, .seatrow) { flex-direction: row !important; }
+html.phonecam body.spectating #hud .phcol .upinfo { display: flex !important; flex-direction: row !important; flex-wrap: wrap; gap: 0 calc(8 * var(--cpx)); padding: 0 calc(6 * var(--cpx)) !important; font-size: calc(12 * var(--cpx)) !important; line-height: 1.3; color: #e8d7b0; }
+html.phonecam body.spectating #hud .phcol .spec .wbtn { width: auto !important; font-size: var(--btn-fm) !important; padding: 0 calc(10 * var(--cpx)) !important; }
+/* with the team chip on line 2: the wave text starts at the left and stops before the chip */
+html.phonecam #hud .topbar:has(.teamchip:not(:empty)) > .infocard.compact:not(.unitmode) { justify-content: flex-start !important; text-align: left; padding-left: calc(8 * var(--cpx)) !important; padding-right: calc(var(--teamw, 96) * var(--cpx)) !important; }
+html.phonecam #hud .topbar .teamchip:not(:empty) { justify-self: end; max-width: calc(110 * var(--cpx)); }

@@ -129,7 +129,7 @@ async function lobby(p, tag) {
   if (await mk.count()) {
     await step(p, `${tag}mkroom`, () => mk.click());
     await clickEach(p, '#lobby', '#mkpick .diffchips .wbtn, #mkpick .ldiff .wbtn', `${tag}mkroom-diff`, 4);
-    const cancel = p.locator('#mkpick button', { hasText: '취소' }).first();
+    const cancel = p.locator('#mkpick .mkx:visible, #mkpick button:has-text("취소")').first();
     if (await cancel.count()) await cancel.click();
   }
   const daily = p.locator('#dailygo');

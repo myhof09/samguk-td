@@ -86,6 +86,11 @@ lobby shows a message and 다시 시도 instead of loading forever.
 | Flag emblem (a red war banner on a pole with 三國) | 96x112 | transparent |
 | Action icons: 방 만들기 (gate with +), 오늘의 도전 (map scroll), 빠른 참가 (flag with arrow), 혼자 연습 (crossed spears), in gold line style | 64x64 each | transparent |
 | Bottom-nav icons: 내 기록 (open book), 랭킹 (trophy), 크레딧 (scroll), 대문으로 (gate), in the same gold style | 56x56 each | transparent |
+| Room-creation mode icons: 1인 (one general), 축성 (fortress wall), 2인 경쟁 (crossed swords), 2인 협동 (two banners), 4인 협동 (four banners), in the same gold style | 72x72 each | transparent |
+| The room-creation sheet's corner flag (a small red pennant for the sheet's top-left corner, `docs/mockups/room_create_portrait_mockup.png`) | 64x80 | transparent |
+
+The room creation on a phone is a bottom sheet: 게임 방식 (5 tiles), 난이도 (쉬움 / 어려움 as one segment control, with
+"쉬움은 랭킹에 반영되지 않아요."), then one big red 방 만들기.
 
 ## Checks
 - `test/ui-kit.test.ts`, run in `npx vitest run`, fails when:
