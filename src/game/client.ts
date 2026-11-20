@@ -94,6 +94,8 @@ export class Client {
   view4All = false;
   /** 관전 팀 보기: bumped on every pick (the camera fits that team's zone, also when it is the same team again). */
   teamViewSeq = 0;
+  /** Phones, ☰ 메뉴 > 전체 보기: bumped on every press (the camera shows the whole map). */
+  viewAllSeq = 0;
   selected: number | null = null;
   /** End-of-game summary data (src/game/gamestats.ts), gathered per round. */
   stats!: GameStats;

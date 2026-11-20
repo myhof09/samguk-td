@@ -234,7 +234,7 @@ async function spectate(b) {
   // each section on a fresh page (a section may leave a game running): desktop, then phone landscape
   const dev = devices['Galaxy S9+ landscape'] ?? devices['Pixel 7 landscape'];
   const page = async (phone) => {
-    const ctx = await b.newContext(phone ? { ...dev, viewport: { width: 740, height: 360 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 } });
+    const ctx = await b.newContext(phone ? { ...dev, viewport: { width: Number(process.env.PHONE_W ?? 740), height: Number(process.env.PHONE_H ?? 360) }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 } });
     const p = await ctx.newPage();
     p.on('pageerror', (e) => report.errors.push(`pageerror: ${e.message}`));
     return p;
@@ -249,13 +249,13 @@ async function spectate(b) {
     }
     await p?.context().close().catch(() => {});
   };
-  for (const phone of [false, true]) {
+  for (const phone of process.env.PHONE_ONLY ? [true] : [false, true]) {
     const tag = phone ? 'phone-' : '';
     await safe(`${tag}title`, (p) => title(p, tag), phone);
     await safe(`${tag}lobby`, (p) => lobby(p, tag), phone);
     await safe(`${tag}game`, (p) => game(p, tag), phone);
   }
-  await safe('spectate', () => spectate(b));
+  if (!process.env.PHONE_ONLY) await safe('spectate', () => spectate(b));
   await b.close();
   fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 1));
   console.log(`${report.steps.length} screenshots in ${OUT}`);

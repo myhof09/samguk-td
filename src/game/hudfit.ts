@@ -47,6 +47,7 @@ export interface SidePanel {
 export interface HudFit {
   run(): void;
   tabs: HTMLElement; // the top strip (fold tabs); the caller may add its own buttons (2배속)
+  closePeek(): void; // the panel opened from its tab closes (phones: one panel / card / pop-up at a time)
 }
 
 export function mountHudFit(
@@ -58,6 +59,7 @@ export function mountHudFit(
     panels: SidePanel[];
     foldAll?: () => boolean; // every panel folds to its tab (phones: the tabs sit in the top bar, src/game/ui.ts)
     cardPeek?: () => boolean; // the folded card's 정보 tab was clicked: it opens over the map up to the top bar
+    onPeek?: () => void; // a panel was opened from its tab (phones: the other pop-ups close)
   },
 ): HudFit {
   const tabs = document.createElement('div');
@@ -72,6 +74,7 @@ export function mountHudFit(
     b.style.display = 'none';
     b.onclick = () => {
       peek = peek === p ? null : p;
+      if (peek) opt.onPeek?.();
       run();
     };
     tabs.append(b);
@@ -184,7 +187,12 @@ export function mountHudFit(
     tabs.classList.toggle('hastabs', folded > 0);
   }
 
-  return { run, tabs };
+  const closePeek = () => {
+    if (!peek) return;
+    peek = null;
+    run();
+  };
+  return { run, tabs, closePeek };
 }
 
 /** A unit card opened on purpose is never folded or squeezed below this (its text scrolls; it may then overlap a

@@ -11,7 +11,7 @@
 
 import type Phaser from 'phaser';
 import { CANVAS_H, CANVAS_W } from './scene';
-import { PHONE_BAR, PHONE_COL, PHONE_VIEW, PHONE_ZOOM, setRes, setStageShape, STAGE_WIDTH } from './res';
+import { PHONE_BAR, PHONE_COL, PHONE_VIEW, setRes, setStageShape, STAGE_WIDTH } from './res';
 import { ONESTORE } from '../edition';
 import { sdkInfo } from '../platform/onestore';
 import { t } from '../i18n';
@@ -59,13 +59,13 @@ export function mountStage(game: Phaser.Game) {
     const coarse = matchMedia('(pointer: coarse)').matches;
     const w = window.innerWidth;
     const h = window.innerHeight - top;
-    // a phone held upright (onestore): ask to turn it (the game is landscape)
-    const upright = ONESTORE && coarse && h > w;
+    // a phone held upright (every edition, every screen): a full-screen "turn it" overlay (the game is landscape only)
+    const upright = coarse && h > w;
     root.classList.toggle('portrait', upright);
     if (upright && !hint) {
       hint = document.createElement('div');
       hint.className = 'rotatehint';
-      hint.innerHTML = t('<div><b>⟳</b><p>휴대폰을 가로로 돌려 주세요</p></div>');
+      hint.innerHTML = `<div><svg class="rotico" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="8" width="24" height="44" rx="4"/><path d="M29 46h6"/><path d="M50 22a20 20 0 0 1 4 18" /><path d="M50 40l4 0 0-4"/></svg><p>${t('휴대폰을 가로로 돌려 주세요')}</p></div>`;
       document.body.append(hint);
     }
     const on = coarse && w >= h && (ONESTORE || h <= 520);
@@ -86,14 +86,14 @@ export function mountStage(game: Phaser.Game) {
       root.style.setProperty('--sab', `${Math.round(ins.b / k)}px`);
       // every tap target at least 44 css px (--tap, stage px): the bar, the column and the zoom buttons grow with it
       const tap = Math.ceil(44 / k);
-      const col = Math.max(PHONE_COL, tap + 148);
-      const bar = Math.max(PHONE_BAR, tap + 12);
+      const col = Math.max(PHONE_COL, tap + 64); // (narrow: gold, 뽑기, 합성, 강화)
+      const bar = Math.max(PHONE_BAR, tap + 6); // (one thin line: the tap height and a little)
       root.style.setProperty('--tap', `${tap}px`);
       root.style.setProperty('--phcol', `${col}px`);
       root.style.setProperty('--phbar', `${bar}px`);
       PHONE_VIEW.x = Math.round(ins.l / k) + col;
       PHONE_VIEW.y = Math.round(ins.t / k) + bar;
-      PHONE_VIEW.r = Math.round(ins.r / k) + Math.max(PHONE_ZOOM, tap + 28); // (my camp is framed clear of the zoom buttons)
+      PHONE_VIEW.r = Math.round(ins.r / k) + 8; // (no zoom buttons: pinch, double-tap fits)
     } else {
       const exact = Math.min(w / CANVAS_W, h / CANVAS_H);
       const whole = Math.floor(exact);

@@ -2587,30 +2587,6 @@ html.phonecam #hud .phcol .midrow:has(.wallbtn:not([style*="none"])) .wbtn::befo
 #hud .mybar .seatrow { flex-wrap: nowrap; }
 #hud .mybar .spec .wbtn { flex: 1; min-width: 0; padding: 2px 4px; font-size: 12px; }
 
-/* ---------- phone, portrait, in a game: ask to turn the phone (the board needs the width) */
-.rotatehint { display: none; }
-@media (orientation: portrait) and (max-width: 600px) {
-  body:not(.in-lobby):not(.on-title):not(.rot-ok) .rotatehint {
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 16px;
-    padding: 24px;
-    text-align: center;
-    background: rgba(8, 6, 4, 0.94);
-    color: var(--text);
-  }
-}
-.rotatehint .rotico { font-size: 56px; color: var(--gold-hi); animation: rotico 2.4s ease-in-out infinite; }
-.rotatehint b { font-family: var(--font-title); font-weight: normal; font-size: var(--fs-xl); color: var(--gold-hi); }
-.rotatehint p { margin: 0; color: var(--text-dim); }
-.rotatehint button { min-height: 44px; min-width: 160px; }
-@keyframes rotico { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
-
 /* ---------- small screens (menus, windows) */
 @media (max-width: 600px) {
   .modal { padding: 8px; }
@@ -3841,7 +3817,7 @@ button, .lseat, .ohbtn, [role='button'] { touch-action: manipulation; -webkit-ta
 input[type='range'] { touch-action: pan-y; }
 
 
-/* a phone held upright (onestore): turn it */
+/* a phone held upright (every edition, every screen; src/game/stage.ts): turn it - no portrait layouts */
 .rotatehint { display: none; }
 html.portrait .rotatehint {
   display: flex;
@@ -3855,8 +3831,9 @@ html.portrait .rotatehint {
   text-align: center;
   font-size: 20px;
 }
-html.portrait .rotatehint b { display: block; font-size: 64px; line-height: 1; margin-bottom: 12px; animation: rotatehint 1.6s ease-in-out infinite; }
-@keyframes rotatehint { 50% { transform: rotate(90deg); } }
+html.portrait .rotatehint .rotico { display: block; width: 88px; height: 88px; margin: 0 auto 14px; color: #ffd98a; animation: rotatehint 2.4s ease-in-out infinite; }
+html.portrait .rotatehint p { margin: 0; font-family: var(--font-title); font-size: 24px; color: #ffd98a; }
+@keyframes rotatehint { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
 
 /* phones: 내 진영 (the view is away from my camp), bottom center inside the safe area */
 #hud .homecam { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--sab, 0px) + 14px); height: 56px; padding: 0 22px; font-size: 22px; z-index: 7; }
@@ -4915,3 +4892,93 @@ html:not(.tight):not(.phonecam) #hud .mybar:has(.wallbtn:not([style*="none"])) {
 .myth-band .dh { font-family: 'DuelHanja', 'TitleHanja', serif; font-size: 60px; line-height: 1; color: #fff6e0; letter-spacing: 10px; text-shadow: 0 0 12px rgba(255, 230, 160, 0.9), 0 0 2px #000; animation: duel-brush 900ms cubic-bezier(.2,.8,.2,1) both; }
 .myth-band .dk { font-size: 26px; margin-top: 6px; }
 .myth-band .dm { font-size: 15px; color: #ffe8c0; margin-top: 2px; }
+
+/* ================================================================ PHONE OVERHAUL (2026-11-20), in game.
+   Landscape phones only (html.phonecam; upright = the rotate overlay). Stage px; --cpx = one css px in stage px, so
+   text keeps a real size whatever the stage's scale. One thin top bar (round, time, castle, enemies as icon + number,
+   the wave line, 2배속, 메뉴; the rest is in the menu), a narrow left column (gold, 뽑기, 합성, 강화 -> a pop-up), no
+   zoom buttons (pinch; a double tap or the small fit icon goes back), one pop-up at a time (ui.ts phoneOnly). */
+html.phonecam { --cpx: calc(1px / var(--stage-k, 1)); }
+/* top bar */
+html.phonecam #hud .topbar { align-items: center; gap: calc(4 * var(--cpx)); }
+html.phonecam #hud .topbar .chips { flex: none; flex-wrap: nowrap; overflow: visible; gap: calc(3 * var(--cpx)); }
+html.phonecam #hud .topbar .chip, html.phonecam #hud .topbar .chip.key { display: inline-flex; align-items: center; font-size: calc(14 * var(--cpx)); padding: 2px calc(5 * var(--cpx)); gap: calc(3 * var(--cpx)); white-space: nowrap; }
+html.phonecam #hud .topbar .chip i { font-size: calc(12 * var(--cpx)); }
+html.phonecam #hud .topbar .chip:is(.c-round, .c-time, .c-castle, .c-left) > i { display: none; }
+html.phonecam #hud .topbar .chip:is(.c-round, .c-time, .c-castle, .c-left)::before { content: ''; flex: none; width: calc(14 * var(--cpx)); height: calc(14 * var(--cpx)); background: #e8c987; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+html.phonecam #hud .topbar .chip.c-round { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 21V4M6 4h11l-2 4 2 4H6'/%3E%3C/svg%3E"); }
+html.phonecam #hud .topbar .chip.c-time { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='13' r='8'/%3E%3Cpath d='M12 9v4l3 2M9 2h6'/%3E%3C/svg%3E"); }
+html.phonecam #hud .topbar .chip.c-castle { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linejoin='round'%3E%3Cpath d='M4 21V9h3V5h3v4h4V5h3v4h3v12zM10 21v-5h4v5'/%3E%3C/svg%3E"); }
+html.phonecam #hud .topbar .chip.c-left { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M5 4l11 11M19 4L8 15M13 15l3 3M11 15l-3 3M15 19l3 2M9 19l-3 2'/%3E%3C/svg%3E"); }
+html.phonecam #hud .topbar .chip.key.hp .hpbar { width: calc(30 * var(--cpx)); height: calc(6 * var(--cpx)); }
+html.phonecam #hud .topbar .chips:has(.chip.hp ~ .chip.hp) .hpbar { display: none; } /* (2인 경쟁: two castles, numbers only) */
+html.phonecam #hud .topbar > .infocard.compact { flex: 1 1 auto; min-width: 0; max-width: none; font-size: calc(14 * var(--cpx)); }
+html.phonecam #hud .topbar > .infocard.compact .cardtoggle.lbl { font-size: calc(13 * var(--cpx)); }
+html.phonecam #hud .topbar .icons { gap: calc(4 * var(--cpx)); }
+html.phonecam #hud .topbar .icons .wbtn { font-size: calc(14 * var(--cpx)); padding: 0 calc(8 * var(--cpx)); white-space: nowrap; }
+/* the menu: 다음 웨이브, 전체 보기 (4인), the panels (피해량, 시너지, 채팅, 공동 창고), then 항복, 설정 ... in two columns */
+html.phonecam #hud .hmenu:not([style*='none']) { display: grid; grid-template-columns: 1fr 1fr; gap: calc(5 * var(--cpx)); width: calc(400 * var(--cpx)); max-height: calc(720px - var(--phbar) - var(--sat) - var(--sab) - 24px); overflow-y: auto; box-sizing: border-box; }
+html.phonecam #hud .hmenu .hudtabs { position: static; inset: auto; display: contents; }
+html.phonecam #hud .hmenu .wbtn { min-height: var(--tap); width: 100%; font-size: calc(14 * var(--cpx)); padding: 0 calc(8 * var(--cpx)); justify-content: flex-start; }
+html.phonecam #hud .hmenu .wbtn[style*='none'] { display: none; }
+html.phonecam #hud .hmenu .viewbtn4:not([style*='none']) { display: flex; }
+/* left column: narrow; 강화 opens the 3 lines beside it */
+html.phonecam #hud .phcol .coins { font-size: calc(12 * var(--cpx)); padding: 0 2px; }
+html.phonecam #hud .phcol .coins b { font-size: calc(18 * var(--cpx)); }
+html.phonecam #hud .phcol .draw { font-size: calc(18 * var(--cpx)); min-height: calc(var(--tap) * 1.3); }
+html.phonecam #hud .phcol .draw kbd { display: none; }
+html.phonecam #hud .phcol .midrow { flex-direction: column; gap: 6px; }
+html.phonecam #hud .phcol .midrow .wbtn, html.phonecam #hud .phcol .midrow:has(.wallbtn:not([style*='none'])) .wbtn { height: var(--tap); font-size: calc(15 * var(--cpx)); padding: 0 4px; }
+html.phonecam #hud .phcol .uptoggle { display: flex; align-items: center; justify-content: center; flex: none; width: 100%; height: var(--tap); font-size: calc(15 * var(--cpx)); }
+html.phonecam body.spectating #hud .phcol .uptoggle { display: none; }
+html.phonecam #hud .phcol .ups:not(.upinfo) { display: none; }
+html.phonecam #hud .phcol.upsopen .ups:not(.upinfo) { display: flex; flex-direction: column; position: absolute; left: 100%; bottom: 0; margin-left: 6px; width: calc(230 * var(--cpx)); padding: 8px; gap: 6px; background: rgba(22, 17, 13, 0.97); border: 1px solid var(--gold-line); border-radius: var(--r); box-shadow: var(--sh); z-index: 40; }
+html.phonecam #hud .phcol.upsopen .uprow { height: var(--tap); }
+html.phonecam #hud .phcol.upsopen .uprow .up .upname { font-size: calc(14 * var(--cpx)); }
+html.phonecam #hud .phcol.upsopen .uprow .up .upcost { font-size: calc(13 * var(--cpx)); }
+html.phonecam #hud .phcol.upsopen .uprow .up .uptag { font-size: calc(11 * var(--cpx)); }
+html.phonecam #hud .phcol.upsopen .uprow .refund { font-size: calc(16 * var(--cpx)); }
+/* zoom: pinch; only a small fit icon while zoomed (bottom right) */
+#hud .zoomctl .zico { display: none; }
+html.phonecam #hud .zoomctl { top: auto; bottom: calc(var(--sab) + 10px); right: calc(var(--sar) + 10px); padding: 4px; }
+html.phonecam #hud .zoomctl:not(.zoomed), html.phonecam #hud .zoomctl .wbtn:is([data-z='in'], [data-z='out']) { display: none; }
+html.phonecam #hud .zoomctl .ztxt { display: none; }
+html.phonecam #hud .zoomctl .zico { display: block; width: 60%; height: 60%; margin: auto; }
+/* the unit card (one pop-up at a time: never under the damage meter) */
+html.phonecam #hud .topbar > .infocard.unitmode { width: min(calc(100% - var(--phcol) - 24px), calc(620 * var(--cpx))); grid-template-columns: calc(56 * var(--cpx)) minmax(0, 1fr) calc(var(--tap) * 3); font-size: calc(13 * var(--cpx)); }
+html.phonecam #hud .infocard.unitmode .cardtext { font-size: calc(13 * var(--cpx)); }
+html.phonecam #hud .infocard.unitmode .uhead .uname { font-size: calc(16 * var(--cpx)); }
+html.phonecam #hud .infocard.unitmode :is(.uhead .utier, .uhead .tmark, .uteam, .utype, .usrow i, .ucounter, .usyn, .uskill p, .uskill small, .uwskill, .uweapon p, .uwhead, .uwstate, .uwnums) { font-size: calc(13 * var(--cpx)); }
+html.phonecam #hud .infocard.unitmode :is(.usrow b, .uskhead b) { font-size: calc(14 * var(--cpx)); }
+html.phonecam #hud .infocard.unitmode .ubtn { font-size: calc(13 * var(--cpx)); }
+html.phonecam #hud .topbar > .infocard:not(.compact):not(.unitmode) { font-size: calc(14 * var(--cpx)); width: min(calc(100% - var(--phcol) - 24px), calc(520 * var(--cpx))); }
+/* panels opened from the menu (피해량, 시너지, 채팅, 공동 창고): top right, readable */
+html.phonecam #hud .hudpeek { right: calc(var(--sar) + 8px) !important; }
+html.phonecam #hud .sidebox.hudpeek { width: calc(300 * var(--cpx)); min-width: 0; }
+html.phonecam #hud .sidebox.hudpeek :is(.mhead, .mrow, .mtop, .otherbox) { font-size: calc(13 * var(--cpx)); }
+html.phonecam #hud .sidebox.hudpeek .mtabs .wbtn.sm { font-size: calc(13 * var(--cpx)); }
+html.phonecam #hud .synchips.hudpeek, html.phonecam #hud .synchips.hudpeek .synchip { font-size: calc(13 * var(--cpx)); }
+html.phonecam #hud .mergepop, html.phonecam #hud.teamB .mergepop { right: calc(var(--sar) + 8px); width: calc(240 * var(--cpx)); }
+html.phonecam #hud .mergepop :is(.mphead, .mphint, .mpsub, .mprow, .mpbtns .wbtn) { font-size: calc(14 * var(--cpx)); }
+/* in-game 설정 / 도움말: the whole height (inside the safe area), a ~40 px header, the rest scrolls; real text sizes */
+html.phonecam #hud > .modal:not(.askmodal) { box-sizing: border-box; padding: calc(var(--sat) + 8px) calc(var(--sar) + 12px) calc(var(--sab) + 8px) calc(var(--sal) + 12px); align-items: stretch; justify-content: center; }
+html.phonecam #hud > .modal:not(.askmodal) > .win { width: 100%; max-width: calc(760 * var(--cpx)); height: 100%; max-height: none; margin: 0 auto; display: flex; flex-direction: column; }
+html.phonecam #hud > .modal:not(.askmodal) .winhead { flex: none; height: calc(40 * var(--cpx)); min-height: 0; box-sizing: border-box; padding-top: 0; padding-bottom: 0; display: flex; align-items: center; }
+html.phonecam #hud > .modal:not(.askmodal) .winhead b { font-size: calc(18 * var(--cpx)); }
+html.phonecam #hud > .modal:not(.askmodal) .winhead button.icon { min-width: calc(40 * var(--cpx)); min-height: calc(36 * var(--cpx)); height: calc(36 * var(--cpx)); font-size: calc(18 * var(--cpx)); }
+html.phonecam #hud > .modal:not(.askmodal) .winbody { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; padding: calc(8 * var(--cpx)) calc(14 * var(--cpx)); font-size: calc(15 * var(--cpx)); line-height: 1.45; }
+html.phonecam #hud > .modal:not(.askmodal) .winbody :is(h2, h3) { font-size: calc(16 * var(--cpx)); }
+html.phonecam #hud > .modal:not(.askmodal) .setrow { flex-wrap: nowrap; gap: calc(8 * var(--cpx)); padding: calc(3 * var(--cpx)) 0; font-size: calc(15 * var(--cpx)); }
+html.phonecam #hud > .modal:not(.askmodal) .setrow > span { flex: 1 1 auto; flex-basis: auto; }
+html.phonecam #hud > .modal:not(.askmodal) .setrow :is(.wbtn, select.uisel) { font-size: calc(15 * var(--cpx)); min-height: var(--tap); }
+html.phonecam #hud > .modal:not(.askmodal) .setrow input.uirange { width: calc(140 * var(--cpx)); flex: none; }
+html.phonecam #hud .askmodal .win { width: min(calc(100% - 40px), calc(440 * var(--cpx))); }
+html.phonecam #hud .askmodal :is(.winbody, .wbtn) { font-size: calc(15 * var(--cpx)); }
+/* 2인 경쟁: the two castle chips say only 홍 / 청 (the label's 성 is the castle icon's) */
+html.phonecam #hud .topbar .chip.hp:not(.c-castle) > i { font-size: calc(13 * var(--cpx)); }
+#hud .topbar .chip .hpmax { font-size: inherit; font-weight: inherit; }
+html.phonecam #hud .topbar .chip .hpmax { display: none; } /* (phones: the castle's HP without "/100") */
+html.phonecam #hud .sidebox.hudpeek .mrow { grid-template-columns: calc(40 * var(--cpx)) 1fr calc(54 * var(--cpx)) calc(54 * var(--cpx)); gap: calc(5 * var(--cpx)); }
+html.phonecam #hud .sidebox.hudpeek .mrow :is(.mname, b, small) { font-size: calc(13 * var(--cpx)); white-space: nowrap; }
+html.phonecam #hud .sidebox.hudpeek .mbar { height: calc(7 * var(--cpx)); }
+html.phonecam #hud > .modal:not(.askmodal) .setrow > span { font-size: calc(15 * var(--cpx)); }

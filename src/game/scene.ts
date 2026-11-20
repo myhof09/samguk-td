@@ -277,6 +277,7 @@ const FEET_UP = 4; // the sprite's bottom this far above the cell's
 // (zoomed out); drawn from a NAME_FONT px font
 const NAME_WORLD_PX = 9;
 const NAME_MIN_PX = 11;
+const NAME_MIN_PX_PHONE = 13; // (phones: the barracks and field names stay readable)
 const NAME_FONT = 16;
 const PULSE_UP = 60; // attack pulse: 1.0 -> 1.10 in 60 ms, back in 120 ms (ease-out), anchored bottom-center
 const PULSE_DOWN = 120;
@@ -1031,6 +1032,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.pinch) return;
     this.downOnMap = true;
+    this.emptyDown = false;
     // 일기토 placement: a general standing on a duel cell can be picked up again (dragged to another cell / back)
     const dd = c.sim.duel;
     if (dd?.phase === 'place') {
@@ -1073,6 +1075,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (!sp) {
+      this.emptyDown = c.selected === null && !c.wallMode;
       c.selected = null;
       return;
     }
@@ -1103,6 +1106,9 @@ export class GameScene extends Phaser.Scene {
   private pinch: { d: number } | null = null;
   private baseZoom = 0; // PC: the usual view's camera zoom (0 = not framed yet)
   private teamSeq = 0;
+  private allSeq = 0;
+  private emptyTap = { at: 0, x: 0, y: 0 }; // phones: the last tap on empty ground (a second one soon after fits the view)
+  private emptyDown = false;
 
   /** The fingers / mouse buttons down on the canvas now (touch: up to two). */
   private downFingers(): Phaser.Input.Pointer[] {
@@ -1181,7 +1187,7 @@ export class GameScene extends Phaser.Scene {
     this.zoomCtl?.remove();
     const box = document.createElement('div');
     box.className = 'zoomctl wood';
-    box.innerHTML = t('<button class="wbtn" data-z="in" aria-label="확대" title="확대">+</button><button class="wbtn" data-z="out" aria-label="축소" title="축소">－</button><button class="wbtn" data-z="fit" aria-label="맞춤" title="원래 보기">맞춤</button>');
+    box.innerHTML = t('<button class="wbtn" data-z="in" aria-label="확대" title="확대">+</button><button class="wbtn" data-z="out" aria-label="축소" title="축소">－</button><button class="wbtn" data-z="fit" aria-label="맞춤" title="원래 보기"><span class="ztxt">맞춤</span><svg class="zico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>');
     box.onclick = (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
       if (!b) return;
@@ -1290,7 +1296,20 @@ export class GameScene extends Phaser.Scene {
     this.pan = null;
     if (panned) {
       this.input.setDefaultCursor('default');
+      this.emptyDown = false;
       return; // the end of a camera drag is not a click
+    }
+    if (this.emptyDown) {
+      // phones: a double tap on empty ground (nothing selected) fits the view again
+      this.emptyDown = false;
+      const now = this.time.now;
+      const e = this.emptyTap;
+      if (PHONE_CAM && now - e.at < 350 && Math.hypot(p.x - e.x, p.y - e.y) < this.dragPx() * 5) {
+        this.emptyTap.at = 0;
+        this.fitView();
+        return;
+      }
+      this.emptyTap = { at: now, x: p.x, y: p.y };
     }
     if (c.mergePick && !this.press?.dragging) {
       // 합성 by hand: a tap on a unit picks / unpicks it (a dimmed one does nothing); a tap on anything else cancels.
@@ -2381,7 +2400,7 @@ export class GameScene extends Phaser.Scene {
         else t.setBackgroundColor('').setPadding(0);
         t.setDepth(front ? 40 : 11.5); // (over the corner marks)
       }
-      t.setScale(Math.max(NAME_MIN_PX, NAME_WORLD_PX * k) / (NAME_FONT * k)).setPosition(l.x, l.y);
+      t.setScale(Math.max(PHONE_CAM ? NAME_MIN_PX_PHONE : NAME_MIN_PX, NAME_WORLD_PX * k) / (NAME_FONT * k)).setPosition(l.x, l.y);
       const w = t.displayWidth;
       const h = t.displayHeight;
       const r: [number, number, number, number] = [l.x - w / 2 - gap, l.y - h - gap, l.x + w / 2 + gap, l.y + gap];
@@ -2790,6 +2809,17 @@ export class GameScene extends Phaser.Scene {
       this.teamSeq = this.client.teamViewSeq;
       this.fitTeam();
     }
+    if (this.client.viewAllSeq !== this.allSeq) {
+      // phones, ☰ 메뉴 > 전체 보기: the whole map (the fit icon or a double tap goes back)
+      this.allSeq = this.client.viewAllSeq;
+      if (PHONE_CAM) {
+        const cam = this.cameras.main;
+        this.zoomBy(1e-4, cam.x + cam.width / 2, cam.y + cam.height / 2);
+        this.phoneLook(WORLD_W / 2, WORLD_H / 2);
+      }
+    }
+    // phones: no zoom buttons, only the small fit icon while the view is zoomed (pinch in / out)
+    this.zoomCtl?.classList.toggle('zoomed', PHONE_CAM && Math.abs(this.pcam.uz - 1) > 0.01);
     if (PHONE_CAM) this.framePhone(delta);
     else this.frameCamera();
     this.alpha = this.client.alpha();

@@ -333,6 +333,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const viewBtn = el('button', 'wbtn flowbtn viewbtn4', t('전체 보기'));
   viewBtn.title = t('내 구역 / 맵 전체');
   viewBtn.onclick = () => {
+    if (PHONE_CAM) return void client.viewAllSeq++; // (phones: the whole map; the fit icon / a double tap goes back)
     client.view4All = !client.view4All;
     viewBtn.textContent = client.view4All ? t('내 구역') : t('전체 보기');
   };
@@ -349,7 +350,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const r = menuBtn.getBoundingClientRect();
     const mw = menu.getBoundingClientRect().width || 220 * k;
     let bottom = top.getBoundingClientRect().bottom;
-    for (const b of fit.tabs.querySelectorAll<HTMLElement>('button')) {
+    for (const b of menu.contains(fit.tabs) ? [] : fit.tabs.querySelectorAll<HTMLElement>('button')) {
       const q = b.getBoundingClientRect();
       if (q.width > 0 && q.right > r.right - mw - 4 && q.left < r.right + 4) bottom = Math.max(bottom, q.bottom);
     }
@@ -359,7 +360,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   menuBtn.onclick = () => {
     fullOk();
     menu.style.display = menu.style.display === 'none' ? '' : 'none';
-    if (menu.style.display !== 'none') placeMenu();
+    if (menu.style.display !== 'none') {
+      phoneOnly('menu');
+      placeMenu();
+    }
   };
   menu.addEventListener('click', (e) => {
     if ((e.target as HTMLElement).closest('button')) menu.style.display = 'none'; // an item was chosen
@@ -411,7 +415,12 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const midRow = el('div', 'rowx midrow');
   midRow.append(mergeAll, wallBtn);
   const upToggle = el('button', 'wbtn uptoggle', t('강화'));
-  upToggle.onclick = () => bar.classList.toggle('upsopen');
+  upToggle.onclick = () => {
+    // (phones: the 3 강화 lines are a pop-up beside the left column)
+    const box = PHONE_CAM ? lcol : bar;
+    box.classList.toggle('upsopen');
+    if (box.classList.contains('upsopen')) phoneOnly('ups');
+  };
   mid.append(draw, midRow, upToggle);
   const ups = [0, 1, 2].map((group) => {
     const b = kit(el('button', 'wbtn up'), 'upgrade');
@@ -543,6 +552,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   // the wave lines: one compact line by default ("다음: 기병 · 검▲ 창▲▲"); a tap on the card opens / closes them
   const toggleWave = () => {
     prefs.waveOpen = !prefs.waveOpen;
+    if (prefs.waveOpen) phoneOnly('wave');
     savePrefs();
   };
   cardText.onclick = () => {
@@ -791,16 +801,13 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   // who is playing (everyone, players and spectators): from the seat list the room already pushes
   const namebar = el('div', 'namebar');
   hud.append(top, namebar, sidebox, card, synLines, bar, mergePop, chatDock, menu, modal, askModal);
-  // a phone held upright in a game: ask to turn it (the boards need the width); "그래도 보기" keeps it upright
-  const rotate = el('div', 'rotatehint');
-  rotate.innerHTML = t('<div class="rotico">▯</div><b>화면을 가로로 돌려 주세요</b><p>전장이 넓어서 가로 화면에서 잘 보여요</p><button class="wbtn">그래도 보기</button>');
-  rotate.querySelector('button')!.onclick = () => document.body.classList.add('rot-ok');
-  document.body.append(rotate);
+  // (a phone held upright: src/game/stage.ts shows the full-screen rotate overlay on every screen)
   mountStorage(client, hud); // 4-player map: 공동 창고
   document.addEventListener('pointerdown', (e) => {
     const t = e.target as HTMLElement;
     if (menu.style.display !== 'none' && !menu.contains(t) && !menuBtn.contains(t)) menu.style.display = 'none';
     if (bar.classList.contains('upsopen') && !bar.contains(t)) bar.classList.remove('upsopen');
+    if (lcol.classList.contains('upsopen') && !lcol.contains(t)) lcol.classList.remove('upsopen');
   });
   if (dev) hud.append(devBox);
   // no panel covers a board cell, barracks slot, shared cell or road (src/game/hudfit.ts); 2배속 in the top strip
@@ -810,6 +817,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     fixed: () => [top, bar, dev ? devBox : null],
     foldAll: () => PHONE_CAM, // phones: every panel is a toggle in the top bar, open over the field only when tapped
     cardPeek: () => cardPeek,
+    onPeek: () => phoneOnly('panel'),
     panels: [
       { el: () => synLines, tab: t('시너지') },
       { el: () => chatDock, tab: t('채팅') },
@@ -825,18 +833,38 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   hud.append(lcol);
   onPhoneLayout((l) => {
     if (l.on) {
-      lcol.append(left, draw, midRow, right, specCol, upInfo); // (spectators: 팀 보기, the free seats, the levels)
-      icons.prepend(fit.tabs);
+      lcol.append(left, draw, midRow, upToggle, right, specCol, upInfo); // (spectators: 팀 보기, the free seats, the levels)
+      // the top bar keeps 2배속 and 메뉴 only: 다음 웨이브, 전체 보기 and the panel toggles go into the menu
+      menu.prepend(nextBtn, viewBtn, fit.tabs);
       top.insertBefore(card, icons);
     } else if (lcol.childElementCount) {
       hud.append(fit.tabs);
+      icons.prepend(viewBtn);
+      icons.insertBefore(nextBtn, menuBtn);
       hud.insertBefore(card, synLines);
       bar.prepend(left);
       mid.prepend(draw);
-      mid.insertBefore(midRow, upToggle);
+      mid.append(midRow, upToggle);
       bar.append(specCol, right, upInfo);
+      lcol.classList.remove('upsopen');
     }
   });
+  /**
+   * Phones: one panel / card / pop-up at a time - opening one (the menu, the 강화 pop-up, a panel from the menu, a
+   * unit's card, the open wave card, 합성 by hand) closes the others, so none ever covers another.
+   */
+  function phoneOnly(which: 'menu' | 'ups' | 'panel' | 'unit' | 'wave' | 'merge') {
+    if (!PHONE_CAM) return;
+    if (which !== 'panel') fit.closePeek();
+    if (which !== 'ups') lcol.classList.remove('upsopen');
+    if (which !== 'menu') menu.style.display = 'none';
+    if (which === 'merge') return;
+    if (which === 'panel' && client.mergePick) cancelMerge(client);
+    if (which !== 'unit' && client.selected !== null) ((client.selected = null), (client.detail = false));
+    if (which !== 'wave' && prefs.waveOpen) prefs.waveOpen = false; // (not saved: the PC keeps its choice)
+  }
+  let lastSel: number | null = null;
+  let wasMerging = false;
   let fitAt = 0;
   // 성 피해: a red "-N" that rises from the top bar's castle chip (summed while one is still showing)
   const hpDelta = el('div', 'hpdelta');
@@ -1010,7 +1038,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   /** A castle's HP chip (2인 경쟁: one per player, in their color). */
   const castleChip = (label: string, hp: number, cls: string) => {
     const f = Math.max(0, hp) / BALANCE.castle.hp;
-    return `<span class="chip key hp ${cls}"><i>${label}</i><span class="hpbar"><span class="${f > 0.5 ? 'hpok' : f > 0.25 ? 'hpmid' : 'hplow'}" style="width:${f * 100}%"></span></span><b>${hp > 0 ? `${hp}/${BALANCE.castle.hp}` : t('함락')}</b></span>`;
+    return `<span class="chip key hp ${cls}"><i>${label}</i><span class="hpbar"><span class="${f > 0.5 ? 'hpok' : f > 0.25 ? 'hpmid' : 'hplow'}" style="width:${f * 100}%"></span></span><b>${hp > 0 ? `${hp}<small class="hpmax">/${BALANCE.castle.hp}</small>` : t('함락')}</b></span>`;
   };
   // 진영 시너지 in effect (BALANCE.synergy.from+ generals of one kingdom on a player's field, 이순신 counting in every
   // kingdom; the same kingdom twice: the higher): every unit on the map gets it (mine too). Shown as colored lines
@@ -1104,6 +1132,15 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       setHtml(menuBtn, tt`☰ 메뉴${asker ? '<b class="badge">!</b>' : ''}`);
     }
 
+    // phones: a unit picked / 합성 by hand started closes the other pop-ups (phoneOnly)
+    if (client.selected !== lastSel) {
+      lastSel = client.selected;
+      if (lastSel !== null) phoneOnly('unit');
+    }
+    if (!!client.mergePick !== wasMerging) {
+      wasMerging = !!client.mergePick;
+      if (wasMerging) phoneOnly('merge');
+    }
     // top bar
     const secs = Math.ceil(ticksLeft(s) / TPS / ((net ? net.speed : client.speed) || NET.speedBase)); // real seconds (stopped: game seconds)
     const phase =
@@ -1146,16 +1183,16 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     synLines.style.display = syns.length ? '' : 'none';
     if (!syns.length) synFull.textContent = '';
     chips.innerHTML =
-      chip(t('라운드'), `${s.round > BALANCE.rounds.total ? tt`∞ ${s.round}` : `${s.round}/${BALANCE.rounds.total}`}${DIFF_UI ? ` ${diffBadge(s.easy)}` : s.easy ? t(' <small class="easytag">쉬움</small>') : ''}`, '', 'key') +
-      chip(isBossRound(s.round, s) && s.phase === 'running' ? t('보스') : t('시간'), phase, '', 'key') +
+      chip(t('라운드'), `${s.round > BALANCE.rounds.total ? tt`∞ ${s.round}` : `${s.round}/${BALANCE.rounds.total}`}${DIFF_UI ? ` ${diffBadge(s.easy)}` : s.easy ? t(' <small class="easytag">쉬움</small>') : ''}`, '', 'key c-round') +
+      chip(isBossRound(s.round, s) && s.phase === 'running' ? t('보스') : t('시간'), phase, '', 'key c-time') +
       (s.castles
         ? s.castles.map((hp, t) => castleChip(tt`${TEAM_NAME[t].slice(0, 1)} 성`, hp, teamCls(t))).join('')
-        : tt`<span class="chip key hp"><i>성</i><span class="hpbar"><span class="${hpCls}" style="width:${Math.max(0, hpFrac) * 100}%"></span></span><b>${s.castleHp}/${BALANCE.castle.hp}</b></span>`) +
+        : tt`<span class="chip key hp c-castle"><i>성</i><span class="hpbar"><span class="${hpCls}" style="width:${Math.max(0, hpFrac) * 100}%"></span></span><b>${s.castleHp}<small class="hpmax">/${BALANCE.castle.hp}</small></b></span>`) +
       (s.mode === 'vs'
-        ? tt`<span class="chip" title="이번 웨이브에서 각자 길에 남은 적 (먼저 다 정리한 쪽이 나오면 두 사람 모두 다음 웨이브)"><i>남은 적</i>${s.teams
+        ? tt`<span class="chip c-left" title="이번 웨이브에서 각자 길에 남은 적 (먼저 다 정리한 쪽이 나오면 두 사람 모두 다음 웨이브)"><i>남은 적</i>${s.teams
             .map((_, t) => `<b class="${teamCls(t)}">${TEAM_NAME[t].slice(0, 1)} ${hasFallen(s, t) ? '-' : vsWaveLeft(s, t)}</b>`)
             .join(' ')}</span>`
-        : chip(t('남은 적'), `${s.enemies.length}`)) +
+        : chip(t('남은 적'), `${s.enemies.length}`, '', 'c-left')) +
       (s.round < lastRound(s) && !isBossRound(s.round + 1, s) ? tt`<span class="chip nextchip"><i>다음</i>${catSpan(s.nextCategory)}</span>` : '') +
       ((b) =>
         b && b.inRounds > 0
