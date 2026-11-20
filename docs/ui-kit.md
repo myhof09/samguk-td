@@ -142,10 +142,10 @@ shipped). The style is flat and dark, with thin gold lines and no ornate frames.
   혼자 연습);
 - a bottom nav with an icon and a label, above the home indicator, with its background running to the screen's edge.
 
-Until the art below exists, the line icons and the flag emblem are CSS. When the room server cannot be reached, the
+The art below is in (Codex, 2026-11-21; `art/ui/lobby_art/build_lobby_art.py` -> `src/assets/ui/gpt/`, credits in `docs/credits.md`). `lobby.ts` `lobbyArt()` hands it to CSS as variables (`--img-emblem`, `--img-act-*`, `--img-mode-*`, `--img-cflag`, `--lcamp`). The CSS line icons and the flag stay only as the fallback when a file is missing. When the room server cannot be reached, the
 lobby shows a message and 다시 시도 instead of loading forever.
 
-**Art request (one Codex sprite sheet, several assets per image, PNG):**
+**Art (done 2026-11-21; two Codex item sheets plus one background):**
 
 | Asset | Size (px, 2x) | Background |
 |---|---|---|

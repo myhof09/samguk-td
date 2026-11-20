@@ -5487,7 +5487,7 @@ html.phonecam #lobby .kitlobby .listhead #feedstatus .dim, html.phonecam #lobby 
 html.phonecam #lobby .kitlobby .lfbtn { grid-area: fbtn; align-self: center; margin: 6px 12px 0 0 !important; }
 html.phonecam #lobby .kitlobby :is(.lfbtn, #refeed) { min-height: 36px; padding: 0 12px; font-size: 13px; background: rgba(30, 20, 12, 0.9) !important; border: 1px solid rgba(201, 162, 90, 0.7) !important; border-image: none !important; border-radius: 4px !important; box-shadow: none !important; color: #f3dfb3; }
 /* the room list: all the rest, over a faint camp picture; the empty / loading / failed states centred */
-html.phonecam #lobby .kitlobby #roomstatus { grid-area: list; margin: 0 10px !important; padding: 6px 0; border-top: 1px solid rgba(201, 162, 90, 0.25); background: linear-gradient(rgba(20, 12, 7, 0.82), rgba(20, 12, 7, 0.9)), var(--lbg, none) center 70% / cover no-repeat; }
+html.phonecam #lobby .kitlobby #roomstatus { grid-area: list; margin: 0 10px !important; padding: 6px 0; border-top: 1px solid rgba(201, 162, 90, 0.25); background: linear-gradient(rgba(20, 12, 7, 0.82), rgba(20, 12, 7, 0.9)), var(--lcamp, var(--lbg, none)) center 70% / cover no-repeat; }
 html.phonecam #lobby .kitlobby #roomstatus > p, html.phonecam #lobby .kitlobby #roomstatus > .lnoconn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 100%; margin: 0; padding: 0 20px; text-align: center; background: none; border: 0; color: #e8d7b0; }
 html.phonecam #lobby .kitlobby .lnoconn p { margin: 0; }
 html.phonecam #lobby .kitlobby .lnoconn .wbtn { min-height: 44px; padding: 0 22px; }
@@ -5533,7 +5533,7 @@ html.phonecam #lobby .kitlobby #roomstatus { display: flex; flex-direction: colu
 html.phonecam #lobby .kitlobby #roomstatus > :is(p, .lnoconn) { margin: auto !important; min-height: 0 !important; }
 
 /* the lobby list's camp picture: a little more visible */
-html.phonecam #lobby .kitlobby #roomstatus { background: linear-gradient(rgba(20, 12, 7, 0.66), rgba(20, 12, 7, 0.82)), var(--lbg, none) center 70% / cover no-repeat; }
+html.phonecam #lobby .kitlobby #roomstatus { background: linear-gradient(rgba(20, 12, 7, 0.66), rgba(20, 12, 7, 0.82)), var(--lcamp, var(--lbg, none)) center 70% / cover no-repeat; }
 /* ---- the same header / tab / bottom-nav style on the title and the room screen (portrait phones) */
 /* title: the dock as the bottom nav (icon + label, flat, above the home indicator, its background to the edge) */
 html.phonecam #title .tdock { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 6px max(4px, env(safe-area-inset-bottom)); background: rgba(15, 9, 5, 0.94); border-top: 1px solid rgba(201, 162, 90, 0.35); }
@@ -5863,7 +5863,7 @@ html:not(.phonecam) #lobby .kitlobby .lfilters { display: flex !important; gap: 
 html:not(.phonecam) #lobby .kitlobby .lfilters label { display: flex; align-items: center; gap: 8px; }
 html:not(.phonecam) #lobby .kitlobby .lfilters select.uisel, html:not(.phonecam) #lobby .kitlobby .lmusic select.uisel { height: 32px; min-height: 32px; padding: 0 28px 0 10px; background-color: #1e140c !important; border: 1px solid rgba(201, 162, 90, 0.6) !important; border-image: none !important; border-radius: 4px !important; color: #f3e2bd; box-shadow: none !important; }
 html:not(.phonecam) #lobby .kitlobby :is(#refeed, .listhead .wbtn) { height: 32px; min-height: 32px; padding: 0 14px; font-size: 13px; background: linear-gradient(180deg, #2f2216, #1e140c) !important; border: 1px solid rgba(201, 162, 90, 0.7) !important; border-image: none !important; border-radius: 4px !important; box-shadow: none !important; color: #f3dfb3; }
-html:not(.phonecam) #lobby .kitlobby #roomstatus { flex: 1 1 auto; min-height: 0; max-height: none !important; overflow-y: auto; margin: 0 16px !important; padding: 8px 6px; border-top: 1px solid rgba(201, 162, 90, 0.25); background: linear-gradient(rgba(20, 12, 7, 0.7), rgba(20, 12, 7, 0.86)), var(--lbg, none) center 70% / cover no-repeat; border-radius: 4px; display: flex; flex-direction: column; }
+html:not(.phonecam) #lobby .kitlobby #roomstatus { flex: 1 1 auto; min-height: 0; max-height: none !important; overflow-y: auto; margin: 0 16px !important; padding: 8px 6px; border-top: 1px solid rgba(201, 162, 90, 0.25); background: linear-gradient(rgba(20, 12, 7, 0.7), rgba(20, 12, 7, 0.86)), var(--lcamp, var(--lbg, none)) center 70% / cover no-repeat; border-radius: 4px; display: flex; flex-direction: column; }
 html:not(.phonecam) #lobby .kitlobby #roomstatus > :is(p, .lnoconn) { margin: auto 0; padding: 0 24px !important; text-align: center; background: none !important; border: 0 !important; box-shadow: none !important; font-size: 15px; color: #e8d7b0; text-shadow: 0 1px 3px #000; }
 html:not(.phonecam) #lobby .kitlobby #roomstatus table { background: rgba(20, 13, 8, 0.75); }
 html:not(.phonecam) #lobby .kitlobby #roomstatus .rgo { height: 30px; min-height: 30px; padding: 0 14px; background: linear-gradient(180deg, #2f2216, #1e140c) !important; border: 1px solid rgba(201, 162, 90, 0.7) !important; border-image: none !important; border-radius: 4px !important; box-shadow: none !important; color: #f3dfb3; }
@@ -6006,3 +6006,27 @@ html:not(.phonecam) .win.hanji :is(.wbtn.primary, .hero, .lgo.ready, .wbtn.mpgo)
 html:not(.phonecam) .win.hanji :is(.wbtn, .lgo, .hero):not(.rectabs .wbtn):not(.cxtabs .wbtn):not(.mtabs .wbtn):not(.tile):disabled { background: linear-gradient(180deg, #5a544d, #3b3631) !important; border-color: rgba(160, 150, 140, 0.5) !important; color: #c9c0b4 !important; }
 html:not(.phonecam) .win.hanji :is(.wbtn.sm, .recchips .wbtn, .diffchips .wbtn, .cxf, .cxchip, .actabs .wbtn):not(.rectabs .wbtn):not(.cxtabs .wbtn):not(.mtabs .wbtn):not(.tile) { min-height: 28px !important; height: 28px; padding: 0 10px !important; font-size: 12.5px; }
 html:not(.phonecam) .recwin .recplate .recssn { background: #1e140c !important; border: 1px solid rgba(201, 162, 90, 0.55) !important; border-image: none !important; border-radius: 4px; box-shadow: none !important; }
+
+/* ================================================================ LOBBY ART (2026-11-21, art/ui/lobby_art; the variables
+   from lobby.ts lobbyArt): the flag emblem, the room header's flag, the action and mode icons, the sheet's corner flag.
+   They replace the CSS placeholders (the red block flag, the line-icon masks); without a file the placeholder stays. */
+#lobby .lemblem, #lobby .lobbybox:not(.kitlobby) .lhead::before { background: var(--img-emblem, linear-gradient(180deg, #a3271c, #6e140d)) center / contain no-repeat !important; }
+#lobby[style*="--img-emblem"] .lemblem, #lobby[style*="--img-emblem"] .lobbybox:not(.kitlobby) .lhead::before { clip-path: none !important; box-shadow: none !important; width: 40px !important; height: 46px !important; }
+/* the 4 action tiles (phones and desktop) */
+#lobby[style*="--img-act"] .kitlobby .mkroom :is(#mkroom, .ldailybtn, #quickjoin, #solo)::before { width: 36px !important; height: 36px !important; -webkit-mask: none !important; mask: none !important; background-color: transparent !important; background-position: center !important; background-size: contain !important; background-repeat: no-repeat !important; }
+#lobby[style*="--img-act"] .kitlobby .mkroom #mkroom::before { background-image: var(--img-act-mkroom) !important; }
+#lobby[style*="--img-act"] .kitlobby .mkroom .ldailybtn::before { background-image: var(--img-act-daily) !important; }
+#lobby[style*="--img-act"] .kitlobby .mkroom #quickjoin::before { background-image: var(--img-act-quick) !important; }
+#lobby[style*="--img-act"] .kitlobby .mkroom #solo::before { background-image: var(--img-act-solo) !important; }
+/* the 5 mode tiles of 방 만들기 */
+#lobby[style*="--img-mode"] #mkpick.mksheet .wbtn[data-mode]::before { width: 46px !important; height: 46px !important; -webkit-mask: none !important; mask: none !important; background-color: transparent !important; background-position: center !important; background-size: contain !important; background-repeat: no-repeat !important; }
+#lobby[style*="--img-mode"] #mkpick.mksheet .wbtn[data-mode='solo']::before { background-image: var(--img-mode-solo) !important; }
+#lobby[style*="--img-mode"] #mkpick.mksheet .wbtn[data-mode='hex']::before { background-image: var(--img-mode-hex) !important; }
+#lobby[style*="--img-mode"] #mkpick.mksheet .wbtn[data-mode='vs']::before { background-image: var(--img-mode-vs) !important; }
+#lobby[style*="--img-mode"] #mkpick.mksheet .wbtn[data-mode='2']::before { background-image: var(--img-mode-co2) !important; }
+#lobby[style*="--img-mode"] #mkpick.mksheet .wbtn[data-mode='4']::before { background-image: var(--img-mode-co4) !important; }
+/* the sheet's corner flag: top left, by its title */
+#lobby[style*="--img-cflag"] #mkpick.mksheet .mkhead { position: relative; padding-left: 40px !important; }
+#lobby[style*="--img-cflag"] #mkpick.mksheet .mkhead::before { content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 32px; height: 40px; background: var(--img-cflag) center / contain no-repeat; }
+/* the camp picture: dark by itself, so a lighter veil than the title art needed; its tents low in the list */
+#lobby[style*="--lcamp"] .kitlobby #roomstatus { background: linear-gradient(rgba(20, 12, 7, 0.2), rgba(20, 12, 7, 0.5)), var(--lcamp) center 88% / cover no-repeat !important; }

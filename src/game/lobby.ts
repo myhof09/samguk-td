@@ -99,6 +99,22 @@ function myPid(): string {
 /** A mode button's data-mode -> the room mode. */
 const modeOfBtn = (d: string | undefined) => roomMode(d === 'vs' || d === 'solo' || d === 'hex' ? d : Number(d));
 
+
+/** The lobby / room-creation art (art/ui/lobby_art, src/assets/ui/gpt): CSS variables on the lobby root - the flag
+ *  emblem, the sheet's corner flag, the 4 action icons, the 5 mode icons and the camp picture behind the room list
+ *  (src/style.css uses them; a missing file keeps the CSS fallback). */
+function lobbyArt(root: HTMLElement) {
+  const set = (name: string, file: string) => {
+    const u = uiArtUrl(file);
+    if (u) root.style.setProperty(name, `url("${u}")`);
+  };
+  set('--img-emblem', 'lobby_emblem.png');
+  set('--img-cflag', 'lobby_cornerflag.png');
+  for (const k of ['mkroom', 'daily', 'quick', 'solo']) set(`--img-act-${k}`, `act_${k}.png`);
+  for (const k of ['solo', 'hex', 'vs', 'co2', 'co4']) set(`--img-mode-${k}`, `mode_${k}.png`);
+  set('--lcamp', 'camp_bg.png');
+}
+
 export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', seed?: number) => void): { session: () => Session | null; leave: () => void; chat: ChatPanel; showRoom: () => void } {
   const root = document.getElementById('lobby')!;
   const chat = new ChatPanel(client);
@@ -532,6 +548,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
   let warned = 0; // readyBy we already played the 3 s warning for
 
   function renderRoom() {
+    lobbyArt(root);
     root.classList.remove('kitbg'); // (the room itself keeps its own look)
     const link = session!.link;
     const now = Date.now();
@@ -637,6 +654,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
       const bg = uiArtUrl('title_bg.png');
       root.classList.toggle('kitbg', !!bg);
       if (bg) root.style.setProperty('--lbg', `url("${bg}")`);
+      lobbyArt(root);
       const logo = uiArtUrl(logoFile());
       const dock = (id: string, icon: string | undefined, label: string) => `<button id="${id}" class="tile ldock" aria-label="${label}" title="${label}">${icon ? `<img src="${icon}" alt="">` : ''}<span>${label}</span></button>`;
       root.innerHTML = tt`
@@ -664,7 +682,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
           <p class="bad" id="lobbyerr" role="alert">${outdated ? '' : esc(error)}</p>
           <div id="reloadbox" class="noticebox" style="display:none"><b>새 버전이 나왔어요</b><p>새로고침하면 바로 이어서 플레이할 수 있어요.</p><button id="reload" class="hero lgo">새로고침</button></div>
           <div class="ltop"><div id="lmusic"></div>
-          <div class="lrec ldockrow">${dock('myrec', uiArtUrl('icon_howto.png'), t('내 기록'))}${dock('hof', uiArtUrl('icon_ranking.png'), t('랭킹'))}${dock('credits', uiArtUrl('icon_credits.png'), t('크레딧'))}${ONESTORE ? dock('settings', uiArtUrl('icon_howto.png'), t('옵션')) : ''}${dock('totitle', kitUrl('icon_exit'), t('대문으로'))}</div></div>
+          <div class="lrec ldockrow">${dock('myrec', uiArtUrl('nav_records.png') ?? uiArtUrl('icon_howto.png'), t('내 기록'))}${dock('hof', uiArtUrl('nav_ranking.png') ?? uiArtUrl('icon_ranking.png'), t('랭킹'))}${dock('credits', uiArtUrl('nav_credits.png') ?? uiArtUrl('icon_credits.png'), t('크레딧'))}${ONESTORE ? dock('settings', uiArtUrl('icon_howto.png'), t('옵션')) : ''}${dock('totitle', uiArtUrl('nav_gate.png') ?? kitUrl('icon_exit'), t('대문으로'))}</div></div>
         </div>`;
       root.querySelector<HTMLButtonElement>('#reload')!.onclick = () => location.reload();
       const pick = root.querySelector<HTMLSpanElement>('#mkpick')!;
