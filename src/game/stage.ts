@@ -17,7 +17,7 @@ import { t } from '../i18n';
 
 /** Portrait phones: the thumb area's height at the bottom (css px, above the home indicator): the action row (L) and
  *  the corner row (M) with their gaps. */
-export const THUMB_CSS = 112;
+export const THUMB_CSS = 56;
 
 export interface PhoneLayout {
   on: boolean;
@@ -94,7 +94,7 @@ export function mountStage(game: Phaser.Game) {
       // the floating left panel's width with its margin (gold, 뽑기, 합성, 강화; pop-ups open right of it) and the thin
       // top bar (36 css px); the map is full-bleed under both (docs/mockups/ingame_phone_mockup.png)
       const col = Math.max(PHONE_COL, Math.ceil(112 / k));
-      const bar = Math.max(PHONE_BAR, Math.ceil(36 / k));
+      const bar = Math.max(PHONE_BAR, Math.ceil(70 / k)); // (portrait: line 1 - the chips, 2배속, ☰ - and the thin 다음 웨이브 line)
       root.style.setProperty('--tap', `${tap}px`);
       root.style.setProperty('--phcol', `${col}px`);
       root.style.setProperty('--phbar', `${bar}px`);

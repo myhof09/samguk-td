@@ -63,7 +63,7 @@ import { championById, DUEL } from '../../config/duel';
 const ITEM_GRADE_HEX = [0xc8c0b0, 0x5aa0e8, 0xc070f0, 0xf0b030];
 import type { Client } from './client';
 import { setPlayRects } from './hudfit';
-import { boxMergePick, cancelMerge, mergePickableNow, toggleMergePick } from './merge';
+import { boxMergePick, cancelMerge, enterMerge, mergePickableNow, toggleMergePick } from './merge';
 import { enemyTipHtml, unitTipHtml } from './unitcard';
 import { KINGDOM, kingdomColor } from './kingdoms';
 import { MapArt, PX_OVAL } from './mapart';
@@ -914,7 +914,20 @@ export class GameScene extends Phaser.Scene {
       const sp = this.spotAt(ptr.worldX, ptr.worldY);
       const pressed = touch && this.press ? this.client.sim.units.find((x) => x.id === this.press!.unit) : undefined;
       const u = pressed ?? (sp ? this.unitAtSpot(sp) : undefined);
-      if (u && touch && !this.client.mergePick) {
+      if (u && touch && !this.client.mergePick && PHONE_CAM && u.team === this.client.team && !this.client.spectating) {
+        // phones: a long press on my unit starts 합성 by hand with it picked - the same grade lights up to pick next
+        // (its card: a tap selects, the 유닛 정보 tab opens it); the lift is not a click
+        enterMerge(this.client);
+        toggleMergePick(this.client, u.id);
+        this.pressAt = 0;
+        this.longPressed = true;
+        if (!(this.client.mergePick as number[] | null)?.length) {
+          // (nothing of its grade to merge it with: no select mode - its full card, as before)
+          cancelMerge(this.client);
+          this.client.selected = u.id;
+          this.client.detail = true;
+        }
+      } else if (u && touch && !this.client.mergePick) {
         // a long press on a unit (phone): the full info card instead of the tooltip; the lift is not a click. The
         // press stays: moving the finger on from there still drags the general (people hold, then move; the card
         // closes then)
@@ -1359,6 +1372,13 @@ export class GameScene extends Phaser.Scene {
         return;
       }
       this.emptyTap = { at: now, x: p.x, y: p.y };
+    }
+    if (c.mergePick && !this.press?.dragging && this.longPressed) {
+      // (the lift of the long press that just started 합성 by hand: not a tap - it would cancel the mode at once)
+      this.longPressed = false;
+      this.mergeTap = -1;
+      this.cancelPress();
+      return;
     }
     if (c.mergePick && !this.press?.dragging) {
       // 합성 by hand: a tap on a unit picks / unpicks it (a dimmed one does nothing); a tap on anything else cancels.
@@ -2620,7 +2640,9 @@ export class GameScene extends Phaser.Scene {
         return { x: px(x0), y: py(oy - 0.5), w: (x1 - x0) * T, h: barY(z) + T + 8 - py(oy - 0.5) };
       }
       const y0 = MY - 12; // the top road, where the enemies come
-      return { x: px(ox - 1), y: y0, w: (G.gridW + 2) * T, h: barY(z) + T + 16 - y0 };
+      // (the ring: its left road at ox, the board ox+1 .. ox+gridW, its right road at ox+gridW+1 - both roads whole, a
+      // little margin)
+      return { x: px(ox) - 6, y: y0, w: (G.gridW + 2) * T + 12, h: barY(z) + T + 16 - y0 };
     });
   }
 
@@ -2638,7 +2660,8 @@ export class GameScene extends Phaser.Scene {
     const duel = !d ? '' : d.phase === 'place' ? 'place' : 'fight';
     const sk = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stage-k')) || this.stageScale || 1;
     const duelPad = duel ? Math.ceil(54 / sk) : 0; // (일기토: its banner sits under the top bar)
-    const sw = STAGE_WIDTH - PHONE_VIEW.x - PHONE_VIEW.r;
+    // (portrait: the whole camp - both side roads - across the width with a small margin each side)
+    const sw = STAGE_WIDTH - PHONE_VIEW.x - PHONE_VIEW.r - 2 * Math.ceil(6 / sk);
     const sh = CANVAS_H - PHONE_VIEW.y - duelPad - PHONE_VIEW.b;
     const key = `${c.team}@${RES}@${STAGE_WIDTH}@${PHONE_VIEW.x},${PHONE_VIEW.y},${PHONE_VIEW.r},${PHONE_VIEW.b},${PHONE_VIEW.p},${PHONE_VIEW.q}@${MODE4}@${MODEVS}@${MODESOLO}@${MODEHEX}@${duel}`;
     if (key !== this.pcam.key) {
@@ -2658,7 +2681,9 @@ export class GameScene extends Phaser.Scene {
       // the whole viewport stays on the map (축성: the tall field whole, forest around it)
       if (!MODEHEX) zoom = Math.max(zoom, STAGE_WIDTH / WORLD_W); // (the map may end above the bottom: the land fill there)
       // units big enough to see: a cell at least MIN_TILE_CSS css px (the rest of the camp is a pan away)
-      zoom = Math.max(zoom, MIN_TILE_CSS / (T * sk));
+      // (portrait: the whole camp across the width wins - ~37-47 css px a cell on 360-430 px wide phones; 축성 / 4인's
+      // wider frames keep the minimum)
+      if (MODEHEX || MODE4) zoom = Math.max(zoom, MIN_TILE_CSS / (T * sk));
       this.pcam.zoom = zoom;
       const off = this.phoneOff(zoom, duelPad);
       // my camp in the middle of the free space, then the view kept on the map
@@ -2671,13 +2696,17 @@ export class GameScene extends Phaser.Scene {
       // (never under the corner groups: its left edge right of the action panel, its right edge left of 2배속 / 메뉴;
       // the left one wins on a screen too narrow for both)
       const cx = (b: { x: number; w: number }) => {
+        if (!PHONE_VIEW.p && !PHONE_VIEW.q) return b.x + b.w / 2 + off.x; // (portrait: centred, nothing at the sides)
         const hi = b.x + (STAGE_WIDTH / 2 - PHONE_VIEW.p - 8) / zoom;
         const lo = b.x + b.w - (STAGE_WIDTH / 2 - PHONE_VIEW.q - 8) / zoom;
         return Math.min(hi, Math.max(lo, b.x + b.w / 2 + off.x));
       };
       // (portrait: the camp's top just under the bar - and the duel banner -, whatever the screen's height)
       const top = (b: { y: number }) => b.y + CANVAS_H / zoom / 2 - (PHONE_VIEW.y + duelPad + 6) / zoom;
-      this.pcam.anchors = camps.map((b) => this.phoneClamp(cx(b), MODEHEX ? cy(b) + off.y : top(b), zoom));
+      // (a map shorter than the free area slides down until its bottom edge meets the bottom bar - its top forest is to
+      // spare - so no empty band shows above the bar)
+      const fill = (b: { y: number }) => Math.min(top(b), WORLD_H - (CANVAS_H / 2 - PHONE_VIEW.b) / zoom);
+      this.pcam.anchors = camps.map((b) => this.phoneClamp(cx(b), MODEHEX ? cy(b) + off.y : fill(b), zoom));
       this.pcam.mine = mine;
       const a = duel ? this.phoneClamp(cx(box), top(box), zoom) : this.pcam.anchors[mine];
       this.pcam.cx = a.x;
@@ -2812,6 +2841,21 @@ export class GameScene extends Phaser.Scene {
       (o): o is Phaser.GameObjects.Image => o instanceof Phaser.GameObjects.Image && o.x === 0 && o.y === 0 && o.originX === 0 && o.displayWidth >= WORLD_W * 0.9,
     );
     if (!ground) return;
+    // (portrait: below the map's bottom edge - a thin strip when the map is a little shorter than the free area - a
+    // forest patch cut from the map's own left margin, tiled)
+    const kk = ground.width / ground.displayWidth;
+    const src = ground.texture.getSourceImage() as CanvasImageSource;
+    if (!this.textures.exists('forestpatch')) {
+      const pw = Math.round(44 * kk);
+      const ph = Math.round(96 * kk);
+      const ct = this.textures.createCanvas('forestpatch', pw, ph);
+      if (ct) {
+        ct.context.drawImage(src, 0, Math.round(300 * kk), pw, ph, 0, 0, pw, ph);
+        ct.refresh();
+      }
+    }
+    if (this.textures.exists('forestpatch'))
+      this.add.tileSprite(-400, WORLD_H, WORLD_W + 800, 600, 'forestpatch').setOrigin(0, 0).setTileScale(1 / kk).setDepth(ground.depth);
     // (only the outer forest column, left of the road: strips of it, mirrored back and forth, so no road or barracks
     // shows twice)
     const k = ground.width / ground.displayWidth; // texture px per world px

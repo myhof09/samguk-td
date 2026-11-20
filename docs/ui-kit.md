@@ -48,13 +48,20 @@ on every side.
   outside a stack.
 - Buttons in one row or column share their width: the left panel's 뽑기 / 합성 / 강화, the menu's two columns, 2배속
   and 메뉴, the unit card's 2x2 actions, 확인 / 취소, and 시작 / 거절.
-- Layout: the map is full-bleed under everything, because the camera covers the whole screen. On top of it sit one
-  thin dark top bar (36 px plus the safe area) and a small floating panel at the left middle (gold, then 뽑기, 합성
-  and 강화). My zone is framed into the area under the bar, and the barracks stay above the home indicator.
+- Layout (phones are portrait only; target `docs/mockups/ingame_portrait_mockup.png`, a layout reference whose map
+  art is redrawn - the game keeps its own map). From top to bottom:
+  - The top bar, solid dark, with full-brightness text, from the status bar down (its padding is the top safe
+    area). Line 1: round · time · castle · enemies, then 2배속 and ☰ at the right. Line 2: 다음 웨이브, centred.
+  - The map, full-bleed. My whole zone (field, both side roads, the top road, the barracks and the castle) fills
+    the width with a small margin. A map a little shorter than the free area slides down to the bottom bar, and the
+    strip below its edge is forest.
+  - The bottom bar, one row from the screen's bottom edge up: gold (pop and flash on change), 뽑기 · 5원 (L, grey
+    when short), 합성 (and 성벽 in 축성), 강화. Its content sits above the home indicator.
+  - Pop-ups open above the bottom bar or below the top bar.
 - Touch targets are at least 44 px and labels at least 14 px.
 - A new in-game button joins the selector lists in that block. `node scripts/ui-audit.cjs` fails on any visible
-  in-game button of another size. `PHONE_ONLY=1` runs the five phone presets: 740x360, 844x390, 915x412, and the
-  iPhones 852x393 and 932x430 with simulated safe areas.
+  in-game button of another size. `PHONE_ONLY=1` runs the portrait presets 360x740, 393x852 and 430x932 with
+  simulated safe areas.
 
 ## Checks
 - `test/ui-kit.test.ts`, run in `npx vitest run`, fails when:

@@ -363,13 +363,13 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       if (q.width > 0 && q.right > r.right - mw - 4 && q.left < r.right + 4) bottom = Math.max(bottom, q.bottom);
     }
     if (PHONE_CAM) {
-      // phones: 메뉴 sits in the bottom-right corner group - the menu opens upward from it
+      // portrait: a bottom sheet over the bottom bar's top edge, across the width (style.css)
       menu.style.top = 'auto';
-      menu.style.bottom = `${Math.round((h.bottom - r.top) / k + 6)}px`;
-    } else {
-      menu.style.bottom = '';
-      menu.style.top = `${Math.round((bottom - h.top) / k + 6)}px`;
+      menu.style.right = '';
+      return;
     }
+    menu.style.bottom = '';
+    menu.style.top = `${Math.round((bottom - h.top) / k + 6)}px`;
     menu.style.right = `${Math.max(4, Math.round((h.right - r.right) / k))}px`;
   };
   menuBtn.onclick = () => {
@@ -846,21 +846,21 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   // only when tapped), 2배속, 다음 웨이브, 메뉴. Back into their bars on any other screen.
   const lcol = el('div', 'phcol l wood');
   hud.append(lcol);
-  // phones: 2배속 and 메뉴 in a small group at the bottom-right corner (the top edge belongs to the browser on an
-  // iPhone held sideways: a tap there shows its toolbar); the top bar shows only (gold first, then the chips)
-  const brGroup = el('div', 'phbr');
-  hud.append(brGroup);
+  // phones: the gold (a pop + flash on change) leads the bottom bar
   const goldChip = kit(el('div', 'goldchip'), 'coin');
   top.prepend(goldChip);
   onPhoneLayout((l) => {
     if (l.on) {
-      lcol.append(left, draw, midRow, upToggle, right, specCol, upInfo); // (spectators: 팀 보기, the free seats, the levels)
-      // 다음 웨이브, 전체 보기 and the panel toggles go into the menu; 2배속 and 메뉴 to the bottom-right group
+      // portrait: the bottom bar is one row - gold, 뽑기, 합성 (성벽), 강화 (spectators: 팀 보기, the free seats, the
+      // levels); 2배속 and ☰ at the right of the top bar's first line; 다음 웨이브, 전체 보기 and the panels in the menu
+      lcol.append(goldChip, left, draw, midRow, upToggle, right, specCol, upInfo);
       menu.prepend(nextBtn, viewBtn, fit.tabs);
-      brGroup.append(x2Btn, menuBtn);
+      icons.append(x2Btn, menuBtn);
+      menuBtn.setAttribute('aria-label', t('메뉴'));
       top.insertBefore(card, icons);
     } else if (lcol.childElementCount) {
       hud.append(fit.tabs);
+      top.prepend(goldChip);
       icons.append(viewBtn, x2Btn, nextBtn, menuBtn);
       hud.insertBefore(card, synLines);
       bar.prepend(left);
@@ -1151,7 +1151,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       // the other side asked to surrender: tell this player
       const asker = net && !mySur ? net.players.find((p) => p.seat > 0 && net.surrender.includes(p.pid)) : undefined;
       client.notice = asker ? { text: tt`${asker.seat === 1 ? t('홍군') : t('청군')}이 항복을 원합니다 (${net!.surrender.length}/${seatedOn}) — ☰ 메뉴의 항복으로 동의`, until: Date.now() + 500 } : client.notice?.text.includes('항복을 원합니다') ? null : client.notice;
-      setHtml(menuBtn, tt`☰ 메뉴${asker ? '<b class="badge">!</b>' : ''}`);
+      // (phones: the ☰ icon alone in the top bar)
+      setHtml(menuBtn, PHONE_CAM ? `☰${asker ? '<b class="badge">!</b>' : ''}` : tt`☰ 메뉴${asker ? '<b class="badge">!</b>' : ''}`);
     }
 
     // phones: a unit picked / 합성 by hand started closes the other pop-ups (phoneOnly)
@@ -1422,7 +1423,9 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       // one compact line: the next wave and the categories that beat it ("다음: 기병 · 검▲ 창▲▲")
       html =
         s.round < BALANCE.rounds.total
-          ? tt`<div class="waveline">다음: ${catSpan(s.nextCategory)}${isBossRound(s.round + 1, s) ? t(' <b class="bad">보스</b>') : ''} · ${strongHtml(s.nextCategory)}</div>`
+          ? PHONE_CAM
+            ? `<div class="waveline">${t('다음 웨이브')}&nbsp; ${catSpan(s.nextCategory)}${isBossRound(s.round + 1, s) ? t(' <b class="bad">보스</b>') : ''} · ${strongHtml(s.nextCategory)}</div>` // (phones: its own line under the bar)
+            : tt`<div class="waveline">다음: ${catSpan(s.nextCategory)}${isBossRound(s.round + 1, s) ? t(' <b class="bad">보스</b>') : ''} · ${strongHtml(s.nextCategory)}</div>`
           : t('<div class="waveline">마지막 라운드</div>');
       selRow.style.display = 'none';
     } else {
