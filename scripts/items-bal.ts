@@ -16,7 +16,8 @@ const mode = process.argv[2] ?? 'measure';
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 const ITER = Number(process.argv[3] ?? 2);
 const TARGET = [0.15, 0.22, 0.32, 0.45]; // (2026-11-17: items are rare (~0.5 a full game): stronger, the grades well apart)
-const DUEL_ONLY = new Set(['hp', 'guard', 'move', 'ccRes']);
+const DUEL_ONLY = new Set<string>(); // (2026-11-20: no 일기토-only effect left)
+const FIXED = new Set(['leakGuard']); // (castle damage: not in the damage measure; its v stays as set)
 const HPS = [1e7, 1e8]; // (high enough that nobody kills them: no kill-cap thresholds, an ancient's gain is not a step)
 const SECONDS = 50;
 
@@ -36,8 +37,11 @@ const ALLIES = GENERALS.rare.filter((g) => g.category === 'bow' || g.category ==
 
 // what an effect needs to show at all (both runs, with and without the item, get it): some crit chance for crit
 // damage, enemies that die for kill haste, more bosses for boss damage
-const CONTEXT: Partial<Record<ItemDef['stat'], { crit?: number; hp?: number; boss?: number }>> = { critDmg: { crit: 0.2 }, killHaste: { hp: 1e6 }, bossDmg: { boss: 6 } };
-let CTX: { crit?: number; hp?: number; boss?: number } = {};
+// (2026-11-20: kills for the kill effects and 40% HP, burning / stunned / marked enemies for the effects on them: a share
+// of the wave, as a real fight has them)
+type Ctx = { crit?: number; hp?: number; boss?: number; burn?: boolean; stun?: boolean; amp?: boolean };
+const CONTEXT: Partial<Record<ItemDef['stat'], Ctx>> = { critDmg: { crit: 0.2 }, killHaste: { hp: 1e6 }, bossDmg: { boss: 6 }, killStack: { hp: 1e6 }, killBurst: { hp: 1e6 }, burnDmg: { burn: true }, stunDmg: { stun: true }, ampDmg: { amp: true } };
+let CTX: Ctx = {};
 function field(name: string, item: string | undefined, hp0: number): { field: number; own: number } {
   const hp = CTX.hp ?? hp0;
   const s = createSim(3);
@@ -60,6 +64,9 @@ function field(name: string, item: string | undefined, hp0: number): { field: nu
     if (t % 12 === 0) {
       const p = pointAt(GEO.paths[0], 0);
       const e: Enemy = { id: s.nextId++, side: 0, tier: k % (CTX.boss ?? 30) === (CTX.boss ?? 30) - 1 ? 'boss' : k % 6 === 5 ? 'elite' : 'normal', category: CATEGORIES[k++ % CATEGORIES.length], faction: 0, hp, maxHp: hp, dist: 0, x: p.x, y: p.y, area: p.area, slowTicks: 0, slow: 0, coins: 0, share: 0 };
+      if (CTX.burn && k % 2 === 0) ((e.burnTicks = 1e9), (e.burnDps = 0));
+      if (CTX.stun && k % 3 === 0) e.stunTicks = 1e9;
+      if (CTX.amp && k % 2 === 0) e.amp = { ctx: [0, 1e9] };
       s.enemies.push(e);
     }
     step(s, []);
@@ -143,7 +150,7 @@ if (mode === 'dual') {
 const vals = new Map(ITEMS.map((i) => [i.id, i.v]));
 const ORIG = new Map(ITEMS.map((i) => [i.id, i.v]));
 // the first drafts (2026-11-17; bridle / horseshoe / saddlebag: their new effects)
-const DRAFT: Record<string, number> = { chitu: 0.24, wuzhui: 0.22, dilu: 0.2, jueying: 0.16, zhuahuang: 0.4, zhaoye: 0.6, yurincheong: 0.25, tsukige: 0.1, hanxue: 0.3, bailong: 0.25, qianli: 0.16, wulong: 0.15, goldsaddle: 0.5, dragonmail: 0.3, guaha: 0.4, qingcong: 0.1, wuhua: 0.08, ziliu: 0.09, yincong: 0.1, baixue: 0.14, heiyun: 0.22, baowen: 0.18, mongoljun: 0.18, xiyu: 0.15, tieji: 0.4, tuji: 0.4, shanyue: 0.4, stirrup: 0.14, bridle: 0.1, leathermail: 0.18, pony: 0.05, brown: 0.05, whitehorse: 0.04, blackhorse: 0.12, spotted: 0.1, chestnut: 0.08, greyhorse: 0.05, jeju: 0.2, mongol: 0.1, packhorse: 0.25, posthorse: 0.25, hunter: 0.09, mule: 0.25, racer: 0.22, veteran: 0.08, saddle: 0.1, horseshoe: 0.3, reins: 0.1, bell: 0.04, saddlebag: 0.3 };
+const DRAFT: Record<string, number> = Object.fromEntries(ITEMS.map((i) => [i.id, i.v])); // (2026-11-20: every item's new effect, its first value)
 for (let it = 0; it < (mode === 'tune' ? ITER : 1); it++) {
   console.log(`--- ${mode === 'tune' ? `iteration ${it + 1}` : 'measure'}`);
   const byGrade: number[][] = [[], [], [], []];
@@ -151,6 +158,11 @@ for (let it = 0; it < (mode === 'tune' ? ITER : 1); it++) {
     (item as { v: number }).v = vals.get(item.id)!;
     let worth: number;
     let detail: string;
+    if (FIXED.has(item.stat)) {
+      byGrade[item.grade].push(TARGET[item.grade]);
+      console.log(`${item.name.padEnd(8)} ${item.stat.padEnd(9)} v ${item.v.toFixed(3)}  (castle damage: not measured)`);
+      continue;
+    }
     if (DUEL_ONLY.has(item.stat)) {
       worth = duelEquiv(item);
       detail = `duel ~ atk ${pct(worth)}`;

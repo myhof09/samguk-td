@@ -53,6 +53,10 @@ export interface Unit {
   duelAtk?: number; // 일기토 only (a duel general): damage + this (a famous pair)
   item?: string; // 일기토 reward (config/items.ts id): this game only; a merge keeps the best of the three, a sale loses it
   itemHaste?: number; // its item's killHaste: ticks left
+  itemN?: number; // its item's attack count (적토마 every 3rd, 절영 / 말방울 every 4th)
+  itemK?: number; // 한혈마: kills this round
+  itemKR?: number; // ...the round they are of
+  itemC?: number; // 적토마: attacks counted (every 3rd strikes again)
   // 신화 (config/mythic.ts): a mythic general (an ancient's def; its name counts for 조합 / 진영 as before) and its state
   myth?: 1;
   mAwk?: 1; // awakened as a mythic (the highest awakening of the 4 merged), whatever its name's own awakening
@@ -126,6 +130,8 @@ export interface Enemy {
   atkAt?: number;
   zy?: TeamId; // 신화 주유: burning with his fire (the spread on death; his player's)
   lk?: TeamId; // 신화 육항: hit by him (it bursts when it dies; his player's)
+  ig?: number; // 용린 마갑: hit by its general: its castle damage x (1 - ig)
+  stk?: Record<number, number>; // 쇠 등자: hits on it per unit (id)
 }
 
 /** 축성: a wall on a hex (HP left). */
@@ -747,9 +753,17 @@ export function itemVal(u: Pick<Unit, 'item' | 'def'>, stat: ItemStat): number {
   const o = itemOf(u);
   return o && o.it.stat === stat ? o.it.v * o.k : 0;
 }
-/** A skill went off: 안장 주머니 (skillHaste) speeds its general up for a while. */
-function itemOnSkill(u: Unit) {
+/** A skill went off: 안장 주머니 (skillHaste) speeds its general up for a while; 적로 (skillVolley) fires at every enemy in
+ *  his range. */
+function itemOnSkill(u: Unit, s?: SimState, ev?: SimEvent[]) {
   if (u.item && itemVal(u, 'skillHaste')) u.itemHaste = secs(ITEM_BY_ID[u.item]?.sec ?? 3);
+  const vol = u.item && s && ev ? itemVal(u, 'skillVolley') : 0;
+  if (vol && s && ev && u.cell >= 0) {
+    const def = unitDef(u);
+    const p = unitPos(s, u);
+    const base = hitBase(s, u, def) * vol;
+    for (const e of enemiesNear(s, unitArea(u), p.x, p.y, unitRangeOf(s, u, def))) hit(s, u, def, base, e, 1, false, ev);
+  }
 }
 /** A horse makes a non-cavalry general count as cavalry too. */
 export const horseOn = (u: Pick<Unit, 'item'>): boolean => !!u.item && ITEM_BY_ID[u.item]?.kind === 'horse';
@@ -758,6 +772,8 @@ export const catsOf = (u: Unit, def = unitDef(u)): Category[] => (horseOn(u) && 
 
 // a basic attack's hits (the rest through hit() are skills): skillDmg / amp / splash items look at it
 let BASIC_HIT = false;
+// 적토마's second strike: its damage x (the item's v)
+let GALLOP = 1;
 
 export function unitArea(u: Unit): Area {
   if (u.cell >= DUEL_BASE) return AREA_DUEL;
@@ -2545,6 +2561,7 @@ function hitBase(s: SimState, u: Unit, def: UnitDef): number {
   if (u.awkBuff) m *= 1 + u.awkBuff.atk; // an awakened ally's aura
   if (u.duelAtk) m *= 1 + u.duelAtk; // 일기토: a famous pair
   if (u.item) m *= 1 + itemVal(u, 'atk'); // 일기토 item
+  m *= 1 + itemAura(s, u, 'auraAtk'); // 가죽 안장 on an ally next to him
   if (def.skill === 'pangde') m *= 1 + SK.pangde.base + SK.pangde.max * Math.max(0, 1 - castleHpOf(s, u.team) / BALANCE.castle.hp);
   if (def.skill === 'xiangyu') m *= 1 + SK.xiangyu.lowCastle * Math.min(1, Math.max(0, 1 - castleHpOf(s, u.team) / BALANCE.castle.hp)); // 파부침주
   if (def.skill === 'huaxiong' && u.stackTarget === -s.round) m *= 1 + Math.min(SK.huaxiong.max, SK.huaxiong.perKill * (u.stacks ?? 0));
@@ -2768,7 +2785,7 @@ function wukongActs(s: SimState, ev: SimEvent[]) {
       inside.sort((a, b) => a.d2 - b.d2 || a.u.id - b.u.id);
       const hit: number[] = [];
       for (const { u } of inside.slice(0, W.staff.max)) {
-        u.sealTicks = Math.max(1, Math.round(secs(W.staff.seal) * (1 - itemVal(u, 'ccRes'))));
+        u.sealTicks = Math.max(1, secs(W.staff.seal));
         hit.push(u.id);
       }
       ev.push({ e: 'staffStrike', enemy: e.id, x, y, r: W.staff.radius, units: hit });
@@ -2812,7 +2829,7 @@ function yokaiActs(s: SimState, ev: SimEvent[]) {
         .slice(0, max)
         .map((g) => g.u);
     if (k === 'kappa') for (const u of inCircle(SKL.kappa.radius, SKL.kappa.max)) ((u.soakTicks = secs(SKL.kappa.seconds)), units.push(u.id));
-    else if (k === 'kui') for (const u of inCircle(SKL.kui.radius, SKL.kui.max)) ((u.sealTicks = Math.max(u.sealTicks ?? 0, Math.round(secs(SKL.kui.seconds) * (1 - itemVal(u, 'ccRes'))))), units.push(u.id));
+    else if (k === 'kui') for (const u of inCircle(SKL.kui.radius, SKL.kui.max)) ((u.sealTicks = Math.max(u.sealTicks ?? 0, secs(SKL.kui.seconds))), units.push(u.id));
     else if (k === 'baize') e.ward = s.tick + secs(SKL.baize.seconds);
     else if (k === 'nue') e.hidden = s.tick + secs(SKL.nue.seconds);
     else if (k === 'bulgasari') e.iron = s.tick + secs(SKL.bulgasari.seconds);
@@ -2968,7 +2985,7 @@ function shanhaiActs(s: SimState, ev: SimEvent[]) {
       }
       inside.sort((a, b) => a.d2 - b.d2 || a.u.id - b.u.id);
       const hit = inside.slice(0, F.max).map(({ u }) => u);
-      for (const u of hit) u.sealTicks = Math.max(u.sealTicks ?? 0, itemVal(u, 'ccRes') >= 0.5 ? 1 : 2); // blind while it lies there
+      for (const u of hit) u.sealTicks = Math.max(u.sealTicks ?? 0, 2); // blind while it lies there
       if (s.tick === e.fog.on) ev.push({ e: 'fog', enemy: e.id, units: hit.map((u) => u.id) });
     }
   }
@@ -3174,11 +3191,63 @@ function hit(s: SimState, u: Unit, def: UnitDef, base: number, e: Enemy, scale: 
     const amp = BASIC_HIT ? itemVal(u, 'amp') : 0;
     if (amp && e.hp > 0) addAmp(e, `item:${u.id}`, amp, secs(DUEL_ITEM.ampSec));
     if (e.hp <= 0 && itemVal(u, 'killHaste')) u.itemHaste = secs(ITEM_BY_ID[u.item]?.sec ?? 2);
+    itemAfterHit(s, u, e, base * scale, ev);
   }
   if (e.hp <= 0) {
     KILLER = u;
     killed(s, u.team, e, def.skill === 'sunjian' ? sunjianBonus(s, u, e) : 0, ev, u.def);
     KILLER = undefined;
+  }
+}
+
+/** The road distance (path `side`) of the spot nearest a unit's cell (cached per map, team, cell; -1: none). */
+const ROAD_D = new Map<string, number>();
+function roadDistOf(s: SimState, u: Unit, side: number): number {
+  if (u.cell < 0) return -1;
+  const geo = geoOf(s);
+  const key = `${geo.cellCount}:${geo.width}:${u.team}:${u.cell}:${side}`;
+  let d = ROAD_D.get(key);
+  if (d === undefined) {
+    const path = geo.paths[side];
+    d = -1;
+    if (path) {
+      const p = cellPos(geo, u.team, u.cell);
+      let bd = Infinity;
+      for (let x = 0; x <= path.length; x += 0.25) {
+        const q = pointAt(path, x);
+        const dd = (q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y);
+        if (dd < bd) ((bd = dd), (d = x));
+      }
+    }
+    ROAD_D.set(key, d);
+  }
+  return d;
+}
+
+/** After an item holder's hit: 용린 마갑's mark, 백설마's fire, 한혈마's kill count, 몽골말's burst. */
+function itemAfterHit(s: SimState, u: Unit, e: Enemy, hitDmg: number, ev: SimEvent[]) {
+  const o = itemOf(u)!;
+  const v = o.it.v * o.k;
+  switch (o.it.stat) {
+    case 'leakGuard':
+      e.ig = Math.max(e.ig ?? 0, Math.min(0.9, v));
+      return;
+    case 'burnHit':
+      if (BASIC_HIT && e.hp > 0) {
+        const dps = hitDmg * v;
+        if (dps >= (e.burnDps ?? 0)) ((e.burnDps = dps), (e.burnDef = u.def), (e.burnTeam = u.team));
+        e.burnTicks = Math.max(e.burnTicks ?? 0, secs(3));
+      }
+      return;
+    case 'killStack':
+      if (e.hp <= 0) {
+        if (u.itemKR !== s.round) ((u.itemKR = s.round), (u.itemK = 0));
+        u.itemK = (u.itemK ?? 0) + 1;
+      }
+      return;
+    case 'killBurst':
+      if (e.hp <= 0) for (const x of enemiesNear(s, e.area, e.x, e.y, 1).filter((x) => x !== e)) burn(s, x, hitDmg * v, u.team, u.def, ev);
+      return;
   }
 }
 
@@ -3202,6 +3271,58 @@ function itemHit(s: SimState, u: Unit, e: Enemy): number {
       seen.push(u.id);
       return 1 + v;
     }
+    case 'killStack':
+      return u.itemKR === s.round ? 1 + v * Math.min(15, u.itemK ?? 0) : 1;
+    case 'leader': {
+      // the enemy furthest along of its road's (the one nearest the castle)
+      const lead = s.enemies.reduce<Enemy | undefined>((a, o) => (o.hp > 0 && o.side === e.side && (!a || o.dist > a.dist) ? o : a), undefined);
+      return lead === e ? 1 + v : 1;
+    }
+    case 'highHp':
+      return e.hp > e.maxHp * 0.7 ? 1 + v : 1;
+    case 'rearGuard': {
+      // past him: further along its road than the road's spot nearest his cell
+      const d = roadDistOf(s, u, e.side);
+      return d >= 0 && e.dist > d ? 1 + v : 1;
+    }
+    case 'stack': {
+      // the more times it has hit this enemy, the harder (at most 4 steps)
+      const st = (e.stk ??= {});
+      st[u.id] = Math.min(5, (st[u.id] ?? 0) + 1);
+      return 1 + v * (st[u.id] - 1);
+    }
+    case 'vsCat':
+      return e.category === o.it.cat ? 1 + v : 1;
+    case 'crowd':
+      return 1 + v * Math.min(5, enemiesNear(s, e.area, e.x, e.y, 1.5).length - 1);
+    case 'alone':
+      return enemiesNear(s, e.area, e.x, e.y, 1.5).length <= 1 ? 1 + v : 1;
+    case 'burnDmg':
+      return (e.burnTicks ?? 0) > 0 ? 1 + v : 1;
+    case 'stunDmg':
+      return (e.stunTicks ?? 0) > 0 ? 1 + v : 1;
+    case 'ampDmg':
+      return e.amp && Object.keys(e.amp).length ? 1 + v : 1;
+    case 'veteran':
+      return 1 + v * Math.floor(s.round / 10);
+    case 'lonely':
+    case 'neighbors':
+    case 'kingdom': {
+      if (u.cell < 0 || isCenterCell(u.cell)) return 1;
+      const p = cellPos(geoOf(s), u.team, u.cell);
+      if (o.it.stat === 'kingdom') {
+        const f = unitDef(u).faction;
+        return f ? 1 + v * Math.min(6, s.units.filter((x) => x !== u && x.team === u.team && x.cell >= 0 && unitDef(x).faction === f).length) : 1;
+      }
+      // the 8 cells around him: allies there (갈색 군마) or empty ones (오룡구)
+      let allies = 0;
+      for (const x of s.units) {
+        if (x === u || x.team !== u.team || x.cell < 0 || isCenterCell(x.cell)) continue;
+        const q = cellPos(geoOf(s), x.team, x.cell);
+        if (Math.abs(q.x - p.x) <= 1.01 && Math.abs(q.y - p.y) <= 1.01) allies++;
+      }
+      return o.it.stat === 'neighbors' ? 1 + v * Math.min(4, allies) : 1 + v * Math.max(0, 8 - allies);
+    }
     case 'farDmg':
     case 'nearDmg': {
       const p = cellPos(geoOf(s), u.team, u.cell);
@@ -3214,12 +3335,12 @@ function itemHit(s: SimState, u: Unit, e: Enemy): number {
 }
 
 /** 일기토 item 말방울: attack speed from allies' auras around this unit. */
-function itemAura(s: SimState, u: Unit): number {
+function itemAura(s: SimState, u: Unit, stat: 'aura' | 'auraAtk' = 'aura'): number {
   let v = 0;
   let p: { x: number; y: number } | undefined;
   for (const o of s.units) {
     if (o === u || o.team !== u.team || o.cell < 0 || !o.item) continue;
-    const a = itemVal(o, 'aura');
+    const a = itemVal(o, stat);
     if (!a) continue;
     p ??= cellPos(geoOf(s), u.team, u.cell);
     const q = cellPos(geoOf(s), o.team, o.cell);
@@ -3464,7 +3585,7 @@ function castActive(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
   // (신화 제갈량: his freeze on MYTH.zhugeliang.freezeCd, the 4 copies' casts in one)
   const cd = u.myth && s.mr && id === 'zhugeliang' && unitDef(u).skill === 'zhugeliang' ? MYTH.zhugeliang.freezeCd : cfg.cooldown;
   if (cast) u.skillCd = Math.max(1, Math.round((secs(cd) * (1 - itemVal(u, 'skillCd'))) / (1 + synergy(s, u.team).skill))); // 오 (+ 일기토 item)
-  if (cast) itemOnSkill(u);
+  if (cast) itemOnSkill(u, s, ev);
 }
 
 /** Enemies within `width` of the line from (x, y) through t, up to `len` tiles from (x, y). */
@@ -3522,13 +3643,15 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
     (def.skill ? Math.max(...catsOf(u, def).map((c) => BALANCE.generalCategorySpeed[c] ?? 0)) : 0) + // (+ 천하통일의 패업; a horse: the better)
     itemVal(u, 'aspd') +
     (u.itemHaste ? itemVal(u, 'killHaste') + itemVal(u, 'skillHaste') : 0) +
-    itemAura(s, u); // 일기토 items
+    (s.roundTick < secs(12) ? itemVal(u, 'opening') : 0) + // 천리마
+    (s.roundTick >= secs(20) ? itemVal(u, 'endurance') : 0) + // 조랑말
+    itemAura(s, u, 'aura'); // 일기토 items
   if (haste) {
     const c0 = u.cooldown;
     u.cooldown = Math.max(1, Math.round(c0 / (1 + haste)));
     rate = ((1 + haste) * u.cooldown) / c0;
   }
-  const base = hitBase(s, u, def) * rate;
+  const base = hitBase(s, u, def) * rate * GALLOP;
   ev.push({ e: 'shot', unit: u.id, enemy: target.id, x0: pos.x, y0: pos.y, x1: target.x, y1: target.y, category: def.category });
 
   let victims: [Enemy, number][] = [[target, 1]];
@@ -3608,13 +3731,22 @@ function attack(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
   // 군웅 synergy + 강동의 호랑이 + 오호대장군 (장비) + 군웅할거, added; no roll at 0 (games without any draw the same
   // random numbers); 손책 / 황충 rolled theirs once above (PROC_CRIT)
   const critChance = PROC_CRIT.includes(def.skill ?? '') ? 0 : critBonus(s, u);
-  if (!crit && critChance > 0 && unitRoll(s, u) < critChance) {
+  // 절영 / 말방울: every 4th attack a sure critical (절영's marks its target)
+  const sure = u.item && (itemVal(u, 'markCrit') || itemVal(u, 'rhythm')) ? (u.itemN = (u.itemN ?? 0) + 1) % 4 === 0 : false;
+  if (!crit && (sure || (critChance > 0 && unitRoll(s, u) < critChance))) {
     crit = true;
     main *= BALANCE.synergy.critMult * (1 + itemVal(u, 'critDmg'));
+    if (sure && itemVal(u, 'markCrit')) addAmp(target, `item:${u.id}`, itemVal(u, 'markCrit'), secs(4));
   }
-  // 일기토 item 금안장: the hit splashes around its target
+  // 일기토 items: 금안장 splashes around the target, 조황비전 jumps to the nearest other, 조야옥사자 goes through two behind
   const sp = itemVal(u, 'splash');
   if (sp) for (const e of enemiesNear(s, area, target.x, target.y, DUEL_ITEM.splashR)) add(e, sp);
+  const ch = itemVal(u, 'chain');
+  if (ch) for (const e of byDistance(enemiesNear(s, area, target.x, target.y, 1.5), target.x, target.y).filter((x) => !victims.some((v) => v[0] === x)).slice(0, 1)) add(e, ch);
+  const sw = itemVal(u, 'sweep');
+  if (sw && (u.itemC = (u.itemC ?? 0) + 1) % 3 === 0) for (const e of inRange) add(e, sw);
+  const pi = itemVal(u, 'pierce');
+  if (pi) for (const e of byDistance(enemiesNear(s, area, target.x, target.y, 2).filter((x) => x.dist < target.dist), target.x, target.y).slice(0, 2)) add(e, pi);
   const times = def.skill === 'dianwei' ? SK.dianwei.hits : 1;
   BASIC_HIT = true;
   for (const [e, k] of victims) {
@@ -3753,7 +3885,7 @@ function kitTimer(s: SimState, u: Unit, def: UnitDef, k: Kit, ev: SimEvent[]) {
   const t = densest(s, area, list, 1.2) ?? list[0];
   if (!kitFire(s, u, def, k, t, ev)) return;
   u.skillCd = Math.max(1, Math.round((secs(k.trig.t!) * (1 - itemVal(u, 'skillCd'))) / (1 + synFor(s, u.team).skill))); // 오 (+ 일기토 item)
-  itemOnSkill(u);
+  itemOnSkill(u, s, ev);
 }
 
 /** One kit skill on target t; false when it could not go off (a mine: his limit is out). */
@@ -3910,11 +4042,20 @@ function unitsActInner(s: SimState, ev: SimEvent[]) {
     if (u.cooldown > 0) u.cooldown--;
     if (u.cooldown > 0) continue;
     const target = attack(s, u, def, ev);
+    // 적토마: every 3rd attack strikes again at once (its own cooldown kept)
+    if (target && u.item && itemVal(u, 'gallop') && (u.itemC = (u.itemC ?? 0) + 1) % 3 === 0) {
+      const cd = u.cooldown;
+      const g = itemVal(u, 'gallop');
+      GALLOP = g;
+      attack(s, u, def, ev);
+      GALLOP = 1;
+      u.cooldown = cd;
+    }
     // every N-th attack: the awakened skill on the attack's target
     if (target && aw?.trig.n && (u.awk = (u.awk ?? 0) + 1) % aw.trig.n === 0) awakenFire(s, u, def, aw, target, ev);
     // 조선 / 일본: every N-th attack
     const kit = def.skill ? KIT.get(def.skill) : undefined;
-    if (target && kit?.trig.n && (u.hits = (u.hits ?? 0) + 1) % kit.trig.n === 0 && kitFire(s, u, def, kit, target, ev)) itemOnSkill(u);
+    if (target && kit?.trig.n && (u.hits = (u.hits ?? 0) + 1) % kit.trig.n === 0 && kitFire(s, u, def, kit, target, ev)) itemOnSkill(u, s, ev);
   }
   if (s.mr && s.mode !== 'duel') mythCannons(s, ev); // 신화 이순신
   zoneTick(s, ev);
@@ -3981,6 +4122,7 @@ function moveEnemies(s: SimState, ev: SimEvent[]) {
       const full = e.leak ?? BALANCE.castle.damageByEnemyTier[e.tier];
       let damage = e.guarded && e.tier !== 'boss' ? Math.ceil(full * (1 - SK.zhoutai.guard)) : full; // 주태
       if (e.loyal) damage = Math.ceil(damage * (1 - CB.zhongchen.leak)); // 강동의 충신
+      if (e.ig) damage = Math.ceil(damage * (1 - e.ig)); // 용린 마갑
       if (s.castles) s.castles[e.side] = Math.max(0, s.castles[e.side] - damage); // 2인 경쟁: that player's castle
       else s.castleHp = Math.max(0, s.castleHp - damage);
       s.leaks++;

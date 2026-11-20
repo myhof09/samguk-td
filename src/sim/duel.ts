@@ -14,7 +14,7 @@ import { MYTH } from '../../config/mythic';
 import { counterMultiplier } from './defs';
 import { AREA_DUEL, DUEL_BASE, buildMapVs, cellPos, makePath, type MapGeo, type Pt } from './map';
 import { keyed, pickWeighted, rand } from './rng';
-import { duelUnitsAct, GEOSOLO, itemVal, synergy, unitDef, type Command, type Enemy, type SimEvent, type SimState, type Unit } from './sim';
+import { duelUnitsAct, GEOSOLO, synergy, unitDef, type Command, type Enemy, type SimEvent, type SimState, type Unit } from './sim';
 
 export interface DuelFighter {
   u: number; // the field unit's id (the duel sim's copy has the same id)
@@ -306,7 +306,7 @@ function startEnter(s: SimState, d: Duel) {
     const u = s.units.find((o) => o.id === uid)!;
     const def = unitDef(u);
     const home = cellPos(GEOSOLO, 0, u.cell);
-    const max = Math.round((u.myth ? MYTH.duelHp : DUEL.hp[def.tier]) * (1 + itemVal(u, 'hp')));
+    const max = u.myth ? MYTH.duelHp : DUEL.hp[def.tier];
     // (it stands on its duel cell already: placed there by a drag)
     d.side.push({ u: uid, def: u.def, x: DUEL_CELLS[i].x, y: DUEL_CELLS[i].y, hx: home.x, hy: home.y, px: DUEL_CELLS[i].x, py: DUEL_CELLS[i].y, hp: max, max, tgt: -1, rt: 0, ...(isFrontCell(i) ? { front: 1 as const } : {}) });
   });
@@ -401,7 +401,7 @@ function fight(s: SimState, d: Duel, ev: SimEvent[]) {
       f.tgt = t.id;
       f.rt = frames(DUEL.retarget);
     }
-    const speed = ((cat === 'cavalry' ? DUEL.speed.cavalry : DUEL.speed.general) * (1 + itemVal(unit, 'move'))) / TPS;
+    const speed = ((cat === 'cavalry' ? DUEL.speed.cavalry : DUEL.speed.general)) / TPS;
     const range = DUEL.range[cat];
     const dist = Math.sqrt(d2(f.x, f.y, t.x, t.y));
     if (!DUEL.melee[cat]) {
@@ -594,7 +594,7 @@ function champCast(d: Duel, e: Enemy, f: DuelFoe, ev: SimEvent[]) {
     if (!o.ko) {
       const dd = Math.sqrt(d2(o.x, o.y, e.x, e.y));
       if (dd > 1e-6) ((o.x = o.x + ((o.x - e.x) / dd) * DUEL.champKnock), (o.y = o.y + ((o.y - e.y) / dd) * DUEL.champKnock));
-      if (k === 'hex' && unit) unit.sealTicks = Math.max(unit.sealTicks ?? 0, Math.round(frames(1) * (1 - itemVal(unit, 'ccRes')))); // 요술: a moment it cannot act
+      if (k === 'hex' && unit) unit.sealTicks = Math.max(unit.sealTicks ?? 0, frames(1)); // 요술: a moment it cannot act
     }
   }
   ev.push({ e: 'duelCast', enemy: e.id, shape: k, x: f.ax!, y: f.ay!, r: champR(f), ...(f.ax1 !== undefined ? { x1: f.ax1, y1: f.ay1! } : {}), units: hitIdx.map((i) => d.side[i].u) });
@@ -603,8 +603,7 @@ function champCast(d: Duel, e: Enemy, f: DuelFoe, ev: SimEvent[]) {
 function hurt(d: Duel, i: number, dmg: number, ev: SimEvent[]) {
   const o = d.side[i];
   if (o.ko) return;
-  const unit = d.sub.units.find((u) => u.id === o.u);
-  const v = Math.max(1, Math.round(dmg * (1 - (unit ? itemVal(unit, 'guard') : 0))));
+  const v = Math.max(1, Math.round(dmg));
   o.hp = Math.max(0, o.hp - v);
   if (o.hp <= 0) {
     o.ko = 1;

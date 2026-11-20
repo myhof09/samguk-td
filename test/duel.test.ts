@@ -215,9 +215,9 @@ describe('일기토', () => {
     doMerge(t, a, [], [b, c]);
     expect(a.item).toBe('chitu');
     // a horse: a cavalry general x1.5; a famous one on its owner x1.3; gear x1
-    expect(itemVal({ def: 'g:여포', item: 'chitu' }, 'aspd')).toBeCloseTo(ITEM_BY_ID.chitu.v * DUEL_ITEM.cavalryMult * DUEL_ITEM.ownerMult);
-    expect(itemVal({ def: 'g:관우', item: 'chitu' }, 'aspd')).toBeCloseTo(ITEM_BY_ID.chitu.v * DUEL_ITEM.ownerMult);
-    expect(itemVal({ def: 'g:관우', item: 'bell' }, 'aspd')).toBe(0);
+    expect(itemVal({ def: 'g:여포', item: 'chitu' }, 'gallop')).toBeCloseTo(ITEM_BY_ID.chitu.v * DUEL_ITEM.cavalryMult * DUEL_ITEM.ownerMult);
+    expect(itemVal({ def: 'g:관우', item: 'chitu' }, 'gallop')).toBeCloseTo(ITEM_BY_ID.chitu.v * DUEL_ITEM.ownerMult);
+    expect(itemVal({ def: 'g:관우', item: 'bell' }, 'gallop')).toBe(0);
     // a bow general with a horse hits a bow enemy (cavalry is strong there) harder than without
     const hitWith = (item?: string) => {
       const w = createSim(4);

@@ -29,15 +29,41 @@ export function itemEffect(it: ItemDef, k = 1): string {
     case 'firstHit': return tt`적마다 첫 타격 피해 +${p}%`;
     case 'slowDmg': return tt`감속된 적에게 피해 +${p}%`;
     case 'splash': return tt`공격이 주변 ${DUEL_ITEM.splashR}칸에 ${p}% 범위 피해`;
-    case 'hp': return tt`일기토 체력 +${p}%`;
-    case 'guard': return tt`일기토에서 받는 피해 -${p}%`;
-    case 'ccRes': return tt`기절·봉인 시간 -${p}%`;
-    case 'move': return tt`일기토 이동 속도 +${p}%`;
     case 'aura': return tt`주변 ${DUEL_ITEM.auraR}칸 아군 공격 속도 +${p}%`;
     case 'bossDmg': return tt`보스에게 피해 +${p}%`;
     case 'skillHaste': return tt`스킬을 쓰면 ${it.sec ?? 3}초간 공격 속도 +${p}%`;
+    case 'gallop': return tt`3번째 공격마다 한 번 더 공격 (${p}% 피해)`;
+    case 'sweep': return tt`3번째 공격마다 사거리 안 모든 적을 휩쓸어요 (${p}% 피해)`;
+    case 'skillVolley': return tt`스킬을 쓸 때마다 사거리 안 모든 적에게 ${p}% 피해`;
+    case 'markCrit': return tt`4번째 공격마다 확정 치명타, 맞은 적이 4초간 받는 피해 +${p}%`;
+    case 'chain': return tt`일반 공격이 가까운 다른 적 하나에게 튀어요 (${p}% 피해)`;
+    case 'pierce': return tt`일반 공격이 뒤의 적 둘을 꿰뚫어요 (${p}% 피해)`;
+    case 'killStack': return tt`이번 라운드에 처치할 때마다 피해 +${p}% (최대 15번)`;
+    case 'opening': return tt`라운드 시작 12초 동안 공격 속도 +${p}%`;
+    case 'lonely': return tt`주변 빈 칸 하나마다 피해 +${p}%`;
+    case 'leakGuard': return tt`때린 적이 성에 닿으면 성 피해 -${p}%`;
+    case 'burnHit': return tt`일반 공격이 3초간 불태워요 (초당 공격의 ${p}%)`;
+    case 'leader': return tt`성에 가장 가까운 적에게 피해 +${p}%`;
+    case 'highHp': return tt`체력 70% 넘는 적에게 피해 +${p}%`;
+    case 'stack': return tt`같은 적을 때릴수록 피해 +${p}%씩 (최대 4번)`;
+    case 'rearGuard': return tt`자기를 지나쳐 간 적에게 피해 +${p}%`;
+    case 'endurance': return tt`라운드 20초가 지나면 공격 속도 +${p}%`;
+    case 'neighbors': return tt`옆의 아군 하나마다 피해 +${p}% (최대 4명)`;
+    case 'vsCat': return tt`${CAT_KO[it.cat ?? 'sword']} 적에게 피해 +${p}%`;
+    case 'crowd': return tt`대상 주변 적 하나마다 피해 +${p}% (최대 5)`;
+    case 'killBurst': return tt`처치하면 주변 1칸 적에게 ${p}% 피해로 터져요`;
+    case 'alone': return tt`주변에 다른 적이 없는 적에게 피해 +${p}%`;
+    case 'kingdom': return tt`필드의 같은 진영 장수 하나마다 피해 +${p}% (최대 6명)`;
+    case 'burnDmg': return tt`불타는 적에게 피해 +${p}%`;
+    case 'stunDmg': return tt`기절·빙결된 적에게 피해 +${p}%`;
+    case 'ampDmg': return tt`받는 피해가 늘어난 적에게 피해 +${p}%`;
+    case 'veteran': return tt`10라운드마다 피해 +${p}%`;
+    case 'auraAtk': return tt`주변 ${DUEL_ITEM.auraR}칸 아군 피해 +${p}%`;
+    case 'rhythm': return tt`4번째 공격마다 확정 치명타`;
   }
 }
+
+const CAT_KO: Record<string, string> = { sword: t('검병'), spear: t('창병'), cavalry: t('기병'), bow: t('궁병'), strategist: t('책략가') };
 
 /** The rules that come with a horse / gear (one short line). */
 export function itemRule(it: ItemDef): string {
