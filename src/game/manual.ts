@@ -295,8 +295,16 @@ export function showManual() {
   const page = m.querySelector<HTMLDivElement>('.mpage')!;
   const num = m.querySelector<HTMLSpanElement>('.mnum')!;
   const show = () => {
-    tabs.innerHTML = list.map((p, k) => `<button class="wbtn ${k === i ? 'on' : ''}" data-k="${k}">${p.title}</button>`).join('');
-    tabs.querySelectorAll<HTMLButtonElement>('[data-k]').forEach((b) => (b.onclick = () => ((i = Number(b.dataset.k)), show())));
+    if (document.documentElement.classList.contains('phonecam')) {
+      // phones (landscape): one drop-down instead of the chip tabs; the page gets the rest of the height
+      tabs.innerHTML = `<select class="uisel mpick" aria-label="${t('게임 방법')}">${list.map((p, k) => `<option value="${k}"${k === i ? ' selected' : ''}>${k + 1}. ${p.title}</option>`).join('')}</select>`;
+      const sel = tabs.querySelector<HTMLSelectElement>('select')!;
+      sel.onchange = () => ((i = Number(sel.value)), show());
+    } else {
+      tabs.innerHTML = list.map((p, k) => `<button class="wbtn ${k === i ? 'on' : ''}" data-k="${k}">${p.title}</button>`).join('');
+      tabs.querySelectorAll<HTMLButtonElement>('[data-k]').forEach((b) => (b.onclick = () => ((i = Number(b.dataset.k)), show())));
+    }
+    page.scrollTop = 0;
     page.innerHTML = `<h2>${list[i].title}</h2>${list[i].html}`;
     num.textContent = `${i + 1} / ${list.length}`;
   };

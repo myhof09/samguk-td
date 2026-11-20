@@ -4982,3 +4982,49 @@ html.phonecam #hud .sidebox.hudpeek .mrow { grid-template-columns: calc(40 * var
 html.phonecam #hud .sidebox.hudpeek .mrow :is(.mname, b, small) { font-size: calc(13 * var(--cpx)); white-space: nowrap; }
 html.phonecam #hud .sidebox.hudpeek .mbar { height: calc(7 * var(--cpx)); }
 html.phonecam #hud > .modal:not(.askmodal) .setrow > span { font-size: calc(15 * var(--cpx)); }
+
+/* ================================================================ PHONE OVERHAUL (2026-11-20), windows (outside
+   the stage, css px): every big window (설정, 크레딧, 패치 내역, 업적, 도감, 기록, 게임 방법) takes the whole height
+   inside the safe area, a ~40 px header, the body scrolls inside. 기록: one tab row + one selector line (records-ui.ts);
+   게임 방법: one drop-down (manual.ts); 도감: the main tabs in one scrolling row, the filters in a bottom sheet (codex.ts). */
+html.phonecam body > .modal.creditsmodal:not(.resultmodal):not(.acmodal) { box-sizing: border-box; padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); align-items: stretch; justify-content: center; }
+html.phonecam body > .modal.creditsmodal:not(.resultmodal):not(.acmodal) > .win { width: 100%; max-width: 920px; height: 100%; max-height: none; margin: 0 auto; display: flex; flex-direction: column; box-sizing: border-box; }
+html.phonecam body > .modal.creditsmodal:not(.resultmodal):not(.acmodal) > .win > .winhead { flex: none; height: 40px; min-height: 0; box-sizing: border-box; padding-top: 0; padding-bottom: 0; display: flex; align-items: center; }
+html.phonecam body > .modal.creditsmodal:not(.resultmodal):not(.acmodal) > .win > .winhead b { font-size: 18px; }
+html.phonecam body > .modal.creditsmodal:not(.resultmodal):not(.acmodal) > .win > .winhead button.icon { width: 40px; height: 34px; min-height: 0; }
+html.phonecam body > .modal.creditsmodal:not(.resultmodal):not(.acmodal) > .win > .winbody { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; padding: 8px 12px; }
+/* 기록: no season plate (the season is small text on the selector line); the lists use the whole width */
+html.phonecam .recwin .recplate .recssn { display: none; }
+html.phonecam .recwin .rechead { gap: 6px; margin-bottom: 6px; }
+html.phonecam .recwin .rectabs { flex-wrap: nowrap; gap: 6px; }
+html.phonecam .recwin .rectabs .wbtn { flex: 1 1 0; min-height: 40px; font-size: 14px; padding: 0 6px; }
+html.phonecam .recwin .recsel { display: flex; align-items: center; gap: 6px; }
+html.phonecam .recwin .recsel select.uisel { flex: 0 1 auto; min-width: 0; min-height: 38px; font-size: 14px; }
+html.phonecam .recwin .recsel .recssns { margin-left: auto; color: #7a5a36; font-size: 12px; white-space: nowrap; }
+html.phonecam .recwin .recsel .recselssn { margin-left: auto; }
+html.phonecam .recwin .recsel .recinfo { flex: none; width: 38px; height: 38px; min-height: 0; font-weight: 800; font-style: italic; }
+html.phonecam .recwin .recsel :is(.recselmode, .recselkind, .recseldiff):last-of-type + .recinfo { margin-left: auto; }
+html.phonecam .recmodal .recbody p.small { display: none; }
+html.phonecam .recmodal.notes .recbody p.small { display: block; }
+html.phonecam .recmodal .hofcols, html.phonecam .recmodal .hofcols.onecol { grid-template-columns: minmax(0, 1fr); justify-content: stretch; }
+html.phonecam .recmodal .hofcols.vscols { grid-template-columns: 1fr 1fr; }
+/* 게임 방법: the drop-down, the page scrolls, ◀ / ▶ stay at the bottom */
+html.phonecam .manualmodal > .win > .winbody { display: flex; flex-direction: column; overflow: hidden; }
+html.phonecam .manualmodal .mtabs { flex: none; display: block; margin: 0 0 6px; }
+html.phonecam .manualmodal .mpick { width: 100%; min-height: 40px; font-size: 15px; }
+html.phonecam .manualmodal .mpage { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+html.phonecam .manualmodal .mpage > h2:first-child { display: none; } /* (the drop-down says it) */
+html.phonecam .manualmodal .mnav { flex: none; margin-top: 6px; }
+html.phonecam .manualmodal .mnav .wbtn { min-height: 40px; }
+/* 도감: the main tabs in one scrolling row; 필터 opens the filters + search as a bottom sheet */
+.codexmodal .cxfbtn, .codexmodal .cxfdone { display: none; }
+html.phonecam .codexmodal .cxtabs { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
+html.phonecam .codexmodal .cxtabs::-webkit-scrollbar { display: none; }
+html.phonecam .codexmodal .cxtabs .wbtn { flex: none; min-height: 40px; }
+html.phonecam .codexmodal .cxfbtn { display: inline-flex; align-items: center; min-height: 40px; margin: 0 0 6px; padding: 0 16px; }
+html.phonecam .codexmodal .cxfilters { display: none; }
+html.phonecam .codexmodal .cxfilters.open { display: flex; flex-direction: column; gap: 6px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; max-height: 78dvh; overflow-y: auto; box-sizing: border-box; padding: 12px max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); background: #efe2c2; border-top: 2px solid #b8893c; border-radius: 12px 12px 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.6); }
+html.phonecam .codexmodal .cxfilters.open .cxrow { flex-wrap: wrap; }
+html.phonecam .codexmodal .cxfilters.open .cxsearch { min-height: 40px; font-size: 15px; }
+html.phonecam .codexmodal .cxfilters.open .cxfdone { display: inline-flex; align-self: flex-end; min-height: 40px; padding: 0 22px; }
+html.phonecam .recwin .recplate button.icon { margin-left: auto; }

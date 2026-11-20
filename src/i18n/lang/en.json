@@ -2370,5 +2370,7 @@
  "내 장수를 가운데 전장의 칸으로 끌어다 놓으세요 {0}/{1} · 준비 {2}/{3}{4} · {5}초": "Drag your generals onto the cells of the arena in the middle {0}/{1} · Ready {2}/{3}{4} · {5}s",
  " · 거절 {0}": " · Declined {0}",
  "이번 일기토는 다른 사람들이 싸워요 · {0}초": "The others fight this duel · {0}s",
- "다른 사람의 칸이에요": "That's another player's cell"
+ "다른 사람의 칸이에요": "That's another player's cell",
+ "필터": "Filter",
+ "설명": "Notes"
 }

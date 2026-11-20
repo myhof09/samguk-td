@@ -143,6 +143,7 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn' | 'champ' | 'item
   const used = usedSet();
   const woke = awakenedSet();
   const filter = { k: '', t: '', c: '', q: '' };
+  let sheet = false; // phones: the filter sheet is open
 
   const setTab = (t: 'gen' | 'ev' | 'syn' | 'champ' | 'item' | 'myth') => m.querySelectorAll<HTMLButtonElement>('.cxtabs [data-t]').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
   m.querySelectorAll<HTMLButtonElement>('.cxtabs [data-t]').forEach((b) => {
@@ -158,12 +159,16 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn' | 'champ' | 'item
   function grid() {
     setTab('gen');
     const btn = (key: 'k' | 't' | 'c', v: string, label: string) => `<button class="wbtn cxf ${filter[key] === v ? 'on' : ''}" data-f="${key}" data-v="${v}">${label}</button>`;
+    const nOn = (['k', 't', 'c', 'q'] as const).filter((k) => filter[k]).length;
+    // phones: the filters and the search sit in a bottom sheet behind one 필터 button (style.css html.phonecam)
     body.innerHTML = tt`
-      <div class="cxfilters">
+      <button class="wbtn cxfbtn ${nOn ? 'on' : ''}">${t('필터')}${nOn ? ` ${nOn}` : ''}</button>
+      <div class="cxfilters ${sheet ? 'open' : ''}">
         <div class="cxrow">${btn('k', '', t('전체'))}${KINGDOMS.map((k) => btn('k', k, flagHtml(k, 's') + t(k))).join('')}</div>
         <div class="cxrow">${btn('t', '', t('전체'))}${TIERS.map(([, ko], i) => btn('t', String(i + 3), `${stars(i + 3)} ${ko}`)).join('')}</div>
         <div class="cxrow">${btn('c', '', t('전체'))}${CATEGORIES.map((c) => btn('c', c, catChip(c))).join('')}</div>
         <input class="cxsearch" placeholder="이름으로 찾기" value="${esc(filter.q)}" maxlength="8">
+        <button class="wbtn cxfdone">${t('닫기')}</button>
       </div>
       <div class="cxgrid"></div>
       ${used.size ? t('<p class="dim small">✔ 써 봄: 내 기록에 남은 장수 (팀 상위 3명 / 끝날 때 필드)</p>') : ''}`;
@@ -190,6 +195,12 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn' | 'champ' | 'item
         grid();
       };
     });
+    const sheetEl = body.querySelector<HTMLDivElement>('.cxfilters')!;
+    body.querySelector<HTMLButtonElement>('.cxfbtn')!.onclick = () => sheetEl.classList.toggle('open', (sheet = !sheet));
+    body.querySelector<HTMLButtonElement>('.cxfdone')!.onclick = () => {
+      sheet = false;
+      grid(); // (the 필터 button shows how many are on)
+    };
     const q = body.querySelector<HTMLInputElement>('.cxsearch')!;
     q.oninput = () => {
       filter.q = q.value.trim();

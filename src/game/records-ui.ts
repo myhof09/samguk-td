@@ -187,13 +187,40 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
     const sel = plate.querySelector<HTMLSelectElement>('select');
     if (sel) sel.onchange = () => go({ past: sel.value === 'past' });
     const mine = v.pub === me;
+    const kindItems: [string, string][] = [['avg', t('평균 피해량')], ['round', t('최고 라운드')], ['time', t('정복 시간')], ['c100', t('110R 클리어')], ...(v.mode === 1 ? ([['duel', t('일기토 승률')]] as [string, string][]) : [])];
+    const tabsHtml = chips('tab', [['rank', t('랭킹')], ['daily', t('오늘의 도전')], ['me', mine ? t('내 기록') : t('기록')]], v.tab, 'recchips rectabs');
+    if (document.documentElement.classList.contains('phonecam')) {
+      // phones (landscape): one tab row and one compact line - mode ▾ · metric / 난이도 ▾ · the season (small) · (i)
+      plate.innerHTML = '';
+      const sel = (cls: string, label: string, items: [string, string][], on: string) =>
+        `<select class="uisel ${cls}" aria-label="${esc(label)}">${items.map(([k, l]) => `<option value="${k}"${k === on ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+      const modeSel = daily ? '' : sel('recselmode', t('모드'), MODES.map(([k, l]) => [String(k), l]), String(v.mode));
+      const kindSel = kinds ? sel('recselkind', t('랭킹'), kindItems, v.kind) : v.tab === 'me' ? sel('recseldiff', t('난이도'), [['hard', t('어려움')], ['easy', t('쉬움')]], v.easy ? 'easy' : 'hard') : '';
+      const ssn = daily || !sz ? '' : pastOk ? sel('recselssn', t('시즌'), [['cur', seasonName(sz.cur)], ['past', seasonName(sz.prev)]], v.past ? 'past' : 'cur') : `<small class="recssns">${esc(seasonName(sz.cur))}</small>`;
+      head.innerHTML = `${tabsHtml}<div class="recsel">${modeSel}${kindSel}${ssn}<button class="icon recinfo" aria-label="${esc(t('설명'))}">i</button></div>`;
+      head.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => (b.onclick = () => go({ tab: b.dataset.tab as View['tab'], pub: me })));
+      const on = (c: string, f: (val: string) => void) => {
+        const e = head.querySelector<HTMLSelectElement>(`.${c}`);
+        if (e) e.onchange = () => f(e.value);
+      };
+      on('recselmode', (val) => {
+        const mode: Mode = val === 'vs' ? 'vs' : (Number(val) as 1 | 2 | 3 | 4);
+        saveMode(mode);
+        go({ mode, ...(mode !== 1 && v.kind === 'duel' ? { kind: 'avg' as Kind } : {}) });
+      });
+      on('recselkind', (val) => go({ kind: val as Kind, ...(perSeason(val as Kind) ? {} : { past: false }) }));
+      on('recseldiff', (val) => go({ easy: val === 'easy' }));
+      on('recselssn', (val) => go({ past: val === 'past' }));
+      head.querySelector<HTMLButtonElement>('.recinfo')!.onclick = () => m.classList.toggle('notes'); // (the small notes, hidden on phones)
+      return;
+    }
     const left = daily ? '' : chips('mode', MODES.map(([k, t]) => [String(k), t]), String(v.mode), 'recchips recmodes');
     const right = kinds
-      ? chips('kind', [['avg', t('평균 피해량')], ['round', t('최고 라운드')], ['time', t('정복 시간')], ['c100', t('110R 클리어')], ...(v.mode === 1 ? ([['duel', t('일기토 승률')]] as [string, string][]) : [])], v.kind, 'recchips reckinds')
+      ? chips('kind', kindItems, v.kind, 'recchips reckinds')
       : v.tab === 'me'
       ? chips('diff', [['hard', t('어려움')], ['easy', t('쉬움')]], v.easy ? 'easy' : 'hard', DIFF_UI ? 'recchips recdiff diffbold' : 'recchips recdiff')
       : '';
-    head.innerHTML = `${chips('tab', [['rank', t('랭킹')], ['daily', t('오늘의 도전')], ['me', mine ? t('내 기록') : t('기록')]], v.tab, 'recchips rectabs')}
+    head.innerHTML = `${tabsHtml}
       ${left || right ? `<div class="recbar">${left}${right}</div>` : ''}`;
     head.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => (b.onclick = () => go({ tab: b.dataset.tab as View['tab'], pub: me })));
     head.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(
