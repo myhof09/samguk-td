@@ -5377,3 +5377,38 @@ html.phonecam #hud .infocard.unitmode .ubody { grid-template-columns: minmax(0, 
 /* 합성 by hand (the select panel): a bottom sheet too, dark */
 html.phonecam #hud .mergepop, html.phonecam #hud.teamB .mergepop { left: 0 !important; right: 0 !important; top: auto !important; bottom: var(--bb) !important; width: auto !important; max-height: calc(720px - var(--sat) - var(--phbar) - var(--bb) - 40 * var(--cpx)); overflow-y: auto; background: rgba(20, 13, 8, 0.97) !important; border-radius: calc(14 * var(--cpx)) calc(14 * var(--cpx)) 0 0 !important; border-bottom: 0 !important; padding: calc(10 * var(--cpx)) calc(var(--sar) + 12 * var(--cpx)) calc(8 * var(--cpx)) calc(var(--sal) + 12 * var(--cpx)) !important; }
 html.phonecam #hud .mergepop :is(.mphead, .mphint, .mpsub) { color: #f3e2bd; }
+
+/* ================================================================ PORTRAIT fixes 2 (iPhone check 2) */
+/* the bottom bar's content a little into the home-indicator inset (no dead band under it), its background to the edge */
+html.phonecam #hud { --sabx: max(calc(var(--sab) - 18 * var(--cpx)), calc(2 * var(--cpx))); --bb: calc(var(--sabx) + var(--btn-l) + 8 * var(--cpx)); }
+html.phonecam #hud .phcol.l { padding-bottom: calc(var(--sabx) + 2 * var(--cpx)) !important; }
+/* line 1 of the top bar: larger, bold, pure white, bright icons */
+html.phonecam #hud .topbar .chip, html.phonecam #hud .topbar .chip.key { font-size: calc(15 * var(--cpx)) !important; font-weight: 800 !important; text-shadow: 0 1px 2px #000 !important; }
+html.phonecam #hud .topbar .chip:is(.c-round, .c-time, .c-castle, .c-left)::before { width: calc(16 * var(--cpx)); height: calc(16 * var(--cpx)); background: #ffe08a !important; }
+/* sheets: at most ~40% of the height */
+html.phonecam #hud :is(.topbar > .infocard.unitmode, .topbar > .infocard:not(.compact), .hudpeek, .hmenu:not([style*='none']), .synsheet) { max-height: calc((720px - var(--sat)) * 0.4) !important; overflow-y: auto !important; }
+/* 합성: a small pop-up right above the button - 골라서 합성 and the 한 번에 합성 rows */
+#hud .mergemenu { display: none; }
+html.phonecam #hud .mergemenu:not([style*='none']) { display: flex; flex-direction: column; position: absolute; z-index: 41; bottom: calc(100% + 4 * var(--cpx)); right: calc(var(--sar) + 70 * var(--cpx)); width: calc(220 * var(--cpx)); padding: calc(3 * var(--cpx)); background: rgba(20, 13, 8, 0.97); border: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.75); border-radius: calc(8 * var(--cpx)); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); }
+html.phonecam #hud .mergemenu .wbtn { box-sizing: border-box; width: 100%; height: var(--btn-m) !important; min-height: var(--btn-m) !important; max-height: var(--btn-m) !important; font-size: var(--btn-fm) !important; display: flex; align-items: center; justify-content: space-between; padding: 0 calc(10 * var(--cpx)); border: var(--btn-hit) solid transparent !important; border-image: none !important; border-radius: calc(var(--btn-hit) + 5 * var(--cpx)) !important; background: linear-gradient(180deg, #3b2817, #21150b) padding-box !important; box-shadow: inset 0 0 0 max(1px, var(--cpx)) rgba(201, 162, 90, 0.85) !important; color: #f3e2bd; }
+html.phonecam #hud .mergemenu .mmpick { justify-content: center; background: linear-gradient(180deg, #5a3b16, #2e1d0b) padding-box !important; }
+html.phonecam #hud .mergemenu .wbtn::before { display: none !important; }
+/* pick mode: a slim strip just above the bottom bar - no sheet, the field stays visible and tappable */
+html.phonecam #hud .mergepop.mpstrip { left: 0 !important; right: 0 !important; top: auto !important; bottom: var(--bb) !important; height: calc(40 * var(--cpx)); max-height: none !important; display: flex !important; flex-direction: row; align-items: center; gap: calc(8 * var(--cpx)); padding: 0 calc(var(--sar) + 4 * var(--cpx)) 0 calc(var(--sal) + 12 * var(--cpx)) !important; background: rgba(18, 11, 6, 0.95) !important; border: 0 !important; border-top: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.5) !important; border-radius: 0 !important; overflow: hidden; }
+html.phonecam #hud .mergepop.mpstrip[style*='none'] { display: none !important; }
+html.phonecam #hud .mergepop.mpstrip .mphead { flex: none; font-size: calc(14 * var(--cpx)); color: #fff; }
+html.phonecam #hud .mergepop.mpstrip .mphint { flex: 1 1 auto; min-width: 0; margin: 0; font-size: calc(13 * var(--cpx)); color: #e8d7b0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.phonecam #hud .mergepop.mpstrip .wbtn { flex: none; min-width: calc(64 * var(--cpx)); }
+/* the synergy strip: one slim line of kingdom counts above the bottom bar; its sheet */
+#hud .synstrip, #hud .synsheet { display: none; }
+html.phonecam #hud .synstrip:not([style*='none']) { display: flex; align-items: center; justify-content: center; gap: calc(6 * var(--cpx)); position: absolute; z-index: 7; left: 0; right: 0; bottom: var(--bb); height: calc(30 * var(--cpx)); padding: 0 calc(var(--sar) + 8 * var(--cpx)) 0 calc(var(--sal) + 8 * var(--cpx)); background: linear-gradient(180deg, rgba(18, 11, 6, 0), rgba(18, 11, 6, 0.82) 40%); border: 0; border-radius: 0; box-shadow: none; }
+html.phonecam #hud .sschip { display: inline-flex; align-items: center; gap: calc(3 * var(--cpx)); padding: calc(1 * var(--cpx)) calc(7 * var(--cpx)); border-radius: calc(10 * var(--cpx)); background: rgba(0, 0, 0, 0.45); border: max(1px, var(--cpx)) solid color-mix(in srgb, var(--kc) 55%, transparent); color: rgba(255, 255, 255, 0.55); font-size: calc(12.5 * var(--cpx)); font-weight: 700; white-space: nowrap; }
+html.phonecam #hud .sschip b { color: inherit; }
+html.phonecam #hud .sschip.on { color: #fff; background: color-mix(in srgb, var(--kc) 45%, #120b06); border-color: var(--kc); box-shadow: 0 0 6px color-mix(in srgb, var(--kc) 60%, transparent); }
+html.phonecam #hud .synsheet:not([style*='none']) { display: block; position: absolute; z-index: 41; left: 0; right: 0; bottom: var(--bb); padding: calc(10 * var(--cpx)) calc(var(--sar) + 14 * var(--cpx)) calc(10 * var(--cpx)) calc(var(--sal) + 14 * var(--cpx)); background: rgba(20, 13, 8, 0.97); border-top: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.75); border-radius: calc(14 * var(--cpx)) calc(14 * var(--cpx)) 0 0; box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.55); color: #f3e2bd; font-size: calc(13.5 * var(--cpx)); }
+html.phonecam #hud .synsheet .sshead { margin: calc(4 * var(--cpx)) 0; font-weight: 800; color: #ffd56b; font-size: calc(14 * var(--cpx)); }
+html.phonecam #hud .synsheet .ssrow { display: flex; align-items: center; gap: calc(8 * var(--cpx)); padding: calc(3 * var(--cpx)) 0; color: rgba(243, 226, 189, 0.6); }
+html.phonecam #hud .synsheet .ssrow.on { color: #fff; }
+/* 돌아가기 (전체 보기): above the strips */
+html.phonecam #hud .homecam { bottom: calc(var(--bb) + 38 * var(--cpx)) !important; }
+html.phonecam #hud .zoomctl { display: none !important; } /* (portrait: pinch, a double tap and 돌아가기) */

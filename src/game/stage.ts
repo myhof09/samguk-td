@@ -17,7 +17,7 @@ import { t } from '../i18n';
 
 /** Portrait phones: the thumb area's height at the bottom (css px, above the home indicator): the action row (L) and
  *  the corner row (M) with their gaps. */
-export const THUMB_CSS = 56;
+export const THUMB_CSS = 86; // (the bottom bar 56 + the synergy strip 30)
 
 export interface PhoneLayout {
   on: boolean;
@@ -56,12 +56,20 @@ export function mountStage(game: Phaser.Game) {
   const stage = document.getElementById('stage')!;
   const root = document.documentElement;
   let hint: HTMLDivElement | null = null;
+  let vhProbe: HTMLDivElement | null = null;
   let size = '';
   const fit = () => {
     const top = document.getElementById('sandbox')?.offsetHeight ?? 0; // sandbox tool bar above the stage
     const coarse = matchMedia('(pointer: coarse)').matches;
+    // (iOS Safari / the home-screen app: innerHeight can lag the real screen - the dynamic viewport probe and the visual
+    // viewport give the full height, so no black strip is left under or over the stage)
+    if (!vhProbe) {
+      vhProbe = document.createElement('div');
+      vhProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100dvh;visibility:hidden;pointer-events:none';
+      document.body.append(vhProbe);
+    }
     const w = window.innerWidth;
-    const h = window.innerHeight - top;
+    const h = Math.max(window.innerHeight, vhProbe.offsetHeight || 0, Math.round(window.visualViewport?.height ?? 0)) - top;
     // phones (a touch screen under ~768 px on its short side) are PORTRAIT ONLY: held sideways, a full-screen "turn it
     // upright" overlay; tablets and desktops keep the plain fit (the landscape / desktop layout)
     const isPhone = coarse && Math.min(w, h) < 768;
@@ -106,7 +114,8 @@ export function mountStage(game: Phaser.Game) {
       PHONE_VIEW.q = 0;
       PHONE_VIEW.y = Math.round(ins.t / k) + bar;
       PHONE_VIEW.r = Math.round(ins.r / k) + 4;
-      PHONE_VIEW.b = Math.round(ins.b / k) + Math.ceil(THUMB_CSS / k);
+      // (the bottom bar's content a little into the home-indicator inset - no dead band under it - and the synergy strip)
+      PHONE_VIEW.b = Math.round(Math.max(ins.b - 18, 2) / k) + Math.ceil(THUMB_CSS / k);
     } else {
       const exact = Math.min(w / CANVAS_W, h / CANVAS_H);
       const whole = Math.floor(exact);
@@ -141,6 +150,7 @@ export function mountStage(game: Phaser.Game) {
   };
   window.addEventListener('resize', fit);
   window.addEventListener('orientationchange', fit);
+  window.visualViewport?.addEventListener('resize', fit);
   document.addEventListener('fullscreenchange', fit);
   document.addEventListener('webkitfullscreenchange', fit);
   game.events.once('ready', fit);

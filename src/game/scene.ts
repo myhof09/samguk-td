@@ -1064,7 +1064,8 @@ export class GameScene extends Phaser.Scene {
       }
     }
     // 4-player map, phones and a zoomed-in view: a drag that does not start on one of my units pans the camera
-    if (MODE4 || PHONE_CAM || this.zoomedIn()) this.pan = { x: p.x, y: p.y, sx: this.cameras.main.scrollX, sy: this.cameras.main.scrollY, on: false };
+    // (portrait: a drag on empty ground pans only in 전체 보기 or pinched in - the view is locked to my camp)
+    if ((MODE4 && !PHONE_CAM) || (PHONE_CAM && (this.viewAll || this.pcam.uz > 1.01)) || this.zoomedIn()) this.pan = { x: p.x, y: p.y, sx: this.cameras.main.scrollX, sy: this.cameras.main.scrollY, on: false };
     if (PHONE_CAM && this.pan) ((this.pan.sx = this.pcam.cx), (this.pan.sy = this.pcam.cy), (this.pcam.tx = null)); // (a finger stops the snap)
     const touch = this.isTouch(p);
     const mine = (q: Spot) => this.unitAtSpot(q)?.team === c.team;
@@ -1169,6 +1170,7 @@ export class GameScene extends Phaser.Scene {
   private baseZoom = 0; // PC: the usual view's camera zoom (0 = not framed yet)
   private teamSeq = 0;
   private allSeq = 0;
+  private viewAll = false; // phones: 메뉴 > 전체 보기 is on (the camera is free; else locked to my camp)
   private emptyTap = { at: 0, x: 0, y: 0 }; // phones: the last tap on empty ground (a second one soon after fits the view)
   private emptyDown = false;
 
@@ -1194,7 +1196,8 @@ export class GameScene extends Phaser.Scene {
     if (PHONE_CAM) {
       const base = this.pcam.zoom * RES;
       const z0 = base * this.pcam.uz;
-      const z1 = Math.max(this.fitAllZoom(), Math.min(base * ZOOM_MAX, z0 * f));
+      // (locked to my camp: never smaller than its usual fit; 전체 보기: down to the whole map)
+      const z1 = Math.max(this.viewAll ? this.fitAllZoom() : base, Math.min(base * ZOOM_MAX, z0 * f));
       if (Math.abs(z1 - z0) < 1e-6) return;
       const ox = sx - cam.x - cam.width / 2;
       const oy = sy - cam.y - cam.height / 2;
@@ -1221,6 +1224,7 @@ export class GameScene extends Phaser.Scene {
   /** 맞춤: back to the usual view (my camp / zone; the 2-player map whole). */
   fitView() {
     if (PHONE_CAM) {
+      this.viewAll = false;
       this.pcam.uz = 1;
       this.pcam.key = ''; // framePhone frames the camp again
     } else if (MODE4 || MODEHEX) this.camView = '';
@@ -2778,32 +2782,36 @@ export class GameScene extends Phaser.Scene {
   /** Look at (x, y) (the camera's center) during a drag or a pinch, the view kept on the map (zoomed out past the map's
    *  size: its middle on that axis). */
   private phoneLook(x: number, y: number) {
-    const c = this.phoneClamp(x, y, this.pcam.zoom * this.pcam.uz);
+    const z = this.pcam.zoom * this.pcam.uz;
+    if (!this.viewAll && !this.client.sim.duel) {
+      // portrait: the camera is locked to my camp - pinched in, it moves only inside the camp's frame
+      const a = this.pcam.anchors[this.pcam.mine];
+      const b = this.camps()[this.pcam.mine];
+      if (a && b) {
+        const vw = STAGE_WIDTH / z / 2;
+        const vh = CANVAS_H / z / 2;
+        x = Math.max(Math.min(a.x, b.x + vw), Math.min(Math.max(a.x, b.x + b.w - vw), x));
+        y = Math.max(Math.min(a.y, b.y + vh), Math.min(Math.max(a.y, b.y + b.h - vh), y));
+      }
+    }
+    const c = this.phoneClamp(x, y, z);
     this.pcam.cx = c.x;
     this.pcam.cy = c.y;
     this.cameras.main.centerOn(this.pcam.cx, this.pcam.cy);
-  }
-
-  /** 내 진영: ease back to my camp (the button shown while the view is away from it). */
-  private phoneHome() {
-    const a = this.pcam.anchors[this.pcam.mine];
-    if (!a) return;
-    this.pcam.uz = 1;
-    this.pcam.tx = a.x;
-    this.pcam.ty = a.y;
   }
 
   /** The 내 진영 button: only while the view is away from my camp (more than ~half a tile). */
   private homeBtn?: HTMLButtonElement;
   private showHomeBtn() {
     const a = this.pcam.anchors[this.pcam.mine];
-    const away = PHONE_CAM && !!a && this.pcam.tx === null && (Math.hypot(this.pcam.cx - a.x, this.pcam.cy - a.y) > T / 2 || Math.abs(this.pcam.uz - 1) > 0.01);
+    // (portrait: only 전체 보기 leaves my camp - its 돌아가기 brings the locked view back)
+    const away = PHONE_CAM && !!a && this.viewAll;
     if (!this.homeBtn) {
       if (!away) return;
       const b = document.createElement('button');
       b.className = 'wbtn homecam';
-      b.textContent = t('내 진영');
-      b.onclick = () => this.phoneHome();
+      b.textContent = t('돌아가기');
+      b.onclick = () => this.fitView();
       document.getElementById('hud')?.append(b);
       this.homeBtn = b;
       this.events.once('shutdown', () => ((this.homeBtn?.remove(), (this.homeBtn = undefined))));
@@ -2987,6 +2995,7 @@ export class GameScene extends Phaser.Scene {
       // phones, ☰ 메뉴 > 전체 보기: the whole map (the fit icon or a double tap goes back)
       this.allSeq = this.client.viewAllSeq;
       if (PHONE_CAM) {
+        this.viewAll = true; // (pinch and pan free until 돌아가기 / a double tap)
         const cam = this.cameras.main;
         this.zoomBy(1e-4, cam.x + cam.width / 2, cam.y + cam.height / 2);
         this.phoneLook(WORLD_W / 2, WORLD_H / 2);

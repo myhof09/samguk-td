@@ -12,7 +12,7 @@ import { mountOathFx } from './oathfx';
 import { mountInkFx } from './inkfx';
 import { mountHudFit } from './hudfit';
 import { mountRealmFx } from './realmfx';
-import { mountComboFx } from './combofx';
+import { COMBO_EFFECT, mountComboFx } from './combofx';
 import { drawPortrait, ICON, unitCardHtml } from './unitcard';
 import { MYTH } from '../../config/mythic';
 import { INF } from '../../config/infinite';
@@ -54,6 +54,7 @@ import {
   sharedUpgrades,
   upgradeBuyers,
   type SimState,
+  comboOnUnit,
 } from '../sim';
 import { NET, SEAT_NAMES } from '../net/protocol';
 import { uiArtUrl } from './uiart';
@@ -402,9 +403,29 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   // 취소 and, below, the quick 한 번에 합성 rows (every set of a tier at once, as before)
   const mergePop = el('div', 'mergepop hanji');
   mergePop.style.display = 'none';
+  // phones: 합성 opens a small pop-up right above it - 골라서 합성 and the 한 번에 합성 rows (bundle counts); the pick
+  // mode itself is only a slim strip over the bottom bar (the field stays visible and tappable)
+  const mergeMenu = el('div', 'mergemenu');
+  mergeMenu.style.display = 'none';
+  let mergeMenuKey = '';
   mergeAll.onclick = () => {
+    if (PHONE_CAM && !client.mergePick) {
+      const open = mergeMenu.style.display === 'none';
+      mergeMenu.style.display = open ? '' : 'none';
+      mergeMenuKey = '';
+      if (open) phoneOnly('mergemenu');
+      return;
+    }
     if (client.mergePick) cancelMerge(client);
     else enterMerge(client);
+    mergeKey = '';
+  };
+  mergeMenu.onclick = (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+    if (!b) return;
+    mergeMenu.style.display = 'none';
+    if (b.dataset.a === 'pick') enterMerge(client);
+    else if (b.dataset.tier) client.send({ t: 'mergeTier', seat: client.seat, tier: Number(b.dataset.tier) });
     mergeKey = '';
   };
   mergePop.onclick = (e) => {
@@ -823,6 +844,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     if (menu.style.display !== 'none' && !menu.contains(t) && !menuBtn.contains(t)) menu.style.display = 'none';
     if (bar.classList.contains('upsopen') && !bar.contains(t)) bar.classList.remove('upsopen');
     if (lcol.classList.contains('upsopen') && !lcol.contains(t)) lcol.classList.remove('upsopen');
+    if (mergeMenu.style.display !== 'none' && !mergeMenu.contains(t) && !mergeAll.contains(t)) mergeMenu.style.display = 'none';
+    if (synSheet.style.display !== 'none' && !synSheet.contains(t) && !synStrip.contains(t)) synSheet.style.display = 'none';
   });
   if (dev) hud.append(devBox);
   // no panel covers a board cell, barracks slot, shared cell or road (src/game/hudfit.ts); 2배속 in the top strip
@@ -846,6 +869,23 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   // only when tapped), 2배속, 다음 웨이브, 메뉴. Back into their bars on any other screen.
   const lcol = el('div', 'phcol l wood');
   hud.append(lcol);
+  // phones: a slim strip over the bottom bar with my field's kingdom counts (active bright, inactive dim, none hidden);
+  // a tap opens a compact sheet with the details (the synergies and the combos in effect)
+  const synStrip = el('div', 'synstrip'); // (a slim display strip; the whole of it is the tap target)
+  synStrip.setAttribute('role', 'button');
+  synStrip.style.display = 'none';
+  const synSheet = el('div', 'synsheet');
+  synSheet.style.display = 'none';
+  hud.append(synStrip, synSheet);
+  synStrip.onclick = () => {
+    const open = synSheet.style.display === 'none';
+    synSheet.style.display = open ? '' : 'none';
+    if (open) {
+      phoneOnly('syn');
+      synSheetHtml();
+    }
+  };
+  synSheet.onclick = () => (synSheet.style.display = 'none');
   // phones: the gold (a pop + flash on change) leads the bottom bar
   const goldChip = kit(el('div', 'goldchip'), 'coin');
   top.prepend(goldChip);
@@ -853,7 +893,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     if (l.on) {
       // portrait: the bottom bar is one row - gold, 뽑기, 합성 (성벽), 강화 (spectators: 팀 보기, the free seats, the
       // levels); 2배속 and ☰ at the right of the top bar's first line; 다음 웨이브, 전체 보기 and the panels in the menu
-      lcol.append(goldChip, left, draw, midRow, upToggle, right, specCol, upInfo);
+      lcol.append(goldChip, left, draw, midRow, upToggle, right, specCol, upInfo, mergeMenu);
       menu.prepend(nextBtn, viewBtn, fit.tabs);
       icons.append(x2Btn, menuBtn);
       menuBtn.setAttribute('aria-label', t('메뉴'));
@@ -874,8 +914,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
    * Phones: one panel / card / pop-up at a time - opening one (the menu, the 강화 pop-up, a panel from the menu, a
    * unit's card, the open wave card, 합성 by hand) closes the others, so none ever covers another.
    */
-  function phoneOnly(which: 'menu' | 'ups' | 'panel' | 'unit' | 'wave' | 'merge') {
+  function phoneOnly(which: 'menu' | 'ups' | 'panel' | 'unit' | 'wave' | 'merge' | 'mergemenu' | 'syn') {
     if (!PHONE_CAM) return;
+    if (which !== 'mergemenu') mergeMenu.style.display = 'none';
+    if (which !== 'syn') synSheet.style.display = 'none';
     if (which !== 'panel') fit.closePeek();
     if (which !== 'ups') lcol.classList.remove('upsopen');
     if (which !== 'menu') menu.style.display = 'none';
@@ -1067,6 +1109,47 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const SYN_KO: Record<string, string> = { 위: t('위'), 촉: t('촉'), 오: t('오'), 군웅: t('군'), 조선: t('조'), 일본: t('일') }; // (the flags' letters, src/game/kingdoms.ts)
   const SYN_WHAT: Record<string, string> = { atk: t('공격력'), speed: t('공격 속도'), skill: t('스킬 쿨다운·발동률'), crit: t('치명타 확률'), range: t('사거리'), hunt: t('희귀 이상 적 피해') };
   const synWhat = (a: ActiveSynergy) => `${SYN_WHAT[a.effect]} ${a.effect === 'crit' ? '' : '+'}${Math.round(a.value * 100)}%`;
+  /** Phones: my field's generals per kingdom (the synergy strip, the sheet). */
+  const myKingdoms = (s: SimState) => {
+    const c = new Map<string, number>();
+    for (const u of s.units) {
+      if (u.team !== client.team || u.cell < 0) continue;
+      const f = getDef(u.def).faction;
+      if (f) c.set(f, (c.get(f) ?? 0) + 1);
+    }
+    return c;
+  };
+  let synStripKey = '';
+  function synStripRender(s: SimState) {
+    const c = myKingdoms(s);
+    const on = new Set(activeSynergies(s, s.mode === 'vs' ? client.team : undefined).map((a) => a.kingdom));
+    const html = BALANCE.synergy.kingdoms
+      .filter((k) => c.get(k))
+      .map((k) => `<span class="sschip${on.has(k) ? ' on' : ''}" style="--kc:${kingdomColor(k)}">${SYN_KO[k] ?? td(k)} <b>${c.get(k)}</b></span>`)
+      .join('');
+    if (html === synStripKey) return;
+    synStripKey = html;
+    synStrip.innerHTML = html;
+    synStrip.style.display = html && !client.spectating ? '' : 'none';
+    if (synSheet.style.display !== 'none') synSheetHtml();
+  }
+  function synSheetHtml() {
+    const s = client.sim;
+    const c = myKingdoms(s);
+    const act = new Map(activeSynergies(s, s.mode === 'vs' ? client.team : undefined).map((a) => [a.kingdom, a]));
+    const rows = BALANCE.synergy.kingdoms
+      .filter((k) => c.get(k) || act.has(k))
+      .map((k) => {
+        const a = act.get(k);
+        return `<div class="ssrow${a ? ' on' : ''}"><span class="sschip${a ? ' on' : ''}" style="--kc:${kingdomColor(k)}">${SYN_KO[k] ?? td(k)} <b>${c.get(k) ?? 0}</b></span><span>${a ? synWhat(a) : `${c.get(k) ?? 0} / ${BALANCE.synergy.from}`}</span></div>`;
+      })
+      .join('');
+    const combos = Object.keys(BALANCE.combos)
+      .filter((id) => s.units.some((u) => u.team === client.team && comboOnUnit(s, u, id as never)))
+      .map((id) => `<div class="ssrow on"><b>${td((BALANCE.combos as Record<string, { name: string }>)[id].name)}</b><span>${COMBO_EFFECT[id] ?? ''}</span></div>`)
+      .join('');
+    synSheet.innerHTML = `<div class="sshead">${t('진영 시너지')}</div>${rows}${combos ? `<div class="sshead">${t('조합 이벤트')}</div>${combos}` : ''}`;
+  }
   const synToast = el('div', 'syntoasts');
   document.getElementById('stage')!.append(synToast);
   let synSeen: Map<string, ActiveSynergy> | null = null; // kingdom -> the last refresh's synergy in effect
@@ -1132,7 +1215,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const seatedOn = net ? net.players.filter((p) => p.seat > 0 && p.online).length : 1;
       nextBtn.style.display = giveUpBtn.style.display = canVote ? '' : 'none';
       // (phones: also a spectator of a 2-player game - the whole map from the menu; the default view is one zone)
-      viewBtn.style.display = client.mode === 4 || (PHONE_CAM && spectating && client.mode !== 'solo' && client.mode !== 'hex') ? '' : 'none';
+      viewBtn.style.display = client.mode === 4 || PHONE_CAM ? '' : 'none'; // (phones: every mode - the camera is locked to my camp)
       viewBtn.classList.toggle('on', client.view4All); // (맵 전체: ON)
       teamViewBtn.classList.toggle('on', teamPick.style.display !== 'none');
       const myNext = !!net && net.next.includes(net.pid);
@@ -1184,6 +1267,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const paused = net ? net.paused : client.paused;
     const speed = (net ? net.speed : client.speed) / NET.speedBase; // x1 = the normal speed
     synergyNews(s);
+    if (PHONE_CAM) synStripRender(s);
     {
       x2Btn.style.display = spectating || s.phase === 'lost' || s.phase === 'won' ? 'none' : '';
       const seated = net ? net.players.filter((p) => p.seat > 0 && p.online) : [];
@@ -1297,7 +1381,37 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     mergeAll.disabled = total === 0 && !picking;
     mergeAll.classList.toggle('merging', picking); // (the shared ON glow, kept on the red 합성 button)
     mergePop.style.display = picking ? '' : 'none';
-    if (picking) {
+    mergePop.classList.toggle('mpstrip', PHONE_CAM);
+    if (mergeMenu.style.display !== 'none') {
+      // the 합성 pop-up's rows (phones)
+      const mk = [...groups].map(([tr, g]) => `${tr}:${g.length}`).join(',');
+      if (!groups.size || picking) mergeMenu.style.display = 'none';
+      else if (mk !== mergeMenuKey) {
+        mergeMenuKey = mk;
+        mergeMenu.innerHTML =
+          `<button class="wbtn mmpick" data-a="pick">${t('골라서 합성')}</button>` +
+          [...groups]
+            .sort((a, b) => a[0] - b[0])
+            .map(([tier, sets]) => `<button class="wbtn mprow" data-tier="${tier}"><span class="mptier mt-${tier}">${TIER_KO[tier]}</span> ${t('한 번에 합성')}<b>${tt`${sets.length}묶음`}</b></button>`)
+            .join('');
+      }
+    }
+    if (picking && PHONE_CAM) {
+      // phones: the slim strip "합성 1/3 · 같은 등급을 눌러 고르세요 · 취소"; it merges as soon as the count is reached
+      const pick = client.mergePick!;
+      if (mergePickReadyNow(client)) {
+        confirmMerge(client);
+        mergeKey = '';
+      } else {
+        const firstDef = pick.length ? getDef(s.units.find((u) => u.id === pick[0])!.def) : null;
+        const key = `strip|${pick.join(',')}`;
+        if (key !== mergeKey) {
+          mergeKey = key;
+          const hint = firstDef ? tt`${TIER_KO[firstDef.tier]} 등급 ${BALANCE.merge.count - pick.length}명 더 골라 주세요` : t('같은 등급을 눌러 고르세요');
+          mergePop.innerHTML = tt`<span class="mphead">합성 <b>${pick.length}/${BALANCE.merge.count}</b></span><span class="mphint">${hint}</span><button class="wbtn mpno" data-a="no">취소</button>`;
+        }
+      }
+    } else if (picking) {
       const pick = client.mergePick!;
       const ready = mergePickReadyNow(client);
       const firstDef = pick.length ? getDef(s.units.find((u) => u.id === pick[0])!.def) : null;
