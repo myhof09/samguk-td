@@ -1110,7 +1110,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const canVote = playing || (!net && s.phase === 'running');
       const seatedOn = net ? net.players.filter((p) => p.seat > 0 && p.online).length : 1;
       nextBtn.style.display = giveUpBtn.style.display = canVote ? '' : 'none';
-      viewBtn.style.display = client.mode === 4 ? '' : 'none';
+      // (phones: also a spectator of a 2-player game - the whole map from the menu; the default view is one zone)
+      viewBtn.style.display = client.mode === 4 || (PHONE_CAM && spectating && client.mode !== 'solo' && client.mode !== 'hex') ? '' : 'none';
       viewBtn.classList.toggle('on', client.view4All); // (맵 전체: ON)
       teamViewBtn.classList.toggle('on', teamPick.style.display !== 'none');
       const myNext = !!net && net.next.includes(net.pid);

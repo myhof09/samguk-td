@@ -277,7 +277,12 @@ const FEET_UP = 4; // the sprite's bottom this far above the cell's
 // (zoomed out); drawn from a NAME_FONT px font
 const NAME_WORLD_PX = 9;
 const NAME_MIN_PX = 11;
-const NAME_MIN_PX_PHONE = 13; // (phones: the barracks and field names stay readable)
+// phones (landscape): a cell is at least MIN_TILE_CSS css px at the default fit (a general >= ~36 px tall at PHONE_FILL);
+// name labels 9-11 css px by the sprite's size, never much wider than it (placeNames)
+const MIN_TILE_CSS = 38;
+const PHONE_FILL = 0.96;
+const PHONE_NAME_MIN = 9;
+const PHONE_NAME_MAX = 11;
 const NAME_FONT = 16;
 const PULSE_UP = 60; // attack pulse: 1.0 -> 1.10 in 60 ms, back in 120 ms (ease-out), anchored bottom-center
 const PULSE_DOWN = 120;
@@ -526,7 +531,7 @@ export class GameScene extends Phaser.Scene {
   private duelSnap = { clk: -1, prev: new Map<string, { x: number; y: number }>(), cur: new Map<string, { x: number; y: number }>() };
   private duelKo = new Map<number, number>();
   private champLoad = false;
-  private champs = new Map<number, { img: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; walk: number; x: number; y: number }>();
+  private champs = new Map<number, { img: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; walk: number; x: number; y: number; name?: Phaser.GameObjects.Text }>();
   // An enemy the sim killed on fire stays on screen, still walking, until the projectile that killed it lands
   // (view only): last frame's enemies, ids with a hit still in the air (until when), and the walking copies.
   private lastEnemies = new Map<number, Enemy>();
@@ -2400,7 +2405,15 @@ export class GameScene extends Phaser.Scene {
         else t.setBackgroundColor('').setPadding(0);
         t.setDepth(front ? 40 : 11.5); // (over the corner marks)
       }
-      t.setScale(Math.max(PHONE_CAM ? NAME_MIN_PX_PHONE : NAME_MIN_PX, NAME_WORLD_PX * k) / (NAME_FONT * k)).setPosition(l.x, l.y);
+      if (PHONE_CAM) {
+        // phones: 9-11 css px by the sprite's on-screen height, and never wider than ~1.2x the sprite (down to 8 px)
+        const spr = PHONE_FILL * T * k;
+        let fs = Math.max(PHONE_NAME_MIN, Math.min(PHONE_NAME_MAX, spr * 0.3));
+        const wide = (t.width / NAME_FONT) * fs; // (css px at that size)
+        const maxW = spr * 0.75 * 1.2;
+        if (wide > maxW) fs = Math.max(8, (fs * maxW) / wide);
+        t.setScale(fs / (NAME_FONT * k)).setPosition(l.x, l.y);
+      } else t.setScale(Math.max(NAME_MIN_PX, NAME_WORLD_PX * k) / (NAME_FONT * k)).setPosition(l.x, l.y);
       const w = t.displayWidth;
       const h = t.displayHeight;
       const r: [number, number, number, number] = [l.x - w / 2 - gap, l.y - h - gap, l.x + w / 2 + gap, l.y + gap];
@@ -2491,7 +2504,7 @@ export class GameScene extends Phaser.Scene {
     if (!u || u.cell < 0) return undefined;
     const p = this.unitScreenPos(u);
     const feet = p.y + T / 2 - FEET_UP; // (the sprite's baseline, as drawn)
-    return { x: p.x, y: p.y, feet, body: feet - (UNIT_FILL * T) / 2, def: getDef(u.def), left: this.facing.get(id)?.left ?? false };
+    return { x: p.x, y: p.y, feet, body: feet - ((PHONE_CAM ? PHONE_FILL : UNIT_FILL) * T) / 2, def: getDef(u.def), left: this.facing.get(id)?.left ?? false };
   }
 
   /** 4-player map: the camera on my zone (its board, barracks and exit road), or the whole map (전체 보기). */
@@ -2576,7 +2589,9 @@ export class GameScene extends Phaser.Scene {
     // the field's space: right of the left column, under the top bar (src/game/res.ts PHONE_VIEW)
     const sw = STAGE_WIDTH - PHONE_VIEW.x - PHONE_VIEW.r;
     const sh = CANVAS_H - PHONE_VIEW.y;
-    const key = `${c.team}@${RES}@${STAGE_WIDTH}@${PHONE_VIEW.x},${PHONE_VIEW.y},${PHONE_VIEW.r}@${MODE4}@${MODEVS}@${MODESOLO}@${MODEHEX}`;
+    const d = c.sim.duel;
+    const duel = !d ? '' : d.phase === 'place' ? 'place' : 'fight';
+    const key = `${c.team}@${RES}@${STAGE_WIDTH}@${PHONE_VIEW.x},${PHONE_VIEW.y},${PHONE_VIEW.r}@${MODE4}@${MODEVS}@${MODESOLO}@${MODEHEX}@${duel}`;
     if (key !== this.pcam.key) {
       this.pcam.key = key;
       // the viewport: right of the left column, under the top bar, to the screen's right edge (the map shows behind the
@@ -2584,18 +2599,26 @@ export class GameScene extends Phaser.Scene {
       cam.setViewport(Math.round(PHONE_VIEW.x * RES), Math.round(PHONE_VIEW.y * RES), Math.round((STAGE_WIDTH - PHONE_VIEW.x) * RES), Math.round(sh * RES));
       const camps = this.camps();
       const mine = Math.max(0, Math.min(camps.length - 1, c.team));
-      const box = camps[mine];
-      const tablet = sw / sh < 1.6 && !MODE4 && !MODEHEX;
+      // 일기토: placing - the arena and my camp (the generals are dragged from it); fighting - the arena
+      const box = duel ? this.duelBox(camps[mine], duel === 'place') : camps[mine];
+      const tablet = sw / sh < 1.6 && !MODE4 && !MODEHEX && !duel;
       const h = tablet ? WORLD_H - box.y : box.h;
       let zoom = Math.min(sh / h, sw / box.w);
       // the whole viewport stays on the map (축성: the tall field whole, forest around it)
       if (!MODEHEX) zoom = Math.max(zoom, (STAGE_WIDTH - PHONE_VIEW.x) / WORLD_W, sh / WORLD_H);
+      // units big enough to see: a cell at least MIN_TILE_CSS css px (the rest of the camp is a pan away)
+      const sk = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stage-k')) || this.stageScale || 1;
+      zoom = Math.max(zoom, MIN_TILE_CSS / (T * sk));
       this.pcam.zoom = zoom;
       const off = this.phoneOff(zoom);
       // my camp in the middle of the free space, then the view kept on the map
-      this.pcam.anchors = camps.map((b) => this.phoneClamp(b.x + b.w / 2 + off.x, (tablet ? b.y + (WORLD_H - b.y) / 2 : b.y + b.h / 2) + off.y, zoom));
+      // (taller than the view at the minimum size: its bottom - the board and the barracks - stays whole, the top road
+      // is a pan away)
+      const vh = sh / zoom;
+      const cy = (b: { y: number; h: number }) => (tablet ? b.y + (WORLD_H - b.y) / 2 : b.h <= vh ? b.y + b.h / 2 : MODEHEX ? b.y + vh / 2 : b.y + b.h - 8 - vh / 2); // (축성: its top - the barracks block and the flag)
+      this.pcam.anchors = camps.map((b) => this.phoneClamp(b.x + b.w / 2 + off.x, cy(b) + off.y, zoom));
       this.pcam.mine = mine;
-      const a = this.pcam.anchors[mine];
+      const a = duel ? this.phoneClamp(box.x + box.w / 2 + off.x, box.y + box.h / 2, zoom) : this.pcam.anchors[mine];
       this.pcam.cx = a.x;
       this.pcam.cy = a.y;
       this.pcam.tx = null;
@@ -2629,10 +2652,32 @@ export class GameScene extends Phaser.Scene {
   private phoneClamp(x: number, y: number, z: number) {
     const vw = (STAGE_WIDTH - PHONE_VIEW.x) / z;
     const vh = (CANVAS_H - PHONE_VIEW.y) / z;
+    // 1인: the empty half is not part of the view (as far as the screen's width allows; a duel's arena is there)
+    const ww = MODESOLO && !this.client.sim.duel ? Math.min(WORLD_W, Math.max(vw, this.soloRight())) : WORLD_W;
     return {
-      x: vw >= WORLD_W ? WORLD_W / 2 : Math.max(vw / 2, Math.min(WORLD_W - vw / 2, x)),
+      x: vw >= ww ? ww / 2 : Math.max(vw / 2, Math.min(ww - vw / 2, x)),
       y: vh >= WORLD_H ? WORLD_H / 2 : Math.max(vh / 2, Math.min(WORLD_H - vh / 2, y)),
     };
+  }
+
+  /** 1인: the right edge of my half (world px; the other half is empty, dimmed on phones). */
+  private soloRight() {
+    return px(G.zoneOffsetX[1] - 1.5);
+  }
+
+  /** 일기토 on a phone: the arena's frame (1인: the right half), with my camp too while placing (world px). */
+  private duelBox(camp: { x: number; y: number; w: number; h: number }, place: boolean) {
+    const d = this.client.sim.duel!;
+    let a: { x: number; y: number; w: number; h: number };
+    if (!d.a) a = this.camps()[1] ?? camp;
+    else {
+      const A = arenaFor(d.a);
+      a = { x: px(A.x0) - T / 2, y: py(A.y0) - T / 2, w: (A.x1 - A.x0 + 1) * T, h: (A.y1 - A.y0 + 1) * T };
+    }
+    if (!place) return a;
+    const x0 = Math.min(a.x, camp.x);
+    const y0 = Math.min(a.y, camp.y);
+    return { x: x0, y: y0, w: Math.max(a.x + a.w, camp.x + camp.w) - x0, h: Math.max(a.y + a.h, camp.y + camp.h) - y0 };
   }
 
   /** Look at (x, y) (the camera's center) during a drag or a pinch, the view kept on the map (zoomed out past the map's
@@ -2939,7 +2984,7 @@ export class GameScene extends Phaser.Scene {
     // screen (CSS) px per world px: the camera's zoom is in canvas px, which is RES times finer than the stage
     const screenK = this.cameras.main.zoom * this.stageScale * (STAGE_WIDTH / this.game.canvas.width);
     const labels: { u: Unit; x: number; y: number; tier: number; pri: number }[] = [];
-    const fill = UNIT_FILL;
+    const fill = PHONE_CAM ? PHONE_FILL : UNIT_FILL;
     const feetUp = FEET_UP;
     const pointer = this.input.activePointer;
     const hoverSpot = !this.lastTouch && !dragging ? this.spotAt(pointer.worldX, pointer.worldY) : null;
@@ -3054,7 +3099,9 @@ export class GameScene extends Phaser.Scene {
         if (!img || img.texture.key !== mk) {
           img?.destroy();
           img = this.add.image(0, 0, mk).setOrigin(0.5, 1);
-          if (GLOW_STRENGTH[tier] && img.preFX) img.preFX.addGlow(u.myth ? 0xfff4d0 : tc, GLOW_STRENGTH[tier], 0, false, 0.1, GLOW_PAD);
+          // (phones: no glow - the FX pass under the phone camera's offset viewport drew these generals invisible; the
+          // tier's ground oval says the grade, and it saves a pass per sprite)
+          if (GLOW_STRENGTH[tier] && img.preFX && !PHONE_CAM) img.preFX.addGlow(u.myth ? 0xfff4d0 : tc, GLOW_STRENGTH[tier], 0, false, 0.1, GLOW_PAD);
           this.unitSprite.set(u.id, img);
         }
         // 신화: its aura (sa-fx my_aura, a soft prismatic ring and rising light) every so often at its feet
@@ -3122,7 +3169,7 @@ export class GameScene extends Phaser.Scene {
       }
       // generals: a name label at the cell's bottom (placed after every unit: overlaps are settled then); a center
       // cell's above its team badge. The selected / hovered one first, then the higher tiers.
-      if (tier >= 3 && !under && (prefs.nameMode !== 'select' || u === sel)) {
+      if ((tier >= 3 || (PHONE_CAM && u === sel)) && !under && (prefs.nameMode !== 'select' || u === sel)) {
         const pri = u === sel ? 0 : u.id === hovered ? 1 : 2 + (6 - tier) * 2 + (u.team === c.team ? 0 : 1);
         labels.push({ u, x: Math.round(x), y: Math.round(top + T - (isCenterCell(u.cell) ? 13 : 1)), tier, pri });
       } else this.nameText.get(u.id)?.setVisible(false);
@@ -3343,6 +3390,7 @@ export class GameScene extends Phaser.Scene {
       if (!s.duel?.sub.enemies.some((e) => e.id === id)) {
         c.img.destroy();
         c.shadow.destroy();
+        c.name?.destroy();
         this.champs.delete(id);
       }
     for (const [id, o] of this.enemyImg) {
@@ -3398,6 +3446,14 @@ export class GameScene extends Phaser.Scene {
     const top = y + 6 - c.img.displayHeight * 0.8;
     this.over.fillStyle(0x000000, 0.7).fillRect(x - T * 0.6, top - 8, T * 1.2, 6);
     this.over.fillStyle(0xef5350, 1).fillRect(x - T * 0.6 + 1, top - 7, (T * 1.2 - 2) * Math.max(0, e.hp / e.maxHp), 4);
+    // its name over the HP bar (one label; phones: sized like the generals' names)
+    const cd = championById(id);
+    if (cd && PHONE_CAM) {
+      c.name ??= this.add.text(0, 0, td(cd.name), { fontSize: `${NAME_FONT}px`, fontStyle: 'bold', color: '#ffd54f', stroke: '#1a0a00', strokeThickness: 4, resolution: textRes() }).setOrigin(0.5, 1).setDepth(34);
+      const sk = this.cameras.main.zoom * this.stageScale * (STAGE_WIDTH / this.game.canvas.width);
+      const fs = Math.max(PHONE_NAME_MIN, Math.min(PHONE_NAME_MAX, c.img.displayHeight * 0.8 * sk * 0.3));
+      c.name.setScale(fs / (NAME_FONT * sk)).setPosition(Math.round(x), Math.round(top - 10));
+    }
     return true;
   }
 
@@ -3420,6 +3476,8 @@ export class GameScene extends Phaser.Scene {
     if (s.mr) this.drawLand(g, now); // 신화 광개토대왕's land
     if (!d) {
       this.duelWarns.length = 0;
+      // phones, 1인: the empty half dimmed (the camera keeps off it as far as the screen allows)
+      if (PHONE_CAM && MODESOLO) this.over.fillStyle(0x0a0604, 0.62).fillRect(this.soloRight(), 0, WORLD_W - this.soloRight(), WORLD_H);
       return;
     }
     // the positions of this input-clock step (the frames in between draw between the last two)
@@ -3448,10 +3506,6 @@ export class GameScene extends Phaser.Scene {
       o.fillRect(0, 0, WORLD_W, ay).fillRect(0, ay + ah, WORLD_W, WORLD_H - ay - ah).fillRect(0, ay, ax, ah).fillRect(ax + aw, ay, WORLD_W - ax - aw, ah);
     }
     // the champion's name over its head; the win: a burst over the arena
-    for (const f of d.foes) {
-      const c = f.cid ? championById(f.cid) : undefined;
-      if (c) this.wkLabel(f.id, td(c.name), '#ffd54f', now);
-    }
     if (d.phase === 'exit' && d.won && d.t === 1) this.vfx.sheet('du_win', px((A.x0 + A.x1) / 2), py((A.y0 + A.y1) / 2), { scale: 2 });
     if (d.phase === 'place') {
       A.cells.forEach((p, i) => {
