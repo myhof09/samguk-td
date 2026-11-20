@@ -5266,3 +5266,38 @@ html.phonecam #hud .phbr .x2btn[style*='none'] { display: none; }
 html.phonecam .duel-panel { top: calc((var(--sat, 0px) + var(--phbar, 40px)) * var(--stage-k, 1) + 4px) !important; height: 48px !important; left: calc(var(--sal, 0px) * var(--stage-k, 1) + 8px) !important; right: calc(var(--sar, 0px) * var(--stage-k, 1) + 8px) !important; border: 1px solid rgba(201, 162, 90, 0.75) !important; border-radius: 8px !important; }
 html.phonecam #hud .phbr .wbtn { position: relative !important; inset: auto !important; margin: 0 !important; }
 html.phonecam #hud .phcol .draw:not(.mergebtn)::before { display: none !important; } /* ("뽑기 · 5원" takes the width) */
+
+/* ================================================================ PORTRAIT PHONES, in game (2026-11-20; phones are
+   portrait only, src/game/stage.ts). The thin display-only top bar (gold first); my camp across the width at the top
+   (src/game/scene.ts framePhone); the thumb area at the bottom above the home indicator: 뽑기 (wide) + 합성 + 강화 in
+   one row, then 2배속 / 메뉴 at the two corners. Pop-ups open above it. */
+/* top bar: tighter for the narrow screen (the castle as a number) */
+html.phonecam #hud .topbar { padding-left: calc(var(--sal) + 8 * var(--cpx)); padding-right: calc(var(--sar) + 6 * var(--cpx)); }
+html.phonecam #hud .topbar .chip, html.phonecam #hud .topbar .chip.key { padding: 0 calc(6 * var(--cpx)); font-size: calc(13 * var(--cpx)); }
+html.phonecam #hud .topbar .goldchip { padding-right: calc(7 * var(--cpx)); }
+html.phonecam #hud .topbar .goldchip b { font-size: calc(16 * var(--cpx)); }
+html.phonecam #hud .topbar .chip.key.hp .hpbar { display: none; }
+html.phonecam #hud .topbar > .infocard.compact:not(.unitmode) { min-width: calc(70 * var(--cpx)); padding: 0 calc(2 * var(--cpx)); font-size: calc(12 * var(--cpx)); }
+/* the action row: across the width, above the corner row */
+html.phonecam #hud .phcol.l { top: auto !important; left: calc(var(--sal) + 6 * var(--cpx)) !important; right: calc(var(--sar) + 6 * var(--cpx)) !important; bottom: calc(var(--sab) + var(--btn-m) + 8 * var(--cpx)) !important; width: auto !important; transform: none !important; flex-direction: row !important; align-items: center; padding: calc(2 * var(--cpx)) !important; }
+html.phonecam #hud .phcol .midrow { display: contents !important; }
+html.phonecam #hud .phcol .draw:not(.mergebtn) { flex: 2 1 0 !important; min-width: 0; }
+html.phonecam #hud .phcol .midrow .wbtn, html.phonecam #hud .phcol .uptoggle { flex: 1 1 0 !important; min-width: 0; width: auto !important; }
+html.phonecam #hud .phcol .midrow .wbtn[style*='none'] { display: none !important; }
+/* 2배속 (left) and 메뉴 (right): the two bottom corners, above the home indicator */
+html.phonecam #hud .phbr { display: flex; justify-content: space-between; left: calc(var(--sal) + 6 * var(--cpx)); right: calc(var(--sar) + 6 * var(--cpx)); bottom: calc(var(--sab) + 2 * var(--cpx)); padding: 0; background: none; border: 0; box-shadow: none; pointer-events: none; }
+html.phonecam #hud .phbr .wbtn { pointer-events: auto; min-width: calc(92 * var(--cpx)); }
+/* pop-ups above the thumb area: 강화 across the width, the menu upward from 메뉴 (placeMenu), the 내 진영 / fit icon */
+html.phonecam #hud .phcol.upsopen .ups:not(.upinfo) { left: 0 !important; right: 0 !important; bottom: calc(100% + 6 * var(--cpx)) !important; top: auto !important; width: auto !important; transform: none !important; margin: 0 !important; }
+html.phonecam #hud .hmenu:not([style*='none']) { width: calc(var(--stage-w) - var(--sal) - var(--sar) - 16 * var(--cpx)); max-width: calc(400 * var(--cpx)); }
+html.phonecam #hud .homecam { bottom: calc(var(--sab) + var(--btn-m) + var(--btn-l) + 16 * var(--cpx)); }
+html.phonecam #hud .zoomctl { bottom: calc(var(--sab) + var(--btn-m) + var(--btn-l) + 16 * var(--cpx)); }
+/* the unit card / wave lines / panels: under the bar across the width (step 4 makes them bottom sheets) */
+html.phonecam #hud .topbar > .infocard:is(.unitmode, :not(.compact)) { left: calc(var(--sal) + 6 * var(--cpx)) !important; right: calc(var(--sar) + 6 * var(--cpx)); width: auto !important; max-width: none !important; }
+html.phonecam #hud .topbar > .infocard.unitmode { grid-template-columns: calc(52 * var(--cpx)) minmax(0, 1fr); }
+html.phonecam #hud .infocard.unitmode .selrow { grid-column: 1 / -1; }
+html.phonecam #hud .hudpeek { max-width: calc(var(--stage-w) - var(--sal) - var(--sar) - 16 * var(--cpx)); }
+html.phonecam #hud .mergepop, html.phonecam #hud.teamB .mergepop { right: calc(var(--sar) + 6 * var(--cpx)); }
+/* 뽑기 red (the flat list's :is() outranks the plain rule) */
+html.phonecam #hud .phcol.l .draw.draw:not(.mergebtn):not(:disabled):not(.pending) { background: linear-gradient(180deg, #b52a1f, #6d120c) padding-box !important; box-shadow: inset 0 0 0 max(1.5px, calc(1.5 * var(--cpx))) #e9c06a !important; color: #fff4d6 !important; }
+html.phonecam #hud .phcol > .col:not(.mid):not(.ups) { display: none !important; } /* (the gold column: the gold is in the top bar) */
