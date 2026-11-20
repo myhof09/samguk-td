@@ -5566,3 +5566,15 @@ html.phonecam #lobby .lobbybox:not(.kitlobby) .lmodes .wbtn { flex: none; min-he
 html.phonecam #lobby .lobbybox:not(.kitlobby) .lmodes .wbtn.on { color: #ffe9b0; border-bottom-color: #e0b25e !important; }
 html.phonecam #lobby .lobbybox:not(.kitlobby) .lactions { position: sticky; bottom: 0; margin: auto 0 0 !important; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); background: #0f0905; border-top: 1px solid rgba(201, 162, 90, 0.35); }
 html.phonecam #title .tdockrow { width: 100%; } html.phonecam #title .tdock { display: flex; flex-direction: column; align-items: stretch; }
+
+/* ================================================================ PORTRAIT step 7: windows and the result screen in
+   the same style - a flat dark header with a thin gold line, the tabs as one underlined text row */
+html.phonecam body > .modal.creditsmodal > .win > .winhead { background: #120b06 !important; border: 0 !important; border-bottom: 1px solid rgba(201, 162, 90, 0.55) !important; border-image: none !important; box-shadow: none !important; }
+html.phonecam body > .modal.creditsmodal > .win > .winhead b { font-family: var(--font-title); color: #f3dfb3; }
+html.phonecam :is(.recwin .rectabs, .codexmodal .cxtabs) { gap: 0 !important; border-bottom: 1px solid rgba(201, 162, 90, 0.45); }
+html.phonecam :is(.recwin .rectabs, .codexmodal .cxtabs) .wbtn { flex: 1 0 auto !important; min-height: 42px !important; padding: 0 10px !important; background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; filter: none !important; border-radius: 0 !important; color: #6b4a26 !important; font-weight: 700; border-bottom: 3px solid transparent !important; text-shadow: none !important; }
+html.phonecam :is(.recwin .rectabs, .codexmodal .cxtabs) .wbtn.on { color: #3a2410 !important; border-bottom-color: #b8893c !important; }
+html.phonecam :is(.recwin .rectabs, .codexmodal .cxtabs) .wbtn::before, html.phonecam :is(.recwin .rectabs, .codexmodal .cxtabs) .wbtn::after { display: none !important; }
+/* the result screen: across the width, one column, its buttons at the bottom */
+html.phonecam .resultmodal.sumry .win { width: calc(100vw - 16px); max-width: none; }
+html.phonecam .sumry .sgrid { grid-template-columns: 1fr; }
