@@ -5426,3 +5426,39 @@ html.phonecam #hud .duel-tray .dtile b { font-size: calc(11.5 * var(--cpx)); col
 html.phonecam #hud .duel-tray .dtile.placed { opacity: 0.45; }
 html.phonecam #hud .duel-tray .dtile i { position: absolute; top: calc(2 * var(--cpx)); right: calc(4 * var(--cpx)); font-style: normal; color: #6dff9a; font-weight: 900; font-size: calc(14 * var(--cpx)); }
 .duel-ghost { position: fixed; left: 0; top: 0; z-index: 9999; width: 56px; height: 56px; border-radius: 6px; border: 2px solid #ffd56b; pointer-events: none; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6); }
+
+/* ================================================================ PORTRAIT step 6: title, lobby, room (phones are
+   portrait only). One column; the room list takes the rest of the height; everything inside the safe areas. */
+/* title: the main button's label on one line */
+html.phonecam #title .tgo { font-size: 26px; white-space: nowrap; padding-left: 14px; padding-right: 14px; }
+html.phonecam #title .tbtns { width: min(92vw, 420px); }
+/* lobby: profile + 필터 / the mode tabs / the actions 2x2 / (quick match) / the list head / the room list / music /
+   the icons */
+html.phonecam #lobby .lobbybox.kitlobby {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto auto auto auto auto minmax(0, 1fr) auto auto;
+  grid-template-areas: 'prof fbtn' 'tabs tabs' 'acts acts' 'solo solo' 'quick quick' 'err err' 'head head' 'list list' 'music music' 'docks docks';
+  gap: 8px;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+html.phonecam #lobby .kitlobby .lprof { max-width: none; justify-self: start; }
+html.phonecam #lobby .kitlobby .lmodetabs { padding-bottom: 2px; }
+html.phonecam #lobby .kitlobby .mkroom { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; }
+html.phonecam #lobby .kitlobby .mkroom > * { min-width: 0; }
+html.phonecam #lobby .kitlobby .ldaily { flex-direction: column; align-items: stretch; gap: 2px; }
+html.phonecam #lobby .kitlobby .lgo { width: 100%; min-height: 48px; padding: 0 8px; font-size: 16px; }
+html.phonecam #lobby .kitlobby #mkpick:not([hidden]) { grid-column: 1 / -1; justify-content: center; }
+html.phonecam #lobby .kitlobby #solo { grid-area: solo; width: 100%; min-height: 46px; justify-self: stretch; }
+html.phonecam #lobby .kitlobby .lquick { flex-wrap: wrap; justify-content: center; }
+html.phonecam #lobby .kitlobby #roomstatus .roomcard { grid-template-columns: 1fr; }
+html.phonecam #lobby .kitlobby .ldockrow { justify-content: space-around; }
+html.phonecam #lobby .kitlobby .lme.open { left: max(12px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 54px); width: calc(100vw - 24px); box-sizing: border-box; }
+html.phonecam #lobby .kitlobby .lfilters.open { right: max(12px, env(safe-area-inset-right)); top: calc(max(10px, env(safe-area-inset-top)) + 54px); }
+/* the room screen (seats, start): one column, the seat cards stacked */
+html.phonecam #lobby .lobbybox:not(.kitlobby) { width: 100%; max-width: none; box-sizing: border-box; max-height: 100dvh; overflow-y: auto; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .lteams, html.phonecam #lobby .lobbybox:not(.kitlobby) .lteams.four { grid-template-columns: 1fr; }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .lactions { flex-wrap: wrap; }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .lactions .wbtn, html.phonecam #lobby .lobbybox:not(.kitlobby) .lactions .hero { flex: 1 1 140px; min-height: 48px; }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .ltitle { font-size: 30px; }
+html.phonecam #lobby .lobbybox.kitlobby .mkroom.mkroom { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+html.phonecam #lobby .kitlobby .ldailyst { line-height: 1.1; margin-bottom: 2px; }
