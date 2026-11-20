@@ -5098,3 +5098,18 @@ html.phonecam #lobby .kitlobby .ldock { position: relative; min-width: 44px; wid
 html.phonecam #lobby .kitlobby .ldock img { width: 32px; height: 32px; }
 html.phonecam #lobby .kitlobby .ldock span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 html.phonecam #lobby .kitlobby .lfbtn { justify-self: end; justify-content: center; }
+
+/* ================================================================ PHONE OVERHAUL (2026-11-20), the 일기토 prompt:
+   one slim line laid over the top bar (the world stands still in a duel), so it never covers a placement cell:
+   title · prize · placed / time · 시작 / 거절; ☰ 메뉴 stays reachable at the right (src/game/duelview.ts). */
+.duel-panel .dshort { display: none; }
+.duel-panel .dprize { font-style: normal; }
+html.phonecam .duel-panel { top: calc(var(--sat, 0px) * var(--stage-k, 1) + 2px); left: calc(var(--sal, 0px) * var(--stage-k, 1) + 4px); right: calc(var(--sar, 0px) * var(--stage-k, 1) + 100px); transform: none; height: calc(var(--phbar, 62px) * var(--stage-k, 1) - 6px); box-sizing: border-box; gap: 8px; padding: 0 6px 0 12px; border-radius: 0 0 8px 8px; border-width: 1px; }
+html.phonecam .duel-panel > div:first-child { flex: 1 1 auto; min-width: 0; flex-direction: row; align-items: center; gap: 8px; white-space: nowrap; }
+html.phonecam .duel-panel b { flex: none; font-size: 16px; }
+html.phonecam .duel-panel span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 0; }
+html.phonecam .duel-panel span .dprize { font-size: 13px; }
+html.phonecam .duel-panel .dlong { display: none; }
+html.phonecam .duel-panel .dshort { display: inline; flex: none; margin-left: auto; font-size: 14px; font-weight: 700; }
+html.phonecam .duel-panel .duel-btns .wbtn { min-height: 40px; min-width: 56px; font-size: 14px; }
+html.phonecam .duel-panel { background: rgb(40, 16, 8); }

@@ -122,19 +122,27 @@ export class DuelPanel {
     const nos = d.no ? d.no.filter((r, t) => r && d.q![t]).length : 0;
     const head = tt`일기토! ${d.n} 대 ${d.n}`;
     const it = ITEM_BY_ID[prizeOf(d, team)];
-    const foe = `${t(KIND[d.kind])}${d.champ ? ` · ${champName(d)}` : ''} · ${t(CAT[d.cat])}${it ? ` · ${tt`보상: ${itemName(it)}`}` : ''}`;
+    // (the prize in its own tag: phones show only it, style.css)
+    const foe = `${t(KIND[d.kind])}${d.champ ? ` · ${champName(d)}` : ''} · ${t(CAT[d.cat])}${it ? ` · <em class="dprize">${tt`보상: ${itemName(it)}`}</em>` : ''}`;
     let line = '';
     const left = Math.max(0, Math.ceil(DUEL.placeSeconds - d.t / TPS));
     if (d.phase === 'place' && !d.q) line = tt`장수를 오른쪽 칸으로 끌어다 놓으세요 ${placed}/${d.n} · ${left}초`;
     else if (d.phase === 'place') line = need ? tt`내 장수를 가운데 전장의 칸으로 끌어다 놓으세요 ${placed}/${need} · 준비 ${ready}/${players}${nos ? tt` · 거절 ${nos}` : ''} · ${left}초` : tt`이번 일기토는 다른 사람들이 싸워요 · ${left}초`;
     else if (d.phase === 'fight') line = tt`남은 시간 ${Math.max(0, Math.ceil(DUEL.fightSeconds - d.t / TPS))}초`;
     else if (d.phase === 'exit') line = d.won ? t('승리!') : t('패배…');
+    // phones: the same in a few characters (one slim line over the top bar)
+    const short =
+      d.phase === 'place'
+        ? `${need ? `${placed}/${need} · ` : ''}${d.q && need ? `✓${ready}/${players} · ` : ''}${tt`${left}초`}`
+        : d.phase === 'fight'
+          ? tt`${Math.max(0, Math.ceil(DUEL.fightSeconds - d.t / TPS))}초`
+          : line;
     const mine = d.q && need > 0 && d.phase === 'place';
-    const key = `${head}|${foe}|${line}|${d.phase}|${placed}|${mine ? `${d.ready![team]}${d.no![team]}` : ''}`;
+    const key = `${head}|${foe}|${line}|${short}|${d.phase}|${placed}|${mine ? `${d.ready![team]}${d.no![team]}` : ''}`;
     if (key === this.shown) return;
     this.shown = key;
     this.box.hidden = false;
-    this.info.innerHTML = `<b>${head}</b><span>${foe}</span><i>${line}</i>`;
+    this.info.innerHTML = `<b>${head}</b><span>${foe}</span><i class="dlong">${line}</i><i class="dshort">${short}</i>`;
     const placing = d.phase === 'place' && (!d.q || need > 0);
     this.go.hidden = !placing;
     this.no.hidden = !placing;
