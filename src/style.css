@@ -3817,9 +3817,9 @@ button, .lseat, .ohbtn, [role='button'] { touch-action: manipulation; -webkit-ta
 input[type='range'] { touch-action: pan-y; }
 
 
-/* a phone held upright (every edition, every screen; src/game/stage.ts): turn it - no portrait layouts */
+/* a phone held sideways (every edition, every screen; src/game/stage.ts): turn it upright - phones are portrait only */
 .rotatehint { display: none; }
-html.portrait .rotatehint {
+html.sideways .rotatehint {
   display: flex;
   position: fixed;
   inset: 0;
@@ -3831,9 +3831,9 @@ html.portrait .rotatehint {
   text-align: center;
   font-size: 20px;
 }
-html.portrait .rotatehint .rotico { display: block; width: 88px; height: 88px; margin: 0 auto 14px; color: #ffd98a; animation: rotatehint 2.4s ease-in-out infinite; }
-html.portrait .rotatehint p { margin: 0; font-family: var(--font-title); font-size: 24px; color: #ffd98a; }
-@keyframes rotatehint { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+html.sideways .rotatehint .rotico { display: block; width: 88px; height: 88px; margin: 0 auto 14px; color: #ffd98a; animation: rotatehint 2.4s ease-in-out infinite; }
+html.sideways .rotatehint p { margin: 0; font-family: var(--font-title); font-size: 24px; color: #ffd98a; }
+@keyframes rotatehint { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
 
 /* phones: 내 진영 (the view is away from my camp), bottom center inside the safe area */
 #hud .homecam { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--sab, 0px) + 14px); height: 56px; padding: 0 22px; font-size: 22px; z-index: 7; }
@@ -4906,10 +4906,10 @@ html.phonecam #hud .topbar .chip, html.phonecam #hud .topbar .chip.key { display
 html.phonecam #hud .topbar .chip i { font-size: calc(12 * var(--cpx)); }
 html.phonecam #hud .topbar .chip:is(.c-round, .c-time, .c-castle, .c-left) > i { display: none; }
 html.phonecam #hud .topbar .chip:is(.c-round, .c-time, .c-castle, .c-left)::before { content: ''; flex: none; width: calc(14 * var(--cpx)); height: calc(14 * var(--cpx)); background: #e8c987; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
-html.phonecam #hud .topbar .chip.c-round { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 21V4M6 4h11l-2 4 2 4H6'/%3E%3C/svg%3E"); }
-html.phonecam #hud .topbar .chip.c-time { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='13' r='8'/%3E%3Cpath d='M12 9v4l3 2M9 2h6'/%3E%3C/svg%3E"); }
-html.phonecam #hud .topbar .chip.c-castle { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linejoin='round'%3E%3Cpath d='M4 21V9h3V5h3v4h4V5h3v4h3v12zM10 21v-5h4v5'/%3E%3C/svg%3E"); }
-html.phonecam #hud .topbar .chip.c-left { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M5 4l11 11M19 4L8 15M13 15l3 3M11 15l-3 3M15 19l3 2M9 19l-3 2'/%3E%3C/svg%3E"); }
+#hud .topbar .chip.c-round { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 21V4M6 4h11l-2 4 2 4H6'/%3E%3C/svg%3E"); }
+#hud .topbar .chip.c-time { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='13' r='8'/%3E%3Cpath d='M12 9v4l3 2M9 2h6'/%3E%3C/svg%3E"); }
+#hud .topbar .chip.c-castle { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linejoin='round'%3E%3Cpath d='M4 21V9h3V5h3v4h4V5h3v4h3v12zM10 21v-5h4v5'/%3E%3C/svg%3E"); }
+#hud .topbar .chip.c-left { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M5 4l11 11M19 4L8 15M13 15l3 3M11 15l-3 3M15 19l3 2M9 19l-3 2'/%3E%3C/svg%3E"); }
 html.phonecam #hud .topbar .chip.key.hp .hpbar { width: calc(30 * var(--cpx)); height: calc(6 * var(--cpx)); }
 html.phonecam #hud .topbar .chips:has(.chip.hp ~ .chip.hp) .hpbar { display: none; } /* (2인 경쟁: two castles, numbers only) */
 html.phonecam #hud .topbar > .infocard.compact { flex: 1 1 auto; min-width: 0; max-width: none; font-size: calc(14 * var(--cpx)); }
@@ -5233,7 +5233,8 @@ html.phonecam #hud .topbar > .infocard:is(.unitmode, :not(.compact)) { backgroun
    first, then round · time · castle · enemies · 다음); 2배속 + 메뉴 sit in a small group at the bottom-right corner,
    the action panel (뽑기 / 합성 / 강화) at the bottom-left corner - both inside the safe area, above the home
    indicator, clear of the rounded corners; the camera keeps my camp clear of both (src/game/scene.ts framePhone). */
-#hud .goldchip, #hud .phbr { display: none; }
+
+#hud .goldchip { display: none; }
 html.phonecam #hud .topbar .icons { display: none; }
 /* the gold: the top bar's first item, a little larger and gold; a pop + flash when it changes */
 html.phonecam #hud .topbar .goldchip { display: inline-flex; flex: none; align-items: center; padding: 0 calc(10 * var(--cpx)) 0 0; margin-right: calc(2 * var(--cpx)); border-right: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.3); font-size: calc(14 * var(--cpx)); color: #e8c987; white-space: nowrap; transform-origin: 30% 50%; }
@@ -5252,17 +5253,780 @@ html.phonecam #hud .phcol.l { top: auto !important; bottom: calc(var(--sab) + 6 
 html.phonecam #hud .phcol .coins { display: none !important; }
 html.phonecam #hud .phcol.upsopen .ups:not(.upinfo) { bottom: 0; transform: none; }
 /* 2배속 + 메뉴: the bottom-right corner, the same width */
-html.phonecam #hud .phbr { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); position: absolute; z-index: 7; right: calc(var(--sar) + 6 * var(--cpx)); bottom: calc(var(--sab) + 6 * var(--cpx)); padding: calc(2 * var(--cpx)); background: rgba(20, 13, 8, 0.9); border: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.75); border-radius: calc(8 * var(--cpx)); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); }
-html.phonecam #hud .phbr .wbtn {
-  box-sizing: border-box; height: var(--btn-m) !important; min-height: var(--btn-m) !important; max-height: var(--btn-m) !important; font-size: var(--btn-fm) !important; line-height: 1.1;
-  min-width: calc(80 * var(--cpx)); padding: 0 calc(10 * var(--cpx)); white-space: nowrap;
-  border: var(--btn-hit) solid transparent !important; border-image: none !important; border-radius: calc(var(--btn-hit) + 5 * var(--cpx)) !important;
-  background: linear-gradient(180deg, #3b2817, #21150b) padding-box !important; box-shadow: inset 0 0 0 max(1px, var(--cpx)) rgba(201, 162, 90, 0.85) !important; color: #f3e2bd; text-shadow: 0 1px 1px #000;
-}
-html.phonecam #hud .phbr .wbtn::before { display: none; }
-html.phonecam #hud .phbr .x2btn .x2lit:not(.lit) { display: none; }
-html.phonecam #hud .phbr .x2btn[style*='none'] { display: none; }
+
 /* the 일기토 prompt: under the top bar (not the top edge), its buttons M */
 html.phonecam .duel-panel { top: calc((var(--sat, 0px) + var(--phbar, 40px)) * var(--stage-k, 1) + 4px) !important; height: 48px !important; left: calc(var(--sal, 0px) * var(--stage-k, 1) + 8px) !important; right: calc(var(--sar, 0px) * var(--stage-k, 1) + 8px) !important; border: 1px solid rgba(201, 162, 90, 0.75) !important; border-radius: 8px !important; }
-html.phonecam #hud .phbr .wbtn { position: relative !important; inset: auto !important; margin: 0 !important; }
+
 html.phonecam #hud .phcol .draw:not(.mergebtn)::before { display: none !important; } /* ("뽑기 · 5원" takes the width) */
+
+/* ================================================================ PORTRAIT PHONES, in game (2026-11-20; phones are
+   portrait only, src/game/stage.ts). The thin display-only top bar (gold first); my camp across the width at the top
+   (src/game/scene.ts framePhone); the thumb area at the bottom above the home indicator: 뽑기 (wide) + 합성 + 강화 in
+   one row, then 2배속 / 메뉴 at the two corners. Pop-ups open above it. */
+/* top bar: tighter for the narrow screen (the castle as a number) */
+html.phonecam #hud .topbar { padding-left: calc(var(--sal) + 8 * var(--cpx)); padding-right: calc(var(--sar) + 6 * var(--cpx)); }
+html.phonecam #hud .topbar .chip, html.phonecam #hud .topbar .chip.key { padding: 0 calc(6 * var(--cpx)); font-size: calc(13 * var(--cpx)); }
+html.phonecam #hud .topbar .goldchip { padding-right: calc(7 * var(--cpx)); }
+html.phonecam #hud .topbar .goldchip b { font-size: calc(16 * var(--cpx)); }
+html.phonecam #hud .topbar .chip.key.hp .hpbar { display: none; }
+html.phonecam #hud .topbar > .infocard.compact:not(.unitmode) { min-width: calc(70 * var(--cpx)); padding: 0 calc(2 * var(--cpx)); font-size: calc(12 * var(--cpx)); }
+/* the action row: across the width, above the corner row */
+html.phonecam #hud .phcol.l { top: auto !important; left: calc(var(--sal) + 6 * var(--cpx)) !important; right: calc(var(--sar) + 6 * var(--cpx)) !important; bottom: calc(var(--sab) + var(--btn-m) + 8 * var(--cpx)) !important; width: auto !important; transform: none !important; flex-direction: row !important; align-items: center; padding: calc(2 * var(--cpx)) !important; }
+html.phonecam #hud .phcol .midrow { display: contents !important; }
+html.phonecam #hud .phcol .draw:not(.mergebtn) { flex: 2 1 0 !important; min-width: 0; }
+html.phonecam #hud .phcol .midrow .wbtn, html.phonecam #hud .phcol .uptoggle { flex: 1 1 0 !important; min-width: 0; width: auto !important; }
+html.phonecam #hud .phcol .midrow .wbtn[style*='none'] { display: none !important; }
+/* 2배속 (left) and 메뉴 (right): the two bottom corners, above the home indicator */
+
+/* pop-ups above the thumb area: 강화 across the width, the menu upward from 메뉴 (placeMenu), the 내 진영 / fit icon */
+html.phonecam #hud .phcol.upsopen .ups:not(.upinfo) { left: 0 !important; right: 0 !important; bottom: calc(100% + 6 * var(--cpx)) !important; top: auto !important; width: auto !important; transform: none !important; margin: 0 !important; }
+html.phonecam #hud .hmenu:not([style*='none']) { width: calc(var(--stage-w) - var(--sal) - var(--sar) - 16 * var(--cpx)); max-width: calc(400 * var(--cpx)); }
+html.phonecam #hud .homecam { bottom: calc(var(--sab) + var(--btn-m) + var(--btn-l) + 16 * var(--cpx)); }
+html.phonecam #hud .zoomctl { bottom: calc(var(--sab) + var(--btn-m) + var(--btn-l) + 16 * var(--cpx)); }
+/* the unit card / wave lines / panels: under the bar across the width (step 4 makes them bottom sheets) */
+html.phonecam #hud .topbar > .infocard:is(.unitmode, :not(.compact)) { left: calc(var(--sal) + 6 * var(--cpx)) !important; right: calc(var(--sar) + 6 * var(--cpx)); width: auto !important; max-width: none !important; }
+html.phonecam #hud .topbar > .infocard.unitmode { grid-template-columns: calc(52 * var(--cpx)) minmax(0, 1fr); }
+html.phonecam #hud .infocard.unitmode .selrow { grid-column: 1 / -1; }
+html.phonecam #hud .hudpeek { max-width: calc(var(--stage-w) - var(--sal) - var(--sar) - 16 * var(--cpx)); }
+html.phonecam #hud .mergepop, html.phonecam #hud.teamB .mergepop { right: calc(var(--sar) + 6 * var(--cpx)); }
+/* 뽑기 red (the flat list's :is() outranks the plain rule) */
+html.phonecam #hud .phcol.l .draw.draw:not(.mergebtn):not(:disabled):not(.pending) { background: linear-gradient(180deg, #b52a1f, #6d120c) padding-box !important; box-shadow: inset 0 0 0 max(1.5px, calc(1.5 * var(--cpx))) #e9c06a !important; color: #fff4d6 !important; }
+html.phonecam #hud .phcol > .col:not(.mid):not(.ups) { display: none !important; } /* (the gold column: the gold is in the top bar) */
+
+/* ================================================================ PORTRAIT fixes (real iPhone check, 2026-11-20) */
+/* the page's own background = the bars' (no black band at the top / bottom edges) */
+html.phonecam, html.phonecam body { background: #120b06; }
+/* the top bar: solid dark, full-brightness text and icons; the chips on line 1, "다음: ..." on its own thin line 2;
+   its background runs up under the status bar (padding-top = the safe area) */
+html.phonecam #hud .topbar { flex-wrap: wrap; align-content: flex-start; row-gap: 0; background: #120b06 !important; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5) !important; }
+html.phonecam #hud .topbar .chips { flex: 1 1 auto; height: calc(34 * var(--cpx)); align-items: center; }
+html.phonecam #hud .topbar .goldchip { height: calc(34 * var(--cpx)); }
+html.phonecam #hud .topbar .chip, html.phonecam #hud .topbar .chip.key, html.phonecam #hud .topbar .chip b { color: #ffffff !important; opacity: 1 !important; }
+html.phonecam #hud .topbar .chip:is(.c-round, .c-time, .c-castle, .c-left)::before { background: #ffd56b; }
+html.phonecam #hud .topbar .goldchip b { color: #ffd56b; }
+html.phonecam #hud .topbar > .infocard.compact:not(.unitmode) { flex: 1 0 100%; order: 9; height: calc(22 * var(--cpx)); min-width: 0; margin: 0 calc(-8 * var(--cpx)); padding: 0 calc(10 * var(--cpx)); justify-content: center; border-top: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.25) !important; font-size: calc(13 * var(--cpx)); color: #ffffff !important; }
+html.phonecam #hud .topbar > .infocard.compact:not(.unitmode) .cardtext { overflow: visible; text-overflow: clip; }
+/* the bottom control area: one solid panel from the action row down to the screen's edge (padding = the safe area);
+   the action row, then directly under it a slim row with 2배속 (left) and 메뉴 (right) */
+
+html.phonecam #hud .phcol.l { z-index: 8; bottom: calc(var(--sab) + var(--btn-m)) !important; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+
+/* ================================================================ PORTRAIT in game, the mockup layout (2026-11-20,
+   docs/mockups/ingame_portrait_mockup.png - its map is redrawn: our own map, only the UI layout). Top bar line 1:
+   round · time · castle · enemies, then 2배속 and ☰ at the right; line 2: 다음 웨이브 centred. The bottom bar: ONE row -
+   gold · 뽑기 · 5원 · 합성 · 강화 - its background down to the screen's edge, the content above the home indicator. */
+html.phonecam #hud .topbar .icons { display: flex !important; flex: none; align-items: center; gap: 0; height: calc(44 * var(--cpx)); }
+html.phonecam #hud .topbar .chips { height: calc(44 * var(--cpx)); flex: 1 1 auto; min-width: 0; }
+html.phonecam #hud .topbar .icons .x2btn { min-width: calc(70 * var(--cpx)); padding: 0 calc(8 * var(--cpx)); }
+html.phonecam #hud .topbar .icons .menubtn { width: var(--btn-m) !important; min-width: var(--btn-m) !important; padding: 0 !important; font-size: calc(18 * var(--cpx)) !important; }
+html.phonecam #hud .topbar .icons .wbtn::before { display: none !important; }
+html.phonecam #hud .topbar > .infocard.compact:not(.unitmode) { height: calc(24 * var(--cpx)); font-size: calc(13.5 * var(--cpx)); }
+
+/* the bottom bar */
+html.phonecam #hud .phcol.l { left: 0 !important; right: 0 !important; bottom: 0 !important; box-sizing: border-box; align-items: center !important; padding: calc(4 * var(--cpx)) calc(var(--sar) + 6 * var(--cpx)) calc(var(--sab) + 2 * var(--cpx)) calc(var(--sal) + 10 * var(--cpx)) !important; background: #120b06 !important; border-top: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.45) !important; box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.45) !important; border-radius: 0 !important; }
+html.phonecam #hud .phcol .goldchip { display: inline-flex; flex: none; align-items: center; padding-right: calc(8 * var(--cpx)); margin-right: calc(2 * var(--cpx)); border-right: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.35); font-size: calc(13 * var(--cpx)); color: #e8c987; white-space: nowrap; transform-origin: 30% 50%; }
+html.phonecam #hud .phcol .goldchip::before { width: calc(18 * var(--cpx)); height: calc(18 * var(--cpx)); }
+html.phonecam #hud .phcol .goldchip b { font-size: calc(17 * var(--cpx)); color: #ffd56b; font-weight: 800; margin-right: calc(2 * var(--cpx)); }
+html.phonecam #hud .phcol .goldchip i { font-style: normal; }
+html.phonecam #hud .phcol .goldchip.up { animation: goldpop-up 0.5s ease-out; }
+html.phonecam #hud .phcol .goldchip.down { animation: goldpop-down 0.5s ease-out; }
+html.phonecam #hud .phcol .goldchip.up b { animation: goldflash-up 0.6s ease-out; }
+html.phonecam #hud .phcol .goldchip.down b { animation: goldflash-down 0.6s ease-out; }
+html.phonecam #hud .phcol .draw:not(.mergebtn) { flex: 1.5 1 0 !important; }
+html.phonecam #hud .homecam, html.phonecam #hud .zoomctl { bottom: calc(var(--sab) + var(--btn-l) + 14 * var(--cpx)) !important; }
+
+/* ================================================================ PORTRAIT step 4: bottom sheets - the unit card,
+   강화, the menu and the panels (피해량, 시너지, 채팅, 공동 창고) rise above the bottom bar across the width, rounded on
+   top; one at a time (ui.ts phoneOnly). --bb: the bottom bar's height (stage px). */
+html.phonecam #hud { --bb: calc(var(--sab) + var(--btn-l) + 8 * var(--cpx)); }
+html.phonecam #hud .topbar > .infocard.unitmode, html.phonecam #hud .topbar > .infocard:not(.compact):not(.unitmode) {
+  top: auto !important; bottom: calc(var(--sat) + var(--phbar) + var(--bb) - 720px) !important; left: 0 !important; right: 0 !important; width: auto !important;
+  max-height: calc(720px - var(--sat) - var(--phbar) - var(--bb) - 40 * var(--cpx)) !important;
+  border-radius: calc(14 * var(--cpx)) calc(14 * var(--cpx)) 0 0 !important; border-bottom: 0 !important;
+  padding: calc(12 * var(--cpx)) calc(var(--sar) + 12 * var(--cpx)) calc(10 * var(--cpx)) calc(var(--sal) + 12 * var(--cpx)) !important;
+  box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.55) !important;
+}
+html.phonecam #hud .topbar > .infocard.unitmode .cardtoggle { left: auto !important; right: calc(var(--sar) + 6 * var(--cpx)) !important; top: calc(6 * var(--cpx)) !important; }
+html.phonecam #hud .hmenu:not([style*='none']) { left: 0 !important; right: 0 !important; top: auto !important; bottom: var(--bb) !important; width: auto !important; max-width: none !important; border-radius: calc(14 * var(--cpx)) calc(14 * var(--cpx)) 0 0 !important; border-bottom: 0 !important; padding: calc(8 * var(--cpx)) calc(var(--sar) + 8 * var(--cpx)) calc(8 * var(--cpx)) calc(var(--sal) + 8 * var(--cpx)); }
+html.phonecam #hud .phcol.upsopen .ups:not(.upinfo) { left: 0 !important; right: 0 !important; bottom: calc(100% + 0px) !important; border-radius: calc(14 * var(--cpx)) calc(14 * var(--cpx)) 0 0 !important; border-bottom: 0 !important; padding: calc(8 * var(--cpx)) calc(var(--sar) + 8 * var(--cpx)) !important; }
+html.phonecam #hud .hudpeek { left: 0 !important; right: 0 !important; top: auto !important; bottom: var(--bb) !important; width: auto !important; max-width: none !important; max-height: calc(720px - var(--sat) - var(--phbar) - var(--bb) - 40 * var(--cpx)); overflow-y: auto; border-radius: calc(14 * var(--cpx)) calc(14 * var(--cpx)) 0 0 !important; border-bottom: 0 !important; }
+html.phonecam #hud .sidebox.hudpeek { width: auto !important; }
+/* the general-entrance cutscene (legend band, ancient spotlight): stacked for the narrow screen */
+html.phonecam .ann-band { flex-direction: column; gap: calc(4 * var(--cpx)); padding: calc(10 * var(--cpx)) calc(14 * var(--cpx)); text-align: center; }
+html.phonecam .ann-band img { width: calc(84 * var(--cpx)); height: calc(84 * var(--cpx)); }
+html.phonecam .ann-text { max-width: calc(var(--stage-w) - 32 * var(--cpx)); align-items: center; text-align: center; }
+html.phonecam .ann-text small { font-size: calc(12 * var(--cpx)); }
+html.phonecam .ann-text b { font-size: calc(26 * var(--cpx)); }
+html.phonecam .ann-text i { font-size: calc(14 * var(--cpx)); }
+html.phonecam .ann-ancient { flex-direction: column; gap: calc(10 * var(--cpx)); padding: 0 calc(16 * var(--cpx)); }
+html.phonecam .ann-glow img { width: calc(150 * var(--cpx)); height: calc(150 * var(--cpx)); }
+html.phonecam .ann-ancient .ann-text b { font-size: calc(38 * var(--cpx)); }
+html.phonecam .ann-brush { font-size: calc(20 * var(--cpx)); }
+html.phonecam .ann-rare { max-width: calc(var(--stage-w) - 24 * var(--cpx)); white-space: normal; }
+html.phonecam #hud .topbar > .infocard.unitmode { height: auto !important; min-height: 0 !important; align-content: start; grid-template-rows: auto; }
+html.phonecam #hud .infocard.unitmode .ubody { grid-template-columns: minmax(0, 1fr) !important; row-gap: calc(4 * var(--cpx)); }
+/* 합성 by hand (the select panel): a bottom sheet too, dark */
+html.phonecam #hud .mergepop, html.phonecam #hud.teamB .mergepop { left: 0 !important; right: 0 !important; top: auto !important; bottom: var(--bb) !important; width: auto !important; max-height: calc(720px - var(--sat) - var(--phbar) - var(--bb) - 40 * var(--cpx)); overflow-y: auto; background: rgba(20, 13, 8, 0.97) !important; border-radius: calc(14 * var(--cpx)) calc(14 * var(--cpx)) 0 0 !important; border-bottom: 0 !important; padding: calc(10 * var(--cpx)) calc(var(--sar) + 12 * var(--cpx)) calc(8 * var(--cpx)) calc(var(--sal) + 12 * var(--cpx)) !important; }
+html.phonecam #hud .mergepop :is(.mphead, .mphint, .mpsub) { color: #f3e2bd; }
+
+/* ================================================================ PORTRAIT fixes 2 (iPhone check 2) */
+/* the bottom bar's content a little into the home-indicator inset (no dead band under it), its background to the edge */
+html.phonecam #hud { --sabx: max(calc(var(--sab) - 18 * var(--cpx)), calc(2 * var(--cpx))); --bb: calc(var(--sabx) + var(--btn-l) + 8 * var(--cpx)); }
+html.phonecam #hud .phcol.l { padding-bottom: calc(var(--sabx) + 2 * var(--cpx)) !important; }
+/* line 1 of the top bar: larger, bold, pure white, bright icons */
+html.phonecam #hud .topbar .chip, html.phonecam #hud .topbar .chip.key { font-size: calc(15 * var(--cpx)) !important; font-weight: 800 !important; text-shadow: 0 1px 2px #000 !important; }
+html.phonecam #hud .topbar .chip:is(.c-round, .c-time, .c-castle, .c-left)::before { width: calc(16 * var(--cpx)); height: calc(16 * var(--cpx)); background: #ffe08a !important; }
+/* sheets: at most ~40% of the height */
+html.phonecam #hud :is(.topbar > .infocard.unitmode, .topbar > .infocard:not(.compact), .hudpeek, .hmenu:not([style*='none']), .synsheet) { max-height: calc((720px - var(--sat)) * 0.4) !important; overflow-y: auto !important; }
+/* 합성: a small pop-up right above the button - 골라서 합성 and the 한 번에 합성 rows */
+#hud .mergemenu { display: none; }
+html.phonecam #hud .mergemenu:not([style*='none']) { display: flex; flex-direction: column; position: absolute; z-index: 41; bottom: calc(100% + 4 * var(--cpx)); right: calc(var(--sar) + 70 * var(--cpx)); width: calc(220 * var(--cpx)); padding: calc(3 * var(--cpx)); background: rgba(20, 13, 8, 0.97); border: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.75); border-radius: calc(8 * var(--cpx)); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); }
+html.phonecam #hud .mergemenu .wbtn { box-sizing: border-box; width: 100%; height: var(--btn-m) !important; min-height: var(--btn-m) !important; max-height: var(--btn-m) !important; font-size: var(--btn-fm) !important; display: flex; align-items: center; justify-content: space-between; padding: 0 calc(10 * var(--cpx)); border: var(--btn-hit) solid transparent !important; border-image: none !important; border-radius: calc(var(--btn-hit) + 5 * var(--cpx)) !important; background: linear-gradient(180deg, #3b2817, #21150b) padding-box !important; box-shadow: inset 0 0 0 max(1px, var(--cpx)) rgba(201, 162, 90, 0.85) !important; color: #f3e2bd; }
+html.phonecam #hud .mergemenu .mmpick { justify-content: center; background: linear-gradient(180deg, #5a3b16, #2e1d0b) padding-box !important; }
+html.phonecam #hud .mergemenu .wbtn::before { display: none !important; }
+/* pick mode: a slim strip just above the bottom bar - no sheet, the field stays visible and tappable */
+html.phonecam #hud .mergepop.mpstrip { left: 0 !important; right: 0 !important; top: auto !important; bottom: var(--bb) !important; height: calc(40 * var(--cpx)); max-height: none !important; display: flex !important; flex-direction: row; align-items: center; gap: calc(8 * var(--cpx)); padding: 0 calc(var(--sar) + 4 * var(--cpx)) 0 calc(var(--sal) + 12 * var(--cpx)) !important; background: rgba(18, 11, 6, 0.95) !important; border: 0 !important; border-top: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.5) !important; border-radius: 0 !important; overflow: hidden; }
+html.phonecam #hud .mergepop.mpstrip[style*='none'] { display: none !important; }
+html.phonecam #hud .mergepop.mpstrip .mphead { flex: none; font-size: calc(14 * var(--cpx)); color: #fff; }
+html.phonecam #hud .mergepop.mpstrip .mphint { flex: 1 1 auto; min-width: 0; margin: 0; font-size: calc(13 * var(--cpx)); color: #e8d7b0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.phonecam #hud .mergepop.mpstrip .wbtn { flex: none; min-width: calc(64 * var(--cpx)); }
+/* the synergy strip: one slim line of kingdom counts above the bottom bar; its sheet */
+#hud .synstrip, #hud .synsheet { display: none; }
+html.phonecam #hud .synstrip:not([style*='none']) { display: flex; align-items: center; justify-content: center; gap: calc(6 * var(--cpx)); position: absolute; z-index: 7; left: 0; right: 0; bottom: var(--bb); height: calc(30 * var(--cpx)); padding: 0 calc(var(--sar) + 8 * var(--cpx)) 0 calc(var(--sal) + 8 * var(--cpx)); background: linear-gradient(180deg, rgba(18, 11, 6, 0), rgba(18, 11, 6, 0.82) 40%); border: 0; border-radius: 0; box-shadow: none; }
+html.phonecam #hud .sschip { display: inline-flex; align-items: center; gap: calc(3 * var(--cpx)); padding: calc(1 * var(--cpx)) calc(7 * var(--cpx)); border-radius: calc(10 * var(--cpx)); background: rgba(0, 0, 0, 0.45); border: max(1px, var(--cpx)) solid color-mix(in srgb, var(--kc) 55%, transparent); color: rgba(255, 255, 255, 0.55); font-size: calc(12.5 * var(--cpx)); font-weight: 700; white-space: nowrap; }
+html.phonecam #hud .sschip b { color: inherit; }
+html.phonecam #hud .sschip.on { color: #fff; background: color-mix(in srgb, var(--kc) 45%, #120b06); border-color: var(--kc); box-shadow: 0 0 6px color-mix(in srgb, var(--kc) 60%, transparent); }
+html.phonecam #hud .synsheet:not([style*='none']) { display: block; position: absolute; z-index: 41; left: 0; right: 0; bottom: var(--bb); padding: calc(10 * var(--cpx)) calc(var(--sar) + 14 * var(--cpx)) calc(10 * var(--cpx)) calc(var(--sal) + 14 * var(--cpx)); background: rgba(20, 13, 8, 0.97); border-top: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.75); border-radius: calc(14 * var(--cpx)) calc(14 * var(--cpx)) 0 0; box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.55); color: #f3e2bd; font-size: calc(13.5 * var(--cpx)); }
+html.phonecam #hud .synsheet .sshead { margin: calc(4 * var(--cpx)) 0; font-weight: 800; color: #ffd56b; font-size: calc(14 * var(--cpx)); }
+html.phonecam #hud .synsheet .ssrow { display: flex; align-items: center; gap: calc(8 * var(--cpx)); padding: calc(3 * var(--cpx)) 0; color: rgba(243, 226, 189, 0.6); }
+html.phonecam #hud .synsheet .ssrow.on { color: #fff; }
+/* 돌아가기 (전체 보기): above the strips */
+html.phonecam #hud .homecam { bottom: calc(var(--bb) + 38 * var(--cpx)) !important; }
+html.phonecam #hud .zoomctl { display: none !important; } /* (portrait: pinch, a double tap and 돌아가기) */
+
+/* ================================================================ PORTRAIT step 5: the 일기토 placing tray (duelview.ts) -
+   my field's generals over the bottom bar (portrait, grade, name); tap = the next free arena cell / back, drag = a cell */
+#hud .duel-tray { display: none; }
+html.phonecam #hud .duel-tray:not([hidden]) { display: flex; position: absolute; z-index: 42; left: 0; right: 0; bottom: var(--bb); height: calc(84 * var(--cpx)); box-sizing: border-box; gap: calc(6 * var(--cpx)); align-items: center; padding: calc(6 * var(--cpx)) calc(var(--sar) + 8 * var(--cpx)) calc(6 * var(--cpx)) calc(var(--sal) + 8 * var(--cpx)); overflow-x: auto; overflow-y: hidden; background: rgba(18, 11, 6, 0.96); border-top: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.6); scrollbar-width: none; touch-action: pan-x; }
+html.phonecam #hud .duel-tray::-webkit-scrollbar { display: none; }
+html.phonecam #hud .duel-tray .dtile { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; width: calc(62 * var(--cpx)); height: calc(70 * var(--cpx)); box-sizing: border-box; padding: calc(3 * var(--cpx)) 0 0; border-radius: calc(8 * var(--cpx)); background: #2a1c10; border: max(1.5px, calc(1.5 * var(--cpx))) solid var(--tcol, #8a6634); touch-action: none; -webkit-user-select: none; user-select: none; }
+html.phonecam #hud .duel-tray .dtile.ptier-3 { --tcol: #ab47bc; } html.phonecam #hud .duel-tray .dtile.ptier-4 { --tcol: #ffca28; }
+html.phonecam #hud .duel-tray .dtile.ptier-5 { --tcol: #e53935; } html.phonecam #hud .duel-tray .dtile.ptier-6 { --tcol: #fff4d0; }
+html.phonecam #hud .duel-tray .dtile img { width: calc(46 * var(--cpx)); height: calc(46 * var(--cpx)); border-radius: calc(5 * var(--cpx)); object-fit: cover; pointer-events: none; }
+html.phonecam #hud .duel-tray .dtile b { font-size: calc(11.5 * var(--cpx)); color: #fff; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+html.phonecam #hud .duel-tray .dtile.placed { opacity: 0.45; }
+html.phonecam #hud .duel-tray .dtile i { position: absolute; top: calc(2 * var(--cpx)); right: calc(4 * var(--cpx)); font-style: normal; color: #6dff9a; font-weight: 900; font-size: calc(14 * var(--cpx)); }
+.duel-ghost { position: fixed; left: 0; top: 0; z-index: 9999; width: 56px; height: 56px; border-radius: 6px; border: 2px solid #ffd56b; pointer-events: none; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6); }
+
+/* ================================================================ PORTRAIT step 6: title, lobby, room (phones are
+   portrait only). One column; the room list takes the rest of the height; everything inside the safe areas. */
+/* title: the main button's label on one line */
+html.phonecam #title .tgo { font-size: 26px; white-space: nowrap; padding-left: 14px; padding-right: 14px; }
+html.phonecam #title .tbtns { width: min(92vw, 420px); }
+/* lobby: profile + 필터 / the mode tabs / the actions 2x2 / (quick match) / the list head / the room list / music /
+   the icons */
+html.phonecam #lobby .lobbybox.kitlobby {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto auto auto auto auto minmax(0, 1fr) auto auto;
+  grid-template-areas: 'prof fbtn' 'tabs tabs' 'acts acts' 'solo solo' 'quick quick' 'err err' 'head head' 'list list' 'music music' 'docks docks';
+  gap: 8px;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+html.phonecam #lobby .kitlobby .lprof { max-width: none; justify-self: start; }
+html.phonecam #lobby .kitlobby .lmodetabs { padding-bottom: 2px; }
+html.phonecam #lobby .kitlobby .mkroom { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; }
+html.phonecam #lobby .kitlobby .mkroom > * { min-width: 0; }
+html.phonecam #lobby .kitlobby .ldaily { flex-direction: column; align-items: stretch; gap: 2px; }
+html.phonecam #lobby .kitlobby .lgo { width: 100%; min-height: 48px; padding: 0 8px; font-size: 16px; }
+html.phonecam #lobby .kitlobby #mkpick:not([hidden]) { grid-column: 1 / -1; justify-content: center; }
+html.phonecam #lobby .kitlobby #solo { grid-area: solo; width: 100%; min-height: 46px; justify-self: stretch; }
+html.phonecam #lobby .kitlobby .lquick { flex-wrap: wrap; justify-content: center; }
+html.phonecam #lobby .kitlobby #roomstatus .roomcard { grid-template-columns: 1fr; }
+html.phonecam #lobby .kitlobby .ldockrow { justify-content: space-around; }
+html.phonecam #lobby .kitlobby .lme.open { left: max(12px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 54px); width: calc(100vw - 24px); box-sizing: border-box; }
+html.phonecam #lobby .kitlobby .lfilters.open { right: max(12px, env(safe-area-inset-right)); top: calc(max(10px, env(safe-area-inset-top)) + 54px); }
+/* the room screen (seats, start): one column, the seat cards stacked */
+html.phonecam #lobby .lobbybox:not(.kitlobby) { width: 100%; max-width: none; box-sizing: border-box; max-height: 100dvh; overflow-y: auto; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .lteams, html.phonecam #lobby .lobbybox:not(.kitlobby) .lteams.four { grid-template-columns: 1fr; }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .lactions { flex-wrap: wrap; }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .lactions .wbtn, html.phonecam #lobby .lobbybox:not(.kitlobby) .lactions .hero { flex: 1 1 140px; min-height: 48px; }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .ltitle { font-size: 30px; }
+html.phonecam #lobby .lobbybox.kitlobby .mkroom.mkroom { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
+html.phonecam #lobby .kitlobby .ldailyst { line-height: 1.1; margin-bottom: 2px; }
+
+/* ================================================================ PORTRAIT lobby, the mockup layout (2026-11-21;
+   docs/mockups/lobby_portrait_mockup.png, not shipped). Flat dark, thin gold lines: the header (emblem + 대기실, the
+   profile chip), the mode tabs as one underlined text row, "게임 방 목록" with 필터 / 상태 보기, the room list taking
+   the rest over a faint camp picture, 4 equal action tiles, a slim music line, the bottom nav (icon + label).
+   Line icons are CSS masks for now (the art request: docs/ui-kit.md). */
+.kitlobby .lphdr { display: none; }
+html.phonecam #lobby { background: #140c07; }
+html.phonecam #lobby .lobbybox.kitlobby {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto auto auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas: 'hdr prof' 'tabs tabs' 'head fbtn' 'quick quick' 'err err' 'list list' 'acts acts' 'music music' 'docks docks';
+  gap: 0;
+  padding: max(8px, env(safe-area-inset-top)) 0 0;
+  background: #140c07 !important; border: 0 !important; border-image: none !important; box-shadow: none !important;
+}
+html.phonecam #lobby .kitlobby > * { margin: 0; }
+/* header */
+html.phonecam #lobby .kitlobby .lphdr { grid-area: hdr; display: flex; align-items: center; gap: 10px; padding: 4px 14px 8px; }
+html.phonecam #lobby .kitlobby .lemblem { width: 34px; height: 40px; flex: none; background: linear-gradient(180deg, #a3271c, #6e140d); clip-path: polygon(0 0, 100% 0, 82% 50%, 100% 100%, 0 100%); box-shadow: inset 0 0 0 1px #e0b25e; }
+html.phonecam #lobby .kitlobby .lphdr b { font-family: var(--font-title); font-weight: normal; font-size: 30px; color: #f3dfb3; letter-spacing: 2px; }
+html.phonecam #lobby .kitlobby .lprof { grid-area: prof; align-self: center; margin-right: 12px !important; min-height: 40px; padding: 2px 12px 2px 4px; background: none !important; border: 0 !important; border-left: 1px solid rgba(201, 162, 90, 0.35) !important; border-radius: 0 !important; box-shadow: none !important; }
+html.phonecam #lobby .kitlobby .lprof .lav { transform: scale(0.8); }
+/* mode tabs: one underlined text row */
+html.phonecam #lobby .kitlobby .lmodetabs { grid-area: tabs; gap: 0; padding: 0 6px; border-top: 1px solid rgba(201, 162, 90, 0.35); border-bottom: 1px solid rgba(201, 162, 90, 0.35); }
+html.phonecam #lobby .kitlobby .lmodetabs .ltab { flex: 1 0 auto; min-height: 44px; padding: 0 12px; background: none !important; border: 0 !important; border-image: none !important; border-radius: 0 !important; box-shadow: none !important; filter: none !important; color: #d9c49a; font-size: 15px; font-weight: 700; border-bottom: 3px solid transparent !important; }
+html.phonecam #lobby .kitlobby .lmodetabs .ltab.on { color: #ffe9b0; border-bottom-color: #e0b25e !important; text-shadow: 0 0 6px rgba(255, 210, 120, 0.5); }
+/* the list head: 게임 방 목록, 필터 and 상태 보기 */
+html.phonecam #lobby .kitlobby .listhead { grid-area: head; padding: 10px 14px 6px; align-self: center; }
+html.phonecam #lobby .kitlobby .listhead > b { font-family: var(--font-title); font-weight: normal; font-size: 20px; color: #f3dfb3; }
+html.phonecam #lobby .kitlobby .listhead #feedstatus .dim, html.phonecam #lobby .kitlobby .listhead .lstat { display: none; }
+html.phonecam #lobby .kitlobby .lfbtn { grid-area: fbtn; align-self: center; margin: 6px 12px 0 0 !important; }
+html.phonecam #lobby .kitlobby :is(.lfbtn, #refeed) { min-height: 36px; padding: 0 12px; font-size: 13px; background: rgba(30, 20, 12, 0.9) !important; border: 1px solid rgba(201, 162, 90, 0.7) !important; border-image: none !important; border-radius: 4px !important; box-shadow: none !important; color: #f3dfb3; }
+/* the room list: all the rest, over a faint camp picture; the empty / loading / failed states centred */
+html.phonecam #lobby .kitlobby #roomstatus { grid-area: list; margin: 0 10px !important; padding: 6px 0; border-top: 1px solid rgba(201, 162, 90, 0.25); background: linear-gradient(rgba(20, 12, 7, 0.82), rgba(20, 12, 7, 0.9)), var(--lcamp, var(--lbg, none)) center 70% / cover no-repeat; }
+html.phonecam #lobby .kitlobby #roomstatus > p, html.phonecam #lobby .kitlobby #roomstatus > .lnoconn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 100%; margin: 0; padding: 0 20px; text-align: center; background: none; border: 0; color: #e8d7b0; }
+html.phonecam #lobby .kitlobby .lnoconn p { margin: 0; }
+html.phonecam #lobby .kitlobby .lnoconn .wbtn { min-height: 44px; padding: 0 22px; }
+#lobby .lnoconn { text-align: center; padding: 14px; }
+/* the action row: 4 equal tiles, icon + label - 방 만들기 · 오늘의 도전 · 빠른 참가 (red) · 혼자 연습 */
+html.phonecam #lobby .lobbybox.kitlobby .mkroom.mkroom { grid-area: acts; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px !important; padding: 10px 10px 8px; border-top: 1px solid rgba(201, 162, 90, 0.35); }
+html.phonecam #lobby .kitlobby .mkroom #mkroom { order: 1; } html.phonecam #lobby .kitlobby .mkroom .ldaily { order: 2; }
+html.phonecam #lobby .kitlobby .mkroom #quickjoin { order: 3; } html.phonecam #lobby .kitlobby .mkroom #solo { order: 4; }
+html.phonecam #lobby .kitlobby .mkroom #mkpick:not([hidden]) { order: 5; }
+html.phonecam #lobby .kitlobby .mkroom .ldaily { display: contents; }
+html.phonecam #lobby .kitlobby .mkroom .ldailyst { display: none; }
+html.phonecam #lobby .kitlobby .mkroom :is(#mkroom, .ldailybtn, #quickjoin, #solo) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 76px; padding: 6px 2px; font-size: 13.5px; font-weight: 700; color: #f3dfb3; background: linear-gradient(180deg, #2f2216, #1e140c) !important; border: 1px solid rgba(201, 162, 90, 0.75) !important; border-image: none !important; border-radius: 6px !important; box-shadow: none !important; white-space: nowrap; }
+html.phonecam #lobby .kitlobby .mkroom #quickjoin { background: linear-gradient(180deg, #9c2a1e, #6b150e) !important; border-color: #e9c06a !important; color: #fff4d6; }
+html.phonecam #lobby .kitlobby .mkroom :is(#mkroom, .ldailybtn, #quickjoin, #solo):disabled { opacity: 0.55; }
+html.phonecam #lobby .kitlobby .mkroom .ldailybtn span { display: none; }
+html.phonecam #lobby .kitlobby .mkroom .ldailybtn b { font-weight: 700; }
+html.phonecam #lobby .kitlobby .mkroom :is(#mkroom, .ldailybtn, #quickjoin, #solo)::before { content: ''; display: block; width: 30px; height: 30px; background: #e0b25e; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+html.phonecam #lobby .kitlobby .mkroom #quickjoin::before { background: #fff1c8; }
+html.phonecam #lobby .kitlobby .mkroom #mkroom { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M2 7l10-4 10 4M4 7v13M20 7v13M3 20h18'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3Cpath d='M12 11v4M10 13h4'/%3E%3C/svg%3E"); }
+html.phonecam #lobby .kitlobby .mkroom .ldailybtn { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M5 4h12a2 2 0 0 1 0 4H5zM5 4a2 2 0 0 0 0 4M7 8v12h12V8M10 13l2-2 2 3 2-2'/%3E%3C/svg%3E"); }
+html.phonecam #lobby .kitlobby .mkroom #quickjoin { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 21V3M6 4h12l-3 4 3 4H6M9 8h6M13 6l2 2-2 2'/%3E%3C/svg%3E"); }
+html.phonecam #lobby .kitlobby .mkroom #solo { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 20L18 6M20 20L6 6M15 4l5 0 0 5M9 4L4 4l0 5'/%3E%3C/svg%3E"); }
+/* the music line: slim */
+html.phonecam #lobby .kitlobby #lmusic { grid-area: music; padding: 4px 10px; border-top: 1px solid rgba(201, 162, 90, 0.25); }
+html.phonecam #lobby .kitlobby .lmusic button { min-width: 40px; min-height: 40px; background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; color: #e0b25e; }
+html.phonecam #lobby .kitlobby .lmusic select.uisel { min-height: 38px; background: #1e140c; border: 1px solid rgba(201, 162, 90, 0.7); border-radius: 4px; }
+/* the bottom nav: icon + label, above the home indicator, its background to the screen's edge */
+html.phonecam #lobby .kitlobby .ldockrow { grid-area: docks; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; padding: 4px 6px max(4px, env(safe-area-inset-bottom)); background: #0f0905; border-top: 1px solid rgba(201, 162, 90, 0.35); }
+html.phonecam #lobby .kitlobby .ldock { width: auto; min-width: 0; height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-right: 1px solid rgba(201, 162, 90, 0.2); }
+html.phonecam #lobby .kitlobby .ldock:last-child { border-right: 0; }
+html.phonecam #lobby .kitlobby .ldock img { width: 28px; height: 28px; }
+html.phonecam #lobby .kitlobby .ldock span { position: static; width: auto; height: auto; overflow: visible; clip: auto; font-size: 12.5px; color: #e8d7b0; }
+html.phonecam #lobby .kitlobby .mkroom #solo { grid-area: auto !important; }
+html.phonecam #lobby .kitlobby .mkroom .ldailybtn { order: 2; }
+html.phonecam #lobby .kitlobby .listhead { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
+html.phonecam #lobby .kitlobby .listhead > b { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
+html.phonecam #lobby .kitlobby .listhead #feedstatus { font-size: 0; }
+html.phonecam #lobby .kitlobby .listhead #feedstatus > :not(#refeed) { display: none !important; }
+html.phonecam #lobby .kitlobby .listhead #feedstatus #refeed { font-size: 13px; }
+html.phonecam #lobby .kitlobby .listhead #feedstatus .lkico { display: none; }
+html.phonecam #lobby .kitlobby .lfbtn { margin-top: 0 !important; }
+html.phonecam #lobby .kitlobby #roomstatus { display: flex; flex-direction: column; overflow-y: auto; }
+html.phonecam #lobby .kitlobby #roomstatus > :is(p, .lnoconn) { margin: auto !important; min-height: 0 !important; }
+
+/* the lobby list's camp picture: a little more visible */
+html.phonecam #lobby .kitlobby #roomstatus { background: linear-gradient(rgba(20, 12, 7, 0.66), rgba(20, 12, 7, 0.82)), var(--lcamp, var(--lbg, none)) center 70% / cover no-repeat; }
+/* ---- the same header / tab / bottom-nav style on the title and the room screen (portrait phones) */
+/* title: the dock as the bottom nav (icon + label, flat, above the home indicator, its background to the edge) */
+html.phonecam #title .tdock { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 6px max(4px, env(safe-area-inset-bottom)); background: rgba(15, 9, 5, 0.94); border-top: 1px solid rgba(201, 162, 90, 0.35); }
+html.phonecam #title .tdockrow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; flex-wrap: wrap; }
+html.phonecam #title .tdockbtn { width: auto; height: 58px; padding: 0; gap: 2px; background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; border-right: 1px solid rgba(201, 162, 90, 0.2) !important; border-radius: 0 !important; }
+html.phonecam #title .tdockbtn:nth-child(4n) { border-right: 0 !important; }
+html.phonecam #title .tdockbtn span { position: static; width: auto; height: auto; overflow: visible; clip: auto; font-size: 12px; color: #e8d7b0; white-space: nowrap; }
+html.phonecam #title .tdockbtn img, html.phonecam #title .tdockbtn svg { width: 26px; height: 26px; }
+html.phonecam #title .tlink { font-size: 12px; }
+html.phonecam #title .tbox { padding-bottom: 150px; }
+/* the room screen: the header (emblem + the room's title), the host's chips as one underlined row, the actions at the
+   bottom above the home indicator */
+html.phonecam #lobby .lobbybox:not(.kitlobby) { background: #140c07 !important; border: 0 !important; border-image: none !important; box-shadow: none !important; padding: max(8px, env(safe-area-inset-top)) 0 0 !important; display: flex; flex-direction: column; gap: 8px; }
+html.phonecam #lobby .lobbybox:not(.kitlobby) > :not(.lhead):not(.lactions) { margin-left: 12px; margin-right: 12px; }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .lhead { display: flex; align-items: center; gap: 10px; padding: 4px 14px 8px; border-bottom: 1px solid rgba(201, 162, 90, 0.35); }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .lhead::before { content: ''; width: 30px; height: 36px; flex: none; background: linear-gradient(180deg, #a3271c, #6e140d); clip-path: polygon(0 0, 100% 0, 82% 50%, 100% 100%, 0 100%); box-shadow: inset 0 0 0 1px #e0b25e; }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .lhead .ltitle { display: none; }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .lhead .lsub { font-family: var(--font-title); font-size: 24px; color: #f3dfb3; }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .lmodes { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; gap: 0; border-bottom: 1px solid rgba(201, 162, 90, 0.35); }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .lmodes .wbtn { flex: none; min-height: 40px; padding: 0 12px; background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; filter: none !important; color: #d9c49a; border-bottom: 3px solid transparent !important; border-radius: 0 !important; }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .lmodes .wbtn.on { color: #ffe9b0; border-bottom-color: #e0b25e !important; }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .lactions { position: sticky; bottom: 0; margin: auto 0 0 !important; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); background: #0f0905; border-top: 1px solid rgba(201, 162, 90, 0.35); }
+html.phonecam #title .tdockrow { width: 100%; } html.phonecam #title .tdock { display: flex; flex-direction: column; align-items: stretch; }
+
+/* ================================================================ PORTRAIT step 7: windows and the result screen in
+   the same style - a flat dark header with a thin gold line, the tabs as one underlined text row */
+html.phonecam body > .modal.creditsmodal > .win > .winhead { background: #120b06 !important; border: 0 !important; border-bottom: 1px solid rgba(201, 162, 90, 0.55) !important; border-image: none !important; box-shadow: none !important; }
+html.phonecam body > .modal.creditsmodal > .win > .winhead b { font-family: var(--font-title); color: #f3dfb3; }
+html.phonecam :is(.recwin .rectabs, .codexmodal .cxtabs) { gap: 0 !important; border-bottom: 1px solid rgba(201, 162, 90, 0.45); }
+html.phonecam :is(.recwin .rectabs, .codexmodal .cxtabs) .wbtn { flex: 1 0 auto !important; min-height: 42px !important; padding: 0 10px !important; background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; filter: none !important; border-radius: 0 !important; color: #6b4a26 !important; font-weight: 700; border-bottom: 3px solid transparent !important; text-shadow: none !important; }
+html.phonecam :is(.recwin .rectabs, .codexmodal .cxtabs) .wbtn.on { color: #3a2410 !important; border-bottom-color: #b8893c !important; }
+html.phonecam :is(.recwin .rectabs, .codexmodal .cxtabs) .wbtn::before, html.phonecam :is(.recwin .rectabs, .codexmodal .cxtabs) .wbtn::after { display: none !important; }
+/* the result screen: across the width, one column, its buttons at the bottom */
+html.phonecam .resultmodal.sumry .win { width: calc(100vw - 16px); max-width: none; }
+html.phonecam .sumry .sgrid { grid-template-columns: 1fr; }
+
+/* ================================================================ PORTRAIT fixes 3 (iPhone check 3) */
+/* the top bar: a grid - line 1 the chips and, at its right end, 2배속 + ☰; line 2 the solid 다음 웨이브 strip */
+html.phonecam #hud .topbar { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: calc(44 * var(--cpx)) calc(24 * var(--cpx)); grid-template-areas: 'chips icons' 'card card'; column-gap: calc(4 * var(--cpx)); align-items: center; }
+html.phonecam #hud .topbar .chips { grid-area: chips; overflow: hidden; }
+html.phonecam #hud .topbar .icons { grid-area: icons; }
+html.phonecam #hud .topbar > .infocard.compact:not(.unitmode) { grid-area: card; align-self: stretch; height: auto; background: #1a110a !important; }
+html.phonecam #hud .topbar .chip, html.phonecam #hud .topbar .chip.key { padding: 0 calc(4 * var(--cpx)) !important; }
+html.phonecam #hud .topbar .icons .x2btn { min-width: 0; padding: 0 calc(6 * var(--cpx)); }
+html.phonecam #hud .hmenu .hmspec { grid-column: 1 / -1; padding: calc(4 * var(--cpx)) calc(8 * var(--cpx)); font-size: calc(13 * var(--cpx)); color: #e8d7b0; }
+html.phonecam #hud .hmenu .hmspec:empty { display: none; }
+/* the synergy strip: a solid dark backing right on the bottom bar */
+html.phonecam #hud .synstrip:not([style*='none']) { background: #120b06 !important; border-top: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.3); }
+/* 내 진영: bottom right, above the strips */
+html.phonecam #hud .homecam { left: auto !important; right: calc(var(--sar) + 8 * var(--cpx)) !important; transform: none !important; height: var(--btn-m) !important; font-size: var(--btn-fm) !important; }
+/* symbols as text, never colour emoji (iOS draws ⏮ ⏭ ◀ ▶ ✔ ⚔ as emoji otherwise); the music buttons' own icons */
+body { font-variant-emoji: text; }
+.lmusic .micon { width: 1.1em; height: 1.1em; vertical-align: -0.15em; }
+
+/* ================================================================ PORTRAIT lobby fixes (iPhone check 3) */
+/* the list head: 게임 방 목록 left; 새로고침 and 필터 together at the right edge, the same size and baseline */
+html.phonecam #lobby .lobbybox.kitlobby { grid-template-areas: 'hdr prof' 'tabs tabs' 'head head' 'quick quick' 'err err' 'list list' 'acts acts' 'music music' 'docks docks'; }
+html.phonecam #lobby .kitlobby .listhead { justify-content: flex-start; gap: 6px; }
+html.phonecam #lobby .kitlobby .listhead > b { margin-right: auto; }
+html.phonecam #lobby .kitlobby .listhead #feedstatus { flex: none; display: inline-flex; }
+html.phonecam #lobby .kitlobby .listhead :is(#refeed, .lfbtn) { flex: none; display: inline-flex; align-items: center; justify-content: center; height: 34px !important; min-height: 34px !important; margin: 0 !important; padding: 0 12px !important; font-size: 13px !important; line-height: 1; }
+/* the room list: the whole area, the faint camp picture behind it; the empty / loading / failed text centred on it */
+html.phonecam #lobby .kitlobby #roomstatus { max-height: none !important; height: auto; min-height: 0; align-self: stretch; justify-content: center; }
+html.phonecam #lobby .kitlobby #roomstatus > :is(p, .lnoconn) { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 24px !important; font-size: 14px; color: #e8d7b0; text-shadow: 0 1px 3px #000; }
+/* 방 만들기: a bottom sheet over the lobby - title + ✕, 게임 방식 (5 tiles: 1인 · 축성 · 2인 경쟁 / 2인 협동 · 4인 협동),
+   난이도 (쉬움 / 어려움), one big 방 만들기 */
+#lobby .kitlobby #mkpick.mksheet:not([hidden]) { position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 0 max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); background: #1a110a; border-top: 1px solid #c9a25a; border-radius: 14px 14px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.7); }
+#lobby #mkpick.mksheet > .dim.small, #lobby #mkpick.mksheet .linkbtn[data-mode='0'] { display: none !important; }
+#lobby #mkpick.mksheet .mkhead { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; padding: 14px 0 10px; border-bottom: 1px solid rgba(201, 162, 90, 0.35); }
+#lobby #mkpick.mksheet .mkhead b { font-family: var(--font-title); font-weight: normal; font-size: 24px; color: #f3dfb3; }
+#lobby #mkpick.mksheet .mkx { width: 44px; height: 44px; background: none !important; border: 0 !important; color: #e0b25e; font-size: 22px; }
+#lobby #mkpick.mksheet .mksec { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: 15px; font-weight: 700; color: #f3dfb3; }
+#lobby #mkpick.mksheet .mksec::after { content: ''; flex: 1; height: 1px; background: rgba(201, 162, 90, 0.35); }
+#lobby #mkpick.mksheet .wbtn[data-mode] { grid-column: span 2; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 92px; padding: 8px 4px; font-size: 15px; font-weight: 700; color: #f3dfb3; background: #241810 !important; border: 1px solid rgba(201, 162, 90, 0.55) !important; border-image: none !important; border-radius: 6px !important; box-shadow: none !important; filter: none !important; }
+#lobby #mkpick.mksheet .wbtn[data-mode='solo'] { order: 1; } #lobby #mkpick.mksheet .wbtn[data-mode='hex'] { order: 2; }
+#lobby #mkpick.mksheet .wbtn[data-mode='vs'] { order: 3; }
+#lobby #mkpick.mksheet .wbtn[data-mode='2'] { order: 4; grid-column: span 3; } #lobby #mkpick.mksheet .wbtn[data-mode='4'] { order: 5; grid-column: span 3; }
+#lobby #mkpick.mksheet .mkhead, #lobby #mkpick.mksheet > .mksec { order: 0; }
+#lobby #mkpick.mksheet .ldiff, #lobby #mkpick.mksheet .lmkgo { order: 6; }
+#lobby #mkpick.mksheet .lmkgo { order: 7; }
+#lobby #mkpick.mksheet .wbtn[data-mode].on { border: 2px solid #e9c06a !important; background: #2f2012 !important; color: #fff1c8; }
+#lobby #mkpick.mksheet .wbtn[data-mode].on::after { content: '✓'; position: absolute; top: 6px; right: 9px; color: #e9c06a; font-weight: 900; }
+#lobby #mkpick.mksheet .wbtn[data-mode]::before { content: ''; width: 36px; height: 36px; background: #e0b25e; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+#lobby #mkpick.mksheet .wbtn[data-mode='solo'] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='7' r='3.5'/%3E%3Cpath d='M4 21c0-4.5 3.6-7.5 8-7.5s8 3 8 7.5M9 3.5c1-1.5 5-1.5 6 0'/%3E%3C/svg%3E"); }
+#lobby #mkpick.mksheet .wbtn[data-mode='hex'] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M2 21V10h3V8h3v2h2V5l2-2 2 2v5h2V8h3v2h3v11zM10 21v-5a2 2 0 0 1 4 0v5'/%3E%3C/svg%3E"); }
+#lobby #mkpick.mksheet .wbtn[data-mode='vs'] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M4 4l14 14M20 4L6 18M15 18l3-3M9 18l-3-3M17 20l3 0M7 20l-3 0'/%3E%3C/svg%3E"); }
+#lobby #mkpick.mksheet .wbtn[data-mode='2'] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M5 21V4h6l-1.5 3L11 10H5M14 21V6h6l-1.5 3L20 12h-6'/%3E%3C/svg%3E"); }
+#lobby #mkpick.mksheet .wbtn[data-mode='4'] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.4' stroke-linejoin='round'%3E%3Cpath d='M2 21V5h4l-1 2 1 2H2M8 21V7h4l-1 2 1 2H8M14 21V5h4l-1 2 1 2h-4M20 21V7h3l-1 2 1 2h-3'/%3E%3C/svg%3E"); }
+#lobby #mkpick.mksheet .ldiff { grid-column: 1 / -1; display: flex !important; flex-direction: column; gap: 6px; }
+#lobby #mkpick.mksheet .ldiff > .dim.small { display: none; }
+#lobby #mkpick.mksheet .ldiff :is(.diffchips, .diffpick, .diffbold) { display: flex !important; gap: 0; width: 100%; }
+#lobby #mkpick.mksheet .ldiff .diffdesc { display: none; }
+#lobby #mkpick.mksheet .ldiff .wbtn[data-diff] { flex: 1 1 0; min-height: 46px; font-size: 16px; font-weight: 700; color: #d9c49a; background: #241810 !important; border: 1px solid rgba(201, 162, 90, 0.55) !important; border-image: none !important; border-radius: 0 !important; box-shadow: none !important; filter: none !important; }
+#lobby #mkpick.mksheet .ldiff .wbtn[data-diff='easy'] { order: -1; border-radius: 6px 0 0 6px !important; }
+#lobby #mkpick.mksheet .ldiff .wbtn[data-diff='hard'] { border-radius: 0 6px 6px 0 !important; }
+#lobby #mkpick.mksheet .ldiff .wbtn[data-diff].on { border: 2px solid #e9c06a !important; background: #2f2012 !important; color: #fff1c8; }
+#lobby #mkpick.mksheet .ldiff .wbtn[data-diff].on::before { content: '✓ '; color: #e9c06a; }
+#lobby #mkpick.mksheet .mknote { margin: 2px 0 0; text-align: center; font-size: 13px; color: #c8b28a; }
+#lobby #mkpick.mksheet .lmkgo { grid-column: 1 / -1; min-height: 56px; margin-top: 6px; font-size: 20px; font-weight: 800; color: #fff4d6; background: linear-gradient(180deg, #a52c1f, #6d120c) !important; border: 1px solid #e9c06a !important; border-image: none !important; border-radius: 8px !important; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5) !important; }
+/* leftover ornate buttons on the portrait screens (the filter sheet, the room screen, the windows): flat */
+html.phonecam :is(#lobby, body > .modal) :is(.wbtn, .lgo):not(.mksheet *):not(.ltab):not(.ldock):not(.lfbtn):not(#refeed):not(#mkroom):not(.ldailybtn):not(#quickjoin):not(#solo):not(.lprof):not(.hero):not(.primary) { background: linear-gradient(180deg, #2f2216, #1e140c) !important; border: 1px solid rgba(201, 162, 90, 0.7) !important; border-image: none !important; border-radius: 6px !important; box-shadow: none !important; color: #f3dfb3; }
+html.phonecam :is(#lobby, body > .modal) :is(.wbtn, .lgo).on:not(.mksheet *):not(.ltab) { border: 2px solid #e9c06a !important; color: #fff1c8; }
+html.phonecam :is(#lobby, body > .modal) :is(.hero, .wbtn.primary, .lgo.ready):not(.mksheet *):not(#quickjoin):not(#mkroom):not(.ldailybtn):not(#solo) { background: linear-gradient(180deg, #a52c1f, #6d120c) !important; border: 1px solid #e9c06a !important; border-image: none !important; border-radius: 6px !important; color: #fff4d6; }
+html.phonecam :is(#lobby, body > .modal) :is(.wbtn, .lgo, .hero)::before, html.phonecam :is(#lobby, body > .modal) :is(.wbtn, .lgo, .hero)::after { border-image: none !important; }
+/* 2인 경쟁: the two castle chips as team-coloured numbers with the castle icon (no "홍 성" / "청 성" text) */
+html.phonecam #hud .topbar .chip.hp:not(.c-castle) > i { display: none !important; }
+html.phonecam #hud .topbar .chip.hp:not(.c-castle)::before { content: ''; flex: none; width: calc(14 * var(--cpx)); height: calc(14 * var(--cpx)); background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linejoin='round'%3E%3Cpath d='M4 21V9h3V5h3v4h4V5h3v4h3v12zM10 21v-5h4v5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linejoin='round'%3E%3Cpath d='M4 21V9h3V5h3v4h4V5h3v4h3v12zM10 21v-5h4v5'/%3E%3C/svg%3E") center / contain no-repeat; }
+html.phonecam #hud .topbar .chip.hp.teamA { color: #ff8a7a !important; } html.phonecam #hud .topbar .chip.hp.teamB { color: #8ab8ff !important; }
+html.phonecam #hud .topbar .chip.hp:is(.teamA, .teamB) b { color: inherit !important; }
+html.phonecam #hud .topbar .chip.c-left b { white-space: nowrap; }
+/* 360 px wide: line 1 a little tighter (the enemy count never cut) */
+@media (max-width: 380px) { html.phonecam #hud .topbar .chip, html.phonecam #hud .topbar .chip.key { font-size: calc(13.5 * var(--cpx)) !important; padding: 0 calc(3 * var(--cpx)) !important; gap: calc(2 * var(--cpx)) !important; } html.phonecam #hud .topbar .chip:is(.c-round, .c-time, .c-castle, .c-left)::before { width: calc(13 * var(--cpx)); height: calc(13 * var(--cpx)); } }
+/* phones, 2인 / 4인 rooms: the other players on line 2's right end (the wave text keeps the rest) */
+#hud .teamchip { display: none; }
+html.phonecam #hud .topbar { grid-template-areas: 'chips icons' 'card team' !important; }
+html.phonecam #hud .topbar > .infocard.compact:not(.unitmode) { grid-column: 1 / -1; grid-row: 2; }
+html.phonecam #hud .topbar .teamchip:not(:empty) { grid-area: team; z-index: 1; display: flex; align-items: center; gap: calc(4 * var(--cpx)); padding: 0 calc(4 * var(--cpx)); max-width: calc(150 * var(--cpx)); overflow: hidden; font-size: calc(11.5 * var(--cpx)); font-weight: 700; white-space: nowrap; }
+html.phonecam #hud .topbar .teamchip span { overflow: hidden; text-overflow: ellipsis; padding: 0 calc(5 * var(--cpx)); border-radius: calc(8 * var(--cpx)); background: rgba(0, 0, 0, 0.45); }
+html.phonecam #hud .topbar .teamchip .teamA { color: #ff8a7a; } html.phonecam #hud .topbar .teamchip .teamB { color: #8ab8ff; }
+html.phonecam #hud .topbar .teamchip .teamC { color: #ffe066; } html.phonecam #hud .topbar .teamchip .teamD { color: #6fdc8c; }
+html.phonecam #hud .topbar .teamchip .off { opacity: 0.5; }
+/* spectating on a phone: the bottom bar - 팀 보기 / the free seats (M), the upgrade levels as one small line */
+html.phonecam body.spectating #hud .phcol .spec { flex-direction: row !important; flex: 0 1 auto; }
+html.phonecam body.spectating #hud .phcol .spec :is(.rowx, .seatrow) { flex-direction: row !important; }
+html.phonecam body.spectating #hud .phcol .upinfo { display: flex !important; flex-direction: row !important; flex-wrap: wrap; gap: 0 calc(8 * var(--cpx)); padding: 0 calc(6 * var(--cpx)) !important; font-size: calc(12 * var(--cpx)) !important; line-height: 1.3; color: #e8d7b0; }
+html.phonecam body.spectating #hud .phcol .spec .wbtn { width: auto !important; font-size: var(--btn-fm) !important; padding: 0 calc(10 * var(--cpx)) !important; }
+/* with the team chip on line 2: the wave text starts at the left and stops before the chip */
+html.phonecam #hud .topbar:has(.teamchip:not(:empty)) > .infocard.compact:not(.unitmode) { justify-content: flex-start !important; text-align: left; padding-left: calc(8 * var(--cpx)) !important; padding-right: calc(var(--teamw, 96) * var(--cpx)) !important; }
+html.phonecam #hud .topbar .teamchip:not(:empty) { justify-self: end; max-width: calc(110 * var(--cpx)); }
+/* ================================================================ GRADE COLOURS (one set, docs/ui-kit.md): 일반 neutral,
+   숙련 green, 정예 blue, 희귀 purple, 전설 gold, 고대 red, 신화 rainbow (.tier-6). --tier-N on dark faces, --tier-ink-N on
+   light paper (hanji, tooltips). */
+:root {
+  --tier-0: #ececec; --tier-1: #6fd47a; --tier-2: #5eaaff; --tier-3: #c983ff; --tier-4: #ffcc33; --tier-5: #ff5a4a;
+  --tier-ink-0: #5a5a5a; --tier-ink-1: #2e7d32; --tier-ink-2: #1565c0; --tier-ink-3: #7b1fa2; --tier-ink-4: #a86a00; --tier-ink-5: #c62828;
+}
+.tier-0, .mt-0 { color: var(--tier-0); } .tier-1, .mt-1 { color: var(--tier-1); } .tier-2, .mt-2 { color: var(--tier-2); }
+.tier-3, .mt-3 { color: var(--tier-3); } .tier-4, .mt-4 { color: var(--tier-4); } .tier-5, .mt-5 { color: var(--tier-5); }
+#hud :is(.mergepop, .mergemenu, .infocard, .infocard.hanji) .tier-0, #hud :is(.mergepop, .mergemenu) .mt-0 { color: var(--tier-0); }
+#hud :is(.mergepop, .mergemenu, .infocard, .infocard.hanji) .tier-1, #hud :is(.mergepop, .mergemenu) .mt-1 { color: var(--tier-1); }
+#hud :is(.mergepop, .mergemenu, .infocard, .infocard.hanji) .tier-2, #hud :is(.mergepop, .mergemenu) .mt-2 { color: var(--tier-2); }
+#hud :is(.mergepop, .mergemenu, .infocard, .infocard.hanji) .tier-3, #hud :is(.mergepop, .mergemenu) .mt-3 { color: var(--tier-3); }
+#hud :is(.mergepop, .mergemenu, .infocard, .infocard.hanji) .tier-4, #hud :is(.mergepop, .mergemenu) .mt-4 { color: var(--tier-4); }
+#hud :is(.mergepop, .mergemenu, .infocard, .infocard.hanji) .tier-5, #hud :is(.mergepop, .mergemenu) .mt-5 { color: var(--tier-5); }
+:is(.hanji:not(#hud .infocard), .unittip) .tier-0 { color: var(--tier-ink-0); } :is(.hanji:not(#hud .infocard), .unittip) .tier-1 { color: var(--tier-ink-1); }
+:is(.hanji:not(#hud .infocard), .unittip) .tier-2 { color: var(--tier-ink-2); } :is(.hanji:not(#hud .infocard), .unittip) .tier-3 { color: var(--tier-ink-3); }
+:is(.hanji:not(#hud .infocard), .unittip) .tier-4 { color: var(--tier-ink-4); } :is(.hanji:not(#hud .infocard), .unittip) .tier-5 { color: var(--tier-ink-5); }
+/* phones: the 합성 pop-up - compact, right above 합성 (placed by JS: placeMergeMenu), rows 36 px apart (the M box, its
+   touch margins overlapping), "한 번에 합성" as a small header, one row per grade "일반 ×1" in the grade colour */
+html.phonecam #hud .mergemenu:not([style*='none']) { padding: calc(2 * var(--cpx)) 0 !important; gap: 0; border-radius: calc(6 * var(--cpx)) !important; }
+html.phonecam #hud .mergemenu .wbtn { padding: 0 calc(10 * var(--cpx)) !important; }
+html.phonecam #hud .mergemenu .wbtn + .wbtn { margin-top: calc(-8 * var(--cpx)); }
+html.phonecam #hud .mergemenu .mmsub { padding: calc(2 * var(--cpx)) calc(10 * var(--cpx)) 0; font-size: calc(11 * var(--cpx)); color: #bfa77a; letter-spacing: 0.5px; }
+html.phonecam #hud .mergemenu .mmsub + .wbtn { margin-top: calc(-4 * var(--cpx)); }
+html.phonecam #hud .mergemenu .mprow .mptier { font-weight: 800; text-shadow: 0 1px 0 #000; }
+html.phonecam #hud .mergemenu .mprow b { font-weight: 700; color: #f3e2bd; }
+/* a pop-up / sheet open: no 내 진영 over it */
+html.phonecam body.popopen #hud .homecam { display: none !important; }
+/* phones: no desktop "유닛 정보 ▴ / 정보 ▴" tab on the top bar's wave line (a tap on the unit opens its card) */
+html.phonecam #hud .topbar > .infocard.compact:not(.unitmode) .cardtoggle.lbl { display: none !important; }
+
+/* ================================================================ DESKTOP in game, group A (2026-11-21; target
+   docs/mockups/ingame_phone_mockup.png, not shipped): flat dark with thin gold lines, no ornate frames. The top bar
+   runs the stage's width and leads with the display (icon + value chips, the whole next wave in its centre, the
+   labels as hover tooltips); 2배속 / 다음 웨이브 / 메뉴 are flat M buttons. My bar (gold, 뽑기 L in red, 합성 M, the
+   3 강화 lines) stays bottom left - a mouse reaches it there and it covers no road. Three sizes (stage px): L 44 (뽑기),
+   M 30 (every other button), S 30 square (icons). Hover tooltips, the hotkeys and the wheel zoom are unchanged. */
+html:not(.phonecam) {
+  --dbtn-l: 44px; --dbtn-m: 30px; --dbtn-s: 30px;
+  --dline: rgba(201, 162, 90, 0.55);
+  --dline-hi: rgba(233, 192, 106, 0.9);
+  --dface: linear-gradient(180deg, #33251a, #1e150d);
+  --dface-hi: linear-gradient(180deg, #3f2d1d, #251a10);
+  --dred: linear-gradient(180deg, #a52c1f, #6d120c);
+  --dpanel: rgba(20, 13, 8, 0.94);
+}
+/* ---- panels: one flat look */
+html:not(.phonecam) #hud :is(.wood, .mergepop, .infocard, .infocard.unitmode, .infocard.hanji, .hmenu, .teampick) {
+  background: var(--dpanel) !important; border: 1px solid var(--dline) !important; border-image: none !important;
+  border-radius: 6px !important; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45) !important; color: #f3e2bd; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
+}
+html:not(.phonecam) #hud :is(.wood, .infocard)::before, html:not(.phonecam) #hud :is(.wood, .infocard)::after { border-image: none !important; }
+/* ---- the top bar: the stage's whole width, solid, one gold line under it */
+html:not(.phonecam) #hud .topbar {
+  left: 0 !important; right: 0 !important; top: 0 !important; width: auto !important; height: 40px; min-height: 40px; box-sizing: border-box;
+  padding: 0 8px 0 10px !important; gap: 8px; align-items: center;
+  background: #140c07 !important; border: 0 !important; border-bottom: 1px solid var(--dline) !important; border-radius: 0 !important; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45) !important;
+}
+html:not(.phonecam) #hud .topbar .chips { flex: 1 1 auto; min-width: 0; gap: 0; flex-wrap: nowrap; overflow: hidden; align-items: center; height: 100%; }
+html:not(.phonecam) #hud .topbar .chip, html:not(.phonecam) #hud .topbar .chip.key {
+  display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 12px; margin: 0; white-space: nowrap;
+  background: none !important; border: 0 !important; border-right: 1px solid rgba(201, 162, 90, 0.3) !important; border-radius: 0 !important; box-shadow: none !important;
+  font-size: 15px; color: #f3e2bd;
+}
+html:not(.phonecam) #hud .topbar .chip b { font-size: 17px; font-weight: 800; color: #fff4dc; }
+html:not(.phonecam) #hud .topbar .chip i { font-style: normal; font-size: 13px; color: #c8b28a; }
+html:not(.phonecam) #hud .topbar .chip:is(.c-round, .c-time, .c-castle, .c-left) > i { display: none; }
+html:not(.phonecam) #hud .topbar .chip:is(.c-round, .c-time, .c-castle, .c-left)::before { content: ''; flex: none; width: 16px; height: 16px; background: #ffd56b; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+html:not(.phonecam) #hud .topbar .chip .hpbar { width: 96px; height: 10px; border-radius: 2px; }
+html:not(.phonecam) #hud .topbar .chip .hpmax { font-size: 12px; color: #c8b28a; font-weight: 600; }
+/* the next wave: the bar's centre */
+html:not(.phonecam) #hud .topbar .chip.nextchip { margin-left: auto; margin-right: auto; border-right: 0 !important; font-size: 16px; font-weight: 700; }
+html:not(.phonecam) #hud .topbar .chip.nextchip i { font-size: 15px; color: #e8d7b0; }
+html:not(.phonecam) #hud .topbar .chip.nextchip:last-child, html:not(.phonecam) #hud .topbar .chip:last-child { border-right: 0 !important; }
+/* ---- buttons: flat faces, thin gold line; L red (뽑기), M (the rest), S square (icons) */
+html:not(.phonecam) #hud :is(.topbar .icons .wbtn, .mybar .wbtn, .meter .wbtn, .zoomctl .wbtn, .infocard .ubtn, .infocard .cardtoggle.lbl, .mergepop .wbtn, .hmenu .wbtn, .sidebox .wbtn, .teampick .wbtn, .storebox button, .chatdock button, .homecam) {
+  box-sizing: border-box; height: var(--dbtn-m) !important; min-height: var(--dbtn-m) !important; max-height: var(--dbtn-m) !important;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; font-size: 14px; font-weight: 700; line-height: 1;
+  background: var(--dface) !important; border: 1px solid var(--dline) !important; border-image: none !important; border-radius: 5px !important;
+  box-shadow: none !important; filter: none !important; color: #f3e2bd; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+html:not(.phonecam) #hud :is(.topbar .icons .wbtn, .mybar .wbtn, .meter .wbtn, .zoomctl .wbtn, .infocard .ubtn, .mergepop .wbtn, .hmenu .wbtn, .sidebox .wbtn, .teampick .wbtn, .homecam):hover:not(:disabled) { background: var(--dface-hi) !important; border-color: var(--dline-hi) !important; color: #fff4dc; }
+html:not(.phonecam) #hud :is(.topbar .icons .wbtn, .mybar .wbtn, .meter .wbtn, .zoomctl .wbtn, .infocard .ubtn, .mergepop .wbtn, .hmenu .wbtn, .sidebox .wbtn, .homecam):active:not(:disabled) { transform: translateY(1px); filter: brightness(0.9) !important; }
+html:not(.phonecam) #hud :is(.topbar .icons .wbtn, .mybar .wbtn, .meter .wbtn, .zoomctl .wbtn, .infocard .ubtn, .mergepop .wbtn, .hmenu .wbtn, .sidebox .wbtn).on { border: 1px solid #e9c06a !important; color: #fff1c8; box-shadow: 0 0 8px rgba(233, 192, 106, 0.35), inset 0 0 0 1px rgba(233, 192, 106, 0.35) !important; }
+html:not(.phonecam) #hud :is(.mybar .wbtn, .infocard .ubtn, .topbar .icons .wbtn, .mergepop .wbtn):disabled { background: linear-gradient(180deg, #3d3833, #26221e) !important; border-color: rgba(160, 150, 140, 0.45) !important; color: #9d958a; opacity: 1; }
+html:not(.phonecam) #hud :is(.topbar .icons .wbtn, .mybar .wbtn, .meter .wbtn, .zoomctl .wbtn, .infocard .ubtn, .mergepop .wbtn, .hmenu .wbtn)::after { display: none !important; }
+html:not(.phonecam) #hud .wbtn kbd { font-size: 10px; padding: 0 3px; border: 1px solid rgba(255, 244, 220, 0.4); border-radius: 3px; background: rgba(0, 0, 0, 0.25); color: #e8d7b0; }
+/* L: 뽑기 */
+html:not(.phonecam) #hud .mybar .mid .draw:not(.mergebtn) { height: var(--dbtn-l) !important; min-height: var(--dbtn-l) !important; max-height: var(--dbtn-l) !important; flex: none !important; font-size: 19px; background: var(--dred) !important; border-color: #e9c06a !important; color: #fff4d6; }
+html:not(.phonecam) #hud .mybar .mid .draw:not(.mergebtn):hover:not(:disabled) { background: linear-gradient(180deg, #b8382a, #7d1a12) !important; }
+html:not(.phonecam) #hud .mybar .mid .draw:not(.mergebtn):disabled { background: linear-gradient(180deg, #4a3a36, #2e2421) !important; border-color: rgba(160, 150, 140, 0.5) !important; color: #a99f94; }
+/* the top bar's buttons */
+html:not(.phonecam) #hud .topbar .icons { gap: 6px; align-items: center; }
+html:not(.phonecam) #hud .topbar .icons .x2lit { margin-left: 2px; padding: 0 4px; border-radius: 3px; font-size: 12px; background: rgba(0, 0, 0, 0.35); }
+/* ---- my bar: bottom left, flat */
+html:not(.phonecam) #hud .mybar { padding: 8px 10px !important; gap: 10px; align-items: stretch; }
+html:not(.phonecam) #hud .mybar .coins b { font-size: 26px; color: #ffe08a; }
+html:not(.phonecam) #hud .mybar .barhead { font-size: 13px; }
+html:not(.phonecam) #hud .mybar .stats { font-size: 12px; color: #c8b28a; }
+html:not(.phonecam) #hud .mybar .mid { width: 132px; gap: 8px; justify-content: flex-start; }
+html:not(.phonecam) #hud .mybar .midrow { flex: none !important; height: auto; }
+html:not(.phonecam) #hud .mybar .midrow .wbtn { flex: 1 1 0; width: 100%; font-size: 15px; }
+html:not(.phonecam) #hud .mybar .ups { gap: 6px; justify-content: center; }
+html:not(.phonecam) #hud .mybar .uprow { gap: 4px; height: auto !important; flex: none; }
+html:not(.phonecam) #hud .mybar .uprow .up { flex: 1 1 auto; justify-content: flex-start; padding: 0 10px; flex-direction: row; gap: 8px; font-size: 13px; }
+html:not(.phonecam) #hud .mybar .uprow .up .upname { font-size: 13px; }
+html:not(.phonecam) #hud .mybar .uprow .up :is(small, .upcost) { font-size: 12px; color: #d9c49a; }
+html:not(.phonecam) #hud .mybar .uprow .up::before { width: 16px !important; height: 16px !important; }
+html:not(.phonecam) #hud .mybar .uprow .refund { width: var(--dbtn-s) !important; min-width: var(--dbtn-s); padding: 0 !important; font-size: 0 !important; }
+html:not(.phonecam) #hud .mybar .uprow .refund::before { content: ''; width: 14px; height: 14px; background: #e8c987; -webkit-mask: var(--ico-undo) center / contain no-repeat; mask: var(--ico-undo) center / contain no-repeat; }
+/* ---- the damage meter, the side boxes */
+html:not(.phonecam) #hud .meter .mtabs { gap: 4px; }
+html:not(.phonecam) #hud .meter .mtabs .wbtn, html:not(.phonecam) #hud .sidebox .wbtn.sm { height: 24px !important; min-height: 24px !important; max-height: 24px !important; padding: 0 8px; font-size: 12px; }
+html:not(.phonecam) #hud .sidebox.wood { background: none !important; border: 0 !important; box-shadow: none !important; }
+/* ---- zoom: S icon buttons */
+html:not(.phonecam) #hud .zoomctl { padding: 4px !important; gap: 4px; }
+html:not(.phonecam) #hud .zoomctl .wbtn { width: var(--dbtn-s) !important; padding: 0 !important; font-size: 0 !important; }
+html:not(.phonecam) #hud .zoomctl .wbtn .ztxt { display: none; }
+html:not(.phonecam) #hud .zoomctl .wbtn::before { content: ''; width: 16px; height: 16px; background: #f3e2bd; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+html:not(.phonecam) #hud .zoomctl .wbtn:nth-child(1) { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E"); }
+html:not(.phonecam) #hud .zoomctl .wbtn:nth-child(2) { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E"); }
+html:not(.phonecam) #hud .zoomctl .wbtn:nth-child(3) { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'/%3E%3C/svg%3E"); }
+:root { --ico-undo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14L4 9l5-5'/%3E%3Cpath d='M4 9h10a6 6 0 0 1 0 12h-3'/%3E%3C/svg%3E"); }
+/* ---- the info / unit card: flat dark (no pennant, no paper) */
+html:not(.phonecam) #hud .infocard { background-image: none !important; }
+html:not(.phonecam) #hud .infocard .cardtoggle.lbl { height: 24px !important; min-height: 24px !important; max-height: 24px !important; font-size: 12px; padding: 0 8px; }
+html:not(.phonecam) #hud .infocard .ubtn { font-size: 13px; padding: 0 8px; }
+/* ---- the menu drop-down */
+html:not(.phonecam) #hud .hmenu { padding: 6px !important; gap: 4px; }
+html:not(.phonecam) #hud .hmenu .wbtn { justify-content: flex-start; width: 100%; }
+html:not(.phonecam):not(.tight) #hud .mybar .uptoggle { display: none !important; }
+/* the 강화 lines: name and price on one line, no kit icon */
+html:not(.phonecam) #hud .mybar .col.ups { width: 214px; }
+html:not(.phonecam) #hud .mybar .uprow .up::before { display: none !important; }
+html:not(.phonecam) #hud .mybar .uprow .up { justify-content: space-between !important; text-align: left; }
+html:not(.phonecam) #hud .mybar .uprow .up :is(.upname, .upcost) { position: static !important; width: auto !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the next wave lives in the top bar: the folded card is just its 정보 ▴ tab */
+html:not(.phonecam) #hud .infocard.compact:not(.unitmode) .waveline { display: none; }
+html:not(.phonecam) #hud .infocard.compact:not(.unitmode):not(:has(.cardtext :not(.waveline))) { padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+html:not(.phonecam) #hud .mybar { width: auto !important; height: auto !important; }
+html:not(.phonecam) #hud .mybar .col.ups { flex: none; width: 214px !important; gap: 5px; }
+html:not(.phonecam) #hud .infocard.compact:not(.unitmode) .cardtoggle { width: auto !important; min-width: 0; height: 24px; padding: 0 10px !important; font-size: 12px !important; white-space: nowrap; background: var(--dpanel) !important; border: 1px solid var(--dline) !important; border-radius: 5px !important; color: #e8d7b0; }
+html:not(.phonecam) #hud .infocard.compact:not(.unitmode) { width: auto !important; }
+html:not(.phonecam) #hud > .infocard { bottom: 126px; }
+html:not(.phonecam) #hud .infocard.compact:not(.unitmode) { padding: 0 !important; }
+html:not(.phonecam) #hud .infocard.compact:not(.unitmode) .cardtoggle { position: static !important; display: inline-flex; align-items: center; }
+html:not(.phonecam) #hud .topbar .icons .x2lit.lit { color: #3a2000; background: radial-gradient(circle at 40% 35%, #fff6c8, #f0b93a 70%); box-shadow: 0 0 6px rgba(255, 213, 79, 0.95); }
+/* desktop: the duel prompt in the same flat style (css px, outside the stage: sized with the stage) */
+html:not(.phonecam) .duel-panel { top: calc(48px * var(--stage-k, 1)); padding: calc(6px * var(--stage-k, 1)) calc(14px * var(--stage-k, 1)); border-radius: 6px; background: rgba(20, 13, 8, 0.95); border: 1px solid rgba(201, 162, 90, 0.75); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); }
+html:not(.phonecam) .duel-panel .wbtn { box-sizing: border-box; height: calc(30px * var(--stage-k, 1)); min-height: 0; padding: 0 calc(12px * var(--stage-k, 1)); font-size: calc(14px * var(--stage-k, 1)); font-weight: 700; background: linear-gradient(180deg, #33251a, #1e150d) !important; border: 1px solid rgba(201, 162, 90, 0.75) !important; border-image: none !important; border-radius: 5px !important; box-shadow: none !important; color: #f3e2bd; }
+html:not(.phonecam) .duel-panel .wbtn::before, html:not(.phonecam) .duel-panel .wbtn::after { display: none !important; }
+html:not(.phonecam) .duel-panel .wbtn:first-child { background: linear-gradient(180deg, #a52c1f, #6d120c) !important; border-color: #e9c06a !important; color: #fff4d6; }
+html:not(.phonecam) .duel-panel .wbtn:hover { filter: brightness(1.12) !important; }
+html:not(.phonecam) #hud .topbar .icons .wbtn::before { display: none !important; }
+html:not(.phonecam) #hud .infocard.unitmode { max-height: none !important; }
+
+/* ================================================================ DESKTOP group B (2026-11-21): the lobby, 방 만들기 and
+   the room screen in the portrait screens' look (docs/mockups/lobby_portrait_mockup.png, room_create_portrait_mockup.png),
+   laid out for a wide screen. Flat dark, thin gold lines, no ornate frames: a header (flag + 대기실, the nickname and the
+   profile chip at the right), the mode tabs as one underlined row, the list (its filters inline) over the faint camp
+   picture, 4 equal action tiles, a slim music line and the bottom nav. 방 만들기 is the phone's sheet as a centred
+   dialog. */
+html:not(.phonecam) #lobby { background: #0f0905; }
+html:not(.phonecam) #lobby .lobbybox.kitlobby {
+  display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-areas: 'hdr me prof' 'tabs tabs tabs' 'err err err' 'panel panel panel' 'ltop ltop ltop';
+  width: min(1180px, calc(100vw - 32px)); max-width: none !important; height: min(860px, calc(100vh - 24px)); max-height: none; box-sizing: border-box;
+  gap: 0 !important; padding: 0 !important; overflow: hidden;
+  background: #140c07 !important; border: 1px solid rgba(201, 162, 90, 0.55) !important; border-image: none !important; border-radius: 8px !important; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7) !important;
+}
+html:not(.phonecam) #lobby .kitlobby > * { margin: 0; min-width: 0; }
+html:not(.phonecam) #lobby .kitlobby .lhead, html:not(.phonecam) #lobby .kitlobby .lside, html:not(.phonecam) #lobby .kitlobby .lfbtn { display: none !important; }
+/* header */
+html:not(.phonecam) #lobby .kitlobby .lphdr { grid-area: hdr; display: flex; align-items: center; gap: 14px; padding: 14px 22px 12px; }
+html:not(.phonecam) #lobby .kitlobby .lemblem { width: 38px; height: 46px; flex: none; background: linear-gradient(180deg, #a3271c, #6e140d); clip-path: polygon(0 0, 100% 0, 82% 50%, 100% 100%, 0 100%); box-shadow: inset 0 0 0 1px #e0b25e; }
+html:not(.phonecam) #lobby .kitlobby .lphdr b { font-family: var(--font-title); font-weight: normal; font-size: 34px; color: #f3dfb3; letter-spacing: 2px; }
+html:not(.phonecam) #lobby .kitlobby .lme { grid-area: me; align-self: center; display: flex; align-items: center; gap: 8px; padding-right: 14px; font-size: 13px; color: #c8b28a; }
+html:not(.phonecam) #lobby .kitlobby .lme label { display: flex; align-items: center; gap: 8px; }
+html:not(.phonecam) #lobby .kitlobby .lme input { height: 32px; box-sizing: border-box; width: 170px; padding: 0 10px; background: #1e140c !important; border: 1px solid rgba(201, 162, 90, 0.6) !important; border-radius: 4px !important; color: #f3e2bd; }
+html:not(.phonecam) #lobby .kitlobby .lme .lavbtn { display: none; }
+html:not(.phonecam) #lobby .kitlobby .lprof { grid-area: prof; align-self: center; margin: 0 18px 0 0 !important; min-height: 48px; padding: 4px 14px 4px 6px !important; gap: 8px; background: none !important; border: 0 !important; border-left: 1px solid rgba(201, 162, 90, 0.35) !important; border-image: none !important; border-radius: 0 !important; box-shadow: none !important; }
+html:not(.phonecam) #lobby .kitlobby .lprof .lav { transform: scale(0.75); }
+/* mode tabs: one underlined text row */
+html:not(.phonecam) #lobby .kitlobby .lmodetabs { grid-area: tabs; display: flex; gap: 0; padding: 0 12px; border-top: 1px solid rgba(201, 162, 90, 0.35); border-bottom: 1px solid rgba(201, 162, 90, 0.35); }
+html:not(.phonecam) #lobby .kitlobby .lmodetabs .ltab { flex: 0 0 auto; min-height: 46px; padding: 0 22px; background: none !important; border: 0 !important; border-image: none !important; border-radius: 0 !important; box-shadow: none !important; filter: none !important; color: #d9c49a; font-size: 16px; font-weight: 700; border-bottom: 3px solid transparent !important; }
+html:not(.phonecam) #lobby .kitlobby .lmodetabs .ltab:hover { color: #ffe9b0; }
+html:not(.phonecam) #lobby .kitlobby .lmodetabs .ltab.on { color: #ffe9b0; border-bottom-color: #e0b25e !important; text-shadow: 0 0 6px rgba(255, 210, 120, 0.5); }
+html:not(.phonecam) #lobby .kitlobby #lobbyerr { grid-area: err; padding: 0 22px; }
+html:not(.phonecam) #lobby .kitlobby #lobbyerr:empty { display: none; }
+/* the panel: the list head (title, legend, filters, 새로고침), the list over the camp picture, the action tiles */
+html:not(.phonecam) #lobby .kitlobby .lpanel { grid-area: panel; display: flex !important; flex-direction: column; min-height: 0; gap: 0; padding: 0 !important; background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; }
+html:not(.phonecam) #lobby .kitlobby .listhead { display: flex; align-items: center; gap: 14px; padding: 14px 22px 8px; }
+html:not(.phonecam) #lobby .kitlobby .listhead > b { font-family: var(--font-title); font-weight: normal; font-size: 22px; color: #f3dfb3; }
+html:not(.phonecam) #lobby .kitlobby .listhead .llegend { font-size: 12.5px; color: #c8b28a; }
+html:not(.phonecam) #lobby .kitlobby .listhead #feedstatus { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; }
+html:not(.phonecam) #lobby .kitlobby .lfilters { display: flex !important; gap: 18px; padding: 0 22px 10px; font-size: 13px; color: #c8b28a; position: static !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+html:not(.phonecam) #lobby .kitlobby .lfilters label { display: flex; align-items: center; gap: 8px; }
+html:not(.phonecam) #lobby .kitlobby .lfilters select.uisel, html:not(.phonecam) #lobby .kitlobby .lmusic select.uisel { height: 32px; min-height: 32px; padding: 0 28px 0 10px; background-color: #1e140c !important; border: 1px solid rgba(201, 162, 90, 0.6) !important; border-image: none !important; border-radius: 4px !important; color: #f3e2bd; box-shadow: none !important; }
+html:not(.phonecam) #lobby .kitlobby :is(#refeed, .listhead .wbtn) { height: 32px; min-height: 32px; padding: 0 14px; font-size: 13px; background: linear-gradient(180deg, #2f2216, #1e140c) !important; border: 1px solid rgba(201, 162, 90, 0.7) !important; border-image: none !important; border-radius: 4px !important; box-shadow: none !important; color: #f3dfb3; }
+html:not(.phonecam) #lobby .kitlobby #roomstatus { flex: 1 1 auto; min-height: 0; max-height: none !important; overflow-y: auto; margin: 0 16px !important; padding: 8px 6px; border-top: 1px solid rgba(201, 162, 90, 0.25); background: linear-gradient(rgba(20, 12, 7, 0.7), rgba(20, 12, 7, 0.86)), var(--lcamp, var(--lbg, none)) center 70% / cover no-repeat; border-radius: 4px; display: flex; flex-direction: column; }
+html:not(.phonecam) #lobby .kitlobby #roomstatus > :is(p, .lnoconn) { margin: auto 0; padding: 0 24px !important; text-align: center; background: none !important; border: 0 !important; box-shadow: none !important; font-size: 15px; color: #e8d7b0; text-shadow: 0 1px 3px #000; }
+html:not(.phonecam) #lobby .kitlobby #roomstatus table { background: rgba(20, 13, 8, 0.75); }
+html:not(.phonecam) #lobby .kitlobby #roomstatus .rgo { height: 30px; min-height: 30px; padding: 0 14px; background: linear-gradient(180deg, #2f2216, #1e140c) !important; border: 1px solid rgba(201, 162, 90, 0.7) !important; border-image: none !important; border-radius: 4px !important; box-shadow: none !important; color: #f3dfb3; }
+html:not(.phonecam) #lobby .kitlobby #roomstatus .rgo.primary { background: linear-gradient(180deg, #a52c1f, #6d120c) !important; border-color: #e9c06a !important; color: #fff4d6; }
+/* the action row: 4 equal tiles, icon + label (방 만들기 · 오늘의 도전 · 빠른 참가 in red · 혼자 연습) */
+html:not(.phonecam) #lobby .kitlobby .lmain { display: block !important; padding: 12px 16px; border-top: 1px solid rgba(201, 162, 90, 0.35); margin-top: 10px; }
+html:not(.phonecam) #lobby .kitlobby .lmain .mkroom { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 10px !important; margin: 0; }
+html:not(.phonecam) #lobby .kitlobby .mkroom #mkroom { order: 1; } html:not(.phonecam) #lobby .kitlobby .mkroom .ldaily { order: 2; display: contents; }
+html:not(.phonecam) #lobby .kitlobby .mkroom #quickjoin { order: 3; } html:not(.phonecam) #lobby .kitlobby .mkroom #solo { order: 4; }
+html:not(.phonecam) #lobby .kitlobby .mkroom .ldailyst { display: none; }
+html:not(.phonecam) #lobby .kitlobby .mkroom :is(#mkroom, .ldailybtn, #quickjoin, #solo) { display: flex !important; flex-direction: row; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 64px; margin: 0; padding: 6px 8px; font-size: 17px; font-weight: 700; color: #f3dfb3; background: linear-gradient(180deg, #2f2216, #1e140c) !important; border: 1px solid rgba(201, 162, 90, 0.75) !important; border-image: none !important; border-radius: 6px !important; box-shadow: none !important; filter: none !important; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+html:not(.phonecam) #lobby .kitlobby .mkroom :is(#mkroom, .ldailybtn, #quickjoin, #solo):hover:not(:disabled) { border-color: #e9c06a !important; background: linear-gradient(180deg, #3b2b1b, #251a10) !important; }
+html:not(.phonecam) #lobby .kitlobby .mkroom #quickjoin { background: linear-gradient(180deg, #9c2a1e, #6b150e) !important; border-color: #e9c06a !important; color: #fff4d6; }
+html:not(.phonecam) #lobby .kitlobby .mkroom #quickjoin:hover { background: linear-gradient(180deg, #b0352a, #7a1c13) !important; }
+html:not(.phonecam) #lobby .kitlobby .mkroom :is(#mkroom, .ldailybtn, #quickjoin, #solo)::after { display: none !important; }
+html:not(.phonecam) #lobby .kitlobby .mkroom .ldailybtn span { font-size: 12px; color: #c8b28a; font-weight: 600; }
+html:not(.phonecam) #lobby .kitlobby .mkroom .ldailybtn b { font-weight: 700; }
+html:not(.phonecam) #lobby .kitlobby .mkroom :is(#mkroom, .ldailybtn, #quickjoin, #solo)::before { content: ''; display: block; flex: none; width: 30px; height: 30px; background: #e0b25e; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+html:not(.phonecam) #lobby .kitlobby .mkroom #quickjoin::before { background: #fff1c8; }
+html:not(.phonecam) #lobby .kitlobby .mkroom #mkroom { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M2 7l10-4 10 4M4 7v13M20 7v13M3 20h18'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3Cpath d='M12 11v4M10 13h4'/%3E%3C/svg%3E"); }
+html:not(.phonecam) #lobby .kitlobby .mkroom .ldailybtn { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M5 4h12a2 2 0 0 1 0 4H5zM5 4a2 2 0 0 0 0 4M7 8v12h12V8M10 13l2-2 2 3 2-2'/%3E%3C/svg%3E"); }
+html:not(.phonecam) #lobby .kitlobby .mkroom #quickjoin { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 21V3M6 4h12l-3 4 3 4H6M9 8h6M13 6l2 2-2 2'/%3E%3C/svg%3E"); }
+html:not(.phonecam) #lobby .kitlobby .mkroom #solo { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 20L18 6M20 20L6 6M15 4l5 0 0 5M9 4L4 4l0 5'/%3E%3C/svg%3E"); }
+html:not(.phonecam) #lobby .kitlobby .mkroom :is(#mkroom, .ldailybtn, #quickjoin, #solo):disabled { opacity: 0.55; }
+html:not(.phonecam) #lobby .kitlobby .mkroom #mkroom[hidden] { display: flex !important; }
+/* the music line and the bottom nav */
+html:not(.phonecam) #lobby .kitlobby .ltop { grid-area: ltop; display: flex !important; align-items: center; gap: 12px; padding: 6px 16px; background: #0f0905; border-top: 1px solid rgba(201, 162, 90, 0.35); }
+html:not(.phonecam) #lobby .kitlobby #lmusic { flex: 1 1 auto; min-width: 0; }
+html:not(.phonecam) #lobby .kitlobby .lmusic { background: none !important; border: 0 !important; padding: 0; gap: 8px; }
+html:not(.phonecam) #lobby .kitlobby .lmusic button { min-width: 36px; min-height: 32px; height: 32px; padding: 0 10px; background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; color: #e0b25e; }
+html:not(.phonecam) #lobby .kitlobby .lmusic button:hover { color: #ffe08a; }
+html:not(.phonecam) #lobby .kitlobby .ldockrow { flex: none; display: flex; gap: 0; padding: 0 !important; border: 0 !important; }
+html:not(.phonecam) #lobby .kitlobby .ldock { min-width: 92px; height: 58px; padding: 0 10px; justify-content: center; gap: 3px; border-left: 1px solid rgba(201, 162, 90, 0.2) !important; border-radius: 0 !important; }
+html:not(.phonecam) #lobby .kitlobby .ldock img { width: 28px; height: 28px; }
+html:not(.phonecam) #lobby .kitlobby .ldock span { font-size: 13px; color: #e8d7b0; }
+/* 방 만들기: the sheet as a centred dialog over a dimmed lobby */
+html:not(.phonecam) #lobby .kitlobby #mkpick.mksheet:not([hidden]) { left: 50% !important; top: 50% !important; right: auto !important; bottom: auto !important; transform: translate(-50%, -50%); width: 560px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 0 22px 20px !important; border: 1px solid #c9a25a !important; border-radius: 10px !important; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.6), 0 16px 40px rgba(0, 0, 0, 0.8) !important; }
+html:not(.phonecam) #lobby .kitlobby #mkpick.mksheet .wbtn[data-mode] { cursor: pointer; }
+html:not(.phonecam) #lobby .kitlobby #mkpick.mksheet .wbtn[data-mode]:hover:not(.on) { border-color: #e0b25e !important; }
+html:not(.phonecam) #lobby .kitlobby #mkpick.mksheet .lmkgo:hover { filter: brightness(1.12); }
+html:not(.phonecam) #lobby .kitlobby .mkroom .ldailybtn { order: 2; }
+html:not(.phonecam) #lobby .kitlobby .lmodetabs .ltab .tabn { margin-left: 6px; font-size: 12px; color: #e0b25e; }
+/* ---- desktop title: the art and the logo stay; flat buttons (the main one red), the dock as a bottom nav bar */
+html:not(.phonecam) #title .tgo.hero { min-height: 60px; background: linear-gradient(180deg, #a52c1f, #6d120c) !important; border: 1px solid #e9c06a !important; border-image: none !important; border-radius: 8px !important; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6) !important; filter: none !important; }
+html:not(.phonecam) #title .tgo.hero:hover { background: linear-gradient(180deg, #b8382a, #7d1a12) !important; }
+html:not(.phonecam) #title .tgo.hero::before, html:not(.phonecam) #title .tgo.hero::after, html:not(.phonecam) #title .tacctline::before, html:not(.phonecam) #title .tacctline::after { display: none !important; }
+html:not(.phonecam) #title .tacctline { min-height: 42px; background: rgba(24, 16, 10, 0.92) !important; border: 1px solid rgba(201, 162, 90, 0.75) !important; border-image: none !important; border-radius: 6px !important; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5) !important; color: #f3dfb3; font-weight: 700; }
+html:not(.phonecam) #title .tacctline:hover { border-color: #e9c06a !important; background: rgba(40, 28, 17, 0.95) !important; }
+html:not(.phonecam) #title .tdock { left: 0; right: 0; bottom: 0; padding: 0; background: rgba(15, 9, 5, 0.92); border-top: 1px solid rgba(201, 162, 90, 0.4); }
+html:not(.phonecam) #title .tdockrow { gap: 0; justify-content: center; }
+html:not(.phonecam) #title .tdockbtn { width: 116px; height: 66px; gap: 4px; background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; border-right: 1px solid rgba(201, 162, 90, 0.2) !important; border-radius: 0 !important; }
+html:not(.phonecam) #title .tdockbtn:first-child { border-left: 1px solid rgba(201, 162, 90, 0.2) !important; }
+html:not(.phonecam) #title .tdockbtn:hover { background: rgba(201, 162, 90, 0.08) !important; }
+html:not(.phonecam) #title .tdockbtn span:not(.ticon) { font-size: 13px; color: #e8d7b0; }
+html:not(.phonecam) #title .tdockbtn .ticon { width: 28px; height: 28px; }
+html:not(.phonecam) #title .tlink { position: absolute; right: 16px; bottom: 74px; font-size: 12px; }
+
+/* ---- desktop room screen: the lobby's look - a header (flag + the room's title), the host's chips as underlined rows,
+   flat dark team cards with their colour line, the actions as a bar, flat chat */
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) { width: min(880px, calc(100vw - 32px)); max-width: none; max-height: calc(100vh - 24px); box-sizing: border-box; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 0 0 14px !important; background: #140c07 !important; border: 1px solid rgba(201, 162, 90, 0.55) !important; border-image: none !important; border-radius: 8px !important; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7) !important; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) > :not(.lhead) { margin-left: 22px; margin-right: 22px; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lhead { display: flex; flex-direction: row; align-items: center; gap: 14px; padding: 14px 22px 12px; border-bottom: 1px solid rgba(201, 162, 90, 0.35); }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lhead::before { content: ""; width: 34px; height: 42px; flex: none; background: linear-gradient(180deg, #a3271c, #6e140d); clip-path: polygon(0 0, 100% 0, 82% 50%, 100% 100%, 0 100%); box-shadow: inset 0 0 0 1px #e0b25e; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lhead .ltitle { display: none; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lhead .lsub { font-family: var(--font-title); font-size: 30px; color: #f3dfb3; text-align: left; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lpill { align-self: flex-start; padding: 0; background: none !important; border: 0 !important; box-shadow: none !important; font-size: 13px; color: #c8b28a; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lhostrow { display: flex; flex-wrap: wrap; gap: 6px 26px; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmodes { display: flex; align-items: center; flex-wrap: wrap; gap: 0; border-bottom: 1px solid rgba(201, 162, 90, 0.35); }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmodes > .dim { margin-right: 8px; font-size: 13px; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmodes .wbtn { flex: none; min-height: 38px; padding: 0 14px; background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; filter: none !important; color: #d9c49a; font-size: 14px; font-weight: 700; border-bottom: 3px solid transparent !important; border-radius: 0 !important; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmodes .wbtn:hover { color: #ffe9b0; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmodes .wbtn.on { color: #ffe9b0; border-bottom-color: #e0b25e !important; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmodes .wbtn::before, html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmodes .wbtn::after { display: none !important; }
+/* the team cards */
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .tcard { background: #1e140c !important; color: #f3e2bd; border: 1px solid rgba(201, 162, 90, 0.4) !important; border-top: 3px solid !important; border-radius: 6px; box-shadow: none; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .tcard.red { border-top-color: #c0392b !important; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .tcard.blue { border-top-color: #3b78d8 !important; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .tcard.gold { border-top-color: #d4a72c !important; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .tcard.green { border-top-color: #3fa34d !important; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .tcard.red .thead b { color: #ff8a7a; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .tcard.blue .thead b { color: #8ab8ff; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .tcard.gold .thead b { color: #ffe066; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .tcard.green .thead b { color: #6fdc8c; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lseat { background: rgba(0, 0, 0, 0.25) !important; border: 1px dashed rgba(201, 162, 90, 0.4) !important; color: #f3e2bd; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lseat.lit { border-style: solid !important; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lseat.can:hover { background: rgba(201, 162, 90, 0.12) !important; border-color: #e0b25e !important; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lseat.mine { border: 2px solid #e9c06a !important; box-shadow: 0 0 10px rgba(233, 192, 106, 0.35); }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lstate { color: #c8b28a; }
+/* actions, hints, chat */
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lactions { display: flex; gap: 10px; justify-content: center; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lactions .lgo { flex: 1 1 auto; max-width: 420px; min-height: 52px; font-size: 19px; background: linear-gradient(180deg, #a52c1f, #6d120c) !important; border: 1px solid #e9c06a !important; border-image: none !important; border-radius: 6px !important; box-shadow: none !important; filter: none !important; color: #fff4d6; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lactions .lgo:disabled { background: linear-gradient(180deg, #4a3a36, #2e2421) !important; border-color: rgba(160, 150, 140, 0.5) !important; color: #b9b0a4; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lactions .lgo.on { background: linear-gradient(180deg, #2f2216, #1e140c) !important; border: 2px solid #e9c06a !important; color: #fff1c8; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lactions .lleave { min-width: 110px; min-height: 52px; background: linear-gradient(180deg, #2f2216, #1e140c) !important; border: 1px solid rgba(201, 162, 90, 0.7) !important; border-image: none !important; border-radius: 6px !important; box-shadow: none !important; color: #f3dfb3; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) :is(.lgo, .lleave)::before, html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) :is(.lgo, .lleave)::after { display: none !important; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lhint { margin-top: 0; margin-bottom: 0; font-size: 13px; color: #c8b28a; text-align: center; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .chat { background: #1a110a !important; border: 1px solid rgba(201, 162, 90, 0.35) !important; border-radius: 6px; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .chat :is(button, .wbtn) { min-height: 32px; background: linear-gradient(180deg, #2f2216, #1e140c) !important; border: 1px solid rgba(201, 162, 90, 0.6) !important; border-image: none !important; border-radius: 4px !important; box-shadow: none !important; color: #f3dfb3; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .chat :is(button, .wbtn).on { border-color: #e9c06a !important; color: #fff1c8; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .chatin { background: #120b06 !important; border: 1px solid rgba(201, 162, 90, 0.5) !important; border-radius: 4px; color: #f3e2bd; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmusic { background: none !important; border: 0 !important; border-top: 1px solid rgba(201, 162, 90, 0.25) !important; border-radius: 0; padding-top: 8px; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmusic button { background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; color: #e0b25e; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmusic select.uisel { background-color: #1e140c !important; border: 1px solid rgba(201, 162, 90, 0.6) !important; border-image: none !important; border-radius: 4px !important; }
+
+/* ================================================================ DESKTOP group C (2026-11-21): the windows (settings,
+   credits, patch notes, manual, codex, achievements, records / ranking, the in-game settings, the result) in the phones'
+   window style - a flat dark header with a thin gold line and a flat ✕, a flat paper body (the content keeps its ink
+   colours), the tabs as one underlined row, flat buttons (dark face, thin gold line; the main action red). */
+html:not(.phonecam) .win.hanji { background: #eee3ca !important; border: 1px solid rgba(201, 162, 90, 0.85) !important; border-image: none !important; border-radius: 8px !important; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7) !important; overflow: hidden; }
+html:not(.phonecam) :is(body, #hud) .win > .winhead.wood { min-height: 48px; box-sizing: border-box; padding: 0 10px 0 18px !important; background: #140c07 !important; border: 0 !important; border-bottom: 1px solid rgba(201, 162, 90, 0.6) !important; border-image: none !important; border-radius: 0 !important; box-shadow: none !important; }
+html:not(.phonecam) :is(body, #hud) .win > .winhead.wood b { font-family: var(--font-title); font-weight: normal; font-size: 22px; color: #f3dfb3; letter-spacing: 1px; text-shadow: 0 1px 2px #000; }
+html:not(.phonecam) :is(body, #hud) .win > .winhead.wood b::before { display: none !important; }
+html:not(.phonecam) :is(body, #hud) .win > .winhead.wood button.icon { width: 32px !important; height: 32px !important; min-height: 32px !important; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; background: none !important; border: 1px solid rgba(201, 162, 90, 0.55) !important; border-image: none !important; border-radius: 5px !important; box-shadow: none !important; color: #e0b25e; }
+html:not(.phonecam) :is(body, #hud) .win > .winhead.wood button.icon:hover { border-color: #e9c06a !important; color: #ffe08a; background: rgba(201, 162, 90, 0.1) !important; }
+html:not(.phonecam) :is(body, #hud) .win > .winhead.wood::before, html:not(.phonecam) :is(body, #hud) .win > .winhead.wood::after { display: none !important; }
+/* the tabs: one underlined text row */
+html:not(.phonecam) :is(.recwin .rectabs, .codexmodal .cxtabs, .win .mtabs) { display: flex; flex-wrap: wrap; gap: 0 !important; border-bottom: 1px solid rgba(150, 110, 55, 0.45); }
+html:not(.phonecam) :is(.recwin .rectabs, .codexmodal .cxtabs, .win .mtabs) .wbtn { flex: 0 0 auto !important; min-height: 38px !important; height: auto !important; padding: 0 14px !important; background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; filter: none !important; border-radius: 0 !important; color: #6b4a26 !important; font-weight: 700; text-shadow: none !important; border-bottom: 3px solid transparent !important; }
+html:not(.phonecam) :is(.recwin .rectabs, .codexmodal .cxtabs, .win .mtabs) .wbtn:hover { color: #3a2410 !important; }
+html:not(.phonecam) :is(.recwin .rectabs, .codexmodal .cxtabs, .win .mtabs) .wbtn.on { color: #3a2410 !important; border-bottom-color: #b8893c !important; }
+html:not(.phonecam) :is(.recwin .rectabs, .codexmodal .cxtabs, .win .mtabs) .wbtn::before, html:not(.phonecam) :is(.recwin .rectabs, .codexmodal .cxtabs, .win .mtabs) .wbtn::after { display: none !important; }
+/* buttons in a window: flat, dark face, thin gold line; small chips the same, lower */
+html:not(.phonecam) .win.hanji :is(.wbtn, .lgo, .hero):not(.rectabs .wbtn):not(.cxtabs .wbtn):not(.mtabs .wbtn):not(.tile) { min-height: 32px; padding: 0 12px; background: linear-gradient(180deg, #33251a, #1e150d) !important; border: 1px solid rgba(201, 162, 90, 0.75) !important; border-image: none !important; border-radius: 5px !important; box-shadow: none !important; filter: none !important; color: #f3dfb3 !important; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6) !important; font-weight: 700; }
+html:not(.phonecam) .win.hanji :is(.wbtn, .lgo, .hero):not(.rectabs .wbtn):not(.cxtabs .wbtn):not(.mtabs .wbtn):not(.tile):hover:not(:disabled) { background: linear-gradient(180deg, #3f2d1d, #251a10) !important; border-color: #e9c06a !important; }
+html:not(.phonecam) .win.hanji :is(.wbtn, .lgo, .hero):not(.rectabs .wbtn):not(.cxtabs .wbtn):not(.mtabs .wbtn):not(.tile).on { border: 1px solid #e9c06a !important; color: #fff1c8 !important; box-shadow: 0 0 6px rgba(233, 192, 106, 0.45), inset 0 0 0 1px rgba(233, 192, 106, 0.45) !important; }
+html:not(.phonecam) .win.hanji :is(.wbtn, .lgo, .hero):not(.tile):disabled { background: linear-gradient(180deg, #5a544d, #3b3631) !important; border-color: rgba(160, 150, 140, 0.5) !important; color: #c9c0b4 !important; }
+html:not(.phonecam) .win.hanji :is(.wbtn.primary, .hero, .lgo.ready, .wbtn.mpgo):not(.tile) { background: linear-gradient(180deg, #a52c1f, #6d120c) !important; border-color: #e9c06a !important; color: #fff4d6 !important; }
+html:not(.phonecam) .win.hanji :is(.wbtn.primary, .hero):not(.tile):hover:not(:disabled) { background: linear-gradient(180deg, #b8382a, #7d1a12) !important; }
+html:not(.phonecam) .win.hanji :is(.wbtn.sm, .recchips .wbtn, .diffchips .wbtn, .cxf, .cxchip, .actabs .wbtn) { min-height: 28px !important; height: 28px; padding: 0 10px !important; font-size: 12.5px; }
+html:not(.phonecam) .win.hanji :is(.wbtn, .lgo, .hero):not(.tile)::after { display: none !important; }
+html:not(.phonecam) .win.hanji :is(.wbtn, .lgo, .hero):not(.tile)::before { border-image: none !important; }
+html:not(.phonecam) .win.hanji select.uisel { min-height: 30px; background-color: #1e140c !important; color: #f3e2bd !important; border: 1px solid rgba(201, 162, 90, 0.7) !important; border-image: none !important; border-radius: 4px !important; box-shadow: none !important; }
+html:not(.phonecam) .win.hanji input:not([type='range']):not([type='checkbox']) { border: 1px solid rgba(150, 110, 55, 0.6) !important; border-radius: 4px !important; background: #faf4e6 !important; }
+/* the settings rows: thin separators */
+html:not(.phonecam) .win.hanji .setrow { border-bottom: 1px solid rgba(150, 110, 55, 0.22); padding: 6px 0; }
+html:not(.phonecam) .win.hanji .setrow:last-child { border-bottom: 0; }
+
+html:not(.phonecam) .win.hanji :is(.wbtn.primary, .hero, .lgo.ready, .wbtn.mpgo):not(.rectabs .wbtn):not(.cxtabs .wbtn):not(.mtabs .wbtn):not(.tile):not(:disabled) { background: linear-gradient(180deg, #a52c1f, #6d120c) !important; border-color: #e9c06a !important; color: #fff4d6 !important; }
+html:not(.phonecam) .win.hanji :is(.wbtn.primary, .hero, .lgo.ready, .wbtn.mpgo):not(.rectabs .wbtn):not(.cxtabs .wbtn):not(.mtabs .wbtn):not(.tile):not(:disabled):hover { background: linear-gradient(180deg, #b8382a, #7d1a12) !important; }
+html:not(.phonecam) .win.hanji :is(.wbtn, .lgo, .hero):not(.rectabs .wbtn):not(.cxtabs .wbtn):not(.mtabs .wbtn):not(.tile):disabled { background: linear-gradient(180deg, #5a544d, #3b3631) !important; border-color: rgba(160, 150, 140, 0.5) !important; color: #c9c0b4 !important; }
+html:not(.phonecam) .win.hanji :is(.wbtn.sm, .recchips .wbtn, .diffchips .wbtn, .cxf, .cxchip, .actabs .wbtn):not(.rectabs .wbtn):not(.cxtabs .wbtn):not(.mtabs .wbtn):not(.tile) { min-height: 28px !important; height: 28px; padding: 0 10px !important; font-size: 12.5px; }
+html:not(.phonecam) .recwin .recplate .recssn { background: #1e140c !important; border: 1px solid rgba(201, 162, 90, 0.55) !important; border-image: none !important; border-radius: 4px; box-shadow: none !important; }
+
+/* ================================================================ LOBBY ART (2026-11-21, art/ui/lobby_art; the variables
+   from lobby.ts lobbyArt): the flag emblem, the room header's flag, the action and mode icons, the sheet's corner flag.
+   They replace the CSS placeholders (the red block flag, the line-icon masks); without a file the placeholder stays. */
+#lobby .lemblem, #lobby .lobbybox:not(.kitlobby) .lhead::before { background: var(--img-emblem, linear-gradient(180deg, #a3271c, #6e140d)) center / contain no-repeat !important; }
+#lobby[style*="--img-emblem"] .lemblem, #lobby[style*="--img-emblem"] .lobbybox:not(.kitlobby) .lhead::before { clip-path: none !important; box-shadow: none !important; width: 40px !important; height: 46px !important; }
+/* the 4 action tiles (phones and desktop) */
+#lobby[style*="--img-act"] .kitlobby .mkroom :is(#mkroom, .ldailybtn, #quickjoin, #solo)::before { width: 36px !important; height: 36px !important; -webkit-mask: none !important; mask: none !important; background-color: transparent !important; background-position: center !important; background-size: contain !important; background-repeat: no-repeat !important; }
+#lobby[style*="--img-act"] .kitlobby .mkroom #mkroom::before { background-image: var(--img-act-mkroom) !important; }
+#lobby[style*="--img-act"] .kitlobby .mkroom .ldailybtn::before { background-image: var(--img-act-daily) !important; }
+#lobby[style*="--img-act"] .kitlobby .mkroom #quickjoin::before { background-image: var(--img-act-quick) !important; }
+#lobby[style*="--img-act"] .kitlobby .mkroom #solo::before { background-image: var(--img-act-solo) !important; }
+/* the 5 mode tiles of 방 만들기 */
+#lobby[style*="--img-mode"] #mkpick.mksheet .wbtn[data-mode]::before { width: 46px !important; height: 46px !important; -webkit-mask: none !important; mask: none !important; background-color: transparent !important; background-position: center !important; background-size: contain !important; background-repeat: no-repeat !important; }
+#lobby[style*="--img-mode"] #mkpick.mksheet .wbtn[data-mode='solo']::before { background-image: var(--img-mode-solo) !important; }
+#lobby[style*="--img-mode"] #mkpick.mksheet .wbtn[data-mode='hex']::before { background-image: var(--img-mode-hex) !important; }
+#lobby[style*="--img-mode"] #mkpick.mksheet .wbtn[data-mode='vs']::before { background-image: var(--img-mode-vs) !important; }
+#lobby[style*="--img-mode"] #mkpick.mksheet .wbtn[data-mode='2']::before { background-image: var(--img-mode-co2) !important; }
+#lobby[style*="--img-mode"] #mkpick.mksheet .wbtn[data-mode='4']::before { background-image: var(--img-mode-co4) !important; }
+/* the sheet's corner flag: top left, by its title */
+#lobby[style*="--img-cflag"] #mkpick.mksheet .mkhead { position: relative; padding-left: 40px !important; }
+#lobby[style*="--img-cflag"] #mkpick.mksheet .mkhead::before { content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 32px; height: 40px; background: var(--img-cflag) center / contain no-repeat; }
+/* the camp picture: dark by itself, so a lighter veil than the title art needed; its tents low in the list */
+#lobby[style*="--lcamp"] .kitlobby #roomstatus { background: linear-gradient(rgba(20, 12, 7, 0.2), rgba(20, 12, 7, 0.5)), var(--lcamp) center 88% / cover no-repeat !important; }

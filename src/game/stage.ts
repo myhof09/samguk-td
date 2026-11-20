@@ -12,9 +12,12 @@
 import type Phaser from 'phaser';
 import { CANVAS_H, CANVAS_W } from './scene';
 import { PHONE_BAR, PHONE_COL, PHONE_VIEW, setRes, setStageShape, STAGE_WIDTH } from './res';
-import { ONESTORE } from '../edition';
 import { sdkInfo } from '../platform/onestore';
 import { t } from '../i18n';
+
+/** Portrait phones: the thumb area's height at the bottom (css px, above the home indicator): the action row (L) and
+ *  the corner row (M) with their gaps. */
+export const THUMB_CSS = 86; // (the bottom bar 56 + the synergy strip 30)
 
 export interface PhoneLayout {
   on: boolean;
@@ -53,28 +56,38 @@ export function mountStage(game: Phaser.Game) {
   const stage = document.getElementById('stage')!;
   const root = document.documentElement;
   let hint: HTMLDivElement | null = null;
+  let vhProbe: HTMLDivElement | null = null;
   let size = '';
   const fit = () => {
     const top = document.getElementById('sandbox')?.offsetHeight ?? 0; // sandbox tool bar above the stage
     const coarse = matchMedia('(pointer: coarse)').matches;
+    // (iOS Safari / the home-screen app: innerHeight can lag the real screen - the dynamic viewport probe and the visual
+    // viewport give the full height, so no black strip is left under or over the stage)
+    if (!vhProbe) {
+      vhProbe = document.createElement('div');
+      vhProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100dvh;visibility:hidden;pointer-events:none';
+      document.body.append(vhProbe);
+    }
     const w = window.innerWidth;
-    const h = window.innerHeight - top;
-    // a phone held upright (every edition, every screen): a full-screen "turn it" overlay (the game is landscape only)
-    const upright = coarse && h > w;
-    root.classList.toggle('portrait', upright);
-    if (upright && !hint) {
+    const h = Math.max(window.innerHeight, vhProbe.offsetHeight || 0, Math.round(window.visualViewport?.height ?? 0)) - top;
+    // phones (a touch screen under ~768 px on its short side) are PORTRAIT ONLY: held sideways, a full-screen "turn it
+    // upright" overlay; tablets and desktops keep the plain fit (the landscape / desktop layout)
+    const isPhone = coarse && Math.min(w, h) < 768;
+    const sideways = isPhone && w > h;
+    root.classList.toggle('sideways', sideways);
+    if (sideways && !hint) {
       hint = document.createElement('div');
       hint.className = 'rotatehint';
-      hint.innerHTML = `<div><svg class="rotico" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="8" width="24" height="44" rx="4"/><path d="M29 46h6"/><path d="M50 22a20 20 0 0 1 4 18" /><path d="M50 40l4 0 0-4"/></svg><p>${t('휴대폰을 가로로 돌려 주세요')}</p></div>`;
+      hint.innerHTML = `<div><svg class="rotico" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="20" width="44" height="24" rx="4"/><path d="M46 29v6"/><path d="M22 14a20 20 0 0 1 18-4" /><path d="M40 10l0 4 -4 0"/></svg><p>${t('휴대폰을 세로로 돌려 주세요')}</p></div>`;
       document.body.append(hint);
     }
-    const on = coarse && w >= h && (ONESTORE || h <= 520);
+    const on = isPhone && h >= w;
     let k: number;
     let sw = CANVAS_W;
     let x: number;
     let y: number;
     if (on) {
-      // edge to edge: 720 stage px high, as wide as the screen
+      // edge to edge: 720 stage px high, as wide as the (upright) screen - a narrow stage (~330 stage px at 393x852)
       k = h / CANVAS_H;
       sw = Math.round(w / k);
       x = 0;
@@ -89,20 +102,17 @@ export function mountStage(game: Phaser.Game) {
       // the floating left panel's width with its margin (gold, 뽑기, 합성, 강화; pop-ups open right of it) and the thin
       // top bar (36 css px); the map is full-bleed under both (docs/mockups/ingame_phone_mockup.png)
       const col = Math.max(PHONE_COL, Math.ceil(112 / k));
-      const bar = Math.max(PHONE_BAR, Math.ceil(36 / k));
+      const bar = Math.max(PHONE_BAR, Math.ceil(70 / k)); // (portrait: line 1 - the chips, 2배속, ☰ - and the thin 다음 웨이브 line)
       root.style.setProperty('--tap', `${tap}px`);
       root.style.setProperty('--phcol', `${col}px`);
       root.style.setProperty('--phbar', `${bar}px`);
       // the free area my camp is framed into (the camera itself covers the whole screen): under the bar, inside the
       // notch / home-indicator insets (the barracks stay above the home indicator)
       PHONE_VIEW.x = Math.round(ins.l / k) + 4;
-      // the bottom corners' groups (my camp is kept clear of both): the action panel at the bottom left (its right edge),
-      // 2배속 + 메뉴 at the bottom right (its width from the right edge)
-      PHONE_VIEW.p = Math.round((ins.l * 0.4) / k) + col;
-      PHONE_VIEW.q = Math.round(ins.r / k) + Math.ceil(190 / k);
       PHONE_VIEW.y = Math.round(ins.t / k) + bar;
       PHONE_VIEW.r = Math.round(ins.r / k) + 4;
-      PHONE_VIEW.b = Math.round(ins.b / k) + 2;
+      // (the bottom bar's content a little into the home-indicator inset - no dead band under it - and the synergy strip)
+      PHONE_VIEW.b = Math.round(Math.max(ins.b - 18, 2) / k) + Math.ceil(THUMB_CSS / k);
     } else {
       const exact = Math.min(w / CANVAS_W, h / CANVAS_H);
       const whole = Math.floor(exact);
@@ -137,6 +147,7 @@ export function mountStage(game: Phaser.Game) {
   };
   window.addEventListener('resize', fit);
   window.addEventListener('orientationchange', fit);
+  window.visualViewport?.addEventListener('resize', fit);
   document.addEventListener('fullscreenchange', fit);
   document.addEventListener('webkitfullscreenchange', fit);
   game.events.once('ready', fit);

@@ -2378,5 +2378,15 @@
  "이 브라우저는 전체 화면을 지원하지 않아요": "This browser doesn't support full screen",
  "공유 → 홈 화면에 추가하면 주소창 없이 즐길 수 있어요": "Share → Add to Home Screen to play without the address bar",
  "삼국지 TD": "3K TD",
- "뽑기 · {0}원": "Draw · {0}g"
+ "뽑기 · {0}원": "Draw · {0}g",
+ "휴대폰을 세로로 돌려 주세요": "Please turn your phone upright",
+ "메뉴": "Menu",
+ "골라서 합성": "Pick to merge",
+ "같은 등급을 눌러 고르세요": "Tap units of the same grade",
+ "돌아가기": "Back",
+ "다시 시도": "Try again",
+ "방 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.": "Couldn't reach the room server. Check your connection and try again.",
+ "대기실": "Lobby",
+ "게임 방식": "Game mode",
+ "쉬움은 랭킹에 반영되지 않아요.": "Easy games don't count for the rankings."
 }

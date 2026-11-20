@@ -12,7 +12,7 @@ import { mountOathFx } from './oathfx';
 import { mountInkFx } from './inkfx';
 import { mountHudFit } from './hudfit';
 import { mountRealmFx } from './realmfx';
-import { mountComboFx } from './combofx';
+import { COMBO_EFFECT, mountComboFx } from './combofx';
 import { drawPortrait, ICON, unitCardHtml } from './unitcard';
 import { MYTH } from '../../config/mythic';
 import { INF } from '../../config/infinite';
@@ -54,6 +54,7 @@ import {
   sharedUpgrades,
   upgradeBuyers,
   type SimState,
+  comboOnUnit,
 } from '../sim';
 import { NET, SEAT_NAMES } from '../net/protocol';
 import { uiArtUrl } from './uiart';
@@ -89,7 +90,7 @@ const LOG_KEEP_MS = 9000;
 // attacker -> target counter index (BALANCE.counter order) shown as icons
 const MATCH_ICON = ['–', '▲▲', '▲', '▼', '▼▼'];
 const MATCH_CLS = ['even', 'up2', 'up1', 'down1', 'down2'];
-const TIER_CSS = ['#9e9e9e', '#66bb6a', '#42a5f5', '#ab47bc', '#ffca28', '#e53935']; // scene TIER_COLOR
+const TIER_CSS = [0, 1, 2, 3, 4, 5].map((i) => `var(--tier-${i})`); // the shared grade colours (src/style.css GRADE COLOURS)
 const catSpan = (c: Category) => `<span class="cat cat-${c}">${CATEGORY_KO[c]}</span>`;
 const pct = (m: number) => `${m > 1 ? '+' : ''}${Math.round((m - 1) * 100)}%`;
 
@@ -349,7 +350,9 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const menuBtn = kit(el('button', 'wbtn menubtn', t('☰ 메뉴')), 'menu');
   const menu = el('div', 'hmenu wood');
   menu.style.display = 'none';
-  menu.append(giveUpBtn, gearBtn, helpBtn, fullBtn, leaveBtn);
+  // phones: the spectator count lives here (the top bar's line 1 has no room for it)
+  const specInfo = el('div', 'hmspec');
+  menu.append(giveUpBtn, gearBtn, helpBtn, fullBtn, leaveBtn, specInfo);
   // the drop-down opens below the whole top-right button group (메뉴's row and, on that side, the 2배속 / panel-tab
   // row under it), right-aligned with 메뉴: it never covers those buttons. Placed again every frame while open.
   const placeMenu = () => {
@@ -363,13 +366,13 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       if (q.width > 0 && q.right > r.right - mw - 4 && q.left < r.right + 4) bottom = Math.max(bottom, q.bottom);
     }
     if (PHONE_CAM) {
-      // phones: 메뉴 sits in the bottom-right corner group - the menu opens upward from it
+      // portrait: a bottom sheet over the bottom bar's top edge, across the width (style.css)
       menu.style.top = 'auto';
-      menu.style.bottom = `${Math.round((h.bottom - r.top) / k + 6)}px`;
-    } else {
-      menu.style.bottom = '';
-      menu.style.top = `${Math.round((bottom - h.top) / k + 6)}px`;
+      menu.style.right = '';
+      return;
     }
+    menu.style.bottom = '';
+    menu.style.top = `${Math.round((bottom - h.top) / k + 6)}px`;
     menu.style.right = `${Math.max(4, Math.round((h.right - r.right) / k))}px`;
   };
   menuBtn.onclick = () => {
@@ -402,9 +405,44 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   // 취소 and, below, the quick 한 번에 합성 rows (every set of a tier at once, as before)
   const mergePop = el('div', 'mergepop hanji');
   mergePop.style.display = 'none';
+  // phones: 합성 opens a small pop-up right above it - 골라서 합성 and the 한 번에 합성 rows (bundle counts); the pick
+  // mode itself is only a slim strip over the bottom bar (the field stays visible and tappable)
+  const mergeMenu = el('div', 'mergemenu');
+  mergeMenu.style.display = 'none';
+  let mergeMenuKey = '';
   mergeAll.onclick = () => {
+    if (PHONE_CAM && !client.mergePick) {
+      const open = mergeMenu.style.display === 'none';
+      mergeMenu.style.display = open ? '' : 'none';
+      mergeMenuKey = '';
+      if (open) phoneOnly('mergemenu');
+      requestAnimationFrame(placeMergeMenu);
+      return;
+    }
     if (client.mergePick) cancelMerge(client);
     else enterMerge(client);
+    mergeKey = '';
+  };
+  /** Phones: the 합성 pop-up right above the 합성 button, at most 1.6x its width, centred on it, kept on the screen. */
+  function placeMergeMenu() {
+    const par = mergeMenu.offsetParent as HTMLElement | null;
+    if (!par || mergeMenu.style.display === 'none') return;
+    const pr = par.getBoundingClientRect();
+    const k = pr.width / (par.offsetWidth || 1); // (css px per stage px)
+    const br = mergeAll.getBoundingClientRect();
+    const w = (br.width * 1.6) / k;
+    const cx = (br.left + br.width / 2 - pr.left) / k;
+    const left = Math.max(4, Math.min(par.offsetWidth - w - 4, cx - w / 2));
+    mergeMenu.style.width = `${w}px`;
+    mergeMenu.style.left = `${left}px`;
+    mergeMenu.style.right = 'auto';
+  }
+  mergeMenu.onclick = (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+    if (!b) return;
+    mergeMenu.style.display = 'none';
+    if (b.dataset.a === 'pick') enterMerge(client);
+    else if (b.dataset.tier) client.send({ t: 'mergeTier', seat: client.seat, tier: Number(b.dataset.tier) });
     mergeKey = '';
   };
   mergePop.onclick = (e) => {
@@ -823,6 +861,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     if (menu.style.display !== 'none' && !menu.contains(t) && !menuBtn.contains(t)) menu.style.display = 'none';
     if (bar.classList.contains('upsopen') && !bar.contains(t)) bar.classList.remove('upsopen');
     if (lcol.classList.contains('upsopen') && !lcol.contains(t)) lcol.classList.remove('upsopen');
+    if (mergeMenu.style.display !== 'none' && !mergeMenu.contains(t) && !mergeAll.contains(t)) mergeMenu.style.display = 'none';
+    if (synSheet.style.display !== 'none' && !synSheet.contains(t) && !synStrip.contains(t)) synSheet.style.display = 'none';
   });
   if (dev) hud.append(devBox);
   // no panel covers a board cell, barracks slot, shared cell or road (src/game/hudfit.ts); 2배속 in the top strip
@@ -846,21 +886,41 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   // only when tapped), 2배속, 다음 웨이브, 메뉴. Back into their bars on any other screen.
   const lcol = el('div', 'phcol l wood');
   hud.append(lcol);
-  // phones: 2배속 and 메뉴 in a small group at the bottom-right corner (the top edge belongs to the browser on an
-  // iPhone held sideways: a tap there shows its toolbar); the top bar shows only (gold first, then the chips)
-  const brGroup = el('div', 'phbr');
-  hud.append(brGroup);
+  // phones: a slim strip over the bottom bar with my field's kingdom counts (active bright, inactive dim, none hidden);
+  // a tap opens a compact sheet with the details (the synergies and the combos in effect)
+  const synStrip = el('div', 'synstrip'); // (a slim display strip; the whole of it is the tap target)
+  synStrip.setAttribute('role', 'button');
+  synStrip.style.display = 'none';
+  const synSheet = el('div', 'synsheet');
+  synSheet.style.display = 'none';
+  hud.append(synStrip, synSheet);
+  synStrip.onclick = () => {
+    const open = synSheet.style.display === 'none';
+    synSheet.style.display = open ? '' : 'none';
+    if (open) {
+      phoneOnly('syn');
+      synSheetHtml();
+    }
+  };
+  synSheet.onclick = () => (synSheet.style.display = 'none');
+  // phones: the gold (a pop + flash on change) leads the bottom bar
   const goldChip = kit(el('div', 'goldchip'), 'coin');
+  // phones, 2인 / 4인 rooms: the other players at the right end of line 2 (name; 2인 경쟁: their castle)
+  const teamChip = el('div', 'teamchip');
+  top.append(teamChip);
   top.prepend(goldChip);
   onPhoneLayout((l) => {
     if (l.on) {
-      lcol.append(left, draw, midRow, upToggle, right, specCol, upInfo); // (spectators: 팀 보기, the free seats, the levels)
-      // 다음 웨이브, 전체 보기 and the panel toggles go into the menu; 2배속 and 메뉴 to the bottom-right group
+      // portrait: the bottom bar is one row - gold, 뽑기, 합성 (성벽), 강화 (spectators: 팀 보기, the free seats, the
+      // levels); 2배속 and ☰ at the right of the top bar's first line; 다음 웨이브, 전체 보기 and the panels in the menu
+      lcol.append(goldChip, left, draw, midRow, upToggle, right, specCol, upInfo, mergeMenu);
       menu.prepend(nextBtn, viewBtn, fit.tabs);
-      brGroup.append(x2Btn, menuBtn);
+      icons.append(x2Btn, menuBtn);
+      menuBtn.setAttribute('aria-label', t('메뉴'));
       top.insertBefore(card, icons);
     } else if (lcol.childElementCount) {
       hud.append(fit.tabs);
+      top.prepend(goldChip);
       icons.append(viewBtn, x2Btn, nextBtn, menuBtn);
       hud.insertBefore(card, synLines);
       bar.prepend(left);
@@ -874,8 +934,10 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
    * Phones: one panel / card / pop-up at a time - opening one (the menu, the 강화 pop-up, a panel from the menu, a
    * unit's card, the open wave card, 합성 by hand) closes the others, so none ever covers another.
    */
-  function phoneOnly(which: 'menu' | 'ups' | 'panel' | 'unit' | 'wave' | 'merge') {
+  function phoneOnly(which: 'menu' | 'ups' | 'panel' | 'unit' | 'wave' | 'merge' | 'mergemenu' | 'syn') {
     if (!PHONE_CAM) return;
+    if (which !== 'mergemenu') mergeMenu.style.display = 'none';
+    if (which !== 'syn') synSheet.style.display = 'none';
     if (which !== 'panel') fit.closePeek();
     if (which !== 'ups') lcol.classList.remove('upsopen');
     if (which !== 'menu') menu.style.display = 'none';
@@ -1055,11 +1117,11 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   });
 
   // ---------------- refresh
-  const chip = (label: string, value: string, cls = '', box = '') => `<span class="chip ${box}"><i>${label}</i><b class="${cls}">${value}</b></span>`;
+  const chip = (label: string, value: string, cls = '', box = '') => `<span class="chip ${box}" title="${label}"><i>${label}</i><b class="${cls}">${value}</b></span>`;
   /** A castle's HP chip (2인 경쟁: one per player, in their color). */
   const castleChip = (label: string, hp: number, cls: string) => {
     const f = Math.max(0, hp) / BALANCE.castle.hp;
-    return `<span class="chip key hp ${cls}"><i>${label}</i><span class="hpbar"><span class="${f > 0.5 ? 'hpok' : f > 0.25 ? 'hpmid' : 'hplow'}" style="width:${f * 100}%"></span></span><b>${hp > 0 ? `${hp}<small class="hpmax">/${BALANCE.castle.hp}</small>` : t('함락')}</b></span>`;
+    return `<span class="chip key hp ${cls}" title="${label}"><i>${label}</i><span class="hpbar"><span class="${f > 0.5 ? 'hpok' : f > 0.25 ? 'hpmid' : 'hplow'}" style="width:${f * 100}%"></span></span><b>${hp > 0 ? `${hp}<small class="hpmax">/${BALANCE.castle.hp}</small>` : t('함락')}</b></span>`;
   };
   // 진영 시너지 in effect (BALANCE.synergy.from+ generals of one kingdom on a player's field, 이순신 counting in every
   // kingdom; the same kingdom twice: the higher): every unit on the map gets it (mine too). Shown as colored lines
@@ -1067,6 +1129,47 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const SYN_KO: Record<string, string> = { 위: t('위'), 촉: t('촉'), 오: t('오'), 군웅: t('군'), 조선: t('조'), 일본: t('일') }; // (the flags' letters, src/game/kingdoms.ts)
   const SYN_WHAT: Record<string, string> = { atk: t('공격력'), speed: t('공격 속도'), skill: t('스킬 쿨다운·발동률'), crit: t('치명타 확률'), range: t('사거리'), hunt: t('희귀 이상 적 피해') };
   const synWhat = (a: ActiveSynergy) => `${SYN_WHAT[a.effect]} ${a.effect === 'crit' ? '' : '+'}${Math.round(a.value * 100)}%`;
+  /** Phones: my field's generals per kingdom (the synergy strip, the sheet). */
+  const myKingdoms = (s: SimState) => {
+    const c = new Map<string, number>();
+    for (const u of s.units) {
+      if (u.team !== client.team || u.cell < 0) continue;
+      const f = getDef(u.def).faction;
+      if (f) c.set(f, (c.get(f) ?? 0) + 1);
+    }
+    return c;
+  };
+  let synStripKey = '';
+  function synStripRender(s: SimState) {
+    const c = myKingdoms(s);
+    const on = new Set(activeSynergies(s, s.mode === 'vs' ? client.team : undefined).map((a) => a.kingdom));
+    const html = BALANCE.synergy.kingdoms
+      .filter((k) => c.get(k))
+      .map((k) => `<span class="sschip${on.has(k) ? ' on' : ''}" style="--kc:${kingdomColor(k)}">${SYN_KO[k] ?? td(k)} <b>${c.get(k)}</b></span>`)
+      .join('');
+    if (html === synStripKey) return;
+    synStripKey = html;
+    synStrip.innerHTML = html;
+    synStrip.style.display = html && !client.spectating ? '' : 'none';
+    if (synSheet.style.display !== 'none') synSheetHtml();
+  }
+  function synSheetHtml() {
+    const s = client.sim;
+    const c = myKingdoms(s);
+    const act = new Map(activeSynergies(s, s.mode === 'vs' ? client.team : undefined).map((a) => [a.kingdom, a]));
+    const rows = BALANCE.synergy.kingdoms
+      .filter((k) => c.get(k) || act.has(k))
+      .map((k) => {
+        const a = act.get(k);
+        return `<div class="ssrow${a ? ' on' : ''}"><span class="sschip${a ? ' on' : ''}" style="--kc:${kingdomColor(k)}">${SYN_KO[k] ?? td(k)} <b>${c.get(k) ?? 0}</b></span><span>${a ? synWhat(a) : `${c.get(k) ?? 0} / ${BALANCE.synergy.from}`}</span></div>`;
+      })
+      .join('');
+    const combos = Object.keys(BALANCE.combos)
+      .filter((id) => s.units.some((u) => u.team === client.team && comboOnUnit(s, u, id as never)))
+      .map((id) => `<div class="ssrow on"><b>${td((BALANCE.combos as Record<string, { name: string }>)[id].name)}</b><span>${COMBO_EFFECT[id] ?? ''}</span></div>`)
+      .join('');
+    synSheet.innerHTML = `<div class="sshead">${t('진영 시너지')}</div>${rows}${combos ? `<div class="sshead">${t('조합 이벤트')}</div>${combos}` : ''}`;
+  }
   const synToast = el('div', 'syntoasts');
   document.getElementById('stage')!.append(synToast);
   let synSeen: Map<string, ActiveSynergy> | null = null; // kingdom -> the last refresh's synergy in effect
@@ -1132,7 +1235,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const seatedOn = net ? net.players.filter((p) => p.seat > 0 && p.online).length : 1;
       nextBtn.style.display = giveUpBtn.style.display = canVote ? '' : 'none';
       // (phones: also a spectator of a 2-player game - the whole map from the menu; the default view is one zone)
-      viewBtn.style.display = client.mode === 4 || (PHONE_CAM && spectating && client.mode !== 'solo' && client.mode !== 'hex') ? '' : 'none';
+      viewBtn.style.display = client.mode === 4 && !PHONE_CAM ? '' : 'none'; // (phones: no whole-map view - pan and 내 진영)
       viewBtn.classList.toggle('on', client.view4All); // (맵 전체: ON)
       teamViewBtn.classList.toggle('on', teamPick.style.display !== 'none');
       const myNext = !!net && net.next.includes(net.pid);
@@ -1151,7 +1254,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       // the other side asked to surrender: tell this player
       const asker = net && !mySur ? net.players.find((p) => p.seat > 0 && net.surrender.includes(p.pid)) : undefined;
       client.notice = asker ? { text: tt`${asker.seat === 1 ? t('홍군') : t('청군')}이 항복을 원합니다 (${net!.surrender.length}/${seatedOn}) — ☰ 메뉴의 항복으로 동의`, until: Date.now() + 500 } : client.notice?.text.includes('항복을 원합니다') ? null : client.notice;
-      setHtml(menuBtn, tt`☰ 메뉴${asker ? '<b class="badge">!</b>' : ''}`);
+      // (phones: the ☰ icon alone in the top bar)
+      setHtml(menuBtn, PHONE_CAM ? `☰${asker ? '<b class="badge">!</b>' : ''}` : tt`☰ 메뉴${asker ? '<b class="badge">!</b>' : ''}`);
     }
 
     // phones: a unit picked / 합성 by hand started closes the other pop-ups (phoneOnly)
@@ -1183,6 +1287,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const paused = net ? net.paused : client.paused;
     const speed = (net ? net.speed : client.speed) / NET.speedBase; // x1 = the normal speed
     synergyNews(s);
+    if (PHONE_CAM) synStripRender(s);
     {
       x2Btn.style.display = spectating || s.phase === 'lost' || s.phase === 'won' ? 'none' : '';
       const seated = net ? net.players.filter((p) => p.seat > 0 && p.online) : [];
@@ -1192,7 +1297,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       // ON: the same button glowing, its x2 badge lit (the label stays: no '끄기'; the badge is always there, unlit when
       // off, so the button never changes size)
       const lit = `<b class="x2lit${fast ? ' lit' : ''}">×2</b>`;
-      setHtml(x2Btn, net ? `${t('2배속 투표')} <b>${votes}/${seated.length}</b>${mine ? ' ✓' : ''}${lit}` : `${t('2배속')}${lit}`);
+      // (phones: the short "2배속 0/1" - it shares line 1 of the top bar with the chips)
+      setHtml(x2Btn, net ? `${PHONE_CAM ? t('2배속') : t('2배속 투표')} <b>${votes}/${seated.length}</b>${mine ? ' ✓' : ''}${lit}` : `${t('2배속')}${lit}`);
       x2Btn.classList.toggle('on', mine);
     }
     const syns = activeSynergies(s, s.mode === 'vs' ? ownScope(s, team) : undefined);
@@ -1204,23 +1310,40 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     );
     synLines.style.display = syns.length ? '' : 'none';
     if (!syns.length) synFull.textContent = '';
+    {
+      const others = PHONE_CAM && net && client.mode !== 'solo' && client.mode !== 'hex' ? net.players.filter((p) => p.seat > 0 && p.seat - 1 !== team) : [];
+      const th = others
+        .map((p) => {
+          const ot = p.seat - 1;
+          const hp = s.castles ? ` ${s.castles[ot] ?? 0}` : '';
+          return `<span class="${teamCls(ot as TeamId)}${p.online ? '' : ' off'}">${escName(p.nick || t('무명'))}${hp}</span>`;
+        })
+        .join('');
+      if (teamChip.dataset.k !== th) ((teamChip.dataset.k = th), (teamChip.innerHTML = th));
+      const sp = PHONE_CAM && net ? `${t('관전')} ${tt`${net.spectators}명`}` : '';
+      if (specInfo.textContent !== sp) specInfo.textContent = sp;
+    }
     chips.innerHTML =
       chip(t('라운드'), `${s.round > BALANCE.rounds.total ? tt`∞ ${s.round}` : `${s.round}/${BALANCE.rounds.total}`}${DIFF_UI ? ` ${diffBadge(s.easy)}` : s.easy ? t(' <small class="easytag">쉬움</small>') : ''}`, '', 'key c-round') +
       chip(isBossRound(s.round, s) && s.phase === 'running' ? t('보스') : t('시간'), phase, '', 'key c-time') +
       (s.castles
         ? s.castles.map((hp, t) => castleChip(tt`${TEAM_NAME[t].slice(0, 1)} 성`, hp, teamCls(t))).join('')
-        : tt`<span class="chip key hp c-castle"><i>성</i><span class="hpbar"><span class="${hpCls}" style="width:${Math.max(0, hpFrac) * 100}%"></span></span><b>${s.castleHp}<small class="hpmax">/${BALANCE.castle.hp}</small></b></span>`) +
+        : tt`<span class="chip key hp c-castle" title="성"><i>성</i><span class="hpbar"><span class="${hpCls}" style="width:${Math.max(0, hpFrac) * 100}%"></span></span><b>${s.castleHp}<small class="hpmax">/${BALANCE.castle.hp}</small></b></span>`) +
       (s.mode === 'vs'
         ? tt`<span class="chip c-left" title="이번 웨이브에서 각자 길에 남은 적 (먼저 다 정리한 쪽이 나오면 두 사람 모두 다음 웨이브)"><i>남은 적</i>${s.teams
             .map((_, t) => `<b class="${teamCls(t)}">${TEAM_NAME[t].slice(0, 1)} ${hasFallen(s, t) ? '-' : vsWaveLeft(s, t)}</b>`)
             .join(' ')}</span>`
         : chip(t('남은 적'), `${s.enemies.length}`, '', 'c-left')) +
-      (s.round < lastRound(s) && !isBossRound(s.round + 1, s) ? tt`<span class="chip nextchip"><i>다음</i>${catSpan(s.nextCategory)}</span>` : '') +
+      (s.round < lastRound(s) && !isBossRound(s.round + 1, s)
+        ? PHONE_CAM
+          ? tt`<span class="chip nextchip"><i>다음</i>${catSpan(s.nextCategory)}</span>`
+          : `<span class="chip nextchip" title="${t('다음 웨이브')}"><i>${t('다음:')}</i>${catSpan(s.nextCategory)} · ${strongHtml(s.nextCategory)}</span>` // (desktop: the whole next wave, the bar's centre)
+        : '') +
       ((b) =>
         b && b.inRounds > 0
           ? tt`<span class="chip bosschip"><i>${bossLabel(b.inRounds)}</i>${td(BOSS_NAME[b.round] ?? '')} ${catSpan(b.category)}<i>유리</i>${countersOf(b.category).map(catSpan).join(' ')}</span>`
           : '')(bossAhead(s, BOSS_WARN_ROUNDS)) +
-      (net ? chip(t('관전'), tt`${net.spectators}명`) : '') +
+      (net && !PHONE_CAM ? chip(t('관전'), tt`${net.spectators}명`) : '') + // (phones: in the menu)
       (paused ? t('<span class="chip warnchip">일시정지 · 이동 불가</span>') : '') +
       (speed > 0 && speed !== 1 ? `<span class="chip">x${+speed.toFixed(1)}</span>` : '') +
       (net && !net.open ? t('<span class="chip warnchip">재접속 중</span>') : '') +
@@ -1296,7 +1419,43 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     mergeAll.disabled = total === 0 && !picking;
     mergeAll.classList.toggle('merging', picking); // (the shared ON glow, kept on the red 합성 button)
     mergePop.style.display = picking ? '' : 'none';
-    if (picking) {
+    mergePop.classList.toggle('mpstrip', PHONE_CAM);
+    // phones: a pop-up, sheet or card open - the floating 내 진영 button steps aside (src/style.css)
+    if (PHONE_CAM) {
+      const pop = picking || mergeMenu.style.display !== 'none' || synSheet.style.display !== 'none' || lcol.classList.contains('upsopen') || menu.style.display !== 'none' || client.selected !== null;
+      if (document.body.classList.contains('popopen') !== pop) document.body.classList.toggle('popopen', pop);
+    }
+    if (mergeMenu.style.display !== 'none') {
+      // the 합성 pop-up's rows (phones)
+      const mk = [...groups].map(([tr, g]) => `${tr}:${g.length}`).join(',');
+      if (!groups.size || picking) mergeMenu.style.display = 'none';
+      else if (mk !== mergeMenuKey) {
+        mergeMenuKey = mk;
+        mergeMenu.innerHTML =
+          `<button class="wbtn mmpick" data-a="pick">${t('골라서 합성')}</button><div class="mmsub">${t('한 번에 합성')}</div>` +
+          [...groups]
+            .sort((a, b) => a[0] - b[0])
+            .map(([tier, sets]) => `<button class="wbtn mprow" data-tier="${tier}" title="${TIER_KO[tier]}: ${t('한 번에 합성')}"><span class="mptier mt-${tier}">${TIER_KO[tier]}</span><b>×${sets.length}</b></button>`)
+            .join('');
+      }
+      placeMergeMenu();
+    }
+    if (picking && PHONE_CAM) {
+      // phones: the slim strip "합성 1/3 · 같은 등급을 눌러 고르세요 · 취소"; it merges as soon as the count is reached
+      const pick = client.mergePick!;
+      if (mergePickReadyNow(client)) {
+        confirmMerge(client);
+        mergeKey = '';
+      } else {
+        const firstDef = pick.length ? getDef(s.units.find((u) => u.id === pick[0])!.def) : null;
+        const key = `strip|${pick.join(',')}`;
+        if (key !== mergeKey) {
+          mergeKey = key;
+          const hint = firstDef ? tt`${TIER_KO[firstDef.tier]} 등급 ${BALANCE.merge.count - pick.length}명 더 골라 주세요` : t('같은 등급을 눌러 고르세요');
+          mergePop.innerHTML = tt`<span class="mphead">합성 <b>${pick.length}/${BALANCE.merge.count}</b></span><span class="mphint">${hint}</span><button class="wbtn mpno" data-a="no">취소</button>`;
+        }
+      }
+    } else if (picking) {
       const pick = client.mergePick!;
       const ready = mergePickReadyNow(client);
       const firstDef = pick.length ? getDef(s.units.find((u) => u.id === pick[0])!.def) : null;
@@ -1422,7 +1581,9 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       // one compact line: the next wave and the categories that beat it ("다음: 기병 · 검▲ 창▲▲")
       html =
         s.round < BALANCE.rounds.total
-          ? tt`<div class="waveline">다음: ${catSpan(s.nextCategory)}${isBossRound(s.round + 1, s) ? t(' <b class="bad">보스</b>') : ''} · ${strongHtml(s.nextCategory)}</div>`
+          ? PHONE_CAM
+            ? `<div class="waveline">${t('다음 웨이브')}&nbsp; ${catSpan(s.nextCategory)}${isBossRound(s.round + 1, s) ? t(' <b class="bad">보스</b>') : ''} · ${strongHtml(s.nextCategory)}</div>` // (phones: its own line under the bar)
+            : tt`<div class="waveline">다음: ${catSpan(s.nextCategory)}${isBossRound(s.round + 1, s) ? t(' <b class="bad">보스</b>') : ''} · ${strongHtml(s.nextCategory)}</div>`
           : t('<div class="waveline">마지막 라운드</div>');
       selRow.style.display = 'none';
     } else {
@@ -1461,7 +1622,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const label = !u && (!!selU || folded);
     const togCls = label ? 'wbtn sm cardtoggle lbl' : 'icon cardtoggle';
     if (cardToggle.className !== togCls) cardToggle.className = togCls;
-    cardToggle.textContent = u ? '✕' : selU ? t('유닛 정보 ▴') : folded ? t('정보 ▴') : compact ? '▴' : '▾';
+    cardToggle.textContent = u ? '✕' : selU ? t('유닛 정보 ▴') : folded ? t('정보 ▴') : compact ? (PHONE_CAM ? '▴' : t('정보 ▴')) : '▾';
     if (PHONE_CAM && open !== cardOpen) {
       cardOpen = open;
       card.style.left = '';

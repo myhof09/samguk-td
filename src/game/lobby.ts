@@ -41,6 +41,10 @@ const ROOM_SERVER: string =
   (import.meta.env.VITE_ROOM_URL as string | undefined) ??
   (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)
     ? 'ws://127.0.0.1:8787'
+    : // the dev server opened from a phone on the Wi-Fi (http://192.168.x.x:5190): the room server on the same machine
+      // (wrangler dev --ip 0.0.0.0 --var DEV_LAN:1); dev builds only - a deployed build never takes this branch
+      import.meta.env.DEV && /^\d{1,3}(\.\d{1,3}){3}$/.test(location.hostname)
+      ? `ws://${location.hostname}:8787`
     : // the site's own host (/api: Pages Function -> room Worker), so Korean players enter at the Seoul edge
       `wss://${location.host}/api`);
 
@@ -94,6 +98,22 @@ function myPid(): string {
 
 /** A mode button's data-mode -> the room mode. */
 const modeOfBtn = (d: string | undefined) => roomMode(d === 'vs' || d === 'solo' || d === 'hex' ? d : Number(d));
+
+
+/** The lobby / room-creation art (art/ui/lobby_art, src/assets/ui/gpt): CSS variables on the lobby root - the flag
+ *  emblem, the sheet's corner flag, the 4 action icons, the 5 mode icons and the camp picture behind the room list
+ *  (src/style.css uses them; a missing file keeps the CSS fallback). */
+function lobbyArt(root: HTMLElement) {
+  const set = (name: string, file: string) => {
+    const u = uiArtUrl(file);
+    if (u) root.style.setProperty(name, `url("${u}")`);
+  };
+  set('--img-emblem', 'lobby_emblem.png');
+  set('--img-cflag', 'lobby_cornerflag.png');
+  for (const k of ['mkroom', 'daily', 'quick', 'solo']) set(`--img-act-${k}`, `act_${k}.png`);
+  for (const k of ['solo', 'hex', 'vs', 'co2', 'co4']) set(`--img-mode-${k}`, `mode_${k}.png`);
+  set('--lcamp', 'camp_bg.png');
+}
 
 export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', seed?: number) => void): { session: () => Session | null; leave: () => void; chat: ChatPanel; showRoom: () => void } {
   const root = document.getElementById('lobby')!;
@@ -434,6 +454,19 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
     const mk = root.querySelector<HTMLButtonElement>('#mkroom');
     if (mk) mk.disabled = !feed.open;
     renderDaily();
+    // the mode tabs: the chosen one marked (also with no room listed) and each tab's room count
+    root.querySelectorAll<HTMLButtonElement>('.lmodetabs [data-tab]').forEach((b) => {
+      b.classList.toggle('on', b.dataset.tab === view.tab);
+      const n = feed.rooms.filter((r) => tabOf(r) === b.dataset.tab || b.dataset.tab === 'all').length;
+      const c = b.querySelector('.tabn');
+      if (c) c.textContent = n ? String(n) : '';
+    });
+    if (!feed.open && feed.failed) {
+      // the room server cannot be reached: say so, with 다시 시도 (not "loading" forever)
+      box.innerHTML = `<div class="lnoconn" role="status"><p>${t('방 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.')}</p><button class="wbtn lretry">${t('다시 시도')}</button></div>`;
+      box.querySelector<HTMLButtonElement>('.lretry')!.onclick = () => feed.retry();
+      return;
+    }
     if (!feed.open && !feed.rooms.length) {
       box.innerHTML = t('<p class="dim">방 상태를 불러오는 중…</p>');
       return;
@@ -446,12 +479,6 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
     const rows = listed();
     const total = root.querySelector('#roomtotal');
     if (total) total.textContent = tt`(총 ${feed.rooms.length}개)`;
-    root.querySelectorAll<HTMLButtonElement>('.lmodetabs [data-tab]').forEach((b) => {
-      b.classList.toggle('on', b.dataset.tab === view.tab);
-      const n = feed.rooms.filter((r) => tabOf(r) === b.dataset.tab || b.dataset.tab === 'all').length;
-      const c = b.querySelector('.tabn');
-      if (c) c.textContent = n ? String(n) : '';
-    });
     box.innerHTML =
       (rows.length
         ? tt`<table class="roomtable"><thead><tr><th class="cno">번호</th><th>모드</th><th class="cbattle">전투 방식</th><th class="ctitle">방 제목</th><th>난이도</th><th>인원</th><th>상태</th><th class="chost">방장</th><th></th></tr></thead><tbody>` +
@@ -521,6 +548,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
   let warned = 0; // readyBy we already played the 3 s warning for
 
   function renderRoom() {
+    lobbyArt(root);
     root.classList.remove('kitbg'); // (the room itself keeps its own look)
     const link = session!.link;
     const now = Date.now();
@@ -626,11 +654,13 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
       const bg = uiArtUrl('title_bg.png');
       root.classList.toggle('kitbg', !!bg);
       if (bg) root.style.setProperty('--lbg', `url("${bg}")`);
+      lobbyArt(root);
       const logo = uiArtUrl(logoFile());
       const dock = (id: string, icon: string | undefined, label: string) => `<button id="${id}" class="tile ldock" aria-label="${label}" title="${label}">${icon ? `<img src="${icon}" alt="">` : ''}<span>${label}</span></button>`;
       root.innerHTML = tt`
         <div class="lobbybox kitlobby">
           <header class="lhead">${logo ? tt`<h1 class="ltitle llogo"><img src="${logo}" alt="삼국지(三國志)"></h1>` : '<h1 class="ltitle">三國志</h1>'}</header>
+          <div class="lphdr"><span class="lemblem" aria-hidden="true"></span><b>${t('대기실')}</b></div>
           <button id="avatar" class="tile lprof" title="${t('아바타 바꾸기')}"><span class="lav">${avatarFace()}</span><span class="lpname">${validAccount() ? `<b class="acctnick">${esc(validAccount()!.nick)}</b><small class="dim">${t('계정')}</small>` : `<b>${esc(store.get('samguk-nick') || t('손님'))}</b><small class="dim">${t('손님')}</small>`}</span></button>
           <div class="lme">${validAccount() ? tt`<span class="dim small">기록은 계정에 남습니다</span>` : tt`<label>닉네임 (손님) <input id="nick" maxlength="12" value="${esc(store.get('samguk-nick') || '')}" placeholder="닉네임을 적어 주세요"></label>`}<button class="wbtn lavbtn">${t('아바타 바꾸기')}</button></div>
           <div class="lmodetabs" role="tablist">${[['all', t('전체 방')], ['one', t('1인')], ['coop2', t('2인 협동')], ['coop4', t('4인 협동')], ['vs', t('2인 경쟁')]].map(([k, l]) => `<button class="wbtn ltab" role="tab" data-tab="${k}">${l}<b class="tabn"></b></button>`).join('')}</div>
@@ -652,7 +682,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
           <p class="bad" id="lobbyerr" role="alert">${outdated ? '' : esc(error)}</p>
           <div id="reloadbox" class="noticebox" style="display:none"><b>새 버전이 나왔어요</b><p>새로고침하면 바로 이어서 플레이할 수 있어요.</p><button id="reload" class="hero lgo">새로고침</button></div>
           <div class="ltop"><div id="lmusic"></div>
-          <div class="lrec ldockrow">${dock('myrec', uiArtUrl('icon_howto.png'), t('내 기록'))}${dock('hof', uiArtUrl('icon_ranking.png'), t('랭킹'))}${dock('credits', uiArtUrl('icon_credits.png'), t('크레딧'))}${ONESTORE ? dock('settings', uiArtUrl('icon_howto.png'), t('옵션')) : ''}${dock('totitle', kitUrl('icon_exit'), t('대문으로'))}</div></div>
+          <div class="lrec ldockrow">${dock('myrec', uiArtUrl('nav_records.png') ?? uiArtUrl('icon_howto.png'), t('내 기록'))}${dock('hof', uiArtUrl('nav_ranking.png') ?? uiArtUrl('icon_ranking.png'), t('랭킹'))}${dock('credits', uiArtUrl('nav_credits.png') ?? uiArtUrl('icon_credits.png'), t('크레딧'))}${ONESTORE ? dock('settings', uiArtUrl('icon_howto.png'), t('옵션')) : ''}${dock('totitle', uiArtUrl('nav_gate.png') ?? kitUrl('icon_exit'), t('대문으로'))}</div></div>
         </div>`;
       root.querySelector<HTMLButtonElement>('#reload')!.onclick = () => location.reload();
       const pick = root.querySelector<HTMLSpanElement>('#mkpick')!;
@@ -666,10 +696,20 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
         }
         error = '';
         root.querySelector('#lobbyerr')!.textContent = '';
-        mk.hidden = true;
+        if (!mkSheet) mk.hidden = true; // (portrait: the action tiles stay; the picker is a bottom sheet over them)
         pick.hidden = false;
       };
-      if (DIFF_UI) {
+      // portrait phones: 방 만들기 is a bottom sheet - its title and ✕, "게임 방식" (5 tiles), "난이도" (쉬움 / 어려움) and
+      // one big 방 만들기 (the mode is chosen first, as in the ONE store / global editions)
+      const mkSheet = true; // (portrait phones: a bottom sheet; desktop: the same, as a centred dialog)
+      if (mkSheet) {
+        pick.classList.add('mksheet');
+        pick.insertAdjacentHTML('afterbegin', `<div class="mkhead"><b>${t('방 만들기')}</b><button class="icon mkx" aria-label="${t('닫기')}">✕</button></div><div class="mksec">${t('게임 방식')}</div>`);
+        pick.querySelector('.ldiff')?.insertAdjacentHTML('afterbegin', `<div class="mksec">${t('난이도')}</div>`);
+        pick.querySelector('.ldiff')?.insertAdjacentHTML('beforeend', `<p class="mknote">${t('쉬움은 랭킹에 반영되지 않아요.')}</p>`);
+        pick.querySelector<HTMLButtonElement>('.mkx')!.onclick = () => ((mk.hidden = false), (pick.hidden = true));
+      }
+      if (DIFF_UI || mkSheet) {
         // OneStore / global: a mode is chosen (shown like the difficulty), then 만들기 makes the room
         let chosen = store.get('samguk-lastmode') || '2';
         const modes = [...pick.querySelectorAll<HTMLButtonElement>('button[data-mode]')].filter((b) => b.dataset.mode !== '0');
@@ -677,7 +717,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
         mark();
         const go = document.createElement('button');
         go.className = 'hero lgo lmkgo';
-        go.textContent = t('만들기');
+        go.textContent = mkSheet ? t('방 만들기') : t('만들기');
         pick.querySelector('.ldiff')?.after(go);
         go.onclick = () => {
           store.set('samguk-lastmode', chosen);
@@ -740,7 +780,17 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
         if (meBox.classList.contains('open') && !meBox.contains(tg) && !tg.closest('#avatar')) meBox.classList.remove('open');
         if (filters.classList.contains('open') && !filters.contains(tg) && tg !== fBtn) filters.classList.remove('open');
       });
-      if (phone()) root.querySelector<HTMLButtonElement>('#solo')!.textContent = t('혼자 연습');
+      {
+        // 혼자 연습 joins the action row (방 만들기 · 오늘의 도전 · 빠른 참가 · 혼자 연습)
+        const solo = root.querySelector<HTMLButtonElement>('#solo')!;
+        solo.title = solo.textContent ?? '';
+        solo.textContent = t('혼자 연습');
+        root.querySelector('.mkroom')?.append(solo);
+      }
+      if (phone()) {
+        // the list head: 게임 방 목록 on the left, 새로고침 and 필터 side by side at its right end
+        root.querySelector('.listhead')?.append(fBtn);
+      }
       root.querySelector<HTMLButtonElement>('#credits')!.onclick = showCredits;
       root.querySelector<HTMLButtonElement>('#totitle')!.onclick = () => mountTitle(ROOM_SERVER, () => ((menuMounted = false), render()));
       root.querySelector<HTMLButtonElement>('#myrec')!.onclick = async () => showProfile(ROOM_SERVER, await myPub());

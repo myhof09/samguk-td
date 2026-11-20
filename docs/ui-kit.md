@@ -48,13 +48,116 @@ on every side.
   outside a stack.
 - Buttons in one row or column share their width: the left panel's 뽑기 / 합성 / 강화, the menu's two columns, 2배속
   and 메뉴, the unit card's 2x2 actions, 확인 / 취소, and 시작 / 거절.
-- Layout: the map is full-bleed under everything, because the camera covers the whole screen. On top of it sit one
-  thin dark top bar (36 px plus the safe area) and a small floating panel at the left middle (gold, then 뽑기, 합성
-  and 강화). My zone is framed into the area under the bar, and the barracks stay above the home indicator.
+- Layout (phones are portrait only; target `docs/mockups/ingame_portrait_mockup.png`, a layout reference whose map
+  art is redrawn - the game keeps its own map). From top to bottom:
+  - The top bar, solid dark, with full-brightness text, from the status bar down (its padding is the top safe
+    area). Line 1: round · time · castle · enemies, then 2배속 and ☰ at the right. Line 2: 다음 웨이브, centred.
+  - The map, full-bleed. My whole zone (field, both side roads, the top road, the barracks and the castle) fills
+    the width with a small margin. A map a little shorter than the free area slides down to the bottom bar, and the
+    strip below its edge is forest.
+  - The bottom bar, one row from the screen's bottom edge up: gold (pop and flash on change), 뽑기 · 5원 (L, grey
+    when short), 합성 (and 성벽 in 축성), 강화. Its content sits above the home indicator.
+  - Pop-ups open above the bottom bar or below the top bar.
 - Touch targets are at least 44 px and labels at least 14 px.
 - A new in-game button joins the selector lists in that block. `node scripts/ui-audit.cjs` fails on any visible
-  in-game button of another size. `PHONE_ONLY=1` runs the five phone presets: 740x360, 844x390, 915x412, and the
-  iPhones 852x393 and 932x430 with simulated safe areas.
+  in-game button of another size. `PHONE_ONLY=1` runs the portrait presets 360x740, 393x852 and 430x932 with
+  simulated safe areas.
+
+## Desktop in a game (flat)
+
+On the desktop, the in-game HUD uses the same flat look as the phone: dark faces, a thin gold line and no ornate
+frames. The rules live in the "DESKTOP in game, group A" block of `src/style.css`, under `html:not(.phonecam)`.
+
+- **Button sizes (stage px):** L 44 (뽑기, red), M 30 (every other button), S 30 square (icon buttons: zoom, ↩).
+  The variables are `--dbtn-l`, `--dbtn-m` and `--dbtn-s`.
+- **Top bar:** it runs the stage's width. Chips show an icon and a value; their labels are hover tooltips. The whole
+  next wave sits in the centre. 2배속, 다음 웨이브 and ☰ 메뉴 are M buttons.
+- **My bar** stays bottom left (gold, 뽑기, 합성, the 3 강화 lines with ↩). The unit card opens above it, and the
+  damage meter sits bottom right.
+- **Icons** are SVG masks (the chips, zoom, ↩).
+- **Unchanged:** hover tooltips, hotkeys, wheel zoom and mouse drag-merge.
+
+## Desktop screens outside the game (flat)
+
+The title, the lobby, 방 만들기 and the room screen use the portrait screens' look, laid out for a wide screen. The
+rules are in the "DESKTOP group B" block of `src/style.css`.
+
+- **Title:** the art and the logo stay. The main button is flat red, the other two are flat dark, and the dock is a
+  bottom nav bar (icon and label).
+- **Lobby:**
+  - a header with the flag and 대기실, and the nickname and profile chip at the right;
+  - the mode tabs as one underlined row;
+  - the list head with its filters inline, and the list over the faint camp picture;
+  - 4 equal action tiles (방 만들기 · 오늘의 도전 · 빠른 참가 in red · 혼자 연습);
+  - a slim music line and the bottom nav.
+- **방 만들기:** the phone's sheet (`#mkpick.mksheet`, one shared set of rules), shown as a centred dialog over the
+  dimmed lobby.
+- **Room screen:** a header with the flag and the room's title, the host's mode and difficulty as underlined rows,
+  flat team cards with a team-coloured top line, a red 출진하기 with 나가기, and the chat.
+
+## Windows (desktop and phone)
+
+Every window (`.win.hanji` with its `.winhead`) has:
+- a flat dark header with a thin gold line, the title in the title font, and a flat square ✕;
+- a flat paper body, where the content keeps its ink colours;
+- its tabs (`.rectabs`, `.cxtabs`, `.mtabs`) as one underlined row;
+- flat buttons: a dark face with a thin gold line, the main action (`.hero` / `.primary`) in red, and small chips
+  28 px high.
+
+The desktop rules are in the "DESKTOP group C" block of `src/style.css`, and the phone rules in "PORTRAIT step 7".
+
+## Grade colours
+
+One set everywhere a grade shows (the merge pop-up and its pick strip, the unit card, codex, tooltips, rewards, the
+summary): CSS variables at the end of `src/style.css` ("GRADE COLOURS"), with the classes `.tier-N` / `.mt-N`.
+
+| Grade | Colour | Variable (dark face) | On light paper |
+|---|---|---|---|
+| 일반 | neutral white | `--tier-0` | `--tier-ink-0` |
+| 숙련 | green | `--tier-1` | `--tier-ink-1` |
+| 정예 | blue | `--tier-2` | `--tier-ink-2` |
+| 희귀 | purple | `--tier-3` | `--tier-ink-3` |
+| 전설 | gold | `--tier-4` | `--tier-ink-4` |
+| 고대 | red | `--tier-5` | `--tier-ink-5` |
+| 신화 | rainbow | `.tier-6` (`--rainbow`) | |
+
+## Pop-ups on a phone
+
+- A pop-up opens right above the button that opened it. Example: 합성 → a pop-up at most 1.6 times the button's
+  width, with 골라서 합성, then a small "한 번에 합성" header and one 36 px row per grade ("일반 ×1").
+- While a pop-up, sheet or card is open, the floating 내 진영 button hides (`body.popopen`). 내 진영 shows only
+  when the view has moved away from the default fit.
+- `node scripts/castle-check.cjs` checks, at 360, 393 and 430 px and in each mode, that my castle (its picture and
+  HP bar) is wholly on the screen at the default view.
+
+## Portrait screens outside the game (phones)
+
+The title, the lobby and the room screen share one look, based on `docs/mockups/lobby_portrait_mockup.png` (not
+shipped). The style is flat and dark, with thin gold lines and no ornate frames. Each screen has:
+
+- a header: a flag emblem and the screen's title on the left, and the profile chip on the right in the lobby;
+- the mode tabs (and the host's mode chips) as one underlined text row;
+- the content in one column, with the list taking the rest of the height;
+- the actions (in the lobby, four equal tiles with an icon and a label: 방 만들기 · 오늘의 도전 · 빠른 참가 in red ·
+  혼자 연습);
+- a bottom nav with an icon and a label, above the home indicator, with its background running to the screen's edge.
+
+The art below is in (Codex, 2026-11-21; `art/ui/lobby_art/build_lobby_art.py` -> `src/assets/ui/gpt/`, credits in `docs/credits.md`). `lobby.ts` `lobbyArt()` hands it to CSS as variables (`--img-emblem`, `--img-act-*`, `--img-mode-*`, `--img-cflag`, `--lcamp`). The CSS line icons and the flag stay only as the fallback when a file is missing. When the room server cannot be reached, the
+lobby shows a message and 다시 시도 instead of loading forever.
+
+**Art (done 2026-11-21; two Codex item sheets plus one background):**
+
+| Asset | Size (px, 2x) | Background |
+|---|---|---|
+| Camp background (tents, banners, spears at dusk; dim, low contrast, for behind the room list) | 786x900 | opaque |
+| Flag emblem (a red war banner on a pole with 三國) | 96x112 | transparent |
+| Action icons: 방 만들기 (gate with +), 오늘의 도전 (map scroll), 빠른 참가 (flag with arrow), 혼자 연습 (crossed spears), in gold line style | 64x64 each | transparent |
+| Bottom-nav icons: 내 기록 (open book), 랭킹 (trophy), 크레딧 (scroll), 대문으로 (gate), in the same gold style | 56x56 each | transparent |
+| Room-creation mode icons: 1인 (one general), 축성 (fortress wall), 2인 경쟁 (crossed swords), 2인 협동 (two banners), 4인 협동 (four banners), in the same gold style | 72x72 each | transparent |
+| The room-creation sheet's corner flag (a small red pennant for the sheet's top-left corner, `docs/mockups/room_create_portrait_mockup.png`) | 64x80 | transparent |
+
+The room creation on a phone is a bottom sheet: 게임 방식 (5 tiles), 난이도 (쉬움 / 어려움 as one segment control, with
+"쉬움은 랭킹에 반영되지 않아요."), then one big red 방 만들기.
 
 ## Checks
 - `test/ui-kit.test.ts`, run in `npx vitest run`, fails when:

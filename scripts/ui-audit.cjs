@@ -129,8 +129,8 @@ async function lobby(p, tag) {
   if (await mk.count()) {
     await step(p, `${tag}mkroom`, () => mk.click());
     await clickEach(p, '#lobby', '#mkpick .diffchips .wbtn, #mkpick .ldiff .wbtn', `${tag}mkroom-diff`, 4);
-    const cancel = p.locator('#mkpick button', { hasText: '취소' }).first();
-    if (await cancel.count()) await cancel.click();
+    // (close it: the phone sheet's ✕, or 취소)
+    await p.evaluate(() => { const x = document.querySelector('#mkpick .mkx') || [...document.querySelectorAll('#mkpick button')].find((b) => b.textContent.trim() === '취소'); x?.click(); });
   }
   const daily = p.locator('#dailygo');
   if (await daily.count()) {
@@ -270,16 +270,15 @@ async function spectate(b) {
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   // each section on a fresh page (a section may leave a game running): desktop, then phone landscape
-  // phone presets (landscape): Android sizes, and iPhones with their safe areas simulated (the notch side and the home
-  // indicator: src/game/stage.ts reads window.__insets in tests). PHONE_ONLY=1 runs them all (PHONE_W / PHONE_H: one).
-  const android = devices['Galaxy S9+ landscape'] ?? devices['Pixel 7 landscape'];
-  const iphone = devices['iPhone 15 landscape'] ?? devices['iPhone 13 landscape'];
+  // PHONE_ONLY=1 runs the phone presets below (PHONE_W / PHONE_H: one size); DESK_ONLY=1 the desktop pass only.
+  const android = devices['Galaxy S9+'] ?? devices['Pixel 7'];
+  const iphone = devices['iPhone 15'] ?? devices['iPhone 13'];
+  // phones are portrait only (2026-11-20): portrait presets, safe areas simulated (the island / notch on top, the
+  // home indicator at the bottom; src/game/stage.ts reads window.__insets in tests)
   const PRESETS = [
-    { w: 740, h: 360, dev: android },
-    { w: 844, h: 390, dev: android },
-    { w: 915, h: 412, dev: android },
-    { w: 852, h: 393, dev: iphone, ins: { l: 59, r: 59, t: 0, b: 21 } },
-    { w: 932, h: 430, dev: iphone, ins: { l: 59, r: 59, t: 0, b: 21 } },
+    { w: 360, h: 740, dev: android, ins: { l: 0, r: 0, t: 24, b: 0 } },
+    { w: 393, h: 852, dev: iphone, ins: { l: 0, r: 0, t: 59, b: 34 } },
+    { w: 430, h: 932, dev: iphone, ins: { l: 0, r: 0, t: 59, b: 34 } },
   ];
   let preset = process.env.PHONE_W ? { w: Number(process.env.PHONE_W), h: Number(process.env.PHONE_H ?? 360), dev: android } : PRESETS[0];
   const page = async (phone) => {
@@ -299,7 +298,7 @@ async function spectate(b) {
     }
     await p?.context().close().catch(() => {});
   };
-  const runs = process.env.PHONE_ONLY ? (process.env.PHONE_W ? [preset] : PRESETS).map((p) => ({ phone: true, p })) : [{ phone: false }, { phone: true, p: preset }];
+  const runs = process.env.DESK_ONLY ? [{ phone: false }] : process.env.PHONE_ONLY ? (process.env.PHONE_W ? [preset] : PRESETS).map((p) => ({ phone: true, p })) : [{ phone: false }, { phone: true, p: preset }];
   for (const { phone, p: pr } of runs) {
     if (pr) preset = pr;
     const tag = phone ? `phone${pr.w}-` : '';
@@ -308,7 +307,7 @@ async function spectate(b) {
     await safe(`${tag}game`, (p) => game(p, tag), phone);
     await safe(`${tag}duel`, (p) => duel(p, tag), phone);
   }
-  if (!process.env.PHONE_ONLY) await safe('spectate', () => spectate(b));
+  if (!process.env.PHONE_ONLY && !process.env.DESK_ONLY) await safe('spectate', () => spectate(b));
   await b.close();
   fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 1));
   console.log(`${report.steps.length} screenshots in ${OUT}`);

@@ -5,7 +5,10 @@ import type { Client } from './client';
 import { championById, DUEL } from '../../config/duel';
 import { ITEM_BY_ID } from '../../config/items';
 import { itemEffect, itemIcon, itemName, itemRule } from './items-ui';
-import { arenaFor, getDef, itemOf, type Duel, type DuelFighter, type SimState } from '../sim';
+import { arenaFor, fieldGenerals, getDef, itemOf, type Duel, type DuelFighter, type SimState } from '../sim';
+import { portraitUrl } from './unitcard';
+import { PHONE_CAM } from './res';
+import { shortName } from './names';
 import { t, td, tt } from '../i18n';
 
 const TPS = 20;
@@ -67,8 +70,82 @@ export class DuelPanel {
     row.append(this.go, this.no);
     this.box.append(this.info, row);
     document.body.append(this.box);
+    // portrait phones: the placing tray - my field's generals (portrait, grade, name) over the bottom bar; a tap puts one
+    // on the next free arena cell (again: takes it back), a drag drops it on the arena cell under the finger
+    this.tray = document.createElement('div');
+    this.tray.className = 'duel-tray';
+    this.tray.hidden = true;
+    document.getElementById('hud')?.append(this.tray);
+    this.tray.addEventListener('pointerdown', (e) => this.trayDown(e));
     this.go.onclick = () => this.client.send({ t: 'duelStart', seat: this.client.seat });
     this.no.onclick = () => this.client.send({ t: 'duelDecline', seat: this.client.seat });
+  }
+
+  private tray: HTMLDivElement;
+  private trayKey = '';
+  private drag: { id: number; x: number; y: number; ghost?: HTMLImageElement; moved: boolean } | null = null;
+
+  /** The tray's generals and their places (portrait phones, while placing). */
+  private trayUpdate(d: Duel) {
+    const s = this.client.sim;
+    const team = this.client.team;
+    const on = PHONE_CAM && d.phase === 'place' && !this.client.spectating && (!d.q || (d.q[team] ?? 0) > 0);
+    this.tray.hidden = !on;
+    if (!on) return void (this.trayKey = '');
+    const gens = fieldGenerals(s, team);
+    const key = gens.map((u) => `${u.id}:${u.def}:${d.place.indexOf(u.id)}`).join(',');
+    if (key === this.trayKey) return;
+    this.trayKey = key;
+    this.tray.innerHTML = gens
+      .map((u) => {
+        const def = getDef(u.def);
+        const placed = d.place.includes(u.id);
+        return `<div class="dtile ptier-${u.myth ? 6 : def.tier}${placed ? ' placed' : ''}" data-u="${u.id}" role="button"><img src="${portraitUrl(def, !!u.myth)}" alt="" draggable="false"><b>${shortName(def.name)}</b>${placed ? '<i>✓</i>' : ''}</div>`;
+      })
+      .join('');
+  }
+
+  private trayDown(e: PointerEvent) {
+    const tile = (e.target as HTMLElement).closest<HTMLElement>('.dtile');
+    if (!tile) return;
+    e.preventDefault();
+    this.drag = { id: Number(tile.dataset.u), x: e.clientX, y: e.clientY, moved: false };
+    const move = (ev: PointerEvent) => {
+      const g = this.drag;
+      if (!g) return;
+      if (!g.moved && Math.hypot(ev.clientX - g.x, ev.clientY - g.y) > 8) {
+        g.moved = true;
+        g.ghost = document.createElement('img');
+        g.ghost.className = 'duel-ghost';
+        g.ghost.src = tile.querySelector('img')!.src;
+        document.body.append(g.ghost);
+      }
+      if (g.ghost) g.ghost.style.transform = `translate(${ev.clientX - 28}px, ${ev.clientY - 56}px)`;
+    };
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      const g = this.drag;
+      this.drag = null;
+      g?.ghost?.remove();
+      if (!g) return;
+      const d = this.client.sim.duel;
+      if (!d || d.phase !== 'place') return;
+      if (g.moved) {
+        // dropped on the arena: that cell (the general is drawn above the finger: the cell under the ghost's feet)
+        const cell = this.client.duelCellAtScreen?.(ev.clientX, ev.clientY - 20) ?? -1;
+        if (cell >= 0) this.client.send({ t: 'duelPlace', seat: this.client.seat, unit: g.id, cell });
+        return;
+      }
+      // a tap: placed - back off the arena; else the next free cell
+      if (d.place.includes(g.id)) return void this.client.send({ t: 'duelPlace', seat: this.client.seat, unit: g.id, cell: -1 });
+      const free = d.place.findIndex((v) => v < 0);
+      if (free >= 0) this.client.send({ t: 'duelPlace', seat: this.client.seat, unit: g.id, cell: free });
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
   }
 
   /** 일기토 opens: the ink banner (一騎討, the matchup) for a moment over the map. */
@@ -110,8 +187,10 @@ export class DuelPanel {
     const d = this.client.sim.duel;
     if (!d) {
       if (!this.box.hidden) ((this.box.hidden = true), (this.shown = ''));
+      if (!this.tray.hidden) this.tray.hidden = true;
       return;
     }
+    this.trayUpdate(d);
     const team = this.client.team;
     const s = this.client.sim;
     // 2인 / 4인: my own generals and quota; who is ready / said no

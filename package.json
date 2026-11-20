@@ -13,6 +13,7 @@
     "deploy": "tsc --noEmit && tsc --noEmit -p worker && node scripts/deploy-all.mjs",
     "tune": "tsx scripts/tune.ts",
     "dev:room": "wrangler dev --config worker/wrangler.jsonc --port 8787 --ip 127.0.0.1",
+    "dev:room:lan": "wrangler dev --config worker/wrangler.jsonc --port 8787 --ip 0.0.0.0 --var DEV_LAN:1",
     "deploy:room": "echo use npm run deploy: Pages and the room share one build id && exit 1",
     "mptest": "tsx scripts/mptest.ts",
     "balance-report": "tsx scripts/categories.ts",
