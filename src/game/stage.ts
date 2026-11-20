@@ -96,6 +96,7 @@ export function mountStage(game: Phaser.Game) {
       // the free area my camp is framed into (the camera itself covers the whole screen): under the bar, inside the
       // notch / home-indicator insets (the barracks stay above the home indicator)
       PHONE_VIEW.x = Math.round(ins.l / k) + 4;
+      PHONE_VIEW.p = Math.round(ins.l / k) + col; // (the floating left panel's right edge: my camp is kept clear of it)
       PHONE_VIEW.y = Math.round(ins.t / k) + bar;
       PHONE_VIEW.r = Math.round(ins.r / k) + 4;
       PHONE_VIEW.b = Math.round(ins.b / k) + 2;

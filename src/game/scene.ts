@@ -2592,7 +2592,7 @@ export class GameScene extends Phaser.Scene {
     const sh = CANVAS_H - PHONE_VIEW.y - PHONE_VIEW.b;
     const d = c.sim.duel;
     const duel = !d ? '' : d.phase === 'place' ? 'place' : 'fight';
-    const key = `${c.team}@${RES}@${STAGE_WIDTH}@${PHONE_VIEW.x},${PHONE_VIEW.y},${PHONE_VIEW.r},${PHONE_VIEW.b}@${MODE4}@${MODEVS}@${MODESOLO}@${MODEHEX}@${duel}`;
+    const key = `${c.team}@${RES}@${STAGE_WIDTH}@${PHONE_VIEW.x},${PHONE_VIEW.y},${PHONE_VIEW.r},${PHONE_VIEW.b},${PHONE_VIEW.p}@${MODE4}@${MODEVS}@${MODESOLO}@${MODEHEX}@${duel}`;
     if (key !== this.pcam.key) {
       this.pcam.key = key;
       // the viewport: right of the left column, under the top bar, to the screen's right edge (the map shows behind the
@@ -2617,7 +2617,9 @@ export class GameScene extends Phaser.Scene {
       // is a pan away)
       const vh = sh / zoom;
       const cy = (b: { y: number; h: number }) => (tablet ? b.y + (WORLD_H - b.y) / 2 : b.h <= vh ? b.y + b.h / 2 : MODEHEX ? b.y + vh / 2 : b.y + b.h - 8 - vh / 2); // (축성: its top - the barracks block and the flag)
-      this.pcam.anchors = camps.map((b) => this.phoneClamp(b.x + b.w / 2 + off.x, cy(b) + off.y, zoom));
+      // (never under the floating left panel: its left edge at least the panel's right edge + a little)
+      const cx = (b: { x: number; w: number }) => Math.min(b.x + b.w / 2 + off.x, b.x + STAGE_WIDTH / zoom / 2 - (PHONE_VIEW.p + 8) / zoom);
+      this.pcam.anchors = camps.map((b) => this.phoneClamp(cx(b), cy(b) + off.y, zoom));
       this.pcam.mine = mine;
       const a = duel ? this.phoneClamp(box.x + box.w / 2 + off.x, box.y + box.h / 2 + off.y, zoom) : this.pcam.anchors[mine];
       this.pcam.cx = a.x;
@@ -2655,8 +2657,11 @@ export class GameScene extends Phaser.Scene {
     const vh = CANVAS_H / z;
     // 1인: the empty half is not part of the view (as far as the screen's width allows; a duel's arena is there)
     const ww = MODESOLO && !this.client.sim.duel ? Math.min(WORLD_W, Math.max(vw, this.soloRight())) : WORLD_W;
+    // (the view may run past the map's left edge by the floating panel's width, so my camp clears the panel; that
+    // strip is painted as dark forest, drawDuel)
+    const padL = PHONE_CAM ? PHONE_VIEW.p / z : 0;
     return {
-      x: vw >= ww ? ww / 2 : Math.max(vw / 2, Math.min(ww - vw / 2, x)),
+      x: vw >= ww + padL ? (ww - padL) / 2 : Math.max(vw / 2 - padL, Math.min(ww - vw / 2, x)),
       y: vh >= WORLD_H ? WORLD_H / 2 : Math.max(vh / 2, Math.min(WORLD_H - vh / 2, y)),
     };
   }
@@ -2740,6 +2745,25 @@ export class GameScene extends Phaser.Scene {
     if (MODE4 || (MODEHEX && this.art.ready)) return; // (축성: its forest reaches past the map)
     const pad = 40 * T;
     this.add.rectangle(-pad, -pad, WORLD_W + 2 * pad, WORLD_H + 2 * pad, 0x1d3a18, 1).setOrigin(0, 0).setDepth(-40);
+    // phones: the view may run past the map's left edge (beside the floating left panel, phoneClamp): the ground art
+    // mirrored there, so the forest goes on
+    if (!PHONE_CAM) return;
+    const ground = this.children.list.find(
+      (o): o is Phaser.GameObjects.Image => o instanceof Phaser.GameObjects.Image && o.x === 0 && o.y === 0 && o.originX === 0 && o.displayWidth >= WORLD_W * 0.9,
+    );
+    if (!ground) return;
+    // (only the outer forest column, left of the road: strips of it, mirrored back and forth, so no road or barracks
+    // shows twice)
+    const k = ground.width / ground.displayWidth; // texture px per world px
+    const sw = 44;
+    for (let i = 0; i < 8; i++) {
+      const img = this.add.image(0, 0, ground.texture.key).setOrigin(0, 0).setScale(1 / k).setDepth(ground.depth);
+      img.setCrop(0, 0, sw * k, ground.height);
+      // even strips mirrored (the edge meets itself), odd ones as is; the crop sits at the image's left
+      const flip = i % 2 === 0;
+      img.setFlipX(flip);
+      img.x = flip ? -(i + 1) * sw - (ground.displayWidth - sw) : -(i + 1) * sw;
+    }
   }
 
   frameCamera() {
