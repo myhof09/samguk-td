@@ -55,7 +55,7 @@ import { DuelPanel, duelCellAt, duelFighter, placedAt, prizeOf } from './duelvie
 import { conquerBanner, MythUi, mythBanner, noteMyths } from './mythic-ui';
 import { MYTH_SPRITE } from './mythart';
 import { rainbowCss, rainbowHex } from './rainbow';
-import { MYTH, MYTH_SKILL } from '../../config/mythic';
+import { MYTH, MYTH_ONLY, MYTH_SKILL } from '../../config/mythic';
 import STELE_URL from '../../art/fx-stele/stele.webp?url';
 import STELE_META from '../../art/fx-stele/stele.json';
 import { rememberChamp } from './champLog';
@@ -191,6 +191,7 @@ const SPRITE_URLS = import.meta.glob('../../art/sprites/soldiers/*_[0-9].png', {
 // per sprite: the old 64x64 sprite's opaque box (w, rows from its top to the frame bottom h, center offset cx), so the
 // larger uncropped sprites keep their on-screen size and place (art/units/build_big.py writes it)
 const SPRITE_METRICS = spriteMetrics as Record<string, { w: number; h: number; cx: number }>;
+const JAMO = 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ'; // 훈민정음's letters (the 24 in use today)
 /** Skill shouts shown over the general when the skill fires. */
 const SKILL_LABEL: Record<string, string> = { yisunsin: t('천자총통!'), yisunsin_charge: t('거북선 돌격!') };
 const GENERAL_URLS = import.meta.glob('../../art/sprites/generals/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -572,6 +573,7 @@ export class GameScene extends Phaser.Scene {
       this.load.image(mythKey(id), url);
       this.metric.set(mythKey(id), SPRITE_METRICS[`generals/${id}`]);
     }
+    for (const g of MYTH_ONLY) if (MYTH_SPRITE[g.id]) this.hasSprite.add(`g:${g.name}`); // (세종대왕: always mythic - his mythic picture is his)
     // only this mode's map (each is 1.3-3.9 MB and a big texture); a mode switch restarts the scene, which loads the
     // next one (prefetched a little after the start: prefetchMaps)
     MapArt.preload(this, !MODE4 && !MODEVS && !MODESOLO && !MODEHEX); // the arena atlas; the 2인 협동 GPT map
@@ -2048,6 +2050,21 @@ export class GameScene extends Phaser.Scene {
             if (!prefs.reduceFx) this.vfx.shake(160, 0.005);
           });
         } else sheet('my_xiangyu', X, Y - T * 0.3, { scale: 1.3, depth: 21 });
+        return;
+      case 'sejong': // 훈민정음: the cast (n -1) at the king; each letter falls on its enemy (효과 줄이기: every other one drawn)
+        if (e.n === -1) {
+          sheet('my_stele', X, Y - T * 0.5, { scale: 1.2, depth: 21 });
+          return;
+        }
+        if (prefs.reduceFx && (e.n ?? 0) % 2) return;
+        {
+          const ch = JAMO[(e.n ?? 0) % JAMO.length];
+          const tx = this.add.text(X, Y - T * 1.4, ch, { fontFamily: 'serif', fontSize: `${Math.round(T * 0.55)}px`, color: '#ffe27a', stroke: '#6a3a00', strokeThickness: 3 }).setOrigin(0.5).setDepth(22).setAlpha(0.2);
+          this.tweens.add({ targets: tx, y: Y - T * 0.25, alpha: 1, duration: 170, ease: 'Quad.easeIn', onComplete: () => {
+            sheet('my_gwanggaeto_hit', X, Y - T * 0.25, { scale: 0.55 });
+            this.tweens.add({ targets: tx, alpha: 0, scale: 1.4, duration: 220, onComplete: () => tx.destroy() });
+          } });
+        }
         return;
       case 'gwanggaeto':
         if (e.r) {

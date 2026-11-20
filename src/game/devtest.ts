@@ -7,11 +7,11 @@
 //                                   into a mythic by themselves (the merge band / 제갈량's pick window)
 // The castle never falls in these games (a test, not a record: no log is kept).
 import { BALANCE, GENERALS } from '../../config/balance';
-import { MYTH_IDS, MYTH_SKILL } from '../../config/mythic';
+import { MYTH_IDS, MYTH_ONLY, MYTH_SKILL } from '../../config/mythic';
 import { canStandOn, geoOf, getDef, smartBotCommand, step, type Unit } from '../sim';
 import type { Client } from './client';
 
-const nameOf = (id: string) => GENERALS.ancient.find((g) => g.id === id)?.name;
+const nameOf = (id: string) => [...GENERALS.ancient, ...MYTH_ONLY].find((g) => g.id === id)?.name; // (세종대왕: mythic only)
 
 export function mythTest(client: Client, p: URLSearchParams) {
   const round = Math.max(5, Math.min(109, Number(p.get('round')) || 40));

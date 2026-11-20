@@ -14,7 +14,7 @@ export const MYTH = {
   // base attack x per general (unitAttack): the mythics whose mythic skill is worth more get less (tuned)
   atk: {
     caocao: 5.9, guanyu: 2.43, lubu: 1.5, xiangyu: 3.4, zhouyu: 1.49, zhugeliang: 7.5,
-    yisunsin: 3.97, nobunaga: 3.99, kenshin: 3.34, dengai: 5.86, lukang: 2.8, gwanggaeto: 2.4,
+    yisunsin: 3.97, nobunaga: 3.99, kenshin: 3.34, dengai: 5.86, lukang: 2.8, gwanggaeto: 2.4, sejong: 3,
   } as Record<string, number>,
   // the default pick (ties after awakening and field): this order, strongest mythic first
   rank: ['guanyu', 'lubu', 'xiangyu', 'caocao', 'zhouyu', 'zhugeliang', 'yisunsin', 'nobunaga', 'kenshin', 'gwanggaeto', 'dengai', 'lukang'],
@@ -66,9 +66,16 @@ export const MYTH = {
   //   unstoppable: not held, not stunned, the impact full (x bossMult). 축성: no roadblock (the hex field has no road).
   stele: { need: 100, perKill: 1.2, perElite: 6, perBoss: 15, perSec: 2.2, minGap: 18, warn: 0.9, r: 1.7, impact: 18, fall: 0.45, stun: 0.8, block: 4, blockAmp: 0.1, crumbleR: 1.6, crumble: 10, bossMult: 2.4 },
   lukang5: 0.05, // 육항 양육지교 from rule v5 (older logs: lukang.pct 0.07)
+  // 13 세종대왕 훈민정음 (신화 v2, 2026-11-21; a mythic-only general: the 90 / 100 round boss's reward at `reward.chance`,
+  //   never drawn or merged): every `every` s, `letters` hangul letters fall one every `gap` ticks on the enemies of his
+  //   zone's road (in turn), each x mult of his hit and + amp damage taken for ampSec s
+  sejong: { every: 14, letters: 28, gap: 2, mult: 1.3, amp: 0.15, ampSec: 4, reward: { rounds: [90, 100], chance: 0.01 } },
 } as const;
 
-export const MYTH_IDS = ['caocao', 'guanyu', 'lubu', 'xiangyu', 'zhouyu', 'zhugeliang', 'yisunsin', 'nobunaga', 'kenshin', 'dengai', 'lukang', 'gwanggaeto'] as const;
+export const MYTH_IDS = ['caocao', 'guanyu', 'lubu', 'xiangyu', 'zhouyu', 'zhugeliang', 'yisunsin', 'nobunaga', 'kenshin', 'dengai', 'lukang', 'gwanggaeto', 'sejong'] as const;
+
+/** Mythic-only generals (an ancient tier def, never in the draw / merge pool; they come mythic, from a boss reward). */
+export const MYTH_ONLY = [{ id: 'sejong', name: '세종대왕', short: '세종', category: 'strategist' as const, faction: '조선' }];
 
 /** The mythic skill's name and its effect (Korean; the catalogs translate). */
 export const MYTH_SKILL: Record<string, { name: string; text: string }> = {
@@ -83,5 +90,6 @@ export const MYTH_SKILL: Record<string, { name: string; text: string }> = {
   kenshin: { name: '의(義)', text: '사거리 안에서 가장 강한 적만 노려요. 적의 체력이 높을수록 피해가 커져요' },
   dengai: { name: '적진 잠입', text: '적이 나오는 입구에서 싸우며, 적이 나타나는 순간 기습해요' },
   lukang: { name: '양육지교', text: '육항이 공격한 적이 죽으면 그 적 최대 체력의 5%가 주변 적에게 터져요. 연쇄로 이어질 수 있어요' },
+  sejong: { name: '훈민정음', text: '14초마다 하늘에서 한글 28자가 쏟아져 내 구역 길의 적들을 연달아 때려요. 맞은 적은 잠시 받는 피해가 늘어나요 (90·100라운드 보스 보상으로만 합류)' },
   gwanggaeto: { name: '광개토대왕릉비', text: '적을 처치할수록 게이지가 차고, 가득 차면 적이 가장 많이 모인 길에 거대한 비석이 떨어져요. 충격파로 큰 피해를 주고, 비석이 잠시 길을 막아 뒤에 몰린 적이 더 큰 피해를 받아요. 무너질 때 한 번 더 터져요 (보스는 막지 못하고 큰 피해)' },
 };

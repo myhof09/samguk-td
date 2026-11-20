@@ -14,13 +14,13 @@
 // 관우's stacking (오관참육장): fresh (level 0) and after 20 rounds on the field (level 3 = max) - both reported.
 //   npx tsx scripts/mythic-team.ts [--r 50,80,110] [--seeds 10] [--only guanyu,gwanggaeto] [--target 0.5]
 import { BALANCE, GENERALS } from '../config/balance';
-import { MYTH, MYTH_IDS } from '../config/mythic';
+import { MYTH, MYTH_IDS, MYTH_ONLY } from '../config/mythic';
 import { canStandOn, cellNextToRoad, createSim, geoOf, getDef, rollDrawDef, rollMergeDef, step, TPS, upgradeCost, type Command, type Enemy, type SimState, type Unit } from '../src/sim';
 
 const a = process.argv.slice(2);
 const arg = (k: string, d: string) => (a.includes(k) ? a[a.indexOf(k) + 1] : d);
 const mean = (x: number[]) => x.reduce((p, c) => p + c, 0) / Math.max(1, x.length);
-const NAME = Object.fromEntries(GENERALS.ancient.map((g) => [g.id, g.name]));
+const NAME = Object.fromEntries([...GENERALS.ancient, ...MYTH_ONLY].map((g) => [g.id, g.name])); // (세종대왕: mythic only - not one of the average ancients, no merge)
 const ANC_IDS = GENERALS.ancient.map((g) => g.id);
 const clone = <T>(x: T): T => structuredClone(x);
 

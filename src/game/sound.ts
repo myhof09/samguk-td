@@ -76,6 +76,7 @@ export class SoundDirector {
         void music.stinger('final_win');
         return;
       case 'mythSkill': // 광개토대왕릉비: a warning as it is called, war drums and a heavy thud as it lands, a thud as it crumbles
+        if (e.id === 'sejong' && e.n === -1) audio.play('sk_zhugeliang', 0.8); // 훈민정음: the letters' call
         if (e.id === 'gwanggaeto' && e.r) {
           if (e.n === 1) audio.play('warn', 0.6);
           else if (e.n === 2) (audio.play('castle_hit', 1), audio.play('duel', 0.7));

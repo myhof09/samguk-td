@@ -1,0 +1,19 @@
+{
+ "date": "2026-11-21T06:53:40",
+ "codex": "codex-cli 0.166.0",
+ "prompt": "A 4x2 sheet of eight equal cells (4 columns, 2 rows) of ONE character in four takes: King Sejong the Great of\nJoseon as a MYTHIC, divine-tier game character. Each column is one take: top row his PORTRAIT (head and shoulders,\ncentered, the same framing as the attached sheets' top rows), bottom row the same take as a full-body game FIELD\nSPRITE (the same framing, scale and chibi proportions as the attached sheets' bottom rows).\nCharacter: a wise Korean king in his thirties with a neat short black beard and moustache, a calm gentle face; the\nred royal dragon robe (gonryongpo) with round gold dragon emblems on chest and shoulders, a jade belt, the black\nwinged royal hat (ikseongwan); he holds an open book of Hunminjeongeum in one hand and a writing brush in the other.\nMythic: richer gold embroidery, a soft golden halo, glowing golden Hangul letters (like ㄱ ㄴ ㅁ ㅅ ㅇ ㅏ ㅗ) floating and\norbiting around him, divine light from above and a subtle prismatic rainbow sheen on the halo's edge (subtle, not\nneon). Vary the pose a little between the four takes (book raised, brush raised, letters swirling).\nThe attached images are STYLE and FRAMING references only (our game's own art): match their pixel-art rendering, line\nweight, shading, level of detail, palette mood and body proportions; do not copy their characters.\nCanvas: 1536x1024 px. Background: one flat solid pure #00FF00 over the whole canvas: no cell dividers, no gradient, no\nfloor, no ground shadow, no scenery, no text, no labels, no border, no watermark. In the bottom row the feet on the same\nbaseline about 6% above the cell's bottom edge, whole body visible; nothing crosses into another cell. Every figure\nfaces the viewer's right, slightly top-down three-quarter view. Do not use #00FF00 on the figure, the halo or the letters.",
+ "refs": [
+  {
+   "path": "D:\\ai-game\\samguk-td\\art\\mythic\\ref_mythic_b.png",
+   "sha256": "26ad2250950f7a03fba3ef076f26ba0009203b9e0f539edd894d08cf8f148fa2"
+  },
+  {
+   "path": "D:\\ai-game\\samguk-td\\art\\mythic\\out\\raw\\mythic_b.png",
+   "sha256": "98eded72eadfccf7d736ef8a3df8e7172e2e2b8cd52d33c194fc1d1c61b12187"
+  }
+ ],
+ "image_model": "Codex built-in image_generation (model not reported)",
+ "error": null,
+ "limit": null,
+ "status": "done"
+}

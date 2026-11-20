@@ -7,7 +7,7 @@
 //   tab 진영 시너지: per kingdom the N-general synergy, the 진영 통일 (realm.need of the kingdom's generals) and its members
 // "써 봄" marks: the generals of my own profile when it was loaded this visit (기록지), else none.
 
-import { MYTH, MYTH_IDS, MYTH_SKILL } from '../../config/mythic';
+import { MYTH, MYTH_IDS, MYTH_ONLY, MYTH_SKILL } from '../../config/mythic';
 import { mythMade } from './mythic-ui';
 import { BALANCE, CATEGORIES, GENERALS, type Category } from '../../config/balance';
 import { createSim, getDef, unitRangeOf, type UnitDef } from '../sim';
@@ -323,7 +323,8 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn' | 'champ' | 'item
     const made = mythMade();
     body.innerHTML = `<p class="small cxrule">${tt`같은 고대 장수 ${MYTH.need}명을 모으면 하나의 <b class="tier-6">신화</b> 장수로 합칠 수 있어요. 원래 스킬과 각성은 그대로, 신화 스킬이 더해져요. 만든 신화 <b>${MYTH_IDS.filter((i) => made.has(i)).length}</b>/${MYTH_IDS.length}`}</p>
       <div class="cxmyths">${MYTH_IDS.map((id) => {
-        const d = ALL.find((x) => x.skill === id);
+        const only = MYTH_ONLY.find((g) => g.id === id);
+        const d = ALL.find((x) => x.skill === id) ?? (only ? getDef(`g:${only.name}`) : undefined);
         if (!d) return '';
         const on = made.has(id);
         const sk = MYTH_SKILL[id];

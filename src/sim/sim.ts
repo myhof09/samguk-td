@@ -13,7 +13,7 @@ import { KIT, type Kit } from '../../config/kits';
 import { DUEL } from '../../config/duel';
 import { DUEL_ITEM, ITEM_BY_ID, type ItemDef, type ItemStat } from '../../config/items';
 import { duelComesAt, duelCommand, duelGeo, openDuel, stepDuel, type ArenaKey, type Duel } from './duel';
-import { MYTH } from '../../config/mythic';
+import { MYTH, MYTH_ONLY } from '../../config/mythic';
 import { INF } from '../../config/infinite';
 
 export const TPS = BALANCE.ticksPerSecond;
@@ -1066,6 +1066,16 @@ export function rollDrawDef(s: { rng: number }): string {
   return pool[randInt(s, pool.length)].key;
 }
 
+/** The boss reward of `round` for one team: rollBossReward's unit, or (신화 v2) at MYTH.sejong.reward.chance on the
+ *  90 / 100 boss 세종대왕 instead (he arrives mythic: giveUnit). */
+export function bossReward(s: Pick<SimState, 'm2'>, rr: { rng: number }, round: number): { def: string; sejong: boolean } | null {
+  const def = rollBossReward(rr, round);
+  if (!def) return null;
+  const SJ = MYTH.sejong.reward;
+  const sejong = !!s.m2 && (SJ.rounds as readonly number[]).includes(round) && pickWeighted(rr, [1 - SJ.chance, SJ.chance]) === 1;
+  return { def: sejong ? `g:${MYTH_ONLY[0].name}` : def, sejong };
+}
+
 /** A boss reward unit for `round` (BALANCE.bossReward), or null when that round gives none. */
 export function rollBossReward(s: { rng: number }, round: number): string | null {
   const w = BALANCE.bossReward[round];
@@ -1083,8 +1093,14 @@ function giveUnit(s: SimState, team: TeamId, def: string, dk?: number): boolean 
     (s.teams[team].rewards ??= []).push(def);
     return false;
   }
-  s.units.push({ id: s.nextId++, team, def, cell: -1, slot, cooldown: 0, born: s.round, ...(dk !== undefined ? { dk } : {}) });
-  noteAncient(s, team, def);
+  const only = MYTH_ONLY.some((g) => `g:${g.name}` === def);
+  s.units.push({ id: s.nextId++, team, def, cell: -1, slot, cooldown: 0, born: s.round, ...(dk !== undefined ? { dk } : {}), ...(only ? { myth: 1 as const } : {}) });
+  if (only) {
+    const m = mythState(s);
+    m.made[team]++;
+    const id = getDef(def).skill ?? '';
+    if (!m.ids[team].includes(id)) m.ids[team].push(id);
+  } else noteAncient(s, team, def);
   return true;
 }
 
@@ -2733,10 +2749,13 @@ function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent
     // 4-player map: the zone's player gets the reward of their zone's boss; a helper who killed it (on the shared
     // road) rolls one too
     for (const t of s.mode === 4 ? (team === e.side ? [e.side] : [e.side, team]) : s.mode === 'vs' ? [team] : teamIds(s)) {
-      const def = rollBossReward(s.daily !== undefined ? keyed(s.daily, 'boss', s.round, t) : s, s.round);
-      if (!def) break;
+      const rr = s.daily !== undefined ? keyed(s.daily, 'boss', s.round, t) : s;
+      const r = bossReward(s, rr, s.round);
+      if (!r) break;
+      const { def, sejong } = r;
       const placed = giveUnit(s, t, def, s.daily !== undefined ? keyedId('b', s.round, t) : undefined);
       ev.push({ e: 'reward', team: t, def, round: s.round, waiting: !placed });
+      if (sejong && placed) ev.push({ e: 'mythic', team: t, unit: s.units[s.units.length - 1].id, def, used: [] });
     }
   }
 }
@@ -4585,6 +4604,27 @@ function mythAct(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
     const landed = enemiesNear(s, t.area, t.x, t.y, MY.xiangyu.r);
     ev.push({ e: 'mythSkill', unit: u.id, id, x: t.x, y: t.y, r: MY.xiangyu.r, pts: [x0, y0, ...landed.flatMap((e) => [e.x, e.y])] });
     for (const e of landed) hit(s, u, def, base, e, 1, false, ev);
+  } else if (id === 'sejong') {
+    // 훈민정음: every `every` s a volley of hangul letters on his zone's road, one every `gap` ticks, in turn
+    const SJ = MY.sejong;
+    u.mAt ??= s.tick + secs(4);
+    if (s.tick >= u.mAt && u.cell >= 0 && steleRoad(s, u).length) {
+      u.mOn = s.tick + SJ.letters * SJ.gap;
+      u.mAt = s.tick + secs(SJ.every);
+      const p = cellPos(geoOf(s), u.team, u.cell);
+      ev.push({ e: 'mythSkill', unit: u.id, id, x: p.x, y: p.y, n: -1 });
+    }
+    const left = (u.mOn ?? 0) - s.tick;
+    if (left > 0 && left % SJ.gap === 0) {
+      const road = steleRoad(s, u).sort((a, b) => a.id - b.id);
+      if (road.length) {
+        const k = SJ.letters - left / SJ.gap;
+        const e = road[(k * 7) % road.length];
+        hit(s, u, def, hitBase(s, u, def), e, SJ.mult, false, ev);
+        addAmp(e, 'myth:sejong', SJ.amp, secs(SJ.ampSec));
+        ev.push({ e: 'mythSkill', unit: u.id, id, x: e.x, y: e.y, n: k });
+      }
+    }
   } else if (id === 'gwanggaeto' && s.m2) {
     steleAct(s, u, ev);
   } else if (id === 'gwanggaeto' && s.tick % 10 === 0) {
