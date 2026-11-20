@@ -48,11 +48,10 @@ import {
   type SimEvent,
   type Enemy,
   type Unit,
-  DUEL_CELLS,
+  arenaFor,
   isFrontCell,
-  ARENA,
 } from '../sim';
-import { DuelPanel, duelCellAt, duelFighter, placedAt } from './duelview';
+import { DuelPanel, duelCellAt, duelFighter, placedAt, prizeOf } from './duelview';
 import { conquerBanner, MythUi, mythBanner, noteMyths } from './mythic-ui';
 import { MYTH_SPRITE } from './mythart';
 import { rainbowCss, rainbowHex } from './rainbow';
@@ -1035,7 +1034,7 @@ export class GameScene extends Phaser.Scene {
     // 일기토 placement: a general standing on a duel cell can be picked up again (dragged to another cell / back)
     const dd = c.sim.duel;
     if (dd?.phase === 'place') {
-      const cell = duelCellAt((p.worldX - MX) / T, (p.worldY - MY) / T);
+      const cell = duelCellAt(c.sim, (p.worldX - MX) / T, (p.worldY - MY) / T);
       if (cell >= 0 && dd.place[cell] >= 0) {
         this.pan = null;
         this.box = null;
@@ -1317,7 +1316,7 @@ export class GameScene extends Phaser.Scene {
     // 일기토 placement: a general dropped on / a tap on a duel cell (a selected general goes there; a placed one taps off)
     if (s.duel?.phase === 'place') {
       const wy = p.worldY - (press?.dragging ? this.lift() : 0);
-      const cell = duelCellAt((p.worldX - MX) / T, (wy - MY) / T);
+      const cell = duelCellAt(s, (p.worldX - MX) / T, (wy - MY) / T);
       if (cell >= 0) {
         const unit = press?.dragging ? press.unit : c.selected;
         if (unit !== null && unit !== undefined && s.duel.place[cell] !== unit) c.send({ t: 'duelPlace', seat: c.seat, unit, cell });
@@ -1997,11 +1996,12 @@ export class GameScene extends Phaser.Scene {
         const owner = it.owners?.includes(getDef(u.def).name);
         this.floatText(p.x, p.y - T, owner ? tt`${td(it.name)}${t('이(가) 주인을 알아봅니다!')}` : tt`장비 획득: ${td(it.name)}`, owner ? '#ffd54f' : '#fff3c4', owner ? 16 : 14);
       }
-      if (!this.client.spectating) rememberItem(e.item, true);
-      (this.duelPanel ??= new DuelPanel(this.client)).result({ won: true, item: e.item, unit: e.unit, replaced: e.replaced });
+      const mine = e.team === undefined || e.team === this.client.team;
+      if (!this.client.spectating && mine) rememberItem(e.item, true);
+      if (mine) (this.duelPanel ??= new DuelPanel(this.client)).result({ won: true, item: e.item, unit: e.unit, replaced: e.replaced });
     }
     if (e.e === 'duelEnd' && !e.declined && !e.won) (this.duelPanel ??= new DuelPanel(this.client)).result({ won: false });
-    if (e.e === 'duelOpen' && !this.client.spectating && this.client.sim.duel) rememberItem(this.client.sim.duel.item, false);
+    if (e.e === 'duelOpen' && !this.client.spectating && this.client.sim.duel) rememberItem(prizeOf(this.client.sim.duel, this.client.team), false);
     if (e.e === 'duelCast') {
       // the champion's swing: its sheet at the aim (a charge: along its line; a volley: on every general it hit)
       this.duelWarns = this.duelWarns.filter((w) => w.enemy !== e.enemy);
@@ -2705,14 +2705,15 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.pcam.key) ((this.pcam.key = ''), (this.camView = ''), this.cameras.main.setViewport(0, 0, this.scale.width, this.scale.height));
     const c = this.client;
-    const key = `${c.view4All ? 'all' : c.team}@${RES}`;
+    const all = c.view4All || !!c.sim.duel; // (일기토: the arena in the middle, everyone's generals)
+    const key = `${all ? 'all' : c.team}@${RES}`;
     if (key === this.camView) return;
     this.camView = key;
     const cam = this.cameras.main;
     cam.removeBounds();
     let box: { x: number; y: number; w: number; h: number };
     // 전체 보기: the map itself (zones, gate houses at the lanes' ends, the castle), without the water around it
-    if (c.view4All) box = { x: px(-2.6), y: py(-1.3), w: (G.width + 5.2) * T, h: (G.height + 2.9) * T };
+    if (all) box = { x: px(-2.6), y: py(-1.3), w: (G.width + 5.2) * T, h: (G.height + 2.9) * T };
     else {
       const z = c.team;
       const ox = G.zoneOffsetX[z];
@@ -2724,7 +2725,7 @@ export class GameScene extends Phaser.Scene {
     }
     // fit into the space the 2-player map uses on the canvas (the HUD panels sit around it); 전체 보기 takes all of
     // the free space: under the top bar, left of the right-hand panels (236 wide), above the bottom-left unit card
-    const room = c.view4All ? { x: 8, y: 44, w: 940, h: 440 } : { x: MX, y: MY, w: GEO.width * T, h: BAR_Y + T - MY };
+    const room = all ? { x: 8, y: 44, w: 940, h: 440 } : { x: MX, y: MY, w: GEO.width * T, h: BAR_Y + T - MY };
     const zoom = Math.min(room.w / box.w, room.h / box.h);
     cam.setZoom(zoom * RES);
     this.baseZoom = zoom * RES;
@@ -2948,6 +2949,9 @@ export class GameScene extends Phaser.Scene {
         g.strokeCircle(x, y, unitRangeOf(c.sim, u, def) * T);
       }
       const tier = u.myth ? 6 : def.tier; // (신화: the view's own grade)
+      // (2인 / 4인 일기토: a general not in it standing under the arena: faint, no label or flag; the arena reads)
+      const ar = s.duel?.a && !duelFighter(s, u.id) && !placedAt(s, u.id) ? arenaFor(s.duel.a) : undefined;
+      const under = !!ar && u.cell >= 0 && x > px(ar.x0) && x < px(ar.x1) && y > py(ar.y0) && y < py(ar.y1);
       const box = fill * T; // footprint, always inside the cell
       const pad = tier >= 2 ? GLOW_PAD : 0; // room for the glow inside the footprint
       const left = x - T / 2 + 1;
@@ -3049,7 +3053,7 @@ export class GameScene extends Phaser.Scene {
           }
         }
         const wait = waiting.get(u.id);
-        img.setAlpha(wait ? 0.45 + 0.2 * Math.sin(now / 90) : mergeOn && !pickable.has(u.id) && !picked.has(u.id) ? 0.3 : 1);
+        img.setAlpha(under ? 0.12 : wait ? 0.45 + 0.2 * Math.sin(now / 90) : mergeOn && !pickable.has(u.id) && !picked.has(u.id) ? 0.3 : 1);
         if (wait === 'sell') img.setTint(0xff8a80);
         else if (wait === 'merge') img.setTint(0xfff59d);
         else img.clearTint();
@@ -3088,13 +3092,13 @@ export class GameScene extends Phaser.Scene {
       }
       // generals: a name label at the cell's bottom (placed after every unit: overlaps are settled then); a center
       // cell's above its team badge. The selected / hovered one first, then the higher tiers.
-      if (tier >= 3 && (prefs.nameMode !== 'select' || u === sel)) {
+      if (tier >= 3 && !under && (prefs.nameMode !== 'select' || u === sel)) {
         const pri = u === sel ? 0 : u.id === hovered ? 1 : 2 + (6 - tier) * 2 + (u.team === c.team ? 0 : 1);
         labels.push({ u, x: Math.round(x), y: Math.round(top + T - (isCenterCell(u.cell) ? 13 : 1)), tier, pri });
       } else this.nameText.get(u.id)?.setVisible(false);
       // generals: their kingdom as a small flag in the top-left corner (진영 시너지 counts them; src/game/kingdoms.ts;
       // never a team marker); 조선 (이순신) a circle
-      if (tier >= 3 && def.faction) {
+      if (tier >= 3 && def.faction && !under) {
         const kx = Math.round(left + 6);
         const ky = Math.round(top + 5);
         const look = KINGDOM[def.faction];
@@ -3264,7 +3268,9 @@ export class GameScene extends Phaser.Scene {
       seenE.add(id);
       this.drawEnemy(g.e, px(p.x), py(p.y), now);
     }
+    const arena = s.duel?.a ? arenaFor(s.duel.a) : undefined; // (2인 / 4인 일기토: the world's enemies under the arena hidden)
     for (const e of s.enemies) {
+      if (arena && e.x > arena.x0 && e.x < arena.x1 && e.y > arena.y0 && e.y < arena.y1) continue;
       let spd = enemySpeed(e);
       if (e.slowTicks > 0) spd *= 1 - e.slow;
       if (e.stunTicks) spd = 0;
@@ -3396,18 +3402,31 @@ export class GameScene extends Phaser.Scene {
       for (const f of d.side) snap.cur.set(`u${f.u}`, { x: f.x, y: f.y });
       for (const e of d.sub.enemies) snap.cur.set(`e${e.id}`, { x: e.x, y: e.y });
     }
-    // the world stands still: its half of the map dimmed (my board, its road and the castle)
-    this.over.fillStyle(0x0a0604, 0.42).fillRect(0, 0, px(G.zoneOffsetX[1] - 1.5), WORLD_H);
+    const A = arenaFor(d.a);
+    if (!d.a) {
+      // 1인: the world stands still: its half of the map dimmed (my board, its road and the castle)
+      this.over.fillStyle(0x0a0604, 0.42).fillRect(0, 0, px(G.zoneOffsetX[1] - 1.5), WORLD_H);
+    } else {
+      // 2인 / 4인: the arena laid over the middle of the map (the world around it dimmed), a field of packed earth
+      const ax = px(A.x0), ay = py(A.y0), aw = (A.x1 - A.x0) * T, ah = (A.y1 - A.y0) * T;
+      g.fillStyle(0x3a2a18, 0.92).fillRect(ax, ay, aw, ah);
+      g.fillStyle(0x5a4228, 0.5).fillRect(ax + 6, ay + 6, aw - 12, ah - 12);
+      g.lineStyle(3, 0xd6a046, 0.9).strokeRect(ax, ay, aw, ah);
+      g.lineStyle(1, 0xd6a046, 0.35).lineBetween(ax + aw / 2, ay + 8, ax + aw / 2, ay + ah - 8);
+      // the world around it dimmed (it stands still)
+      const o = this.over.fillStyle(0x0a0604, 0.38);
+      o.fillRect(0, 0, WORLD_W, ay).fillRect(0, ay + ah, WORLD_W, WORLD_H - ay - ah).fillRect(0, ay, ax, ah).fillRect(ax + aw, ay, WORLD_W - ax - aw, ah);
+    }
     // the champion's name over its head; the win: a burst over the arena
     for (const f of d.foes) {
       const c = f.cid ? championById(f.cid) : undefined;
       if (c) this.wkLabel(f.id, td(c.name), '#ffd54f', now);
     }
-    if (d.phase === 'exit' && d.won && d.t === 1) this.vfx.sheet('du_win', px((ARENA.x0 + ARENA.x1) / 2), py(ARENA.y1 / 2), { scale: 2 });
+    if (d.phase === 'exit' && d.won && d.t === 1) this.vfx.sheet('du_win', px((A.x0 + A.x1) / 2), py((A.y0 + A.y1) / 2), { scale: 2 });
     if (d.phase === 'place') {
-      DUEL_CELLS.forEach((p, i) => {
+      A.cells.forEach((p, i) => {
         const on = d.place[i] >= 0;
-        g.fillStyle(isFrontCell(i) ? 0xffb74d : 0x81c784, on ? 0.3 : 0.18 + 0.08 * Math.sin(now / 300));
+        g.fillStyle(isFrontCell(i, A) ? 0xffb74d : 0x81c784, on ? 0.3 : 0.18 + 0.08 * Math.sin(now / 300));
         cellMark(g, px(p.x), py(p.y), 2);
       });
     }

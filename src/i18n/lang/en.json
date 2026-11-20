@@ -2366,5 +2366,9 @@
  "책략가": "strategist",
  "같은 적을 때릴수록 피해 +{0}%씩 (최대 4번)": "+{0}% damage for each earlier hit on the same enemy (up to 4)",
  "3번째 공격마다 사거리 안 모든 적을 휩쓸어요 ({0}% 피해)": "Every 3rd attack sweeps every enemy in range ({0}% damage)",
- "자기를 지나쳐 간 적에게 피해 +{0}%": "+{0}% damage to enemies that got past him"
+ "자기를 지나쳐 간 적에게 피해 +{0}%": "+{0}% damage to enemies that got past him",
+ "내 장수를 가운데 전장의 칸으로 끌어다 놓으세요 {0}/{1} · 준비 {2}/{3}{4} · {5}초": "Drag your generals onto the cells of the arena in the middle {0}/{1} · Ready {2}/{3}{4} · {5}s",
+ " · 거절 {0}": " · Declined {0}",
+ "이번 일기토는 다른 사람들이 싸워요 · {0}초": "The others fight this duel · {0}s",
+ "다른 사람의 칸이에요": "That's another player's cell"
 }

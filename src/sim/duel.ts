@@ -1,6 +1,7 @@
-// 일기토 (1인 only, config/duel.ts): the world stands still (s.tick too: every timer, spawn and round clock waits), the
-// player sends N field generals to the left half of the right-hand board, they walk there, fight the enemy side in an
-// auto-battle and walk back. Everything here is the sim: seeded, + - * / and sqrt only, positions on a 1/1024-tile grid.
+// 일기토 (config/duel.ts; 1인, and from 2026-11-20 2인 / 4인 협동): the world stands still (s.tick too: every timer, spawn
+// and round clock waits), the players send field generals to the arena (1인: the left half of the empty right-hand
+// board; 2인 / 4인: an arena of the same size laid over the middle of the map, each player 1-2 generals), they walk
+// there, fight the enemy side in an auto-battle and walk back. Everything here is the sim: seeded, + - * / and sqrt only, positions on a 1/1024-tile grid.
 //
 // The fight runs in a sim of its own (mode 'duel', kept in s.duel.sub): the generals there are copies of the field
 // units (the originals stay on their cells, so their 조합 / 진영 통일 / 시너지 still count) standing on cells
@@ -12,9 +13,10 @@ import { CHAMPIONS, championsOf, DUEL, duelBracket, type Champion, type ChampSki
 import { DUEL_ITEM, ITEM_BY_ID, itemsOfGrade } from '../../config/items';
 import { MYTH } from '../../config/mythic';
 import { counterMultiplier } from './defs';
-import { AREA_DUEL, DUEL_BASE, buildMapVs, cellPos, makePath, type MapGeo, type Pt } from './map';
+import { AREA_DUEL, DUEL_BASE, buildMap, buildMap4Geo, buildMapVs, cellPos, makePath, type MapGeo, type Pt } from './map';
+import { MAP4 } from '../map4/geo4';
 import { keyed, pickWeighted, rand } from './rng';
-import { duelUnitsAct, GEOSOLO, synergy, unitDef, type Command, type Enemy, type SimEvent, type SimState, type Unit } from './sim';
+import { duelUnitsAct, geoOf, synergy, unitDef, type Command, type Enemy, type SimEvent, type SimState, type Unit } from './sim';
 
 export interface DuelFighter {
   u: number; // the field unit's id (the duel sim's copy has the same id)
@@ -60,7 +62,12 @@ export interface Duel {
   theme: number; // BALANCE.factions index
   champ?: string; // config/duel.ts CHAMPIONS id (the lead one)
   champs?: string[]; // every champion of this duel: one per general (N; a mix: behind its guards)
-  item: string; // the prize (config/items.ts), rolled as it opens and shown
+  item: string; // the prize (config/items.ts), rolled as it opens and shown (2인 / 4인: team 0's)
+  items?: string[]; // 2인 / 4인: each player's own prize (by team)
+  a?: ArenaKey; // the arena (absent: 1인's)
+  q?: number[]; // 2인 / 4인: generals each player sends (by team; 0: none on the field)
+  ready?: number[]; // ...who pressed 시작 (1: ready)
+  no?: number[]; // ...who said 거절 (all of them: no duel)
   phase: 'place' | 'enter' | 'fight' | 'exit';
   t: number; // frames in this phase
   place: number[]; // per duel cell (cells()), the field unit placed there (-1: none)
@@ -78,22 +85,49 @@ const frames = (sec: number) => Math.max(1, Math.round(sec * TPS));
 // ---------------------------------------------------------------- the arena (GEOVS zone 1: the right-hand board + ring)
 
 const G = buildMapVs(); // (the same as sim.ts GEOVS; built here: sim.ts imports this file)
-const OX = G.zoneOffsetX[1];
-const RING_W = G.gridW + 2;
-const RING_H = G.gridH + 2;
-/** The arena's box (tiles; the board and its ring of road). */
-export const ARENA = { x0: OX, x1: OX + RING_W, y0: 0, y1: RING_H };
-const MID_Y = RING_H / 2;
-const COLS = Math.floor(G.gridW / 2); // the player's half: the board's left columns
 
-/** The duel cells (the left half of the right-hand board): index = row * COLS + col; col COLS - 1 = the front. */
-export const DUEL_CELLS: Pt[] = Array.from({ length: COLS * G.gridH }, (_, i) => ({ x: OX + (i % COLS) + 1.5, y: Math.floor(i / COLS) + 1.5 }));
-export const isFrontCell = (i: number) => i % COLS === COLS - 1;
+/** An arena: its box (tiles), the players' duel cells (its left half: index = row * cols + col; col cols - 1 = the
+ *  front) and the duel sim's map (one straight road through it, right to left: an enemy's `dist` grows toward the
+ *  players' side, so "the front enemy" is the one nearest the generals). */
+export type ArenaKey = 'solo' | 'co2' | 'co4';
+export interface Arena { key: ArenaKey; x0: number; x1: number; y0: number; y1: number; cols: number; rows: number; cells: Pt[]; geo: MapGeo }
+function makeArena(key: ArenaKey, base: MapGeo, x0: number, y0: number): Arena {
+  const w = base.gridW + 2;
+  const h = base.gridH + 2;
+  const cols = Math.floor(base.gridW / 2);
+  const rows = base.gridH;
+  const cells = Array.from({ length: cols * rows }, (_, i) => ({ x: x0 + (i % cols) + 1.5, y: y0 + Math.floor(i / cols) + 1.5 }));
+  const geo: MapGeo = { ...base, paths: [makePath({ x: x0 + w, y: y0 + h / 2 }, [[{ x: x0, y: y0 + h / 2 }, AREA_DUEL]])], duelPos: [] };
+  return { key, x0, x1: x0 + w, y0, y1: y0 + h, cols, rows, cells, geo };
+}
+// 1인: GEOVS zone 1 (the right-hand board and its ring); 2인: over the bridge between the two loops; 4인: the map's middle
+const ARENAS: Record<ArenaKey, Arena> = {
+  solo: makeArena('solo', G, G.zoneOffsetX[1], 0),
+  co2: makeArena('co2', buildMap(), 6, 1.5),
+  co4: makeArena('co4', buildMap4Geo(MAP4), 10, 8),
+};
+export const arenaFor = (key: ArenaKey | undefined): Arena => ARENAS[key ?? 'solo'];
+/** The arena of this game's mode (1인 / 2인 / 4인 협동; none: no duels there). */
+export const arenaKeyOf = (s: Pick<SimState, 'mode'>): ArenaKey | undefined => (s.mode === 'solo' ? 'solo' : s.mode === undefined ? 'co2' : s.mode === 4 ? 'co4' : undefined);
 
-// the duel sim's map: GEOVS with one straight road through the arena (right to left: an enemy's `dist` grows toward the
-// player's side, so "the front enemy" is the one nearest the generals) and the generals' positions
-const GEO_DUEL: MapGeo = { ...G, paths: [makePath({ x: ARENA.x1, y: MID_Y }, [[{ x: ARENA.x0, y: MID_Y }, AREA_DUEL]])], duelPos: [] };
-export const duelGeo = (): MapGeo => GEO_DUEL;
+// the arena of the duel being worked on (set at each entry: setupDuel / duelCommand / stepDuel), its numbers
+let AR = ARENAS.solo;
+let OX = AR.x0;
+let COLS = AR.cols;
+let ROWS = AR.rows;
+let MID_Y = (AR.y0 + AR.y1) / 2;
+let CELLS = AR.cells;
+let GEO_DUEL = AR.geo;
+function use(key: ArenaKey | undefined) {
+  AR = arenaFor(key);
+  ((OX = AR.x0), (COLS = AR.cols), (ROWS = AR.rows), (MID_Y = (AR.y0 + AR.y1) / 2), (CELLS = AR.cells), (GEO_DUEL = AR.geo));
+}
+
+/** 1인's arena (the old names: the balance scripts and tests). */
+export const ARENA = { x0: ARENAS.solo.x0, x1: ARENAS.solo.x1, y0: ARENAS.solo.y0, y1: ARENAS.solo.y1 };
+export const DUEL_CELLS: Pt[] = ARENAS.solo.cells;
+export const isFrontCell = (i: number, a: Arena = ARENAS.solo) => i % a.cols === a.cols - 1;
+export const duelGeo = (key?: ArenaKey): MapGeo => arenaFor(key).geo;
 
 // ---------------------------------------------------------------- opening
 
@@ -103,49 +137,71 @@ export function duelComesAt(seed: number, round: number): boolean {
   return round >= DUEL.from && round < BALANCE.rounds.total && round % BALANCE.rounds.bossEvery !== 0 && rand(keyed(seed, 'duel', round)) < DUEL.chance;
 }
 
-/** The duel of this round, if one opens now (generals on the field). */
+/** The duel of this round, if one opens now (generals on the field). 2인 / 4인: each player 1 or 2 (the same for all;
+ *  fewer when they have fewer on the field). */
 export function openDuel(s: SimState, ev: SimEvent[]): boolean {
-  const gens = fieldGenerals(s);
-  if (!gens.length) return false;
+  const key = arenaKeyOf(s);
+  if (!key) return false;
+  use(key);
   const R = keyed(s.duelSeed ?? 0, 'duel', s.round, 'setup');
-  const n = Math.min(gens.length, 1 + pickWeighted(R, DUEL.sizeW));
+  let n: number;
+  let q: number[] | undefined;
+  if (key === 'solo') {
+    const gens = fieldGenerals(s);
+    if (!gens.length) return false;
+    n = Math.min(gens.length, 1 + pickWeighted(R, DUEL.sizeW));
+  } else {
+    const k = 1 + (rand(R) < 0.5 ? 1 : 0);
+    q = s.teams.map((_, t) => Math.min(k, fieldGenerals(s, t).length));
+    n = q.reduce((a, b) => a + b, 0);
+    if (!n) return false;
+  }
   const kinds = Object.keys(DUEL.kindW) as DuelKind[];
   const kind = kinds[pickWeighted(R, kinds.map((k) => DUEL.kindW[k]))];
   const pool = championsOf(s.faction);
   const champ = kind === 'swarm' ? undefined : pool[Math.floor(rand(R) * pool.length)];
-  setupDuel(s, n, kind, champ, R, ev);
+  setupDuel(s, n, kind, champ, R, ev, key, q);
   return true;
 }
 
-/** Tests / balance scripts: a duel of this size and kind now (champion: by id, else the faction's first). */
+/** Tests / balance scripts: a duel of this size and kind now (champion: by id, else the faction's first). 2인 / 4인:
+ *  `n` generals from each player. */
 export function forceDuel(s: SimState, n: number, kind: DuelKind, champId?: string, seed = 1, ev: SimEvent[] = []): Duel {
   const champ = kind === 'swarm' ? undefined : (CHAMPIONS.find((c) => c.id === champId) ?? championsOf(s.faction)[0]);
-  setupDuel(s, Math.min(n, fieldGenerals(s).length), kind, champ, keyed(seed, 'force'), ev);
+  const key = arenaKeyOf(s) ?? 'solo';
+  use(key);
+  if (key === 'solo') setupDuel(s, Math.min(n, fieldGenerals(s).length), kind, champ, keyed(seed, 'force'), ev);
+  else {
+    const q = s.teams.map((_, t) => Math.min(n, fieldGenerals(s, t).length));
+    setupDuel(s, q.reduce((x, y) => x + y, 0), kind, champ, keyed(seed, 'force'), ev, key, q);
+  }
   return s.duel!;
 }
 
-function setupDuel(s: SimState, n: number, kind: DuelKind, champ: Champion | undefined, R: { rng: number }, ev: SimEvent[]) {
+function setupDuel(s: SimState, n: number, kind: DuelKind, champ: Champion | undefined, R: { rng: number }, ev: SimEvent[], key: ArenaKey = 'solo', q?: number[]) {
   const cat: Category = champ ? champ.category : s.waveCategory;
   const pool = championsOf(s.faction);
   const lead = champ ? Math.max(0, pool.indexOf(champ)) : 0;
   const champs = !champ ? [] : Array.from({ length: Math.min(n, pool.length) }, (_, i) => pool[(lead + i) % pool.length].id);
   const sub = duelSim(s, R);
+  if (key !== 'solo') sub.duelA = key;
   const item = rollItem(s, kind === 'mix' ? 1 : 0);
-  const d: Duel = { r: s.round, n, kind, cat, theme: s.faction, ...(champ ? { champ: champ.id, champs } : {}), item, phase: 'place', t: 0, place: DUEL_CELLS.map(() => -1), side: [], foes: [], sub };
+  const items = q ? q.map((_, t) => (t === 0 ? item : rollItem(s, kind === 'mix' ? 1 : 0, t))) : undefined;
+  const d: Duel = { r: s.round, n, kind, cat, theme: s.faction, ...(champ ? { champ: champ.id, champs } : {}), item, ...(items ? { items } : {}), ...(key !== 'solo' ? { a: key } : {}), ...(q ? { q, ready: q.map(() => 0), no: q.map(() => 0) } : {}), phase: 'place', t: 0, place: CELLS.map(() => -1), side: [], foes: [], sub };
   spawnFoes(s, d, R);
-  sub.duelCounter = DUEL.counterK[kind][n - 1];
+  sub.duelCounter = DUEL.counterK[kind][Math.min(n, 5) - 1];
   s.duel = d;
   s.duelT ??= 0;
   s.duels ??= { n: 0, w: 0, d: 0 };
   for (const id of champs) if (!(s.duels.m ??= []).includes(id)) s.duels.m.push(id); // (도감: met)
   const seen = (s.items ??= { seen: [], got: [] }).seen;
-  if (!seen.includes(item)) seen.push(item);
+  for (const it of items ?? [item]) if (!seen.includes(it)) seen.push(it);
   ev.push({ e: 'duelOpen', n, kind, ...(champ ? { champ: champ.id, champs } : {}), cat });
 }
 
 /** The prize: a grade by DUEL_ITEM.odds (the same for every size), an item of it (its own keyed rolls). */
-function rollItem(s: SimState, minGrade = 0): string {
-  const R = keyed(s.duelSeed ?? 0, 'duel', s.round, 'item');
+function rollItem(s: SimState, minGrade = 0, team = 0): string {
+  const R = team ? keyed(s.duelSeed ?? 0, 'duel', s.round, 'item', team) : keyed(s.duelSeed ?? 0, 'duel', s.round, 'item');
   const list = itemsOfGrade(pickWeighted(R, DUEL_ITEM.odds.map((w, g) => (g < minGrade ? 0 : w))));
   return list[Math.floor(rand(R) * list.length)].id;
 }
@@ -153,12 +209,17 @@ function rollItem(s: SimState, minGrade = 0): string {
 /** A won duel's prize to one general of the winning side: one without an item first (a keyed pick); else the one
  *  with the lowest grade, replaced when the prize is not lower; else nobody (the 도감 still counts it). */
 function award(s: SimState, d: Duel, ev: SimEvent[]) {
-  const it = ITEM_BY_ID[d.item];
-  const side = d.side.map((f) => s.units.find((u) => u.id === f.u)).filter((u): u is Unit => !!u);
+  if (d.q) for (let t = 0; t < d.q.length; t++) if (d.q[t]) awardTeam(s, d, ev, t);
+  if (!d.q) awardTeam(s, d, ev, 0);
+}
+function awardTeam(s: SimState, d: Duel, ev: SimEvent[], team: number) {
+  const prize = d.items?.[team] ?? d.item;
+  const it = ITEM_BY_ID[prize];
+  const side = d.side.map((f) => s.units.find((u) => u.id === f.u)).filter((u): u is Unit => !!u && u.team === team);
   const got = (s.items ??= { seen: [], got: [] }).got;
-  if (!got.includes(d.item)) got.push(d.item);
+  if (!got.includes(prize)) got.push(prize);
   if (!it || !side.length) return;
-  const R = keyed(s.duelSeed ?? 0, 'duel', s.round, 'who');
+  const R = team ? keyed(s.duelSeed ?? 0, 'duel', s.round, 'who', team) : keyed(s.duelSeed ?? 0, 'duel', s.round, 'who');
   const free = side.filter((u) => !u.item);
   let to: Unit | undefined;
   if (free.length) to = free[Math.floor(rand(R) * free.length)];
@@ -166,15 +227,15 @@ function award(s: SimState, d: Duel, ev: SimEvent[]) {
     const low = [...side].sort((a, b) => ITEM_BY_ID[a.item!].grade - ITEM_BY_ID[b.item!].grade || a.id - b.id)[0];
     if (ITEM_BY_ID[low.item!].grade <= it.grade) to = low;
   }
-  if (!to) return void ev.push({ e: 'duelItem', item: d.item });
+  if (!to) return void ev.push({ e: 'duelItem', item: prize, team });
   const replaced = to.item;
-  to.item = d.item;
+  to.item = prize;
   delete to.itemHaste;
-  ev.push({ e: 'duelItem', item: d.item, unit: to.id, ...(replaced ? { replaced } : {}) });
+  ev.push({ e: 'duelItem', item: prize, unit: to.id, team, ...(replaced ? { replaced } : {}) });
 }
 
-/** The field generals a duel can take (the player's, rare and up). */
-export const fieldGenerals = (s: SimState): Unit[] => s.units.filter((u) => u.team === 0 && u.cell >= 0 && u.cell < DUEL_BASE && unitDef(u).tier >= 3);
+/** The field generals a duel can take (that player's, rare and up). */
+export const fieldGenerals = (s: SimState, team = 0): Unit[] => s.units.filter((u) => u.team === team && u.cell >= 0 && u.cell < DUEL_BASE && unitDef(u).tier >= 3);
 
 /** The fight's own sim: the team's upgrades, awakenings and set bonuses as they are, the field's synergy. */
 function duelSim(s: SimState, R: { rng: number }): SimState {
@@ -202,11 +263,12 @@ function duelSim(s: SimState, R: { rng: number }): SimState {
     nextCategory: s.nextCategory,
     bossCategory: {},
     faction: s.faction,
-    kills: [0],
+    // (per team: 2인 / 4인's duels have every player's generals)
+    kills: s.teams.map(() => 0),
     awRng: s.awRng,
     leaks: 0,
-    dmg: { total: [0], round: [0], byDef: [{}], field: [{}] },
-    stats: { draws: [0], firstAncient: [0], killsAt: [[0]], drawsAt: [[0]] },
+    dmg: { total: s.teams.map(() => 0), round: s.teams.map(() => 0), byDef: s.teams.map(() => ({})), field: s.teams.map(() => ({})) },
+    stats: { draws: s.teams.map(() => 0), firstAncient: s.teams.map(() => 0), killsAt: s.teams.map(() => [0]), drawsAt: s.teams.map(() => [0]) },
     ...(s.oath ? { oath: clone(s.oath) } : {}),
     ...(s.guard ? { guard: clone(s.guard) } : {}),
     ...(s.tiger ? { tiger: clone(s.tiger) } : {}),
@@ -222,17 +284,18 @@ function duelSim(s: SimState, R: { rng: number }): SimState {
 function spawnFoes(s: SimState, d: Duel, R: { rng: number }) {
   const sub = d.sub;
   const b = duelBracket(s.round);
-  const hpAll = d.n * DUEL.avgDps[b] * DUEL.hpSec * DUEL.k.hp[d.kind] * DUEL.hpN[d.kind][d.n - 1] * DUEL.bK[b];
-  const dpsAll = (d.n * DUEL.avgHp * DUEL.k.atk[d.kind] * DUEL.atkN[d.kind][d.n - 1] * DUEL.bK[b]) / DUEL.atkSec;
+  const ni = Math.min(d.n, 5) - 1; // (2인 / 4인: up to 8 generals; the tuned sizes stop at 5)
+  const hpAll = d.n * DUEL.avgDps[b] * DUEL.hpSec * DUEL.k.hp[d.kind] * DUEL.hpN[d.kind][ni] * DUEL.bK[b];
+  const dpsAll = (d.n * DUEL.avgHp * DUEL.k.atk[d.kind] * DUEL.atkN[d.kind][ni] * DUEL.bK[b]) / DUEL.atkSec;
   const add = (tier: EnemyTier, category: Category, hp: number, x: number, y: number, dps: number, champ?: Champion) => {
-    const e: Enemy = { id: sub.nextId++, side: 0, tier, category, faction: s.faction, hp: Math.max(1, Math.round(hp)), maxHp: Math.max(1, Math.round(hp)), dist: q(ARENA.x1 - x), x: q(x), y: q(y), area: AREA_DUEL, slowTicks: 0, slow: 0, coins: 0, leak: 0, share: 0 };
+    const e: Enemy = { id: sub.nextId++, side: 0, tier, category, faction: s.faction, hp: Math.max(1, Math.round(hp)), maxHp: Math.max(1, Math.round(hp)), dist: q(AR.x1 - x), x: q(x), y: q(y), area: AREA_DUEL, slowTicks: 0, slow: 0, coins: 0, leak: 0, share: 0 };
     sub.enemies.push(e);
     const f: DuelFoe = { id: e.id, dps, cd: frames(0.5 + rand(R) * 0.5), tgt: -1, rt: 0 };
     const nc = d.champs?.length || 1;
     if (champ) Object.assign(f, { champ: 1 as const, cid: champ.id, next: frames(DUEL.champ.every * (0.6 + 0.15 * d.foes.filter((o) => o.champ).length)), st: 0 as const, stT: 0, hit: (dpsAll * DUEL.champ.every * 0.4) / Math.max(1, Math.min(d.n, 2)) / nc });
     d.foes.push(f);
   };
-  const cx = ARENA.x1 - 1.6;
+  const cx = AR.x1 - 1.6;
   if (d.kind === 'champ') {
     // one champion per general: they share the side's HP and damage, standing in a column
     const list = (d.champs ?? [d.champ!]).map((id) => CHAMPIONS.find((c) => c.id === id)!);
@@ -241,13 +304,13 @@ function spawnFoes(s: SimState, d: Duel, R: { rng: number }) {
   else {
     const n = d.n * (d.kind === 'swarm' ? DUEL.swarm : DUEL.guards);
     const share = d.kind === 'swarm' ? 1 : 1 - DUEL.mixChampShare;
-    const rows = Math.min(n, G.gridH);
+    const rows = Math.min(n, ROWS);
     const cols = Math.ceil(n / rows);
     for (let i = 0; i < n; i++) {
       const col = Math.floor(i / rows);
       const row = i % rows;
-      const x = (d.kind === 'swarm' ? ARENA.x1 - 1.2 : OX + COLS + 2.2) - col * 0.8 + (cols > 3 ? 0 : 0);
-      const y = 1.5 + ((row + 0.5) * G.gridH) / rows - 0.5;
+      const x = (d.kind === 'swarm' ? AR.x1 - 1.2 : OX + COLS + 2.2) - col * 0.8 + (cols > 3 ? 0 : 0);
+      const y = AR.y0 + 1.5 + ((row + 0.5) * ROWS) / rows - 0.5;
       add(i % 4 === 3 ? 'elite' : 'normal', s.waveCategory, (hpAll * share) / n, x, y, (dpsAll * (d.kind === 'swarm' ? 1 : 0.5)) / n);
     }
     if (d.kind === 'mix') {
@@ -259,43 +322,68 @@ function spawnFoes(s: SimState, d: Duel, R: { rng: number }) {
 
 // ---------------------------------------------------------------- commands
 
+/** The generals a player has placed (2인 / 4인: theirs; 1인: all). */
+const placedBy = (s: SimState, d: Duel, team: number) => d.place.filter((id) => id >= 0 && (!d.q || s.units.find((u) => u.id === id)?.team === team)).length;
+/** How many a player sends (1인: all of them). */
+const quota = (d: Duel, team: number) => (d.q ? (d.q[team] ?? 0) : d.n);
+
 export function duelCommand(s: SimState, c: Extract<Command, { t: 'duelPlace' | 'duelStart' | 'duelDecline' }>, ev: SimEvent[]) {
   const d = s.duel;
   const no = (reason: string) => ev.push({ e: 'reject', seat: c.seat, reason });
   if (!d || d.phase !== 'place') return no('일기토 없음');
-  if (c.t === 'duelDecline') return endDuel(s, d, ev, false, true);
-  if (c.t === 'duelStart') {
-    if (d.place.filter((u) => u >= 0).length !== d.n) return no('장수를 모두 배치하세요');
-    return startEnter(s, d);
+  use(d.a);
+  const team = c.seat - 1;
+  if (c.t === 'duelDecline') {
+    // 2인 / 4인: everyone who sends a general must say no
+    if (!d.q) return endDuel(s, d, ev, false, true);
+    if (!quota(d, team)) return;
+    d.no![team] = 1;
+    if (d.q.every((n, t) => !n || d.no![t])) endDuel(s, d, ev, false, true);
+    return;
   }
-  const u = s.units.find((o) => o.id === c.unit && o.team === 0 && o.cell >= 0 && o.cell < DUEL_BASE);
+  if (c.t === 'duelStart') {
+    if (placedBy(s, d, team) !== quota(d, team)) return no('장수를 모두 배치하세요');
+    if (!d.q) return startEnter(s, d);
+    d.ready![team] = 1;
+    if (d.q.every((n, t) => !n || d.ready![t])) startEnter(s, d);
+    return;
+  }
+  const u = s.units.find((o) => o.id === c.unit && o.team === team && o.cell >= 0 && o.cell < DUEL_BASE);
   if (!u || unitDef(u).tier < 3) return no('필드의 장수만');
   const from = d.place.indexOf(u.id);
+  if (d.ready) d.ready[team] = 0; // (a change: not ready any more)
   if (c.cell === -1) {
     if (from >= 0) d.place[from] = -1;
     return;
   }
-  if (!Number.isInteger(c.cell) || c.cell < 0 || c.cell >= DUEL_CELLS.length) return no('잘못된 칸');
+  if (!Number.isInteger(c.cell) || c.cell < 0 || c.cell >= CELLS.length) return no('잘못된 칸');
   const there = d.place[c.cell];
-  if (from < 0 && there < 0 && d.place.filter((x) => x >= 0).length >= d.n) return no('인원이 다 찼어요');
+  const theirs = there >= 0 && s.units.find((o) => o.id === there)?.team !== team;
+  if (theirs) return no('다른 사람의 칸이에요');
+  if (from < 0 && there < 0 && placedBy(s, d, team) >= quota(d, team)) return no('인원이 다 찼어요');
   if (from >= 0) d.place[from] = there; // a swap (or the old cell left empty)
   d.place[c.cell] = u.id;
 }
 
 /** The placement time is up: the missing generals by a fixed rule (strongest first, melee to the front), then go. */
 function autoFill(s: SimState, d: Duel) {
+  for (let t = 0; t < (d.q?.length ?? 1); t++) autoFillTeam(s, d, t);
+}
+function autoFillTeam(s: SimState, d: Duel, team: number) {
   const taken = new Set(d.place.filter((u) => u >= 0));
-  const rest = fieldGenerals(s)
+  let mine = placedBy(s, d, team);
+  const rest = fieldGenerals(s, team)
     .filter((u) => !taken.has(u.id))
     .sort((a, b) => unitDef(b).tier - unitDef(a).tier || a.id - b.id);
   for (const u of rest) {
-    if (taken.size >= d.n) break;
+    if (mine >= quota(d, team)) break;
     const melee = DUEL.melee[unitDef(u).category];
-    const order = DUEL_CELLS.map((_, i) => i).sort((a, b) => (melee ? (b % COLS) - (a % COLS) : (a % COLS) - (b % COLS)) || Math.abs(Math.floor(a / COLS) - 2) - Math.abs(Math.floor(b / COLS) - 2) || a - b);
+    const order = CELLS.map((_, i) => i).sort((a, b) => (melee ? (b % COLS) - (a % COLS) : (a % COLS) - (b % COLS)) || Math.abs(Math.floor(a / COLS) - 2) - Math.abs(Math.floor(b / COLS) - 2) || a - b);
     const cell = order.find((i) => d.place[i] < 0);
     if (cell === undefined) break;
     d.place[cell] = u.id;
     taken.add(u.id);
+    mine++;
   }
 }
 
@@ -305,10 +393,10 @@ function startEnter(s: SimState, d: Duel) {
     if (uid < 0) return;
     const u = s.units.find((o) => o.id === uid)!;
     const def = unitDef(u);
-    const home = cellPos(GEOSOLO, 0, u.cell);
+    const home = cellPos(geoOf(s), u.team, u.cell);
     const max = u.myth ? MYTH.duelHp : DUEL.hp[def.tier];
     // (it stands on its duel cell already: placed there by a drag)
-    d.side.push({ u: uid, def: u.def, x: DUEL_CELLS[i].x, y: DUEL_CELLS[i].y, hx: home.x, hy: home.y, px: DUEL_CELLS[i].x, py: DUEL_CELLS[i].y, hp: max, max, tgt: -1, rt: 0, ...(isFrontCell(i) ? { front: 1 as const } : {}) });
+    d.side.push({ u: uid, def: u.def, x: CELLS[i].x, y: CELLS[i].y, hx: home.x, hy: home.y, px: CELLS[i].x, py: CELLS[i].y, hp: max, max, tgt: -1, rt: 0, ...(isFrontCell(i, AR) ? { front: 1 as const } : {}) });
   });
   d.phase = 'enter';
   d.t = 0;
@@ -319,6 +407,7 @@ function startEnter(s: SimState, d: Duel) {
 /** One 일기토 frame (the world does not step): the commands (only the duel's), then the phase. */
 export function stepDuel(s: SimState, commands: readonly Command[], ev: SimEvent[]): SimEvent[] {
   const d = s.duel!;
+  use(d.a);
   for (const c of commands) {
     if (c.t === 'duelPlace' || c.t === 'duelStart' || c.t === 'duelDecline') duelCommand(s, c, ev);
     else ev.push({ e: 'reject', seat: c.seat, reason: '일기토 중' });
@@ -417,14 +506,14 @@ function fight(s: SimState, d: Duel, ev: SimEvent[]) {
   // 2 their attacks and skills: the units' own turn in the duel sim (an enemy's `dist` = how far it came)
   const geo = GEO_DUEL;
   geo.duelPos = d.side.map((f) => ({ x: f.x, y: f.y }));
-  const before = new Map(sub.enemies.map((e) => [e.id, { hp: e.hp, y: e.y, dist: (e.dist = q(ARENA.x1 - e.x)) }]));
+  const before = new Map(sub.enemies.map((e) => [e.id, { hp: e.hp, y: e.y, dist: (e.dist = q(AR.x1 - e.x)) }]));
   sub.tick = d.t;
   const subEv: SimEvent[] = [];
   duelUnitsAct(sub, subEv);
   for (const e of sub.enemies) {
     const b = before.get(e.id);
     if (!b) continue;
-    if (e.dist !== b.dist) e.x = clampX(ARENA.x1 - e.dist); // pushed along the road (knockback, ...): along x only
+    if (e.dist !== b.dist) e.x = clampX(AR.x1 - e.dist); // pushed along the road (knockback, ...): along x only
     e.y = b.y;
     // a hit pushes it back a little (from the nearest general)
     if (e.hp < b.hp && e.hp > 0) {
@@ -651,8 +740,8 @@ function moveBy(f: { x: number; y: number }, dx: number, dy: number, len: number
   f.y = f.y + (dy / len) * step;
 }
 
-const clampX = (x: number) => Math.max(ARENA.x0 + 0.3, Math.min(ARENA.x1 - 0.3, x));
-const clampY = (y: number) => Math.max(ARENA.y0 + 0.3, Math.min(ARENA.y1 - 0.3, y));
+const clampX = (x: number) => Math.max(AR.x0 + 0.3, Math.min(AR.x1 - 0.3, x));
+const clampY = (y: number) => Math.max(AR.y0 + 0.3, Math.min(AR.y1 - 0.3, y));
 
 /** Units closer than DUEL.sep push apart (half each; a champion barely moves), then the arena's box and the grid. */
 function separate(d: Duel) {

@@ -338,9 +338,10 @@ export class Client {
     this.inLog = null;
     delete s.duelSeed;
     while (s.round < round) {
-      const c = !s.duel && s.tick % 5 === 0 ? smartBotCommand(s, 0, 1) : undefined;
-      step(s, c ? [c] : []);
+      const cmds = !s.duel && s.tick % 5 === 0 ? s.teams.map((_, t) => smartBotCommand(s, t, t + 1)).filter((c): c is Command => !!c) : [];
+      step(s, cmds);
       if (s.phase === 'lost') ((s.phase = 'running'), (s.castleHp = BALANCE.castle.hp));
+      delete s.duelAt; // (only the test's own duels)
     }
     let k = 0;
     const open = () => {
@@ -348,7 +349,7 @@ export class Client {
       s.castleHp = BALANCE.castle.hp;
       const ev: SimEvent[] = [];
       const kinds = ['swarm', 'champ', 'mix'] as const;
-      forceDuel(s, n, kind ?? kinds[k++ % 3], p.get('champ') ?? CHAMPIONS.filter((c) => c.theme === s.faction)[k % 5]?.id, k, ev);
+      forceDuel(s, s.mode === 'solo' ? n : Math.min(2, n), kind ?? kinds[k++ % 3], p.get('champ') ?? CHAMPIONS.filter((c) => c.theme === s.faction)[k % 5]?.id, k, ev);
       this.emit(ev);
     };
     setTimeout(open, 1500); // (the scene listens by then: the banner and the sting)

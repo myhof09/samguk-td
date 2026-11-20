@@ -5,7 +5,7 @@ import type { Client } from './client';
 import { championById, DUEL } from '../../config/duel';
 import { ITEM_BY_ID } from '../../config/items';
 import { itemEffect, itemIcon, itemName, itemRule } from './items-ui';
-import { DUEL_CELLS, getDef, itemOf, type Duel, type DuelFighter, type SimState } from '../sim';
+import { arenaFor, getDef, itemOf, type Duel, type DuelFighter, type SimState } from '../sim';
 import { t, td, tt } from '../i18n';
 
 const TPS = 20;
@@ -24,13 +24,16 @@ export function placedAt(s: SimState, unit: number): { x: number; y: number } | 
   const d = s.duel;
   if (!d || d.phase !== 'place') return undefined;
   const i = d.place.indexOf(unit);
-  return i >= 0 ? DUEL_CELLS[i] : undefined;
+  return i >= 0 ? arenaFor(d.a).cells[i] : undefined;
 }
 
 /** The duel cell under a map point (tiles), or -1. */
-export function duelCellAt(x: number, y: number): number {
-  return DUEL_CELLS.findIndex((p) => Math.abs(p.x - x) <= 0.5 && Math.abs(p.y - y) <= 0.5);
+export function duelCellAt(s: SimState, x: number, y: number): number {
+  return arenaFor(s.duel?.a).cells.findIndex((p) => Math.abs(p.x - x) <= 0.5 && Math.abs(p.y - y) <= 0.5);
 }
+
+/** The prize this player plays for (2인 / 4인: each their own). */
+export const prizeOf = (d: Duel, team: number) => d.items?.[team] ?? d.item;
 
 export function champName(d: Duel): string {
   return (d.champs ?? (d.champ ? [d.champ] : []))
@@ -75,7 +78,7 @@ export class DuelPanel {
     document.querySelector('.duel-band')?.remove();
     const b = document.createElement('div');
     b.className = 'duel-band';
-    const it = ITEM_BY_ID[d.item];
+    const it = ITEM_BY_ID[prizeOf(d, this.client.team)];
     b.innerHTML = `<div class="dh">一騎討</div><div class="dk">${tt`일기토! ${d.n} 대 ${d.n}`}</div><div class="dm">${t(KIND[d.kind])}${d.champ ? ` · ${champName(d)}` : ''} · ${t(CAT[d.cat])}</div>${it ? `<div class="dm">${tt`보상: ${itemName(it)}`}</div>` : ''}`;
     document.body.append(b);
     setTimeout(() => b.remove(), 2700);
@@ -109,22 +112,34 @@ export class DuelPanel {
       if (!this.box.hidden) ((this.box.hidden = true), (this.shown = ''));
       return;
     }
-    const placed = d.place.filter((u) => u >= 0).length;
+    const team = this.client.team;
+    const s = this.client.sim;
+    // 2인 / 4인: my own generals and quota; who is ready / said no
+    const placed = d.place.filter((u) => u >= 0 && (!d.q || s.units.find((o) => o.id === u)?.team === team)).length;
+    const need = d.q ? (d.q[team] ?? 0) : d.n;
+    const players = d.q ? d.q.filter((n) => n > 0).length : 1;
+    const ready = d.ready ? d.ready.filter((r, t) => r && d.q![t]).length : 0;
+    const nos = d.no ? d.no.filter((r, t) => r && d.q![t]).length : 0;
     const head = tt`일기토! ${d.n} 대 ${d.n}`;
-    const it = ITEM_BY_ID[d.item];
+    const it = ITEM_BY_ID[prizeOf(d, team)];
     const foe = `${t(KIND[d.kind])}${d.champ ? ` · ${champName(d)}` : ''} · ${t(CAT[d.cat])}${it ? ` · ${tt`보상: ${itemName(it)}`}` : ''}`;
     let line = '';
-    if (d.phase === 'place') line = tt`장수를 오른쪽 칸으로 끌어다 놓으세요 ${placed}/${d.n} · ${Math.max(0, Math.ceil(DUEL.placeSeconds - d.t / TPS))}초`;
+    const left = Math.max(0, Math.ceil(DUEL.placeSeconds - d.t / TPS));
+    if (d.phase === 'place' && !d.q) line = tt`장수를 오른쪽 칸으로 끌어다 놓으세요 ${placed}/${d.n} · ${left}초`;
+    else if (d.phase === 'place') line = need ? tt`내 장수를 가운데 전장의 칸으로 끌어다 놓으세요 ${placed}/${need} · 준비 ${ready}/${players}${nos ? tt` · 거절 ${nos}` : ''} · ${left}초` : tt`이번 일기토는 다른 사람들이 싸워요 · ${left}초`;
     else if (d.phase === 'fight') line = tt`남은 시간 ${Math.max(0, Math.ceil(DUEL.fightSeconds - d.t / TPS))}초`;
     else if (d.phase === 'exit') line = d.won ? t('승리!') : t('패배…');
-    const key = `${head}|${foe}|${line}|${d.phase}|${placed}`;
+    const mine = d.q && need > 0 && d.phase === 'place';
+    const key = `${head}|${foe}|${line}|${d.phase}|${placed}|${mine ? `${d.ready![team]}${d.no![team]}` : ''}`;
     if (key === this.shown) return;
     this.shown = key;
     this.box.hidden = false;
     this.info.innerHTML = `<b>${head}</b><span>${foe}</span><i>${line}</i>`;
-    const placing = d.phase === 'place';
+    const placing = d.phase === 'place' && (!d.q || need > 0);
     this.go.hidden = !placing;
     this.no.hidden = !placing;
-    this.go.disabled = placed !== d.n;
+    this.go.disabled = placed !== need || !!(d.q && d.ready![team]);
+    this.no.disabled = !!(d.q && d.no![team]);
+    this.go.textContent = d.q ? (d.ready![team] ? t('준비 완료') : t('준비')) : t('시작');
   }
 }

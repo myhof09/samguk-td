@@ -12,7 +12,7 @@ import { AWAKEN, type Awaken } from '../../config/weapons';
 import { KIT, type Kit } from '../../config/kits';
 import { DUEL } from '../../config/duel';
 import { DUEL_ITEM, ITEM_BY_ID, type ItemDef, type ItemStat } from '../../config/items';
-import { duelComesAt, duelCommand, duelGeo, openDuel, stepDuel, type Duel } from './duel';
+import { duelComesAt, duelCommand, duelGeo, openDuel, stepDuel, type ArenaKey, type Duel } from './duel';
 import { MYTH } from '../../config/mythic';
 import { INF } from '../../config/infinite';
 
@@ -325,6 +325,7 @@ export interface SimState {
   duelT?: number;
   duels?: { n: number; w: number; d: number; m?: string[]; b?: string[]; o?: number }; // (m / b: the champions met / beaten, ids; o: 1v1 duels won)
   duelSyn?: Synergy;
+  duelA?: ArenaKey; // a duel's own sim: its arena (absent: 1인's)
   duelCounter?: number; // a duel's own sim: its counters' strength (config/duel.ts counterK)
   // 일기토 items this game (ids): shown as a duel's prize (seen), given to a general (got); the record's 도감
   items?: { seen: string[]; got: string[] };
@@ -449,7 +450,7 @@ export type SimEvent =
   | { e: 'duelCast'; enemy: number; shape: string; x: number; y: number; r: number; x1?: number; y1?: number; units: number[] }
   | { e: 'duelHit'; unit: number; dmg: number; x: number; y: number; ko: boolean }
   // 일기토 prize: given to that general (replaced: the item it had; none: every winner had a better one, 도감 only)
-  | { e: 'duelItem'; item: string; unit?: number; replaced?: string }
+  | { e: 'duelItem'; item: string; unit?: number; replaced?: string; team?: number }
   // 신화: the merge (unit: the one that stays; used: the 3 used up), a mythic skill went off (id: its skill id; pts / r
   // as 'skill'; n: 관우's gate, 광개토대왕's lines), 제갈량's 3 to pick from, 항우 went berserk
   | { e: 'mythic'; team: TeamId; unit: number; def: string; used: string[] }
@@ -475,7 +476,7 @@ export const clockOf = (s: Pick<SimState, 'tick' | 'duelT'>): number => s.tick +
 /** One player alone on one road: 1인 and 축성 (the same waves and rewards). */
 export const oneRoad = (m: GameMode | undefined): boolean => m === 'solo' || m === 'hex';
 /** The map a game is played on. */
-export const geoOf = (s: { mode?: SimMode }): MapGeo => (s.mode === 'duel' ? duelGeo() : s.mode === 4 ? GEO4 : s.mode === 'vs' ? GEOVS : s.mode === 'solo' ? GEOSOLO : s.mode === 'hex' ? GEOHEX : GEO);
+export const geoOf = (s: { mode?: SimMode; duelA?: ArenaKey }): MapGeo => (s.mode === 'duel' ? duelGeo(s.duelA) : s.mode === 4 ? GEO4 : s.mode === 'vs' ? GEOVS : s.mode === 'solo' ? GEOSOLO : s.mode === 'hex' ? GEOHEX : GEO);
 
 /**
  * 1인: ticks after its spawn tick that an enemy the 2-player map spawns at the FAR end (path 1: its own field, the
@@ -567,7 +568,7 @@ export function createSim(seed: number, mode: GameMode = 2, easy = false, daily 
     s.mode = mode as 'solo' | 'hex';
     s.delayed = [];
   }
-  if (mode === 'solo') s.duelSeed = seed >>> 0; // 일기토: its own rolls (오늘의 도전: the day's seed)
+  if (mode === 'solo' || mode === 2 || mode === 4) s.duelSeed = seed >>> 0; // 일기토: its own rolls (오늘의 도전: the day's seed; 2인 / 4인 협동 from 2026-11-20)
   s.mr = 1; // 신화 (rule v3)
   s.ir = 1; // 무한도전 (rule v4)
   if (mode === 'hex') {

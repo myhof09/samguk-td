@@ -468,7 +468,7 @@ export function gameRecords(sum: GameSummary, players: EndPlayer[], at: number):
       ...(sum.dmg.hist ? { det: detailOf(sum, t, p) } : {}),
       used: [...new Set([...Object.keys(byDef), ...Object.keys(sum.dmg.field?.[t] ?? {}), ...Object.keys(sum.line?.[t] ?? {})])].filter((k) => k.startsWith('g:') && knownDef(k)).map((k) => k.slice(2)).slice(0, 120),
       ...(sum.ev?.[t] ? { ev: { c: sum.ev[t].c.slice(0, 40), r: sum.ev[t].r.slice(0, 10), m: sum.ev[t].m, ...(sum.ev[t].y?.length ? { y: sum.ev[t].y, yn: sum.ev[t].yn ?? sum.ev[t].y!.length } : {}) } } : {}),
-      ...(sum.duel && t === 0 && (sum.duel.n || sum.duel.m?.length || sum.duel.s?.length) ? { duel: { n: sum.duel.n, w: sum.duel.w, m: sum.duel.m ?? [], b: sum.duel.b ?? [], o: sum.duel.o ?? 0, s: sum.duel.s ?? [], g: sum.duel.g ?? [] } } : {}),
+      ...(sum.duel && t === 0 && sum.kills.length === 1 && (sum.duel.n || sum.duel.m?.length || sum.duel.s?.length) ? { duel: { n: sum.duel.n, w: sum.duel.w, m: sum.duel.m ?? [], b: sum.duel.b ?? [], o: sum.duel.o ?? 0, s: sum.duel.s ?? [], g: sum.duel.g ?? [] } } : {}),
     });
   }
   return out;

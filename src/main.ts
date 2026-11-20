@@ -51,8 +51,8 @@ function startGame() {
   if (params.has('coop4') || params.has('vs') || params.has('solo') || params.has('hex')) {
     document.getElementById('lobby')?.remove();
     mountUi(client, () => client.reset(randomSeed()), () => (location.href = location.pathname), new ChatPanel(client), dev);
-    if (import.meta.env.DEV && params.has('solo') && params.has('duel')) {
-      // 일기토 test (dev server only): once the game scene is up (its map, its input)
+    if (import.meta.env.DEV && (params.has('solo') || params.has('coop4')) && params.has('duel')) {
+      // 일기토 test (dev server only; ?coop4&duel: the 4인 arena): once the game scene is up (its map, its input)
       const go = () => (game.scene.getScene('game')?.sys.isActive() ? client.duelTest(params) : setTimeout(go, 300));
       setTimeout(go, 500);
     }
@@ -69,6 +69,11 @@ function startGame() {
     mountUi(client, () => client.reset(randomSeed()), () => location.reload(), new ChatPanel(client), dev);
     client.start();
     mountSandbox(client);
+    if (import.meta.env.DEV && params.has('duel')) {
+      // 일기토 test on the 2인 map (?sandbox=1&duel)
+      const go = () => (game.scene.getScene('game')?.sys.isActive() ? client.duelTest(params) : setTimeout(go, 300));
+      setTimeout(go, 500);
+    }
     (window as unknown as { __game: Phaser.Game }).__game = game; // sandbox only: frame stepping for captures / timing
   } else {
     const lobby = mountLobby(client, (mode, seed) => {

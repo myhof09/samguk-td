@@ -55,6 +55,7 @@ describe('강동의 호랑이', () => {
   // archers by the road shoot one tough enemy held in place; crits / shots of those archers
   const critRate = (shooter: string, opts: { trio: boolean; gunwoong: boolean }) => {
     const s = createSim(5);
+    delete s.duelSeed; // (2인 has 일기토 since 2026-11-20: none here, only this fight)
     s.phase = 'running';
     s.round = 3;
     s.roundTick = 400;

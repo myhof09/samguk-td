@@ -84,7 +84,7 @@ function duel(field: SimState, n: number, kind: DuelKind, policy: Policy, seed: 
   const picks =
     policy === 'random' ? shuffled.slice(0, n) : policy === 'good' ? [...gens].sort((a, b) => score(b) - score(a) || a.id - b.id).slice(0, n) : [...shuffled].sort((a, b) => cm(a) - cm(b)).slice(0, n);
   const cells = DUEL_CELLS.map((_, i) => i);
-  const front = cells.filter(isFrontCell);
+  const front = cells.filter((i) => isFrontCell(i));
   const back = cells.filter((i) => !isFrontCell(i));
   const used = new Set<number>();
   const take = (list: number[]) => {

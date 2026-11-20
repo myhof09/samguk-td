@@ -71,5 +71,6 @@ export default defineConfig({
   base: ITCH ? './' : '/',
   build: { chunkSizeWarningLimit: 2000, outDir: ONESTORE ? 'dist-one' : ITCH ? 'dist-itch' : GLOBAL ? 'dist-global' : 'dist' },
   // vendored tools (tools/claude-pxl, tools/pixelfx) bring their own node:test suites: not ours
-  test: { exclude: ['**/node_modules/**', 'tools/**'] },
+  // (testTimeout: whole bot games run in some tests; 2인 / 4인 games have 일기토 since 2026-11-20 and take longer under a full run)
+  test: { exclude: ['**/node_modules/**', 'tools/**'], testTimeout: 30_000 },
 });
