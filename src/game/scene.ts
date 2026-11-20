@@ -2649,12 +2649,14 @@ export class GameScene extends Phaser.Scene {
       const camps = this.camps();
       const mine = Math.max(0, Math.min(camps.length - 1, c.team));
       // 일기토: placing - the arena and my camp (the generals are dragged from it); fighting - the arena
-      const box = duel ? this.duelBox(camps[mine], duel === 'place') : camps[mine];
-      const tablet = sw / sh < 1.6 && !MODE4 && !MODEHEX && !duel;
+      // (portrait: 일기토 frames the arena alone - my generals come from the bottom sheet, step 5; back to my camp after)
+      const box = duel ? this.duelBox(camps[mine], false) : camps[mine];
+      const tablet = false; // (phones are portrait: my camp fills the width)
       const h = tablet ? WORLD_H - box.y : box.h;
+      // portrait: my camp (or the arena) fills the width, the rest of the map a pan away
       let zoom = Math.min(sh / h, sw / box.w);
       // the whole viewport stays on the map (축성: the tall field whole, forest around it)
-      if (!MODEHEX) zoom = Math.max(zoom, STAGE_WIDTH / WORLD_W, CANVAS_H / WORLD_H);
+      if (!MODEHEX) zoom = Math.max(zoom, STAGE_WIDTH / WORLD_W); // (the map may end above the bottom: the land fill there)
       // units big enough to see: a cell at least MIN_TILE_CSS css px (the rest of the camp is a pan away)
       zoom = Math.max(zoom, MIN_TILE_CSS / (T * sk));
       this.pcam.zoom = zoom;
@@ -2663,7 +2665,9 @@ export class GameScene extends Phaser.Scene {
       // (taller than the view at the minimum size: its bottom - the board and the barracks - stays whole, the top road
       // is a pan away)
       const vh = sh / zoom;
-      const cy = (b: { y: number; h: number }) => (tablet ? b.y + (WORLD_H - b.y) / 2 : b.h <= vh ? b.y + b.h / 2 : MODEHEX ? b.y + vh / 2 : b.y + b.h - 8 - vh / 2); // (축성: its top - the barracks block and the flag)
+      // (portrait: my camp at the top of the free area - the upper part of the screen, the barracks under the board; a
+      // camp taller than the view (축성's field): its top, the barracks block and the flag)
+      const cy = (b: { y: number; h: number }) => (tablet ? b.y + (WORLD_H - b.y) / 2 : b.y + vh / 2);
       // (never under the corner groups: its left edge right of the action panel, its right edge left of 2배속 / 메뉴;
       // the left one wins on a screen too narrow for both)
       const cx = (b: { x: number; w: number }) => {
@@ -2671,9 +2675,11 @@ export class GameScene extends Phaser.Scene {
         const lo = b.x + b.w - (STAGE_WIDTH / 2 - PHONE_VIEW.q - 8) / zoom;
         return Math.min(hi, Math.max(lo, b.x + b.w / 2 + off.x));
       };
-      this.pcam.anchors = camps.map((b) => this.phoneClamp(cx(b), cy(b) + off.y, zoom));
+      // (portrait: the camp's top just under the bar - and the duel banner -, whatever the screen's height)
+      const top = (b: { y: number }) => b.y + CANVAS_H / zoom / 2 - (PHONE_VIEW.y + duelPad + 6) / zoom;
+      this.pcam.anchors = camps.map((b) => this.phoneClamp(cx(b), MODEHEX ? cy(b) + off.y : top(b), zoom));
       this.pcam.mine = mine;
-      const a = duel ? this.phoneClamp(cx(box), box.y + box.h / 2 + off.y, zoom) : this.pcam.anchors[mine];
+      const a = duel ? this.phoneClamp(cx(box), top(box), zoom) : this.pcam.anchors[mine];
       this.pcam.cx = a.x;
       this.pcam.cy = a.y;
       this.pcam.tx = null;
@@ -2712,9 +2718,11 @@ export class GameScene extends Phaser.Scene {
     // (the view may run past the map's left edge by the floating panel's width, so my camp clears the panel; that
     // strip is painted as dark forest, drawDuel)
     const padL = PHONE_CAM ? PHONE_VIEW.p / z : 0;
+    // (portrait: a view taller than the map - the map's top never below the bar, nor scrolled all the way off)
+    const topK = PHONE_CAM ? PHONE_VIEW.y / z : 0;
     return {
       x: vw >= ww + padL ? (ww - padL) / 2 : Math.max(vw / 2 - padL, Math.min(ww - vw / 2, x)),
-      y: vh >= WORLD_H ? WORLD_H / 2 : Math.max(vh / 2, Math.min(WORLD_H - vh / 2, y)),
+      y: vh >= WORLD_H ? (PHONE_CAM ? Math.max(vh / 2 - topK, Math.min(WORLD_H + vh / 2 - topK - 4 * T, y)) : WORLD_H / 2) : Math.max(vh / 2, Math.min(WORLD_H - vh / 2, y)),
     };
   }
 
