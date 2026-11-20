@@ -5162,7 +5162,11 @@ html.phonecam #hud .infocard.unitmode .selrow .ubtn { white-space: nowrap; paddi
 #title .tfull { position: absolute; z-index: 5; top: max(8px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); min-height: 44px; padding: 0 14px; font-size: 14px; }
 #title .tfull[hidden] { display: none; }
 .fstoast { position: fixed; z-index: 9600; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: min(90vw, 520px); padding: 10px 16px; border-radius: 10px; background: rgba(24, 16, 10, 0.95); border: 1px solid #8a6a36; color: #f3e6c4; font-size: 15px; line-height: 1.4; text-align: center; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5); pointer-events: none; }
-html, body { height: 100%; } body { min-height: 100dvh; } /* (the dynamic viewport: nothing under the phone's browser bars) */
+html, body { height: 100%; overflow: hidden; }
+/* phones: the page itself never scrolls or rubber-bands (iOS Safari scrolls an overflow-hidden body and then cancels the
+   finger's touch - a general's drag died); the body pinned to the screen. No text selection / callout on the stage */
+html.phonecam body { position: fixed; inset: 0; width: 100%; height: 100%; }
+html.phonecam #stage, html.phonecam #stage * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
 /* ================================================================ PHONE IN-GAME, compact flat (2026-11-20; target:
    docs/mockups/ingame_phone_mockup.png, not shipped). The map is full-bleed (the camera covers the whole screen); one
@@ -5221,3 +5225,5 @@ body:not(.on-title):not(.in-lobby) .iostip { display: none; }
 html.phonecam #hud .phcol.l { left: 0 !important; width: calc(var(--sal) + var(--phcol) - 16 * var(--cpx)) !important; padding-left: calc(var(--sal) + 2 * var(--cpx)) !important; border-left: 0 !important; border-radius: 0 calc(8 * var(--cpx)) calc(8 * var(--cpx)) 0 !important; }
 /* the unit card / open wave card: the kit frame's fill was its background - flat dark instead */
 html.phonecam #hud .topbar > .infocard:is(.unitmode, :not(.compact)) { background: linear-gradient(180deg, rgba(36, 25, 16, 0.97), rgba(18, 12, 7, 0.97)) !important; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55) !important; }
+/* ?touchdebug: the input log (src/game/scene.ts mountTouchDebug) */
+.touchdebug { position: fixed; z-index: 9999; right: 4px; bottom: 4px; max-width: 62vw; padding: 4px 6px; background: rgba(0, 0, 0, 0.78); color: #9f9; font: 10px/1.25 ui-monospace, Menlo, Consolas, monospace; white-space: pre; pointer-events: none; border-radius: 4px; }

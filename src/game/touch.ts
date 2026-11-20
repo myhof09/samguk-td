@@ -16,6 +16,16 @@ export function mountTouchGuards() {
     },
     { passive: false },
   );
+  // iOS Safari: a touch that starts on the map itself (the game canvas) is the game's alone - no scroll / bounce
+  // heuristics, no text magnifier or callout on a held finger, which could cancel a general's drag (touchcancel). The
+  // game reads the touch through its own listeners; buttons over the map are not the canvas and keep their clicks.
+  document.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.target instanceof HTMLCanvasElement && inGame(e.target) && e.cancelable) e.preventDefault();
+    },
+    { passive: false },
+  );
   document.addEventListener('contextmenu', (e) => {
     if (inGame(e.target)) e.preventDefault();
   });

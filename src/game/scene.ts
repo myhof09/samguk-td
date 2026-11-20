@@ -669,6 +669,7 @@ export class GameScene extends Phaser.Scene {
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onDown(p));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onMove(p));
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.onUp(p));
+    if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('touchdebug')) this.mountTouchDebug();
     // the mouse left the canvas: no press. (Not a finger: a card opening under it reads as leaving, and the drag died)
     this.input.on('gameout', () => !this.lastTouch && this.cancelPress());
     // the mouse wheel zooms toward the cursor; Shift + wheel or a touchpad's sideways swipe still scrolls the view
@@ -1070,6 +1071,7 @@ export class GameScene extends Phaser.Scene {
       this.press = own ? { unit: there!.id, x: p.x, y: p.y, dragging: false } : null;
       return;
     }
+    this.tdLog(`GAME down ${touch ? 'touch' : 'mouse'} w${Math.round(p.worldX)},${Math.round(p.worldY)} hit ${sp ? (sp.cell >= 0 ? `cell ${sp.cell}` : `slot ${sp.slot}`) : '-'} unit ${there?.id ?? '-'} sel ${c.selected ?? '-'}`);
     // tests / bug reports: where the finger landed and what it hit
     (window as unknown as { __lastPress: unknown }).__lastPress = { client: [Math.round(this.pressX), Math.round(this.pressY)], world: [Math.round(p.worldX), Math.round(p.worldY)], touch, exact: this.spotAt(p.worldX, p.worldY), hit: sp, unit: there?.id ?? null };
     if (p.rightButtonDown()) {
@@ -1090,6 +1092,48 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (there) this.press = { unit: there.id, x: p.x, y: p.y, dragging: false };
+  }
+
+  /**
+   * ?touchdebug: a small log over the game - the browser's raw pointer / touch / mouse events (type, kind, position,
+   * the element hit) and the game's own reading of each press and release (the cell or slot hit, the unit, the
+   * selection), so a phone that cannot move a general can be screenshotted.
+   */
+  private tdLines: string[] = [];
+  private tdBox?: HTMLDivElement;
+  private tdLog(line: string) {
+    if (!this.tdBox) return;
+    this.tdLines.push(`${(performance.now() / 1000).toFixed(2)} ${line}`);
+    if (this.tdLines.length > 14) this.tdLines.shift();
+    this.tdBox.textContent = this.tdLines.join(String.fromCharCode(10));
+  }
+  private mountTouchDebug() {
+    const box = document.createElement('div');
+    box.className = 'touchdebug';
+    document.body.append(box);
+    this.tdBox = box;
+    const where = (e: Event) => {
+      const t = e.target as HTMLElement | null;
+      return t ? `${t.tagName.toLowerCase()}${t.id ? `#${t.id}` : ''}${t.className && typeof t.className === 'string' ? `.${t.className.split(' ')[0]}` : ''}` : '-';
+    };
+    let lastMove = 0;
+    const log = (e: Event) => {
+      if (e.type.endsWith('move')) {
+        if (performance.now() - lastMove < 120) return;
+        lastMove = performance.now();
+      }
+      const pe = e as PointerEvent & TouchEvent;
+      const pt = pe.changedTouches?.[0] ?? pe;
+      const kind = (pe as PointerEvent).pointerType ?? (pe.changedTouches ? 'touch' : 'mouse');
+      this.tdLog(`${e.type} ${kind} ${Math.round(pt.clientX ?? 0)},${Math.round(pt.clientY ?? 0)} ${where(e)}${e.cancelable ? '' : ' (not cancelable)'}${e.defaultPrevented ? ' prevented' : ''}`);
+    };
+    const types = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mouseup'];
+    for (const ty of types) window.addEventListener(ty, log, { capture: true, passive: true });
+    this.events.once('shutdown', () => {
+      for (const ty of types) window.removeEventListener(ty, log, { capture: true });
+      box.remove();
+      this.tdBox = undefined;
+    });
   }
 
   /** Move the camera (PC; phones: phoneLook), keeping the view's center over the map. (Phaser: the view's center is
@@ -1334,6 +1378,7 @@ export class GameScene extends Phaser.Scene {
     }
     const press = this.press;
     this.cancelPress();
+    this.tdLog(`GAME up press ${press ? `${press.unit}${press.dragging ? ' drag' : ''}` : '-'} sel ${c.selected ?? '-'}`);
     // a drag drops where the general is drawn (lifted above a finger); a tap is where the finger is
     const sp = this.spotNear(p.worldX, p.worldY - (press?.dragging ? this.lift() : 0), this.isTouch(p));
 
@@ -1356,6 +1401,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
     if (press?.dragging) {
+      this.tdLog(`GAME drop w${Math.round(p.worldX)},${Math.round(p.worldY - this.lift())} -> ${sp ? (sp.cell >= 0 ? `cell ${sp.cell}` : `slot ${sp.slot}`) + ` zone ${sp.zone}` : 'nothing'}`);
       if (sp && (sp.zone === c.team || sp.zone === CENTER_ZONE)) {
         // a cell: place (taken: swap); a barracks slot: that slot (taken: swap), from the field or another slot
         if (sp.cell >= 0) c.send({ t: 'place', seat: c.seat, unit: press.unit, cell: sp.cell });
