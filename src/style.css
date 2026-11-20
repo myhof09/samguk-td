@@ -5967,3 +5967,42 @@ html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .chatin { background: #120b0
 html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmusic { background: none !important; border: 0 !important; border-top: 1px solid rgba(201, 162, 90, 0.25) !important; border-radius: 0; padding-top: 8px; }
 html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmusic button { background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; color: #e0b25e; }
 html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmusic select.uisel { background-color: #1e140c !important; border: 1px solid rgba(201, 162, 90, 0.6) !important; border-image: none !important; border-radius: 4px !important; }
+
+/* ================================================================ DESKTOP group C (2026-11-21): the windows (settings,
+   credits, patch notes, manual, codex, achievements, records / ranking, the in-game settings, the result) in the phones'
+   window style - a flat dark header with a thin gold line and a flat ✕, a flat paper body (the content keeps its ink
+   colours), the tabs as one underlined row, flat buttons (dark face, thin gold line; the main action red). */
+html:not(.phonecam) .win.hanji { background: #eee3ca !important; border: 1px solid rgba(201, 162, 90, 0.85) !important; border-image: none !important; border-radius: 8px !important; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7) !important; overflow: hidden; }
+html:not(.phonecam) :is(body, #hud) .win > .winhead.wood { min-height: 48px; box-sizing: border-box; padding: 0 10px 0 18px !important; background: #140c07 !important; border: 0 !important; border-bottom: 1px solid rgba(201, 162, 90, 0.6) !important; border-image: none !important; border-radius: 0 !important; box-shadow: none !important; }
+html:not(.phonecam) :is(body, #hud) .win > .winhead.wood b { font-family: var(--font-title); font-weight: normal; font-size: 22px; color: #f3dfb3; letter-spacing: 1px; text-shadow: 0 1px 2px #000; }
+html:not(.phonecam) :is(body, #hud) .win > .winhead.wood b::before { display: none !important; }
+html:not(.phonecam) :is(body, #hud) .win > .winhead.wood button.icon { width: 32px !important; height: 32px !important; min-height: 32px !important; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; background: none !important; border: 1px solid rgba(201, 162, 90, 0.55) !important; border-image: none !important; border-radius: 5px !important; box-shadow: none !important; color: #e0b25e; }
+html:not(.phonecam) :is(body, #hud) .win > .winhead.wood button.icon:hover { border-color: #e9c06a !important; color: #ffe08a; background: rgba(201, 162, 90, 0.1) !important; }
+html:not(.phonecam) :is(body, #hud) .win > .winhead.wood::before, html:not(.phonecam) :is(body, #hud) .win > .winhead.wood::after { display: none !important; }
+/* the tabs: one underlined text row */
+html:not(.phonecam) :is(.recwin .rectabs, .codexmodal .cxtabs, .win .mtabs) { display: flex; flex-wrap: wrap; gap: 0 !important; border-bottom: 1px solid rgba(150, 110, 55, 0.45); }
+html:not(.phonecam) :is(.recwin .rectabs, .codexmodal .cxtabs, .win .mtabs) .wbtn { flex: 0 0 auto !important; min-height: 38px !important; height: auto !important; padding: 0 14px !important; background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; filter: none !important; border-radius: 0 !important; color: #6b4a26 !important; font-weight: 700; text-shadow: none !important; border-bottom: 3px solid transparent !important; }
+html:not(.phonecam) :is(.recwin .rectabs, .codexmodal .cxtabs, .win .mtabs) .wbtn:hover { color: #3a2410 !important; }
+html:not(.phonecam) :is(.recwin .rectabs, .codexmodal .cxtabs, .win .mtabs) .wbtn.on { color: #3a2410 !important; border-bottom-color: #b8893c !important; }
+html:not(.phonecam) :is(.recwin .rectabs, .codexmodal .cxtabs, .win .mtabs) .wbtn::before, html:not(.phonecam) :is(.recwin .rectabs, .codexmodal .cxtabs, .win .mtabs) .wbtn::after { display: none !important; }
+/* buttons in a window: flat, dark face, thin gold line; small chips the same, lower */
+html:not(.phonecam) .win.hanji :is(.wbtn, .lgo, .hero):not(.rectabs .wbtn):not(.cxtabs .wbtn):not(.mtabs .wbtn):not(.tile) { min-height: 32px; padding: 0 12px; background: linear-gradient(180deg, #33251a, #1e150d) !important; border: 1px solid rgba(201, 162, 90, 0.75) !important; border-image: none !important; border-radius: 5px !important; box-shadow: none !important; filter: none !important; color: #f3dfb3 !important; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6) !important; font-weight: 700; }
+html:not(.phonecam) .win.hanji :is(.wbtn, .lgo, .hero):not(.rectabs .wbtn):not(.cxtabs .wbtn):not(.mtabs .wbtn):not(.tile):hover:not(:disabled) { background: linear-gradient(180deg, #3f2d1d, #251a10) !important; border-color: #e9c06a !important; }
+html:not(.phonecam) .win.hanji :is(.wbtn, .lgo, .hero):not(.rectabs .wbtn):not(.cxtabs .wbtn):not(.mtabs .wbtn):not(.tile).on { border: 1px solid #e9c06a !important; color: #fff1c8 !important; box-shadow: 0 0 6px rgba(233, 192, 106, 0.45), inset 0 0 0 1px rgba(233, 192, 106, 0.45) !important; }
+html:not(.phonecam) .win.hanji :is(.wbtn, .lgo, .hero):not(.tile):disabled { background: linear-gradient(180deg, #5a544d, #3b3631) !important; border-color: rgba(160, 150, 140, 0.5) !important; color: #c9c0b4 !important; }
+html:not(.phonecam) .win.hanji :is(.wbtn.primary, .hero, .lgo.ready, .wbtn.mpgo):not(.tile) { background: linear-gradient(180deg, #a52c1f, #6d120c) !important; border-color: #e9c06a !important; color: #fff4d6 !important; }
+html:not(.phonecam) .win.hanji :is(.wbtn.primary, .hero):not(.tile):hover:not(:disabled) { background: linear-gradient(180deg, #b8382a, #7d1a12) !important; }
+html:not(.phonecam) .win.hanji :is(.wbtn.sm, .recchips .wbtn, .diffchips .wbtn, .cxf, .cxchip, .actabs .wbtn) { min-height: 28px !important; height: 28px; padding: 0 10px !important; font-size: 12.5px; }
+html:not(.phonecam) .win.hanji :is(.wbtn, .lgo, .hero):not(.tile)::after { display: none !important; }
+html:not(.phonecam) .win.hanji :is(.wbtn, .lgo, .hero):not(.tile)::before { border-image: none !important; }
+html:not(.phonecam) .win.hanji select.uisel { min-height: 30px; background-color: #1e140c !important; color: #f3e2bd !important; border: 1px solid rgba(201, 162, 90, 0.7) !important; border-image: none !important; border-radius: 4px !important; box-shadow: none !important; }
+html:not(.phonecam) .win.hanji input:not([type='range']):not([type='checkbox']) { border: 1px solid rgba(150, 110, 55, 0.6) !important; border-radius: 4px !important; background: #faf4e6 !important; }
+/* the settings rows: thin separators */
+html:not(.phonecam) .win.hanji .setrow { border-bottom: 1px solid rgba(150, 110, 55, 0.22); padding: 6px 0; }
+html:not(.phonecam) .win.hanji .setrow:last-child { border-bottom: 0; }
+
+html:not(.phonecam) .win.hanji :is(.wbtn.primary, .hero, .lgo.ready, .wbtn.mpgo):not(.rectabs .wbtn):not(.cxtabs .wbtn):not(.mtabs .wbtn):not(.tile):not(:disabled) { background: linear-gradient(180deg, #a52c1f, #6d120c) !important; border-color: #e9c06a !important; color: #fff4d6 !important; }
+html:not(.phonecam) .win.hanji :is(.wbtn.primary, .hero, .lgo.ready, .wbtn.mpgo):not(.rectabs .wbtn):not(.cxtabs .wbtn):not(.mtabs .wbtn):not(.tile):not(:disabled):hover { background: linear-gradient(180deg, #b8382a, #7d1a12) !important; }
+html:not(.phonecam) .win.hanji :is(.wbtn, .lgo, .hero):not(.rectabs .wbtn):not(.cxtabs .wbtn):not(.mtabs .wbtn):not(.tile):disabled { background: linear-gradient(180deg, #5a544d, #3b3631) !important; border-color: rgba(160, 150, 140, 0.5) !important; color: #c9c0b4 !important; }
+html:not(.phonecam) .win.hanji :is(.wbtn.sm, .recchips .wbtn, .diffchips .wbtn, .cxf, .cxchip, .actabs .wbtn):not(.rectabs .wbtn):not(.cxtabs .wbtn):not(.mtabs .wbtn):not(.tile) { min-height: 28px !important; height: 28px; padding: 0 10px !important; font-size: 12.5px; }
+html:not(.phonecam) .recwin .recplate .recssn { background: #1e140c !important; border: 1px solid rgba(201, 162, 90, 0.55) !important; border-image: none !important; border-radius: 4px; box-shadow: none !important; }

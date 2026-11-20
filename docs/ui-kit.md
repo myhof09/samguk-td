@@ -95,6 +95,17 @@ rules are in the "DESKTOP group B" block of `src/style.css`.
 - **Room screen:** a header with the flag and the room's title, the host's mode and difficulty as underlined rows,
   flat team cards with a team-coloured top line, a red 출진하기 with 나가기, and the chat.
 
+## Windows (desktop and phone)
+
+Every window (`.win.hanji` with its `.winhead`) has:
+- a flat dark header with a thin gold line, the title in the title font, and a flat square ✕;
+- a flat paper body, where the content keeps its ink colours;
+- its tabs (`.rectabs`, `.cxtabs`, `.mtabs`) as one underlined row;
+- flat buttons: a dark face with a thin gold line, the main action (`.hero` / `.primary`) in red, and small chips
+  28 px high.
+
+The desktop rules are in the "DESKTOP group C" block of `src/style.css`, and the phone rules in "PORTRAIT step 7".
+
 ## Grade colours
 
 One set everywhere a grade shows (the merge pop-up and its pick strip, the unit card, codex, tooltips, rewards, the
