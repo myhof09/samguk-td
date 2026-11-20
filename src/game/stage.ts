@@ -86,14 +86,19 @@ export function mountStage(game: Phaser.Game) {
       root.style.setProperty('--sab', `${Math.round(ins.b / k)}px`);
       // every tap target at least 44 css px (--tap, stage px): the bar, the column and the zoom buttons grow with it
       const tap = Math.ceil(44 / k);
-      const col = Math.max(PHONE_COL, Math.ceil(110 / k)); // (one tidy stack: gold, 뽑기 L, 합성 / 강화 M; docs/ui-kit.md sizes)
-      const bar = Math.max(PHONE_BAR, Math.ceil(54 / k)); // (one line: an M button (48 css px) and 3 px above / below)
+      // the floating left panel's width with its margin (gold, 뽑기, 합성, 강화; pop-ups open right of it) and the thin
+      // top bar (36 css px); the map is full-bleed under both (docs/mockups/ingame_phone_mockup.png)
+      const col = Math.max(PHONE_COL, Math.ceil(112 / k));
+      const bar = Math.max(PHONE_BAR, Math.ceil(36 / k));
       root.style.setProperty('--tap', `${tap}px`);
       root.style.setProperty('--phcol', `${col}px`);
       root.style.setProperty('--phbar', `${bar}px`);
-      PHONE_VIEW.x = Math.round(ins.l / k) + col;
+      // the free area my camp is framed into (the camera itself covers the whole screen): under the bar, inside the
+      // notch / home-indicator insets (the barracks stay above the home indicator)
+      PHONE_VIEW.x = Math.round(ins.l / k) + 4;
       PHONE_VIEW.y = Math.round(ins.t / k) + bar;
-      PHONE_VIEW.r = Math.round(ins.r / k) + 8; // (no zoom buttons: pinch, double-tap fits)
+      PHONE_VIEW.r = Math.round(ins.r / k) + 4;
+      PHONE_VIEW.b = Math.round(ins.b / k) + 2;
     } else {
       const exact = Math.min(w / CANVAS_W, h / CANVAS_H);
       const whole = Math.floor(exact);

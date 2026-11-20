@@ -22,8 +22,8 @@ export function setStageShape(width: number, phoneCam: boolean) {
 }
 
 /** Phones: the left column's width and the top bar's height (stage px; src/style.css uses the same via --phcol / --phbar). */
-export const PHONE_COL = 140;
-export const PHONE_BAR = 62;
+export const PHONE_COL = 100;
+export const PHONE_BAR = 40;
 /** Phones: where the field is drawn (stage px from the left / top, and kept free at the right): right of the left
  *  column and under the top bar, so no button covers a board (src/game/stage.ts sets it, scene.ts framePhone uses it). */
-export const PHONE_VIEW = { x: 0, y: 0, r: 0 };
+export const PHONE_VIEW = { x: 0, y: 0, r: 0, b: 0 };

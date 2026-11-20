@@ -5118,8 +5118,10 @@ html.phonecam .duel-panel { background: rgb(40, 16, 8); }
    (docs/ui-kit.md "Sizes"): exactly three - L (뽑기 only), M (every other text button), S (square icon buttons) - and
    one gap. Defined once here, in css px for what sits outside the stage (duel prompt, result) and in stage px inside
    it (#hud is scaled: --cpx = 1 css px). scripts/ui-audit.cjs fails on any in-game button of another height. */
-html.phonecam { --btn-l: 72px; --btn-m: 48px; --btn-s: 44px; --btn-gap: 6px; --btn-fl: 20px; --btn-fm: 15px; --btn-fs: 18px; }
-html.phonecam #hud { --btn-l: calc(72 * var(--cpx)); --btn-m: calc(48 * var(--cpx)); --btn-s: calc(44 * var(--cpx)); --btn-gap: calc(6 * var(--cpx)); --btn-fl: calc(20 * var(--cpx)); --btn-fm: calc(15 * var(--cpx)); --btn-fs: calc(18 * var(--cpx)); }
+/* compact flat (2026-11-20, docs/mockups/ingame_phone_mockup.png): the visible button is the box minus a transparent
+   --btn-hit margin on every side (the touch target), so L shows 36 px (48 touch), M and S 32 px (44 touch) */
+html.phonecam { --btn-l: 48px; --btn-m: 44px; --btn-s: 44px; --btn-hit: 6px; --btn-gap: 6px; --btn-fl: 16px; --btn-fm: 14px; --btn-fs: 16px; }
+html.phonecam #hud { --btn-l: calc(48 * var(--cpx)); --btn-m: calc(44 * var(--cpx)); --btn-s: calc(44 * var(--cpx)); --btn-hit: calc(6 * var(--cpx)); --btn-gap: calc(6 * var(--cpx)); --btn-fl: calc(16 * var(--cpx)); --btn-fm: calc(14 * var(--cpx)); --btn-fs: calc(16 * var(--cpx)); }
 /* L: 뽑기 */
 html.phonecam #hud .phcol .draw { flex: none !important; height: var(--btn-l) !important; min-height: var(--btn-l) !important; max-height: var(--btn-l) !important; width: 100%; font-size: var(--btn-fl) !important; }
 /* M: text buttons */
@@ -5161,3 +5163,61 @@ html.phonecam #hud .infocard.unitmode .selrow .ubtn { white-space: nowrap; paddi
 #title .tfull[hidden] { display: none; }
 .fstoast { position: fixed; z-index: 9600; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: min(90vw, 520px); padding: 10px 16px; border-radius: 10px; background: rgba(24, 16, 10, 0.95); border: 1px solid #8a6a36; color: #f3e6c4; font-size: 15px; line-height: 1.4; text-align: center; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5); pointer-events: none; }
 html, body { height: 100%; } body { min-height: 100dvh; } /* (the dynamic viewport: nothing under the phone's browser bars) */
+
+/* ================================================================ PHONE IN-GAME, compact flat (2026-11-20; target:
+   docs/mockups/ingame_phone_mockup.png, not shipped). The map is full-bleed (the camera covers the whole screen); one
+   thin dark top bar; a small floating panel at the left middle (gold, 뽑기, 합성, 강화); flat buttons with a thin gold
+   line. The sizes are the "BUTTON SIZES" variables above (the touch margin --btn-hit is transparent). */
+/* every in-game button: flat, a thin gold line, the touch margin transparent around the visible face */
+html.phonecam #hud :is(.phcol .draw, .topbar .icons .wbtn, .topbar > .infocard .cardtoggle.lbl, .phcol .midrow .wbtn, .phcol .uptoggle, .phcol .uprow .up, .phcol .spec .wbtn, .hmenu .wbtn, .infocard .ubtn, .mergepop .wbtn, .sidebox .wbtn, .chatdock button, .storebox button, .teampick .wbtn, .homecam, .hudpeek .wbtn, .modal .wbtn, .icon:not(.lbl), .zoomctl .wbtn, .phcol .uprow .refund),
+html.phonecam :is(.duel-panel .wbtn, body > .resultmodal .wbtn) {
+  border: var(--btn-hit) solid transparent !important;
+  border-image: none !important;
+  border-radius: calc(var(--btn-hit) + 5 * var(--cpx, 1px)) !important;
+  background: linear-gradient(180deg, #3b2817, #21150b) padding-box !important;
+  box-shadow: inset 0 0 0 max(1px, var(--cpx, 1px)) rgba(201, 162, 90, 0.85) !important;
+  color: #f3e2bd;
+  text-shadow: 0 1px 1px #000;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+html.phonecam :is(.duel-panel .wbtn, body > .resultmodal .wbtn) { border-radius: 11px !important; box-shadow: inset 0 0 0 1px rgba(201, 162, 90, 0.85) !important; }
+/* 뽑기: the red one; disabled: grey */
+html.phonecam #hud .phcol .draw:not(:disabled) { background: linear-gradient(180deg, #b52a1f, #6d120c) padding-box !important; box-shadow: inset 0 0 0 max(1.5px, calc(1.5 * var(--cpx))) #e9c06a !important; color: #fff4d6; }
+html.phonecam #hud :is(.phcol .draw, .phcol .midrow .wbtn, .phcol .uptoggle, .phcol .uprow .up, .infocard .ubtn, .hmenu .wbtn):disabled { background: linear-gradient(180deg, #4a4540, #2e2a26) padding-box !important; box-shadow: inset 0 0 0 max(1px, var(--cpx)) rgba(160, 150, 140, 0.6) !important; color: #b9b0a4; filter: none; }
+/* the thin top bar: one dark line, no frame; the round, time, castle, enemies and the wave line inline, separated */
+html.phonecam #hud .topbar { height: var(--phbar); box-sizing: content-box; padding: var(--sat) calc(var(--sar) + 8 * var(--cpx)) 0 calc(var(--sal) + 10 * var(--cpx)); background: linear-gradient(180deg, rgba(30, 19, 11, 0.96), rgba(18, 11, 6, 0.96)) !important; border: 0 !important; border-bottom: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.55) !important; border-image: none !important; border-radius: 0 !important; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45) !important; overflow: visible; }
+html.phonecam #hud .topbar .chips { gap: 0; }
+html.phonecam #hud .topbar .chip, html.phonecam #hud .topbar .chip.key { background: none !important; border: 0 !important; border-radius: 0; padding: 0 calc(10 * var(--cpx)); font-size: calc(14 * var(--cpx)); color: #f3e2bd; box-shadow: none !important; border-right: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.3) !important; }
+html.phonecam #hud .topbar > .infocard.compact:not(.unitmode) { background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; justify-content: center; color: #f3e2bd; }
+html.phonecam #hud .topbar > .infocard.compact .cardtoggle:not(.lbl) { display: none; } /* (a tap on the line opens the wave lines) */
+html.phonecam #hud .topbar .icons { gap: 0; }
+html.phonecam #hud .topbar .icons .wbtn { padding: 0 calc(10 * var(--cpx)); }
+html.phonecam #hud .topbar .icons .wbtn::before { display: none; } /* (flat: no kit icon in the bar) */
+html.phonecam #hud .topbar .icons .x2btn .x2lit:not(.lit) { display: none; }
+/* the floating left panel: gold, then 뽑기 / 합성 / 강화 the same width, at the left middle inside the safe area */
+html.phonecam #hud .phcol.l { top: calc(var(--sat) + var(--phbar) + (720px - var(--sat) - var(--phbar) - var(--sab)) / 2); bottom: auto; left: calc(var(--sal) + 8 * var(--cpx)); transform: translateY(-50%); width: calc(var(--phcol) - 16 * var(--cpx)); height: auto; padding: calc(4 * var(--cpx)) calc(2 * var(--cpx)) calc(2 * var(--cpx)); gap: 0 !important; background: rgba(20, 13, 8, 0.9) !important; border: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.75) !important; border-image: none !important; border-radius: calc(8 * var(--cpx)) !important; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5) !important; }
+html.phonecam #hud .phcol .midrow { gap: 0 !important; }
+html.phonecam #hud .phcol .coins { justify-content: center; padding: calc(2 * var(--cpx)) 0 calc(2 * var(--cpx)); font-size: calc(13 * var(--cpx)); }
+html.phonecam #hud .phcol .coins b { font-size: calc(17 * var(--cpx)); }
+html.phonecam #hud .phcol .draw { flex-direction: row !important; gap: calc(4 * var(--cpx)) !important; margin-left: 0 !important; padding-left: 0 !important; width: 100% !important; }
+html.phonecam #hud .phcol .wbtn { border-top-left-radius: calc(var(--btn-hit) + 5 * var(--cpx)) !important; border-bottom-left-radius: calc(var(--btn-hit) + 5 * var(--cpx)) !important; }
+html.phonecam #hud .phcol.upsopen .ups:not(.upinfo) { left: 100%; bottom: 50%; transform: translateY(50%); margin-left: calc(6 * var(--cpx)); gap: 0 !important; padding: calc(2 * var(--cpx)); background: rgba(20, 13, 8, 0.94); border: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.75); border-radius: calc(8 * var(--cpx)); }
+/* pop-ups and panels: flat dark frames with the thin gold line */
+html.phonecam #hud :is(.hmenu, .sidebox.hudpeek, .mergepop, .teampick, .synchips.hudpeek, .chatdock.hudpeek, .storebox.hudpeek) { border: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.75) !important; border-image: none !important; border-radius: calc(8 * var(--cpx)) !important; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5) !important; }
+html.phonecam #hud :is(.hmenu, .sidebox.hudpeek, .teampick) { background: rgba(20, 13, 8, 0.94) !important; }
+html.phonecam #hud .hmenu:not([style*='none']) { gap: 0; padding: calc(4 * var(--cpx)); width: calc(380 * var(--cpx)); }
+html.phonecam #hud .topbar > .infocard:is(.unitmode, :not(.compact)) { border: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.8) !important; border-image: none !important; border-radius: calc(8 * var(--cpx)) !important; left: calc(var(--phcol) + 4 * var(--cpx)); }
+html.phonecam #hud .infocard.unitmode .selrow { gap: 0 !important; }
+/* the duel prompt: the same thin line over the top bar */
+html.phonecam .duel-panel { height: calc(var(--phbar, 40px) * var(--stage-k, 1)); border-radius: 0; border: 0; border-bottom: 1px solid rgba(201, 162, 90, 0.55); background: rgb(24, 14, 8); top: calc(var(--sat, 0px) * var(--stage-k, 1)); left: calc(var(--sal, 0px) * var(--stage-k, 1)); right: calc(var(--sar, 0px) * var(--stage-k, 1) + 96px); overflow: visible; }
+html.phonecam .duel-panel b { font-size: 15px; }
+html.phonecam .duel-panel .duel-btns { gap: 0; }
+html.phonecam .duel-panel .duel-btns .wbtn { width: 76px; min-width: 76px; }
+/* the iPhone home-screen hint: on the title / lobby only (never over the top bar in a game) */
+body:not(.on-title):not(.in-lobby) .iostip { display: none; }
+/* the left panel flush with the screen's left edge (its background reaches the edge; the buttons stay inside the
+   notch's safe area), only its right corners rounded */
+html.phonecam #hud .phcol.l { left: 0 !important; width: calc(var(--sal) + var(--phcol) - 16 * var(--cpx)) !important; padding-left: calc(var(--sal) + 2 * var(--cpx)) !important; border-left: 0 !important; border-radius: 0 calc(8 * var(--cpx)) calc(8 * var(--cpx)) 0 !important; }
+/* the unit card / open wave card: the kit frame's fill was its background - flat dark instead */
+html.phonecam #hud .topbar > .infocard:is(.unitmode, :not(.compact)) { background: linear-gradient(180deg, rgba(36, 25, 16, 0.97), rgba(18, 12, 7, 0.97)) !important; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55) !important; }

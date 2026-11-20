@@ -791,7 +791,7 @@ export class GameScene extends Phaser.Scene {
     const view = cam.worldView;
     // the camera's viewport (phones: the field right of the left column, under the top bar)
     const r = PHONE_CAM
-      ? { left: PHONE_VIEW.x, top: PHONE_VIEW.y, right: STAGE_WIDTH - PHONE_VIEW.r, bottom: CANVAS_H }
+      ? { left: 0, top: 0, right: STAGE_WIDTH, bottom: CANVAS_H } // (phones: the camera covers the whole screen)
       : { left: cam.x * k, top: cam.y * k, right: (cam.x + cam.width) * k, bottom: (cam.y + cam.height) * k };
     const out: ReturnType<GameScene['playRects']> = [];
     const add = (kind: (typeof out)[number]['kind'], zone: number, i: number, wx: number, wy: number) => {
@@ -2586,17 +2586,18 @@ export class GameScene extends Phaser.Scene {
   private framePhone(delta: number) {
     const c = this.client;
     const cam = this.cameras.main;
-    // the field's space: right of the left column, under the top bar (src/game/res.ts PHONE_VIEW)
+    // the camera covers the whole screen (the map full-bleed under the thin bar and the floating panel); my camp is
+    // framed into the free area under the bar, inside the insets (src/game/res.ts PHONE_VIEW)
     const sw = STAGE_WIDTH - PHONE_VIEW.x - PHONE_VIEW.r;
-    const sh = CANVAS_H - PHONE_VIEW.y;
+    const sh = CANVAS_H - PHONE_VIEW.y - PHONE_VIEW.b;
     const d = c.sim.duel;
     const duel = !d ? '' : d.phase === 'place' ? 'place' : 'fight';
-    const key = `${c.team}@${RES}@${STAGE_WIDTH}@${PHONE_VIEW.x},${PHONE_VIEW.y},${PHONE_VIEW.r}@${MODE4}@${MODEVS}@${MODESOLO}@${MODEHEX}@${duel}`;
+    const key = `${c.team}@${RES}@${STAGE_WIDTH}@${PHONE_VIEW.x},${PHONE_VIEW.y},${PHONE_VIEW.r},${PHONE_VIEW.b}@${MODE4}@${MODEVS}@${MODESOLO}@${MODEHEX}@${duel}`;
     if (key !== this.pcam.key) {
       this.pcam.key = key;
       // the viewport: right of the left column, under the top bar, to the screen's right edge (the map shows behind the
       // zoom buttons and a right notch); my camp is framed in the space left of them (sw, phoneOff)
-      cam.setViewport(Math.round(PHONE_VIEW.x * RES), Math.round(PHONE_VIEW.y * RES), Math.round((STAGE_WIDTH - PHONE_VIEW.x) * RES), Math.round(sh * RES));
+      cam.setViewport(0, 0, Math.round(STAGE_WIDTH * RES), Math.round(CANVAS_H * RES));
       const camps = this.camps();
       const mine = Math.max(0, Math.min(camps.length - 1, c.team));
       // 일기토: placing - the arena and my camp (the generals are dragged from it); fighting - the arena
@@ -2605,7 +2606,7 @@ export class GameScene extends Phaser.Scene {
       const h = tablet ? WORLD_H - box.y : box.h;
       let zoom = Math.min(sh / h, sw / box.w);
       // the whole viewport stays on the map (축성: the tall field whole, forest around it)
-      if (!MODEHEX) zoom = Math.max(zoom, (STAGE_WIDTH - PHONE_VIEW.x) / WORLD_W, sh / WORLD_H);
+      if (!MODEHEX) zoom = Math.max(zoom, STAGE_WIDTH / WORLD_W, CANVAS_H / WORLD_H);
       // units big enough to see: a cell at least MIN_TILE_CSS css px (the rest of the camp is a pan away)
       const sk = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stage-k')) || this.stageScale || 1;
       zoom = Math.max(zoom, MIN_TILE_CSS / (T * sk));
@@ -2618,7 +2619,7 @@ export class GameScene extends Phaser.Scene {
       const cy = (b: { y: number; h: number }) => (tablet ? b.y + (WORLD_H - b.y) / 2 : b.h <= vh ? b.y + b.h / 2 : MODEHEX ? b.y + vh / 2 : b.y + b.h - 8 - vh / 2); // (축성: its top - the barracks block and the flag)
       this.pcam.anchors = camps.map((b) => this.phoneClamp(b.x + b.w / 2 + off.x, cy(b) + off.y, zoom));
       this.pcam.mine = mine;
-      const a = duel ? this.phoneClamp(box.x + box.w / 2 + off.x, box.y + box.h / 2, zoom) : this.pcam.anchors[mine];
+      const a = duel ? this.phoneClamp(box.x + box.w / 2 + off.x, box.y + box.h / 2 + off.y, zoom) : this.pcam.anchors[mine];
       this.pcam.cx = a.x;
       this.pcam.cy = a.y;
       this.pcam.tx = null;
@@ -2642,16 +2643,16 @@ export class GameScene extends Phaser.Scene {
     (window as unknown as { __cam: unknown }).__cam = { cx: Math.round(this.pcam.cx), cy: Math.round(this.pcam.cy), zoom: this.pcam.zoom, home: this.pcam.anchors[this.pcam.mine], world: [WORLD_W, WORLD_H] };
   }
 
-  /** The camera center sits this far (world px) right of the middle of the free space (the viewport minus the zoom
-   *  buttons and a right notch, PHONE_VIEW.r), so my camp is framed clear of them. */
+  /** The camera center's offset (world px) from the target, so the target sits in the middle of the free area (under
+   *  the top bar, inside the insets: PHONE_VIEW) rather than of the whole screen. */
   private phoneOff(z: number) {
-    return { x: PHONE_VIEW.r / 2 / z, y: 0 };
+    return { x: (PHONE_VIEW.r - PHONE_VIEW.x) / 2 / z, y: (PHONE_VIEW.b - PHONE_VIEW.y) / 2 / z };
   }
 
   /** A camera center (world px) kept so the whole viewport stays on the map (wider than the map: its middle). */
   private phoneClamp(x: number, y: number, z: number) {
-    const vw = (STAGE_WIDTH - PHONE_VIEW.x) / z;
-    const vh = (CANVAS_H - PHONE_VIEW.y) / z;
+    const vw = STAGE_WIDTH / z;
+    const vh = CANVAS_H / z;
     // 1인: the empty half is not part of the view (as far as the screen's width allows; a duel's arena is there)
     const ww = MODESOLO && !this.client.sim.duel ? Math.min(WORLD_W, Math.max(vw, this.soloRight())) : WORLD_W;
     return {
@@ -3099,9 +3100,9 @@ export class GameScene extends Phaser.Scene {
         if (!img || img.texture.key !== mk) {
           img?.destroy();
           img = this.add.image(0, 0, mk).setOrigin(0.5, 1);
-          // (phones: no glow - the FX pass under the phone camera's offset viewport drew these generals invisible; the
-          // tier's ground oval says the grade, and it saves a pass per sprite)
-          if (GLOW_STRENGTH[tier] && img.preFX && !PHONE_CAM) img.preFX.addGlow(u.myth ? 0xfff4d0 : tc, GLOW_STRENGTH[tier], 0, false, 0.1, GLOW_PAD);
+          // (no FX support - a canvas renderer - no glow: the tier's ground oval says the grade. Phones: the camera covers
+          // the whole screen, so the glow draws; under an offset viewport its FX pass drew these sprites invisible)
+          if (GLOW_STRENGTH[tier] && img.preFX) img.preFX.addGlow(u.myth ? 0xfff4d0 : tc, GLOW_STRENGTH[tier], 0, false, 0.1, GLOW_PAD);
           this.unitSprite.set(u.id, img);
         }
         // 신화: its aura (sa-fx my_aura, a soft prismatic ring and rising light) every so often at its feet

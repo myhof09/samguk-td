@@ -270,9 +270,21 @@ async function spectate(b) {
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   // each section on a fresh page (a section may leave a game running): desktop, then phone landscape
-  const dev = devices['Galaxy S9+ landscape'] ?? devices['Pixel 7 landscape'];
+  // phone presets (landscape): Android sizes, and iPhones with their safe areas simulated (the notch side and the home
+  // indicator: src/game/stage.ts reads window.__insets in tests). PHONE_ONLY=1 runs them all (PHONE_W / PHONE_H: one).
+  const android = devices['Galaxy S9+ landscape'] ?? devices['Pixel 7 landscape'];
+  const iphone = devices['iPhone 15 landscape'] ?? devices['iPhone 13 landscape'];
+  const PRESETS = [
+    { w: 740, h: 360, dev: android },
+    { w: 844, h: 390, dev: android },
+    { w: 915, h: 412, dev: android },
+    { w: 852, h: 393, dev: iphone, ins: { l: 59, r: 59, t: 0, b: 21 } },
+    { w: 932, h: 430, dev: iphone, ins: { l: 59, r: 59, t: 0, b: 21 } },
+  ];
+  let preset = process.env.PHONE_W ? { w: Number(process.env.PHONE_W), h: Number(process.env.PHONE_H ?? 360), dev: android } : PRESETS[0];
   const page = async (phone) => {
-    const ctx = await b.newContext(phone ? { ...dev, viewport: { width: Number(process.env.PHONE_W ?? 740), height: Number(process.env.PHONE_H ?? 360) }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 } });
+    const ctx = await b.newContext(phone ? { ...preset.dev, viewport: { width: preset.w, height: preset.h }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 } });
+    if (phone && preset.ins) await ctx.addInitScript((ins) => (window.__insets = ins), preset.ins);
     const p = await ctx.newPage();
     p.on('pageerror', (e) => report.errors.push(`pageerror: ${e.message}`));
     return p;
@@ -287,8 +299,10 @@ async function spectate(b) {
     }
     await p?.context().close().catch(() => {});
   };
-  for (const phone of process.env.PHONE_ONLY ? [true] : [false, true]) {
-    const tag = phone ? 'phone-' : '';
+  const runs = process.env.PHONE_ONLY ? (process.env.PHONE_W ? [preset] : PRESETS).map((p) => ({ phone: true, p })) : [{ phone: false }, { phone: true, p: preset }];
+  for (const { phone, p: pr } of runs) {
+    if (pr) preset = pr;
+    const tag = phone ? `phone${pr.w}-` : '';
     await safe(`${tag}title`, (p) => title(p, tag), phone);
     await safe(`${tag}lobby`, (p) => lobby(p, tag), phone);
     await safe(`${tag}game`, (p) => game(p, tag), phone);
