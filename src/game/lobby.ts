@@ -438,6 +438,13 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
     const mk = root.querySelector<HTMLButtonElement>('#mkroom');
     if (mk) mk.disabled = !feed.open;
     renderDaily();
+    // the mode tabs: the chosen one marked (also with no room listed) and each tab's room count
+    root.querySelectorAll<HTMLButtonElement>('.lmodetabs [data-tab]').forEach((b) => {
+      b.classList.toggle('on', b.dataset.tab === view.tab);
+      const n = feed.rooms.filter((r) => tabOf(r) === b.dataset.tab || b.dataset.tab === 'all').length;
+      const c = b.querySelector('.tabn');
+      if (c) c.textContent = n ? String(n) : '';
+    });
     if (!feed.open && feed.failed) {
       // the room server cannot be reached: say so, with 다시 시도 (not "loading" forever)
       box.innerHTML = `<div class="lnoconn" role="status"><p>${t('방 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.')}</p><button class="wbtn lretry">${t('다시 시도')}</button></div>`;
@@ -456,12 +463,6 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
     const rows = listed();
     const total = root.querySelector('#roomtotal');
     if (total) total.textContent = tt`(총 ${feed.rooms.length}개)`;
-    root.querySelectorAll<HTMLButtonElement>('.lmodetabs [data-tab]').forEach((b) => {
-      b.classList.toggle('on', b.dataset.tab === view.tab);
-      const n = feed.rooms.filter((r) => tabOf(r) === b.dataset.tab || b.dataset.tab === 'all').length;
-      const c = b.querySelector('.tabn');
-      if (c) c.textContent = n ? String(n) : '';
-    });
     box.innerHTML =
       (rows.length
         ? tt`<table class="roomtable"><thead><tr><th class="cno">번호</th><th>모드</th><th class="cbattle">전투 방식</th><th class="ctitle">방 제목</th><th>난이도</th><th>인원</th><th>상태</th><th class="chost">방장</th><th></th></tr></thead><tbody>` +
@@ -682,7 +683,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
       };
       // portrait phones: 방 만들기 is a bottom sheet - its title and ✕, "게임 방식" (5 tiles), "난이도" (쉬움 / 어려움) and
       // one big 방 만들기 (the mode is chosen first, as in the ONE store / global editions)
-      const mkSheet = document.documentElement.classList.contains('phonecam');
+      const mkSheet = true; // (portrait phones: a bottom sheet; desktop: the same, as a centred dialog)
       if (mkSheet) {
         pick.classList.add('mksheet');
         pick.insertAdjacentHTML('afterbegin', `<div class="mkhead"><b>${t('방 만들기')}</b><button class="icon mkx" aria-label="${t('닫기')}">✕</button></div><div class="mksec">${t('게임 방식')}</div>`);
@@ -761,11 +762,14 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
         if (meBox.classList.contains('open') && !meBox.contains(tg) && !tg.closest('#avatar')) meBox.classList.remove('open');
         if (filters.classList.contains('open') && !filters.contains(tg) && tg !== fBtn) filters.classList.remove('open');
       });
-      if (phone()) {
-        // portrait phones: 혼자 연습 joins the action row (방 만들기 · 오늘의 도전 · 빠른 참가 · 혼자 연습)
+      {
+        // 혼자 연습 joins the action row (방 만들기 · 오늘의 도전 · 빠른 참가 · 혼자 연습)
         const solo = root.querySelector<HTMLButtonElement>('#solo')!;
+        solo.title = solo.textContent ?? '';
         solo.textContent = t('혼자 연습');
         root.querySelector('.mkroom')?.append(solo);
+      }
+      if (phone()) {
         // the list head: 게임 방 목록 on the left, 새로고침 and 필터 side by side at its right end
         root.querySelector('.listhead')?.append(fBtn);
       }

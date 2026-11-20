@@ -5600,39 +5600,39 @@ html.phonecam #lobby .kitlobby #roomstatus { max-height: none !important; height
 html.phonecam #lobby .kitlobby #roomstatus > :is(p, .lnoconn) { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 24px !important; font-size: 14px; color: #e8d7b0; text-shadow: 0 1px 3px #000; }
 /* 방 만들기: a bottom sheet over the lobby - title + ✕, 게임 방식 (5 tiles: 1인 · 축성 · 2인 경쟁 / 2인 협동 · 4인 협동),
    난이도 (쉬움 / 어려움), one big 방 만들기 */
-html.phonecam #lobby .kitlobby #mkpick.mksheet:not([hidden]) { position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 0 max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); background: #1a110a; border-top: 1px solid #c9a25a; border-radius: 14px 14px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.7); }
-html.phonecam #lobby #mkpick.mksheet > .dim.small, html.phonecam #lobby #mkpick.mksheet .linkbtn[data-mode='0'] { display: none !important; }
-html.phonecam #lobby #mkpick.mksheet .mkhead { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; padding: 14px 0 10px; border-bottom: 1px solid rgba(201, 162, 90, 0.35); }
-html.phonecam #lobby #mkpick.mksheet .mkhead b { font-family: var(--font-title); font-weight: normal; font-size: 24px; color: #f3dfb3; }
-html.phonecam #lobby #mkpick.mksheet .mkx { width: 44px; height: 44px; background: none !important; border: 0 !important; color: #e0b25e; font-size: 22px; }
-html.phonecam #lobby #mkpick.mksheet .mksec { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: 15px; font-weight: 700; color: #f3dfb3; }
-html.phonecam #lobby #mkpick.mksheet .mksec::after { content: ''; flex: 1; height: 1px; background: rgba(201, 162, 90, 0.35); }
-html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode] { grid-column: span 2; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 92px; padding: 8px 4px; font-size: 15px; font-weight: 700; color: #f3dfb3; background: #241810 !important; border: 1px solid rgba(201, 162, 90, 0.55) !important; border-image: none !important; border-radius: 6px !important; box-shadow: none !important; filter: none !important; }
-html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode='solo'] { order: 1; } html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode='hex'] { order: 2; }
-html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode='vs'] { order: 3; }
-html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode='2'] { order: 4; grid-column: span 3; } html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode='4'] { order: 5; grid-column: span 3; }
-html.phonecam #lobby #mkpick.mksheet .mkhead, html.phonecam #lobby #mkpick.mksheet > .mksec { order: 0; }
-html.phonecam #lobby #mkpick.mksheet .ldiff, html.phonecam #lobby #mkpick.mksheet .lmkgo { order: 6; }
-html.phonecam #lobby #mkpick.mksheet .lmkgo { order: 7; }
-html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode].on { border: 2px solid #e9c06a !important; background: #2f2012 !important; color: #fff1c8; }
-html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode].on::after { content: '✓'; position: absolute; top: 6px; right: 9px; color: #e9c06a; font-weight: 900; }
-html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode]::before { content: ''; width: 36px; height: 36px; background: #e0b25e; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
-html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode='solo'] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='7' r='3.5'/%3E%3Cpath d='M4 21c0-4.5 3.6-7.5 8-7.5s8 3 8 7.5M9 3.5c1-1.5 5-1.5 6 0'/%3E%3C/svg%3E"); }
-html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode='hex'] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M2 21V10h3V8h3v2h2V5l2-2 2 2v5h2V8h3v2h3v11zM10 21v-5a2 2 0 0 1 4 0v5'/%3E%3C/svg%3E"); }
-html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode='vs'] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M4 4l14 14M20 4L6 18M15 18l3-3M9 18l-3-3M17 20l3 0M7 20l-3 0'/%3E%3C/svg%3E"); }
-html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode='2'] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M5 21V4h6l-1.5 3L11 10H5M14 21V6h6l-1.5 3L20 12h-6'/%3E%3C/svg%3E"); }
-html.phonecam #lobby #mkpick.mksheet .wbtn[data-mode='4'] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.4' stroke-linejoin='round'%3E%3Cpath d='M2 21V5h4l-1 2 1 2H2M8 21V7h4l-1 2 1 2H8M14 21V5h4l-1 2 1 2h-4M20 21V7h3l-1 2 1 2h-3'/%3E%3C/svg%3E"); }
-html.phonecam #lobby #mkpick.mksheet .ldiff { grid-column: 1 / -1; display: flex !important; flex-direction: column; gap: 6px; }
-html.phonecam #lobby #mkpick.mksheet .ldiff > .dim.small { display: none; }
-html.phonecam #lobby #mkpick.mksheet .ldiff :is(.diffchips, .diffpick, .diffbold) { display: flex !important; gap: 0; width: 100%; }
-html.phonecam #lobby #mkpick.mksheet .ldiff .diffdesc { display: none; }
-html.phonecam #lobby #mkpick.mksheet .ldiff .wbtn[data-diff] { flex: 1 1 0; min-height: 46px; font-size: 16px; font-weight: 700; color: #d9c49a; background: #241810 !important; border: 1px solid rgba(201, 162, 90, 0.55) !important; border-image: none !important; border-radius: 0 !important; box-shadow: none !important; filter: none !important; }
-html.phonecam #lobby #mkpick.mksheet .ldiff .wbtn[data-diff='easy'] { order: -1; border-radius: 6px 0 0 6px !important; }
-html.phonecam #lobby #mkpick.mksheet .ldiff .wbtn[data-diff='hard'] { border-radius: 0 6px 6px 0 !important; }
-html.phonecam #lobby #mkpick.mksheet .ldiff .wbtn[data-diff].on { border: 2px solid #e9c06a !important; background: #2f2012 !important; color: #fff1c8; }
-html.phonecam #lobby #mkpick.mksheet .ldiff .wbtn[data-diff].on::before { content: '✓ '; color: #e9c06a; }
-html.phonecam #lobby #mkpick.mksheet .mknote { margin: 2px 0 0; text-align: center; font-size: 13px; color: #c8b28a; }
-html.phonecam #lobby #mkpick.mksheet .lmkgo { grid-column: 1 / -1; min-height: 56px; margin-top: 6px; font-size: 20px; font-weight: 800; color: #fff4d6; background: linear-gradient(180deg, #a52c1f, #6d120c) !important; border: 1px solid #e9c06a !important; border-image: none !important; border-radius: 8px !important; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5) !important; }
+#lobby .kitlobby #mkpick.mksheet:not([hidden]) { position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 0 max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); background: #1a110a; border-top: 1px solid #c9a25a; border-radius: 14px 14px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.7); }
+#lobby #mkpick.mksheet > .dim.small, #lobby #mkpick.mksheet .linkbtn[data-mode='0'] { display: none !important; }
+#lobby #mkpick.mksheet .mkhead { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; padding: 14px 0 10px; border-bottom: 1px solid rgba(201, 162, 90, 0.35); }
+#lobby #mkpick.mksheet .mkhead b { font-family: var(--font-title); font-weight: normal; font-size: 24px; color: #f3dfb3; }
+#lobby #mkpick.mksheet .mkx { width: 44px; height: 44px; background: none !important; border: 0 !important; color: #e0b25e; font-size: 22px; }
+#lobby #mkpick.mksheet .mksec { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: 15px; font-weight: 700; color: #f3dfb3; }
+#lobby #mkpick.mksheet .mksec::after { content: ''; flex: 1; height: 1px; background: rgba(201, 162, 90, 0.35); }
+#lobby #mkpick.mksheet .wbtn[data-mode] { grid-column: span 2; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 92px; padding: 8px 4px; font-size: 15px; font-weight: 700; color: #f3dfb3; background: #241810 !important; border: 1px solid rgba(201, 162, 90, 0.55) !important; border-image: none !important; border-radius: 6px !important; box-shadow: none !important; filter: none !important; }
+#lobby #mkpick.mksheet .wbtn[data-mode='solo'] { order: 1; } #lobby #mkpick.mksheet .wbtn[data-mode='hex'] { order: 2; }
+#lobby #mkpick.mksheet .wbtn[data-mode='vs'] { order: 3; }
+#lobby #mkpick.mksheet .wbtn[data-mode='2'] { order: 4; grid-column: span 3; } #lobby #mkpick.mksheet .wbtn[data-mode='4'] { order: 5; grid-column: span 3; }
+#lobby #mkpick.mksheet .mkhead, #lobby #mkpick.mksheet > .mksec { order: 0; }
+#lobby #mkpick.mksheet .ldiff, #lobby #mkpick.mksheet .lmkgo { order: 6; }
+#lobby #mkpick.mksheet .lmkgo { order: 7; }
+#lobby #mkpick.mksheet .wbtn[data-mode].on { border: 2px solid #e9c06a !important; background: #2f2012 !important; color: #fff1c8; }
+#lobby #mkpick.mksheet .wbtn[data-mode].on::after { content: '✓'; position: absolute; top: 6px; right: 9px; color: #e9c06a; font-weight: 900; }
+#lobby #mkpick.mksheet .wbtn[data-mode]::before { content: ''; width: 36px; height: 36px; background: #e0b25e; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+#lobby #mkpick.mksheet .wbtn[data-mode='solo'] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='7' r='3.5'/%3E%3Cpath d='M4 21c0-4.5 3.6-7.5 8-7.5s8 3 8 7.5M9 3.5c1-1.5 5-1.5 6 0'/%3E%3C/svg%3E"); }
+#lobby #mkpick.mksheet .wbtn[data-mode='hex'] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M2 21V10h3V8h3v2h2V5l2-2 2 2v5h2V8h3v2h3v11zM10 21v-5a2 2 0 0 1 4 0v5'/%3E%3C/svg%3E"); }
+#lobby #mkpick.mksheet .wbtn[data-mode='vs'] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M4 4l14 14M20 4L6 18M15 18l3-3M9 18l-3-3M17 20l3 0M7 20l-3 0'/%3E%3C/svg%3E"); }
+#lobby #mkpick.mksheet .wbtn[data-mode='2'] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M5 21V4h6l-1.5 3L11 10H5M14 21V6h6l-1.5 3L20 12h-6'/%3E%3C/svg%3E"); }
+#lobby #mkpick.mksheet .wbtn[data-mode='4'] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.4' stroke-linejoin='round'%3E%3Cpath d='M2 21V5h4l-1 2 1 2H2M8 21V7h4l-1 2 1 2H8M14 21V5h4l-1 2 1 2h-4M20 21V7h3l-1 2 1 2h-3'/%3E%3C/svg%3E"); }
+#lobby #mkpick.mksheet .ldiff { grid-column: 1 / -1; display: flex !important; flex-direction: column; gap: 6px; }
+#lobby #mkpick.mksheet .ldiff > .dim.small { display: none; }
+#lobby #mkpick.mksheet .ldiff :is(.diffchips, .diffpick, .diffbold) { display: flex !important; gap: 0; width: 100%; }
+#lobby #mkpick.mksheet .ldiff .diffdesc { display: none; }
+#lobby #mkpick.mksheet .ldiff .wbtn[data-diff] { flex: 1 1 0; min-height: 46px; font-size: 16px; font-weight: 700; color: #d9c49a; background: #241810 !important; border: 1px solid rgba(201, 162, 90, 0.55) !important; border-image: none !important; border-radius: 0 !important; box-shadow: none !important; filter: none !important; }
+#lobby #mkpick.mksheet .ldiff .wbtn[data-diff='easy'] { order: -1; border-radius: 6px 0 0 6px !important; }
+#lobby #mkpick.mksheet .ldiff .wbtn[data-diff='hard'] { border-radius: 0 6px 6px 0 !important; }
+#lobby #mkpick.mksheet .ldiff .wbtn[data-diff].on { border: 2px solid #e9c06a !important; background: #2f2012 !important; color: #fff1c8; }
+#lobby #mkpick.mksheet .ldiff .wbtn[data-diff].on::before { content: '✓ '; color: #e9c06a; }
+#lobby #mkpick.mksheet .mknote { margin: 2px 0 0; text-align: center; font-size: 13px; color: #c8b28a; }
+#lobby #mkpick.mksheet .lmkgo { grid-column: 1 / -1; min-height: 56px; margin-top: 6px; font-size: 20px; font-weight: 800; color: #fff4d6; background: linear-gradient(180deg, #a52c1f, #6d120c) !important; border: 1px solid #e9c06a !important; border-image: none !important; border-radius: 8px !important; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5) !important; }
 /* leftover ornate buttons on the portrait screens (the filter sheet, the room screen, the windows): flat */
 html.phonecam :is(#lobby, body > .modal) :is(.wbtn, .lgo):not(.mksheet *):not(.ltab):not(.ldock):not(.lfbtn):not(#refeed):not(#mkroom):not(.ldailybtn):not(#quickjoin):not(#solo):not(.lprof):not(.hero):not(.primary) { background: linear-gradient(180deg, #2f2216, #1e140c) !important; border: 1px solid rgba(201, 162, 90, 0.7) !important; border-image: none !important; border-radius: 6px !important; box-shadow: none !important; color: #f3dfb3; }
 html.phonecam :is(#lobby, body > .modal) :is(.wbtn, .lgo).on:not(.mksheet *):not(.ltab) { border: 2px solid #e9c06a !important; color: #fff1c8; }
@@ -5819,3 +5819,151 @@ html:not(.phonecam) .duel-panel .wbtn:first-child { background: linear-gradient(
 html:not(.phonecam) .duel-panel .wbtn:hover { filter: brightness(1.12) !important; }
 html:not(.phonecam) #hud .topbar .icons .wbtn::before { display: none !important; }
 html:not(.phonecam) #hud .infocard.unitmode { max-height: none !important; }
+
+/* ================================================================ DESKTOP group B (2026-11-21): the lobby, 방 만들기 and
+   the room screen in the portrait screens' look (docs/mockups/lobby_portrait_mockup.png, room_create_portrait_mockup.png),
+   laid out for a wide screen. Flat dark, thin gold lines, no ornate frames: a header (flag + 대기실, the nickname and the
+   profile chip at the right), the mode tabs as one underlined row, the list (its filters inline) over the faint camp
+   picture, 4 equal action tiles, a slim music line and the bottom nav. 방 만들기 is the phone's sheet as a centred
+   dialog. */
+html:not(.phonecam) #lobby { background: #0f0905; }
+html:not(.phonecam) #lobby .lobbybox.kitlobby {
+  display: grid !important; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-areas: 'hdr me prof' 'tabs tabs tabs' 'err err err' 'panel panel panel' 'ltop ltop ltop';
+  width: min(1180px, calc(100vw - 32px)); max-width: none !important; height: min(860px, calc(100vh - 24px)); max-height: none; box-sizing: border-box;
+  gap: 0 !important; padding: 0 !important; overflow: hidden;
+  background: #140c07 !important; border: 1px solid rgba(201, 162, 90, 0.55) !important; border-image: none !important; border-radius: 8px !important; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7) !important;
+}
+html:not(.phonecam) #lobby .kitlobby > * { margin: 0; min-width: 0; }
+html:not(.phonecam) #lobby .kitlobby .lhead, html:not(.phonecam) #lobby .kitlobby .lside, html:not(.phonecam) #lobby .kitlobby .lfbtn { display: none !important; }
+/* header */
+html:not(.phonecam) #lobby .kitlobby .lphdr { grid-area: hdr; display: flex; align-items: center; gap: 14px; padding: 14px 22px 12px; }
+html:not(.phonecam) #lobby .kitlobby .lemblem { width: 38px; height: 46px; flex: none; background: linear-gradient(180deg, #a3271c, #6e140d); clip-path: polygon(0 0, 100% 0, 82% 50%, 100% 100%, 0 100%); box-shadow: inset 0 0 0 1px #e0b25e; }
+html:not(.phonecam) #lobby .kitlobby .lphdr b { font-family: var(--font-title); font-weight: normal; font-size: 34px; color: #f3dfb3; letter-spacing: 2px; }
+html:not(.phonecam) #lobby .kitlobby .lme { grid-area: me; align-self: center; display: flex; align-items: center; gap: 8px; padding-right: 14px; font-size: 13px; color: #c8b28a; }
+html:not(.phonecam) #lobby .kitlobby .lme label { display: flex; align-items: center; gap: 8px; }
+html:not(.phonecam) #lobby .kitlobby .lme input { height: 32px; box-sizing: border-box; width: 170px; padding: 0 10px; background: #1e140c !important; border: 1px solid rgba(201, 162, 90, 0.6) !important; border-radius: 4px !important; color: #f3e2bd; }
+html:not(.phonecam) #lobby .kitlobby .lme .lavbtn { display: none; }
+html:not(.phonecam) #lobby .kitlobby .lprof { grid-area: prof; align-self: center; margin: 0 18px 0 0 !important; min-height: 48px; padding: 4px 14px 4px 6px !important; gap: 8px; background: none !important; border: 0 !important; border-left: 1px solid rgba(201, 162, 90, 0.35) !important; border-image: none !important; border-radius: 0 !important; box-shadow: none !important; }
+html:not(.phonecam) #lobby .kitlobby .lprof .lav { transform: scale(0.75); }
+/* mode tabs: one underlined text row */
+html:not(.phonecam) #lobby .kitlobby .lmodetabs { grid-area: tabs; display: flex; gap: 0; padding: 0 12px; border-top: 1px solid rgba(201, 162, 90, 0.35); border-bottom: 1px solid rgba(201, 162, 90, 0.35); }
+html:not(.phonecam) #lobby .kitlobby .lmodetabs .ltab { flex: 0 0 auto; min-height: 46px; padding: 0 22px; background: none !important; border: 0 !important; border-image: none !important; border-radius: 0 !important; box-shadow: none !important; filter: none !important; color: #d9c49a; font-size: 16px; font-weight: 700; border-bottom: 3px solid transparent !important; }
+html:not(.phonecam) #lobby .kitlobby .lmodetabs .ltab:hover { color: #ffe9b0; }
+html:not(.phonecam) #lobby .kitlobby .lmodetabs .ltab.on { color: #ffe9b0; border-bottom-color: #e0b25e !important; text-shadow: 0 0 6px rgba(255, 210, 120, 0.5); }
+html:not(.phonecam) #lobby .kitlobby #lobbyerr { grid-area: err; padding: 0 22px; }
+html:not(.phonecam) #lobby .kitlobby #lobbyerr:empty { display: none; }
+/* the panel: the list head (title, legend, filters, 새로고침), the list over the camp picture, the action tiles */
+html:not(.phonecam) #lobby .kitlobby .lpanel { grid-area: panel; display: flex !important; flex-direction: column; min-height: 0; gap: 0; padding: 0 !important; background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; }
+html:not(.phonecam) #lobby .kitlobby .listhead { display: flex; align-items: center; gap: 14px; padding: 14px 22px 8px; }
+html:not(.phonecam) #lobby .kitlobby .listhead > b { font-family: var(--font-title); font-weight: normal; font-size: 22px; color: #f3dfb3; }
+html:not(.phonecam) #lobby .kitlobby .listhead .llegend { font-size: 12.5px; color: #c8b28a; }
+html:not(.phonecam) #lobby .kitlobby .listhead #feedstatus { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; }
+html:not(.phonecam) #lobby .kitlobby .lfilters { display: flex !important; gap: 18px; padding: 0 22px 10px; font-size: 13px; color: #c8b28a; position: static !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+html:not(.phonecam) #lobby .kitlobby .lfilters label { display: flex; align-items: center; gap: 8px; }
+html:not(.phonecam) #lobby .kitlobby .lfilters select.uisel, html:not(.phonecam) #lobby .kitlobby .lmusic select.uisel { height: 32px; min-height: 32px; padding: 0 28px 0 10px; background-color: #1e140c !important; border: 1px solid rgba(201, 162, 90, 0.6) !important; border-image: none !important; border-radius: 4px !important; color: #f3e2bd; box-shadow: none !important; }
+html:not(.phonecam) #lobby .kitlobby :is(#refeed, .listhead .wbtn) { height: 32px; min-height: 32px; padding: 0 14px; font-size: 13px; background: linear-gradient(180deg, #2f2216, #1e140c) !important; border: 1px solid rgba(201, 162, 90, 0.7) !important; border-image: none !important; border-radius: 4px !important; box-shadow: none !important; color: #f3dfb3; }
+html:not(.phonecam) #lobby .kitlobby #roomstatus { flex: 1 1 auto; min-height: 0; max-height: none !important; overflow-y: auto; margin: 0 16px !important; padding: 8px 6px; border-top: 1px solid rgba(201, 162, 90, 0.25); background: linear-gradient(rgba(20, 12, 7, 0.7), rgba(20, 12, 7, 0.86)), var(--lbg, none) center 70% / cover no-repeat; border-radius: 4px; display: flex; flex-direction: column; }
+html:not(.phonecam) #lobby .kitlobby #roomstatus > :is(p, .lnoconn) { margin: auto 0; padding: 0 24px !important; text-align: center; background: none !important; border: 0 !important; box-shadow: none !important; font-size: 15px; color: #e8d7b0; text-shadow: 0 1px 3px #000; }
+html:not(.phonecam) #lobby .kitlobby #roomstatus table { background: rgba(20, 13, 8, 0.75); }
+html:not(.phonecam) #lobby .kitlobby #roomstatus .rgo { height: 30px; min-height: 30px; padding: 0 14px; background: linear-gradient(180deg, #2f2216, #1e140c) !important; border: 1px solid rgba(201, 162, 90, 0.7) !important; border-image: none !important; border-radius: 4px !important; box-shadow: none !important; color: #f3dfb3; }
+html:not(.phonecam) #lobby .kitlobby #roomstatus .rgo.primary { background: linear-gradient(180deg, #a52c1f, #6d120c) !important; border-color: #e9c06a !important; color: #fff4d6; }
+/* the action row: 4 equal tiles, icon + label (방 만들기 · 오늘의 도전 · 빠른 참가 in red · 혼자 연습) */
+html:not(.phonecam) #lobby .kitlobby .lmain { display: block !important; padding: 12px 16px; border-top: 1px solid rgba(201, 162, 90, 0.35); margin-top: 10px; }
+html:not(.phonecam) #lobby .kitlobby .lmain .mkroom { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 10px !important; margin: 0; }
+html:not(.phonecam) #lobby .kitlobby .mkroom #mkroom { order: 1; } html:not(.phonecam) #lobby .kitlobby .mkroom .ldaily { order: 2; display: contents; }
+html:not(.phonecam) #lobby .kitlobby .mkroom #quickjoin { order: 3; } html:not(.phonecam) #lobby .kitlobby .mkroom #solo { order: 4; }
+html:not(.phonecam) #lobby .kitlobby .mkroom .ldailyst { display: none; }
+html:not(.phonecam) #lobby .kitlobby .mkroom :is(#mkroom, .ldailybtn, #quickjoin, #solo) { display: flex !important; flex-direction: row; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 64px; margin: 0; padding: 6px 8px; font-size: 17px; font-weight: 700; color: #f3dfb3; background: linear-gradient(180deg, #2f2216, #1e140c) !important; border: 1px solid rgba(201, 162, 90, 0.75) !important; border-image: none !important; border-radius: 6px !important; box-shadow: none !important; filter: none !important; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+html:not(.phonecam) #lobby .kitlobby .mkroom :is(#mkroom, .ldailybtn, #quickjoin, #solo):hover:not(:disabled) { border-color: #e9c06a !important; background: linear-gradient(180deg, #3b2b1b, #251a10) !important; }
+html:not(.phonecam) #lobby .kitlobby .mkroom #quickjoin { background: linear-gradient(180deg, #9c2a1e, #6b150e) !important; border-color: #e9c06a !important; color: #fff4d6; }
+html:not(.phonecam) #lobby .kitlobby .mkroom #quickjoin:hover { background: linear-gradient(180deg, #b0352a, #7a1c13) !important; }
+html:not(.phonecam) #lobby .kitlobby .mkroom :is(#mkroom, .ldailybtn, #quickjoin, #solo)::after { display: none !important; }
+html:not(.phonecam) #lobby .kitlobby .mkroom .ldailybtn span { font-size: 12px; color: #c8b28a; font-weight: 600; }
+html:not(.phonecam) #lobby .kitlobby .mkroom .ldailybtn b { font-weight: 700; }
+html:not(.phonecam) #lobby .kitlobby .mkroom :is(#mkroom, .ldailybtn, #quickjoin, #solo)::before { content: ''; display: block; flex: none; width: 30px; height: 30px; background: #e0b25e; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+html:not(.phonecam) #lobby .kitlobby .mkroom #quickjoin::before { background: #fff1c8; }
+html:not(.phonecam) #lobby .kitlobby .mkroom #mkroom { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M2 7l10-4 10 4M4 7v13M20 7v13M3 20h18'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3Cpath d='M12 11v4M10 13h4'/%3E%3C/svg%3E"); }
+html:not(.phonecam) #lobby .kitlobby .mkroom .ldailybtn { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M5 4h12a2 2 0 0 1 0 4H5zM5 4a2 2 0 0 0 0 4M7 8v12h12V8M10 13l2-2 2 3 2-2'/%3E%3C/svg%3E"); }
+html:not(.phonecam) #lobby .kitlobby .mkroom #quickjoin { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 21V3M6 4h12l-3 4 3 4H6M9 8h6M13 6l2 2-2 2'/%3E%3C/svg%3E"); }
+html:not(.phonecam) #lobby .kitlobby .mkroom #solo { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 20L18 6M20 20L6 6M15 4l5 0 0 5M9 4L4 4l0 5'/%3E%3C/svg%3E"); }
+html:not(.phonecam) #lobby .kitlobby .mkroom :is(#mkroom, .ldailybtn, #quickjoin, #solo):disabled { opacity: 0.55; }
+html:not(.phonecam) #lobby .kitlobby .mkroom #mkroom[hidden] { display: flex !important; }
+/* the music line and the bottom nav */
+html:not(.phonecam) #lobby .kitlobby .ltop { grid-area: ltop; display: flex !important; align-items: center; gap: 12px; padding: 6px 16px; background: #0f0905; border-top: 1px solid rgba(201, 162, 90, 0.35); }
+html:not(.phonecam) #lobby .kitlobby #lmusic { flex: 1 1 auto; min-width: 0; }
+html:not(.phonecam) #lobby .kitlobby .lmusic { background: none !important; border: 0 !important; padding: 0; gap: 8px; }
+html:not(.phonecam) #lobby .kitlobby .lmusic button { min-width: 36px; min-height: 32px; height: 32px; padding: 0 10px; background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; color: #e0b25e; }
+html:not(.phonecam) #lobby .kitlobby .lmusic button:hover { color: #ffe08a; }
+html:not(.phonecam) #lobby .kitlobby .ldockrow { flex: none; display: flex; gap: 0; padding: 0 !important; border: 0 !important; }
+html:not(.phonecam) #lobby .kitlobby .ldock { min-width: 92px; height: 58px; padding: 0 10px; justify-content: center; gap: 3px; border-left: 1px solid rgba(201, 162, 90, 0.2) !important; border-radius: 0 !important; }
+html:not(.phonecam) #lobby .kitlobby .ldock img { width: 28px; height: 28px; }
+html:not(.phonecam) #lobby .kitlobby .ldock span { font-size: 13px; color: #e8d7b0; }
+/* 방 만들기: the sheet as a centred dialog over a dimmed lobby */
+html:not(.phonecam) #lobby .kitlobby #mkpick.mksheet:not([hidden]) { left: 50% !important; top: 50% !important; right: auto !important; bottom: auto !important; transform: translate(-50%, -50%); width: 560px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 0 22px 20px !important; border: 1px solid #c9a25a !important; border-radius: 10px !important; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.6), 0 16px 40px rgba(0, 0, 0, 0.8) !important; }
+html:not(.phonecam) #lobby .kitlobby #mkpick.mksheet .wbtn[data-mode] { cursor: pointer; }
+html:not(.phonecam) #lobby .kitlobby #mkpick.mksheet .wbtn[data-mode]:hover:not(.on) { border-color: #e0b25e !important; }
+html:not(.phonecam) #lobby .kitlobby #mkpick.mksheet .lmkgo:hover { filter: brightness(1.12); }
+html:not(.phonecam) #lobby .kitlobby .mkroom .ldailybtn { order: 2; }
+html:not(.phonecam) #lobby .kitlobby .lmodetabs .ltab .tabn { margin-left: 6px; font-size: 12px; color: #e0b25e; }
+/* ---- desktop title: the art and the logo stay; flat buttons (the main one red), the dock as a bottom nav bar */
+html:not(.phonecam) #title .tgo.hero { min-height: 60px; background: linear-gradient(180deg, #a52c1f, #6d120c) !important; border: 1px solid #e9c06a !important; border-image: none !important; border-radius: 8px !important; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6) !important; filter: none !important; }
+html:not(.phonecam) #title .tgo.hero:hover { background: linear-gradient(180deg, #b8382a, #7d1a12) !important; }
+html:not(.phonecam) #title .tgo.hero::before, html:not(.phonecam) #title .tgo.hero::after, html:not(.phonecam) #title .tacctline::before, html:not(.phonecam) #title .tacctline::after { display: none !important; }
+html:not(.phonecam) #title .tacctline { min-height: 42px; background: rgba(24, 16, 10, 0.92) !important; border: 1px solid rgba(201, 162, 90, 0.75) !important; border-image: none !important; border-radius: 6px !important; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5) !important; color: #f3dfb3; font-weight: 700; }
+html:not(.phonecam) #title .tacctline:hover { border-color: #e9c06a !important; background: rgba(40, 28, 17, 0.95) !important; }
+html:not(.phonecam) #title .tdock { left: 0; right: 0; bottom: 0; padding: 0; background: rgba(15, 9, 5, 0.92); border-top: 1px solid rgba(201, 162, 90, 0.4); }
+html:not(.phonecam) #title .tdockrow { gap: 0; justify-content: center; }
+html:not(.phonecam) #title .tdockbtn { width: 116px; height: 66px; gap: 4px; background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; border-right: 1px solid rgba(201, 162, 90, 0.2) !important; border-radius: 0 !important; }
+html:not(.phonecam) #title .tdockbtn:first-child { border-left: 1px solid rgba(201, 162, 90, 0.2) !important; }
+html:not(.phonecam) #title .tdockbtn:hover { background: rgba(201, 162, 90, 0.08) !important; }
+html:not(.phonecam) #title .tdockbtn span:not(.ticon) { font-size: 13px; color: #e8d7b0; }
+html:not(.phonecam) #title .tdockbtn .ticon { width: 28px; height: 28px; }
+html:not(.phonecam) #title .tlink { position: absolute; right: 16px; bottom: 74px; font-size: 12px; }
+
+/* ---- desktop room screen: the lobby's look - a header (flag + the room's title), the host's chips as underlined rows,
+   flat dark team cards with their colour line, the actions as a bar, flat chat */
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) { width: min(880px, calc(100vw - 32px)); max-width: none; max-height: calc(100vh - 24px); box-sizing: border-box; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 0 0 14px !important; background: #140c07 !important; border: 1px solid rgba(201, 162, 90, 0.55) !important; border-image: none !important; border-radius: 8px !important; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7) !important; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) > :not(.lhead) { margin-left: 22px; margin-right: 22px; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lhead { display: flex; flex-direction: row; align-items: center; gap: 14px; padding: 14px 22px 12px; border-bottom: 1px solid rgba(201, 162, 90, 0.35); }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lhead::before { content: ""; width: 34px; height: 42px; flex: none; background: linear-gradient(180deg, #a3271c, #6e140d); clip-path: polygon(0 0, 100% 0, 82% 50%, 100% 100%, 0 100%); box-shadow: inset 0 0 0 1px #e0b25e; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lhead .ltitle { display: none; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lhead .lsub { font-family: var(--font-title); font-size: 30px; color: #f3dfb3; text-align: left; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lpill { align-self: flex-start; padding: 0; background: none !important; border: 0 !important; box-shadow: none !important; font-size: 13px; color: #c8b28a; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lhostrow { display: flex; flex-wrap: wrap; gap: 6px 26px; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmodes { display: flex; align-items: center; flex-wrap: wrap; gap: 0; border-bottom: 1px solid rgba(201, 162, 90, 0.35); }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmodes > .dim { margin-right: 8px; font-size: 13px; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmodes .wbtn { flex: none; min-height: 38px; padding: 0 14px; background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; filter: none !important; color: #d9c49a; font-size: 14px; font-weight: 700; border-bottom: 3px solid transparent !important; border-radius: 0 !important; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmodes .wbtn:hover { color: #ffe9b0; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmodes .wbtn.on { color: #ffe9b0; border-bottom-color: #e0b25e !important; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmodes .wbtn::before, html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmodes .wbtn::after { display: none !important; }
+/* the team cards */
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .tcard { background: #1e140c !important; color: #f3e2bd; border: 1px solid rgba(201, 162, 90, 0.4) !important; border-top: 3px solid !important; border-radius: 6px; box-shadow: none; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .tcard.red { border-top-color: #c0392b !important; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .tcard.blue { border-top-color: #3b78d8 !important; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .tcard.gold { border-top-color: #d4a72c !important; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .tcard.green { border-top-color: #3fa34d !important; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .tcard.red .thead b { color: #ff8a7a; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .tcard.blue .thead b { color: #8ab8ff; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .tcard.gold .thead b { color: #ffe066; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .tcard.green .thead b { color: #6fdc8c; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lseat { background: rgba(0, 0, 0, 0.25) !important; border: 1px dashed rgba(201, 162, 90, 0.4) !important; color: #f3e2bd; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lseat.lit { border-style: solid !important; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lseat.can:hover { background: rgba(201, 162, 90, 0.12) !important; border-color: #e0b25e !important; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lseat.mine { border: 2px solid #e9c06a !important; box-shadow: 0 0 10px rgba(233, 192, 106, 0.35); }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lstate { color: #c8b28a; }
+/* actions, hints, chat */
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lactions { display: flex; gap: 10px; justify-content: center; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lactions .lgo { flex: 1 1 auto; max-width: 420px; min-height: 52px; font-size: 19px; background: linear-gradient(180deg, #a52c1f, #6d120c) !important; border: 1px solid #e9c06a !important; border-image: none !important; border-radius: 6px !important; box-shadow: none !important; filter: none !important; color: #fff4d6; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lactions .lgo:disabled { background: linear-gradient(180deg, #4a3a36, #2e2421) !important; border-color: rgba(160, 150, 140, 0.5) !important; color: #b9b0a4; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lactions .lgo.on { background: linear-gradient(180deg, #2f2216, #1e140c) !important; border: 2px solid #e9c06a !important; color: #fff1c8; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lactions .lleave { min-width: 110px; min-height: 52px; background: linear-gradient(180deg, #2f2216, #1e140c) !important; border: 1px solid rgba(201, 162, 90, 0.7) !important; border-image: none !important; border-radius: 6px !important; box-shadow: none !important; color: #f3dfb3; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) :is(.lgo, .lleave)::before, html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) :is(.lgo, .lleave)::after { display: none !important; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lhint { margin-top: 0; margin-bottom: 0; font-size: 13px; color: #c8b28a; text-align: center; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .chat { background: #1a110a !important; border: 1px solid rgba(201, 162, 90, 0.35) !important; border-radius: 6px; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .chat :is(button, .wbtn) { min-height: 32px; background: linear-gradient(180deg, #2f2216, #1e140c) !important; border: 1px solid rgba(201, 162, 90, 0.6) !important; border-image: none !important; border-radius: 4px !important; box-shadow: none !important; color: #f3dfb3; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .chat :is(button, .wbtn).on { border-color: #e9c06a !important; color: #fff1c8; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .chatin { background: #120b06 !important; border: 1px solid rgba(201, 162, 90, 0.5) !important; border-radius: 4px; color: #f3e2bd; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmusic { background: none !important; border: 0 !important; border-top: 1px solid rgba(201, 162, 90, 0.25) !important; border-radius: 0; padding-top: 8px; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmusic button { background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; color: #e0b25e; }
+html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmusic select.uisel { background-color: #1e140c !important; border: 1px solid rgba(201, 162, 90, 0.6) !important; border-image: none !important; border-radius: 4px !important; }

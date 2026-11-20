@@ -77,6 +77,24 @@ frames. The rules live in the "DESKTOP in game, group A" block of `src/style.css
 - **Icons** are SVG masks (the chips, zoom, ↩).
 - **Unchanged:** hover tooltips, hotkeys, wheel zoom and mouse drag-merge.
 
+## Desktop screens outside the game (flat)
+
+The title, the lobby, 방 만들기 and the room screen use the portrait screens' look, laid out for a wide screen. The
+rules are in the "DESKTOP group B" block of `src/style.css`.
+
+- **Title:** the art and the logo stay. The main button is flat red, the other two are flat dark, and the dock is a
+  bottom nav bar (icon and label).
+- **Lobby:**
+  - a header with the flag and 대기실, and the nickname and profile chip at the right;
+  - the mode tabs as one underlined row;
+  - the list head with its filters inline, and the list over the faint camp picture;
+  - 4 equal action tiles (방 만들기 · 오늘의 도전 · 빠른 참가 in red · 혼자 연습);
+  - a slim music line and the bottom nav.
+- **방 만들기:** the phone's sheet (`#mkpick.mksheet`, one shared set of rules), shown as a centred dialog over the
+  dimmed lobby.
+- **Room screen:** a header with the flag and the room's title, the host's mode and difficulty as underlined rows,
+  flat team cards with a team-coloured top line, a red 출진하기 with 나가기, and the chat.
+
 ## Grade colours
 
 One set everywhere a grade shows (the merge pop-up and its pick strip, the unit card, codex, tooltips, rewards, the
