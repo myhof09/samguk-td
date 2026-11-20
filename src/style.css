@@ -6030,3 +6030,20 @@ html:not(.phonecam) .recwin .recplate .recssn { background: #1e140c !important; 
 #lobby[style*="--img-cflag"] #mkpick.mksheet .mkhead::before { content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 32px; height: 40px; background: var(--img-cflag) center / contain no-repeat; }
 /* the camp picture: dark by itself, so a lighter veil than the title art needed; its tents low in the list */
 #lobby[style*="--lcamp"] .kitlobby #roomstatus { background: linear-gradient(rgba(20, 12, 7, 0.2), rgba(20, 12, 7, 0.5)), var(--lcamp) center 88% / cover no-repeat !important; }
+
+/* ================================================================ PORTRAIT text fit (2026-11-21; en / zh / ja at 360 px,
+   and 2인 경쟁 in Korean): the lobby's mode tabs scroll sideways instead of running off the edge; the action tiles'
+   labels wrap and shrink; other languages: the top bar's chips a little tighter (the enemy count never cut), the
+   menu's long rows ellipsised inside, the unit card's team label kept in its box */
+html.phonecam #lobby .kitlobby .lmodetabs { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+html.phonecam #lobby .kitlobby .lmodetabs::-webkit-scrollbar { display: none; }
+html.phonecam #lobby .kitlobby .lmodetabs .ltab { flex: 0 0 auto !important; padding: 0 10px !important; white-space: nowrap; }
+html.phonecam #lobby .kitlobby .mkroom :is(#mkroom, .ldailybtn, #quickjoin, #solo) { white-space: normal !important; line-height: 1.15; text-align: center; word-break: keep-all; overflow-wrap: anywhere; overflow: hidden; padding: 6px 3px !important; }
+html.phonecam:not([lang='ko']) #lobby .kitlobby .mkroom :is(#mkroom, .ldailybtn, #quickjoin, #solo) { font-size: 11.5px !important; }
+html.phonecam:not([lang='ko']) #lobby .kitlobby .mkroom .ldailybtn span { display: none; }
+html.phonecam:not([lang='ko']) #hud .topbar .chip, html.phonecam:not([lang='ko']) #hud .topbar .chip.key { font-size: calc(12.5 * var(--cpx)) !important; padding: 0 calc(3 * var(--cpx)) !important; gap: calc(2 * var(--cpx)) !important; }
+html.phonecam:not([lang='ko']) #hud .topbar .chip .easytag, html.phonecam:not([lang='ko']) #hud .topbar .chip .diffbadge { display: none; }
+html.phonecam:not([lang='ko']) #hud .topbar .icons .x2btn { font-size: calc(12 * var(--cpx)) !important; padding: 0 calc(5 * var(--cpx)) !important; }
+html.phonecam #hud .hmenu .wbtn { min-width: 0; overflow: hidden; }
+html.phonecam #hud .hmenu .wbtn > span, html.phonecam #hud .hmenu .wbtn { text-overflow: ellipsis; white-space: nowrap; }
+html.phonecam #hud .infocard.unitmode .uteam, html.phonecam #hud .infocard.unitmode .cardteam { max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
