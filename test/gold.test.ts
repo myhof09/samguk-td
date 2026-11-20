@@ -5,6 +5,8 @@ import { BALANCE } from '../config/balance';
 import { addGold, createSim, splitInt, step, type SimState } from '../src/sim';
 
 const income = BALANCE.rounds.allowanceBase * 100;
+/** 2인 / 4인 협동: gold gained x BALANCE.coopGoldMult (addGold, hundredths floored). */
+const co = (h: number) => Math.floor((h * Math.round(BALANCE.coopGoldMult * 100)) / 100);
 
 describe('gold from kills', () => {
   it('shares of a round add up exactly (hundredths, any wave size)', () => {
@@ -19,10 +21,10 @@ describe('gold from kills', () => {
     const s = createSim(1);
     const c0 = s.teams[0].coins;
     let whole = 0;
-    for (let i = 0; i < 7; i++) whole += addGold(s, 0, 33); // 2.31 coins
+    for (let i = 0; i < 7; i++) whole += addGold(s, 0, 33); // 2.31 coins (x1.2: 39 a call = 2.73)
     expect(whole).toBe(2);
     expect(s.teams[0].coins).toBe(c0 + 2);
-    expect(s.teams[0].coinFrac).toBe(31);
+    expect(s.teams[0].coinFrac).toBe(7 * co(33) - 200);
   });
 
   const toRound = (s: SimState, r: number) => {
@@ -37,7 +39,7 @@ describe('gold from kills', () => {
     expect(s.nextWave.reduce((a, x) => a + x.share, 0)).toBe(0); // round 1
     const c0 = s.teams[0].coins * 100 + s.teams[0].coinFrac;
     toRound(s, 1);
-    expect(s.teams[0].coins * 100 + s.teams[0].coinFrac - c0).toBe(income + BALANCE.duo.startGold[0] * 100); // flat at round 1's start (+ round 1's start gold)
+    expect(s.teams[0].coins * 100 + s.teams[0].coinFrac - c0).toBe(co(income) + BALANCE.duo.startGold[0] * 100); // flat at round 1's start (+ round 1's start gold)
     toRound(s, BALANCE.rounds.flatAllowanceRounds);
     expect(s.nextWave.reduce((a, x) => a + x.share, 0)).toBe(income); // round 6: with the kills
   });
@@ -55,10 +57,11 @@ describe('gold from kills', () => {
     }
     // only the flat payments of rounds 1-5 came in: every leaked enemy of round 6 paid nothing
     const startGold = BALANCE.duo.startGold.slice(0, R - 1).reduce((a, n) => a + n, 0) * 100; // (rounds 1-6's start gold)
-    expect(s.teams.map((T) => T.coins * 100 + T.coinFrac)).toEqual(c0.map((c) => c + BALANCE.rounds.flatAllowanceRounds * income + startGold));
+    expect(s.teams.map((T) => T.coins * 100 + T.coinFrac)).toEqual(c0.map((c) => c + BALANCE.rounds.flatAllowanceRounds * co(income) + startGold));
     // kill every enemy as it spawns (as if a unit of that side's team hit it): the round pays its income
     const before = s.teams.map((T) => T.coins * 100 + T.coinFrac);
     const tierCoins = [0, 0];
+    const got = [0, 0]; // (each kill floored on its own after x coopGoldMult)
     const round = s.round;
     s.enemies = s.enemies.filter((e) => !old.has(e.id)); // only this round's spawns count
     while (s.round === round) {
@@ -68,10 +71,12 @@ describe('gold from kills', () => {
         e.hp = 0;
         // the sim's own kill path: let the step remove it; credit like a kill of the side's team
         addGold(s, e.side, (e.coins ?? 0) * 100 + (e.share ?? 0));
+        got[e.side] += co((e.coins ?? 0) * 100 + (e.share ?? 0));
       }
       step(s, []);
     }
-    for (const t of [0, 1]) expect(s.teams[t].coins * 100 + s.teams[t].coinFrac - before[t]).toBe(income + tierCoins[t]);
+    for (const t of [0, 1]) expect(s.teams[t].coins * 100 + s.teams[t].coinFrac - before[t]).toBe(got[t]);
+    for (const t of [0, 1]) expect(Math.abs(got[t] - co(income + tierCoins[t]))).toBeLessThan(s.enemies.length + 200); // ~ x1.2 of the round
   });
 
   it('the one boss pays BOTH teams the round share and the boss coins; a leaked boss pays nothing', async () => {
@@ -81,7 +86,7 @@ describe('gold from kills', () => {
     const boss = { id: s.nextId++, side: 0 as const, tier: 'boss' as const, category: 'sword' as const, faction: 0, hp: 1, maxHp: 1, dist: 0, x: 0, y: 0, area: 'A' as never, slowTicks: 0, slow: 0, coins: BALANCE.enemies.killCoins.boss, share: income };
     const before = s.teams.map((T) => T.coins);
     const ev = killEnemyForTest(s, 1, boss); // 청군 lands the kill
-    for (const t of [0, 1]) expect(s.teams[t].coins - before[t]).toBe(BALANCE.rounds.allowanceBase + BALANCE.enemies.killCoins.boss);
+    for (const t of [0, 1]) expect(s.teams[t].coins - before[t]).toBe(Math.floor(co(income + BALANCE.enemies.killCoins.boss * 100) / 100));
     const k = ev.find((e) => e.e === 'kill');
     expect(k && k.e === 'kill' && k.side?.team).toBe(0); // the other team's coins pop too
   });

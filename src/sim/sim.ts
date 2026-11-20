@@ -594,6 +594,7 @@ function newTeam(mode: GameMode): Team {
  */
 export function addGold(s: SimState, team: TeamId, hundredths: number): number {
   const T = s.teams[team];
+  if (s.mode === undefined || s.mode === 4) hundredths = Math.floor((hundredths * Math.round(BALANCE.coopGoldMult * 100)) / 100); // 2인 / 4인 협동
   const total = (T.coinFrac ?? 0) + hundredths;
   const whole = Math.floor(total / 100);
   T.coins += whole;

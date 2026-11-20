@@ -461,7 +461,7 @@ describe('generals: rare', () => {
       u.cooldown = 0;
       run(s, 1);
     }
-    expect(s.teams[0].coins * 100 + s.teams[0].coinFrac - before).toBe(100);
+    expect(s.teams[0].coins * 100 + s.teams[0].coinFrac - before).toBe(5 * Math.floor((20 * Math.round(BALANCE.coopGoldMult * 100)) / 100)); // (2인 협동: x coopGoldMult)
   });
 
   it('여몽 괄목상대: +2% per round survived, max +60%', () => {
@@ -485,7 +485,7 @@ describe('generals: rare', () => {
     const ev = run(s, 1);
     expect(ev.some((e) => e.e === 'bonus')).toBe(true);
     // + the flat round income in rounds 1-5 (later rounds pay it with the kills)
-    expect(s.teams[0].coins - coins).toBe(SK.lusu.coins + (s.round <= BALANCE.rounds.flatAllowanceRounds ? BALANCE.rounds.allowanceBase : 0) + (BALANCE.duo.startGold[s.round - 1] ?? 0)); // (+ the start gold's part)
+    expect(s.teams[0].coins - coins).toBe(SK.lusu.coins + (s.round <= BALANCE.rounds.flatAllowanceRounds ? Math.floor(BALANCE.rounds.allowanceBase * BALANCE.coopGoldMult) : 0) + (BALANCE.duo.startGold[s.round - 1] ?? 0)); // (+ the start gold's part)
   });
 
   it('곽가 십승십패: enemies in his range move 15% slower (boss 30% of that); next wave is known', () => {
