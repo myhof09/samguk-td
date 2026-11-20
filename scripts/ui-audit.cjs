@@ -129,8 +129,8 @@ async function lobby(p, tag) {
   if (await mk.count()) {
     await step(p, `${tag}mkroom`, () => mk.click());
     await clickEach(p, '#lobby', '#mkpick .diffchips .wbtn, #mkpick .ldiff .wbtn', `${tag}mkroom-diff`, 4);
-    const cancel = p.locator('#mkpick .mkx:visible, #mkpick button:has-text("취소")').first();
-    if (await cancel.count()) await cancel.click();
+    // (close it: the phone sheet's ✕, or 취소)
+    await p.evaluate(() => { const x = document.querySelector('#mkpick .mkx') || [...document.querySelectorAll('#mkpick button')].find((b) => b.textContent.trim() === '취소'); x?.click(); });
   }
   const daily = p.locator('#dailygo');
   if (await daily.count()) {

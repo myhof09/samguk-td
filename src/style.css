@@ -5663,3 +5663,34 @@ html.phonecam body.spectating #hud .phcol .spec .wbtn { width: auto !important; 
 /* with the team chip on line 2: the wave text starts at the left and stops before the chip */
 html.phonecam #hud .topbar:has(.teamchip:not(:empty)) > .infocard.compact:not(.unitmode) { justify-content: flex-start !important; text-align: left; padding-left: calc(8 * var(--cpx)) !important; padding-right: calc(var(--teamw, 96) * var(--cpx)) !important; }
 html.phonecam #hud .topbar .teamchip:not(:empty) { justify-self: end; max-width: calc(110 * var(--cpx)); }
+/* ================================================================ GRADE COLOURS (one set, docs/ui-kit.md): 일반 neutral,
+   숙련 green, 정예 blue, 희귀 purple, 전설 gold, 고대 red, 신화 rainbow (.tier-6). --tier-N on dark faces, --tier-ink-N on
+   light paper (hanji, tooltips). */
+:root {
+  --tier-0: #ececec; --tier-1: #6fd47a; --tier-2: #5eaaff; --tier-3: #c983ff; --tier-4: #ffcc33; --tier-5: #ff5a4a;
+  --tier-ink-0: #5a5a5a; --tier-ink-1: #2e7d32; --tier-ink-2: #1565c0; --tier-ink-3: #7b1fa2; --tier-ink-4: #a86a00; --tier-ink-5: #c62828;
+}
+.tier-0, .mt-0 { color: var(--tier-0); } .tier-1, .mt-1 { color: var(--tier-1); } .tier-2, .mt-2 { color: var(--tier-2); }
+.tier-3, .mt-3 { color: var(--tier-3); } .tier-4, .mt-4 { color: var(--tier-4); } .tier-5, .mt-5 { color: var(--tier-5); }
+#hud :is(.mergepop, .mergemenu, .infocard, .infocard.hanji) .tier-0, #hud :is(.mergepop, .mergemenu) .mt-0 { color: var(--tier-0); }
+#hud :is(.mergepop, .mergemenu, .infocard, .infocard.hanji) .tier-1, #hud :is(.mergepop, .mergemenu) .mt-1 { color: var(--tier-1); }
+#hud :is(.mergepop, .mergemenu, .infocard, .infocard.hanji) .tier-2, #hud :is(.mergepop, .mergemenu) .mt-2 { color: var(--tier-2); }
+#hud :is(.mergepop, .mergemenu, .infocard, .infocard.hanji) .tier-3, #hud :is(.mergepop, .mergemenu) .mt-3 { color: var(--tier-3); }
+#hud :is(.mergepop, .mergemenu, .infocard, .infocard.hanji) .tier-4, #hud :is(.mergepop, .mergemenu) .mt-4 { color: var(--tier-4); }
+#hud :is(.mergepop, .mergemenu, .infocard, .infocard.hanji) .tier-5, #hud :is(.mergepop, .mergemenu) .mt-5 { color: var(--tier-5); }
+:is(.hanji:not(#hud .infocard), .unittip) .tier-0 { color: var(--tier-ink-0); } :is(.hanji:not(#hud .infocard), .unittip) .tier-1 { color: var(--tier-ink-1); }
+:is(.hanji:not(#hud .infocard), .unittip) .tier-2 { color: var(--tier-ink-2); } :is(.hanji:not(#hud .infocard), .unittip) .tier-3 { color: var(--tier-ink-3); }
+:is(.hanji:not(#hud .infocard), .unittip) .tier-4 { color: var(--tier-ink-4); } :is(.hanji:not(#hud .infocard), .unittip) .tier-5 { color: var(--tier-ink-5); }
+/* phones: the 합성 pop-up - compact, right above 합성 (placed by JS: placeMergeMenu), rows 36 px apart (the M box, its
+   touch margins overlapping), "한 번에 합성" as a small header, one row per grade "일반 ×1" in the grade colour */
+html.phonecam #hud .mergemenu:not([style*='none']) { padding: calc(2 * var(--cpx)) 0 !important; gap: 0; border-radius: calc(6 * var(--cpx)) !important; }
+html.phonecam #hud .mergemenu .wbtn { padding: 0 calc(10 * var(--cpx)) !important; }
+html.phonecam #hud .mergemenu .wbtn + .wbtn { margin-top: calc(-8 * var(--cpx)); }
+html.phonecam #hud .mergemenu .mmsub { padding: calc(2 * var(--cpx)) calc(10 * var(--cpx)) 0; font-size: calc(11 * var(--cpx)); color: #bfa77a; letter-spacing: 0.5px; }
+html.phonecam #hud .mergemenu .mmsub + .wbtn { margin-top: calc(-4 * var(--cpx)); }
+html.phonecam #hud .mergemenu .mprow .mptier { font-weight: 800; text-shadow: 0 1px 0 #000; }
+html.phonecam #hud .mergemenu .mprow b { font-weight: 700; color: #f3e2bd; }
+/* a pop-up / sheet open: no 내 진영 over it */
+html.phonecam body.popopen #hud .homecam { display: none !important; }
+/* phones: no desktop "유닛 정보 ▴ / 정보 ▴" tab on the top bar's wave line (a tap on the unit opens its card) */
+html.phonecam #hud .topbar > .infocard.compact:not(.unitmode) .cardtoggle.lbl { display: none !important; }

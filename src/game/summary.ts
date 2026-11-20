@@ -131,7 +131,7 @@ export function buildSummary(s: SimState, stats: GameStats, info: SummaryInfo, s
   return { head: { mode: info.mode, easy: !!s.easy, round: info.round, clock: clock(s.tick), result: info.result, vs: vsMyAverage(info.mode, myDmg, save && info.round >= RECORDS.minRounds) }, mvp, rows, chart, lines };
 }
 
-const TIER_COLOR = ['#8d8d8d', '#3fa34d', '#2f7fd0', '#8e3fc2', '#e0a300', '#e53935'];
+const TIER_COLOR = [0, 1, 2, 3, 4, 5].map((i) => `var(--tier-${i})`); // the shared grade colours (src/style.css GRADE COLOURS)
 
 /** The line chart: one polyline per shown team, dashed marks at boss rounds. */
 function chartSvg(c: Summary['chart']): string {

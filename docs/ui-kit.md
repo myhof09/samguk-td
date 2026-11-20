@@ -63,6 +63,30 @@ on every side.
   in-game button of another size. `PHONE_ONLY=1` runs the portrait presets 360x740, 393x852 and 430x932 with
   simulated safe areas.
 
+## Grade colours
+
+One set everywhere a grade shows (the merge pop-up and its pick strip, the unit card, codex, tooltips, rewards, the
+summary): CSS variables at the end of `src/style.css` ("GRADE COLOURS"), with the classes `.tier-N` / `.mt-N`.
+
+| Grade | Colour | Variable (dark face) | On light paper |
+|---|---|---|---|
+| 일반 | neutral white | `--tier-0` | `--tier-ink-0` |
+| 숙련 | green | `--tier-1` | `--tier-ink-1` |
+| 정예 | blue | `--tier-2` | `--tier-ink-2` |
+| 희귀 | purple | `--tier-3` | `--tier-ink-3` |
+| 전설 | gold | `--tier-4` | `--tier-ink-4` |
+| 고대 | red | `--tier-5` | `--tier-ink-5` |
+| 신화 | rainbow | `.tier-6` (`--rainbow`) | |
+
+## Pop-ups on a phone
+
+- A pop-up opens right above the button that opened it. Example: 합성 → a pop-up at most 1.6 times the button's
+  width, with 골라서 합성, then a small "한 번에 합성" header and one 36 px row per grade ("일반 ×1").
+- While a pop-up, sheet or card is open, the floating 내 진영 button hides (`body.popopen`). 내 진영 shows only
+  when the view has moved away from the default fit.
+- `node scripts/castle-check.cjs` checks, at 360, 393 and 430 px and in each mode, that my castle (its picture and
+  HP bar) is wholly on the screen at the default view.
+
 ## Portrait screens outside the game (phones)
 
 The title, the lobby and the room screen share one look, based on `docs/mockups/lobby_portrait_mockup.png` (not

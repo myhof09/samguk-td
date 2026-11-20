@@ -90,7 +90,7 @@ const LOG_KEEP_MS = 9000;
 // attacker -> target counter index (BALANCE.counter order) shown as icons
 const MATCH_ICON = ['–', '▲▲', '▲', '▼', '▼▼'];
 const MATCH_CLS = ['even', 'up2', 'up1', 'down1', 'down2'];
-const TIER_CSS = ['#9e9e9e', '#66bb6a', '#42a5f5', '#ab47bc', '#ffca28', '#e53935']; // scene TIER_COLOR
+const TIER_CSS = [0, 1, 2, 3, 4, 5].map((i) => `var(--tier-${i})`); // the shared grade colours (src/style.css GRADE COLOURS)
 const catSpan = (c: Category) => `<span class="cat cat-${c}">${CATEGORY_KO[c]}</span>`;
 const pct = (m: number) => `${m > 1 ? '+' : ''}${Math.round((m - 1) * 100)}%`;
 
@@ -416,12 +416,27 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       mergeMenu.style.display = open ? '' : 'none';
       mergeMenuKey = '';
       if (open) phoneOnly('mergemenu');
+      requestAnimationFrame(placeMergeMenu);
       return;
     }
     if (client.mergePick) cancelMerge(client);
     else enterMerge(client);
     mergeKey = '';
   };
+  /** Phones: the 합성 pop-up right above the 합성 button, at most 1.6x its width, centred on it, kept on the screen. */
+  function placeMergeMenu() {
+    const par = mergeMenu.offsetParent as HTMLElement | null;
+    if (!par || mergeMenu.style.display === 'none') return;
+    const pr = par.getBoundingClientRect();
+    const k = pr.width / (par.offsetWidth || 1); // (css px per stage px)
+    const br = mergeAll.getBoundingClientRect();
+    const w = (br.width * 1.6) / k;
+    const cx = (br.left + br.width / 2 - pr.left) / k;
+    const left = Math.max(4, Math.min(par.offsetWidth - w - 4, cx - w / 2));
+    mergeMenu.style.width = `${w}px`;
+    mergeMenu.style.left = `${left}px`;
+    mergeMenu.style.right = 'auto';
+  }
   mergeMenu.onclick = (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
     if (!b) return;
@@ -1401,6 +1416,11 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     mergeAll.classList.toggle('merging', picking); // (the shared ON glow, kept on the red 합성 button)
     mergePop.style.display = picking ? '' : 'none';
     mergePop.classList.toggle('mpstrip', PHONE_CAM);
+    // phones: a pop-up, sheet or card open - the floating 내 진영 button steps aside (src/style.css)
+    if (PHONE_CAM) {
+      const pop = picking || mergeMenu.style.display !== 'none' || synSheet.style.display !== 'none' || lcol.classList.contains('upsopen') || menu.style.display !== 'none' || client.selected !== null;
+      if (document.body.classList.contains('popopen') !== pop) document.body.classList.toggle('popopen', pop);
+    }
     if (mergeMenu.style.display !== 'none') {
       // the 합성 pop-up's rows (phones)
       const mk = [...groups].map(([tr, g]) => `${tr}:${g.length}`).join(',');
@@ -1408,12 +1428,13 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       else if (mk !== mergeMenuKey) {
         mergeMenuKey = mk;
         mergeMenu.innerHTML =
-          `<button class="wbtn mmpick" data-a="pick">${t('골라서 합성')}</button>` +
+          `<button class="wbtn mmpick" data-a="pick">${t('골라서 합성')}</button><div class="mmsub">${t('한 번에 합성')}</div>` +
           [...groups]
             .sort((a, b) => a[0] - b[0])
-            .map(([tier, sets]) => `<button class="wbtn mprow" data-tier="${tier}"><span class="mptier mt-${tier}">${TIER_KO[tier]}</span> ${t('한 번에 합성')}<b>${tt`${sets.length}묶음`}</b></button>`)
+            .map(([tier, sets]) => `<button class="wbtn mprow" data-tier="${tier}" title="${TIER_KO[tier]}: ${t('한 번에 합성')}"><span class="mptier mt-${tier}">${TIER_KO[tier]}</span><b>×${sets.length}</b></button>`)
             .join('');
       }
+      placeMergeMenu();
     }
     if (picking && PHONE_CAM) {
       // phones: the slim strip "합성 1/3 · 같은 등급을 눌러 고르세요 · 취소"; it merges as soon as the count is reached

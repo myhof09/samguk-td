@@ -2649,12 +2649,16 @@ export class GameScene extends Phaser.Scene {
         const x1 = left ? G.corridorX + 2 : ox + G.gridW + 3;
         const b4 = { x: px(x0), y: py(oy - 0.5), w: (x1 - x0) * T, h: barY(z) + T + 8 - py(oy - 0.5) };
         if (!PHONE_CAM || !G.castle) return b4;
+        const cb4 = this.castleBox(0);
         // (phones: my zone's frame takes in the shared castle too)
         const cx0 = Math.min(b4.x, px(G.castle.x) - 1.9 * T);
         const cx1 = Math.max(b4.x + b4.w, px(G.castle.x) + 1.9 * T);
         const cy1 = Math.max(b4.y + b4.h, py(G.castle.y) + 1.3 * T);
         const cy0 = Math.min(b4.y, py(G.castle.y) - 2.2 * T);
-        return { x: cx0, y: cy0, w: cx1 - cx0, h: cy1 - cy0 };
+        if (!cb4) return { x: cx0, y: cy0, w: cx1 - cx0, h: cy1 - cy0 };
+        const u0 = Math.max(0, Math.min(cx0, cb4.x - 10)), v0 = Math.max(0, Math.min(cy0, cb4.y - 8));
+        const u1 = Math.min(WORLD_W, Math.max(cx1, cb4.x + cb4.w + 10)), v1 = Math.min(WORLD_H, Math.max(cy1, cb4.y + cb4.h + 6));
+        return { x: u0, y: v0, w: u1 - u0, h: v1 - v0 };
       }
       const y0 = MY - 12; // the top road, where the enemies come
       // (the ring: its left road at ox, the board ox+1 .. ox+gridW, its right road at ox+gridW+1 - both roads whole, a
@@ -2679,6 +2683,14 @@ export class GameScene extends Phaser.Scene {
           x1 = Math.max(x1, px(cs.x) + 1.9 * T);
           y1 = Math.max(y1, py(cs.y) + 1.3 * T);
         }
+        // (the castle's real picture and its HP bar, whole, with a margin)
+        const cb = this.castleBox(z);
+        if (cb) {
+          x0 = Math.min(x0, cb.x - 10);
+          x1 = Math.max(x1, cb.x + cb.w + 10);
+          top = Math.min(top, cb.y - 8);
+          y1 = Math.max(y1, cb.y + cb.h + 6);
+        }
         x0 = Math.max(x0, 0);
         x1 = Math.min(x1, WORLD_W);
         top = Math.max(top, 0);
@@ -2686,6 +2698,18 @@ export class GameScene extends Phaser.Scene {
       }
       return { x: x0, y: top, w: x1 - x0, h: y1 - top };
     });
+  }
+
+  /** A castle's picture together with its HP bar (world px), or null before the map art is drawn. */
+  private castleBox(z: number): { x: number; y: number; w: number; h: number } | null {
+    const vs = this.art instanceof MapArtVs;
+    const i = vs ? (this.client.sim.castles ? z : 0) : 0;
+    const cb = vs ? (this.art as MapArtVs).castleBounds(i) : this.art.castleBounds();
+    if (!cb || cb.width < 2) return null;
+    const barTop = (vs ? (this.art as MapArtVs).castleBarTop(i) : 'castleBarTop' in this.art ? this.art.castleBarTop() : null) ?? cb.top + 6;
+    const x0 = Math.min(cb.left, cb.centerX - 67), x1 = Math.max(cb.right, cb.centerX + 67);
+    const y0 = Math.min(cb.top, barTop - 6);
+    return { x: x0, y: y0, w: x1 - x0, h: cb.bottom - y0 };
   }
 
   /**
@@ -2706,7 +2730,7 @@ export class GameScene extends Phaser.Scene {
     const sw = STAGE_WIDTH - PHONE_VIEW.x - PHONE_VIEW.r - 2 * Math.ceil(6 / sk);
     const trayPad = duel === 'place' ? Math.ceil(84 / sk) : 0; // (placing: the tray of my generals over the bottom bar)
     const sh = CANVAS_H - PHONE_VIEW.y - duelPad - PHONE_VIEW.b - trayPad;
-    const key = `${c.team}@${RES}@${STAGE_WIDTH}@${PHONE_VIEW.x},${PHONE_VIEW.y},${PHONE_VIEW.r},${PHONE_VIEW.b}@${MODE4}@${MODEVS}@${MODESOLO}@${MODEHEX}@${duel}`;
+    const key = `${c.team}@${RES}@${STAGE_WIDTH}@${PHONE_VIEW.x},${PHONE_VIEW.y},${PHONE_VIEW.r},${PHONE_VIEW.b}@${MODE4}@${MODEVS}@${MODESOLO}@${MODEHEX}@${duel}@${!!this.castleBox(c.team)}`;
     if (key !== this.pcam.key) {
       this.pcam.key = key;
       // the viewport: right of the left column, under the top bar, to the screen's right edge (the map shows behind the
@@ -2765,6 +2789,9 @@ export class GameScene extends Phaser.Scene {
     cam.centerOn(this.pcam.cx, this.pcam.cy);
     this.showHomeBtn();
     // tests: where the phone camera looks (world px) and my camp's spot
+    const ccb = this.castleBox(this.pcam.mine);
+    const wv = cam.worldView;
+    (window as unknown as { __castle: unknown }).__castle = ccb && { x0: ccb.x - wv.x, y0: ccb.y - wv.y, x1: ccb.x + ccb.w - wv.x, y1: ccb.y + ccb.h - wv.y, vw: wv.width, top: PHONE_VIEW.y / (this.pcam.zoom * this.pcam.uz), bottom: wv.height - PHONE_VIEW.b / (this.pcam.zoom * this.pcam.uz) };
     (window as unknown as { __cam: unknown }).__cam = { cx: Math.round(this.pcam.cx), cy: Math.round(this.pcam.cy), zoom: this.pcam.zoom, home: this.pcam.anchors[this.pcam.mine], world: [WORLD_W, WORLD_H] };
   }
 
@@ -2867,34 +2894,91 @@ export class GameScene extends Phaser.Scene {
       (o): o is Phaser.GameObjects.Image => o instanceof Phaser.GameObjects.Image && o.x === 0 && o.y === 0 && o.originX === 0 && o.displayWidth >= WORLD_W * 0.9,
     );
     if (!ground) return;
-    // (portrait: below the map's bottom edge - a thin strip when the map is a little shorter than the free area - a
-    // forest patch cut from the map's own left margin, tiled)
-    const kk = ground.width / ground.displayWidth;
+    // (portrait: below the map's bottom edge - a strip when the map is shorter than the free area - forest: one
+    // pre-rendered picture of patches cut from the map's own greenest forest, in staggered columns with random flips,
+    // so no repeat shows)
     const src = ground.texture.getSourceImage() as CanvasImageSource;
     this.textures.remove('forestpatch'); // (per map: a new scene, maybe another map)
-    {
-      const pw = Math.round(44 * kk);
-      const ph = Math.round(96 * kk);
-      const ct = this.textures.createCanvas('forestpatch', pw, ph);
-      if (ct) {
-        // the greenest of a few spots of the map's margin (forest, not a river or a road)
-        let best = { x: 0, y: 300, score: -1e9 };
-        for (const [x, y] of [[0, 300], [WORLD_W - 46, 300], [150, WORLD_H - 130], [WORLD_W - 200, WORLD_H - 130], [0, WORLD_H - 130], [WORLD_W / 2 - 22, 4]]) {
-          ct.context.clearRect(0, 0, pw, ph);
-          ct.context.drawImage(src, Math.round(x * kk), Math.round(y * kk), pw, ph, 0, 0, pw, ph);
-          const d = ct.context.getImageData(0, 0, pw, ph).data;
-          let r = 0, g = 0, bl = 0;
-          for (let i = 0; i < d.length; i += 16) ((r += d[i]), (g += d[i + 1]), (bl += d[i + 2]));
-          const score = g - bl - Math.abs(r - g) * 0.5;
-          if (score > best.score) best = { x, y, score };
-        }
-        ct.context.clearRect(0, 0, pw, ph);
-        ct.context.drawImage(src, Math.round(best.x * kk), Math.round(best.y * kk), pw, ph, 0, 0, pw, ph);
-        ct.refresh();
+    const W0 = Math.ceil(WORLD_W), H0 = Math.ceil(WORLD_H);
+    const map = document.createElement('canvas');
+    map.width = W0;
+    map.height = H0;
+    const mc = map.getContext('2d', { willReadFrequently: true });
+    if (!mc) return;
+    mc.drawImage(src, 0, 0, W0, H0);
+    const d = mc.getImageData(0, 0, W0, H0).data;
+    // the candidate patches: 48 x 64 world px, green (no road, no water, no stone)
+    const PW = 48, PH = 64;
+    const cand: { x: number; y: number; s: number }[] = [];
+    for (let y = 0; y + PH <= H0; y += 24)
+      for (let x = 0; x + PW <= W0; x += 24) {
+        let r = 0, g = 0, bl = 0, n = 0, bad = 0;
+        for (let yy = y; yy < y + PH; yy += 4)
+          for (let xx = x; xx < x + PW; xx += 4) {
+            const i = (yy * W0 + xx) * 4;
+            const R = d[i], G2 = d[i + 1], B = d[i + 2];
+            r += R; g += G2; bl += B; n++;
+            if (!(G2 > R + 4 && G2 > B + 4)) bad++; // (not green: a road, water, stone, a roof)
+          }
+        if (bad > n * 0.08) continue;
+        cand.push({ x, y, s: (g - bl - Math.abs(r - g) * 0.5) / n });
+      }
+    cand.sort((p, q) => q.s - p.s);
+    const pool: { x: number; y: number }[] = [];
+    for (const c of cand) {
+      if (pool.length >= 24) break;
+      if (pool.every((q) => Math.abs(q.x - c.x) >= PW || Math.abs(q.y - c.y) >= PH)) pool.push(c);
+    }
+    if (!pool.length) return;
+    const SW = W0 + 800, SH = 1200; // (world px: past the map's sides, deeper than any pan shows)
+    const ct = this.textures.createCanvas('forestpatch', SW, SH);
+    if (!ct) return;
+    const cx = ct.context;
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    const COL = PW - 8; // (columns overlap a little: their edges are hidden under the next one)
+    for (let x = -8; x < SW; x += COL) {
+      for (let y = -Math.floor(rnd() * PH); y < SH; y += PH - 8) {
+        const q = pool[Math.floor(rnd() * pool.length)];
+        cx.save();
+        if (rnd() < 0.5) (cx.translate(x + PW, y), cx.scale(-1, 1));
+        else cx.translate(x, y);
+        cx.drawImage(map, q.x, q.y, PW, PH, 0, 0, PW, PH);
+        cx.restore();
       }
     }
-    if (this.textures.exists('forestpatch'))
-      this.add.tileSprite(-400, WORLD_H, WORLD_W + 800, 600, 'forestpatch').setOrigin(0, 0).setTileScale(1 / kk).setTint(0xb8b8b8).setDepth(ground.depth); // (a little darker: the map's bottom edge is shaded)
+    // (then feathered patches scattered over it: their soft edges hide the seams)
+    const F = 12;
+    const tmp = document.createElement('canvas');
+    tmp.width = PW;
+    tmp.height = PH;
+    const tc = tmp.getContext('2d');
+    if (tc) {
+      const mask = tc.createImageData(PW, PH);
+      for (let y = 0; y < PH; y++)
+        for (let x = 0; x < PW; x++) mask.data[(y * PW + x) * 4 + 3] = Math.round(255 * Math.min(1, (x + 0.5) / F, (PW - x - 0.5) / F, (y + 0.5) / F, (PH - y - 0.5) / F));
+      const mk = document.createElement('canvas');
+      mk.width = PW;
+      mk.height = PH;
+      mk.getContext('2d')?.putImageData(mask, 0, 0);
+      const n = Math.ceil(((SW * SH) / (PW * PH)) * 2.6);
+      for (let i = 0; i < n; i++) {
+        const q = pool[Math.floor(rnd() * pool.length)];
+        tc.globalCompositeOperation = 'copy';
+        tc.drawImage(map, q.x, q.y, PW, PH, 0, 0, PW, PH);
+        tc.globalCompositeOperation = 'destination-in';
+        tc.drawImage(mk, 0, 0);
+        const x = Math.floor(rnd() * SW) - PW / 2, y = Math.floor(rnd() * SH) - PH / 2;
+        cx.save();
+        if (rnd() < 0.5) (cx.translate(x + PW, y), cx.scale(-1, 1));
+        else cx.translate(x, y);
+        cx.drawImage(tmp, 0, 0);
+        cx.restore();
+      }
+    }
+    ct.refresh();
+    this.add.image(-400, WORLD_H, 'forestpatch').setOrigin(0, 0).setTint(0xb8b8b8).setDepth(ground.depth); // (a little darker: the map's bottom edge is shaded)
+    this.add.rectangle(-400, WORLD_H + SH - 1, SW, 4000, 0x1d3a18, 1).setOrigin(0, 0).setDepth(ground.depth); // (deeper still: plain forest green)
   }
 
   frameCamera() {
