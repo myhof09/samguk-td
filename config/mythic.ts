@@ -26,7 +26,8 @@ export const MYTH = {
   guanyu: { gates: 5, levels: 3, atk: 0.25 },
   // 3 여포 적토마 질주: he does not stand on his cell: he rides up and down his road (his zone's stretch of it, `lap` s
   //   one way) and his attacks hit every enemy within his range of where he is
-  lubu: { lap: 6 },
+  lubu: { lap: 6, follow: 3, chase: 1.5 }, // (신화 v2: with `follow` or fewer enemies on his stretch he stops riding
+  //   up and down and rides after the strongest of them, at `chase` x his riding speed)
   // 4 항우 역발산: every `every` s he lifts the strongest enemy in range (max HP, never a boss) and hurls it `throw` tiles
   //   back up the road; where it lands, every enemy within `r` tiles x mult of his hit (a boss in range instead: x bossMult)
   xiangyu: { every: 6, throw: 4, r: 1.2, mult: 2.5, bossMult: 4 },
@@ -73,7 +74,7 @@ export const MYTH_IDS = ['caocao', 'guanyu', 'lubu', 'xiangyu', 'zhouyu', 'zhuge
 export const MYTH_SKILL: Record<string, { name: string; text: string }> = {
   caocao: { name: '천하통일', text: '20초마다 10초 동안 필드의 모든 장수가 위나라가 되어 위 진영 통일이 발동해요' },
   guanyu: { name: '오관참육장', text: '라운드마다 정예 이상 적을 처치하면 관문을 하나 넘어요. 5라운드 연속이면 영구 각성 강화 (최대 3단계), 놓치면 처음부터' },
-  lubu: { name: '적토마 질주', text: '칸에 서 있지 않고 적토마를 타고 자기 길을 왕복으로 달리며, 주변의 적을 모두 베어요' },
+  lubu: { name: '적토마 질주', text: '칸에 서 있지 않고 적토마를 타고 자기 길을 왕복으로 달리며, 주변의 적을 모두 베어요. 길에 적이 몇 명 남지 않으면 가장 강한 적을 쫓아가요' },
   xiangyu: { name: '역발산', text: '6초마다 가장 강한 적을 들어 길 뒤쪽으로 4칸 던져요. 떨어진 자리의 적도 피해를 입어요 (보스는 던지지 못하고 큰 피해)' },
   zhouyu: { name: '적벽 연소', text: '공격한 적에게 불을 붙여요. 불붙은 적이 죽으면 주변 적에게 불이 옮겨붙고, 적이 몰려 있을수록 더 세져요' },
   zhugeliang: { name: '천기누설', text: '다음 뽑기 3번은 세 장수 중 하나를 골라요 (10라운드마다 다시 3번). 빙결이 4초마다 나가요' },

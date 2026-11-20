@@ -66,6 +66,8 @@ export interface Unit {
   mL?: number; // 광개토대왕: rounds of land gained (영토 확장, rule < v5)
   mG?: number; // 광개토대왕 (rule v5): the stele's gauge (MYTH.stele.need = full)
   mF?: number; // 광개토대왕 (rule v5): the tick the last stele fell
+  rD?: number; // 여포 (신화 v2): where he rides on his road (its distance)
+  rDir?: number; // 여포 (신화 v2): which way he rides (1 / -1)
   mAt?: number; // 조조 / 노부나가 / 항우: the tick the mythic skill next starts
   mOn?: number; // 노부나가: the tick his volley ends
 }
@@ -4529,6 +4531,10 @@ function mythVictims(s: SimState, def: UnitDef, area: Area, pos: { x: number; y:
 /** Per tick, before its attack: the timed mythic skills (조조, 노부나가, 광개토대왕's charge). */
 function mythAct(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
   const id = def.skill;
+  if (id === 'lubu' && s.m2) {
+    lubuRide(s, u);
+    return;
+  }
   if (id === 'caocao') {
     u.mAt ??= s.tick + secs(3);
     if (s.tick >= u.mAt && s.enemies.some((e) => e.hp > 0)) {
@@ -4823,12 +4829,42 @@ export function gwLand(s: SimState, u: Unit): { side: number; area: Area; from: 
   return { side, area, from: Math.max(span.from, best - w), to: Math.min(span.to, best + w) };
 }
 
+/** 신화 여포 (v2), per tick: up and down his stretch of the road, or - `follow` or fewer enemies on it - after the strongest
+ *  of them (max HP), faster; his place is kept on the unit (rD), so he never jumps. */
+function lubuRide(s: SimState, u: Unit) {
+  if (u.cell < 0 || isCenterCell(u.cell)) return;
+  const geo = geoOf(s);
+  const side = sideOf(s, u);
+  const area = unitArea(u);
+  const span = roadSpan(geo, side, area);
+  if (!span) return;
+  const v = (span.to - span.from) / secs(MY.lubu.lap);
+  u.rD ??= span.from;
+  const on = s.enemies.filter((e) => e.hp > 0 && !e.reviveTicks && e.side === side && e.area === area && e.dist >= span.from && e.dist <= span.to);
+  if (on.length && on.length <= MY.lubu.follow) {
+    const t = on.reduce((a, e) => (e.maxHp > a.maxHp || (e.maxHp === a.maxHp && e.id < a.id) ? e : a));
+    const d = t.dist - u.rD;
+    const step = v * MY.lubu.chase;
+    u.rD += Math.abs(d) <= step ? d : Math.sign(d) * step;
+    u.rDir = d >= 0 ? 1 : -1;
+    return;
+  }
+  u.rDir ??= 1;
+  u.rD += u.rDir * v;
+  if (u.rD >= span.to) ((u.rD = span.to), (u.rDir = -1));
+  else if (u.rD <= span.from) ((u.rD = span.from), (u.rDir = 1));
+}
+
 /** Where a unit fights from: its cell; 신화 등애 from the enemies' entrance of his road; 신화 여포 where he rides. */
 export function unitPos(s: SimState, u: Unit): { x: number; y: number } {
   if (u.myth && s.mr && s.mode !== 'duel' && u.cell >= 0 && !isCenterCell(u.cell) && unitDef(u).skill === 'lubu') {
     const geo = geoOf(s);
     const side = sideOf(s, u);
     const span = roadSpan(geo, side, unitArea(u));
+    if (span && s.m2 && u.rD !== undefined) {
+      const q = pointAt(geo.paths[side], Math.max(span.from, Math.min(span.to, u.rD)));
+      return { x: q.x, y: q.y };
+    }
     if (span) {
       const lap = secs(MY.lubu.lap);
       const k = s.tick % (2 * lap);
