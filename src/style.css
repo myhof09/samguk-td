@@ -5113,3 +5113,44 @@ html.phonecam .duel-panel .dlong { display: none; }
 html.phonecam .duel-panel .dshort { display: inline; flex: none; margin-left: auto; font-size: 14px; font-weight: 700; }
 html.phonecam .duel-panel .duel-btns .wbtn { min-height: 40px; min-width: 56px; font-size: 14px; }
 html.phonecam .duel-panel { background: rgb(40, 16, 8); }
+
+/* ================================================================ BUTTON SIZES on a landscape phone in a game
+   (docs/ui-kit.md "Sizes"): exactly three - L (뽑기 only), M (every other text button), S (square icon buttons) - and
+   one gap. Defined once here, in css px for what sits outside the stage (duel prompt, result) and in stage px inside
+   it (#hud is scaled: --cpx = 1 css px). scripts/ui-audit.cjs fails on any in-game button of another height. */
+html.phonecam { --btn-l: 72px; --btn-m: 48px; --btn-s: 44px; --btn-gap: 6px; --btn-fl: 20px; --btn-fm: 15px; --btn-fs: 18px; }
+html.phonecam #hud { --btn-l: calc(72 * var(--cpx)); --btn-m: calc(48 * var(--cpx)); --btn-s: calc(44 * var(--cpx)); --btn-gap: calc(6 * var(--cpx)); --btn-fl: calc(20 * var(--cpx)); --btn-fm: calc(15 * var(--cpx)); --btn-fs: calc(18 * var(--cpx)); }
+/* L: 뽑기 */
+html.phonecam #hud .phcol .draw { flex: none !important; height: var(--btn-l) !important; min-height: var(--btn-l) !important; max-height: var(--btn-l) !important; width: 100%; font-size: var(--btn-fl) !important; }
+/* M: text buttons */
+html.phonecam #hud :is(.topbar .icons .wbtn, .topbar > .infocard .cardtoggle.lbl, .phcol .midrow .wbtn, .phcol .uptoggle, .phcol .uprow .up, .phcol .spec .wbtn, .hmenu .wbtn, .infocard .ubtn, .mergepop .wbtn, .sidebox .wbtn, .chatdock button, .storebox button, .teampick .wbtn, .homecam, .hudpeek .wbtn, .modal .wbtn, .modal select.uisel),
+html.phonecam :is(.duel-panel .wbtn, body > .resultmodal .wbtn, #game .soundon) {
+  box-sizing: border-box; height: var(--btn-m) !important; min-height: var(--btn-m) !important; max-height: var(--btn-m) !important; font-size: var(--btn-fm) !important; line-height: 1.1;
+}
+/* S: square icon buttons */
+html.phonecam #hud :is(.icon:not(.lbl), .zoomctl .wbtn, .phcol .uprow .refund) {
+  box-sizing: border-box; flex: none; width: var(--btn-s) !important; min-width: var(--btn-s) !important; max-width: var(--btn-s) !important; height: var(--btn-s) !important; min-height: var(--btn-s) !important; max-height: var(--btn-s) !important; padding: 0 !important; font-size: var(--btn-fs) !important; line-height: 1; display: inline-flex; align-items: center; justify-content: center;
+}
+/* the left column: one stack on one grid - gold, 뽑기 (L), 합성 and 강화 (M, the same size), one gap */
+html.phonecam #hud .phcol.l { gap: var(--btn-gap); justify-content: flex-start; }
+html.phonecam #hud .phcol .midrow { gap: var(--btn-gap); }
+html.phonecam #hud .phcol :is(.midrow .wbtn, .uptoggle) { width: 100%; padding: 0 4px; white-space: nowrap; }
+html.phonecam #hud .phcol.upsopen .ups:not(.upinfo) { gap: var(--btn-gap); padding: var(--btn-gap); }
+html.phonecam #hud .phcol .uprow { height: var(--btn-m) !important; gap: var(--btn-gap); }
+/* top bar: 2배속 and 메뉴 the same width (the wider label decides) */
+html.phonecam #hud .topbar .icons { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--btn-gap); }
+html.phonecam #hud .topbar > .infocard.compact { height: auto; padding-top: 0; padding-bottom: 0; }
+/* rows / grids of buttons: equal widths, one gap */
+html.phonecam #hud .hmenu:not([style*='none']) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--btn-gap); }
+html.phonecam #hud .infocard.unitmode .selrow { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--btn-gap); }
+html.phonecam #hud .mergepop .mpbtns { gap: var(--btn-gap); }
+html.phonecam #hud .mergepop .mpbtns .wbtn { flex: 1 1 0; }
+html.phonecam #hud > .modal .setrow { gap: var(--btn-gap); }
+html.phonecam #hud > .modal .setrow .wbtn { min-width: calc(72 * var(--cpx)); }
+html.phonecam #hud > .modal .winhead { height: calc(var(--btn-s) + 6 * var(--cpx)); }
+html.phonecam .duel-panel .duel-btns { gap: var(--btn-gap); }
+html.phonecam .duel-panel .duel-btns .wbtn { width: 64px; min-width: 64px; padding: 0; }
+html.phonecam .duel-panel { height: calc(var(--btn-m) + 4px); }
+/* the unit card: its 2x2 actions wide enough for their labels */
+html.phonecam #hud .topbar > .infocard.unitmode { grid-template-columns: calc(56 * var(--cpx)) minmax(0, 1fr) calc(212 * var(--cpx)); }
+html.phonecam #hud .infocard.unitmode .selrow .ubtn { white-space: nowrap; padding: 0 calc(4 * var(--cpx)); }

@@ -71,3 +71,12 @@ describe('UI kit: every control uses the shared components', () => {
     expect(bad).toEqual([]);
   });
 });
+
+// phones in a game: the three button sizes are defined once (docs/ui-kit.md "Sizes"; ui-audit checks the rendered heights)
+describe('button sizes (phone, in game)', () => {
+  it('L / M / S are defined once, in css px and in stage px', () => {
+    const css = readFileSync('src/style.css', 'utf8');
+    for (const v of ['--btn-l', '--btn-m', '--btn-s', '--btn-gap']) expect(css.match(new RegExp(`${v}:`, 'g'))?.length).toBe(2);
+    expect(readFileSync('docs/ui-kit.md', 'utf8')).toMatch(/## Sizes/);
+  });
+});

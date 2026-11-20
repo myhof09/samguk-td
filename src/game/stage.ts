@@ -86,8 +86,8 @@ export function mountStage(game: Phaser.Game) {
       root.style.setProperty('--sab', `${Math.round(ins.b / k)}px`);
       // every tap target at least 44 css px (--tap, stage px): the bar, the column and the zoom buttons grow with it
       const tap = Math.ceil(44 / k);
-      const col = Math.max(PHONE_COL, tap + 64); // (narrow: gold, 뽑기, 합성, 강화)
-      const bar = Math.max(PHONE_BAR, tap + 6); // (one thin line: the tap height and a little)
+      const col = Math.max(PHONE_COL, Math.ceil(110 / k)); // (one tidy stack: gold, 뽑기 L, 합성 / 강화 M; docs/ui-kit.md sizes)
+      const bar = Math.max(PHONE_BAR, Math.ceil(54 / k)); // (one line: an M button (48 css px) and 3 px above / below)
       root.style.setProperty('--tap', `${tap}px`);
       root.style.setProperty('--phcol', `${col}px`);
       root.style.setProperty('--phbar', `${bar}px`);

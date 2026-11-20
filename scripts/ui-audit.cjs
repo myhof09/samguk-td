@@ -13,7 +13,7 @@ const OUT = path.join(__dirname, '..', 'shots', 'ui-audit', LABEL);
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const report = { url: URL, steps: [], offKit: {}, errors: [] };
+const report = { url: URL, steps: [], offKit: {}, errors: [], sizeErr: {} };
 
 // the shared components (docs/ui-kit.md): a control is "in the kit" when it has one of these classes
 const KIT = ['wbtn', 'icon', 'linkbtn', 'tgl', 'uisel', 'uirange', 'tile', 'hero', 'ssort']; // (ssort: the hidden radios of a segmented pair)
@@ -38,6 +38,28 @@ async function shot(p, name) {
     .catch(() => []);
   for (const o of off) (report.offKit[o] ??= []).push(file);
   report.steps.push(file);
+  // phones in a game: every visible button is L, M or S high (docs/ui-kit.md "Sizes", the --btn-* variables)
+  const bad = await p
+    .evaluate(() => {
+      const root = document.documentElement;
+      if (!root.classList.contains('phonecam') || document.body.classList.contains('in-lobby') || document.body.classList.contains('on-title')) return [];
+      const cs = getComputedStyle(root);
+      const sizes = ['--btn-l', '--btn-m', '--btn-s'].map((v) => parseFloat(cs.getPropertyValue(v)));
+      if (sizes.some((v) => !(v > 0))) return ['(no --btn-* sizes)'];
+      const vis = (e) => {
+        const r = e.getBoundingClientRect();
+        const st = getComputedStyle(e);
+        return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none' && r.bottom > 0 && r.top < innerHeight;
+      };
+      return [...document.querySelectorAll('#hud button, #game button, .duel-panel button, body > .resultmodal button')]
+        .filter((e) => vis(e) && !e.closest('.devstrip'))
+        .map((e) => [e, e.getBoundingClientRect()])
+        // L or M high, or S: square (a text button never passes as S)
+        .filter(([, r]) => !(Math.abs(sizes[0] - r.height) <= 1 || Math.abs(sizes[1] - r.height) <= 1 || (Math.abs(sizes[2] - r.height) <= 1 && Math.abs(r.width - r.height) <= 1)))
+        .map(([e, r]) => `${e.className} "${e.textContent.trim().slice(0, 12)}" ${r.width.toFixed(0)}x${r.height.toFixed(1)}px`);
+    })
+    .catch(() => []);
+  for (const b of bad) (report.sizeErr[b] ??= []).push(file);
 }
 async function step(p, name, f) {
   try {
@@ -158,6 +180,12 @@ async function game(p, tag) {
     await step(p, `${tag}merge-on`, () => merge.click());
     await step(p, `${tag}merge-off`, () => merge.click());
   }
+  // phones: the 강화 pop-up beside the left column
+  const upT = p.locator('#hud .uptoggle');
+  if (await upT.isVisible().catch(() => false)) {
+    await step(p, `${tag}ups`, () => upT.click());
+    await upT.click().catch(() => {});
+  }
   // a unit's card
   await step(p, `${tag}unitcard`, () => p.evaluate(() => {
     const td = window.td;
@@ -193,6 +221,16 @@ async function game(p, tag) {
   await shot(p, `${tag}summary`);
   await clickEach(p, '.resultmodal', '.ssortbtns label', `${tag}summary-sort`, 4);
   await clickEach(p, '.resultmodal', '.wbtn:not(.primary)', `${tag}summary-btn`, 3);
+}
+
+/** 일기토: the dev test (?solo&duel) opens one at round 35 - the prompt with its 시작 / 거절. */
+async function duel(p, tag) {
+  const u = new globalThis.URL(URL);
+  u.search = '?solo&duel=mix&round=35';
+  await p.goto(u.href, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await p.waitForFunction(() => { const e = document.querySelector('.duel-panel'); return e && !e.hidden; }, null, { timeout: 30000 });
+  await sleep(1500);
+  await shot(p, `${tag}duel`);
 }
 
 async function spectate(b) {
@@ -254,6 +292,7 @@ async function spectate(b) {
     await safe(`${tag}title`, (p) => title(p, tag), phone);
     await safe(`${tag}lobby`, (p) => lobby(p, tag), phone);
     await safe(`${tag}game`, (p) => game(p, tag), phone);
+    await safe(`${tag}duel`, (p) => duel(p, tag), phone);
   }
   if (!process.env.PHONE_ONLY) await safe('spectate', () => spectate(b));
   await b.close();
@@ -268,6 +307,10 @@ async function spectate(b) {
     by[c] ??= { n: new Set(), ex: k };
     v.forEach((x) => by[c].n.add(x));
   }
+  const sizeErr = Object.entries(report.sizeErr);
+  console.log(`in-game buttons outside the L / M / S sizes: ${sizeErr.length}`);
+  for (const [b, f] of sizeErr) console.log(`  ! ${b}  (${f[0]}${f.length > 1 ? ` +${f.length - 1}` : ''})`);
+  if (sizeErr.length) process.exitCode = 1;
   console.log('controls outside the kit:');
   for (const [c, o] of Object.entries(by).sort((x, y) => y[1].n.size - x[1].n.size)) console.log(`  ${String(o.n.size).padStart(3)} screens  ${c}  e.g. ${o.ex.split(' "')[1]?.replace(/"$/, '') ?? ''}`);
 })();

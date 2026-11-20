@@ -26,6 +26,26 @@ States, the same for all components:
 Selected and normal never differ in shape or size. They are never a flat light-gold box, a plain rounded pill or a
 browser-default control.
 
+## Sizes (phone, in a game)
+
+On a landscape phone (`html.phonecam`) every in-game button has one of exactly three heights, with one gap between
+buttons. The variables are defined once, at the end of `src/style.css` ("BUTTON SIZES"). They are in css px outside
+the stage (the duel prompt, the result screen) and in stage px inside `#hud`. The desktop is not affected.
+
+| Size | Variable | Height | Text | Used for |
+|---|---|---|---|---|
+| L (primary) | `--btn-l` | 72 px | 20 px | 뽑기 only |
+| M (standard) | `--btn-m` | 48 px | 15 px | 합성, 강화, 2배속, 메뉴, 일기토 시작 / 거절, the unit card's 합성 / 잠금 / 판매 / 병영으로, menu and pop-up items, settings controls, result buttons |
+| S (icon) | `--btn-s` | 44 px square | 18 px | ✕, the fit icon, ↩, small toggles |
+
+- The gap between buttons is `--btn-gap` (6 px).
+- Buttons in one row or column share their width: the menu's two columns, 2배속 and 메뉴, the unit card's 2x2
+  actions, 확인 / 취소, and 시작 / 거절.
+- The left column is one stack: gold, 뽑기 (L), then 합성 and 강화 (M, the same size).
+- Touch targets are at least 44 px and labels at least 14 px.
+- A new in-game button joins the M (or S) selector list in that block. `node scripts/ui-audit.cjs` fails on any
+  visible in-game button of another height.
+
 ## Checks
 - `test/ui-kit.test.ts`, run in `npx vitest run`, fails when:
   - a button in `src/` has no kit class;
