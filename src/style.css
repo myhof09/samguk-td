@@ -5028,3 +5028,73 @@ html.phonecam .codexmodal .cxfilters.open .cxrow { flex-wrap: wrap; }
 html.phonecam .codexmodal .cxfilters.open .cxsearch { min-height: 40px; font-size: 15px; }
 html.phonecam .codexmodal .cxfilters.open .cxfdone { display: inline-flex; align-self: flex-end; min-height: 40px; padding: 0 22px; }
 html.phonecam .recwin .recplate button.icon { margin-left: auto; }
+
+/* ================================================================ PHONE OVERHAUL (2026-11-20), the lobby (방 고르기)
+   on a landscape phone: a thin frame; row 1 the profile tile (tap: nickname + 아바타 sheet), the mode tabs, 필터 (the 3
+   drop-downs as a small panel); row 2 오늘의 도전 · 방 만들기 · 빠른 참가 · 혼자 연습; then the room list, which takes
+   the rest; the music and the icons on the last line, always on screen (src/game/lobby.ts). */
+.kitlobby .lfbtn, .kitlobby .lavbtn { display: none; }
+html.phonecam #lobby { padding: 0; align-items: stretch; }
+html.phonecam #lobby .lobbybox.kitlobby {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto auto auto minmax(0, 1fr) auto;
+  grid-template-areas: 'prof tabs fbtn' 'acts acts solo' 'quick quick quick' 'err err err' 'head head head' 'list list list' 'music music docks';
+  gap: 5px 6px;
+  align-content: stretch;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+}
+html.phonecam.kit-panel_frame #lobby .lobbybox.kitlobby { border-image-width: 10px; }
+html.phonecam #lobby .kitlobby > *, html.phonecam #lobby .kitlobby .lpanel > *, html.phonecam #lobby .kitlobby .lmain > *, html.phonecam #lobby .kitlobby .ltop > * { order: 0; grid-column: auto; grid-row: auto; min-width: 0; margin: 0; }
+html.phonecam #lobby .kitlobby :is(.lpanel, .lmain, .ltop, .lside) { display: contents; }
+html.phonecam #lobby .kitlobby .lhead { display: none; }
+/* row 1 */
+html.phonecam #lobby .kitlobby .lprof { grid-area: prof; max-width: 150px; min-height: 40px; padding: 2px 8px; }
+html.phonecam #lobby .kitlobby .lmodetabs { grid-area: tabs; display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; scrollbar-width: none; align-items: center; }
+html.phonecam #lobby .kitlobby .lmodetabs::-webkit-scrollbar { display: none; }
+html.phonecam #lobby .kitlobby .lmodetabs .ltab { flex: none; min-height: 40px; padding: 0 10px; font-size: 14px; }
+html.phonecam #lobby .kitlobby .lfbtn { grid-area: fbtn; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; font-size: 14px; }
+/* the profile sheet and the filter panel: small pop-ups under row 1 */
+html.phonecam #lobby .kitlobby .lme { display: none; }
+html.phonecam #lobby .kitlobby .lme.open { display: flex; flex-direction: column; gap: 8px; position: absolute; z-index: 20; left: max(10px, env(safe-area-inset-left)); top: 52px; width: 280px; padding: 10px 12px; background: rgba(22, 14, 8, 0.97); border: 1px solid #8a6634; border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7); color: #f0d9a8; font-size: 14px; }
+html.phonecam #lobby .kitlobby .lme.open label { display: flex; flex-direction: column; gap: 4px; }
+html.phonecam #lobby .kitlobby .lme.open input { min-height: 40px; font-size: 15px; padding: 0 8px; }
+html.phonecam #lobby .kitlobby .lme.open .lavbtn { display: inline-flex; justify-content: center; min-height: 40px; }
+html.phonecam #lobby .kitlobby .lfilters { display: none; }
+html.phonecam #lobby .kitlobby .lfilters.open { display: flex; flex-direction: column; gap: 8px; position: absolute; z-index: 20; right: max(10px, env(safe-area-inset-right)); top: 52px; width: 240px; padding: 10px 12px; background: rgba(22, 14, 8, 0.97); border: 1px solid #8a6634; border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7); color: #f0d9a8; font-size: 14px; }
+html.phonecam #lobby .kitlobby .lfilters.open label { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+html.phonecam #lobby .kitlobby .lfilters.open select.uisel { min-height: 40px; min-width: 120px; font-size: 14px; }
+/* row 2: the actions (the 방 만들기 picker opens in their place) */
+html.phonecam #lobby .kitlobby .mkroom { grid-area: acts; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 6px; }
+html.phonecam #lobby .kitlobby .ldaily { display: flex; align-items: center; gap: 4px; }
+html.phonecam #lobby .kitlobby .ldailyst { font-size: 11px; white-space: nowrap; }
+html.phonecam #lobby .kitlobby .lgo { min-height: 40px; padding: 0 16px; font-size: 15px; white-space: nowrap; }
+html.phonecam #lobby .kitlobby .ldailybtn span { font-size: 12px; }
+html.phonecam #lobby .kitlobby #mkpick:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+html.phonecam #lobby .kitlobby #mkpick .wbtn, html.phonecam #lobby .kitlobby #mkpick .linkbtn { min-height: 40px; font-size: 14px; }
+html.phonecam #lobby .kitlobby #solo { grid-area: solo; align-self: center; min-height: 40px; padding: 0 14px; font-size: 15px; white-space: nowrap; width: auto; }
+html.phonecam #lobby .kitlobby .lquick { grid-area: quick; display: flex; align-items: center; gap: 6px; }
+html.phonecam #lobby .kitlobby .lquick .wbtn { min-height: 40px; font-size: 14px; }
+html.phonecam #lobby .kitlobby #lobbyerr, html.phonecam #lobby .kitlobby #reloadbox { grid-area: err; }
+html.phonecam #lobby .kitlobby #lobbyerr:empty { display: none; }
+/* the room list: the rest of the height */
+html.phonecam #lobby .kitlobby .listhead { grid-area: head; display: flex; align-items: center; gap: 8px; min-height: 0; font-size: 13px; }
+html.phonecam #lobby .kitlobby .listhead .llegend { display: none; }
+html.phonecam #lobby .kitlobby #roomstatus { grid-area: list; min-height: 0; max-height: none; overflow-y: auto; }
+/* last line: the music and the icons */
+html.phonecam #lobby .kitlobby #lmusic { grid-area: music; min-width: 0; display: flex; align-items: center; }
+html.phonecam #lobby .kitlobby .lmusic { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; padding: 0 4px; background: none; border: 0; }
+html.phonecam #lobby .kitlobby .lmusic :is(.mtitle, .mnote) { display: none; }
+html.phonecam #lobby .kitlobby .lmusic button { min-width: 40px; min-height: 40px; padding: 0 8px; }
+html.phonecam #lobby .kitlobby .lmusic select.uisel { flex: 1 1 120px; min-width: 0; max-width: 240px; min-height: 40px; }
+html.phonecam #lobby .kitlobby .ldockrow { grid-area: docks; display: flex; justify-content: flex-end; align-items: center; gap: 4px; padding: 0; border: 0; }
+html.phonecam #lobby .kitlobby .ldock { position: relative; min-width: 44px; width: 44px; height: 44px; padding: 0; justify-content: center; }
+html.phonecam #lobby .kitlobby .ldock img { width: 32px; height: 32px; }
+html.phonecam #lobby .kitlobby .ldock span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+html.phonecam #lobby .kitlobby .lfbtn { justify-self: end; justify-content: center; }

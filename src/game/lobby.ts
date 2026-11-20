@@ -632,8 +632,9 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
         <div class="lobbybox kitlobby">
           <header class="lhead">${logo ? tt`<h1 class="ltitle llogo"><img src="${logo}" alt="삼국지(三國志)"></h1>` : '<h1 class="ltitle">三國志</h1>'}</header>
           <button id="avatar" class="tile lprof" title="${t('아바타 바꾸기')}"><span class="lav">${avatarFace()}</span><span class="lpname">${validAccount() ? `<b class="acctnick">${esc(validAccount()!.nick)}</b><small class="dim">${t('계정')}</small>` : `<b>${esc(store.get('samguk-nick') || t('손님'))}</b><small class="dim">${t('손님')}</small>`}</span></button>
-          <div class="lme">${validAccount() ? tt`<span class="dim small">기록은 계정에 남습니다</span>` : tt`<label>닉네임 (손님) <input id="nick" maxlength="12" value="${esc(store.get('samguk-nick') || '')}" placeholder="닉네임을 적어 주세요"></label>`}</div>
+          <div class="lme">${validAccount() ? tt`<span class="dim small">기록은 계정에 남습니다</span>` : tt`<label>닉네임 (손님) <input id="nick" maxlength="12" value="${esc(store.get('samguk-nick') || '')}" placeholder="닉네임을 적어 주세요"></label>`}<button class="wbtn lavbtn">${t('아바타 바꾸기')}</button></div>
           <div class="lmodetabs" role="tablist">${[['all', t('전체 방')], ['one', t('1인')], ['coop2', t('2인 협동')], ['coop4', t('4인 협동')], ['vs', t('2인 경쟁')]].map(([k, l]) => `<button class="wbtn ltab" role="tab" data-tab="${k}">${l}<b class="tabn"></b></button>`).join('')}</div>
+          <button class="wbtn lfbtn">${t('필터')}</button>
           <div class="lpanel">
             <div class="listhead"><b>${t('게임 방 목록')} <small id="roomtotal"></small></b><span class="llegend"><i class="good">●</i> ${t('대기 중 (참가 가능)')} <i class="warn">●</i> ${t('진행 중 (관전 가능)')}</span><span id="feedstatus"></span></div>
             <div class="lfilters">
@@ -710,11 +711,36 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
         error = t('지금 참가할 수 있는 방이 없어요. 방 만들기로 새 방을 열어 보세요.');
         root.querySelector('#lobbyerr')!.textContent = error;
       };
-      root.querySelector<HTMLButtonElement>('#avatar')!.onclick = () =>
+      const phone = () => document.documentElement.classList.contains('phonecam');
+      const avatarPick = () =>
         pickAvatar(() => {
           const face = root.querySelector('.lprof .lav');
           if (face) face.innerHTML = avatarFace();
         });
+      // phones (landscape): the profile tile opens a small sheet (nickname, 아바타 바꾸기); the 3 filters sit behind 필터
+      const meBox = root.querySelector<HTMLDivElement>('.lme')!;
+      const filters = root.querySelector<HTMLDivElement>('.lfilters')!;
+      root.querySelector<HTMLButtonElement>('#avatar')!.onclick = () => {
+        if (!phone()) return avatarPick();
+        filters.classList.remove('open');
+        meBox.classList.toggle('open');
+      };
+      meBox.querySelector<HTMLButtonElement>('.lavbtn')!.onclick = () => (meBox.classList.remove('open'), avatarPick());
+      const fBtn = root.querySelector<HTMLButtonElement>('.lfbtn')!;
+      const markFilters = () => {
+        const n = (['battle', 'diff', 'state'] as const).filter((k) => view[k] !== 'all').length;
+        fBtn.textContent = n ? `${t('필터')} ${n}` : t('필터');
+        fBtn.classList.toggle('on', n > 0);
+      };
+      fBtn.onclick = () => (meBox.classList.remove('open'), filters.classList.toggle('open'));
+      filters.addEventListener('change', markFilters);
+      markFilters();
+      root.addEventListener('pointerdown', (e) => {
+        const tg = e.target as HTMLElement;
+        if (meBox.classList.contains('open') && !meBox.contains(tg) && !tg.closest('#avatar')) meBox.classList.remove('open');
+        if (filters.classList.contains('open') && !filters.contains(tg) && tg !== fBtn) filters.classList.remove('open');
+      });
+      if (phone()) root.querySelector<HTMLButtonElement>('#solo')!.textContent = t('혼자 연습');
       root.querySelector<HTMLButtonElement>('#credits')!.onclick = showCredits;
       root.querySelector<HTMLButtonElement>('#totitle')!.onclick = () => mountTitle(ROOM_SERVER, () => ((menuMounted = false), render()));
       root.querySelector<HTMLButtonElement>('#myrec')!.onclick = async () => showProfile(ROOM_SERVER, await myPub());
