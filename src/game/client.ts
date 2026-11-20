@@ -96,6 +96,8 @@ export class Client {
   teamViewSeq = 0;
   /** Phones, ☰ 메뉴 > 전체 보기: bumped on every press (the camera shows the whole map). */
   viewAllSeq = 0;
+  /** Portrait phones (the duel tray's drag): the arena cell under a screen point (css px), -1 if none; set by the scene. */
+  duelCellAtScreen?: (x: number, y: number) => number;
   selected: number | null = null;
   /** End-of-game summary data (src/game/gamestats.ts), gathered per round. */
   stats!: GameStats;

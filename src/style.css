@@ -5412,3 +5412,17 @@ html.phonecam #hud .synsheet .ssrow.on { color: #fff; }
 /* 돌아가기 (전체 보기): above the strips */
 html.phonecam #hud .homecam { bottom: calc(var(--bb) + 38 * var(--cpx)) !important; }
 html.phonecam #hud .zoomctl { display: none !important; } /* (portrait: pinch, a double tap and 돌아가기) */
+
+/* ================================================================ PORTRAIT step 5: the 일기토 placing tray (duelview.ts) -
+   my field's generals over the bottom bar (portrait, grade, name); tap = the next free arena cell / back, drag = a cell */
+#hud .duel-tray { display: none; }
+html.phonecam #hud .duel-tray:not([hidden]) { display: flex; position: absolute; z-index: 42; left: 0; right: 0; bottom: var(--bb); height: calc(84 * var(--cpx)); box-sizing: border-box; gap: calc(6 * var(--cpx)); align-items: center; padding: calc(6 * var(--cpx)) calc(var(--sar) + 8 * var(--cpx)) calc(6 * var(--cpx)) calc(var(--sal) + 8 * var(--cpx)); overflow-x: auto; overflow-y: hidden; background: rgba(18, 11, 6, 0.96); border-top: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.6); scrollbar-width: none; touch-action: pan-x; }
+html.phonecam #hud .duel-tray::-webkit-scrollbar { display: none; }
+html.phonecam #hud .duel-tray .dtile { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; width: calc(62 * var(--cpx)); height: calc(70 * var(--cpx)); box-sizing: border-box; padding: calc(3 * var(--cpx)) 0 0; border-radius: calc(8 * var(--cpx)); background: #2a1c10; border: max(1.5px, calc(1.5 * var(--cpx))) solid var(--tcol, #8a6634); touch-action: none; -webkit-user-select: none; user-select: none; }
+html.phonecam #hud .duel-tray .dtile.ptier-3 { --tcol: #ab47bc; } html.phonecam #hud .duel-tray .dtile.ptier-4 { --tcol: #ffca28; }
+html.phonecam #hud .duel-tray .dtile.ptier-5 { --tcol: #e53935; } html.phonecam #hud .duel-tray .dtile.ptier-6 { --tcol: #fff4d0; }
+html.phonecam #hud .duel-tray .dtile img { width: calc(46 * var(--cpx)); height: calc(46 * var(--cpx)); border-radius: calc(5 * var(--cpx)); object-fit: cover; pointer-events: none; }
+html.phonecam #hud .duel-tray .dtile b { font-size: calc(11.5 * var(--cpx)); color: #fff; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+html.phonecam #hud .duel-tray .dtile.placed { opacity: 0.45; }
+html.phonecam #hud .duel-tray .dtile i { position: absolute; top: calc(2 * var(--cpx)); right: calc(4 * var(--cpx)); font-style: normal; color: #6dff9a; font-weight: 900; font-size: calc(14 * var(--cpx)); }
+.duel-ghost { position: fixed; left: 0; top: 0; z-index: 9999; width: 56px; height: 56px; border-radius: 6px; border: 2px solid #ffd56b; pointer-events: none; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6); }

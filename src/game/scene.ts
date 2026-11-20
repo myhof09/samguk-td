@@ -670,6 +670,15 @@ export class GameScene extends Phaser.Scene {
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onMove(p));
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.onUp(p));
     if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('touchdebug')) this.mountTouchDebug();
+    // the duel tray's drop (portrait phones): a screen point (css px) -> the arena cell under it
+    this.client.duelCellAtScreen = (x, y) => {
+      const s = this.client.sim;
+      if (!s.duel) return -1;
+      const r = this.game.canvas.getBoundingClientRect();
+      const k = this.game.canvas.width / (r.width || 1);
+      const w = this.cameras.main.getWorldPoint((x - r.left) * k, (y - r.top) * k);
+      return duelCellAt(s, (w.x - MX) / T, (w.y - MY) / T);
+    };
     // the mouse left the canvas: no press. (Not a finger: a card opening under it reads as leaving, and the drag died)
     this.input.on('gameout', () => !this.lastTouch && this.cancelPress());
     // the mouse wheel zooms toward the cursor; Shift + wheel or a touchpad's sideways swipe still scrolls the view
@@ -2666,7 +2675,8 @@ export class GameScene extends Phaser.Scene {
     const duelPad = duel ? Math.ceil(54 / sk) : 0; // (일기토: its banner sits under the top bar)
     // (portrait: the whole camp - both side roads - across the width with a small margin each side)
     const sw = STAGE_WIDTH - PHONE_VIEW.x - PHONE_VIEW.r - 2 * Math.ceil(6 / sk);
-    const sh = CANVAS_H - PHONE_VIEW.y - duelPad - PHONE_VIEW.b;
+    const trayPad = duel === 'place' ? Math.ceil(84 / sk) : 0; // (placing: the tray of my generals over the bottom bar)
+    const sh = CANVAS_H - PHONE_VIEW.y - duelPad - PHONE_VIEW.b - trayPad;
     const key = `${c.team}@${RES}@${STAGE_WIDTH}@${PHONE_VIEW.x},${PHONE_VIEW.y},${PHONE_VIEW.r},${PHONE_VIEW.b},${PHONE_VIEW.p},${PHONE_VIEW.q}@${MODE4}@${MODEVS}@${MODESOLO}@${MODEHEX}@${duel}`;
     if (key !== this.pcam.key) {
       this.pcam.key = key;
@@ -2863,7 +2873,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
     if (this.textures.exists('forestpatch'))
-      this.add.tileSprite(-400, WORLD_H, WORLD_W + 800, 600, 'forestpatch').setOrigin(0, 0).setTileScale(1 / kk).setDepth(ground.depth);
+      this.add.tileSprite(-400, WORLD_H, WORLD_W + 800, 600, 'forestpatch').setOrigin(0, 0).setTileScale(1 / kk).setTint(0xb8b8b8).setDepth(ground.depth); // (a little darker: the map's bottom edge is shaded)
     // (only the outer forest column, left of the road: strips of it, mirrored back and forth, so no road or barracks
     // shows twice)
     const k = ground.width / ground.displayWidth; // texture px per world px
