@@ -13,7 +13,7 @@ export const MYTH = {
   range: 1.3, // attack range x (one mythic covers the road the 4 ancients did)
   // base attack x per general (unitAttack): the mythics whose mythic skill is worth more get less (tuned)
   atk: {
-    caocao: 5.9, guanyu: 2.43, lubu: 1.25, xiangyu: 3.4, zhouyu: 1.49, zhugeliang: 7.5,
+    caocao: 5.9, guanyu: 2.43, lubu: 1.5, xiangyu: 3.4, zhouyu: 1.49, zhugeliang: 7.5,
     yisunsin: 3.97, nobunaga: 3.99, kenshin: 3.34, dengai: 5.86, lukang: 2.8, gwanggaeto: 2.4,
   } as Record<string, number>,
   // the default pick (ties after awakening and field): this order, strongest mythic first
