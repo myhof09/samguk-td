@@ -362,7 +362,14 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const q = b.getBoundingClientRect();
       if (q.width > 0 && q.right > r.right - mw - 4 && q.left < r.right + 4) bottom = Math.max(bottom, q.bottom);
     }
-    menu.style.top = `${Math.round((bottom - h.top) / k + 6)}px`;
+    if (PHONE_CAM) {
+      // phones: 메뉴 sits in the bottom-right corner group - the menu opens upward from it
+      menu.style.top = 'auto';
+      menu.style.bottom = `${Math.round((h.bottom - r.top) / k + 6)}px`;
+    } else {
+      menu.style.bottom = '';
+      menu.style.top = `${Math.round((bottom - h.top) / k + 6)}px`;
+    }
     menu.style.right = `${Math.max(4, Math.round((h.right - r.right) / k))}px`;
   };
   menuBtn.onclick = () => {
@@ -839,16 +846,22 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   // only when tapped), 2배속, 다음 웨이브, 메뉴. Back into their bars on any other screen.
   const lcol = el('div', 'phcol l wood');
   hud.append(lcol);
+  // phones: 2배속 and 메뉴 in a small group at the bottom-right corner (the top edge belongs to the browser on an
+  // iPhone held sideways: a tap there shows its toolbar); the top bar shows only (gold first, then the chips)
+  const brGroup = el('div', 'phbr');
+  hud.append(brGroup);
+  const goldChip = kit(el('div', 'goldchip'), 'coin');
+  top.prepend(goldChip);
   onPhoneLayout((l) => {
     if (l.on) {
       lcol.append(left, draw, midRow, upToggle, right, specCol, upInfo); // (spectators: 팀 보기, the free seats, the levels)
-      // the top bar keeps 2배속 and 메뉴 only: 다음 웨이브, 전체 보기 and the panel toggles go into the menu
+      // 다음 웨이브, 전체 보기 and the panel toggles go into the menu; 2배속 and 메뉴 to the bottom-right group
       menu.prepend(nextBtn, viewBtn, fit.tabs);
+      brGroup.append(x2Btn, menuBtn);
       top.insertBefore(card, icons);
     } else if (lcol.childElementCount) {
       hud.append(fit.tabs);
-      icons.prepend(viewBtn);
-      icons.insertBefore(nextBtn, menuBtn);
+      icons.append(viewBtn, x2Btn, nextBtn, menuBtn);
       hud.insertBefore(card, synLines);
       bar.prepend(left);
       mid.prepend(draw);
@@ -1239,7 +1252,19 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     const drawing = client.pendingCmds.some((p) => p.cmd.t === 'draw');
     draw.classList.toggle('pending', drawing);
     // (no price on the button: everyone knows it, and the room is the shortcut badge's; the price is in the tooltip)
-    const drawHtml = drawing ? t(`뽑는 중… <kbd>D</kbd>`) : t('뽑기<kbd>D</kbd>');
+    // (phones: the price on the button - "뽑기 · 5원"; greyed when the gold is short)
+    const drawHtml = drawing ? t(`뽑는 중… <kbd>D</kbd>`) : PHONE_CAM ? tt`뽑기 · ${BALANCE.draw.cost}원` : t('뽑기<kbd>D</kbd>');
+    // phones: the gold in the top bar, a small pop and a flash when it changes (+ green, - red)
+    if (goldChip.dataset.v !== String(T.coins)) {
+      const before = Number(goldChip.dataset.v ?? T.coins);
+      goldChip.dataset.v = String(T.coins);
+      goldChip.innerHTML = tt`<b class="coin">${T.coins}</b><i>원</i>`;
+      if (T.coins !== before && goldChip.dataset.v !== undefined) {
+        goldChip.classList.remove('up', 'down');
+        void goldChip.offsetWidth;
+        goldChip.classList.add(T.coins > before ? 'up' : 'down');
+      }
+    }
     setHtml(draw, drawHtml);
     const drawTip = tt`뽑기 ${BALANCE.draw.cost}원 (D)`;
     if (draw.title !== drawTip) draw.title = drawTip;

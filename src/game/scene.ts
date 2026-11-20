@@ -2634,11 +2634,13 @@ export class GameScene extends Phaser.Scene {
     const cam = this.cameras.main;
     // the camera covers the whole screen (the map full-bleed under the thin bar and the floating panel); my camp is
     // framed into the free area under the bar, inside the insets (src/game/res.ts PHONE_VIEW)
-    const sw = STAGE_WIDTH - PHONE_VIEW.x - PHONE_VIEW.r;
-    const sh = CANVAS_H - PHONE_VIEW.y - PHONE_VIEW.b;
     const d = c.sim.duel;
     const duel = !d ? '' : d.phase === 'place' ? 'place' : 'fight';
-    const key = `${c.team}@${RES}@${STAGE_WIDTH}@${PHONE_VIEW.x},${PHONE_VIEW.y},${PHONE_VIEW.r},${PHONE_VIEW.b},${PHONE_VIEW.p}@${MODE4}@${MODEVS}@${MODESOLO}@${MODEHEX}@${duel}`;
+    const sk = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stage-k')) || this.stageScale || 1;
+    const duelPad = duel ? Math.ceil(54 / sk) : 0; // (일기토: its banner sits under the top bar)
+    const sw = STAGE_WIDTH - PHONE_VIEW.x - PHONE_VIEW.r;
+    const sh = CANVAS_H - PHONE_VIEW.y - duelPad - PHONE_VIEW.b;
+    const key = `${c.team}@${RES}@${STAGE_WIDTH}@${PHONE_VIEW.x},${PHONE_VIEW.y},${PHONE_VIEW.r},${PHONE_VIEW.b},${PHONE_VIEW.p},${PHONE_VIEW.q}@${MODE4}@${MODEVS}@${MODESOLO}@${MODEHEX}@${duel}`;
     if (key !== this.pcam.key) {
       this.pcam.key = key;
       // the viewport: right of the left column, under the top bar, to the screen's right edge (the map shows behind the
@@ -2654,20 +2656,24 @@ export class GameScene extends Phaser.Scene {
       // the whole viewport stays on the map (축성: the tall field whole, forest around it)
       if (!MODEHEX) zoom = Math.max(zoom, STAGE_WIDTH / WORLD_W, CANVAS_H / WORLD_H);
       // units big enough to see: a cell at least MIN_TILE_CSS css px (the rest of the camp is a pan away)
-      const sk = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stage-k')) || this.stageScale || 1;
       zoom = Math.max(zoom, MIN_TILE_CSS / (T * sk));
       this.pcam.zoom = zoom;
-      const off = this.phoneOff(zoom);
+      const off = this.phoneOff(zoom, duelPad);
       // my camp in the middle of the free space, then the view kept on the map
       // (taller than the view at the minimum size: its bottom - the board and the barracks - stays whole, the top road
       // is a pan away)
       const vh = sh / zoom;
       const cy = (b: { y: number; h: number }) => (tablet ? b.y + (WORLD_H - b.y) / 2 : b.h <= vh ? b.y + b.h / 2 : MODEHEX ? b.y + vh / 2 : b.y + b.h - 8 - vh / 2); // (축성: its top - the barracks block and the flag)
-      // (never under the floating left panel: its left edge at least the panel's right edge + a little)
-      const cx = (b: { x: number; w: number }) => Math.min(b.x + b.w / 2 + off.x, b.x + STAGE_WIDTH / zoom / 2 - (PHONE_VIEW.p + 8) / zoom);
+      // (never under the corner groups: its left edge right of the action panel, its right edge left of 2배속 / 메뉴;
+      // the left one wins on a screen too narrow for both)
+      const cx = (b: { x: number; w: number }) => {
+        const hi = b.x + (STAGE_WIDTH / 2 - PHONE_VIEW.p - 8) / zoom;
+        const lo = b.x + b.w - (STAGE_WIDTH / 2 - PHONE_VIEW.q - 8) / zoom;
+        return Math.min(hi, Math.max(lo, b.x + b.w / 2 + off.x));
+      };
       this.pcam.anchors = camps.map((b) => this.phoneClamp(cx(b), cy(b) + off.y, zoom));
       this.pcam.mine = mine;
-      const a = duel ? this.phoneClamp(box.x + box.w / 2 + off.x, box.y + box.h / 2 + off.y, zoom) : this.pcam.anchors[mine];
+      const a = duel ? this.phoneClamp(cx(box), box.y + box.h / 2 + off.y, zoom) : this.pcam.anchors[mine];
       this.pcam.cx = a.x;
       this.pcam.cy = a.y;
       this.pcam.tx = null;
@@ -2693,8 +2699,8 @@ export class GameScene extends Phaser.Scene {
 
   /** The camera center's offset (world px) from the target, so the target sits in the middle of the free area (under
    *  the top bar, inside the insets: PHONE_VIEW) rather than of the whole screen. */
-  private phoneOff(z: number) {
-    return { x: (PHONE_VIEW.r - PHONE_VIEW.x) / 2 / z, y: (PHONE_VIEW.b - PHONE_VIEW.y) / 2 / z };
+  private phoneOff(z: number, topPad = 0) {
+    return { x: (PHONE_VIEW.r - PHONE_VIEW.x) / 2 / z, y: (PHONE_VIEW.b - PHONE_VIEW.y - topPad) / 2 / z };
   }
 
   /** A camera center (world px) kept so the whole viewport stays on the map (wider than the map: its middle). */
