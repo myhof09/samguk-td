@@ -6,7 +6,8 @@
   "Lu Kang, Friendship of Yang Hu and Lu Kang: when an enemy he hit falls, part of its HP bursts onto the enemies around it, and it can chain.",
   "Gwanggaeto the Great, Expanding the Realm: the road in front of him becomes his land, where enemies are slowed and take more damage. The longer he holds the field, the bigger it grows.",
   "All 50 Duel items now each have an effect of their own. Red Hare strikes again every third attack, Wuzhui sweeps every enemy in range, Jueying lands sure critical hits that mark the enemy, and more. Check them in the item codex.",
-  "Item abilities that only worked in Duels (duel HP, damage taken, move speed, stun resist) now have effects that work in every game."
+  "Item abilities that only worked in Duels (duel HP, damage taken, move speed, stun resist) now have effects that work in every game.",
+  "Fixed some generals and elite soldiers not showing on phones."
  ],
  "2026-11-19": [
   "Endless Challenge is here! Clear round 110 and it counts as a Total Conquest, and the game keeps going. From round 111, rounds 1-110 (bosses included) come at random, and enemy HP grows x1.1 every round.",

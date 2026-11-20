@@ -3020,7 +3020,7 @@ export class GameScene extends Phaser.Scene {
         if (!img || img.texture.key !== mk) {
           img?.destroy();
           img = this.add.image(0, 0, mk).setOrigin(0.5, 1);
-          if (GLOW_STRENGTH[tier] && img.preFX) img.preFX.addGlow(u.myth ? 0xfff4d0 : tc, GLOW_STRENGTH[tier], 0, false, 0.1, GLOW_PAD);
+          if (GLOW_STRENGTH[tier] && img.preFX && !PHONE_CAM) img.preFX.addGlow(u.myth ? 0xfff4d0 : tc, GLOW_STRENGTH[tier], 0, false, 0.1, GLOW_PAD);
           this.unitSprite.set(u.id, img);
         }
         // 신화: its aura (sa-fx my_aura, a soft prismatic ring and rising light) every so often at its feet
