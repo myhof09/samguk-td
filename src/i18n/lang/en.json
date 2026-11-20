@@ -2372,5 +2372,10 @@
  "이번 일기토는 다른 사람들이 싸워요 · {0}초": "The others fight this duel · {0}s",
  "다른 사람의 칸이에요": "That's another player's cell",
  "필터": "Filter",
- "설명": "Notes"
+ "설명": "Notes",
+ "전체 화면 끝내기": "Exit full screen",
+ "전체 화면을 켤 수 없어요": "Couldn't switch to full screen",
+ "이 브라우저는 전체 화면을 지원하지 않아요": "This browser doesn't support full screen",
+ "공유 → 홈 화면에 추가하면 주소창 없이 즐길 수 있어요": "Share → Add to Home Screen to play without the address bar",
+ "삼국지 TD": "3K TD"
 }

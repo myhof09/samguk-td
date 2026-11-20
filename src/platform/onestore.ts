@@ -12,6 +12,7 @@
 //   back key  onBackPressed: the newest open popup / menu / card closes (true); nothing open: false (the app asks)
 // No in-app purchases or ads (none in this game yet). The web edition: every call here is a no-op.
 
+import { canFullscreen, enterFullscreen, iosHomeHint, isFullscreen } from '../game/fullscreen';
 import { ONESTORE } from '../edition';
 
 type PauseReason = 'background' | 'ad' | 'payment';
@@ -107,14 +108,7 @@ function startWhenReady() {
 export function initOnestore() {
   if (!ONESTORE) return;
   document.documentElement.classList.add('onestore');
-  // the game as a home-screen app (full screen, landscape; iOS opens it without browser bars): public-one/
-  const head = (tag: string, attrs: Record<string, string>) => document.head.append(Object.assign(document.createElement(tag), attrs));
-  head('link', { rel: 'manifest', href: 'manifest.webmanifest' });
-  head('link', { rel: 'apple-touch-icon', href: 'icon-192.png' });
-  head('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' });
-  head('meta', { name: 'mobile-web-app-capable', content: 'yes' });
-  head('meta', { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' });
-  head('meta', { name: 'apple-mobile-web-app-title', content: '삼국지 TD' });
+  // (the home-screen app tags: src/game/fullscreen.ts installHomeScreenTags, from src/main.ts)
   const h5 = (window as unknown as { ONEstoreH5?: H5Sdk }).ONEstoreH5;
   if (!h5) return asWebPage(); // (the SDK could not be loaded)
   sdk = h5;
@@ -146,40 +140,16 @@ let web = false;
 function asWebPage() {
   if (web) return;
   web = true;
-  iosTip();
+  iosHomeHint();
   // the first tap on a phone: the whole screen (no browser bars) and landscape where the browser allows it (iOS
   // Safari has no page fullscreen: the tip above)
   const first = () => {
     document.removeEventListener('pointerdown', first, true);
-    if (!matchMedia('(pointer: coarse)').matches || document.fullscreenElement) return;
-    const lock = () => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> })?.lock?.('landscape').catch(() => {});
-    void document.documentElement
-      .requestFullscreen?.({ navigationUI: 'hide' })
-      .then(lock)
-      .catch(() => {});
+    if (!matchMedia('(pointer: coarse)').matches || isFullscreen() || !canFullscreen()) return;
+    enterFullscreen(true); // (quiet: the first tap anywhere)
   };
   document.addEventListener('pointerdown', first, true);
   document.addEventListener('visibilitychange', () => emit(document.hidden ? 'pause' : 'resume'));
   window.addEventListener('pagehide', saveAll);
 }
 
-/** iOS Safari / Chrome cannot make a page full screen in a browser tab: once, a tip to add it to the home screen (it
- *  then opens full screen). Not in the home-screen app itself, not on Android or inside the ONE store app. */
-function iosTip() {
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-  if (!ios || standalone) return;
-  try {
-    if (localStorage.getItem('samguk-ios-tip')) return;
-    localStorage.setItem('samguk-ios-tip', '1');
-  } catch {
-    return;
-  }
-  const tip = document.createElement('div');
-  tip.className = 'iostip';
-  tip.innerHTML = '<span>홈 화면에 추가하면 전체 화면으로 할 수 있어요<br><small>공유 버튼 → 홈 화면에 추가</small></span><button class="icon" aria-label="닫기">✕</button>';
-  const close = () => tip.remove();
-  tip.querySelector('button')!.onclick = close;
-  setTimeout(close, 12000);
-  document.body.append(tip);
-}

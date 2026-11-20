@@ -68,6 +68,7 @@ import { DIFF_UI, diffBadge } from './difficulty';
 import { prefs, savePrefs } from './prefs';
 import { CATEGORY_KO, KIND_KO, TIER_KO } from './scene';
 import { onPhoneLayout, toggleFullscreen } from './stage';
+import { canFullscreen, onFullscreenChange } from './fullscreen';
 import { rangeInput, toggleBtn } from './controls';
 import { PHONE_CAM } from './res';
 import { showCredits } from './credits';
@@ -270,9 +271,16 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const gearBtn = menuItem('gear', t('설정'));
   const helpBtn = menuItem('help', t('도움말 (상성 · 합성 · 등급)'));
   const fullBtn = menuItem('full', t('전체 화면'));
-  fullBtn.onclick = toggleFullscreen;
+  fullBtn.onclick = toggleFullscreen; // (src/game/fullscreen.ts: right inside the tap; a refusal shows a toast)
+  // the label says what a tap does: 전체 화면 / 전체 화면 끝내기
+  onFullscreenChange((on) => {
+    const sp = fullBtn.querySelector('span');
+    if (sp) sp.textContent = on ? t('전체 화면 끝내기') : t('전체 화면');
+  });
   // (inside the ONE store app the game already has the whole screen, and the page may not go full screen there)
-  const fullOk = () => (fullBtn.style.display = sdkInfo() ? 'none' : '');
+  // (inside the ONE store app the game has the whole screen already; iPhone Safari has no page full screen: the
+  // home-screen hint instead, src/game/fullscreen.ts)
+  const fullOk = () => (fullBtn.style.display = sdkInfo() || !canFullscreen() ? 'none' : '');
   // 확인 창, drawn by the game (not window.confirm: a browser told to block this site's dialogs answers "cancel" at
   // once, and 항복 / 강화 환불 / 장수 판매 / 나가기 then did nothing)
   const askModal = el('div', 'modal askmodal');

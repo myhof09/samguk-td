@@ -66,8 +66,9 @@ export default defineConfig({
   // (Phaser is ~1.2 MB; the onestore edition builds into dist-one)
   // the room refuses clients of another build (scripts/deploy-all.mjs sets BUILD_ID for Pages and the Worker)
   define: { __BUILD_ID__: JSON.stringify(process.env.BUILD_ID ?? 'dev'), __EDITION__: JSON.stringify(process.env.EDITION ?? 'web'), __GLOBAL__: JSON.stringify(GLOBAL) },
-  // onestore: its own static files (the privacy page, the iframe header rules in _headers); the web edition has none
-  publicDir: ONESTORE ? 'public-one' : GLOBAL ? 'public-global' : false, // (global: its English privacy page)
+  // onestore: its own static files (the privacy page, the iframe header rules in _headers); every edition: the
+  // home-screen manifest and icons (src/game/fullscreen.ts installHomeScreenTags)
+  publicDir: ONESTORE ? 'public-one' : GLOBAL ? 'public-global' : 'public-web', // (global: its English privacy page; each: the home-screen manifest + icons)
   base: ITCH ? './' : '/',
   build: { chunkSizeWarningLimit: 2000, outDir: ONESTORE ? 'dist-one' : ITCH ? 'dist-itch' : GLOBAL ? 'dist-global' : 'dist' },
   // vendored tools (tools/claude-pxl, tools/pixelfx) bring their own node:test suites: not ours

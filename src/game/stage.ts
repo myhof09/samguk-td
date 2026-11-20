@@ -129,12 +129,10 @@ export function mountStage(game: Phaser.Game) {
   window.addEventListener('resize', fit);
   window.addEventListener('orientationchange', fit);
   document.addEventListener('fullscreenchange', fit);
+  document.addEventListener('webkitfullscreenchange', fit);
   game.events.once('ready', fit);
   fit();
   return fit;
 }
 
-export function toggleFullscreen() {
-  if (document.fullscreenElement) void document.exitFullscreen();
-  else void document.documentElement.requestFullscreen?.().catch(() => {});
-}
+export { toggleFullscreen } from './fullscreen';

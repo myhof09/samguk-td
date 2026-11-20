@@ -3,6 +3,7 @@
 // Then 랭킹, 게임 방법, 설정, 크레딧, 패치 내역 and the 4-player map preview. The lobby sits under it (its music plays here
 // too); 출진 just lifts the title away.
 
+import { canFullscreen, enterFullscreen, onFullscreenChange } from './fullscreen';
 import { hasNewNotes, showPatchNotes } from './patchnotes';
 import { audio } from './audio';
 import { account, logIn, logOut, signUp, validAccount } from './auth';
@@ -231,6 +232,17 @@ export function mountTitle(server: string, onEnter: () => void) {
         </div>
         ${ONESTORE ? '' : t('<button class="linkbtn tlink" id="tmap4">4인 협동 맵 미리보기</button>')}
       </div>`;
+    // phones: a small 전체 화면 (the first tap is the best moment; hidden once full screen, in the ONE store app and
+    // where the page cannot go full screen - iPhone Safari gets the home-screen hint, src/game/fullscreen.ts)
+    if (matchMedia('(pointer: coarse)').matches && canFullscreen() && !sdkInfo()) {
+      const fs = document.createElement('button');
+      fs.className = 'wbtn sm tfull';
+      fs.id = 'tfull';
+      fs.textContent = t('전체 화면');
+      fs.onclick = () => enterFullscreen();
+      root.append(fs);
+      onFullscreenChange((on) => (fs.hidden = on));
+    }
     const enter = () => {
       root.remove();
       document.body.classList.remove('on-title');

@@ -14,10 +14,14 @@ import { initOnestore, onExit, onLifecycle, onRinger } from './platform/onestore
 import { audio } from './game/audio';
 import { mountBackKey } from './game/backkey';
 import { savePrefs } from './game/prefs';
+import { installHomeScreenTags, iosHomeHint } from './game/fullscreen';
+import { ONESTORE } from './edition';
 
 const params = new URLSearchParams(location.search);
 document.title = t('삼국 랜덤 디펜스');
 mountTouchGuards(); // phones: the browser never scrolls / zooms the game under a finger
+installHomeScreenTags(t('삼국지 TD')); // the home-screen icon opens full screen, landscape (public-web / -one / -global)
+if (!ONESTORE) iosHomeHint(); // (iPhone Safari: no page full screen; once, add it to the home screen)
 initOnestore(); // the ONE store app: its SDK (lifecycle, back key, safe area, player id); nothing on the web edition
 // ?map4: the 4-player co-op map prototype (its own page; the game below is not started)
 if (params.has('map4')) void import('./map4/main4').then((m) => m.startMap4());

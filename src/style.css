@@ -5154,3 +5154,10 @@ html.phonecam .duel-panel { height: calc(var(--btn-m) + 4px); }
 /* the unit card: its 2x2 actions wide enough for their labels */
 html.phonecam #hud .topbar > .infocard.unitmode { grid-template-columns: calc(56 * var(--cpx)) minmax(0, 1fr) calc(212 * var(--cpx)); }
 html.phonecam #hud .infocard.unitmode .selrow .ubtn { white-space: nowrap; padding: 0 calc(4 * var(--cpx)); }
+
+/* full screen (src/game/fullscreen.ts): the title's small 전체 화면 on phones, top right inside the safe area; a short
+   toast when the browser refuses */
+#title .tfull { position: absolute; z-index: 5; top: max(8px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); min-height: 44px; padding: 0 14px; font-size: 14px; }
+#title .tfull[hidden] { display: none; }
+.fstoast { position: fixed; z-index: 9600; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: min(90vw, 520px); padding: 10px 16px; border-radius: 10px; background: rgba(24, 16, 10, 0.95); border: 1px solid #8a6a36; color: #f3e6c4; font-size: 15px; line-height: 1.4; text-align: center; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5); pointer-events: none; }
+html, body { height: 100%; } body { min-height: 100dvh; } /* (the dynamic viewport: nothing under the phone's browser bars) */
