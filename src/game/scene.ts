@@ -2677,7 +2677,7 @@ export class GameScene extends Phaser.Scene {
     const sw = STAGE_WIDTH - PHONE_VIEW.x - PHONE_VIEW.r - 2 * Math.ceil(6 / sk);
     const trayPad = duel === 'place' ? Math.ceil(84 / sk) : 0; // (placing: the tray of my generals over the bottom bar)
     const sh = CANVAS_H - PHONE_VIEW.y - duelPad - PHONE_VIEW.b - trayPad;
-    const key = `${c.team}@${RES}@${STAGE_WIDTH}@${PHONE_VIEW.x},${PHONE_VIEW.y},${PHONE_VIEW.r},${PHONE_VIEW.b},${PHONE_VIEW.p},${PHONE_VIEW.q}@${MODE4}@${MODEVS}@${MODESOLO}@${MODEHEX}@${duel}`;
+    const key = `${c.team}@${RES}@${STAGE_WIDTH}@${PHONE_VIEW.x},${PHONE_VIEW.y},${PHONE_VIEW.r},${PHONE_VIEW.b}@${MODE4}@${MODEVS}@${MODESOLO}@${MODEHEX}@${duel}`;
     if (key !== this.pcam.key) {
       this.pcam.key = key;
       // the viewport: right of the left column, under the top bar, to the screen's right edge (the map shows behind the
@@ -2707,14 +2707,7 @@ export class GameScene extends Phaser.Scene {
       // (portrait: my camp at the top of the free area - the upper part of the screen, the barracks under the board; a
       // camp taller than the view (축성's field): its top, the barracks block and the flag)
       const cy = (b: { y: number; h: number }) => (tablet ? b.y + (WORLD_H - b.y) / 2 : b.y + vh / 2);
-      // (never under the corner groups: its left edge right of the action panel, its right edge left of 2배속 / 메뉴;
-      // the left one wins on a screen too narrow for both)
-      const cx = (b: { x: number; w: number }) => {
-        if (!PHONE_VIEW.p && !PHONE_VIEW.q) return b.x + b.w / 2 + off.x; // (portrait: centred, nothing at the sides)
-        const hi = b.x + (STAGE_WIDTH / 2 - PHONE_VIEW.p - 8) / zoom;
-        const lo = b.x + b.w - (STAGE_WIDTH / 2 - PHONE_VIEW.q - 8) / zoom;
-        return Math.min(hi, Math.max(lo, b.x + b.w / 2 + off.x));
-      };
+      const cx = (b: { x: number; w: number }) => b.x + b.w / 2 + off.x; // (centred: nothing over the map at the sides)
       // (portrait: the camp's top just under the bar - and the duel banner -, whatever the screen's height)
       const top = (b: { y: number }) => b.y + CANVAS_H / zoom / 2 - (PHONE_VIEW.y + duelPad + 6) / zoom;
       // (a map shorter than the free area slides down until its bottom edge meets the bottom bar - its top forest is to
@@ -2758,9 +2751,7 @@ export class GameScene extends Phaser.Scene {
     const vh = CANVAS_H / z;
     // 1인: the empty half is not part of the view (as far as the screen's width allows; a duel's arena is there)
     const ww = MODESOLO && !this.client.sim.duel ? Math.min(WORLD_W, Math.max(vw, this.soloRight())) : WORLD_W;
-    // (the view may run past the map's left edge by the floating panel's width, so my camp clears the panel; that
-    // strip is painted as dark forest, drawDuel)
-    const padL = PHONE_CAM ? PHONE_VIEW.p / z : 0;
+    const padL = 0;
     // (portrait: a view taller than the map - the map's top never below the bar, nor scrolled all the way off)
     const topK = PHONE_CAM ? PHONE_VIEW.y / z : 0;
     return {
@@ -2852,8 +2843,7 @@ export class GameScene extends Phaser.Scene {
     if (MODE4 || (MODEHEX && this.art.ready)) return; // (축성: its forest reaches past the map)
     const pad = 40 * T;
     this.add.rectangle(-pad, -pad, WORLD_W + 2 * pad, WORLD_H + 2 * pad, 0x1d3a18, 1).setOrigin(0, 0).setDepth(-40);
-    // phones: the view may run past the map's left edge (beside the floating left panel, phoneClamp): the ground art
-    // mirrored there, so the forest goes on
+    // phones: under the map's bottom edge (a portrait view a little taller than the map) - forest
     if (!PHONE_CAM) return;
     const ground = this.children.list.find(
       (o): o is Phaser.GameObjects.Image => o instanceof Phaser.GameObjects.Image && o.x === 0 && o.y === 0 && o.originX === 0 && o.displayWidth >= WORLD_W * 0.9,
@@ -2874,18 +2864,6 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.textures.exists('forestpatch'))
       this.add.tileSprite(-400, WORLD_H, WORLD_W + 800, 600, 'forestpatch').setOrigin(0, 0).setTileScale(1 / kk).setTint(0xb8b8b8).setDepth(ground.depth); // (a little darker: the map's bottom edge is shaded)
-    // (only the outer forest column, left of the road: strips of it, mirrored back and forth, so no road or barracks
-    // shows twice)
-    const k = ground.width / ground.displayWidth; // texture px per world px
-    const sw = 44;
-    for (let i = 0; i < 8; i++) {
-      const img = this.add.image(0, 0, ground.texture.key).setOrigin(0, 0).setScale(1 / k).setDepth(ground.depth);
-      img.setCrop(0, 0, sw * k, ground.height);
-      // even strips mirrored (the edge meets itself), odd ones as is; the crop sits at the image's left
-      const flip = i % 2 === 0;
-      img.setFlipX(flip);
-      img.x = flip ? -(i + 1) * sw - (ground.displayWidth - sw) : -(i + 1) * sw;
-    }
   }
 
   frameCamera() {

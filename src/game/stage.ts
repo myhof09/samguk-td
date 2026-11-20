@@ -109,9 +109,6 @@ export function mountStage(game: Phaser.Game) {
       // the free area my camp is framed into (the camera itself covers the whole screen): under the bar, inside the
       // notch / home-indicator insets (the barracks stay above the home indicator)
       PHONE_VIEW.x = Math.round(ins.l / k) + 4;
-      // portrait: nothing over the map at the sides; the thumb area at the bottom (뽑기 / 합성 / 강화, then 2배속 / 메뉴)
-      PHONE_VIEW.p = 0;
-      PHONE_VIEW.q = 0;
       PHONE_VIEW.y = Math.round(ins.t / k) + bar;
       PHONE_VIEW.r = Math.round(ins.r / k) + 4;
       // (the bottom bar's content a little into the home-indicator inset - no dead band under it - and the synergy strip)

@@ -5233,7 +5233,8 @@ html.phonecam #hud .topbar > .infocard:is(.unitmode, :not(.compact)) { backgroun
    first, then round · time · castle · enemies · 다음); 2배속 + 메뉴 sit in a small group at the bottom-right corner,
    the action panel (뽑기 / 합성 / 강화) at the bottom-left corner - both inside the safe area, above the home
    indicator, clear of the rounded corners; the camera keeps my camp clear of both (src/game/scene.ts framePhone). */
-#hud .goldchip, #hud .phbr { display: none; }
+
+#hud .goldchip { display: none; }
 html.phonecam #hud .topbar .icons { display: none; }
 /* the gold: the top bar's first item, a little larger and gold; a pop + flash when it changes */
 html.phonecam #hud .topbar .goldchip { display: inline-flex; flex: none; align-items: center; padding: 0 calc(10 * var(--cpx)) 0 0; margin-right: calc(2 * var(--cpx)); border-right: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.3); font-size: calc(14 * var(--cpx)); color: #e8c987; white-space: nowrap; transform-origin: 30% 50%; }
@@ -5252,19 +5253,10 @@ html.phonecam #hud .phcol.l { top: auto !important; bottom: calc(var(--sab) + 6 
 html.phonecam #hud .phcol .coins { display: none !important; }
 html.phonecam #hud .phcol.upsopen .ups:not(.upinfo) { bottom: 0; transform: none; }
 /* 2배속 + 메뉴: the bottom-right corner, the same width */
-html.phonecam #hud .phbr { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); position: absolute; z-index: 7; right: calc(var(--sar) + 6 * var(--cpx)); bottom: calc(var(--sab) + 6 * var(--cpx)); padding: calc(2 * var(--cpx)); background: rgba(20, 13, 8, 0.9); border: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.75); border-radius: calc(8 * var(--cpx)); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); }
-html.phonecam #hud .phbr .wbtn {
-  box-sizing: border-box; height: var(--btn-m) !important; min-height: var(--btn-m) !important; max-height: var(--btn-m) !important; font-size: var(--btn-fm) !important; line-height: 1.1;
-  min-width: calc(80 * var(--cpx)); padding: 0 calc(10 * var(--cpx)); white-space: nowrap;
-  border: var(--btn-hit) solid transparent !important; border-image: none !important; border-radius: calc(var(--btn-hit) + 5 * var(--cpx)) !important;
-  background: linear-gradient(180deg, #3b2817, #21150b) padding-box !important; box-shadow: inset 0 0 0 max(1px, var(--cpx)) rgba(201, 162, 90, 0.85) !important; color: #f3e2bd; text-shadow: 0 1px 1px #000;
-}
-html.phonecam #hud .phbr .wbtn::before { display: none; }
-html.phonecam #hud .phbr .x2btn .x2lit:not(.lit) { display: none; }
-html.phonecam #hud .phbr .x2btn[style*='none'] { display: none; }
+
 /* the 일기토 prompt: under the top bar (not the top edge), its buttons M */
 html.phonecam .duel-panel { top: calc((var(--sat, 0px) + var(--phbar, 40px)) * var(--stage-k, 1) + 4px) !important; height: 48px !important; left: calc(var(--sal, 0px) * var(--stage-k, 1) + 8px) !important; right: calc(var(--sar, 0px) * var(--stage-k, 1) + 8px) !important; border: 1px solid rgba(201, 162, 90, 0.75) !important; border-radius: 8px !important; }
-html.phonecam #hud .phbr .wbtn { position: relative !important; inset: auto !important; margin: 0 !important; }
+
 html.phonecam #hud .phcol .draw:not(.mergebtn)::before { display: none !important; } /* ("뽑기 · 5원" takes the width) */
 
 /* ================================================================ PORTRAIT PHONES, in game (2026-11-20; phones are
@@ -5285,8 +5277,7 @@ html.phonecam #hud .phcol .draw:not(.mergebtn) { flex: 2 1 0 !important; min-wid
 html.phonecam #hud .phcol .midrow .wbtn, html.phonecam #hud .phcol .uptoggle { flex: 1 1 0 !important; min-width: 0; width: auto !important; }
 html.phonecam #hud .phcol .midrow .wbtn[style*='none'] { display: none !important; }
 /* 2배속 (left) and 메뉴 (right): the two bottom corners, above the home indicator */
-html.phonecam #hud .phbr { display: flex; justify-content: space-between; left: calc(var(--sal) + 6 * var(--cpx)); right: calc(var(--sar) + 6 * var(--cpx)); bottom: calc(var(--sab) + 2 * var(--cpx)); padding: 0; background: none; border: 0; box-shadow: none; pointer-events: none; }
-html.phonecam #hud .phbr .wbtn { pointer-events: auto; min-width: calc(92 * var(--cpx)); }
+
 /* pop-ups above the thumb area: 강화 across the width, the menu upward from 메뉴 (placeMenu), the 내 진영 / fit icon */
 html.phonecam #hud .phcol.upsopen .ups:not(.upinfo) { left: 0 !important; right: 0 !important; bottom: calc(100% + 6 * var(--cpx)) !important; top: auto !important; width: auto !important; transform: none !important; margin: 0 !important; }
 html.phonecam #hud .hmenu:not([style*='none']) { width: calc(var(--stage-w) - var(--sal) - var(--sar) - 16 * var(--cpx)); max-width: calc(400 * var(--cpx)); }
@@ -5317,7 +5308,7 @@ html.phonecam #hud .topbar > .infocard.compact:not(.unitmode) { flex: 1 0 100%; 
 html.phonecam #hud .topbar > .infocard.compact:not(.unitmode) .cardtext { overflow: visible; text-overflow: clip; }
 /* the bottom control area: one solid panel from the action row down to the screen's edge (padding = the safe area);
    the action row, then directly under it a slim row with 2배속 (left) and 메뉴 (right) */
-html.phonecam #hud .phbr { left: 0 !important; right: 0 !important; bottom: 0 !important; height: calc(var(--sab) + var(--btn-m) + var(--btn-l) + 6 * var(--cpx)); box-sizing: border-box; align-items: flex-end; padding: 0 calc(var(--sar) + 6 * var(--cpx)) var(--sab) calc(var(--sal) + 6 * var(--cpx)) !important; background: #120b06 !important; border: 0 !important; border-top: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.45) !important; border-radius: 0 !important; box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.45) !important; }
+
 html.phonecam #hud .phcol.l { z-index: 8; bottom: calc(var(--sab) + var(--btn-m)) !important; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
 
 /* ================================================================ PORTRAIT in game, the mockup layout (2026-11-20,
@@ -5330,7 +5321,7 @@ html.phonecam #hud .topbar .icons .x2btn { min-width: calc(70 * var(--cpx)); pad
 html.phonecam #hud .topbar .icons .menubtn { width: var(--btn-m) !important; min-width: var(--btn-m) !important; padding: 0 !important; font-size: calc(18 * var(--cpx)) !important; }
 html.phonecam #hud .topbar .icons .wbtn::before { display: none !important; }
 html.phonecam #hud .topbar > .infocard.compact:not(.unitmode) { height: calc(24 * var(--cpx)); font-size: calc(13.5 * var(--cpx)); }
-html.phonecam #hud .phbr { display: none !important; }
+
 /* the bottom bar */
 html.phonecam #hud .phcol.l { left: 0 !important; right: 0 !important; bottom: 0 !important; box-sizing: border-box; align-items: center !important; padding: calc(4 * var(--cpx)) calc(var(--sar) + 6 * var(--cpx)) calc(var(--sab) + 2 * var(--cpx)) calc(var(--sal) + 10 * var(--cpx)) !important; background: #120b06 !important; border-top: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.45) !important; box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.45) !important; border-radius: 0 !important; }
 html.phonecam #hud .phcol .goldchip { display: inline-flex; flex: none; align-items: center; padding-right: calc(8 * var(--cpx)); margin-right: calc(2 * var(--cpx)); border-right: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.35); font-size: calc(13 * var(--cpx)); color: #e8c987; white-space: nowrap; transform-origin: 30% 50%; }
