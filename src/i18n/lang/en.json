@@ -2333,7 +2333,6 @@
  "역발산": "Mountain-Lifter",
  "6초마다 가장 강한 적을 들어 길 뒤쪽으로 4칸 던져요. 떨어진 자리의 적도 피해를 입어요 (보스는 던지지 못하고 큰 피해)": "Every 6 seconds he lifts the strongest enemy and hurls it 4 tiles back up the road; enemies where it lands are hurt too (a boss cannot be thrown and takes a heavy blow instead)",
  "양육지교": "Friendship of Yang Hu and Lu Kang",
- "육항이 공격한 적이 죽으면 그 적 최대 체력의 7%가 주변 적에게 터져요. 연쇄로 이어질 수 있어요": "When an enemy Lu Kang hit dies, 7% of its max HP bursts onto the enemies around it, and it can chain",
  "영토 확장": "Expanding the Realm",
  "앞의 길이 영토가 되어 적이 느려지고 받는 피해가 30% 늘어나요. 필드에서 라운드를 버틸 때마다 영토가 1칸씩 넓어져요 (최대 10칸)": "The road in front of him becomes his land: enemies there are slowed and take 30% more damage. It grows by a tile for every round he holds the field (up to 10 tiles)",
  "영토 앞뒤 {0}칸": "Land: {0} tiles each way",
@@ -2388,5 +2387,8 @@
  "방 서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.": "Couldn't reach the room server. Check your connection and try again.",
  "대기실": "Lobby",
  "게임 방식": "Game mode",
- "쉬움은 랭킹에 반영되지 않아요.": "Easy games don't count for the rankings."
+ "쉬움은 랭킹에 반영되지 않아요.": "Easy games don't count for the rankings.",
+ "육항이 공격한 적이 죽으면 그 적 최대 체력의 5%가 주변 적에게 터져요. 연쇄로 이어질 수 있어요": "When an enemy Lu Kang hit dies, 5% of its max HP bursts onto the enemies around it, and it can chain",
+ "광개토대왕릉비": "The Gwanggaeto Stele",
+ "적을 처치할수록 게이지가 차고, 가득 차면 적이 가장 많이 모인 길에 거대한 비석이 떨어져요. 충격파로 큰 피해를 주고, 비석이 잠시 길을 막아 뒤에 몰린 적이 더 큰 피해를 받아요. 무너질 때 한 번 더 터져요 (보스는 막지 못하고 큰 피해)": "Kills fill a gauge; when it is full, a giant stone stele crashes onto the road where enemies crowd most. The shockwave deals heavy damage, and the stele blocks the road for a while, so enemies piling up behind it take more damage. It bursts once more as it crumbles (bosses are not held but take a heavy hit)."
 }

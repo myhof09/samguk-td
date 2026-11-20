@@ -1,0 +1,193 @@
+{
+ "format": "sa-fx@1",
+ "name": "신화 광개토대왕 · 능비 낙하",
+ "size": 96,
+ "frames": 16,
+ "fps": 24,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 3,
+ "seed": 68,
+ "palette": [
+  "#2a2216",
+  "#5a4a34",
+  "#8a7a5e",
+  "#c8b896",
+  "#f4ead4"
+ ],
+ "layers": [
+  {
+   "type": "flash",
+   "shape": "circle",
+   "y": 0.7,
+   "size": [
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     34,
+     "out"
+    ],
+    [
+     7,
+     0,
+     "in"
+    ]
+   ],
+   "falloff": 0.5,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.78,
+   "aspect": 0.35,
+   "radius": [
+    [
+     3,
+     4
+    ],
+    [
+     15,
+     58,
+     "out"
+    ]
+   ],
+   "thick": 2,
+   "gaps": 10,
+   "opacity": [
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     15,
+     0
+    ]
+   ],
+   "palette": [
+    "#ff5a5a",
+    "#ffb84a",
+    "#ffe95a",
+    "#6af08a",
+    "#5ad8ff",
+    "#8a7aff",
+    "#ff6ae0"
+   ]
+  },
+  {
+   "type": "ring",
+   "y": 0.78,
+   "aspect": 0.35,
+   "radius": [
+    [
+     4,
+     4
+    ],
+    [
+     15,
+     46,
+     "out"
+    ]
+   ],
+   "thick": 2,
+   "gaps": 10,
+   "opacity": [
+    [
+     3,
+     0
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     15,
+     0
+    ]
+   ]
+  },
+  {
+   "type": "sparks",
+   "y": 0.72,
+   "count": 26,
+   "start": 3,
+   "life": 11,
+   "outward": true,
+   "w": 34,
+   "h": 10,
+   "speed": 2.2,
+   "drag": 0.04,
+   "gravity": 0.09,
+   "shape": "square",
+   "size": 2,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "smoke",
+   "y": 0.75,
+   "w": 46,
+   "count": 12,
+   "start": 3,
+   "life": 12,
+   "rise": 0.15,
+   "spread": 0.9,
+   "sizeFrom": 4,
+   "sizeTo": 12,
+   "bright": 0.8,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "image",
+   "src": "accent:my_stele_impact",
+   "frameWidth": 16,
+   "to": 15,
+   "opacity": [
+    [
+     8,
+     1
+    ],
+    [
+     15,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

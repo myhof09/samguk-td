@@ -55,7 +55,16 @@ export const MYTH = {
   // 12 광개토대왕 영토 확장: his road in front of him is his land: `start` tiles each way from the spot nearest him, + 1 tile
   //   for every round he ends on the field (at most `max`); enemies on it are slowed `slow` and take + amp damage from
   //   everyone (a boss: the control rule / half the amp)
-  gwanggaeto: { start: 2, max: 10, slow: 0.25, amp: 0.3 },
+  gwanggaeto: { start: 2, max: 10, slow: 0.25, amp: 0.3 }, // (rule v5 and older logs only: 영토 확장)
+  // 12 광개토대왕 광개토대왕릉비 (rule v5, 2026-11-21; replaces 영토 확장): a gauge fills from kills in his zone (normal
+  //   perKill, elite / legend perElite, boss perBoss) and perSec while enemies are on his road; full (need), at least
+  //   minGap s after the last, it fires at the densest cluster on his road (an elite / boss in reach counts extra): `warn` s
+  //   of a growing shadow, then the stele lands - impact x his hit within r tiles (falls off to `fall` at the edge), a
+  //   `stun` s knock-up on normal enemies - and stands `block` s as a roadblock (normal enemies behind it held back and
+  //   taking + blockAmp from everyone), then crumbles: crumble x his hit within crumbleR. Bosses / legends / the
+  //   unstoppable: not held, not stunned, the impact full (x bossMult). 축성: no roadblock (the hex field has no road).
+  stele: { need: 100, perKill: 1.2, perElite: 6, perBoss: 15, perSec: 2.2, minGap: 18, warn: 0.9, r: 1.7, impact: 18, fall: 0.45, stun: 0.8, block: 4, blockAmp: 0.1, crumbleR: 1.6, crumble: 10, bossMult: 2.4 },
+  lukang5: 0.05, // 육항 양육지교 from rule v5 (older logs: lukang.pct 0.07)
 } as const;
 
 export const MYTH_IDS = ['caocao', 'guanyu', 'lubu', 'xiangyu', 'zhouyu', 'zhugeliang', 'yisunsin', 'nobunaga', 'kenshin', 'dengai', 'lukang', 'gwanggaeto'] as const;
@@ -72,6 +81,6 @@ export const MYTH_SKILL: Record<string, { name: string; text: string }> = {
   nobunaga: { name: '삼단 철포', text: '18초마다 4초 동안 옆의 두 장수와 번갈아 쉬지 않고 사격해요' },
   kenshin: { name: '의(義)', text: '사거리 안에서 가장 강한 적만 노려요. 적의 체력이 높을수록 피해가 커져요' },
   dengai: { name: '적진 잠입', text: '적이 나오는 입구에서 싸우며, 적이 나타나는 순간 기습해요' },
-  lukang: { name: '양육지교', text: '육항이 공격한 적이 죽으면 그 적 최대 체력의 7%가 주변 적에게 터져요. 연쇄로 이어질 수 있어요' },
-  gwanggaeto: { name: '영토 확장', text: '앞의 길이 영토가 되어 적이 느려지고 받는 피해가 30% 늘어나요. 필드에서 라운드를 버틸 때마다 영토가 1칸씩 넓어져요 (최대 10칸)' },
+  lukang: { name: '양육지교', text: '육항이 공격한 적이 죽으면 그 적 최대 체력의 5%가 주변 적에게 터져요. 연쇄로 이어질 수 있어요' },
+  gwanggaeto: { name: '광개토대왕릉비', text: '적을 처치할수록 게이지가 차고, 가득 차면 적이 가장 많이 모인 길에 거대한 비석이 떨어져요. 충격파로 큰 피해를 주고, 비석이 잠시 길을 막아 뒤에 몰린 적이 더 큰 피해를 받아요. 무너질 때 한 번 더 터져요 (보스는 막지 못하고 큰 피해)' },
 };

@@ -63,7 +63,9 @@ export interface Unit {
   mGate?: number; // 관우: gates passed in a row
   mGateR?: number; // 관우: the round he last killed an elite / legend / boss enemy
   mLvl?: number; // 관우: levels done (the awakening boost)
-  mL?: number; // 광개토대왕: rounds of land gained (영토 확장)
+  mL?: number; // 광개토대왕: rounds of land gained (영토 확장, rule < v5)
+  mG?: number; // 광개토대왕 (rule v5): the stele's gauge (MYTH.stele.need = full)
+  mF?: number; // 광개토대왕 (rule v5): the tick the last stele fell
   mAt?: number; // 조조 / 노부나가 / 항우: the tick the mythic skill next starts
   mOn?: number; // 노부나가: the tick his volley ends
 }
@@ -317,6 +319,8 @@ export interface SimState {
   duelSeed?: number;
   duelAt?: number;
   ir?: 1; // 무한도전 in this game (rule v4, 2026-11-19; a log lv < 4 replays ending at 110)
+  m2?: 1; // 신화 v2 (2026-11-21): 광개토대왕릉비 instead of 영토 확장, 육항 5%. Old records verify the old way by their build:
+  // scripts/verify.ts replays each record in a checkout of its own build's commit (a build before this has no m2)
   conq?: number; // 무한도전: the input clock (clockOf) when round 110 was cleared (완전 정복; the game goes on)
   infB?: Record<number, number>; // 무한도전: the round (1-110) each round past 110 plays as
   mr?: 1; // 신화 in this game (rule v3, 2026-11-19; a log lv < 3 replays without it)
@@ -345,6 +349,22 @@ export interface MythState {
   draft: ({ opts: string[]; until: number } | null)[]; // 제갈량: a pick-1-of-3 draw waiting
   charges: number[]; // 제갈량: pick-1-of-3 draws left
   chargeR: number[]; // 제갈량: the round the last charges came
+  stele?: Stele[]; // 광개토대왕릉비 (rule v5): the steles falling / standing now
+}
+
+/** 광개토대왕릉비: one stele - its shadow until `land`, then a roadblock on path `side` at `dist` until `until`. */
+export interface Stele {
+  team: TeamId;
+  unit: number;
+  side: number;
+  area: Area;
+  dist: number; // on its path (-1: 축성, no roadblock)
+  x: number;
+  y: number;
+  at: number; // the tick it was called
+  land: number;
+  until: number;
+  landed?: 1;
 }
 
 export interface TeamStats {
@@ -571,6 +591,7 @@ export function createSim(seed: number, mode: GameMode = 2, easy = false, daily 
   if (mode === 'solo' || mode === 2 || mode === 4) s.duelSeed = seed >>> 0; // 일기토: its own rolls (오늘의 도전: the day's seed; 2인 / 4인 협동 from 2026-11-20)
   s.mr = 1; // 신화 (rule v3)
   s.ir = 1; // 무한도전 (rule v4)
+  s.m2 = 1; // 신화 v2
   if (mode === 'hex') {
     s.walls = [];
     s.wallsBuilt = 0;
@@ -4113,7 +4134,9 @@ function moveEnemies(s: SimState, ev: SimEvent[]) {
     let through: boolean;
     if (hex) through = hexMove(s, e, speed, ev);
     else {
+      const from = e.dist;
       e.dist += speed;
+      if (speed > 0 && s.my?.stele?.length) steleHold(s, e, from); // (광개토대왕릉비: held behind the stele)
       const p = pointAt(geoOf(s).paths[e.side], e.dist);
       e.x = p.x;
       e.area = p.area;
@@ -4446,6 +4469,7 @@ export function mythBotCommand(s: SimState, team: TeamId, seat: Seat): Command |
 
 /** Every tick: 4 copies of one ancient merge at once (the default copy stays), 제갈량's draw waiting too long. */
 function mythTick(s: SimState, ev: SimEvent[]) {
+  if (s.my?.stele?.length) steleTick(s, ev);
   for (const team of teamIds(s)) {
     if (!s.teams[team]) continue;
     if (mythCands(s, team).length >= MY.need) {
@@ -4555,8 +4579,10 @@ function mythAct(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
     const landed = enemiesNear(s, t.area, t.x, t.y, MY.xiangyu.r);
     ev.push({ e: 'mythSkill', unit: u.id, id, x: t.x, y: t.y, r: MY.xiangyu.r, pts: [x0, y0, ...landed.flatMap((e) => [e.x, e.y])] });
     for (const e of landed) hit(s, u, def, base, e, 1, false, ev);
+  } else if (id === 'gwanggaeto' && s.m2) {
+    steleAct(s, u, ev);
   } else if (id === 'gwanggaeto' && s.tick % 10 === 0) {
-    // 영토 확장: enemies on his land (his road around the spot nearest him) slowed and hurt more by everyone
+    // 영토 확장 (rule < v5): enemies on his land (his road around the spot nearest him) slowed and hurt more by everyone
     const land = gwLand(s, u);
     if (!land) return;
     for (const e of s.enemies) {
@@ -4568,6 +4594,102 @@ function mythAct(s: SimState, u: Unit, def: UnitDef, ev: SimEvent[]) {
       const p = cellPos(geoOf(s), u.team, u.cell);
       ev.push({ e: 'mythSkill', unit: u.id, id, x: p.x, y: p.y, n: land.to - land.from });
     }
+  }
+}
+
+const ST = MY.stele;
+/** Held back / stunned by a stele: not bosses, legends or the unstoppable (they take the impact in full). */
+const steleBig = (e: Enemy) => e.tier === 'boss' || e.tier === 'legend' || unstoppable(e);
+/** The enemies on 광개토대왕's road in his zone (his side, his area). */
+const steleRoad = (s: SimState, u: Unit) => {
+  const side = sideOf(s, u), area = unitArea(u);
+  return s.enemies.filter((e) => e.hp > 0 && !e.reviveTicks && e.area === area && (s.mode === 'hex' || e.side === side));
+};
+
+/** 광개토대왕릉비, per tick for each mythic 광개토대왕 on the field: the gauge (time) and, full, the call. */
+function steleAct(s: SimState, u: Unit, ev: SimEvent[]) {
+  if (u.cell < 0 || isCenterCell(u.cell)) return;
+  const road = steleRoad(s, u);
+  if (!road.length) return;
+  u.mG = Math.min(ST.need, (u.mG ?? 0) + ST.perSec / TPS);
+  if (u.mG < ST.need || s.tick - (u.mF ?? -1e9) < secs(ST.minGap) || s.my?.stele?.some((t) => t.unit === u.id)) return;
+  // the aim: the enemy with the most others (an elite / boss counts 3) within the impact radius
+  const r2 = ST.r * ST.r;
+  let best: Enemy | undefined;
+  let bestScore = -1;
+  for (const c of road) {
+    let sc = 0;
+    for (const o of road) {
+      const dx = o.x - c.x, dy = o.y - c.y;
+      if (dx * dx + dy * dy <= r2) sc += ELITE_UP.includes(o.tier) ? 3 : 1;
+    }
+    if (sc > bestScore || (sc === bestScore && c.id < best!.id)) ((best = c), (bestScore = sc));
+  }
+  const c = best!;
+  const warn = secs(ST.warn);
+  let dist = -1, x = c.x, y = c.y;
+  if (s.mode !== 'hex') {
+    // where it will be when the stele lands (its walk over the warning), on its own road
+    const path = geoOf(s).paths[c.side];
+    dist = Math.min(path.length - 0.5, c.dist + enemySpeed(c) * warn * (c.slowTicks > 0 ? 1 - c.slow : 1));
+    const q = pointAt(path, dist);
+    ((x = q.x), (y = q.y));
+  }
+  u.mG = 0;
+  u.mF = s.tick;
+  const t: Stele = { team: u.team, unit: u.id, side: s.mode === 'hex' ? 0 : c.side, area: unitArea(u), dist, x, y, at: s.tick, land: s.tick + warn, until: s.tick + warn + secs(ST.block) };
+  (mythState(s).stele ??= []).push(t);
+  ev.push({ e: 'mythSkill', unit: u.id, id: 'gwanggaeto', x, y, r: ST.r, n: 1 });
+}
+
+/** A kill in a mythic 광개토대왕's zone fills his gauge. */
+function steleKill(s: SimState, e: Enemy) {
+  for (const u of s.units) {
+    if (!u.myth || u.cell < 0 || unitArea(u) !== e.area || unitDef(u).skill !== 'gwanggaeto') continue;
+    if (s.mode !== 'hex' && e.side !== sideOf(s, u)) continue;
+    u.mG = Math.min(ST.need, (u.mG ?? 0) + (e.tier === 'boss' ? ST.perBoss : ELITE_UP.includes(e.tier) ? ST.perElite : ST.perKill));
+  }
+}
+
+/** The steles: the landing (impact, knock-up), the standing (the roadblock: moveEnemies), the crumbling. */
+function steleTick(s: SimState, ev: SimEvent[]) {
+  const list = s.my!.stele!;
+  for (const t of [...list]) {
+    const u = s.units.find((x) => x.id === t.unit);
+    const def = u ? unitDef(u) : undefined;
+    if (!t.landed && s.tick >= t.land) {
+      t.landed = 1;
+      ev.push({ e: 'mythSkill', unit: t.unit, id: 'gwanggaeto', x: t.x, y: t.y, r: ST.r, n: 2 });
+      if (u && def) {
+        const base = hitBase(s, u, def);
+        for (const e of enemiesNear(s, t.area, t.x, t.y, ST.r)) {
+          const big = steleBig(e);
+          const d = Math.sqrt((e.x - t.x) * (e.x - t.x) + (e.y - t.y) * (e.y - t.y));
+          hit(s, u, def, base, e, big ? ST.impact * ST.bossMult : ST.impact * (1 - (1 - ST.fall) * Math.min(1, d / ST.r)), false, ev);
+          if (!big && e.hp > 0) applyControl(e, 1, secs(ST.stun), ev, 'stun');
+        }
+      }
+    }
+    if (s.tick >= t.until) {
+      list.splice(list.indexOf(t), 1);
+      ev.push({ e: 'mythSkill', unit: t.unit, id: 'gwanggaeto', x: t.x, y: t.y, r: ST.crumbleR, n: 3 });
+      if (u && def) {
+        const base = hitBase(s, u, def);
+        for (const e of enemiesNear(s, t.area, t.x, t.y, ST.crumbleR)) hit(s, u, def, base, e, ST.crumble, false, ev);
+      }
+    }
+  }
+}
+
+/** The roadblock: a landed stele on this enemy's path holds a normal enemy that would walk past it (it piles up just
+ *  behind, taking + blockAmp); only its walk after spawning is held, never its spawn. */
+function steleHold(s: SimState, e: Enemy, from: number) {
+  if (steleBig(e)) return;
+  for (const t of s.my!.stele!) {
+    if (!t.landed || t.dist < 0 || t.side !== e.side || from >= t.dist) continue;
+    const stop = Math.max(from, t.dist - 0.35);
+    if (e.dist > stop) e.dist = stop;
+    if (t.dist - e.dist < 0.9) addAmp(e, 'myth:stele', ST.blockAmp, 10);
   }
 }
 
@@ -4587,7 +4709,7 @@ function mythRoundEnd(s: SimState, ev: SimEvent[]) {
         const p = cellPos(geoOf(s), u.team, u.cell);
         ev.push({ e: 'mythSkill', unit: u.id, id, x: p.x, y: p.y, n: u.mGate || MY.guanyu.gates });
       } else u.mGate = 0;
-    } else if (id === 'gwanggaeto' && s.round >= 1 && u.cell >= 0) u.mL = (u.mL ?? 0) + 1; // (영토 확장: a tile more)
+    } else if (id === 'gwanggaeto' && !s.m2 && s.round >= 1 && u.cell >= 0) u.mL = (u.mL ?? 0) + 1; // (영토 확장: a tile more)
   }
   for (const team of teamIds(s)) {
     if (mythOf(s, team, 'zhugeliang') && s.round + 1 - m.chargeR[team] >= MY.zhugeliang.every) {
@@ -4599,6 +4721,7 @@ function mythRoundEnd(s: SimState, ev: SimEvent[]) {
 
 /** 관우's 오관참육장 / 육항's burst / 주유's spreading fire, as an enemy dies. */
 function mythKilled(s: SimState, e: Enemy, ev: SimEvent[]) {
+  if (s.m2) steleKill(s, e);
   const ks = KILLER?.myth ? unitDef(KILLER).skill : undefined;
   if (ks === 'guanyu' && ELITE_UP.includes(e.tier)) KILLER!.mGateR = s.round;
   if (e.lk !== undefined) {
@@ -4606,7 +4729,7 @@ function mythKilled(s: SimState, e: Enemy, ev: SimEvent[]) {
     const lk = mythOf(s, e.lk, 'lukang');
     const near = lk ? enemiesNear(s, e.area, e.x, e.y, MY.lukang.r).filter((o) => o !== e) : [];
     if (lk && near.length) {
-      const dmg = e.maxHp * MY.lukang.pct;
+      const dmg = e.maxHp * (s.m2 ? MY.lukang5 : MY.lukang.pct);
       ev.push({ e: 'mythSkill', unit: lk.id, id: 'lukang', x: e.x, y: e.y, r: MY.lukang.r, pts: near.flatMap((o) => [o.x, o.y]) });
       delete e.lk;
       for (const o of near) burn(s, o, dmg * (o.tier === 'boss' ? MY.lukang.boss : 1), lk.team, lk.def, ev);

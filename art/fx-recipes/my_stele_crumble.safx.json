@@ -1,0 +1,87 @@
+{
+ "format": "sa-fx@1",
+ "name": "신화 광개토대왕 · 능비 붕괴",
+ "size": 96,
+ "frames": 14,
+ "fps": 24,
+ "loop": false,
+ "blend": "normal",
+ "impactFrame": 2,
+ "seed": 115,
+ "palette": [
+  "#2a2216",
+  "#5a4a34",
+  "#8a7a5e",
+  "#c8b896",
+  "#f4ead4"
+ ],
+ "layers": [
+  {
+   "type": "sparks",
+   "y": 0.5,
+   "count": 16,
+   "start": 2,
+   "life": 10,
+   "outward": true,
+   "w": 20,
+   "h": 26,
+   "speed": 1.4,
+   "drag": 0.03,
+   "gravity": 0.1,
+   "shape": "square",
+   "size": 2,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "smoke",
+   "y": 0.7,
+   "w": 34,
+   "count": 9,
+   "start": 2,
+   "life": 11,
+   "rise": 0.25,
+   "spread": 0.7,
+   "sizeFrom": 3,
+   "sizeTo": 9,
+   "bright": 0.75,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  },
+  {
+   "type": "image",
+   "src": "accent:my_stele_crumble",
+   "frameWidth": 14,
+   "to": 13,
+   "opacity": [
+    [
+     7,
+     1
+    ],
+    [
+     13,
+     0,
+     "in"
+    ]
+   ]
+  }
+ ]
+}

@@ -675,6 +675,18 @@ for (const [k, label, f, o, pal, use] of COMBO) {
     ['gwanggaeto', '신화 광개토대왕 · 비문 폭발', GLD, (F, i) => [{ type: 'flash', shape: 'circle', y: 0.5, size: ks([i - 1, 0], [i, 28, 'out'], [i + 5, 0, 'in']), falloff: 0.7 }, ringL(F, i, 44)], 'add', 56],
     ['gwanggaeto_hit', '신화 광개토대왕 · 폭발 적중', GLD, () => [], 'add', 22],
     ['stele', '신화 광개토대왕 · 비문 한 줄', GLD, () => [], 'add', 30],
+    // 광개토대왕릉비: the landing - a white-hot flash, a prismatic shock ring and a dust ring, debris flung out and falling,
+    // dust rising; the crumbling - a smaller dust burst and falling chunks (normal blend: dust is dark)
+    ['stele_impact', '신화 광개토대왕 · 능비 낙하', ['#2a2216', '#5a4a34', '#8a7a5e', '#c8b896', '#f4ead4'], (F, i) => [
+      { type: 'flash', shape: 'circle', y: 0.7, size: ks([i - 1, 0], [i, 34, 'out'], [i + 4, 0, 'in']), falloff: 0.5 },
+      ringL(F, i, 58, RB), ringL(F, i + 1, 46),
+      { type: 'sparks', y: 0.72, count: 26, start: i, life: 11, outward: true, w: 34, h: 10, speed: 2.2, drag: 0.04, gravity: 0.09, shape: 'square', size: 2 },
+      { type: 'smoke', y: 0.75, w: 46, count: 12, start: i, life: F - i - 1, rise: 0.15, spread: 0.9, sizeFrom: 4, sizeTo: 12, bright: 0.8 },
+    ], 'normal', 112],
+    ['stele_crumble', '신화 광개토대왕 · 능비 붕괴', ['#2a2216', '#5a4a34', '#8a7a5e', '#c8b896', '#f4ead4'], (F, i) => [
+      { type: 'sparks', y: 0.5, count: 16, start: i, life: 10, outward: true, w: 20, h: 26, speed: 1.4, drag: 0.03, gravity: 0.1, shape: 'square', size: 2 },
+      { type: 'smoke', y: 0.7, w: 34, count: 9, start: i, life: F - i - 1, rise: 0.25, spread: 0.7, sizeFrom: 3, sizeTo: 9, bright: 0.75 },
+    ], 'normal', 72],
   ];
   for (const [k, label, pal, extra, blend, scale] of MY) {
     const key = `my_${k}`, A = ACCENTS[key];

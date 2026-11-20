@@ -2570,6 +2570,26 @@
   "file": "my_stele.safx.json"
  },
  {
+  "key": "my_stele_impact",
+  "label": "신화 광개토대왕 · 능비 낙하",
+  "group": "삼국지 TD · 신화",
+  "use": "at",
+  "reach": 112,
+  "anchor": "feet",
+  "pivot": 0.78,
+  "file": "my_stele_impact.safx.json"
+ },
+ {
+  "key": "my_stele_crumble",
+  "label": "신화 광개토대왕 · 능비 붕괴",
+  "group": "삼국지 TD · 신화",
+  "use": "at",
+  "reach": 72,
+  "anchor": "body",
+  "pivot": 0.5,
+  "file": "my_stele_crumble.safx.json"
+ },
+ {
   "key": "my_aura",
   "label": "신화 · 오라",
   "group": "삼국지 TD · 신화",

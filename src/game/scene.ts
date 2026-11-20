@@ -55,7 +55,9 @@ import { DuelPanel, duelCellAt, duelFighter, placedAt, prizeOf } from './duelvie
 import { conquerBanner, MythUi, mythBanner, noteMyths } from './mythic-ui';
 import { MYTH_SPRITE } from './mythart';
 import { rainbowCss, rainbowHex } from './rainbow';
-import { MYTH_SKILL } from '../../config/mythic';
+import { MYTH, MYTH_SKILL } from '../../config/mythic';
+import STELE_URL from '../../art/fx-stele/stele.webp?url';
+import STELE_META from '../../art/fx-stele/stele.json';
 import { rememberChamp } from './champLog';
 import { rememberItem } from './items-ui';
 import { ITEM_BY_ID } from '../../config/items';
@@ -82,7 +84,7 @@ import { KIT } from '../../config/kits';
 import { SoundDirector } from './sound';
 import { fmtDmg } from './fmt';
 import { LINGER_DEPTH, SHEET, SHEET_PX, Vfx } from './vfx';
-import { screenPulse } from './screenfx';
+import { screenFxOn, screenPulse } from './screenfx';
 import { WeaponFx } from './weaponfx';
 import { awakenLayer, primeWeapon } from './awakenMoment';
 import { weaponColorNum, weaponOf } from './weaponArt';
@@ -577,6 +579,7 @@ export class GameScene extends Phaser.Scene {
     if (MODEHEX) MapArtHex.preload(this); // 축성: its castle (the ground is drawn in code)
     if (MODE4) preloadArt4(this); // the 4-player map's GPT art and atlas
     Vfx.preload(this);
+    this.load.spritesheet('stele', STELE_URL, { frameWidth: STELE_META.frameWidth, frameHeight: STELE_META.frameHeight }); // 광개토대왕릉비
     const ei = Object.entries(ENEMY_URLS).find(([p]) => p.endsWith('.webp'))?.[1];
     const ej = Object.entries(ENEMY_URLS).find(([p]) => p.endsWith('.json'))?.[1];
     if (ei && ej) this.load.atlas(ENEMY_ATLAS, ei, ej);
@@ -2046,13 +2049,77 @@ export class GameScene extends Phaser.Scene {
           });
         } else sheet('my_xiangyu', X, Y - T * 0.3, { scale: 1.3, depth: 21 });
         return;
-      case 'gwanggaeto': // 영토 확장: the land is drawn every frame (drawLand); a glint on the king now and then
+      case 'gwanggaeto':
+        if (e.r) {
+          // 광개토대왕릉비 (n 1: called - the shadow and the falling stele are drawn every frame, drawSteles; 2: it lands;
+          // 3: it crumbles)
+          if (e.n === 2) {
+            sheet('my_stele_impact', X, Y - T * 0.15, { scale: 1, depth: 21 });
+            this.steleFlash.set(`${e.x},${e.y}`, this.time.now);
+            if (!prefs.reduceFx && screenFxOn()) {
+              this.vfx.shake(280, 0.009);
+              screenPulse('#fff1c0');
+            }
+          } else if (e.n === 3) {
+            sheet('my_stele_crumble', X, Y - T * 0.5, { scale: 1, depth: 21 });
+            const rub = this.add.image(X, Y + T * 0.15, 'stele', 3).setOrigin(0.5, 1).setScale((T * 1.9) / STELE_META.frameHeight).setDepth(9.4);
+            this.tweens.add({ targets: rub, alpha: 0, delay: 500, duration: 900, onComplete: () => rub.destroy() });
+          }
+          return;
+        }
+        // 영토 확장 (older rules): the land is drawn every frame (drawLand); a glint on the king now and then
         sheet('my_stele', X, Y - T * 0.5, { scale: 0.7 });
         return;
       default: // 조조 / 관우 / 여포 / 항우 / 노부나가: at the general
         sheet(`my_${e.id}`, X, Y - T * 0.35, { scale: 1.2, depth: 21 });
         if (u && e.id === 'guanyu' && e.n) this.floatText(X, Y - T, tt`관문 ${e.n}/5`, '#9cff9c', 13);
     }
+  }
+
+  /** 광개토대왕릉비: per stele - a growing shadow and a red ring of where it lands; it falls in the last 40% of the warning;
+   *  standing: intact, cracked (55%), crumbling (85%), the carved hanja glowing (a flash as it lands). Pooled per stele. */
+  private steles = new Map<string, { img: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Image }>();
+  private steleFlash = new Map<string, number>();
+  private drawSteles(g: Phaser.GameObjects.Graphics, now: number) {
+    const s = this.client.sim;
+    const list = s.my?.stele ?? [];
+    const seen = new Set<string>();
+    const sc = (T * 1.9) / STELE_META.frameHeight;
+    const R = MYTH.stele.r * T;
+    for (const t of list) {
+      const k = `${t.unit}:${t.at}`;
+      seen.add(k);
+      const X = px(t.x), Y = py(t.y);
+      const wp = Math.min(1, (s.tick - t.at) / Math.max(1, t.land - t.at));
+      let o = this.steles.get(k);
+      if (!o) {
+        const img = this.add.image(X, Y, 'stele', 0).setOrigin(0.5, 0.97).setScale(sc).setDepth(9.5).setVisible(false);
+        const glow = this.add.image(X, Y, 'stele', 0).setOrigin(0.5, 0.97).setScale(sc).setDepth(9.6).setBlendMode(Phaser.BlendModes.ADD).setTint(0xffc860).setAlpha(0).setVisible(false);
+        this.steles.set(k, (o = { img, glow }));
+      }
+      if (!t.landed) {
+        // where it will land: a faint red ring, a shadow that grows as it nears
+        g.lineStyle(2, 0xff5a3a, 0.2 + 0.45 * wp).strokeEllipse(X, Y, R * 2, R);
+        g.fillStyle(0x000000, 0.12 + 0.38 * wp).fillEllipse(X, Y, T * 1.3 * (0.3 + 0.7 * wp), T * 0.5 * (0.3 + 0.7 * wp));
+        const f = (wp - 0.6) / 0.4; // falling in the last 40%
+        o.img.setVisible(f > 0).setFrame(0).setPosition(X, Y - T * 7 * (1 - Math.max(0, f)) ** 2);
+        o.glow.setVisible(false);
+        continue;
+      }
+      const sp = (s.tick - t.land) / Math.max(1, t.until - t.land);
+      const frame = sp < 0.55 ? 0 : sp < 0.85 ? 1 : 2;
+      o.img.setVisible(true).setFrame(frame).setPosition(X, Y);
+      const flashAt = this.steleFlash.get(`${t.x},${t.y}`) ?? 0;
+      const flash = Math.max(0, 1 - (now - flashAt) / 600);
+      o.glow.setVisible(!prefs.reduceFx || flash > 0).setFrame(frame).setPosition(X, Y).setAlpha(Math.min(1, 0.22 + 0.12 * Math.sin(now / 220) + flash * 0.8));
+    }
+    for (const [k, o] of this.steles)
+      if (!seen.has(k)) {
+        o.img.destroy();
+        o.glow.destroy();
+        this.steles.delete(k);
+      }
+    if (!list.length && this.steleFlash.size) this.steleFlash.clear();
   }
 
   /** 신화 광개토대왕's 영토 확장: his land on the road, a soft gold band of stones (it grows a tile a round). */
@@ -3704,7 +3771,8 @@ export class GameScene extends Phaser.Scene {
     const d = s.duel;
     if (d || this.duelPanel) (this.duelPanel ??= new DuelPanel(this.client)).update();
     if (s.mr) (this.mythUi ??= new MythUi(this.client)).update(); // 신화: 제갈량's 3
-    if (s.mr) this.drawLand(g, now); // 신화 광개토대왕's land
+    if (s.mr && !s.m2) this.drawLand(g, now); // 신화 광개토대왕's land (older rules)
+    if (s.m2) this.drawSteles(g, now); // 광개토대왕릉비
     if (!d) {
       this.duelWarns.length = 0;
       // phones, 1인: the empty half dimmed (the camera keeps off it as far as the screen allows)

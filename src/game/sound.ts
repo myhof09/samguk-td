@@ -75,6 +75,13 @@ export class SoundDirector {
       case 'conquer': // 무한도전: round 110 cleared
         void music.stinger('final_win');
         return;
+      case 'mythSkill': // 광개토대왕릉비: a warning as it is called, war drums and a heavy thud as it lands, a thud as it crumbles
+        if (e.id === 'gwanggaeto' && e.r) {
+          if (e.n === 1) audio.play('warn', 0.6);
+          else if (e.n === 2) (audio.play('castle_hit', 1), audio.play('duel', 0.7));
+          else if (e.n === 3) audio.play('castle_hit', 0.5);
+        }
+        return;
       case 'mythic': // 신화 강림
         audio.play('tierup_ancient');
         audio.play('rev_ancient');

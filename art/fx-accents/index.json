@@ -454,5 +454,17 @@
   "size": 64,
   "frames": 12,
   "impact": 3
+ },
+ "my_stele_impact": {
+  "id": "impacts/heavy-landing",
+  "size": 96,
+  "frames": 16,
+  "impact": 3
+ },
+ "my_stele_crumble": {
+  "id": "explosions/dirt-explosion",
+  "size": 64,
+  "frames": 14,
+  "impact": 2
  }
 }

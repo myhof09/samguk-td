@@ -89,6 +89,9 @@ export const ACCENTS = {
   my_gwanggaeto: ['holy/sunburst', P.gold, 96, 16, 3],
   my_gwanggaeto_hit: ['impacts/hit-flash', P.gold, 48, 10, 1],
   my_stele: ['ui/level-up', P.gold, 64, 14, 3],
+  // 2026-11-21: 광개토대왕릉비 (the stele's landing, its crumbling)
+  my_stele_impact: ['impacts/heavy-landing', P.dust, 96, 16, 3],
+  my_stele_crumble: ['explosions/dirt-explosion', P.dust, 64, 14, 2],
   // 2026-11-14: the new 조합 (scripts/fx-recipes.ts cb_<id>)
   cb_fancheng: ['melee/heavy-cleave', P.crimson, 64, 12, 3],
   cb_simashi: ['shadow/hex-sigil', P.violet, 64, 12, 2],

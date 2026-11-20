@@ -1,0 +1,10 @@
+{
+ "frameWidth": 111,
+ "frameHeight": 160,
+ "frames": [
+  "intact",
+  "cracked",
+  "crumbling",
+  "rubble"
+ ]
+}
