@@ -7,7 +7,7 @@
 import { CHAMPIONS } from '../../config/duel';
 import type { GameEvents, GameSummary } from '../net/records';
 import { SETS } from '../net/achieve';
-import { BALANCE, GENERALS } from '../../config/balance';
+import { BALANCE } from '../../config/balance';
 import { GameStats } from './gamestats';
 import { packState } from '../net/snapshot';
 import { isMove, NET, PAUSE_NO_MOVE, type ChatLine, type TurnCmd } from '../net/protocol';
@@ -15,7 +15,7 @@ import { td } from '../i18n';
 import type { RoomLink } from '../net/link';
 import { ticker } from '../net/ticker';
 import { hexBotCommand } from '../sim/hexbot';
-import { botCommand, canStandOn, clockOf, geoOf, getDef, createSim, forceDuel, hashState, isClear, modeOf, oneRoad, seatTeam, smartBotCommand, step, TPS, type Command, type GameMode, type Seat, type SimEvent, type SimState } from '../sim';
+import { botCommand, clockOf, createSim, forceDuel, hashState, isClear, modeOf, oneRoad, seatTeam, smartBotCommand, step, TPS, type Command, type GameMode, type Seat, type SimEvent, type SimState } from '../sim';
 import type { LogEntry } from '../net/replay';
 
 export const TICK_MS = 1000 / TPS;
@@ -368,36 +368,6 @@ export class Client {
    * moment (the castle kept standing), then those mythics stand on the field (default: six of them) and 4 항우 go
    * to the barracks, so the pick window opens. Nothing is recorded (no token, no log).
    */
-  mythTest(p: URLSearchParams) {
-    const round = Math.max(5, Math.min(109, Number(p.get('round')) || 40));
-    const s = this.sim;
-    this.inLog = null;
-    delete s.duelSeed;
-    while (s.round < round) {
-      const c = s.tick % 5 === 0 ? smartBotCommand(s, 0, 1) : undefined;
-      step(s, c ? [c] : []);
-      if (s.phase === 'lost') ((s.phase = 'running'), (s.castleHp = BALANCE.castle.hp));
-    }
-    const want = (p.get('myth') || 'guanyu,lubu,zhouyu,yisunsin,kenshin,gwanggaeto').split(',');
-    const geo = geoOf(s);
-    for (const id of want) {
-      const g = GENERALS.ancient.find((x) => x.id === id);
-      if (!g) continue;
-      const def = getDef(`g:${g.name}`);
-      const cell = [...Array(geo.cellCount).keys()].find((c) => !s.units.some((u) => u.team === 0 && u.cell === c) && canStandOn(def, c, geo));
-      if (cell === undefined) continue;
-      s.units.push({ id: s.nextId++, team: 0, def: def.key, cell, slot: -1, cooldown: 0, born: s.round, myth: 1 });
-    }
-    s.units = s.units.filter((u) => u.slot < 4); // (room for the 4)
-    ['항우', '항우', '항우', '항우'].forEach((n, i) => {
-      s.units = s.units.filter((u) => u.slot !== i);
-      s.units.push({ id: s.nextId++, team: 0, def: `g:${n}`, cell: -1, slot: i, cooldown: 0, born: s.round });
-    });
-    this.onEvents(() => {
-      if (s.phase === 'lost') ((s.phase = 'running'), (s.castleHp = BALANCE.castle.hp));
-    });
-  }
-
   private emit(ev: SimEvent[]) {
     if (ev.length) for (const fn of this.listeners) fn(ev);
   }

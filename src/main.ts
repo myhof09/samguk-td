@@ -60,10 +60,12 @@ function startGame() {
       const go = () => (game.scene.getScene('game')?.sys.isActive() ? client.duelTest(params) : setTimeout(go, 300));
       setTimeout(go, 500);
     }
-    if (import.meta.env.DEV && params.has('solo') && params.has('myth')) {
-      // 신화 test (dev server only), the same way
-      const go = () => (game.scene.getScene('game')?.sys.isActive() ? client.mythTest(params) : setTimeout(go, 300));
-      setTimeout(go, 500);
+    if (import.meta.env.DEV && params.has('solo') && (params.has('myth') || params.has('mythic') || params.has('ancients'))) {
+      // 신화 test (dev server only: the module is never in a production build; src/game/devtest.ts), the same way
+      void import('./game/devtest').then(({ mythTest }) => {
+        const go = () => (game.scene.getScene('game')?.sys.isActive() ? mythTest(client, params) : setTimeout(go, 300));
+        setTimeout(go, 500);
+      });
     }
     client.start();
     (window as unknown as { __game: Phaser.Game }).__game = game;
