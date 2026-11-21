@@ -411,7 +411,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const midRow = el('div', 'rowx midrow');
   midRow.append(mergeAll, wallBtn);
   const upToggle = el('button', 'wbtn uptoggle', t('강화'));
-  upToggle.onclick = () => bar.classList.toggle('upsopen');
+  upToggle.onclick = () => { bar.classList.toggle('upsopen'); upToggle.setAttribute('aria-expanded', String(bar.classList.contains('upsopen'))); };
   mid.append(draw, midRow, upToggle);
   const ups = [0, 1, 2].map((group) => {
     const b = kit(el('button', 'wbtn up'), 'upgrade');
@@ -800,7 +800,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   document.addEventListener('pointerdown', (e) => {
     const t = e.target as HTMLElement;
     if (menu.style.display !== 'none' && !menu.contains(t) && !menuBtn.contains(t)) menu.style.display = 'none';
-    if (bar.classList.contains('upsopen') && !bar.contains(t)) bar.classList.remove('upsopen');
+    if (bar.classList.contains('upsopen') && !right.contains(t) && !upToggle.contains(t)) bar.classList.remove('upsopen');
   });
   if (dev) hud.append(devBox);
   // no panel covers a board cell, barracks slot, shared cell or road (src/game/hudfit.ts); 2배속 in the top strip
@@ -822,14 +822,19 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   // the 3 강화 lines. Top bar: the chips, the one-line wave card, the panel toggles (the panels open over the field
   // only when tapped), 2배속, 다음 웨이브, 메뉴. Back into their bars on any other screen.
   const lcol = el('div', 'phcol l wood');
+  const nextInline = el('button', 'linkbtn next-inline');
+  nextInline.title = t('다음');
+  nextInline.onclick = () => { if (client.selected !== null) client.detail = !client.detail; else cardPeek = !cardPeek; };
+  top.insertBefore(nextInline, icons);
   hud.append(lcol);
   onPhoneLayout((l) => {
     if (l.on) {
-      lcol.append(left, draw, midRow, right, specCol, upInfo); // (spectators: 팀 보기, the free seats, the levels)
-      icons.prepend(fit.tabs);
-      top.insertBefore(card, icons);
+      lcol.append(draw, midRow, upToggle, right, specCol, upInfo);
+      menu.prepend(fit.tabs, nextBtn, viewBtn);
+      hud.append(card);
     } else if (lcol.childElementCount) {
       hud.append(fit.tabs);
+      icons.prepend(viewBtn, nextBtn);
       hud.insertBefore(card, synLines);
       bar.prepend(left);
       mid.prepend(draw);

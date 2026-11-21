@@ -1,6 +1,9 @@
 // Phaser renderer + map input. Reads sim state, sends commands; never mutates the sim.
 
 import { PHONE_CAM, PHONE_VIEW, RES, STAGE_WIDTH, textRes } from './res';
+import { mountPointerInput } from './pointer-input';
+import { dropHaptic, mergeDropIds } from './drop';
+import { mergeBusy } from './merge';
 import { loadingDone, loadingProgress } from '../platform/onestore';
 import spriteMetrics from '../../art/sprites/metrics.json';
 import feetRows from '../../art/enemies_feet.json';
@@ -662,6 +665,12 @@ export class GameScene extends Phaser.Scene {
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onDown(p));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onMove(p));
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.onUp(p));
+    mountPointerInput(this, {
+      down: p => { this.lastTouch = true; this.onDown(p); },
+      move: p => this.onMove(p),
+      up: p => this.onUp(p),
+      cancel: () => { this.cancelPress(); this.pan = null; this.box = null; this.pinch = null; this.downOnMap = false; },
+    });
     // the mouse left the canvas: no press. (Not a finger: a card opening under it reads as leaving, and the drag died)
     this.input.on('gameout', () => !this.lastTouch && this.cancelPress());
     // the mouse wheel zooms toward the cursor; Shift + wheel or a touchpad's sideways swipe still scrolls the view
@@ -1051,6 +1060,7 @@ export class GameScene extends Phaser.Scene {
       this.mergeTap = !p.rightButtonDown() && sp && there ? there.id : -1;
       const own = !!sp && !!there && there.team === c.team && (sp.zone === c.team || sp.zone === CENTER_ZONE) && !p.rightButtonDown();
       this.press = own ? { unit: there!.id, x: p.x, y: p.y, dragging: false } : null;
+      if (own) this.pan = null;
       return;
     }
     // tests / bug reports: where the finger landed and what it hit
@@ -1071,7 +1081,47 @@ export class GameScene extends Phaser.Scene {
       else if (!MODE4) c.addLog(tt`좌석 ${c.seat}은(는) ${sp.zone === 0 ? 'A' : 'B'}구역을 조작할 수 없습니다`, 'warn');
       return;
     }
-    if (there) this.press = { unit: there.id, x: p.x, y: p.y, dragging: false };
+    if (there) {
+      this.press = { unit: there.id, x: p.x, y: p.y, dragging: false };
+      this.pan = null; // gesture ownership is fixed at the starting cell
+    }
+  }
+
+  private dropFeedback: { unit: number; cell?: number; slot?: number; consumed?: number; until: number } | null = null;
+  private lastEmptyTap = { at: 0, x: 0, y: 0 };
+
+  private dropAt(unit: number, sp: Spot) {
+    const c = this.client;
+    const source = c.sim.units.find(u => u.id === unit && u.team === c.team);
+    if (!source) return;
+    const target = this.unitAtSpot(sp);
+    const ids = target ? mergeDropIds(c.sim, source, target, mergeBusy(c)) : null;
+    if (ids) {
+      c.send({ t: 'merge', seat: c.seat, unit: ids[0], with: ids.slice(1) });
+      this.dropFeedback = { unit: ids[0], consumed: source.id, until: this.time.now + 3000 };
+    } else if (sp.cell >= 0 && source.cell !== sp.cell) {
+      c.send({ t: 'place', seat: c.seat, unit, cell: sp.cell });
+      this.dropFeedback = { unit, cell: sp.cell, until: this.time.now + 3000 };
+    } else if (sp.slot >= 0 && source.slot !== sp.slot) {
+      c.send({ t: 'store', seat: c.seat, unit, slot: sp.slot });
+      this.dropFeedback = { unit, slot: sp.slot, until: this.time.now + 3000 };
+    }
+  }
+
+  private dragCamera(delta: number) {
+    if (!this.press?.dragging || !(PHONE_CAM || MODE4 || this.zoomedIn())) return;
+    const p = this.input.activePointer;
+    const r = this.game.canvas.getBoundingClientRect();
+    const scale = this.game.canvas.width / r.width;
+    const edge = 30 * scale;
+    const cam = this.cameras.main;
+    const direction = (v: number, lo: number, hi: number) => v < lo + edge ? -Math.min(1, (lo + edge - v) / edge) : v > hi - edge ? Math.min(1, (v - hi + edge) / edge) : 0;
+    const speed = 180 * scale * Math.min(delta, 50) / 1000 / cam.zoom;
+    const dx = direction(p.x, cam.x, cam.x + cam.width) * speed;
+    const dy = direction(p.y, cam.y, cam.y + cam.height) * speed;
+    if (PHONE_CAM) this.phoneLook(this.pcam.cx + dx, this.pcam.cy + dy);
+    else this.scrollCam(cam.scrollX + dx, cam.scrollY + dy);
+    p.updateWorldPoint(cam);
   }
 
   /** Move the camera (PC; phones: phoneLook), keeping the view's center over the map. (Phaser: the view's center is
@@ -1171,7 +1221,7 @@ export class GameScene extends Phaser.Scene {
     this.zoomCtl?.remove();
     const box = document.createElement('div');
     box.className = 'zoomctl wood';
-    box.innerHTML = t('<button class="wbtn" data-z="in" aria-label="확대" title="확대">+</button><button class="wbtn" data-z="out" aria-label="축소" title="축소">－</button><button class="wbtn" data-z="fit" aria-label="맞춤" title="원래 보기">맞춤</button>');
+    box.innerHTML = `<button class="icon" data-z="fit" aria-label="${t('맞춤')}" title="${t('맞춤')}">⤢</button>`;
     box.onclick = (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
       if (!b) return;
@@ -1324,15 +1374,28 @@ export class GameScene extends Phaser.Scene {
     if (press?.dragging) {
       if (sp && (sp.zone === c.team || sp.zone === CENTER_ZONE)) {
         // a cell: place (taken: swap); a barracks slot: that slot (taken: swap), from the field or another slot
-        if (sp.cell >= 0) c.send({ t: 'place', seat: c.seat, unit: press.unit, cell: sp.cell });
-        else if (sp.slot >= 0) c.send({ t: 'store', seat: c.seat, unit: press.unit, slot: sp.slot });
+        this.dropAt(press.unit, sp);
       }
       c.selected = null;
       return;
     }
-    if (!sp || (sp.zone !== c.team && sp.zone !== CENTER_ZONE)) return;
+    if (!sp || (sp.zone !== c.team && sp.zone !== CENTER_ZONE)) {
+      c.selected = null;
+      if (this.isTouch(p) && !sp) {
+        const last = this.lastEmptyTap;
+        if (this.time.now - last.at < 320 && Math.hypot(p.x - last.x, p.y - last.y) < this.dragPx() * 3) {
+          this.fitView(); this.lastEmptyTap.at = 0;
+        } else this.lastEmptyTap = { at: this.time.now, x: p.x, y: p.y };
+      }
+      return;
+    }
     const there = this.unitAtSpot(sp);
     const sel = c.selected !== null ? s.units.find((u) => u.id === c.selected && u.team === c.team) : undefined;
+    if (!there && !sel && !press && this.isTouch(p)) {
+      const last = this.lastEmptyTap;
+      if (this.time.now - last.at < 320 && Math.hypot(p.x - last.x, p.y - last.y) < this.dragPx() * 3) { this.fitView(); this.lastEmptyTap.at = 0; }
+      else this.lastEmptyTap = { at: this.time.now, x: p.x, y: p.y };
+    }
     // 축성 wall mode: a tap on an empty hex builds a wall; on a wall, a second tap pulls it down (nothing back)
     if (MODEHEX && c.wallMode && sp.cell >= 0 && !there && !sel) {
       if (s.walls?.some((w) => w.cell === sp.cell)) {
@@ -1351,14 +1414,14 @@ export class GameScene extends Phaser.Scene {
     if (there && press && press.unit === there.id) {
       // click on a unit: select it; clicking the selected one again deselects. Merging is explicit (the info card's
       // 합성 button, M, or the 합성 list): since any 3 of a tier can merge, a second click would merge almost always
-      if (sel === there) c.selected = null;
+      if (sel && sel !== there && there.team === c.team) { this.dropAt(sel.id, sp); c.selected = null; }
+      else if (sel === there) c.selected = null;
       else c.selected = there.id;
       return;
     }
     // click on an empty spot with a selection: move there
     if (sel && !there) {
-      if (sp.cell >= 0) c.send({ t: 'place', seat: c.seat, unit: sel.id, cell: sp.cell });
-      else if (sp.slot >= 0) c.send({ t: 'store', seat: c.seat, unit: sel.id, slot: sp.slot });
+      this.dropAt(sel.id, sp);
     }
     c.selected = null;
   }
@@ -2757,6 +2820,14 @@ export class GameScene extends Phaser.Scene {
     }
     if (PHONE_CAM) this.framePhone(delta);
     else this.frameCamera();
+    if (this.zoomCtl) this.zoomCtl.hidden = PHONE_CAM ? Math.abs(this.pcam.uz - 1) < .01 : !this.zoomedIn();
+    this.dragCamera(delta);
+    if (this.dropFeedback) {
+      const f = this.dropFeedback;
+      const u = this.client.sim.units.find(u => u.id === f.unit);
+      const success = !!u && (f.consumed !== undefined ? !this.client.sim.units.some(u => u.id === f.consumed) : f.cell !== undefined ? u.cell === f.cell : u.cell < 0 && u.slot === f.slot);
+      if (success || this.time.now > f.until) { this.dropFeedback = null; if (success) dropHaptic(); }
+    }
     this.alpha = this.client.alpha();
     this.art.update(this.time.now, this.client.sim.castleHp, this.client.sim.faction);
     if (this.art instanceof MapArtVs) {
@@ -2861,8 +2932,9 @@ export class GameScene extends Phaser.Scene {
 
     // units: each one fits inside its own cell (sprite, tier base, marks, glow, particles)
     // valid merge partners of the selected unit (lossless ones = same tier, brighter)
-    const partners = new Set(sel ? mergeCandidates(s, sel).map((o) => o.id) : []);
-    const lossless = new Set(sel ? mergeTwins(s, sel).map((o) => o.id) : []);
+    const validPartners = focus ? mergeCandidates(s, focus).filter(o => o.id !== focus.id && !!mergeDropIds(s, focus, o, mergeBusy(c))) : [];
+    const partners = new Set(validPartners.map(o => o.id));
+    const lossless = partners;
     const pulse = 0.5 + 0.5 * Math.sin(now / 150);
     const slow = 0.5 + 0.5 * Math.sin(now / 420);
     const boss = bossAhead(s, 3); // my units that counter a boss within 3 rounds (or the live one) get a red-gold frame
