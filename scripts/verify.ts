@@ -15,6 +15,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const SITES: Record<string, string> = { web: 'https://samguk-td.pages.dev/api', onestore: 'https://samguk-td-one.pages.dev/api', global: 'https://samguk-td-global.pages.dev/api' };
 const BUILDS = 'D:/ai-game/samguk-td-private/verify-builds';
 const REJECTED = 'D:/ai-game/samguk-td-private/verify-rejected'; // every rejected entry, in full (scripts/verify.ts)
+const HOLD_GAP = 10; // a replay ending this many rounds or more before the claim: 보류, not rejected
 // (ROOM_HTTP + ADMIN_SECRET in the environment: one other server, e.g. the local dev worker)
 if (process.env.ROOM_HTTP) for (const k of Object.keys(SITES)) delete SITES[k];
 if (process.env.ROOM_HTTP) SITES.local = process.env.ROOM_HTTP;
@@ -110,19 +111,29 @@ for (const ed of editions.length ? editions : Object.keys(SITES)) {
         perBuild.push(`${build}: ${rejIds.length} rejection(s) re-checked in a clean worktree, ${[...again.values()].filter((r) => !r.ok).length} confirmed`);
       }
     }
-    for (const r of res) {
-      const e = list.find((x) => x.id === r.id)!;
-      console.log(`${ed} ${r.ok ? 'OK ' : 'REJ'} ${e.nick} (${e.pub}) ${e.src} round ${e.claim.round}: ${r.why}`);
-      // a rejection: the whole entry (its input log) kept here first - the server deletes it once the result is in, and
-      // a wrong rejection can only be traced from it (private folder: players' pubs and logs, never committed)
-      if (!r.ok) {
+    let held = 0;
+    for (const r0 of res) {
+      const e = list.find((x) => x.id === r0.id)!;
+      // 보류 (the user's call, 2026-11-21): a replay that ends HOLD_GAP or more rounds before the claimed round looks like
+      // our own replay going wrong (an input / unit-id misalignment), not like a doctored result - it is not hidden: it
+      // goes back as "cannot be checked" (old: no badge, stays in the rankings) and its entry is kept to be looked at.
+      // Smaller gaps (an inflated damage / kills / round) and the speed / 완전 정복 checks still reject.
+      const gap = /라운드 (\d+) > 재현 (\d+)/.exec(r0.why);
+      const hold = !r0.ok && !!gap && Number(gap[1]) - Number(gap[2]) >= HOLD_GAP;
+      const r = hold ? { ...r0, why: `보류 (재현이 크게 어긋남, 확인 필요): ${r0.why}`, old: true as const } : r0;
+      console.log(`${ed} ${r.ok ? 'OK ' : hold ? 'HOLD' : 'REJ'} ${e.nick} (${e.pub}) ${e.src} round ${e.claim.round}: ${r.why}`);
+      // a rejection or a hold: the whole entry (its input log) kept here first - the server deletes it once the result is
+      // in, and a wrong one can only be traced from it (private folder: players' pubs and logs, never committed)
+      if (!r0.ok) {
         mkdirSync(REJECTED, { recursive: true });
-        writeFileSync(path.join(REJECTED, `${ed}-${e.id}.json`), JSON.stringify({ ...e, why: r.why, checkedAt: new Date().toISOString() }));
+        writeFileSync(path.join(REJECTED, `${ed}-${hold ? 'held' : 'rej'}-${e.id}.json`), JSON.stringify({ ...e, why: r0.why, held: hold, checkedAt: new Date().toISOString() }));
       }
       results.push(r);
       if (r.ok) ok++;
+      else if (hold) held++;
       else rej++;
     }
+    if (held) perBuild.push(`${build}: ${held} held (보류: not hidden, entries in ${REJECTED})`);
     perBuild.push(`${build}: ${ok} verified, ${rej} rejected`);
   }
   for (const line of perBuild) console.log(`${ed} build ${line}`);
