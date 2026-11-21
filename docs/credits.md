@@ -314,6 +314,19 @@ allows embedding and subsetting. Downloaded 2026-11-01 from github.com/google/fo
 | Noto Sans SC | Google / Adobe (Noto project) | github.com/google/fonts/tree/main/ofl/notosanssc | OFL 1.1 | the whole UI in 简体中文 |
 | Noto Sans JP | Google / Adobe (Noto project) | github.com/google/fonts/tree/main/ofl/notosansjp | OFL 1.1 | the whole UI in 日本語 |
 
+## Fonts (the lobby and its windows, every edition)
+
+Self-hosted, no third-party request: `art/fonts/subset_ui.py` subsets the variable TTF (gitignored `art/fonts/src/`,
+from the npm package `pretendard` 1.3.9, downloaded 2026-11-22) to the game's own characters and the 2,350 common
+Hangul syllables, weight axis 400-800, into `src/assets/fonts/ui-latin.woff2` and `ui-hangul.woff2`. "Pretendard" is a
+Reserved Font Name under its OFL, so the subset (a modified version) is renamed **Samguk Sans** in the font's name table
+and in the CSS. SIL OFL 1.1 allows embedding, subsetting and renaming; the font is not sold. The full licence text is
+in the package (`dist/LICENSE.txt`).
+
+| Font | Author | Source | License | Used for |
+|---|---|---|---|---|
+| Pretendard (as "Samguk Sans", subset) | Kil Hyung-jin | github.com/orioncactus/pretendard | OFL 1.1 (Reserved Font Name Pretendard) | all text of the lobby, its sheets and every window (records, ranking, credits, settings ...) |
+
 ## Effect tools (code)
 
 Vendored code that makes effect art. The rendered sheets (`art/fx-pixelfx/`) are made by running it; the code itself is

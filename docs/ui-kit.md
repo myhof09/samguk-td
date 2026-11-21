@@ -121,6 +121,25 @@ summary): CSS variables at the end of `src/style.css` ("GRADE COLOURS"), with th
 | 고대 | red | `--tier-5` | `--tier-ink-5` |
 | 신화 | rainbow | `.tier-6` (`--rainbow`) | |
 
+## Title badges (칭호)
+
+One component everywhere a title shows next to a nickname (the room list and room screen, rankings, the 기록지, the
+in-game player lines, spectating, game details, the achievements list): `titleBadge(text, tone)` /
+`titleTag(id)` in `src/game/titles.ts` -> `<span class="ptitle pt…">` (CSS: "업적 · 칭호" in `src/style.css`).
+
+- One material: the same shape, height, padding, 1 px border, flat fill and font for every title; no gradient, gloss
+  or glow.
+- Only the text and its colour (text and border) differ: achievement tiers `pt0`-`pt4`, a season's first place
+  `ptgold`, 오늘의 패자 `ptred`.
+- On light paper (`.hanji`) the fill is the dark chip, so the colours stay readable.
+
+## Lobby typeface
+
+The lobby, its sheets and every window (`body > .modal`) use Samguk Sans for all text, titles included (bold); the
+brush title font stays only on the title screen and the in-game banners. Samguk Sans is Pretendard (SIL OFL 1.1),
+subset and renamed by `art/fonts/subset_ui.py` (Latin `ui-latin.woff2`, preloaded; Hangul `ui-hangul.woff2`, by
+unicode-range). zh / ja: the CJK font for the characters it lacks. Sizes stay on the kit's scale.
+
 ## Pop-ups on a phone
 
 - A pop-up opens right above the button that opened it. Example: 합성 → a pop-up at most 1.6 times the button's

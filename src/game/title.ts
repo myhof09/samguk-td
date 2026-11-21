@@ -286,4 +286,6 @@ export function mountTitle(server: string, onEnter: () => void) {
   render();
   // the loading screen goes once the background and the logo are in
   bootOut(Promise.all([imageIn(bg), imageIn(root.querySelector<HTMLImageElement>('.tlogo img')?.src)]));
+  // the lobby's Hangul (style.css SamgukSans): fetched while the title shows, so the lobby opens in its own font
+  if (document.documentElement.lang === 'ko') void document.fonts?.load("700 16px 'SamgukSans'", '대기실').catch(() => {});
 }

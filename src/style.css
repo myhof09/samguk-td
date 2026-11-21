@@ -4178,10 +4178,10 @@ html.phonecam #hud .topbar > .infocard.unitmode .cardtoggle { position: absolute
 .ptitle.pt2 { color: #f0c03a; }
 .ptitle.pt3 { color: #ff7ad1; }
 .ptitle.pt4 { color: #6fd3ff; }
-/* a first place (seasonal 1위 / 오늘의 패자): red, filled, so it stands apart from every other title */
-.ptitle.ptred { color: #fff; background: linear-gradient(180deg, #e8433a, #a3151a); border-color: #ff8a80; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5); box-shadow: 0 0 6px rgba(255, 60, 50, 0.55); }
+/* (first places: the same flat badge, only the colour - a season's 1위 gold, 오늘의 패자 red) */
+.ptitle.ptgold { color: #ffd54f; }
+.ptitle.ptred { color: #ff7466; }
 .hanji .ptitle { background: rgba(60, 30, 10, 0.82); }
-.hanji .ptitle.ptred { background: linear-gradient(180deg, #e8433a, #a3151a); }
 .achmodal .win { max-width: 640px; }
 .achpick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
 .achsum { margin: 8px 0 2px; }
@@ -5739,17 +5739,17 @@ html:not(.phonecam) #hud .topbar .chip.nextchip { margin-left: auto; margin-righ
 html:not(.phonecam) #hud .topbar .chip.nextchip i { font-size: 15px; color: #e8d7b0; }
 html:not(.phonecam) #hud .topbar .chip.nextchip:last-child, html:not(.phonecam) #hud .topbar .chip:last-child { border-right: 0 !important; }
 /* ---- buttons: flat faces, thin gold line; L red (뽑기), M (the rest), S square (icons) */
-html:not(.phonecam) #hud :is(.topbar .icons .wbtn, .mybar .wbtn, .meter .wbtn, .zoomctl .wbtn, .infocard .ubtn, .infocard .cardtoggle.lbl, .mergepop .wbtn, .hmenu .wbtn, .sidebox .wbtn, .teampick .wbtn, .storebox button, .chatdock button, .homecam) {
+html:not(.phonecam) #hud :is(.topbar .icons .wbtn, .hudtabs .wbtn, .mybar .wbtn, .meter .wbtn, .zoomctl .wbtn, .infocard .ubtn, .infocard .cardtoggle.lbl, .mergepop .wbtn, .hmenu .wbtn, .sidebox .wbtn, .teampick .wbtn, .storebox button, .chatdock button, .homecam) {
   box-sizing: border-box; height: var(--dbtn-m) !important; min-height: var(--dbtn-m) !important; max-height: var(--dbtn-m) !important;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; font-size: 14px; font-weight: 700; line-height: 1;
   background: var(--dface) !important; border: 1px solid var(--dline) !important; border-image: none !important; border-radius: 5px !important;
   box-shadow: none !important; filter: none !important; color: #f3e2bd; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
 }
-html:not(.phonecam) #hud :is(.topbar .icons .wbtn, .mybar .wbtn, .meter .wbtn, .zoomctl .wbtn, .infocard .ubtn, .mergepop .wbtn, .hmenu .wbtn, .sidebox .wbtn, .teampick .wbtn, .homecam):hover:not(:disabled) { background: var(--dface-hi) !important; border-color: var(--dline-hi) !important; color: #fff4dc; }
-html:not(.phonecam) #hud :is(.topbar .icons .wbtn, .mybar .wbtn, .meter .wbtn, .zoomctl .wbtn, .infocard .ubtn, .mergepop .wbtn, .hmenu .wbtn, .sidebox .wbtn, .homecam):active:not(:disabled) { transform: translateY(1px); filter: brightness(0.9) !important; }
-html:not(.phonecam) #hud :is(.topbar .icons .wbtn, .mybar .wbtn, .meter .wbtn, .zoomctl .wbtn, .infocard .ubtn, .mergepop .wbtn, .hmenu .wbtn, .sidebox .wbtn).on { border: 1px solid #e9c06a !important; color: #fff1c8; box-shadow: 0 0 8px rgba(233, 192, 106, 0.35), inset 0 0 0 1px rgba(233, 192, 106, 0.35) !important; }
+html:not(.phonecam) #hud :is(.topbar .icons .wbtn, .hudtabs .wbtn, .mybar .wbtn, .meter .wbtn, .zoomctl .wbtn, .infocard .ubtn, .mergepop .wbtn, .hmenu .wbtn, .sidebox .wbtn, .teampick .wbtn, .homecam):hover:not(:disabled) { background: var(--dface-hi) !important; border-color: var(--dline-hi) !important; color: #fff4dc; }
+html:not(.phonecam) #hud :is(.topbar .icons .wbtn, .hudtabs .wbtn, .mybar .wbtn, .meter .wbtn, .zoomctl .wbtn, .infocard .ubtn, .mergepop .wbtn, .hmenu .wbtn, .sidebox .wbtn, .homecam):active:not(:disabled) { transform: translateY(1px); filter: brightness(0.9) !important; }
+html:not(.phonecam) #hud :is(.topbar .icons .wbtn, .hudtabs .wbtn, .mybar .wbtn, .meter .wbtn, .zoomctl .wbtn, .infocard .ubtn, .mergepop .wbtn, .hmenu .wbtn, .sidebox .wbtn).on { border: 1px solid #e9c06a !important; color: #fff1c8; box-shadow: 0 0 8px rgba(233, 192, 106, 0.35), inset 0 0 0 1px rgba(233, 192, 106, 0.35) !important; }
 html:not(.phonecam) #hud :is(.mybar .wbtn, .infocard .ubtn, .topbar .icons .wbtn, .mergepop .wbtn):disabled { background: linear-gradient(180deg, #3d3833, #26221e) !important; border-color: rgba(160, 150, 140, 0.45) !important; color: #9d958a; opacity: 1; }
-html:not(.phonecam) #hud :is(.topbar .icons .wbtn, .mybar .wbtn, .meter .wbtn, .zoomctl .wbtn, .infocard .ubtn, .mergepop .wbtn, .hmenu .wbtn)::after { display: none !important; }
+html:not(.phonecam) #hud :is(.topbar .icons .wbtn, .hudtabs .wbtn, .mybar .wbtn, .meter .wbtn, .zoomctl .wbtn, .infocard .ubtn, .mergepop .wbtn, .hmenu .wbtn)::after { display: none !important; }
 html:not(.phonecam) #hud .wbtn kbd { font-size: 10px; padding: 0 3px; border: 1px solid rgba(255, 244, 220, 0.4); border-radius: 3px; background: rgba(0, 0, 0, 0.25); color: #e8d7b0; }
 /* L: 뽑기 */
 html:not(.phonecam) #hud .mybar .mid .draw:not(.mergebtn) { height: var(--dbtn-l) !important; min-height: var(--dbtn-l) !important; max-height: var(--dbtn-l) !important; flex: none !important; font-size: 19px; background: var(--dred) !important; border-color: #e9c06a !important; color: #fff4d6; }
@@ -6077,3 +6077,17 @@ html.phonecam #lobby .roomtable .cgo { padding-right: 8px; }
 html.phonecam #lobby .roomtable .rgo { min-width: 0; padding: 0 12px; }
 html.phonecam #lobby .kitlobby .lmodetabs::after { content: ''; flex: 0 0 12px; }
 html.phonecam #lobby .kitlobby #roomtotal { display: none; }
+
+/* ---------- the lobby's typeface (2026-11-22): Samguk Sans = Pretendard (OFL), subset and renamed (art/fonts/subset_ui.py),
+   self-hosted. The lobby, its sheets and every window (records, ranking, credits ...) use it for everything - titles
+   too (no brush font there; the title screen's logo art stays). Latin + digits in one small file (preloaded,
+   index.html), Hangul in another (fetched when Korean shows; the title warms it for Korean players); zh / ja: the CJK
+   font for what it lacks. The sizes stay the kit's (docs/ui-kit.md); titles bold. */
+@font-face { font-family: 'SamgukSans'; src: url('./assets/fonts/ui-latin.woff2') format('woff2'); font-weight: 400 800; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02DC, U+2000-21FF, U+2190-25FF, U+2600-27BF, U+20A9, U+20AC, U+2122, U+FEFF, U+FFFD; }
+@font-face { font-family: 'SamgukSans'; src: url('./assets/fonts/ui-hangul.woff2') format('woff2'); font-weight: 400 800; font-display: swap; unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7A3; }
+:root { --font-lobby: 'SamgukSans', 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif; }
+html[lang|='zh'], html[lang|='ja'] { --font-lobby: 'SamgukSans', 'SamgukCJK', 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif; }
+:is(#lobby, body > .modal) { --font-ui: var(--font-lobby); --font-title: var(--font-lobby); font-family: var(--font-lobby); }
+:is(#lobby, body > .modal) :is(button, input, select, textarea, .wbtn) { font-family: var(--font-lobby); }
+/* (titles: bold, no brush letter-spacing) */
+:is(#lobby, body > .modal) :is(.lphdr b, .listhead > b, .mkhead b, .lhead .lsub, .roomcard .rtitle, .winhead b, h2) { font-weight: 700 !important; letter-spacing: 0 !important; }

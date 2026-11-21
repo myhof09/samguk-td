@@ -21,10 +21,18 @@ export function titleText(id: string | undefined): string {
   return `${no > 0 ? `S${no} ` : ''}${td(s.name)}${s.mode ? ` (${td(MODE_NAME[s.mode])})` : ''}`;
 }
 
+/** THE title badge (docs/ui-kit.md "Title badges"): one shape, height, padding, border, flat fill and font everywhere a
+ *  title shows; only the text and its colour (text + border) differ. tone: an achievement tier 0-4, 'gold' (a season's
+ *  first place) or 'red' (오늘의 패자). */
+export function titleBadge(text: string, tone: number | 'gold' | 'red'): string {
+  return text ? `<span class="ptitle pt${tone}">${esc(text)}</span>` : '';
+}
+
 /** The title next to a nickname (HTML; '' = none). */
 export function titleTag(id: string | undefined): string {
   const text = titleText(id);
   if (!text) return '';
-  const tier = isRedTitle(id) ? 'red' : id!.startsWith('a:') ? ACH_BY_ID[id!.slice(2)]?.tier ?? 0 : 4; // (a first place: red)
-  return `<span class="ptitle pt${tier}">${esc(text)}</span>`;
+  // (a first place: a season's in gold, 오늘의 패자 in red)
+  const tone = isRedTitle(id) ? (id!.startsWith('s:') ? 'gold' : 'red') : id!.startsWith('a:') ? ACH_BY_ID[id!.slice(2)]?.tier ?? 0 : 4;
+  return titleBadge(text, tone);
 }

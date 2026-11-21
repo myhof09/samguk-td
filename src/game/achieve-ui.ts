@@ -4,7 +4,7 @@
 // one request looks for new achievements and shows them (nothing before this update counts; src/net/achieve.ts).
 
 import { ACH_BY_ID, ACHS, achProgress, GROUPS, SEASON_TITLES, TIER_NAME, type AchState } from '../net/achieve';
-import { titleText } from './titles';
+import { titleBadge, titleText } from './titles';
 import { noteItems } from './items-ui';
 import { noteMyths } from './mythic-ui';
 import { validAccount } from './auth';
@@ -55,7 +55,7 @@ function listHtml(v: AchView): string {
           const secret = a.hidden && !at;
           const p = achProgress(a, st);
           const prog = !at && p && p[1] > 1 ? `<span class="achprog"><i style="width:${((p[0] / p[1]) * 100).toFixed(0)}%"></i><small>${p[0].toLocaleString()} / ${p[1].toLocaleString()}</small></span>` : '';
-          const ttl = a.title ? `<span class="ptitle pt${a.tier}">${secret ? '???' : esc(td(a.title))}</span>` : '';
+          const ttl = a.title ? titleBadge(secret ? '???' : td(a.title), a.red ? 'red' : a.tier) : '';
           return `<div class="achrow${at ? ' got' : ''}">${tierBadge(a.tier)}<div class="achmain"><b>${secret ? '???' : esc(td(a.name))}</b><small>${secret ? t('숨은 업적') : esc(td(a.cond))}</small>${prog}</div><div class="achside">${ttl}${at ? `<small class="achat">${new Date(at).toLocaleDateString()}</small>` : ''}</div></div>`;
         })
         .join('');
