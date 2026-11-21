@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">삼국지 TD</string>
+    <string name="app_name">Samguk TD</string>
+    <string name="offline_title">You are offline</string>
+    <string name="offline_body">Samguk TD is an online game.\nCheck your connection and try again.</string>
+    <string name="retry">Try again</string>
+    <string name="exit_ask">Quit the game?</string>
+    <string name="exit_yes">Quit</string>
+    <string name="exit_no">Cancel</string>
 </resources>

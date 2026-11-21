@@ -1,4 +1,4 @@
-package kr.samguktd.game;
+package com.dohwidev.samguktd;
 
 import android.annotation.SuppressLint;
 import android.app.AlertDialog;
@@ -24,6 +24,7 @@ import android.widget.TextView;
 
 import androidx.activity.ComponentActivity;
 import androidx.activity.EdgeToEdge;
+import androidx.activity.SystemBarStyle;
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -40,7 +41,7 @@ import java.util.Locale;
  * edge to edge. The safe-area insets go to the page as window.__insets (css px; src/game/stage.ts reads it first),
  * the back key asks the page to close what is open (window.__samgukBack, or the same rules inline for an older page)
  * and otherwise confirms leaving, the screen stays on while the app is in front, links off the game's host open in
- * the browser, and a load failure shows a Korean retry screen. No ads, no billing (step 2).
+ * the browser, and a load failure shows a retry screen in the phone language. No ads, no billing (step 2).
  */
 public class MainActivity extends ComponentActivity {
     private WebView web;
@@ -63,7 +64,7 @@ public class MainActivity extends ComponentActivity {
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        EdgeToEdge.enable(this);
+        EdgeToEdge.enable(this, SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT)); // (light icons on the dark strips)
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); // (while the app is in front)
 
@@ -110,10 +111,13 @@ public class MainActivity extends ComponentActivity {
             }
         });
 
-        ViewCompat.setOnApplyWindowInsetsListener(web, (v, wi) -> {
+        // the WebView sits between the status bar (and a notch) and the gesture / navigation bar - those strips are the
+        // dark background - so no screen of the page (the title and lobby read env(), which a WebView leaves at 0)
+        // ever lies under them; the page is told its own insets are 0
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, wi) -> {
             Insets i = wi.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-            float d = getResources().getDisplayMetrics().density;
-            insetsJs = String.format(Locale.US, "window.__insets={l:%.1f,r:%.1f,t:%.1f,b:%.1f};", i.left / d, i.right / d, i.top / d, i.bottom / d);
+            v.setPadding(i.left, i.top, i.right, i.bottom);
+            insetsJs = String.format(Locale.US, "window.__insets={l:%d,r:%d,t:%d,b:%d};", 0, 0, 0, 0);
             registerInsetsScript();
             pushInsets();
             return WindowInsetsCompat.CONSUMED;
@@ -132,8 +136,9 @@ public class MainActivity extends ComponentActivity {
             }
         });
 
-        if (savedInstanceState != null) web.restoreState(savedInstanceState);
-        else web.loadUrl(BuildConfig.START_URL);
+        // always the game's page, fresh (a restored WebView state can come back blank after the process was killed;
+        // the game keeps its own state on the server and in its storage)
+        web.loadUrl(BuildConfig.START_URL);
     }
 
     /** The insets before the page's own script runs (where the WebView allows), so the first layout is right. */
@@ -158,9 +163,9 @@ public class MainActivity extends ComponentActivity {
 
     private void confirmExit() {
         new AlertDialog.Builder(this)
-                .setMessage("게임을 종료할까요?")
-                .setPositiveButton("종료", (d, w) -> finish())
-                .setNegativeButton("취소", null)
+                .setMessage(R.string.exit_ask)
+                .setPositiveButton(R.string.exit_yes, (d, w) -> finish())
+                .setNegativeButton(R.string.exit_no, null)
                 .show();
     }
 
@@ -169,7 +174,7 @@ public class MainActivity extends ComponentActivity {
         offline.setVisibility(View.VISIBLE);
     }
 
-    /** "연결이 끊겼어요" + 다시 시도: a native screen over the WebView (no page of its own needed). */
+    /** The offline screen (res/values-xx/strings.xml: en / ko / zh / ja by the phone language) + retry, native, over the WebView. */
     private View buildOffline() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -178,18 +183,18 @@ public class MainActivity extends ComponentActivity {
         int pad = (int) (24 * getResources().getDisplayMetrics().density);
         box.setPadding(pad, pad, pad, pad);
         TextView title = new TextView(this);
-        title.setText("인터넷에 연결되어 있지 않아요");
+        title.setText(R.string.offline_title);
         title.setTextColor(Color.parseColor("#f3dfb3"));
         title.setTextSize(20);
         title.setGravity(Gravity.CENTER);
         TextView sub = new TextView(this);
-        sub.setText("삼국지 TD는 온라인으로 즐기는 게임이에요.\n연결을 확인한 뒤 다시 시도해 주세요.");
+        sub.setText(R.string.offline_body);
         sub.setTextColor(Color.parseColor("#c8b28a"));
         sub.setTextSize(15);
         sub.setGravity(Gravity.CENTER);
         sub.setPadding(0, pad / 2, 0, pad);
         Button retry = new Button(this);
-        retry.setText("다시 시도");
+        retry.setText(R.string.retry);
         retry.setOnClickListener(v -> {
             failed = false;
             web.loadUrl(BuildConfig.START_URL);
@@ -199,12 +204,6 @@ public class MainActivity extends ComponentActivity {
         box.addView(retry);
         box.setClickable(true); // (taps never reach the WebView under it)
         return box;
-    }
-
-    @Override
-    protected void onSaveInstanceState(Bundle out) {
-        super.onSaveInstanceState(out);
-        web.saveState(out);
     }
 
     @Override

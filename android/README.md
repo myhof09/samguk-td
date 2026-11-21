@@ -1,14 +1,14 @@
-# 삼국지 TD — Google Play app (`kr.samguktd.game`)
+# 삼국지 TD — Google Play app (`com.dohwidev.samguktd`)
 
-A WebView shell around the live web game: it opens `https://samguk-td.pages.dev/?app=play`, so the app is always the
+A WebView shell around the live web game: it opens the GLOBAL edition `https://samguk-td-global.pages.dev/?app=play` (ko / en / zh / ja by the phone language), so the app is always the
 room server's current build (no game files inside). Step 1: no ads, no billing.
 
-- Portrait, edge to edge. The safe-area insets go to the page as `window.__insets` (css px); `src/game/stage.ts`
-  reads them first.
+- Portrait. The WebView is padded clear of the status bar / notch and the gesture bar (those strips are the dark
+  background), and the page gets `window.__insets` = 0 (`src/game/stage.ts` reads it first): nothing lies under them.
 - Back key: the page's own handlers (`window.__samgukBack`, `src/main.ts` with `?app=play`), or the same rules inline
   for an older live page; nothing open → "게임을 종료할까요?".
 - The screen stays on while the app is in front. Links off the game's page (other sites, `privacy.html`) open in the
-  browser. A load failure shows a Korean retry screen.
+  browser. A load failure shows a retry screen in the phone language (res/values*).
 - The page knows the app by its user agent (`SamgukTD-Play/<version>`), `?app=play` and the tab's memory
   (`src/edition.ts` `APP_PLAY`).
 

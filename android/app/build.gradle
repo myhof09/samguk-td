@@ -9,17 +9,17 @@ def keyFile = file(System.getenv('SAMGUK_KEYPROPS') ?: 'D:/ai-game/samguk-td-pri
 if (keyFile.exists()) keyFile.withInputStream { keyProps.load(it) }
 
 android {
-    namespace 'kr.samguktd.game'
+    namespace 'com.dohwidev.samguktd'
     compileSdk 36
 
     defaultConfig {
-        applicationId 'kr.samguktd.game'
+        applicationId 'com.dohwidev.samguktd'
         minSdk 26 // Android 8.0 (Galaxy S9+ shipped with it)
         targetSdk 36 // Android 16
         versionCode 1
         versionName '1.0.0'
-        buildConfigField 'String', 'START_URL', '"https://samguk-td.pages.dev/?app=play"'
-        buildConfigField 'String', 'HOST', '"samguk-td.pages.dev"'
+        buildConfigField 'String', 'START_URL', '"https://samguk-td-global.pages.dev/?app=play"'
+        buildConfigField 'String', 'HOST', '"samguk-td-global.pages.dev"'
     }
 
     signingConfigs {
