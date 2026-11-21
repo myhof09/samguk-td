@@ -65,7 +65,7 @@ import { championById, DUEL } from '../../config/duel';
 const ITEM_GRADE_HEX = [0xc8c0b0, 0x5aa0e8, 0xc070f0, 0xf0b030];
 import type { Client } from './client';
 import { setPlayRects } from './hudfit';
-import { boxMergePick, cancelMerge, enterMerge, mergePickableNow, toggleMergePick } from './merge';
+import { boxMergePick, cancelMerge, mergePickableNow, toggleMergePick } from './merge';
 import { enemyTipHtml, unitTipHtml } from './unitcard';
 import { KINGDOM, kingdomColor } from './kingdoms';
 import { MapArt, PX_OVAL } from './mapart';
@@ -489,7 +489,6 @@ export class GameScene extends Phaser.Scene {
   private lastTouch = false; // the last press was a finger (no hover tooltips then)
   private downOnMap = false; // the press began on the map (not on a HUD button: its lift is not a map tap)
   private longPressed = false; // a touch long press opened a unit's info card: its lift is not a click
-  private lpMerge = false; // this touch's long press began 합성 by hand (a drag after it cancels that)
   private hasSprite = new Set<string>();
   private starText = new Map<number, Phaser.GameObjects.Text>();
   private nameText = new Map<number, Phaser.GameObjects.Text>(); // generals' name labels
@@ -929,21 +928,7 @@ export class GameScene extends Phaser.Scene {
       const sp = this.spotAt(ptr.worldX, ptr.worldY);
       const pressed = touch && this.press ? this.client.sim.units.find((x) => x.id === this.press!.unit) : undefined;
       const u = pressed ?? (sp ? this.unitAtSpot(sp) : undefined);
-      if (u && touch && !this.client.mergePick && PHONE_CAM && u.team === this.client.team && !this.client.spectating) {
-        // phones: a long press on my unit starts 합성 by hand with it picked - the same grade lights up to pick next
-        // (its card: a tap selects, the 유닛 정보 tab opens it); the lift is not a click
-        enterMerge(this.client);
-        toggleMergePick(this.client, u.id);
-        this.pressAt = 0;
-        this.longPressed = true;
-        this.lpMerge = true; // (a drag that follows turns it off again: onMove)
-        if (!(this.client.mergePick as number[] | null)?.length) {
-          // (nothing of its grade to merge it with: no select mode - its full card, as before)
-          cancelMerge(this.client);
-          this.client.selected = u.id;
-          this.client.detail = true;
-        }
-      } else if (u && touch && !this.client.mergePick) {
+      if (u && touch && !this.client.mergePick) {
         // a long press on a unit (phone): the full info card instead of the tooltip; the lift is not a click. The
         // press stays: moving the finger on from there still drags the general (people hold, then move; the card
         // closes then)
@@ -1089,7 +1074,6 @@ export class GameScene extends Phaser.Scene {
     const sp = this.spotAt(p.worldX, p.worldY) ?? this.spotNear(p.worldX, p.worldY, touch, mine);
     const there = sp ? this.unitAtSpot(sp) : undefined;
     this.longPressed = false;
-    this.lpMerge = false;
     // (zoomed in / 4인: a plain drag pans the camera, Shift + drag draws the box)
     const shift = !!(p.event as MouseEvent | undefined)?.shiftKey;
     this.box = !touch && !p.rightButtonDown() && !(there && there.team === c.team) && !c.wallMode && !c.spectating && (!this.pan || shift) ? { x0: p.worldX, y0: p.worldY, x1: p.worldX, y1: p.worldY, sx: p.x, sy: p.y, on: false } : null;
@@ -1320,8 +1304,6 @@ export class GameScene extends Phaser.Scene {
     if (!this.press || !p.isDown) return;
     if (!this.press.dragging && Math.hypot(p.x - this.press.x, p.y - this.press.y) > this.dragPx()) {
       this.press.dragging = true;
-      if (this.lpMerge && this.client.mergePick) cancelMerge(this.client); // held (합성 by hand began), then moved: a drag after all - no 합성 mode left behind
-      this.lpMerge = false;
       if (!this.client.mergePick) this.client.selected = this.press.unit; // (합성 select mode: no selection, it stays on)
       if (this.longPressed) ((this.longPressed = false), (this.client.detail = false)); // held, then moved: a drag after all
       document.body.classList.add('unitdrag'); // the HUD fades and lets the pointer through (style.css)
