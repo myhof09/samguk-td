@@ -7,13 +7,14 @@
 // cannot be found is sent back as "old": the game leaves the waiting list and keeps its ranking row with no badge
 // (like the records from before the check). Prints the count per build.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { VerifyEntry } from '../src/net/replay';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const SITES: Record<string, string> = { web: 'https://samguk-td.pages.dev/api', onestore: 'https://samguk-td-one.pages.dev/api', global: 'https://samguk-td-global.pages.dev/api' };
 const BUILDS = 'D:/ai-game/samguk-td-private/verify-builds';
+const REJECTED = 'D:/ai-game/samguk-td-private/verify-rejected'; // every rejected entry, in full (scripts/verify.ts)
 // (ROOM_HTTP + ADMIN_SECRET in the environment: one other server, e.g. the local dev worker)
 if (process.env.ROOM_HTTP) for (const k of Object.keys(SITES)) delete SITES[k];
 if (process.env.ROOM_HTTP) SITES.local = process.env.ROOM_HTTP;
@@ -112,6 +113,12 @@ for (const ed of editions.length ? editions : Object.keys(SITES)) {
     for (const r of res) {
       const e = list.find((x) => x.id === r.id)!;
       console.log(`${ed} ${r.ok ? 'OK ' : 'REJ'} ${e.nick} (${e.pub}) ${e.src} round ${e.claim.round}: ${r.why}`);
+      // a rejection: the whole entry (its input log) kept here first - the server deletes it once the result is in, and
+      // a wrong rejection can only be traced from it (private folder: players' pubs and logs, never committed)
+      if (!r.ok) {
+        mkdirSync(REJECTED, { recursive: true });
+        writeFileSync(path.join(REJECTED, `${ed}-${e.id}.json`), JSON.stringify({ ...e, why: r.why, checkedAt: new Date().toISOString() }));
+      }
       results.push(r);
       if (r.ok) ok++;
       else rej++;
