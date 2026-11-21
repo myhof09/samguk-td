@@ -7,4 +7,7 @@
     <string name="exit_ask">Quit the game?</string>
     <string name="exit_yes">Quit</string>
     <string name="exit_no">Cancel</string>
+    <string name="old_title">Please update Android System WebView</string>
+    <string name="old_body">Samguk TD needs a newer version of Android System WebView.\nUpdate it on Google Play, then come back.</string>
+    <string name="old_update">Update</string>
 </resources>

@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
@@ -41,11 +42,15 @@ import java.util.Locale;
  * edge to edge. The safe-area insets go to the page as window.__insets (css px; src/game/stage.ts reads it first),
  * the back key asks the page to close what is open (window.__samgukBack, or the same rules inline for an older page)
  * and otherwise confirms leaving, the screen stays on while the app is in front, links off the game's host open in
- * the browser, and a load failure shows a retry screen in the phone language. No ads, no billing (step 2).
+ * the browser, and a load failure shows a retry screen in the phone language. A WebView older than the page's build
+ * target (Chrome 111) gets an update screen instead of a blank page. No ads, no billing (step 2).
  */
 public class MainActivity extends ComponentActivity {
     private WebView web;
     private View offline;
+    private View old;
+    /** The page's JS target (vite 8 default build.target: chrome111): an older WebView cannot run it. */
+    private static final int MIN_WEBVIEW = 111;
     private String insetsJs = "";
     private ScriptHandler insetsScript;
     private boolean failed;
@@ -73,9 +78,15 @@ public class MainActivity extends ComponentActivity {
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#14100c"));
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        offline = buildOffline();
+        offline = buildScreen(R.string.offline_title, R.string.offline_body, R.string.retry, v -> {
+            failed = false;
+            web.loadUrl(BuildConfig.START_URL);
+        });
         offline.setVisibility(View.GONE); // (only on a load failure)
         root.addView(offline, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        old = buildScreen(R.string.old_title, R.string.old_body, R.string.old_update, v -> updateWebView());
+        old.setVisibility(View.GONE); // (only with a too old WebView)
+        root.addView(old, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
 
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
@@ -126,7 +137,7 @@ public class MainActivity extends ComponentActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                if (offline.getVisibility() == View.VISIBLE) {
+                if (offline.getVisibility() == View.VISIBLE || old.getVisibility() == View.VISIBLE) {
                     confirmExit();
                     return;
                 }
@@ -138,7 +149,38 @@ public class MainActivity extends ComponentActivity {
 
         // always the game's page, fresh (a restored WebView state can come back blank after the process was killed;
         // the game keeps its own state on the server and in its storage)
-        web.loadUrl(BuildConfig.START_URL);
+        if (webViewTooOld()) old.setVisibility(View.VISIBLE);
+        else web.loadUrl(BuildConfig.START_URL);
+    }
+
+    private PackageInfo webViewPackage() {
+        try {
+            return WebViewCompat.getCurrentWebViewPackage(this);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** The WebView's Chrome major version below MIN_WEBVIEW (unknown: assume it is fine). */
+    private boolean webViewTooOld() {
+        PackageInfo p = webViewPackage();
+        if (p == null || p.versionName == null) return false;
+        try {
+            return Integer.parseInt(p.versionName.split("\\.")[0].trim()) < MIN_WEBVIEW;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    /** The WebView's store page (Play), else the same page in the browser. */
+    private void updateWebView() {
+        PackageInfo p = webViewPackage();
+        String id = p != null ? p.packageName : "com.google.android.webview";
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + id)));
+        } catch (ActivityNotFoundException e) {
+            openOutside(Uri.parse("https://play.google.com/store/apps/details?id=" + id));
+        }
     }
 
     /** The insets before the page's own script runs (where the WebView allows), so the first layout is right. */
@@ -174,8 +216,9 @@ public class MainActivity extends ComponentActivity {
         offline.setVisibility(View.VISIBLE);
     }
 
-    /** The offline screen (res/values-xx/strings.xml: en / ko / zh / ja by the phone language) + retry, native, over the WebView. */
-    private View buildOffline() {
+    /** A native screen over the WebView (the offline one, the old-WebView one): title, text and one button, in the
+     *  phone language (res/values-xx/strings.xml: en / ko / zh / ja). */
+    private View buildScreen(int titleRes, int bodyRes, int buttonRes, View.OnClickListener onClick) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
@@ -183,22 +226,19 @@ public class MainActivity extends ComponentActivity {
         int pad = (int) (24 * getResources().getDisplayMetrics().density);
         box.setPadding(pad, pad, pad, pad);
         TextView title = new TextView(this);
-        title.setText(R.string.offline_title);
+        title.setText(titleRes);
         title.setTextColor(Color.parseColor("#f3dfb3"));
         title.setTextSize(20);
         title.setGravity(Gravity.CENTER);
         TextView sub = new TextView(this);
-        sub.setText(R.string.offline_body);
+        sub.setText(bodyRes);
         sub.setTextColor(Color.parseColor("#c8b28a"));
         sub.setTextSize(15);
         sub.setGravity(Gravity.CENTER);
         sub.setPadding(0, pad / 2, 0, pad);
         Button retry = new Button(this);
-        retry.setText(R.string.retry);
-        retry.setOnClickListener(v -> {
-            failed = false;
-            web.loadUrl(BuildConfig.START_URL);
-        });
+        retry.setText(buttonRes);
+        retry.setOnClickListener(onClick);
         box.addView(title);
         box.addView(sub);
         box.addView(retry);
@@ -216,6 +256,10 @@ public class MainActivity extends ComponentActivity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        if (old.getVisibility() == View.VISIBLE && !webViewTooOld()) { // (back from updating it)
+            old.setVisibility(View.GONE);
+            web.loadUrl(BuildConfig.START_URL);
+        }
     }
 
     @Override

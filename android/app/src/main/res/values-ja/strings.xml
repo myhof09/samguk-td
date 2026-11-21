@@ -7,4 +7,7 @@
     <string name="exit_ask">ゲームを終了しますか？</string>
     <string name="exit_yes">終了</string>
     <string name="exit_no">キャンセル</string>
+    <string name="old_title">Android System WebView を更新してください</string>
+    <string name="old_body">三国志 TD には新しいバージョンの Android System WebView が必要です。\nGoogle Play で更新してから戻ってきてください。</string>
+    <string name="old_update">更新する</string>
 </resources>

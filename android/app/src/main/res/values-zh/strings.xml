@@ -7,4 +7,7 @@
     <string name="exit_ask">要退出游戏吗？</string>
     <string name="exit_yes">退出</string>
     <string name="exit_no">取消</string>
+    <string name="old_title">请更新 Android System WebView</string>
+    <string name="old_body">三国志 TD 需要较新版本的 Android System WebView。\n请在 Google Play 中更新后再回来。</string>
+    <string name="old_update">更新</string>
 </resources>

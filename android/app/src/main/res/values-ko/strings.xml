@@ -7,4 +7,7 @@
     <string name="exit_ask">게임을 종료할까요?</string>
     <string name="exit_yes">종료</string>
     <string name="exit_no">취소</string>
+    <string name="old_title">Android System WebView를 업데이트해 주세요</string>
+    <string name="old_body">삼국지 TD를 실행하려면 최신 Android System WebView가 필요해요.\nGoogle Play에서 업데이트한 뒤 다시 돌아와 주세요.</string>
+    <string name="old_update">업데이트</string>
 </resources>
