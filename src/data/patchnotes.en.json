@@ -1,4 +1,17 @@
 {
+ "2026-11-22": [
+  "On phones, the map now sits in the middle of the screen, with seamless forest above and below it.",
+  "The lobby and every window now use a clean, easy-to-read font.",
+  "All title badges now share one look: season first-place titles show in gold, Champion of the Day in red.",
+  "A loading screen now shows while the game opens, instead of a blank screen.",
+  "Fixed generals sometimes refusing to move on phones.",
+  "On phones, an action that can't be done now tells you why in a short message.",
+  "The room list on phones now fits narrow screens.",
+  "Fixed the number on the Merge button being cut off on phones.",
+  "On phones, only the selected general's name shows in the barracks, so names no longer cover their neighbours.",
+  "The title and lobby are no longer hidden under the phone's status bar or gesture bar.",
+  "Fixed a green square covering a barracks general on some phones."
+ ],
  "2026-11-21": [
   "Phones now play in portrait! Your camp fills the screen, and Draw, Merge and Upgrade sit right under your thumb.",
   "A new look on PC: a cleaner top bar you can read at a glance, with the next wave in the middle.",
