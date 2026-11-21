@@ -407,6 +407,9 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   mergePop.style.display = 'none';
   // phones: 합성 opens a small pop-up right above it - 골라서 합성 and the 한 번에 합성 rows (bundle counts); the pick
   // mode itself is only a slim strip over the bottom bar (the field stays visible and tappable)
+  const phToast = el('div', 'phtoast'); // phones: the latest warning, briefly (render: client.log)
+  hud.append(phToast);
+  let toastAt = performance.now();
   const mergeMenu = el('div', 'mergemenu');
   mergeMenu.style.display = 'none';
   let mergeMenuKey = '';
@@ -1107,7 +1110,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
         const out = [...n].sort((a, b) => a[0] - b[0]).map(([t, k]) => `${TIER_KO[t]} ${k}`).join(', ');
         client.addLog(tt`${TIER_KO[e.tier]} 합성: ${e.results.length}쌍 → ${out}`, 'good');
       } else if (e.e === 'merge') client.addLog(tt`${teamLabel(e.team, client.mode === 4)} 합성: ${td(getDef(e.from).name)} → ${TIER_KO[getDef(e.to).tier]} ${td(getDef(e.to).name)}`, 'good');
-      else if (e.e === 'reject') client.addLog(tt`좌석 ${e.seat}: ${td(e.reason)}`, 'warn');
+      else if (e.e === 'reject') client.addLog(e.reason === '일기토 중' && e.seat === client.seat ? t('일기토 중에는 장수를 옮기거나 뽑을 수 없어요') : tt`좌석 ${e.seat}: ${td(e.reason)}`, 'warn');
       else if (e.e === 'leak') {
         client.addLog(tt`성 피해 -${e.damage}`, 'bad');
         // the change beside the castle chip in the top bar (2인 경쟁: my own castle)
@@ -1420,6 +1423,21 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     mergeAll.classList.toggle('merging', picking); // (the shared ON glow, kept on the red 합성 button)
     mergePop.style.display = picking ? '' : 'none';
     mergePop.classList.toggle('mpstrip', PHONE_CAM);
+    // phones: the log is not on screen - a new warning (일기토 중, 일시정지 중, 코인 부족 ...) shows as a short toast over
+    // the bottom bar, so a refused move is never silent
+    if (PHONE_CAM) {
+      const w = client.log[client.log.length - 1];
+      if (w && w.cls === 'warn' && w.at > toastAt) {
+        toastAt = w.at;
+        const text = w.text.replace(/<[^>]+>/g, '').replace(/^좌석 \d+: /, '');
+        if (text !== phToast.textContent || !phToast.classList.contains('on')) {
+          phToast.textContent = text;
+          phToast.classList.remove('on');
+          void phToast.offsetWidth;
+          phToast.classList.add('on');
+        }
+      }
+    }
     // phones: a pop-up, sheet or card open - the floating 내 진영 button steps aside (src/style.css)
     if (PHONE_CAM) {
       const pop = picking || mergeMenu.style.display !== 'none' || synSheet.style.display !== 'none' || lcol.classList.contains('upsopen') || menu.style.display !== 'none' || client.selected !== null;

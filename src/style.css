@@ -6047,3 +6047,9 @@ html.phonecam:not([lang='ko']) #hud .topbar .icons .x2btn { font-size: calc(12 *
 html.phonecam #hud .hmenu .wbtn { min-width: 0; overflow: hidden; }
 html.phonecam #hud .hmenu .wbtn > span, html.phonecam #hud .hmenu .wbtn { text-overflow: ellipsis; white-space: nowrap; }
 html.phonecam #hud .infocard.unitmode .uteam, html.phonecam #hud .infocard.unitmode .cardteam { max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* phones: the latest warning as a short toast over the bottom bar (ui.ts phToast: a refused move is never silent) */
+#hud .phtoast { display: none; }
+html.phonecam #hud .phtoast { display: block; position: absolute; z-index: 45; left: 50%; bottom: calc(var(--bb) + 46 * var(--cpx)); transform: translateX(-50%); max-width: calc(100% - 24 * var(--cpx)); padding: calc(6 * var(--cpx)) calc(12 * var(--cpx)); border-radius: calc(6 * var(--cpx)); background: rgba(20, 13, 8, 0.94); border: max(1px, var(--cpx)) solid rgba(233, 150, 90, 0.8); color: #ffd9b0; font-size: calc(13 * var(--cpx)); font-weight: 700; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; opacity: 0; }
+html.phonecam #hud .phtoast.on { animation: phtoast 1.8s ease-out forwards; }
+@keyframes phtoast { 0% { opacity: 0; transform: translate(-50%, 6px); } 10% { opacity: 1; transform: translate(-50%, 0); } 75% { opacity: 1; } 100% { opacity: 0; } }
+html.phonecam #hud:has(.duel-tray:not([hidden])) .phtoast { bottom: calc(var(--bb) + 118 * var(--cpx)); } /* (over the 일기토 tray) */
