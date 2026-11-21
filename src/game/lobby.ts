@@ -326,7 +326,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
         onError: (code, msg) => {
           error = msg;
           outdated = code === 'version';
-          if (code === 'maintenance') error = tt`서버 패치 중: ${msg}`;
+          if (code === 'maintenance') error = tt`서버 패치 중: ${td(msg)}`;
           sitOnJoin = false;
           store.set('samguk-room', null, sessionStorage);
           session = null;
@@ -457,7 +457,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
       };
     if (feed.maint) {
       // 서버 패치 중: no entering until it is over (the feed pushes the end)
-      box.innerHTML = tt`<div class="maintbox" role="status"><b>서버 패치 중</b><p>${esc(feed.maint)}</p><p class="dim small">패치가 끝나면 이 화면이 저절로 바뀝니다. 그 뒤에도 안 되면 새로고침해 주세요.</p></div>`;
+      box.innerHTML = tt`<div class="maintbox" role="status"><b>서버 패치 중</b><p>${esc(td(feed.maint))}</p><p class="dim small">패치가 끝나면 이 화면이 저절로 바뀝니다. 그 뒤에도 안 되면 새로고침해 주세요.</p></div>`;
       return;
     }
     const mk = root.querySelector<HTMLButtonElement>('#mkroom');
