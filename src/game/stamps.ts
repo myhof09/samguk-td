@@ -11,11 +11,14 @@ const BAKE = 4;
 export function bake(scene: Phaser.Scene, key: string, r: number, draw: (g: Phaser.GameObjects.Graphics) => void): string {
   if (scene.textures.exists(key)) return key;
   const size = Math.ceil(r * 2 * BAKE);
+  // drawn by the canvas renderer into a canvas texture (Graphics.generateTexture), never into a GPU DynamicTexture: a
+  // DynamicTexture baked mid-game could come out holding another draw on some GPUs (a buff mark showing in a kingdom
+  // flag's place, an opaque square of the map's backdrop over a unit)
   const g = scene.make.graphics({}, false);
+  g.setScale(BAKE);
+  g.translateCanvas(r, r); // (the shape's (0, 0) in the texture's middle)
   draw(g);
-  g.setScale(BAKE).setPosition(size / 2, size / 2);
-  const dt = scene.textures.addDynamicTexture(key, size, size);
-  dt?.draw(g);
+  g.generateTexture(key, size, size);
   g.destroy();
   return key;
 }
