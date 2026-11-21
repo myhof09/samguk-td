@@ -103,16 +103,23 @@ def apply(eid):
         L = round(108 * f)
         foreground(eid, L).save(os.path.join(d, "ic_launcher_foreground.png"))
         background(L).save(os.path.join(d, "ic_launcher_background.png"))
+        # themed icons (Android 13+): the emblem's silhouette, one colour (the launcher tints it)
+        fg = foreground(eid, L)
+        mono = Image.new("RGBA", fg.size, (255, 255, 255, 0))
+        mono.putalpha(fg.getchannel("A").point(lambda v: 255 if v > 110 else 0))
+        mono.save(os.path.join(d, "ic_launcher_monochrome.png"))
         n = round(48 * f)
         launcher(eid, n).save(os.path.join(d, "ic_launcher.png"))
         mask(launcher(eid, n), "circle").save(os.path.join(d, "ic_launcher_round.png"))
-    xml = ('<?xml version="1.0" encoding="utf-8"?>
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-'
-           '    <background android:drawable="@mipmap/ic_launcher_background" />
-    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
-</adaptive-icon>
-')
+    xml = chr(10).join([
+        '<?xml version="1.0" encoding="utf-8"?>',
+        '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">',
+        '    <background android:drawable="@mipmap/ic_launcher_background" />',
+        '    <foreground android:drawable="@mipmap/ic_launcher_foreground" />',
+        '    <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />',
+        "</adaptive-icon>",
+        "",
+    ])
     for name in ("ic_launcher", "ic_launcher_round"):
         open(os.path.join(RES, "mipmap-anydpi-v26", f"{name}.xml"), "w", encoding="utf-8").write(xml)
     store = os.path.join(ROOT, "store", "play")

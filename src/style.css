@@ -6091,3 +6091,8 @@ html[lang|='zh'], html[lang|='ja'] { --font-lobby: 'SamgukSans', 'SamgukCJK', 'M
 :is(#lobby, body > .modal) :is(button, input, select, textarea, .wbtn) { font-family: var(--font-lobby); }
 /* (titles: bold, no brush letter-spacing) */
 :is(#lobby, body > .modal) :is(.lphdr b, .listhead > b, .mkhead b, .lhead .lsub, .roomcard .rtitle, .winhead b, h2) { font-weight: 700 !important; letter-spacing: 0 !important; }
+/* portrait bottom bar (2026-11-22): 뽑기 / 합성 / 강화 fit 360 px in every language - no icon in 합성 either (as 뽑기), each
+   label inside the visible face (the touch margin --btn-hit as padding), 뽑기 a little less wide */
+html.phonecam #hud .phcol .mergebtn::before { display: none !important; }
+html.phonecam #hud .phcol :is(.draw, .midrow .wbtn, .uptoggle) { padding-left: calc(var(--btn-hit) + 3px) !important; padding-right: calc(var(--btn-hit) + 3px) !important; white-space: nowrap; }
+html.phonecam #hud .phcol .draw:not(.mergebtn) { flex: 1.3 1 0 !important; }

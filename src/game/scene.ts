@@ -3520,7 +3520,8 @@ export class GameScene extends Phaser.Scene {
       }
       // generals: a name label at the cell's bottom (placed after every unit: overlaps are settled then); a center
       // cell's above its team badge. The selected / hovered one first, then the higher tiers.
-      if ((tier >= 3 || (PHONE_CAM && u === sel)) && !under && (prefs.nameMode !== 'select' || u === sel)) {
+      // (phones: a barracks slot is narrower than a name - only the selected one's shows there)
+      if ((tier >= 3 || (PHONE_CAM && u === sel)) && !under && (prefs.nameMode !== 'select' || u === sel) && !(PHONE_CAM && u.slot >= 0 && u !== sel)) {
         const pri = u === sel ? 0 : u.id === hovered ? 1 : 2 + (6 - tier) * 2 + (u.team === c.team ? 0 : 1);
         labels.push({ u, x: Math.round(x), y: Math.round(top + T - (isCenterCell(u.cell) ? 13 : 1)), tier, pri });
       } else this.nameText.get(u.id)?.setVisible(false);
