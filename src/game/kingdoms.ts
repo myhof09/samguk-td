@@ -5,7 +5,7 @@
 // colors). 이순신's 조선 keeps its own color. `han` (the traditional characters) stays for titles and tooltips.
 
 import { LOOK } from '../../config/balance';
-import { t, tt } from '../i18n';
+import { lang, t, tt } from '../i18n';
 import { GLOBAL } from '../edition';
 
 export interface KingdomLook {
@@ -33,5 +33,5 @@ const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`
 export function flagHtml(k: string, size: 'xs' | 's' | 'm' | 'l' = 's', title = tt`${t(k)} 진영`): string {
   const look = KINGDOM[k];
   if (!look) return `<span class="kflag kflag-${size} plain" title="${esc(title)}" style="--kc:${kingdomColor(k)};--ke:#00000088"><b>${esc(k.slice(0, 1))}</b></span>`;
-  return `<span class="kflag kflag-${size}" title="${esc(title)}" style="--kc:${look.color};--ke:${look.edge}"><b>${GLOBAL ? [...look.han][0] : look.ko}</b></span>`;
+  return `<span class="kflag kflag-${size}" title="${esc(title)}" style="--kc:${look.color};--ke:${look.edge}"><b>${GLOBAL && lang !== 'ko' ? [...look.han][0] : look.ko}</b></span>`;
 }

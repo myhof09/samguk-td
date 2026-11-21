@@ -90,7 +90,7 @@ import { awakenLayer, primeWeapon } from './awakenMoment';
 import { weaponColorNum, weaponOf } from './weaponArt';
 import { rememberAwakened } from './awakenLog';
 import { TEAM_NAME } from './teams';
-import { t, td, tt } from '../i18n';
+import { lang, t, td, tt } from '../i18n';
 import { GLOBAL } from '../edition';
 import { loadPixelfx } from './pixelfx';
 import { bake, StampLayer } from './stamps';
@@ -3548,7 +3548,7 @@ export class GameScene extends Phaser.Scene {
           t = this.add.text(0, 0, '', { fontSize: '8px', fontFamily: "'KingdomHanja', 'Noto Sans KR', 'Malgun Gothic', sans-serif", fontStyle: '900', color: '#fffaf0', stroke: '#140c05', strokeThickness: 1.5, resolution: textRes() }).setOrigin(0.5).setDepth(12);
           this.kingdomText.set(u.id, t);
         }
-        const label = look ? (GLOBAL ? [...look.han][0] : look.ko) : def.faction.slice(0, 1); // 위 촉 오 군; 조선 -> 조 (global edition: 魏 蜀 吳 群 朝 日)
+        const label = look ? (GLOBAL && lang !== 'ko' ? [...look.han][0] : look.ko) : def.faction.slice(0, 1); // 위 촉 오 군; 조선 -> 조 (global edition in another language: 魏 蜀 吳 群 朝 日)
         if (t.text !== label) t.setText(label);
         t.setVisible(true).setPosition(look ? kx - 1 : kx, ky);
       } else this.kingdomText.get(u.id)?.setVisible(false);
