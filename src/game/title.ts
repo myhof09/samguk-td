@@ -205,7 +205,7 @@ export function mountTitle(server: string, onEnter: () => void) {
       <div class="tbox">
         ${
           uiArt(logoFile())
-            ? `<h1 class="tlogo"><img src="${uiArt(logoFile())}" alt="${t('삼국 랜덤 디펜스')}"></h1>`
+            ? tt`<h1 class="tlogo"><img src="${uiArt(logoFile())}" alt="삼국지(三國志) 랜덤타워디펜스"></h1>`
             : t(`<h1 class="ttitle"><span class="tk">삼국지(</span><span class="th">三國志</span><span class="tk">)</span><br><span class="tsub">랜덤타워디펜스</span></h1>`)
         }
         <div class="tbtns">

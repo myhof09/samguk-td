@@ -2740,27 +2740,31 @@ export class GameScene extends Phaser.Scene {
       let y1 = barY(z) + T + 16;
       let top = y0;
       if (PHONE_CAM) {
+        // (portrait: tight - what must never be cut and nothing more, so the zoom crops only the forest / river margins:
+        // the ring - both side roads, the board - and the barracks exactly, the lane, the castle's picture and HP bar)
+        x0 = px(ox);
+        x1 = x0 + (G.gridW + 2) * T;
+        y1 = barY(z) + T + 4;
         // (1인 / 2인 경쟁: the zone's own road, spawn to castle; co-op roads run through shared ground - the castle only)
         const path = MODEVS || MODESOLO ? (G.paths[z] ?? G.paths[0]) : undefined;
         for (const q of path?.points ?? []) {
-          x0 = Math.min(x0, px(q.x) - 0.7 * T);
-          x1 = Math.max(x1, px(q.x) + 0.7 * T);
-          top = Math.min(top, py(q.y) - 0.7 * T);
-          y1 = Math.max(y1, py(q.y) + 0.7 * T);
+          x0 = Math.min(x0, px(q.x) - 0.5 * T);
+          x1 = Math.max(x1, px(q.x) + 0.5 * T);
+          top = Math.min(top, py(q.y) - 0.5 * T);
+          y1 = Math.max(y1, py(q.y) + 0.5 * T);
         }
+        const cb = this.castleBox(z);
         const cs = G.castles?.[z] ?? G.castle;
-        if (cs) {
+        if (cb) {
+          x0 = Math.min(x0, cb.x - 2);
+          x1 = Math.max(x1, cb.x + cb.w + 2);
+          top = Math.min(top, cb.y - 2);
+          y1 = Math.max(y1, cb.y + cb.h + 2);
+        } else if (cs) {
+          // (before the castle's art is drawn: its usual size)
           x0 = Math.min(x0, px(cs.x) - 1.9 * T);
           x1 = Math.max(x1, px(cs.x) + 1.9 * T);
           y1 = Math.max(y1, py(cs.y) + 1.3 * T);
-        }
-        // (the castle's real picture and its HP bar, whole, with a margin)
-        const cb = this.castleBox(z);
-        if (cb) {
-          x0 = Math.min(x0, cb.x - 10);
-          x1 = Math.max(x1, cb.x + cb.w + 10);
-          top = Math.min(top, cb.y - 8);
-          y1 = Math.max(y1, cb.y + cb.h + 6);
         }
         x0 = Math.max(x0, 0);
         x1 = Math.min(x1, WORLD_W);
@@ -2788,6 +2792,7 @@ export class GameScene extends Phaser.Scene {
    * barracks; tablets 4:3 - 16:10: down to the castle too), at least my camp's width fits, and the view never leaves
    * the map (no empty space). Each camp's view center (kept so the view stays on the map) is a snap point.
    */
+  private boxDbg?: Phaser.GameObjects.Graphics;
   private framePhone(delta: number) {
     const c = this.client;
     const cam = this.cameras.main;
@@ -2798,7 +2803,7 @@ export class GameScene extends Phaser.Scene {
     const sk = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stage-k')) || this.stageScale || 1;
     const duelPad = duel ? Math.ceil(54 / sk) : 0; // (일기토: its banner sits under the top bar)
     // (portrait: the whole camp - both side roads - across the width with a small margin each side)
-    const sw = STAGE_WIDTH - PHONE_VIEW.x - PHONE_VIEW.r - 2 * Math.ceil(6 / sk);
+    const sw = STAGE_WIDTH - PHONE_VIEW.x - PHONE_VIEW.r - 2 * Math.ceil(2 / sk);
     const trayPad = duel === 'place' ? Math.ceil(84 / sk) : 0; // (placing: the tray of my generals over the bottom bar)
     const sh = CANVAS_H - PHONE_VIEW.y - duelPad - PHONE_VIEW.b - trayPad;
     const key = `${c.team}@${RES}@${STAGE_WIDTH}@${PHONE_VIEW.x},${PHONE_VIEW.y},${PHONE_VIEW.r},${PHONE_VIEW.b}@${MODE4}@${MODEVS}@${MODESOLO}@${MODEHEX}@${duel}@${!!this.castleBox(c.team)}`;
@@ -2836,8 +2841,11 @@ export class GameScene extends Phaser.Scene {
       const top = (b: { y: number }) => b.y + CANVAS_H / zoom / 2 - (PHONE_VIEW.y + duelPad + 6) / zoom;
       // (a map shorter than the free area slides down until its bottom edge meets the bottom bar - its top forest is to
       // spare - so no empty band shows above the bar)
-      const fill = (b: { y: number }) => Math.min(top(b), WORLD_H - (CANVAS_H / 2 - PHONE_VIEW.b) / zoom);
-      this.pcam.anchors = camps.map((b) => this.phoneClamp(cx(b), MODEHEX ? cy(b) + off.y : fill(b), zoom));
+      // (portrait: my camp in the vertical middle of the free area between the bars - a map shorter than it has the
+      // forest filler split above and below)
+      // (the map's own middle; a camp taller than the view - never here, the zoom fits it - would keep its box)
+      const mid = (b: { y: number; h: number }) => (b.h * zoom <= sh ? WORLD_H / 2 : b.y + b.h / 2) + off.y;
+      this.pcam.anchors = camps.map((b) => this.phoneClamp(cx(b), MODEHEX ? cy(b) + off.y : mid(b), zoom));
       this.pcam.mine = mine;
       const a = duel ? this.phoneClamp(cx(box), top(box), zoom) : this.pcam.anchors[mine];
       this.pcam.cx = a.x;
@@ -2858,12 +2866,18 @@ export class GameScene extends Phaser.Scene {
     }
     cam.setZoom(this.pcam.zoom * this.pcam.uz * RES);
     cam.centerOn(this.pcam.cx, this.pcam.cy);
+    if (import.meta.env.DEV && (window as unknown as { __showBox?: boolean }).__showBox) {
+      // dev: the frame the portrait camera fits (what is never cut)
+      const bx = this.camps()[this.pcam.mine];
+      this.boxDbg ??= this.add.graphics().setDepth(999);
+      this.boxDbg.clear().lineStyle(2, 0xff00ff, 1).strokeRect(bx.x, bx.y, bx.w, bx.h);
+    }
     this.showHomeBtn();
     // tests: where the phone camera looks (world px) and my camp's spot
     const ccb = this.castleBox(this.pcam.mine);
     const wv = cam.worldView;
     (window as unknown as { __castle: unknown }).__castle = ccb && { x0: ccb.x - wv.x, y0: ccb.y - wv.y, x1: ccb.x + ccb.w - wv.x, y1: ccb.y + ccb.h - wv.y, vw: wv.width, top: PHONE_VIEW.y / (this.pcam.zoom * this.pcam.uz), bottom: wv.height - PHONE_VIEW.b / (this.pcam.zoom * this.pcam.uz) };
-    (window as unknown as { __cam: unknown }).__cam = { cx: Math.round(this.pcam.cx), cy: Math.round(this.pcam.cy), zoom: this.pcam.zoom, home: this.pcam.anchors[this.pcam.mine], world: [WORLD_W, WORLD_H] };
+    (window as unknown as { __cam: unknown }).__cam = { cx: Math.round(this.pcam.cx), cy: Math.round(this.pcam.cy), zoom: this.pcam.zoom, home: this.pcam.anchors[this.pcam.mine], world: [WORLD_W, WORLD_H], free: [Math.round(wv.y + PHONE_VIEW.y / (this.pcam.zoom * this.pcam.uz)), Math.round(wv.y + wv.height - PHONE_VIEW.b / (this.pcam.zoom * this.pcam.uz))], view: [Math.round(wv.x), Math.round(wv.width)] };
   }
 
   /** The camera center's offset (world px) from the target, so the target sits in the middle of the free area (under
@@ -2881,9 +2895,11 @@ export class GameScene extends Phaser.Scene {
     const padL = 0;
     // (portrait: a view taller than the map - the map's top never below the bar, nor scrolled all the way off)
     const topK = PHONE_CAM ? PHONE_VIEW.y / z : 0;
+    // (portrait: the map centred between the bars is always allowed - its filler split above and below)
+    const midY = WORLD_H / 2 + (PHONE_VIEW.b - PHONE_VIEW.y) / 2 / z;
     return {
       x: vw >= ww + padL ? (ww - padL) / 2 : Math.max(vw / 2 - padL, Math.min(ww - vw / 2, x)),
-      y: vh >= WORLD_H ? (PHONE_CAM ? Math.max(vh / 2 - topK, Math.min(WORLD_H + vh / 2 - topK - 4 * T, y)) : WORLD_H / 2) : Math.max(vh / 2, Math.min(WORLD_H - vh / 2, y)),
+      y: vh >= WORLD_H ? (PHONE_CAM ? Math.max(Math.min(vh / 2 - topK, midY), Math.min(Math.max(WORLD_H + vh / 2 - topK - 4 * T, midY), y)) : WORLD_H / 2) : Math.max(vh / 2, Math.min(WORLD_H - vh / 2, y)),
     };
   }
 
@@ -3080,6 +3096,8 @@ export class GameScene extends Phaser.Scene {
     cx.globalCompositeOperation = 'source-over';
     ct.refresh();
     this.add.image(-400, WORLD_H - LAP, 'forestpatch').setOrigin(0, 0).setDepth(ground.depth + 0.01);
+    // (and above its top edge - the map centred between the bars: the same forest, flipped, faded into the top edge)
+    this.add.image(-400, -SH, 'forestpatch').setOrigin(0, 0).setFlipY(true).setDepth(ground.depth + 0.01);
     // (deeper still: plain forest green - the camera's background)
   }
 

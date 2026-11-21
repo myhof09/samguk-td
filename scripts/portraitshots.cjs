@@ -24,6 +24,7 @@ const INSETS = process.env.NOINSETS ? null : { l: 0, r: 0, t: 24, b: 16 };
     const ctx = await b.newContext({ ...devices['Pixel 7'], viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
     await ctx.addInitScript(([ins, lang]) => {
       if (ins) window.__insets = ins;
+      if (window.location.search.includes('box')) window.__showBox = true;
       try {
         localStorage.setItem('samguk-lang', lang);
       } catch {}
@@ -57,7 +58,10 @@ const INSETS = process.env.NOINSETS ? null : { l: 0, r: 0, t: 24, b: 16 };
     });
     await sleep(2500);
     await p.screenshot({ path: path.join(OUT, `${LABEL}-game-${w}x${h}.png`) });
-    console.log('shot', w, h, JSON.stringify(await p.evaluate(() => window.__cam)));
+    const cam = await p.evaluate(() => window.__cam);
+    const [f0, f1] = cam.free, H = cam.world[1], fh = f1 - f0;
+    const above = Math.max(0, -f0), below = Math.max(0, f1 - H);
+    console.log(`${w}x${h} zoom ${cam.zoom.toFixed(3)} filler above ${((above / fh) * 100).toFixed(0)}% below ${((below / fh) * 100).toFixed(0)}% (of the free height) view x ${cam.view}`);
     await ctx.close();
   }
   await b.close();

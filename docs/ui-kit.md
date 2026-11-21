@@ -52,9 +52,10 @@ on every side.
   art is redrawn - the game keeps its own map). From top to bottom:
   - The top bar, solid dark, with full-brightness text, from the status bar down (its padding is the top safe
     area). Line 1: round · time · castle · enemies, then 2배속 and ☰ at the right. Line 2: 다음 웨이브, centred.
-  - The map, full-bleed. My whole zone (field, both side roads, the top road, the barracks and the castle) fills
-    the width with a small margin. A map a little shorter than the free area slides down to the bottom bar, and the
-    strip below its edge is forest.
+  - The map, full-bleed. My whole zone (field, both side roads, the top road and lanes, the barracks and the whole
+    castle with its HP bar) fits exactly - the zoom crops only forest / river margins, never the grid, a lane or the
+    castle. The map sits in the vertical middle between the bars; on a taller screen the forest filler is split above
+    and below it (2026-11-22: about 12% + 12% at 360x640, 22% + 22% at 360x800 and 412x915).
   - The bottom bar, one row from the screen's bottom edge up: gold (pop and flash on change), 뽑기 · 5원 (L, grey
     when short), 합성 (and 성벽 in 축성), 강화. Its content sits above the home indicator.
   - Pop-ups open above the bottom bar or below the top bar.

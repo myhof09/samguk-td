@@ -22,7 +22,7 @@ function rows(list: Credit[]) {
 export function creditsHtml(): string {
   const { required, thanks } = parseCredits(creditsMd);
   return tt`
-    <p>삼국 랜덤 디펜스는 무료 비상업 웹 게임입니다. 그림은 직접 생성했고, 소리와 음악은 아래 작품을 사용합니다.</p>
+    <p>삼국지 랜덤 타워디펜스는 무료 비상업 웹 게임입니다. 그림은 직접 생성했고, 소리와 음악은 아래 작품을 사용합니다.</p>
     <h2>저작자 표시 (CC-BY)</h2>
     ${required.length ? `<ul class="credits">${rows(required)}</ul>` : t('<p class="dim">현재 CC-BY 작품은 사용하지 않습니다.</p>')}
     <h2>감사 (CC0 · 퍼블릭 도메인)</h2>
