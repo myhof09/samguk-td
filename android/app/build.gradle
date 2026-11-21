@@ -1,0 +1,57 @@
+// 삼국지 TD for Google Play: a WebView shell that opens the live web game (https://samguk-td.pages.dev/?app=play), so
+// it is always the room server's current build. Signing: the upload key lives OUTSIDE the repository
+// (D:/ai-game/samguk-td-private/keys/upload.properties + samguktd-upload.jks, or SAMGUK_KEYPROPS); Play App Signing
+// re-signs for the store. Build (see android/README.md): gradlew assembleDebug / bundleRelease.
+plugins { id 'com.android.application' }
+
+def keyProps = new Properties()
+def keyFile = file(System.getenv('SAMGUK_KEYPROPS') ?: 'D:/ai-game/samguk-td-private/keys/upload.properties')
+if (keyFile.exists()) keyFile.withInputStream { keyProps.load(it) }
+
+android {
+    namespace 'kr.samguktd.game'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'kr.samguktd.game'
+        minSdk 26 // Android 8.0 (Galaxy S9+ shipped with it)
+        targetSdk 36 // Android 16
+        versionCode 1
+        versionName '1.0.0'
+        buildConfigField 'String', 'START_URL', '"https://samguk-td.pages.dev/?app=play"'
+        buildConfigField 'String', 'HOST', '"samguk-td.pages.dev"'
+    }
+
+    signingConfigs {
+        upload {
+            if (keyFile.exists()) {
+                storeFile file(keyProps['storeFile'])
+                storePassword keyProps['storePassword']
+                keyAlias keyProps['keyAlias']
+                keyPassword keyProps['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (keyFile.exists()) signingConfig signingConfigs.upload
+        }
+    }
+
+    buildFeatures { buildConfig true }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.activity:activity:1.10.1'
+    implementation 'androidx.core:core:1.16.0'
+    implementation 'androidx.webkit:webkit:1.14.0'
+}

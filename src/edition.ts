@@ -11,4 +11,22 @@ export const ONESTORE = EDITION === 'onestore';
 export const GLOBAL = EDITION === 'global';
 /** 롤캐 계정 login (Firebase): the web edition only. Its modules are swapped for a stub in the onestore / global builds
  *  (vite.config.ts) and the screens' 롤캐 parts sit behind this constant (scripts/check-bundles.mjs checks the bundles). */
-export const LOLCAST_LOGIN: boolean = typeof __EDITION__ === 'undefined' || __EDITION__ === 'web';
+export const LOLCAST_LOGIN: boolean = (typeof __EDITION__ === 'undefined' || __EDITION__ === 'web') && !appPlay();
+
+/** Inside the Google Play app (android/: a WebView on the live web site): its user agent says SamgukTD-Play, the first
+ *  page has ?app=play, and the tab remembers it (a reload or an in-site link without the query). Client-only: no
+ *  requests. The app hides the other stores, the browser's full-screen / home-screen hints and the 롤캐 popup login
+ *  (a WebView cannot open it: the game's own accounts and guest play stay). */
+function appPlay(): boolean {
+  if (typeof location === 'undefined' || typeof navigator === 'undefined') return false;
+  try {
+    if (/SamgukTD-Play/.test(navigator.userAgent) || new URLSearchParams(location.search).get('app') === 'play') {
+      sessionStorage.setItem('samguk-app', 'play');
+      return true;
+    }
+    return sessionStorage.getItem('samguk-app') === 'play';
+  } catch {
+    return false;
+  }
+}
+export const APP_PLAY = appPlay();

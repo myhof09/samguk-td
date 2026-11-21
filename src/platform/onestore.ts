@@ -59,7 +59,8 @@ export const sdkInfo = () => info;
 const emit = (e: Lifecycle) => {
   for (const f of lifecycle) f(e);
 };
-const backPressed = (): boolean => {
+/** The back key's handlers, newest first: true when something closed (also the Play app's back key, src/main.ts). */
+export const backPressed = (): boolean => {
   for (let i = backs.length - 1; i >= 0; i--) {
     try {
       if (backs[i]() === true) return true;

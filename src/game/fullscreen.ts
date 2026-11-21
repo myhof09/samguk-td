@@ -4,6 +4,7 @@
 //  - iPhone Safari has no page full screen: the buttons hide, and once a hint says to add the game to the home screen
 //    (the manifest and the apple-mobile-web-app tags below make that icon open without the browser bars).
 
+import { APP_PLAY } from '../edition';
 import { t } from '../i18n';
 
 type FsDoc = Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => void; webkitFullscreenEnabled?: boolean };
@@ -16,7 +17,7 @@ const root = () => document.documentElement as FsEl;
 export const isFullscreen = () => !!(document.fullscreenElement || doc().webkitFullscreenElement);
 
 /** This browser can make the page full screen (iPhone Safari cannot). */
-export const canFullscreen = () => !!(root().requestFullscreen || root().webkitRequestFullscreen) && !isIOSPhone();
+export const canFullscreen = () => !APP_PLAY && !!(root().requestFullscreen || root().webkitRequestFullscreen) && !isIOSPhone(); // (the Play app is full screen already)
 
 /** An iPhone / iPod (an iPad has the API). */
 export const isIOSPhone = () => /iPhone|iPod/.test(navigator.userAgent);
@@ -93,6 +94,7 @@ export function onFullscreenChange(f: (on: boolean) => void) {
 
 /** iPhone / iPad Safari in a browser tab: once, a hint to add the game to the home screen (it then opens full screen). */
 export function iosHomeHint() {
+  if (APP_PLAY) return; // (the Play app: no browser hints)
   if (!isIOS() || isStandalone()) return;
   try {
     if (localStorage.getItem('samguk-ios-tip')) return;
