@@ -782,7 +782,7 @@ export class GameScene extends Phaser.Scene {
         stroke: '#1a0f06',
         strokeThickness: 3,
         resolution: textRes(),
-      }),
+      }).setVisible(!PHONE_CAM), // (phones: none - cut at the screen's edge and over the units' heads; my camp is the one framed)
     );
     for (const zone of ZONES) {
       for (let i = 0; i < BALANCE.team.barracksSlots; i++) {
@@ -2956,9 +2956,11 @@ export class GameScene extends Phaser.Scene {
   /** Past the map's edges (a zoomed-out view, a screen wider than the map): plain forest green, no play field (the
    *  4-player art has its own). */
   private outsideFill() {
-    if (MODE4 || (MODEHEX && this.art.ready)) return; // (축성: its forest reaches past the map)
-    const pad = 40 * T;
-    this.add.rectangle(-pad, -pad, WORLD_W + 2 * pad, WORLD_H + 2 * pad, 0x1d3a18, 1).setOrigin(0, 0).setDepth(-40);
+    const cam = this.cameras.main;
+    if (MODE4 || (MODEHEX && this.art.ready)) return void cam.setBackgroundColor('rgba(0,0,0,0)'); // (축성: its forest reaches past the map)
+    // (the camera's own background - a clear, no geometry: a huge Rectangle shape here once showed up on a phone GPU as
+    // an opaque square of this green over a barracks unit)
+    cam.setBackgroundColor(0x1d3a18);
     // phones: under the map's bottom edge (a portrait view a little taller than the map) - forest
     if (!PHONE_CAM) return;
     const ground = this.children.list.find(
@@ -3002,14 +3004,25 @@ export class GameScene extends Phaser.Scene {
     }
     if (!pool.length) return;
     const SW = W0 + 800, SH = 1200; // (world px: past the map's sides, deeper than any pan shows)
-    const ct = this.textures.createCanvas('forestpatch', SW, SH);
+    const LAP = 20; // (world px: the forest starts this far over the map's bottom edge, faded in - no hard line)
+    const ct = this.textures.createCanvas('forestpatch', SW, SH + LAP);
     if (!ct) return;
     const cx = ct.context;
     let seed = 7;
     const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
-    const COL = PW - 8; // (columns overlap a little: their edges are hidden under the next one)
-    for (let x = -8; x < SW; x += COL) {
-      for (let y = -Math.floor(rnd() * PH); y < SH; y += PH - 8) {
+    // (under it all: the patches' average green, so a gap between them never shows as a hole)
+    let ar = 0, ag = 0, ab = 0, an = 0;
+    for (const q of pool)
+      for (let yy = q.y; yy < q.y + PH; yy += 4)
+        for (let xx = q.x; xx < q.x + PW; xx += 4) {
+          const i = (yy * W0 + xx) * 4;
+          ar += d[i]; ag += d[i + 1]; ab += d[i + 2]; an++;
+        }
+    cx.fillStyle = `rgb(${Math.round(ar / an)},${Math.round(ag / an)},${Math.round(ab / an)})`;
+    cx.fillRect(0, 0, SW, SH + LAP);
+    // (then the patches edge to edge in staggered columns - their hard edges are all covered by the soft layer next)
+    for (let x = -8; x < SW; x += PW - 8)
+      for (let y = -Math.floor(rnd() * PH); y < SH + LAP; y += PH - 8) {
         const q = pool[Math.floor(rnd() * pool.length)];
         cx.save();
         if (rnd() < 0.5) (cx.translate(x + PW, y), cx.scale(-1, 1));
@@ -3017,39 +3030,57 @@ export class GameScene extends Phaser.Scene {
         cx.drawImage(map, q.x, q.y, PW, PH, 0, 0, PW, PH);
         cx.restore();
       }
-    }
-    // (then feathered patches scattered over it: their soft edges hide the seams)
-    const F = 12;
+    // (only feathered patches, scattered thickly with random flips: their soft edges melt into each other - no grid, no
+    // column edges, no repeat to see)
+    const F = 14;
     const tmp = document.createElement('canvas');
     tmp.width = PW;
     tmp.height = PH;
     const tc = tmp.getContext('2d');
-    if (tc) {
-      const mask = tc.createImageData(PW, PH);
-      for (let y = 0; y < PH; y++)
-        for (let x = 0; x < PW; x++) mask.data[(y * PW + x) * 4 + 3] = Math.round(255 * Math.min(1, (x + 0.5) / F, (PW - x - 0.5) / F, (y + 0.5) / F, (PH - y - 0.5) / F));
-      const mk = document.createElement('canvas');
-      mk.width = PW;
-      mk.height = PH;
-      mk.getContext('2d')?.putImageData(mask, 0, 0);
-      const n = Math.ceil(((SW * SH) / (PW * PH)) * 2.6);
-      for (let i = 0; i < n; i++) {
-        const q = pool[Math.floor(rnd() * pool.length)];
-        tc.globalCompositeOperation = 'copy';
-        tc.drawImage(map, q.x, q.y, PW, PH, 0, 0, PW, PH);
-        tc.globalCompositeOperation = 'destination-in';
-        tc.drawImage(mk, 0, 0);
-        const x = Math.floor(rnd() * SW) - PW / 2, y = Math.floor(rnd() * SH) - PH / 2;
-        cx.save();
-        if (rnd() < 0.5) (cx.translate(x + PW, y), cx.scale(-1, 1));
-        else cx.translate(x, y);
-        cx.drawImage(tmp, 0, 0);
-        cx.restore();
+    if (!tc) return;
+    const mask = tc.createImageData(PW, PH);
+    for (let y = 0; y < PH; y++)
+      for (let x = 0; x < PW; x++) {
+        const e = Math.min(1, (x + 0.5) / F, (PW - x - 0.5) / F, (y + 0.5) / F, (PH - y - 0.5) / F);
+        mask.data[(y * PW + x) * 4 + 3] = Math.round(255 * e * e * (3 - 2 * e)); // (smoothstep: no visible rim)
       }
+    const mk = document.createElement('canvas');
+    mk.width = PW;
+    mk.height = PH;
+    mk.getContext('2d')?.putImageData(mask, 0, 0);
+    const n = Math.ceil(((SW * (SH + LAP)) / (PW * PH)) * 6);
+    for (let i = 0; i < n; i++) {
+      const q = pool[Math.floor(rnd() * pool.length)];
+      tc.globalCompositeOperation = 'copy';
+      tc.drawImage(map, q.x, q.y, PW, PH, 0, 0, PW, PH);
+      tc.globalCompositeOperation = 'destination-in';
+      tc.drawImage(mk, 0, 0);
+      const x = Math.floor(rnd() * (SW + PW)) - PW, y = Math.floor(rnd() * (SH + LAP + PH)) - PH;
+      cx.save();
+      if (rnd() < 0.5) (cx.translate(x + PW, y), cx.scale(-1, 1));
+      else cx.translate(x, y);
+      cx.drawImage(tmp, 0, 0);
+      cx.restore();
     }
+    // (a little darker the deeper it goes - the map's bottom edge is shaded - and plain forest green at the end)
+    cx.globalCompositeOperation = 'source-atop';
+    const sh = cx.createLinearGradient(0, LAP, 0, SH + LAP);
+    sh.addColorStop(0, 'rgba(0,0,0,0.12)');
+    sh.addColorStop(0.5, 'rgba(0,0,0,0.3)');
+    sh.addColorStop(1, 'rgba(29,58,24,1)');
+    cx.fillStyle = sh;
+    cx.fillRect(0, LAP, SW, SH);
+    // (its top LAP px fade in over the map's own bottom edge)
+    cx.globalCompositeOperation = 'destination-out'; // (destination-in would clear the rest of the canvas)
+    const fade = cx.createLinearGradient(0, 0, 0, LAP);
+    fade.addColorStop(0, 'rgba(0,0,0,1)');
+    fade.addColorStop(1, 'rgba(0,0,0,0)');
+    cx.fillStyle = fade;
+    cx.fillRect(0, 0, SW, LAP);
+    cx.globalCompositeOperation = 'source-over';
     ct.refresh();
-    this.add.image(-400, WORLD_H, 'forestpatch').setOrigin(0, 0).setTint(0xb8b8b8).setDepth(ground.depth); // (a little darker: the map's bottom edge is shaded)
-    this.add.rectangle(-400, WORLD_H + SH - 1, SW, 4000, 0x1d3a18, 1).setOrigin(0, 0).setDepth(ground.depth); // (deeper still: plain forest green)
+    this.add.image(-400, WORLD_H - LAP, 'forestpatch').setOrigin(0, 0).setDepth(ground.depth + 0.01);
+    // (deeper still: plain forest green - the camera's background)
   }
 
   frameCamera() {

@@ -3,6 +3,7 @@
 // Then 랭킹, 게임 방법, 설정, 크레딧, 패치 내역 and the 4-player map preview. The lobby sits under it (its music plays here
 // too); 출진 just lifts the title away.
 
+import { bootOut, imageIn } from './boot';
 import { canFullscreen, enterFullscreen, onFullscreenChange } from './fullscreen';
 import { hasNewNotes, showPatchNotes } from './patchnotes';
 import { audio } from './audio';
@@ -204,7 +205,7 @@ export function mountTitle(server: string, onEnter: () => void) {
       <div class="tbox">
         ${
           uiArt(logoFile())
-            ? tt`<h1 class="tlogo"><img src="${uiArt(logoFile())}" alt="삼국지(三國志) 랜덤타워디펜스"></h1>`
+            ? `<h1 class="tlogo"><img src="${uiArt(logoFile())}" alt="${t('삼국 랜덤 디펜스')}"></h1>`
             : t(`<h1 class="ttitle"><span class="tk">삼국지(</span><span class="th">三國志</span><span class="tk">)</span><br><span class="tsub">랜덤타워디펜스</span></h1>`)
         }
         <div class="tbtns">
@@ -283,4 +284,6 @@ export function mountTitle(server: string, onEnter: () => void) {
     if (map4) map4.onclick = () => (location.href = `${location.pathname}?map4`);
   };
   render();
+  // the loading screen goes once the background and the logo are in
+  bootOut(Promise.all([imageIn(bg), imageIn(root.querySelector<HTMLImageElement>('.tlogo img')?.src)]));
 }

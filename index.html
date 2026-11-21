@@ -7,8 +7,18 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@900&text=%E4%B8%89%E5%9C%8B%E5%BF%97&display=swap" />
   <link rel="stylesheet" href="/src/style.css" />
+  <!-- the loading screen until the title's art is in (src/game/title.ts removes it): no request of its own (the font link
+       above is the title's) -->
+  <style>
+    #boot { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; background: #14100c; transition: opacity 0.3s; }
+    #boot b { font: 900 60px 'Noto Serif KR', serif; color: #e8c46a; letter-spacing: 0.08em; text-shadow: 0 3px 0 #000; }
+    #boot i { width: 30px; height: 30px; box-sizing: border-box; border-radius: 50%; border: 3px solid rgba(232, 196, 106, 0.22); border-top-color: #e8c46a; animation: bootspin 0.9s linear infinite; }
+    #boot.out { opacity: 0; pointer-events: none; }
+    @keyframes bootspin { to { transform: rotate(360deg); } }
+  </style>
 </head>
 <body>
+  <div id="boot" role="progressbar" aria-busy="true"><b>三國志</b><i></i></div>
   <div id="lobby"></div>
   <!-- the stage: map canvas + in-game HUD in one 1200x720 box, scaled to the window (src/game/stage.ts) -->
   <div id="stage">

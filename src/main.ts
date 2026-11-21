@@ -16,6 +16,7 @@ import { mountBackKey } from './game/backkey';
 import { savePrefs } from './game/prefs';
 import { installHomeScreenTags, iosHomeHint } from './game/fullscreen';
 import { APP_PLAY, ONESTORE } from './edition';
+import { bootOut } from './game/boot';
 
 const params = new URLSearchParams(location.search);
 document.title = t('삼국 랜덤 디펜스');
@@ -26,6 +27,9 @@ initOnestore(); // the ONE store app: its SDK (lifecycle, back key, safe area, p
 // ?map4: the 4-player co-op map prototype (its own page; the game below is not started)
 if (params.has('map4')) void import('./map4/main4').then((m) => m.startMap4());
 else startGame();
+// the loading screen (index.html #boot): the title takes it away when its art is in; any other first screen (a test
+// game, the map preview, a room link) right after the start
+setTimeout(() => document.getElementById('title') || bootOut(), 1200);
 
 function startGame() {
   // developer controls (seat switch, bots, new game, seed, test speed): ?dev=1 (the sandbox implies it)

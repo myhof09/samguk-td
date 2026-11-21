@@ -82,6 +82,15 @@ export function mountStage(game: Phaser.Game) {
       document.body.append(hint);
     }
     const on = isPhone && h >= w;
+    // every screen's safe area in css px (the title, the lobby, sheets: var(--ins-t) ...): env() where the browser
+    // knows it, else the page's own (window.__insets: the Play app, tests) or the ONE store app's
+    {
+      const ins = insets();
+      root.style.setProperty('--ins-t', `${ins.t}px`);
+      root.style.setProperty('--ins-r', `${ins.r}px`);
+      root.style.setProperty('--ins-b', `${ins.b}px`);
+      root.style.setProperty('--ins-l', `${ins.l}px`);
+    }
     let k: number;
     let sw = CANVAS_W;
     let x: number;

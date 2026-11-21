@@ -130,6 +130,15 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
   let lastInput = Date.now();
   let idleStopped = false;
   feed.onChange = () => renderStatus();
+  // dev: sample rooms in the list (layout checks without players in real rooms): __lobbyRooms([{ room, mode, seated, ... }])
+  if (import.meta.env.DEV)
+    (window as unknown as { __lobbyRooms: unknown }).__lobbyRooms = (rooms: typeof feed.rooms) => {
+      feed.connect = () => {}; // (no fresh feed over them)
+      feed.close();
+      feed.rooms = rooms;
+      feed.open = true;
+      renderStatus();
+    };
   // 오늘의 도전: the feed brings my status when it knows who I am (the profile id is a hash: ready in a moment)
   void myPub().then((p) => {
     feed.setWho({ p, d: myDevice() });
@@ -481,7 +490,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
     if (total) total.textContent = tt`(총 ${feed.rooms.length}개)`;
     box.innerHTML =
       (rows.length
-        ? tt`<table class="roomtable"><thead><tr><th class="cno">번호</th><th>모드</th><th class="cbattle">전투 방식</th><th class="ctitle">방 제목</th><th>난이도</th><th>인원</th><th>상태</th><th class="chost">방장</th><th></th></tr></thead><tbody>` +
+        ? tt`<table class="roomtable"><thead><tr><th class="cno">번호</th><th>모드</th><th class="cbattle">전투 방식</th><th class="ctitle">방 제목</th><th>난이도</th><th class="cnum">인원</th><th>상태</th><th class="chost">방장</th><th></th></tr></thead><tbody>` +
           rows
             .map((r) => {
               const specFull = r.spectators >= NET.maxSpectators && r.freeSeats === 0;
@@ -494,7 +503,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
               const hostAt = r.names?.findIndex((x) => x) ?? -1;
               return tt`<tr class="${r.playing ? 'playing' : 'open'}">
                 <td class="cno">${r.room}</td>
-                <td><b class="rmode ${tabOf(r)}">${td(MODE_NAME[oneSeat(r.mode) ? 'solo' : (r.mode ?? 2)])}</b></td>
+                <td class="cmode"><b class="rmode ${tabOf(r)}">${td(MODE_NAME[oneSeat(r.mode) ? 'solo' : (r.mode ?? 2)])}</b><small class="rsub">${r.daily ? tt`오늘의 도전 · ${dayLabel(r.daily)}` : tt`방 ${r.room}`} · ${r.seated}/${n}</small></td>
                 <td class="cbattle">${r.mode === 'hex' ? t('축성') : t('클래식')}</td>
                 <td class="ctitle">${r.daily ? tt`오늘의 도전 · ${dayLabel(r.daily)}` : tt`방 ${r.room}`}</td>
                 <td><span class="diffbadge ${r.easy ? 'easy' : 'hard'}">${td(DIFF_NAME(r.easy))}</span></td>
@@ -661,7 +670,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
         <div class="lobbybox kitlobby">
           <header class="lhead">${logo ? tt`<h1 class="ltitle llogo"><img src="${logo}" alt="삼국지(三國志)"></h1>` : '<h1 class="ltitle">三國志</h1>'}</header>
           <div class="lphdr"><span class="lemblem" aria-hidden="true"></span><b>${t('대기실')}</b></div>
-          <button id="avatar" class="tile lprof" title="${t('아바타 바꾸기')}"><span class="lav">${avatarFace()}</span><span class="lpname">${validAccount() ? `<b class="acctnick">${esc(validAccount()!.nick)}</b><small class="dim">${t('계정')}</small>` : `<b>${esc(store.get('samguk-nick') || t('손님'))}</b><small class="dim">${t('손님')}</small>`}</span></button>
+          <button id="avatar" class="tile lprof" title="${t('아바타 바꾸기')}"><span class="lav">${avatarFace()}</span><span class="lpname">${validAccount() ? `<b class="acctnick">${esc(validAccount()!.nick)}</b><small class="dim">${t('계정')}</small>` : `<b>${esc(store.get('samguk-nick') || t('손님'))}</b>${store.get('samguk-nick') ? `<small class="dim">${t('손님')}</small>` : ''}`}</span></button>
           <div class="lme">${validAccount() ? tt`<span class="dim small">기록은 계정에 남습니다</span>` : tt`<label>닉네임 (손님) <input id="nick" maxlength="12" value="${esc(store.get('samguk-nick') || '')}" placeholder="닉네임을 적어 주세요"></label>`}<button class="wbtn lavbtn">${t('아바타 바꾸기')}</button></div>
           <div class="lmodetabs" role="tablist">${[['all', t('전체 방')], ['one', t('1인')], ['coop2', t('2인 협동')], ['coop4', t('4인 협동')], ['vs', t('2인 경쟁')]].map(([k, l]) => `<button class="wbtn ltab" role="tab" data-tab="${k}">${l}<b class="tabn"></b></button>`).join('')}</div>
           <button class="wbtn lfbtn">${t('필터')}</button>

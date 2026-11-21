@@ -3772,7 +3772,7 @@ html.kit-panel_frame .onehome { background: none; border: 2px solid transparent;
 .ohrow { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: center; }
 .ohfriend { display: grid; grid-template-columns: 1fr; gap: 18px; }
 .ohfriend > div { background: rgba(20, 12, 6, 0.85); border: 2px solid #6a5232; border-radius: 14px; padding: 14px; text-align: center; }
-.ohhold { position: fixed; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 900; display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 12px; background: rgba(20, 16, 10, 0.92); color: #f3e6c4; font-size: 16px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); }
+.ohhold { position: fixed; top: max(8px, var(--ins-t, env(safe-area-inset-top))); left: 50%; transform: translateX(-50%); z-index: 900; display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 12px; background: rgba(20, 16, 10, 0.92); color: #f3e6c4; font-size: 16px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); }
 .ohsearch, .ohoffer { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; z-index: 900; }
 .ohcard { background: #241810; border: 3px solid #c9a45c; border-radius: 18px; padding: 22px 28px; min-width: min(420px, 90vw); text-align: center; color: #f7ecd2; display: flex; flex-direction: column; gap: 10px; align-items: center; }
 .ohcard > b { font-size: 22px; }
@@ -3848,7 +3848,7 @@ html.sideways .rotatehint p { margin: 0; font-family: var(--font-title); font-si
 #hud .topbar .chip.hp.hit { animation: hpchiphit 0.6s ease-out; }
 @keyframes hpchiphit { 0% { background: rgba(230, 40, 30, 0.85); } 100% { background: transparent; } }
 /* iOS (no page fullscreen in a browser tab): a one-time tip to add the game to the home screen */
-.iostip { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 10px); transform: translateX(-50%); z-index: 9500; display: flex; align-items: center; gap: 10px; max-width: min(92vw, 560px); padding: 10px 12px 10px 16px; border-radius: 14px; background: rgba(24, 16, 10, 0.94); color: #f3e6c4; font-size: 15px; line-height: 1.4; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5); border: 1px solid #8a6a36; }
+.iostip { position: fixed; left: 50%; top: calc(var(--ins-t, env(safe-area-inset-top)) + 10px); transform: translateX(-50%); z-index: 9500; display: flex; align-items: center; gap: 10px; max-width: min(92vw, 560px); padding: 10px 12px 10px 16px; border-radius: 14px; background: rgba(24, 16, 10, 0.94); color: #f3e6c4; font-size: 15px; line-height: 1.4; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5); border: 1px solid #8a6a36; }
 .iostip button { flex: none; width: 34px; height: 34px; border-radius: 50%; border: none; background: #4a3420; color: #f3e6c4; font-size: 18px; }
 
 /* ---- phones held sideways (both editions; src/game/stage.ts html.phonecam): nothing covers a board. A full-width top
@@ -4489,7 +4489,7 @@ html.phonecam #hud .topbar > .infocard .cardtoggle.lbl { height: 34px; padding: 
    menus one compact icon row. 방 고르기: that icon row on top, 방 만들기 and 오늘의 도전 side by side, the rest below. */
 #lobby .lmain { display: contents; }
 @media (max-height: 500px) and (orientation: landscape) {
-  #title .tbox { gap: 10px; margin-bottom: calc(60px + env(safe-area-inset-bottom)); }
+  #title .tbox { gap: 10px; margin-bottom: calc(60px + var(--ins-b, env(safe-area-inset-bottom))); }
   #title .tlogo img { max-height: 28vh; width: auto; max-width: 70vw; }
   #title .tbtns { gap: 8px; width: min(440px, calc(100vw - 32px)); }
   #title .tgo { min-height: 58px; padding: 6px 24px; font-size: 30px; }
@@ -4497,7 +4497,7 @@ html.phonecam #hud .topbar > .infocard .cardtoggle.lbl { height: 34px; padding: 
   #title .tacctline { min-height: 44px; }
   #title .tguest { margin: 0; }
   #title .tguest a { display: inline-flex; align-items: center; min-height: 44px; }
-  #title .tdock { flex-direction: row; justify-content: center; gap: 8px; bottom: calc(6px + env(safe-area-inset-bottom)); padding: 0 calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left)); }
+  #title .tdock { flex-direction: row; justify-content: center; gap: 8px; bottom: calc(6px + var(--ins-b, env(safe-area-inset-bottom))); padding: 0 calc(12px + var(--ins-r, env(safe-area-inset-right))) 0 calc(12px + var(--ins-l, env(safe-area-inset-left))); }
   #title .tdockrow { flex-wrap: nowrap; gap: 6px; }
   #title .tdockbtn { width: 48px; height: 48px; padding: 0; gap: 0; }
   #title .tdockbtn > span:not(.ticon) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -4506,7 +4506,7 @@ html.phonecam #hud .topbar > .infocard .cardtoggle.lbl { height: 34px; padding: 
   #title .tdock .tlink { min-height: 44px; display: inline-flex; align-items: center; }
 
   #lobby { padding: 0; }
-  #lobby .lobbybox.kitlobby { max-height: 100dvh; height: 100dvh; max-width: none; gap: 6px; padding: 8px calc(16px + env(safe-area-inset-right)) 8px calc(16px + env(safe-area-inset-left)); }
+  #lobby .lobbybox.kitlobby { max-height: 100dvh; height: 100dvh; max-width: none; gap: 6px; padding: 8px calc(16px + var(--ins-r, env(safe-area-inset-right))) 8px calc(16px + var(--ins-l, env(safe-area-inset-left))); }
   html.kit-panel_frame #lobby .lobbybox.kitlobby { border-image-width: 18px; }
   #lobby .kitlobby .lhead { display: none; }
   #lobby .kitlobby .ldockrow { order: -1; justify-content: flex-end; gap: 6px; padding: 0 0 4px; border-top: 0; border-bottom: 1px solid rgba(201, 162, 90, 0.3); }
@@ -4603,7 +4603,7 @@ html.phonecam body.spectating #hud .phcol .spec .wbtn { min-height: var(--tap); 
 html.phonecam body.spectating #hud .phcol .upinfo { display: flex; flex-direction: column; gap: 2px; padding: 4px 8px; font-size: 17px; color: #f3e2bd; }
 /* the room (seats) on a short landscape screen: the seats, then 출진 / 준비 / 나가기, then the rest (the box scrolls) */
 @media (max-height: 500px) and (orientation: landscape) {
-  #lobby .lobbybox:not(.kitlobby) { max-width: none; height: 100dvh; max-height: 100dvh; gap: 6px; padding: 8px calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left)); }
+  #lobby .lobbybox:not(.kitlobby) { max-width: none; height: 100dvh; max-height: 100dvh; gap: 6px; padding: 8px calc(12px + var(--ins-r, env(safe-area-inset-right))) 8px calc(12px + var(--ins-l, env(safe-area-inset-left))); }
   #lobby .lobbybox:not(.kitlobby) > * { order: 5; margin: 0; }
   #lobby .lobbybox:not(.kitlobby) > .lhead { display: none; }
   #lobby .lobbybox:not(.kitlobby) > .lpill { order: 1; }
@@ -4987,7 +4987,7 @@ html.phonecam #hud > .modal:not(.askmodal) .setrow > span { font-size: calc(15 *
    the stage, css px): every big window (설정, 크레딧, 패치 내역, 업적, 도감, 기록, 게임 방법) takes the whole height
    inside the safe area, a ~40 px header, the body scrolls inside. 기록: one tab row + one selector line (records-ui.ts);
    게임 방법: one drop-down (manual.ts); 도감: the main tabs in one scrolling row, the filters in a bottom sheet (codex.ts). */
-html.phonecam body > .modal.creditsmodal:not(.resultmodal):not(.acmodal) { box-sizing: border-box; padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); align-items: stretch; justify-content: center; }
+html.phonecam body > .modal.creditsmodal:not(.resultmodal):not(.acmodal) { box-sizing: border-box; padding: max(6px, var(--ins-t, env(safe-area-inset-top))) max(10px, var(--ins-r, env(safe-area-inset-right))) max(6px, var(--ins-b, env(safe-area-inset-bottom))) max(10px, var(--ins-l, env(safe-area-inset-left))); align-items: stretch; justify-content: center; }
 html.phonecam body > .modal.creditsmodal:not(.resultmodal):not(.acmodal) > .win { width: 100%; max-width: 920px; height: 100%; max-height: none; margin: 0 auto; display: flex; flex-direction: column; box-sizing: border-box; }
 html.phonecam body > .modal.creditsmodal:not(.resultmodal):not(.acmodal) > .win > .winhead { flex: none; height: 40px; min-height: 0; box-sizing: border-box; padding-top: 0; padding-bottom: 0; display: flex; align-items: center; }
 html.phonecam body > .modal.creditsmodal:not(.resultmodal):not(.acmodal) > .win > .winhead b { font-size: 18px; }
@@ -5023,7 +5023,7 @@ html.phonecam .codexmodal .cxtabs::-webkit-scrollbar { display: none; }
 html.phonecam .codexmodal .cxtabs .wbtn { flex: none; min-height: 40px; }
 html.phonecam .codexmodal .cxfbtn { display: inline-flex; align-items: center; min-height: 40px; margin: 0 0 6px; padding: 0 16px; }
 html.phonecam .codexmodal .cxfilters { display: none; }
-html.phonecam .codexmodal .cxfilters.open { display: flex; flex-direction: column; gap: 6px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; max-height: 78dvh; overflow-y: auto; box-sizing: border-box; padding: 12px max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); background: #efe2c2; border-top: 2px solid #b8893c; border-radius: 12px 12px 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.6); }
+html.phonecam .codexmodal .cxfilters.open { display: flex; flex-direction: column; gap: 6px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; max-height: 78dvh; overflow-y: auto; box-sizing: border-box; padding: 12px max(14px, var(--ins-r, env(safe-area-inset-right))) max(10px, var(--ins-b, env(safe-area-inset-bottom))) max(14px, var(--ins-l, env(safe-area-inset-left))); background: #efe2c2; border-top: 2px solid #b8893c; border-radius: 12px 12px 0 0; box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.6); }
 html.phonecam .codexmodal .cxfilters.open .cxrow { flex-wrap: wrap; }
 html.phonecam .codexmodal .cxfilters.open .cxsearch { min-height: 40px; font-size: 15px; }
 html.phonecam .codexmodal .cxfilters.open .cxfdone { display: inline-flex; align-self: flex-end; min-height: 40px; padding: 0 22px; }
@@ -5048,7 +5048,7 @@ html.phonecam #lobby .lobbybox.kitlobby {
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
-  padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  padding: max(6px, var(--ins-t, env(safe-area-inset-top))) max(10px, var(--ins-r, env(safe-area-inset-right))) max(4px, var(--ins-b, env(safe-area-inset-bottom))) max(10px, var(--ins-l, env(safe-area-inset-left)));
 }
 html.phonecam.kit-panel_frame #lobby .lobbybox.kitlobby { border-image-width: 10px; }
 html.phonecam #lobby .kitlobby > *, html.phonecam #lobby .kitlobby .lpanel > *, html.phonecam #lobby .kitlobby .lmain > *, html.phonecam #lobby .kitlobby .ltop > * { order: 0; grid-column: auto; grid-row: auto; min-width: 0; margin: 0; }
@@ -5062,12 +5062,12 @@ html.phonecam #lobby .kitlobby .lmodetabs .ltab { flex: none; min-height: 40px; 
 html.phonecam #lobby .kitlobby .lfbtn { grid-area: fbtn; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; font-size: 14px; }
 /* the profile sheet and the filter panel: small pop-ups under row 1 */
 html.phonecam #lobby .kitlobby .lme { display: none; }
-html.phonecam #lobby .kitlobby .lme.open { display: flex; flex-direction: column; gap: 8px; position: absolute; z-index: 20; left: max(10px, env(safe-area-inset-left)); top: 52px; width: 280px; padding: 10px 12px; background: rgba(22, 14, 8, 0.97); border: 1px solid #8a6634; border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7); color: #f0d9a8; font-size: 14px; }
+html.phonecam #lobby .kitlobby .lme.open { display: flex; flex-direction: column; gap: 8px; position: absolute; z-index: 20; left: max(10px, var(--ins-l, env(safe-area-inset-left))); top: 52px; width: 280px; padding: 10px 12px; background: rgba(22, 14, 8, 0.97); border: 1px solid #8a6634; border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7); color: #f0d9a8; font-size: 14px; }
 html.phonecam #lobby .kitlobby .lme.open label { display: flex; flex-direction: column; gap: 4px; }
 html.phonecam #lobby .kitlobby .lme.open input { min-height: 40px; font-size: 15px; padding: 0 8px; }
 html.phonecam #lobby .kitlobby .lme.open .lavbtn { display: inline-flex; justify-content: center; min-height: 40px; }
 html.phonecam #lobby .kitlobby .lfilters { display: none; }
-html.phonecam #lobby .kitlobby .lfilters.open { display: flex; flex-direction: column; gap: 8px; position: absolute; z-index: 20; right: max(10px, env(safe-area-inset-right)); top: 52px; width: 240px; padding: 10px 12px; background: rgba(22, 14, 8, 0.97); border: 1px solid #8a6634; border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7); color: #f0d9a8; font-size: 14px; }
+html.phonecam #lobby .kitlobby .lfilters.open { display: flex; flex-direction: column; gap: 8px; position: absolute; z-index: 20; right: max(10px, var(--ins-r, env(safe-area-inset-right))); top: 52px; width: 240px; padding: 10px 12px; background: rgba(22, 14, 8, 0.97); border: 1px solid #8a6634; border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7); color: #f0d9a8; font-size: 14px; }
 html.phonecam #lobby .kitlobby .lfilters.open label { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 html.phonecam #lobby .kitlobby .lfilters.open select.uisel { min-height: 40px; min-width: 120px; font-size: 14px; }
 /* row 2: the actions (the 방 만들기 picker opens in their place) */
@@ -5159,9 +5159,9 @@ html.phonecam #hud .infocard.unitmode .selrow .ubtn { white-space: nowrap; paddi
 
 /* full screen (src/game/fullscreen.ts): the title's small 전체 화면 on phones, top right inside the safe area; a short
    toast when the browser refuses */
-#title .tfull { position: absolute; z-index: 5; top: max(8px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); min-height: 44px; padding: 0 14px; font-size: 14px; }
+#title .tfull { position: absolute; z-index: 5; top: max(8px, var(--ins-t, env(safe-area-inset-top))); right: max(10px, var(--ins-r, env(safe-area-inset-right))); min-height: 44px; padding: 0 14px; font-size: 14px; }
 #title .tfull[hidden] { display: none; }
-.fstoast { position: fixed; z-index: 9600; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: min(90vw, 520px); padding: 10px 16px; border-radius: 10px; background: rgba(24, 16, 10, 0.95); border: 1px solid #8a6a36; color: #f3e6c4; font-size: 15px; line-height: 1.4; text-align: center; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5); pointer-events: none; }
+.fstoast { position: fixed; z-index: 9600; left: 50%; bottom: max(16px, var(--ins-b, env(safe-area-inset-bottom))); transform: translateX(-50%); max-width: min(90vw, 520px); padding: 10px 16px; border-radius: 10px; background: rgba(24, 16, 10, 0.95); border: 1px solid #8a6a36; color: #f3e6c4; font-size: 15px; line-height: 1.4; text-align: center; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5); pointer-events: none; }
 html, body { height: 100%; overflow: hidden; }
 /* phones: the page itself never scrolls or rubber-bands (iOS Safari scrolls an overflow-hidden body and then cancels the
    finger's touch - a general's drag died); the body pinned to the screen. No text selection / callout on the stage */
@@ -5430,7 +5430,7 @@ html.phonecam #lobby .lobbybox.kitlobby {
   grid-template-rows: auto auto auto auto auto auto auto minmax(0, 1fr) auto auto;
   grid-template-areas: 'prof fbtn' 'tabs tabs' 'acts acts' 'solo solo' 'quick quick' 'err err' 'head head' 'list list' 'music music' 'docks docks';
   gap: 8px;
-  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  padding: max(10px, var(--ins-t, env(safe-area-inset-top))) max(12px, var(--ins-r, env(safe-area-inset-right))) max(8px, var(--ins-b, env(safe-area-inset-bottom))) max(12px, var(--ins-l, env(safe-area-inset-left)));
 }
 html.phonecam #lobby .kitlobby .lprof { max-width: none; justify-self: start; }
 html.phonecam #lobby .kitlobby .lmodetabs { padding-bottom: 2px; }
@@ -5443,10 +5443,10 @@ html.phonecam #lobby .kitlobby #solo { grid-area: solo; width: 100%; min-height:
 html.phonecam #lobby .kitlobby .lquick { flex-wrap: wrap; justify-content: center; }
 html.phonecam #lobby .kitlobby #roomstatus .roomcard { grid-template-columns: 1fr; }
 html.phonecam #lobby .kitlobby .ldockrow { justify-content: space-around; }
-html.phonecam #lobby .kitlobby .lme.open { left: max(12px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 54px); width: calc(100vw - 24px); box-sizing: border-box; }
-html.phonecam #lobby .kitlobby .lfilters.open { right: max(12px, env(safe-area-inset-right)); top: calc(max(10px, env(safe-area-inset-top)) + 54px); }
+html.phonecam #lobby .kitlobby .lme.open { left: max(12px, var(--ins-l, env(safe-area-inset-left))); top: calc(max(10px, var(--ins-t, env(safe-area-inset-top))) + 54px); width: calc(100vw - 24px); box-sizing: border-box; }
+html.phonecam #lobby .kitlobby .lfilters.open { right: max(12px, var(--ins-r, env(safe-area-inset-right))); top: calc(max(10px, var(--ins-t, env(safe-area-inset-top))) + 54px); }
 /* the room screen (seats, start): one column, the seat cards stacked */
-html.phonecam #lobby .lobbybox:not(.kitlobby) { width: 100%; max-width: none; box-sizing: border-box; max-height: 100dvh; overflow-y: auto; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+html.phonecam #lobby .lobbybox:not(.kitlobby) { width: 100%; max-width: none; box-sizing: border-box; max-height: 100dvh; overflow-y: auto; padding: max(10px, var(--ins-t, env(safe-area-inset-top))) max(12px, var(--ins-r, env(safe-area-inset-right))) max(10px, var(--ins-b, env(safe-area-inset-bottom))) max(12px, var(--ins-l, env(safe-area-inset-left))); }
 html.phonecam #lobby .lobbybox:not(.kitlobby) .lteams, html.phonecam #lobby .lobbybox:not(.kitlobby) .lteams.four { grid-template-columns: 1fr; }
 html.phonecam #lobby .lobbybox:not(.kitlobby) .lactions { flex-wrap: wrap; }
 html.phonecam #lobby .lobbybox:not(.kitlobby) .lactions .wbtn, html.phonecam #lobby .lobbybox:not(.kitlobby) .lactions .hero { flex: 1 1 140px; min-height: 48px; }
@@ -5466,7 +5466,7 @@ html.phonecam #lobby .lobbybox.kitlobby {
   grid-template-rows: auto auto auto auto auto minmax(0, 1fr) auto auto auto;
   grid-template-areas: 'hdr prof' 'tabs tabs' 'head fbtn' 'quick quick' 'err err' 'list list' 'acts acts' 'music music' 'docks docks';
   gap: 0;
-  padding: max(8px, env(safe-area-inset-top)) 0 0;
+  padding: max(8px, var(--ins-t, env(safe-area-inset-top))) 0 0;
   background: #140c07 !important; border: 0 !important; border-image: none !important; box-shadow: none !important;
 }
 html.phonecam #lobby .kitlobby > * { margin: 0; }
@@ -5515,7 +5515,7 @@ html.phonecam #lobby .kitlobby #lmusic { grid-area: music; padding: 4px 10px; bo
 html.phonecam #lobby .kitlobby .lmusic button { min-width: 40px; min-height: 40px; background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; color: #e0b25e; }
 html.phonecam #lobby .kitlobby .lmusic select.uisel { min-height: 38px; background: #1e140c; border: 1px solid rgba(201, 162, 90, 0.7); border-radius: 4px; }
 /* the bottom nav: icon + label, above the home indicator, its background to the screen's edge */
-html.phonecam #lobby .kitlobby .ldockrow { grid-area: docks; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; padding: 4px 6px max(4px, env(safe-area-inset-bottom)); background: #0f0905; border-top: 1px solid rgba(201, 162, 90, 0.35); }
+html.phonecam #lobby .kitlobby .ldockrow { grid-area: docks; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; padding: 4px 6px max(4px, var(--ins-b, env(safe-area-inset-bottom))); background: #0f0905; border-top: 1px solid rgba(201, 162, 90, 0.35); }
 html.phonecam #lobby .kitlobby .ldock { width: auto; min-width: 0; height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-right: 1px solid rgba(201, 162, 90, 0.2); }
 html.phonecam #lobby .kitlobby .ldock:last-child { border-right: 0; }
 html.phonecam #lobby .kitlobby .ldock img { width: 28px; height: 28px; }
@@ -5536,7 +5536,7 @@ html.phonecam #lobby .kitlobby #roomstatus > :is(p, .lnoconn) { margin: auto !im
 html.phonecam #lobby .kitlobby #roomstatus { background: linear-gradient(rgba(20, 12, 7, 0.66), rgba(20, 12, 7, 0.82)), var(--lcamp, var(--lbg, none)) center 70% / cover no-repeat; }
 /* ---- the same header / tab / bottom-nav style on the title and the room screen (portrait phones) */
 /* title: the dock as the bottom nav (icon + label, flat, above the home indicator, its background to the edge) */
-html.phonecam #title .tdock { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 6px max(4px, env(safe-area-inset-bottom)); background: rgba(15, 9, 5, 0.94); border-top: 1px solid rgba(201, 162, 90, 0.35); }
+html.phonecam #title .tdock { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 6px max(4px, var(--ins-b, env(safe-area-inset-bottom))); background: rgba(15, 9, 5, 0.94); border-top: 1px solid rgba(201, 162, 90, 0.35); }
 html.phonecam #title .tdockrow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; flex-wrap: wrap; }
 html.phonecam #title .tdockbtn { width: auto; height: 58px; padding: 0; gap: 2px; background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; border-right: 1px solid rgba(201, 162, 90, 0.2) !important; border-radius: 0 !important; }
 html.phonecam #title .tdockbtn:nth-child(4n) { border-right: 0 !important; }
@@ -5546,7 +5546,7 @@ html.phonecam #title .tlink { font-size: 12px; }
 html.phonecam #title .tbox { padding-bottom: 150px; }
 /* the room screen: the header (emblem + the room's title), the host's chips as one underlined row, the actions at the
    bottom above the home indicator */
-html.phonecam #lobby .lobbybox:not(.kitlobby) { background: #140c07 !important; border: 0 !important; border-image: none !important; box-shadow: none !important; padding: max(8px, env(safe-area-inset-top)) 0 0 !important; display: flex; flex-direction: column; gap: 8px; }
+html.phonecam #lobby .lobbybox:not(.kitlobby) { background: #140c07 !important; border: 0 !important; border-image: none !important; box-shadow: none !important; padding: max(8px, var(--ins-t, env(safe-area-inset-top))) 0 0 !important; display: flex; flex-direction: column; gap: 8px; }
 html.phonecam #lobby .lobbybox:not(.kitlobby) > :not(.lhead):not(.lactions) { margin-left: 12px; margin-right: 12px; }
 html.phonecam #lobby .lobbybox:not(.kitlobby) .lhead { display: flex; align-items: center; gap: 10px; padding: 4px 14px 8px; border-bottom: 1px solid rgba(201, 162, 90, 0.35); }
 html.phonecam #lobby .lobbybox:not(.kitlobby) .lhead::before { content: ''; width: 30px; height: 36px; flex: none; background: linear-gradient(180deg, #a3271c, #6e140d); clip-path: polygon(0 0, 100% 0, 82% 50%, 100% 100%, 0 100%); box-shadow: inset 0 0 0 1px #e0b25e; }
@@ -5555,7 +5555,7 @@ html.phonecam #lobby .lobbybox:not(.kitlobby) .lhead .lsub { font-family: var(--
 html.phonecam #lobby .lobbybox:not(.kitlobby) .lmodes { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; gap: 0; border-bottom: 1px solid rgba(201, 162, 90, 0.35); }
 html.phonecam #lobby .lobbybox:not(.kitlobby) .lmodes .wbtn { flex: none; min-height: 40px; padding: 0 12px; background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; filter: none !important; color: #d9c49a; border-bottom: 3px solid transparent !important; border-radius: 0 !important; }
 html.phonecam #lobby .lobbybox:not(.kitlobby) .lmodes .wbtn.on { color: #ffe9b0; border-bottom-color: #e0b25e !important; }
-html.phonecam #lobby .lobbybox:not(.kitlobby) .lactions { position: sticky; bottom: 0; margin: auto 0 0 !important; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); background: #0f0905; border-top: 1px solid rgba(201, 162, 90, 0.35); }
+html.phonecam #lobby .lobbybox:not(.kitlobby) .lactions { position: sticky; bottom: 0; margin: auto 0 0 !important; padding: 8px 12px max(8px, var(--ins-b, env(safe-area-inset-bottom))); background: #0f0905; border-top: 1px solid rgba(201, 162, 90, 0.35); }
 html.phonecam #title .tdockrow { width: 100%; } html.phonecam #title .tdock { display: flex; flex-direction: column; align-items: stretch; }
 
 /* ================================================================ PORTRAIT step 7: windows and the result screen in
@@ -5600,7 +5600,7 @@ html.phonecam #lobby .kitlobby #roomstatus { max-height: none !important; height
 html.phonecam #lobby .kitlobby #roomstatus > :is(p, .lnoconn) { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 24px !important; font-size: 14px; color: #e8d7b0; text-shadow: 0 1px 3px #000; }
 /* 방 만들기: a bottom sheet over the lobby - title + ✕, 게임 방식 (5 tiles: 1인 · 축성 · 2인 경쟁 / 2인 협동 · 4인 협동),
    난이도 (쉬움 / 어려움), one big 방 만들기 */
-#lobby .kitlobby #mkpick.mksheet:not([hidden]) { position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 0 max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); background: #1a110a; border-top: 1px solid #c9a25a; border-radius: 14px 14px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.7); }
+#lobby .kitlobby #mkpick.mksheet:not([hidden]) { position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 0 max(14px, var(--ins-r, env(safe-area-inset-right))) max(12px, var(--ins-b, env(safe-area-inset-bottom))) max(14px, var(--ins-l, env(safe-area-inset-left))); background: #1a110a; border-top: 1px solid #c9a25a; border-radius: 14px 14px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.7); }
 #lobby #mkpick.mksheet > .dim.small, #lobby #mkpick.mksheet .linkbtn[data-mode='0'] { display: none !important; }
 #lobby #mkpick.mksheet .mkhead { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; padding: 14px 0 10px; border-bottom: 1px solid rgba(201, 162, 90, 0.35); }
 #lobby #mkpick.mksheet .mkhead b { font-family: var(--font-title); font-weight: normal; font-size: 24px; color: #f3dfb3; }
@@ -6053,3 +6053,27 @@ html.phonecam #hud .phtoast { display: block; position: absolute; z-index: 45; l
 html.phonecam #hud .phtoast.on { animation: phtoast 1.8s ease-out forwards; }
 @keyframes phtoast { 0% { opacity: 0; transform: translate(-50%, 6px); } 10% { opacity: 1; transform: translate(-50%, 0); } 75% { opacity: 1; } 100% { opacity: 0; } }
 html.phonecam #hud:has(.duel-tray:not([hidden])) .phtoast { bottom: calc(var(--bb) + 118 * var(--cpx)); } /* (over the 일기토 tray) */
+
+/* ---------- Play app / global portrait polish (2026-11-22) ---------- */
+/* title: nothing under the status bar (the safe area, src/game/stage.ts --ins-*); the records / privacy line readable
+   over the bright sky; NEW sits inside its tile, clear of the row above */
+#title { box-sizing: border-box; padding-top: var(--ins-t, env(safe-area-inset-top)); }
+#title .tguest { padding: 6px 12px; border-radius: 6px; background: rgba(12, 8, 5, 0.72); color: #eadbb8; text-shadow: 0 1px 2px #000; }
+#title .tguest a { color: #ffd98a; }
+html.phonecam #title .tnew { top: 3px; right: auto; left: calc(50% + 9px); }
+/* lobby (phones): the room list from its top (a short list was centred in the box, a long one overflowed off the top),
+   rows that fit 360 px - the room and its players under the mode, the status on two lines -, room to scroll past the
+   last tab */
+html.phonecam #lobby .kitlobby #roomstatus { justify-content: flex-start; }
+#lobby .roomtable .rsub { display: none; }
+html.phonecam #lobby .roomtable :is(.cno, .cbattle, .ctitle, .cnum, .chost) { display: none; }
+html.phonecam #lobby .roomtable { table-layout: auto; font-size: 13px; }
+html.phonecam #lobby .roomtable th { background: #2b2018; }
+html.phonecam #lobby .roomtable td { padding: 6px 4px; }
+html.phonecam #lobby .roomtable .cmode { text-align: left; padding-left: 8px; }
+html.phonecam #lobby .roomtable .rsub { display: block; margin-top: 3px; font-size: 11px; color: #cdb98f; white-space: nowrap; }
+html.phonecam #lobby .roomtable td:has(.rstatus) { white-space: normal; line-height: 1.25; max-width: 76px; }
+html.phonecam #lobby .roomtable .cgo { padding-right: 8px; }
+html.phonecam #lobby .roomtable .rgo { min-width: 0; padding: 0 12px; }
+html.phonecam #lobby .kitlobby .lmodetabs::after { content: ''; flex: 0 0 12px; }
+html.phonecam #lobby .kitlobby #roomtotal { display: none; }

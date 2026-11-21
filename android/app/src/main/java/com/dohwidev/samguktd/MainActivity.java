@@ -19,6 +19,12 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.ProgressBar;
+import android.content.res.ColorStateList;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -49,6 +55,11 @@ public class MainActivity extends ComponentActivity {
     private WebView web;
     private View offline;
     private View old;
+    private View splash;
+    private long splashSince;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    /** The page's loading screen (index.html #boot) is gone - the title is drawn - or the page has none (older builds). */
+    private static final String READY_JS = "(function(){return !!document.body&&!document.getElementById('boot')})()";
     /** The page's JS target (vite 8 default build.target: chrome111): an older WebView cannot run it. */
     private static final int MIN_WEBVIEW = 111;
     private String insetsJs = "";
@@ -80,6 +91,7 @@ public class MainActivity extends ComponentActivity {
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         offline = buildScreen(R.string.offline_title, R.string.offline_body, R.string.retry, v -> {
             failed = false;
+            showSplash();
             web.loadUrl(BuildConfig.START_URL);
         });
         offline.setVisibility(View.GONE); // (only on a load failure)
@@ -87,6 +99,8 @@ public class MainActivity extends ComponentActivity {
         old = buildScreen(R.string.old_title, R.string.old_body, R.string.old_update, v -> updateWebView());
         old.setVisibility(View.GONE); // (only with a too old WebView)
         root.addView(old, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        splash = buildSplash();
+        root.addView(splash, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
 
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
@@ -114,6 +128,7 @@ public class MainActivity extends ComponentActivity {
             public void onPageFinished(WebView view, String url) {
                 if (!failed) offline.setVisibility(View.GONE);
                 pushInsets();
+                if (!failed) waitReady();
             }
 
             @Override
@@ -149,8 +164,56 @@ public class MainActivity extends ComponentActivity {
 
         // always the game's page, fresh (a restored WebView state can come back blank after the process was killed;
         // the game keeps its own state on the server and in its storage)
-        if (webViewTooOld()) old.setVisibility(View.VISIBLE);
-        else web.loadUrl(BuildConfig.START_URL);
+        if (webViewTooOld()) {
+            old.setVisibility(View.VISIBLE);
+            splash.setVisibility(View.GONE);
+        } else {
+            showSplash();
+            web.loadUrl(BuildConfig.START_URL);
+        }
+    }
+
+    /** The logo and a spinner over the WebView while the game loads (no blank dark screen). */
+    private View buildSplash() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setBackgroundColor(Color.parseColor("#14100c"));
+        float dp = getResources().getDisplayMetrics().density;
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.mipmap.ic_launcher);
+        logo.setContentDescription(getString(R.string.app_name));
+        box.addView(logo, new LinearLayout.LayoutParams((int) (144 * dp), (int) (144 * dp)));
+        ProgressBar spin = new ProgressBar(this);
+        spin.setIndeterminate(true);
+        spin.setIndeterminateTintList(ColorStateList.valueOf(Color.parseColor("#e8c46a")));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams((int) (36 * dp), (int) (36 * dp));
+        lp.topMargin = (int) (28 * dp);
+        box.addView(spin, lp);
+        box.setClickable(true);
+        return box;
+    }
+
+    private void showSplash() {
+        splashSince = SystemClock.uptimeMillis();
+        splash.animate().cancel();
+        splash.setAlpha(1f);
+        splash.setVisibility(View.VISIBLE);
+    }
+
+    /** After the page loaded: ask it (a few times a second) whether its first screen is drawn, then fade the splash
+     *  out; never longer than 15 s. */
+    private void waitReady() {
+        if (splash.getVisibility() != View.VISIBLE) return;
+        web.evaluateJavascript(READY_JS, r -> {
+            if (failed || "true".equals(r) || SystemClock.uptimeMillis() - splashSince > 15000) hideSplash();
+            else ui.postDelayed(this::waitReady, 250);
+        });
+    }
+
+    private void hideSplash() {
+        if (splash.getVisibility() != View.VISIBLE) return;
+        splash.animate().alpha(0f).setDuration(220).withEndAction(() -> splash.setVisibility(View.GONE)).start();
     }
 
     private PackageInfo webViewPackage() {
@@ -214,6 +277,8 @@ public class MainActivity extends ComponentActivity {
     private void showOffline() {
         failed = true;
         offline.setVisibility(View.VISIBLE);
+        splash.animate().cancel();
+        splash.setVisibility(View.GONE);
     }
 
     /** A native screen over the WebView (the offline one, the old-WebView one): title, text and one button, in the
@@ -258,12 +323,14 @@ public class MainActivity extends ComponentActivity {
         web.onResume();
         if (old.getVisibility() == View.VISIBLE && !webViewTooOld()) { // (back from updating it)
             old.setVisibility(View.GONE);
+            showSplash();
             web.loadUrl(BuildConfig.START_URL);
         }
     }
 
     @Override
     protected void onDestroy() {
+        ui.removeCallbacksAndMessages(null);
         web.destroy();
         super.onDestroy();
     }
