@@ -1,4 +1,9 @@
 {
+ "2026-11-24": [
+  "Fixed the view zooming in and out and the general not moving when another finger or your palm touched the screen during a drag on phones. The phone view no longer zooms: drag empty ground to look around and tap My side to come back.",
+  "Dragging a general no longer refreshes or moves the page.",
+  "Fixed kingdom flags and combo marks sometimes showing the wrong mark."
+ ],
  "2026-11-22": [
   "On phones, the map now sits in the middle of the screen, with seamless forest above and below it.",
   "The lobby and every window now use a clean, easy-to-read font.",
