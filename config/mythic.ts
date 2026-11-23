@@ -69,7 +69,7 @@ export const MYTH = {
   // 13 세종대왕 훈민정음 (신화 v2, 2026-11-21; a mythic-only general: the 90 / 100 round boss's reward at `reward.chance`,
   //   never drawn or merged): every `every` s, `letters` hangul letters fall one every `gap` ticks on the enemies of his
   //   zone's road (in turn), each x mult of his hit and + amp damage taken for ampSec s
-  sejong: { every: 14, letters: 28, gap: 2, mult: 1.3, amp: 0.15, ampSec: 4, reward: { rounds: [90, 100], chance: 0.01 } },
+  sejong: { every: 14, letters: 28, gap: 2, mult: 1.3, amp: 0.15, ampSec: 4, reward: { rounds: [90, 100], chance: 0.02 } },
 } as const;
 
 export const MYTH_IDS = ['caocao', 'guanyu', 'lubu', 'xiangyu', 'zhouyu', 'zhugeliang', 'yisunsin', 'nobunaga', 'kenshin', 'dengai', 'lukang', 'gwanggaeto', 'sejong'] as const;
