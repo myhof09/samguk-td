@@ -8,9 +8,13 @@ const SCROLLERS = '.cardtext, .winbody, .roomlist, .chatlog, .scroll, .codexlist
 export function mountTouchGuards() {
   const inGame = (t: EventTarget | null) => t instanceof Element && !!t.closest('#stage');
   const scrolls = (t: EventTarget | null) => t instanceof Element && !!t.closest(SCROLLERS);
+  // a general being dragged (src/game/scene.ts sets body.unitdrag): every finger is the game's - nothing scrolls,
+  // zooms, refreshes (pull to refresh) or navigates (edge swipe), wherever a second finger or a palm lands
+  const dragging = () => document.body.classList.contains('unitdrag');
   document.addEventListener(
     'touchmove',
     (e) => {
+      if (dragging()) return void (e.cancelable && e.preventDefault());
       // (range sliders and text fields keep their own finger handling)
       if (inGame(e.target) && !scrolls(e.target) && !(e.target instanceof HTMLInputElement)) e.preventDefault();
     },
@@ -22,7 +26,7 @@ export function mountTouchGuards() {
   document.addEventListener(
     'touchstart',
     (e) => {
-      if (e.target instanceof HTMLCanvasElement && inGame(e.target) && e.cancelable) e.preventDefault();
+      if (((e.target instanceof HTMLCanvasElement && inGame(e.target)) || dragging()) && e.cancelable) e.preventDefault();
     },
     { passive: false },
   );
@@ -30,7 +34,8 @@ export function mountTouchGuards() {
     if (inGame(e.target)) e.preventDefault();
   });
   // iOS Safari pinch: gesture events (not standard; ignored elsewhere)
-  for (const ev of ['gesturestart', 'gesturechange'] as const) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false } as AddEventListenerOptions);
+  // (iOS ignores user-scalable=no: the page never zooms on its own, anywhere)
+  for (const ev of ['gesturestart', 'gesturechange', 'gestureend'] as const) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false } as AddEventListenerOptions);
   // double-tap zoom on the stage (where touch-action alone is not honoured)
   let last = 0;
   document.addEventListener(

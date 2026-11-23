@@ -177,6 +177,8 @@ const STAND_IN: Record<string, { frame: (f: string) => string; tint: number }> =
   boss_110: { frame: () => 'boss_100', tint: 0xff6a5a }, // 염라대왕 with an old atlas: 치우천왕's frame in hellfire red
 };
 const ZOOM_STEP = 1.25; // one wheel notch / +/− press
+/** Phones: zoom off (2026-11-23: a palm during a unit's drag pinch-zoomed the view and dropped the drag). */
+const ZOOM_PHONE = false;
 const ZOOM_MAX = 2; // x the usual view (the least: the whole map on the screen)
 
 // on-screen scale of the 48 px enemy sprites (bosses: 96 px) by tier: a bit smaller than our units; bosses ~1.9x
@@ -1039,8 +1041,15 @@ export class GameScene extends Phaser.Scene {
 
   private onDown(p: Phaser.Input.Pointer) {
     const c = this.client;
-    // a second finger: pinch zoom (the first finger's press, drag or pick is dropped; no tap comes of it)
-    const fingers = this.downFingers();
+    // phones: one finger at a time - a second finger or a palm is ignored altogether (never a pinch, never the end of a
+    // unit's drag); the camera keeps its fitted zoom and only pans on empty ground
+    if (PHONE_CAM && p.wasTouch) {
+      if (this.touchId >= 0 && this.touchId !== p.id && this.input.manager.pointers.some((q) => q.id === this.touchId && q.isDown)) return;
+      this.touchId = p.id;
+      this.pinch = null;
+    }
+    // PC touch screens: a second finger is a pinch zoom (the first finger's press, drag or pick is dropped; no tap)
+    const fingers = PHONE_CAM ? [] : this.downFingers();
     if (fingers.length >= 2) {
       const [a, b] = fingers;
       this.pinch = { d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
@@ -1052,7 +1061,6 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.pinch) return;
     this.downOnMap = true;
-    this.emptyDown = false;
     // 일기토 placement: a general standing on a duel cell can be picked up again (dragged to another cell / back)
     const dd = c.sim.duel;
     if (dd?.phase === 'place') {
@@ -1097,7 +1105,6 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (!sp) {
-      this.emptyDown = c.selected === null && !c.wallMode;
       c.selected = null;
       return;
     }
@@ -1170,8 +1177,7 @@ export class GameScene extends Phaser.Scene {
   private pinch: { d: number } | null = null;
   private baseZoom = 0; // PC: the usual view's camera zoom (0 = not framed yet)
   private teamSeq = 0;
-  private emptyTap = { at: 0, x: 0, y: 0 }; // phones: the last tap on empty ground (a second one soon after fits the view)
-  private emptyDown = false;
+  private touchId = -1; // phones: the one finger the map follows (-1 = none down)
 
   /** The fingers / mouse buttons down on the canvas now (touch: up to two). */
   private downFingers(): Phaser.Input.Pointer[] {
@@ -1192,6 +1198,7 @@ export class GameScene extends Phaser.Scene {
   /** Zoom by f, keeping the world point under the screen point (sx, sy) where it is. */
   zoomBy(f: number, sx: number, sy: number) {
     const cam = this.cameras.main;
+    if (PHONE_CAM && !ZOOM_PHONE) return; // (phones: the fitted zoom only - no pinch, no zoom buttons)
     if (PHONE_CAM) {
       const base = this.pcam.zoom * RES;
       const z0 = base * this.pcam.uz;
@@ -1272,6 +1279,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private onMove(p: Phaser.Input.Pointer) {
+    if (PHONE_CAM && p.wasTouch && p.id !== this.touchId) return; // (phones: only the first finger counts)
     if (this.pinch) {
       const f = this.downFingers();
       if (f.length < 2) return;
@@ -1338,6 +1346,11 @@ export class GameScene extends Phaser.Scene {
   private onUp(p: Phaser.Input.Pointer) {
     const c = this.client;
     const s = c.sim;
+    // phones: only the first finger's lift counts (a second finger / palm lifting does nothing)
+    if (PHONE_CAM && p.wasTouch) {
+      if (p.id !== this.touchId) return;
+      this.touchId = -1;
+    }
     // pinch: no tap; it ends when every finger is up
     if (this.pinch) {
       if (!this.downFingers().length) this.pinch = null;
@@ -1360,21 +1373,9 @@ export class GameScene extends Phaser.Scene {
     this.pan = null;
     if (panned) {
       this.input.setDefaultCursor('default');
-      this.emptyDown = false;
       return; // the end of a camera drag is not a click
     }
-    if (this.emptyDown) {
-      // phones: a double tap on empty ground (nothing selected) fits the view again
-      this.emptyDown = false;
-      const now = this.time.now;
-      const e = this.emptyTap;
-      if (PHONE_CAM && now - e.at < 350 && Math.hypot(p.x - e.x, p.y - e.y) < this.dragPx() * 5) {
-        this.emptyTap.at = 0;
-        this.fitView();
-        return;
-      }
-      this.emptyTap = { at: now, x: p.x, y: p.y };
-    }
+    // (phones: no double-tap zoom / fit - the view never zooms; 내 진영 brings it back)
     if (c.mergePick && !this.press?.dragging && this.longPressed) {
       // (the lift of the long press that just started 합성 by hand: not a tap - it would cancel the mode at once)
       this.longPressed = false;
@@ -2937,7 +2938,7 @@ export class GameScene extends Phaser.Scene {
   private homeBtn?: HTMLButtonElement;
   private showHomeBtn() {
     const a = this.pcam.anchors[this.pcam.mine];
-    // (portrait: the view panned or pinched away from my zone's fit - 내 진영 snaps back; a double tap does too)
+    // (portrait: the view panned away from my zone's fit - 내 진영 snaps back; phones never zoom)
     const away = PHONE_CAM && !!a && !this.client.sim.duel && this.pcam.tx === null && (Math.hypot(this.pcam.cx - a.x, this.pcam.cy - a.y) > T / 2 || Math.abs(this.pcam.uz - 1) > 0.01);
     if (!this.homeBtn) {
       if (!away) return;
