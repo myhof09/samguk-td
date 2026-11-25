@@ -1,0 +1,6 @@
+genghis_1: seed 131, 128 bpm, C minor, 150s, lyrics [Intro]
+  tags: overwhelming epic boss battle, mongolian, huge war drums, low male choir, morin khuur lead, wordless throat singing, rising intensity, massive, relentless, cinematic game soundtrack, high quality
+genghis_2: seed 132, 128 bpm, C minor, 150s, lyrics [Intro]
+  tags: overwhelming epic boss battle, mongolian, huge war drums, low male choir, morin khuur lead, wordless throat singing, rising intensity, massive, relentless, cinematic game soundtrack, high quality
+genghis_3: seed 133, 128 bpm, C minor, 150s, lyrics [Intro]
+  tags: overwhelming epic boss battle, mongolian, huge war drums, low male choir, morin khuur lead, wordless throat singing, rising intensity, massive, relentless, cinematic game soundtrack, high quality

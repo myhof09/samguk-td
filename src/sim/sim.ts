@@ -306,7 +306,7 @@ export interface SimState {
   kills: number[];
   awRng?: number; // 무기 각성 rolls: their own RNG stream (from the seed), so they never shift the main one
   // 오늘의 도전 (from 2026-11-03): the day's seed. Every roll a player's play can move is keyed instead of drawn from
-  // the running RNG (src/sim/rng.ts keyed): the N-th summon, a merge by its exact units, a unit's N-th combat roll, a
+  // the running RNG (src/sim/rng.ts keyed): the N-th summon, the N-th merge of its exact units, a unit's N-th combat roll, a
   // general's N-th awakening roll, a boss round's reward. Only the waves draw from `rng` (round by round): the same
   // game for everyone that day. Absent in every other game.
   daily?: number;
@@ -1389,9 +1389,11 @@ export function doMerge(s: SimState, u: Unit, ev: SimEvent[], partners?: Unit[])
   const counts = CATEGORIES.map((c) => group.filter((d) => d.category === c).length);
   const top = Math.max(...counts);
   // 2 or 3 alike: that category; all different: one of the three, rolled (seeded, the same on every client)
-  // 오늘의 도전: keyed by the exact units (their defs, in a fixed order): the same 3 give the same result all day
+  // 오늘의 도전: keyed by the exact units (their defs, in a fixed order) and how many times they were merged this game:
+  // the N-th merge of the same 3 is the same for everyone that day, and the next one rolls anew (from 2026-11-24)
   const mkey = s.daily !== undefined ? group.map((d) => d.key).sort().join('+') : '';
-  const r = s.daily !== undefined ? keyed(s.daily, 'merge', mkey) : s;
+  const mn = s.daily !== undefined ? ((s.dailyM ??= {})[mkey] = (s.dailyM[mkey] ?? 0) + 1) : 0;
+  const r = s.daily !== undefined ? keyed(s.daily, 'merge', mkey, mn) : s;
   const category = top > 1 ? CATEGORIES[counts.indexOf(top)] : (s.daily !== undefined ? [...group].sort((a, b) => (a.key < b.key ? -1 : 1)) : group)[randInt(r, group.length)].category;
   const newDef = rollMergeDef(r, { ...fromDef, tier: minTier, category });
   const mr = (s.mergeR ??= s.teams.map(() => 0));
@@ -1406,8 +1408,7 @@ export function doMerge(s: SimState, u: Unit, ev: SimEvent[], partners?: Unit[])
   u.cooldown = 0;
   u.born = s.round;
   if (s.daily !== undefined) {
-    const m = (s.dailyM ??= {});
-    u.dk = keyedId('m', mkey, (m[mkey] = (m[mkey] ?? 0) + 1));
+    u.dk = keyedId('m', mkey, mn);
     u.rc = 0;
   }
   delete u.skillCd;
