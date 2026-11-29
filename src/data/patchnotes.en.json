@@ -1,4 +1,7 @@
 {
+ "2026-11-29": [
+  "Fixed merging the same three units in the Daily Challenge always giving the same result for the whole game. Each merge of the same combination now rolls anew (and the N-th merge is still the same for everyone that day)."
+ ],
  "2026-11-24": [
   "Fixed the view zooming in and out and the general not moving when another finger or your palm touched the screen during a drag on phones. The phone view no longer zooms: drag empty ground to look around and tap My side to come back.",
   "Dragging a general no longer refreshes or moves the page.",
