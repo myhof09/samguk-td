@@ -4776,7 +4776,7 @@ function mythKilled(s: SimState, e: Enemy, ev: SimEvent[]) {
     const lk = mythOf(s, e.lk, 'lukang');
     const near = lk ? enemiesNear(s, e.area, e.x, e.y, MY.lukang.r).filter((o) => o !== e) : [];
     if (lk && near.length) {
-      const dmg = e.maxHp * (s.m2 ? MY.lukang5 : MY.lukang.pct);
+      const dmg = Math.min(e.maxHp * (s.m2 ? MY.lukang5 : MY.lukang.pct), hitBase(s, lk, unitDef(lk)) * MY.lukang.cap); // (at most his own hit)
       ev.push({ e: 'mythSkill', unit: lk.id, id: 'lukang', x: e.x, y: e.y, r: MY.lukang.r, pts: near.flatMap((o) => [o.x, o.y]) });
       delete e.lk;
       for (const o of near) burn(s, o, dmg * (o.tier === 'boss' ? MY.lukang.boss : 1), lk.team, lk.def, ev);

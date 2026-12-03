@@ -51,8 +51,10 @@ export const MYTH = {
   //   appears there, x mult of his hit (a boss: x boss)
   dengai: { mult: 1.6, boss: 0.5 },
   // 11 육항 양육지교: an enemy he hit that dies bursts: `pct` of its own max HP to every enemy within `r` tiles (a boss
-  //   there: x boss; a burst can set off the next marked one)
-  lukang: { pct: 0.07, r: 1.5, boss: 0.5 },
+  //   there: x boss; a burst can set off the next marked one), at most `cap` x his own hit on each (2026-12-03: waves
+  //   stacked with 다음 웨이브 piled up past round 140 let 25 kills chain through any HP - one game 372조 at 209; in
+  //   normal rounds 50 / 80 / 110 the burst was at most 0.63 x his hit, so the cap never binds there)
+  lukang: { pct: 0.07, r: 1.5, boss: 0.5, cap: 1 },
   // 12 광개토대왕 영토 확장: his road in front of him is his land: `start` tiles each way from the spot nearest him, + 1 tile
   //   for every round he ends on the field (at most `max`); enemies on it are slowed `slow` and take + amp damage from
   //   everyone (a boss: the control rule / half the amp)
@@ -89,7 +91,7 @@ export const MYTH_SKILL: Record<string, { name: string; text: string }> = {
   nobunaga: { name: '삼단 철포', text: '18초마다 4초 동안 옆의 두 장수와 번갈아 쉬지 않고 사격해요' },
   kenshin: { name: '의(義)', text: '사거리 안에서 가장 강한 적만 노려요. 적의 체력이 높을수록 피해가 커져요' },
   dengai: { name: '적진 잠입', text: '적이 나오는 입구에서 싸우며, 적이 나타나는 순간 기습해요' },
-  lukang: { name: '양육지교', text: '육항이 공격한 적이 죽으면 그 적 최대 체력의 5%가 주변 적에게 터져요. 연쇄로 이어질 수 있어요' },
+  lukang: { name: '양육지교', text: '육항이 공격한 적이 죽으면 그 적 최대 체력의 5%가 주변 적에게 터져요 (한 마리에 육항의 공격 한 번 피해까지). 연쇄로 이어질 수 있어요' },
   sejong: { name: '훈민정음', text: '14초마다 하늘에서 한글 28자가 쏟아져 내 구역 길의 적들을 연달아 때려요. 맞은 적은 잠시 받는 피해가 늘어나요 (90·100라운드 보스 보상으로만 합류)' },
   gwanggaeto: { name: '광개토대왕릉비', text: '적을 처치할수록 게이지가 차고, 가득 차면 적이 가장 많이 모인 길에 거대한 비석이 떨어져요. 충격파로 큰 피해를 주고, 비석이 잠시 길을 막아 뒤에 몰린 적이 더 큰 피해를 받아요. 무너질 때 한 번 더 터져요 (보스는 막지 못하고 큰 피해)' },
 };

@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { MYTH } from '../config/mythic';
 import { BALANCE } from '../config/balance';
-import { createSim, hashState, step, TPS, type Command, type SimState, type Unit } from '../src/sim';
+import { createSim, hashState, step, TPS, type Command, type Enemy, type SimState, type Unit } from '../src/sim';
 
 function withAncients(names: string[], on: number[] = []): SimState {
   const s = createSim(7, 'solo');
@@ -71,5 +71,31 @@ describe('신화', () => {
     expect(a.units.find((u) => u.myth)?.def).toBe('g:제갈량');
     expect(a.my?.charges[0]).toBe(MYTH.zhugeliang.charges - 1);
     expect(hashState(a)).toBe(hashState(b));
+  });
+
+  it("육항's burst: at most his own hit on each enemy - a pile of stacked waves no longer chains through any HP", () => {
+    // 25 marked enemies die inside a pile of 200 (the same spot): uncapped, 5% of max HP x 25 deaths killed every one
+    // of them whatever their HP (one 무한도전 game: 372조 at round 209); capped, only a pile his hits can reach dies
+    const pile = (hp: number) => {
+      const s = createSim(5, 'solo');
+      s.units.push({ id: s.nextId++, team: 0, def: 'g:육항', cell: 3, slot: -1, cooldown: 0, born: 0, myth: 1 } as Unit);
+      for (let t = 0; !s.enemies.length && t < 200 * TPS; t++) step(s, []);
+      const e0 = s.enemies[0] as Enemy;
+      s.enemies = [];
+      const out: Enemy[] = [];
+      for (let i = 0; i < 225; i++) {
+        const c = structuredClone(e0);
+        c.id = 100000 + i;
+        c.maxHp = hp;
+        c.hp = i < 25 ? 1 : hp; // (the first 25: about to die)
+        c.lk = 0;
+        s.enemies.push(c);
+        if (i >= 25) out.push(c);
+      }
+      for (let i = 0; i < 3 * TPS; i++) ((s.castleHp = 1e9), step(s, []));
+      return out.filter((e) => e.hp <= 0).length;
+    };
+    expect(pile(1e7)).toBe(200); // (HP his hits reach: the chain as before)
+    expect(pile(1e9)).toBe(0); // (uncapped: 200)
   });
 });
