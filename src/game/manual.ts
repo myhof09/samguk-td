@@ -75,9 +75,9 @@ function pages(): { title: string; html: string }[] {
         h(t('점점 강해지는 적')) +
         ul(
           tt`이동속도: ${B.enemies.speedByRound.map(([f, t, k]) => tt`${f}~${t}라운드 ${k}배`).join(' · ')}`,
-          tt`<b>2인용 · 1인</b> 적 체력(보스 제외): ${B.duo.hpSteps.map(([f, k]) => tt`${f}라운드부터 ${k}배`).join(' · ')}`,
-          tt`<b>2인용 · 1인</b>: ${B.duo.speedFrom}라운드부터 모든 적이 ${B.duo.speedMult}배 더 빨라집니다.`,
-          tt`<b>시작 금화</b>(2인용 · 1인): ${B.duo.startGold.map((n, i) => tt`${i + 1}라운드 ${n}원`).join(' · ')}. 4인용은 처음에 ${B.team.startCoins}원.`,
+          tt`<b>2인용 · 개인</b> 적 체력(보스 제외): ${B.duo.hpSteps.map(([f, k]) => tt`${f}라운드부터 ${k}배`).join(' · ')}`,
+          tt`<b>2인용 · 개인</b>: ${B.duo.speedFrom}라운드부터 모든 적이 ${B.duo.speedMult}배 더 빨라집니다.`,
+          tt`<b>시작 금화</b>(2인용 · 개인): ${B.duo.startGold.map((n, i) => tt`${i + 1}라운드 ${n}원`).join(' · ')}. 4인용은 처음에 ${B.team.startCoins}원.`,
         ) +
         h(t('60라운드부터')) +
         ul(
@@ -254,7 +254,7 @@ function pages(): { title: string; html: string }[] {
       html:
         ul(
           t('세로로 긴 <b>육각형 전장</b>에서 혼자 성을 지킵니다. 적은 위쪽 <b>깃발</b>에서 한 줄로 나와, 빈 칸을 따라 가장 짧은 길로 아래쪽 <b>성</b>까지 갑니다.'),
-          tt`적과 보스는 1인과 같고 체력은 1인의 <b>${B.hex.enemyHp}배</b>입니다. 첫 준비 시간은 <b>${B.rounds.prepSeconds + B.hex.prepExtra}초</b>입니다.`,
+          tt`적과 보스는 개인과 같고 체력은 개인의 <b>${B.hex.enemyHp}배</b>입니다. 첫 준비 시간은 <b>${B.rounds.prepSeconds + B.hex.prepExtra}초</b>입니다.`,
           t('기록과 랭킹은 축성만 따로 쌓입니다.'),
         ) +
         h(t('성벽')) +
@@ -275,7 +275,7 @@ function pages(): { title: string; html: string }[] {
       html: ul(
         tt`앉지 않으면 관전합니다 (최대 ${NET.maxSpectators}명). 게임 중에도 빈 자리를 누르면 바로 합류합니다.`,
         tt`${RULES.afkRounds}라운드 동안 명령이 없으면 경고 뒤 자리가 비워집니다.`,
-        tt`일시정지는 한 사람당 ${NET.pausesPerGame}번, 한 번에 ${NET.pauseMaxMs / 1000}초까지입니다 (1인은 ${NET.soloPauseMaxMs / 60_000}분). 일시정지 중에는 유닛을 옮길 수 없습니다.`,
+        tt`일시정지는 한 사람당 ${NET.pausesPerGame}번, 한 번에 ${NET.pauseMaxMs / 1000}초까지입니다 (개인은 ${NET.soloPauseMaxMs / 60_000}분). 일시정지 중에는 유닛을 옮길 수 없습니다.`,
         t('게임 시작부터 앉아 끝까지 있었던 플레이어만 기록됩니다 (중간에 나가도 도달한 라운드는 기록). 중간에 빈 자리에 앉은 판은 기록되지 않습니다.'),
         t('연결이 끊겨도 30초 안에 돌아오면 그대로 기록됩니다. 랭킹에는 10게임 이상 한 플레이어만 올라갑니다.'),
       ),

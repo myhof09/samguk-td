@@ -45,7 +45,7 @@ const defOf = (name: string) => {
   }
 };
 
-const MODE_NAME: Record<number, string> = { 1: t('1인 플레이'), 2: t('2인 협동'), 3: t('축성'), 4: t('4인 협동') };
+const MODE_NAME: Record<number, string> = { 1: t('개인 플레이'), 2: t('2인 협동'), 3: t('축성'), 4: t('4인 협동') };
 
 /** The summary screen's model from a stored detail. */
 export function detailSummary(d: GameDetail): Summary {

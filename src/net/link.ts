@@ -2,7 +2,7 @@
 
 import type { Command } from '../sim';
 import { BUILD_ID } from './version';
-import { NET, ROOM_CODE, type ClientMsg, type LobbyPlayer, type ServerMsg, roomMode, seatsOfMode, type RoomMode } from './protocol';
+import { NET, ROOM_CODE, type ClientMsg, type LobbyPlayer, type PartyMember, type ServerMsg, roomMode, seatsOfMode, type RoomMode } from './protocol';
 
 export interface LinkOptions {
   server: string; // ws(s)://host
@@ -28,6 +28,7 @@ export class RoomLink {
   mode: RoomMode = 2; // 2인 협동 / 2인 경쟁 / 4인 협동 (the host sets it before a game)
   easy = false; // 난이도 쉬움 (the host sets it before a game)
   daily = ''; // 오늘의 도전 room: its day ('' = not one)
+  party: PartyMember[] = []; // 개인 모드 together: every member's game (넘겨 보기; [] = alone)
   players: LobbyPlayer[] = [];
   speed = NET.speedBase;
   paused = false;
@@ -60,6 +61,7 @@ export class RoomLink {
         this.mode = roomMode(m.mode);
         this.easy = !!m.easy;
         this.daily = m.daily ?? '';
+        this.party = m.party ?? [];
         if (!this.seated) this.afkUntil = 0;
       } else if (m.t === 'status') {
         this.speed = m.speed;

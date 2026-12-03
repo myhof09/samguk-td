@@ -302,7 +302,7 @@ export function showCodex(start?: { tab?: 'gen' | 'ev' | 'syn' | 'champ' | 'item
     const met = CHAMPIONS.filter((c) => seen[c.id]).length;
     const beat = CHAMPIONS.filter((c) => seen[c.id] === 2).length;
     const CAT: Record<string, string> = { sword: t('검'), spear: t('창'), cavalry: t('기병'), bow: t('궁'), strategist: t('책략') };
-    body.innerHTML = `<p class="small cxrule">${tt`1인 플레이에서 드물게 열리는 <b>일기토</b>의 적장이에요. 만난 적장 <b>${met}</b>/${CHAMPIONS.length} · 격파 <b>${beat}</b>/${CHAMPIONS.length}`}</p>
+    body.innerHTML = `<p class="small cxrule">${tt`개인 플레이에서 드물게 열리는 <b>일기토</b>의 적장이에요. 만난 적장 <b>${met}</b>/${CHAMPIONS.length} · 격파 <b>${beat}</b>/${CHAMPIONS.length}`}</p>
       <div class="cxkingdoms">${BALANCE.factions
         .map((f, i) => `<div class="cxkingdom cxchamps"><div class="cxkhead"><b>${esc(td(f))}</b></div><div class="cxmembers">${CHAMPIONS.filter((c) => c.theme === i)
           .map((c) => {

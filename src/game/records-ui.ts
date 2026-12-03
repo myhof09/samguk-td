@@ -109,7 +109,7 @@ function load<T>(server: string, path: string): Promise<T> {
 
 type Mode = 1 | 2 | 3 | 4 | 'vs';
 const MODES: [Mode, string][] = [
-  [1, t('1인')],
+  [1, t('개인')],
   [3, t('축성')],
   [2, t('2인 협동')],
   [4, t('4인')],
@@ -486,7 +486,7 @@ function dailyHtml(d: DailyView, myPub: string): string {
       return `<details class="dlypast"><summary>${esc(tt`${m2}/${d2} 상위 10명`)}</summary>${dailyCol('', h.top, myPub, false)}</details>`;
     })
     .join('');
-  return `<p class="dim small">${esc(t('1인 · 어려움 · 하루 한 판 · 모두 같은 시드 · 도달 라운드 순 (같으면 빠른 정복 시간, 그다음 높은 피해량) · ⏳ = 검증 대기 중'))}</p>
+  return `<p class="dim small">${esc(t('개인 · 어려움 · 하루 한 판 · 모두 같은 시드 · 도달 라운드 순 (같으면 빠른 정복 시간, 그다음 높은 피해량) · ⏳ = 검증 대기 중'))}</p>
     <div class="hofcols onecol">${dailyCol(tt`오늘의 도전 · ${mo}/${dd}`, d.rows, myPub, true)}</div>
     ${past ? `<h2>${t('지난 도전')}</h2>${past}` : ''}`;
 }
@@ -534,12 +534,12 @@ function hofKindHtml(h: { rows: HofRow[]; me?: MyRank }, kind: Kind, mode: 1 | 2
   } else if (kind === 'duel') {
     const n = h.me?.n ?? 0;
     col = hofCol({ title: t('일기토 승률'), metric: t('일기토 승률 · 일기토 수'), rows, value: (v) => `${(v / 10).toFixed(1)}%`, sub: (r) => tt`${r.n}번`, tip: (r) => tt`일기토 ${r.n}번 중 ${Math.round((r.v * r.n) / 1000)}번 승리`, empty: t('아직 기록이 없어요'), me: h.me, unranked: n ? '' : tt`일기토 승률 순위는 ${RECORDS.duelMin}번부터예요` }, me);
-    rule = tt`1인 플레이의 일기토 · ${RECORDS.duelMin}번부터 순위 · 거절한 일기토는 빼고, 시간 초과는 패배 · 같으면 일기토를 더 많이 한 순`;
+    rule = tt`개인 플레이의 일기토 · ${RECORDS.duelMin}번부터 순위 · 거절한 일기토는 빼고, 시간 초과는 패배 · 같으면 일기토를 더 많이 한 순`;
   } else {
     col = hofCol({ title: t('110R 클리어 횟수'), metric: t('염라대왕을 물리친 횟수 · 최고 시간'), rows, value: (v) => tt`${v}회`, sub: (r) => (r.n > 0 && r.n < 9e15 ? fmtClear(r.n) : ''), tip: (r) => tt`110라운드 클리어 ${r.v}회${r.n > 0 && r.n < 9e15 ? tt` · 최고 ${fmtClear(r.n)}` : ''}`, empty: t('아직 110라운드를 클리어한 장수가 없습니다'), me: h.me, unranked: t('내 110라운드 클리어: 아직 없어요') }, me);
     rule = t('어려움 게임만 · 110라운드 염라대왕을 물리친 횟수 · 같으면 정복 시간이 빠른 순');
   }
-  return `<div class="hofcols onecol">${col}</div><p class="dim small">${rule}${mode === 1 ? t(' · 1인 플레이만') : mode === 3 ? t(' · 축성만') : ''}${past ? t(' · 지난 시즌 (읽기 전용)') : ''} · ${t('이름을 누르면 기록')}</p>${findBox}`;
+  return `<div class="hofcols onecol">${col}</div><p class="dim small">${rule}${mode === 1 ? t(' · 개인 플레이만') : mode === 3 ? t(' · 축성만') : ''}${past ? t(' · 지난 시즌 (읽기 전용)') : ''} · ${t('이름을 누르면 기록')}</p>${findBox}`;
 }
 
 // ---------------------------------------------------------------- the ways in (kept names)

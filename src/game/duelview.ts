@@ -149,6 +149,12 @@ export class DuelPanel {
   }
 
   /** 일기토 opens: the ink banner (一騎討, the matchup) for a moment over the map. */
+  /** The scene draws another game now (개인 모드 넘겨 보기): this panel's DOM goes. */
+  destroy() {
+    this.box.remove();
+    this.tray.remove();
+  }
+
   banner() {
     const d = this.client.sim.duel;
     if (!d) return;

@@ -6,7 +6,7 @@ import { seasonNo } from '../net/season';
 import { td } from '../i18n';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
-const MODE_NAME: Record<string, string> = { '1': '1인', '2': '2인 협동', '4': '4인' };
+const MODE_NAME: Record<string, string> = { '1': '개인', '2': '2인 협동', '4': '4인' };
 
 /** A title's text ('' for an unknown id). Seasonal ones carry the season: "S3 정복왕 (1인)". */
 export function titleText(id: string | undefined): string {

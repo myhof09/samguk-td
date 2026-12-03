@@ -1,5 +1,5 @@
-// 1인 room end to end on a room server (default: local dev): 방 만들기 (1인) -> one seat, the host starts alone, a
-// spectator watches in sync, a second player cannot sit, the player leaves mid-game -> the game ends and still goes
+// 개인 (1인) room end to end on a room server (default: local dev): 방 만들기 (개인) -> the host starts alone, a
+// spectator watches in sync, a second player cannot sit in the running game, the player leaves mid-game -> the game ends and still goes
 // into the 1인 records (the summary rode on the hashes).  npx tsx scripts/solotest.ts [--server ws://127.0.0.1:8787]
 import { Client } from '../src/game/client';
 import { Session } from '../src/net/session';
@@ -36,11 +36,11 @@ await until(() => P.s.link.open && S.s.link.open && Q.s.link.open, 'connect');
 console.log(`room ${room}: mode ${P.s.link.mode}, free seats ${P.s.link.freeSeats?.() ?? '-'}`);
 P.s.link.send({ t: 'seat', seat: 1 });
 await until(() => P.s.link.players.length === 1, 'seat 1');
-Q.s.link.send({ t: 'seat', seat: 2 }); // no seat 2 in a 1인 room
-await sleep(500);
-console.log('players after a seat-2 try:', P.s.link.players.length, '(want 1)');
 P.s.link.send({ t: 'start' });
 await until(() => started >= 2, 'start (player + spectator)');
+Q.s.link.send({ t: 'seat', seat: 2 }); // 개인 모드: up to 4 sit before the game, nobody joins a running one
+await sleep(500);
+console.log('players after a seat-2 try in the running game:', P.s.link.players.length, '(want 1)');
 P.c.start();
 S.c.start();
 P.s.link.send({ t: 'speed', x2: true });

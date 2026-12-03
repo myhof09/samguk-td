@@ -67,6 +67,11 @@ export class MythUi {
     });
   }
 
+  /** The scene draws another game now (개인 모드 넘겨 보기): this panel's DOM goes. */
+  destroy() {
+    this.draft.remove();
+  }
+
   update() {
     this.updateDraft();
   }

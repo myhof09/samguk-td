@@ -6099,3 +6099,24 @@ html.phonecam #hud .phcol .draw:not(.mergebtn) { flex: 1.3 1 0 !important; }
 /* phones (2026-11-23): no double-tap zoom on any control; while a general is dragged nothing of the page moves */
 :is(.wbtn, .tile, .hero, .icon, .linkbtn, .tgl) { touch-action: manipulation; }
 body.unitdrag, body.unitdrag * { touch-action: none !important; }
+
+/* 개인 모드 넘겨 보기 (src/game/partyview.ts): one plain square per member under the round chip (홍 청 황 녹 in the
+   party's order): a dark square with its team colour as a thin line and the letter; the game on screen (.on) filled
+   with its colour. No kit frame (the user's call, 2026-12-04); S size (phones: the S rule above; desktop: --dbtn-s). */
+#hud .topbar .chip.c-round { position: relative; overflow: visible; }
+#hud .topbar :is(.chips, .chip.c-round):has(.pvbar) { overflow: visible !important; }
+#hud .topbar .pvbar { position: absolute; top: calc(100% + 4px); left: 0; display: flex; align-items: center; gap: 4px; z-index: 5; white-space: nowrap; pointer-events: auto; }
+#hud .topbar .pvbar .pvsq { --tc: #c9a25a; box-sizing: border-box; width: 28px !important; min-width: 28px !important; max-width: 28px !important; height: 28px !important; min-height: 28px !important; max-height: 28px !important; padding: 0 !important; margin: 0 !important; display: inline-flex; align-items: center; justify-content: center; font: 800 14px/1 inherit !important; color: var(--tc) !important; background: rgba(16, 11, 7, 0.92) !important; border: 2px solid var(--tc) !important; border-image: none !important; border-radius: 3px !important; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6) !important; filter: none !important; text-shadow: none !important; }
+#hud .topbar .pvbar .pvsq::before, #hud .topbar .pvbar .pvsq::after { display: none !important; }
+#hud .topbar .pvbar .pvsq.red { --tc: #e0574b; }
+#hud .topbar .pvbar .pvsq.blue { --tc: #4d8fe8; }
+#hud .topbar .pvbar .pvsq.gold { --tc: #e0b23a; }
+#hud .topbar .pvbar .pvsq.green { --tc: #4cb868; }
+#hud .topbar .pvbar .pvsq:hover { filter: brightness(1.25) !important; }
+#hud .topbar .pvbar .pvsq.on { background: var(--tc) !important; color: #fff !important; }
+#hud .topbar .pvbar .pvwho { margin-left: 4px; padding: 3px 7px; border-radius: 3px; background: rgba(16, 11, 7, 0.92); color: #f3e3c0; font-size: 12px; }
+/* phones: the squares hang under the whole top bar (its line 2 is the next wave), on the left; S touch size */
+html.phonecam #hud .topbar .chip.c-round { position: static; }
+html.phonecam #hud .topbar .pvbar { top: calc(100% + 4 * var(--cpx)); left: calc(var(--sal, 0px) + 6 * var(--cpx)); gap: calc(4 * var(--cpx)); }
+html.phonecam #hud .topbar .pvbar .pvsq { width: var(--btn-s) !important; min-width: var(--btn-s) !important; max-width: var(--btn-s) !important; height: var(--btn-s) !important; min-height: var(--btn-s) !important; max-height: var(--btn-s) !important; font-size: calc(16 * var(--cpx)) !important; }
+html.phonecam #hud .topbar .pvbar .pvwho { font-size: calc(13 * var(--cpx)); }

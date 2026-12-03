@@ -95,6 +95,7 @@ import { GLOBAL } from '../edition';
 import { loadPixelfx } from './pixelfx';
 import { bake, StampLayer } from './stamps';
 import { dmgFontHas, dmgText } from './dmgfont';
+import { partyScene } from './partyview';
 
 export const CATEGORY_KO: Record<Category, string> = { sword: t('검'), spear: t('창'), cavalry: t('기병'), bow: t('궁'), strategist: t('책략') };
 export const TIER_KO = [t('일반'), t('숙련'), t('정예'), t('희귀'), t('전설'), t('고대')];
@@ -548,6 +549,18 @@ export class GameScene extends Phaser.Scene {
 
   constructor(private client: Client) {
     super('game');
+    partyScene((c) => this.showClient(c));
+  }
+
+  /** 개인 모드 넘겨 보기: draw this client's game (another member's, watched; or mine again). The scene starts over on it;
+   *  my own client keeps running by itself. */
+  private showClient(c: Client) {
+    if (c === this.client) return;
+    this.client = c;
+    this.duelPanel?.destroy();
+    this.mythUi?.destroy();
+    this.duelPanel = this.mythUi = undefined;
+    if (this.sys.isActive()) this.scene.restart();
   }
 
   preload() {
@@ -725,8 +738,12 @@ export class GameScene extends Phaser.Scene {
         return !!u && awakeOn(this.client.sim, u, getDef(u.def));
       },
     });
-    if (!this.listening) this.client.onEvents((ev) => this.onSimEvents(ev));
-    this.listening = true;
+    // (one listener per client: only the one on screen draws its events - 개인 모드 넘겨 보기 switches it)
+    if (!this.heard.has(this.client)) {
+      const c = this.client;
+      this.heard.add(c);
+      c.onEvents((ev) => c === this.client && this.onSimEvents(ev));
+    }
   }
 
   private drawShapes() {
@@ -2698,7 +2715,7 @@ export class GameScene extends Phaser.Scene {
     this.zoneTag.setPosition(Math.round(x + w / 2), Math.round(y + T * 0.75)).setAlpha(a); // on the top road, under the panels
   }
   private pan: { x: number; y: number; sx: number; sy: number; on: boolean } | null = null; // camera drag (4-player map)
-  private listening = false;
+  private heard = new WeakSet<Client>();
 
   // ---- phones (onestore): the camera on my camp, edge to edge; one finger on empty ground looks anywhere on the map
   // (every direction, kept on the map; the view stays where it is left; 내 진영 brings it back)

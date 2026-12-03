@@ -7,7 +7,7 @@
 // players have RULES.priorityMs to sit down again before the seats open to everyone.
 
 import { BALANCE } from '../../config/balance';
-import { seatsOfMode, type RoomMode } from './protocol';
+import { seatsOfMode, type PartyMember, type RoomMode } from './protocol';
 import { DAILY } from './daily';
 
 export interface Seated {
@@ -31,6 +31,8 @@ export interface SeatBook {
   mode?: 4 | 'vs' | 'solo' | 'hex'; // 4인용 room: four seats (홍 청 황 녹) on the 4-player map; 'vs': 2인 경쟁 (two seats); 'solo': 1인 (one seat)
   easy?: true; // 난이도 쉬움 (absent = 어려움)
   daily?: DailyRoom; // 오늘의 도전 room (1인, 어려움, the day's seed, its one player)
+  owner?: string; // 개인 모드 together: the room made for this member (pub): only they sit, until its game starts
+  party?: PartyMember[]; // 개인 모드 together: every member's game
 }
 
 /** A 오늘의 도전 room: the day, whose run it is, the day's seed, and whether the run is over. */
@@ -62,8 +64,8 @@ export function newBook(): SeatBook {
 }
 
 export const seatOf = (b: SeatBook, pid: string) => b.seats.find((s) => s.pid === pid);
-/** Seats of the room: 2인용 2, 4인용 4. */
-export const seatCount = (b: SeatBook) => seatsOfMode(b.mode);
+/** Seats of the room: 2인용 2, 4인용 4, 개인 4 (오늘의 도전 1). */
+export const seatCount = (b: SeatBook) => (b.daily ? 1 : seatsOfMode(b.mode));
 
 /** Host, before a game: 2인 협동 / 2인 경쟁 / 4인 협동. Going back to 2 seats frees seats 3-4 (those players become
  *  spectators: returned). */
@@ -108,6 +110,8 @@ export function sit(b: SeatBook, pid: string, nick: string, seat: number, now: n
   if (!(seat >= 1 && seat <= seatCount(b))) return '없는 자리예요';
   const other = atSeat(b, seat);
   if (other) return other.pid === pid ? '' : other.goneAt ? (b.daily ? '잠시 나간 플레이어의 자리예요' : '잠시 나간 플레이어의 자리예요 (30초 보관)') : '이미 누가 앉았어요';
+  // 개인 모드: a running game is its player's own (the others watch)
+  if (b.started && b.mode === 'solo' && !seatOf(b, pid)) return '개인 모드 게임 중에는 관전만 할 수 있어요';
   if (now < b.priorityUntil && !b.priorityPids.includes(pid)) return `지난 판 플레이어가 먼저 앉을 수 있어요 (${Math.ceil((b.priorityUntil - now) / 1000)}초)`;
   const mine = seatOf(b, pid);
   if (mine) {
@@ -187,6 +191,16 @@ export function startGame(b: SeatBook) {
     s.inGame = true;
     s.pauses = 0;
   }
+}
+
+/** 개인 모드 together, at the start: the host plays here (on seat 1: the 1인 game's seat), every other seated player
+ *  leaves for a room of their own (returned, in seat order). */
+export function splitParty(b: SeatBook): Seated[] {
+  const host = hostOf(b);
+  const out = b.seats.filter((s) => s.pid !== host).sort((x, y) => x.seat - y.seat);
+  b.seats = b.seats.filter((s) => s.pid === host);
+  if (b.seats[0]) b.seats[0].seat = 1;
+  return out;
 }
 
 /** Game over: every seat frees; the players get RULES.priorityMs to sit down again first. */

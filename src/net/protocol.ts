@@ -83,11 +83,17 @@ export type RoomMode = 2 | 4 | 'vs' | 'solo' | 'hex';
 export const roomMode = (m: unknown): RoomMode => (m === 4 ? 4 : m === 'vs' ? 'vs' : m === 'solo' ? 'solo' : m === 'hex' ? 'hex' : 2);
 /** The optional `mode` field of a message / record for a room mode (2 = absent). */
 export const modeField = (m: RoomMode): { mode?: 4 | 'vs' | 'solo' | 'hex' } => (m === 2 ? {} : { mode: m });
-export const MODE_NAME: Record<string, string> = { 2: '2인 협동', 4: '4인 협동', vs: '2인 경쟁', solo: '1인', hex: '축성' };
-/** One player alone in the room (1인, 축성): their client leads the game, the room relays and records it. */
+export const MODE_NAME: Record<string, string> = { 2: '2인 협동', 4: '4인 협동', vs: '2인 경쟁', solo: '개인', hex: '축성' };
+/** One player alone in the game (개인, 축성): their client leads the game, the room relays and records it. */
 export const oneSeat = (m: RoomMode | undefined): boolean => m === 'solo' || m === 'hex';
-/** Seats of a room mode: 4인 4, 1인 / 축성 1, else 2. */
-export const seatsOfMode = (m: RoomMode | undefined): number => (m === 4 ? NET.seats4 : oneSeat(m) ? 1 : NET.seats);
+/** Seats of a room mode: 4인 4, 개인 4 (before the game: up to 4 start together, each into a game of their own: the
+ *  party, worker Room.startParty), 축성 1, else 2. */
+export const seatsOfMode = (m: RoomMode | undefined): number => (m === 4 || m === 'solo' ? NET.seats4 : oneSeat(m) ? 1 : NET.seats);
+/** 개인 모드 together: every member's game (its room) and nick, the room that started it first. */
+export interface PartyMember {
+  room: number;
+  nick: string;
+}
 /** 난이도: 쉬움 (enemy HP x BALANCE.enemies.easyHp, never ranked) or 어려움 (absent). */
 export const easyField = (easy: unknown): { easy?: true } => (easy === true ? { easy: true } : {});
 export const DIFF_NAME = (easy: boolean | undefined) => (easy ? '쉬움' : '어려움');
@@ -104,7 +110,8 @@ export interface RoomInfo {
   mode?: 4 | 'vs' | 'solo' | 'hex'; // 4인용 / 2인 경쟁 / 1인 / 축성 room (absent = 2인 협동)
   easy?: true; // 난이도 쉬움 (absent = 어려움)
   daily?: string; // 오늘의 도전 room: the day
-  owner?: string; // (the Lobby only, never sent) its player's pub
+  owner?: string; // (the Lobby only, never sent) its player's pub (오늘의 도전; 개인 모드 together: the member it was made for)
+  party?: PartyMember[]; // 개인 모드 together: every member's game (rooms), this one among them
   seen?: number; // (the Lobby only, never sent) when the room last reported (ms)
   emptySince?: number; // nobody in it since (ms): the Lobby closes it EMPTY_CLOSE_MS later
 }
@@ -169,7 +176,9 @@ export type ServerMsg =
       mode?: 4 | 'vs' | 'solo' | 'hex'; // 4인용 / 2인 경쟁 / 1인 / 축성 room
       easy?: true; // 난이도 쉬움
       daily?: string; // 오늘의 도전 room: the day
+      party?: PartyMember[]; // 개인 모드 together: every member's game (넘겨 보기)
     }
+  | { t: 'party'; go: number } // 개인 모드 together: your own game is in room `go` (sit there and start)
   | { t: 'start'; seed: number; mode?: 4 | 'vs' | 'solo' | 'hex'; easy?: true; daily?: 1 } // mode: the 4-player map / 2인 경쟁; easy: 난이도 쉬움; daily: 오늘의 도전 (keyed rolls)
   | { t: 'turn'; from?: number; upTo: number; cmds: TurnCmd[]; ck?: [number, string] } // from: the sealed edge before it (a gap = a missed turn); ck (spectators): the players' agreed state hash at a tick
   | { t: 'status'; speed: number; paused: boolean; pausedBy: string; pausedByPid: string; pauseLeftMs: number }

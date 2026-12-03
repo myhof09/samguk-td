@@ -1,4 +1,10 @@
 {
+ "2026-12-04": [
+  "Solo is now 'Personal mode'. Start alone, or start together with up to 4 players in one room. Everyone still plays their own game with no effect on each other, and records go to the Solo ranking as before.",
+  "In a Personal game started together, tap the red, blue, yellow or green square at the top to watch a partner's game. Your own game keeps running meanwhile, and you jump back to it when a duel or a Heavenly Secret choice comes up.",
+  "If your castle falls first, you can watch a partner's game from the room screen or leave.",
+  "Fixed Lu Kang's burst chaining on without end when many waves were stacked up."
+ ],
  "2026-11-29": [
   "Fixed merging the same three units in the Daily Challenge always giving the same result for the whole game. Each merge of the same combination now rolls anew (and the N-th merge is still the same for everyone that day)."
  ],

@@ -18,6 +18,7 @@ export interface SessionHooks {
   onLog?: (text: string, cls: string) => void;
   onConnection?: (online: boolean) => void;
   onChat?: () => void;
+  onParty?: (room: number) => void; // 개인 모드 together: my own game waits in this room
 }
 
 export interface SessionOptions {
@@ -118,6 +119,9 @@ export class Session {
         this.hooks.onLobby?.();
         return;
       }
+      case 'party':
+        this.hooks.onParty?.(m.go);
+        return;
       case 'start':
         this.endPending = null; // a new game: the old one's end is moot
         c.netStart(m.seed, roomMode(m.mode), !!m.easy, !!m.daily);

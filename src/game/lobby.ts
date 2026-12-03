@@ -36,6 +36,7 @@ import { updateRating } from '../net/matchclient';
 import type { MatchKind } from '../net/match';
 import { flushPendingSolo, startSoloRecorder, takeToken, type SoloRecorder, type SoloWho } from './solorec';
 import { t, td, tt } from '../i18n';
+import { mountParty, partyReset } from './partyview';
 
 const ROOM_SERVER: string =
   (import.meta.env.VITE_ROOM_URL as string | undefined) ??
@@ -173,6 +174,17 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
   const savedNo = Number(store.get('samguk-roomno', sessionStorage));
   let roomNo = savedNo >= 1 && savedNo <= MAX_ROOMS ? savedNo : 1; // the room this tab is in
   let sitOnJoin = false; // 방 만들기: take seat 1 (the host) as soon as the room's seats arrive
+  let startOnJoin = false; // 개인 모드 together: my own room - sit and start at once (the party started)
+  // 개인 모드 넘겨 보기: another member's game is watched as a spectator of their room, as this player
+  mountParty({
+    own: client,
+    link: () => session?.link,
+    room: () => roomNo,
+    options: (room) => {
+      const acct = validAccount();
+      return { server: ROOM_SERVER, nick: acct?.nick ?? (store.get('samguk-nick') || t('무명')), pid: myPid(), uid: myUid(), token: acct?.token, room };
+    },
+  });
   // onestore matchmaking: the seat the match gave (sit, get ready and start by ourselves) and the opponent (rating)
   let matched: { seat: number; opp: { nick: string; rating: number }; kind: MatchKind; mates?: { nick: string; rating: number }[] } | null = null;
   let stopMatch: (() => void) | null = null; // 빠른 매칭 (onestore) searching
@@ -241,6 +253,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
     if (!acct) store.set('samguk-nick', nick);
     error = '';
     note = '';
+    partyReset();
     session?.leave();
     feed.close(); // in the room: the status socket is not needed any more
     menuMounted = false;
@@ -261,6 +274,11 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
             sitOnJoin = false;
             if (!l.players.some((p) => p.seat === 1)) l.send({ t: 'seat', seat: 1 });
           }
+          // 개인 모드 together: seated in my own room -> my game starts (the others' did a moment ago)
+          if (startOnJoin && l?.me && l.isHost && !l.started) {
+            startOnJoin = false;
+            l.send({ t: 'start' });
+          }
           // a match: our seat, ready, and the host starts once both are in (no buttons to press)
           if (matched && l && !client.netStarted) {
             const me = l.me;
@@ -269,6 +287,10 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
             else if (me && l.isHost && l.players.length >= (matched.kind === 'coop4' ? 4 : 2) && l.players.every((p) => p.online && (p.pid === l.host || p.ready))) l.send({ t: 'start' });
           }
           render();
+        },
+        onParty: (go) => {
+          startOnJoin = true;
+          enter(go, null, true);
         },
         onStart: () => {
           note = '';
@@ -360,7 +382,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
   /** Solo practice (local sim): the same result screen when the game ends. 'one' = 1인 (my field only, recorded). */
   let soloWatch: ReturnType<typeof setInterval> | null = null;
   let soloKind: MatchKind | 'free' | 'one' = 'free';
-  const soloModeName = (k: typeof soloKind) => (k === 'one' ? t('1인 플레이') : k === 'vs' ? t('경쟁 연습') : k === 'free' ? t('혼자 연습') : k === 'coop4' ? t('4인 협동') : t('2인 협동'));
+  const soloModeName = (k: typeof soloKind) => (k === 'one' ? t('개인 플레이') : k === 'vs' ? t('경쟁 연습') : k === 'free' ? t('혼자 연습') : k === 'coop4' ? t('4인 협동') : t('2인 협동'));
   /** The local game is over (or quit): its one record (1인), then the summary screen over the board. */
   function endLocal(reason?: string) {
     const s = client.sim;
@@ -408,6 +430,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
     soloRec = null;
     // 오늘의 도전 left: my status again once the room has closed the run (a moment after leaving)
     if (session?.link.daily) setTimeout(() => feed.recheck(), 2500);
+    partyReset();
     session?.leave();
     session = null;
     client.net = null;
@@ -547,7 +570,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
   function teamHtml(link: Session['link'], team: number, now: number): string {
     const seats = [team + 1];
     const n = link.players.filter((p) => seats.includes(p.seat)).length;
-    const title = link.mode === 4 ? td(SEAT_NAMES[team + 1]) : link.mode === 'hex' ? t('홍군 (내 성)') : link.mode === 'vs' || link.mode === 'solo' ? (team === 0 ? t('홍군 (왼쪽 성)') : t('청군 (오른쪽 성)')) : team === 0 ? t('A팀 · 홍군') : t('B팀 · 청군');
+    const title = link.mode === 4 || (link.mode === 'solo' && !link.daily) ? td(SEAT_NAMES[team + 1]) : link.mode === 'hex' ? t('홍군 (내 성)') : link.mode === 'vs' || link.mode === 'solo' ? (team === 0 ? t('홍군 (왼쪽 성)') : t('청군 (오른쪽 성)')) : team === 0 ? t('A팀 · 홍군') : t('B팀 · 청군');
     return `<div class="tcard ${['red', 'blue', 'gold', 'green'][team]}">
         <div class="thead"><b>${title}</b><span>${n}/1</span></div>
         <div class="tseats">${seats.map((s) => seatHtml(link, s, now)).join('')}</div>
@@ -567,7 +590,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
     const nonHosts = link.players.filter((p) => p.pid !== link.host);
     const allReady = link.players.every((p) => p.online) && nonHosts.every((p) => p.ready);
     const prio = link.priorityUntil > now ? Math.ceil((link.priorityUntil - now) / 1000) : 0;
-    const nSeats = seatsOfMode(link.mode);
+    const nSeats = link.daily ? 1 : seatsOfMode(link.mode);
     let action: string;
     if (isHost) action = tt`<button id="go" class="hero lgo" ${allReady ? '' : 'disabled'}>출진하기 · ${seated}/${nSeats}명</button>`;
     else if (me) action = `<button id="ready" class="hero lgo ${me.ready ? 'on' : ''}">${me.ready ? t('준비 완료 · 취소하려면 클릭') : t('출진 준비')}</button>`;
@@ -584,14 +607,14 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
     root.innerHTML = tt`
       <div class="lobbybox">
         <header class="lhead"><h1 class="ltitle">三國志</h1><div class="lsub">방 ${roomNo} · ${link.daily ? t('오늘의 도전') : td(MODE_NAME[link.mode]) + diffBadge(link.easy)}</div></header>
-        <div class="lpill">전장 ${link.mode === 4 ? t('4인 협동 맵') : link.mode === 'vs' ? t('경쟁 (각자의 성)') : link.mode === 'solo' ? t('1인 (내 성 하나)') : link.mode === 'hex' ? t('축성 (육각 전장)') : t('적벽')} · 플레이어 ${seated}/${nSeats} · 관전 ${link.spectators}/${NET.maxSpectators}${prio ? tt` · 지난 판 플레이어 우선 ${prio}초` : ''}${link.open ? '' : t(' · 연결 중…')}</div>
+        <div class="lpill">전장 ${link.mode === 4 ? t('4인 협동 맵') : link.mode === 'vs' ? t('경쟁 (각자의 성)') : link.mode === 'solo' ? t('개인 (내 성 하나)') : link.mode === 'hex' ? t('축성 (육각 전장)') : t('적벽')} · 플레이어 ${seated}/${nSeats} · 관전 ${link.spectators}/${NET.maxSpectators}${prio ? tt` · 지난 판 플레이어 우선 ${prio}초` : ''}${link.open ? '' : t(' · 연결 중…')}</div>
         ${ONESTORE && !matched ? tt`<p class="lnote roomcode">방 번호 <b>${roomNo}</b> · 친구에게 알려 주세요</p>` : ''}
         ${ONESTORE && matched ? tt`<p class="lnote">${matched.kind === 'coop4' ? tt`함께: <b>${(matched.mates ?? [matched.opp]).map((p) => esc(p.nick)).join(', ')}</b> 님과 4인 협동` : tt`상대: <b>${esc(matched.opp.nick)}</b>${matched.kind === 'vs' ? tt` (점수 ${matched.opp.rating})` : ''}`} · 곧 시작해요</p>` : ''}
         ${note ? `<p class="lnote">${esc(note)}</p>` : ''}
         ${note && lastPlayers.length ? tt`<p class="lsmall">지난 판: ${lastPlayers.map((p) => `<a href="#" class="plink" data-pub="${p.pub}">${esc(p.nick)}</a> <span class="${teamCls(p.seat - 1)}">(${td(SEAT_NAMES[p.seat])})</span>`).join(' · ')}</p>` : ''}
-        ${link.daily ? `<p class="lnote ldailynote"><b>${esc(tt`오늘의 도전 · ${dayLabel(link.daily)}`)}</b> · ${esc(t('1인 · 어려움 · 하루 한 판 · 모두 같은 시드'))}</p>` : isHost ? tt`<div class="lhostrow"><div class="lmodes" role="group" aria-label="모드"><span class="dim small">방장: 모드</span>${(['solo', 'hex', '2', 'vs', '4'] as const).map((m) => `<button class="wbtn ${String(link.mode) === m ? 'on' : ''}" data-mode="${m}">${td(MODE_NAME[m])}</button>`).join('')}</div><div class="lmodes ldiffroom"><span class="dim small">난이도</span>${diffChips(!!link.easy)}</div></div>` : tt`<p class="dim small ldiffroom">난이도 <b>${td(DIFF_NAME(link.easy))}</b>${link.easy ? t(' · 랭킹 제외') : ''}</p>`}
+        ${link.daily ? `<p class="lnote ldailynote"><b>${esc(tt`오늘의 도전 · ${dayLabel(link.daily)}`)}</b> · ${esc(t('개인 · 어려움 · 하루 한 판 · 모두 같은 시드'))}</p>` : isHost ? tt`<div class="lhostrow"><div class="lmodes" role="group" aria-label="모드"><span class="dim small">방장: 모드</span>${(['solo', 'hex', '2', 'vs', '4'] as const).map((m) => `<button class="wbtn ${String(link.mode) === m ? 'on' : ''}" data-mode="${m}">${td(MODE_NAME[m])}</button>`).join('')}</div><div class="lmodes ldiffroom"><span class="dim small">난이도</span>${diffChips(!!link.easy)}</div></div>` : tt`<p class="dim small ldiffroom">난이도 <b>${td(DIFF_NAME(link.easy))}</b>${link.easy ? t(' · 랭킹 제외') : ''}</p>`}
         ${link.mode === 'vs' ? tt`<p class="lsmall">2인 경쟁: 각자 자기 성을 지키며 같은 웨이브를 막아요. 먼저 성이 무너지는 쪽이 져요. 게임 중에는 관전만 할 수 있어요.${seated < 2 ? t(' <b>혼자 시작하면 연습 판이라 승패가 기록되지 않아요.</b>') : ''}</p>` : ''}
-        <div class="lteams ${link.mode === 4 ? 'four' : ''}">${Array.from({ length: nSeats }, (_, t) => teamHtml(link, t, now)).join('')}</div>
+        <div class="lteams ${nSeats === 4 ? 'four' : ''}">${Array.from({ length: nSeats }, (_, t) => teamHtml(link, t, now)).join('')}</div>
         <div class="lactions">${action}<button id="leave" class="wbtn lleave">나가기</button></div>
         <p class="lhint">${hint}</p>
         <div id="roomchat"></div>
@@ -619,10 +642,21 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
       p.textContent = t('축성: 긴 육각 전장에서 혼자 성을 지켜요. 적은 위쪽 깃발에서 한 줄로 나와 빈 칸을 따라 아래 성으로 가요. 성벽과 장수는 길을 막아요. 길이 완전히 막히면 적이 가장 가까운 성벽이나 장수를 부숴요. 성벽 10개는 무료예요. 기록은 축성 랭킹에 따로 들어가요.');
       root.querySelector('.lteams')?.before(p);
     }
+    // 개인 모드 together: the party's other games (after my game, or watching one): watch another
+    if (link.party.length > 1) {
+      const p = document.createElement('div');
+      p.className = 'lnote lparty';
+      p.innerHTML = `<b>${esc(t('일행의 판'))}</b> ${link.party
+        .filter((m) => m.room !== roomNo)
+        .map((m) => `<button class="wbtn sm" data-watch="${m.room}">${esc(tt`${m.nick} 님의 판`)}</button>`)
+        .join(' ')}`;
+      p.querySelectorAll<HTMLButtonElement>('[data-watch]').forEach((b) => (b.onclick = () => enter(Number(b.dataset.watch))));
+      root.querySelector('.lteams')?.before(p);
+    }
     if (link.mode === 'solo') {
       const p = document.createElement('p');
       p.className = 'lsmall';
-      p.textContent = t('1인: 경쟁 맵에서 내 성 하나를 혼자 지켜요 (적 수와 시간은 협동과 같아요). 기록은 1인 랭킹에 들어가고, 중간에 나가도 그 판이 기록돼요. 다른 사람은 관전할 수 있어요.');
+      p.textContent = t('개인: 경쟁 맵에서 내 성 하나를 지켜요 (적 수와 시간은 협동과 같아요). 최대 4명이 함께 시작할 수 있지만 판은 각자 따로예요: 시작하면 한 사람씩 자기 판으로 가고, 게임 중에는 위쪽 칸(홍 청 황 녹)을 눌러 서로의 판을 볼 수 있어요. 기록은 개인 랭킹에 들어가고, 중간에 나가도 그 판이 기록돼요.');
       root.querySelector('.lteams')?.before(p);
     }
     root.querySelectorAll<HTMLButtonElement>('.lmodes button[data-mode]').forEach((b) => {
@@ -672,7 +706,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
           <div class="lphdr"><span class="lemblem" aria-hidden="true"></span><b>${t('대기실')}</b></div>
           <button id="avatar" class="tile lprof" title="${t('아바타 바꾸기')}"><span class="lav">${avatarFace()}</span><span class="lpname">${validAccount() ? `<b class="acctnick">${esc(validAccount()!.nick)}</b><small class="dim">${t('계정')}</small>` : `<b>${esc(store.get('samguk-nick') || t('손님'))}</b>${store.get('samguk-nick') ? `<small class="dim">${t('손님')}</small>` : ''}`}</span></button>
           <div class="lme">${validAccount() ? tt`<span class="dim small">기록은 계정에 남습니다</span>` : tt`<label>닉네임 (손님) <input id="nick" maxlength="12" value="${esc(store.get('samguk-nick') || '')}" placeholder="닉네임을 적어 주세요"></label>`}<button class="wbtn lavbtn">${t('아바타 바꾸기')}</button></div>
-          <div class="lmodetabs" role="tablist">${[['all', t('전체 방')], ['one', t('1인')], ['coop2', t('2인 협동')], ['coop4', t('4인 협동')], ['vs', t('2인 경쟁')]].map(([k, l]) => `<button class="wbtn ltab" role="tab" data-tab="${k}">${l}<b class="tabn"></b></button>`).join('')}</div>
+          <div class="lmodetabs" role="tablist">${[['all', t('전체 방')], ['one', t('개인')], ['coop2', t('2인 협동')], ['coop4', t('4인 협동')], ['vs', t('2인 경쟁')]].map(([k, l]) => `<button class="wbtn ltab" role="tab" data-tab="${k}">${l}<b class="tabn"></b></button>`).join('')}</div>
           <button class="wbtn lfbtn">${t('필터')}</button>
           <div class="lpanel">
             <div class="listhead"><b>${t('게임 방 목록')} <small id="roomtotal"></small></b><span class="llegend"><i class="good">●</i> ${t('대기 중 (참가 가능)')} <i class="warn">●</i> ${t('진행 중 (관전 가능)')}</span><span id="feedstatus"></span></div>
@@ -683,7 +717,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
             </div>
             <div id="roomstatus" class="roomlist"></div>
             <div class="lmain"><div class="mkroom"><div class="ldaily"><button id="dailygo" class="hero lgo ldailybtn"><b>${t('오늘의 도전')}</b><span id="dailyday"></span></button><span id="dailyst" class="ldailyst"></span></div><button id="mkroom" class="hero lgo">방 만들기</button><button id="quickjoin" class="hero lgo">${t('빠른 참가')}</button>
-              <span id="mkpick" hidden><span class="dim small">어떤 게임?</span><button class="wbtn" data-mode="solo">1인</button><button class="wbtn" data-mode="hex">축성</button><button class="wbtn" data-mode="2">2인 협동</button><button class="wbtn" data-mode="4">4인 협동</button><button class="wbtn" data-mode="vs">2인 경쟁</button><button class="linkbtn" data-mode="0">취소</button>
+              <span id="mkpick" hidden><span class="dim small">어떤 게임?</span><button class="wbtn" data-mode="solo">개인</button><button class="wbtn" data-mode="hex">축성</button><button class="wbtn" data-mode="2">2인 협동</button><button class="wbtn" data-mode="4">4인 협동</button><button class="wbtn" data-mode="vs">2인 경쟁</button><button class="linkbtn" data-mode="0">취소</button>
                 <span class="ldiff"><span class="dim small">난이도</span>${diffChips(isEasyPref())}<span class="dim small">쉬움은 랭킹에 들어가지 않아요</span></span></span></div></div>
           </div>
           <div class="lside"><button id="solo" class="wbtn lleave wide">혼자 연습 (한 화면에서 두 팀)</button></div>

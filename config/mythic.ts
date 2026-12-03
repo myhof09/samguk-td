@@ -13,8 +13,8 @@ export const MYTH = {
   range: 1.3, // attack range x (one mythic covers the road the 4 ancients did)
   // base attack x per general (unitAttack): the mythics whose mythic skill is worth more get less (tuned)
   atk: {
-    caocao: 5.9, guanyu: 2.43, lubu: 1.5, xiangyu: 3.4, zhouyu: 1.49, zhugeliang: 7.5,
-    yisunsin: 3.97, nobunaga: 3.99, kenshin: 3.34, dengai: 5.86, lukang: 2.8, gwanggaeto: 2.4, sejong: 3,
+    caocao: 10.58, guanyu: 2.9, lubu: 1.5, xiangyu: 3.62, zhouyu: 1.58, zhugeliang: 5.24,
+    yisunsin: 2.51, nobunaga: 3.84, kenshin: 5.17, dengai: 9.5, lukang: 1.72, gwanggaeto: 2.4, sejong: 11.87,
   } as Record<string, number>,
   // the default pick (ties after awakening and field): this order, strongest mythic first
   rank: ['guanyu', 'lubu', 'xiangyu', 'caocao', 'zhouyu', 'zhugeliang', 'yisunsin', 'nobunaga', 'kenshin', 'gwanggaeto', 'dengai', 'lukang'],
@@ -66,7 +66,7 @@ export const MYTH = {
   //   `stun` s knock-up on normal enemies - and stands `block` s as a roadblock (normal enemies behind it held back and
   //   taking + blockAmp from everyone), then crumbles: crumble x his hit within crumbleR. Bosses / legends / the
   //   unstoppable: not held, not stunned, the impact full (x bossMult). 축성: no roadblock (the hex field has no road).
-  stele: { need: 100, perKill: 1.2, perElite: 6, perBoss: 15, perSec: 2.2, minGap: 18, warn: 0.9, r: 1.7, impact: 18, fall: 0.45, stun: 0.8, block: 4, blockAmp: 0.1, crumbleR: 1.6, crumble: 10, bossMult: 2.4 },
+  stele: { need: 100, perKill: 1.2, perElite: 6, perBoss: 15, perSec: 2.2, minGap: 18, warn: 0.9, r: 1.7, impact: 18, fall: 0.45, stun: 0.8, block: 6, /* (2026-12-04: 4 -> 6 s) */ blockAmp: 0.1, crumbleR: 1.6, crumble: 10, bossMult: 2.4 },
   lukang5: 0.05, // 육항 양육지교 from rule v5 (older logs: lukang.pct 0.07)
   // 13 세종대왕 훈민정음 (신화 v2, 2026-11-21; a mythic-only general: the 90 / 100 round boss's reward at `reward.chance`,
   //   never drawn or merged): every `every` s, `letters` hangul letters fall one every `gap` ticks on the enemies of his

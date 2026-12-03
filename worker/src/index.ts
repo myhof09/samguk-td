@@ -31,13 +31,14 @@ import {
   sit,
   stand,
   startGame,
+  splitParty,
   votePasses,
   alone,
   watchdogReason,
   type SeatBook,
   type DailyRoom,
 } from '../../src/net/seats';
-import { easyField, isMove, modeField, NET, oneSeat, PAUSE_NO_MOVE, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
+import { easyField, isMove, modeField, NET, oneSeat, PAUSE_NO_MOVE, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type PartyMember, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID, isNewerBuild } from '../../src/net/version';
 import { addDailyRow, attemptKey, DAILY, DAILY_DAY_KEY, DAILY_HIST_KEY, DAILY_LOST_MSG, DAILY_LOST_USED_MSG, DAILY_VOID_KEY, dailyDecision, dailyRank, dailyRankKey, dailyRowOf, dailySeed, dayKey, voidAttempt, type DailyAttempt, type DailyDay, type DailyRow, type DailyStatus, type DailyVoid } from '../../src/net/daily';
 import { achDaily, achDailyWin, achEasy, achGame, achGameOf, achKey, achSpectate, achVsWin, ACH, emptyAch, isSeasonTitle, seasonHolders, titlesOf, titleValid, TITLES_KEY, type AchState } from '../../src/net/achieve';
@@ -272,6 +273,8 @@ interface Att {
   easy?: true; // the room's 난이도 쉬움, rebuilt after a wake-up
   joinRound?: number; // the round they sat down in the running game (records: from the start only)
   dly?: DailyRoom; // the room's 오늘의 도전, rebuilt after a wake-up
+  own?: string; // 개인 모드 together: the member this room was made for (until its game starts), rebuilt after a wake-up
+  pt?: PartyMember[]; // 개인 모드 together: every member's game, rebuilt after a wake-up
 }
 
 interface Pending {
@@ -349,6 +352,10 @@ export class Room extends DurableObject<Env> {
     if (this.online().some((a) => a.easy)) this.book.easy = true;
     const dly = this.online().find((a) => a.dly)?.dly;
     if (dly) this.book.daily = dly;
+    const own = this.online().find((a) => a.own)?.own;
+    if (own) this.book.owner = own;
+    const pt = this.online().find((a) => a.pt)?.pt;
+    if (pt) this.book.party = pt;
     for (const a of this.online())
       if (a.seat) this.book.seats.push({ pid: a.pid, nick: a.nick, seat: a.seat, seatedAt: a.seatedAt, ready: a.ready, goneAt: 0, pauses: 0, inGame: false, pub: a.pub, joinRound: a.joinRound ?? 0 });
   }
@@ -462,7 +469,7 @@ export class Room extends DurableObject<Env> {
     let holder = seatOf(this.book, pid);
     // 서버 패치 중: nobody comes into an idle room (no new games); a running game keeps its players and spectators
     // (they may reconnect) until it ends or a deploy ends it. One lobby call: the patch notice and the room's entry.
-    const adm: { maint: string; exists: boolean; mode: RoomMode; easy: boolean; ti?: string; daily?: DailyRoom; lost?: boolean } = await this.lobby()
+    const adm: { maint: string; exists: boolean; mode: RoomMode; easy: boolean; ti?: string; daily?: DailyRoom; lost?: boolean; owner?: string; party?: PartyMember[] } = await this.lobby()
       .admit(this.roomNo, holder?.pub ?? pub, !this.started && !this.dailyStarting, nick)
       .catch(() => ({ maint: '', exists: true, mode: roomMode(this.book.mode), easy: !!this.book.easy }));
     // 오늘의 도전 lost by this room (a deploy or restart, a crash: the memory went): back to the start screen
@@ -483,6 +490,9 @@ export class Room extends DurableObject<Env> {
       return new Response(null, { status: 101, webSocket: client });
     }
     if (fresh) (setMode(this.book, adm.mode), setEasy(this.book, !!adm.easy));
+    // 개인 모드 together: a member's own room (only they sit until it starts) and the party's games (넘겨 보기)
+    if (fresh && adm.owner && !this.started) this.book.owner = adm.owner;
+    if (adm.party && !this.book.party) this.book.party = adm.party;
     // 오늘의 도전: 1인 어려움 on the day's seed, its one player (kept in every socket's attachment for a wake-up)
     if (adm.daily && !this.book.daily) {
       this.book.daily = adm.daily;
@@ -537,6 +547,8 @@ export class Room extends DurableObject<Env> {
       ...modeField(roomMode(this.book.mode)),
       ...easyField(this.book.easy),
       ...(this.book.daily ? { dly: this.book.daily } : {}),
+      ...(this.book.owner ? { own: this.book.owner } : {}),
+      ...(this.book.party ? { pt: this.book.party } : {}),
     };
     server.serializeAttachment(att);
     this.send(server, { t: 'hello', pid, code: ROOM_CODE });
@@ -610,6 +622,8 @@ export class Room extends DurableObject<Env> {
         }
         // 오늘의 도전: only its player plays (the others watch); one run
         if (this.book.daily && (a.pub !== this.book.daily.owner || this.book.daily.done)) return this.send(ws, { t: 'reject', reason: this.book.daily.done ? '오늘 도전 완료 · 내일 다시' : '오늘의 도전은 관전만 할 수 있어요' });
+        // 개인 모드 together: a member's own room, made for them
+        if (this.book.owner && !this.started && a.pub !== this.book.owner && !me) return this.send(ws, { t: 'reject', reason: '일행의 개인 게임 방이에요 (관전만 할 수 있어요)' });
         // 2인 경쟁: nobody joins a running game (spectate only)
         if (this.started && this.book.mode === 'vs' && !me) return this.send(ws, { t: 'reject', reason: '경쟁 게임 중에는 관전만 할 수 있어요' });
         // first click wins: messages are handled one at a time, the second click finds the seat taken
@@ -657,6 +671,12 @@ export class Room extends DurableObject<Env> {
         // 서버 패치 중: nobody starts a new game (players already connected included)
         if (await this.lobby().maintenance().catch(() => '')) return this.send(ws, { t: 'reject', reason: '서버 패치 중이라 게임을 시작할 수 없어요' });
         if (!(await this.lobby().roomOpen(this.roomNo).catch(() => true))) return this.send(ws, { t: 'reject', reason: '오늘은 사용량이 많아 한 번에 한 방만 게임할 수 있어요. 다른 방의 게임이 끝나면 시작해 주세요' });
+        // 개인 모드 together: everyone but the host goes to a game of their own (the host plays here)
+        if (this.book.mode === 'solo' && !this.book.daily && this.book.seats.length > 1) {
+          const why = await this.startParty();
+          if (why) return this.send(ws, { t: 'reject', reason: why });
+          if (this.started) return;
+        }
         if (this.book.daily) {
           // 오늘의 도전: one run; from here the attempt counts (the Lobby says no if it already did)
           const d = this.book.daily;
@@ -882,8 +902,35 @@ export class Room extends DurableObject<Env> {
 
   // ---------------------------------------------------------------- game clock
 
+  /** 개인 모드 together: a room for every seated player but the host (only they sit there), each sent there to start
+   *  their own game; the host stays (seat 1). The rooms all know the party (넘겨 보기). '' = done, else why not. */
+  private async startParty(): Promise<string> {
+    const host = hostOf(this.book);
+    const others = this.book.seats.filter((s) => s.pid !== host).sort((x, y) => x.seat - y.seat);
+    const me = this.book.seats.find((s) => s.pid === host);
+    if (!me || !others.length) return '';
+    const made = await this.lobby()
+      .createParty(this.roomNo, !!this.book.easy, me.nick, others.map((s) => ({ pub: s.pub ?? '', nick: s.nick })))
+      .catch(() => ({ error: '방을 만들지 못했어요. 잠시 뒤에 다시 시작해 주세요' }));
+    if ('error' in made) return made.error;
+    if (this.started) return '';
+    splitParty(this.book);
+    this.book.party = made.party;
+    for (const w of this.sockets()) if (this.att(w)?.pid) this.update(w, { pt: made.party });
+    others.forEach((s, i) => {
+      const w = this.socketOf(s.pid);
+      if (w) this.send(w, { t: 'party', go: made.party[i + 1].room });
+    });
+    this.sync();
+    return '';
+  }
+
   private startGame() {
     startGame(this.book);
+    if (this.book.owner) {
+      delete this.book.owner; // (the member's game is on: from now on the room is like any other)
+      for (const w of this.sockets()) if (this.att(w)?.own) this.update(w, { own: undefined });
+    }
     this.vsPlayers = this.book.mode === 'vs' ? this.book.seats.map((s) => ({ pub: s.pub ?? '', nick: s.nick, seat: s.seat })) : [];
     // 1인: who plays (a game left mid-way is still theirs: the same rule as 1인 alone, no "quit and start over")
     this.soloPlayer = oneSeat(this.book.mode) && this.book.seats[0] ? { pub: this.book.seats[0].pub ?? '', nick: this.book.seats[0].nick } : null;
@@ -1468,7 +1515,7 @@ export class Room extends DurableObject<Env> {
     const next = [...this.nextVotes];
     const priorityUntil = b.priorityUntil > Date.now() ? b.priorityUntil : 0;
     this.broadcast(
-      { t: 'lobby', code: ROOM_CODE, host: hostOf(b), started: this.started, players, spectators, priorityUntil, priority: priorityUntil ? b.priorityPids : [], surrender, next, ...modeField(roomMode(b.mode)), ...easyField(b.easy), ...(b.daily ? { daily: b.daily.day } : {}) },
+      { t: 'lobby', code: ROOM_CODE, host: hostOf(b), started: this.started, players, spectators, priorityUntil, priority: priorityUntil ? b.priorityPids : [], surrender, next, ...modeField(roomMode(b.mode)), ...easyField(b.easy), ...(b.daily ? { daily: b.daily.day } : {}), ...(b.party ? { party: b.party } : {}) },
       except,
     );
     const round = this.started ? Math.max(1, this.curRound()) : 0;
@@ -1478,6 +1525,7 @@ export class Room extends DurableObject<Env> {
     const n = seatCount(b);
     const info: RoomInfo = { room: this.roomNo, round, playing: this.started, seated: b.seats.length, freeSeats: n - b.seats.length, spectators, names: Array.from({ length: n }, (_, k) => nameAt(k + 1)), ...modeField(roomMode(b.mode)), ...easyField(b.easy) };
     if (b.daily) info.daily = b.daily.day;
+    if (b.party) info.party = b.party;
     const tis = Array.from({ length: n }, (_, k) => tiAt(k + 1));
     if (tis.some(Boolean)) info.tis = tis;
     const now = Date.now();
@@ -1709,7 +1757,7 @@ export class Lobby extends DurableObject<Env> {
   /** Called by a room when someone connects: the patch notice, whether the room exists and its mode. `idle`: the room
    *  runs no game; a 오늘의 도전 run the Lobby has as started is then one the room lost (a deploy or restart, a crash):
    *  given back (`lost`: true) or, the day's retry used, over (`lost`: false). */
-  async admit(room: number, pub = '', idle = false, nick = ''): Promise<{ maint: string; exists: boolean; mode: RoomMode; easy: boolean; ti?: string; daily?: DailyRoom; lost?: boolean }> {
+  async admit(room: number, pub = '', idle = false, nick = ''): Promise<{ maint: string; exists: boolean; mode: RoomMode; easy: boolean; ti?: string; daily?: DailyRoom; lost?: boolean; owner?: string; party?: PartyMember[] }> {
     const r = (await this.load())[room];
     const ti = await this.titleOf(pub).catch(() => '');
     let daily: DailyRoom | undefined;
@@ -1722,7 +1770,27 @@ export class Lobby extends DurableObject<Env> {
       }
       daily = { day: r.daily, owner: r.owner, seed: await this.daySeed(r.daily), ...(a?.st === 'done' ? { done: true as const } : {}) };
     }
-    return { maint: await this.maintenance(), exists: !!r, mode: roomMode(r?.mode), easy: !!r?.easy, ...(ti ? { ti } : {}), ...(daily ? { daily } : {}), ...(lost !== undefined ? { lost } : {}) };
+    return { maint: await this.maintenance(), exists: !!r, mode: roomMode(r?.mode), easy: !!r?.easy, ...(ti ? { ti } : {}), ...(daily ? { daily } : {}), ...(lost !== undefined ? { lost } : {}), ...(r?.owner && !r.daily ? { owner: r.owner } : {}), ...(r?.party ? { party: r.party } : {}) };
+  }
+
+  /** 개인 모드 together: a 개인 room for each member (only they sit there until its game starts), and the party (every
+   *  member's room, the host's first) on all of them. A refusal (rooms full, the budget guard) makes none: the rooms
+   *  made before it close by themselves (empty). */
+  async createParty(hostRoom: number, easy: boolean, hostNick: string, members: { pub: string; nick: string }[]): Promise<{ party: PartyMember[] } | { error: string }> {
+    const made: number[] = [];
+    for (let i = 0; i < members.length; i++) {
+      const r = await this.create('solo', easy);
+      if ('error' in r) return r;
+      made.push(r.room);
+    }
+    const party: PartyMember[] = [{ room: hostRoom, nick: hostNick }, ...members.map((m, i) => ({ room: made[i], nick: m.nick }))];
+    const rooms = await this.load();
+    const put: Record<string, RoomInfo> = {};
+    for (const [i, no] of made.entries()) if (rooms[no]) put[`room:${no}`] = rooms[no] = { ...rooms[no], party, ...(members[i].pub ? { owner: members[i].pub } : {}) };
+    if (rooms[hostRoom]) put[`room:${hostRoom}`] = rooms[hostRoom] = { ...rooms[hostRoom], party };
+    await this.ctx.storage.put(put);
+    await this.push();
+    return { party };
   }
 
   private async usage(): Promise<{ key: string; gbs: number }> {
@@ -2436,6 +2504,8 @@ export class Lobby extends DurableObject<Env> {
     if (!prev && !info.playing && !info.seated && !info.spectators) return;
     const next = withEmptySince(prev, info, Date.now());
     if (prev?.owner && info.daily) next.owner = prev.owner; // (오늘의 도전: whose run it is stays with the Lobby)
+    // 개인 모드 together: the member's room stays theirs until its game is over; the party is the room's to report
+    if (prev?.owner && !info.daily && prev.party && !(prev.playing && !info.playing)) next.owner = prev.owner;
     next.seen = Date.now();
     rooms[info.room] = next;
     // stored with its round (rooms report it rarely: a Lobby that woke up must not lose the "N라운드" until the next one)

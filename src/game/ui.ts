@@ -82,6 +82,7 @@ import { BOSS_NAME } from '../../config/bosses';
 import { langSelect, t, td, tt } from '../i18n';
 import { GLOBAL } from '../edition';
 import { nameModeSelect } from './names';
+import { partyBar, partyView } from './partyview';
 
 const GROUP_KO = [t('일반~정예'), t('희귀~전설'), t('고대')];
 const CARD_LINES = 4; // info card: wave lines + newest events
@@ -242,6 +243,11 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   // ---------------- top bar
   const top = el('div', 'topbar wood');
   const chips = el('div', 'chips');
+  // 개인 모드 넘겨 보기: a square under the round chip shows that member's game (pointerdown: the chips are redrawn often)
+  chips.addEventListener('pointerdown', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-pv]');
+    if (b) (e.preventDefault(), e.stopPropagation(), partyView(Number(b.dataset.pv)));
+  });
   const icons = el('div', 'icons');
   // rare actions (항복, 설정, 도움말, 전체 화면, 나가기): a drop-down under ☰ 메뉴
   // each item: a gold line icon + the text
@@ -1327,7 +1333,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       if (specInfo.textContent !== sp) specInfo.textContent = sp;
     }
     chips.innerHTML =
-      chip(t('라운드'), `${s.round > BALANCE.rounds.total ? tt`∞ ${s.round}` : `${s.round}/${BALANCE.rounds.total}`}${DIFF_UI ? ` ${diffBadge(s.easy)}` : s.easy ? t(' <small class="easytag">쉬움</small>') : ''}`, '', 'key c-round') +
+      chip(t('라운드'), `${s.round > BALANCE.rounds.total ? tt`∞ ${s.round}` : `${s.round}/${BALANCE.rounds.total}`}${DIFF_UI ? ` ${diffBadge(s.easy)}` : s.easy ? t(' <small class="easytag">쉬움</small>') : ''}${partyBar()}`, '', 'key c-round') +
       chip(isBossRound(s.round, s) && s.phase === 'running' ? t('보스') : t('시간'), phase, '', 'key c-time') +
       (s.castles
         ? s.castles.map((hp, t) => castleChip(tt`${TEAM_NAME[t].slice(0, 1)} 성`, hp, teamCls(t))).join('')
