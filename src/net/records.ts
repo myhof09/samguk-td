@@ -288,6 +288,15 @@ export function summaryKey(s: GameSummary): string {
  * A summary from a client: plausible numbers only (it decides nothing in the game, it only feeds the records).
  * One value per team: `teams` = 2 (2인용) or 4 (4인용); `round` < 0 skips the round check.
  */
+/** 1인 left mid-game (나가기, a dropped connection): the player's last summary is the record, and what they had reached
+ *  stays theirs - a CLEAR (round 90 survived) and, once the room saw round 111 begin, the 완전 정복 (무한도전: leaving is
+ *  how most games past 110 end; before 2026-12-04 both were dropped, so those clears never reached the rankings). The
+ *  정복 시간 check (Room.endGame) still decides whether the conquest counts. */
+export function leftSoloSummary(last: GameSummary, conqSeen: boolean): GameSummary {
+  const { conquered: _c, ...rest } = last;
+  return { ...rest, won: last.round > BALANCE.rounds.recordClearRound, ...(conqSeen && last.conquered ? { conquered: true } : {}) };
+}
+
 export function validSummary(x: unknown, round: number, teams: number): GameSummary | null {
   const s = x as GameSummary | undefined;
   const perTeam = (v: unknown) => Array.isArray(v) && v.length === teams && v.every((n) => Number.isFinite(n) && n >= 0);
