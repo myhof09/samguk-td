@@ -38,7 +38,7 @@ import {
   type SeatBook,
   type DailyRoom,
 } from '../../src/net/seats';
-import { easyField, isMove, modeField, NET, oneSeat, PAUSE_NO_MOVE, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type PartyMember, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
+import { easyField, isMove, modeField, NET, oneSeat, soloLike, PAUSE_NO_MOVE, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type PartyMember, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID, isNewerBuild } from '../../src/net/version';
 import { addDailyRow, attemptKey, DAILY, DAILY_DAY_KEY, DAILY_HIST_KEY, DAILY_LOST_MSG, DAILY_LOST_USED_MSG, DAILY_VOID_KEY, dailyDecision, dailyRank, dailyRankKey, dailyRowOf, dailySeed, dayKey, voidAttempt, type DailyAttempt, type DailyDay, type DailyRow, type DailyStatus, type DailyVoid } from '../../src/net/daily';
 import { achDaily, achDailyWin, achEasy, achGame, achGameOf, achKey, achSpectate, achVsWin, ACH, emptyAch, isSeasonTitle, seasonHolders, titlesOf, titleValid, TITLES_KEY, type AchState } from '../../src/net/achieve';
@@ -78,7 +78,7 @@ function isAdmin(req: Request, env: Env): boolean {
 const TPS = 20;
 const RESTART_AFTER_MS = 10_000; // an object restarts onto a newer build only if it is older than this (no restart loop)
 const DUEL_CMDS = new Set(['duelPlace', 'duelStart', 'duelDecline']); // 일기토 (1인 rooms: the client's sim leads; 2인 / 4인: CMD_TYPES)
-const CMD_TYPES = new Set(['draw', 'place', 'store', 'merge', 'keep', 'sell', 'upgrade', 'mergeTier', 'refund', 'deposit', 'withdraw', 'wall', 'unwall', 'mythPick', 'duelPlace', 'duelStart', 'duelDecline']); // (일기토: 2인 / 4인 too from 2026-11-20) // (wall / unwall: 축성; myth*: 신화)
+const CMD_TYPES = new Set(['draw', 'place', 'store', 'merge', 'keep', 'sell', 'upgrade', 'mergeTier', 'refund', 'deposit', 'withdraw', 'wall', 'unwall', 'mythPick', 'duelPlace', 'duelStart', 'duelDecline', 'augGen', 'augPick', 'augReroll', 'augTarget']); // (일기토: 2인 / 4인 too from 2026-11-20) // (wall / unwall: 축성; myth*: 신화)
 const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?samguk-td(-one|-global)?\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
   // the global edition only: its itch.io embed (the game runs in an iframe from *.itch.zone / *.hwcdn.net; itch.io pages)
   ...(GLOBAL ? [/^https:\/\/([a-z0-9-]+\.)*(itch\.zone|hwcdn\.net)$/, /^https:\/\/([a-z0-9-]+\.)?itch\.io$/] : []),
@@ -93,7 +93,7 @@ const GUEST = GLOBAL ? 'Guest' : '무명'; // a nickname that is empty (or, in t
 
 // ---------------------------------------------------------------- 1인 기록 검증 (src/net/replay.ts, scripts/verify.ts)
 /** A 1인 game's replay data from the room (its seed and sealed commands) or the client (token seed, packed log). */
-type ReplayData = { src: 'solo' | 'room'; t0: number; build: string; roster: number; seed: number; easy: boolean; daily?: true; ticks: number; log: string | [number, Command][]; lv?: number }; // lv: the log's version (2: stamped with the input clock, 일기토)
+type ReplayData = { src: 'solo' | 'room'; t0: number; build: string; roster: number; seed: number; easy: boolean; daily?: true; aug?: true; ticks: number; log: string | [number, Command][]; lv?: number }; // lv: the log's version (2: stamped with the input clock, 일기토)
 interface PendingRow { id: string; pub: string; mode: CoopMode; season: number; at: number; daily?: string } // daily: a 오늘의 도전 game (its day)
 interface VerifyLog { id: string; pub: string; nick: string; season: number; ok: boolean; why: string; at: number }
 const VPEND_KEY = 'vpend'; // PendingRow[]: ranking candidates waiting for the offline check
@@ -269,7 +269,7 @@ interface Att {
   ready: boolean;
   pub: string; // public profile id (hash of the browser's secret id)
   room?: number; // 1-4 (the object does not know its name after a wake-up)
-  mode?: 4 | 'vs' | 'solo' | 'hex'; // the room's mode (4인용 / 2인 경쟁 / 1인 / 축성), rebuilt after a wake-up
+  mode?: 4 | 'vs' | 'solo' | 'hex' | 'aug'; // the room's mode (4인용 / 2인 경쟁 / 1인 / 축성), rebuilt after a wake-up
   easy?: true; // the room's 난이도 쉬움, rebuilt after a wake-up
   joinRound?: number; // the round they sat down in the running game (records: from the start only)
   dly?: DailyRoom; // the room's 오늘의 도전, rebuilt after a wake-up
@@ -672,11 +672,11 @@ export class Room extends DurableObject<Env> {
         if (await this.lobby().maintenance().catch(() => '')) return this.send(ws, { t: 'reject', reason: '서버 패치 중이라 게임을 시작할 수 없어요' });
         if (!(await this.lobby().roomOpen(this.roomNo).catch(() => true))) return this.send(ws, { t: 'reject', reason: '오늘은 사용량이 많아 한 번에 한 방만 게임할 수 있어요. 다른 방의 게임이 끝나면 시작해 주세요' });
         // 개인 모드 together: everyone but the host goes to a game of their own (the host plays here)
-        if (this.book.mode === 'solo' && !this.book.daily && this.book.seats.length > 1) {
+        if (soloLike(this.book.mode) && !this.book.daily && this.book.seats.length > 1) {
           const why = await this.startParty();
           if (why) return this.send(ws, { t: 'reject', reason: why });
           if (this.started) return;
-        } else if (this.book.mode === 'solo' && !this.book.daily && this.book.seats[0]?.seat !== 1) {
+        } else if (soloLike(this.book.mode) && !this.book.daily && this.book.seats[0]?.seat !== 1) {
           // 개인 모드 alone on 청 / 황 / 녹: the 1인 game is seat 1's (its gold, its commands) - move there first (2026-12-05)
           splitParty(this.book);
           this.sync();
@@ -915,7 +915,7 @@ export class Room extends DurableObject<Env> {
     const me = this.book.seats.find((s) => s.pid === host);
     if (!me || !others.length) return '';
     const made = await this.lobby()
-      .createParty(this.roomNo, !!this.book.easy, me.nick, others.map((s) => ({ pub: s.pub ?? '', nick: s.nick })))
+      .createParty(this.roomNo, this.book.mode === 'aug' ? 'aug' : 'solo', !!this.book.easy, me.nick, others.map((s) => ({ pub: s.pub ?? '', nick: s.nick })))
       .catch(() => ({ error: '방을 만들지 못했어요. 잠시 뒤에 다시 시작해 주세요' }));
     if ('error' in made) return made.error;
     if (this.started) return '';
@@ -1161,6 +1161,7 @@ export class Room extends DurableObject<Env> {
     const mode4 = this.book.mode === 4; // 4인용: recorded apart
     const solo = oneSeat(this.book.mode); // 1인 / 축성: one player, their client leads
     const hex = this.book.mode === 'hex'; // 축성: recorded apart (its own rankings), only at the end
+    const aug = this.book.mode === 'aug'; // 증강 개인: recorded apart (CoopMode 5, its own rankings), replay-checked like 1인
     const easy = !!this.book.easy; // 쉬움: recorded apart, never ranked (the room's own setting, not the clients' word)
     if (!this.started || this.ending) return;
     this.ending = true;
@@ -1230,7 +1231,7 @@ export class Room extends DurableObject<Env> {
     this.reports.clear();
     // 1인 기록 검증: the room's own seed and every sealed command (the room is the authority on them; only the summary
     // came from the client), for the offline check when the game is a ranking candidate
-    const soloReplay: ReplayData | undefined = solo && !hex && !easy ? { src: 'room', t0: this.startedAt, build: BUILD_ID, roster: ROSTER, seed: this.seed, easy, ...(this.book.daily ? { daily: true as const } : {}), ticks, log: this.log.map(([t, c]) => [t, c]), lv: 4 } : undefined;
+    const soloReplay: ReplayData | undefined = solo && !hex && !easy ? { src: 'room', t0: this.startedAt, build: BUILD_ID, roster: ROSTER, seed: this.seed, easy, ...(this.book.daily ? { daily: true as const } : {}), ...(aug ? { aug: true as const } : {}), ticks, log: this.log.map(([t, c]) => [t, c]), lv: 4 } : undefined;
     this.flushSpec(); // (the spectators get every sealed tick before the result)
     // every seat frees; this game's players may sit first for RULES.priorityMs
     endGame(this.book, Date.now());
@@ -1270,12 +1271,12 @@ export class Room extends DurableObject<Env> {
       const chk = checkClear(r1Ticks, ms);
       if (chk.ok) clearMs = ms;
       else summary = { ...summary, conquered: false };
-      if (chk.flag) flag = { at: now, mode: mode4 ? 4 : hex ? 3 : solo ? 1 : 2, players: atEnd.map((p) => `${p.nick} (${p.pub})`), ms, ticks: r1Ticks, why: chk.flag, counted: chk.ok };
+      if (chk.flag) flag = { at: now, mode: mode4 ? 4 : hex ? 3 : aug ? 5 : solo ? 1 : 2, players: atEnd.map((p) => `${p.nick} (${p.pub})`), ms, ticks: r1Ticks, why: chk.flag, counted: chk.ok };
     }
     if (summary) {
       const games = gameRecords(summary, atEnd.filter((p) => p.pub), now);
       if (clearMs) for (const g of games) if (g.row.conquered) g.row.ms = clearMs;
-      if (games.length || flag) await lobbyOf(this.env).record(games, mode4 ? 4 : hex ? 3 : solo ? 1 : 2, easy, flag, soloReplay, this.book.daily?.day).catch((e) => console.log('records failed', String(e)));
+      if (games.length || flag) await lobbyOf(this.env).record(games, mode4 ? 4 : hex ? 3 : aug ? 5 : solo ? 1 : 2, easy, flag, soloReplay, this.book.daily?.day).catch((e) => console.log('records failed', String(e)));
     }
     if (watched.length) await lobbyOf(this.env).spectated(watched).catch(() => {});
 
@@ -1781,10 +1782,10 @@ export class Lobby extends DurableObject<Env> {
   /** 개인 모드 together: a 개인 room for each member (only they sit there until its game starts), and the party (every
    *  member's room, the host's first) on all of them. A refusal (rooms full, the budget guard) makes none: the rooms
    *  made before it close by themselves (empty). */
-  async createParty(hostRoom: number, easy: boolean, hostNick: string, members: { pub: string; nick: string }[]): Promise<{ party: PartyMember[] } | { error: string }> {
+  async createParty(hostRoom: number, mode: 'solo' | 'aug', easy: boolean, hostNick: string, members: { pub: string; nick: string }[]): Promise<{ party: PartyMember[] } | { error: string }> {
     const made: number[] = [];
     for (let i = 0; i < members.length; i++) {
-      const r = await this.create('solo', easy);
+      const r = await this.create(mode, easy);
       if ('error' in r) return r;
       made.push(r.room);
     }
@@ -1865,7 +1866,7 @@ export class Lobby extends DurableObject<Env> {
     }
     if (url.pathname === '/hof') {
       const m = url.searchParams.get('mode');
-      const mode: CoopMode = m === '4' ? 4 : m === '1' ? 1 : m === '3' ? 3 : 2; // 2인 / 4인 / 1인 / 축성 rankings
+      const mode: CoopMode = m === '4' ? 4 : m === '1' ? 1 : m === '3' ? 3 : m === '5' ? 5 : 2; // 2인 / 4인 / 개인 / 축성 / 증강 개인 rankings
       const tab = url.searchParams.get('tab'); // one ranking per request (avg / round / time / c100); absent = the three old ones
       const me = (url.searchParams.get('me') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16);
       if (tab === 'time' || tab === 'c100') {
@@ -2058,7 +2059,7 @@ export class Lobby extends DurableObject<Env> {
     if (!easy && !this.rankBuilt.has(hofKeyOf(mode, season))) await this.rankReady(season, mode);
     if (!easy && games.some((g) => g.row.conquered) && !this.rankBuilt.has(hofClearKey(mode, season))) await this.clearReady(season, mode);
     // 1인 기록 검증: a game that would show in a ranking keeps its input log for the offline check (others: the result only)
-    const cand = replay && mode === 1 && !easy ? new Set<string>() : undefined;
+    const cand = replay && (mode === 1 || mode === 5) && !easy ? new Set<string>() : undefined;
     const st = this.ctx.storage;
     const kv: KV = { get: (k) => st.get(k), put: (k, v) => st.put(k, v), putMany: (e) => st.put(e), del: (ks) => st.delete(ks) };
     for (const g of games) {
@@ -2070,7 +2071,7 @@ export class Lobby extends DurableObject<Env> {
     const backed = easy ? games : games.map((g) => backedGame(g, mode));
     for (const [i, g] of games.entries()) if (backed[i] !== g) console.log(`records: round ${g.row.round} cut to ${backed[i].row.round} (${g.kills} kills, ${Math.round(g.row.dmg)} damage)`);
     const writes = await recordGames(kv, backed, season, mode, easy, { cand, tabs: CAND_TABS });
-    if (cand?.size && replay) for (const g of games) if (cand.has(g.p.pub) && !daily) await this.addPending(g, season, replay);
+    if (cand?.size && replay) for (const g of games) if (cand.has(g.p.pub) && !daily) await this.addPending(g, season, replay, undefined, mode === 5 ? 5 : 1);
     // 오늘의 도전: into the day's ranking, waiting for the offline check (⏳) like a ranking candidate
     if (daily && mode === 1 && !easy) for (const g of games) await this.dailyRecord(daily, g, season, replay);
     // 업적: one read + one write per player (쉬움: only the mark that 고행 is out)
@@ -2086,14 +2087,14 @@ export class Lobby extends DurableObject<Env> {
     return this.vpend;
   }
   /** A ranking candidate: its log under vlog:<id> and a row in the waiting list (two writes, candidates only). */
-  private async addPending(g: PlayerGame, season: number, r: ReplayData, daily?: string) {
+  private async addPending(g: PlayerGame, season: number, r: ReplayData, daily?: string, mode: 1 | 5 = 1) {
     const id = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
     const claim: Claim = { round: g.row.round, won: g.row.won, conquered: !!g.row.conquered, dmg: g.row.dmg, kills: g.kills };
     const log = typeof r.log === 'string' ? r.log : await packLogServer(r.log);
-    const e: VerifyEntry = { id, src: r.src, pub: g.p.pub, nick: g.p.nick, season, mode: 1, at: g.row.at, t0: r.t0, build: r.build, roster: r.roster, seed: r.seed, easy: r.easy, ...(r.daily ? { daily: true as const } : {}), ticks: r.ticks, log, claim, ...(r.lv ? { lv: r.lv } : {}) };
+    const e: VerifyEntry = { id, src: r.src, pub: g.p.pub, nick: g.p.nick, season, mode, at: g.row.at, t0: r.t0, build: r.build, roster: r.roster, seed: r.seed, easy: r.easy, ...(r.daily ? { daily: true as const } : {}), ...(r.aug ? { aug: true as const } : {}), ticks: r.ticks, log, claim, ...(r.lv ? { lv: r.lv } : {}) };
     await this.ctx.storage.put(`vlog:${id}`, e);
     const list = await this.pendingList();
-    list.push({ id, pub: g.p.pub, mode: 1, season, at: g.row.at, ...(daily ? { daily } : {}) });
+    list.push({ id, pub: g.p.pub, mode, season, at: g.row.at, ...(daily ? { daily } : {}) });
     if (list.length > VPEND_MAX) for (const old of list.splice(0, list.length - VPEND_MAX)) await this.ctx.storage.delete(`vlog:${old.id}`);
     await this.ctx.storage.put(VPEND_KEY, list);
   }

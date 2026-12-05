@@ -7,7 +7,7 @@
 // players have RULES.priorityMs to sit down again before the seats open to everyone.
 
 import { BALANCE } from '../../config/balance';
-import { seatsOfMode, type PartyMember, type RoomMode } from './protocol';
+import { seatsOfMode, soloLike, type PartyMember, type RoomMode } from './protocol';
 import { DAILY } from './daily';
 
 export interface Seated {
@@ -28,7 +28,7 @@ export interface SeatBook {
   started: boolean;
   priorityPids: string[]; // the last game's players
   priorityUntil: number; // ms; until then only they may sit
-  mode?: 4 | 'vs' | 'solo' | 'hex'; // 4인용 room: four seats (홍 청 황 녹) on the 4-player map; 'vs': 2인 경쟁 (two seats); 'solo': 1인 (one seat)
+  mode?: 4 | 'vs' | 'solo' | 'hex' | 'aug'; // 4인용 room: four seats (홍 청 황 녹) on the 4-player map; 'vs': 2인 경쟁 (two seats); 'solo': 1인 (one seat)
   easy?: true; // 난이도 쉬움 (absent = 어려움)
   daily?: DailyRoom; // 오늘의 도전 room (1인, 어려움, the day's seed, its one player)
   owner?: string; // 개인 모드 together: the room made for this member (pub): only they sit, until its game starts
@@ -70,12 +70,12 @@ export const seatCount = (b: SeatBook) => (b.daily ? 1 : seatsOfMode(b.mode));
 /** Host, before a game: 2인 협동 / 2인 경쟁 / 4인 협동. Going back to 2 seats frees seats 3-4 (those players become
  *  spectators: returned). */
 export function setMode(b: SeatBook, mode: RoomMode): Seated[] | null {
-  if (b.started || (mode !== 2 && mode !== 4 && mode !== 'vs' && mode !== 'solo' && mode !== 'hex')) return null;
+  if (b.started || (mode !== 2 && mode !== 4 && mode !== 'vs' && mode !== 'solo' && mode !== 'hex' && mode !== 'aug')) return null;
   if (mode === 4) {
     b.mode = 4;
     return [];
   }
-  if (mode === 'vs' || mode === 'solo' || mode === 'hex') b.mode = mode;
+  if (mode === 'vs' || mode === 'solo' || mode === 'hex' || mode === 'aug') b.mode = mode;
   else delete b.mode;
   // fewer seats now (4 -> 2, 2 -> 1): the players past them become spectators
   const n = seatsOfMode(mode);
@@ -111,7 +111,7 @@ export function sit(b: SeatBook, pid: string, nick: string, seat: number, now: n
   const other = atSeat(b, seat);
   if (other) return other.pid === pid ? '' : other.goneAt ? (b.daily ? '잠시 나간 플레이어의 자리예요' : '잠시 나간 플레이어의 자리예요 (30초 보관)') : '이미 누가 앉았어요';
   // 개인 모드: a running game is its player's own (the others watch)
-  if (b.started && b.mode === 'solo' && !seatOf(b, pid)) return '개인 모드 게임 중에는 관전만 할 수 있어요';
+  if (b.started && soloLike(b.mode) && !seatOf(b, pid)) return '개인 모드 게임 중에는 관전만 할 수 있어요';
   if (now < b.priorityUntil && !b.priorityPids.includes(pid)) return `지난 판 플레이어가 먼저 앉을 수 있어요 (${Math.ceil((b.priorityUntil - now) / 1000)}초)`;
   const mine = seatOf(b, pid);
   if (mine) {
