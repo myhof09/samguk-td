@@ -1,6 +1,7 @@
 {
  "2026-12-05": [
-  "Fixed Solo games not recording the clear and total conquest when you left or lost connection during Infinite Challenge after clearing round 110. Leaving now keeps the clear and conquest you already reached, and they count in the rankings."
+  "Fixed Solo games not recording the clear and total conquest when you left or lost connection during Infinite Challenge after clearing round 110. Leaving now keeps the clear and conquest you already reached, and they count in the rankings.",
+  "Fixed starting a Solo game alone on a seat other than red (blue, yellow or green) giving no gold and no draws."
  ],
  "2026-12-04": [
   "Solo is now 'Personal mode'. Start alone, or start together with up to 4 players in one room. Everyone still plays their own game with no effect on each other, and records go to the Solo ranking as before.",
