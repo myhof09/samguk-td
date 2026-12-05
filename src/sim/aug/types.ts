@@ -57,6 +57,15 @@ export interface AugState {
   bossGold?: 1; // the next offer has a gold-or-better card (a boss was killed)
   rd: { leaked: number; first: number; dice: number; focus: number; focusN: number }; // this round: leaks, arrows fired, dice roll, 정조준 target / stacks
   unit: number; // the general's unit id on the field
+  // per-enemy state of src/sim/aug/onhit.ts (plain maps keyed by enemy id; cleaned when the enemy is gone)
+  bn?: Record<number, [number, number]>; // burn: [damage per second, end tick]
+  ps?: Record<number, [number, number, number]>; // poison: [stacks, damage per second (all stacks), end tick]
+  ab?: Record<number, [number, number]>; // armorbreak: [stacks, end tick]
+  bl?: Record<number, [number, number, number]>; // bleed: [damage per second, end tick, last road distance]
+  fz?: Record<number, number>; // frost hits counted toward the freeze
+  fzu?: Record<number, number>; // frozen until this tick (the next hit shatters)
+  lk?: number[]; // linked enemy ids (연환계)
+  mk?: number; // the marked enemy's id
 }
 
 /** One hit about to land / that landed (the hooks read and change it). */
