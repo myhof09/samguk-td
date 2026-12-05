@@ -57,6 +57,7 @@ export interface AugState {
   bossGold?: 1; // the next offer has a gold-or-better card (a boss was killed)
   rd: { leaked: number; first: number; dice: number; focus: number; focusN: number }; // this round: leaks, arrows fired, dice roll, 정조준 target / stacks
   unit: number; // the general's unit id on the field
+  bg?: AugBig; // big.ts / odd.ts state (created on first use)
 }
 
 /** One hit about to land / that landed (the hooks read and change it). */
@@ -70,4 +71,15 @@ export interface AugHit {
   nf?: boolean; // a secondary hit: no on-hit procs
   dealt: number; // filled after it landed
   killed: boolean;
+}
+
+/** big.ts (beam ... quake) and odd.ts: block clocks and the live effects' own data (plain data, hashed). */
+export interface AugBig {
+  at: Record<string, number>; // a block's next fire tick (beam, railgun, meteor, ...)
+  c: Record<string, number>; // counters (crits to the next phoenix, arrows to the next black hole, ...)
+  id: number; // the last zone id given (AugZone.n of a big zone)
+  zd: Record<string, number[]>; // a big zone's own numbers by its id ('h' + id: the enemies it already hit)
+  ln: number[]; // 광선 그물: [enemy id, tick of its last hit, ...] (the last ~1 s)
+  siege?: number; // 공성계: the round it was used
+  trapN?: number; // 팔진도: traps laid (the n they were laid for)
 }
