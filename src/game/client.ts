@@ -85,7 +85,9 @@ export class Client {
   /** ?coop4: the 4-player co-op map (practice: bots play the other three zones); ?vs: 2인 경쟁 practice (a smart bot
    *  plays the other side). */
   mode: GameMode =
-    typeof location !== 'undefined' && new URLSearchParams(location.search).has('coop4') ? 4 : typeof location !== 'undefined' && new URLSearchParams(location.search).has('vs') ? 'vs' : typeof location !== 'undefined' && new URLSearchParams(location.search).has('solo') ? 'solo' : typeof location !== 'undefined' && new URLSearchParams(location.search).has('hex') ? 'hex' : 2;
+    typeof location !== 'undefined' && new URLSearchParams(location.search).has('coop4') ? 4 : typeof location !== 'undefined' && new URLSearchParams(location.search).has('vs') ? 'vs' : typeof location !== 'undefined' && (new URLSearchParams(location.search).has('solo') || new URLSearchParams(location.search).has('aug')) ? 'solo' : typeof location !== 'undefined' && new URLSearchParams(location.search).has('hex') ? 'hex' : 2;
+  /** 증강 개인 (sim mode 'solo' + the aug flag): `?aug` offline, a room of that mode. */
+  aug = typeof location !== 'undefined' && new URLSearchParams(location.search).has('aug');
   /** 난이도 쉬움 (a room's: from its start message; alone: this player's choice, src/game/difficulty.ts). */
   easy = false;
   /** 오늘의 도전 room game: the sim's keyed rolls (from the start message). */
@@ -158,7 +160,7 @@ export class Client {
   reset(seed: number, daily = false) {
     this.seed = seed >>> 0;
     this.daily = daily;
-    this.sim = createSim(this.seed, this.mode, this.easy, daily);
+    this.sim = createSim(this.seed, this.mode, this.easy, daily, this.aug);
     if (this.stats) this.stats.reset(this.sim);
     else this.stats = new GameStats(this.sim);
     this.mergePick = null;
@@ -381,8 +383,9 @@ export class Client {
   }
 
   /** Room started the game: everyone builds the same sim from the shared seed. */
-  netStart(seed: number, mode: GameMode = 2, easy = false, daily = false) {
+  netStart(seed: number, mode: GameMode = 2, easy = false, daily = false, aug = false) {
     this.mode = mode;
+    this.aug = aug;
     this.easy = easy;
     this.reset(seed, daily);
     this.auto = this.sim.teams.map(() => false); // a room game: no local bots
@@ -409,12 +412,13 @@ export class Client {
   }
 
   /** Load an authoritative state (desync repair) or replay from the seed (null: late join / reconnect). */
-  netLoad(state: SimState | null, seed: number, cmds: TurnCmd[], upTo?: number, mode?: GameMode, easy?: boolean, daily?: boolean) {
+  netLoad(state: SimState | null, seed: number, cmds: TurnCmd[], upTo?: number, mode?: GameMode, easy?: boolean, daily?: boolean, aug = false) {
     if (mode) this.mode = mode;
+    this.aug = aug || !!state?.ag;
     if (easy !== undefined) this.easy = easy;
     if (daily !== undefined) this.daily = daily;
     this.progressTick = -1;
-    this.sim = state ?? createSim(seed, this.mode, this.easy, this.daily);
+    this.sim = state ?? createSim(seed, this.mode, this.easy, this.daily, this.aug);
     if (state) this.stats.resync(state, seed);
     else this.stats.reset(this.sim);
     this.mode = modeOf(this.sim);

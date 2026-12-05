@@ -51,6 +51,7 @@ import {
   arenaFor,
   isFrontCell,
 } from '../sim';
+import { AugFx } from './aug-fx';
 import { DuelPanel, duelCellAt, duelFighter, placedAt, prizeOf } from './duelview';
 import { conquerBanner, MythUi, mythBanner, noteMyths } from './mythic-ui';
 import { MYTH_SPRITE } from './mythart';
@@ -2164,6 +2165,7 @@ export class GameScene extends Phaser.Scene {
 
   private applyEvent(e: SimEvent) {
     const now = this.time.now;
+    if (e.e === 'augZone' || e.e === 'augFx') return void (this.augFx ??= new AugFx(this, px, py, T)).add(e, now); // 증강 개인 (phase 1: simple shapes)
     if (e.e === 'duelWarn') this.duelWarns.push({ ...e, until: now + 900 });
     if (e.e === 'duelOpen') (this.duelPanel ??= new DuelPanel(this.client)).banner();
     if (e.e === 'duelOpen' && e.champ && !this.textures.exists(CHAMP_ATLAS)) {
@@ -2716,6 +2718,7 @@ export class GameScene extends Phaser.Scene {
   }
   private pan: { x: number; y: number; sx: number; sy: number; on: boolean } | null = null; // camera drag (4-player map)
   private heard = new WeakSet<Client>();
+  private augFx?: AugFx; // 증강 개인 phase 1 shapes
 
   // ---- phones (onestore): the camera on my camp, edge to edge; one finger on empty ground looks anywhere on the map
   // (every direction, kept on the map; the view stays where it is left; 내 진영 brings it back)
@@ -3222,6 +3225,7 @@ export class GameScene extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     this.loadYokai();
+    this.augFx?.draw(this.time.now, this.client.sim.tick);
     // a game of the other mode started (a room's 4인용 / 2인용): switch the map and rebuild the scene
     if ((this.client.mode === 4) !== MODE4 || (this.client.mode === 'vs') !== MODEVS || (this.client.mode === 'solo') !== MODESOLO || (this.client.mode === 'hex') !== MODEHEX) {
       setMapMode(this.client.mode);

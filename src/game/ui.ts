@@ -3,6 +3,7 @@
 // card above it (selection / next wave), a compact box for the other team, collapsible chat, settings and
 // help windows. Developer controls only with ?dev=1. Reads sim state, sends commands through the client.
 
+import { mountAugUi } from './aug-hud';
 import { ITEM_BY_ID } from '../../config/items';
 import { noteAvatarEvents } from './avatar';
 import { titleTag } from './titles';
@@ -1717,5 +1718,6 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     }
   }
   setInterval(refresh, 100);
+  mountAugUi(client); // 증강 개인: its own HUD, pick screen and card panel (only when the game has s.ag)
   refresh();
 }
