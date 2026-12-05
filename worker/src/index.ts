@@ -676,6 +676,11 @@ export class Room extends DurableObject<Env> {
           const why = await this.startParty();
           if (why) return this.send(ws, { t: 'reject', reason: why });
           if (this.started) return;
+        } else if (this.book.mode === 'solo' && !this.book.daily && this.book.seats[0]?.seat !== 1) {
+          // 개인 모드 alone on 청 / 황 / 녹: the 1인 game is seat 1's (its gold, its commands) - move there first (2026-12-05)
+          splitParty(this.book);
+          this.sync();
+          this.changed();
         }
         if (this.book.daily) {
           // 오늘의 도전: one run; from here the attempt counts (the Lobby says no if it already did)
