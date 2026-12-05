@@ -1,0 +1,78 @@
+// 증강 개인: build the 500 cards (src/data/augments.json) from the building blocks (config/augment.ts): ~300 silver /
+// ~150 gold / ~50 prism, each card's power (sum of v / unit) at its rarity's budget (silver 1, gold 2.5, prism 6).
+// Deterministic (no RNG): the same blocks give the same cards. Texts are made apart (scripts/aug-texts.ts).
+//   npx tsx scripts/aug-cards.ts
+import { writeFileSync } from 'node:fs';
+import { AUG, AUG_BLOCK, AUG_BLOCKS, type AugBlockDef, type AugCard, type AugElem, type AugRarity } from '../config/augment';
+
+const round = (x: number, d = 3) => Math.round(x * 10 ** d) / 10 ** d;
+const cards: AugCard[] = [];
+const seen = new Set<string>();
+const sig = (c: AugCard) => `${c.r}|${c.b.map((b) => `${b.id}:${b.v}:${b.n ?? ''}`).sort().join(',')}`;
+
+/** A block at `power` silver-units: its v (capped at max) and n (stronger: a smaller "every n" / a lower need). */
+function at(b: AugBlockDef, power: number): { id: string; v: number; n?: number } {
+  if (b.unit === 1 && b.max === 1) return { id: b.id, v: 1, ...(b.n ? { n: b.n[1] - Math.round((b.n[1] - b.n[0]) * Math.min(1, power / 6)) } : {}) };
+  const v = b.int ? Math.max(1, Math.min(b.max, Math.round(b.unit * power))) : round(Math.min(b.max, b.unit * power), b.unit < 0.05 ? 4 : 3);
+  const out: { id: string; v: number; n?: number } = { id: b.id, v };
+  if (b.n) out.n = Math.round(b.n[1] - (b.n[1] - b.n[0]) * Math.min(1, power / 6));
+  return out;
+}
+
+const tagsOf = (bs: { id: string }[]): AugElem[] => [...new Set(bs.flatMap((b) => AUG_BLOCK[b.id].tags ?? []))];
+
+function add(r: AugRarity, b: { id: string; v: number; n?: number }[], max: number): boolean {
+  if (cards.filter((c) => c.r === r).length >= max) return false;
+  const c: AugCard = { id: '', r, b };
+  const t = tagsOf(b);
+  if (t.length) c.tags = t;
+  const k = sig(c);
+  if (seen.has(k)) return false;
+  seen.add(k);
+  cards.push(c);
+  return true;
+}
+
+const normal = AUG_BLOCKS.filter((b) => !b.prismOnly && !b.curse && !(b.unit === 1 && b.max === 1));
+const quests = AUG_BLOCKS.filter((b) => b.unit === 1 && b.max === 1 && !b.curse);
+const curses = AUG_BLOCKS.filter((b) => b.curse);
+const prismOnly = AUG_BLOCKS.filter((b) => b.prismOnly);
+const big = AUG_BLOCKS.filter((b) => b.kind === 'big' && !b.prismOnly);
+
+// pairs that read well together (shape + on-hit, stat + stat, ...): every pair of two kinds, in block order
+const pairs: [AugBlockDef, AugBlockDef][] = [];
+for (let i = 0; i < normal.length; i++)
+  for (let j = i + 1; j < normal.length; j++) if (normal[i].kind !== normal[j].kind || normal[i].kind === 'stat') pairs.push([normal[i], normal[j]]);
+// spread the pairs over the list (a stride), so every block takes part
+const spread = <T>(list: T[], n: number): T[] => {
+  const out: T[] = [];
+  const step = Math.max(1, Math.floor(list.length / Math.max(1, n)));
+  for (let k = 0; k < step && out.length < n; k++) for (let i = k; i < list.length && out.length < n; i += step) out.push(list[i]);
+  return out;
+};
+
+const N = AUG.counts;
+// ---- silver: every normal block at 0.85 / 1 / 1.15, then pairs at 0.5 + 0.5; 삼고초려 as a silver quest
+for (const f of [1, 0.85, 1.15]) for (const b of normal) add('silver', [at(b, AUG.power.silver * f)], N.silver);
+add('silver', [at(AUG_BLOCK.samgo, 1)], N.silver);
+for (const [a, b] of spread(pairs, 400)) add('silver', [at(a, 0.5), at(b, 0.5)], N.silver);
+// ---- gold: every normal block at 2.5 (x0.9 / x1.1 where room), the quests, pairs at 1.25 + 1.25, curse cards
+for (const f of [1, 0.9]) for (const b of normal) add('gold', [at(b, AUG.power.gold * f)], N.gold);
+for (const b of quests.filter((q) => q.id !== 'samgo')) add('gold', [at(b, 2.5)], N.gold);
+for (const c of curses) for (const b of normal.filter((x) => x.kind === 'stat')) add('gold', [at(b, 2.5 + 1.5), at(c, -0)].map((x) => (x.id === c.id ? { ...x, v: round(c.unit) } : x)), N.gold);
+for (const [a, b] of spread(pairs.slice().reverse(), 300)) add('gold', [at(a, 1.25), at(b, 1.25)], N.gold);
+// ---- prism: the build-defining shapes (x2: plain and with a shape), the big ones at 6, shape combos
+for (const b of prismOnly) add('prism', [at(b, 6)], N.prism);
+for (const b of big) add('prism', [at(b, 6)], N.prism);
+const shapes = normal.filter((b) => b.kind === 'shape');
+for (const b of prismOnly) add('prism', [at(b, 4), at(shapes[(prismOnly.indexOf(b) * 3) % shapes.length], 2)], N.prism);
+for (let i = 0; i < shapes.length; i++) for (let j = i + 1; j < shapes.length; j++) add('prism', [at(shapes[i], 3), at(shapes[j], 3)], N.prism);
+for (const c of curses) add('prism', [at(AUG_BLOCK.final, 6 + 2), { id: c.id, v: round(c.unit * 1.5 > c.max ? c.max : c.unit * 1.5) }], N.prism);
+
+// ids by rarity, in order
+const order: AugRarity[] = ['silver', 'gold', 'prism'];
+cards.sort((a, b) => order.indexOf(a.r) - order.indexOf(b.r));
+const per: Record<string, number> = {};
+for (const c of cards) c.id = `${c.r[0]}${String((per[c.r] = (per[c.r] ?? 0) + 1)).padStart(3, '0')}`;
+writeFileSync(new URL('../src/data/augments.json', import.meta.url), `${JSON.stringify(cards, null, 0).replace(/\},\{"id"/g, '},\n{"id"')}\n`);
+console.log(`cards: ${cards.length} (silver ${per.silver ?? 0}, gold ${per.gold ?? 0}, prism ${per.prism ?? 0})`);

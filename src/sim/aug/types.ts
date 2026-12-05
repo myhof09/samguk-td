@@ -1,0 +1,73 @@
+// 증강 개인: the state of a game's general and its augments (inside SimState.ag; absent in every other game). Plain data
+// only (snapshots, hashes, replays). See src/sim/aug.ts for the engine and docs/augment-solo.md for the contract.
+
+export interface AugShot {
+  x: number; // where it flies from (tiles)
+  y: number;
+  t: number; // target enemy id (homing: a new one if it is gone)
+  tx: number; // the target's place when fired (a shot whose target died lands there)
+  ty: number;
+  at: number; // the tick it lands
+  m: number; // damage x the general's hit
+  k: AugShotKind;
+  pr?: number; // pierce left
+  bo?: number; // bounces left
+  sp?: number; // split arrows on impact
+  bm?: number; // boomerang: hits again on the way back at x bm (0 = on its way back)
+  hm?: 1; // homing
+  hit?: number[]; // enemies it already hit (pierce / bounce / boomerang)
+  nf?: 1; // no on-hit procs (a secondary arrow)
+}
+
+export type AugShotKind = 'arrow' | 'split' | 'bounce' | 'giant' | 'rain' | 'twin' | 'shadow' | 'store' | 'counter' | 'burst' | 'back';
+
+/** A live big effect (beam, tornado, black hole, orbs, trap, ...): it acts on its own clock (`next`), until `end`. */
+export interface AugZone {
+  k: string; // the block id
+  x: number;
+  y: number;
+  a?: number; // angle / path distance / phase
+  r: number; // radius (tiles)
+  m: number; // damage x the general's hit per act
+  next: number; // the tick it acts next
+  every: number; // ticks between acts
+  end: number; // the tick it goes
+  t?: number; // a target enemy id
+  n?: number; // a counter (stored arrows, pulls, ...)
+}
+
+export interface AugState {
+  gen: string; // the general's name ('' until picked)
+  tgt: 0 | 1 | 2; // 맨 앞 / 체력 높은 적 / 보스
+  cards: string[]; // picked, in order
+  off?: { c: string[]; at: number; n: number; three?: 1 }; // the open offer: its cards, the tick it opened, its number; three: 삼고초려's 3 prisms
+  owed: number; // offers still to come (one per finished round)
+  offers: number; // offers opened so far (the seed key of each)
+  rr: number; // rerolls left
+  rrN: number; // rerolls used (a reroll's seed key)
+  st: Record<string, number>; // every picked block's v, summed (the trait's too)
+  sn: Record<string, number>; // a block's n: the best one picked (every Nth: the smallest)
+  q: Record<string, number>; // counters (hits, crits, kills, boss kills, quests done, ...)
+  cd: number; // ticks to the next volley
+  af: number; // fraction of an extra arrow carried (st.arrows)
+  shotN: number; // arrows fired (every Nth arrow)
+  sh: AugShot[];
+  zn: AugZone[];
+  rng: number; // its own RNG (crits, dice, procs): the waves never move with the picks
+  bossGold?: 1; // the next offer has a gold-or-better card (a boss was killed)
+  rd: { leaked: number; first: number; dice: number; focus: number; focusN: number }; // this round: leaks, arrows fired, dice roll, 정조준 target / stacks
+  unit: number; // the general's unit id on the field
+}
+
+/** One hit about to land / that landed (the hooks read and change it). */
+export interface AugHit {
+  e: import('../sim').Enemy;
+  base: number; // the general's hit x the source's multiplier
+  mult: number; // conditional multipliers so far
+  crit: boolean;
+  src: AugShotKind | string; // what dealt it (arrow, burn, beam, ...)
+  elem?: 'fire' | 'frost' | 'poison' | 'bolt';
+  nf?: boolean; // a secondary hit: no on-hit procs
+  dealt: number; // filled after it landed
+  killed: boolean;
+}

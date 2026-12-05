@@ -1,0 +1,68 @@
+# 증강 개인 (augment solo): the contract
+
+A room mode built on 개인 모드: one archer general, 3 augment cards after every round, nothing else. This file is the
+contract between the engine and the block modules / UI. Read it before touching any `aug` file.
+
+## Files
+
+| File | Owner | What |
+|---|---|---|
+| `config/augment.ts` | commander | the 75 building blocks (id, kind, unit, max, n range, tags), offer rules, caps, the 20 archer generals and their traits |
+| `src/data/augments.json` | commander (`scripts/aug-cards.ts`) | the 500 cards: blocks + numbers. Never hand-edit; change the generator |
+| `src/sim/aug.ts` | commander | the engine: state, volleys, shots in flight, the damage pipeline, zones, offers, commands |
+| `src/sim/aug/registry.ts` | commander | hooks (`augHook`) and the helper API (`AUG_API`) |
+| `src/sim/aug/types.ts` | commander | AugState, AugShot, AugZone, AugHit |
+| `src/sim/aug/basic.ts` | commander | conditionals, split / pierce / bounce / boomerang / homing / fan, simple quests, dice, 홀짝 |
+| `src/sim/aug/shapes.ts` | worker-main-1 | 연노 burst, 화살비 rain, giant arrow, 쌍궁 twin, 초선차전 store |
+| `src/sim/aug/onhit.ts` | worker-main-1 | burn, link, critbolt, corpse, frost, poison, mark, armorbreak, knock, stun, chain, bleed, overkill; element amps + hidden sets / two-tag combos |
+| `src/sim/aug/big.ts` | worker-moonshot | beam, railgun, lasernet, meteor, dragon, phoenix, tornado, blackhole, orbs, shadow, pillar, chakram, quake |
+| `src/sim/aug/quest.ts`, `odd.ts` | worker-moonshot | 삼고초려; 공성계, 역린, 팔진도 |
+| `src/game/aug-*.ts`, CSS | worker-main-2 | general pick screen, card panel, the mode's HUD, picked-augment list |
+
+Never edit a file you do not own; ask the commander for an engine change (a new hook, a new API helper).
+
+## Rules every block follows
+
+- **Deterministic**: only the sim state, `s.tick` and `AUG_API.rand(s)` (the general's own RNG). No `Math.random`, no
+  `Date`, no iteration over a `Set` / object whose order depends on insertion from non-deterministic sources.
+- **Plain data** in `s.ag` (it is JSON-copied for snapshots and hashed). New fields: add them to `AugState` / `q`.
+- **Continuous effects** (beam, tornado, black hole, orbs, traps) are `AugZone`s: they act every `every` ticks on the sim
+  clock until `end`. Start them with `AUG_API.zone`; act on them in a `zone` hook that checks `z.k === '<your block>'`.
+- **Caps**: never create objects past `AUG.caps` (`shots` 160, `zones` 24, `blasts` 40 per tick): `shoot` / `zone` already
+  turn overflow into an immediate act. A module that spawns many hits in one tick must merge them (one hit with the
+  summed multiplier on the same enemy).
+- **Damage** always through `AUG_API.hit(s, e, base, { src, elem?, nf? })`. A secondary hit (a proc of a proc) passes
+  `nf: true` (no on-hit chains forever). Base = `AUG_API.baseHit(s) * multiplier`.
+- **Numbers** come from the cards: `sv(ag, id)` (summed v) and `nv(ag, id, default)` (the best n). Never hard-code a
+  power that should be on a card; constants that are part of a block's meaning (x0.8 per pierce) go in a top-of-file
+  table.
+- **Events for drawing**: `{ e: 'augFx', k: '<block>', x, y, x1?, y1?, r?, n? }` for one-off effects, `augZone` is pushed by
+  the engine. Phase 1 has no art: the scene draws simple shapes for them; phase 2 replaces that.
+- **No gold, no skills, no other system**: never touch coins, units other than the general, upgrades, merges.
+
+## Hooks (registry.ts)
+
+`mult` (conditional factor of a hit), `hit` (after a hit landed, not for `nf`), `kill`, `volley` (targets of a volley),
+`shot` (a shot about to fly), `land` (a shot landed), `tick` (every running tick), `zone` (a zone acts), `round` (a round
+starts), `leak` (an enemy got through: factor on castle damage), `speed` (attack speed factor), `pick` (a card was picked).
+
+## Tests
+
+Short: one `test/aug-<module>.test.ts` per module, each block checked with a hand-made state (createSim(seed, 'solo',
+false, false, true), pick cards by pushing them through `augPick` or by setting `ag.st` directly), plus one replay test
+(the same commands -> the same hash). `npx vitest run test/aug-*.test.ts` must stay under ~10 s.
+
+## Phase 2 (only after the user's "2단계 진행")
+
+- VFX: read `D:\ai-game\_tools\TOOLS.md`; pixelfx and Sprite Aligner (sa-fx) for every effect; per-general arrow trail /
+  hit / crit; shared block effects layered over the general's arrow colour; late-game spectacle by size and additive
+  glow (not object count); max ~1 full-screen flash per second; setting "이펙트 줄이기" (en / zh / ja); credits.
+- SFX (this mode only; TOOLS.md audio tools; licenses in docs/credits.md): layered shot (string twang + whoosh + deep
+  thump); every general clearly different (shot, hit and crit each with its own character - 황충 heavy iron longbow, a
+  fire general's flaring hiss, 조선 / 일본 bow types): a shared base layer + a per-general accent layer (small files);
+  hit, crit (heavy, crunchy, short low boom), kill; big shapes (beam hum loop, railgun charge + crack, meteor, dragon
+  roar, phoenix, tornado, black hole, lightning, explosion), sets and prism procs. Anti-spam: a voice limit per sound
+  type, random pitch / volume, a rapid-fire loop past a high attack speed; a limiter on the SFX bus (never clips);
+  the existing volume settings; "이펙트 줄이기" lowers SFX density; the general's set previews on the pick screen.
+  Report the total added audio size.
+- Report: FPS on a phone viewport at round 100 with a heavy build; a short GIF at rounds 10 / 50 / 100.

@@ -1,0 +1,444 @@
+// 증강 개인 (augment solo, 2026-12-06): the engine. A 개인 (solo) game with SimState.ag set: one archer general (황충's
+// attack stats for all, a fixed spot near the castle, the whole map in range) that grows only through augments; every
+// other system (gold, 뽑기, 합성, 강화, skills, 일기토, 신화, 조합, 시너지, boss rewards) is off (sim.ts checks s.ag).
+//
+// Offers: after every round 3 cards (pick 1; the waves keep coming; after AUG.pickSeconds a random one is taken), a
+// free reroll every AUG.rerollEvery rounds (carried over), no card twice in a game, at most one prism per offer, the
+// next offer after a boss kill has a gold-or-better card. Every roll: the general's own RNG (ag.rng) or keyed by the
+// seed (offers): the same game replays to the same state, and the waves never move with the picks.
+//
+// The blocks' meanings live in src/sim/aug/*.ts (hooks: src/sim/aug/registry.ts); this file is the frame: volleys,
+// shots in flight, the damage pipeline, zones, offers, commands.
+
+import { AUG, AUG_GENERALS, type AugCard, type AugRarity } from '../../config/augment';
+import cardsJson from '../data/augments.json';
+import { keyed } from './rng';
+import { AUG_API, HOOKS, nv, sv } from './aug/registry';
+import type { AugHit, AugShot, AugState, AugZone } from './aug/types';
+import { getDef } from './defs';
+import { addAmp, ampOf, applyControl, armorOf, cooldownTicks, credit, enemyPos, geoOf, killed, secs, shielded, TPS, unitAttack, type Command, type Enemy, type SimEvent, type SimState, type Unit } from './sim';
+import { cellPos } from './map';
+import './aug/basic';
+import './aug/shapes';
+import './aug/onhit';
+import './aug/big';
+import './aug/quest';
+import './aug/odd';
+
+export const AUG_CARDS = cardsJson as AugCard[];
+export const AUG_CARD = Object.fromEntries(AUG_CARDS.map((c) => [c.id, c])) as Record<string, AugCard>;
+const BY_RARITY: Record<AugRarity, AugCard[]> = { silver: [], gold: [], prism: [] };
+for (const c of AUG_CARDS) BY_RARITY[c.r].push(c);
+
+// ---------------------------------------------------------------- state
+
+/** A new augment game's state (createSim(..., { aug: true })). */
+export function newAug(seed: number): AugState {
+  api();
+  return {
+    gen: '',
+    tgt: 0,
+    cards: [],
+    owed: 0,
+    offers: 0,
+    rr: 0,
+    rrN: 0,
+    st: {},
+    sn: {},
+    q: {},
+    cd: 0,
+    af: 0,
+    shotN: 0,
+    sh: [],
+    zn: [],
+    rng: Math.imul((seed ^ 0x51ed27a3) >>> 0, 0x9e3779b1) >>> 0,
+    rd: { leaked: 0, first: 0, dice: 1, focus: -1, focusN: 0 },
+    unit: -1,
+  };
+}
+
+function rnd(ag: AugState): number {
+  let t = (ag.rng = (ag.rng + 0x6d2b79f5) >>> 0);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+/** Add a block's numbers to the state (a card's or the trait's). */
+function addBlock(ag: AugState, b: { id: string; v: number; n?: number }) {
+  ag.st[b.id] = (ag.st[b.id] ?? 0) + b.v;
+  if (b.n !== undefined) ag.sn[b.id] = ag.sn[b.id] === undefined ? b.n : Math.min(ag.sn[b.id], b.n);
+}
+
+// ---------------------------------------------------------------- the general
+
+const GEN_NAMES = AUG_GENERALS.map((g) => g.name);
+
+/** The field cell nearest the castle (the general's fixed spot). */
+function homeCell(s: SimState): number {
+  const geo = geoOf(s);
+  const c = geo.castle;
+  let best = 0;
+  let bd = Infinity;
+  for (let i = 0; i < geo.cellCount; i++) {
+    const p = cellPos(geo, 0, i);
+    const d = (p.x - c.x) ** 2 + (p.y - c.y) ** 2;
+    if (d < bd) ((bd = d), (best = i));
+  }
+  return best;
+}
+
+function setGeneral(s: SimState, name: string, ev: SimEvent[]) {
+  const ag = s.ag!;
+  if (ag.gen || !GEN_NAMES.includes(name)) return;
+  ag.gen = name;
+  for (const b of AUG_GENERALS.find((g) => g.name === name)!.trait) addBlock(ag, b);
+  const u: Unit = { id: s.nextId++, team: 0, def: `g:${name}`, cell: homeCell(s), slot: -1, cooldown: 0, born: 0 };
+  s.units.push(u);
+  ag.unit = u.id;
+  ev.push({ e: 'augGen', gen: name });
+}
+
+const HIT_DEF = () => getDef(AUG.generalDef);
+let HIT_UNIT: Unit | null = null;
+/** The general's hit before multipliers: 황충's attack (no upgrades) x (1 + attack bonuses). */
+function baseHit(s: SimState): number {
+  HIT_UNIT ??= { id: -1, team: 0, def: AUG.generalDef, cell: -1, slot: -1, cooldown: 0, born: 0 };
+  const t = s.teams[0];
+  const up = t.upgrades;
+  t.upgrades = [0, 0, 0];
+  const base = unitAttack(s, HIT_UNIT, HIT_DEF());
+  t.upgrades = up;
+  const ag = s.ag!;
+  return base * Math.max(0.1, 1 + sv(ag, 'atk') + (ag.q.atkBonus ?? 0));
+}
+
+function genPos(s: SimState): { x: number; y: number } {
+  const u = s.units.find((x) => x.id === s.ag!.unit);
+  return u && u.cell >= 0 ? cellPos(geoOf(s), 0, u.cell) : geoOf(s).castle;
+}
+
+// ---------------------------------------------------------------- targets
+
+function alive(s: SimState): Enemy[] {
+  return s.enemies.filter((e) => e.hp > 0 && !e.reviveTicks && !shielded(s, e) && e.dist >= 0);
+}
+
+function pickTarget(s: SimState, skip?: Set<number>): Enemy | undefined {
+  const list = alive(s);
+  if (!list.length) return undefined;
+  const ag = s.ag!;
+  const score = (e: Enemy) => (ag.tgt === 1 ? e.hp : ag.tgt === 2 ? (e.tier === 'boss' ? 1e18 : e.tier === 'legend' ? 1e15 : e.tier === 'elite' ? 1e12 : 0) + e.dist : e.dist);
+  let best: Enemy | undefined;
+  let bs = -Infinity;
+  for (const e of list) {
+    if (skip?.has(e.id)) continue;
+    const v = score(e);
+    if (v > bs || (v === bs && best && e.id < best.id)) ((bs = v), (best = e));
+  }
+  if (!best && skip) return pickTarget(s);
+  return best;
+}
+
+// ---------------------------------------------------------------- damage
+
+/** The damage pipeline of every hit the general deals. */
+function augHitEnemy(s: SimState, e: Enemy, base: number, o: { src: string; elem?: AugHit['elem']; nf?: boolean; crit?: boolean }, ev: SimEvent[]): AugHit | null {
+  const ag = s.ag!;
+  if (e.hp <= 0 || shielded(s, e)) return null;
+  const curseCrit = sv(ag, 'cursecrit') > 0;
+  const cc = curseCrit ? 0 : 0.05 + sv(ag, 'crit');
+  const crit = o.crit ?? (cc > 0 && rnd(ag) < cc);
+  const h: AugHit = { e, base, mult: 1, crit, src: o.src, ...(o.elem ? { elem: o.elem } : {}), ...(o.nf ? { nf: true } : {}), dealt: 0, killed: false };
+  if (crit) h.mult *= 2 + sv(ag, 'critdmg');
+  h.mult *= 1 + sv(ag, 'final');
+  for (const f of HOOKS.mult) h.mult *= f(s, ag, h);
+  let dmg = base * h.mult * (1 + ampOf(e)) * armorOf(e, s.tick);
+  dmg = Math.max(1, Math.round(dmg));
+  const dealt = Math.min(dmg, e.hp);
+  e.hp -= dmg;
+  h.dealt = dealt;
+  credit(s, 0, `g:${ag.gen || '황충'}`, dealt);
+  ag.q.hits = (ag.q.hits ?? 0) + 1;
+  if (crit) ag.q.crits = (ag.q.crits ?? 0) + 1;
+  ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: dmg, dealt, counter: 0, crit, category: 'bow', team: 0, by: `g:${ag.gen || '황충'}` });
+  if (!h.nf) for (const f of HOOKS.hit) f(s, ag, h, ev);
+  if (e.hp <= 0) {
+    h.killed = true;
+    ag.q.kills = (ag.q.kills ?? 0) + 1;
+    killed(s, 0, e, 0, ev, `g:${ag.gen || '황충'}`);
+    for (const f of HOOKS.kill) f(s, ag, e, h, ev);
+  }
+  return h;
+}
+
+// ---------------------------------------------------------------- shots
+
+function shoot(s: SimState, from: { x: number; y: number }, target: Enemy, shot: Partial<AugShot> & { m: number; k: AugShot['k'] }, ev: SimEvent[]) {
+  const ag = s.ag!;
+  const p = enemyPos(target);
+  const d = Math.hypot(p.x - from.x, p.y - from.y);
+  const sh: AugShot = { x: from.x, y: from.y, t: target.id, tx: p.x, ty: p.y, at: s.tick + Math.max(1, Math.round((d / AUG.arrowSpeed) * TPS)), ...shot };
+  for (const f of HOOKS.shot) f(s, ag, sh);
+  ev.push({ e: 'shot', unit: ag.unit, enemy: target.id, x0: from.x, y0: from.y, x1: p.x, y1: p.y, category: 'bow' });
+  if (ag.sh.length >= AUG.caps.shots) land(s, sh, ev); // (crowded: it lands now, no new object)
+  else ag.sh.push(sh);
+}
+
+function land(s: SimState, sh: AugShot, ev: SimEvent[]) {
+  const ag = s.ag!;
+  let e = s.enemies.find((x) => x.id === sh.t && x.hp > 0);
+  if (!e && sh.hm) e = pickTarget(s, new Set(sh.hit ?? []));
+  if (!e) {
+    // the target is gone: anything right where it was takes it
+    const near = alive(s).filter((x) => Math.hypot(x.x - sh.tx, x.y - sh.ty) < 0.6);
+    e = near[0];
+  }
+  if (e && !(sh.hit ?? []).includes(e.id)) {
+    augHitEnemy(s, e, baseHit(s) * sh.m * (sh.hm ? 1 + sv(ag, 'homing') : 1), { src: sh.k, nf: !!sh.nf }, ev);
+    (sh.hit ??= []).push(e.id);
+  }
+  for (const f of HOOKS.land) f(s, ag, sh, e, ev);
+}
+
+function shotsTick(s: SimState, ev: SimEvent[]) {
+  const ag = s.ag!;
+  if (!ag.sh.length) return;
+  const due = ag.sh.filter((x) => x.at <= s.tick);
+  if (!due.length) return;
+  ag.sh = ag.sh.filter((x) => x.at > s.tick);
+  for (const sh of due) land(s, sh, ev);
+}
+
+// ---------------------------------------------------------------- zones
+
+function zone(s: SimState, z: AugZone, ev: SimEvent[]) {
+  const ag = s.ag!;
+  if (ag.zn.length >= AUG.caps.zones) {
+    for (const f of HOOKS.zone) f(s, ag, z, ev); // (crowded: it acts once now)
+    return;
+  }
+  ag.zn.push(z);
+  ev.push({ e: 'augZone', k: z.k, x: z.x, y: z.y, r: z.r, end: z.end });
+}
+
+function zonesTick(s: SimState, ev: SimEvent[]) {
+  const ag = s.ag!;
+  if (!ag.zn.length) return;
+  for (const z of ag.zn)
+    if (z.next <= s.tick) {
+      z.next = s.tick + Math.max(1, z.every);
+      for (const f of HOOKS.zone) f(s, ag, z, ev);
+    }
+  ag.zn = ag.zn.filter((z) => z.end > s.tick);
+}
+
+// ---------------------------------------------------------------- volleys
+
+function attackTicks(s: SimState): number {
+  const ag = s.ag!;
+  let speed = Math.max(0.2, 1 + sv(ag, 'aspd') - sv(ag, 'cursespeed'));
+  for (const f of HOOKS.speed) speed *= f(s, ag);
+  return Math.max(1, Math.round(cooldownTicks(HIT_DEF()) / speed));
+}
+
+function volley(s: SimState, ev: SimEvent[]) {
+  const ag = s.ag!;
+  const first = pickTarget(s);
+  if (!first) return;
+  ag.af += sv(ag, 'arrows') + (ag.q.extraArrows ?? 0);
+  const extra = Math.floor(ag.af);
+  ag.af -= extra;
+  const targets: Enemy[] = [first];
+  const used = new Set([first.id]);
+  for (let i = 0; i < extra; i++) {
+    const t = pickTarget(s, used) ?? first;
+    used.add(t.id);
+    targets.push(t);
+  }
+  const from = genPos(s);
+  for (const t of targets) {
+    ag.shotN++;
+    ag.rd.first++;
+    shoot(s, from, t, { m: 1, k: 'arrow' }, ev);
+  }
+  for (const f of HOOKS.volley) f(s, ag, targets, ev);
+}
+
+// ---------------------------------------------------------------- offers
+
+function weightsAt(round: number): Record<AugRarity, number> {
+  const W = AUG.weights;
+  let i = 0;
+  while (i < W.length - 1 && round >= W[i + 1].r) i++;
+  const a = W[i];
+  const b = W[Math.min(W.length - 1, i + 1)];
+  const f = b.r === a.r ? 0 : Math.min(1, Math.max(0, (round - a.r) / (b.r - a.r)));
+  const mix = (k: AugRarity) => a[k] + (b[k] - a[k]) * f;
+  return { silver: mix('silver'), gold: mix('gold'), prism: mix('prism') };
+}
+
+/** An offer's cards: from the seed (offer number, reroll count), never a picked card, at most one prism. */
+function drawOffer(s: SimState, three: boolean): string[] {
+  const ag = s.ag!;
+  const seed = s.daily ?? s.augSeed ?? 0;
+  const R = keyed(seed, 'augoffer', ag.offers, ag.rrN);
+  const roll = () => {
+    let t = (R.rng = (R.rng + 0x6d2b79f5) >>> 0);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const n = three ? 3 : sv(ag, 'cursefewer') > 0 ? 2 : AUG.offerCards;
+  const w = weightsAt(s.round);
+  const out: string[] = [];
+  const taken = new Set(ag.cards);
+  let prisms = 0;
+  for (let i = 0; i < n; i++) {
+    let r: AugRarity;
+    if (three) r = 'prism';
+    else {
+      const x = roll() * (w.silver + w.gold + (prisms ? 0 : w.prism));
+      r = x < w.silver ? 'silver' : x < w.silver + w.gold ? 'gold' : 'prism';
+      if (i === 0 && ag.bossGold && r === 'silver') r = 'gold';
+    }
+    const pool = BY_RARITY[r].filter((c) => !taken.has(c.id) && !out.includes(c.id));
+    const fallback = pool.length ? pool : AUG_CARDS.filter((c) => !taken.has(c.id) && !out.includes(c.id) && (c.r !== 'prism' || !prisms));
+    if (!fallback.length) break;
+    const c = fallback[Math.floor(roll() * fallback.length)];
+    if (c.r === 'prism') prisms++;
+    out.push(c.id);
+  }
+  return out;
+}
+
+function openOffer(s: SimState, ev: SimEvent[]) {
+  const ag = s.ag!;
+  if (ag.off || ag.owed <= 0) return;
+  const three = (ag.q.samgoReady ?? 0) > 0;
+  ag.off = { c: drawOffer(s, three), at: s.tick, n: ag.offers, ...(three ? { three: 1 as const } : {}) };
+  if (three) ag.q.samgoReady = 0;
+  delete ag.bossGold;
+  ag.owed--;
+  ev.push({ e: 'augOffer', cards: ag.off.c });
+}
+
+function pickCard(s: SimState, i: number, ev: SimEvent[]) {
+  const ag = s.ag!;
+  const off = ag.off;
+  if (!off) return;
+  const id = i >= 0 ? off.c[i] : undefined;
+  delete ag.off;
+  ag.offers++;
+  ag.rrN = 0;
+  if (!id) {
+    ag.q.skips = (ag.q.skips ?? 0) + 1;
+    ev.push({ e: 'augPick', card: '' });
+  } else {
+    const c = AUG_CARD[id];
+    ag.cards.push(id);
+    for (const b of c.b) addBlock(ag, b);
+    ev.push({ e: 'augPick', card: id });
+    for (const f of HOOKS.pick) f(s, ag, id, ev);
+  }
+  openOffer(s, ev);
+}
+
+// ---------------------------------------------------------------- hooks from sim.ts
+
+/** A command of this mode (augGen / augPick / augReroll / augTarget). */
+export function augCommand(s: SimState, c: Command, ev: SimEvent[]) {
+  api();
+  const ag = s.ag!;
+  if (c.t === 'augGen') return setGeneral(s, c.gen, ev);
+  if (c.t === 'augTarget') return void (ag.tgt = c.mode === 1 || c.mode === 2 ? c.mode : 0);
+  if (c.t === 'augPick') {
+    if (!ag.off || !Number.isInteger(c.i) || c.i < -1 || c.i >= ag.off.c.length) return;
+    return pickCard(s, c.i, ev);
+  }
+  if (c.t === 'augReroll') {
+    if (!ag.off || ag.rr <= 0 || ag.off.three) return;
+    ag.rr--;
+    ag.rrN++;
+    ag.off.c = drawOffer(s, false);
+    ev.push({ e: 'augOffer', cards: ag.off.c });
+  }
+}
+
+/** A round starts: the offer for the round just finished, the free reroll, the round's own state. */
+export function augRound(s: SimState, ev: SimEvent[]) {
+  api();
+  const ag = s.ag!;
+  if (!ag.gen) setGeneral(s, '황충', ev); // (no pick before round 1: 황충)
+  const lastLeaked = ag.rd.leaked;
+  ag.rd = { leaked: 0, first: 0, dice: 1, focus: -1, focusN: 0 };
+  ag.q.lastClean = s.round > 1 && !lastLeaked ? 1 : 0;
+  if (s.round > 1) {
+    ag.owed++;
+    if (s.round % AUG.rerollEvery === 1 && s.round > 1) ag.rr++;
+    openOffer(s, ev);
+  }
+  for (const f of HOOKS.round) f(s, ag, ev);
+}
+
+/** Every running tick: the offer's clock, shots, zones, the volley. */
+export function augTick(s: SimState, ev: SimEvent[]) {
+  api();
+  const ag = s.ag!;
+  if (ag.off && s.tick - ag.off.at >= AUG.pickSeconds * TPS) {
+    const R = keyed(s.daily ?? s.augSeed ?? 0, 'augauto', ag.offers);
+    pickCard(s, Math.floor((R.rng / 4294967296) * ag.off.c.length) % Math.max(1, ag.off.c.length), ev);
+  }
+  shotsTick(s, ev);
+  zonesTick(s, ev);
+  for (const f of HOOKS.tick) f(s, ag, ev);
+  if (ag.cd > 0) ag.cd--;
+  if (ag.cd <= 0 && ag.gen) {
+    volley(s, ev);
+    ag.cd = attackTicks(s);
+  }
+}
+
+/** A boss died (the next offer: gold or better). */
+export function augKilledBoss(s: SimState) {
+  const ag = s.ag!;
+  ag.bossGold = 1;
+  ag.q.bossKills = (ag.q.bossKills ?? 0) + 1;
+}
+
+/** An enemy got through: the factor on its castle damage (curses), the counter hooks. */
+export function augLeak(s: SimState, e: Enemy, ev: SimEvent[]): number {
+  const ag = s.ag!;
+  ag.rd.leaked++;
+  let k = 1 + sv(ag, 'cursecastle');
+  for (const f of HOOKS.leak) k *= f(s, ag, e, ev);
+  return k;
+}
+
+// the helpers the block modules use (set at the first game: sim.ts imports this file, so its exports are not ready at
+// this module's load)
+let apiReady = false;
+function api() {
+  if (apiReady) return;
+  apiReady = true;
+  Object.assign(AUG_API, {
+    hit: augHitEnemy,
+    shoot,
+    zone,
+    baseHit,
+    enemies: alive,
+    near: (s: SimState, x: number, y: number, r: number) => alive(s).filter((e) => Math.hypot(e.x - x, e.y - y) <= r),
+    target: pickTarget,
+    rand: (s: SimState) => rnd(s.ag!),
+    pos: genPos,
+    castle: (s: SimState) => geoOf(s).castle,
+    secs,
+    slow: (e: Enemy, strength: number, ticks: number, ev: SimEvent[], kind?: 'slow' | 'stun') => applyControl(e, strength, ticks, ev, kind),
+    amp: addAmp,
+    push: (e: Enemy, tiles: number) => {
+      e.dist = Math.max(0, e.dist - tiles);
+    },
+  });
+}
+
+export { nv, sv };
