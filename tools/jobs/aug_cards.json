@@ -1,0 +1,7083 @@
+{
+ "name": "aug_cards",
+ "provider": "deepseek",
+ "system": "You write augment card text for a Three Kingdoms themed tower-defense game (Korean original; English, Simplified Chinese, Japanese translations). The player has ONE archer general who grows only through these cards. Tone: short, punchy, flavorful, like a card game. Names: 2-8 Korean characters, evocative (Three Kingdoms / East Asian archery / myth flavor), never just restating the number. NEVER mention gold, coins, money, or skills (스킬, 기술, skill, 技能, スキル) anywhere. Keep every number exactly as given in the effect lines; do not invent numbers or effects. Output only JSON.",
+ "task": "For each input card write: name (ko, en, zh, ja), and the card text. If quest is true: \"quest\" = the condition (the part before you get the reward) and \"reward\" = what you get. Otherwise only \"reward\" = the effect lines joined naturally (one or two short sentences). Translate faithfully into en / zh (Simplified) / ja with the same numbers. A curse card: start the reward with the bonus and end with the drawback. Inputs: {inputs}. Return a JSON array of {n} objects in the same order.",
+ "item": "{\"id\": str, \"ko\": {\"name\": str, \"quest\"?: str, \"reward\": str}, \"en\": {...}, \"zh\": {...}, \"ja\": {...}}",
+ "inputs": [
+  {
+   "id": "s001",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +25%"
+   ],
+   "effect_en": [
+    "Attack +25%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s002",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +18%"
+   ],
+   "effect_en": [
+    "Attack speed +18%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s003",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +8%"
+   ],
+   "effect_en": [
+    "Crit chance +8%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s004",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +40%"
+   ],
+   "effect_en": [
+    "Crit damage +40%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s005",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +12%"
+   ],
+   "effect_en": [
+    "All damage +12%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s006",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +0.5 (소수는 쌓여서 채워짐)"
+   ],
+   "effect_en": [
+    "+0.5 arrows per volley (fractions add up)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s007",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 1개가 갈라져 주변 적에게 (각 50%)"
+   ],
+   "effect_en": [
+    "On hit, 1 arrows split to nearby enemies (50% each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s008",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 적 1명을 더 관통 (관통마다 80%)"
+   ],
+   "effect_en": [
+    "Arrows pierce 1 more enemies (80% each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s009",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 다른 적에게 1번 튕김 (튕길 때마다 70%)"
+   ],
+   "effect_en": [
+    "Arrows bounce to 1 more enemies (70% each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s010",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 돌아오며 한 번 더 적중 (x0.5)"
+   ],
+   "effect_en": [
+    "Arrows return and hit again (x0.5)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s011",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "목표가 사라지면 새 목표를 찾아가고, 피해 +50%"
+   ],
+   "effect_en": [
+    "Arrows find a new target if theirs is gone, damage +50%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s012",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "연노: 공격마다 3연발 (각 x0.5), 라운드 동안 공격 속도가 점점 빨라짐"
+   ],
+   "effect_en": [
+    "Repeating crossbow: each attack fires 3 shots (x0.5 each); attack speed builds up during a round"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s013",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살비: 화살 7발마다 주변에 화살비 (x0.6)"
+   ],
+   "effect_en": [
+    "Arrow rain: every 7th arrow rains on an area (x0.6)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s014",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살 9발마다 날아가며 커지는 거대 화살 (x0.5, 모두 관통)"
+   ],
+   "effect_en": [
+    "Every 9th arrow is a giant arrow that grows as it flies (x0.5, pierces all)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s015",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "쌍궁: 두 번째 활이 다른 적을 쏨 (x0.5)"
+   ],
+   "effect_en": [
+    "Twin bows: a second bow shoots another enemy (x0.5)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s016",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "초선차전: 맞힌 화살을 모아 35발이 되면 한꺼번에 되쏨 (각 x0.5)"
+   ],
+   "effect_en": [
+    "Straw boats: hit arrows are stored; at 35 they all fire back (x0.5 each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s017",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "갈라지는 화살 피해 +25%"
+   ],
+   "effect_en": [
+    "Split arrows deal +25%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s018",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "유성우: 11초마다 적이 가장 많은 곳에 유성 (x1.2)"
+   ],
+   "effect_en": [
+    "Meteor shower: every 11s meteors hit the densest spots (x1.2)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s019",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "궤도 구슬 5개가 성 주위를 돌며 적을 침 (x0.3)"
+   ],
+   "effect_en": [
+    "5 orbs circle the castle and strike enemies (x0.3)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s020",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "번개 기둥: 11초마다 가장 강한 적에게 번개 (x1)"
+   ],
+   "effect_en": [
+    "Lightning pillar: every 11s lightning strikes the strongest enemy (x1)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s021",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "차크람: 8초마다 길을 따라 날아갔다 돌아옴 (오갈 때마다 x0.5)"
+   ],
+   "effect_en": [
+    "Chakram: every 8s a chakram flies along the road and back (x0.5 each way)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s022",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적벽: 맞은 적이 3초 동안 불탐 (초당 적중 피해의 15%), 불탄 채 죽으면 옮겨붙음"
+   ],
+   "effect_en": [
+    "Red Cliffs fire: hit enemies burn for 3s (15% of the hit per second); it spreads when they die"
+   ],
+   "tags": [
+    "fire"
+   ]
+  },
+  {
+   "id": "s023",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "연환계: 적 6명을 묶어 한 명이 받은 피해의 12%를 나머지도 받음"
+   ],
+   "effect_en": [
+    "Chain links: 6 enemies are linked; each takes 12% of the damage dealt to another"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s024",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타가 번개로 적 3명에게 이어짐 (x0.3)"
+   ],
+   "effect_en": [
+    "Crits chain lightning to 3 enemies (x0.3)"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "s025",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "처치한 적이 폭발: 최대 체력의 20% (보스는 10%만)"
+   ],
+   "effect_en": [
+    "Slain enemies explode for 20% of their max HP (bosses 10% of it)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s026",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "냉기: 느려지고, 3번째 적중에 얼어붙으며, 언 적을 다시 맞히면 산산조각 (x0.12)"
+   ],
+   "effect_en": [
+    "Frost: slows; the 3rd hit freezes; hitting a frozen enemy shatters it (x0.12)"
+   ],
+   "tags": [
+    "frost"
+   ]
+  },
+  {
+   "id": "s027",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "독: 적중마다 독이 쌓임 (초당 적중 피해의 6%), 10번 쌓이면 터짐"
+   ],
+   "effect_en": [
+    "Poison: each hit adds a stack (6% of the hit per second); 10 stacks burst"
+   ],
+   "tags": [
+    "poison"
+   ]
+  },
+  {
+   "id": "s028",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "가장 강한 적에게 표식, 화살이 표식으로 튕기고 표식 적 피해 +20%"
+   ],
+   "effect_en": [
+    "Marks the strongest enemy; arrows bounce to it and deal +20% to it"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s029",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중마다 적이 받는 피해 +6% (최대 5번)"
+   ],
+   "effect_en": [
+    "Each hit makes the enemy take +6% damage (up to 5 times)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s030",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "맞은 적을 0.3칸 밀어냄 (보스 제외)"
+   ],
+   "effect_en": [
+    "Hits push enemies back 0.3 tiles (not bosses)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s031",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "4% 확률로 0.5초 기절 (보스 제외)"
+   ],
+   "effect_en": [
+    "4% chance to stun for 0.5s (not bosses)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s032",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "4번째 적중마다 번개가 적 2명에게 이어짐 (x0.2)"
+   ],
+   "effect_en": [
+    "Every 4th hit chains lightning to 2 enemies (x0.2)"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "s033",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "출혈: 움직이는 동안 초당 적중 피해의 10%"
+   ],
+   "effect_en": [
+    "Bleed: 10% of the hit per second while the enemy moves"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s034",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "배수진: 성 체력이 잃은 만큼 피해 증가 (최대 +50%)"
+   ],
+   "effect_en": [
+    "Last stand: damage rises with the castle's lost HP (up to +50%)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s035",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "체력 10% 아래의 적은 바로 쓰러뜨림 (보스는 피해 +50%)"
+   ],
+   "effect_en": [
+    "Enemies under 10% HP die at once (bosses take +50% instead)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s036",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "라운드 첫 화살 3발은 반드시 치명타, 피해 +100%"
+   ],
+   "effect_en": [
+    "The round's first 3 arrows always crit and deal +100%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s037",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "라운드 마지막 적에게 피해 x3"
+   ],
+   "effect_en": [
+    "The round's last enemy takes x3 damage"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s038",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "보스에게 피해 +40%"
+   ],
+   "effect_en": [
+    "+40% damage to bosses"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s039",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "정조준: 같은 적을 계속 맞히면 적중마다 +4% (최대 10번)"
+   ],
+   "effect_en": [
+    "Steady aim: +4% per hit on the same enemy (up to 10)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s040",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "정예·전설 적에게 피해 +30%"
+   ],
+   "effect_en": [
+    "+30% damage to elite and legend enemies"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s041",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "필드의 적 하나마다 피해 +1% (최대 50명)"
+   ],
+   "effect_en": [
+    "+1% damage per enemy on the field (up to 50)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s042",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "지난 라운드에 적을 놓치지 않았으면 이번 라운드 피해 +30%"
+   ],
+   "effect_en": [
+    "If no enemy got through last round, +30% damage this round"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s043",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "라운드 시작 5초 동안 피해 +50%"
+   ],
+   "effect_en": [
+    "+50% damage in the first 5s of a round"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s044",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "라운드가 진행될수록 5초마다 공격 속도 +2% (최대 10번)"
+   ],
+   "effect_en": [
+    "Attack speed +2% every 5s of a round (up to 10)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s045",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "넘친 피해의 30%가 가장 가까운 적에게"
+   ],
+   "effect_en": [
+    "30% of overkill damage carries to the nearest enemy"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s046",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "만인적: 적을 처치할 때마다 공격력 +0.2% (영구)"
+   ],
+   "effect_en": [
+    "One against ten thousand: +0.2% attack per kill (permanent)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s047",
+   "rarity": "silver",
+   "curse": false,
+   "quest": true,
+   "effect_ko": [
+    "치명타 717번을 채우면 치명타 피해 +50%"
+   ],
+   "effect_en": [
+    "After 717 crits, crit damage +50%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s048",
+   "rarity": "silver",
+   "curse": false,
+   "quest": true,
+   "effect_ko": [
+    "적을 놓치지 않은 라운드 11번을 채우면 공격력 +40%"
+   ],
+   "effect_en": [
+    "After 11 rounds with no enemy through, attack +40%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s049",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공성계: 라운드마다 한 번, 적이 성에 다가오면 모든 적이 1초 얼어붙음"
+   ],
+   "effect_en": [
+    "Empty fort: once a round, when an enemy nears the castle, every enemy freezes for 1s"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s050",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "주사위: 라운드마다 피해가 x0.5 ~ x3.5 사이로 정해짐"
+   ],
+   "effect_en": [
+    "Dice: each round's damage rolls between x0.5 and x3.5"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s051",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "홀짝: 홀수 라운드는 공격 속도, 짝수 라운드는 피해 +40%"
+   ],
+   "effect_en": [
+    "Odd/even: odd rounds attack speed, even rounds damage +40%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s052",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "역린: 성이 공격받으면 반격 화살 1발 (x3)"
+   ],
+   "effect_en": [
+    "Wrath: when the castle is hit, 1 counter arrows fly back (x3)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s053",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "팔진도: 길 위 함정 5칸, 밟은 적에게 x0.4 (3초마다 재충전)"
+   ],
+   "effect_en": [
+    "Eight trigrams: 5 trap tiles on the road (x0.4, re-arm every 3s)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s054",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "불 피해 +30%"
+   ],
+   "effect_en": [
+    "Fire damage +30%"
+   ],
+   "tags": [
+    "fire"
+   ]
+  },
+  {
+   "id": "s055",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "냉기 피해 +30%"
+   ],
+   "effect_en": [
+    "Frost damage +30%"
+   ],
+   "tags": [
+    "frost"
+   ]
+  },
+  {
+   "id": "s056",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "독 피해 +30%"
+   ],
+   "effect_en": [
+    "Poison damage +30%"
+   ],
+   "tags": [
+    "poison"
+   ]
+  },
+  {
+   "id": "s057",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "번개 피해 +30%"
+   ],
+   "effect_en": [
+    "Lightning damage +30%"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "s058",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +21.3%"
+   ],
+   "effect_en": [
+    "Attack +21.3%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s059",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +15.3%"
+   ],
+   "effect_en": [
+    "Attack speed +15.3%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s060",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +6.8%"
+   ],
+   "effect_en": [
+    "Crit chance +6.8%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s061",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +34%"
+   ],
+   "effect_en": [
+    "Crit damage +34%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s062",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +10.2%"
+   ],
+   "effect_en": [
+    "All damage +10.2%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s063",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +0.425 (소수는 쌓여서 채워짐)"
+   ],
+   "effect_en": [
+    "+0.425 arrows per volley (fractions add up)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s064",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 돌아오며 한 번 더 적중 (x0.43)"
+   ],
+   "effect_en": [
+    "Arrows return and hit again (x0.43)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s065",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "목표가 사라지면 새 목표를 찾아가고, 피해 +42.5%"
+   ],
+   "effect_en": [
+    "Arrows find a new target if theirs is gone, damage +42.5%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s066",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "연노: 공격마다 3연발 (각 x0.43), 라운드 동안 공격 속도가 점점 빨라짐"
+   ],
+   "effect_en": [
+    "Repeating crossbow: each attack fires 3 shots (x0.43 each); attack speed builds up during a round"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s067",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살비: 화살 7발마다 주변에 화살비 (x0.51)"
+   ],
+   "effect_en": [
+    "Arrow rain: every 7th arrow rains on an area (x0.51)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s068",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살 9발마다 날아가며 커지는 거대 화살 (x0.43, 모두 관통)"
+   ],
+   "effect_en": [
+    "Every 9th arrow is a giant arrow that grows as it flies (x0.43, pierces all)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s069",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "쌍궁: 두 번째 활이 다른 적을 쏨 (x0.43)"
+   ],
+   "effect_en": [
+    "Twin bows: a second bow shoots another enemy (x0.43)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s070",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "초선차전: 맞힌 화살을 모아 36발이 되면 한꺼번에 되쏨 (각 x0.43)"
+   ],
+   "effect_en": [
+    "Straw boats: hit arrows are stored; at 36 they all fire back (x0.43 each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s071",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "갈라지는 화살 피해 +21.3%"
+   ],
+   "effect_en": [
+    "Split arrows deal +21.3%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s072",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "유성우: 11초마다 적이 가장 많은 곳에 유성 (x1.02)"
+   ],
+   "effect_en": [
+    "Meteor shower: every 11s meteors hit the densest spots (x1.02)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s073",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "궤도 구슬 5개가 성 주위를 돌며 적을 침 (x0.26)"
+   ],
+   "effect_en": [
+    "5 orbs circle the castle and strike enemies (x0.26)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s074",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "번개 기둥: 11초마다 가장 강한 적에게 번개 (x0.85)"
+   ],
+   "effect_en": [
+    "Lightning pillar: every 11s lightning strikes the strongest enemy (x0.85)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s075",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "차크람: 8초마다 길을 따라 날아갔다 돌아옴 (오갈 때마다 x0.43)"
+   ],
+   "effect_en": [
+    "Chakram: every 8s a chakram flies along the road and back (x0.43 each way)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s076",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적벽: 맞은 적이 3초 동안 불탐 (초당 적중 피해의 12.8%), 불탄 채 죽으면 옮겨붙음"
+   ],
+   "effect_en": [
+    "Red Cliffs fire: hit enemies burn for 3s (12.8% of the hit per second); it spreads when they die"
+   ],
+   "tags": [
+    "fire"
+   ]
+  },
+  {
+   "id": "s077",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "연환계: 적 6명을 묶어 한 명이 받은 피해의 10.2%를 나머지도 받음"
+   ],
+   "effect_en": [
+    "Chain links: 6 enemies are linked; each takes 10.2% of the damage dealt to another"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s078",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타가 번개로 적 3명에게 이어짐 (x0.26)"
+   ],
+   "effect_en": [
+    "Crits chain lightning to 3 enemies (x0.26)"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "s079",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "처치한 적이 폭발: 최대 체력의 17% (보스는 10%만)"
+   ],
+   "effect_en": [
+    "Slain enemies explode for 17% of their max HP (bosses 10% of it)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s080",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "냉기: 느려지고, 3번째 적중에 얼어붙으며, 언 적을 다시 맞히면 산산조각 (x0.1)"
+   ],
+   "effect_en": [
+    "Frost: slows; the 3rd hit freezes; hitting a frozen enemy shatters it (x0.1)"
+   ],
+   "tags": [
+    "frost"
+   ]
+  },
+  {
+   "id": "s081",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "독: 적중마다 독이 쌓임 (초당 적중 피해의 5.1%), 10번 쌓이면 터짐"
+   ],
+   "effect_en": [
+    "Poison: each hit adds a stack (5.1% of the hit per second); 10 stacks burst"
+   ],
+   "tags": [
+    "poison"
+   ]
+  },
+  {
+   "id": "s082",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "가장 강한 적에게 표식, 화살이 표식으로 튕기고 표식 적 피해 +17%"
+   ],
+   "effect_en": [
+    "Marks the strongest enemy; arrows bounce to it and deal +17% to it"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s083",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중마다 적이 받는 피해 +5.1% (최대 5번)"
+   ],
+   "effect_en": [
+    "Each hit makes the enemy take +5.1% damage (up to 5 times)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s084",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "맞은 적을 0.255칸 밀어냄 (보스 제외)"
+   ],
+   "effect_en": [
+    "Hits push enemies back 0.255 tiles (not bosses)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s085",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "3.4% 확률로 0.5초 기절 (보스 제외)"
+   ],
+   "effect_en": [
+    "3.4% chance to stun for 0.5s (not bosses)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s086",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "4번째 적중마다 번개가 적 2명에게 이어짐 (x0.17)"
+   ],
+   "effect_en": [
+    "Every 4th hit chains lightning to 2 enemies (x0.17)"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "s087",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "출혈: 움직이는 동안 초당 적중 피해의 8.5%"
+   ],
+   "effect_en": [
+    "Bleed: 8.5% of the hit per second while the enemy moves"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s088",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "배수진: 성 체력이 잃은 만큼 피해 증가 (최대 +42.5%)"
+   ],
+   "effect_en": [
+    "Last stand: damage rises with the castle's lost HP (up to +42.5%)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s089",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "체력 10% 아래의 적은 바로 쓰러뜨림 (보스는 피해 +42.5%)"
+   ],
+   "effect_en": [
+    "Enemies under 10% HP die at once (bosses take +42.5% instead)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s090",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "라운드 첫 화살 3발은 반드시 치명타, 피해 +85%"
+   ],
+   "effect_en": [
+    "The round's first 3 arrows always crit and deal +85%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s091",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "라운드 마지막 적에게 피해 x2.85"
+   ],
+   "effect_en": [
+    "The round's last enemy takes x2.85 damage"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s092",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "보스에게 피해 +34%"
+   ],
+   "effect_en": [
+    "+34% damage to bosses"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s093",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "정조준: 같은 적을 계속 맞히면 적중마다 +3.4% (최대 10번)"
+   ],
+   "effect_en": [
+    "Steady aim: +3.4% per hit on the same enemy (up to 10)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s094",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "정예·전설 적에게 피해 +25.5%"
+   ],
+   "effect_en": [
+    "+25.5% damage to elite and legend enemies"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s095",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "필드의 적 하나마다 피해 +0.9% (최대 50명)"
+   ],
+   "effect_en": [
+    "+0.9% damage per enemy on the field (up to 50)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s096",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "지난 라운드에 적을 놓치지 않았으면 이번 라운드 피해 +25.5%"
+   ],
+   "effect_en": [
+    "If no enemy got through last round, +25.5% damage this round"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s097",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "라운드 시작 5초 동안 피해 +42.5%"
+   ],
+   "effect_en": [
+    "+42.5% damage in the first 5s of a round"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s098",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "라운드가 진행될수록 5초마다 공격 속도 +1.7% (최대 10번)"
+   ],
+   "effect_en": [
+    "Attack speed +1.7% every 5s of a round (up to 10)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s099",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "넘친 피해의 25.5%가 가장 가까운 적에게"
+   ],
+   "effect_en": [
+    "25.5% of overkill damage carries to the nearest enemy"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s100",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "만인적: 적을 처치할 때마다 공격력 +0.2% (영구)"
+   ],
+   "effect_en": [
+    "One against ten thousand: +0.2% attack per kill (permanent)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s101",
+   "rarity": "silver",
+   "curse": false,
+   "quest": true,
+   "effect_ko": [
+    "치명타 729번을 채우면 치명타 피해 +42.5%"
+   ],
+   "effect_en": [
+    "After 729 crits, crit damage +42.5%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s102",
+   "rarity": "silver",
+   "curse": false,
+   "quest": true,
+   "effect_ko": [
+    "적을 놓치지 않은 라운드 11번을 채우면 공격력 +34%"
+   ],
+   "effect_en": [
+    "After 11 rounds with no enemy through, attack +34%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s103",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "주사위: 라운드마다 피해가 x0.5 ~ x3.43 사이로 정해짐"
+   ],
+   "effect_en": [
+    "Dice: each round's damage rolls between x0.5 and x3.43"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s104",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "홀짝: 홀수 라운드는 공격 속도, 짝수 라운드는 피해 +34%"
+   ],
+   "effect_en": [
+    "Odd/even: odd rounds attack speed, even rounds damage +34%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s105",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "팔진도: 길 위 함정 5칸, 밟은 적에게 x0.34 (3초마다 재충전)"
+   ],
+   "effect_en": [
+    "Eight trigrams: 5 trap tiles on the road (x0.34, re-arm every 3s)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s106",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "불 피해 +25.5%"
+   ],
+   "effect_en": [
+    "Fire damage +25.5%"
+   ],
+   "tags": [
+    "fire"
+   ]
+  },
+  {
+   "id": "s107",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "냉기 피해 +25.5%"
+   ],
+   "effect_en": [
+    "Frost damage +25.5%"
+   ],
+   "tags": [
+    "frost"
+   ]
+  },
+  {
+   "id": "s108",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "독 피해 +25.5%"
+   ],
+   "effect_en": [
+    "Poison damage +25.5%"
+   ],
+   "tags": [
+    "poison"
+   ]
+  },
+  {
+   "id": "s109",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "번개 피해 +25.5%"
+   ],
+   "effect_en": [
+    "Lightning damage +25.5%"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "s110",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +28.8%"
+   ],
+   "effect_en": [
+    "Attack +28.8%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s111",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +20.7%"
+   ],
+   "effect_en": [
+    "Attack speed +20.7%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s112",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +9.2%"
+   ],
+   "effect_en": [
+    "Crit chance +9.2%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s113",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +46%"
+   ],
+   "effect_en": [
+    "Crit damage +46%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s114",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +13.8%"
+   ],
+   "effect_en": [
+    "All damage +13.8%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s115",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +0.575 (소수는 쌓여서 채워짐)"
+   ],
+   "effect_en": [
+    "+0.575 arrows per volley (fractions add up)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s116",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 돌아오며 한 번 더 적중 (x0.57)"
+   ],
+   "effect_en": [
+    "Arrows return and hit again (x0.57)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s117",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "목표가 사라지면 새 목표를 찾아가고, 피해 +57.5%"
+   ],
+   "effect_en": [
+    "Arrows find a new target if theirs is gone, damage +57.5%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s118",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "연노: 공격마다 3연발 (각 x0.57), 라운드 동안 공격 속도가 점점 빨라짐"
+   ],
+   "effect_en": [
+    "Repeating crossbow: each attack fires 3 shots (x0.57 each); attack speed builds up during a round"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s119",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살비: 화살 7발마다 주변에 화살비 (x0.69)"
+   ],
+   "effect_en": [
+    "Arrow rain: every 7th arrow rains on an area (x0.69)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s120",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살 9발마다 날아가며 커지는 거대 화살 (x0.57, 모두 관통)"
+   ],
+   "effect_en": [
+    "Every 9th arrow is a giant arrow that grows as it flies (x0.57, pierces all)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s121",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "쌍궁: 두 번째 활이 다른 적을 쏨 (x0.57)"
+   ],
+   "effect_en": [
+    "Twin bows: a second bow shoots another enemy (x0.57)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s122",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "초선차전: 맞힌 화살을 모아 34발이 되면 한꺼번에 되쏨 (각 x0.57)"
+   ],
+   "effect_en": [
+    "Straw boats: hit arrows are stored; at 34 they all fire back (x0.57 each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s123",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "갈라지는 화살 피해 +28.8%"
+   ],
+   "effect_en": [
+    "Split arrows deal +28.8%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s124",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "유성우: 11초마다 적이 가장 많은 곳에 유성 (x1.38)"
+   ],
+   "effect_en": [
+    "Meteor shower: every 11s meteors hit the densest spots (x1.38)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s125",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "궤도 구슬 4개가 성 주위를 돌며 적을 침 (x0.35)"
+   ],
+   "effect_en": [
+    "4 orbs circle the castle and strike enemies (x0.35)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s126",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "번개 기둥: 11초마다 가장 강한 적에게 번개 (x1.15)"
+   ],
+   "effect_en": [
+    "Lightning pillar: every 11s lightning strikes the strongest enemy (x1.15)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s127",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "차크람: 8초마다 길을 따라 날아갔다 돌아옴 (오갈 때마다 x0.57)"
+   ],
+   "effect_en": [
+    "Chakram: every 8s a chakram flies along the road and back (x0.57 each way)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s128",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적벽: 맞은 적이 3초 동안 불탐 (초당 적중 피해의 17.3%), 불탄 채 죽으면 옮겨붙음"
+   ],
+   "effect_en": [
+    "Red Cliffs fire: hit enemies burn for 3s (17.3% of the hit per second); it spreads when they die"
+   ],
+   "tags": [
+    "fire"
+   ]
+  },
+  {
+   "id": "s129",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "연환계: 적 5명을 묶어 한 명이 받은 피해의 13.8%를 나머지도 받음"
+   ],
+   "effect_en": [
+    "Chain links: 5 enemies are linked; each takes 13.8% of the damage dealt to another"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s130",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타가 번개로 적 3명에게 이어짐 (x0.35)"
+   ],
+   "effect_en": [
+    "Crits chain lightning to 3 enemies (x0.35)"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "s131",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "처치한 적이 폭발: 최대 체력의 23% (보스는 10%만)"
+   ],
+   "effect_en": [
+    "Slain enemies explode for 23% of their max HP (bosses 10% of it)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s132",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "냉기: 느려지고, 3번째 적중에 얼어붙으며, 언 적을 다시 맞히면 산산조각 (x0.14)"
+   ],
+   "effect_en": [
+    "Frost: slows; the 3rd hit freezes; hitting a frozen enemy shatters it (x0.14)"
+   ],
+   "tags": [
+    "frost"
+   ]
+  },
+  {
+   "id": "s133",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "독: 적중마다 독이 쌓임 (초당 적중 피해의 6.9%), 10번 쌓이면 터짐"
+   ],
+   "effect_en": [
+    "Poison: each hit adds a stack (6.9% of the hit per second); 10 stacks burst"
+   ],
+   "tags": [
+    "poison"
+   ]
+  },
+  {
+   "id": "s134",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "가장 강한 적에게 표식, 화살이 표식으로 튕기고 표식 적 피해 +23%"
+   ],
+   "effect_en": [
+    "Marks the strongest enemy; arrows bounce to it and deal +23% to it"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s135",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중마다 적이 받는 피해 +6.9% (최대 5번)"
+   ],
+   "effect_en": [
+    "Each hit makes the enemy take +6.9% damage (up to 5 times)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s136",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "맞은 적을 0.345칸 밀어냄 (보스 제외)"
+   ],
+   "effect_en": [
+    "Hits push enemies back 0.345 tiles (not bosses)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s137",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "4.6% 확률로 0.5초 기절 (보스 제외)"
+   ],
+   "effect_en": [
+    "4.6% chance to stun for 0.5s (not bosses)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s138",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "4번째 적중마다 번개가 적 2명에게 이어짐 (x0.23)"
+   ],
+   "effect_en": [
+    "Every 4th hit chains lightning to 2 enemies (x0.23)"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "s139",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "출혈: 움직이는 동안 초당 적중 피해의 11.5%"
+   ],
+   "effect_en": [
+    "Bleed: 11.5% of the hit per second while the enemy moves"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s140",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "배수진: 성 체력이 잃은 만큼 피해 증가 (최대 +57.5%)"
+   ],
+   "effect_en": [
+    "Last stand: damage rises with the castle's lost HP (up to +57.5%)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s141",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "체력 10% 아래의 적은 바로 쓰러뜨림 (보스는 피해 +57.5%)"
+   ],
+   "effect_en": [
+    "Enemies under 10% HP die at once (bosses take +57.5% instead)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s142",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "라운드 첫 화살 3발은 반드시 치명타, 피해 +115%"
+   ],
+   "effect_en": [
+    "The round's first 3 arrows always crit and deal +115%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s143",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "라운드 마지막 적에게 피해 x3.15"
+   ],
+   "effect_en": [
+    "The round's last enemy takes x3.15 damage"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s144",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "보스에게 피해 +46%"
+   ],
+   "effect_en": [
+    "+46% damage to bosses"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s145",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "정조준: 같은 적을 계속 맞히면 적중마다 +4.6% (최대 10번)"
+   ],
+   "effect_en": [
+    "Steady aim: +4.6% per hit on the same enemy (up to 10)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s146",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "정예·전설 적에게 피해 +34.5%"
+   ],
+   "effect_en": [
+    "+34.5% damage to elite and legend enemies"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s147",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "필드의 적 하나마다 피해 +1.2% (최대 50명)"
+   ],
+   "effect_en": [
+    "+1.2% damage per enemy on the field (up to 50)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s148",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "지난 라운드에 적을 놓치지 않았으면 이번 라운드 피해 +34.5%"
+   ],
+   "effect_en": [
+    "If no enemy got through last round, +34.5% damage this round"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s149",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "라운드 시작 5초 동안 피해 +57.5%"
+   ],
+   "effect_en": [
+    "+57.5% damage in the first 5s of a round"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s150",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "라운드가 진행될수록 5초마다 공격 속도 +2.3% (최대 10번)"
+   ],
+   "effect_en": [
+    "Attack speed +2.3% every 5s of a round (up to 10)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s151",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "넘친 피해의 34.5%가 가장 가까운 적에게"
+   ],
+   "effect_en": [
+    "34.5% of overkill damage carries to the nearest enemy"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s152",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "만인적: 적을 처치할 때마다 공격력 +0.2% (영구)"
+   ],
+   "effect_en": [
+    "One against ten thousand: +0.2% attack per kill (permanent)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s153",
+   "rarity": "silver",
+   "curse": false,
+   "quest": true,
+   "effect_ko": [
+    "치명타 704번을 채우면 치명타 피해 +57.5%"
+   ],
+   "effect_en": [
+    "After 704 crits, crit damage +57.5%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s154",
+   "rarity": "silver",
+   "curse": false,
+   "quest": true,
+   "effect_ko": [
+    "적을 놓치지 않은 라운드 11번을 채우면 공격력 +46%"
+   ],
+   "effect_en": [
+    "After 11 rounds with no enemy through, attack +46%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s155",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "주사위: 라운드마다 피해가 x0.5 ~ x3.58 사이로 정해짐"
+   ],
+   "effect_en": [
+    "Dice: each round's damage rolls between x0.5 and x3.58"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s156",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "홀짝: 홀수 라운드는 공격 속도, 짝수 라운드는 피해 +46%"
+   ],
+   "effect_en": [
+    "Odd/even: odd rounds attack speed, even rounds damage +46%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s157",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "팔진도: 길 위 함정 5칸, 밟은 적에게 x0.46 (3초마다 재충전)"
+   ],
+   "effect_en": [
+    "Eight trigrams: 5 trap tiles on the road (x0.46, re-arm every 3s)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s158",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "불 피해 +34.5%"
+   ],
+   "effect_en": [
+    "Fire damage +34.5%"
+   ],
+   "tags": [
+    "fire"
+   ]
+  },
+  {
+   "id": "s159",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "냉기 피해 +34.5%"
+   ],
+   "effect_en": [
+    "Frost damage +34.5%"
+   ],
+   "tags": [
+    "frost"
+   ]
+  },
+  {
+   "id": "s160",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "독 피해 +34.5%"
+   ],
+   "effect_en": [
+    "Poison damage +34.5%"
+   ],
+   "tags": [
+    "poison"
+   ]
+  },
+  {
+   "id": "s161",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "번개 피해 +34.5%"
+   ],
+   "effect_en": [
+    "Lightning damage +34.5%"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "s162",
+   "rarity": "silver",
+   "curse": false,
+   "quest": true,
+   "effect_ko": [
+    "삼고초려: 증강 선택을 3번 넘기면 다음 선택은 프리즘 3장"
+   ],
+   "effect_en": [
+    "Three visits: skip 3 picks and the next offer is 3 prism cards"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s163",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +12.5%",
+    "공격 속도 +9%"
+   ],
+   "effect_en": [
+    "Attack +12.5%",
+    "Attack speed +9%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s164",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +12.5%",
+    "모든 피해 +6%"
+   ],
+   "effect_en": [
+    "Attack +12.5%",
+    "All damage +6%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s165",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +12.5%",
+    "화살이 적 1명을 더 관통 (관통마다 80%)"
+   ],
+   "effect_en": [
+    "Attack +12.5%",
+    "Arrows pierce 1 more enemies (80% each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s166",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +12.5%",
+    "목표가 사라지면 새 목표를 찾아가고, 피해 +25%"
+   ],
+   "effect_en": [
+    "Attack +12.5%",
+    "Arrows find a new target if theirs is gone, damage +25%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s167",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +12.5%",
+    "화살 10발마다 날아가며 커지는 거대 화살 (x0.25, 모두 관통)"
+   ],
+   "effect_en": [
+    "Attack +12.5%",
+    "Every 10th arrow is a giant arrow that grows as it flies (x0.25, pierces all)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s168",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +12.5%",
+    "갈라지는 화살 피해 +12.5%"
+   ],
+   "effect_en": [
+    "Attack +12.5%",
+    "Split arrows deal +12.5%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s169",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +12.5%",
+    "번개 기둥: 11초마다 가장 강한 적에게 번개 (x0.5)"
+   ],
+   "effect_en": [
+    "Attack +12.5%",
+    "Lightning pillar: every 11s lightning strikes the strongest enemy (x0.5)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s170",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +12.5%",
+    "연환계: 적 6명을 묶어 한 명이 받은 피해의 6%를 나머지도 받음"
+   ],
+   "effect_en": [
+    "Attack +12.5%",
+    "Chain links: 6 enemies are linked; each takes 6% of the damage dealt to another"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s171",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +12.5%",
+    "냉기: 느려지고, 3번째 적중에 얼어붙으며, 언 적을 다시 맞히면 산산조각 (x0.06)"
+   ],
+   "effect_en": [
+    "Attack +12.5%",
+    "Frost: slows; the 3rd hit freezes; hitting a frozen enemy shatters it (x0.06)"
+   ],
+   "tags": [
+    "frost"
+   ]
+  },
+  {
+   "id": "s172",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +12.5%",
+    "적중마다 적이 받는 피해 +3% (최대 5번)"
+   ],
+   "effect_en": [
+    "Attack +12.5%",
+    "Each hit makes the enemy take +3% damage (up to 5 times)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s173",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +12.5%",
+    "4번째 적중마다 번개가 적 2명에게 이어짐 (x0.1)"
+   ],
+   "effect_en": [
+    "Attack +12.5%",
+    "Every 4th hit chains lightning to 2 enemies (x0.1)"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "s174",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +12.5%",
+    "체력 10% 아래의 적은 바로 쓰러뜨림 (보스는 피해 +25%)"
+   ],
+   "effect_en": [
+    "Attack +12.5%",
+    "Enemies under 10% HP die at once (bosses take +25% instead)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s175",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +12.5%",
+    "보스에게 피해 +20%"
+   ],
+   "effect_en": [
+    "Attack +12.5%",
+    "+20% damage to bosses"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s176",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +12.5%",
+    "필드의 적 하나마다 피해 +0.5% (최대 50명)"
+   ],
+   "effect_en": [
+    "Attack +12.5%",
+    "+0.5% damage per enemy on the field (up to 50)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s177",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +12.5%",
+    "라운드가 진행될수록 5초마다 공격 속도 +1% (최대 10번)"
+   ],
+   "effect_en": [
+    "Attack +12.5%",
+    "Attack speed +1% every 5s of a round (up to 10)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s178",
+   "rarity": "silver",
+   "curse": false,
+   "quest": true,
+   "effect_ko": [
+    "공격력 +12.5%",
+    "치명타 758번을 채우면 치명타 피해 +25%"
+   ],
+   "effect_en": [
+    "Attack +12.5%",
+    "After 758 crits, crit damage +25%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s179",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +12.5%",
+    "주사위: 라운드마다 피해가 x0.5 ~ x3.25 사이로 정해짐"
+   ],
+   "effect_en": [
+    "Attack +12.5%",
+    "Dice: each round's damage rolls between x0.5 and x3.25"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s180",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +12.5%",
+    "팔진도: 길 위 함정 6칸, 밟은 적에게 x0.2 (3초마다 재충전)"
+   ],
+   "effect_en": [
+    "Attack +12.5%",
+    "Eight trigrams: 6 trap tiles on the road (x0.2, re-arm every 3s)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s181",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +12.5%",
+    "독 피해 +15%"
+   ],
+   "effect_en": [
+    "Attack +12.5%",
+    "Poison damage +15%"
+   ],
+   "tags": [
+    "poison"
+   ]
+  },
+  {
+   "id": "s182",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +9%",
+    "치명타 피해 +20%"
+   ],
+   "effect_en": [
+    "Attack speed +9%",
+    "Crit damage +20%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s183",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +9%",
+    "적중하면 화살 1개가 갈라져 주변 적에게 (각 50%)"
+   ],
+   "effect_en": [
+    "Attack speed +9%",
+    "On hit, 1 arrows split to nearby enemies (50% each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s184",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +9%",
+    "화살이 돌아오며 한 번 더 적중 (x0.25)"
+   ],
+   "effect_en": [
+    "Attack speed +9%",
+    "Arrows return and hit again (x0.25)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s185",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +9%",
+    "화살비: 화살 8발마다 주변에 화살비 (x0.3)"
+   ],
+   "effect_en": [
+    "Attack speed +9%",
+    "Arrow rain: every 8th arrow rains on an area (x0.3)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s186",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +9%",
+    "초선차전: 맞힌 화살을 모아 38발이 되면 한꺼번에 되쏨 (각 x0.25)"
+   ],
+   "effect_en": [
+    "Attack speed +9%",
+    "Straw boats: hit arrows are stored; at 38 they all fire back (x0.25 each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s187",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +9%",
+    "궤도 구슬 5개가 성 주위를 돌며 적을 침 (x0.15)"
+   ],
+   "effect_en": [
+    "Attack speed +9%",
+    "5 orbs circle the castle and strike enemies (x0.15)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s188",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +9%",
+    "적벽: 맞은 적이 3초 동안 불탐 (초당 적중 피해의 7.5%), 불탄 채 죽으면 옮겨붙음"
+   ],
+   "effect_en": [
+    "Attack speed +9%",
+    "Red Cliffs fire: hit enemies burn for 3s (7.5% of the hit per second); it spreads when they die"
+   ],
+   "tags": [
+    "fire"
+   ]
+  },
+  {
+   "id": "s189",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +9%",
+    "처치한 적이 폭발: 최대 체력의 10% (보스는 10%만)"
+   ],
+   "effect_en": [
+    "Attack speed +9%",
+    "Slain enemies explode for 10% of their max HP (bosses 10% of it)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s190",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +9%",
+    "가장 강한 적에게 표식, 화살이 표식으로 튕기고 표식 적 피해 +10%"
+   ],
+   "effect_en": [
+    "Attack speed +9%",
+    "Marks the strongest enemy; arrows bounce to it and deal +10% to it"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s191",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +9%",
+    "2% 확률로 0.5초 기절 (보스 제외)"
+   ],
+   "effect_en": [
+    "Attack speed +9%",
+    "2% chance to stun for 0.5s (not bosses)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s192",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +9%",
+    "배수진: 성 체력이 잃은 만큼 피해 증가 (최대 +25%)"
+   ],
+   "effect_en": [
+    "Attack speed +9%",
+    "Last stand: damage rises with the castle's lost HP (up to +25%)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s193",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +9%",
+    "라운드 마지막 적에게 피해 x2.5"
+   ],
+   "effect_en": [
+    "Attack speed +9%",
+    "The round's last enemy takes x2.5 damage"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s194",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +9%",
+    "정예·전설 적에게 피해 +15%"
+   ],
+   "effect_en": [
+    "Attack speed +9%",
+    "+15% damage to elite and legend enemies"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s195",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +9%",
+    "라운드 시작 5초 동안 피해 +25%"
+   ],
+   "effect_en": [
+    "Attack speed +9%",
+    "+25% damage in the first 5s of a round"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s196",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +9%",
+    "만인적: 적을 처치할 때마다 공격력 +0.1% (영구)"
+   ],
+   "effect_en": [
+    "Attack speed +9%",
+    "One against ten thousand: +0.1% attack per kill (permanent)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s197",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +9%",
+    "공성계: 라운드마다 한 번, 적이 성에 다가오면 모든 적이 1초 얼어붙음"
+   ],
+   "effect_en": [
+    "Attack speed +9%",
+    "Empty fort: once a round, when an enemy nears the castle, every enemy freezes for 1s"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s198",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +9%",
+    "역린: 성이 공격받으면 반격 화살 1발 (x3)"
+   ],
+   "effect_en": [
+    "Attack speed +9%",
+    "Wrath: when the castle is hit, 1 counter arrows fly back (x3)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s199",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +9%",
+    "냉기 피해 +15%"
+   ],
+   "effect_en": [
+    "Attack speed +9%",
+    "Frost damage +15%"
+   ],
+   "tags": [
+    "frost"
+   ]
+  },
+  {
+   "id": "s200",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +4%",
+    "치명타 피해 +20%"
+   ],
+   "effect_en": [
+    "Crit chance +4%",
+    "Crit damage +20%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s201",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +4%",
+    "적중하면 화살 1개가 갈라져 주변 적에게 (각 50%)"
+   ],
+   "effect_en": [
+    "Crit chance +4%",
+    "On hit, 1 arrows split to nearby enemies (50% each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s202",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +4%",
+    "화살이 돌아오며 한 번 더 적중 (x0.25)"
+   ],
+   "effect_en": [
+    "Crit chance +4%",
+    "Arrows return and hit again (x0.25)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s203",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +4%",
+    "화살비: 화살 8발마다 주변에 화살비 (x0.3)"
+   ],
+   "effect_en": [
+    "Crit chance +4%",
+    "Arrow rain: every 8th arrow rains on an area (x0.3)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s204",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +4%",
+    "초선차전: 맞힌 화살을 모아 38발이 되면 한꺼번에 되쏨 (각 x0.25)"
+   ],
+   "effect_en": [
+    "Crit chance +4%",
+    "Straw boats: hit arrows are stored; at 38 they all fire back (x0.25 each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s205",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +4%",
+    "궤도 구슬 5개가 성 주위를 돌며 적을 침 (x0.15)"
+   ],
+   "effect_en": [
+    "Crit chance +4%",
+    "5 orbs circle the castle and strike enemies (x0.15)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s206",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +4%",
+    "적벽: 맞은 적이 3초 동안 불탐 (초당 적중 피해의 7.5%), 불탄 채 죽으면 옮겨붙음"
+   ],
+   "effect_en": [
+    "Crit chance +4%",
+    "Red Cliffs fire: hit enemies burn for 3s (7.5% of the hit per second); it spreads when they die"
+   ],
+   "tags": [
+    "fire"
+   ]
+  },
+  {
+   "id": "s207",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +4%",
+    "처치한 적이 폭발: 최대 체력의 10% (보스는 10%만)"
+   ],
+   "effect_en": [
+    "Crit chance +4%",
+    "Slain enemies explode for 10% of their max HP (bosses 10% of it)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s208",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +4%",
+    "가장 강한 적에게 표식, 화살이 표식으로 튕기고 표식 적 피해 +10%"
+   ],
+   "effect_en": [
+    "Crit chance +4%",
+    "Marks the strongest enemy; arrows bounce to it and deal +10% to it"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s209",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +4%",
+    "2% 확률로 0.5초 기절 (보스 제외)"
+   ],
+   "effect_en": [
+    "Crit chance +4%",
+    "2% chance to stun for 0.5s (not bosses)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s210",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +4%",
+    "배수진: 성 체력이 잃은 만큼 피해 증가 (최대 +25%)"
+   ],
+   "effect_en": [
+    "Crit chance +4%",
+    "Last stand: damage rises with the castle's lost HP (up to +25%)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s211",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +4%",
+    "라운드 마지막 적에게 피해 x2.5"
+   ],
+   "effect_en": [
+    "Crit chance +4%",
+    "The round's last enemy takes x2.5 damage"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s212",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +4%",
+    "정예·전설 적에게 피해 +15%"
+   ],
+   "effect_en": [
+    "Crit chance +4%",
+    "+15% damage to elite and legend enemies"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s213",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +4%",
+    "라운드 시작 5초 동안 피해 +25%"
+   ],
+   "effect_en": [
+    "Crit chance +4%",
+    "+25% damage in the first 5s of a round"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s214",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +4%",
+    "만인적: 적을 처치할 때마다 공격력 +0.1% (영구)"
+   ],
+   "effect_en": [
+    "Crit chance +4%",
+    "One against ten thousand: +0.1% attack per kill (permanent)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s215",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +4%",
+    "공성계: 라운드마다 한 번, 적이 성에 다가오면 모든 적이 1초 얼어붙음"
+   ],
+   "effect_en": [
+    "Crit chance +4%",
+    "Empty fort: once a round, when an enemy nears the castle, every enemy freezes for 1s"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s216",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +4%",
+    "역린: 성이 공격받으면 반격 화살 1발 (x3)"
+   ],
+   "effect_en": [
+    "Crit chance +4%",
+    "Wrath: when the castle is hit, 1 counter arrows fly back (x3)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s217",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +4%",
+    "냉기 피해 +15%"
+   ],
+   "effect_en": [
+    "Crit chance +4%",
+    "Frost damage +15%"
+   ],
+   "tags": [
+    "frost"
+   ]
+  },
+  {
+   "id": "s218",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +20%",
+    "모든 피해 +6%"
+   ],
+   "effect_en": [
+    "Crit damage +20%",
+    "All damage +6%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s219",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +20%",
+    "화살이 적 1명을 더 관통 (관통마다 80%)"
+   ],
+   "effect_en": [
+    "Crit damage +20%",
+    "Arrows pierce 1 more enemies (80% each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s220",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +20%",
+    "목표가 사라지면 새 목표를 찾아가고, 피해 +25%"
+   ],
+   "effect_en": [
+    "Crit damage +20%",
+    "Arrows find a new target if theirs is gone, damage +25%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s221",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +20%",
+    "화살 10발마다 날아가며 커지는 거대 화살 (x0.25, 모두 관통)"
+   ],
+   "effect_en": [
+    "Crit damage +20%",
+    "Every 10th arrow is a giant arrow that grows as it flies (x0.25, pierces all)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s222",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +20%",
+    "갈라지는 화살 피해 +12.5%"
+   ],
+   "effect_en": [
+    "Crit damage +20%",
+    "Split arrows deal +12.5%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s223",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +20%",
+    "번개 기둥: 11초마다 가장 강한 적에게 번개 (x0.5)"
+   ],
+   "effect_en": [
+    "Crit damage +20%",
+    "Lightning pillar: every 11s lightning strikes the strongest enemy (x0.5)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s224",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +20%",
+    "연환계: 적 6명을 묶어 한 명이 받은 피해의 6%를 나머지도 받음"
+   ],
+   "effect_en": [
+    "Crit damage +20%",
+    "Chain links: 6 enemies are linked; each takes 6% of the damage dealt to another"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s225",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +20%",
+    "냉기: 느려지고, 3번째 적중에 얼어붙으며, 언 적을 다시 맞히면 산산조각 (x0.06)"
+   ],
+   "effect_en": [
+    "Crit damage +20%",
+    "Frost: slows; the 3rd hit freezes; hitting a frozen enemy shatters it (x0.06)"
+   ],
+   "tags": [
+    "frost"
+   ]
+  },
+  {
+   "id": "s226",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +20%",
+    "적중마다 적이 받는 피해 +3% (최대 5번)"
+   ],
+   "effect_en": [
+    "Crit damage +20%",
+    "Each hit makes the enemy take +3% damage (up to 5 times)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s227",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +20%",
+    "4번째 적중마다 번개가 적 2명에게 이어짐 (x0.1)"
+   ],
+   "effect_en": [
+    "Crit damage +20%",
+    "Every 4th hit chains lightning to 2 enemies (x0.1)"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "s228",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +20%",
+    "체력 10% 아래의 적은 바로 쓰러뜨림 (보스는 피해 +25%)"
+   ],
+   "effect_en": [
+    "Crit damage +20%",
+    "Enemies under 10% HP die at once (bosses take +25% instead)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s229",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +20%",
+    "보스에게 피해 +20%"
+   ],
+   "effect_en": [
+    "Crit damage +20%",
+    "+20% damage to bosses"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s230",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +20%",
+    "필드의 적 하나마다 피해 +0.5% (최대 50명)"
+   ],
+   "effect_en": [
+    "Crit damage +20%",
+    "+0.5% damage per enemy on the field (up to 50)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s231",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +20%",
+    "라운드가 진행될수록 5초마다 공격 속도 +1% (최대 10번)"
+   ],
+   "effect_en": [
+    "Crit damage +20%",
+    "Attack speed +1% every 5s of a round (up to 10)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s232",
+   "rarity": "silver",
+   "curse": false,
+   "quest": true,
+   "effect_ko": [
+    "치명타 피해 +20%",
+    "치명타 758번을 채우면 치명타 피해 +25%"
+   ],
+   "effect_en": [
+    "Crit damage +20%",
+    "After 758 crits, crit damage +25%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s233",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +20%",
+    "주사위: 라운드마다 피해가 x0.5 ~ x3.25 사이로 정해짐"
+   ],
+   "effect_en": [
+    "Crit damage +20%",
+    "Dice: each round's damage rolls between x0.5 and x3.25"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s234",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +20%",
+    "팔진도: 길 위 함정 6칸, 밟은 적에게 x0.2 (3초마다 재충전)"
+   ],
+   "effect_en": [
+    "Crit damage +20%",
+    "Eight trigrams: 6 trap tiles on the road (x0.2, re-arm every 3s)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s235",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +20%",
+    "독 피해 +15%"
+   ],
+   "effect_en": [
+    "Crit damage +20%",
+    "Poison damage +15%"
+   ],
+   "tags": [
+    "poison"
+   ]
+  },
+  {
+   "id": "s236",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +6%",
+    "적중하면 화살 1개가 갈라져 주변 적에게 (각 50%)"
+   ],
+   "effect_en": [
+    "All damage +6%",
+    "On hit, 1 arrows split to nearby enemies (50% each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s237",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +6%",
+    "화살이 돌아오며 한 번 더 적중 (x0.25)"
+   ],
+   "effect_en": [
+    "All damage +6%",
+    "Arrows return and hit again (x0.25)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s238",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +6%",
+    "화살비: 화살 8발마다 주변에 화살비 (x0.3)"
+   ],
+   "effect_en": [
+    "All damage +6%",
+    "Arrow rain: every 8th arrow rains on an area (x0.3)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s239",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +6%",
+    "초선차전: 맞힌 화살을 모아 38발이 되면 한꺼번에 되쏨 (각 x0.25)"
+   ],
+   "effect_en": [
+    "All damage +6%",
+    "Straw boats: hit arrows are stored; at 38 they all fire back (x0.25 each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s240",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +6%",
+    "궤도 구슬 5개가 성 주위를 돌며 적을 침 (x0.15)"
+   ],
+   "effect_en": [
+    "All damage +6%",
+    "5 orbs circle the castle and strike enemies (x0.15)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s241",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +6%",
+    "적벽: 맞은 적이 3초 동안 불탐 (초당 적중 피해의 7.5%), 불탄 채 죽으면 옮겨붙음"
+   ],
+   "effect_en": [
+    "All damage +6%",
+    "Red Cliffs fire: hit enemies burn for 3s (7.5% of the hit per second); it spreads when they die"
+   ],
+   "tags": [
+    "fire"
+   ]
+  },
+  {
+   "id": "s242",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +6%",
+    "처치한 적이 폭발: 최대 체력의 10% (보스는 10%만)"
+   ],
+   "effect_en": [
+    "All damage +6%",
+    "Slain enemies explode for 10% of their max HP (bosses 10% of it)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s243",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +6%",
+    "가장 강한 적에게 표식, 화살이 표식으로 튕기고 표식 적 피해 +10%"
+   ],
+   "effect_en": [
+    "All damage +6%",
+    "Marks the strongest enemy; arrows bounce to it and deal +10% to it"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s244",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +6%",
+    "2% 확률로 0.5초 기절 (보스 제외)"
+   ],
+   "effect_en": [
+    "All damage +6%",
+    "2% chance to stun for 0.5s (not bosses)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s245",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +6%",
+    "배수진: 성 체력이 잃은 만큼 피해 증가 (최대 +25%)"
+   ],
+   "effect_en": [
+    "All damage +6%",
+    "Last stand: damage rises with the castle's lost HP (up to +25%)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s246",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +6%",
+    "라운드 마지막 적에게 피해 x2.5"
+   ],
+   "effect_en": [
+    "All damage +6%",
+    "The round's last enemy takes x2.5 damage"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s247",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +6%",
+    "정예·전설 적에게 피해 +15%"
+   ],
+   "effect_en": [
+    "All damage +6%",
+    "+15% damage to elite and legend enemies"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s248",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +6%",
+    "라운드 시작 5초 동안 피해 +25%"
+   ],
+   "effect_en": [
+    "All damage +6%",
+    "+25% damage in the first 5s of a round"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s249",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +6%",
+    "만인적: 적을 처치할 때마다 공격력 +0.1% (영구)"
+   ],
+   "effect_en": [
+    "All damage +6%",
+    "One against ten thousand: +0.1% attack per kill (permanent)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s250",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +6%",
+    "공성계: 라운드마다 한 번, 적이 성에 다가오면 모든 적이 1초 얼어붙음"
+   ],
+   "effect_en": [
+    "All damage +6%",
+    "Empty fort: once a round, when an enemy nears the castle, every enemy freezes for 1s"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s251",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +6%",
+    "역린: 성이 공격받으면 반격 화살 1발 (x3)"
+   ],
+   "effect_en": [
+    "All damage +6%",
+    "Wrath: when the castle is hit, 1 counter arrows fly back (x3)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s252",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +6%",
+    "냉기 피해 +15%"
+   ],
+   "effect_en": [
+    "All damage +6%",
+    "Frost damage +15%"
+   ],
+   "tags": [
+    "frost"
+   ]
+  },
+  {
+   "id": "s253",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +0.25 (소수는 쌓여서 채워짐)",
+    "적중하면 화살 1개가 갈라져 주변 적에게 (각 50%)"
+   ],
+   "effect_en": [
+    "+0.25 arrows per volley (fractions add up)",
+    "On hit, 1 arrows split to nearby enemies (50% each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s254",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +0.25 (소수는 쌓여서 채워짐)",
+    "화살이 돌아오며 한 번 더 적중 (x0.25)"
+   ],
+   "effect_en": [
+    "+0.25 arrows per volley (fractions add up)",
+    "Arrows return and hit again (x0.25)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s255",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +0.25 (소수는 쌓여서 채워짐)",
+    "화살비: 화살 8발마다 주변에 화살비 (x0.3)"
+   ],
+   "effect_en": [
+    "+0.25 arrows per volley (fractions add up)",
+    "Arrow rain: every 8th arrow rains on an area (x0.3)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s256",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +0.25 (소수는 쌓여서 채워짐)",
+    "초선차전: 맞힌 화살을 모아 38발이 되면 한꺼번에 되쏨 (각 x0.25)"
+   ],
+   "effect_en": [
+    "+0.25 arrows per volley (fractions add up)",
+    "Straw boats: hit arrows are stored; at 38 they all fire back (x0.25 each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s257",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +0.25 (소수는 쌓여서 채워짐)",
+    "궤도 구슬 5개가 성 주위를 돌며 적을 침 (x0.15)"
+   ],
+   "effect_en": [
+    "+0.25 arrows per volley (fractions add up)",
+    "5 orbs circle the castle and strike enemies (x0.15)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s258",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +0.25 (소수는 쌓여서 채워짐)",
+    "적벽: 맞은 적이 3초 동안 불탐 (초당 적중 피해의 7.5%), 불탄 채 죽으면 옮겨붙음"
+   ],
+   "effect_en": [
+    "+0.25 arrows per volley (fractions add up)",
+    "Red Cliffs fire: hit enemies burn for 3s (7.5% of the hit per second); it spreads when they die"
+   ],
+   "tags": [
+    "fire"
+   ]
+  },
+  {
+   "id": "s259",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +0.25 (소수는 쌓여서 채워짐)",
+    "처치한 적이 폭발: 최대 체력의 10% (보스는 10%만)"
+   ],
+   "effect_en": [
+    "+0.25 arrows per volley (fractions add up)",
+    "Slain enemies explode for 10% of their max HP (bosses 10% of it)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s260",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +0.25 (소수는 쌓여서 채워짐)",
+    "가장 강한 적에게 표식, 화살이 표식으로 튕기고 표식 적 피해 +10%"
+   ],
+   "effect_en": [
+    "+0.25 arrows per volley (fractions add up)",
+    "Marks the strongest enemy; arrows bounce to it and deal +10% to it"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s261",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +0.25 (소수는 쌓여서 채워짐)",
+    "2% 확률로 0.5초 기절 (보스 제외)"
+   ],
+   "effect_en": [
+    "+0.25 arrows per volley (fractions add up)",
+    "2% chance to stun for 0.5s (not bosses)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s262",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +0.25 (소수는 쌓여서 채워짐)",
+    "배수진: 성 체력이 잃은 만큼 피해 증가 (최대 +25%)"
+   ],
+   "effect_en": [
+    "+0.25 arrows per volley (fractions add up)",
+    "Last stand: damage rises with the castle's lost HP (up to +25%)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s263",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +0.25 (소수는 쌓여서 채워짐)",
+    "라운드 마지막 적에게 피해 x2.5"
+   ],
+   "effect_en": [
+    "+0.25 arrows per volley (fractions add up)",
+    "The round's last enemy takes x2.5 damage"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s264",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +0.25 (소수는 쌓여서 채워짐)",
+    "정예·전설 적에게 피해 +15%"
+   ],
+   "effect_en": [
+    "+0.25 arrows per volley (fractions add up)",
+    "+15% damage to elite and legend enemies"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s265",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +0.25 (소수는 쌓여서 채워짐)",
+    "라운드 시작 5초 동안 피해 +25%"
+   ],
+   "effect_en": [
+    "+0.25 arrows per volley (fractions add up)",
+    "+25% damage in the first 5s of a round"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s266",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +0.25 (소수는 쌓여서 채워짐)",
+    "만인적: 적을 처치할 때마다 공격력 +0.1% (영구)"
+   ],
+   "effect_en": [
+    "+0.25 arrows per volley (fractions add up)",
+    "One against ten thousand: +0.1% attack per kill (permanent)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s267",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +0.25 (소수는 쌓여서 채워짐)",
+    "공성계: 라운드마다 한 번, 적이 성에 다가오면 모든 적이 1초 얼어붙음"
+   ],
+   "effect_en": [
+    "+0.25 arrows per volley (fractions add up)",
+    "Empty fort: once a round, when an enemy nears the castle, every enemy freezes for 1s"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s268",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +0.25 (소수는 쌓여서 채워짐)",
+    "역린: 성이 공격받으면 반격 화살 1발 (x3)"
+   ],
+   "effect_en": [
+    "+0.25 arrows per volley (fractions add up)",
+    "Wrath: when the castle is hit, 1 counter arrows fly back (x3)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s269",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +0.25 (소수는 쌓여서 채워짐)",
+    "냉기 피해 +15%"
+   ],
+   "effect_en": [
+    "+0.25 arrows per volley (fractions add up)",
+    "Frost damage +15%"
+   ],
+   "tags": [
+    "frost"
+   ]
+  },
+  {
+   "id": "s270",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 1개가 갈라져 주변 적에게 (각 50%)",
+    "유성우: 12초마다 적이 가장 많은 곳에 유성 (x0.6)"
+   ],
+   "effect_en": [
+    "On hit, 1 arrows split to nearby enemies (50% each)",
+    "Meteor shower: every 12s meteors hit the densest spots (x0.6)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s271",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 1개가 갈라져 주변 적에게 (각 50%)",
+    "차크람: 9초마다 길을 따라 날아갔다 돌아옴 (오갈 때마다 x0.25)"
+   ],
+   "effect_en": [
+    "On hit, 1 arrows split to nearby enemies (50% each)",
+    "Chakram: every 9s a chakram flies along the road and back (x0.25 each way)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s272",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 1개가 갈라져 주변 적에게 (각 50%)",
+    "치명타가 번개로 적 3명에게 이어짐 (x0.15)"
+   ],
+   "effect_en": [
+    "On hit, 1 arrows split to nearby enemies (50% each)",
+    "Crits chain lightning to 3 enemies (x0.15)"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "s273",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 1개가 갈라져 주변 적에게 (각 50%)",
+    "독: 적중마다 독이 쌓임 (초당 적중 피해의 3%), 10번 쌓이면 터짐"
+   ],
+   "effect_en": [
+    "On hit, 1 arrows split to nearby enemies (50% each)",
+    "Poison: each hit adds a stack (3% of the hit per second); 10 stacks burst"
+   ],
+   "tags": [
+    "poison"
+   ]
+  },
+  {
+   "id": "s274",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 1개가 갈라져 주변 적에게 (각 50%)",
+    "맞은 적을 0.15칸 밀어냄 (보스 제외)"
+   ],
+   "effect_en": [
+    "On hit, 1 arrows split to nearby enemies (50% each)",
+    "Hits push enemies back 0.15 tiles (not bosses)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s275",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 1개가 갈라져 주변 적에게 (각 50%)",
+    "출혈: 움직이는 동안 초당 적중 피해의 5%"
+   ],
+   "effect_en": [
+    "On hit, 1 arrows split to nearby enemies (50% each)",
+    "Bleed: 5% of the hit per second while the enemy moves"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s276",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 1개가 갈라져 주변 적에게 (각 50%)",
+    "라운드 첫 화살 3발은 반드시 치명타, 피해 +50%"
+   ],
+   "effect_en": [
+    "On hit, 1 arrows split to nearby enemies (50% each)",
+    "The round's first 3 arrows always crit and deal +50%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s277",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 1개가 갈라져 주변 적에게 (각 50%)",
+    "정조준: 같은 적을 계속 맞히면 적중마다 +2% (최대 10번)"
+   ],
+   "effect_en": [
+    "On hit, 1 arrows split to nearby enemies (50% each)",
+    "Steady aim: +2% per hit on the same enemy (up to 10)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s278",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 1개가 갈라져 주변 적에게 (각 50%)",
+    "지난 라운드에 적을 놓치지 않았으면 이번 라운드 피해 +15%"
+   ],
+   "effect_en": [
+    "On hit, 1 arrows split to nearby enemies (50% each)",
+    "If no enemy got through last round, +15% damage this round"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s279",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 1개가 갈라져 주변 적에게 (각 50%)",
+    "넘친 피해의 15%가 가장 가까운 적에게"
+   ],
+   "effect_en": [
+    "On hit, 1 arrows split to nearby enemies (50% each)",
+    "15% of overkill damage carries to the nearest enemy"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s280",
+   "rarity": "silver",
+   "curse": false,
+   "quest": true,
+   "effect_ko": [
+    "적중하면 화살 1개가 갈라져 주변 적에게 (각 50%)",
+    "적을 놓치지 않은 라운드 11번을 채우면 공격력 +20%"
+   ],
+   "effect_en": [
+    "On hit, 1 arrows split to nearby enemies (50% each)",
+    "After 11 rounds with no enemy through, attack +20%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s281",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 1개가 갈라져 주변 적에게 (각 50%)",
+    "홀짝: 홀수 라운드는 공격 속도, 짝수 라운드는 피해 +20%"
+   ],
+   "effect_en": [
+    "On hit, 1 arrows split to nearby enemies (50% each)",
+    "Odd/even: odd rounds attack speed, even rounds damage +20%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s282",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 1개가 갈라져 주변 적에게 (각 50%)",
+    "불 피해 +15%"
+   ],
+   "effect_en": [
+    "On hit, 1 arrows split to nearby enemies (50% each)",
+    "Fire damage +15%"
+   ],
+   "tags": [
+    "fire"
+   ]
+  },
+  {
+   "id": "s283",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 1개가 갈라져 주변 적에게 (각 50%)",
+    "번개 피해 +15%"
+   ],
+   "effect_en": [
+    "On hit, 1 arrows split to nearby enemies (50% each)",
+    "Lightning damage +15%"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "s284",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 적 1명을 더 관통 (관통마다 80%)",
+    "번개 기둥: 11초마다 가장 강한 적에게 번개 (x0.5)"
+   ],
+   "effect_en": [
+    "Arrows pierce 1 more enemies (80% each)",
+    "Lightning pillar: every 11s lightning strikes the strongest enemy (x0.5)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s285",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 적 1명을 더 관통 (관통마다 80%)",
+    "연환계: 적 6명을 묶어 한 명이 받은 피해의 6%를 나머지도 받음"
+   ],
+   "effect_en": [
+    "Arrows pierce 1 more enemies (80% each)",
+    "Chain links: 6 enemies are linked; each takes 6% of the damage dealt to another"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s286",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 적 1명을 더 관통 (관통마다 80%)",
+    "냉기: 느려지고, 3번째 적중에 얼어붙으며, 언 적을 다시 맞히면 산산조각 (x0.06)"
+   ],
+   "effect_en": [
+    "Arrows pierce 1 more enemies (80% each)",
+    "Frost: slows; the 3rd hit freezes; hitting a frozen enemy shatters it (x0.06)"
+   ],
+   "tags": [
+    "frost"
+   ]
+  },
+  {
+   "id": "s287",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 적 1명을 더 관통 (관통마다 80%)",
+    "적중마다 적이 받는 피해 +3% (최대 5번)"
+   ],
+   "effect_en": [
+    "Arrows pierce 1 more enemies (80% each)",
+    "Each hit makes the enemy take +3% damage (up to 5 times)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s288",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 적 1명을 더 관통 (관통마다 80%)",
+    "4번째 적중마다 번개가 적 2명에게 이어짐 (x0.1)"
+   ],
+   "effect_en": [
+    "Arrows pierce 1 more enemies (80% each)",
+    "Every 4th hit chains lightning to 2 enemies (x0.1)"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "s289",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 적 1명을 더 관통 (관통마다 80%)",
+    "체력 10% 아래의 적은 바로 쓰러뜨림 (보스는 피해 +25%)"
+   ],
+   "effect_en": [
+    "Arrows pierce 1 more enemies (80% each)",
+    "Enemies under 10% HP die at once (bosses take +25% instead)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s290",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 적 1명을 더 관통 (관통마다 80%)",
+    "보스에게 피해 +20%"
+   ],
+   "effect_en": [
+    "Arrows pierce 1 more enemies (80% each)",
+    "+20% damage to bosses"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s291",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 적 1명을 더 관통 (관통마다 80%)",
+    "필드의 적 하나마다 피해 +0.5% (최대 50명)"
+   ],
+   "effect_en": [
+    "Arrows pierce 1 more enemies (80% each)",
+    "+0.5% damage per enemy on the field (up to 50)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s292",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 적 1명을 더 관통 (관통마다 80%)",
+    "라운드가 진행될수록 5초마다 공격 속도 +1% (최대 10번)"
+   ],
+   "effect_en": [
+    "Arrows pierce 1 more enemies (80% each)",
+    "Attack speed +1% every 5s of a round (up to 10)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s293",
+   "rarity": "silver",
+   "curse": false,
+   "quest": true,
+   "effect_ko": [
+    "화살이 적 1명을 더 관통 (관통마다 80%)",
+    "치명타 758번을 채우면 치명타 피해 +25%"
+   ],
+   "effect_en": [
+    "Arrows pierce 1 more enemies (80% each)",
+    "After 758 crits, crit damage +25%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s294",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 적 1명을 더 관통 (관통마다 80%)",
+    "주사위: 라운드마다 피해가 x0.5 ~ x3.25 사이로 정해짐"
+   ],
+   "effect_en": [
+    "Arrows pierce 1 more enemies (80% each)",
+    "Dice: each round's damage rolls between x0.5 and x3.25"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s295",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 적 1명을 더 관통 (관통마다 80%)",
+    "팔진도: 길 위 함정 6칸, 밟은 적에게 x0.2 (3초마다 재충전)"
+   ],
+   "effect_en": [
+    "Arrows pierce 1 more enemies (80% each)",
+    "Eight trigrams: 6 trap tiles on the road (x0.2, re-arm every 3s)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s296",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 적 1명을 더 관통 (관통마다 80%)",
+    "독 피해 +15%"
+   ],
+   "effect_en": [
+    "Arrows pierce 1 more enemies (80% each)",
+    "Poison damage +15%"
+   ],
+   "tags": [
+    "poison"
+   ]
+  },
+  {
+   "id": "s297",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 다른 적에게 1번 튕김 (튕길 때마다 70%)",
+    "궤도 구슬 5개가 성 주위를 돌며 적을 침 (x0.15)"
+   ],
+   "effect_en": [
+    "Arrows bounce to 1 more enemies (70% each)",
+    "5 orbs circle the castle and strike enemies (x0.15)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s298",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 다른 적에게 1번 튕김 (튕길 때마다 70%)",
+    "적벽: 맞은 적이 3초 동안 불탐 (초당 적중 피해의 7.5%), 불탄 채 죽으면 옮겨붙음"
+   ],
+   "effect_en": [
+    "Arrows bounce to 1 more enemies (70% each)",
+    "Red Cliffs fire: hit enemies burn for 3s (7.5% of the hit per second); it spreads when they die"
+   ],
+   "tags": [
+    "fire"
+   ]
+  },
+  {
+   "id": "s299",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 다른 적에게 1번 튕김 (튕길 때마다 70%)",
+    "처치한 적이 폭발: 최대 체력의 10% (보스는 10%만)"
+   ],
+   "effect_en": [
+    "Arrows bounce to 1 more enemies (70% each)",
+    "Slain enemies explode for 10% of their max HP (bosses 10% of it)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "s300",
+   "rarity": "silver",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 다른 적에게 1번 튕김 (튕길 때마다 70%)",
+    "가장 강한 적에게 표식, 화살이 표식으로 튕기고 표식 적 피해 +10%"
+   ],
+   "effect_en": [
+    "Arrows bounce to 1 more enemies (70% each)",
+    "Marks the strongest enemy; arrows bounce to it and deal +10% to it"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g001",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +62.5%"
+   ],
+   "effect_en": [
+    "Attack +62.5%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g002",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +45%"
+   ],
+   "effect_en": [
+    "Attack speed +45%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g003",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +20%"
+   ],
+   "effect_en": [
+    "Crit chance +20%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g004",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +100%"
+   ],
+   "effect_en": [
+    "Crit damage +100%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g005",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +30%"
+   ],
+   "effect_en": [
+    "All damage +30%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g006",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +1.25 (소수는 쌓여서 채워짐)"
+   ],
+   "effect_en": [
+    "+1.25 arrows per volley (fractions add up)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g007",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 3개가 갈라져 주변 적에게 (각 50%)"
+   ],
+   "effect_en": [
+    "On hit, 3 arrows split to nearby enemies (50% each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g008",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 적 3명을 더 관통 (관통마다 80%)"
+   ],
+   "effect_en": [
+    "Arrows pierce 3 more enemies (80% each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g009",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 다른 적에게 3번 튕김 (튕길 때마다 70%)"
+   ],
+   "effect_en": [
+    "Arrows bounce to 3 more enemies (70% each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g010",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 돌아오며 한 번 더 적중 (x1.25)"
+   ],
+   "effect_en": [
+    "Arrows return and hit again (x1.25)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g011",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "목표가 사라지면 새 목표를 찾아가고, 피해 +100%"
+   ],
+   "effect_en": [
+    "Arrows find a new target if theirs is gone, damage +100%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g012",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "연노: 공격마다 3연발 (각 x1.25), 라운드 동안 공격 속도가 점점 빨라짐"
+   ],
+   "effect_en": [
+    "Repeating crossbow: each attack fires 3 shots (x1.25 each); attack speed builds up during a round"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g013",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살비: 화살 6발마다 주변에 화살비 (x1.5)"
+   ],
+   "effect_en": [
+    "Arrow rain: every 6th arrow rains on an area (x1.5)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g014",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살 8발마다 날아가며 커지는 거대 화살 (x1.25, 모두 관통)"
+   ],
+   "effect_en": [
+    "Every 8th arrow is a giant arrow that grows as it flies (x1.25, pierces all)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g015",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "쌍궁: 두 번째 활이 다른 적을 쏨 (x1.25)"
+   ],
+   "effect_en": [
+    "Twin bows: a second bow shoots another enemy (x1.25)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g016",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "초선차전: 맞힌 화살을 모아 28발이 되면 한꺼번에 되쏨 (각 x1.25)"
+   ],
+   "effect_en": [
+    "Straw boats: hit arrows are stored; at 28 they all fire back (x1.25 each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g017",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "갈라지는 화살 피해 +62.5%"
+   ],
+   "effect_en": [
+    "Split arrows deal +62.5%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g018",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "유성우: 10초마다 적이 가장 많은 곳에 유성 (x3)"
+   ],
+   "effect_en": [
+    "Meteor shower: every 10s meteors hit the densest spots (x3)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g019",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "궤도 구슬 4개가 성 주위를 돌며 적을 침 (x0.75)"
+   ],
+   "effect_en": [
+    "4 orbs circle the castle and strike enemies (x0.75)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g020",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "번개 기둥: 9초마다 가장 강한 적에게 번개 (x2.5)"
+   ],
+   "effect_en": [
+    "Lightning pillar: every 9s lightning strikes the strongest enemy (x2.5)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g021",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "차크람: 7초마다 길을 따라 날아갔다 돌아옴 (오갈 때마다 x1.25)"
+   ],
+   "effect_en": [
+    "Chakram: every 7s a chakram flies along the road and back (x1.25 each way)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g022",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적벽: 맞은 적이 3초 동안 불탐 (초당 적중 피해의 37.5%), 불탄 채 죽으면 옮겨붙음"
+   ],
+   "effect_en": [
+    "Red Cliffs fire: hit enemies burn for 3s (37.5% of the hit per second); it spreads when they die"
+   ],
+   "tags": [
+    "fire"
+   ]
+  },
+  {
+   "id": "g023",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "연환계: 적 5명을 묶어 한 명이 받은 피해의 30%를 나머지도 받음"
+   ],
+   "effect_en": [
+    "Chain links: 5 enemies are linked; each takes 30% of the damage dealt to another"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g024",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타가 번개로 적 3명에게 이어짐 (x0.75)"
+   ],
+   "effect_en": [
+    "Crits chain lightning to 3 enemies (x0.75)"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "g025",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "처치한 적이 폭발: 최대 체력의 50% (보스는 10%만)"
+   ],
+   "effect_en": [
+    "Slain enemies explode for 50% of their max HP (bosses 10% of it)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g026",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "냉기: 느려지고, 3번째 적중에 얼어붙으며, 언 적을 다시 맞히면 산산조각 (x0.3)"
+   ],
+   "effect_en": [
+    "Frost: slows; the 3rd hit freezes; hitting a frozen enemy shatters it (x0.3)"
+   ],
+   "tags": [
+    "frost"
+   ]
+  },
+  {
+   "id": "g027",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "독: 적중마다 독이 쌓임 (초당 적중 피해의 15%), 10번 쌓이면 터짐"
+   ],
+   "effect_en": [
+    "Poison: each hit adds a stack (15% of the hit per second); 10 stacks burst"
+   ],
+   "tags": [
+    "poison"
+   ]
+  },
+  {
+   "id": "g028",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "가장 강한 적에게 표식, 화살이 표식으로 튕기고 표식 적 피해 +50%"
+   ],
+   "effect_en": [
+    "Marks the strongest enemy; arrows bounce to it and deal +50% to it"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g029",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중마다 적이 받는 피해 +15% (최대 5번)"
+   ],
+   "effect_en": [
+    "Each hit makes the enemy take +15% damage (up to 5 times)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g030",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "맞은 적을 0.75칸 밀어냄 (보스 제외)"
+   ],
+   "effect_en": [
+    "Hits push enemies back 0.75 tiles (not bosses)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g031",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "10% 확률로 0.5초 기절 (보스 제외)"
+   ],
+   "effect_en": [
+    "10% chance to stun for 0.5s (not bosses)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g032",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "4번째 적중마다 번개가 적 2명에게 이어짐 (x0.5)"
+   ],
+   "effect_en": [
+    "Every 4th hit chains lightning to 2 enemies (x0.5)"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "g033",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "출혈: 움직이는 동안 초당 적중 피해의 25%"
+   ],
+   "effect_en": [
+    "Bleed: 25% of the hit per second while the enemy moves"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g034",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "배수진: 성 체력이 잃은 만큼 피해 증가 (최대 +125%)"
+   ],
+   "effect_en": [
+    "Last stand: damage rises with the castle's lost HP (up to +125%)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g035",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "체력 10% 아래의 적은 바로 쓰러뜨림 (보스는 피해 +100%)"
+   ],
+   "effect_en": [
+    "Enemies under 10% HP die at once (bosses take +100% instead)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g036",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "라운드 첫 화살 3발은 반드시 치명타, 피해 +250%"
+   ],
+   "effect_en": [
+    "The round's first 3 arrows always crit and deal +250%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g037",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "라운드 마지막 적에게 피해 x4.5"
+   ],
+   "effect_en": [
+    "The round's last enemy takes x4.5 damage"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g038",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "보스에게 피해 +100%"
+   ],
+   "effect_en": [
+    "+100% damage to bosses"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g039",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "정조준: 같은 적을 계속 맞히면 적중마다 +10% (최대 10번)"
+   ],
+   "effect_en": [
+    "Steady aim: +10% per hit on the same enemy (up to 10)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g040",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "정예·전설 적에게 피해 +75%"
+   ],
+   "effect_en": [
+    "+75% damage to elite and legend enemies"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g041",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "필드의 적 하나마다 피해 +2.5% (최대 50명)"
+   ],
+   "effect_en": [
+    "+2.5% damage per enemy on the field (up to 50)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g042",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "지난 라운드에 적을 놓치지 않았으면 이번 라운드 피해 +75%"
+   ],
+   "effect_en": [
+    "If no enemy got through last round, +75% damage this round"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g043",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "라운드 시작 5초 동안 피해 +125%"
+   ],
+   "effect_en": [
+    "+125% damage in the first 5s of a round"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g044",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "라운드가 진행될수록 5초마다 공격 속도 +5% (최대 10번)"
+   ],
+   "effect_en": [
+    "Attack speed +5% every 5s of a round (up to 10)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g045",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "넘친 피해의 75%가 가장 가까운 적에게"
+   ],
+   "effect_en": [
+    "75% of overkill damage carries to the nearest enemy"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g046",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "만인적: 적을 처치할 때마다 공격력 +0.5% (영구)"
+   ],
+   "effect_en": [
+    "One against ten thousand: +0.5% attack per kill (permanent)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g047",
+   "rarity": "gold",
+   "curse": false,
+   "quest": true,
+   "effect_ko": [
+    "치명타 592번을 채우면 치명타 피해 +125%"
+   ],
+   "effect_en": [
+    "After 592 crits, crit damage +125%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g048",
+   "rarity": "gold",
+   "curse": false,
+   "quest": true,
+   "effect_ko": [
+    "적을 놓치지 않은 라운드 9번을 채우면 공격력 +100%"
+   ],
+   "effect_en": [
+    "After 9 rounds with no enemy through, attack +100%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g049",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공성계: 라운드마다 한 번, 적이 성에 다가오면 모든 적이 3초 얼어붙음"
+   ],
+   "effect_en": [
+    "Empty fort: once a round, when an enemy nears the castle, every enemy freezes for 3s"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g050",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "주사위: 라운드마다 피해가 x0.5 ~ x4.25 사이로 정해짐"
+   ],
+   "effect_en": [
+    "Dice: each round's damage rolls between x0.5 and x4.25"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g051",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "홀짝: 홀수 라운드는 공격 속도, 짝수 라운드는 피해 +100%"
+   ],
+   "effect_en": [
+    "Odd/even: odd rounds attack speed, even rounds damage +100%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g052",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "역린: 성이 공격받으면 반격 화살 3발 (x3)"
+   ],
+   "effect_en": [
+    "Wrath: when the castle is hit, 3 counter arrows fly back (x3)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g053",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "팔진도: 길 위 함정 4칸, 밟은 적에게 x1 (3초마다 재충전)"
+   ],
+   "effect_en": [
+    "Eight trigrams: 4 trap tiles on the road (x1, re-arm every 3s)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g054",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "불 피해 +75%"
+   ],
+   "effect_en": [
+    "Fire damage +75%"
+   ],
+   "tags": [
+    "fire"
+   ]
+  },
+  {
+   "id": "g055",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "냉기 피해 +75%"
+   ],
+   "effect_en": [
+    "Frost damage +75%"
+   ],
+   "tags": [
+    "frost"
+   ]
+  },
+  {
+   "id": "g056",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "독 피해 +75%"
+   ],
+   "effect_en": [
+    "Poison damage +75%"
+   ],
+   "tags": [
+    "poison"
+   ]
+  },
+  {
+   "id": "g057",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "번개 피해 +75%"
+   ],
+   "effect_en": [
+    "Lightning damage +75%"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "g058",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +56.3%"
+   ],
+   "effect_en": [
+    "Attack +56.3%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g059",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +40.5%"
+   ],
+   "effect_en": [
+    "Attack speed +40.5%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g060",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +18%"
+   ],
+   "effect_en": [
+    "Crit chance +18%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g061",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +90%"
+   ],
+   "effect_en": [
+    "Crit damage +90%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g062",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +27%"
+   ],
+   "effect_en": [
+    "All damage +27%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g063",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +1.125 (소수는 쌓여서 채워짐)"
+   ],
+   "effect_en": [
+    "+1.125 arrows per volley (fractions add up)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g064",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 2개가 갈라져 주변 적에게 (각 50%)"
+   ],
+   "effect_en": [
+    "On hit, 2 arrows split to nearby enemies (50% each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g065",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 적 2명을 더 관통 (관통마다 80%)"
+   ],
+   "effect_en": [
+    "Arrows pierce 2 more enemies (80% each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g066",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 다른 적에게 2번 튕김 (튕길 때마다 70%)"
+   ],
+   "effect_en": [
+    "Arrows bounce to 2 more enemies (70% each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g067",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 돌아오며 한 번 더 적중 (x1.13)"
+   ],
+   "effect_en": [
+    "Arrows return and hit again (x1.13)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g068",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "연노: 공격마다 3연발 (각 x1.13), 라운드 동안 공격 속도가 점점 빨라짐"
+   ],
+   "effect_en": [
+    "Repeating crossbow: each attack fires 3 shots (x1.13 each); attack speed builds up during a round"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g069",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살비: 화살 6발마다 주변에 화살비 (x1.35)"
+   ],
+   "effect_en": [
+    "Arrow rain: every 6th arrow rains on an area (x1.35)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g070",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살 8발마다 날아가며 커지는 거대 화살 (x1.13, 모두 관통)"
+   ],
+   "effect_en": [
+    "Every 8th arrow is a giant arrow that grows as it flies (x1.13, pierces all)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g071",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "쌍궁: 두 번째 활이 다른 적을 쏨 (x1.13)"
+   ],
+   "effect_en": [
+    "Twin bows: a second bow shoots another enemy (x1.13)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g072",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "초선차전: 맞힌 화살을 모아 29발이 되면 한꺼번에 되쏨 (각 x1.13)"
+   ],
+   "effect_en": [
+    "Straw boats: hit arrows are stored; at 29 they all fire back (x1.13 each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g073",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "갈라지는 화살 피해 +56.3%"
+   ],
+   "effect_en": [
+    "Split arrows deal +56.3%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g074",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "유성우: 10초마다 적이 가장 많은 곳에 유성 (x2.7)"
+   ],
+   "effect_en": [
+    "Meteor shower: every 10s meteors hit the densest spots (x2.7)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g075",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "궤도 구슬 4개가 성 주위를 돌며 적을 침 (x0.68)"
+   ],
+   "effect_en": [
+    "4 orbs circle the castle and strike enemies (x0.68)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g076",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "번개 기둥: 9초마다 가장 강한 적에게 번개 (x2.25)"
+   ],
+   "effect_en": [
+    "Lightning pillar: every 9s lightning strikes the strongest enemy (x2.25)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g077",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "차크람: 7초마다 길을 따라 날아갔다 돌아옴 (오갈 때마다 x1.13)"
+   ],
+   "effect_en": [
+    "Chakram: every 7s a chakram flies along the road and back (x1.13 each way)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g078",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적벽: 맞은 적이 3초 동안 불탐 (초당 적중 피해의 33.7%), 불탄 채 죽으면 옮겨붙음"
+   ],
+   "effect_en": [
+    "Red Cliffs fire: hit enemies burn for 3s (33.7% of the hit per second); it spreads when they die"
+   ],
+   "tags": [
+    "fire"
+   ]
+  },
+  {
+   "id": "g079",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "연환계: 적 5명을 묶어 한 명이 받은 피해의 27%를 나머지도 받음"
+   ],
+   "effect_en": [
+    "Chain links: 5 enemies are linked; each takes 27% of the damage dealt to another"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g080",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "치명타가 번개로 적 3명에게 이어짐 (x0.68)"
+   ],
+   "effect_en": [
+    "Crits chain lightning to 3 enemies (x0.68)"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "g081",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "처치한 적이 폭발: 최대 체력의 45% (보스는 10%만)"
+   ],
+   "effect_en": [
+    "Slain enemies explode for 45% of their max HP (bosses 10% of it)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g082",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "냉기: 느려지고, 3번째 적중에 얼어붙으며, 언 적을 다시 맞히면 산산조각 (x0.27)"
+   ],
+   "effect_en": [
+    "Frost: slows; the 3rd hit freezes; hitting a frozen enemy shatters it (x0.27)"
+   ],
+   "tags": [
+    "frost"
+   ]
+  },
+  {
+   "id": "g083",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "독: 적중마다 독이 쌓임 (초당 적중 피해의 13.5%), 10번 쌓이면 터짐"
+   ],
+   "effect_en": [
+    "Poison: each hit adds a stack (13.5% of the hit per second); 10 stacks burst"
+   ],
+   "tags": [
+    "poison"
+   ]
+  },
+  {
+   "id": "g084",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "가장 강한 적에게 표식, 화살이 표식으로 튕기고 표식 적 피해 +45%"
+   ],
+   "effect_en": [
+    "Marks the strongest enemy; arrows bounce to it and deal +45% to it"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g085",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중마다 적이 받는 피해 +13.5% (최대 5번)"
+   ],
+   "effect_en": [
+    "Each hit makes the enemy take +13.5% damage (up to 5 times)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g086",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "맞은 적을 0.675칸 밀어냄 (보스 제외)"
+   ],
+   "effect_en": [
+    "Hits push enemies back 0.675 tiles (not bosses)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g087",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "9% 확률로 0.5초 기절 (보스 제외)"
+   ],
+   "effect_en": [
+    "9% chance to stun for 0.5s (not bosses)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g088",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "4번째 적중마다 번개가 적 2명에게 이어짐 (x0.45)"
+   ],
+   "effect_en": [
+    "Every 4th hit chains lightning to 2 enemies (x0.45)"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "g089",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "출혈: 움직이는 동안 초당 적중 피해의 22.5%"
+   ],
+   "effect_en": [
+    "Bleed: 22.5% of the hit per second while the enemy moves"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g090",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "배수진: 성 체력이 잃은 만큼 피해 증가 (최대 +112.5%)"
+   ],
+   "effect_en": [
+    "Last stand: damage rises with the castle's lost HP (up to +112.5%)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g091",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "라운드 첫 화살 3발은 반드시 치명타, 피해 +225%"
+   ],
+   "effect_en": [
+    "The round's first 3 arrows always crit and deal +225%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g092",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "라운드 마지막 적에게 피해 x4.25"
+   ],
+   "effect_en": [
+    "The round's last enemy takes x4.25 damage"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g093",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "보스에게 피해 +90%"
+   ],
+   "effect_en": [
+    "+90% damage to bosses"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g094",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "정조준: 같은 적을 계속 맞히면 적중마다 +9% (최대 10번)"
+   ],
+   "effect_en": [
+    "Steady aim: +9% per hit on the same enemy (up to 10)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g095",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "정예·전설 적에게 피해 +67.5%"
+   ],
+   "effect_en": [
+    "+67.5% damage to elite and legend enemies"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g096",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "필드의 적 하나마다 피해 +2.3% (최대 50명)"
+   ],
+   "effect_en": [
+    "+2.3% damage per enemy on the field (up to 50)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g097",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "지난 라운드에 적을 놓치지 않았으면 이번 라운드 피해 +67.5%"
+   ],
+   "effect_en": [
+    "If no enemy got through last round, +67.5% damage this round"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g098",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "라운드 시작 5초 동안 피해 +112.5%"
+   ],
+   "effect_en": [
+    "+112.5% damage in the first 5s of a round"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g099",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "라운드가 진행될수록 5초마다 공격 속도 +4.5% (최대 10번)"
+   ],
+   "effect_en": [
+    "Attack speed +4.5% every 5s of a round (up to 10)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g100",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "넘친 피해의 67.5%가 가장 가까운 적에게"
+   ],
+   "effect_en": [
+    "67.5% of overkill damage carries to the nearest enemy"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g101",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "만인적: 적을 처치할 때마다 공격력 +0.5% (영구)"
+   ],
+   "effect_en": [
+    "One against ten thousand: +0.5% attack per kill (permanent)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g102",
+   "rarity": "gold",
+   "curse": false,
+   "quest": true,
+   "effect_ko": [
+    "치명타 613번을 채우면 치명타 피해 +112.5%"
+   ],
+   "effect_en": [
+    "After 613 crits, crit damage +112.5%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g103",
+   "rarity": "gold",
+   "curse": false,
+   "quest": true,
+   "effect_ko": [
+    "적을 놓치지 않은 라운드 9번을 채우면 공격력 +90%"
+   ],
+   "effect_en": [
+    "After 9 rounds with no enemy through, attack +90%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g104",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공성계: 라운드마다 한 번, 적이 성에 다가오면 모든 적이 2초 얼어붙음"
+   ],
+   "effect_en": [
+    "Empty fort: once a round, when an enemy nears the castle, every enemy freezes for 2s"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g105",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "주사위: 라운드마다 피해가 x0.5 ~ x4.13 사이로 정해짐"
+   ],
+   "effect_en": [
+    "Dice: each round's damage rolls between x0.5 and x4.13"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g106",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "홀짝: 홀수 라운드는 공격 속도, 짝수 라운드는 피해 +90%"
+   ],
+   "effect_en": [
+    "Odd/even: odd rounds attack speed, even rounds damage +90%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g107",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "역린: 성이 공격받으면 반격 화살 2발 (x3)"
+   ],
+   "effect_en": [
+    "Wrath: when the castle is hit, 2 counter arrows fly back (x3)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g108",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "팔진도: 길 위 함정 5칸, 밟은 적에게 x0.9 (3초마다 재충전)"
+   ],
+   "effect_en": [
+    "Eight trigrams: 5 trap tiles on the road (x0.9, re-arm every 3s)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g109",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "불 피해 +67.5%"
+   ],
+   "effect_en": [
+    "Fire damage +67.5%"
+   ],
+   "tags": [
+    "fire"
+   ]
+  },
+  {
+   "id": "g110",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "냉기 피해 +67.5%"
+   ],
+   "effect_en": [
+    "Frost damage +67.5%"
+   ],
+   "tags": [
+    "frost"
+   ]
+  },
+  {
+   "id": "g111",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "독 피해 +67.5%"
+   ],
+   "effect_en": [
+    "Poison damage +67.5%"
+   ],
+   "tags": [
+    "poison"
+   ]
+  },
+  {
+   "id": "g112",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "번개 피해 +67.5%"
+   ],
+   "effect_en": [
+    "Lightning damage +67.5%"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "g113",
+   "rarity": "gold",
+   "curse": false,
+   "quest": true,
+   "effect_ko": [
+    "백발백중: 적중 950번을 채우면 한 번에 쏘는 화살 +1 (반복)"
+   ],
+   "effect_en": [
+    "Never miss: every 950 hits, +1 arrow per volley"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g114",
+   "rarity": "gold",
+   "curse": false,
+   "quest": true,
+   "effect_ko": [
+    "칠종칠금: 보스를 7번 처치하면 보스에게 주는 피해 2배"
+   ],
+   "effect_en": [
+    "Seven captures: after 7 boss kills, bosses take double damage"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g115",
+   "rarity": "gold",
+   "curse": true,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +100%",
+    "저주: 성이 받는 피해 +50%"
+   ],
+   "effect_en": [
+    "Attack +100%",
+    "Curse: the castle takes +50% damage"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g116",
+   "rarity": "gold",
+   "curse": true,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +72%",
+    "저주: 성이 받는 피해 +50%"
+   ],
+   "effect_en": [
+    "Attack speed +72%",
+    "Curse: the castle takes +50% damage"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g117",
+   "rarity": "gold",
+   "curse": true,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +32%",
+    "저주: 성이 받는 피해 +50%"
+   ],
+   "effect_en": [
+    "Crit chance +32%",
+    "Curse: the castle takes +50% damage"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g118",
+   "rarity": "gold",
+   "curse": true,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +160%",
+    "저주: 성이 받는 피해 +50%"
+   ],
+   "effect_en": [
+    "Crit damage +160%",
+    "Curse: the castle takes +50% damage"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g119",
+   "rarity": "gold",
+   "curse": true,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +48%",
+    "저주: 성이 받는 피해 +50%"
+   ],
+   "effect_en": [
+    "All damage +48%",
+    "Curse: the castle takes +50% damage"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g120",
+   "rarity": "gold",
+   "curse": true,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +2 (소수는 쌓여서 채워짐)",
+    "저주: 성이 받는 피해 +50%"
+   ],
+   "effect_en": [
+    "+2 arrows per volley (fractions add up)",
+    "Curse: the castle takes +50% damage"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g121",
+   "rarity": "gold",
+   "curse": true,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +100%",
+    "저주: 공격 속도 -15%"
+   ],
+   "effect_en": [
+    "Attack +100%",
+    "Curse: attack speed -15%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g122",
+   "rarity": "gold",
+   "curse": true,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +72%",
+    "저주: 공격 속도 -15%"
+   ],
+   "effect_en": [
+    "Attack speed +72%",
+    "Curse: attack speed -15%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g123",
+   "rarity": "gold",
+   "curse": true,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +32%",
+    "저주: 공격 속도 -15%"
+   ],
+   "effect_en": [
+    "Crit chance +32%",
+    "Curse: attack speed -15%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g124",
+   "rarity": "gold",
+   "curse": true,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +160%",
+    "저주: 공격 속도 -15%"
+   ],
+   "effect_en": [
+    "Crit damage +160%",
+    "Curse: attack speed -15%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g125",
+   "rarity": "gold",
+   "curse": true,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +48%",
+    "저주: 공격 속도 -15%"
+   ],
+   "effect_en": [
+    "All damage +48%",
+    "Curse: attack speed -15%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g126",
+   "rarity": "gold",
+   "curse": true,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +2 (소수는 쌓여서 채워짐)",
+    "저주: 공격 속도 -15%"
+   ],
+   "effect_en": [
+    "+2 arrows per volley (fractions add up)",
+    "Curse: attack speed -15%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g127",
+   "rarity": "gold",
+   "curse": true,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +100%",
+    "저주: 치명타가 나지 않음"
+   ],
+   "effect_en": [
+    "Attack +100%",
+    "Curse: no crits"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g128",
+   "rarity": "gold",
+   "curse": true,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +72%",
+    "저주: 치명타가 나지 않음"
+   ],
+   "effect_en": [
+    "Attack speed +72%",
+    "Curse: no crits"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g129",
+   "rarity": "gold",
+   "curse": true,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +32%",
+    "저주: 치명타가 나지 않음"
+   ],
+   "effect_en": [
+    "Crit chance +32%",
+    "Curse: no crits"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g130",
+   "rarity": "gold",
+   "curse": true,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +160%",
+    "저주: 치명타가 나지 않음"
+   ],
+   "effect_en": [
+    "Crit damage +160%",
+    "Curse: no crits"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g131",
+   "rarity": "gold",
+   "curse": true,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +48%",
+    "저주: 치명타가 나지 않음"
+   ],
+   "effect_en": [
+    "All damage +48%",
+    "Curse: no crits"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g132",
+   "rarity": "gold",
+   "curse": true,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +2 (소수는 쌓여서 채워짐)",
+    "저주: 치명타가 나지 않음"
+   ],
+   "effect_en": [
+    "+2 arrows per volley (fractions add up)",
+    "Curse: no crits"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g133",
+   "rarity": "gold",
+   "curse": true,
+   "quest": false,
+   "effect_ko": [
+    "공격력 +100%",
+    "저주: 증강 선택이 2장만 나옴"
+   ],
+   "effect_en": [
+    "Attack +100%",
+    "Curse: offers show only 2 cards"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g134",
+   "rarity": "gold",
+   "curse": true,
+   "quest": false,
+   "effect_ko": [
+    "공격 속도 +72%",
+    "저주: 증강 선택이 2장만 나옴"
+   ],
+   "effect_en": [
+    "Attack speed +72%",
+    "Curse: offers show only 2 cards"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g135",
+   "rarity": "gold",
+   "curse": true,
+   "quest": false,
+   "effect_ko": [
+    "치명타 확률 +32%",
+    "저주: 증강 선택이 2장만 나옴"
+   ],
+   "effect_en": [
+    "Crit chance +32%",
+    "Curse: offers show only 2 cards"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g136",
+   "rarity": "gold",
+   "curse": true,
+   "quest": false,
+   "effect_ko": [
+    "치명타 피해 +160%",
+    "저주: 증강 선택이 2장만 나옴"
+   ],
+   "effect_en": [
+    "Crit damage +160%",
+    "Curse: offers show only 2 cards"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g137",
+   "rarity": "gold",
+   "curse": true,
+   "quest": false,
+   "effect_ko": [
+    "모든 피해 +48%",
+    "저주: 증강 선택이 2장만 나옴"
+   ],
+   "effect_en": [
+    "All damage +48%",
+    "Curse: offers show only 2 cards"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g138",
+   "rarity": "gold",
+   "curse": true,
+   "quest": false,
+   "effect_ko": [
+    "한 번에 쏘는 화살 +2 (소수는 쌓여서 채워짐)",
+    "저주: 증강 선택이 2장만 나옴"
+   ],
+   "effect_en": [
+    "+2 arrows per volley (fractions add up)",
+    "Curse: offers show only 2 cards"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g139",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "팔진도: 길 위 함정 5칸, 밟은 적에게 x0.5 (3초마다 재충전)",
+    "번개 피해 +37.5%"
+   ],
+   "effect_en": [
+    "Eight trigrams: 5 trap tiles on the road (x0.5, re-arm every 3s)",
+    "Lightning damage +37.5%"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "g140",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "역린: 성이 공격받으면 반격 화살 1발 (x3)",
+    "번개 피해 +37.5%"
+   ],
+   "effect_en": [
+    "Wrath: when the castle is hit, 1 counter arrows fly back (x3)",
+    "Lightning damage +37.5%"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "g141",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "홀짝: 홀수 라운드는 공격 속도, 짝수 라운드는 피해 +50%",
+    "번개 피해 +37.5%"
+   ],
+   "effect_en": [
+    "Odd/even: odd rounds attack speed, even rounds damage +50%",
+    "Lightning damage +37.5%"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "g142",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "주사위: 라운드마다 피해가 x0.5 ~ x3.63 사이로 정해짐",
+    "번개 피해 +37.5%"
+   ],
+   "effect_en": [
+    "Dice: each round's damage rolls between x0.5 and x3.63",
+    "Lightning damage +37.5%"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "g143",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "공성계: 라운드마다 한 번, 적이 성에 다가오면 모든 적이 1초 얼어붙음",
+    "번개 피해 +37.5%"
+   ],
+   "effect_en": [
+    "Empty fort: once a round, when an enemy nears the castle, every enemy freezes for 1s",
+    "Lightning damage +37.5%"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "g144",
+   "rarity": "gold",
+   "curse": false,
+   "quest": true,
+   "effect_ko": [
+    "적을 놓치지 않은 라운드 11번을 채우면 공격력 +50%",
+    "번개 피해 +37.5%"
+   ],
+   "effect_en": [
+    "After 11 rounds with no enemy through, attack +50%",
+    "Lightning damage +37.5%"
+   ],
+   "tags": [
+    "bolt"
+   ]
+  },
+  {
+   "id": "g145",
+   "rarity": "gold",
+   "curse": false,
+   "quest": true,
+   "effect_ko": [
+    "적을 놓치지 않은 라운드 11번을 채우면 공격력 +50%",
+    "팔진도: 길 위 함정 5칸, 밟은 적에게 x0.5 (3초마다 재충전)"
+   ],
+   "effect_en": [
+    "After 11 rounds with no enemy through, attack +50%",
+    "Eight trigrams: 5 trap tiles on the road (x0.5, re-arm every 3s)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g146",
+   "rarity": "gold",
+   "curse": false,
+   "quest": true,
+   "effect_ko": [
+    "적을 놓치지 않은 라운드 11번을 채우면 공격력 +50%",
+    "공성계: 라운드마다 한 번, 적이 성에 다가오면 모든 적이 1초 얼어붙음"
+   ],
+   "effect_en": [
+    "After 11 rounds with no enemy through, attack +50%",
+    "Empty fort: once a round, when an enemy nears the castle, every enemy freezes for 1s"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g147",
+   "rarity": "gold",
+   "curse": false,
+   "quest": true,
+   "effect_ko": [
+    "치명타 696번을 채우면 치명타 피해 +62.5%",
+    "불 피해 +37.5%"
+   ],
+   "effect_en": [
+    "After 696 crits, crit damage +62.5%",
+    "Fire damage +37.5%"
+   ],
+   "tags": [
+    "fire"
+   ]
+  },
+  {
+   "id": "g148",
+   "rarity": "gold",
+   "curse": false,
+   "quest": true,
+   "effect_ko": [
+    "치명타 696번을 채우면 치명타 피해 +62.5%",
+    "주사위: 라운드마다 피해가 x0.5 ~ x3.63 사이로 정해짐"
+   ],
+   "effect_en": [
+    "After 696 crits, crit damage +62.5%",
+    "Dice: each round's damage rolls between x0.5 and x3.63"
+   ],
+   "tags": []
+  },
+  {
+   "id": "g149",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "만인적: 적을 처치할 때마다 공격력 +0.3% (영구)",
+    "냉기 피해 +37.5%"
+   ],
+   "effect_en": [
+    "One against ten thousand: +0.3% attack per kill (permanent)",
+    "Frost damage +37.5%"
+   ],
+   "tags": [
+    "frost"
+   ]
+  },
+  {
+   "id": "g150",
+   "rarity": "gold",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "만인적: 적을 처치할 때마다 공격력 +0.3% (영구)",
+    "홀짝: 홀수 라운드는 공격 속도, 짝수 라운드는 피해 +50%"
+   ],
+   "effect_en": [
+    "One against ten thousand: +0.3% attack per kill (permanent)",
+    "Odd/even: odd rounds attack speed, even rounds damage +50%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p001",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "천궁 광선: 6초마다 전장을 쓸고 지나가는 광선 (x2.4씩 계속)"
+   ],
+   "effect_en": [
+    "Heavenly beam: every 6s a laser sweeps the field (x2.4 per tick)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p002",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "레일건: 5초마다 충전 후 맵 끝까지 꿰뚫는 일격 (x9)"
+   ],
+   "effect_en": [
+    "Railgun: every 5s a charged shot pierces the whole map (x9)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p003",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "광선 그물: 방금 맞힌 적들 사이를 광선이 이음 (x1.8씩 계속)"
+   ],
+   "effect_en": [
+    "Laser net: lasers link recently hit enemies (x1.8 per tick)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p004",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "용 화살: 8초마다 용이 적 사이를 누비며 물어뜯음 (적마다 x3.6)"
+   ],
+   "effect_en": [
+    "Dragon arrow: every 8s a dragon weaves through enemies (x3.6 each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p005",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "불새: 치명타 5번마다 불새가 맵을 가로지름 (x6)"
+   ],
+   "effect_en": [
+    "Phoenix: every 5th crit a phoenix crosses the map (x6)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p006",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "회오리: 8초마다 적을 빨아들이는 회오리 (x1.5씩 계속)"
+   ],
+   "effect_en": [
+    "Tornado: every 8s a tornado pulls enemies in (x1.5 per tick)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p007",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "블랙홀: 화살 15발마다 적을 모은 뒤 터짐 (x9)"
+   ],
+   "effect_en": [
+    "Black hole: every 15th arrow gathers enemies, then bursts (x9)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p008",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "그림자 궁수: 분신이 함께 쏨 (x1, 모양 효과도 같이)"
+   ],
+   "effect_en": [
+    "Shadow archer: a clone shoots too (x1, with the same arrow shapes)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p009",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "지진 균열: 8초마다 길을 따라 땅이 갈라짐 (x4.8, 잠깐 기절)"
+   ],
+   "effect_en": [
+    "Ground crack: every 8s the road cracks open (x4.8, brief stun)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p010",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "유성우: 6초마다 적이 가장 많은 곳에 유성 (x7.2)"
+   ],
+   "effect_en": [
+    "Meteor shower: every 6s meteors hit the densest spots (x7.2)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p011",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "궤도 구슬 2개가 성 주위를 돌며 적을 침 (x1.8)"
+   ],
+   "effect_en": [
+    "2 orbs circle the castle and strike enemies (x1.8)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p012",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "번개 기둥: 5초마다 가장 강한 적에게 번개 (x6)"
+   ],
+   "effect_en": [
+    "Lightning pillar: every 5s lightning strikes the strongest enemy (x6)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p013",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "차크람: 4초마다 길을 따라 날아갔다 돌아옴 (오갈 때마다 x3)"
+   ],
+   "effect_en": [
+    "Chakram: every 4s a chakram flies along the road and back (x3 each way)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p014",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "천궁 광선: 8초마다 전장을 쓸고 지나가는 광선 (x1.6씩 계속)",
+    "적중하면 화살 2개가 갈라져 주변 적에게 (각 50%)"
+   ],
+   "effect_en": [
+    "Heavenly beam: every 8s a laser sweeps the field (x1.6 per tick)",
+    "On hit, 2 arrows split to nearby enemies (50% each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p015",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "레일건: 7초마다 충전 후 맵 끝까지 꿰뚫는 일격 (x6)",
+    "화살이 돌아오며 한 번 더 적중 (x1)"
+   ],
+   "effect_en": [
+    "Railgun: every 7s a charged shot pierces the whole map (x6)",
+    "Arrows return and hit again (x1)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p016",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "광선 그물: 방금 맞힌 적들 사이를 광선이 이음 (x1.2씩 계속)",
+    "화살비: 화살 6발마다 주변에 화살비 (x1.2)"
+   ],
+   "effect_en": [
+    "Laser net: lasers link recently hit enemies (x1.2 per tick)",
+    "Arrow rain: every 6th arrow rains on an area (x1.2)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p017",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "용 화살: 10초마다 용이 적 사이를 누비며 물어뜯음 (적마다 x2.4)",
+    "초선차전: 맞힌 화살을 모아 30발이 되면 한꺼번에 되쏨 (각 x1)"
+   ],
+   "effect_en": [
+    "Dragon arrow: every 10s a dragon weaves through enemies (x2.4 each)",
+    "Straw boats: hit arrows are stored; at 30 they all fire back (x1 each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p018",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "불새: 치명타 7번마다 불새가 맵을 가로지름 (x4)",
+    "화살이 적 2명을 더 관통 (관통마다 80%)"
+   ],
+   "effect_en": [
+    "Phoenix: every 7th crit a phoenix crosses the map (x4)",
+    "Arrows pierce 2 more enemies (80% each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p019",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "회오리: 10초마다 적을 빨아들이는 회오리 (x1씩 계속)",
+    "목표가 사라지면 새 목표를 찾아가고, 피해 +100%"
+   ],
+   "effect_en": [
+    "Tornado: every 10s a tornado pulls enemies in (x1 per tick)",
+    "Arrows find a new target if theirs is gone, damage +100%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p020",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "블랙홀: 화살 23발마다 적을 모은 뒤 터짐 (x6)",
+    "화살 8발마다 날아가며 커지는 거대 화살 (x1, 모두 관통)"
+   ],
+   "effect_en": [
+    "Black hole: every 23th arrow gathers enemies, then bursts (x6)",
+    "Every 8th arrow is a giant arrow that grows as it flies (x1, pierces all)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p021",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "그림자 궁수: 분신이 함께 쏨 (x1, 모양 효과도 같이)",
+    "갈라지는 화살 피해 +50%"
+   ],
+   "effect_en": [
+    "Shadow archer: a clone shoots too (x1, with the same arrow shapes)",
+    "Split arrows deal +50%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p022",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "지진 균열: 10초마다 길을 따라 땅이 갈라짐 (x3.2, 잠깐 기절)",
+    "화살이 다른 적에게 2번 튕김 (튕길 때마다 70%)"
+   ],
+   "effect_en": [
+    "Ground crack: every 10s the road cracks open (x3.2, brief stun)",
+    "Arrows bounce to 2 more enemies (70% each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p023",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 3개가 갈라져 주변 적에게 (각 50%)",
+    "화살이 적 3명을 더 관통 (관통마다 80%)"
+   ],
+   "effect_en": [
+    "On hit, 3 arrows split to nearby enemies (50% each)",
+    "Arrows pierce 3 more enemies (80% each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p024",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 3개가 갈라져 주변 적에게 (각 50%)",
+    "화살이 다른 적에게 3번 튕김 (튕길 때마다 70%)"
+   ],
+   "effect_en": [
+    "On hit, 3 arrows split to nearby enemies (50% each)",
+    "Arrows bounce to 3 more enemies (70% each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p025",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 3개가 갈라져 주변 적에게 (각 50%)",
+    "화살이 돌아오며 한 번 더 적중 (x1.5)"
+   ],
+   "effect_en": [
+    "On hit, 3 arrows split to nearby enemies (50% each)",
+    "Arrows return and hit again (x1.5)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p026",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 3개가 갈라져 주변 적에게 (각 50%)",
+    "목표가 사라지면 새 목표를 찾아가고, 피해 +100%"
+   ],
+   "effect_en": [
+    "On hit, 3 arrows split to nearby enemies (50% each)",
+    "Arrows find a new target if theirs is gone, damage +100%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p027",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 3개가 갈라져 주변 적에게 (각 50%)",
+    "연노: 공격마다 3연발 (각 x1.5), 라운드 동안 공격 속도가 점점 빨라짐"
+   ],
+   "effect_en": [
+    "On hit, 3 arrows split to nearby enemies (50% each)",
+    "Repeating crossbow: each attack fires 3 shots (x1.5 each); attack speed builds up during a round"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p028",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 3개가 갈라져 주변 적에게 (각 50%)",
+    "화살비: 화살 6발마다 주변에 화살비 (x1.8)"
+   ],
+   "effect_en": [
+    "On hit, 3 arrows split to nearby enemies (50% each)",
+    "Arrow rain: every 6th arrow rains on an area (x1.8)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p029",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 3개가 갈라져 주변 적에게 (각 50%)",
+    "화살 7발마다 날아가며 커지는 거대 화살 (x1.5, 모두 관통)"
+   ],
+   "effect_en": [
+    "On hit, 3 arrows split to nearby enemies (50% each)",
+    "Every 7th arrow is a giant arrow that grows as it flies (x1.5, pierces all)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p030",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 3개가 갈라져 주변 적에게 (각 50%)",
+    "쌍궁: 두 번째 활이 다른 적을 쏨 (x1.5)"
+   ],
+   "effect_en": [
+    "On hit, 3 arrows split to nearby enemies (50% each)",
+    "Twin bows: a second bow shoots another enemy (x1.5)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p031",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 3개가 갈라져 주변 적에게 (각 50%)",
+    "초선차전: 맞힌 화살을 모아 25발이 되면 한꺼번에 되쏨 (각 x1.5)"
+   ],
+   "effect_en": [
+    "On hit, 3 arrows split to nearby enemies (50% each)",
+    "Straw boats: hit arrows are stored; at 25 they all fire back (x1.5 each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p032",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "적중하면 화살 3개가 갈라져 주변 적에게 (각 50%)",
+    "갈라지는 화살 피해 +75%"
+   ],
+   "effect_en": [
+    "On hit, 3 arrows split to nearby enemies (50% each)",
+    "Split arrows deal +75%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p033",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 적 3명을 더 관통 (관통마다 80%)",
+    "화살이 다른 적에게 3번 튕김 (튕길 때마다 70%)"
+   ],
+   "effect_en": [
+    "Arrows pierce 3 more enemies (80% each)",
+    "Arrows bounce to 3 more enemies (70% each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p034",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 적 3명을 더 관통 (관통마다 80%)",
+    "화살이 돌아오며 한 번 더 적중 (x1.5)"
+   ],
+   "effect_en": [
+    "Arrows pierce 3 more enemies (80% each)",
+    "Arrows return and hit again (x1.5)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p035",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 적 3명을 더 관통 (관통마다 80%)",
+    "목표가 사라지면 새 목표를 찾아가고, 피해 +100%"
+   ],
+   "effect_en": [
+    "Arrows pierce 3 more enemies (80% each)",
+    "Arrows find a new target if theirs is gone, damage +100%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p036",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 적 3명을 더 관통 (관통마다 80%)",
+    "연노: 공격마다 3연발 (각 x1.5), 라운드 동안 공격 속도가 점점 빨라짐"
+   ],
+   "effect_en": [
+    "Arrows pierce 3 more enemies (80% each)",
+    "Repeating crossbow: each attack fires 3 shots (x1.5 each); attack speed builds up during a round"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p037",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 적 3명을 더 관통 (관통마다 80%)",
+    "화살비: 화살 6발마다 주변에 화살비 (x1.8)"
+   ],
+   "effect_en": [
+    "Arrows pierce 3 more enemies (80% each)",
+    "Arrow rain: every 6th arrow rains on an area (x1.8)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p038",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 적 3명을 더 관통 (관통마다 80%)",
+    "화살 7발마다 날아가며 커지는 거대 화살 (x1.5, 모두 관통)"
+   ],
+   "effect_en": [
+    "Arrows pierce 3 more enemies (80% each)",
+    "Every 7th arrow is a giant arrow that grows as it flies (x1.5, pierces all)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p039",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 적 3명을 더 관통 (관통마다 80%)",
+    "쌍궁: 두 번째 활이 다른 적을 쏨 (x1.5)"
+   ],
+   "effect_en": [
+    "Arrows pierce 3 more enemies (80% each)",
+    "Twin bows: a second bow shoots another enemy (x1.5)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p040",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 적 3명을 더 관통 (관통마다 80%)",
+    "초선차전: 맞힌 화살을 모아 25발이 되면 한꺼번에 되쏨 (각 x1.5)"
+   ],
+   "effect_en": [
+    "Arrows pierce 3 more enemies (80% each)",
+    "Straw boats: hit arrows are stored; at 25 they all fire back (x1.5 each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p041",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 적 3명을 더 관통 (관통마다 80%)",
+    "갈라지는 화살 피해 +75%"
+   ],
+   "effect_en": [
+    "Arrows pierce 3 more enemies (80% each)",
+    "Split arrows deal +75%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p042",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 다른 적에게 3번 튕김 (튕길 때마다 70%)",
+    "화살이 돌아오며 한 번 더 적중 (x1.5)"
+   ],
+   "effect_en": [
+    "Arrows bounce to 3 more enemies (70% each)",
+    "Arrows return and hit again (x1.5)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p043",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 다른 적에게 3번 튕김 (튕길 때마다 70%)",
+    "목표가 사라지면 새 목표를 찾아가고, 피해 +100%"
+   ],
+   "effect_en": [
+    "Arrows bounce to 3 more enemies (70% each)",
+    "Arrows find a new target if theirs is gone, damage +100%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p044",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 다른 적에게 3번 튕김 (튕길 때마다 70%)",
+    "연노: 공격마다 3연발 (각 x1.5), 라운드 동안 공격 속도가 점점 빨라짐"
+   ],
+   "effect_en": [
+    "Arrows bounce to 3 more enemies (70% each)",
+    "Repeating crossbow: each attack fires 3 shots (x1.5 each); attack speed builds up during a round"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p045",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 다른 적에게 3번 튕김 (튕길 때마다 70%)",
+    "화살비: 화살 6발마다 주변에 화살비 (x1.8)"
+   ],
+   "effect_en": [
+    "Arrows bounce to 3 more enemies (70% each)",
+    "Arrow rain: every 6th arrow rains on an area (x1.8)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p046",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 다른 적에게 3번 튕김 (튕길 때마다 70%)",
+    "화살 7발마다 날아가며 커지는 거대 화살 (x1.5, 모두 관통)"
+   ],
+   "effect_en": [
+    "Arrows bounce to 3 more enemies (70% each)",
+    "Every 7th arrow is a giant arrow that grows as it flies (x1.5, pierces all)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p047",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 다른 적에게 3번 튕김 (튕길 때마다 70%)",
+    "쌍궁: 두 번째 활이 다른 적을 쏨 (x1.5)"
+   ],
+   "effect_en": [
+    "Arrows bounce to 3 more enemies (70% each)",
+    "Twin bows: a second bow shoots another enemy (x1.5)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p048",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 다른 적에게 3번 튕김 (튕길 때마다 70%)",
+    "초선차전: 맞힌 화살을 모아 25발이 되면 한꺼번에 되쏨 (각 x1.5)"
+   ],
+   "effect_en": [
+    "Arrows bounce to 3 more enemies (70% each)",
+    "Straw boats: hit arrows are stored; at 25 they all fire back (x1.5 each)"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p049",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 다른 적에게 3번 튕김 (튕길 때마다 70%)",
+    "갈라지는 화살 피해 +75%"
+   ],
+   "effect_en": [
+    "Arrows bounce to 3 more enemies (70% each)",
+    "Split arrows deal +75%"
+   ],
+   "tags": []
+  },
+  {
+   "id": "p050",
+   "rarity": "prism",
+   "curse": false,
+   "quest": false,
+   "effect_ko": [
+    "화살이 돌아오며 한 번 더 적중 (x1.5)",
+    "목표가 사라지면 새 목표를 찾아가고, 피해 +100%"
+   ],
+   "effect_en": [
+    "Arrows return and hit again (x1.5)",
+    "Arrows find a new target if theirs is gone, damage +100%"
+   ],
+   "tags": []
+  }
+ ],
+ "batch_size": 10,
+ "temperature": 0.8
+}

@@ -133,6 +133,8 @@ export interface AugCard {
 
 export const AUG = {
   generalDef: 'g:황충', // every archer uses exactly 황충's attack stats
+  baseMult: 1, // the general's hit x this (tuned with scripts/aug-bal.ts: the mode has no other upgrades)
+  baseSpeed: 2, // its attacks x this faster than 황충's (one archer must keep up with a whole wave)
   offerCards: 3,
   pickSeconds: 15, // then a random card is taken (from the seed)
   rerollEvery: 5, // one free reroll every 5 rounds (they carry over)

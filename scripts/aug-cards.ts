@@ -4,6 +4,7 @@
 //   npx tsx scripts/aug-cards.ts
 import { writeFileSync } from 'node:fs';
 import { AUG, AUG_BLOCK, AUG_BLOCKS, type AugBlockDef, type AugCard, type AugElem, type AugRarity } from '../config/augment';
+import { cardPower } from './aug-validate';
 
 const round = (x: number, d = 3) => Math.round(x * 10 ** d) / 10 ** d;
 const cards: AugCard[] = [];
@@ -28,6 +29,8 @@ function add(r: AugRarity, b: { id: string; v: number; n?: number }[], max: numb
   if (t.length) c.tags = t;
   const k = sig(c);
   if (seen.has(k)) return false;
+  const curse = b.some((x) => AUG_BLOCK[x.id].curse);
+  if (!curse && Math.abs(cardPower(c) - AUG.power[r]) > AUG.power[r] * AUG.powerSlack) return false; // (a whole-number block rounded too far)
   seen.add(k);
   cards.push(c);
   return true;

@@ -1,0 +1,77 @@
+// 증강 개인 balance on the real sim: bot games (an "average player": the best rarity offered most of the time, else a
+// random card; a reroll when nothing gold-or-better shows; target 맨 앞), every general --games seeds, to the castle's
+// fall. Reports the reached round (target: normal 개인's average, AUG_TARGET), each general's spread around the mean
+// (fairness: within ±1), the general's damage in rounds 20 / 50 / 80 / 110, prism picks per game, and with --impact N
+// the reached-round change of N cards of each rarity put in at the start (limit: silver / gold <= 5, prism <= 10).
+//   npx tsx scripts/aug-bal.ts [--games 6] [--gens all|황충,하후연] [--impact 10] [--max 160]
+import { AUG, AUG_GENERALS } from '../config/augment';
+import { AUG_CARD, AUG_CARDS } from '../src/sim/aug';
+import { createSim, step, type Command, type SimState } from '../src/sim';
+
+const a = process.argv.slice(2);
+const arg = (k: string, d: string) => (a.includes(k) ? a[a.indexOf(k) + 1] : d);
+const GAMES = Number(arg('--games', '6'));
+const MAX = Number(arg('--max', '160'));
+const GENS = arg('--gens', 'all') === 'all' ? AUG_GENERALS.map((g) => g.name) : arg('--gens', '').split(',');
+export const AUG_TARGET = 25; // normal 개인: web 28.5 / global 21.6 rounds a game (season 3 / 0 records, 2026-12-03)
+
+/** A deterministic chooser of the bot (its own LCG: the sim's RNG is never touched). */
+const lcg = (seed: number) => {
+  let x = seed >>> 0 || 1;
+  return () => ((x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296);
+};
+const RANK = { silver: 0, gold: 1, prism: 2 } as const;
+
+export interface Game { round: number; prisms: number; dmg: number[]; picks: number }
+
+export function playAug(seed: number, gen: string, opts: { first?: string[]; max?: number } = {}): Game {
+  const s: SimState = createSim(seed, 'solo', false, false, true);
+  const r = lcg(seed * 7919 + gen.length);
+  step(s, [{ t: 'augGen', seat: 1, gen }]);
+  if (opts.first) for (const id of opts.first) for (const b of AUG_CARD[id].b) s.ag!.st[b.id] = (s.ag!.st[b.id] ?? 0) + b.v;
+  const max = opts.max ?? MAX;
+  while (s.phase !== 'lost' && s.phase !== 'won' && s.round < max) {
+    const cmds: Command[] = [];
+    const ag = s.ag!;
+    if (ag.off && s.tick - ag.off.at === 40) {
+      const c = ag.off.c.map((id) => AUG_CARD[id]);
+      const best = Math.max(...c.map((x) => RANK[x.r]));
+      if (best === 0 && ag.rr > 0 && r() < 0.7) cmds.push({ t: 'augReroll', seat: 1 });
+      else {
+        const top = c.map((x, i) => [x, i] as const).filter(([x]) => RANK[x.r] === best);
+        const i = r() < 0.65 ? top[Math.floor(r() * top.length)][1] : Math.floor(r() * c.length);
+        cmds.push({ t: 'augPick', seat: 1, i });
+      }
+    }
+    step(s, cmds);
+  }
+  const hist = s.dmg.hist?.[0] ?? [];
+  return { round: s.round, prisms: s.ag!.cards.filter((id) => AUG_CARD[id].r === 'prism').length, dmg: hist, picks: s.ag!.cards.length };
+}
+
+const mean = (v: number[]) => v.reduce((p, c) => p + c, 0) / Math.max(1, v.length);
+if (process.argv[1]?.endsWith('aug-bal.ts')) {
+  const t0 = Date.now();
+  const per: Record<string, Game[]> = {};
+  for (const g of GENS) per[g] = Array.from({ length: GAMES }, (_, i) => playAug(1000 + i, g));
+  const all = Object.values(per).flat();
+  const avg = mean(all.map((x) => x.round));
+  console.log(`baseMult ${AUG.baseMult}: ${all.length} games, reached round ${avg.toFixed(1)} (target ${AUG_TARGET}); prism picks / game ${mean(all.map((x) => x.prisms)).toFixed(1)}; picks / game ${mean(all.map((x) => x.picks)).toFixed(1)}; ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  for (const r of [20, 50, 80, 110]) {
+    const v = all.filter((x) => x.dmg.length >= r).map((x) => x.dmg[r - 1]);
+    console.log(`  general's damage in round ${r}: ${v.length ? mean(v).toExponential(2) : '-'} (${v.length} games got there)`);
+  }
+  const spread = GENS.map((g) => [g, mean(per[g].map((x) => x.round)) - avg] as const).sort((x, y) => y[1] - x[1]);
+  console.log('trait spread (reached round - mean): ' + spread.map(([g, d]) => `${g} ${d >= 0 ? '+' : ''}${d.toFixed(1)}`).join(', '));
+  const impact = Number(arg('--impact', '0'));
+  if (impact) {
+    const base = mean(Array.from({ length: GAMES }, (_, i) => playAug(1000 + i, '황충').round));
+    for (const r of ['silver', 'gold', 'prism'] as const) {
+      const list = AUG_CARDS.filter((c) => c.r === r);
+      const pick = Array.from({ length: impact }, (_, i) => list[Math.floor((i * list.length) / impact)]);
+      const d = pick.map((c) => [c.id, mean(Array.from({ length: GAMES }, (_, i) => playAug(1000 + i, '황충', { first: [c.id] }).round)) - base] as const);
+      const worst = d.slice().sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]))[0];
+      console.log(`impact ${r}: mean ${mean(d.map((x) => x[1])).toFixed(1)} rounds, max ${worst[0]} ${worst[1].toFixed(1)} (limit ${r === 'prism' ? 10 : 5})`);
+    }
+  }
+}

@@ -4358,7 +4358,10 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
     if (s.phase === 'running') shanhaiActs(s, ev);
     if (s.phase === 'running') yokaiActs(s, ev);
     if (s.phase === 'running') {
-      if (s.ag) augTick(s, ev); // 증강 개인: the general's volleys, its augments
+      if (s.ag) {
+        augTick(s, ev); // 증강 개인: the general's volleys, its augments
+        s.enemies = s.enemies.filter((e) => e.hp > 0 || (e.reviveTicks ?? 0) > 0); // (the dead go, as after unitsAct)
+      }
       else unitsAct(s, ev);
     }
     if (s.phase === 'running' && !s.ag) comboActs(s, ev); // 조합 timers

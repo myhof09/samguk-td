@@ -110,7 +110,7 @@ function baseHit(s: SimState): number {
   const base = unitAttack(s, HIT_UNIT, HIT_DEF());
   t.upgrades = up;
   const ag = s.ag!;
-  return base * Math.max(0.1, 1 + sv(ag, 'atk') + (ag.q.atkBonus ?? 0));
+  return base * AUG.baseMult * Math.max(0.1, 1 + sv(ag, 'atk') + (ag.q.atkBonus ?? 0));
 }
 
 function genPos(s: SimState): { x: number; y: number } {
@@ -124,8 +124,16 @@ function alive(s: SimState): Enemy[] {
   return s.enemies.filter((e) => e.hp > 0 && !e.reviveTicks && !shielded(s, e) && e.dist >= 0);
 }
 
-function pickTarget(s: SimState, skip?: Set<number>): Enemy | undefined {
-  const list = alive(s);
+/** Damage already flying at each enemy (the arrows in the air): a volley does not waste arrows on one already done. */
+function incoming(s: SimState): Map<number, number> {
+  const m = new Map<number, number>();
+  const b = baseHit(s);
+  for (const sh of s.ag!.sh) m.set(sh.t, (m.get(sh.t) ?? 0) + b * sh.m);
+  return m;
+}
+
+function pickTarget(s: SimState, skip?: Set<number>, flying?: Map<number, number>): Enemy | undefined {
+  const list = flying ? alive(s).filter((e) => (flying.get(e.id) ?? 0) < e.hp) : alive(s);
   if (!list.length) return undefined;
   const ag = s.ag!;
   const score = (e: Enemy) => (ag.tgt === 1 ? e.hp : ag.tgt === 2 ? (e.tier === 'boss' ? 1e18 : e.tier === 'legend' ? 1e15 : e.tier === 'elite' ? 1e12 : 0) + e.dist : e.dist);
@@ -136,7 +144,7 @@ function pickTarget(s: SimState, skip?: Set<number>): Enemy | undefined {
     const v = score(e);
     if (v > bs || (v === bs && best && e.id < best.id)) ((bs = v), (best = e));
   }
-  if (!best && skip) return pickTarget(s);
+  if (!best && (skip || flying)) return pickTarget(s);
   return best;
 }
 
@@ -237,14 +245,15 @@ function zonesTick(s: SimState, ev: SimEvent[]) {
 
 function attackTicks(s: SimState): number {
   const ag = s.ag!;
-  let speed = Math.max(0.2, 1 + sv(ag, 'aspd') - sv(ag, 'cursespeed'));
+  let speed = AUG.baseSpeed * Math.max(0.2, 1 + sv(ag, 'aspd') - sv(ag, 'cursespeed'));
   for (const f of HOOKS.speed) speed *= f(s, ag);
   return Math.max(1, Math.round(cooldownTicks(HIT_DEF()) / speed));
 }
 
 function volley(s: SimState, ev: SimEvent[]) {
   const ag = s.ag!;
-  const first = pickTarget(s);
+  const flying = ag.sh.length ? incoming(s) : undefined;
+  const first = pickTarget(s, undefined, flying);
   if (!first) return;
   ag.af += sv(ag, 'arrows') + (ag.q.extraArrows ?? 0);
   const extra = Math.floor(ag.af);
@@ -252,7 +261,7 @@ function volley(s: SimState, ev: SimEvent[]) {
   const targets: Enemy[] = [first];
   const used = new Set([first.id]);
   for (let i = 0; i < extra; i++) {
-    const t = pickTarget(s, used) ?? first;
+    const t = pickTarget(s, used, flying) ?? first;
     used.add(t.id);
     targets.push(t);
   }
