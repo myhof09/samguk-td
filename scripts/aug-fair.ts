@@ -3,12 +3,13 @@
 //   dps   total damage over rounds 1-20 with the enemies x50 HP (few die: the traits' damage counts, hardly any kill cap)
 //   boss  ticks to kill round 10's boss (normal HP)
 // Prints each general's difference from the mean (target: within ±5%).
-//   npx tsx scripts/aug-fair.ts [--seeds 3]
+//   npx tsx scripts/aug-fair.ts [--seeds 3] [--from 100]   (--from: the first seed - run two processes for more seeds)
 import { AUG_GENERALS } from '../config/augment';
 import { createSim, step, type SimState } from '../src/sim';
 
 const a = process.argv.slice(2);
 const SEEDS = Number(a.includes('--seeds') ? a[a.indexOf('--seeds') + 1] : '3');
+const FROM = Number(a.includes('--from') ? a[a.indexOf('--from') + 1] : '100');
 
 function game(seed: number, gen: string, tank: boolean): { dmg: number; boss: number } {
   const s: SimState = createSim(seed, 'solo', false, true, true); // (daily keyed rolls: the waves never move)
@@ -38,8 +39,8 @@ const rows = AUG_GENERALS.map((g) => {
   let dmg = 0;
   let boss = 0;
   for (let i = 0; i < SEEDS; i++) {
-    dmg += game(100 + i, g.name, true).dmg;
-    boss += game(100 + i, g.name, false).boss;
+    dmg += game(FROM + i, g.name, true).dmg;
+    boss += game(FROM + i, g.name, false).boss;
   }
   return { name: g.name, dmg: dmg / SEEDS, boss: boss / SEEDS };
 });
