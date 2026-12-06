@@ -273,6 +273,38 @@ function setMapMode(mode: GameMode) {
 const CENTER_ZONE = 100; // spotAt(): zone id for the shared center cells (4-player teams are 0..3)
 const ULTIMATE_COLOR = '#ff9a5a'; // an 고대 general's skill hit (crit stays gold)
 const MAX_FLOATS = 40; // floating damage numbers on screen at once
+/** 증강 개인 late game: past this many events in a tick the hits merge (mergeHits). */
+const MERGE_HITS_FROM = 300;
+type DmgEvent = Extract<SimEvent, { e: 'dmg' }>;
+/**
+ * A tick's hits as one per enemy (the amounts added, a crit if any was): late 증강 개인 deals tens of thousands of hits a
+ * tick (the flash, the number and the sound of each froze phones; the numbers on one enemy merge on screen anyway). A
+ * shot's own hits stay with it (merged within the events up to the next shot) and a killing hit stays just before its
+ * kill. Only what the scene draws: the sim's events (stats, records) are untouched.
+ */
+function mergeHits(ev: SimEvent[]): SimEvent[] {
+  const out: SimEvent[] = [];
+  const at = new Map<number, number>(); // enemy -> its merged hit in out
+  for (let i = 0; i < ev.length; i++) {
+    const e = ev[i];
+    if (e.e === 'dmg' && ev[i + 1]?.e !== 'kill') {
+      const k = at.get(e.enemy);
+      if (k !== undefined) {
+        const o = out[k] as DmgEvent;
+        o.amount += e.amount;
+        o.dealt += e.dealt;
+        if (e.crit) o.crit = true;
+        continue;
+      }
+      at.set(e.enemy, out.length);
+      out.push({ ...e });
+      continue;
+    }
+    if (e.e === 'shot') at.clear();
+    out.push(e);
+  }
+  return out;
+}
 const CHIBI_FLAMES = 100; // 적벽대화: flame sprites per wave over the whole map (the vfx pool holds 160)
 // unit sprites (64 px canvas, figure 50-52 px) are drawn so the figure fills ~85% of the cell height
 // The marks (kingdom flag | tier mark | category icon) sit along the cell's top edge. Name labels are screen-sized
@@ -1753,6 +1785,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private onSimEvents(ev: SimEvent[]) {
+    if (this.client.sim.ag && ev.length > MERGE_HITS_FROM) ev = mergeHits(ev); // 증강 개인 late game: one number per enemy a tick
     const now = this.time.now;
     const c = this.client;
     this.skillFx.timeScale = Math.max(1, c.net ? c.net.speed : c.speed);

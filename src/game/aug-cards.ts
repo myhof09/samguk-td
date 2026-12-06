@@ -11,7 +11,7 @@ import { AUG, type AugCard, type AugRarity, type AugTag } from '../../config/aug
 import { synApply, wouldRaise } from '../sim/aug/synergy';
 import { TAG_ICON, tagName } from './aug-syn';
 import { AUG_CARD, AUG_CARDS, augGrantable } from '../sim/aug';
-import { TPS } from '../sim';
+import { step, TPS } from '../sim';
 import { t, tt } from '../i18n';
 import type { Client } from './client';
 import { cardIcon, RARITY_CLASS } from './augicons';
@@ -331,6 +331,24 @@ export class AugCards {
         c.sim.castleHp = Math.max(c.sim.castleHp, 1);
       });
       return { round: c.sim.round, enemies: c.sim.enemies.length, cards: c.sim.ag?.cards.length };
+    };
+    // window.__augBench(n, show): n sim steps of this game right here - the sim's own cost on this device, and with show
+    // the events handed to the screen too (their cost apart: drawMs)
+    w.__augBench = (n = 20, show = false) => {
+      const c = this.client as unknown as { sim: Client['sim']; emit(ev: unknown[]): void; stats: { step(s: unknown, ev: unknown[]): void } };
+      let sim = 0;
+      let draw = 0;
+      let ev = 0;
+      for (let i = 0; i < n; i++) {
+        const t0 = performance.now();
+        const e = step(c.sim, []);
+        const t1 = performance.now();
+        if (show) (c.stats.step(c.sim, e), c.emit(e));
+        draw += performance.now() - t1;
+        sim += t1 - t0;
+        ev += e.length;
+      }
+      return { msPerTick: +(sim / n).toFixed(1), drawMsPerTick: +(draw / n).toFixed(1), eventsPerTick: Math.round(ev / n) };
     };
     w.__augFit = () => {
       const probe = this.makeSlot(9);

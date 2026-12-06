@@ -24,24 +24,23 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const cdp = await ctx.newCDPSession(p);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE });
   await sleep(2000);
-  const r = await p.evaluate(
-    (secs) =>
-      new Promise((done) => {
-        const t = [];
-        const t0 = performance.now();
-        const f = (now) => {
-          t.push(now);
-          if (now - t0 < secs * 1000) requestAnimationFrame(f);
-          else {
-            const d = t.slice(1).map((x, i) => x - t[i]).sort((x, y) => x - y);
-            done({ fps: +((t.length - 1) / ((t[t.length - 1] - t[0]) / 1000)).toFixed(1), p50: +d[Math.floor(d.length / 2)].toFixed(1), p95: +d[Math.floor(d.length * 0.95)].toFixed(1), worst: +d[d.length - 1].toFixed(0) });
-          }
-        };
-        requestAnimationFrame(f);
-      }),
-    SECS,
-  );
-  const after = await p.evaluate(() => window.__augLoad ? 'ok' : '');
-  console.log(JSON.stringify({ state: STATE, cpuSlowdown: RATE, secs: SECS, ...r }), after);
+  // frames counted in the page (a counter read after the wait: a frame of several seconds still finishes the run)
+  await p.evaluate(() => {
+    const w = window;
+    w.__fps = { n: 0, t: [] };
+    const f = (now) => {
+      w.__fps.n++;
+      w.__fps.t.push(now);
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
+  await sleep(SECS * 1000);
+  const t = await p.evaluate(() => window.__fps.t.slice());
+  const d = t.slice(1).map((x, i) => x - t[i]).sort((x, y) => x - y);
+  const r = d.length
+    ? { frames: t.length, fps: +((t.length - 1) / ((t[t.length - 1] - t[0]) / 1000)).toFixed(1), p50: +d[Math.floor(d.length / 2)].toFixed(0), p95: +d[Math.floor(d.length * 0.95)].toFixed(0), worst: +d[d.length - 1].toFixed(0) }
+    : { frames: t.length, fps: 0 };
+  console.log(JSON.stringify({ state: STATE, cpuSlowdown: RATE, secs: SECS, ...r }));
   await b.close();
 })();

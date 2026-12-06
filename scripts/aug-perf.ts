@@ -1,7 +1,7 @@
 // 증강 개인 sim speed: a smart-bot game (scripts/aug-bal.ts smartChoice) with the castle kept standing, time per round
 // and hashState checkpoints (before / after a change: the same seed + commands -> the same hashes).
 //   npx tsx scripts/aug-perf.ts [--to 80] [--seed 1001] [--gen 황충] [--save 60,70] [--from drafts/perf-r60.json]
-//   --ticks N: only N ticks.
+//   --ticks N: only N ticks. --jump N: from a saved state straight to round N (see below).
 //   --save: write the state at those rounds' start (drafts/perf-rN.json); --from: start from such a state (time a few
 //   late rounds without replaying the whole game). node --cpu-prof --import tsx scripts/aug-perf.ts --from ... --to 62
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -24,6 +24,10 @@ if (from) {
   s = createSim(seed, 'solo', false, false, true);
   step(s, [{ t: 'augGen', seat: 1, gen: arg('--gen', '황충') }]);
 }
+// --jump N (dev): the next round is N (round 60 has no time limit: with the castle held its wave never clears, so the
+// late rounds are reached by a jump; the pile of enemies stays)
+const JUMP = Number(arg('--jump', '0'));
+if (JUMP) ((s.round = JUMP - 1), (s.advanceAt = s.tick));
 const t0 = performance.now();
 let cur = { r: s.round, ms: 0, ticks: 0, maxE: 0, maxSh: 0 };
 const done = () => console.log(`round ${cur.r}: ${cur.ms.toFixed(0)} ms (${cur.ticks} ticks, ${(cur.ms / cur.ticks).toFixed(2)} ms/tick, enemies<=${cur.maxE}, shots<=${cur.maxSh}) hash ${hashState(s)}`);
