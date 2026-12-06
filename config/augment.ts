@@ -158,7 +158,7 @@ export const AUG = {
   generalDef: 'g:황충', // every archer uses exactly 황충's attack stats
   baseMult: 4, // the general's hit x this (tuned with scripts/aug-bal.ts: the mode has no other upgrades)
   baseSpeed: 2, // its attacks x this faster than 황충's (one archer must keep up with a whole wave)
-  hp: { mult: 1, growth: 1.29, flatFrom: 40, late: 0.97, late2From: 60, late2: 1.12, twin: 0.8 }, // (from flatFrom on x late a round: the base HP climbs on its own) // the mode's enemy HP: x mult x growth^(round - 1) (tuned: scripts/aug-bal.ts)
+  hp: { mult: 1, growth: 1.29, flatFrom: 40, late: 0.95, late2From: 60, late2: 1.20, twin: 0.8 }, // (from flatFrom on x late a round: the base HP climbs on its own) // the mode's enemy HP: x mult x growth^(round - 1) (tuned: scripts/aug-bal.ts)
   offerCards: 3,
   pickSeconds: 15, // then a random card is taken (from the seed)
   rerolls: 5, // rerolls a game, all told (each flips one card to another of its rarity)
@@ -179,9 +179,8 @@ export const AUG = {
   // performance caps: live objects; past them the effect is dealt as damage at once (no new object)
   caps: { shots: 96, zones: 24, blasts: 40, field: 300 }, // field: living enemies at once (the rest wait at the spawn)
   // crowd control (stun / freeze, knockback, warp, pulls, gravity) on the SAME enemy weakens on repeat: its n-th use in a
-  // window counts x start x step^n (so 1, 0.5, 0.25), immune after `max` uses until the window (from the first use) is over;
-  // a boss gives in sooner (its effects already come shorter: bossStart 1 here)
-  cc: { window: 4, step: 0.5, max: 3, bossStart: 1, bossMax: 2 },
+  // window (from its first use) counts x step^n (1, 0.5, 0.25 ...) but never below `floor` (a boss: bossFloor), no effect after `max` uses (a boss: bossMax)
+  cc: { window: 4, step: 0.5, floor: 0.25, max: 12, bossFloor: 0.15, bossMax: 4 },
   // a round with no time limit (60) not cleared after rushRounds x a normal round's seconds: everything left (field +
   // queued) charges the castle (nothing holds it, rushSpeed x pace, the field cap lifted) and leaks as usual
   rushRounds: 3,
