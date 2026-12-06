@@ -118,6 +118,7 @@ const FEET: Record<string, number> = feetRows as Record<string, number>;
 const FLY = new Set(['crow', 'bifang', 'ember', 'tengu', 'nue']);
 const FLY_DRAWN = new Set(['tengu', 'nue']);
 const SHADOW = 'eshadow';
+const CROWD = 150; // enemies on the field past which a plain soldier is drawn cheaper (drawEnemy)
 const STRIDE = { light: 9, heavy: 15 }; // screen px of road per step
 const DUST_PER_S = 12; // footstep dust puffs a second at most (the whole field)
 const YOKAI_FROM = 90;
@@ -1521,6 +1522,25 @@ export class GameScene extends Phaser.Scene {
    * One enemy: its sprite (faction, category, tier), a red enemy base, a 2-frame walk bob, facing its direction
    * along the road, white hit flash, status tints, HP bar (boss: wide, with its name) and a small category letter.
    */
+  private plainNames = new Map<string, string>();
+  private walkMap = new Map<string, string[] | null>();
+  private walkYokai = false;
+  /** `<faction>_<category>_<a|s>` without building the string every frame. */
+  private plainFrame(fac: string, category: string, armored: boolean): string {
+    const k = fac + category + (armored ? 'a' : 's');
+    let f = this.plainNames.get(k);
+    if (f === undefined) this.plainNames.set(k, (f = `${fac}_${category}_${armored ? 'a' : 's'}`));
+    return f;
+  }
+  /** The four walk frames of a frame (null: it has none); asked every frame for every enemy, so remembered (again once the 백귀야행 atlas is in). */
+  private walkNames(frame: string, atlas: { has: (f: string) => boolean }): string[] | null {
+    const y = this.textures.exists(YOKAI_ATLAS);
+    if (y !== this.walkYokai) (this.walkYokai = y), this.walkMap.clear();
+    let w = this.walkMap.get(frame);
+    if (w === undefined) this.walkMap.set(frame, (w = atlas.has(`${frame}_0`) ? [0, 1, 2, 3].map((i) => `${frame}_${i}`) : null));
+    return w;
+  }
+
   private drawEnemy(e: Enemy, x: number, y: number, now: number, faceX?: number) {
     const s = this.client.sim;
     let o = this.enemyImg.get(e.id);
@@ -1550,10 +1570,10 @@ export class GameScene extends Phaser.Scene {
     const fac = FACTION_IDS[e.faction % FACTION_IDS.length];
     const armored = e.tier === 'elite' || e.tier === 'legend';
     const bossRound = Math.min(BALANCE.rounds.total, Math.max(10, Math.round(o.round / 10) * 10));
-    let frame = boss ? `boss_${bossRound}` : `${fac}_${e.category}_${armored ? 'a' : 's'}`;
+    let frame = boss ? `boss_${bossRound}` : this.plainFrame(fac, e.category, armored);
     let standIn = 0; // a tint while the frame is another's
     const ks = e.kind ? KIND_STAND_IN[e.kind] : undefined;
-    const kf = `${YOKAI_KINDS.has(e.kind ?? '') ? 'yokai' : SHANHAI_KINDS.has(e.kind ?? '') ? 'shanhai' : 'wukong'}_${e.kind === 'ember' ? 'bifang' : e.kind}`;
+    const kf = e.kind ? `${YOKAI_KINDS.has(e.kind) ? 'yokai' : SHANHAI_KINDS.has(e.kind) ? 'shanhai' : 'wukong'}_${e.kind === 'ember' ? 'bifang' : e.kind}` : '';
     const atlas = this.enemyAtlas; // (both enemy atlases)
     if (ks && !atlas.has(kf)) {
       frame = ks.frame && atlas.has(ks.frame) ? ks.frame : `${ks.faction}_${e.category}_${ks.armored ? 'a' : 's'}`;
@@ -1591,8 +1611,9 @@ export class GameScene extends Phaser.Scene {
     const heavy = boss || isFiend(e);
     const fly = FLY.has(e.kind ?? '');
     const phase = o.walk / (heavy ? STRIDE.heavy : STRIDE.light);
-    const walkFrames = atlas.has(`${frame}_0`);
-    if (walkFrames) frame = `${frame}_${Math.floor(phase * 2) % 4}`; // walk frames: two a step, tied to the road (no sliding feet)
+    const walk = this.walkNames(frame, atlas);
+    const walkFrames = !!walk;
+    if (walk) frame = walk[Math.floor(phase * 2) % 4]; // walk frames: two a step, tied to the road (no sliding feet)
     else if (!atlas.has(frame) && !ks) {
       const si = STAND_IN[boss ? frame : fac];
       if (si) ((frame = si.frame(frame)), (standIn = si.tint));
@@ -1625,8 +1646,8 @@ export class GameScene extends Phaser.Scene {
     o.img
       .setPosition(Math.round(x), feet + pad + bounce - Math.round(rise))
       .setScale(k * (1 + squash) * (o.flip ? -1 : 1), k * (1 - squash))
-      .setRotation(tilt)
-      .setDepth(20 + feet / 1000);
+      .setRotation(tilt);
+    if (o.img.depth !== 20 + feet / 1000) o.img.setDepth(20 + feet / 1000); // (a new depth queues a re-sort of every sprite)
     // a landing (each step): heavy ones shake the screen a hair, some kick up dust
     const stepNo = Math.floor(phase);
     if (stepNo !== o.steps && !fly && !e.stunTicks) {
@@ -1635,8 +1656,13 @@ export class GameScene extends Phaser.Scene {
       if ((heavy || e.id % 5 === 0) && stepNo % 3 === 0 && this.dust(now)) this.vfx.sheet('dust_step', Math.round(x), feet, { depth: 19.5, scale: heavy ? 1.3 : 0.8 });
     }
     // the shadow on the ground (fliers: left on the ground under them, a little smaller)
-    const sw0 = Math.max(o.img.frame.realWidth * k * (heavy ? 0.7 : 0.55), (boss ? 40 : 20) * 1.35) * (fly ? 0.8 : 1); // (wider than the tier ring on it)
-    o.shadow.setPosition(Math.round(x), feet + 1).setDisplaySize(sw0, sw0 * 0.32).setAlpha(fly ? 0.25 : 0.35);
+    // crowded field (증강 개인: hundreds): a plain soldier loses its ground shadow and its HP bar's backing (the tier ring stays)
+    const lod = s.enemies.length > CROWD && !boss && !fiend && e.tier !== 'legend';
+    if (lod) o.shadow.setVisible(false);
+    else {
+      const sw0 = Math.max(o.img.frame.realWidth * k * (heavy ? 0.7 : 0.55), (boss ? 40 : 20) * 1.35) * (fly ? 0.8 : 1); // (wider than the tier ring on it)
+      o.shadow.setVisible(true).setPosition(Math.round(x), feet + 1).setDisplaySize(sw0, sw0 * 0.32).setAlpha(fly ? 0.25 : 0.35);
+    }
     const hit = (this.hitFlash.get(e.id) ?? 0) > now;
     o.img.setAlpha(e.reviveTicks ? 0.55 : 1); // 병마용 crumbled: rising again soon
     if (e.reviveTicks) o.img.setTint(clay ? 0xb0a090 : 0x8a7a6a);
@@ -1651,7 +1677,8 @@ export class GameScene extends Phaser.Scene {
     else o.img.clearTint();
     if ((e.hidden ?? 0) > s.tick) o.img.setAlpha(0.3); // 누에: in its black cloud
     const bw = boss ? 40 : 20;
-    o.base.setPosition(Math.round(x), feet + 1).setDisplaySize(bw, boss ? 9 : 6).setTint(ENEMY_RING[e.tier] ?? 0xd32f2f).setAlpha(0.9);
+    if (lod && e.tier === 'normal') o.base.setVisible(false); // (a crowd: a plain soldier has no ring either)
+    else o.base.setVisible(true).setPosition(Math.round(x), feet + 1).setDisplaySize(bw, boss ? 9 : 6).setTint(ENEMY_RING[e.tier] ?? 0xd32f2f).setAlpha(0.9);
     const top = feet - o.img.frame.realHeight * k;
     const eg = this.over;
     if (e.tier === 'legend') {
@@ -1660,12 +1687,16 @@ export class GameScene extends Phaser.Scene {
     // HP bar (+ category letter on its left); boss: wide bar with the name above
     const hw = boss ? 56 : 22;
     const hy = Math.round(top - (boss ? 6 : 3));
-    eg.fillStyle(0x000000, 0.75);
-    eg.fillRect(x - hw / 2 - 1, hy - 1, hw + 2, boss ? 6 : 4);
-    eg.fillStyle(boss ? 0xff5252 : 0xef5350, 1);
-    eg.fillRect(x - hw / 2, hy, hw * Math.max(0, e.hp / e.maxHp), boss ? 4 : 2);
-    eg.fillStyle(LOOK.categoryColor[e.category], 1);
-    eg.fillRect(x - hw / 2 - 5, hy - 1, 3, boss ? 6 : 4); // category color tick
+    if (lod) {
+      if (e.hp < e.maxHp) eg.fillStyle(0xef5350, 1).fillRect(x - hw / 2, hy, hw * Math.max(0, e.hp / e.maxHp), 2); // (only a hurt one)
+    } else {
+      eg.fillStyle(0x000000, 0.75);
+      eg.fillRect(x - hw / 2 - 1, hy - 1, hw + 2, boss ? 6 : 4);
+      eg.fillStyle(boss ? 0xff5252 : 0xef5350, 1);
+      eg.fillRect(x - hw / 2, hy, hw * Math.max(0, e.hp / e.maxHp), boss ? 4 : 2);
+      eg.fillStyle(LOOK.categoryColor[e.category], 1);
+      eg.fillRect(x - hw / 2 - 5, hy - 1, 3, boss ? 6 : 4); // category color tick
+    }
     if (fiend) {
       if (!o.name) o.name = this.add.text(0, 0, KIND_KO[e.kind!], { fontSize: '11px', fontStyle: 'bold', color: '#ffe0a0', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(33);
       o.name.setPosition(Math.round(x), hy - 2);
@@ -3769,10 +3800,12 @@ export class GameScene extends Phaser.Scene {
     const seenE = new Set<number>();
     // enemies gone from the sim this frame whose killing hit is still in the air: a walking copy until it lands
     if (this.lastEnemies.size) {
-      const alive = new Set(s.enemies.map((e) => e.id));
+      let alive: Set<number> | undefined; // (only when something is still in the air: the set is built then)
       for (const [id, e] of this.lastEnemies) {
         const until = this.lateHit.get(id) ?? 0;
-        if (!alive.has(id) && until > now && !this.ghosts.has(id)) this.ghosts.set(id, { e: { ...e, hp: Math.max(e.hp, 1) }, at: now, until });
+        if (until <= now || this.ghosts.has(id)) continue;
+        alive ??= new Set(s.enemies.map((e2) => e2.id));
+        if (!alive.has(id)) this.ghosts.set(id, { e: { ...e, hp: Math.max(e.hp, 1) }, at: now, until });
       }
     }
     this.lastEnemies.clear();
@@ -3789,6 +3822,7 @@ export class GameScene extends Phaser.Scene {
       this.drawEnemy(g.e, px(p.x), py(p.y), now);
     }
     const arena = s.duel?.a ? arenaFor(s.duel.a) : undefined; // (2인 / 4인 일기토: the world's enemies under the arena hidden)
+    const atlasOk = this.textures.exists(ENEMY_ATLAS);
     for (const e of s.enemies) {
       if (arena && e.x > arena.x0 && e.x < arena.x1 && e.y > arena.y0 && e.y < arena.y1) continue;
       let spd = enemySpeed(e);
@@ -3798,7 +3832,7 @@ export class GameScene extends Phaser.Scene {
       const x = px(p.x);
       const y = py(p.y);
       seenE.add(e.id);
-      if (this.textures.exists(ENEMY_ATLAS)) {
+      if (atlasOk) {
         this.drawEnemy(e, x, y, now);
         continue;
       }
