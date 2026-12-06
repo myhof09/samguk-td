@@ -35,6 +35,11 @@ Never edit a file you do not own; ask the commander for an engine change (a new 
   summed multiplier on the same enemy).
 - **Damage** always through `AUG_API.hit(s, e, base, { src, elem?, nf? })`. A secondary hit (a proc of a proc) passes
   `nf: true` (no on-hit chains forever). Base = `AUG_API.baseHit(s) * multiplier`.
+- **Speed** (it runs on phones; late games have 1000+ enemies and thousands of hits a tick): find enemies with
+  `AUG_API.near` / `AUG_API.nearest` (a bucket grid, rebuilt once a tick) instead of scanning `AUG_API.enemies(s)` per
+  hit; a block that moves an enemy (x / y) inside the tick calls `AUG_GRID.moved(e)` (`AUG_API.push` and big.ts
+  `moveTo` do). Time it with `scripts/aug-perf.ts` (per round + hashes; `--save` / `--from` late states) and the phone
+  FPS with `scripts/aug-fps.cjs`.
 - **Numbers** come from the cards: `sv(ag, id)` (summed v) and `nv(ag, id, default)` (the best n). Never hard-code a
   power that should be on a card; constants that are part of a block's meaning (x0.8 per pierce) go in a top-of-file
   table.

@@ -26,7 +26,7 @@
 import { AUG } from '../../../config/augment';
 import { pointAt } from '../map';
 import { geoOf, traitOf, type Enemy, type SimEvent, type SimState } from '../sim';
-import { AUG_API as A, augHook, nv, sv } from './registry';
+import { AUG_API as A, AUG_GRID, augHook, nv, sv } from './registry';
 import type { AugBig, AugState, AugZone } from './types';
 
 /** The shapes' fixed numbers (part of each block's meaning; the power is on the cards). Seconds / tiles. */
@@ -71,7 +71,7 @@ function flush(s: SimState, acc: Acc, src: string, ev: SimEvent[], nf: boolean, 
   const base = A.baseHit(s);
   let kills = 0;
   for (const [e, m] of acc) {
-    const h = A.hit(s, e, base * m, { src, nf, ...(elem ? { elem } : {}) }, ev);
+    const h = A.hit(s, e, base * m, { src, nf, elem }, ev);
     if (h?.killed) kills++;
   }
   acc.clear();
@@ -111,6 +111,7 @@ function moveTo(s: SimState, e: Enemy, dist: number) {
   e.dist = Math.max(0, dist);
   e.x = p.x;
   e.y = p.y;
+  AUG_GRID.moved(e);
 }
 
 const movable = (e: Enemy) => e.tier !== 'boss' && traitOf(e) !== 'unstoppable';

@@ -1,0 +1,46 @@
+// 증강 개인 phone FPS: the offline ?aug game on a phone viewport (393x852, CPU x4 slower via CDP), a saved late state
+// loaded (window.__augLoad, dev server only; states from scripts/aug-perf.ts --save), FPS over --secs seconds.
+//   node scripts/aug-fps.cjs drafts/perf-r80.json [url=http://localhost:5201] [--secs 10] [--rate 4]
+const { chromium } = require('D:/ai-game/_tools/pw/node_modules/playwright');
+const fs = require('node:fs');
+const a = process.argv.slice(2);
+const arg = (k, d) => (a.includes(k) ? a[a.indexOf(k) + 1] : d);
+const STATE = a[0];
+const URL = a[1] && !a[1].startsWith('--') ? a[1] : 'http://localhost:5201';
+const SECS = Number(arg('--secs', '10'));
+const RATE = Number(arg('--rate', '4'));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => console.log('pageerror', e.message));
+  await p.goto(`${URL}/?aug`, { timeout: 150000, waitUntil: 'domcontentloaded' });
+  await p.waitForSelector('.augtile', { timeout: 60000 });
+  await p.click('.augtile');
+  await p.click('.augpick .hero');
+  await sleep(1500);
+  console.log('loaded', JSON.stringify(await p.evaluate((j) => window.__augLoad(j), fs.readFileSync(STATE, 'utf8'))));
+  const cdp = await ctx.newCDPSession(p);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE });
+  await sleep(2000);
+  // frames counted in the page (a counter read after the wait: a frame of several seconds still finishes the run)
+  await p.evaluate(() => {
+    const w = window;
+    w.__fps = { n: 0, t: [] };
+    const f = (now) => {
+      w.__fps.n++;
+      w.__fps.t.push(now);
+      requestAnimationFrame(f);
+    };
+    requestAnimationFrame(f);
+  });
+  await sleep(SECS * 1000);
+  const t = await p.evaluate(() => window.__fps.t.slice());
+  const d = t.slice(1).map((x, i) => x - t[i]).sort((x, y) => x - y);
+  const r = d.length
+    ? { frames: t.length, fps: +((t.length - 1) / ((t[t.length - 1] - t[0]) / 1000)).toFixed(1), p50: +d[Math.floor(d.length / 2)].toFixed(0), p95: +d[Math.floor(d.length * 0.95)].toFixed(0), worst: +d[d.length - 1].toFixed(0) }
+    : { frames: t.length, fps: 0 };
+  console.log(JSON.stringify({ state: STATE, cpuSlowdown: RATE, secs: SECS, ...r }));
+  await b.close();
+})();

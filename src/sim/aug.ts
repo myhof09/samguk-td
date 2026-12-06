@@ -13,7 +13,7 @@
 import { AUG, AUG_GENERALS, type AugCard, type AugRarity, type AugTag } from '../../config/augment';
 import cardsJson from '../data/augments.json';
 import { keyed } from './rng';
-import { AUG_API, HOOKS, nv, sv } from './aug/registry';
+import { AUG_API, AUG_GRID, HOOKS, nv, sv } from './aug/registry';
 import type { AugHit, AugShot, AugState, AugZone } from './aug/types';
 import { getDef } from './defs';
 import { addAmp, ampOf, applyControl, armorOf, cooldownTicks, credit, enemyPos, geoOf, killed, secs, shielded, TPS, unitAttack, type Command, type Enemy, type SimEvent, type SimState, type Unit } from './sim';
@@ -124,8 +124,134 @@ function genPos(s: SimState): { x: number; y: number } {
 
 // ---------------------------------------------------------------- targets
 
+const isAlive = (s: SimState, e: Enemy) => e.hp > 0 && !e.reviveTicks && !shielded(s, e) && e.dist >= 0;
+
 function alive(s: SimState): Enemy[] {
-  return s.enemies.filter((e) => e.hp > 0 && !e.reviveTicks && !shielded(s, e) && e.dist >= 0);
+  const out: Enemy[] = [];
+  for (const e of s.enemies) if (isAlive(s, e)) out.push(e);
+  return out;
+}
+
+// A bucket grid of the enemies on their roads (dist >= 0; the rest is checked at each query, as alive() does), built
+// lazily once per tick (again when an enemy joins; a block that moves one tells it: AUG_GRID.moved). near() / nearest()
+// read only the cells within reach instead of the whole wave. Not game state (nothing in s changes).
+const CELL = 1;
+const G = { mono: true, s: null as SimState | null, tick: -1, arr: null as Enemy[] | null, len: -1, x0: 0, y0: 0, w: 0, h: 0, cells: [] as number[][] };
+const IDX = new Map<Enemy, number>(); // (an enemy in the grid -> its index in s.enemies)
+const CELL_OF: number[] = []; // (by index: its cell)
+function grid(s: SimState) {
+  if (G.s === s && G.tick === s.tick && G.arr === s.enemies && G.len === s.enemies.length) return G;
+  G.s = s;
+  G.tick = s.tick;
+  G.arr = s.enemies;
+  G.len = s.enemies.length;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const e of s.enemies) {
+    if (!(e.dist >= 0)) continue;
+    if (e.x < x0) x0 = e.x;
+    if (e.y < y0) y0 = e.y;
+    if (e.x > x1) x1 = e.x;
+    if (e.y > y1) y1 = e.y;
+  }
+  if (x0 === Infinity) ((x0 = y0 = 0), (x1 = y1 = 0));
+  // (a margin of a few cells: an enemy knocked back a little stays inside)
+  x0 -= 4 * CELL;
+  y0 -= 4 * CELL;
+  G.x0 = x0;
+  G.y0 = y0;
+  G.w = Math.floor((x1 - x0) / CELL) + 5;
+  G.h = Math.floor((y1 - y0) / CELL) + 5;
+  const n = G.w * G.h;
+  for (let i = 0; i < n; i++) (G.cells[i] ??= []).length = 0;
+  IDX.clear();
+  G.mono = true; // (ids rise in wave order: the first of a cell at a distance is the lowest id there)
+  for (let i = 0; i < s.enemies.length; i++) {
+    const e = s.enemies[i];
+    if (i > 0 && s.enemies[i - 1].id >= e.id) G.mono = false;
+    if (!(e.dist >= 0)) continue;
+    const c = Math.floor((e.y - y0) / CELL) * G.w + Math.floor((e.x - x0) / CELL);
+    G.cells[c].push(i); // (indices: in wave order)
+    CELL_OF[i] = c;
+    IDX.set(e, i);
+  }
+  return G;
+}
+/** An enemy's x / y changed during the tick (knock back, pulls): it moves to its new cell (or the grid is rebuilt). */
+function gridMove(e: Enemy) {
+  if (G.tick < 0) return;
+  const i = IDX.get(e);
+  const cx = Math.floor((e.x - G.x0) / CELL);
+  const cy = Math.floor((e.y - G.y0) / CELL);
+  if (i === undefined || G.arr![i] !== e || cx < 0 || cy < 0 || cx >= G.w || cy >= G.h) return void (G.tick = -1); // (rebuilt at its next use)
+  const c = cy * G.w + cx;
+  const o = CELL_OF[i];
+  if (c === o) return;
+  const from = G.cells[o];
+  from.splice(from.indexOf(i), 1);
+  const to = G.cells[c];
+  let k = to.length;
+  while (k > 0 && to[k - 1] > i) k--;
+  to.splice(k, 0, i); // (kept in wave order)
+  CELL_OF[i] = c;
+}
+AUG_GRID.moved = gridMove;
+const NEAR: number[] = [];
+/** Alive enemies within r of (x, y), in wave order (s.enemies' order: the same list as filtering alive()). */
+function near(s: SimState, x: number, y: number, r: number): Enemy[] {
+  const g = grid(s);
+  const cx0 = Math.max(0, Math.floor((x - r - g.x0) / CELL));
+  const cx1 = Math.min(g.w - 1, Math.floor((x + r - g.x0) / CELL));
+  const cy0 = Math.max(0, Math.floor((y - r - g.y0) / CELL));
+  const cy1 = Math.min(g.h - 1, Math.floor((y + r - g.y0) / CELL));
+  NEAR.length = 0;
+  let cells = 0;
+  for (let cy = cy0; cy <= cy1; cy++)
+    for (let cx = cx0; cx <= cx1; cx++) {
+      const c = g.cells[cy * g.w + cx];
+      if (!c.length) continue;
+      cells++;
+      for (const i of c) {
+        const e = s.enemies[i];
+        if (isAlive(s, e) && Math.hypot(e.x - x, e.y - y) <= r) NEAR.push(i);
+      }
+    }
+  if (cells > 1 && NEAR.length > 1) NEAR.sort((a, b) => a - b);
+  const out: Enemy[] = new Array(NEAR.length);
+  for (let k = 0; k < NEAR.length; k++) out[k] = s.enemies[NEAR[k]];
+  return out;
+}
+/** The nearest alive enemy closer than r to (x, y), not in skip (ties: the lower id). Rings of cells outward from the
+ *  point's cell; it stops once a ring cannot hold anything as close as the best so far (the same pick as a full scan:
+ *  the least (distance, id)). */
+function nearest(s: SimState, x: number, y: number, r: number, skip?: Set<number>): Enemy | undefined {
+  const g = grid(s);
+  const px = Math.floor((x - g.x0) / CELL);
+  const py = Math.floor((y - g.y0) / CELL);
+  // (the farthest ring that still touches the grid)
+  const far = Math.max(px, g.w - 1 - px, py, g.h - 1 - py);
+  let best: Enemy | undefined;
+  let bd = r;
+  const cell = (cx: number, cy: number) => {
+    if (cx < 0 || cy < 0 || cx >= g.w || cy >= g.h) return;
+    for (const i of g.cells[cy * g.w + cx]) {
+      const e = s.enemies[i];
+      if (skip?.has(e.id) || !isAlive(s, e)) continue;
+      const d = Math.hypot(e.x - x, e.y - y);
+      if (d < bd || (d === bd && best && e.id < best.id)) ((bd = d), (best = e));
+      if (bd === 0 && G.mono) return; // (a pile on one spot: nothing is nearer, the rest of the cell has higher ids)
+    }
+  };
+  for (let k = 0; k <= far; k++) {
+    if ((k - 1) * CELL > bd) break; // (every cell of ring k is at least (k - 1) cells away)
+    if (k === 0) {
+      cell(px, py);
+      if (bd === 0 && G.mono) break; // (distance 0: only in the point's own cell)
+      continue;
+    }
+    for (let cx = px - k; cx <= px + k; cx++) (cell(cx, py - k), cell(cx, py + k));
+    for (let cy = py - k + 1; cy <= py + k - 1; cy++) (cell(px - k, cy), cell(px + k, cy));
+  }
+  return best;
 }
 
 /** Damage already flying at each enemy (the arrows in the air): a volley does not waste arrows on one already done. */
@@ -154,6 +280,10 @@ function pickTarget(s: SimState, skip?: Set<number>, flying?: Map<number, number
 
 // ---------------------------------------------------------------- damage
 
+/** The general's unit key ("g:황충"): one string kept (a new one per hit costs a hash at every credit lookup). */
+const BY = { gen: '-', by: '' };
+const byOf = (ag: AugState) => (BY.gen === ag.gen ? BY.by : ((BY.gen = ag.gen), (BY.by = `g:${ag.gen || '황충'}`)));
+
 /** The damage pipeline of every hit the general deals. */
 function augHitEnemy(s: SimState, e: Enemy, base: number, o: { src: string; elem?: AugHit['elem']; nf?: boolean; crit?: boolean }, ev: SimEvent[]): AugHit | null {
   const ag = s.ag!;
@@ -161,7 +291,7 @@ function augHitEnemy(s: SimState, e: Enemy, base: number, o: { src: string; elem
   const curseCrit = sv(ag, 'cursecrit') > 0;
   const cc = curseCrit ? 0 : 0.05 + sv(ag, 'crit');
   const crit = o.crit ?? (cc > 0 && rnd(ag) < cc);
-  const h: AugHit = { e, base, mult: 1, crit, src: o.src, ...(o.elem ? { elem: o.elem } : {}), ...(o.nf ? { nf: true } : {}), dealt: 0, killed: false };
+  const h: AugHit = { e, base, mult: 1, crit, src: o.src, elem: o.elem || undefined, nf: o.nf ? true : undefined, dealt: 0, killed: false };
   if (crit) h.mult *= 2 + sv(ag, 'critdmg');
   h.mult *= 1 + sv(ag, 'final');
   for (const f of HOOKS.mult) h.mult *= f(s, ag, h);
@@ -171,16 +301,16 @@ function augHitEnemy(s: SimState, e: Enemy, base: number, o: { src: string; elem
   e.hp -= dmg;
   h.dealt = dealt;
   if (AUG_DEBUG.on) AUG_DEBUG.by[o.src] = (AUG_DEBUG.by[o.src] ?? 0) + dealt; // (balance scripts: damage by source)
-  credit(s, 0, `g:${ag.gen || '황충'}`, dealt);
+  credit(s, 0, byOf(ag), dealt);
   ag.q.hits = (ag.q.hits ?? 0) + 1;
   if (!h.ex && dmg > (ag.q.maxHit ?? 0)) ag.q.maxHit = dmg; // (업적 일격필살: the biggest single hit)
   if (crit) ag.q.crits = (ag.q.crits ?? 0) + 1;
-  ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: dmg, dealt, counter: 0, crit, category: 'bow', team: 0, by: `g:${ag.gen || '황충'}` });
+  ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: dmg, dealt, counter: 0, crit, category: 'bow', team: 0, by: byOf(ag) });
   if (!h.nf) for (const f of HOOKS.hit) f(s, ag, h, ev);
   if (e.hp <= 0) {
     h.killed = true;
     ag.q.kills = (ag.q.kills ?? 0) + 1;
-    killed(s, 0, e, 0, ev, `g:${ag.gen || '황충'}`);
+    killed(s, 0, e, 0, ev, byOf(ag));
     for (const f of HOOKS.kill) f(s, ag, e, h, ev);
   }
   return h;
@@ -542,7 +672,8 @@ function api() {
     zone,
     baseHit,
     enemies: alive,
-    near: (s: SimState, x: number, y: number, r: number) => alive(s).filter((e) => Math.hypot(e.x - x, e.y - y) <= r),
+    near,
+    nearest,
     target: pickTarget,
     rand: (s: SimState) => rnd(s.ag!),
     pos: genPos,
@@ -557,6 +688,7 @@ function api() {
         e.x = p.x;
         e.y = p.y;
         e.area = p.area;
+        gridMove(e);
       }
     },
   });

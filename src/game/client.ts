@@ -71,6 +71,9 @@ function lineCount(s: SimState, t: number): Record<string, number> {
   return n;
 }
 
+/** Offline: the most sim work in one frame (ms) before the game slows down (Client.update). */
+const FRAME_SIM_MS = 50;
+
 export class Client {
   sim!: SimState;
   /** The input clock (src/sim clockOf): commands, logs, sealed turns and checks are stamped with it (일기토 frames
@@ -303,7 +306,14 @@ export class Client {
     }
     this.acc += Math.min(deltaMs, 1000) * (this.sim.duel ? NET.speedBase : this.speed); // (일기토: always x1)
     let steps = 0;
+    const t0 = performance.now();
     while (this.acc >= TICK_MS && steps < 100) {
+      // a device that cannot keep up (a huge late wave on a slow phone): past FRAME_SIM_MS of stepping this frame the
+      // game slows down instead of the screen freezing for seconds (offline only: nobody waits for this clock)
+      if (steps > 0 && performance.now() - t0 > FRAME_SIM_MS) {
+        this.acc = 0;
+        break;
+      }
       this.acc -= TICK_MS;
       steps++;
       const cmds = this.queue;

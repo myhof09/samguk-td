@@ -273,6 +273,38 @@ function setMapMode(mode: GameMode) {
 const CENTER_ZONE = 100; // spotAt(): zone id for the shared center cells (4-player teams are 0..3)
 const ULTIMATE_COLOR = '#ff9a5a'; // an 고대 general's skill hit (crit stays gold)
 const MAX_FLOATS = 40; // floating damage numbers on screen at once
+/** 증강 개인 late game: past this many events in a tick the hits merge (mergeHits). */
+const MERGE_HITS_FROM = 300;
+type DmgEvent = Extract<SimEvent, { e: 'dmg' }>;
+/**
+ * A tick's hits as one per enemy (the amounts added, a crit if any was): late 증강 개인 deals tens of thousands of hits a
+ * tick (the flash, the number and the sound of each froze phones; the numbers on one enemy merge on screen anyway). A
+ * shot's own hits stay with it (merged within the events up to the next shot) and a killing hit stays just before its
+ * kill. Only what the scene draws: the sim's events (stats, records) are untouched.
+ */
+function mergeHits(ev: SimEvent[]): SimEvent[] {
+  const out: SimEvent[] = [];
+  const at = new Map<number, number>(); // enemy -> its merged hit in out
+  for (let i = 0; i < ev.length; i++) {
+    const e = ev[i];
+    if (e.e === 'dmg' && ev[i + 1]?.e !== 'kill') {
+      const k = at.get(e.enemy);
+      if (k !== undefined) {
+        const o = out[k] as DmgEvent;
+        o.amount += e.amount;
+        o.dealt += e.dealt;
+        if (e.crit) o.crit = true;
+        continue;
+      }
+      at.set(e.enemy, out.length);
+      out.push({ ...e });
+      continue;
+    }
+    if (e.e === 'shot') at.clear();
+    out.push(e);
+  }
+  return out;
+}
 const CHIBI_FLAMES = 100; // 적벽대화: flame sprites per wave over the whole map (the vfx pool holds 160)
 // unit sprites (64 px canvas, figure 50-52 px) are drawn so the figure fills ~85% of the cell height
 // The marks (kingdom flag | tier mark | category icon) sit along the cell's top edge. Name labels are screen-sized
@@ -604,6 +636,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
+    ((this.later = []), (this.laterNext = Infinity)); // (a restart: the old scene's hits in the air are gone, as its timers were)
     loadingDone(); // (every asset is in: the ONE store app may show the game)
     prefetchMaps();
     setPlayRects(() => this.playRects()); // the HUD keeps clear of these (src/game/hudfit.ts)
@@ -1752,6 +1785,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private onSimEvents(ev: SimEvent[]) {
+    if (this.client.sim.ag && ev.length > MERGE_HITS_FROM) ev = mergeHits(ev); // 증강 개인 late game: one number per enemy a tick
     const now = this.time.now;
     const c = this.client;
     this.skillFx.timeScale = Math.max(1, c.net ? c.net.speed : c.speed);
@@ -1833,11 +1867,35 @@ export class GameScene extends Phaser.Scene {
    * (alive, or its dying copy that keeps walking until this moment).
    */
   private applyLater(e: SimEvent, wait: number, enemy: number) {
-    if (enemy >= 0) this.lateHit.set(enemy, Math.max(this.lateHit.get(enemy) ?? 0, this.time.now + wait));
-    this.time.delayedCall(wait, () => {
-      const p = enemy >= 0 ? this.enemyNow(enemy) : null;
+    const at = this.time.now + wait;
+    if (enemy >= 0) this.lateHit.set(enemy, Math.max(this.lateHit.get(enemy) ?? 0, at));
+    // (our own queue, not a Phaser timer each: Phaser's clock drops finished timers one indexOf + splice at a time -
+    // thousands of hits in the air late in 증강 개인 froze the page)
+    this.later.push({ at, e, enemy });
+    if (at < this.laterNext) this.laterNext = at;
+  }
+  private later: { at: number; e: SimEvent; enemy: number }[] = [];
+  private laterNext = Infinity;
+  /** The hits whose time came (in the order they were queued). */
+  private flushLater() {
+    const now = this.time.now;
+    if (now < this.laterNext) return;
+    const q = this.later;
+    let k = 0;
+    let next = Infinity;
+    for (let i = 0; i < q.length; i++) {
+      const x = q[i];
+      if (x.at > now) {
+        q[k++] = x;
+        if (x.at < next) next = x.at;
+        continue;
+      }
+      const p = x.enemy >= 0 ? this.enemyNow(x.enemy) : null;
+      const e = x.e;
       this.applyEvent(p && (e.e === 'dmg' || e.e === 'kill') ? { ...e, x: p.x, y: p.y } : e);
-    });
+    }
+    q.length = k;
+    this.laterNext = next;
   }
 
   /** Where an enemy is drawn now (tiles): alive, or its dying copy. */
@@ -1996,9 +2054,19 @@ export class GameScene extends Phaser.Scene {
   private enemyNow(id: number): { x: number; y: number } | null {
     const g = this.ghosts.get(id);
     if (g) return this.ghostPos(g, this.time.now);
-    const e = this.client.sim.enemies.find((x) => x.id === id) ?? this.client.sim.duel?.sub.enemies.find((x) => x.id === id);
+    const list = this.client.sim.enemies;
+    if (list !== this.idxOf.arr || list.length !== this.idxOf.len) {
+      // (an id -> index map per enemy list: thousands of hits land a frame late in 증강 개인, a find each was n x m)
+      this.idxOf.arr = list;
+      this.idxOf.len = list.length;
+      this.idxOf.m.clear();
+      for (let i = 0; i < list.length; i++) this.idxOf.m.set(list[i].id, i);
+    }
+    const i = this.idxOf.m.get(id);
+    const e = (i === undefined ? undefined : list[i]?.id === id ? list[i] : list.find((x) => x.id === id)) ?? this.client.sim.duel?.sub.enemies.find((x) => x.id === id);
     return e ? enemyPos(e) : null;
   }
+  private idxOf = { arr: null as Enemy[] | null, len: -1, m: new Map<number, number>() };
 
   private ghostPos(g: { e: Enemy; at: number }, now: number) {
     const c = this.client;
@@ -3224,6 +3292,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
+    this.flushLater();
     this.loadYokai();
     this.augFx?.draw(this.time.now, this.client.sim.tick);
     // a game of the other mode started (a room's 4인용 / 2인용): switch the map and rebuild the scene

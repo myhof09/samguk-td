@@ -41,7 +41,7 @@ const burnK = (ag: AugState) => 1 + sv(ag, 'synfire');
 
 // ---- helpers
 /** One secondary hit: nf, no crit roll. */
-const sec = (s: SimState, e: Enemy, base: number, src: string, ev: SimEvent[], elem?: Elem) => A.hit(s, e, base, { src, nf: true, crit: false, ...(elem ? { elem } : {}) }, ev);
+const sec = (s: SimState, e: Enemy, base: number, src: string, ev: SimEvent[], elem?: Elem) => A.hit(s, e, base, { src, nf: true, crit: false, elem }, ev);
 
 /** At most AUG.caps.blasts area effects per tick. */
 function blast(s: SimState, ag: AugState): boolean {
@@ -58,16 +58,7 @@ function ignite(s: SimState, ag: AugState, e: Enemy, dps: number, ticks = A.secs
   bn[e.id] = [o ? Math.max(o[0], dps) : dps, Math.max(o ? o[1] : 0, s.tick + ticks)];
 }
 
-function nearestOther(s: SimState, from: { x: number; y: number }, skip: Set<number>, r: number): Enemy | undefined {
-  let best: Enemy | undefined;
-  let bd = r;
-  for (const e of A.enemies(s)) {
-    if (skip.has(e.id)) continue;
-    const d = Math.hypot(e.x - from.x, e.y - from.y);
-    if (d < bd || (d === bd && best && e.id < best.id)) ((bd = d), (best = e));
-  }
-  return best;
-}
+const nearestOther = (s: SimState, from: { x: number; y: number }, skip: Set<number>, r: number): Enemy | undefined => A.nearest(s, from.x, from.y, r, skip);
 
 /** Lightning from an enemy: `jumps` more enemies one after another, each x m of `base`. */
 function lightning(s: SimState, ag: AugState, from: Enemy, jumps: number, base: number, ev: SimEvent[]) {
