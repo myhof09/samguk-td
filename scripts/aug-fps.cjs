@@ -25,7 +25,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   console.log('loaded', JSON.stringify(await p.evaluate((j) => window.__augLoad(j), fs.readFileSync(STATE, 'utf8'))));
   const cdp = await ctx.newCDPSession(p);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE });
-  await sleep(2000);
+  await sleep(Number(arg('--warm', '2')) * 1000); // (the page warms up first: JIT, textures, the loaded state's first ticks)
+  if (a.includes('--paused')) await p.evaluate(() => window.__augPause(true)); // (the drawing alone)
   // frames counted in the page (a counter read after the wait: a frame of several seconds still finishes the run)
   await p.evaluate(() => {
     const w = window;

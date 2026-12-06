@@ -332,6 +332,8 @@ export class AugCards {
       });
       return { round: c.sim.round, enemies: c.sim.enemies.length, cards: c.sim.ag?.cards.length };
     };
+    // window.__augPause(on): the sim stands still, the screen keeps drawing (the drawing's own cost)
+    w.__augPause = (on: boolean) => void (this.client.paused = on);
     // window.__augBench(n, show): n sim steps of this game right here - the sim's own cost on this device, and with show
     // the events handed to the screen too (their cost apart: drawMs)
     w.__augBench = (n = 20, show = false) => {
