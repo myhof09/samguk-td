@@ -158,7 +158,7 @@ export const AUG = {
   generalDef: 'g:황충', // every archer uses exactly 황충's attack stats
   baseMult: 4, // the general's hit x this (tuned with scripts/aug-bal.ts: the mode has no other upgrades)
   baseSpeed: 2, // its attacks x this faster than 황충's (one archer must keep up with a whole wave)
-  hp: { mult: 1, growth: 1.2 }, // the mode's enemy HP: x mult x growth^(round - 1) (tuned: scripts/aug-bal.ts)
+  hp: { mult: 1, growth: 1.29, flatFrom: 50, late: 1.12 }, // (from flatFrom on x late a round: the base HP climbs on its own) // the mode's enemy HP: x mult x growth^(round - 1) (tuned: scripts/aug-bal.ts)
   offerCards: 3,
   pickSeconds: 15, // then a random card is taken (from the seed)
   rerolls: 5, // rerolls a game, all told (each flips one card to another of its rarity)
@@ -177,7 +177,7 @@ export const AUG = {
   ],
   bossGold: true, // after a boss kill: the next offer has at least one gold-or-better card
   // performance caps: live objects; past them the effect is dealt as damage at once (no new object)
-  caps: { shots: 160, zones: 24, blasts: 40 },
+  caps: { shots: 96, zones: 24, blasts: 40 },
   arrowSpeed: 14, // tiles per second
   setNeed: 3, // (the old hidden element sets, now AUG_SYNERGY: kept only for the HUD until the UI moves)
 } as const;

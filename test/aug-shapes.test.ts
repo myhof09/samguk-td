@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { AUG } from '../config/augment';
 import { AUG_API as A, HOOKS } from '../src/sim/aug/registry';
 import { createSim, hashState, step } from '../src/sim/sim';
 import { rig } from './aug-w1-util';
@@ -96,7 +97,7 @@ describe('aug shapes', () => {
     expect(ag.sh.filter((x) => x.k === 'store').length).toBe(10);
     expect(ag.q.stored).toBe(0);
     // crowded: 3 places left in the shot list -> 3 fly, 7 merge into one hit
-    ag.sh = Array.from({ length: 157 }, () => ({ ...fake, at: r.s.tick + 999 }));
+    ag.sh = Array.from({ length: AUG.caps.shots - 3 }, () => ({ ...fake, at: r.s.tick + 999 }));
     ag.q.stored = 9;
     const hp = e.hp;
     ag.sh.push({ ...fake, at: r.s.tick + 1 });

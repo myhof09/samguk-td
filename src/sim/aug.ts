@@ -195,7 +195,12 @@ function shoot(s: SimState, from: { x: number; y: number }, target: Enemy, shot:
   const sh: AugShot = { x: from.x, y: from.y, t: target.id, tx: p.x, ty: p.y, at: s.tick + Math.max(1, Math.round((d / AUG.arrowSpeed) * TPS)), ...shot };
   for (const f of HOOKS.shot) f(s, ag, sh);
   ev.push({ e: 'shot', unit: ag.unit, enemy: target.id, x0: from.x, y0: from.y, x1: p.x, y1: p.y, category: 'bow' });
-  if (ag.sh.length >= AUG.caps.shots) land(s, sh, ev); // (crowded: it lands now, no new object)
+  // crowded: no new object and no chain of children - its damage (with its pierce / bounce / split share folded in as
+  // a factor) joins this tick's merged hit on its target (flushOverflow: one hit per enemy per tick)
+  if (ag.sh.length >= AUG.caps.shots) {
+    const fold = 1 + (sh.pr ?? 0) * 0.8 + (sh.bo ?? 0) * 0.7 + (sh.sp ?? 0) * 0.5 * (1 + sv(ag, 'fan')) + (sh.bm ?? 0);
+    OVERFLOW.set(sh.t, (OVERFLOW.get(sh.t) ?? 0) + sh.m * fold);
+  }
   else ag.sh.push(sh);
 }
 
@@ -487,11 +492,26 @@ export function augTick(s: SimState, ev: SimEvent[]) {
     volley(s, ev);
     ag.cd = attackTicks(s);
   }
+  flushOverflow(s, ev);
+}
+
+/** The arrows that found the shot cap full this tick, as one hit per target (in the order they came: deterministic). */
+const OVERFLOW = new Map<number, number>();
+function flushOverflow(s: SimState, ev: SimEvent[]) {
+  if (!OVERFLOW.size) return;
+  const list = [...OVERFLOW];
+  OVERFLOW.clear();
+  const b = baseHit(s);
+  for (const [id, m] of list) {
+    const e = s.enemies.find((x) => x.id === id && x.hp > 0) ?? pickTarget(s);
+    if (e) augHitEnemy(s, e, b * m, { src: 'arrow' }, ev);
+  }
 }
 
 /** The mode's enemy HP factor at a round: AUG.hp.mult x AUG.hp.growth^(round - 1) (one archer, cards that multiply:
  *  an extra compounding curve makes every build fall behind at some round instead of running away). */
-export const augHp = (round: number): number => AUG.hp.mult * AUG.hp.growth ** Math.max(0, round - 1);
+export const augHp = (round: number): number =>
+  AUG.hp.mult * AUG.hp.growth ** Math.max(0, Math.min(round, AUG.hp.flatFrom) - 1) * AUG.hp.late ** Math.max(0, round - AUG.hp.flatFrom); // (after flatFrom: the gentler late curve)
 
 /** A boss died (the next offer: gold or better). */
 export function augKilledBoss(s: SimState) {
