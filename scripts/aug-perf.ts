@@ -1,6 +1,7 @@
 // 증강 개인 sim speed: a smart-bot game (scripts/aug-bal.ts smartChoice) with the castle kept standing, time per round
 // and hashState checkpoints (before / after a change: the same seed + commands -> the same hashes).
 //   npx tsx scripts/aug-perf.ts [--to 80] [--seed 1001] [--gen 황충] [--save 60,70] [--from drafts/perf-r60.json]
+//   --real: no held castle (a real game: find seeds / generals that reach a round on their own with aug-reach.ts).
 //   --ticks N: only N ticks. --jump N: from a saved state straight to round N (see below).
 //   --save: write the state at those rounds' start (drafts/perf-rN.json); --from: start from such a state (time a few
 //   late rounds without replaying the whole game). node --cpu-prof --import tsx scripts/aug-perf.ts --from ... --to 62
@@ -15,7 +16,8 @@ const TO = Number(arg('--to', '80'));
 const seed = Number(arg('--seed', '1001'));
 const save = arg('--save', '').split(',').filter(Boolean).map(Number);
 const from = arg('--from', '');
-const TICKS = Number(arg('--ticks', '0')); // (stop after this many ticks: a partial round)
+const TICKS = Number(arg('--ticks', '0'));
+const REAL = a.includes('--real'); // (the castle falls: a real game, a build strong enough on its own) // (stop after this many ticks: a partial round)
 let s: SimState;
 if (from) {
   s = createSim(seed, 'solo', false, false, true); // (module set-up: the aug api)
@@ -44,14 +46,18 @@ while (s.round <= TO && (!TICKS || n++ < TICKS)) {
   if (s.round !== cur.r) {
     done();
     cur = { r: s.round, ms: 0, ticks: 0, maxE: 0, maxSh: 0 };
-    if (save.includes(s.round)) (mkdirSync('drafts', { recursive: true }), writeFileSync(`drafts/perf-r${s.round}.json`, JSON.stringify(s)));
+    if (save.includes(s.round)) (mkdirSync('drafts', { recursive: true }), writeFileSync(`drafts/perf-${arg('--tag', '')}r${s.round}.json`, JSON.stringify(s)));
   }
   cur.ms += performance.now() - t;
   cur.ticks++;
   cur.maxE = Math.max(cur.maxE, s.enemies.length);
   cur.maxSh = Math.max(cur.maxSh, s.ag!.sh.length);
-  s.castleHp = BALANCE.castle.hp; // keep playing
-  if (s.phase === 'lost') s.phase = 'running';
+  if (REAL) {
+    if (s.phase === 'lost' || s.phase === 'won') break; // (--real: the castle falls as in a game)
+  } else {
+    s.castleHp = BALANCE.castle.hp; // keep playing
+    if (s.phase === 'lost') s.phase = 'running';
+  }
 }
 if (TICKS) done();
 console.log(`cards ${s.ag!.cards.length}: ${s.ag!.cards.join(',')}`);

@@ -284,10 +284,63 @@ function pickTarget(s: SimState, skip?: Set<number>, flying?: Map<number, number
 const BY = { gen: '-', by: '' };
 const byOf = (ag: AugState) => (BY.gen === ag.gen ? BY.by : ((BY.gen = ag.gen), (BY.by = `g:${ag.gen || '황충'}`)));
 
-/** The damage pipeline of every hit the general deals. */
-function augHitEnemy(s: SimState, e: Enemy, base: number, o: { src: string; elem?: AugHit['elem']; nf?: boolean; crit?: boolean }, ev: SimEvent[]): AugHit | null {
+type HitOpts = { src: string; elem?: AugHit['elem']; nf?: boolean; crit?: boolean };
+
+// Same-tick secondary hits merge (2026-12-07, approved): every secondary hit (nf: a proc of a proc - shatter, steam,
+// burn, poison, bolts, corpse, beams, ...) on one enemy from one source (same element, same forced crit) in one tick is
+// ONE hit, its damage the sum (late games dealt 25k hits a tick, 85 % of them repeats). They wait in MERGE and land at
+// the end of the general's tick (augFlush; again until none are left: their kills may start more). No on-hit procs
+// (nf); one crit roll for the merged hit (the same average); hit / crit counts add n. Primary hits land one by one
+// (they almost never repeat in a tick: 957 -> 956 at round 80).
+type Merged = { e: Enemy; base: number; n: number; src: string; elem?: AugHit['elem']; crit?: boolean };
+let MERGE = new Map<Enemy, Merged[]>();
+let MERGE_N = 0;
+let MERGE_S: SimState | null = null; // (the sim the queue belongs to)
+let IN_TICK = false; // (inside augTick: secondary hits wait for its end)
+let DEPTH = 0; // (inside a hit: its procs' secondary hits wait for the end of the chain)
+let FLUSHING = false;
+function queueHit(s: SimState, e: Enemy, base: number, o: HitOpts) {
+  if (MERGE_S !== s) ((MERGE = new Map()), (MERGE_N = 0), (MERGE_S = s));
+  let l = MERGE.get(e);
+  if (!l) MERGE.set(e, (l = []));
+  for (const m of l)
+    if (m.src === o.src && m.elem === o.elem && m.crit === o.crit) {
+      m.base += base;
+      m.n++;
+      return;
+    }
+  l.push({ e, base, n: 1, src: o.src, elem: o.elem, crit: o.crit });
+  MERGE_N++;
+}
+/** The merged secondary hits land (in the order they were first queued: deterministic). */
+export function augFlush(s: SimState, ev: SimEvent[]) {
+  if (!MERGE_N || FLUSHING) return;
+  if (MERGE_S !== s) return void ((MERGE = new Map()), (MERGE_N = 0)); // (another sim's leftovers: never this game's)
+  FLUSHING = true;
+  for (let pass = 0; MERGE_N > 0 && pass < 50; pass++) {
+    const list = MERGE;
+    MERGE = new Map();
+    MERGE_N = 0;
+    for (const l of list.values()) for (const m of l) augHitEnemy(s, m.e, m.base, { src: m.src, elem: m.elem, nf: true, crit: m.crit }, ev, m.n);
+  }
+  if (MERGE_N > 0) ((MERGE = new Map()), (MERGE_N = 0)); // (a chain past 50 rounds of kills: the rest is dropped)
+  FLUSHING = false;
+}
+
+/** The damage pipeline of every hit the general deals (n: secondary hits merged into this one, augFlush). */
+function augHitEnemy(s: SimState, e: Enemy, base: number, o: HitOpts, ev: SimEvent[], n = 0): AugHit | null {
   const ag = s.ag!;
   if (e.hp <= 0 || shielded(s, e)) return null;
+  if (o.nf && !n && (IN_TICK || DEPTH > 0)) return void queueHit(s, e, base, o), null;
+  n ||= 1;
+  DEPTH++;
+  const h = hitNow(s, ag, e, base, o, ev, n);
+  // (a hit from outside the general's tick - a command, a round start, a test: its chain's merged hits land now)
+  if (--DEPTH === 0 && !IN_TICK) augFlush(s, ev);
+  return h;
+}
+
+function hitNow(s: SimState, ag: AugState, e: Enemy, base: number, o: HitOpts, ev: SimEvent[], n: number): AugHit {
   const curseCrit = sv(ag, 'cursecrit') > 0;
   const cc = curseCrit ? 0 : 0.05 + sv(ag, 'crit');
   const crit = o.crit ?? (cc > 0 && rnd(ag) < cc);
@@ -302,9 +355,9 @@ function augHitEnemy(s: SimState, e: Enemy, base: number, o: { src: string; elem
   h.dealt = dealt;
   if (AUG_DEBUG.on) AUG_DEBUG.by[o.src] = (AUG_DEBUG.by[o.src] ?? 0) + dealt; // (balance scripts: damage by source)
   credit(s, 0, byOf(ag), dealt);
-  ag.q.hits = (ag.q.hits ?? 0) + 1;
-  if (!h.ex && dmg > (ag.q.maxHit ?? 0)) ag.q.maxHit = dmg; // (업적 일격필살: the biggest single hit)
-  if (crit) ag.q.crits = (ag.q.crits ?? 0) + 1;
+  ag.q.hits = (ag.q.hits ?? 0) + n;
+  if (!h.ex && dmg / n > (ag.q.maxHit ?? 0)) ag.q.maxHit = Math.round(dmg / n); // (업적 일격필살: the biggest single hit; a merged one: its average)
+  if (crit) ag.q.crits = (ag.q.crits ?? 0) + n;
   ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: dmg, dealt, counter: 0, crit, category: 'bow', team: 0, by: byOf(ag) });
   if (!h.nf) for (const f of HOOKS.hit) f(s, ag, h, ev);
   if (e.hp <= 0) {
@@ -609,6 +662,13 @@ export function augRound(s: SimState, ev: SimEvent[]) {
 /** Every running tick: the offer's clock, shots, zones, the volley. */
 export function augTick(s: SimState, ev: SimEvent[]) {
   api();
+  IN_TICK = true;
+  augTickBody(s, ev);
+  IN_TICK = false;
+  augFlush(s, ev);
+}
+
+function augTickBody(s: SimState, ev: SimEvent[]) {
   const ag = s.ag!;
   if (ag.off && s.tick - ag.off.at >= AUG.pickSeconds * TPS) {
     const R = keyed(s.daily ?? s.augSeed ?? 0, 'augauto', ag.offers);

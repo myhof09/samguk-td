@@ -11,7 +11,8 @@ const SECS = Number(arg('--secs', '10'));
 const RATE = Number(arg('--rate', '4'));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
-  const b = await chromium.launch();
+  // --gpu: the real GPU (D3D11 through ANGLE) instead of the software renderer (a phone has a GPU)
+  const b = await chromium.launch(a.includes('--gpu') ? { args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader=false'] } : {});
   const ctx = await b.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => console.log('pageerror', e.message));
@@ -20,10 +21,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await p.click('.augtile');
   await p.click('.augpick .hero');
   await sleep(1500);
+  if (a.includes('--gpu')) console.log('gl', await p.evaluate(() => { const g = document.createElement('canvas').getContext('webgl'); const d = g && g.getExtension('WEBGL_debug_renderer_info'); return d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : String(!!g); }));
   console.log('loaded', JSON.stringify(await p.evaluate((j) => window.__augLoad(j), fs.readFileSync(STATE, 'utf8'))));
   const cdp = await ctx.newCDPSession(p);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE });
-  await sleep(2000);
+  await sleep(Number(arg('--warm', '2')) * 1000); // (the page warms up first: JIT, textures, the loaded state's first ticks)
+  if (a.includes('--paused')) await p.evaluate(() => window.__augPause(true)); // (the drawing alone)
   // frames counted in the page (a counter read after the wait: a frame of several seconds still finishes the run)
   await p.evaluate(() => {
     const w = window;
