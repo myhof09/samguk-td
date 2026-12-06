@@ -178,6 +178,10 @@ export const AUG = {
   bossGold: true, // after a boss kill: the next offer has at least one gold-or-better card
   // performance caps: live objects; past them the effect is dealt as damage at once (no new object)
   caps: { shots: 96, zones: 24, blasts: 40, field: 500 }, // field: living enemies at once (the rest wait at the spawn)
+  // a round with no time limit (60) not cleared after rushRounds x a normal round's seconds: everything left (field +
+  // queued) charges the castle (nothing holds it, rushSpeed x pace, the field cap lifted) and leaks as usual
+  rushRounds: 3,
+  rushSpeed: 3,
   arrowSpeed: 14, // tiles per second
   setNeed: 3, // (the old hidden element sets, now AUG_SYNERGY: kept only for the HUD until the UI moves)
 } as const;

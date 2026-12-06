@@ -742,6 +742,7 @@ function api() {
     slow: (e: Enemy, strength: number, ticks: number, ev: SimEvent[], kind?: 'slow' | 'stun') => applyControl(e, strength, ticks, ev, kind),
     amp: addAmp,
     push: (e: Enemy, tiles: number, s?: SimState) => {
+      if (s?.rush) return; // (the safety net: nothing pushes the charging rest back)
       e.dist = Math.max(0, e.dist - tiles);
       if (s) {
         const p = pointAt(geoOf(s).paths[e.side], e.dist);

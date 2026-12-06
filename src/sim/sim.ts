@@ -271,6 +271,7 @@ export interface SimState {
   nextCategory: Category;
   bossCategory: Record<number, Category>; // every boss round's category, rolled at game start (shown 3 rounds ahead)
   faction: number;
+  rush?: true; // 증강 개인: round 60 ran too long (AUG.rushRounds): the rest charge the castle
   cleared?: true; // round 60 survived: a CLEAR for the records, the game goes on into the 몽고군 rounds
   mongolBeaten?: true; // 몽고 격퇴: a round-70 boss (징기스칸) killed; the game goes on into the 병마용 rounds (71-80)
   qinBeaten?: true; // 진시황 격파: a round-80 boss killed; the game goes on into the 제천대성 rounds (81-90)
@@ -1523,6 +1524,7 @@ function startRound(s: SimState, ev: SimEvent[]) {
     (s.dmg.len ??= []).push(s.roundTick);
   }
   if (s.mr && s.my) mythRoundEnd(s, ev);
+  delete s.rush;
   s.round++;
   s.roundTick = 0;
   s.advanceAt = -1;
@@ -1706,7 +1708,7 @@ export function waveSpanTicks(round: number, mode: GameMode = 2): number {
 function spawn(s: SimState) {
   // 증강 개인: at most AUG.caps.field enemies on the field (phones: one archer can hold thousands back); the rest wait at
   // the spawn in order (s.carry) and come as room frees up; a boss never waits
-  const full = (w: Spawn) => s.ag !== undefined && w.tier !== 'boss' && s.enemies.length >= AUG.caps.field;
+  const full = (w: Spawn) => s.ag !== undefined && !s.rush && w.tier !== 'boss' && s.enemies.length >= AUG.caps.field;
   // the earlier waves' rest first (they were due first), in order
   const c = s.carry;
   if (c?.length) {
@@ -4184,13 +4186,13 @@ function moveEnemies(s: SimState, ev: SimEvent[]) {
       continue;
     }
     if (e.amp) ampTick(e);
-    if (unstoppable(e)) ((e.stunTicks = 0), (e.slowTicks = 0), (e.backTicks = 0), (e.mazeTicks = 0)); // 혼돈 / 백택 / 누에: nothing holds it
+    if (unstoppable(e) || s.rush) ((e.stunTicks = 0), (e.slowTicks = 0), (e.backTicks = 0), (e.mazeTicks = 0)); // 혼돈 / 백택 / 누에: nothing holds it
     if (e.stunTicks) {
       e.stunTicks--; // stunned / frozen: does not move
       keep.push(e);
       continue;
     }
-    let speed = enemySpeed(e);
+    let speed = enemySpeed(e) * (s.rush ? AUG.rushSpeed : 1);
     if (e.slowTicks > 0) {
       speed *= 1 - e.slow;
       e.slowTicks--;
@@ -4406,6 +4408,7 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
         }
     s.roundTick++;
     fieldTime(s);
+    if (s.ag && !s.rush && !s.cleared && s.round === BALANCE.rounds.clearRound && s.roundTick >= AUG.rushRounds * roundSeconds(s) * TPS) s.rush = true; // 증강 개인: the safety net
     if (s.phase === 'running' && s.round === BALANCE.rounds.total && waveGone(s) && s.ir && s.conq === undefined) {
       s.conq = clockOf(s); // 무한도전: 완전 정복 (the records), the endless rounds come next
       ev.push({ e: 'conquer' });
