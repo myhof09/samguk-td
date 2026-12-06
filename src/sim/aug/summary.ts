@@ -21,10 +21,11 @@ export interface AugSummary {
 /** Quest completions: the ag.q flags the quest blocks set (src/sim/aug/basic.ts, quest.ts). */
 export const augQuests = (ag: AugState): number => ['hundredDone', 'sevenDone', 'samgoDone', 'critQuestDone', 'roundQuestDone'].reduce((n, k) => n + Math.max(0, Math.floor(ag.q[k] ?? 0)), 0);
 
-/** Synergy tiers / combos (branch aug/synergy fills these from its own state; none until then). */
+/** Synergy tiers / combos (src/sim/aug/synergy.ts keeps them in ag.syn / ag.combos). */
 const augSynergy = (ag: AugState): { syn3: string[]; combos: string[] } => {
-  const x = ag as AugState & { syn3?: string[]; combos?: string[] };
-  return { syn3: [...(x.syn3 ?? [])], combos: [...(x.combos ?? [])] };
+  // the tags whose tier reached 3 (ag.syn: tag -> active tier) and the named combos found (ag.combos)
+  const syn = (ag.syn ?? {}) as Record<string, number>;
+  return { syn3: Object.keys(syn).filter((t) => syn[t] >= 3).sort(), combos: [...(ag.combos ?? [])] };
 };
 
 /** The aug part of a game's summary (undefined: not a 증강 개인 game). */

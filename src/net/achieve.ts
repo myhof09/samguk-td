@@ -3,6 +3,7 @@
 // Only games recorded after this update count (nothing is read from older records); 난이도 쉬움 games never count.
 // Pure: the Lobby DO folds each recorded game in (achGame), the client shows the list (ACHS, achProgress).
 
+import { AUG_COMBOS } from '../../config/augment';
 import { BALANCE, GENERALS } from '../../config/balance';
 import { getDef } from '../sim';
 import { AUG_GENERALS, type AugCard } from '../../config/augment';
@@ -97,7 +98,7 @@ export interface AugAch {
   k: string[]; // named combos ever found (ids)
 }
 /** Every named combo of 증강 개인 (a placeholder until branch aug/synergy's config gives the real count). */
-export const AUG_COMBO_COUNT = 12;
+export const AUG_COMBO_COUNT = AUG_COMBOS.length; // (config/augment.ts: the named two-card combos)
 export const AUG_ELEMS = ['fire', 'frost', 'poison', 'bolt'] as const;
 const AUG_CARD_LIST = cardsJson as AugCard[];
 const AUG_CARD_IDX = new Map(AUG_CARD_LIST.map((c, i) => [c.id, i]));
