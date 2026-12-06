@@ -29,6 +29,8 @@ export interface AugApi {
   pos(s: SimState): { x: number; y: number }; // the general's place
   castle(s: SimState): { x: number; y: number };
   secs(x: number): number; // seconds -> ticks
+  cc(s: SimState, e: Enemy): number; // crowd-control strength [0, 1] of one more use on e (AUG.cc: weaker on repeat, 0 = immune now); counts the use
+  stun(s: SimState, e: Enemy, ticks: number): void; // a stun / freeze through cc (nothing if immune)
   slow(e: Enemy, strength: number, ticks: number, ev: SimEvent[], kind?: 'slow' | 'stun'): void;
   amp(e: Enemy, src: string, v: number, ticks: number): void;
   push(e: Enemy, tiles: number, s?: SimState): void; // back along its road (not past its start); with s: its place updated now

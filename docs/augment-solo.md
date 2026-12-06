@@ -92,3 +92,10 @@ false, false, true), pick cards by pushing them through `augPick` or by setting 
   the existing volume settings; "이펙트 줄이기" lowers SFX density; the general's set previews on the pick screen.
   Report the total added audio size.
 - Report: FPS on a phone viewport at round 100 with a heavy build; a short GIF at rounds 10 / 50 / 100.
+
+## Wave size, crowd control, late HP (2026-12-07)
+
+- No far-end twins in this mode (`s.delayed` stays empty): each non-boss enemy has `AUG.hp.twin` x the old HP (0.8, found by bot games: x2 dropped the smart-bot median 29 -> 22). `AUG.caps.field` 300.
+- Crowd control on one enemy weakens on repeat (`AUG.cc`, `AUG_API.cc / stun`, push, black hole / tornado pulls, gravity): x1, x0.5, x0.25 within 4 s, then immune until the window passes; a boss is immune after 2.
+- HP curve: x1.29 a round to round 40, x0.97 from 41, x1.12 from 60 (`AUG.hp` flatFrom / late / late2From / late2). Round 60 safety net: `AUG.rushRounds`.
+- Tune with `scripts/aug-tune.ts` (smart / random bot games, JSON lines; run 4 parts in parallel).
