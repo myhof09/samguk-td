@@ -3,7 +3,7 @@
 // Deterministic (no RNG): the same blocks give the same cards. Texts are made apart (scripts/aug-texts.ts).
 //   npx tsx scripts/aug-cards.ts
 import { writeFileSync } from 'node:fs';
-import { AUG, AUG_BLOCK, AUG_BLOCKS, type AugBlockDef, type AugCard, type AugElem, type AugRarity } from '../config/augment';
+import { AUG, AUG_BLOCK, AUG_BLOCK_TAGS, AUG_BLOCKS, type AugBlockDef, type AugCard, type AugRarity, type AugTag } from '../config/augment';
 import { cardPower } from './aug-validate';
 
 const round = (x: number, d = 3) => Math.round(x * 10 ** d) / 10 ** d;
@@ -20,7 +20,11 @@ function at(b: AugBlockDef, power: number): { id: string; v: number; n?: number 
   return out;
 }
 
-const tagsOf = (bs: { id: string }[]): AugElem[] => [...new Set(bs.flatMap((b) => AUG_BLOCK[b.id].tags ?? []))];
+/** A card's synergy tags (1-2): its blocks' main tags first, then their second ones (AUG_BLOCK_TAGS). */
+const tagsOf = (bs: { id: string }[]): AugTag[] => {
+  const all = [...bs.map((b) => AUG_BLOCK_TAGS[b.id]?.[0]), ...bs.flatMap((b) => AUG_BLOCK_TAGS[b.id]?.slice(1) ?? [])].filter((t): t is AugTag => !!t);
+  return [...new Set(all)].slice(0, 2);
+};
 
 function add(r: AugRarity, b: { id: string; v: number; n?: number }[], max: number): boolean {
   if (cards.filter((c) => c.r === r).length >= max) return false;

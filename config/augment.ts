@@ -3,7 +3,9 @@
 // (src/sim/aug.ts and src/sim/aug/*) gives each block its meaning. No gold, no skills, no other system here.
 
 export type AugRarity = 'silver' | 'gold' | 'prism';
-export type AugElem = 'fire' | 'frost' | 'poison' | 'bolt';
+export type AugElement = 'fire' | 'frost' | 'poison' | 'bolt';
+/** (any synergy tag: the old name, kept for the HUD's tag counts) */
+export type AugElem = AugTag;
 export type AugKind = 'stat' | 'shape' | 'big' | 'hit' | 'cond' | 'quest' | 'odd' | 'elem';
 
 /**
@@ -20,7 +22,7 @@ export interface AugBlockDef {
   unit: number;
   max: number;
   n?: [number, number]; // allowed range of the second number
-  tags?: AugElem[];
+  tags?: AugElement[]; // (old element tags; synergy tags: AUG_BLOCK_TAGS)
   curse?: true;
   prismOnly?: true; // a build-defining shape: only on prism cards
   int?: true; // v is a whole number (arrows, enemies, seconds)
@@ -144,12 +146,12 @@ export const AUG_BLOCKS: AugBlockDef[] = [
 
 export const AUG_BLOCK = Object.fromEntries(AUG_BLOCKS.map((b) => [b.id, b])) as Record<string, AugBlockDef>;
 
-/** One card (src/data/augments.json). `b`: its blocks with numbers; tags: its element tags (the blocks' and its own). */
+/** One card (src/data/augments.json). `b`: its blocks with numbers; tags: its synergy tags. */
 export interface AugCard {
   id: string;
   r: AugRarity;
   b: { id: string; v: number; n?: number }[];
-  tags?: AugElem[];
+  tags?: AugTag[]; // its synergy tags (1-2, from its blocks: AUG_BLOCK_TAGS)
 }
 
 export const AUG = {
@@ -177,7 +179,7 @@ export const AUG = {
   // performance caps: live objects; past them the effect is dealt as damage at once (no new object)
   caps: { shots: 160, zones: 24, blasts: 40 },
   arrowSpeed: 14, // tiles per second
-  setNeed: 3, // cards of one element tag for its hidden set
+  setNeed: 3, // (the old hidden element sets, now AUG_SYNERGY: kept only for the HUD until the UI moves)
 } as const;
 
 /** The archer generals of the mode (category bow): each with one small trait made of blocks (a trade-off or flavour). */
@@ -203,3 +205,128 @@ export const AUG_GENERALS: { name: string; trait: { id: string; v: number; n?: n
   { name: '오다 노부나가', trait: [{ id: 'firstcrit', v: 1 }, { id: 'atk', v: 0.071 }] },
   { name: '육항', trait: [{ id: 'corpse', v: 0.1 }, { id: 'atk', v: 0.077 }] },
 ];
+
+// ---------------------------------------------------------------- synergies (2026-12-06)
+// Every card carries 1-2 synergy tags (scripts/aug-cards.ts takes them from AUG_BLOCK_TAGS: its blocks' main tags
+// first, then their second ones). 2 / 4 / 6 picked cards of one tag -> tier 1 / 2 / 3 (TFT-style): each tier adds its
+// blocks on top of the last (src/sim/aug/synergy.ts). Named two-block combos (AUG_COMBOS) are hidden until both blocks
+// are held on picked cards.
+
+export type AugTag = AugElement | 'rapid' | 'pierce' | 'blast' | 'bounce' | 'growth' | 'gamble' | 'execute' | 'summon';
+export const AUG_TAGS: AugTag[] = ['fire', 'frost', 'poison', 'bolt', 'rapid', 'pierce', 'blast', 'bounce', 'growth', 'gamble', 'execute', 'summon'];
+
+/** Each block's synergy tags (the first: its main tag). Every block of AUG_BLOCKS has an entry (validation). */
+export const AUG_BLOCK_TAGS: Record<string, AugTag[]> = {
+  atk: ['growth'], aspd: ['rapid'], crit: ['gamble', 'execute'], critdmg: ['execute'], final: ['growth'], arrows: ['rapid'],
+  split: ['bounce', 'blast'], pierce: ['pierce'], bounce: ['bounce'], boomerang: ['pierce', 'bounce'], homing: ['bounce', 'rapid'],
+  burst: ['rapid'], rain: ['blast'], giant: ['pierce'], twin: ['summon', 'rapid'], store: ['rapid', 'summon'], fan: ['bounce'],
+  beam: ['pierce', 'fire'], railgun: ['pierce', 'bolt'], lasernet: ['bolt', 'bounce'], meteor: ['blast', 'fire'], dragon: ['summon', 'fire'],
+  phoenix: ['fire', 'summon'], tornado: ['blast', 'frost'], blackhole: ['blast', 'execute'], orbs: ['summon'], shadow: ['summon'],
+  pillar: ['bolt'], chakram: ['bounce', 'pierce'], quake: ['blast'],
+  burn: ['fire'], link: ['bounce', 'execute'], critbolt: ['bolt', 'execute'], corpse: ['blast', 'execute'], frost: ['frost'], poison: ['poison'],
+  mark: ['execute'], armorbreak: ['poison', 'pierce'], knock: ['frost'], stun: ['bolt', 'frost'], chain: ['bolt'], bleed: ['poison'],
+  lowcastle: ['gamble'], execute: ['execute'], firstcrit: ['execute', 'fire'], lastx3: ['execute'], boss: ['execute'], focus: ['pierce', 'execute'],
+  elite: ['execute'], crowd: ['blast'], clean: ['growth'], opener: ['rapid', 'fire'], momentum: ['rapid', 'growth'], overkill: ['execute', 'blast'],
+  hundred: ['growth', 'rapid'], manin: ['growth'], seven: ['growth', 'execute'], samgo: ['gamble'], critquest: ['growth', 'execute'], roundquest: ['growth'],
+  siege: ['frost'], dice: ['gamble'], oddeven: ['gamble', 'rapid'], counter: ['summon'], traps: ['summon', 'blast'],
+  cursecastle: ['gamble'], cursespeed: ['gamble'], cursecrit: ['gamble'], cursefewer: ['gamble'],
+  fireup: ['fire'], frostup: ['frost'], poisonup: ['poison'], boltup: ['bolt'],
+  rift: ['summon', 'poison'], convert: ['summon'], kongming: ['frost'], rewind: ['frost', 'gamble'], warp: ['gamble', 'frost'], gravity: ['frost', 'blast'],
+  musou: ['rapid', 'growth'], titan: ['growth', 'pierce'], turret: ['summon', 'rapid'], tame: ['summon', 'execute'], constellation: ['bolt', 'execute'],
+  drum: ['rapid'], swap: ['gamble', 'execute'], chaos: ['gamble'], mirror: ['summon'], wish: ['gamble'], gambler: ['gamble'], moon: ['blast', 'execute'],
+  streak: ['execute', 'rapid'], inverse: ['pierce', 'growth'],
+};
+
+/** Blocks only synergies / combos give (never on a card): the old hidden sets and element combos, now data. */
+export const AUG_SYN_BLOCKS: AugBlockDef[] = [
+  B('synfire', 'elem', 0.5, 1, 'fire'), // burns x(1+v); a burning death spreads them twice as far
+  B('synfrost', 'elem', 1, 2, 'frost'), // freezes last x(1+v); a shatter hits around
+  B('synpoison', 'elem', 0.5, 1, 'poison'), // a poison burst gives v of its stacks to each neighbour
+  B('synbolt', 'elem', 2, 4, 'bolt', { int: true }), // every lightning chain jumps v more times
+  B('steam', 'elem', 1.5, 3, 'frost'), // a freeze bursts into steam around (x v)
+  B('toxic', 'elem', 1, 1, 'poison'), // lightning detonates poison
+  B('ignite', 'elem', 0.12, 0.5, 'fire'), // lightning sets enemies burning (v of the hit per s)
+  B('reroll', 'odd', 2, 3, 'dice', { int: true }), // +v rerolls (given once)
+];
+for (const b of AUG_SYN_BLOCKS) AUG_BLOCK[b.id] = b;
+
+export interface AugSynTier {
+  need: number;
+  blocks: { id: string; v: number; n?: number }[];
+}
+const T = (need: number, ...blocks: AugSynTier['blocks']): AugSynTier => ({ need, blocks });
+/** Each tag's tiers (each adds its blocks on top of the last). Tier 3: strong and build-defining, never round 110 alone. */
+export const AUG_SYNERGY: Record<AugTag, { ko: string; en: string; tiers: AugSynTier[] }> = {
+  // (power in silver units, v / unit: about 0.6 / 1.2 / 2.5 a tier - all three ~ 4.3, under one prism card)
+  fire: { ko: '불꽃', en: 'Fire', tiers: [T(2, { id: 'burn', v: 0.06 }, { id: 'fireup', v: 0.06 }), T(4, { id: 'burn', v: 0.06 }, { id: 'fireup', v: 0.09 }, { id: 'synfire', v: 0.25 }), T(6, { id: 'fireup', v: 0.15 }, { id: 'meteor', v: 0.55, n: 9 })] },
+  frost: { ko: '서리', en: 'Frost', tiers: [T(2, { id: 'frost', v: 0.05 }, { id: 'frostup', v: 0.06 }), T(4, { id: 'frost', v: 0.06 }, { id: 'frostup', v: 0.06 }, { id: 'synfrost', v: 0.5 }), T(6, { id: 'frostup', v: 0.15 }, { id: 'frost', v: 0.12 }, { id: 'siege', v: 1 })] },
+  poison: { ko: '독', en: 'Poison', tiers: [T(2, { id: 'poison', v: 0.025 }, { id: 'poisonup', v: 0.06 }), T(4, { id: 'poison', v: 0.03 }, { id: 'poisonup', v: 0.06 }, { id: 'synpoison', v: 0.25 }), T(6, { id: 'poisonup', v: 0.15 }, { id: 'bleed', v: 0.1 }, { id: 'armorbreak', v: 0.06 })] },
+  bolt: { ko: '번개', en: 'Lightning', tiers: [T(2, { id: 'chain', v: 0.08 }, { id: 'boltup', v: 0.06 }), T(4, { id: 'chain', v: 0.1 }, { id: 'boltup', v: 0.06 }, { id: 'synbolt', v: 1 }), T(6, { id: 'boltup', v: 0.15 }, { id: 'pillar', v: 4.2, n: 8 })] },
+  rapid: { ko: '연사', en: 'Rapid fire', tiers: [T(2, { id: 'aspd', v: 0.11 }), T(4, { id: 'aspd', v: 0.11 }, { id: 'arrows', v: 0.3 }), T(6, { id: 'aspd', v: 0.18 }, { id: 'arrows', v: 0.5 }, { id: 'momentum', v: 0.01 })] },
+  pierce: { ko: '관통', en: 'Pierce', tiers: [T(2, { id: 'pierce', v: 1 }), T(4, { id: 'armorbreak', v: 0.06 }), T(6, { id: 'pierce', v: 1 }, { id: 'giant', v: 0.75, n: 6 })] },
+  blast: { ko: '폭발', en: 'Blast', tiers: [T(2, { id: 'rain', v: 0.35, n: 7 }), T(4, { id: 'rain', v: 0.35 }, { id: 'corpse', v: 0.12 }), T(6, { id: 'quake', v: 0.4, n: 10 }, { id: 'crowd', v: 0.008 })] },
+  bounce: { ko: '튕김', en: 'Bounce', tiers: [T(2, { id: 'bounce', v: 1 }), T(4, { id: 'split', v: 1 }), T(6, { id: 'bounce', v: 1 }, { id: 'chakram', v: 0.23, n: 6 })] },
+  growth: { ko: '성장', en: 'Growth', tiers: [T(2, { id: 'atk', v: 0.15 }), T(4, { id: 'atk', v: 0.15 }, { id: 'manin', v: 0.0004 }), T(6, { id: 'final', v: 0.15 }, { id: 'manin', v: 0.0009 })] },
+  gamble: { ko: '도박', en: 'Gamble', tiers: [T(2, { id: 'dice', v: 0.3 }), T(4, { id: 'crit', v: 0.05 }, { id: 'dice', v: 0.3 }, { id: 'reroll', v: 1 }), T(6, { id: 'dice', v: 0.5 }, { id: 'critdmg', v: 0.6 }, { id: 'reroll', v: 1 })] },
+  execute: { ko: '처형', en: 'Execute', tiers: [T(2, { id: 'execute', v: 0.2 }, { id: 'crit', v: 0.02 }), T(4, { id: 'critdmg', v: 0.3 }, { id: 'boss', v: 0.2 }), T(6, { id: 'execute', v: 0.3 }, { id: 'critdmg', v: 0.4 }, { id: 'lastx3', v: 1 })] },
+  summon: { ko: '소환', en: 'Summon', tiers: [T(2, { id: 'twin', v: 0.3 }), T(4, { id: 'orbs', v: 0.08, n: 3 }), T(6, { id: 'shadow', v: 0.15 }, { id: 'orbs', v: 0.05 })] },
+};
+
+/** A named two-block combo: active (found) while both blocks are on picked cards; adds its blocks once and multiplies
+ *  the damage of its `amp` sources by (1 + v) (a hit's src: the block id - beam, burn, shadow, ...). */
+export interface AugCombo {
+  id: string;
+  ko: string;
+  en: string;
+  needs: [string, string];
+  blocks?: { id: string; v: number; n?: number }[];
+  amp?: { src: string[]; v: number };
+}
+const C = (id: string, ko: string, en: string, needs: [string, string], blocks?: AugCombo['blocks'], amp?: AugCombo['amp']): AugCombo => ({ id, ko, en, needs, ...(blocks?.length ? { blocks } : {}), ...(amp ? { amp } : {}) });
+const amp = (v: number, ...src: string[]) => ({ src, v });
+export const AUG_COMBOS: AugCombo[] = [
+  // the element combos (were the hidden two-tag combos of onhit.ts)
+  C('steam', '증기 폭발', 'Steam Burst', ['frost', 'burn'], [{ id: 'steam', v: 1.5 }]),
+  C('toxicbolt', '독전류', 'Toxic Current', ['poison', 'chain'], [{ id: 'toxic', v: 1 }]),
+  C('thunderfire', '뇌화', 'Thunderfire', ['burn', 'critbolt'], [{ id: 'ignite', v: 0.12 }]),
+  // the big shapes (several also read the other block themselves: src/sim/aug/big.ts COMBO)
+  C('firesea', '불바다', 'Sea of Flames', ['phoenix', 'burn'], [{ id: 'fireup', v: 0.3 }], amp(0.5, 'phoenix', 'burn')),
+  C('horizon', '사건의 지평선', 'Event Horizon', ['blackhole', 'corpse'], [], amp(0.4, 'blackhole', 'corpse')),
+  C('skyfan', '천궁 부채', 'Heaven Fan', ['beam', 'split'], [], amp(0.3, 'beam')),
+  C('sunray', '태양 광선', 'Sunray', ['beam', 'burn'], [], amp(0.4, 'beam', 'burn')),
+  C('railpierce', '관통 레일', 'Piercing Rail', ['railgun', 'pierce'], [], amp(0.3, 'railgun')),
+  C('sniper', '저격', 'Sniper', ['railgun', 'execute'], [{ id: 'critdmg', v: 0.3 }], amp(0.3, 'railgun')),
+  C('netbounce', '빛의 그물망', 'Web of Light', ['lasernet', 'bounce'], [], amp(0.5, 'lasernet')),
+  C('skyfall', '하늘이 무너진다', 'Falling Sky', ['meteor', 'rain'], [], amp(0.4, 'meteor', 'rain')),
+  C('dragonbreath', '용의 숨결', "Dragon's Breath", ['dragon', 'burn'], [{ id: 'burn', v: 0.1 }], amp(0.5, 'dragon')),
+  C('blizzard', '눈보라', 'Blizzard', ['tornado', 'frost'], [{ id: 'frostup', v: 0.3 }], amp(0.5, 'tornado')),
+  C('collapse', '대붕괴', 'Great Collapse', ['blackhole', 'tornado'], [], amp(0.4, 'blackhole', 'tornado')),
+  C('ringblade', '궤도 칼날', 'Ring Blades', ['orbs', 'chakram'], [], amp(0.4, 'orbs', 'chakram')),
+  C('twinshadow', '쌍둥이 그림자', 'Twin Shadows', ['shadow', 'twin'], [], amp(0.4, 'shadow', 'twin')),
+  C('jumpbolt', '도약 뇌격', 'Leaping Thunder', ['pillar', 'bounce'], [], amp(0.3, 'pillar')),
+  C('thundergod', '뇌신', 'Thunder God', ['pillar', 'chain'], [], amp(0.4, 'pillar', 'bolt')),
+  C('bladestorm', '회전 칼날', 'Blade Storm', ['chakram', 'split'], [], amp(0.3, 'chakram')),
+  C('landslide', '산사태', 'Landslide', ['quake', 'knock'], [], amp(0.5, 'quake')),
+  // the gimmick prisms
+  C('chainrift', '연환 이간', 'Chained Discord', ['rift', 'link'], [], amp(0.5, 'rift', 'link')),
+  C('deadmarch', '망자의 행렬', 'March of the Dead', ['convert', 'corpse'], [], amp(0.5, 'convert', 'corpse')),
+  C('icefan', '얼음 부채', 'Frozen Fan', ['kongming', 'frost'], [], amp(0.5, 'kongming', 'shatter')),
+  C('arrowforest', '화살 숲', 'Arrow Forest', ['turret', 'split'], [], amp(0.5, 'turret')),
+  C('bigdipper', '북두칠성', 'Big Dipper', ['constellation', 'mark'], [], amp(0.5, 'constellation')),
+  C('wardrum', '진군 북', 'War Drums', ['drum', 'burst'], [{ id: 'aspd', v: 0.15 }]),
+  C('kaleido', '만화경', 'Kaleidoscope', ['mirror', 'shadow'], [], amp(0.4, 'mirror', 'shadow')),
+  C('moonblade', '월하 참수', 'Moonlit Beheading', ['moon', 'boss'], [{ id: 'boss', v: 0.3 }], amp(0.4, 'moon')),
+  C('rampage', '폭주', 'Rampage', ['musou', 'momentum'], [{ id: 'aspd', v: 0.1 }, { id: 'momentum', v: 0.01 }]),
+  C('giantarrow', '거인의 화살', "Giant's Arrow", ['titan', 'giant'], [], amp(0.6, 'giant')),
+  C('tamedseven', '맹획 길들이기', 'Taming Menghuo', ['tame', 'seven'], [{ id: 'boss', v: 0.3 }], amp(0.6, 'tame')),
+  C('chaosdice', '혼돈의 주사위', 'Dice of Chaos', ['chaos', 'dice'], [{ id: 'dice', v: 0.3 }, { id: 'final', v: 0.05 }]),
+  C('timestop', '시간 정지', 'Time Stop', ['rewind', 'siege'], [{ id: 'siege', v: 1 }]),
+  C('backflow', '역류 진법', 'Backflow Formation', ['gravity', 'traps'], [], amp(0.6, 'traps')),
+  C('farbleed', '천리 출혈', 'Thousand-Li Bleed', ['warp', 'bleed'], [], amp(0.6, 'bleed')),
+  C('domino', '도미노', 'Domino', ['streak', 'overkill'], [], amp(0.5, 'overkill')),
+  C('lastshot', '단 한 발', 'One Last Shot', ['inverse', 'lastx3'], [{ id: 'lastx3', v: 1 }]),
+  C('lifeswap', '생사역전', 'Life and Death', ['swap', 'execute'], [{ id: 'execute', v: 0.3 }], amp(0.5, 'swap')),
+];
+
+/** Offers: a card sharing a tag the player already holds weighs this much inside its rarity (not guaranteed). */
+export const AUG_SYN_WEIGHT = 1.5;

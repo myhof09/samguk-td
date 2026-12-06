@@ -10,7 +10,7 @@
 // The blocks' meanings live in src/sim/aug/*.ts (hooks: src/sim/aug/registry.ts); this file is the frame: volleys,
 // shots in flight, the damage pipeline, zones, offers, commands.
 
-import { AUG, AUG_GENERALS, type AugCard, type AugRarity } from '../../config/augment';
+import { AUG, AUG_GENERALS, type AugCard, type AugRarity, type AugTag } from '../../config/augment';
 import cardsJson from '../data/augments.json';
 import { keyed } from './rng';
 import { AUG_API, HOOKS, nv, sv } from './aug/registry';
@@ -25,6 +25,7 @@ import './aug/big';
 import './aug/quest';
 import './aug/odd';
 import './aug/gimmick';
+import { offerWeight, synApply, tagCounts } from './aug/synergy';
 
 /** Balance scripts only: damage by source (not game state). */
 export const AUG_DEBUG = { on: false, by: {} as Record<string, number> };
@@ -307,13 +308,18 @@ function offerRarity(s: SimState, R: { rng: number }): AugRarity {
   return x < O.prism + O.gold ? 'gold' : 'silver';
 }
 
-/** n different cards of one rarity, none picked or in `skip`; from the keyed roll. */
-function drawOf(R: { rng: number }, r: AugRarity, n: number, skip: Set<string>): string[] {
+/** n different cards of one rarity, none picked or in `skip`; from the keyed roll. A card sharing a tag the player
+ *  holds (`held`: picked cards per tag) weighs x AUG_SYN_WEIGHT (src/sim/aug/synergy.ts). */
+function drawOf(R: { rng: number }, r: AugRarity, n: number, skip: Set<string>, held: Partial<Record<AugTag, number>> = {}): string[] {
   const out: string[] = [];
   for (let i = 0; i < n; i++) {
     const pool = BY_RARITY[r].filter((c) => !skip.has(c.id) && !out.includes(c.id));
     if (!pool.length) break;
-    out.push(pool[Math.floor(keyRoll(R) * pool.length)].id);
+    const w = pool.map((c) => offerWeight(c, held));
+    let x = keyRoll(R) * w.reduce((p, v) => p + v, 0);
+    let k = 0;
+    while (k < pool.length - 1 && (x -= w[k]) >= 0) k++;
+    out.push(pool[k].id);
   }
   return out;
 }
@@ -324,8 +330,9 @@ function drawOffer(s: SimState, three: boolean): { c: string[]; r: AugRarity } {
   const R = keyed(s.daily ?? s.augSeed ?? 0, 'augoffer', ag.offers);
   const r: AugRarity = three ? 'prism' : offerRarity(s, R);
   const n = three ? 3 : sv(ag, 'cursefewer') > 0 ? 2 : AUG.offerCards;
-  let c = drawOf(R, r, n, new Set(ag.cards));
-  if (c.length < n) c = [...c, ...drawOf(R, r === 'prism' ? 'gold' : 'silver', n - c.length, new Set([...ag.cards, ...c]))]; // (a rarity run dry)
+  const held = tagCounts(ag.cards);
+  let c = drawOf(R, r, n, new Set(ag.cards), held);
+  if (c.length < n) c = [...c, ...drawOf(R, r === 'prism' ? 'gold' : 'silver', n - c.length, new Set([...ag.cards, ...c]), held)]; // (a rarity run dry)
   return { c, r };
 }
 
@@ -348,15 +355,23 @@ function openOffer(s: SimState, ev: SimEvent[]) {
   }
 }
 
-/** A card added outside an offer (원하는 카드, 도박사): its blocks, the pick hooks, a pick event. */
+/** A card added outside an offer (원하는 카드, 도박사; balance scripts: augGrant): its blocks, the synergies, the pick
+ *  hooks, a pick event. */
 function grantCard(s: SimState, id: string, ev: SimEvent[]) {
   const ag = s.ag!;
   const c = AUG_CARD[id];
   if (!c || ag.cards.includes(id)) return;
   ag.cards.push(id);
   for (const b of c.b) addBlock(ag, b);
+  synApply(s, ev);
   ev.push({ e: 'augPick', card: id });
   for (const f of HOOKS.pick) f(s, ag, id, ev);
+}
+
+/** Balance scripts / tests: give a card as if picked (its blocks, synergies, combos, pick hooks). */
+export function augGrant(s: SimState, id: string, ev: SimEvent[] = []) {
+  api();
+  grantCard(s, id, ev);
 }
 
 /** Cards a gimmick may hand out (not picked yet; never another wish / gambler: no loops). */
@@ -393,6 +408,7 @@ function pickCard(s: SimState, i: number, ev: SimEvent[], auto = false) {
     const c = AUG_CARD[id];
     ag.cards.push(id);
     for (const b of c.b) addBlock(ag, b);
+    synApply(s, ev);
     ev.push({ e: 'augPick', card: id });
     for (const f of HOOKS.pick) f(s, ag, id, ev);
   }
@@ -428,7 +444,7 @@ export function augCommand(s: SimState, c: Command, ev: SimEvent[]) {
     if (!off || ag.rr <= 0 || !Number.isInteger(c.i) || c.i < 0 || c.i >= off.c.length) return;
     const R = keyed(s.daily ?? s.augSeed ?? 0, 'augrr', ag.offers, ag.rrN);
     const r = off.r ?? AUG_CARD[off.c[c.i]].r;
-    const next = drawOf(R, r, 1, new Set([...ag.cards, ...(off.seen ?? off.c), ...off.c]))[0];
+    const next = drawOf(R, r, 1, new Set([...ag.cards, ...(off.seen ?? off.c), ...off.c]), tagCounts(ag.cards))[0];
     if (!next) return;
     ag.rr--;
     ag.rrN++;
@@ -525,3 +541,5 @@ function api() {
 }
 
 export { nv, sv };
+/** (tests: the offers' card draw) */
+export { drawOf as augDrawOf };
