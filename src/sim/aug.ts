@@ -204,6 +204,7 @@ function near(s: SimState, x: number, y: number, r: number): Enemy[] {
   const cy0 = Math.max(0, Math.floor((y - r - g.y0) / CELL));
   const cy1 = Math.min(g.h - 1, Math.floor((y + r - g.y0) / CELL));
   NEAR.length = 0;
+  const r2 = r * r * 1.000001 + 1e-12;
   let cells = 0;
   for (let cy = cy0; cy <= cy1; cy++)
     for (let cx = cx0; cx <= cx1; cx++) {
@@ -212,7 +213,9 @@ function near(s: SimState, x: number, y: number, r: number): Enemy[] {
       cells++;
       for (const i of c) {
         const e = s.enemies[i];
-        if (isAlive(s, e) && Math.hypot(e.x - x, e.y - y) <= r) NEAR.push(i);
+        const dx = e.x - x;
+        const dy = e.y - y;
+        if (dx * dx + dy * dy <= r2 && isAlive(s, e) && Math.hypot(dx, dy) <= r) NEAR.push(i); // (the cheap square test first, the exact hypot only for the few near the edge or inside)
       }
     }
   if (cells > 1 && NEAR.length > 1) NEAR.sort((a, b) => a - b);
