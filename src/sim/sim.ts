@@ -15,7 +15,7 @@ import { DUEL_ITEM, ITEM_BY_ID, type ItemDef, type ItemStat } from '../../config
 import { duelComesAt, duelCommand, duelGeo, openDuel, stepDuel, type ArenaKey, type Duel } from './duel';
 import { MYTH, MYTH_ONLY } from '../../config/mythic';
 import { INF } from '../../config/infinite';
-import { augCommand, augHp, augKilledBoss, augLeak, augRound, augTick, newAug } from './aug';
+import { augCommand, augFlush, augHp, augKilledBoss, augLeak, augRound, augTick, newAug } from './aug';
 import type { AugState } from './aug/types';
 
 export const TPS = BALANCE.ticksPerSecond;
@@ -4423,6 +4423,7 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
       }
     }
   }
+  if (s.ag) augFlush(s, ev); // (증강 개인: secondary hits queued outside the general's tick - commands, rounds, leaks)
   s.tick++;
   // 일기토: it opens after this world tick (the next steps are the duel's)
   if (s.duelAt !== undefined && s.tick >= s.duelAt) {
