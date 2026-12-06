@@ -79,6 +79,7 @@ export interface AugHit {
   src: AugShotKind | string; // what dealt it (arrow, burn, beam, ...)
   elem?: 'fire' | 'frost' | 'poison' | 'bolt';
   nf?: boolean; // a secondary hit: no on-hit procs
+  ex?: 1; // an execution (x1e9): its number is not a hit (업적 일격필살's biggest hit leaves it out)
   dealt: number; // filled after it landed
   killed: boolean;
 }

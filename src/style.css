@@ -4202,6 +4202,10 @@ html.phonecam #hud .topbar > .infocard.unitmode .cardtoggle { position: absolute
 .achprog { position: relative; display: block; height: 14px; margin-top: 3px; border-radius: 7px; background: rgba(90, 60, 30, 0.18); overflow: hidden; max-width: 260px; }
 .achprog i { position: absolute; inset: 0 auto 0 0; background: #c98a1b; }
 .achprog small { position: relative; display: block; text-align: center; font-size: 10px; line-height: 14px; color: #2a1608; }
+.achfaces { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 4px; max-width: 280px; }
+.achfaces i { width: 24px; height: 24px; border-radius: 4px; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 11px; background: rgba(90, 60, 30, 0.2); filter: grayscale(1); opacity: 0.45; }
+.achfaces i.on { filter: none; opacity: 1; box-shadow: 0 0 0 1px #c98a1b; }
+.achfaces img { width: 100%; height: 100%; object-fit: cover; }
 .achpop { position: fixed; top: 14px; left: 50%; transform: translate(-50%, 0); z-index: 9999; display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 10px; border-radius: 8px; background: rgba(28, 18, 10, 0.94); border: 1px solid #c98a1b; color: #f6e7c8; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5); animation: achin 0.35s ease-out; transition: opacity 0.5s, transform 0.5s; pointer-events: none; }
 .achpop .achtier { width: 40px; }
 .achpop div { display: flex; flex-direction: column; }

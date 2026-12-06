@@ -6,6 +6,7 @@
 
 import { CHAMPIONS } from '../../config/duel';
 import type { GameEvents, GameSummary } from '../net/records';
+import { augSummary } from '../sim/aug/summary';
 import { SETS } from '../net/achieve';
 import { BALANCE } from '../../config/balance';
 import { GameStats } from './gamestats';
@@ -192,7 +193,7 @@ export class Client {
     const s = this.sim;
     // 궁합: each team's generals on the field at the end
     const field = s.teams.map((_, t) => [...new Set(s.units.filter((u) => u.team === t && u.cell >= 0 && u.def.startsWith('g:')).map((u) => u.def))].sort());
-    return { round: s.round, won: isClear(s), ...(s.phase === 'won' || s.conq !== undefined ? { conquered: true, ...(s.conq !== undefined ? { cq: s.conq } : {}) } : {}), ...(s.easy ? { easy: true } : {}), ...(s.qinBeaten ? { qin: true } : {}), ...(s.wukongBeaten ? { wukong: true } : {}), ...(s.chiyouBeaten ? { chiyou: true } : {}), ...(s.mongolBeaten ? { mongol: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats, rt: s.roundTick, up: s.teams.map((T) => [...T.upgrades]), field, line: s.teams.map((_, t) => lineCount(s, t)), awk: s.teams.map((T) => [...(T.awakened ?? [])]), ev: s.teams.map((_, t) => eventsOf(s, t)), ...(s.vsWinner !== undefined ? { vs: { winner: s.vsWinner } } : {}), ...(s.duels || s.duelT ? { duel: { ...(s.duels ?? { n: 0, w: 0, d: 0 }), f: s.duelT ?? 0, ...(s.items ? { s: s.items.seen, g: s.items.got } : {}) } } : {}) };
+    return { round: s.round, won: isClear(s), ...(s.phase === 'won' || s.conq !== undefined ? { conquered: true, ...(s.conq !== undefined ? { cq: s.conq } : {}) } : {}), ...(s.easy ? { easy: true } : {}), ...(s.qinBeaten ? { qin: true } : {}), ...(s.wukongBeaten ? { wukong: true } : {}), ...(s.chiyouBeaten ? { chiyou: true } : {}), ...(s.mongolBeaten ? { mongol: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats, rt: s.roundTick, up: s.teams.map((T) => [...T.upgrades]), field, line: s.teams.map((_, t) => lineCount(s, t)), awk: s.teams.map((T) => [...(T.awakened ?? [])]), ev: s.teams.map((_, t) => eventsOf(s, t)), ...(s.vsWinner !== undefined ? { vs: { winner: s.vsWinner } } : {}), ...(s.ag ? { aug: augSummary(s) } : {}), ...(s.duels || s.duelT ? { duel: { ...(s.duels ?? { n: 0, w: 0, d: 0 }), f: s.duelT ?? 0, ...(s.items ? { s: s.items.seen, g: s.items.got } : {}) } } : {}) };
   }
 
   get team() {
