@@ -51,6 +51,8 @@
  "{0}초마다 길을 따라 철포 {1}발": "Every {0}s {1} matchlock shots along the road",
  "{0}초마다 셋이 함께 창 돌격, 길을 따라 일섬": "Every {0}s the three make a spear charge together, a flash slash along the road",
  "{0}초마다 모래 폭풍: 셋의 사거리 안 적 이동 속도 −{1}% {2}초 (보스 제외) + 약한 피해": "Every {0}s a sandstorm: enemies in the three's range move {1}% slower for {2}s (not bosses) + light damage",
+ "{0}조": "{0}조",
+ "{0}경": "{0}경",
  "{0}억": "{0}억",
  "{0}만": "{0}만",
  "악래와 호치!": "Dian Wei and Xu Chu!",
