@@ -361,7 +361,8 @@ function hitNow(s: SimState, ag: AugState, e: Enemy, base: number, o: HitOpts, e
   ag.q.hits = (ag.q.hits ?? 0) + n;
   if (!h.ex && dmg / n > (ag.q.maxHit ?? 0)) ag.q.maxHit = Math.round(dmg / n); // (업적 일격필살: the biggest single hit; a merged one: its average)
   if (crit) ag.q.crits = (ag.q.crits ?? 0) + n;
-  ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: dmg, dealt, counter: 0, crit, category: 'bow', team: 0, by: byOf(ag) });
+  // (an execution, x1e9: the number shown is what it took - the enemy's last HP -, not 2333333억)
+  ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: h.ex ? dealt : dmg, dealt, counter: 0, crit, category: 'bow', team: 0, by: byOf(ag) });
   if (!h.nf) for (const f of HOOKS.hit) f(s, ag, h, ev);
   if (e.hp <= 0) {
     h.killed = true;
