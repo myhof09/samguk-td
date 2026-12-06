@@ -4367,7 +4367,10 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
   }
 
   if (s.phase === 'prep') {
-    if (s.tick >= prepTicks(s) && !s.prepHold) {
+    // 증강 개인: round 1 waits for the general's pick (a room's clock does not pause for the pick screen), at most
+    // AUG.genSeconds past the prep - then 황충 (augRound)
+    const picking = s.ag !== undefined && !s.ag.gen && s.tick < prepTicks(s) + secs(AUG.genSeconds);
+    if (s.tick >= prepTicks(s) && !s.prepHold && !picking) {
       s.phase = 'running';
       startRound(s, ev);
     }

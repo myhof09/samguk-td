@@ -185,6 +185,7 @@ export const AUG = {
   // queued) charges the castle (nothing holds it, rushSpeed x pace, the field cap lifted) and leaks as usual
   rushRounds: 3,
   rushSpeed: 3,
+  genSeconds: 60, // round 1 waits this long past the prep for the general's pick (then 황충)
   arrowSpeed: 14, // tiles per second
   setNeed: 3, // (the old hidden element sets, now AUG_SYNERGY: kept only for the HUD until the UI moves)
 } as const;
