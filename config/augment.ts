@@ -159,10 +159,13 @@ export const AUG = {
   hp: { mult: 1, growth: 1.185 }, // the mode's enemy HP: x mult x growth^(round - 1) (tuned: scripts/aug-bal.ts)
   offerCards: 3,
   pickSeconds: 15, // then a random card is taken (from the seed)
-  rerollEvery: 5, // one free reroll every 5 rounds (they carry over)
+  rerolls: 5, // rerolls a game, all told (each flips one card to another of its rarity)
+  flipTicks: 8, // the pick clock stops this long for a flip (~0.4 s)
+  // the rarity of an offer (all 3 cards share it): prism / gold chance; due: [by round, at least n prism offers]
+  offer: { prism: 0.2, gold: 0.25, due: [[8, 1], [16, 3], [26, 5], [36, 7], [46, 9]] as [number, number][] }, // (due: a little before the promise - the never-two-in-a-row rule may delay one)
   power: { silver: 1, gold: 2.5, prism: 6 } as Record<AugRarity, number>,
   powerSlack: 0.35, // a card's power within this of its rarity's (validation)
-  counts: { silver: 300, gold: 150, prism: 50 } as Record<AugRarity, number>,
+  counts: { silver: 300, gold: 150, prism: 100 } as Record<AugRarity, number>,
   // rarity weights of a card slot by round (linear between the points); at most one prism per offer
   weights: [
     { r: 1, silver: 85, gold: 14, prism: 1 },

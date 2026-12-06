@@ -417,7 +417,7 @@ export type Command =
   // 증강 개인: pick the general (before round 1), a card of the open offer (-1: skip), a free reroll, the target rule
   | { t: 'augGen'; seat: Seat; gen: string }
   | { t: 'augPick'; seat: Seat; i: number }
-  | { t: 'augReroll'; seat: Seat }
+  | { t: 'augReroll'; seat: Seat; i: number } // i: the card flipped to a new one of the same rarity
   | { t: 'augTarget'; seat: Seat; mode: 0 | 1 | 2 }
   | { t: 'augWish'; seat: Seat; card: string };
 

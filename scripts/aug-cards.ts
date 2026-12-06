@@ -39,7 +39,9 @@ function add(r: AugRarity, b: { id: string; v: number; n?: number }[], max: numb
 const normal = AUG_BLOCKS.filter((b) => !b.prismOnly && !b.curse && !(b.unit === 1 && b.max === 1));
 const quests = AUG_BLOCKS.filter((b) => b.unit === 1 && b.max === 1 && !b.curse);
 const curses = AUG_BLOCKS.filter((b) => b.curse);
-const prismOnly = AUG_BLOCKS.filter((b) => b.prismOnly);
+// the 20 gimmick blocks (2026-12-06): their 50 cards come after the first 50 prisms (the old cards and texts stay)
+const GIMMICK = ['rift', 'convert', 'kongming', 'rewind', 'warp', 'gravity', 'musou', 'titan', 'turret', 'tame', 'constellation', 'drum', 'swap', 'chaos', 'mirror', 'wish', 'gambler', 'moon', 'streak', 'inverse'];
+const prismOnly = AUG_BLOCKS.filter((b) => b.prismOnly && !GIMMICK.includes(b.id));
 const big = AUG_BLOCKS.filter((b) => b.kind === 'big' && !b.prismOnly);
 
 // pairs that read well together (shape + on-hit, stat + stat, ...): every pair of two kinds, in block order
@@ -71,6 +73,21 @@ const shapes = normal.filter((b) => b.kind === 'shape');
 for (const b of prismOnly) add('prism', [at(b, 4), at(shapes[(prismOnly.indexOf(b) * 3) % shapes.length], 2)], N.prism);
 for (let i = 0; i < shapes.length; i++) for (let j = i + 1; j < shapes.length; j++) add('prism', [at(shapes[i], 3), at(shapes[j], 3)], N.prism);
 for (const c of curses) add('prism', [at(AUG_BLOCK.final, 6 + 2), { id: c.id, v: round(c.unit * 1.5 > c.max ? c.max : c.unit * 1.5) }], N.prism);
+// ---- the 50 gimmick prisms: each alone (20), each with a shape / on-hit partner (20), ten gimmick pairs (10)
+const gim = GIMMICK.map((id) => AUG_BLOCK[id]);
+const partners = normal.filter((b) => b.kind === 'shape' || b.kind === 'hit');
+for (const b of gim) add('prism', [at(b, 6)], N.prism);
+gim.forEach((b, i) => {
+  if (b.int && b.max === 1) return; // (wish / gambler: one-off, no partner)
+  add('prism', [at(b, 4), at(partners[(i * 7) % partners.length], 2)], N.prism);
+});
+for (let i = 0; cards.filter((c) => c.r === 'prism').length < N.prism && i < 200; i++) {
+  const a = gim[(i * 3) % gim.length];
+  const b = gim[(i * 7 + 5) % gim.length];
+  if (a === b || (a.int && a.max === 1) || (b.int && b.max === 1)) continue;
+  add('prism', [at(a, 3), at(b, 3)], N.prism);
+}
+for (let i = 0; cards.filter((c) => c.r === 'prism').length < N.prism && i < 200; i++) add('prism', [at(gim[i % gim.length], 3), at(partners[(i * 5 + 3) % partners.length], 3)], N.prism);
 
 // ids by rarity, in order
 const order: AugRarity[] = ['silver', 'gold', 'prism'];

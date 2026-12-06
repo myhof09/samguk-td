@@ -40,7 +40,7 @@ export interface AugState {
   gen: string; // the general's name ('' until picked)
   tgt: 0 | 1 | 2; // 맨 앞 / 체력 높은 적 / 보스
   cards: string[]; // picked, in order
-  off?: { c: string[]; at: number; n: number; three?: 1 }; // the open offer: its cards, the tick it opened, its number; three: 삼고초려's 3 prisms
+  off?: { c: string[]; at: number; n: number; three?: 1; r?: 'silver' | 'gold' | 'prism'; seen?: string[] }; // r: the offer's one rarity; seen: every card shown in it (rerolls) // the open offer: its cards, the tick it opened, its number; three: 삼고초려's 3 prisms
   owed: number; // offers still to come (one per finished round)
   offers: number; // offers opened so far (the seed key of each)
   rr: number; // rerolls left

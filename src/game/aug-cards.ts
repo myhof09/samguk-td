@@ -58,7 +58,7 @@ export class AugCards {
     timer.append(this.bar);
     const tools = document.createElement('div');
     tools.className = 'augtools';
-    this.reroll.onclick = () => this.client.send({ t: 'augReroll', seat: this.client.seat });
+    this.reroll.onclick = () => this.client.send({ t: 'augReroll', seat: this.client.seat, i: 1 }); // (one button for now: the middle card; per-card buttons come with the panel redesign)
     this.skip.textContent = t('건너뛰기');
     this.skip.title = t('삼고초려: 이번 선택을 건너뜁니다');
     this.skip.onclick = () => this.pick(-1);

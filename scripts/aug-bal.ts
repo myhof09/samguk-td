@@ -36,7 +36,7 @@ export function playAug(seed: number, gen: string, opts: { first?: string[]; max
     if (ag.off && s.tick - ag.off.at === 40) {
       const c = ag.off.c.map((id) => AUG_CARD[id]);
       const best = Math.max(...c.map((x) => RANK[x.r]));
-      if (best === 0 && ag.rr > 0 && r() < 0.7) cmds.push({ t: 'augReroll', seat: 1 });
+      if (best === 0 && ag.rr > 0 && r() < 0.7) cmds.push({ t: 'augReroll', seat: 1, i: Math.floor(r() * c.length) });
       else {
         const top = c.map((x, i) => [x, i] as const).filter(([x]) => RANK[x.r] === best);
         const i = r() < 0.65 ? top[Math.floor(r() * top.length)][1] : Math.floor(r() * c.length);

@@ -44,7 +44,7 @@ export function newAug(seed: number): AugState {
     cards: [],
     owed: 0,
     offers: 0,
-    rr: 0,
+    rr: AUG.rerolls, // (5 a game, all told)
     rrN: 0,
     st: {},
     sn: {},
@@ -280,56 +280,62 @@ function volley(s: SimState, ev: SimEvent[]) {
 
 // ---------------------------------------------------------------- offers
 
-function weightsAt(round: number): Record<AugRarity, number> {
-  const W = AUG.weights;
-  let i = 0;
-  while (i < W.length - 1 && round >= W[i + 1].r) i++;
-  const a = W[i];
-  const b = W[Math.min(W.length - 1, i + 1)];
-  const f = b.r === a.r ? 0 : Math.min(1, Math.max(0, (round - a.r) / (b.r - a.r)));
-  const mix = (k: AugRarity) => a[k] + (b[k] - a[k]) * f;
-  return { silver: mix('silver'), gold: mix('gold'), prism: mix('prism') };
+/** A roll from a keyed state (offers and rerolls: from the seed, the offer's number and the reroll count). */
+function keyRoll(R: { rng: number }): number {
+  let t = (R.rng = (R.rng + 0x6d2b79f5) >>> 0);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
-/** An offer's cards: from the seed (offer number, reroll count), never a picked card, at most one prism. */
-function drawOffer(s: SimState, three: boolean): string[] {
+/**
+ * The rarity of an offer (all its cards share it, like the Arena): by the round, from the seed. A prism offer about every
+ * 4-5 rounds (AUG.offer.prism), never two in a row, the first one by round 10 and three by round 20 at the latest (the
+ * schedule pulls one in when behind), gold about one offer in three; after a boss kill gold or prism.
+ */
+function offerRarity(s: SimState, R: { rng: number }): AugRarity {
   const ag = s.ag!;
-  const seed = s.daily ?? s.augSeed ?? 0;
-  const R = keyed(seed, 'augoffer', ag.offers, ag.rrN);
-  const roll = () => {
-    let t = (R.rng = (R.rng + 0x6d2b79f5) >>> 0);
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  const n = three ? 3 : sv(ag, 'cursefewer') > 0 ? 2 : AUG.offerCards;
-  const w = weightsAt(s.round);
+  const O = AUG.offer;
+  const r = s.round - 1; // (the round just finished)
+  const lastPrism = (ag.q.lastPrismOffer ?? -9) === ag.offers - 1;
+  const had = ag.q.prismOffers ?? 0;
+  const due = O.due.filter(([by]) => r >= by - 1).reduce((m, [, n]) => Math.max(m, n), 0); // (behind the schedule: now)
+  const x = keyRoll(R);
+  if (!lastPrism && had < due) return 'prism';
+  if (!lastPrism && x < O.prism) return 'prism';
+  if (ag.bossGold) return 'gold';
+  return x < O.prism + O.gold ? 'gold' : 'silver';
+}
+
+/** n different cards of one rarity, none picked or in `skip`; from the keyed roll. */
+function drawOf(R: { rng: number }, r: AugRarity, n: number, skip: Set<string>): string[] {
   const out: string[] = [];
-  const taken = new Set(ag.cards);
-  let prisms = 0;
   for (let i = 0; i < n; i++) {
-    let r: AugRarity;
-    if (three) r = 'prism';
-    else {
-      const x = roll() * (w.silver + w.gold + (prisms ? 0 : w.prism));
-      r = x < w.silver ? 'silver' : x < w.silver + w.gold ? 'gold' : 'prism';
-      if (i === 0 && ag.bossGold && r === 'silver') r = 'gold';
-    }
-    const pool = BY_RARITY[r].filter((c) => !taken.has(c.id) && !out.includes(c.id));
-    const fallback = pool.length ? pool : AUG_CARDS.filter((c) => !taken.has(c.id) && !out.includes(c.id) && (c.r !== 'prism' || !prisms));
-    if (!fallback.length) break;
-    const c = fallback[Math.floor(roll() * fallback.length)];
-    if (c.r === 'prism') prisms++;
-    out.push(c.id);
+    const pool = BY_RARITY[r].filter((c) => !skip.has(c.id) && !out.includes(c.id));
+    if (!pool.length) break;
+    out.push(pool[Math.floor(keyRoll(R) * pool.length)].id);
   }
   return out;
+}
+
+/** An offer's cards: one rarity for all of them (삼고초려: 3 prisms), never a picked card. */
+function drawOffer(s: SimState, three: boolean): { c: string[]; r: AugRarity } {
+  const ag = s.ag!;
+  const R = keyed(s.daily ?? s.augSeed ?? 0, 'augoffer', ag.offers);
+  const r: AugRarity = three ? 'prism' : offerRarity(s, R);
+  const n = three ? 3 : sv(ag, 'cursefewer') > 0 ? 2 : AUG.offerCards;
+  let c = drawOf(R, r, n, new Set(ag.cards));
+  if (c.length < n) c = [...c, ...drawOf(R, r === 'prism' ? 'gold' : 'silver', n - c.length, new Set([...ag.cards, ...c]))]; // (a rarity run dry)
+  return { c, r };
 }
 
 function openOffer(s: SimState, ev: SimEvent[]) {
   const ag = s.ag!;
   if (ag.off || ag.owed <= 0) return;
   const three = (ag.q.samgoReady ?? 0) > 0;
-  ag.off = { c: drawOffer(s, three), at: s.tick, n: ag.offers, ...(three ? { three: 1 as const } : {}) };
+  const d = drawOffer(s, three);
+  ag.off = { c: d.c, at: s.tick, n: ag.offers, r: d.r, seen: [...d.c], ...(three ? { three: 1 as const } : {}) };
+  if (d.r === 'prism') ((ag.q.prismOffers = (ag.q.prismOffers ?? 0) + 1), (ag.q.lastPrismOffer = ag.offers));
   if (three) ag.q.samgoReady = 0;
   delete ag.bossGold;
   ag.owed--;
@@ -416,11 +422,20 @@ export function augCommand(s: SimState, c: Command, ev: SimEvent[]) {
     return gamblePay(s, ev);
   }
   if (c.t === 'augReroll') {
-    if (!ag.off || ag.rr <= 0 || ag.off.three) return;
+    // one card of the offer flips to another of the same rarity (not shown in this offer, not picked); the pick clock
+    // stops for the flip (AUG.flipTicks)
+    const off = ag.off;
+    if (!off || ag.rr <= 0 || !Number.isInteger(c.i) || c.i < 0 || c.i >= off.c.length) return;
+    const R = keyed(s.daily ?? s.augSeed ?? 0, 'augrr', ag.offers, ag.rrN);
+    const r = off.r ?? AUG_CARD[off.c[c.i]].r;
+    const next = drawOf(R, r, 1, new Set([...ag.cards, ...(off.seen ?? off.c), ...off.c]))[0];
+    if (!next) return;
     ag.rr--;
     ag.rrN++;
-    ag.off.c = drawOffer(s, false);
-    ev.push({ e: 'augOffer', cards: ag.off.c });
+    off.c[c.i] = next;
+    (off.seen ??= []).push(next);
+    off.at += AUG.flipTicks;
+    ev.push({ e: 'augOffer', cards: off.c });
   }
 }
 
@@ -434,7 +449,6 @@ export function augRound(s: SimState, ev: SimEvent[]) {
   ag.q.lastClean = s.round > 1 && !lastLeaked ? 1 : 0;
   if (s.round > 1) {
     ag.owed++;
-    if (s.round % AUG.rerollEvery === 1 && s.round > 1) ag.rr++;
     openOffer(s, ev);
   }
   for (const f of HOOKS.round) f(s, ag, ev);
