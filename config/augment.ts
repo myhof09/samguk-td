@@ -58,19 +58,19 @@ export const AUG_BLOCKS: AugBlockDef[] = [
   B('store', 'shape', 0.5, 2, 'store', { n: [10, 40] }), // 초선차전: hit arrows are stored; at n they fire back in a burst (x v)
   B('fan', 'shape', 0.25, 1, 'split'), // split arrows x(1+v)
   // ---- big attack shapes (mostly prism; continuous ones tick on the sim clock)
-  B('beam', 'big', 0.4, 3, 'beam', { n: [6, 12], prismOnly: true }), // 천궁 광선: every n s a sweeping laser (x v of attack per tick)
+  B('beam', 'big', 0.17, 3, 'beam', { n: [6, 12], prismOnly: true }), // 천궁 광선: every n s a sweeping laser (x v of attack per tick)
   B('railgun', 'big', 1.5, 12, 'railgun', { n: [5, 10], prismOnly: true }), // 레일건: charged map-piercing line every n s (x v)
-  B('lasernet', 'big', 0.3, 2.5, 'lasernet', { n: [4, 8], prismOnly: true }), // 광선 그물: lasers between hit enemies (x v)
-  B('meteor', 'big', 1.2, 10, 'meteor', { n: [6, 12] }), // 유성우: every n s meteors on the densest spots (x v)
+  B('lasernet', 'big', 0.07, 2.5, 'lasernet', { n: [4, 8], prismOnly: true }), // 광선 그물: lasers between hit enemies (x v)
+  B('meteor', 'big', 0.28, 10, 'meteor', { n: [6, 12] }), // 유성우: every n s meteors on the densest spots (x v)
   B('dragon', 'big', 0.6, 5, 'dragon', { n: [8, 14], prismOnly: true }), // 용 화살: a dragon weaves through enemies (x v per enemy)
-  B('phoenix', 'big', 1, 8, 'phoenix', { n: [5, 12], prismOnly: true }), // 불새: every nth crit a phoenix crosses the map (x v)
-  B('tornado', 'big', 0.25, 2, 'tornado', { n: [8, 14], prismOnly: true }), // 회오리: a tornado pulls enemies (x v per tick)
-  B('blackhole', 'big', 1.5, 12, 'blackhole', { n: [15, 40], prismOnly: true }), // 블랙홀: every nth arrow gathers then bursts (x v)
-  B('orbs', 'big', 0.3, 2.5, 'orbs', { n: [2, 5] }), // 궤도 구슬: n orbs circle the castle (x v per touch)
-  B('shadow', 'big', 0.35, 1, 'shadow', { prismOnly: true }), // 그림자 궁수: a clone shoots too at x v (copies the shapes)
-  B('pillar', 'big', 1, 8, 'pillar', { n: [5, 12] }), // 번개 기둥: every n s a lightning pillar on the strongest enemy (x v)
-  B('chakram', 'big', 0.5, 4, 'chakram', { n: [4, 9] }), // 차크람: every n s a chakram flies out and back (x v)
-  B('quake', 'big', 0.8, 6, 'quake', { n: [8, 15], prismOnly: true }), // 지진 균열: every n s a crack runs along the road (x v)
+  B('phoenix', 'big', 0.15, 8, 'phoenix', { n: [5, 12], prismOnly: true }), // 불새: every nth crit a phoenix crosses the map (x v)
+  B('tornado', 'big', 0.076, 2, 'tornado', { n: [8, 14], prismOnly: true }), // 회오리: a tornado pulls enemies (x v per tick)
+  B('blackhole', 'big', 0.22, 12, 'blackhole', { n: [15, 40], prismOnly: true }), // 블랙홀: every nth arrow gathers then bursts (x v)
+  B('orbs', 'big', 0.065, 2.5, 'orbs', { n: [2, 5] }), // 궤도 구슬: n orbs circle the castle (x v per touch)
+  B('shadow', 'big', 0.09, 1, 'shadow', { prismOnly: true }), // 그림자 궁수: a clone shoots too at x v (copies the shapes)
+  B('pillar', 'big', 2.1, 17, 'pillar', { n: [5, 12] }), // 번개 기둥: every n s a lightning pillar on the strongest enemy (x v)
+  B('chakram', 'big', 0.15, 4, 'chakram', { n: [4, 9] }), // 차크람: every n s a chakram flies out and back (x v)
+  B('quake', 'big', 0.23, 6, 'quake', { n: [8, 15], prismOnly: true }), // 지진 균열: every n s a crack runs along the road (x v)
   // ---- on hit
   B('burn', 'hit', 0.15, 1.5, 'fire', { tags: ['fire'] }), // 적벽: burns v of the hit per s for 3 s; a burning death spreads it
   B('link', 'hit', 0.12, 1, 'link', { n: [3, 6] }), // 연환계: n enemies linked: each takes v of the damage dealt to another
@@ -134,7 +134,8 @@ export interface AugCard {
 export const AUG = {
   generalDef: 'g:황충', // every archer uses exactly 황충's attack stats
   baseMult: 1, // the general's hit x this (tuned with scripts/aug-bal.ts: the mode has no other upgrades)
-  baseSpeed: 2, // its attacks x this faster than 황충's (one archer must keep up with a whole wave)
+  baseSpeed: 0.72, // its attacks x this faster than 황충's (one archer must keep up with a whole wave)
+  hp: { mult: 1, growth: 1 }, // the mode's enemy HP: x mult x growth^(round - 1) (tuned: scripts/aug-bal.ts)
   offerCards: 3,
   pickSeconds: 15, // then a random card is taken (from the seed)
   rerollEvery: 5, // one free reroll every 5 rounds (they carry over)

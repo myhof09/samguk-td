@@ -1,5 +1,9 @@
 // helpers for test/aug-shapes.test.ts and test/aug-onhit.test.ts: a running 증강 개인 game with hand-placed enemies
 import { createSim, step, type Enemy, type SimEvent, type SimState } from '../src/sim/sim';
+import { AUG } from '../config/augment';
+
+// (the tests count volleys at 황충's own pace: the mode's base speed is a balance number, pinned to 1 here)
+(AUG as { baseSpeed: number }).baseSpeed = 1;
 
 export interface Rig {
   s: SimState;

@@ -28,7 +28,7 @@ export interface AugApi {
   secs(x: number): number; // seconds -> ticks
   slow(e: Enemy, strength: number, ticks: number, ev: SimEvent[], kind?: 'slow' | 'stun'): void;
   amp(e: Enemy, src: string, v: number, ticks: number): void;
-  push(e: Enemy, tiles: number): void; // back along its road (not past its start)
+  push(e: Enemy, tiles: number, s?: SimState): void; // back along its road (not past its start); with s: its place updated now
 }
 
 export const AUG_API = {} as AugApi;

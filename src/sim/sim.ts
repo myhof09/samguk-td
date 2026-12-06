@@ -15,7 +15,7 @@ import { DUEL_ITEM, ITEM_BY_ID, type ItemDef, type ItemStat } from '../../config
 import { duelComesAt, duelCommand, duelGeo, openDuel, stepDuel, type ArenaKey, type Duel } from './duel';
 import { MYTH, MYTH_ONLY } from '../../config/mythic';
 import { INF } from '../../config/infinite';
-import { augCommand, augKilledBoss, augLeak, augRound, augTick, newAug } from './aug';
+import { augCommand, augHp, augKilledBoss, augLeak, augRound, augTick, newAug } from './aug';
 import type { AugState } from './aug/types';
 
 export const TPS = BALANCE.ticksPerSecond;
@@ -1737,7 +1737,8 @@ function spawnOne(s: SimState, w: Spawn, late?: NonNullable<SimState['delayed']>
   const sides = boss && !four && !vs ? [0] : geoOf(s).paths.map((_, i) => i);
   for (const side of sides) {
     if (vs && hasFallen(s, side)) continue; // 2인 경쟁: a fallen player's road stays empty
-    const hp = boss ? (four ? Math.round(w.hp * BALANCE.coop4.bossHpMult) : w.hp * 2) : w.hp;
+    const hp0 = boss ? (four ? Math.round(w.hp * BALANCE.coop4.bossHpMult) : w.hp * 2) : w.hp;
+    const hp = s.ag ? Math.max(1, Math.round(hp0 * augHp(round))) : hp0; // 증강 개인: its own HP curve (AUG.hp)
     const pace = late ? late.pace : gamePace(s, round) * (boss && four ? BALANCE.coop4.bossSpeedMult : 1) * (kindDef(w.kind)?.speed ?? 1) * (w.kind === 'qiongqi' ? BALANCE.shanhai.fiend.qiongqiSpeed : traitOf(w) === 'fast' ? BALANCE.yokai.trait.fastSpeed : 1);
     const start = geoOf(s).paths[side].points[0];
     s.enemies.push({

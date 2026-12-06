@@ -212,7 +212,7 @@ augHook('hit', (s, ag, h, ev) => {
 
   // knock back / stun (not bosses)
   const knock = sv(ag, 'knock');
-  if (knock > 0 && alive && e.tier !== 'boss') A.push(e, knock);
+  if (knock > 0 && alive && e.tier !== 'boss') A.push(e, knock, s);
   const stun = sv(ag, 'stun');
   if (stun > 0 && alive && e.tier !== 'boss' && A.rand(s) < stun) A.slow(e, 0, A.secs(STUN.secs), ev, 'stun');
 

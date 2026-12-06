@@ -17,7 +17,7 @@ import { AUG_API, HOOKS, nv, sv } from './aug/registry';
 import type { AugHit, AugShot, AugState, AugZone } from './aug/types';
 import { getDef } from './defs';
 import { addAmp, ampOf, applyControl, armorOf, cooldownTicks, credit, enemyPos, geoOf, killed, secs, shielded, TPS, unitAttack, type Command, type Enemy, type SimEvent, type SimState, type Unit } from './sim';
-import { cellPos } from './map';
+import { cellPos, pointAt } from './map';
 import './aug/basic';
 import './aug/shapes';
 import './aug/onhit';
@@ -343,6 +343,7 @@ function pickCard(s: SimState, i: number, ev: SimEvent[]) {
   if (!id) {
     ag.q.skips = (ag.q.skips ?? 0) + 1;
     ev.push({ e: 'augPick', card: '' });
+    for (const f of HOOKS.pick) f(s, ag, '', ev); // (a skip: 삼고초려 counts it before the next offer opens)
   } else {
     const c = AUG_CARD[id];
     ag.cards.push(id);
@@ -408,6 +409,10 @@ export function augTick(s: SimState, ev: SimEvent[]) {
   }
 }
 
+/** The mode's enemy HP factor at a round: AUG.hp.mult x AUG.hp.growth^(round - 1) (one archer, cards that multiply:
+ *  an extra compounding curve makes every build fall behind at some round instead of running away). */
+export const augHp = (round: number): number => AUG.hp.mult * AUG.hp.growth ** Math.max(0, round - 1);
+
 /** A boss died (the next offer: gold or better). */
 export function augKilledBoss(s: SimState) {
   const ag = s.ag!;
@@ -444,8 +449,14 @@ function api() {
     secs,
     slow: (e: Enemy, strength: number, ticks: number, ev: SimEvent[], kind?: 'slow' | 'stun') => applyControl(e, strength, ticks, ev, kind),
     amp: addAmp,
-    push: (e: Enemy, tiles: number) => {
+    push: (e: Enemy, tiles: number, s?: SimState) => {
       e.dist = Math.max(0, e.dist - tiles);
+      if (s) {
+        const p = pointAt(geoOf(s).paths[e.side], e.dist);
+        e.x = p.x;
+        e.y = p.y;
+        e.area = p.area;
+      }
     },
   });
 }

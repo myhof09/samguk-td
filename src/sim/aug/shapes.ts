@@ -15,24 +15,26 @@ const STORE = { r: 99 }; // 초선차전: the stored arrows spread over every en
 
 let spawning = false; // our own extra arrows must not count as "the nth arrow"
 
-const isPrimary = (sh: AugShot) => sh.k === 'arrow' && !sh.nf && !sh.hit && !spawning;
+// (a 그림자 궁수 arrow turns with the general's: the clone copies rain / giant at its own x v)
+const isPrimary = (sh: AugShot) => (sh.k === 'arrow' || sh.k === 'shadow') && !sh.nf && !sh.hit && !spawning;
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // ---- a primary arrow turns into burst / rain / giant
 augHook('shot', (_s, ag, sh) => {
   if (!isPrimary(sh)) return;
+  const own = sh.k === 'shadow' ? sh.m : 1; // (the clone's own x v)
   const burst = sv(ag, 'burst');
-  if (burst > 0) sh.m = burst;
+  if (burst > 0) sh.m = own * burst;
   const gn = nv(ag, 'giant', 0);
   if (gn > 0 && ag.shotN % gn === 0) {
     sh.k = 'giant';
-    sh.m = sv(ag, 'giant') * (1 + GIANT.grow * Math.hypot(sh.tx - sh.x, sh.ty - sh.y));
+    sh.m = own * sv(ag, 'giant') * (1 + GIANT.grow * Math.hypot(sh.tx - sh.x, sh.ty - sh.y));
     return;
   }
   const rn = nv(ag, 'rain', 0);
   if (rn > 0 && ag.shotN % rn === 0) {
     sh.k = 'rain';
-    sh.m = sv(ag, 'rain') * RAIN.mult;
+    sh.m = own * sv(ag, 'rain') * RAIN.mult;
   }
 });
 
