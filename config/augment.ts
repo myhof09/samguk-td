@@ -220,7 +220,7 @@ export const AUG_BLOCK_TAGS: Record<string, AugTag[]> = {
   atk: ['growth'], aspd: ['rapid'], crit: ['gamble', 'execute'], critdmg: ['execute'], final: ['growth'], arrows: ['rapid'],
   split: ['bounce', 'blast'], pierce: ['pierce'], bounce: ['bounce'], boomerang: ['pierce', 'bounce'], homing: ['bounce', 'rapid'],
   burst: ['rapid'], rain: ['blast'], giant: ['pierce'], twin: ['summon', 'rapid'], store: ['rapid', 'summon'], fan: ['bounce'],
-  beam: ['pierce', 'fire'], railgun: ['pierce', 'bolt'], lasernet: ['bolt', 'bounce'], meteor: ['blast', 'fire'], dragon: ['summon', 'fire'],
+  beam: ['fire', 'pierce'], railgun: ['pierce', 'bolt'], lasernet: ['bolt', 'bounce'], meteor: ['blast', 'fire'], dragon: ['summon', 'fire'],
   phoenix: ['fire', 'summon'], tornado: ['blast', 'frost'], blackhole: ['blast', 'execute'], orbs: ['summon'], shadow: ['summon'],
   pillar: ['bolt'], chakram: ['bounce', 'pierce'], quake: ['blast'],
   burn: ['fire'], link: ['bounce', 'execute'], critbolt: ['bolt', 'execute'], corpse: ['blast', 'execute'], frost: ['frost'], poison: ['poison'],
@@ -257,19 +257,20 @@ export interface AugSynTier {
 const T = (need: number, ...blocks: AugSynTier['blocks']): AugSynTier => ({ need, blocks });
 /** Each tag's tiers (each adds its blocks on top of the last). Tier 3: strong and build-defining, never round 110 alone. */
 export const AUG_SYNERGY: Record<AugTag, { ko: string; en: string; tiers: AugSynTier[] }> = {
-  // (power in silver units, v / unit: about 0.6 / 1.2 / 2.5 a tier - all three ~ 4.3, under one prism card)
-  fire: { ko: '불꽃', en: 'Fire', tiers: [T(2, { id: 'burn', v: 0.06 }, { id: 'fireup', v: 0.06 }), T(4, { id: 'burn', v: 0.06 }, { id: 'fireup', v: 0.09 }, { id: 'synfire', v: 0.25 }), T(6, { id: 'fireup', v: 0.15 }, { id: 'meteor', v: 0.55, n: 9 })] },
-  frost: { ko: '서리', en: 'Frost', tiers: [T(2, { id: 'frost', v: 0.05 }, { id: 'frostup', v: 0.06 }), T(4, { id: 'frost', v: 0.06 }, { id: 'frostup', v: 0.06 }, { id: 'synfrost', v: 0.5 }), T(6, { id: 'frostup', v: 0.15 }, { id: 'frost', v: 0.12 }, { id: 'siege', v: 1 })] },
-  poison: { ko: '독', en: 'Poison', tiers: [T(2, { id: 'poison', v: 0.025 }, { id: 'poisonup', v: 0.06 }), T(4, { id: 'poison', v: 0.03 }, { id: 'poisonup', v: 0.06 }, { id: 'synpoison', v: 0.25 }), T(6, { id: 'poisonup', v: 0.15 }, { id: 'bleed', v: 0.1 }, { id: 'armorbreak', v: 0.06 })] },
-  bolt: { ko: '번개', en: 'Lightning', tiers: [T(2, { id: 'chain', v: 0.08 }, { id: 'boltup', v: 0.06 }), T(4, { id: 'chain', v: 0.1 }, { id: 'boltup', v: 0.06 }, { id: 'synbolt', v: 1 }), T(6, { id: 'boltup', v: 0.15 }, { id: 'pillar', v: 4.2, n: 8 })] },
-  rapid: { ko: '연사', en: 'Rapid fire', tiers: [T(2, { id: 'aspd', v: 0.11 }), T(4, { id: 'aspd', v: 0.11 }, { id: 'arrows', v: 0.3 }), T(6, { id: 'aspd', v: 0.18 }, { id: 'arrows', v: 0.5 }, { id: 'momentum', v: 0.01 })] },
-  pierce: { ko: '관통', en: 'Pierce', tiers: [T(2, { id: 'pierce', v: 1 }), T(4, { id: 'armorbreak', v: 0.06 }), T(6, { id: 'pierce', v: 1 }, { id: 'giant', v: 0.75, n: 6 })] },
-  blast: { ko: '폭발', en: 'Blast', tiers: [T(2, { id: 'rain', v: 0.35, n: 7 }), T(4, { id: 'rain', v: 0.35 }, { id: 'corpse', v: 0.12 }), T(6, { id: 'quake', v: 0.4, n: 10 }, { id: 'crowd', v: 0.008 })] },
-  bounce: { ko: '튕김', en: 'Bounce', tiers: [T(2, { id: 'bounce', v: 1 }), T(4, { id: 'split', v: 1 }), T(6, { id: 'bounce', v: 1 }, { id: 'chakram', v: 0.23, n: 6 })] },
-  growth: { ko: '성장', en: 'Growth', tiers: [T(2, { id: 'atk', v: 0.15 }), T(4, { id: 'atk', v: 0.15 }, { id: 'manin', v: 0.0004 }), T(6, { id: 'final', v: 0.15 }, { id: 'manin', v: 0.0009 })] },
-  gamble: { ko: '도박', en: 'Gamble', tiers: [T(2, { id: 'dice', v: 0.3 }), T(4, { id: 'crit', v: 0.05 }, { id: 'dice', v: 0.3 }, { id: 'reroll', v: 1 }), T(6, { id: 'dice', v: 0.5 }, { id: 'critdmg', v: 0.6 }, { id: 'reroll', v: 1 })] },
-  execute: { ko: '처형', en: 'Execute', tiers: [T(2, { id: 'execute', v: 0.2 }, { id: 'crit', v: 0.02 }), T(4, { id: 'critdmg', v: 0.3 }, { id: 'boss', v: 0.2 }), T(6, { id: 'execute', v: 0.3 }, { id: 'critdmg', v: 0.4 }, { id: 'lastx3', v: 1 })] },
-  summon: { ko: '소환', en: 'Summon', tiers: [T(2, { id: 'twin', v: 0.3 }), T(4, { id: 'orbs', v: 0.08, n: 3 }), T(6, { id: 'shadow', v: 0.15 }, { id: 'orbs', v: 0.05 })] },
+  // (power in silver units, v / unit: about 0.3 / 0.6 / 1.6 a tier - all three ~ 2.5. Cards are never lost and a long
+  // game reaches tier 3 in several tags: scripts/aug-syn.ts --sys measures the whole system, on vs off)
+  fire: { ko: '불꽃', en: 'Fire', tiers: [T(2, { id: 'burn', v: 0.03 }, { id: 'fireup', v: 0.03 }), T(4, { id: 'burn', v: 0.03 }, { id: 'fireup', v: 0.03 }, { id: 'synfire', v: 0.15 }), T(6, { id: 'fireup', v: 0.1 }, { id: 'meteor', v: 0.36, n: 9 })] },
+  frost: { ko: '서리', en: 'Frost', tiers: [T(2, { id: 'frost', v: 0.025 }, { id: 'frostup', v: 0.03 }), T(4, { id: 'frost', v: 0.03 }, { id: 'synfrost', v: 0.35 }), T(6, { id: 'frostup', v: 0.1 }, { id: 'frost', v: 0.06 }, { id: 'siege', v: 1 })] },
+  poison: { ko: '독', en: 'Poison', tiers: [T(2, { id: 'poison', v: 0.012 }, { id: 'poisonup', v: 0.03 }), T(4, { id: 'poison', v: 0.015 }, { id: 'synpoison', v: 0.175 }), T(6, { id: 'poisonup', v: 0.1 }, { id: 'bleed', v: 0.06 }, { id: 'armorbreak', v: 0.04 })] },
+  bolt: { ko: '번개', en: 'Lightning', tiers: [T(2, { id: 'chain', v: 0.04 }, { id: 'boltup', v: 0.03 }), T(4, { id: 'chain', v: 0.05 }, { id: 'synbolt', v: 1 }), T(6, { id: 'boltup', v: 0.1 }, { id: 'pillar', v: 2.8, n: 8 })] },
+  rapid: { ko: '연사', en: 'Rapid fire', tiers: [T(2, { id: 'aspd', v: 0.055 }), T(4, { id: 'aspd', v: 0.06 }, { id: 'arrows', v: 0.15 }), T(6, { id: 'aspd', v: 0.1 }, { id: 'arrows', v: 0.35 }, { id: 'momentum', v: 0.007 })] },
+  pierce: { ko: '관통', en: 'Pierce', tiers: [T(2, { id: 'armorbreak', v: 0.02 }), T(4, { id: 'focus', v: 0.025 }), T(6, { id: 'pierce', v: 1 }, { id: 'giant', v: 0.3, n: 6 })] },
+  blast: { ko: '폭발', en: 'Blast', tiers: [T(2, { id: 'rain', v: 0.18, n: 7 }), T(4, { id: 'rain', v: 0.18 }, { id: 'corpse', v: 0.06 }), T(6, { id: 'quake', v: 0.28, n: 10 }, { id: 'crowd', v: 0.004 })] },
+  bounce: { ko: '튕김', en: 'Bounce', tiers: [T(2, { id: 'homing', v: 0.15 }), T(4, { id: 'bounce', v: 1 }), T(6, { id: 'split', v: 1 }, { id: 'chakram', v: 0.1, n: 6 })] },
+  growth: { ko: '성장', en: 'Growth', tiers: [T(2, { id: 'atk', v: 0.075 }), T(4, { id: 'atk', v: 0.075 }, { id: 'manin', v: 0.0002 }), T(6, { id: 'final', v: 0.1 }, { id: 'manin', v: 0.0005 })] },
+  gamble: { ko: '도박', en: 'Gamble', tiers: [T(2, { id: 'dice', v: 0.15 }), T(4, { id: 'crit', v: 0.025 }, { id: 'dice', v: 0.15 }, { id: 'reroll', v: 1 }), T(6, { id: 'dice', v: 0.3 }, { id: 'critdmg', v: 0.4 }, { id: 'reroll', v: 1 })] },
+  execute: { ko: '처형', en: 'Execute', tiers: [T(2, { id: 'execute', v: 0.1 }, { id: 'crit', v: 0.01 }), T(4, { id: 'critdmg', v: 0.15 }, { id: 'boss', v: 0.1 }), T(6, { id: 'execute', v: 0.2 }, { id: 'critdmg', v: 0.3 }, { id: 'lastx3', v: 0.5 })] },
+  summon: { ko: '소환', en: 'Summon', tiers: [T(2, { id: 'twin', v: 0.15 }), T(4, { id: 'orbs', v: 0.04, n: 3 }), T(6, { id: 'shadow', v: 0.1 }, { id: 'orbs', v: 0.03 })] },
 };
 
 /** A named two-block combo: active (found) while both blocks are on picked cards; adds its blocks once and multiplies

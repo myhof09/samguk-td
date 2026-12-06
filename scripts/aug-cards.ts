@@ -20,10 +20,11 @@ function at(b: AugBlockDef, power: number): { id: string; v: number; n?: number 
   return out;
 }
 
-/** A card's synergy tags (1-2): its blocks' main tags first, then their second ones (AUG_BLOCK_TAGS). */
+/** A card's synergy tags (1-2, AUG_BLOCK_TAGS): its blocks' main tags; a card of one block (or two of one main tag)
+ *  takes the second tag only when it has no other (every card counts once or twice: tiers stay earned). */
 const tagsOf = (bs: { id: string }[]): AugTag[] => {
-  const all = [...bs.map((b) => AUG_BLOCK_TAGS[b.id]?.[0]), ...bs.flatMap((b) => AUG_BLOCK_TAGS[b.id]?.slice(1) ?? [])].filter((t): t is AugTag => !!t);
-  return [...new Set(all)].slice(0, 2);
+  const main = [...new Set(bs.map((b) => AUG_BLOCK_TAGS[b.id]?.[0]).filter((t): t is AugTag => !!t))];
+  return (main.length ? main : bs.flatMap((b) => AUG_BLOCK_TAGS[b.id] ?? [])).slice(0, 2);
 };
 
 function add(r: AugRarity, b: { id: string; v: number; n?: number }[], max: number): boolean {
