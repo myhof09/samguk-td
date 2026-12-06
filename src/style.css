@@ -6120,3 +6120,117 @@ html.phonecam #hud .topbar .chip.c-round { position: static; }
 html.phonecam #hud .topbar .pvbar { top: calc(100% + 4 * var(--cpx)); left: calc(var(--sal, 0px) + 6 * var(--cpx)); gap: calc(4 * var(--cpx)); }
 html.phonecam #hud .topbar .pvbar .pvsq { width: var(--btn-s) !important; min-width: var(--btn-s) !important; max-width: var(--btn-s) !important; height: var(--btn-s) !important; min-height: var(--btn-s) !important; max-height: var(--btn-s) !important; font-size: calc(16 * var(--cpx)) !important; }
 html.phonecam #hud .topbar .pvbar .pvwho { font-size: calc(13 * var(--cpx)); }
+
+/* ====================================================================================================================
+   증강 개인 (augment solo, 2026-12-06): the mode's HUD, the general pick screen and the card panel (src/game/aug-*.ts).
+   Everything else of the in-game HUD is hidden in this mode (body.augmode). Controls are the ui-kit's (.wbtn / .tile).
+   ==================================================================================================================== */
+body.augmode #hud > :not(.topbar):not(.hmenu):not(.modal):not(.askmodal) { display: none !important; }
+body.augmode #stage > :not(#game):not(#hud):not(#augui) { display: none !important; }
+body.augmode .topbar { background: none !important; border: 0 !important; box-shadow: none !important; pointer-events: none; }
+body.augmode .topbar > :not(.icons) { display: none !important; }
+body.augmode .topbar .icons > :not(.menubtn) { display: none !important; }
+body.augmode .topbar .menubtn { pointer-events: auto; }
+
+#augui { position: absolute; inset: 0; pointer-events: none; z-index: 20; font-size: 13px; color: #f3dfb3; }
+#augui > * { pointer-events: auto; }
+#augui button { font-family: inherit; }
+.aughud { position: absolute; left: 10px; top: 10px; width: 250px; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: rgba(20, 14, 9, 0.82); border: 1px solid rgba(201, 162, 90, 0.7); border-radius: 6px; }
+.augstats { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+.augstats b { font-size: 16px; color: #ffe9b0; }
+.augcastle { position: relative; flex: 1 1 90px; min-width: 90px; height: 16px; background: #2a1a12; border: 1px solid rgba(201, 162, 90, 0.6); border-radius: 3px; overflow: hidden; }
+.augcastle i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(180deg, #e35a4a, #a52c1f); }
+.augcastle em { position: relative; font-style: normal; font-size: 11px; line-height: 14px; display: block; text-align: center; }
+.auggen { display: flex; align-items: center; gap: 8px; }
+.auggen img { width: 44px; height: 44px; object-fit: cover; object-position: top; border-radius: 4px; border: 1px solid rgba(201, 162, 90, 0.8); }
+.auggen span { display: flex; flex-direction: column; min-width: 0; }
+.auggen small { font-size: 11px; opacity: 0.85; }
+.augseg { display: flex; gap: 0; }
+.augseg .wbtn { flex: 1 1 0; padding-inline: 4px; min-width: 0; }
+.augrr { font-size: 12px; opacity: 0.9; }
+.auglist { max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.augsets, .augchips { display: flex; gap: 4px; flex-wrap: wrap; }
+.augchip { padding: 1px 6px; border-radius: 9px; font-size: 11px; background: rgba(0, 0, 0, 0.45); border: 1px solid currentColor; }
+.augchip.done { background: currentColor; }
+.augchip.done { color: #1a1008; }
+.el-fire { color: #ff8a3a; } .el-frost { color: #7fd0ff; } .el-poison { color: #8bdc5a; } .el-bolt { color: #ffe45c; }
+.augchip.done.el-fire { background: #ff8a3a; } .augchip.done.el-frost { background: #7fd0ff; } .augchip.done.el-poison { background: #8bdc5a; } .augchip.done.el-bolt { background: #ffe45c; }
+.augrowi { display: flex; align-items: center; gap: 6px; padding: 3px 5px; border-radius: 4px; border: 1px solid var(--rc, #9aa); background: rgba(0, 0, 0, 0.35); }
+.augrowi > span { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.augrowi b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.augbar { position: relative; height: 10px; background: #2a1a12; border-radius: 3px; overflow: hidden; margin-top: 2px; }
+.augbar i { position: absolute; inset: 0 auto 0 0; background: #e0b25e; }
+.augbar em { position: relative; font-size: 9px; line-height: 10px; font-style: normal; display: block; text-align: center; }
+.augbar.none { background: none; height: auto; } .augnone { margin: 0; opacity: 0.7; font-size: 12px; }
+
+/* icons: the HUD kit's art (--ai) or the bow glyph, tinted */
+.augi { display: inline-block; width: 28px; height: 28px; flex: none; color: #e9c06a; }
+.augi.kit { background: var(--ai) center / contain no-repeat; }
+.augi.bow svg { width: 100%; height: 100%; }
+.augi.el-fire { color: #ff8a3a; } .augi.el-frost { color: #7fd0ff; } .augi.el-poison { color: #8bdc5a; } .augi.el-bolt { color: #ffe45c; }
+.augrowi .augi { width: 22px; height: 22px; }
+
+/* rarity: silver / gold / animated prism */
+.r-silver { --rc: #c9d1d9; } .r-gold { --rc: #f0c040; } .r-prism { --rc: #ff7ad9; }
+.r-prism.augcard, .r-prism.augrowi { border-image: none; background-image: linear-gradient(135deg, rgba(255, 90, 90, 0.18), rgba(255, 220, 90, 0.18), rgba(90, 255, 160, 0.18), rgba(90, 170, 255, 0.18), rgba(200, 110, 255, 0.18)); background-size: 300% 300%; animation: augprism 6s linear infinite; }
+.r-prism.augcard { box-shadow: 0 0 14px rgba(255, 122, 217, 0.55), inset 0 0 0 2px rgba(255, 255, 255, 0.35); }
+@keyframes augprism { 0% { background-position: 0% 50%; filter: hue-rotate(0deg); } 100% { background-position: 100% 50%; filter: hue-rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .r-prism.augcard, .r-prism.augrowi { animation: none; } }
+
+/* the general pick screen */
+.augpick { position: absolute; inset: 48px 60px 12px; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px; background: rgba(14, 10, 6, 0.94); border: 1px solid rgba(201, 162, 90, 0.8); border-radius: 8px; overflow-y: auto; }
+.augpick h2 { margin: 0; font-size: 22px; color: #ffe9b0; }
+.augnote { margin: 0; font-size: 13px; opacity: 0.85; text-align: center; }
+.auggrid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; width: 100%; max-width: 1000px; }
+.augtile { display: flex !important; flex-direction: column; align-items: center; gap: 2px; padding: 4px !important; min-width: 0; }
+.augtile img { width: 100%; aspect-ratio: 1; object-fit: cover; object-position: top; border-radius: 4px; }
+.augtile b { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.auginfo { min-height: 20px; font-size: 14px; text-align: center; }
+
+/* the card panel */
+.augcards { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: 700px; display: flex; flex-direction: column; gap: 6px; align-items: center; padding: 8px; background: rgba(14, 10, 6, 0.8); border: 1px solid rgba(201, 162, 90, 0.6); border-radius: 8px; }
+.augrow { display: flex; gap: 10px; width: 100%; justify-content: center; }
+.augcard { position: relative; flex: 1 1 0; max-width: 220px; min-height: 270px; display: flex !important; flex-direction: column; align-items: center; gap: 4px; padding: 8px !important; text-align: center; border: 2px solid var(--rc, #aab) !important; border-radius: 8px !important; background-color: rgba(30, 22, 14, 0.96) !important; color: #f3dfb3; cursor: pointer; }
+.augcard:hover { transform: translateY(-3px); }
+.augcard kbd { position: absolute; left: 6px; bottom: 6px; font-size: 11px; opacity: 0.6; }
+.augtop { display: flex; justify-content: space-between; width: 100%; min-height: 34px; align-items: flex-start; }
+.augpor { width: 34px; height: 34px; object-fit: cover; object-position: top; border-radius: 4px; border: 1px solid rgba(201, 162, 90, 0.8); }
+.augq { padding: 1px 7px; border-radius: 9px; font-size: 11px; font-weight: 700; background: #6d120c; border: 1px solid #e9c06a; color: #ffe9b0; }
+.augmid { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.augmid .augi { width: 52px; height: 52px; }
+.augmid small { font-size: 11px; opacity: 0.8; }
+.augname { font-size: 15px; color: #ffe9b0; }
+.augtext { font-size: 12px; display: flex; flex-direction: column; gap: 2px; line-height: 1.3; }
+.augtext em { font-style: normal; font-weight: 700; color: #e9c06a; margin-right: 4px; }
+.augtimer { width: 100%; height: 6px; background: #2a1a12; border-radius: 3px; overflow: hidden; }
+.augtimer i { display: block; height: 100%; background: #e0b25e; }
+.augcards.low .augtimer i { background: #e35a4a; }
+.augtools { display: flex; gap: 8px; }
+
+/* phone portrait: a swipe row, the middle card larger */
+html.phonecam .aughud { left: 6px; right: 6px; width: auto; top: calc(var(--sat, 0px) + 6px); padding: 6px; }
+html.phonecam .augcards { left: 0; right: 0; bottom: calc(var(--sab, 0px) + 4px); transform: none; width: auto; border-radius: 8px 8px 0 0; }
+html.phonecam .augrow { overflow-x: auto; scroll-snap-type: x mandatory; justify-content: flex-start; padding: 6px 30%; gap: 8px; }
+html.phonecam .augcard { flex: 0 0 62%; max-width: none; scroll-snap-align: center; transform: scale(0.92); }
+html.phonecam .augcard:nth-child(2) { transform: scale(1.04); z-index: 1; }
+html.phonecam .augpick { inset: calc(var(--sat, 0px) + 40px) 4px 8px; }
+html.phonecam .auggrid { grid-template-columns: repeat(4, 1fr); }
+html.phonecam .auglist { max-height: 200px; }
+
+#augui.picking .aughud { visibility: hidden; }
+.augcard { word-break: keep-all; }
+html.phonecam .aughud { right: 56px; gap: 4px; }
+html.phonecam .auggen img { width: 30px; height: 30px; }
+html.phonecam .auggen small { display: none; }
+html.phonecam .augrr { display: inline; }
+html.phonecam .augrow { padding: 6px 27%; }
+html.phonecam .augcard { flex: 0 0 46%; min-height: 210px; gap: 2px; }
+html.phonecam .augmid .augi { width: 40px; height: 40px; }
+html.phonecam .augname { font-size: 14px; }
+body.augmode .topbar { visibility: hidden; }
+body.augmode .topbar .menubtn { visibility: visible; }
+.aughud { top: 44px; }
+html.phonecam .aughud { top: calc(var(--sat, 0px) + 6px); }
+.augpick { inset: 48px 60px 12px; }
+html.phonecam .augrow { padding: 6px 21%; }
+html.phonecam .augcard { flex: 0 0 58%; }
