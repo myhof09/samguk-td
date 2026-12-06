@@ -99,7 +99,7 @@ export const AUG_BLOCKS: AugBlockDef[] = [
   B('overkill', 'cond', 0.3, 1, 'overkill'), // overkill damage x v carries to the nearest enemy
   // ---- growth / quests (a progress bar)
   B('hundred', 'quest', 1, 1, 'quest', { n: [600, 1200] }), // 백발백중: n hits -> +1 arrow
-  B('manin', 'quest', 0.001, 0.02, 'quest'), // 만인적: every kill +v attack (forever)
+  B('manin', 'quest', 0.0007, 0.02, 'quest'), // 만인적: every kill +v attack (forever)
   B('seven', 'quest', 1, 1, 'quest', { n: [7, 7] }), // 칠종칠금: 7 boss kills -> bosses take x2
   B('samgo', 'quest', 1, 1, 'quest', { n: [3, 3] }), // 삼고초려: skip 3 picks -> the next offer is 3 prisms
   B('critquest', 'quest', 0.5, 2, 'quest', { n: [300, 800] }), // n crits -> crit damage +v
@@ -156,13 +156,13 @@ export const AUG = {
   generalDef: 'g:황충', // every archer uses exactly 황충's attack stats
   baseMult: 4, // the general's hit x this (tuned with scripts/aug-bal.ts: the mode has no other upgrades)
   baseSpeed: 2, // its attacks x this faster than 황충's (one archer must keep up with a whole wave)
-  hp: { mult: 1, growth: 1.185 }, // the mode's enemy HP: x mult x growth^(round - 1) (tuned: scripts/aug-bal.ts)
+  hp: { mult: 1, growth: 1.2 }, // the mode's enemy HP: x mult x growth^(round - 1) (tuned: scripts/aug-bal.ts)
   offerCards: 3,
   pickSeconds: 15, // then a random card is taken (from the seed)
   rerolls: 5, // rerolls a game, all told (each flips one card to another of its rarity)
   flipTicks: 8, // the pick clock stops this long for a flip (~0.4 s)
   // the rarity of an offer (all 3 cards share it): prism / gold chance; due: [by round, at least n prism offers]
-  offer: { prism: 0.2, gold: 0.25, due: [[8, 1], [16, 3], [26, 5], [36, 7], [46, 9]] as [number, number][] }, // (due: a little before the promise - the never-two-in-a-row rule may delay one)
+  offer: { prism: 0.24, gold: 0.25, due: [[8, 1], [16, 3], [26, 5], [36, 7], [46, 9]] as [number, number][] }, // (due: a little before the promise - the never-two-in-a-row rule may delay one)
   power: { silver: 1, gold: 2.5, prism: 6 } as Record<AugRarity, number>,
   powerSlack: 0.35, // a card's power within this of its rarity's (validation)
   counts: { silver: 300, gold: 150, prism: 100 } as Record<AugRarity, number>,
@@ -182,24 +182,24 @@ export const AUG = {
 
 /** The archer generals of the mode (category bow): each with one small trait made of blocks (a trade-off or flavour). */
 export const AUG_GENERALS: { name: string; trait: { id: string; v: number; n?: number }[] }[] = [
-  { name: '황충', trait: [{ id: 'execute', v: 0.25 }, { id: 'atk', v: 0.1 }] },
-  { name: '하후연', trait: [{ id: 'aspd', v: 0.15 }, { id: 'atk', v: -0.08 }] },
-  { name: '태사자', trait: [{ id: 'boss', v: 0.2 }] },
-  { name: '엄안', trait: [{ id: 'lowcastle', v: 0.6 }] },
-  { name: '손상향', trait: [{ id: 'twin', v: 0.1 }, { id: 'atk', v: -0.1 }] },
-  { name: '장임', trait: [{ id: 'focus', v: 0.03 }] },
-  { name: '황조', trait: [{ id: 'crowd', v: 0.004 }] },
-  { name: '김시민', trait: [{ id: 'counter', v: 1 }] },
+  { name: '황충', trait: [{ id: 'execute', v: 0.25 }, { id: 'atk', v: 0.052 }] },
+  { name: '하후연', trait: [{ id: 'aspd', v: 0.15 }, { id: 'atk', v: -0.009 }] },
+  { name: '태사자', trait: [{ id: 'boss', v: 0.2 }, { id: 'atk', v: 0.074 }] },
+  { name: '엄안', trait: [{ id: 'lowcastle', v: 0.6 }, { id: 'atk', v: 0.073 }] },
+  { name: '손상향', trait: [{ id: 'twin', v: 0.1 }, { id: 'atk', v: 0.057 }] },
+  { name: '장임', trait: [{ id: 'focus', v: 0.03 }, { id: 'atk', v: 0.064 }] },
+  { name: '황조', trait: [{ id: 'crowd', v: 0.004 }, { id: 'atk', v: -0.156 }] },
+  { name: '김시민', trait: [{ id: 'counter', v: 1 }, { id: 'atk', v: -0.16 }] },
   { name: '이억기', trait: [{ id: 'pierce', v: 1 }, { id: 'atk', v: -0.18 }] },
-  { name: '변이중', trait: [{ id: 'burst', v: 0.3, n: 3 }, { id: 'aspd', v: -0.28 }] },
-  { name: '사이카 마고이치', trait: [{ id: 'critdmg', v: 0.4 }, { id: 'aspd', v: -0.08 }] },
-  { name: '황월영', trait: [{ id: 'traps', v: 0.1, n: 2 }] },
-  { name: '아케치 미쓰히데', trait: [{ id: 'dice', v: 0.25 }] },
+  { name: '변이중', trait: [{ id: 'burst', v: 0.3, n: 3 }, { id: 'aspd', v: -0.18 }, { id: 'atk', v: -0.12 }] },
+  { name: '사이카 마고이치', trait: [{ id: 'critdmg', v: 0.4 }, { id: 'aspd', v: -0.08 }, { id: 'atk', v: 0.076 }] },
+  { name: '황월영', trait: [{ id: 'traps', v: 0.1, n: 2 }, { id: 'atk', v: 0.056 }] },
+  { name: '아케치 미쓰히데', trait: [{ id: 'dice', v: 0.25 }, { id: 'atk', v: -0.03 }] },
   { name: '손책', trait: [{ id: 'opener', v: 0.6 }] },
-  { name: '손권', trait: [{ id: 'clean', v: 0.15 }] },
+  { name: '손권', trait: [{ id: 'clean', v: 0.15 }, { id: 'atk', v: 0.078 }] },
   { name: '이성계', trait: [{ id: 'crit', v: 0.06 }] },
-  { name: '주유', trait: [{ id: 'burn', v: 0.15 }] },
-  { name: '이순신', trait: [{ id: 'bounce', v: 1 }, { id: 'atk', v: -0.18 }] },
-  { name: '오다 노부나가', trait: [{ id: 'firstcrit', v: 1 }] },
-  { name: '육항', trait: [{ id: 'corpse', v: 0.1 }] },
+  { name: '주유', trait: [{ id: 'burn', v: 0.15 }, { id: 'atk', v: -0.109 }] },
+  { name: '이순신', trait: [{ id: 'bounce', v: 1 }, { id: 'atk', v: -0.12 }] },
+  { name: '오다 노부나가', trait: [{ id: 'firstcrit', v: 1 }, { id: 'atk', v: 0.071 }] },
+  { name: '육항', trait: [{ id: 'corpse', v: 0.1 }, { id: 'atk', v: 0.077 }] },
 ];

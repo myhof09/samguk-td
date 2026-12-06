@@ -58,8 +58,9 @@ if (process.argv[1]?.endsWith('aug-bal.ts')) {
     for (const g of GENS) for (let i = 0; i < GAMES; i++) console.log(JSON.stringify({ g, ...playAug(1000 + i, g) }));
     const ir = arg('--impact-r', '');
     if (ir) {
-      const list = AUG_CARDS.filter((c) => c.r === ir);
-      const n = Number(arg('--impact', '6'));
+      const ids = arg('--impact-ids', '');
+      const list = ids ? AUG_CARDS.filter((c) => ids.split(',').includes(c.id)) : AUG_CARDS.filter((c) => c.r === ir);
+      const n = ids ? list.length : Number(arg('--impact', '6'));
       for (let k = 0; k < n; k++) {
         const c = list[Math.floor((k * list.length) / n)];
         for (let i = 0; i < GAMES; i++) console.log(JSON.stringify({ card: c.id, r: ir, round: playAug(1000 + i, '황충', { first: [c.id] }).round }));

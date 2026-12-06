@@ -37,10 +37,10 @@ augHook('mult', (s, ag, h) => {
   return k;
 });
 
-// ---- dice: each round's damage rolls x0.5 .. x(3 + v)
+// ---- dice: each round's damage rolls x0.5 .. x(1.5 + v) (2026-12-06: was x3 + v, about x1.9 on average)
 augHook('round', (s, ag) => {
   const d = sv(ag, 'dice');
-  if (d > 0) ag.rd.dice = 0.5 + A.rand(s) * (2.5 + d);
+  if (d > 0) ag.rd.dice = 0.5 + A.rand(s) * (1 + d); // x0.5 .. x(1.5 + v): about x1 on average plus the card's edge
 });
 // ---- 홀짝: odd rounds attack speed
 augHook('speed', (s, ag) => (s.round % 2 === 1 ? 1 + sv(ag, 'oddeven') : 1) * (1 + Math.min(10, Math.floor(s.roundTick / 100)) * sv(ag, 'momentum')));

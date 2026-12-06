@@ -20,6 +20,8 @@ const run = (args) =>
 const parts = [];
 for (let i = 0; i < GENS.length; i += 3) parts.push(run(['--gens', GENS.slice(i, i + 3).join(','), '--games', GAMES]));
 if (+IMPACT) for (const r of ['silver', 'gold', 'prism']) parts.push(run(['--gens', '황충', '--games', GAMES, '--impact-r', r, '--impact', IMPACT]));
+// the 50 gimmick prisms (p051-p100), each on its own, in 5 parts
+if (process.env.GIMMICK) for (let k = 0; k < 5; k++) parts.push(run(['--gens', '황충', '--games', '2', '--impact-r', 'gim', '--impact-ids', Array.from({ length: 10 }, (_, i) => `p${String(51 + k * 10 + i).padStart(3, '0')}`).join(',')]));
 const t0 = Date.now();
 const rows = (await Promise.all(parts)).flat();
 const games = rows.filter((x) => x.g);
@@ -40,11 +42,11 @@ const spread = GENS.map((g) => [g, mean((byGen[g] ?? []).slice(0, +GAMES).map((x
 console.log('trait spread: ' + spread.map(([g, d]) => `${g} ${d >= 0 ? '+' : ''}${d.toFixed(1)}`).join(', '));
 if (+IMPACT) {
   const base = mean((byGen['황충'] ?? []).map((x) => x.round));
-  for (const r of ['silver', 'gold', 'prism']) {
+  for (const r of ['silver', 'gold', 'prism', ...(process.env.GIMMICK ? ['gim'] : [])]) {
     const cards = {};
     for (const x of rows.filter((y) => y.card && y.r === r)) (cards[x.card] ??= []).push(x.round);
     const d = Object.entries(cards).map(([id, v]) => [id, mean(v) - base]);
     const worst = d.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0];
-    console.log(`impact ${r} (vs 황충 ${base.toFixed(1)}): mean ${mean(d.map((x) => x[1])).toFixed(1)}, max ${worst?.[0]} ${worst?.[1].toFixed(1)} (limit ${r === 'prism' ? 10 : 5})`);
+    console.log(`impact ${r} (vs 황충 ${base.toFixed(1)}): mean ${mean(d.map((x) => x[1])).toFixed(1)}, max ${worst?.[0]} ${worst?.[1].toFixed(1)} (limit ${r === 'prism' || r === 'gim' ? 10 : 5})`);
   }
 }

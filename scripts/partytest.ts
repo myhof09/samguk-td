@@ -44,7 +44,8 @@ function join(p: Omit<P, 'c' | 's'> & Partial<P>, room: number, onParty?: (go: n
 }
 const mkP = (name: string): Omit<P, 'c' | 's'> => ({ name: `${name}${tag}`, pid: `pid-${name}-${tag}`, room: 0, seed: 0, started: false, ended: false, rejects: [] });
 
-const room = await makeRoom(server, 'solo');
+const MODE = (a.includes('--mode') ? a[a.indexOf('--mode') + 1] : 'solo') as 'solo' | 'aug';
+const room = await makeRoom(server, MODE);
 const host = join(mkP('방장'), room);
 const players = [host];
 // the lobby's onParty: go to my room, sit on seat 1, start once seated
@@ -63,7 +64,7 @@ join(b, room, (go) => goOwn(b)(go));
 join(c, room, (go) => goOwn(c)(go));
 players.push(b, c);
 await until(() => players.every((p) => p.s.link.open), 'connect');
-check(host.s.link.mode === 'solo', `room ${room} is a 개인 room`);
+check(host.s.link.mode === MODE, `room ${room} is a ${MODE} room`);
 host.s.link.send({ t: 'seat', seat: 2 }); // (the host on seat 2: the game must still be seat 1's)
 await until(() => host.s.link.players.length === 1, 'host seated');
 b.s.link.send({ t: 'seat', seat: 1 });
@@ -115,8 +116,9 @@ await sleep(4000);
 const t0 = [host.c.sim.tick, b.c.sim.tick];
 await sleep(3000);
 check(host.c.sim.tick > t0[0] && b.c.sim.tick > t0[1] && host.s.link.started && b.s.link.started, 'the host and 둘째 play on after 셋째 left');
-const pr = (await (await fetch(`${http}/find?n=${encodeURIComponent(c.name)}`)).json()) as { one?: { games: number; bestRound: number } } | null;
-check((pr?.one?.games ?? 0) === 1, `셋째's game (left at round ${r3}) is in the 개인 records (games ${pr?.one?.games ?? 0}, best round ${pr?.one?.bestRound ?? 0})`);
+const pr = (await (await fetch(`${http}/find?n=${encodeURIComponent(c.name)}`)).json()) as { one?: { games: number; bestRound: number }; aug?: { games: number; bestRound: number } } | null;
+if (MODE === 'aug') check((pr?.aug?.games ?? 0) === 1 && !pr?.one, `셋째's 증강 개인 game is only in the 증강 개인 records (aug ${pr?.aug?.games ?? 0}, 개인 ${pr?.one?.games ?? 0})`);
+else check((pr?.one?.games ?? 0) === 1, `셋째's game (left at round ${r3}) is in the 개인 records (games ${pr?.one?.games ?? 0}, best round ${pr?.one?.bestRound ?? 0})`);
 bots.forEach(clearInterval);
 for (const p of [...players, x]) p.s.leave();
 console.log(fails ? `${fails} FAILED` : 'ALL PASS');

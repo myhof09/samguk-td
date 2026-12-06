@@ -66,13 +66,14 @@ for (const f of [1, 0.9]) for (const b of normal) add('gold', [at(b, AUG.power.g
 for (const b of quests.filter((q) => q.id !== 'samgo')) add('gold', [at(b, 2.5)], N.gold);
 for (const c of curses) for (const b of normal.filter((x) => x.kind === 'stat')) add('gold', [at(b, 2.5 + 1.5), at(c, -0)].map((x) => (x.id === c.id ? { ...x, v: round(c.unit) } : x)), N.gold);
 for (const [a, b] of spread(pairs.slice().reverse(), 300)) add('gold', [at(a, 1.25), at(b, 1.25)], N.gold);
+const OLD_PRISMS = 50; // (the first 50 prisms: as before 2026-12-06)
 // ---- prism: the build-defining shapes (x2: plain and with a shape), the big ones at 6, shape combos
-for (const b of prismOnly) add('prism', [at(b, 6)], N.prism);
-for (const b of big) add('prism', [at(b, 6)], N.prism);
+for (const b of prismOnly) add('prism', [at(b, 6)], OLD_PRISMS);
+for (const b of big) add('prism', [at(b, 6)], OLD_PRISMS);
 const shapes = normal.filter((b) => b.kind === 'shape');
-for (const b of prismOnly) add('prism', [at(b, 4), at(shapes[(prismOnly.indexOf(b) * 3) % shapes.length], 2)], N.prism);
-for (let i = 0; i < shapes.length; i++) for (let j = i + 1; j < shapes.length; j++) add('prism', [at(shapes[i], 3), at(shapes[j], 3)], N.prism);
-for (const c of curses) add('prism', [at(AUG_BLOCK.final, 6 + 2), { id: c.id, v: round(c.unit * 1.5 > c.max ? c.max : c.unit * 1.5) }], N.prism);
+for (const b of prismOnly) add('prism', [at(b, 4), at(shapes[(prismOnly.indexOf(b) * 3) % shapes.length], 2)], OLD_PRISMS);
+for (let i = 0; i < shapes.length; i++) for (let j = i + 1; j < shapes.length; j++) add('prism', [at(shapes[i], 3), at(shapes[j], 3)], OLD_PRISMS);
+for (const c of curses) add('prism', [at(AUG_BLOCK.final, 6 + 2), { id: c.id, v: round(c.unit * 1.5 > c.max ? c.max : c.unit * 1.5) }], OLD_PRISMS);
 // ---- the 50 gimmick prisms: each alone (20), each with a shape / on-hit partner (20), ten gimmick pairs (10)
 const gim = GIMMICK.map((id) => AUG_BLOCK[id]);
 const partners = normal.filter((b) => b.kind === 'shape' || b.kind === 'hit');

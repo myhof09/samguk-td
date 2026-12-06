@@ -68,7 +68,7 @@ export const FX: Record<string, (v: number, n?: number) => [string, string]> = {
   critquest: (v, n) => [`치명타 ${n}번을 채우면 치명타 피해 +${pct(v)}`, `After ${n} crits, crit damage +${pct(v)}`],
   roundquest: (v, n) => [`적을 놓치지 않은 라운드 ${n}번을 채우면 공격력 +${pct(v)}`, `After ${n} rounds with no enemy through, attack +${pct(v)}`],
   siege: (v) => [`공성계: 라운드마다 한 번, 적이 성에 다가오면 모든 적이 ${v}초 얼어붙음`, `Empty fort: once a round, when an enemy nears the castle, every enemy freezes for ${v}s`],
-  dice: (v) => [`주사위: 라운드마다 피해가 x0.5 ~ x${Math.round((3 + v) * 100) / 100} 사이로 정해짐`, `Dice: each round's damage rolls between x0.5 and x${Math.round((3 + v) * 100) / 100}`],
+  dice: (v) => [`주사위: 라운드마다 피해가 x0.5 ~ x${Math.round((1.5 + v) * 100) / 100} 사이로 정해짐`, `Dice: each round's damage rolls between x0.5 and x${Math.round((1.5 + v) * 100) / 100}`],
   oddeven: (v) => [`홀짝: 홀수 라운드는 공격 속도, 짝수 라운드는 피해 +${pct(v)}`, `Odd/even: odd rounds attack speed, even rounds damage +${pct(v)}`],
   counter: (v) => [`역린: 성이 공격받으면 반격 화살 ${v}발 (${x(3)})`, `Wrath: when the castle is hit, ${v} counter arrows fly back (${x(3)})`],
   traps: (v, n) => [`팔진도: 길 위 함정 ${n}칸, 밟은 적에게 ${x(v)} (3초마다 재충전)`, `Eight trigrams: ${n} trap tiles on the road (${x(v)}, re-arm every 3s)`],
