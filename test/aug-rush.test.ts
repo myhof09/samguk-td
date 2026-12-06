@@ -32,7 +32,8 @@ describe('crowd control diminishing returns', () => {
     const e = r.add(0, 0);
     const f = () => A.cc(r.s, e);
     expect([f(), f(), f(), f(), f()]).toEqual([1, 0.5, 0.25, 0.25, 0.25]);
-    expect(f()).toBe(0); // (the 6th use: nothing)
+    for (let i = 5; i < AUG.cc.max; i++) f();
+    expect(f()).toBe(0); // (past max uses: nothing)
     r.run(AUG.cc.window * BALANCE.ticksPerSecond + 1);
     expect(f()).toBe(1);
     const b = r.add(0, 0);
