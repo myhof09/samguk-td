@@ -1,0 +1,50 @@
+{
+  "_note": "Card frames for 증강 개인 (build_frames.py). All boxes are [x, y, w, h] in px of the 960 x 1400 WebP (scale them with the card: x * cardW / 960). panel = the dark inner face; safe = the biggest box free of every ornament (put the card text here); top / bottom = free bands between the corner art (title / footer); art = boxes the UI must never cover (corner art, gems). Measured by eye on a 40 px grid, about +-10 px. The prism frame has no glow baked in: draw it in code.",
+  "size": [960, 1400],
+  "frames": {
+    "silver": {
+      "file": "frame_silver.webp",
+      "panel": [44, 40, 872, 1320],
+      "safe": [60, 210, 840, 980],
+      "top": [210, 44, 510, 160],
+      "bottom": [210, 1200, 510, 156],
+      "art": {
+        "cloudTL": [0, 0, 210, 210],
+        "tigerTR": [720, 0, 240, 210],
+        "cloudBL": [0, 1190, 210, 210],
+        "tigerBR": [720, 1190, 240, 210]
+      }
+    },
+    "gold": {
+      "file": "frame_gold.webp",
+      "panel": [40, 40, 880, 1320],
+      "safe": [60, 320, 840, 800],
+      "top": [220, 72, 460, 200],
+      "bottom": [280, 1150, 400, 180],
+      "art": {
+        "dragonTL": [0, 0, 220, 320],
+        "cloudTR": [680, 0, 280, 270],
+        "cloudBL": [0, 1120, 280, 280],
+        "cloudBR": [680, 1140, 280, 260],
+        "gemTop": [440, 0, 80, 72],
+        "gemBottom": [440, 1328, 80, 72]
+      }
+    },
+    "prism": {
+      "file": "frame_prism.webp",
+      "panel": [40, 40, 880, 1320],
+      "safe": [60, 440, 840, 560],
+      "top": [250, 104, 390, 300],
+      "bottom": [340, 1040, 260, 250],
+      "art": {
+        "dragonTL": [0, 0, 250, 440],
+        "dragonTR": [640, 0, 320, 440],
+        "phoenixBL": [0, 1000, 340, 400],
+        "phoenixBR": [600, 1030, 360, 370],
+        "gemTop": [410, 0, 140, 104],
+        "gemBottom": [410, 1296, 140, 104],
+        "gemCorners": "the four corner gems sit inside the dragon / phoenix boxes"
+      }
+    }
+  }
+}
