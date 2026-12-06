@@ -6262,7 +6262,7 @@ html[lang='ja'] #augui .augcards { --augfont: 'AugJa', 'AugKo', 'Yu Gothic', 'Me
 @keyframes aughue { to { filter: hue-rotate(360deg); } }
 .augname { display: block; width: 100%; margin-top: 3cqw; height: 11cqw; line-height: 11cqw; font-size: 9cqw; font-weight: 500; color: #fff; white-space: nowrap; overflow: hidden; flex: none; text-shadow: 0 1px 3px #000; }
 .augname > span { display: inline-block; }
-.augcard .augchips { display: flex; justify-content: center; gap: 1.5cqw; height: 7cqw; margin-top: 1.5cqw; flex: none; overflow: hidden; }
+.augcard .augchips { display: flex; justify-content: center; width: 100%; gap: 1.5cqw; height: 7cqw; margin-top: 1.5cqw; flex: none; overflow: hidden; }
 .augcard .augchip { display: inline-block; padding: 0 2.4cqw; height: 6.4cqw; line-height: 6.2cqw; border-radius: 3.2cqw; font-size: max(10px, 4.4cqw); font-weight: 500; color: #d8cdb6; background: rgba(120, 104, 80, 0.32); border: 1px solid rgba(216, 205, 182, 0.35); }
 .augdesc { display: flex; flex-direction: column; justify-content: safe center; width: 100%; margin-top: 2.5cqw; font-size: clamp(12px, 5.6cqw, 16px); line-height: 1.5; height: 4.5em; overflow: hidden; color: #c9cdd4; font-weight: 400; flex: none; }
 .augdesc > span { display: block; }
@@ -6297,3 +6297,62 @@ html.phonecam .augslot { scroll-snap-align: center; transform: scale(0.84); tran
 html.phonecam .augslot.mid { transform: scale(1); z-index: 1; }
 html.phonecam .augcard:hover { transform: none; }
 html.phonecam .augtimer { width: calc(100% - 24px); }
+
+/* 증강 개인 synergies (src/game/aug-dex.ts, aug-syn.ts): the 12 tags' colours, the card's tag chips and tier hints,
+   the HUD's tag rows, the combo banner and the combo 도감 */
+.tg-fire { --tg: #ff8a3a; } .tg-frost { --tg: #7fd0ff; } .tg-poison { --tg: #7fdc6a; } .tg-bolt { --tg: #ffe45c; }
+.tg-rapid { --tg: #ffb86b; } .tg-pierce { --tg: #c9d6e8; } .tg-blast { --tg: #ff6b5a; } .tg-bounce { --tg: #5fe3cf; }
+.tg-growth { --tg: #c3e86b; } .tg-gamble { --tg: #d58cff; } .tg-execute { --tg: #ff5c8a; } .tg-summon { --tg: #8fa8ff; }
+.augcard .augchip.tg { display: inline-flex; align-items: center; gap: 1cqw; max-width: 49%; color: color-mix(in srgb, var(--tg) 75%, #fff); background: color-mix(in srgb, var(--tg) 16%, rgba(0, 0, 0, 0.5)); border-color: color-mix(in srgb, var(--tg) 45%, transparent); white-space: nowrap; }
+.augcard .augchip.tg > span { overflow: hidden; text-overflow: ellipsis; }
+.augchip.tg .augi.art { width: 4.6cqw; height: 4.6cqw; flex: none; background: var(--tg); }
+.augcard .augchip.tg.up { color: #1a1206; background: linear-gradient(180deg, color-mix(in srgb, var(--tg) 85%, #fff), var(--tg)); border-color: #fff; box-shadow: 0 0 2.4cqw color-mix(in srgb, var(--tg) 70%, transparent); font-weight: 700; }
+.augcard .augchip.tg.up .augi.art { background: #1a1206; }
+.augcard .augchip.q { color: #ffe3a3; background: rgba(120, 40, 20, 0.55); border-color: rgba(233, 192, 106, 0.6); }
+/* HUD: tag rows (tier 0 / 1 / 2 / 3 looks), their tier texts, the 도감 button */
+.augsyns { display: flex; flex-direction: column; gap: 3px; }
+.augsynr { display: flex !important; align-items: center; gap: 6px; width: 100%; min-height: 26px; padding: 2px 6px !important; border-radius: 5px !important; border: 1px solid color-mix(in srgb, var(--tg) 30%, transparent) !important; background: rgba(0, 0, 0, 0.4) !important; color: #d8cdb6; font-size: 12px; text-align: left; cursor: pointer; }
+.augsynr .augi.art { width: 18px; height: 18px; background: var(--tg); flex: none; }
+.augsynr b { flex: 1; font-weight: 600; }
+.augsynr em { font-style: normal; font-variant-numeric: tabular-nums; }
+.augpips { display: inline-flex; gap: 2px; }
+.augpips i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
+.augpips i.on { background: var(--tg); box-shadow: 0 0 4px var(--tg); }
+.augsynr.t1 { border-color: color-mix(in srgb, var(--tg) 55%, transparent) !important; color: #efe6d2; }
+.augsynr.t2 { background: color-mix(in srgb, var(--tg) 16%, rgba(0, 0, 0, 0.45)) !important; border-color: var(--tg) !important; color: #fff; }
+.augsynr.t3 { background: linear-gradient(90deg, color-mix(in srgb, var(--tg) 38%, rgba(0, 0, 0, 0.4)), rgba(0, 0, 0, 0.4)) !important; border-color: var(--tg) !important; color: #fff; box-shadow: 0 0 6px color-mix(in srgb, var(--tg) 60%, transparent); }
+.augsynr.t0 { opacity: 0.8; }
+.augsynr.open { outline: 1px solid rgba(255, 255, 255, 0.4); }
+.augsynd { padding: 4px 6px 6px 30px; font-size: 11px; line-height: 1.45; color: #a9a196; }
+.augsynd p { margin: 0 0 2px; }
+.augsynd p.on { color: #f3ead6; }
+.augsynd b { color: #e9c06a; margin-right: 4px; }
+.augdexbtn { align-self: flex-start; }
+/* "조합 발견!" */
+.augcombo { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); max-width: calc(100% - 24px); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 22px 12px; border-radius: 10px; background: linear-gradient(180deg, rgba(40, 26, 10, 0.94), rgba(14, 10, 6, 0.94)); border: 1px solid #e9c06a; box-shadow: 0 0 18px rgba(233, 192, 106, 0.45); color: #fff; text-align: center; pointer-events: none !important; z-index: 30; font-family: 'AugKo', var(--font-ui); }
+html[lang='zh-CN'] .augcombo { font-family: 'AugZh', 'AugKo', var(--font-ui); } html[lang='ja'] .augcombo { font-family: 'AugJa', 'AugKo', var(--font-ui); }
+.augcombo small { font-size: 12px; color: #e9c06a; letter-spacing: 1px; }
+.augcombo b { font-size: 22px; font-weight: 600; }
+.augcbl { font-size: 12px; color: #d8cdb6; }
+.augcbi { display: inline-flex; align-items: center; gap: 4px; }
+.augcbi .augi.art { width: 30px; height: 30px; background: linear-gradient(#fff2b8, #f2c444 50%, #b07812); }
+.augcbi em { font-style: normal; color: #e9c06a; font-weight: 700; }
+.augcombo.show { animation: augcb 2.6s ease-out both; }
+.augcombo.calm.show { animation: augcbcalm 1.8s linear both; box-shadow: none; }
+@keyframes augcb { 0% { opacity: 0; transform: translateX(-50%) scale(0.7); } 10% { opacity: 1; transform: translateX(-50%) scale(1.08); } 18% { transform: translateX(-50%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-8px); } }
+@keyframes augcbcalm { 0%, 100% { opacity: 0; } 8%, 88% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .augcombo.show { animation: augcbcalm 1.8s linear both; } }
+/* the 도감 */
+.augdex { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(460px, calc(100% - 16px)); max-height: min(560px, calc(100% - 60px)); display: flex; flex-direction: column; gap: 6px; padding: 10px; background: rgba(12, 10, 8, 0.96); border: 1px solid rgba(201, 162, 90, 0.8); border-radius: 8px; z-index: 25; color: #e8dfcc; }
+.augdext { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; color: #ffe9b0; }
+.augdexl { overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.augdexr { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 5px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.06); }
+.augdexr > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.augdexr b { font-size: 13px; font-weight: 600; }
+.augdexr small { font-size: 11px; color: #b9b2a4; line-height: 1.35; }
+.augdexr .augcbi .augi.art { width: 24px; height: 24px; }
+.augdexr:not(.found) { background: rgba(255, 255, 255, 0.02); }
+.augdexr:not(.found) b { color: #8d8676; letter-spacing: 2px; }
+.augdex .augq { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-style: normal; font-size: 13px; color: #8d8676; border: 1px dashed #6d6658; }
+.augdexr.found { border-color: rgba(233, 192, 106, 0.35); }
+html.phonecam .augdex { top: calc(var(--sat, 0px) + 50%); }

@@ -172,3 +172,12 @@ function popup(id: string) {
   setTimeout(() => el.classList.add('out'), 3000);
   setTimeout(() => el.remove(), 3600);
 }
+
+/** 증강 개인's combo 도감: the named combos this player has ever found (the titles system; [] when offline / not loaded). */
+export async function fetchAugCombos(server: string): Promise<string[]> {
+  try {
+    return (await loadAch(server)).st?.aug?.k ?? [];
+  } catch {
+    return [];
+  }
+}

@@ -332,7 +332,7 @@ in the package (`dist/LICENSE.txt`).
 
 Self-hosted. `art/fonts/subset_aug.py` subsets the same source TTFs (gitignored `art/fonts/src/`) to the characters of the
 card texts (`src/data/aug-text/*.json`) and the panel's UI strings, pinned to weights 400 and 500, into
-`src/assets/fonts/aug-<ko|zh|ja>-<400|500>.woff2` (about 34 / 80 / 84 KB a weight; loaded only when the card panel shows,
+`src/assets/fonts/aug-<ko|zh|ja>-<400|500>.woff2` (about 38-40 / 86 / 90 KB a weight; loaded only when the card panel shows,
 zh / ja only in those languages). The Pretendard subset is renamed **Samguk Sans** in its name table (Reserved Font Name).
 
 | Font | Author | Source | License | Used for |

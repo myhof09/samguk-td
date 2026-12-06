@@ -37,7 +37,7 @@ const NO_V = new Set(['cursecrit', 'cursefewer', 'samgo', 'seven', 'hundred', 'w
 const N_ARROW = new Set(['rain', 'giant', 'blackhole', 'phoenix']);
 const N_SEC = new Set(['beam', 'railgun', 'lasernet', 'meteor', 'dragon', 'tornado', 'pillar', 'chakram', 'quake', 'gravity', 'swap']);
 
-function name(id: string): string {
+export function name(id: string): string {
   return t(NAMES[id] ?? id);
 }
 /** Korean block names (the catalog keys). */

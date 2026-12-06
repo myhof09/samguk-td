@@ -38,7 +38,7 @@ import { flushPendingSolo, startSoloRecorder, takeToken, type SoloRecorder, type
 import { t, td, tt } from '../i18n';
 import { mountParty, partyReset } from './partyview';
 
-const ROOM_SERVER: string =
+export const ROOM_SERVER: string =
   (import.meta.env.VITE_ROOM_URL as string | undefined) ??
   (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)
     ? 'ws://127.0.0.1:8787'

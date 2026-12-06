@@ -7,7 +7,9 @@
 // with 효과 줄이기 and prefers-reduced-motion). Under each card a 리롤 button: the card flips (~0.4 s, the back shows the
 // rarity frame) to another card of the same rarity. PC: 3 cards side by side; phone portrait: a swipe row with the
 // centred card larger. With 원하는 카드 (ag.q.wish) a searchable list of every card left.
-import { AUG, type AugCard, type AugRarity } from '../../config/augment';
+import { AUG, type AugCard, type AugRarity, type AugTag } from '../../config/augment';
+import { synApply, wouldRaise } from '../sim/aug/synergy';
+import { TAG_ICON, tagName } from './aug-syn';
 import { AUG_CARD, AUG_CARDS, augGrantable } from '../sim/aug';
 import { TPS } from '../sim';
 import { t, tt } from '../i18n';
@@ -21,7 +23,6 @@ import frameGold from '../../art/ui/aug/frame_gold.webp?url';
 import framePrism from '../../art/ui/aug/frame_prism.webp?url';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
-export const ELEM_NAME: Record<string, string> = { fire: '불꽃', frost: '서리', poison: '독', bolt: '번개' };
 const FRAME_URL: Record<AugRarity, string> = { silver: frameSilver, gold: frameGold, prism: framePrism };
 
 /** The common content box (the silver frame's safe box), in % of the card: [left, top, width, height]. */
@@ -48,12 +49,18 @@ const numHtml = (s: string) => esc(s).replace(RE_NUM, '<span class="augn">$1$2$3
 /** The refresh glyph of the reroll buttons. */
 const REROLL_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.6-3.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M13.6 1.8v3.6H10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-/** One card's front face (HTML). */
-export function cardHtml(c: AugCard, q?: Record<string, number>, sn?: Record<string, number>): string {
+/** A tag chip: the tag's icon and short name; with a hint (the card raises the tag's tier) "불꽃 3→4", highlighted. */
+export function tagChip(tag: AugTag, hint?: { from: number; to: number }): string {
+  return `<span class="augchip tg tg-${tag}${hint ? ' up' : ''}">${cardIcon(TAG_ICON[tag], 128)}<span>${esc(tagName(tag))}${hint ? ` ${hint.from}→${hint.to}` : ''}</span></span>`;
+}
+
+/** One card's front face (HTML); `held`: the picked cards (the tier hints). */
+export function cardHtml(c: AugCard, q?: Record<string, number>, sn?: Record<string, number>, held?: string[]): string {
   const tx = cardText(c, true);
   const qb = questOf(c);
   const main = (qb ?? c.b[0]).id;
-  const chips = [...(qb ? [`<span class="augchip q">${esc(t('퀘스트'))}</span>`] : []), ...(c.tags ?? []).map((e) => `<span class="augchip el-${e}">${esc(t(ELEM_NAME[e]))}</span>`)].join('');
+  const up = new Map((held ? wouldRaise(c, held) : []).filter((r) => r.up).map((r) => [r.tag, r]));
+  const chips = [...(qb ? [`<span class="augchip q">${esc(t('퀘스트'))}</span>`] : []), ...(c.tags ?? []).map((tag) => tagChip(tag, up.get(tag)))].join('');
   const lines = [...(tx.quest ? [`<em>${esc(t('퀘스트'))}</em> ${numHtml(tx.quest)}`] : []), ...tx.reward.split('\n').map((l, i) => (tx.quest && i === 0 ? `<em>${esc(t('보상'))}</em> ` : '') + numHtml(l))];
   const pg = qb && q && sn ? questProgress(qb.id, qb.n, q, sn) : null;
   const name = tx.name.replace(/[\u0001\u0002]/g, '');
@@ -186,7 +193,8 @@ export class AugCards {
     s.id = c.id;
     s.card.className = `augcard tile ${RARITY_CLASS[c.r]}${questOf(c) ? ' quest' : ''}`;
     s.card.style.setProperty('--fr', `url("${FRAME_URL[c.r]}")`);
-    s.front.innerHTML = cardHtml(c, ag.q, ag.sn);
+    s.front.innerHTML = cardHtml(c, ag.q, ag.sn, ag.cards);
+    s.card.classList.toggle('raise', s.front.querySelector('.augchip.up') !== null);
     s.back.innerHTML = '<span class="augfr"></span><span class="augbackemb"></span>';
     fitName(s.front);
   }
@@ -288,14 +296,25 @@ export class AugCards {
    * whose text does not fit (name needs shrinking below 85 %, description over 3 lines). */
   private devHooks() {
     const w = window as unknown as Record<string, unknown>;
-    w.__augOffer = (r: AugRarity | 'mix', ids?: string[]) => {
+    w.__augOffer = (r: AugRarity | 'mix' | 'hint', ids?: string[]) => {
       const s = this.client.sim;
       if (!s.ag) return 'no aug game';
       const of = (x: AugRarity) => AUG_CARDS.filter((c) => c.r === x && !s.ag!.cards.includes(c.id));
-      const pickIds = ids ?? (r === 'mix' ? (['silver', 'gold', 'prism'] as const).map((x) => of(x)[7].id) : [0, 1, 2].map((k) => of(r as AugRarity)[Math.floor(((k + 1) * of(r as AugRarity).length) / 4)].id));
-      if (r === 'mix') r = 'silver';
+      // 'hint': one card of each rarity that raises a tag's tier (the "불꽃 3→4" hint)
+      const raise = (x: AugRarity) => of(x).find((c) => wouldRaise(c, s.ag!.cards).some((u) => u.up)) ?? of(x)[7];
+      const pickIds = ids ?? (r === 'mix' || r === 'hint' ? (['silver', 'gold', 'prism'] as const).map((x) => (r === 'hint' ? raise(x) : of(x)[7]).id) : [0, 1, 2].map((k) => of(r as AugRarity)[Math.floor(((k + 1) * of(r as AugRarity).length) / 4)].id));
+      if (r === 'mix' || r === 'hint') r = 'silver';
       s.ag.off = { c: pickIds, at: s.tick + 60 * TPS, n: (s.ag.off?.n ?? 900) + 1, r, seen: [...pickIds] };
       return pickIds;
+    };
+    // window.__augHold({ fire: 3, frost: 2 }) or (['s001', ...]): picked cards for a screenshot (the synergy engine runs)
+    w.__augHold = (spec: string[] | Record<string, number>) => {
+      const s = this.client.sim;
+      if (!s.ag) return 'no aug game';
+      const ids = Array.isArray(spec) ? spec : Object.entries(spec).flatMap(([tag, n]) => AUG_CARDS.filter((c) => c.tags?.[0] === tag && !questOf(c) && !s.ag!.cards.includes(c.id)).slice(0, n).map((c) => c.id));
+      s.ag.cards.push(...ids);
+      synApply(s, []);
+      return { ids, syn: s.ag.syn, combos: s.ag.combos };
     };
     w.__augFit = () => {
       const probe = this.makeSlot(9);
