@@ -46,7 +46,7 @@ while (s.round <= TO && (!TICKS || n++ < TICKS)) {
   if (s.round !== cur.r) {
     done();
     cur = { r: s.round, ms: 0, ticks: 0, maxE: 0, maxSh: 0 };
-    if (save.includes(s.round)) (mkdirSync('drafts', { recursive: true }), writeFileSync(`drafts/perf-r${s.round}.json`, JSON.stringify(s)));
+    if (save.includes(s.round)) (mkdirSync('drafts', { recursive: true }), writeFileSync(`drafts/perf-${arg('--tag', '')}r${s.round}.json`, JSON.stringify(s)));
   }
   cur.ms += performance.now() - t;
   cur.ticks++;

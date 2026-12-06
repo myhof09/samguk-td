@@ -15,6 +15,7 @@ import { DUEL_ITEM, ITEM_BY_ID, type ItemDef, type ItemStat } from '../../config
 import { duelComesAt, duelCommand, duelGeo, openDuel, stepDuel, type ArenaKey, type Duel } from './duel';
 import { MYTH, MYTH_ONLY } from '../../config/mythic';
 import { INF } from '../../config/infinite';
+import { AUG } from '../../config/augment';
 import { augCommand, augFlush, augHp, augKilledBoss, augLeak, augRound, augTick, newAug } from './aug';
 import type { AugState } from './aug/types';
 
@@ -1703,20 +1704,27 @@ export function waveSpanTicks(round: number, mode: GameMode = 2): number {
 }
 
 function spawn(s: SimState) {
+  // 증강 개인: at most AUG.caps.field enemies on the field (phones: one archer can hold thousands back); the rest wait at
+  // the spawn in order (s.carry) and come as room frees up; a boss never waits
+  const full = (w: Spawn) => s.ag !== undefined && w.tier !== 'boss' && s.enemies.length >= AUG.caps.field;
   // the earlier waves' rest first (they were due first), in order
   const c = s.carry;
   if (c?.length) {
     let k = 0;
-    for (const x of c) if (x.at <= s.tick) spawnOne(s, x.w, undefined, x);
+    for (const x of c) if (x.at <= s.tick && !full(x.w)) spawnOne(s, x.w, undefined, x);
     else c[k++] = x;
     c.length = k;
   }
-  while (s.waveSpawned < s.wave.length && s.wave[s.waveSpawned].at <= s.roundTick) spawnOne(s, s.wave[s.waveSpawned++]);
+  while (s.waveSpawned < s.wave.length && s.wave[s.waveSpawned].at <= s.roundTick) {
+    const w = s.wave[s.waveSpawned++];
+    if (full(w)) (s.carry ??= []).push({ at: s.tick, w, r: s.round, faction: s.faction });
+    else spawnOne(s, w);
+  }
   // 1인: the far end's enemies of the 2-player map arrive now (they come in whatever round it is)
   const d = s.delayed;
   if (d?.length) {
     let k = 0;
-    for (const x of d) if (x.at <= s.tick) spawnOne(s, x.w, x);
+    for (const x of d) if (x.at <= s.tick && !full(x.w)) spawnOne(s, x.w, x);
     else d[k++] = x;
     d.length = k;
   }
