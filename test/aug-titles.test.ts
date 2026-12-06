@@ -1,3 +1,4 @@
+import { AUG_COMBOS } from '../config/augment';
 import { describe, expect, it } from 'vitest';
 import { AUG, AUG_GENERALS } from '../config/augment';
 import en from '../src/i18n/lang/en.json';
@@ -53,9 +54,9 @@ describe('증강 개인 업적 · 칭호', () => {
     expect(play(st, 5, { syn3: ['fire', 'frost'] })).toEqual(expect.arrayContaining(['augFire', 'augFrost']));
     expect(st.got.augSynAll).toBeUndefined();
     expect(play(st, 5, { syn3: ['poison', 'bolt'] })).toEqual(expect.arrayContaining(['augPoison', 'augBolt', 'augSynAll']));
-    play(st, 5, { combos: Array.from({ length: AUG_COMBO_COUNT - 1 }, (_, i) => `c${i}`) });
+    play(st, 5, { combos: AUG_COMBOS.slice(0, AUG_COMBO_COUNT - 1).map((c) => c.id) });
     expect(st.got.augCombos).toBeUndefined();
-    expect(play(st, 5, { combos: ['c0', `c${AUG_COMBO_COUNT}`] })).toContain('augCombos');
+    expect(play(st, 5, { combos: [AUG_COMBOS[0].id, AUG_COMBOS[AUG_COMBO_COUNT - 1].id] })).toContain('augCombos');
   });
 
   it('collection: 100 / 300 / every card (a bitset)', () => {

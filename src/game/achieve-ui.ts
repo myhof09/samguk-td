@@ -3,7 +3,7 @@
 // titleTag(id) in the room list, the room lobby, the rankings, the 기록지, spectating and the game details. After a game
 // one request looks for new achievements and shows them (nothing before this update counts; src/net/achieve.ts).
 
-import { ACH_BY_ID, ACHS, achProgress, augGensOf, GROUPS, SEASON_TITLES, TIER_NAME, type AchState } from '../net/achieve';
+import { ACH_BY_ID, ACHS, achProgress, augCombosFound, augGensOf, GROUPS, SEASON_TITLES, TIER_NAME, type AchState } from '../net/achieve';
 import { AUG_GENERALS } from '../../config/augment';
 import { titleBadge, titleText } from './titles';
 import { noteItems } from './items-ui';
@@ -21,10 +21,12 @@ interface AchView {
   season: number;
 }
 
+let lastAch: AchView | null = null; // the last achievements read (the 증강 개인 도감 uses it: no request of its own)
 async function loadAch(server: string): Promise<AchView> {
   const r = await fetch(`${httpBase(server)}/ach?p=${await myPub()}`, { cache: 'no-store' });
   if (!r.ok) throw new Error(String(r.status));
   const v = (await r.json()) as AchView;
+  lastAch = v;
   noteItems(v.st?.items, v.st?.itemSeen); // (일기토 도감)
   noteMyths(v.st?.myth); // (신화 도감)
   return v;
@@ -174,10 +176,8 @@ function popup(id: string) {
 }
 
 /** 증강 개인's combo 도감: the named combos this player has ever found (the titles system; [] when offline / not loaded). */
-export async function fetchAugCombos(server: string): Promise<string[]> {
-  try {
-    return (await loadAch(server)).st?.aug?.k ?? [];
-  } catch {
-    return [];
-  }
+/** The named combos this player found in earlier games: from the achievements already read (after a game / the 업적
+ *  window), never a request of its own. */
+export async function fetchAugCombos(_server: string): Promise<string[]> {
+  return augCombosFound(lastAch?.st?.aug);
 }

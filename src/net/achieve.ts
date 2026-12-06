@@ -95,7 +95,8 @@ export interface AugAch {
   pr: number; // prism cards picked in all
   qd: number; // quest cards completed in all
   syn: string[]; // element tags whose synergy reached tier 3 (any game)
-  k: string[]; // named combos ever found (ids)
+  k?: string[]; // (old records: named combos found, as ids; read and folded into kb)
+  kb?: string; // named combos ever found: a bitset over AUG_COMBOS (base64)
 }
 /** Every named combo of 증강 개인 (a placeholder until branch aug/synergy's config gives the real count). */
 export const AUG_COMBO_COUNT = AUG_COMBOS.length; // (config/augment.ts: the named two-card combos)
@@ -107,7 +108,26 @@ export const AUG_CARD_COUNT = AUG_CARD_LIST.length;
 /** The biggest single hit of one game for 강궁 / 관통일시 / 일격필살 (from bot games: scripts/aug-hits.ts). */
 export const AUG_HIT = [1e8, 1e9, 1e11]; // (60 bot games, 2026-12-06: the game's max hit median 9.8e7, p90 6.9e8; ~2e10 at round 50, ~9e10 at round 60)
 
-export const emptyAugAch = (): AugAch => ({ c: '', g30: 0, g50: 0, pr: 0, qd: 0, syn: [], k: [] });
+export const emptyAugAch = (): AugAch => ({ c: '', g30: 0, g50: 0, pr: 0, qd: 0, syn: [], kb: '' });
+
+/** The named combos a player has found (the bitset, plus an old record's id list). */
+export function augCombosFound(a: Pick<AugAch, 'k' | 'kb'> | undefined): string[] {
+  if (!a) return [];
+  const bytes = bitsDecode(a.kb ?? '');
+  const out = AUG_COMBOS.filter((_, i) => (bytes[i >> 3] ?? 0) & (1 << (i & 7))).map((c) => c.id);
+  for (const k of a.k ?? []) if (!out.includes(k) && AUG_COMBOS.some((c) => c.id === k)) out.push(k);
+  return out;
+}
+
+/** Write the found combos as the bitset (the old id list goes). */
+function setCombosFound(a: AugAch, ids: string[]) {
+  const bytes = new Uint8Array(Math.ceil(AUG_COMBOS.length / 8));
+  AUG_COMBOS.forEach((c, i) => {
+    if (ids.includes(c.id)) bytes[i >> 3] |= 1 << (i & 7);
+  });
+  a.kb = bitsEncode(bytes);
+  delete a.k;
+}
 export const bitsDecode = (b64: string): Uint8Array => (b64 ? Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0)) : new Uint8Array(0));
 export function bitsEncode(bytes: Uint8Array): string {
   let end = bytes.length;
@@ -150,7 +170,9 @@ function augFold(st: AchState, x: AugSummary, round: number): Record<string, boo
   if (round >= 30) a.g30 |= augGenBit(x.gen);
   if (round >= 50) a.g50 |= augGenBit(x.gen);
   for (const t of x.syn3) if ((AUG_ELEMS as readonly string[]).includes(t) && !a.syn.includes(t)) a.syn.push(t);
-  for (const k of x.combos) if (!a.k.includes(k) && a.k.length < 60) a.k.push(k);
+  const found = augCombosFound(a);
+  for (const k of x.combos) if (!found.includes(k)) found.push(k);
+  setCombosFound(a, found);
   const cleared = (r: number) => round > r;
   return {
     augR30: cleared(30),
@@ -307,7 +329,7 @@ export function achProgress(a: AchDef, st: AchState | null | undefined): [number
     duelWin1: s.duelW ?? 0, items10: s.items?.length ?? 0, items25: s.items?.length ?? 0, items50: s.items?.length ?? 0,
     myth1: s.mythN ?? 0, myth3: s.mythN ?? 0, mythAll: s.myth?.length ?? 0,
     augGen5: bitCount(s.aug?.g30 ?? 0), augGenAll: bitCount(s.aug?.g30 ?? 0), augGen50All: bitCount(s.aug?.g50 ?? 0),
-    augPrism100: s.aug?.pr ?? 0, augSynAll: s.aug?.syn.length ?? 0, augCombos: s.aug?.k.length ?? 0, augQuest50: s.aug?.qd ?? 0,
+    augPrism100: s.aug?.pr ?? 0, augSynAll: s.aug?.syn.length ?? 0, augCombos: augCombosFound(s.aug).length, augQuest50: s.aug?.qd ?? 0,
     augCards100: augCardsSeen(s.aug), augCards300: augCardsSeen(s.aug), augCardsAll: augCardsSeen(s.aug),
   };
   const ck = kingdomOfCol(a.id);
