@@ -14,9 +14,13 @@ import type { AugHit, AugState } from './types';
 type Elem = NonNullable<AugHit['elem']>;
 
 // ---- what each block means (the cards carry the power)
-const BURN = { secs: 3, every: 10, spread: 1.5 }; // burn ticks every 10 sim ticks; a burning death spreads within 1.5 tiles
+const BURN = { secs: 3, every: 10, spread: 1.5, hitCap: 5 }; // burn ticks every 10 sim ticks; a burning death spreads within 1.5 tiles
+// (burn / bleed take the hit at most hitCap x the general's hit: a merged late hit of dozens of arrows is one burn of a few)
 const FROST = { slow: 0.3, slowSecs: 2, freezeAt: 3, freezeSecs: 1, shatterR: 1.5 };
-const POISON = { burstAt: 10, secs: 4, spreadR: 2.5 }; // a stack lives 4 s; a burst deals the stacks' damage for 4 s
+const POISON = { burstAt: 10, secs: 4, spreadR: 2.5, hitCap: 2 }; // a stack lives 4 s; a burst deals the stacks' damage for 4 s
+// (a stack's power: v of the hit, the hit counted at most hitCap x the general's hit - a merged late hit of many arrows
+// must not make one stack worth dozens of arrows; at most burstAt stacks; stacks a burst gives away never burst a
+// neighbour on their own, so a crowd does not chain: the +19 rounds of poison tier 3)
 const CORPSE = { r: 1.5, boss: 0.1, cap: 2 };
 const CHAIN = { every: 4, jumps: 2, r: 4 };
 const CRITBOLT = { jumps: 3 };
@@ -31,6 +35,8 @@ const SYN = { fireSpread: 2 };
 const STEAM = { r: 2 };
 
 const has = (ag: AugState, id: string) => sv(ag, id) > 0;
+/** A hit as the base of a poison stack / burn / bleed: at most cap x the general's hit (merged hits of many arrows). */
+const capBase = (s: SimState, base: number, cap: number) => Math.min(base, A.baseHit(s) * cap);
 const burnK = (ag: AugState) => 1 + sv(ag, 'synfire');
 
 // ---- helpers
@@ -91,11 +97,13 @@ function poisonBurst(s: SimState, ag: AugState, e: Enemy, ev: SimEvent[]) {
   if (share > 0) {
     // the synergy: a share of the stacks (and their damage) goes to each neighbour
     const half = Math.max(1, Math.floor(p[0] * share));
+    const per = p[1] / Math.max(1, p[0]); // (one stack's damage)
     for (const o of A.near(s, e.x, e.y, POISON.spreadR)) {
       if (o.id === e.id) continue;
       const q = ((ag.ps ??= {})[o.id] ??= [0, 0, 0]);
-      q[0] += half;
-      q[1] += p[1] * share;
+      const add = Math.max(0, Math.min(half, POISON.burstAt - 1 - q[0])); // (never up to a burst: no chain through a crowd)
+      q[0] += add;
+      q[1] += per * add;
       q[2] = Math.max(q[2], s.tick + A.secs(POISON.secs));
     }
   }
@@ -139,7 +147,7 @@ augHook('hit', (s, ag, h, ev) => {
 
   // burn (적벽)
   const burn = sv(ag, 'burn');
-  if (burn > 0 && alive) ignite(s, ag, e, burn * base * burnK(ag));
+  if (burn > 0 && alive) ignite(s, ag, e, burn * capBase(s, base, BURN.hitCap) * burnK(ag));
 
   // frost: slows, the 3rd hit freezes, a frozen enemy hit again shatters
   const frost = sv(ag, 'frost');
@@ -169,8 +177,8 @@ augHook('hit', (s, ag, h, ev) => {
   const poison = sv(ag, 'poison');
   if (poison > 0 && alive) {
     const p = ((ag.ps ??= {})[e.id] ??= [0, 0, 0]);
-    p[0]++;
-    p[1] += poison * base;
+    p[0] = Math.min(POISON.burstAt, p[0] + 1);
+    p[1] = Math.min(p[1] + poison * capBase(s, base, POISON.hitCap), poison * A.baseHit(s) * POISON.hitCap * POISON.burstAt);
     p[2] = s.tick + A.secs(POISON.secs);
     if (p[0] >= POISON.burstAt) poisonBurst(s, ag, e, ev);
   }
@@ -194,7 +202,7 @@ augHook('hit', (s, ag, h, ev) => {
   const bleed = sv(ag, 'bleed');
   if (bleed > 0 && alive) {
     const o = ((ag.bl ??= {})[e.id] ??= [0, 0, e.dist]);
-    o[0] = Math.max(o[0], bleed * base);
+    o[0] = Math.max(o[0], bleed * capBase(s, base, BURN.hitCap));
     o[1] = s.tick + A.secs(BLEED.secs);
   }
 

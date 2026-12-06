@@ -105,7 +105,7 @@ const AUG_CARD_IDX = new Map(AUG_CARD_LIST.map((c, i) => [c.id, i]));
 const AUG_PRISM = new Set(AUG_CARD_LIST.filter((c) => c.r === 'prism').map((c) => c.id));
 export const AUG_CARD_COUNT = AUG_CARD_LIST.length;
 /** The biggest single hit of one game for 강궁 / 관통일시 / 일격필살 (from bot games: scripts/aug-hits.ts). */
-export const AUG_HIT = [1e8, 1e9, 1e11]; // (60 bot games, 2026-12-06: the game's max hit median 9.8e7, p90 6.9e8; ~2e10 at round 50, ~9e10 at round 60)
+export const AUG_HIT = [1e8, 1e9, 1e11]; // (re-checked 2026-12-07, smart bot: 1e8 ~ round 28-32 (half the games), 1e9 ~ round 36-40, 1e11 ~ round 53+; enemy HP at r30 / 60 / 90: normal ~7e8 / 2e12 / 2e14, boss 5e10 / 2e14 / 2e16)
 
 export const emptyAugAch = (): AugAch => ({ c: '', g30: 0, g50: 0, pr: 0, qd: 0, syn: [], k: [] });
 export const bitsDecode = (b64: string): Uint8Array => (b64 ? Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0)) : new Uint8Array(0));

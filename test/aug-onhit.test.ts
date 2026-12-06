@@ -238,6 +238,12 @@ describe('aug on-hit blocks', () => {
     const b = r.add(4, 3);
     for (let i = 0; i < 10; i++) arrow(r, a);
     expect(ag.ps![b.id][0]).toBe(5);
+    // caps: shares never burst a neighbour (no chain through a crowd); a huge (merged) hit is a stack of at most 2 hits
+    for (let k = 0; k < 3; k++) for (let i = 0; i < 10; i++) arrow(r, a);
+    expect(ag.ps![b.id][0]).toBe(9);
+    const c = r.add(3, 9, 1e30);
+    arrow(r, c, A.baseHit(r.s) * 1000);
+    expect(ag.ps![c.id][1]).toBeCloseTo(0.1 * A.baseHit(r.s) * 2);
     // lightning
     const r2 = rig();
     const g = r2.s.ag!;

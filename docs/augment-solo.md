@@ -61,6 +61,8 @@ the player's skips) and then adds 2 prism cards keyed by the seed (`auggamble`).
 - A combo is active while both its blocks are on picked cards (trait blocks do not count); it adds its blocks once and
   multiplies hits whose `src` is in its `amp.src`.
 - Offers: a card sharing a held tag weighs x `AUG_SYN_WEIGHT` inside its rarity (same keyed rolls).
+- Caps (2026-12-07): a poison stack is v of the hit with the hit counted at most 2x `baseHit` (burn / bleed: 5x), at most
+  10 stacks; stacks a burst (synpoison) gives away never reach a neighbour's burst (no chain through a crowd: tier 3 was +19 rounds).
 - Balance: scripts/aug-syn.ts (`--probe`: each tag's tier-3 effect by a fast damage probe; survival games per tag;
   `--sys`: bots with synergies on / off); scripts/aug-bal.ts
   `--bot smart|random|avg` (`smartChoice` builds around its top 1-2 tags).
