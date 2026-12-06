@@ -6206,6 +6206,11 @@ body.augmode .topbar .menubtn { pointer-events: auto; }
 .augtimer i { display: block; height: 100%; background: #e0b25e; }
 .augcards.low .augtimer i { background: #e35a4a; }
 .augtools { display: flex; gap: 8px; }
+.augwish { width: 100%; display: flex; flex-direction: column; gap: 6px; align-items: center; color: #ffe9b0; }
+.augwishq { width: min(320px, 100%); padding: 5px 8px; border: 1px solid rgba(201, 162, 90, 0.7); border-radius: 6px; background: rgba(30, 22, 14, 0.96); color: #f3dfb3; font: 14px var(--font-ui); }
+.augwishl { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; max-height: 168px; overflow-y: auto; width: 100%; }
+.augwishc { border-color: var(--rc, #aab) !important; }
+html.phonecam .augwishq { min-height: 40px; font-size: 15px; }
 
 /* phone portrait: a swipe row, the middle card larger */
 html.phonecam .aughud { left: 6px; right: 6px; width: auto; top: calc(var(--sat, 0px) + 6px); padding: 6px; }

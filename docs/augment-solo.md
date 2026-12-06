@@ -17,6 +17,7 @@ contract between the engine and the block modules / UI. Read it before touching 
 | `src/sim/aug/onhit.ts` | worker-main-1 | burn, link, critbolt, corpse, frost, poison, mark, armorbreak, knock, stun, chain, bleed, overkill; element amps + hidden sets / two-tag combos |
 | `src/sim/aug/big.ts` | worker-moonshot | beam, railgun, lasernet, meteor, dragon, phoenix, tornado, blackhole, orbs, shadow, pillar, chakram, quake |
 | `src/sim/aug/quest.ts`, `odd.ts` | worker-moonshot | 삼고초려; 공성계, 역린, 팔진도 |
+| `src/sim/aug/gimmick.ts` | worker (aug/gimmicks) | the 20 prism gimmicks: 이간계, 귀순, 공명의 부채, 시간 역행, 축지법, 중력 반전, 무쌍, 거인 장수, 포탑, 보스 길들이기, 별자리, 북소리, 체력 바꾸기, 혼돈, 거울 궁수, 원하는 카드, 도박사, 달, 연쇄 처치, 화살 크기 반전 (state: `ag.gm`) |
 | `src/game/aug-*.ts`, CSS | worker-main-2 | general pick screen, card panel, the mode's HUD, picked-augment list |
 
 Never edit a file you do not own; ask the commander for an engine change (a new hook, a new API helper).
@@ -45,6 +46,10 @@ Never edit a file you do not own; ask the commander for an engine change (a new 
 `mult` (conditional factor of a hit), `hit` (after a hit landed, not for `nf`), `kill`, `volley` (targets of a volley),
 `shot` (a shot about to fly), `land` (a shot landed), `tick` (every running tick), `zone` (a zone acts), `round` (a round
 starts), `leak` (an enemy got through: factor on castle damage), `speed` (attack speed factor), `pick` (a card was picked).
+
+Commands: `augGen`, `augPick`, `augReroll`, `augTarget`, `augWish` (원하는 카드: `{ card }`, valid only while `ag.q.wish > 0`, any card
+not picked yet except wish / gambler cards). 도박사 (`ag.q.gamble`) skips offers inside the engine's `openOffer` (not counted as
+the player's skips) and then adds 2 prism cards keyed by the seed (`auggamble`).
 
 ## Tests
 

@@ -36,7 +36,7 @@ const B = (id: string, kind: AugKind, unit: number, max: number, icon: string, o
   ...o,
 });
 
-/** Every block (75). Numbers are fractions (0.2 = +20%) unless noted. */
+/** Every block (95).Numbers are fractions (0.2 = +20%) unless noted. */
 export const AUG_BLOCKS: AugBlockDef[] = [
   // ---- stats
   B('atk', 'stat', 0.25, 4, 'atk'), // attack +v
@@ -119,6 +119,27 @@ export const AUG_BLOCKS: AugBlockDef[] = [
   B('frostup', 'elem', 0.3, 2, 'frost', { tags: ['frost'] }),
   B('poisonup', 'elem', 0.3, 2, 'poison', { tags: ['poison'] }),
   B('boltup', 'elem', 0.3, 2, 'bolt', { tags: ['bolt'] }),
+  // ---- gimmicks (prism only: src/sim/aug/gimmick.ts). A prism card ~6 units of v.
+  B('rift', 'odd', 0.25, 2.5, 'link', { prismOnly: true }), // 이간계: hit enemies turn 2 s, hitting neighbours x v of the hit per s (bosses never)
+  B('convert', 'odd', 0.3, 3, 'counter', { n: [6, 15], prismOnly: true }), // 귀순: every nth kill rises as an ally walking back up the road (x v per 0.5 s)
+  B('kongming', 'odd', 0.2, 2, 'frost', { n: [2, 4], prismOnly: true }), // 공명의 부채: every n rounds all enemies freeze 2 s; damage meanwhile bursts again x v
+  B('rewind', 'odd', 1, 8, 'castle', { int: true, prismOnly: true }), // 시간 역행: once a round the castle hit is refunded and enemies go back v s of road
+  B('warp', 'odd', 0.04, 0.35, 'knock', { n: [3, 8], prismOnly: true }), // 축지법: v chance a hit enemy is sent n tiles back (not bosses)
+  B('gravity', 'odd', 0.25, 2.5, 'knock', { n: [6, 12], prismOnly: true }), // 중력 반전: every n s all enemies walk backward v s (bosses half)
+  B('musou', 'odd', 0.25, 2.5, 'speed', { n: [4, 8], prismOnly: true }), // 무쌍 게이지: hits / kills fill a gauge; full: attack speed x(1+v) for n s
+  B('titan', 'big', 0.02, 0.2, 'giant', { prismOnly: true }), // 거인 장수: arrows +v damage per round held (up to 30 rounds)
+  B('turret', 'big', 0.3, 3, 'trap', { n: [4, 10], prismOnly: true }), // 꽂힌 화살 포탑: arrows that miss plant a turret (x v every 0.5 s for n s)
+  B('tame', 'big', 0.4, 4, 'boss', { prismOnly: true }), // 보스 길들이기: a killed boss fights for you 10 s (x v around it every 0.5 s)
+  B('constellation', 'big', 0.5, 5, 'mark', { prismOnly: true }), // 별자리: 5 hit points make a star shape; enemies inside take x v
+  B('drum', 'odd', 0.5, 5, 'speed', { n: [6, 12], prismOnly: true }), // 북소리: a volley at least every n ticks; every 4th beat x(1+v)
+  B('swap', 'odd', 0.6, 6, 'dice', { n: [5, 12], prismOnly: true }), // 체력 바꾸기: every n s the strongest and the weakest swap HP %; both take x v
+  B('chaos', 'big', 1, 8, 'dice', { prismOnly: true }), // 혼돈: each round one big attack at v silver cards' strength (that round only)
+  B('mirror', 'big', 0.075, 0.9, 'shadow', { prismOnly: true }), // 거울 궁수: a mirrored archer across the map shoots too (x v)
+  B('wish', 'odd', 0.17, 1, 'quest', { int: true, prismOnly: true }), // 원하는 카드: choose any card not picked yet (once)
+  B('gambler', 'odd', 0.17, 1, 'dice', { int: true, prismOnly: true }), // 도박사: the next 3 offers are skipped, then 2 prism cards at once
+  B('moon', 'big', 1.2, 12, 'meteor', { prismOnly: true }), // 달 떨어뜨리기: once a boss round, a moon falls on the boss area (x v)
+  B('streak', 'odd', 0.06, 0.6, 'arrows', { prismOnly: true }), // 연쇄 처치: kills within 1 s build a streak: +v arrows per step
+  B('inverse', 'stat', 0.3, 3, 'giant', { prismOnly: true }), // 화살 크기 반전: arrows x(1 + v x (1 - enemies / 30))
 ];
 
 export const AUG_BLOCK = Object.fromEntries(AUG_BLOCKS.map((b) => [b.id, b])) as Record<string, AugBlockDef>;

@@ -24,6 +24,7 @@ import './aug/onhit';
 import './aug/big';
 import './aug/quest';
 import './aug/odd';
+import './aug/gimmick';
 
 /** Balance scripts only: damage by source (not game state). */
 export const AUG_DEBUG = { on: false, by: {} as Record<string, number> };
@@ -333,9 +334,44 @@ function openOffer(s: SimState, ev: SimEvent[]) {
   delete ag.bossGold;
   ag.owed--;
   ev.push({ e: 'augOffer', cards: ag.off.c });
+  // 도박사: the next offers are skipped at once (not counted as the player's skips); after the last one, 2 prisms
+  if ((ag.q.gamble ?? 0) > 0 && !three) {
+    ag.q.gamble--;
+    if (ag.q.gamble <= 0) ag.q.gambleWin = (ag.q.gambleWin ?? 0) + 1;
+    pickCard(s, -1, ev, true);
+  }
 }
 
-function pickCard(s: SimState, i: number, ev: SimEvent[]) {
+/** A card added outside an offer (원하는 카드, 도박사): its blocks, the pick hooks, a pick event. */
+function grantCard(s: SimState, id: string, ev: SimEvent[]) {
+  const ag = s.ag!;
+  const c = AUG_CARD[id];
+  if (!c || ag.cards.includes(id)) return;
+  ag.cards.push(id);
+  for (const b of c.b) addBlock(ag, b);
+  ev.push({ e: 'augPick', card: id });
+  for (const f of HOOKS.pick) f(s, ag, id, ev);
+}
+
+/** Cards a gimmick may hand out (not picked yet; never another wish / gambler: no loops). */
+export const augGrantable = (ag: AugState, c: AugCard) => !ag.cards.includes(c.id) && !c.b.some((b) => b.id === 'wish' || b.id === 'gambler');
+
+/** 도박사 paid out: 2 prism cards from the seed (keyed like the offers). */
+function gamblePay(s: SimState, ev: SimEvent[]) {
+  const ag = s.ag!;
+  while ((ag.q.gambleWin ?? 0) > 0) {
+    ag.q.gambleWin--;
+    const R = keyed(s.daily ?? s.augSeed ?? 0, 'auggamble', ag.offers, ag.cards.length);
+    for (let k = 0; k < 2; k++) {
+      const pool = BY_RARITY.prism.filter((c) => augGrantable(ag, c));
+      if (!pool.length) break;
+      R.rng = (Math.imul(R.rng ^ (R.rng >>> 15), 0x2c1b3c6d) + 0x6d2b79f5) >>> 0;
+      grantCard(s, pool[R.rng % pool.length].id, ev);
+    }
+  }
+}
+
+function pickCard(s: SimState, i: number, ev: SimEvent[], auto = false) {
   const ag = s.ag!;
   const off = ag.off;
   if (!off) return;
@@ -344,7 +380,7 @@ function pickCard(s: SimState, i: number, ev: SimEvent[]) {
   ag.offers++;
   ag.rrN = 0;
   if (!id) {
-    ag.q.skips = (ag.q.skips ?? 0) + 1;
+    if (!auto) ag.q.skips = (ag.q.skips ?? 0) + 1; // (도박사's own skips do not count for 삼고초려)
     ev.push({ e: 'augPick', card: '' });
     for (const f of HOOKS.pick) f(s, ag, '', ev); // (a skip: 삼고초려 counts it before the next offer opens)
   } else {
@@ -354,12 +390,13 @@ function pickCard(s: SimState, i: number, ev: SimEvent[]) {
     ev.push({ e: 'augPick', card: id });
     for (const f of HOOKS.pick) f(s, ag, id, ev);
   }
+  gamblePay(s, ev);
   openOffer(s, ev);
 }
 
 // ---------------------------------------------------------------- hooks from sim.ts
 
-/** A command of this mode (augGen / augPick / augReroll / augTarget). */
+/** A command of this mode (augGen / augPick / augReroll / augTarget / augWish). */
 export function augCommand(s: SimState, c: Command, ev: SimEvent[]) {
   api();
   const ag = s.ag!;
@@ -368,6 +405,15 @@ export function augCommand(s: SimState, c: Command, ev: SimEvent[]) {
   if (c.t === 'augPick') {
     if (!ag.off || !Number.isInteger(c.i) || c.i < -1 || c.i >= ag.off.c.length) return;
     return pickCard(s, c.i, ev);
+  }
+  if (c.t === 'augWish') {
+    // 원하는 카드: any card not picked yet, once per wish card taken
+    const w = AUG_CARD[c.card];
+    if ((ag.q.wish ?? 0) <= 0 || typeof c.card !== 'string' || !w || !augGrantable(ag, w)) return;
+    ag.q.wish--;
+    ag.q.wished = (ag.q.wished ?? 0) + 1;
+    grantCard(s, c.card, ev);
+    return gamblePay(s, ev);
   }
   if (c.t === 'augReroll') {
     if (!ag.off || ag.rr <= 0 || ag.off.three) return;

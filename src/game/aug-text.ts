@@ -29,12 +29,13 @@ const FMT: Record<string, 'p' | 'x' | 'i' | 'f'> = {
   lowcastle: 'p', execute: 'p', firstcrit: 'x', lastx3: 'x', boss: 'p', focus: 'p', elite: 'p', crowd: 'p', clean: 'p', opener: 'p', momentum: 'p', overkill: 'p',
   hundred: 'i', manin: 'p', seven: 'i', samgo: 'i', critquest: 'p', roundquest: 'p',
   siege: 'i', dice: 'p', oddeven: 'p', counter: 'i', traps: 'x', cursecastle: 'p', cursespeed: 'p', cursecrit: 'i', cursefewer: 'i', fireup: 'p', frostup: 'p', poisonup: 'p', boltup: 'p',
+  rift: 'x', convert: 'x', kongming: 'x', rewind: 'i', warp: 'p', gravity: 'f', musou: 'p', titan: 'p', turret: 'x', tame: 'x', constellation: 'x', drum: 'p', swap: 'x', chaos: 'i', mirror: 'x', wish: 'i', gambler: 'i', moon: 'x', streak: 'f', inverse: 'p',
 };
 /** Blocks whose number would only repeat the name (a flag): no number shown. */
-const NO_V = new Set(['cursecrit', 'cursefewer', 'samgo', 'seven', 'hundred']);
+const NO_V = new Set(['cursecrit', 'cursefewer', 'samgo', 'seven', 'hundred', 'wish', 'gambler']);
 /** Blocks whose second number n is an "every n-th arrow" / seconds. */
 const N_ARROW = new Set(['rain', 'giant', 'blackhole', 'phoenix']);
-const N_SEC = new Set(['beam', 'railgun', 'lasernet', 'meteor', 'dragon', 'tornado', 'pillar', 'chakram', 'quake']);
+const N_SEC = new Set(['beam', 'railgun', 'lasernet', 'meteor', 'dragon', 'tornado', 'pillar', 'chakram', 'quake', 'gravity', 'swap']);
 
 function name(id: string): string {
   return t(NAMES[id] ?? id);
@@ -48,6 +49,8 @@ const NAMES: Record<string, string> = {
   hundred: '백발백중', manin: '만인적', seven: '칠종칠금', samgo: '삼고초려', critquest: '치명 단련', roundquest: '철벽 수비',
   siege: '공성계', dice: '주사위', oddeven: '홀짝', counter: '역린', traps: '팔진도', cursecastle: '저주: 성 피해', cursespeed: '저주: 느린 공격', cursecrit: '저주: 치명타 없음', cursefewer: '저주: 선택지 2장',
   fireup: '불꽃 강화', frostup: '서리 강화', poisonup: '독 강화', boltup: '번개 강화',
+  rift: '이간계', convert: '귀순', kongming: '공명의 부채', rewind: '시간 역행', warp: '축지법', gravity: '중력 반전', musou: '무쌍 게이지', titan: '거인 장수', turret: '꽂힌 화살 포탑', tame: '보스 길들이기',
+  constellation: '별자리', drum: '북소리', swap: '체력 바꾸기', chaos: '혼돈', mirror: '거울 궁수', wish: '원하는 카드', gambler: '도박사', moon: '달 떨어뜨리기', streak: '연쇄 처치', inverse: '화살 크기 반전',
 };
 export const AUG_NAME_KEYS = Object.values(NAMES);
 
@@ -73,6 +76,11 @@ export function blockText(b: { id: string; v: number; n?: number }): string {
     else if (b.id === 'orbs') s += tt` (구슬 ${b.n}개)`;
     else if (b.id === 'link') s += tt` (${b.n}마리)`;
     else if (b.id === 'traps') s += tt` (함정 ${b.n}칸)`;
+    else if (b.id === 'convert') s += tt` (${b.n}명 처치마다)`;
+    else if (b.id === 'kongming') s += tt` (${b.n}라운드마다)`;
+    else if (b.id === 'warp') s += tt` (${b.n}칸)`;
+    else if (b.id === 'musou' || b.id === 'turret') s += tt` (${b.n}초)`;
+    else if (b.id === 'drum') s += tt` (${Math.round(b.n * 5) / 100}초 박자)`;
   }
   return s;
 }

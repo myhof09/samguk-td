@@ -19,7 +19,7 @@ export interface AugShot {
   nf?: 1; // no on-hit procs (a secondary arrow)
 }
 
-export type AugShotKind = 'arrow' | 'split' | 'bounce' | 'giant' | 'rain' | 'twin' | 'shadow' | 'store' | 'counter' | 'burst' | 'back';
+export type AugShotKind = 'arrow' | 'split' | 'bounce' | 'giant' | 'rain' | 'twin' | 'shadow' | 'store' | 'counter' | 'burst' | 'back' | 'mirror';
 
 /** A live big effect (beam, tornado, black hole, orbs, trap, ...): it acts on its own clock (`next`), until `end`. */
 export interface AugZone {
@@ -67,6 +67,7 @@ export interface AugState {
   lk?: number[]; // linked enemy ids (연환계)
   mk?: number; // the marked enemy's id
   bg?: AugBig; // big.ts / odd.ts state (created on first use)
+  gm?: AugGim; // gimmick.ts state (created on first use)
 }
 
 /** One hit about to land / that landed (the hooks read and change it). */
@@ -91,4 +92,17 @@ export interface AugBig {
   ln: number[]; // 광선 그물: [enemy id, tick of its last hit, ...] (the last ~1 s)
   siege?: number; // 공성계: the round it was used
   trapN?: number; // 팔진도: traps laid (the n they were laid for)
+}
+
+/** gimmick.ts (prism gimmicks): per-enemy maps keyed by enemy id (cleaned when the enemy is gone) and block clocks. */
+export interface AugGim {
+  rift: Record<number, number>; // 이간계: turned until this tick
+  riftCd: Record<number, number>; // 이간계: can turn again at this tick
+  warpCd: Record<number, number>; // 축지법: can be sent back again at this tick
+  fanSt: Record<number, number>; // 공명의 부채: damage stored while frozen
+  at: Record<string, number>; // a block's next tick (gravity, swap, fan arm / end, moon fall, rewind round, ...)
+  c: Record<string, number>; // counters (convert kills, musou gauge, titan rounds, drum beats, streak, ...)
+  cs: number[]; // 별자리: the remembered hit points [x, y, ...]
+  chaos?: [string, number, number]; // 혼돈: [block id, v added, 1 = its n was set by chaos]
+  moonT?: number; // 달: the boss it falls on
 }

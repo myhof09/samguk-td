@@ -418,7 +418,8 @@ export type Command =
   | { t: 'augGen'; seat: Seat; gen: string }
   | { t: 'augPick'; seat: Seat; i: number }
   | { t: 'augReroll'; seat: Seat }
-  | { t: 'augTarget'; seat: Seat; mode: 0 | 1 | 2 };
+  | { t: 'augTarget'; seat: Seat; mode: 0 | 1 | 2 }
+  | { t: 'augWish'; seat: Seat; card: string };
 
 export type SimEvent =
   | { e: 'shot'; unit: number; enemy: number; x0: number; y0: number; x1: number; y1: number; category: Category }
@@ -1174,7 +1175,7 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
   if (!T) return; // 1인: only seat 1
   // 증강 개인: only its own commands and the round flow
   if (s.ag) {
-    if (c.t === 'augGen' || c.t === 'augPick' || c.t === 'augReroll' || c.t === 'augTarget') return augCommand(s, c, ev);
+    if (c.t === 'augGen' || c.t === 'augPick' || c.t === 'augReroll' || c.t === 'augTarget' || c.t === 'augWish') return augCommand(s, c, ev);
     if (c.t !== 'advance' && c.t !== 'surrender') return;
   }
   if (c.t === 'duelPlace' || c.t === 'duelStart' || c.t === 'duelDecline') return duelCommand(s, c, ev);
