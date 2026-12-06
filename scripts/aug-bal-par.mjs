@@ -1,7 +1,7 @@
 // 증강 개인 balance, in parallel: scripts/aug-bal.ts --json in several processes (the 20 generals split up; the card
 // impact per rarity on its own), then one report: reached round vs the target, percentiles, the general's damage in
 // rounds 20 / 50 / 80 / 110, prism picks per game, each general's spread, and the impact of single cards.
-//   node scripts/aug-bal-par.mjs [games=4] [impactCards=6] [max=70]
+//   [BOT=smart|random] node scripts/aug-bal-par.mjs [games=4] [impactCards=6] [max=70]
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
@@ -11,7 +11,7 @@ const GENS = [...src.matchAll(/\{ name: '([^']+)', trait:/g)].map((m) => m[1]);
 const TARGET = 25;
 const run = (args) =>
   new Promise((res) => {
-    const p = spawn(process.execPath, ['--import', 'tsx', 'scripts/aug-bal.ts', '--json', '--max', MAX, ...args], { cwd: new URL('..', import.meta.url) });
+    const p = spawn(process.execPath, ['--import', 'tsx', 'scripts/aug-bal.ts', '--json', '--max', MAX, ...(process.env.BOT ? ['--bot', process.env.BOT] : []), ...args], { cwd: new URL('..', import.meta.url) });
     let out = '';
     p.stdout.on('data', (d) => (out += d));
     p.stderr.on('data', (d) => process.stderr.write(d));

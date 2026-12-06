@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AUG_CARDS } from '../src/sim/aug';
+import '../src/sim/aug';
 import { AUG_API as A } from '../src/sim/aug/registry';
 import { createSim, hashState, step, type Enemy } from '../src/sim/sim';
 import { rig } from './aug-w1-util';
@@ -205,31 +205,11 @@ describe('aug on-hit blocks', () => {
     expect(hit('bolt') / plain).toBeCloseTo(2, 1);
   });
 
-  it('hidden sets: 3 cards of a tag unlock it (and a two-tag combo needs 2 + 2)', () => {
-    const r = rig();
-    const ag = r.s.ag!;
-    const tagged = (t: string) => AUG_CARDS.filter((c) => c.tags?.includes(t as never)).map((c) => c.id);
-    const fire = tagged('fire').slice(0, 3);
-    const frost = tagged('frost').filter((id) => !fire.includes(id)).slice(0, 3);
-    const a = r.add(3, 3);
-    ag.cards = fire.slice(0, 2);
-    arrow(r, a);
-    expect(ag.q.setFire ?? 0).toBe(0);
-    ag.cards = fire;
-    arrow(r, a);
-    expect(ag.q.setFire).toBe(1);
-    expect(ag.q.tagFire).toBeGreaterThanOrEqual(3);
-    ag.cards = [...fire, ...frost.slice(0, 2)];
-    arrow(r, a);
-    expect(ag.q.comboSteam).toBe(1);
-    expect(ag.q.setFrost ?? 0).toBe(0);
-  });
-
-  it('fire set: burns spread twice as far and burn +50%; frost set: freezes last 2x', () => {
+  it('synfire: burns spread twice as far and burn +50%; synfrost: freezes last 2x', () => {
     const run = (set: boolean) => {
       const r = rig();
       r.s.ag!.st.burn = 0.5;
-      if (set) r.s.ag!.q.setFire = 1;
+      if (set) r.s.ag!.st.synfire = 0.5;
       const c = r.add(3, 5);
       const d = r.add(5.2, 5); // 2.2 tiles: out of the normal spread (1.5), in the set's (3)
       arrow(r, c, 1);
@@ -242,18 +222,18 @@ describe('aug on-hit blocks', () => {
     expect(run(true).dps).toBeCloseTo(run(false).dps * 1.5, 5);
     const r = rig();
     r.s.ag!.st.frost = 1;
-    r.s.ag!.q.setFrost = 1;
+    r.s.ag!.st.synfrost = 1;
     const a = r.add(3, 3);
     a.stunTicks = 0;
     for (let i = 0; i < 3; i++) arrow(r, a);
     expect(a.stunTicks).toBe(40);
   });
 
-  it('poison set spreads stacks; bolt set +2 jumps; poison+bolt detonates; fire+bolt ignites', () => {
+  it('synpoison spreads stacks; synbolt +2 jumps; toxic detonates; ignite sets burning', () => {
     const r = rig();
     const ag = r.s.ag!;
     ag.st.poison = 0.1;
-    ag.q.setPoison = 1;
+    ag.st.synpoison = 0.5;
     const a = r.add(3, 3);
     const b = r.add(4, 3);
     for (let i = 0; i < 10; i++) arrow(r, a);
@@ -262,9 +242,9 @@ describe('aug on-hit blocks', () => {
     const r2 = rig();
     const g = r2.s.ag!;
     g.st.critbolt = 1;
-    g.q.setBolt = 1;
-    g.q.comboIgnite = 1;
-    g.q.comboToxic = 1;
+    g.st.synbolt = 2;
+    g.st.ignite = 0.12;
+    g.st.toxic = 1;
     const x = r2.add(3, 3);
     const list = [1, 2, 3, 4, 5].map((i) => r2.add(3 + i, 3));
     g.ps = { [list[0].id]: [4, 8, r2.s.tick + 100] };

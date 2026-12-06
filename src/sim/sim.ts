@@ -493,6 +493,8 @@ export type SimEvent =
   | { e: 'augGen'; gen: string }
   | { e: 'augOffer'; cards: string[] }
   | { e: 'augPick'; card: string } // '' = skipped
+  | { e: 'augSyn'; tag: string; tier: number } // a synergy tag reached a new tier (src/sim/aug/synergy.ts)
+  | { e: 'augCombo'; id: string } // a named combo was found (once a game)
   | { e: 'augZone'; k: string; x: number; y: number; r: number; end: number }
   | { e: 'augFx'; k: string; x: number; y: number; x1?: number; y1?: number; r?: number; n?: number } // a one-off effect to draw (blocks)
 

@@ -1,13 +1,13 @@
 // 증강 개인 blocks: burn (적벽 spread), link (연환계), critbolt, corpse, frost (freeze at 3, shatter), poison (burst at 10),
 // mark, armorbreak, knock, stun, chain, bleed, overkill; the element amps fireup / frostup / poisonup / boltup and the
-// hidden 3-card sets and two-tag combos. Hooks: ./registry.ts (augHook); helpers: AUG_API. Contract: docs/augment-solo.md.
+// element synergy / combo blocks (synfire, synfrost, synpoison, synbolt, steam, toxic, ignite). Hooks: ./registry.ts
+// (augHook); helpers: AUG_API. Contract: docs/augment-solo.md.
 //
 // Per-enemy state lives in plain maps on ag (ag.bn, ag.ps, ...: AugState), keyed by enemy id, cleaned when it is gone.
 // Every secondary hit is nf (no on-hit procs of procs) and has no crit roll of its own.
 
 import { AUG } from '../../../config/augment';
 import type { Enemy, SimEvent, SimState } from '../sim';
-import { AUG_CARD } from '../aug';
 import { AUG_API as A, augHook, nv, sv } from './registry';
 import type { AugHit, AugState } from './types';
 
@@ -23,41 +23,15 @@ const CRITBOLT = { jumps: 3 };
 const ARMOR = { max: 5, secs: 4 };
 const STUN = { secs: 0.5 };
 const BLEED = { secs: 3 };
-const SET_NEED = AUG.setNeed; // cards of one element tag for its hidden set
+// the element synergies (src/sim/aug/synergy.ts, config AUG_SYNERGY / AUG_COMBOS) give these blocks:
+//   synfire (burn x(1+v), a burning death spreads 2x as far), synfrost (freezes x(1+v) longer, a shatter hits around),
+//   synpoison (a burst gives v of its stacks to neighbours), synbolt (+v jumps), steam (a freeze bursts into steam x v),
+//   toxic (lightning detonates poison), ignite (lightning sets enemies burning at v of the hit per s)
+const SYN = { fireSpread: 2 };
+const STEAM = { r: 2 };
 
-// hidden element sets: 3 picked cards with the same tag. Recorded in ag.q.set<Name> = 1 (the UI shows set progress from
-// ag.q.tag<Name> = the number of picked cards with the tag).
-const SETS: { tag: Elem; q: string; n: string }[] = [
-  { tag: 'fire', q: 'setFire', n: 'tagFire' }, // burns spread twice as far, burn +50%
-  { tag: 'frost', q: 'setFrost', n: 'tagFrost' }, // freezes last 2x, a shatter hits around
-  { tag: 'poison', q: 'setPoison', n: 'tagPoison' }, // a poison burst spreads stacks to neighbours
-  { tag: 'bolt', q: 'setBolt', n: 'tagBolt' }, // every lightning chain +2 jumps
-];
-const SET = { fireSpread: 2, fireBurn: 1.5, frostFreeze: 2, boltJumps: 2 };
-// two-tag combos: need COMBO_NEED picked cards of each tag
-const COMBO_NEED = 2;
-const COMBOS: { a: Elem; b: Elem; q: string }[] = [
-  { a: 'fire', b: 'frost', q: 'comboSteam' }, // 증기 폭발: a freeze bursts into steam
-  { a: 'poison', b: 'bolt', q: 'comboToxic' }, // lightning detonates the poison
-  { a: 'fire', b: 'bolt', q: 'comboIgnite' }, // lightning sets enemies burning
-];
-const STEAM = { r: 2, m: 1.5 };
-const IGNITE_DPS = 0.12; // the burn lightning sets without a burn card (x the hit per s)
-
-const on = (ag: AugState, q: string) => (ag.q[q] ?? 0) > 0;
-
-/** Recount the picked cards' tags and unlock the sets / combos (they are never lost). */
-function syncSets(ag: AugState) {
-  if (ag.q.setSync === ag.cards.length) return;
-  ag.q.setSync = ag.cards.length;
-  const cnt: Record<string, number> = {};
-  for (const id of ag.cards) for (const t of AUG_CARD[id]?.tags ?? []) cnt[t] = (cnt[t] ?? 0) + 1;
-  for (const S of SETS) {
-    ag.q[S.n] = Math.max(ag.q[S.n] ?? 0, cnt[S.tag] ?? 0);
-    if ((cnt[S.tag] ?? 0) >= SET_NEED) ag.q[S.q] = 1;
-  }
-  for (const C of COMBOS) if ((cnt[C.a] ?? 0) >= COMBO_NEED && (cnt[C.b] ?? 0) >= COMBO_NEED) ag.q[C.q] = 1;
-}
+const has = (ag: AugState, id: string) => sv(ag, id) > 0;
+const burnK = (ag: AugState) => 1 + sv(ag, 'synfire');
 
 // ---- helpers
 /** One secondary hit: nf, no crit roll. */
@@ -91,7 +65,7 @@ function nearestOther(s: SimState, from: { x: number; y: number }, skip: Set<num
 
 /** Lightning from an enemy: `jumps` more enemies one after another, each x m of `base`. */
 function lightning(s: SimState, ag: AugState, from: Enemy, jumps: number, base: number, ev: SimEvent[]) {
-  if (on(ag, 'setBolt')) jumps += SET.boltJumps;
+  jumps += Math.floor(sv(ag, 'synbolt'));
   const hit = new Set<number>([from.id]);
   let at: { x: number; y: number } = from;
   for (let i = 0; i < jumps; i++) {
@@ -102,8 +76,8 @@ function lightning(s: SimState, ag: AugState, from: Enemy, jumps: number, base: 
     at = { x: t.x, y: t.y };
     sec(s, t, base, 'bolt', ev, 'bolt');
     if (t.hp <= 0) continue;
-    if (on(ag, 'comboIgnite')) ignite(s, ag, t, Math.max(sv(ag, 'burn'), IGNITE_DPS) * A.baseHit(s) * (on(ag, 'setFire') ? SET.fireBurn : 1));
-    if (on(ag, 'comboToxic') && ag.ps?.[t.id]) poisonBurst(s, ag, t, ev);
+    if (has(ag, 'ignite')) ignite(s, ag, t, Math.max(sv(ag, 'burn'), sv(ag, 'ignite')) * A.baseHit(s) * burnK(ag));
+    if (has(ag, 'toxic') && ag.ps?.[t.id]) poisonBurst(s, ag, t, ev);
   }
 }
 
@@ -113,14 +87,15 @@ function poisonBurst(s: SimState, ag: AugState, e: Enemy, ev: SimEvent[]) {
   delete ag.ps![e.id];
   if (!blast(s, ag)) return;
   ev.push({ e: 'augFx', k: 'poison', x: e.x, y: e.y, r: POISON.spreadR, n: p[0] });
-  if (on(ag, 'setPoison')) {
-    // the set: half the stacks (and their damage) go to each neighbour
-    const half = Math.max(1, Math.floor(p[0] / 2));
+  const share = sv(ag, 'synpoison');
+  if (share > 0) {
+    // the synergy: a share of the stacks (and their damage) goes to each neighbour
+    const half = Math.max(1, Math.floor(p[0] * share));
     for (const o of A.near(s, e.x, e.y, POISON.spreadR)) {
       if (o.id === e.id) continue;
       const q = ((ag.ps ??= {})[o.id] ??= [0, 0, 0]);
       q[0] += half;
-      q[1] += p[1] / 2;
+      q[1] += p[1] * share;
       q[2] = Math.max(q[2], s.tick + A.secs(POISON.secs));
     }
   }
@@ -130,7 +105,7 @@ function poisonBurst(s: SimState, ag: AugState, e: Enemy, ev: SimEvent[]) {
 function steam(s: SimState, ag: AugState, e: Enemy, base: number, ev: SimEvent[]) {
   if (!blast(s, ag)) return;
   ev.push({ e: 'augFx', k: 'steam', x: e.x, y: e.y, r: STEAM.r });
-  for (const o of A.near(s, e.x, e.y, STEAM.r)) sec(s, o, base * STEAM.m, 'steam', ev, 'fire');
+  for (const o of A.near(s, e.x, e.y, STEAM.r)) sec(s, o, base * sv(ag, 'steam'), 'steam', ev, 'fire');
 }
 
 // ---- element amps + mark
@@ -158,14 +133,13 @@ augHook('shot', (s, ag, sh) => {
 
 // ---- on every hit of an arrow (not secondary hits)
 augHook('hit', (s, ag, h, ev) => {
-  syncSets(ag);
   const e = h.e;
   const base = h.base;
   const alive = e.hp > 0;
 
   // burn (적벽)
   const burn = sv(ag, 'burn');
-  if (burn > 0 && alive) ignite(s, ag, e, burn * base * (on(ag, 'setFire') ? SET.fireBurn : 1));
+  if (burn > 0 && alive) ignite(s, ag, e, burn * base * burnK(ag));
 
   // frost: slows, the 3rd hit freezes, a frozen enemy hit again shatters
   const frost = sv(ag, 'frost');
@@ -174,19 +148,19 @@ augHook('hit', (s, ag, h, ev) => {
     const fzu = (ag.fzu ??= {});
     if ((fzu[e.id] ?? 0) > s.tick) {
       delete fzu[e.id];
-      ev.push({ e: 'augFx', k: 'shatter', x: e.x, y: e.y, r: on(ag, 'setFrost') ? FROST.shatterR : 0 });
+      ev.push({ e: 'augFx', k: 'shatter', x: e.x, y: e.y, r: has(ag, 'synfrost') ? FROST.shatterR : 0 });
       sec(s, e, base * frost, 'shatter', ev, 'frost');
-      if (on(ag, 'setFrost') && blast(s, ag)) for (const o of A.near(s, e.x, e.y, FROST.shatterR)) if (o.id !== e.id) sec(s, o, base * frost, 'shatter', ev, 'frost');
+      if (has(ag, 'synfrost') && blast(s, ag)) for (const o of A.near(s, e.x, e.y, FROST.shatterR)) if (o.id !== e.id) sec(s, o, base * frost, 'shatter', ev, 'frost');
     } else {
       A.slow(e, FROST.slow, A.secs(FROST.slowSecs), ev);
       fz[e.id] = (fz[e.id] ?? 0) + 1;
       if (fz[e.id] >= FROST.freezeAt) {
         fz[e.id] = 0;
-        const t = A.secs(FROST.freezeSecs) * (on(ag, 'setFrost') ? SET.frostFreeze : 1);
+        const t = Math.round(A.secs(FROST.freezeSecs) * (1 + sv(ag, 'synfrost')));
         A.slow(e, 0, t, ev, 'stun');
         fzu[e.id] = s.tick + t;
         ev.push({ e: 'augFx', k: 'freeze', x: e.x, y: e.y });
-        if (on(ag, 'comboSteam')) steam(s, ag, e, base, ev);
+        if (has(ag, 'steam')) steam(s, ag, e, base, ev);
       }
     }
   }
@@ -251,7 +225,7 @@ augHook('kill', (s, ag, e, _h, ev) => {
   if (b) {
     delete ag.bn![e.id];
     if (blast(s, ag)) {
-      const r = BURN.spread * (on(ag, 'setFire') ? SET.fireSpread : 1);
+      const r = BURN.spread * (has(ag, 'synfire') ? SYN.fireSpread : 1);
       for (const o of A.near(s, e.x, e.y, r)) ignite(s, ag, o, b[0]);
       ev.push({ e: 'augFx', k: 'burn', x: e.x, y: e.y, r });
     }

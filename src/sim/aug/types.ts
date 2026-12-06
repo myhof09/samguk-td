@@ -68,6 +68,12 @@ export interface AugState {
   mk?: number; // the marked enemy's id
   bg?: AugBig; // big.ts / odd.ts state (created on first use)
   gm?: AugGim; // gimmick.ts state (created on first use)
+  // synergy.ts: the tier applied per tag (tags at tier >= 1), picked cards per tag, found combos (in order), the
+  // combos' damage factor per hit source
+  syn?: Record<string, number>;
+  synN?: Record<string, number>;
+  combos?: string[];
+  camp?: Record<string, number>;
 }
 
 /** One hit about to land / that landed (the hooks read and change it). */
