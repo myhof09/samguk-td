@@ -107,6 +107,7 @@ function roadAngle(s: SimState, e: Enemy): number {
 
 /** Move an enemy along its road to `dist` (its place too). */
 function moveTo(s: SimState, e: Enemy, dist: number) {
+  if (s.rush) return; // (the safety net: nothing pulls the charging rest)
   const p = pointAt(geoOf(s).paths[e.side] ?? path(s), Math.max(0, dist));
   e.dist = Math.max(0, dist);
   e.x = p.x;
