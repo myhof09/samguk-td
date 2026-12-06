@@ -27,6 +27,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE });
   await sleep(Number(arg('--warm', '2')) * 1000); // (the page warms up first: JIT, textures, the loaded state's first ticks)
   if (a.includes('--paused')) await p.evaluate(() => window.__augPause(true)); // (the drawing alone)
+  if (a.includes('--hidedom')) await p.evaluate(() => { const c = document.querySelector('canvas'); for (const el of document.body.children) if (el !== c && !el.contains(c)) el.style.display = 'none'; }); // (diagnosis: is the page's HTML part of the cost)
   // frames counted in the page (a counter read after the wait: a frame of several seconds still finishes the run)
   await p.evaluate(() => {
     const w = window;
@@ -38,12 +39,27 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     };
     requestAnimationFrame(f);
   });
-  await sleep(SECS * 1000);
-  const t = await p.evaluate(() => window.__fps.t.slice());
+  // the main thread's busy time per frame (CDP TaskDuration, throttled ms): steadier than fps, which snaps to the screen's refresh steps
+  await cdp.send('Performance.enable');
+  const busy = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'TaskDuration').value * 1000;
+  // --reps N: N windows of --secs; the best one is reported too (another process on the machine only ever adds time)
+  const REPS = Number(arg('--reps', '1'));
+  const wins = [];
+  for (let k = 0; k < REPS; k++) {
+    await p.evaluate(() => { window.__fps.n = 0; window.__fps.t = []; });
+    const b0 = await busy();
+    await sleep(SECS * 1000);
+    const busyMs = (await busy()) - b0;
+    const t = await p.evaluate(() => window.__fps.t.slice());
+    wins.push({ t, busyMs });
+  }
+  const best = wins.reduce((x, y) => (y.t.length / y.busyMs > x.t.length / x.busyMs ? y : x));
+  if (REPS > 1) console.log('windows fps', wins.map((w) => +((w.t.length - 1) / ((w.t[w.t.length - 1] - w.t[0]) / 1000)).toFixed(1)).join(' '));
+  const { t, busyMs } = best;
   const d = t.slice(1).map((x, i) => x - t[i]).sort((x, y) => x - y);
   const r = d.length
     ? { frames: t.length, fps: +((t.length - 1) / ((t[t.length - 1] - t[0]) / 1000)).toFixed(1), p50: +d[Math.floor(d.length / 2)].toFixed(0), p95: +d[Math.floor(d.length * 0.95)].toFixed(0), worst: +d[d.length - 1].toFixed(0) }
     : { frames: t.length, fps: 0 };
-  console.log(JSON.stringify({ state: STATE, cpuSlowdown: RATE, secs: SECS, ...r }));
+  console.log(JSON.stringify({ state: STATE, cpuSlowdown: RATE, secs: SECS, ...r, busyMsPerFrame: +(busyMs / Math.max(1, t.length - 1)).toFixed(1) }));
   await b.close();
 })();
