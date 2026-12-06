@@ -26,7 +26,7 @@ const lcg = (seed: number) => {
 };
 const RANK = { silver: 0, gold: 1, prism: 2 } as const;
 
-export interface Game { round: number; prisms: number; dmg: number[]; picks: number; syn: Record<string, number>; combos: number }
+export interface Game { round: number; prisms: number; dmg: number[]; picks: number; syn: Record<string, number>; combos: number; rush: number }
 export type AugBot = 'avg' | 'smart' | 'random';
 
 /** The smart bot's choice of an offer: builds around its top 1-2 tags (a card's tags in them, a tier it would raise),
@@ -55,6 +55,8 @@ export function playAug(seed: number, gen: string, opts: { first?: string[]; max
   step(s, [{ t: 'augGen', seat: 1, gen }]);
   if (opts.first) for (const id of opts.first) augGrant(s, id);
   const max = opts.max ?? MAX;
+  let rush = 0; // (the round-60 safety net firing)
+  let was = false;
   while (s.phase !== 'lost' && s.phase !== 'won' && s.round < max) {
     const cmds: Command[] = [];
     const ag = s.ag!;
@@ -75,10 +77,11 @@ export function playAug(seed: number, gen: string, opts: { first?: string[]; max
       }
     }
     step(s, cmds);
+    if (!!s.rush !== was) (was = !!s.rush), was && rush++;
   }
   const hist = s.dmg.hist?.[0] ?? [];
   const ag = s.ag!;
-  return { round: s.round, prisms: ag.cards.filter((id) => AUG_CARD[id].r === 'prism').length, dmg: hist, picks: ag.cards.length, syn: { ...(ag.syn ?? {}) }, combos: ag.combos?.length ?? 0 };
+  return { round: s.round, prisms: ag.cards.filter((id) => AUG_CARD[id].r === 'prism').length, dmg: hist, picks: ag.cards.length, syn: { ...(ag.syn ?? {}) }, combos: ag.combos?.length ?? 0, rush };
 }
 
 const mean = (v: number[]) => v.reduce((p, c) => p + c, 0) / Math.max(1, v.length);

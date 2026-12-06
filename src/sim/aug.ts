@@ -701,7 +701,20 @@ function flushOverflow(s: SimState, ev: SimEvent[]) {
 /** The mode's enemy HP factor at a round: AUG.hp.mult x AUG.hp.growth^(round - 1) (one archer, cards that multiply:
  *  an extra compounding curve makes every build fall behind at some round instead of running away). */
 export const augHp = (round: number): number =>
-  AUG.hp.mult * AUG.hp.growth ** Math.max(0, Math.min(round, AUG.hp.flatFrom) - 1) * AUG.hp.late ** Math.max(0, round - AUG.hp.flatFrom); // (after flatFrom: the gentler late curve)
+  AUG.hp.mult * AUG.hp.growth ** Math.max(0, Math.min(round, AUG.hp.flatFrom) - 1) * AUG.hp.late ** Math.max(0, Math.min(round, AUG.hp.late2From) - AUG.hp.flatFrom) * AUG.hp.late2 ** Math.max(0, round - AUG.hp.late2From); // (after flatFrom: the gentler late curve; after late2From: its own rate)
+
+/** Crowd-control strength of one more use on `e` (AUG.cc): 1, 0.5, 0.25, then 0 until its window is over; a boss starts at
+ *  half and is immune after two. Two numbers on the enemy, nothing allocated. */
+export function ccFactor(s: SimState, e: Enemy): number {
+  const C = AUG.cc;
+  if (!(e.ccEnd! > s.tick)) {
+    e.ccN = 0;
+    e.ccEnd = s.tick + secs(C.window);
+  }
+  const n = e.ccN!++;
+  const boss = e.tier === 'boss';
+  return n < (boss ? C.bossMax : C.max) ? (boss ? C.bossStart : 1) * C.step ** n : 0;
+}
 
 /** A boss died (the next offer: gold or better). */
 export function augKilledBoss(s: SimState) {
@@ -739,10 +752,17 @@ function api() {
     pos: genPos,
     castle: (s: SimState) => geoOf(s).castle,
     secs,
+    cc: ccFactor,
+    stun: (s: SimState, e: Enemy, ticks: number) => {
+      const f = ccFactor(s, e);
+      if (f > 0) e.stunTicks = Math.max(e.stunTicks ?? 0, Math.max(1, Math.round(ticks * f)));
+    },
     slow: (e: Enemy, strength: number, ticks: number, ev: SimEvent[], kind?: 'slow' | 'stun') => applyControl(e, strength, ticks, ev, kind),
     amp: addAmp,
     push: (e: Enemy, tiles: number, s?: SimState) => {
       if (s?.rush) return; // (the safety net: nothing pushes the charging rest back)
+      if (s) tiles *= ccFactor(s, e);
+      if (tiles <= 0) return;
       e.dist = Math.max(0, e.dist - tiles);
       if (s) {
         const p = pointAt(geoOf(s).paths[e.side], e.dist);

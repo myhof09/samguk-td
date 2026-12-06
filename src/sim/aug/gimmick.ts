@@ -327,7 +327,11 @@ augHook('tick', (s, ag, ev) => {
   if (st.kongming > 0) fan(s, ag, g, ev);
   // 중력 반전: every n s all enemies walk backward v s (bosses half; unstoppable ones never)
   if (st.gravity > 0 && every(s, g, 'gravity', Math.max(nv(ag, 'gravity', 9), st.gravity + 1))) {
-    for (const e of A.enemies(s)) if (free(e)) e.backTicks = Math.max(e.backTicks ?? 0, A.secs(st.gravity * (e.tier === 'boss' ? GIM.gravity.boss : 1)));
+    for (const e of A.enemies(s)) {
+      if (!free(e)) continue;
+      const f = A.cc(s, e);
+      if (f > 0) e.backTicks = Math.max(e.backTicks ?? 0, Math.max(1, Math.round(A.secs(st.gravity * (e.tier === 'boss' ? GIM.gravity.boss : 1)) * f)));
+    }
     const c = A.castle(s);
     ev.push({ e: 'augFx', k: 'gravity', x: c.x, y: c.y, n: A.secs(st.gravity) });
   }
@@ -350,7 +354,7 @@ function fan(s: SimState, ag: AugState, g: AugGim, ev: SimEvent[]) {
     g.fanSt = {};
     for (const e of all) {
       if (!free(e)) continue;
-      e.stunTicks = Math.max(e.stunTicks ?? 0, A.secs(e.tier === 'boss' ? GIM.fan.boss : GIM.fan.secs));
+      A.stun(s, e, A.secs(e.tier === 'boss' ? GIM.fan.boss : GIM.fan.secs));
       g.fanSt[e.id] = e.hp;
     }
     const c = A.castle(s);

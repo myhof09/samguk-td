@@ -139,7 +139,7 @@ describe('aug on-hit blocks', () => {
     a.stunTicks = 0;
     arrow(r, a);
     expect(a.dist).toBeCloseTo(3.5, 5);
-    expect(a.stunTicks).toBe(10);
+    expect(a.stunTicks).toBe(5); // (the knock was this enemy's first crowd-control use: the stun counts x0.5)
     const b = r.add(3, 5);
     b.tier = 'boss';
     b.stunTicks = 0;

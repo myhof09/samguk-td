@@ -156,7 +156,7 @@ augHook('hit', (s, ag, h, ev) => {
       if (fz[e.id] >= FROST.freezeAt) {
         fz[e.id] = 0;
         const t = Math.round(A.secs(FROST.freezeSecs) * (1 + sv(ag, 'synfrost')));
-        A.slow(e, 0, t, ev, 'stun');
+        A.stun(s, e, t);
         fzu[e.id] = s.tick + t;
         ev.push({ e: 'augFx', k: 'freeze', x: e.x, y: e.y });
         if (has(ag, 'steam')) steam(s, ag, e, base, ev);
@@ -187,7 +187,7 @@ augHook('hit', (s, ag, h, ev) => {
   const knock = sv(ag, 'knock');
   if (knock > 0 && alive && e.tier !== 'boss') A.push(e, knock, s);
   const stun = sv(ag, 'stun');
-  if (stun > 0 && alive && e.tier !== 'boss' && A.rand(s) < stun) A.slow(e, 0, A.secs(STUN.secs), ev, 'stun');
+  if (stun > 0 && alive && e.tier !== 'boss' && A.rand(s) < stun) A.stun(s, e, A.secs(STUN.secs));
 
   // bleed
   const bleed = sv(ag, 'bleed');

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { AUG } from '../config/augment';
 import { BALANCE } from '../config/balance';
+import { AUG_API as A } from '../src/sim/aug/registry';
 import { rig } from './aug-w1-util';
 
 describe('round 60 safety net', () => {
@@ -22,5 +23,19 @@ describe('round 60 safety net', () => {
     for (let i = 0; i < 2000 && !s.cleared; i++) r.run(1);
     expect(s.cleared).toBe(true); // it charged and leaked: the round is cleared, the game moves on
     expect(s.castleHp).toBeLessThan(1e9);
+  });
+});
+
+describe('crowd control diminishing returns', () => {
+  it('1, 0.5, 0.25, then immune until the window is over; bosses give in after 2', () => {
+    const r = rig();
+    const e = r.add(0, 0);
+    const f = () => A.cc(r.s, e);
+    expect([f(), f(), f(), f()]).toEqual([1, 0.5, 0.25, 0]);
+    r.run(AUG.cc.window * BALANCE.ticksPerSecond + 1);
+    expect(f()).toBe(1);
+    const b = r.add(0, 0);
+    b.tier = 'boss';
+    expect([A.cc(r.s, b), A.cc(r.s, b), A.cc(r.s, b)]).toEqual([AUG.cc.bossStart, AUG.cc.bossStart * AUG.cc.step, 0]);
   });
 });

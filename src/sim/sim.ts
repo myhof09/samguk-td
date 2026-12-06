@@ -96,6 +96,8 @@ export interface Enemy {
   amp?: Record<string, [number, number]>;
   stunTicks?: number; // stun / freeze: does not move
   backTicks?: number; // 위의 모사: walks backward while > 0
+  ccN?: number; // 증강 개인: crowd-control hits taken in the current window (AUG.cc)
+  ccEnd?: number; // 증강 개인: tick the window ends
   revived?: boolean; // 병마용: already rose again once
   reviveTicks?: number; // 병마용: crumbled (0 HP, no target, not moving) until it rises with BALANCE.terracotta.revive of its HP
   mazeTicks?: number; // 촉한의 지낭: in the 팔진도 maze, slower on top of any other slow
@@ -1751,7 +1753,7 @@ function spawnOne(s: SimState, w: Spawn, late?: NonNullable<SimState['delayed']>
   for (const side of sides) {
     if (vs && hasFallen(s, side)) continue; // 2인 경쟁: a fallen player's road stays empty
     const hp0 = boss ? (four ? Math.round(w.hp * BALANCE.coop4.bossHpMult) : w.hp * 2) : w.hp;
-    const hp = s.ag ? Math.max(1, Math.round(hp0 * augHp(round))) : hp0; // 증강 개인: its own HP curve (AUG.hp)
+    const hp = s.ag ? Math.max(1, Math.round(hp0 * augHp(round) * (solo && !boss ? AUG.hp.twin : 1))) : hp0; // 증강 개인: its own HP curve (AUG.hp); no far-end twins here: each enemy carries its twin's HP too
     const pace = late ? late.pace : gamePace(s, round) * (boss && four ? BALANCE.coop4.bossSpeedMult : 1) * (kindDef(w.kind)?.speed ?? 1) * (w.kind === 'qiongqi' ? BALANCE.shanhai.fiend.qiongqiSpeed : traitOf(w) === 'fast' ? BALANCE.yokai.trait.fastSpeed : 1);
     const start = geoOf(s).paths[side].points[0];
     s.enemies.push({
@@ -1783,7 +1785,7 @@ function spawnOne(s: SimState, w: Spawn, late?: NonNullable<SimState['delayed']>
     if (s.mr && s.my) dengaiAmbush(s, s.enemies[s.enemies.length - 1]); // 신화 등애: struck the moment it appears
     // 1인: the far end's twin of this enemy (not the boss: it only ever comes in at our end) shows up when it would
     // have crossed over, with this enemy's own speed and faction
-    if (solo && !late && !boss) s.delayed!.push({ at: s.tick + crossTicks({ tier: w.tier, category: w.category, pace, kind: w.kind }), w, pace, r: round, faction, born: s.tick });
+    if (solo && !late && !boss && !s.ag) s.delayed!.push({ at: s.tick + crossTicks({ tier: w.tier, category: w.category, pace, kind: w.kind }), w, pace, r: round, faction, born: s.tick });
   }
 }
 

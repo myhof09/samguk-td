@@ -28,7 +28,7 @@ augHook('tick', (s, ag, ev) => {
   const t = A.secs(v);
   for (const e of all) {
     if (traitOf(e) === 'unstoppable') continue;
-    e.stunTicks = Math.max(e.stunTicks ?? 0, e.tier === 'boss' ? Math.round(t * ODD.siege.bossFactor) : t);
+    A.stun(s, e, e.tier === 'boss' ? Math.round(t * ODD.siege.bossFactor) : t);
   }
   ev.push({ e: 'augFx', k: 'siege', x: c.x, y: c.y, r: ODD.siege.reach, n: t });
 });

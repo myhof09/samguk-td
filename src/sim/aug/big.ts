@@ -106,8 +106,9 @@ function roadAngle(s: SimState, e: Enemy): number {
 }
 
 /** Move an enemy along its road to `dist` (its place too). */
-function moveTo(s: SimState, e: Enemy, dist: number) {
-  if (s.rush) return; // (the safety net: nothing pulls the charging rest)
+function moveTo(s: SimState, e: Enemy, dist: number, f = 1) {
+  if (s.rush || f <= 0) return; // (the safety net: nothing pulls the charging rest)
+  dist = e.dist + (dist - e.dist) * f; // (a repeat pull gets weaker)
   const p = pointAt(geoOf(s).paths[e.side] ?? path(s), Math.max(0, dist));
   e.dist = Math.max(0, dist);
   e.x = p.x;
@@ -311,7 +312,7 @@ ACTS.quake = {
   nf: false,
   act: (s, _ag, z, d, acc, ev) => {
     const ids = runBack(s, d, (BIG.quake.speed * BIG.every) / A.secs(1), z.m, acc, 'quake', ev);
-    for (const e of acc.keys()) if (ids.includes(e.id) && e.tier === 'normal' && movable(e)) A.slow(e, 1, A.secs(BIG.quake.stun), ev, 'stun');
+    for (const e of acc.keys()) if (ids.includes(e.id) && e.tier === 'normal' && movable(e)) A.stun(s, e, A.secs(BIG.quake.stun));
     return d[0] <= 0;
   },
 };
@@ -344,7 +345,7 @@ ACTS.tornado = {
   act: (s, _ag, z, d, acc, ev) => {
     for (const e of A.near(s, z.x, z.y, z.r)) {
       add(acc, e, z.m);
-      if (movable(e) && e.dist > d[0]) moveTo(s, e, Math.max(d[0], e.dist - BIG.tornado.pull));
+      if (movable(e) && e.dist > d[0]) moveTo(s, e, Math.max(d[0], e.dist - BIG.tornado.pull), A.cc(s, e));
     }
     ev.push({ e: 'augFx', k: 'tornado', x: z.x, y: z.y, r: z.r });
     return --d[1] <= 0;
@@ -359,8 +360,10 @@ ACTS.blackhole = {
     for (const e of A.near(s, z.x, z.y, z.r)) {
       if (!movable(e)) continue;
       const to = e.dist > d[0] ? Math.max(d[0], e.dist - BIG.blackhole.pull) : Math.min(d[0], e.dist + BIG.blackhole.pull);
-      moveTo(s, e, to);
-      e.stunTicks = Math.max(e.stunTicks ?? 0, BIG.blackhole.every + 1);
+      const f = A.cc(s, e);
+      if (f <= 0) continue;
+      moveTo(s, e, to, f);
+      e.stunTicks = Math.max(e.stunTicks ?? 0, Math.max(1, Math.round((BIG.blackhole.every + 1) * f)));
     }
     if (--d[1] > 0) {
       ev.push({ e: 'augFx', k: 'blackhole', x: z.x, y: z.y, r: z.r });
