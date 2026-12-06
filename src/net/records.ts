@@ -13,6 +13,7 @@ import { ITEM_BY_ID, ITEMS } from '../../config/items';
 import { NET } from './protocol';
 import { getDef, TPS, type TeamDamage, type TeamStats } from '../sim';
 import { dailyPlausibleRound } from './daily';
+import type { AugSummary } from '../sim/aug/summary';
 
 export const RECORDS = {
   minRounds: 1, // rounds played (seated) for a game to count: every game counts from round 1 (a quit game records the round reached)
@@ -50,6 +51,7 @@ export interface GameSummary {
   rt?: number; // the last round's ticks so far (dmg.hist / dmg.len hold the finished rounds)
   up?: number[][]; // per team: the three upgrade lines' levels at the end
   ev?: GameEvents[]; // per team: what turned on in the game (업적; from 2026-11-02)
+  aug?: AugSummary; // 증강 개인 (2026-12-06): the 업적 facts, a pure function of the state (src/sim/aug/summary.ts)
   duel?: { n: number; w: number; d: number; f: number; m?: string[]; b?: string[]; o?: number; s?: string[]; g?: string[] }; // 1인 일기토 (2026-11-17): fought, won, declined, frames spent in duels (not in 정복 시간), champions met / beaten (ids), 1v1 duels won, items seen / got (ids)
 }
 
@@ -283,7 +285,7 @@ export const teamOfSeat = (seat: number): number => seat - 1; // one player per 
 
 /** What must match between clients for a record to count: the deterministic part of the summary. */
 export function summaryKey(s: GameSummary): string {
-  return JSON.stringify({ kills: s.kills, dmg: s.dmg, stats: s.stats, field: s.field, vs: s.vs, awk: s.awk, line: s.line, ev: s.ev });
+  return JSON.stringify({ kills: s.kills, dmg: s.dmg, stats: s.stats, field: s.field, vs: s.vs, awk: s.awk, line: s.line, ev: s.ev, aug: s.aug });
 }
 
 /**
@@ -327,9 +329,17 @@ export function validSummary(x: unknown, round: number, teams: number): GameSumm
   const int = (v: unknown, max: number) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max;
   const itemIds = (v: unknown) => v === undefined || (Array.isArray(v) && v.length <= ITEMS.length && v.every((k) => typeof k === 'string' && !!ITEM_BY_ID[k]));
   if (s.duel !== undefined && !(s.duel && typeof s.duel === 'object' && int(s.duel.n, 60) && int(s.duel.w, s.duel.n) && int(s.duel.d, 60) && int(s.duel.f, 10_000_000) && champIds(s.duel.m) && champIds(s.duel.b) && (s.duel.o === undefined || int(s.duel.o, s.duel.w)) && itemIds(s.duel.s) && itemIds(s.duel.g))) return null;
+  if (s.aug !== undefined && !validAug(s.aug)) return null;
   if (round >= 0 && Math.abs((s.round | 0) - round) > 1) return null;
   if (JSON.stringify(s).length > 40_000) return null;
   return s;
+}
+
+/** 증강 개인's summary part: plausible shape and sizes only (src/sim/aug/summary.ts). */
+function validAug(a: AugSummary): boolean {
+  const int = (v: unknown, max: number) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max;
+  const ids = (v: unknown, n: number, len: number) => Array.isArray(v) && v.length <= n && v.every((k) => typeof k === 'string' && k.length <= len);
+  return !!a && typeof a === 'object' && typeof a.gen === 'string' && a.gen.length <= 12 && ids(a.cards, 600, 8) && int(a.rr, 99) && int(a.hurt, INF.max) && int(a.quests, 99) && Number.isFinite(a.hit) && a.hit >= 0 && ids(a.syn3, 4, 8) && ids(a.combos, 60, 24);
 }
 
 /**
@@ -444,6 +454,7 @@ export interface PlayerGame {
   det?: GameDetail; // 게임 상세 (a client from 2026-11-02 on)
   used?: string[]; // 업적 (도감): the generals that played (dealt damage or stood on the field), names (def keys without 'g:')
   ev?: GameEvents; // 업적: what turned on for this team
+  aug?: AugSummary; // 증강 개인: the summary's aug part (업적)
   duel?: { n: number; w: number; m: string[]; b: string[]; o: number; s: string[]; g: string[] }; // 1인 일기토: fought, won, champions met / beaten, 1v1 won, items seen / got
 }
 
@@ -479,6 +490,7 @@ export function gameRecords(sum: GameSummary, players: EndPlayer[], at: number):
       ...(sum.dmg.hist ? { det: detailOf(sum, t, p) } : {}),
       used: [...new Set([...Object.keys(byDef), ...Object.keys(sum.dmg.field?.[t] ?? {}), ...Object.keys(sum.line?.[t] ?? {})])].filter((k) => k.startsWith('g:') && knownDef(k)).map((k) => k.slice(2)).slice(0, 120),
       ...(sum.ev?.[t] ? { ev: { c: sum.ev[t].c.slice(0, 40), r: sum.ev[t].r.slice(0, 10), m: sum.ev[t].m, ...(sum.ev[t].y?.length ? { y: sum.ev[t].y, yn: sum.ev[t].yn ?? sum.ev[t].y!.length } : {}) } } : {}),
+      ...(sum.aug && t === 0 && sum.kills.length === 1 ? { aug: sum.aug } : {}),
       ...(sum.duel && t === 0 && sum.kills.length === 1 && (sum.duel.n || sum.duel.m?.length || sum.duel.s?.length) ? { duel: { n: sum.duel.n, w: sum.duel.w, m: sum.duel.m ?? [], b: sum.duel.b ?? [], o: sum.duel.o ?? 0, s: sum.duel.s ?? [], g: sum.duel.g ?? [] } } : {}),
     });
   }

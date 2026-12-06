@@ -172,6 +172,7 @@ function augHitEnemy(s: SimState, e: Enemy, base: number, o: { src: string; elem
   if (AUG_DEBUG.on) AUG_DEBUG.by[o.src] = (AUG_DEBUG.by[o.src] ?? 0) + dealt; // (balance scripts: damage by source)
   credit(s, 0, `g:${ag.gen || '황충'}`, dealt);
   ag.q.hits = (ag.q.hits ?? 0) + 1;
+  if (!h.ex && dmg > (ag.q.maxHit ?? 0)) ag.q.maxHit = dmg; // (업적 일격필살: the biggest single hit)
   if (crit) ag.q.crits = (ag.q.crits ?? 0) + 1;
   ev.push({ e: 'dmg', enemy: e.id, x: e.x, y: e.y, amount: dmg, dealt, counter: 0, crit, category: 'bow', team: 0, by: `g:${ag.gen || '황충'}` });
   if (!h.nf) for (const f of HOOKS.hit) f(s, ag, h, ev);
@@ -487,6 +488,7 @@ export function augKilledBoss(s: SimState) {
 export function augLeak(s: SimState, e: Enemy, ev: SimEvent[]): number {
   const ag = s.ag!;
   ag.rd.leaked++;
+  ag.q.hurtR ??= s.round; // (업적 철벽 궁수: the round the castle first lost HP)
   let k = 1 + sv(ag, 'cursecastle');
   for (const f of HOOKS.leak) k *= f(s, ag, e, ev);
   return k;

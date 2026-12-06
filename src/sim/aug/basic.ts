@@ -14,7 +14,10 @@ augHook('mult', (s, ag, h) => {
   if (e.tier === 'boss') k *= (1 + sv(ag, 'boss')) * ((ag.q.sevenDone ?? 0) > 0 ? 2 : 1);
   if (e.tier === 'elite' || e.tier === 'legend') k *= 1 + sv(ag, 'elite');
   const ex = sv(ag, 'execute');
-  if (ex > 0 && e.hp < e.maxHp * 0.1) k *= e.tier === 'boss' ? 1 + ex : 1e9; // (normal: dies)
+  if (ex > 0 && e.hp < e.maxHp * 0.1) {
+    k *= e.tier === 'boss' ? 1 + ex : 1e9; // (normal: dies)
+    if (e.tier !== 'boss') h.ex = 1; // (an execution: no hit size for 업적)
+  }
   const low = sv(ag, 'lowcastle');
   if (low > 0) k *= 1 + low * Math.max(0, 1 - s.castleHp / BALANCE.castle.hp);
   const crowd = sv(ag, 'crowd');
