@@ -19,7 +19,10 @@ export interface AugApi {
   baseHit(s: SimState): number;
   /** Alive, targetable enemies (spawned, not hidden / crumbled). */
   enemies(s: SimState): Enemy[];
+  /** Alive enemies within r of (x, y), in wave order (a bucket grid: cheap). */
   near(s: SimState, x: number, y: number, r: number): Enemy[];
+  /** The nearest alive enemy closer than r, not in skip (ties: the lower id). */
+  nearest(s: SimState, x: number, y: number, r: number, skip?: Set<number>): Enemy | undefined;
   /** The next target by the player's toggle (맨 앞 / 체력 높은 적 / 보스), not in `skip` if possible. */
   target(s: SimState, skip?: Set<number>): Enemy | undefined;
   rand(s: SimState): number; // [0, 1) from the general's RNG
@@ -32,6 +35,10 @@ export interface AugApi {
 }
 
 export const AUG_API = {} as AugApi;
+
+/** A block moved an enemy outside the movement step (knock back, pulls): call AUG_GRID.moved(e) after its x / y
+ *  changed - the engine's enemy grid follows (not game state). */
+export const AUG_GRID = { moved: (_e: Enemy) => {} };
 
 type Hooks = {
   /** a multiplier for a hit about to land (conditionals): return the factor (1 = none) */

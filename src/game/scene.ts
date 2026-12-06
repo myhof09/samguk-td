@@ -604,6 +604,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
+    ((this.later = []), (this.laterNext = Infinity)); // (a restart: the old scene's hits in the air are gone, as its timers were)
     loadingDone(); // (every asset is in: the ONE store app may show the game)
     prefetchMaps();
     setPlayRects(() => this.playRects()); // the HUD keeps clear of these (src/game/hudfit.ts)
@@ -1833,11 +1834,35 @@ export class GameScene extends Phaser.Scene {
    * (alive, or its dying copy that keeps walking until this moment).
    */
   private applyLater(e: SimEvent, wait: number, enemy: number) {
-    if (enemy >= 0) this.lateHit.set(enemy, Math.max(this.lateHit.get(enemy) ?? 0, this.time.now + wait));
-    this.time.delayedCall(wait, () => {
-      const p = enemy >= 0 ? this.enemyNow(enemy) : null;
+    const at = this.time.now + wait;
+    if (enemy >= 0) this.lateHit.set(enemy, Math.max(this.lateHit.get(enemy) ?? 0, at));
+    // (our own queue, not a Phaser timer each: Phaser's clock drops finished timers one indexOf + splice at a time -
+    // thousands of hits in the air late in 증강 개인 froze the page)
+    this.later.push({ at, e, enemy });
+    if (at < this.laterNext) this.laterNext = at;
+  }
+  private later: { at: number; e: SimEvent; enemy: number }[] = [];
+  private laterNext = Infinity;
+  /** The hits whose time came (in the order they were queued). */
+  private flushLater() {
+    const now = this.time.now;
+    if (now < this.laterNext) return;
+    const q = this.later;
+    let k = 0;
+    let next = Infinity;
+    for (let i = 0; i < q.length; i++) {
+      const x = q[i];
+      if (x.at > now) {
+        q[k++] = x;
+        if (x.at < next) next = x.at;
+        continue;
+      }
+      const p = x.enemy >= 0 ? this.enemyNow(x.enemy) : null;
+      const e = x.e;
       this.applyEvent(p && (e.e === 'dmg' || e.e === 'kill') ? { ...e, x: p.x, y: p.y } : e);
-    });
+    }
+    q.length = k;
+    this.laterNext = next;
   }
 
   /** Where an enemy is drawn now (tiles): alive, or its dying copy. */
@@ -1996,9 +2021,19 @@ export class GameScene extends Phaser.Scene {
   private enemyNow(id: number): { x: number; y: number } | null {
     const g = this.ghosts.get(id);
     if (g) return this.ghostPos(g, this.time.now);
-    const e = this.client.sim.enemies.find((x) => x.id === id) ?? this.client.sim.duel?.sub.enemies.find((x) => x.id === id);
+    const list = this.client.sim.enemies;
+    if (list !== this.idxOf.arr || list.length !== this.idxOf.len) {
+      // (an id -> index map per enemy list: thousands of hits land a frame late in 증강 개인, a find each was n x m)
+      this.idxOf.arr = list;
+      this.idxOf.len = list.length;
+      this.idxOf.m.clear();
+      for (let i = 0; i < list.length; i++) this.idxOf.m.set(list[i].id, i);
+    }
+    const i = this.idxOf.m.get(id);
+    const e = (i === undefined ? undefined : list[i]?.id === id ? list[i] : list.find((x) => x.id === id)) ?? this.client.sim.duel?.sub.enemies.find((x) => x.id === id);
     return e ? enemyPos(e) : null;
   }
+  private idxOf = { arr: null as Enemy[] | null, len: -1, m: new Map<number, number>() };
 
   private ghostPos(g: { e: Enemy; at: number }, now: number) {
     const c = this.client;
@@ -3224,6 +3259,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
+    this.flushLater();
     this.loadYokai();
     this.augFx?.draw(this.time.now, this.client.sim.tick);
     // a game of the other mode started (a room's 4인용 / 2인용): switch the map and rebuild the scene

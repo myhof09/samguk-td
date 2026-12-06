@@ -3076,11 +3076,26 @@ export function addAmp(e: Enemy, src: string, v: number, ticks: number) {
 }
 
 /** The 받는 피해 증가 on an enemy: its sources strongest first, x1, x0.5, x0.25, ... (BALANCE.amp.falloff), added. */
+const AMP_VS: number[] = []; // (ampOf's scratch list: no new arrays per hit)
 export function ampOf(e: Enemy): number {
-  if (!e.amp) return 0;
-  const vs = Object.values(e.amp)
-    .map((x) => x[0])
-    .sort((a, b) => b - a);
+  const a = e.amp;
+  if (!a) return 0;
+  // one or two sources (the usual case): the same sum without a list (0 + strongest x1 + the other x falloff)
+  let n = 0;
+  let v0 = 0;
+  let v1 = 0;
+  for (const k in a) {
+    if (n === 0) v0 = a[k][0];
+    else if (n === 1) v1 = a[k][0];
+    n++;
+  }
+  if (n === 0) return 0;
+  if (n === 1) return 0 + v0;
+  if (n === 2) return v0 >= v1 ? 0 + v0 + v1 * BALANCE.amp.falloff : 0 + v1 + v0 * BALANCE.amp.falloff;
+  const vs = AMP_VS;
+  vs.length = 0;
+  for (const k in a) vs.push(a[k][0]);
+  vs.sort((x, y) => y - x);
   let total = 0;
   let w = 1;
   for (const v of vs) {

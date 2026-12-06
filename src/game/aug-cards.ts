@@ -316,6 +316,22 @@ export class AugCards {
       synApply(s, []);
       return { ids, syn: s.ag.syn, combos: s.ag.combos };
     };
+    // window.__augLoad(json): this game becomes a saved sim state (scripts/aug-perf.ts --save: a late heavy round) and
+    // the castle never falls (FPS tests on a phone viewport; a test, never recorded)
+    w.__augLoad = (json: string) => {
+      const c = this.client;
+      const st = JSON.parse(json) as Record<string, unknown>;
+      const s = c.sim as unknown as Record<string, unknown>;
+      for (const k of Object.keys(s)) delete s[k];
+      Object.assign(s, st);
+      c.inLog = null;
+      c.stats.resync(c.sim);
+      c.onEvents(() => {
+        if (c.sim.phase === 'lost') c.sim.phase = 'running';
+        c.sim.castleHp = Math.max(c.sim.castleHp, 1);
+      });
+      return { round: c.sim.round, enemies: c.sim.enemies.length, cards: c.sim.ag?.cards.length };
+    };
     w.__augFit = () => {
       const probe = this.makeSlot(9);
       probe.wrap.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden';
