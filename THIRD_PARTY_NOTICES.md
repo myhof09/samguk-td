@@ -134,3 +134,17 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Fonts: Pretendard, Noto Sans SC, Noto Sans JP (the 증강 개인 card panel)
+
+Subsets (WOFF2, `src/assets/fonts/aug-*.woff2`, made by `art/fonts/subset_aug.py`; list in docs/credits.md) of:
+
+- Pretendard, Copyright (c) 2021, Kil Hyung-jin (https://github.com/orioncactus/pretendard), with Reserved Font Name
+  "Pretendard". The subset is a Modified Version and carries its own name, "Samguk Sans".
+- Noto Sans SC, Noto Sans JP, Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
+  (https://github.com/google/fonts/tree/main/ofl/notosanssc, .../notosansjp).
+
+All are licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org): use, study, modify and
+redistribute freely, also bundled with software, as long as the fonts are not sold by themselves, Modified Versions do
+not use a Reserved Font Name, and this notice and the licence go with them. The full licence text is in each font's
+source package (Pretendard `dist/LICENSE.txt`, google/fonts `OFL.txt`).

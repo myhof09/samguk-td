@@ -328,6 +328,19 @@ in the package (`dist/LICENSE.txt`).
 |---|---|---|---|---|
 | Pretendard (as "Samguk Sans", subset) | Kil Hyung-jin | github.com/orioncactus/pretendard | OFL 1.1 (Reserved Font Name Pretendard) | all text of the lobby, its sheets and every window (records, ranking, credits, settings ...) |
 
+## Fonts (the 증강 개인 card panel, every edition)
+
+Self-hosted. `art/fonts/subset_aug.py` subsets the same source TTFs (gitignored `art/fonts/src/`) to the characters of the
+card texts (`src/data/aug-text/*.json`) and the panel's UI strings, pinned to weights 400 and 500, into
+`src/assets/fonts/aug-<ko|zh|ja>-<400|500>.woff2` (about 34 / 80 / 84 KB a weight; loaded only when the card panel shows,
+zh / ja only in those languages). The Pretendard subset is renamed **Samguk Sans** in its name table (Reserved Font Name).
+
+| Font | Author | Source | License | Used for |
+|---|---|---|---|---|
+| Pretendard (as "Samguk Sans", subset) | Kil Hyung-jin | github.com/orioncactus/pretendard | OFL 1.1 (Reserved Font Name Pretendard) | the 증강 개인 cards in 한국어 / English |
+| Noto Sans SC (subset) | Google / Adobe (Noto project) | github.com/google/fonts/tree/main/ofl/notosanssc | OFL 1.1 | the 증강 개인 cards in 简体中文 |
+| Noto Sans JP (subset) | Google / Adobe (Noto project) | github.com/google/fonts/tree/main/ofl/notosansjp | OFL 1.1 | the 증강 개인 cards in 日本語 |
+
 ## Effect tools (code)
 
 Vendored code that makes effect art. The rendered sheets (`art/fx-pixelfx/`) are made by running it; the code itself is

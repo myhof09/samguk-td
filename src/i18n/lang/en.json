@@ -2545,5 +2545,7 @@
  " ({0}초)": " ({0}s)",
  " ({0}초 박자)": " ({0}s beat)",
  "원하는 카드: 가질 카드를 하나 고르세요": "Wish: choose one card to take",
- "카드 이름으로 찾기": "Search by card name"
+ "카드 이름으로 찾기": "Search by card name",
+ "이 카드 다시 뽑기": "Reroll this card",
+ "남은 리롤 {0}/{1}": "Rerolls left {0}/{1}"
 }

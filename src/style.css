@@ -6172,10 +6172,9 @@ body.augmode .topbar .menubtn { pointer-events: auto; }
 
 /* rarity: silver / gold / animated prism */
 .r-silver { --rc: #c9d1d9; } .r-gold { --rc: #f0c040; } .r-prism { --rc: #ff7ad9; }
-.r-prism.augcard, .r-prism.augrowi { border-image: none; background-image: linear-gradient(135deg, rgba(255, 90, 90, 0.18), rgba(255, 220, 90, 0.18), rgba(90, 255, 160, 0.18), rgba(90, 170, 255, 0.18), rgba(200, 110, 255, 0.18)); background-size: 300% 300%; animation: augprism 6s linear infinite; }
-.r-prism.augcard { box-shadow: 0 0 14px rgba(255, 122, 217, 0.55), inset 0 0 0 2px rgba(255, 255, 255, 0.35); }
+.r-prism.augrowi { border-image: none; background-image: linear-gradient(135deg, rgba(255, 90, 90, 0.18), rgba(255, 220, 90, 0.18), rgba(90, 255, 160, 0.18), rgba(90, 170, 255, 0.18), rgba(200, 110, 255, 0.18)); background-size: 300% 300%; animation: augprism 6s linear infinite; }
 @keyframes augprism { 0% { background-position: 0% 50%; filter: hue-rotate(0deg); } 100% { background-position: 100% 50%; filter: hue-rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .r-prism.augcard, .r-prism.augrowi { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .r-prism.augrowi { animation: none; } }
 
 /* the general pick screen */
 .augpick { position: absolute; inset: 48px 60px 12px; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px; background: rgba(14, 10, 6, 0.94); border: 1px solid rgba(201, 162, 90, 0.8); border-radius: 8px; overflow-y: auto; }
@@ -6188,24 +6187,6 @@ body.augmode .topbar .menubtn { pointer-events: auto; }
 .auginfo { min-height: 20px; font-size: 14px; text-align: center; }
 
 /* the card panel */
-.augcards { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: 700px; display: flex; flex-direction: column; gap: 6px; align-items: center; padding: 8px; background: rgba(14, 10, 6, 0.8); border: 1px solid rgba(201, 162, 90, 0.6); border-radius: 8px; }
-.augrow { display: flex; gap: 10px; width: 100%; justify-content: center; }
-.augcard { position: relative; flex: 1 1 0; max-width: 220px; min-height: 270px; display: flex !important; flex-direction: column; align-items: center; gap: 4px; padding: 8px !important; text-align: center; border: 2px solid var(--rc, #aab) !important; border-radius: 8px !important; background-color: rgba(30, 22, 14, 0.96) !important; color: #f3dfb3; cursor: pointer; }
-.augcard:hover { transform: translateY(-3px); }
-.augcard kbd { position: absolute; left: 6px; bottom: 6px; font-size: 11px; opacity: 0.6; }
-.augtop { display: flex; justify-content: space-between; width: 100%; min-height: 34px; align-items: flex-start; }
-.augpor { width: 34px; height: 34px; object-fit: cover; object-position: top; border-radius: 4px; border: 1px solid rgba(201, 162, 90, 0.8); }
-.augq { padding: 1px 7px; border-radius: 9px; font-size: 11px; font-weight: 700; background: #6d120c; border: 1px solid #e9c06a; color: #ffe9b0; }
-.augmid { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.augmid .augi { width: 52px; height: 52px; }
-.augmid small { font-size: 11px; opacity: 0.8; }
-.augname { font-size: 15px; color: #ffe9b0; }
-.augtext { font-size: 12px; display: flex; flex-direction: column; gap: 2px; line-height: 1.3; }
-.augtext em { font-style: normal; font-weight: 700; color: #e9c06a; margin-right: 4px; }
-.augtimer { width: 100%; height: 6px; background: #2a1a12; border-radius: 3px; overflow: hidden; }
-.augtimer i { display: block; height: 100%; background: #e0b25e; }
-.augcards.low .augtimer i { background: #e35a4a; }
-.augtools { display: flex; gap: 8px; }
 .augwish { width: 100%; display: flex; flex-direction: column; gap: 6px; align-items: center; color: #ffe9b0; }
 .augwishq { width: min(320px, 100%); padding: 5px 8px; border: 1px solid rgba(201, 162, 90, 0.7); border-radius: 6px; background: rgba(30, 22, 14, 0.96); color: #f3dfb3; font: 14px var(--font-ui); }
 .augwishl { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; max-height: 168px; overflow-y: auto; width: 100%; }
@@ -6214,28 +6195,99 @@ html.phonecam .augwishq { min-height: 40px; font-size: 15px; }
 
 /* phone portrait: a swipe row, the middle card larger */
 html.phonecam .aughud { left: 6px; right: 6px; width: auto; top: calc(var(--sat, 0px) + 6px); padding: 6px; }
-html.phonecam .augcards { left: 0; right: 0; bottom: calc(var(--sab, 0px) + 4px); transform: none; width: auto; border-radius: 8px 8px 0 0; }
-html.phonecam .augrow { overflow-x: auto; scroll-snap-type: x mandatory; justify-content: flex-start; padding: 6px 30%; gap: 8px; }
-html.phonecam .augcard { flex: 0 0 62%; max-width: none; scroll-snap-align: center; transform: scale(0.92); }
-html.phonecam .augcard:nth-child(2) { transform: scale(1.04); z-index: 1; }
 html.phonecam .augpick { inset: calc(var(--sat, 0px) + 40px) 4px 8px; }
 html.phonecam .auggrid { grid-template-columns: repeat(4, 1fr); }
 html.phonecam .auglist { max-height: 200px; }
 
 #augui.picking .aughud { visibility: hidden; }
-.augcard { word-break: keep-all; }
 html.phonecam .aughud { right: 56px; gap: 4px; }
 html.phonecam .auggen img { width: 30px; height: 30px; }
 html.phonecam .auggen small { display: none; }
 html.phonecam .augrr { display: inline; }
-html.phonecam .augrow { padding: 6px 27%; }
-html.phonecam .augcard { flex: 0 0 46%; min-height: 210px; gap: 2px; }
-html.phonecam .augmid .augi { width: 40px; height: 40px; }
-html.phonecam .augname { font-size: 14px; }
 body.augmode .topbar { visibility: hidden; }
 body.augmode .topbar .menubtn { visibility: visible; }
 .aughud { top: 44px; }
 html.phonecam .aughud { top: calc(var(--sat, 0px) + 6px); }
 .augpick { inset: 48px 60px 12px; }
-html.phonecam .augrow { padding: 6px 21%; }
-html.phonecam .augcard { flex: 0 0 58%; }
+
+/* 증강 개인 card panel v2 (src/game/aug-cards.ts): one fixed layout on every rarity. The card is a size container
+   (cqw = 1 % of the card's width); the content box (--bx --by --bw --bh) is the silver frame's safe box
+   (art/ui/aug/frames.json); fonts: Pretendard (ko / en) and Noto Sans SC / JP, subset by art/fonts/subset_aug.py. */
+@font-face { font-family: 'AugKo'; src: url('./assets/fonts/aug-ko-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'AugKo'; src: url('./assets/fonts/aug-ko-500.woff2') format('woff2'); font-weight: 500 700; font-display: swap; }
+@font-face { font-family: 'AugZh'; src: url('./assets/fonts/aug-zh-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'AugZh'; src: url('./assets/fonts/aug-zh-500.woff2') format('woff2'); font-weight: 500 700; font-display: swap; }
+@font-face { font-family: 'AugJa'; src: url('./assets/fonts/aug-ja-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'AugJa'; src: url('./assets/fonts/aug-ja-500.woff2') format('woff2'); font-weight: 500 700; font-display: swap; }
+#augui .augcards { --augfont: 'AugKo', 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif; font-family: var(--augfont); }
+html[lang='zh-CN'] #augui .augcards { --augfont: 'AugZh', 'AugKo', 'Microsoft YaHei', system-ui, sans-serif; }
+html[lang='ja'] #augui .augcards { --augfont: 'AugJa', 'AugKo', 'Yu Gothic', 'Meiryo', system-ui, sans-serif; }
+#augui .augcards :is(button, input, b, span, em) { font-family: var(--augfont); }
+
+.augcards { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; padding: 10px 14px 8px; background: rgba(8, 10, 16, 0.78); border: 1px solid rgba(201, 162, 90, 0.5); border-radius: 10px; }
+.augdefs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.augrow { display: flex; gap: 14px; justify-content: center; }
+.augslot { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: none; }
+.augcard { --cw: 236px; position: relative; isolation: isolate; container-type: inline-size; width: var(--cw); aspect-ratio: 960 / 1400; padding: 0 !important; margin: 0; border: 0 !important; border-radius: 4% / 2.75% !important; background: none !important; box-shadow: none !important; color: #eef1f6; cursor: pointer; perspective: 900px; text-align: center; word-break: keep-all; overflow-wrap: anywhere; transition: transform 0.15s; }
+.augcard:hover { transform: translateY(-4px); }
+.augcard:focus-visible { outline: 2px solid #fff2b8; outline-offset: 3px; }
+.augflip { position: absolute; inset: 0; display: block; transform-style: preserve-3d; }
+.augfront, .augback { position: absolute; inset: 0; display: block; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: inherit; }
+.augback { transform: rotateY(180deg); }
+.augfr { position: absolute; inset: 0; display: block; background: #0f141d var(--fr) center / 100% 100% no-repeat; border-radius: 4% / 2.75%; }
+/* the veil: the gold / prism corner art inside the common content box drops to ~18 %; the box's edges fade softly */
+.augveil { position: absolute; left: calc(var(--bx) - 2%); top: calc(var(--by) - 1.5%); width: calc(var(--bw) + 4%); height: calc(var(--bh) + 3%); display: block; background: radial-gradient(ellipse at 50% 55%, rgba(6, 8, 13, 0.9), rgba(12, 16, 24, 0.82) 70%); -webkit-mask: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(180deg, transparent, #000 4%, #000 96%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(180deg, transparent, #000 4%, #000 96%, transparent); mask-composite: intersect; }
+.r-silver .augveil { opacity: 0.35; }
+/* the fixed slots */
+.augbody { position: absolute; left: var(--bx); top: var(--by); width: var(--bw); height: var(--bh); box-sizing: border-box; padding: 4cqw 4.5cqw 3cqw; display: flex; flex-direction: column; align-items: center; }
+.augemb { position: relative; display: grid; place-items: center; width: 40cqw; height: 40cqw; flex: none; }
+.augemb::before { content: ''; position: absolute; inset: -3cqw; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--ic, #dfe6ee) 22%, transparent) 0 45%, transparent 70%); box-shadow: inset 0 0 0 0.6cqw color-mix(in srgb, var(--ic, #dfe6ee) 28%, transparent); }
+.augemb::after { content: ''; position: absolute; inset: 1.5cqw; border-radius: 50%; border: 0.4cqw dashed color-mix(in srgb, var(--ic, #dfe6ee) 22%, transparent); }
+.augemb .augi { position: relative; z-index: 1; width: 30cqw; height: 30cqw; color: var(--ic, #e6ebf1); }
+.augemb .augi.kit { background: var(--icg, linear-gradient(#ffffff, #aeb9c6)); -webkit-mask: var(--ai) center / contain no-repeat; mask: var(--ai) center / contain no-repeat; }
+.augemb .augi.bow path { stroke: url(#augSilver); }
+.augemb .augi.art { object-fit: contain; }
+.r-silver { --ic: #dfe6ee; }
+.augcard.r-gold { --ic: #f2c444; --icg: linear-gradient(#fff2b8, #f2c444 50%, #b07812); }
+.augcard.r-gold .augemb .augi.bow path { stroke: url(#augGold); }
+.augcard.r-prism { --ic: #c7a6ff; --icg: linear-gradient(135deg, #ff6b8a, #ffd86b 25%, #6bffb0 50%, #6bb8ff 75%, #c77bff); }
+.augcard.r-prism .augemb .augi.bow path { stroke: url(#augPrism); }
+.augcard.r-prism .augemb .augi { animation: aughue 5s linear infinite; }
+@keyframes aughue { to { filter: hue-rotate(360deg); } }
+.augname { display: block; width: 100%; margin-top: 3cqw; height: 11cqw; line-height: 11cqw; font-size: 9cqw; font-weight: 500; color: #fff; white-space: nowrap; overflow: hidden; flex: none; text-shadow: 0 1px 3px #000; }
+.augname > span { display: inline-block; }
+.augcard .augchips { display: flex; justify-content: center; gap: 1.5cqw; height: 7cqw; margin-top: 1.5cqw; flex: none; overflow: hidden; }
+.augcard .augchip { display: inline-block; padding: 0 2.4cqw; height: 6.4cqw; line-height: 6.2cqw; border-radius: 3.2cqw; font-size: max(10px, 4.4cqw); font-weight: 500; color: #d8cdb6; background: rgba(120, 104, 80, 0.32); border: 1px solid rgba(216, 205, 182, 0.35); }
+.augdesc { display: flex; flex-direction: column; justify-content: safe center; width: 100%; margin-top: 2.5cqw; font-size: clamp(12px, 5.6cqw, 16px); line-height: 1.5; height: 4.5em; overflow: hidden; color: #c9cdd4; font-weight: 400; flex: none; }
+.augdesc > span { display: block; }
+.augdesc em { font-style: normal; font-weight: 500; color: #e9d7a8; }
+.augn { color: #ffd479; font-weight: 500; }
+.augcard.r-silver .augn { color: #9fdcff; }
+.augcard.r-prism .augn { color: #ffb3f0; }
+.augqbar { display: block; width: 70%; height: 1.4cqw; margin-top: auto; flex: none; border-radius: 1cqw; overflow: hidden; background: transparent; }
+.augcard.quest .augqbar { background: rgba(255, 255, 255, 0.12); }
+.augqbar i { display: block; height: 100%; background: linear-gradient(90deg, #e0b25e, #ffe7a3); }
+.augcard kbd { display: none; } /* (keys 1-3 still pick; the frames' top / bottom slots stay empty) */
+.augbackemb { position: absolute; left: 50%; top: 50%; width: 46%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; display: block; background: radial-gradient(circle, color-mix(in srgb, var(--ic, #dfe6ee) 30%, transparent), transparent 70%); box-shadow: inset 0 0 0 1.2cqw color-mix(in srgb, var(--ic, #dfe6ee) 35%, transparent); }
+/* prism: a soft animated rainbow glow drawn in code (none with 효과 줄이기 / reduced motion) */
+.augcard.r-prism::before { content: ''; position: absolute; inset: -2.5%; z-index: -1; border-radius: 6% / 4%; background: conic-gradient(from 0deg, #ff6b8a, #ffd86b, #6bffb0, #6bb8ff, #c77bff, #ff6b8a); filter: blur(10px); opacity: 0.5; animation: aughue 4s linear infinite; pointer-events: none; }
+.augcards.calm .augcard.r-prism::before { display: none; }
+.augcards.calm .augcard.r-prism .augemb .augi { animation: none; }
+@media (prefers-reduced-motion: reduce) { .augcard.r-prism::before { display: none; } .augcard.r-prism .augemb .augi { animation: none; } .augcard { transition: none; } }
+/* reroll under each card, the clock, the tools */
+.augrrbtn { display: inline-flex !important; align-items: center; gap: 4px; }
+.augrrbtn svg { width: 14px; height: 14px; flex: none; }
+.augrrbtn:disabled { filter: grayscale(1) brightness(0.6) !important; opacity: 0.6; cursor: default; }
+.augtimer { width: 100%; height: 6px; background: #1c1a1a; border-radius: 3px; overflow: hidden; }
+.augtimer i { display: block; height: 100%; background: #e0b25e; transition: width 0.1s linear; }
+.augcards.low .augtimer i { background: #e35a4a; }
+.augtools { display: flex; gap: 10px; align-items: center; font-size: 13px; color: #d8cdb6; }
+/* phone portrait: a swipe row, the centred card larger */
+html.phonecam .augcards { left: 0; right: 0; bottom: calc(var(--sab, 0px) + 4px); transform: none; width: auto; padding: 8px 0 6px; border-radius: 10px 10px 0 0; }
+html.phonecam .augrow { width: 100%; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 0; padding: 10px calc(50% - 105px) 4px; box-sizing: border-box; }
+html.phonecam .augrow::-webkit-scrollbar { display: none; }
+html.phonecam .augcard { --cw: 210px; }
+html.phonecam .augslot { scroll-snap-align: center; transform: scale(0.84); transition: transform 0.2s; margin: 0 -14px; }
+html.phonecam .augslot.mid { transform: scale(1); z-index: 1; }
+html.phonecam .augcard:hover { transform: none; }
+html.phonecam .augtimer { width: calc(100% - 24px); }

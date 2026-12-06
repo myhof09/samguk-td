@@ -38,3 +38,15 @@ export function augIcon(icon: string): string {
 export const blockIcon = (id: string): string => augIcon(AUG_BLOCK[id]?.icon ?? 'atk');
 
 export const RARITY_CLASS: Record<AugRarity, string> = { silver: 'r-silver', gold: 'r-gold', prism: 'r-prism' };
+
+/**
+ * The big icon of a card (the card panel). Uses the art icon art/ui/aug/icons/<blockId>_256.webp once the user approved
+ * the icons (flip ART_ICONS); until then the icon id's current icon. The one place the panel gets its icon from.
+ */
+const ART_ICONS = false;
+const ART = import.meta.glob('../../art/ui/aug/icons/*_256.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+export function cardIcon(blockId: string): string {
+  const url = ART_ICONS ? ART[`../../art/ui/aug/icons/${blockId}_256.webp`] : undefined;
+  if (url) return `<img class="augi art" src="${url}" alt="" draggable="false">`;
+  return blockIcon(blockId);
+}

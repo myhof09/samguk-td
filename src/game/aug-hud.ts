@@ -7,7 +7,7 @@ import { AUG_CARD } from '../sim/aug';
 import { castleHpOf, getDef } from '../sim';
 import { t, td, tt } from '../i18n';
 import type { Client } from './client';
-import { AugCards, ELEM_NAME } from './aug-cards';
+import { AugCards, ELEM_NAME, questProgress } from './aug-cards';
 import { AugPick } from './aug-pick';
 import { augIcon, RARITY_CLASS } from './augicons';
 import { blockText, cardText, loadAugText, questOf } from './aug-text';
@@ -15,18 +15,6 @@ import { portraitUrl } from './unitcard';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 const ELEMS: AugElem[] = ['fire', 'frost', 'poison', 'bolt'];
-
-/** A quest card's progress [now, goal] (goal 0: no bar). */
-function progress(id: string, n: number | undefined, q: Record<string, number>, sn: Record<string, number>): [number, number] | null {
-  switch (id) {
-    case 'hundred': return [q.hits ?? 0, sn.hundred ?? n ?? 600];
-    case 'seven': return [q.bossKills ?? 0, 7];
-    case 'samgo': return [q.skips ?? 0, 3];
-    case 'critquest': return [q.crits ?? 0, sn.critquest ?? n ?? 300];
-    case 'roundquest': return [q.cleanRounds ?? 0, sn.roundquest ?? n ?? 5];
-    default: return null; // 만인적: no bar
-  }
-}
 
 export function mountAugUi(client: Client) {
   const stage = document.getElementById('stage')!;
@@ -103,7 +91,7 @@ export function mountAugUi(client: Client) {
       for (const e of c.tags ?? []) sets.set(e, (sets.get(e) ?? 0) + 1);
       const tx = cardText(c);
       const qb = questOf(c);
-      const pg = qb ? progress(qb.id, qb.n, ag.q, ag.sn) : null;
+      const pg = qb ? questProgress(qb.id, qb.n, ag.q, ag.sn) : null;
       const bar = pg ? `<span class="augbar"><i style="width:${Math.min(100, (pg[0] / pg[1]) * 100).toFixed(0)}%"></i><em>${Math.min(pg[0], pg[1])}/${pg[1]}</em></span>` : qb ? `<span class="augbar none"><em>${Math.floor(ag.q.kills ?? 0)}</em></span>` : '';
       return `<div class="augrowi ${RARITY_CLASS[c.r]}" title="${esc(tx.name + ' · ' + tx.reward.replace(/\n/g, ', '))}">${augIcon(AUG_BLOCK[(qb ?? c.b[0]).id].icon)}<span><b>${esc(tx.name)}</b>${bar}</span></div>`;
     });

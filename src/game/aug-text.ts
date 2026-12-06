@@ -99,12 +99,15 @@ const QUEST: Record<string, (b: { v: number; n?: number }) => [string, string]> 
 export const questOf = (c: AugCard) => c.b.find((b) => b.id in QUEST);
 
 let keys: Map<string, string> | null = null;
+/** With `mark`, cardText wraps each filled number in these two characters (the card panel colours them). */
+export const NUM_A = '';
+export const NUM_B = '';
 /** A card's name, quest and reward text (the file's text is filed by the card's make-up; its numbers come from the card). */
-export function cardText(c: AugCard): CardText {
+export function cardText(c: AugCard, mark = false): CardText {
   keys ??= textKeys(AUG_CARDS);
   const f = table[keys.get(c.id) ?? ''] ?? table[c.id];
   if (f) {
-    const n = cardNums(c);
+    const n = mark ? cardNums(c).map((x) => `${NUM_A}${x}${NUM_B}`) : cardNums(c);
     return { name: f.name, ...(f.quest ? { quest: fillNums(f.quest, n) } : {}), reward: fillNums(f.reward, n) };
   }
   const q = questOf(c);
