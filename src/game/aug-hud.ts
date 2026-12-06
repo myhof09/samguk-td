@@ -1,7 +1,7 @@
 // 증강 개인: the mode's HUD (everything else is hidden: body.augmode) and the mount of the pick screen and card panel.
 // Round + enemies, castle HP, the general with its trait, the target toggle, rerolls, and a collapsible list of the
 // picked augments with quest progress bars and the element set progress.
-import { AUG, AUG_BLOCK, AUG_GENERALS, type AugElem } from '../../config/augment';
+import { AUG, AUG_GENERALS, type AugElem } from '../../config/augment';
 import { BALANCE } from '../../config/balance';
 import { AUG_CARD } from '../sim/aug';
 import { castleHpOf, getDef } from '../sim';
@@ -9,7 +9,7 @@ import { t, td, tt } from '../i18n';
 import type { Client } from './client';
 import { AugCards, ELEM_NAME, questProgress } from './aug-cards';
 import { AugPick } from './aug-pick';
-import { augIcon, RARITY_CLASS } from './augicons';
+import { cardIcon, RARITY_CLASS } from './augicons';
 import { blockText, cardText, loadAugText, questOf } from './aug-text';
 import { portraitUrl } from './unitcard';
 
@@ -93,7 +93,7 @@ export function mountAugUi(client: Client) {
       const qb = questOf(c);
       const pg = qb ? questProgress(qb.id, qb.n, ag.q, ag.sn) : null;
       const bar = pg ? `<span class="augbar"><i style="width:${Math.min(100, (pg[0] / pg[1]) * 100).toFixed(0)}%"></i><em>${Math.min(pg[0], pg[1])}/${pg[1]}</em></span>` : qb ? `<span class="augbar none"><em>${Math.floor(ag.q.kills ?? 0)}</em></span>` : '';
-      return `<div class="augrowi ${RARITY_CLASS[c.r]}" title="${esc(tx.name + ' · ' + tx.reward.replace(/\n/g, ', '))}">${augIcon(AUG_BLOCK[(qb ?? c.b[0]).id].icon)}<span><b>${esc(tx.name)}</b>${bar}</span></div>`;
+      return `<div class="augrowi ${RARITY_CLASS[c.r]}" title="${esc(tx.name + ' · ' + tx.reward.replace(/\n/g, ', '))}">${cardIcon((qb ?? c.b[0]).id, 128)}<span><b>${esc(tx.name)}</b>${bar}</span></div>`;
     });
     const setsHtml = ELEMS.map((e) => `<span class="augchip el-${e}${(sets.get(e) ?? 0) >= AUG.setNeed ? ' done' : ''}">${esc(t(ELEM_NAME[e]))} ${Math.min(sets.get(e) ?? 0, AUG.setNeed)}/${AUG.setNeed}</span>`).join('');
     list.innerHTML = `<div class="augsets">${setsHtml}</div>${rows.join('') || `<p class="augnone">${esc(t('아직 고른 증강이 없습니다'))}</p>`}`;

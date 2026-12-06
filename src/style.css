@@ -6243,14 +6243,16 @@ html[lang='ja'] #augui .augcards { --augfont: 'AugJa', 'AugKo', 'Yu Gothic', 'Me
 .augemb { position: relative; display: grid; place-items: center; width: 40cqw; height: 40cqw; flex: none; }
 .augemb::before { content: ''; position: absolute; inset: -3cqw; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--ic, #dfe6ee) 22%, transparent) 0 45%, transparent 70%); box-shadow: inset 0 0 0 0.6cqw color-mix(in srgb, var(--ic, #dfe6ee) 28%, transparent); }
 .augemb::after { content: ''; position: absolute; inset: 1.5cqw; border-radius: 50%; border: 0.4cqw dashed color-mix(in srgb, var(--ic, #dfe6ee) 22%, transparent); }
-.augemb .augi { position: relative; z-index: 1; width: 30cqw; height: 30cqw; color: var(--ic, #e6ebf1); }
-.augemb .augi.kit { background: var(--icg, linear-gradient(#ffffff, #aeb9c6)); -webkit-mask: var(--ai) center / contain no-repeat; mask: var(--ai) center / contain no-repeat; }
+.augemb .augi { position: relative; z-index: 1; width: 34cqw; height: 34cqw; color: var(--ic, #e6ebf1); }
+/* the icons (art/ui/aug/icons, white silhouettes): a mask over the rarity's colour (silver-white / gold / rainbow) */
+.augi.art, .augemb .augi.kit { background: var(--icg, linear-gradient(#ffffff, #aeb9c6)); -webkit-mask: var(--ai) center / contain no-repeat; mask: var(--ai) center / contain no-repeat; }
 .augemb .augi.bow path { stroke: url(#augSilver); }
-.augemb .augi.art { object-fit: contain; }
 .r-silver { --ic: #dfe6ee; }
-.augcard.r-gold { --ic: #f2c444; --icg: linear-gradient(#fff2b8, #f2c444 50%, #b07812); }
+.r-gold { --icg: linear-gradient(#fff2b8, #f2c444 50%, #b07812); }
+.augcard.r-gold { --ic: #f2c444; }
 .augcard.r-gold .augemb .augi.bow path { stroke: url(#augGold); }
-.augcard.r-prism { --ic: #c7a6ff; --icg: linear-gradient(135deg, #ff6b8a, #ffd86b 25%, #6bffb0 50%, #6bb8ff 75%, #c77bff); }
+.r-prism { --icg: linear-gradient(135deg, #ff6b8a, #ffd86b 25%, #6bffb0 50%, #6bb8ff 75%, #c77bff); }
+.augcard.r-prism { --ic: #c7a6ff; }
 .augcard.r-prism .augemb .augi.bow path { stroke: url(#augPrism); }
 .augcard.r-prism .augemb .augi { animation: aughue 5s linear infinite; }
 @keyframes aughue { to { filter: hue-rotate(360deg); } }
