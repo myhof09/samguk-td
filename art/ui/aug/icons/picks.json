@@ -1,0 +1,467 @@
+{
+ "atk": [
+  "sheet0_s1000",
+  0,
+  0
+ ],
+ "aspd": [
+  "sheet0_s1000",
+  0,
+  1
+ ],
+ "crit": [
+  "sheet0_s1000",
+  0,
+  2
+ ],
+ "critdmg": [
+  "sheet0_s1000",
+  0,
+  3
+ ],
+ "final": [
+  "sheet0_s1000",
+  1,
+  0
+ ],
+ "arrows": [
+  "sheet0_s1000",
+  1,
+  1
+ ],
+ "split": [
+  "sheetr30_s5000",
+  2,
+  1
+ ],
+ "pierce": [
+  "sheetr1b0_s3000",
+  0,
+  1
+ ],
+ "bounce": [
+  "sheet0_s1000",
+  2,
+  0
+ ],
+ "boomerang": [
+  "sheet0_s1000",
+  2,
+  1
+ ],
+ "homing": [
+  "sheet0_s1000",
+  2,
+  2
+ ],
+ "burst": [
+  "sheetr20_s4000",
+  2,
+  3
+ ],
+ "rain": [
+  "sheetr1b0_s3000",
+  0,
+  3
+ ],
+ "giant": [
+  "sheetr20_s4000",
+  0,
+  3
+ ],
+ "twin": [
+  "sheetr1a0_s2000",
+  1,
+  1
+ ],
+ "store": [
+  "sheet0_s1000",
+  3,
+  3
+ ],
+ "fan": [
+  "sheet1_s1001",
+  0,
+  0
+ ],
+ "beam": [
+  "sheetr1b0_s3000",
+  1,
+  2
+ ],
+ "railgun": [
+  "sheet1_s1001",
+  0,
+  2
+ ],
+ "lasernet": [
+  "sheet1_s1001",
+  0,
+  3
+ ],
+ "meteor": [
+  "sheetr1b0_s3000",
+  1,
+  3
+ ],
+ "dragon": [
+  "sheet1_s1001",
+  1,
+  1
+ ],
+ "phoenix": [
+  "sheet1_s1001",
+  1,
+  2
+ ],
+ "tornado": [
+  "sheetr1b0_s3000",
+  2,
+  0
+ ],
+ "blackhole": [
+  "sheet1_s1001",
+  2,
+  0
+ ],
+ "orbs": [
+  "sheet1_s1001",
+  2,
+  1
+ ],
+ "shadow": [
+  "sheetr1b0_s3000",
+  2,
+  1
+ ],
+ "pillar": [
+  "sheet1_s1001",
+  2,
+  3
+ ],
+ "chakram": [
+  "sheet1_s1001",
+  3,
+  0
+ ],
+ "quake": [
+  "sheetr1a0_s2000",
+  2,
+  2
+ ],
+ "burn": [
+  "sheet1_s1001",
+  3,
+  2
+ ],
+ "link": [
+  "sheet1_s1001",
+  3,
+  3
+ ],
+ "critbolt": [
+  "sheet2_s1002",
+  0,
+  0
+ ],
+ "corpse": [
+  "sheet2_s1002",
+  0,
+  1
+ ],
+ "frost": [
+  "sheet2_s1002",
+  0,
+  2
+ ],
+ "poison": [
+  "sheet2_s1002",
+  0,
+  3
+ ],
+ "mark": [
+  "sheet2_s1002",
+  1,
+  0
+ ],
+ "armorbreak": [
+  "sheet2_s1002",
+  1,
+  1
+ ],
+ "knock": [
+  "sheet2_s1002",
+  1,
+  2
+ ],
+ "stun": [
+  "sheet2_s1002",
+  1,
+  3
+ ],
+ "chain": [
+  "sheetr30_s5000",
+  0,
+  2
+ ],
+ "bleed": [
+  "sheet2_s1002",
+  2,
+  1
+ ],
+ "lowcastle": [
+  "sheet2_s1002",
+  2,
+  2
+ ],
+ "execute": [
+  "sheet2_s1002",
+  2,
+  3
+ ],
+ "firstcrit": [
+  "sheetr1a0_s2000",
+  3,
+  0
+ ],
+ "lastx3": [
+  "sheet2_s1002",
+  3,
+  1
+ ],
+ "boss": [
+  "sheet2_s1002",
+  3,
+  2
+ ],
+ "focus": [
+  "sheetr1a0_s2000",
+  3,
+  1
+ ],
+ "elite": [
+  "sheet3_s1003",
+  0,
+  0
+ ],
+ "crowd": [
+  "sheet3_s1003",
+  0,
+  1
+ ],
+ "clean": [
+  "sheet3_s1003",
+  0,
+  2
+ ],
+ "opener": [
+  "sheet3_s1003",
+  0,
+  3
+ ],
+ "momentum": [
+  "sheet3_s1003",
+  1,
+  0
+ ],
+ "overkill": [
+  "sheet3_s1003",
+  1,
+  1
+ ],
+ "hundred": [
+  "sheet3_s1003",
+  1,
+  2
+ ],
+ "manin": [
+  "sheet3_s1003",
+  1,
+  3
+ ],
+ "seven": [
+  "sheet3_s1003",
+  2,
+  0
+ ],
+ "samgo": [
+  "sheet3_s1003",
+  2,
+  1
+ ],
+ "critquest": [
+  "sheet3_s1003",
+  2,
+  2
+ ],
+ "roundquest": [
+  "sheet3_s1003",
+  2,
+  3
+ ],
+ "siege": [
+  "sheet3_s1003",
+  3,
+  0
+ ],
+ "dice": [
+  "sheet3_s1003",
+  3,
+  1
+ ],
+ "oddeven": [
+  "sheet3_s1003",
+  3,
+  2
+ ],
+ "counter": [
+  "sheet3_s1003",
+  3,
+  3
+ ],
+ "traps": [
+  "sheet4_s1004",
+  0,
+  0
+ ],
+ "cursecastle": [
+  "sheet4_s1004",
+  0,
+  1
+ ],
+ "cursespeed": [
+  "sheet4_s1004",
+  0,
+  2
+ ],
+ "cursecrit": [
+  "sheet4_s1004",
+  0,
+  3
+ ],
+ "cursefewer": [
+  "sheet4_s1004",
+  1,
+  0
+ ],
+ "fireup": [
+  "sheet4_s1004",
+  1,
+  1
+ ],
+ "frostup": [
+  "sheet4_s1004",
+  1,
+  2
+ ],
+ "poisonup": [
+  "sheet4_s1004",
+  1,
+  3
+ ],
+ "boltup": [
+  "sheet4_s1004",
+  2,
+  0
+ ],
+ "rift": [
+  "sheet4_s1004",
+  2,
+  1
+ ],
+ "convert": [
+  "sheet4_s1004",
+  2,
+  2
+ ],
+ "kongming": [
+  "sheet4_s1004",
+  2,
+  3
+ ],
+ "rewind": [
+  "sheet4_s1004",
+  3,
+  0
+ ],
+ "warp": [
+  "sheet4_s1004",
+  3,
+  1
+ ],
+ "gravity": [
+  "sheet4_s1004",
+  3,
+  2
+ ],
+ "musou": [
+  "sheet4_s1004",
+  3,
+  3
+ ],
+ "titan": [
+  "sheet5_s1005",
+  0,
+  0
+ ],
+ "turret": [
+  "sheet5_s1005",
+  0,
+  1
+ ],
+ "tame": [
+  "sheet5_s1005",
+  0,
+  2
+ ],
+ "constellation": [
+  "sheet5_s1005",
+  0,
+  3
+ ],
+ "drum": [
+  "sheet5_s1005",
+  1,
+  0
+ ],
+ "swap": [
+  "sheet5_s1005",
+  1,
+  1
+ ],
+ "chaos": [
+  "sheet5_s1005",
+  1,
+  2
+ ],
+ "mirror": [
+  "sheetr1a0_s2000",
+  3,
+  2
+ ],
+ "wish": [
+  "sheet5_s1005",
+  2,
+  0
+ ],
+ "gambler": [
+  "sheet5_s1005",
+  2,
+  1
+ ],
+ "moon": [
+  "sheetr1a0_s2000",
+  3,
+  3
+ ],
+ "streak": [
+  "sheet5_s1005",
+  2,
+  3
+ ],
+ "inverse": [
+  "sheetr20_s4000",
+  0,
+  1
+ ]
+}

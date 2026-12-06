@@ -1,0 +1,246 @@
+{
+ "settings": {
+  "model": "flux-2-klein-4b-fp8.safetensors",
+  "clip": "qwen_3_4b.safetensors",
+  "vae": "flux2-vae.safetensors",
+  "size": 1024,
+  "steps": 4,
+  "cfg": 1.0,
+  "sampler": "euler",
+  "scheduler": "simple"
+ },
+ "prefix": "A 4x4 grid of 16 separate game ability icons on a plain pure black background, wide black gaps between them, each icon centred in its own square cell. Style for every icon: bold flat single-colour pure white silhouette, simple readable shape, subtle inner detail cut out as thin black lines, no colour, no gradient, no glow, no border, no frame, no text, no numbers, East Asian Three Kingdoms era motifs. ",
+ "sheets": {
+  "0": {
+   "ids": [
+    "atk",
+    "aspd",
+    "crit",
+    "critdmg",
+    "final",
+    "arrows",
+    "split",
+    "pierce",
+    "bounce",
+    "boomerang",
+    "homing",
+    "burst",
+    "rain",
+    "giant",
+    "twin",
+    "store"
+   ],
+   "seed": 1000,
+   "prompt": "A 4x4 grid of 16 separate game ability icons on a plain pure black background, wide black gaps between them, each icon centred in its own square cell. Style for every icon: bold flat single-colour pure white silhouette, simple readable shape, subtle inner detail cut out as thin black lines, no colour, no gradient, no glow, no border, no frame, no text, no numbers, East Asian Three Kingdoms era motifs. Row 1, left to right: a clenched fist gripping a single arrow; an arrow flying right with three speed lines behind it; an arrow striking the centre of a round target with a sharp star burst; a round target cracked apart by a huge jagged star burst. Row 2, left to right: three stacked upward chevrons like a rank badge; a quiver holding three arrows; one arrow that forks into three arrowheads; an arrow passing straight through three round shields in a row. Row 3, left to right: an arrow following a zigzag ricochet path; a curved boomerang with a circular return arrow; an arrow curving along a dotted path into a crosshair; a repeating crossbow with three small bolts flying out. Row 4, left to right: many small arrows falling diagonally from a cloud; one huge thick arrow next to a tiny arrow; two bows crossed in an X; a small straw boat bristling with stuck arrows."
+  },
+  "1": {
+   "ids": [
+    "fan",
+    "beam",
+    "railgun",
+    "lasernet",
+    "meteor",
+    "dragon",
+    "phoenix",
+    "tornado",
+    "blackhole",
+    "orbs",
+    "shadow",
+    "pillar",
+    "chakram",
+    "quake",
+    "burn",
+    "link"
+   ],
+   "seed": 1001,
+   "prompt": "A 4x4 grid of 16 separate game ability icons on a plain pure black background, wide black gaps between them, each icon centred in its own square cell. Style for every icon: bold flat single-colour pure white silhouette, simple readable shape, subtle inner detail cut out as thin black lines, no colour, no gradient, no glow, no border, no frame, no text, no numbers, East Asian Three Kingdoms era motifs. Row 1, left to right: five arrows spreading out in a wide fan; a bow firing a thick straight beam of light; a long thin arrow wrapped in glowing rings along its shaft; a net of straight laser lines connecting five dots. Row 2, left to right: a flaming meteor falling diagonally with a long tail; a coiled Chinese dragon; a phoenix with wings spread wide; a swirling tornado funnel. Row 3, left to right: a spiral vortex with a black hole in the centre; three glowing orbs circling a small castle tower on a ring path; an archer drawing a bow with a second ghost archer outline offset behind; a lightning bolt striking straight down as a tall pillar onto the ground. Row 4, left to right: a round chakram ring with sharp blades on its outer rim; cracked ground with a jagged fissure running through it; an arrowhead wrapped in flame; three interlocked chain links."
+  },
+  "2": {
+   "ids": [
+    "critbolt",
+    "corpse",
+    "frost",
+    "poison",
+    "mark",
+    "armorbreak",
+    "knock",
+    "stun",
+    "chain",
+    "bleed",
+    "lowcastle",
+    "execute",
+    "firstcrit",
+    "lastx3",
+    "boss",
+    "focus"
+   ],
+   "seed": 1002,
+   "prompt": "A 4x4 grid of 16 separate game ability icons on a plain pure black background, wide black gaps between them, each icon centred in its own square cell. Style for every icon: bold flat single-colour pure white silhouette, simple readable shape, subtle inner detail cut out as thin black lines, no colour, no gradient, no glow, no border, no frame, no text, no numbers, East Asian Three Kingdoms era motifs. Row 1, left to right: a star burst with a lightning bolt through it; a skull with an explosion burst around it; a six-pointed snowflake; a dripping poison drop with small bubbles. Row 2, left to right: a crosshair over a soldier's helmet; a cracked armoured breastplate; a shield pushed backwards with motion lines; little stars circling above a helmet. Row 3, left to right: a lightning bolt that branches into two forks; a dagger with three drops falling from its blade; a cracked castle gate with a banner still raised on top; a large curved halberd blade. Row 4, left to right: a single arrow leaving a starting flag with a spark burst; a lone helmet in a crosshair with three tick marks; a horned demon mask; an eye inside a crosshair."
+  },
+  "3": {
+   "ids": [
+    "elite",
+    "crowd",
+    "clean",
+    "opener",
+    "momentum",
+    "overkill",
+    "hundred",
+    "manin",
+    "seven",
+    "samgo",
+    "critquest",
+    "roundquest",
+    "siege",
+    "dice",
+    "oddeven",
+    "counter"
+   ],
+   "seed": 1003,
+   "prompt": "A 4x4 grid of 16 separate game ability icons on a plain pure black background, wide black gaps between them, each icon centred in its own square cell. Style for every icon: bold flat single-colour pure white silhouette, simple readable shape, subtle inner detail cut out as thin black lines, no colour, no gradient, no glow, no border, no frame, no text, no numbers, East Asian Three Kingdoms era motifs. Row 1, left to right: a helmet with a tall plume and a star on the front; many small helmets crowded together; a castle gate with a check mark above it; a sun rising over two mountain peaks. Row 2, left to right: an arrow spiralling upward; an arrow passing through a skull and flying on; a bullseye target with many arrows packed in its centre; a sword planted on top of a pile of fallen helmets. Row 3, left to right: a coiled rope with seven knots; a small thatched-roof cottage; an unrolled scroll with a star burst seal; three banners standing in a row. Row 4, left to right: a zither lying on top of a castle wall; two dice; a yin-yang symbol; a single dragon scale with an arrow bouncing back from it."
+  },
+  "4": {
+   "ids": [
+    "traps",
+    "cursecastle",
+    "cursespeed",
+    "cursecrit",
+    "cursefewer",
+    "fireup",
+    "frostup",
+    "poisonup",
+    "boltup",
+    "rift",
+    "convert",
+    "kongming",
+    "rewind",
+    "warp",
+    "gravity",
+    "musou"
+   ],
+   "seed": 1004,
+   "prompt": "A 4x4 grid of 16 separate game ability icons on a plain pure black background, wide black gaps between them, each icon centred in its own square cell. Style for every icon: bold flat single-colour pure white silhouette, simple readable shape, subtle inner detail cut out as thin black lines, no colour, no gradient, no glow, no border, no frame, no text, no numbers, East Asian Three Kingdoms era motifs. Row 1, left to right: an octagonal bagua trap pattern; a castle with a skull hovering above it; a bow bound in heavy chains; a round target crossed out with a big X. Row 2, left to right: two playing cards and a torn third card; a big flame with an upward arrow beside it; a jagged ice crystal with an upward arrow beside it; a round flask with a skull on it. Row 3, left to right: a lightning bolt with an upward arrow beside it; two masks turned away from each other with a crack between them; a kneeling soldier holding up a white flag; a crane-feather fan with snowflakes. Row 4, left to right: an hourglass with a counter-clockwise arrow around it; footprints leading into a swirling portal; a rock with two curved arrows flipping it upside down; a tall gauge bar filled with flame and a sword beside it."
+  },
+  "5": {
+   "ids": [
+    "titan",
+    "turret",
+    "tame",
+    "constellation",
+    "drum",
+    "swap",
+    "chaos",
+    "mirror",
+    "wish",
+    "gambler",
+    "moon",
+    "streak",
+    "inverse"
+   ],
+   "seed": 1005,
+   "prompt": "A 4x4 grid of 16 separate game ability icons on a plain pure black background, wide black gaps between them, each icon centred in its own square cell. Style for every icon: bold flat single-colour pure white silhouette, simple readable shape, subtle inner detail cut out as thin black lines, no colour, no gradient, no glow, no border, no frame, no text, no numbers, East Asian Three Kingdoms era motifs. Row 1, left to right: a giant armoured general towering over tiny soldiers; arrows stuck in the ground forming a small tower; a tiger head wearing a bridle with a rope; five stars joined by lines into a five-pointed star shape. Row 2, left to right: a large war drum with two crossed drumsticks; two hearts with swapping arrows between them; a chaotic swirling star with scattered shards; a round bronze mirror reflecting a bow. Row 3, left to right: a single card with a sparkling star above it; a hand holding three fanned cards and a coin; a crescent moon falling towards the ground with a streak; a row of five skulls linked by slash marks. Row 4, left to right: a tiny arrow and a huge arrow pointing opposite ways; an empty black cell; an empty black cell; an empty black cell."
+  },
+  "r1a0": {
+   "ids": [
+    "split",
+    "pierce",
+    "burst",
+    "rain",
+    "giant",
+    "twin",
+    "beam",
+    "meteor",
+    "tornado",
+    "shadow",
+    "quake",
+    "chain",
+    "firstcrit",
+    "focus",
+    "mirror",
+    "moon"
+   ],
+   "seed": 2000,
+   "prompt": "A 4x4 grid of 16 separate game ability icons on a plain pure black background, wide black gaps between them, each icon centred in its own square cell. Style for every icon: bold flat single-colour pure white silhouette, simple readable shape, subtle inner detail cut out as thin black lines, no colour, no gradient, no glow, no border, no frame, no text, no numbers, East Asian Three Kingdoms era motifs. Row 1, left to right: a single arrow whose head splits into three diverging arrowheads like a trident; a long arrow skewering three round shields lined up in a row; a Chinese repeating crossbow seen from the side with three short bolts flying out in a line; a dense shower of arrows falling straight down, points downward. Row 2, left to right: one enormous thick arrow pointing up-right with a tiny arrow beside it for scale; two archery bows crossed in an X, each with a nocked arrow; an archery bow shooting a thick straight beam of light to the right; a round flaming rock falling diagonally down with a long fiery tail. Row 3, left to right: a tall twisting tornado funnel, wide at the top and narrow at the bottom; two archers drawing bows, one solid in front and one hollow outline copy just behind it; flat ground split by a long jagged crack with rocks flying up; a lightning bolt that splits into two branches at its end. Row 4, left to right: a single arrow with a big star burst at its tip and a small flag behind it; a wide-open eye with a crosshair over its pupil; a round hand mirror with a bow drawn inside its glass; a big crescent moon plunging downward with speed lines trailing above it."
+  },
+  "r1a1": {
+   "ids": [
+    "inverse"
+   ],
+   "seed": 2001,
+   "prompt": "A 4x4 grid of 16 separate game ability icons on a plain pure black background, wide black gaps between them, each icon centred in its own square cell. Style for every icon: bold flat single-colour pure white silhouette, simple readable shape, subtle inner detail cut out as thin black lines, no colour, no gradient, no glow, no border, no frame, no text, no numbers, East Asian Three Kingdoms era motifs. Row 1, left to right: a tiny arrow and a giant arrow side by side pointing in opposite directions; an empty black cell; an empty black cell; an empty black cell."
+  },
+  "r1b0": {
+   "ids": [
+    "split",
+    "pierce",
+    "burst",
+    "rain",
+    "giant",
+    "twin",
+    "beam",
+    "meteor",
+    "tornado",
+    "shadow",
+    "quake",
+    "chain",
+    "firstcrit",
+    "focus",
+    "mirror",
+    "moon"
+   ],
+   "seed": 3000,
+   "prompt": "A 4x4 grid of 16 separate game ability icons on a plain pure black background, wide black gaps between them, each icon centred in its own square cell. Style for every icon: bold flat single-colour pure white silhouette, simple readable shape, subtle inner detail cut out as thin black lines, no colour, no gradient, no glow, no border, no frame, no text, no numbers, East Asian Three Kingdoms era motifs. Row 1, left to right: a single arrow whose head splits into three diverging arrowheads like a trident; a long arrow skewering three round shields lined up in a row; a Chinese repeating crossbow seen from the side with three short bolts flying out in a line; a dense shower of arrows falling straight down, points downward. Row 2, left to right: one enormous thick arrow pointing up-right with a tiny arrow beside it for scale; two archery bows crossed in an X, each with a nocked arrow; an archery bow shooting a thick straight beam of light to the right; a round flaming rock falling diagonally down with a long fiery tail. Row 3, left to right: a tall twisting tornado funnel, wide at the top and narrow at the bottom; two archers drawing bows, one solid in front and one hollow outline copy just behind it; flat ground split by a long jagged crack with rocks flying up; a lightning bolt that splits into two branches at its end. Row 4, left to right: a single arrow with a big star burst at its tip and a small flag behind it; a wide-open eye with a crosshair over its pupil; a round hand mirror with a bow drawn inside its glass; a big crescent moon plunging downward with speed lines trailing above it."
+  },
+  "r1b1": {
+   "ids": [
+    "inverse"
+   ],
+   "seed": 3001,
+   "prompt": "A 4x4 grid of 16 separate game ability icons on a plain pure black background, wide black gaps between them, each icon centred in its own square cell. Style for every icon: bold flat single-colour pure white silhouette, simple readable shape, subtle inner detail cut out as thin black lines, no colour, no gradient, no glow, no border, no frame, no text, no numbers, East Asian Three Kingdoms era motifs. Row 1, left to right: a tiny arrow and a giant arrow side by side pointing in opposite directions; an empty black cell; an empty black cell; an empty black cell."
+  },
+  "r20": {
+   "ids": [
+    "split",
+    "inverse",
+    "chain",
+    "giant",
+    "split",
+    "inverse",
+    "burst",
+    "giant",
+    "split",
+    "inverse",
+    "chain",
+    "burst",
+    "split",
+    "inverse",
+    "giant",
+    "burst"
+   ],
+   "seed": 4000,
+   "prompt": "A 4x4 grid of 16 separate game ability icons on a plain pure black background, wide black gaps between them, each icon centred in its own square cell. Style for every icon: bold flat single-colour pure white silhouette, simple readable shape, subtle inner detail cut out as thin black lines, no colour, no gradient, no glow, no border, no frame, no text, no numbers, East Asian Three Kingdoms era motifs. Row 1, left to right: one arrow in the centre with two more arrows branching off it to the left and right from the same point, three arrowheads in total; two arrows pointing in opposite directions, the left one tiny and the right one huge; a forked lightning bolt splitting into two lightning bolts; a huge thick arrow and a tiny thin arrow next to each other. Row 2, left to right: one arrow in the centre with two more arrows branching off it to the left and right from the same point, three arrowheads in total; two arrows pointing in opposite directions, the left one tiny and the right one huge; a wooden crossbow with three bolts fired one after another in a row; a huge thick arrow and a tiny thin arrow next to each other. Row 3, left to right: one arrow in the centre with two more arrows branching off it to the left and right from the same point, three arrowheads in total; two arrows pointing in opposite directions, the left one tiny and the right one huge; a forked lightning bolt splitting into two lightning bolts; a wooden crossbow with three bolts fired one after another in a row. Row 4, left to right: one arrow in the centre with two more arrows branching off it to the left and right from the same point, three arrowheads in total; two arrows pointing in opposite directions, the left one tiny and the right one huge; a huge thick arrow and a tiny thin arrow next to each other; a wooden crossbow with three bolts fired one after another in a row."
+  },
+  "r30": {
+   "ids": [
+    "split~2",
+    "split~3",
+    "chain~2",
+    "split",
+    "split~2",
+    "split~3",
+    "chain~2",
+    "inverse",
+    "split~2",
+    "split~3",
+    "chain~2",
+    "split",
+    "split~2",
+    "split~3",
+    "chain",
+    "inverse"
+   ],
+   "seed": 5000,
+   "prompt": "A 4x4 grid of 16 separate game ability icons on a plain pure black background, wide black gaps between them, each icon centred in its own square cell. Style for every icon: bold flat single-colour pure white silhouette, simple readable shape, subtle inner detail cut out as thin black lines, no colour, no gradient, no glow, no border, no frame, no text, no numbers, East Asian Three Kingdoms era motifs. Row 1, left to right: an arrow hitting a small dot, and three smaller arrows bursting outward from that dot; a single arrow shaft whose tip divides into three arrowheads pointing up, left and right; a lightning bolt hitting one dot and jumping on to two more dots; one arrow in the centre with two more arrows branching off it to the left and right from the same point, three arrowheads in total. Row 2, left to right: an arrow hitting a small dot, and three smaller arrows bursting outward from that dot; a single arrow shaft whose tip divides into three arrowheads pointing up, left and right; a lightning bolt hitting one dot and jumping on to two more dots; two arrows pointing in opposite directions, the left one tiny and the right one huge. Row 3, left to right: an arrow hitting a small dot, and three smaller arrows bursting outward from that dot; a single arrow shaft whose tip divides into three arrowheads pointing up, left and right; a lightning bolt hitting one dot and jumping on to two more dots; one arrow in the centre with two more arrows branching off it to the left and right from the same point, three arrowheads in total. Row 4, left to right: an arrow hitting a small dot, and three smaller arrows bursting outward from that dot; a single arrow shaft whose tip divides into three arrowheads pointing up, left and right; a forked lightning bolt splitting into two lightning bolts; two arrows pointing in opposite directions, the left one tiny and the right one huge."
+  }
+ }
+}
