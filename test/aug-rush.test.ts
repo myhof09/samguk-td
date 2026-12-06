@@ -27,15 +27,18 @@ describe('round 60 safety net', () => {
 });
 
 describe('crowd control diminishing returns', () => {
-  it('1, 0.5, 0.25, then immune until the window is over; bosses give in after 2', () => {
+  it('1, 0.5, 0.25 and then the floor until the window is over; bosses floor lower', () => {
     const r = rig();
     const e = r.add(0, 0);
     const f = () => A.cc(r.s, e);
-    expect([f(), f(), f(), f()]).toEqual([1, 0.5, 0.25, 0]);
+    expect([f(), f(), f(), f(), f()]).toEqual([1, 0.5, 0.25, 0.25, 0.25]);
+    for (let i = 5; i < AUG.cc.max; i++) f();
+    expect(f()).toBe(0); // (past max uses: nothing)
     r.run(AUG.cc.window * BALANCE.ticksPerSecond + 1);
     expect(f()).toBe(1);
     const b = r.add(0, 0);
     b.tier = 'boss';
-    expect([A.cc(r.s, b), A.cc(r.s, b), A.cc(r.s, b)]).toEqual([AUG.cc.bossStart, AUG.cc.bossStart * AUG.cc.step, 0]);
+    expect([A.cc(r.s, b), A.cc(r.s, b), A.cc(r.s, b), A.cc(r.s, b)]).toEqual([1, 0.5, 0.25, AUG.cc.bossFloor]);
+    expect(A.cc(r.s, b)).toBe(0);
   });
 });

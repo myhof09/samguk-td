@@ -706,17 +706,19 @@ function flushOverflow(s: SimState, ev: SimEvent[]) {
 export const augHp = (round: number): number =>
   AUG.hp.mult * AUG.hp.growth ** Math.max(0, Math.min(round, AUG.hp.flatFrom) - 1) * AUG.hp.late ** Math.max(0, Math.min(round, AUG.hp.late2From) - AUG.hp.flatFrom) * AUG.hp.late2 ** Math.max(0, round - AUG.hp.late2From); // (after flatFrom: the gentler late curve; after late2From: its own rate)
 
-/** Crowd-control strength of one more use on `e` (AUG.cc): 1, 0.5, 0.25, then 0 until its window is over; a boss starts at
- *  half and is immune after two. Two numbers on the enemy, nothing allocated. */
+/** Crowd-control strength of one more use on `e` (AUG.cc): x step^n for its n-th use in the window (1, 0.5, 0.25 ...), never
+ *  below `floor` (a boss: bossFloor), and none at all after `max` (a boss: bossMax) uses until the window is over (a floor
+ *  alone is not enough: a fast source keeps a stun refreshed for ever). Two numbers on the enemy, nothing allocated. */
 export function ccFactor(s: SimState, e: Enemy): number {
   const C = AUG.cc;
   if (!(e.ccEnd! > s.tick)) {
     e.ccN = 0;
     e.ccEnd = s.tick + secs(C.window);
   }
-  const n = e.ccN!++;
+  const n = e.ccN!;
+  if (n < 16) e.ccN = n + 1;
   const boss = e.tier === 'boss';
-  return n < (boss ? C.bossMax : C.max) ? (boss ? C.bossStart : 1) * C.step ** n : 0;
+  return n >= (boss ? C.bossMax : C.max) ? 0 : Math.max(boss ? C.bossFloor : C.floor, C.step ** n);
 }
 
 /** A boss died (the next offer: gold or better). */
