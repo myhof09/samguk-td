@@ -1,0 +1,374 @@
+{
+ "atk": {
+  "128": "atk_128.webp",
+  "256": "atk_256.webp"
+ },
+ "aspd": {
+  "128": "aspd_128.webp",
+  "256": "aspd_256.webp"
+ },
+ "crit": {
+  "128": "crit_128.webp",
+  "256": "crit_256.webp"
+ },
+ "critdmg": {
+  "128": "critdmg_128.webp",
+  "256": "critdmg_256.webp"
+ },
+ "final": {
+  "128": "final_128.webp",
+  "256": "final_256.webp"
+ },
+ "arrows": {
+  "128": "arrows_128.webp",
+  "256": "arrows_256.webp"
+ },
+ "split": {
+  "128": "split_128.webp",
+  "256": "split_256.webp"
+ },
+ "pierce": {
+  "128": "pierce_128.webp",
+  "256": "pierce_256.webp"
+ },
+ "bounce": {
+  "128": "bounce_128.webp",
+  "256": "bounce_256.webp"
+ },
+ "boomerang": {
+  "128": "boomerang_128.webp",
+  "256": "boomerang_256.webp"
+ },
+ "homing": {
+  "128": "homing_128.webp",
+  "256": "homing_256.webp"
+ },
+ "burst": {
+  "128": "burst_128.webp",
+  "256": "burst_256.webp"
+ },
+ "rain": {
+  "128": "rain_128.webp",
+  "256": "rain_256.webp"
+ },
+ "giant": {
+  "128": "giant_128.webp",
+  "256": "giant_256.webp"
+ },
+ "twin": {
+  "128": "twin_128.webp",
+  "256": "twin_256.webp"
+ },
+ "store": {
+  "128": "store_128.webp",
+  "256": "store_256.webp"
+ },
+ "fan": {
+  "128": "fan_128.webp",
+  "256": "fan_256.webp"
+ },
+ "beam": {
+  "128": "beam_128.webp",
+  "256": "beam_256.webp"
+ },
+ "railgun": {
+  "128": "railgun_128.webp",
+  "256": "railgun_256.webp"
+ },
+ "lasernet": {
+  "128": "lasernet_128.webp",
+  "256": "lasernet_256.webp"
+ },
+ "meteor": {
+  "128": "meteor_128.webp",
+  "256": "meteor_256.webp"
+ },
+ "dragon": {
+  "128": "dragon_128.webp",
+  "256": "dragon_256.webp"
+ },
+ "phoenix": {
+  "128": "phoenix_128.webp",
+  "256": "phoenix_256.webp"
+ },
+ "tornado": {
+  "128": "tornado_128.webp",
+  "256": "tornado_256.webp"
+ },
+ "blackhole": {
+  "128": "blackhole_128.webp",
+  "256": "blackhole_256.webp"
+ },
+ "orbs": {
+  "128": "orbs_128.webp",
+  "256": "orbs_256.webp"
+ },
+ "shadow": {
+  "128": "shadow_128.webp",
+  "256": "shadow_256.webp"
+ },
+ "pillar": {
+  "128": "pillar_128.webp",
+  "256": "pillar_256.webp"
+ },
+ "chakram": {
+  "128": "chakram_128.webp",
+  "256": "chakram_256.webp"
+ },
+ "quake": {
+  "128": "quake_128.webp",
+  "256": "quake_256.webp"
+ },
+ "burn": {
+  "128": "burn_128.webp",
+  "256": "burn_256.webp"
+ },
+ "link": {
+  "128": "link_128.webp",
+  "256": "link_256.webp"
+ },
+ "critbolt": {
+  "128": "critbolt_128.webp",
+  "256": "critbolt_256.webp"
+ },
+ "corpse": {
+  "128": "corpse_128.webp",
+  "256": "corpse_256.webp"
+ },
+ "frost": {
+  "128": "frost_128.webp",
+  "256": "frost_256.webp"
+ },
+ "poison": {
+  "128": "poison_128.webp",
+  "256": "poison_256.webp"
+ },
+ "mark": {
+  "128": "mark_128.webp",
+  "256": "mark_256.webp"
+ },
+ "armorbreak": {
+  "128": "armorbreak_128.webp",
+  "256": "armorbreak_256.webp"
+ },
+ "knock": {
+  "128": "knock_128.webp",
+  "256": "knock_256.webp"
+ },
+ "stun": {
+  "128": "stun_128.webp",
+  "256": "stun_256.webp"
+ },
+ "chain": {
+  "128": "chain_128.webp",
+  "256": "chain_256.webp"
+ },
+ "bleed": {
+  "128": "bleed_128.webp",
+  "256": "bleed_256.webp"
+ },
+ "lowcastle": {
+  "128": "lowcastle_128.webp",
+  "256": "lowcastle_256.webp"
+ },
+ "execute": {
+  "128": "execute_128.webp",
+  "256": "execute_256.webp"
+ },
+ "firstcrit": {
+  "128": "firstcrit_128.webp",
+  "256": "firstcrit_256.webp"
+ },
+ "lastx3": {
+  "128": "lastx3_128.webp",
+  "256": "lastx3_256.webp"
+ },
+ "boss": {
+  "128": "boss_128.webp",
+  "256": "boss_256.webp"
+ },
+ "focus": {
+  "128": "focus_128.webp",
+  "256": "focus_256.webp"
+ },
+ "elite": {
+  "128": "elite_128.webp",
+  "256": "elite_256.webp"
+ },
+ "crowd": {
+  "128": "crowd_128.webp",
+  "256": "crowd_256.webp"
+ },
+ "clean": {
+  "128": "clean_128.webp",
+  "256": "clean_256.webp"
+ },
+ "opener": {
+  "128": "opener_128.webp",
+  "256": "opener_256.webp"
+ },
+ "momentum": {
+  "128": "momentum_128.webp",
+  "256": "momentum_256.webp"
+ },
+ "overkill": {
+  "128": "overkill_128.webp",
+  "256": "overkill_256.webp"
+ },
+ "hundred": {
+  "128": "hundred_128.webp",
+  "256": "hundred_256.webp"
+ },
+ "manin": {
+  "128": "manin_128.webp",
+  "256": "manin_256.webp"
+ },
+ "seven": {
+  "128": "seven_128.webp",
+  "256": "seven_256.webp"
+ },
+ "samgo": {
+  "128": "samgo_128.webp",
+  "256": "samgo_256.webp"
+ },
+ "critquest": {
+  "128": "critquest_128.webp",
+  "256": "critquest_256.webp"
+ },
+ "roundquest": {
+  "128": "roundquest_128.webp",
+  "256": "roundquest_256.webp"
+ },
+ "siege": {
+  "128": "siege_128.webp",
+  "256": "siege_256.webp"
+ },
+ "dice": {
+  "128": "dice_128.webp",
+  "256": "dice_256.webp"
+ },
+ "oddeven": {
+  "128": "oddeven_128.webp",
+  "256": "oddeven_256.webp"
+ },
+ "counter": {
+  "128": "counter_128.webp",
+  "256": "counter_256.webp"
+ },
+ "traps": {
+  "128": "traps_128.webp",
+  "256": "traps_256.webp"
+ },
+ "cursecastle": {
+  "128": "cursecastle_128.webp",
+  "256": "cursecastle_256.webp"
+ },
+ "cursespeed": {
+  "128": "cursespeed_128.webp",
+  "256": "cursespeed_256.webp"
+ },
+ "cursecrit": {
+  "128": "cursecrit_128.webp",
+  "256": "cursecrit_256.webp"
+ },
+ "cursefewer": {
+  "128": "cursefewer_128.webp",
+  "256": "cursefewer_256.webp"
+ },
+ "fireup": {
+  "128": "fireup_128.webp",
+  "256": "fireup_256.webp"
+ },
+ "frostup": {
+  "128": "frostup_128.webp",
+  "256": "frostup_256.webp"
+ },
+ "poisonup": {
+  "128": "poisonup_128.webp",
+  "256": "poisonup_256.webp"
+ },
+ "boltup": {
+  "128": "boltup_128.webp",
+  "256": "boltup_256.webp"
+ },
+ "rift": {
+  "128": "rift_128.webp",
+  "256": "rift_256.webp"
+ },
+ "convert": {
+  "128": "convert_128.webp",
+  "256": "convert_256.webp"
+ },
+ "kongming": {
+  "128": "kongming_128.webp",
+  "256": "kongming_256.webp"
+ },
+ "rewind": {
+  "128": "rewind_128.webp",
+  "256": "rewind_256.webp"
+ },
+ "warp": {
+  "128": "warp_128.webp",
+  "256": "warp_256.webp"
+ },
+ "gravity": {
+  "128": "gravity_128.webp",
+  "256": "gravity_256.webp"
+ },
+ "musou": {
+  "128": "musou_128.webp",
+  "256": "musou_256.webp"
+ },
+ "titan": {
+  "128": "titan_128.webp",
+  "256": "titan_256.webp"
+ },
+ "turret": {
+  "128": "turret_128.webp",
+  "256": "turret_256.webp"
+ },
+ "tame": {
+  "128": "tame_128.webp",
+  "256": "tame_256.webp"
+ },
+ "constellation": {
+  "128": "constellation_128.webp",
+  "256": "constellation_256.webp"
+ },
+ "drum": {
+  "128": "drum_128.webp",
+  "256": "drum_256.webp"
+ },
+ "swap": {
+  "128": "swap_128.webp",
+  "256": "swap_256.webp"
+ },
+ "chaos": {
+  "128": "chaos_128.webp",
+  "256": "chaos_256.webp"
+ },
+ "mirror": {
+  "128": "mirror_128.webp",
+  "256": "mirror_256.webp"
+ },
+ "wish": {
+  "128": "wish_128.webp",
+  "256": "wish_256.webp"
+ },
+ "gambler": {
+  "128": "gambler_128.webp",
+  "256": "gambler_256.webp"
+ },
+ "moon": {
+  "128": "moon_128.webp",
+  "256": "moon_256.webp"
+ },
+ "streak": {
+  "128": "streak_128.webp",
+  "256": "streak_256.webp"
+ },
+ "inverse": {
+  "128": "inverse_128.webp",
+  "256": "inverse_256.webp"
+ }
+}

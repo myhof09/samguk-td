@@ -353,3 +353,10 @@ not in the game build. Full license text and attributions: [THIRD_PARTY_NOTICES.
 | pixelfx `src/core/act.js`: adapted from Hollow Crown | rehan-remade | github.com/rehan-remade/hollow-crown | MIT | (part of pixelfx) |
 
 The Patch Pixel font (pixelfx `gallery/fonts`) is **not** MIT: not vendored, never used.
+
+## 증강 개인 card frames and block icons (2026-12-06)
+
+| Art | Source | Processing |
+|---|---|---|
+| Card frames silver / gold / prism (`art/ui/aug/frame_*.webp`, 960x1400, boxes in `frames.json`) | **Gemini image (user-generated)**: the user's three images `art/ref/aug-frame-silver.png`, `aug-frame-gold.png`, `aug-frame-prism.png` (supplied 2026-12-06; the originals are not imported, so not in the bundle) | `art/ui/aug/build_frames.py`: chroma-green key with despill (prism: cut on its outline, the baked glow dropped; it is drawn in code), the Gemini star mark cropped away, upscaled with RealESRGAN x4plus (BSD-3-Clause, listed above) and resized to one size; no redraw |
+| 93 block icons (`art/ui/aug/icons/<block>_128.webp` / `_256.webp`, `index.json`) | **FLUX.2 klein 4B fp8** (Black Forest Labs, Apache-2.0, listed above) in the local ComfyUI, text prompts only (no image input): 4x4 sheets, 4 steps, euler / simple, cfg 1; prompts, seeds and the workflow in `art/ui/aug/icons/` (`prompts.json`, `workflow_api.json`, `picks.json`) | `art/ui/aug/icons/cut_icons.py`: alpha from the white ink, BiRefNet (MIT, listed above) mask only to drop specks, centred with equal padding; white only (colours in code) |

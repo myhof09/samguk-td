@@ -3,7 +3,7 @@
 // blocks (cardNums), so a balance change never leaves a stale number in a text. Pure (no DOM).
 import type { AugCard } from '../../config/augment';
 
-const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
+const pct = (v: number) => `${Math.abs(v) < 0.01 ? Math.round(v * 10000) / 100 : Math.round(v * 1000) / 10}%`; // (under 1%: two decimals)
 const x = (v: number) => `x${Math.round(v * 100) / 100}`;
 /** Each block's effect: Korean and English, with the card's numbers. */
 export const FX: Record<string, (v: number, n?: number) => [string, string]> = {
