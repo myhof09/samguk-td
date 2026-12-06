@@ -17,7 +17,7 @@ type Elem = NonNullable<AugHit['elem']>;
 const BURN = { secs: 3, every: 10, spread: 1.5 }; // burn ticks every 10 sim ticks; a burning death spreads within 1.5 tiles
 const FROST = { slow: 0.3, slowSecs: 2, freezeAt: 3, freezeSecs: 1, shatterR: 1.5 };
 const POISON = { burstAt: 10, secs: 4, spreadR: 2.5 }; // a stack lives 4 s; a burst deals the stacks' damage for 4 s
-const CORPSE = { r: 1.5, boss: 0.1 };
+const CORPSE = { r: 1.5, boss: 0.1, cap: 2 };
 const CHAIN = { every: 4, jumps: 2, r: 4 };
 const CRITBOLT = { jumps: 3 };
 const ARMOR = { max: 5, secs: 4 };
@@ -259,14 +259,15 @@ augHook('kill', (s, ag, e, _h, ev) => {
   // corpse explosion: v of its max HP around (a boss: x0.1)
   const corpse = sv(ag, 'corpse');
   if (corpse > 0 && blast(s, ag)) {
-    const dmg = e.maxHp * corpse * (e.tier === 'boss' ? CORPSE.boss : 1);
+    // (at most CORPSE.cap x the general's hit: a share of the enemy's HP must not chain through any HP - 육항's lesson)
+    const dmg = Math.min(e.maxHp * corpse, A.baseHit(s) * CORPSE.cap) * (e.tier === 'boss' ? CORPSE.boss : 1);
     ev.push({ e: 'augFx', k: 'corpse', x: e.x, y: e.y, r: CORPSE.r });
     for (const o of A.near(s, e.x, e.y, CORPSE.r)) if (o.id !== e.id) sec(s, o, dmg, 'corpse', ev);
   }
   // overkill: the part past its HP (capped at its max HP: execute) goes to the nearest enemy
   const ok = sv(ag, 'overkill');
   if (ok > 0) {
-    const over = Math.min(Math.max(0, -e.hp), e.maxHp);
+    const over = Math.min(Math.max(0, -e.hp), e.maxHp, A.baseHit(s) * CORPSE.cap); // (never more than a few of the general's hits)
     if (over > 0 && blast(s, ag)) {
       const t = nearestOther(s, e, new Set([e.id]), 99);
       if (t) {

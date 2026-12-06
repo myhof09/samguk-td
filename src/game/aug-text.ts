@@ -1,8 +1,11 @@
 // 증강 개인: a card's text. Names / quest / reward come from src/data/aug-text/<lang>.json when it exists
-// ({ "<card id>": { name, quest?, reward } }, made later by the commander); until then the text is built from the card's
+// ({ "<make-up key>": { name, quest?, reward } }, src/game/aug-nums.ts textKeys; numbers as {0} {1} ... filled from the
+// card: scripts/aug-texts.ts); without a file the text is built from the card's
 // blocks and translated through t(). The block names live here as the Korean source (every key is in the catalogs).
 import { AUG_BLOCK, type AugCard } from '../../config/augment';
 import { lang, t, tt } from '../i18n';
+import { AUG_CARDS } from '../sim/aug';
+import { cardNums, fillNums, textKeys } from './aug-nums';
 
 interface CardText {
   name: string;
@@ -87,10 +90,15 @@ const QUEST: Record<string, (b: { v: number; n?: number }) => [string, string]> 
 /** The quest block of a card, if any. */
 export const questOf = (c: AugCard) => c.b.find((b) => b.id in QUEST);
 
-/** A card's name, quest and reward text. */
+let keys: Map<string, string> | null = null;
+/** A card's name, quest and reward text (the file's text is filed by the card's make-up; its numbers come from the card). */
 export function cardText(c: AugCard): CardText {
-  const f = table[c.id];
-  if (f) return f;
+  keys ??= textKeys(AUG_CARDS);
+  const f = table[keys.get(c.id) ?? ''] ?? table[c.id];
+  if (f) {
+    const n = cardNums(c);
+    return { name: f.name, ...(f.quest ? { quest: fillNums(f.quest, n) } : {}), reward: fillNums(f.reward, n) };
+  }
   const q = questOf(c);
   const main = c.b.filter((b) => b !== q);
   const nm = c.b.slice(0, 2).map((b) => name(b.id)).join(' · ');

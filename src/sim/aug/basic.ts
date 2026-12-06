@@ -4,6 +4,9 @@
 import { BALANCE } from '../../../config/balance';
 import { AUG_API as A, augHook, nv, sv } from './registry';
 
+/** The most a stack of cards gives: shape counts, and 만인적's attack from kills (+2 = +200%). */
+export const SHAPE_CAP = { pierce: 8, bounce: 8, split: 6, manin: 2 };
+
 // ---- conditionals: one multiplier per hit
 augHook('mult', (s, ag, h) => {
   const e = h.e;
@@ -21,7 +24,7 @@ augHook('mult', (s, ag, h) => {
   const fc = sv(ag, 'firstcrit');
   if (fc > 0 && ag.rd.first <= 3 && h.src === 'arrow') ((h.crit = true), (k *= 1 + fc));
   const last = sv(ag, 'lastx3');
-  if (last > 0 && s.enemies.filter((x) => x.hp > 0).length === 1 && s.waveSpawned >= s.wave.length) k *= 2 + last;
+  if (last > 0 && s.waveSpawned >= s.wave.length && s.enemies.length <= 2 && s.enemies.filter((x) => x.hp > 0).length === 1) k *= 2 + last;
   const foc = sv(ag, 'focus');
   if (foc > 0 && h.src === 'arrow') {
     if (ag.rd.focus === e.id) ag.rd.focusN = Math.min(10, ag.rd.focusN + 1);
@@ -45,9 +48,11 @@ augHook('speed', (s, ag) => (s.round % 2 === 1 ? 1 + sv(ag, 'oddeven') : 1) * (1
 // ---- shapes on every arrow
 augHook('shot', (_s, ag, sh) => {
   if (sh.k !== 'arrow' && sh.k !== 'twin' && sh.k !== 'shadow') return;
-  const p = Math.floor(sv(ag, 'pierce'));
-  const b = Math.floor(sv(ag, 'bounce'));
-  const sp = Math.floor(sv(ag, 'split'));
+  if (sh.hit || sh.nf) return; // (a pierce / bounce / split child: it carries its own counts - never the full set again)
+  // (the counts stack up to a cap: past it one arrow would hit the whole wave - SHAPE_CAP)
+  const p = Math.min(SHAPE_CAP.pierce, Math.floor(sv(ag, 'pierce')));
+  const b = Math.min(SHAPE_CAP.bounce, Math.floor(sv(ag, 'bounce')));
+  const sp = Math.min(SHAPE_CAP.split, Math.floor(sv(ag, 'split')));
   const bm = sv(ag, 'boomerang');
   if (p) sh.pr = p;
   if (b) sh.bo = b;
@@ -82,8 +87,9 @@ augHook('land', (s, ag, sh, e, ev) => {
 
 // ---- quests
 augHook('hit', (_s, ag) => {
+  // 백발백중: +1 arrow once per card held (not again and again: arrows -> hits -> arrows would run away)
   const need = nv(ag, 'hundred', 0);
-  if (need > 0 && (ag.q.hits ?? 0) >= need * ((ag.q.hundredDone ?? 0) + 1)) {
+  if (need > 0 && (ag.q.hundredDone ?? 0) < sv(ag, 'hundred') && (ag.q.hits ?? 0) >= need * ((ag.q.hundredDone ?? 0) + 1)) {
     ag.q.hundredDone = (ag.q.hundredDone ?? 0) + 1;
     ag.q.extraArrows = (ag.q.extraArrows ?? 0) + 1;
   }
@@ -95,7 +101,7 @@ augHook('hit', (_s, ag) => {
 });
 augHook('kill', (_s, ag, e) => {
   const m = sv(ag, 'manin');
-  if (m > 0) ag.q.atkBonus = (ag.q.atkBonus ?? 0) + m;
+  if (m > 0) ag.q.atkBonus = Math.min(SHAPE_CAP.manin, (ag.q.atkBonus ?? 0) + m); // (kills -> attack -> kills: capped)
   if (e.tier === 'boss' && nv(ag, 'seven', 0) > 0 && (ag.q.bossKills ?? 0) + 1 >= 7) ag.q.sevenDone = 1;
 });
 augHook('round', (s, ag) => {

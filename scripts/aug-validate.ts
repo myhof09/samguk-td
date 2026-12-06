@@ -5,6 +5,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { AUG, AUG_BLOCK, type AugCard } from '../config/augment';
 import cards from '../src/data/augments.json';
+import { textKeys } from '../src/game/aug-nums';
 
 const BANNED = /골드|금화|스킬|gold|coin|skill|技能|金币|スキル|ゴールド/i;
 
@@ -57,8 +58,9 @@ export function validateCards(list: AugCard[] = cards as AugCard[]): string[] {
     const f = new URL(`../src/data/aug-text/${lang}.json`, import.meta.url);
     if (!existsSync(f)) continue;
     const t = JSON.parse(readFileSync(f, 'utf8')) as Record<string, { name: string; quest?: string; reward: string }>;
+    const keys = textKeys(list); // (texts are filed by the card's make-up)
     for (const c of list) {
-      const x = t[c.id];
+      const x = t[keys.get(c.id)!];
       if (!x) bad.push(`${c.id} ${lang}: no text`);
       else if (BANNED.test(`${x.name} ${x.quest ?? ''} ${x.reward}`)) bad.push(`${c.id} ${lang}: gold / skill word`);
     }

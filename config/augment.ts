@@ -55,7 +55,7 @@ export const AUG_BLOCKS: AugBlockDef[] = [
   B('rain', 'shape', 0.6, 4, 'rain', { n: [3, 8] }), // 화살비: every nth arrow rains on an area (x v)
   B('giant', 'shape', 0.5, 3, 'giant', { n: [4, 10] }), // every nth arrow is a giant arrow that grows as it flies (x v, pierces all)
   B('twin', 'shape', 0.5, 1.5, 'twin'), // 쌍궁: a second bow shoots another target at x v
-  B('store', 'shape', 0.5, 2, 'store', { n: [10, 40] }), // 초선차전: hit arrows are stored; at n they fire back in a burst (x v)
+  B('store', 'shape', 0.75, 2, 'store', { n: [10, 40] }), // 초선차전: hit arrows are stored; at n they fire back in a burst (x v)
   B('fan', 'shape', 0.25, 1, 'split'), // split arrows x(1+v)
   // ---- big attack shapes (mostly prism; continuous ones tick on the sim clock)
   B('beam', 'big', 0.17, 3, 'beam', { n: [6, 12], prismOnly: true }), // 천궁 광선: every n s a sweeping laser (x v of attack per tick)
@@ -99,7 +99,7 @@ export const AUG_BLOCKS: AugBlockDef[] = [
   B('overkill', 'cond', 0.3, 1, 'overkill'), // overkill damage x v carries to the nearest enemy
   // ---- growth / quests (a progress bar)
   B('hundred', 'quest', 1, 1, 'quest', { n: [600, 1200] }), // 백발백중: n hits -> +1 arrow
-  B('manin', 'quest', 0.002, 0.02, 'quest'), // 만인적: every kill +v attack (forever)
+  B('manin', 'quest', 0.001, 0.02, 'quest'), // 만인적: every kill +v attack (forever)
   B('seven', 'quest', 1, 1, 'quest', { n: [7, 7] }), // 칠종칠금: 7 boss kills -> bosses take x2
   B('samgo', 'quest', 1, 1, 'quest', { n: [3, 3] }), // 삼고초려: skip 3 picks -> the next offer is 3 prisms
   B('critquest', 'quest', 0.5, 2, 'quest', { n: [300, 800] }), // n crits -> crit damage +v
@@ -133,9 +133,9 @@ export interface AugCard {
 
 export const AUG = {
   generalDef: 'g:황충', // every archer uses exactly 황충's attack stats
-  baseMult: 1, // the general's hit x this (tuned with scripts/aug-bal.ts: the mode has no other upgrades)
-  baseSpeed: 0.72, // its attacks x this faster than 황충's (one archer must keep up with a whole wave)
-  hp: { mult: 1, growth: 1 }, // the mode's enemy HP: x mult x growth^(round - 1) (tuned: scripts/aug-bal.ts)
+  baseMult: 4, // the general's hit x this (tuned with scripts/aug-bal.ts: the mode has no other upgrades)
+  baseSpeed: 2, // its attacks x this faster than 황충's (one archer must keep up with a whole wave)
+  hp: { mult: 1, growth: 1.185 }, // the mode's enemy HP: x mult x growth^(round - 1) (tuned: scripts/aug-bal.ts)
   offerCards: 3,
   pickSeconds: 15, // then a random card is taken (from the seed)
   rerollEvery: 5, // one free reroll every 5 rounds (they carry over)
@@ -158,24 +158,24 @@ export const AUG = {
 
 /** The archer generals of the mode (category bow): each with one small trait made of blocks (a trade-off or flavour). */
 export const AUG_GENERALS: { name: string; trait: { id: string; v: number; n?: number }[] }[] = [
-  { name: '황충', trait: [{ id: 'execute', v: 0.25 }] },
+  { name: '황충', trait: [{ id: 'execute', v: 0.25 }, { id: 'atk', v: 0.1 }] },
   { name: '하후연', trait: [{ id: 'aspd', v: 0.15 }, { id: 'atk', v: -0.08 }] },
   { name: '태사자', trait: [{ id: 'boss', v: 0.2 }] },
-  { name: '엄안', trait: [{ id: 'lowcastle', v: 0.4 }] },
-  { name: '손상향', trait: [{ id: 'twin', v: 0.15 }, { id: 'atk', v: -0.06 }] },
-  { name: '장임', trait: [{ id: 'focus', v: 0.02 }] },
+  { name: '엄안', trait: [{ id: 'lowcastle', v: 0.6 }] },
+  { name: '손상향', trait: [{ id: 'twin', v: 0.1 }, { id: 'atk', v: -0.1 }] },
+  { name: '장임', trait: [{ id: 'focus', v: 0.03 }] },
   { name: '황조', trait: [{ id: 'crowd', v: 0.004 }] },
-  { name: '김시민', trait: [{ id: 'counter', v: 2 }] },
-  { name: '이억기', trait: [{ id: 'pierce', v: 1 }, { id: 'atk', v: -0.1 }] },
-  { name: '변이중', trait: [{ id: 'burst', v: 0.3, n: 3 }, { id: 'aspd', v: -0.2 }] },
+  { name: '김시민', trait: [{ id: 'counter', v: 1 }] },
+  { name: '이억기', trait: [{ id: 'pierce', v: 1 }, { id: 'atk', v: -0.18 }] },
+  { name: '변이중', trait: [{ id: 'burst', v: 0.3, n: 3 }, { id: 'aspd', v: -0.28 }] },
   { name: '사이카 마고이치', trait: [{ id: 'critdmg', v: 0.4 }, { id: 'aspd', v: -0.08 }] },
-  { name: '황월영', trait: [{ id: 'traps', v: 0.15, n: 2 }] },
+  { name: '황월영', trait: [{ id: 'traps', v: 0.1, n: 2 }] },
   { name: '아케치 미쓰히데', trait: [{ id: 'dice', v: 0.25 }] },
-  { name: '손책', trait: [{ id: 'opener', v: 0.4 }] },
+  { name: '손책', trait: [{ id: 'opener', v: 0.6 }] },
   { name: '손권', trait: [{ id: 'clean', v: 0.15 }] },
   { name: '이성계', trait: [{ id: 'crit', v: 0.06 }] },
-  { name: '주유', trait: [{ id: 'burn', v: 0.08 }] },
-  { name: '이순신', trait: [{ id: 'bounce', v: 1 }, { id: 'atk', v: -0.1 }] },
+  { name: '주유', trait: [{ id: 'burn', v: 0.15 }] },
+  { name: '이순신', trait: [{ id: 'bounce', v: 1 }, { id: 'atk', v: -0.18 }] },
   { name: '오다 노부나가', trait: [{ id: 'firstcrit', v: 1 }] },
-  { name: '육항', trait: [{ id: 'corpse', v: 0.06 }] },
+  { name: '육항', trait: [{ id: 'corpse', v: 0.1 }] },
 ];

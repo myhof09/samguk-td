@@ -2514,5 +2514,9 @@
  "조건": "Condition",
  "특수": "Special",
  "불꽃": "Fire",
- "번개": "Lightning"
+ "번개": "Lightning",
+ "증강 개인": "Augment Solo",
+ "증강 개인 (궁수 장수 하나 + 증강)": "Augment Solo (one archer general + augments)",
+ "증강 개인: 궁수 장수 하나만으로 성을 지켜요. 금화·뽑기·합성·강화 없이, 라운드가 끝날 때마다 증강 카드 3장 중 하나를 골라 장수를 키워요. 최대 4명이 함께 시작할 수 있지만 판은 각자 따로예요. 기록은 증강 개인 랭킹에 따로 들어가요.": "Augment Solo: defend your castle with a single archer general. No gold, draws, merges or upgrades: after every round, pick 1 of 3 augment cards to grow your general. Up to 4 players can start together, but each plays their own game. Records go to the separate Augment Solo ranking.",
+ " · 증강 개인만": " · Augment Solo only"
 }

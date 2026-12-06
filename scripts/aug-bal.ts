@@ -53,6 +53,20 @@ const mean = (v: number[]) => v.reduce((p, c) => p + c, 0) / Math.max(1, v.lengt
 if (process.argv[1]?.endsWith('aug-bal.ts')) {
   const t0 = Date.now();
   const per: Record<string, Game[]> = {};
+  if (a.includes('--json')) {
+    // one part of a parallel run (scripts/aug-bal-par.mjs): the games as JSON lines, nothing else
+    for (const g of GENS) for (let i = 0; i < GAMES; i++) console.log(JSON.stringify({ g, ...playAug(1000 + i, g) }));
+    const ir = arg('--impact-r', '');
+    if (ir) {
+      const list = AUG_CARDS.filter((c) => c.r === ir);
+      const n = Number(arg('--impact', '6'));
+      for (let k = 0; k < n; k++) {
+        const c = list[Math.floor((k * list.length) / n)];
+        for (let i = 0; i < GAMES; i++) console.log(JSON.stringify({ card: c.id, r: ir, round: playAug(1000 + i, '황충', { first: [c.id] }).round }));
+      }
+    }
+    process.exit(0);
+  }
   for (const g of GENS) per[g] = Array.from({ length: GAMES }, (_, i) => playAug(1000 + i, g));
   const all = Object.values(per).flat();
   const avg = mean(all.map((x) => x.round));

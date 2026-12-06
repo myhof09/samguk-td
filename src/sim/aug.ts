@@ -25,6 +25,8 @@ import './aug/big';
 import './aug/quest';
 import './aug/odd';
 
+/** Balance scripts only: damage by source (not game state). */
+export const AUG_DEBUG = { on: false, by: {} as Record<string, number> };
 export const AUG_CARDS = cardsJson as AugCard[];
 export const AUG_CARD = Object.fromEntries(AUG_CARDS.map((c) => [c.id, c])) as Record<string, AugCard>;
 const BY_RARITY: Record<AugRarity, AugCard[]> = { silver: [], gold: [], prism: [] };
@@ -166,6 +168,7 @@ function augHitEnemy(s: SimState, e: Enemy, base: number, o: { src: string; elem
   const dealt = Math.min(dmg, e.hp);
   e.hp -= dmg;
   h.dealt = dealt;
+  if (AUG_DEBUG.on) AUG_DEBUG.by[o.src] = (AUG_DEBUG.by[o.src] ?? 0) + dealt; // (balance scripts: damage by source)
   credit(s, 0, `g:${ag.gen || '황충'}`, dealt);
   ag.q.hits = (ag.q.hits ?? 0) + 1;
   if (crit) ag.q.crits = (ag.q.crits ?? 0) + 1;
