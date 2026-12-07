@@ -243,7 +243,7 @@ export function unitCardHtml(s: SimState, u: Unit, opt: { mergeable: number; loc
     `<div class="ubody"><div class="ulist">` +
     stat(ICON.attack, t('공격력'), fmtDmg(Math.round(atk)), b.atk) +
     stat(ICON.speed, t('공격 속도'), tt`${secs.toFixed(2)}초`, b.speed) +
-    stat(ICON.range, t('사거리'), tt`${+(s.ag ? augRange() : unitRangeOf(s, u, d)).toFixed(2)}칸`, b.range) +
+    stat(ICON.range, t('사거리'), tt`${+(s.ag ? augRange(s) : unitRangeOf(s, u, d)).toFixed(2)}칸`, b.range) +
     (crit > 0 ? stat(ICON.crit, t('치명타'), tt`${pct(crit)} (${BALANCE.synergy.critMult}배)`, []) : '') +
     stat(ICON.dps, t('초당 피해'), fmtDmg(Math.round(dps)), [], 'dps') +
     `</div><div class="uside">` +

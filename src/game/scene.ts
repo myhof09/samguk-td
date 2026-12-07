@@ -3492,7 +3492,7 @@ export class GameScene extends Phaser.Scene {
         y = ptr.worldY - this.lift();
       }
       if (u === sel && u.cell >= 0) {
-        const r = (s.ag ? augRange() : unitRangeOf(c.sim, u, def)) * T; // (오호대장군: 마초 longer; 증강 개인: 황충's)
+        const r = (s.ag ? augRange(s) : unitRangeOf(c.sim, u, def)) * T; // (오호대장군: 마초 longer; 증강 개인: 황충's)
         g.lineStyle(1, 0xffffff, 0.5);
         g.fillStyle(0xffffff, 0.06);
         g.fillCircle(x, y, r);

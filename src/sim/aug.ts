@@ -16,7 +16,7 @@ import { keyed } from './rng';
 import { AUG_API, AUG_GRID, HOOKS, nv, sv } from './aug/registry';
 import type { AugHit, AugShot, AugState, AugZone } from './aug/types';
 import { getDef } from './defs';
-import { addAmp, ampOf, applyControl, armorOf, cooldownTicks, credit, enemyPos, geoOf, killed, secs, shielded, TPS, unitAttack, unitRange, type Command, type Enemy, type SimEvent, type SimState, type Unit } from './sim';
+import { addAmp, ampOf, applyControl, armorOf, cooldownTicks, credit, enemyPos, geoOf, killed, secs, shielded, TPS, unitAttack, type Command, type Enemy, type SimEvent, type SimState, type Unit } from './sim';
 import { cellPos, pointAt } from './map';
 import './aug/basic';
 import './aug/shapes';
@@ -265,13 +265,29 @@ function incoming(s: SimState): Map<number, number> {
   return m;
 }
 
-/** The general's reach in tiles: 황충's range for every archer (the user, 2026-12-07; it was the whole map). */
-export const augRange = (): number => unitRange(HIT_DEF());
+/** The general's reach in tiles (the user, 2026-12-07): from its home cell the whole road is in reach (the farthest road
+ *  point + a little); moved elsewhere, part of the road can fall out of it. Worked out once per map. */
+const REACH = new Map<object, number>();
+export const augRange = (s: SimState): number => {
+  const geo = geoOf(s);
+  let r = REACH.get(geo);
+  if (r === undefined) {
+    const h = cellPos(geo, 0, homeCell(s));
+    const path = geo.paths[0];
+    r = 0;
+    for (let d = 0; d <= path.length; d += 0.25) {
+      const p = pointAt(path, Math.min(d, path.length));
+      r = Math.max(r, Math.hypot(p.x - h.x, p.y - h.y));
+    }
+    REACH.set(geo, (r = r + 0.5));
+  }
+  return r;
+};
 
 /** Alive enemies within the general's reach (its own volleys and the toggle's targets; other blocks keep the map). */
 function inReach(s: SimState): Enemy[] {
   const p = genPos(s);
-  const r2 = augRange() ** 2;
+  const r2 = augRange(s) ** 2;
   const out: Enemy[] = [];
   for (const e of s.enemies) if (isAlive(s, e) && (e.x - p.x) ** 2 + (e.y - p.y) ** 2 <= r2) out.push(e);
   return out;
