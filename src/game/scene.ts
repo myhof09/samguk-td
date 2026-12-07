@@ -276,6 +276,7 @@ function setMapMode(mode: GameMode) {
 const CENTER_ZONE = 100; // spotAt(): zone id for the shared center cells (4-player teams are 0..3)
 const ULTIMATE_COLOR = '#ff9a5a'; // an 고대 general's skill hit (crit stays gold)
 const MAX_FLOATS = 40; // floating damage numbers on screen at once
+const AUG_FLOATS = 15; // (증강 개인)
 /** 증강 개인 late game: past this many events in a tick the hits merge (mergeHits). */
 const MERGE_HITS_FROM = 300;
 type DmgEvent = Extract<SimEvent, { e: 'dmg' }>;
@@ -579,7 +580,8 @@ export class GameScene extends Phaser.Scene {
   private lastEnemies = new Map<number, Enemy>();
   private lateHit = new Map<number, number>();
   private ghosts = new Map<number, { e: Enemy; at: number; until: number }>();
-  private floats: { t: Phaser.GameObjects.Text | Phaser.GameObjects.BitmapText; x: number; y: number; born: number; total: number; crit: boolean; skill: number }[] = [];
+  private floats: { t: Phaser.GameObjects.Text | Phaser.GameObjects.BitmapText; x: number; y: number; born: number; total: number; crit: boolean; skill: number; enemy?: number }[] = [];
+  private augNumAvg = 0; // 증강 개인: the running average hit (a number shows only when a hit is well above it, a crit or a boss's)
   private skillHit = new Map<string, { until: number; lvl: number }>(); // general def key -> its skill just went off (its hits land as skill hits)
   private skillNameAt = new Map<number, number>(); // unit id -> next time its skill name may pop up
 
@@ -1717,7 +1719,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
     // 받는 피해 증가 on it (any source): the purple diamond
-    if (e.amp) {
+    if (e.amp && s.enemies.length <= 100) { // (one small mark; none in a crowd)
       eg.fillStyle(0xc04dff, 0.9);
       eg.fillTriangle(x, hy - 12, x - 4, hy - 7, x + 4, hy - 7);
       eg.fillTriangle(x, hy - 2, x - 4, hy - 7, x + 4, hy - 7);
@@ -2425,7 +2427,8 @@ export class GameScene extends Phaser.Scene {
       const sk = this.skillHit.get(e.by);
       const lvl = sk && sk.until > now ? sk.lvl : 0;
       this.hitFlash.set(e.enemy, now + (lvl ? 60 + 15 * lvl : 34)); // white for ~1-2 frames (skill hits: ~4-5)
-      this.floatDamage(px(e.x), py(e.y) - 14, e.amount, LOOK.damageColor[e.counter], e.crit, lvl);
+      if (this.client.sim.ag) this.augNumber(e, lvl);
+      else this.floatDamage(px(e.x), py(e.y) - 14, e.amount, LOOK.damageColor[e.counter], e.crit, lvl);
     } else if (e.e === 'skill' && SKILL_LABEL[e.id]) {
       // a shout over the general (이순신's two skills have no other sign of which one fired)
       const u = this.unitFx(e.unit);
@@ -2588,11 +2591,21 @@ export class GameScene extends Phaser.Scene {
     this.floatText(u.x, u.y - 34, name, col !== undefined ? hex(col) : '#ffd54f', lvl === 3 ? 13 : 11);
   }
 
+  /** 증강 개인: hundreds of hits a second would bury the field in numbers - only crits, a boss's hits and hits well above the
+   *  running average show (with 이펙트 줄이기: crits only), one number per enemy per short window, at most AUG_FLOATS. */
+  private augNumber(e: Extract<SimEvent, { e: 'dmg' }>, lvl: number) {
+    const avg = this.augNumAvg || e.amount;
+    this.augNumAvg = avg * 0.97 + e.amount * 0.03;
+    const boss = this.lastEnemies.get(e.enemy)?.tier === 'boss';
+    if (!(e.crit || lvl || (!prefs.reduceFx && (boss || e.amount > avg * 3)))) return;
+    this.floatDamage(px(e.x), py(e.y) - 14, e.amount, LOOK.damageColor[e.counter], e.crit, lvl, e.enemy);
+  }
+
   /** Hits on the same spot within 0.2 s add up into one number; at most MAX_FLOATS on screen. */
-  private floatDamage(x0: number, y0: number, amount: number, color: string, crit: boolean, skill = 0) {
+  private floatDamage(x0: number, y0: number, amount: number, color: string, crit: boolean, skill = 0, enemy?: number) {
     const now = this.time.now;
     const { x, y } = this.clampToMap(x0, y0);
-    const same = this.floats.find((f) => now - f.born < 300 && Math.abs(f.x - x) < 24 && Math.abs(f.y - y) < 18);
+    const same = this.floats.find((f) => now - f.born < 300 && (enemy !== undefined && f.enemy === enemy ? true : Math.abs(f.x - x) < 24 && Math.abs(f.y - y) < 18));
     if (same) {
       same.total += amount;
       same.crit ||= crit;
@@ -2608,7 +2621,7 @@ export class GameScene extends Phaser.Scene {
       }
       return;
     }
-    if (this.floats.length >= MAX_FLOATS) return;
+    if (this.floats.length >= (enemy !== undefined ? AUG_FLOATS : MAX_FLOATS)) return;
     let yy = y;
     for (let k = 0; k < 4 && this.floats.some((f) => Math.abs(f.t.x - x) < 30 && Math.abs(f.t.y - yy) < 13); k++) yy -= 13;
     // a bitmap font number (src/game/dmgfont.ts: no canvas redraw / texture upload per number); a canvas text only for
@@ -2621,13 +2634,13 @@ export class GameScene extends Phaser.Scene {
         ? dmgText(this, x + (Math.random() - 0.5) * 6, yy, label, size, col)
         : this.add.text(x + (Math.random() - 0.5) * 6, yy, label, { fontSize: `${size}px`, color: col, fontStyle: 'bold', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5)
     ).setDepth(34);
-    const f = { t, x, y, born: now, total: amount, crit, skill };
+    const f = { t, x, y, born: now, total: amount, crit, skill, enemy };
     this.floats.push(f);
     this.tweens.add({
       targets: t,
       y: yy - 22,
       alpha: 0,
-      duration: 650,
+      duration: enemy !== undefined ? 420 : 650,
       onComplete: () => {
         t.destroy();
         this.floats.splice(this.floats.indexOf(f), 1);
@@ -3240,6 +3253,23 @@ export class GameScene extends Phaser.Scene {
       cam.removeBounds();
       const box = this.camps()[0];
       const room = { x: 150, y: 46, w: 900, h: 600 };
+      const zoom = Math.min(room.w / box.w, room.h / box.h);
+      cam.setZoom(zoom * RES);
+      this.baseZoom = zoom * RES;
+      cam.centerOn(box.x + box.w / 2 + (CANVAS_W / 2 - (room.x + room.w / 2)) / zoom, box.y + box.h / 2 + (CANVAS_H / 2 - (room.y + room.h / 2)) / zoom);
+      return;
+    }
+    if (MODESOLO && this.client.sim.ag && !this.client.sim.duel) {
+      // 증강 개인 plays only on my half of the 1인 map: it fills the room under the HUD's top row, centred (the other half is
+      // covered, see render)
+      if (this.pcam.key) ((this.pcam.key = ''), (this.camView = ''), this.cameras.main.setViewport(0, 0, this.scale.width, this.scale.height));
+      const key = `augsolo@${RES}`;
+      if (key === this.camView) return;
+      this.camView = key;
+      const cam = this.cameras.main;
+      cam.removeBounds();
+      const box = this.camps()[0];
+      const room = { x: 0, y: 52, w: CANVAS_W, h: CANVAS_H - 52 - 4 };
       const zoom = Math.min(room.w / box.w, room.h / box.h);
       cam.setZoom(zoom * RES);
       this.baseZoom = zoom * RES;
@@ -3966,6 +3996,8 @@ export class GameScene extends Phaser.Scene {
       this.duelWarns.length = 0;
       // phones, 1인: the empty half dimmed (the camera keeps off it as far as the screen allows)
       if (PHONE_CAM && MODESOLO) this.over.fillStyle(0x0a0604, 0.62).fillRect(this.soloRight(), 0, WORLD_W - this.soloRight(), WORLD_H);
+      // 증강 개인: nothing of the other half is drawn (the whole right side, far past the map's edge too)
+      if (MODESOLO && this.client.sim.ag) this.over.fillStyle(0x0a0604, 1).fillRect(this.soloRight(), -3000, 8000, 9000);
       return;
     }
     // the positions of this input-clock step (the frames in between draw between the last two)
