@@ -1,0 +1,766 @@
+{
+ "frames": [
+  {
+   "filename": "divine-shield 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 1",
+   "frame": {
+    "x": 88,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 2",
+   "frame": {
+    "x": 176,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 3",
+   "frame": {
+    "x": 264,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 4",
+   "frame": {
+    "x": 352,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 5",
+   "frame": {
+    "x": 440,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 6",
+   "frame": {
+    "x": 0,
+    "y": 84,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 7",
+   "frame": {
+    "x": 88,
+    "y": 84,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 8",
+   "frame": {
+    "x": 176,
+    "y": 84,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 9",
+   "frame": {
+    "x": 264,
+    "y": 84,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 10",
+   "frame": {
+    "x": 352,
+    "y": 84,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 11",
+   "frame": {
+    "x": 440,
+    "y": 84,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 12",
+   "frame": {
+    "x": 0,
+    "y": 168,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 13",
+   "frame": {
+    "x": 88,
+    "y": 168,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 14",
+   "frame": {
+    "x": 176,
+    "y": 168,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 15",
+   "frame": {
+    "x": 264,
+    "y": 168,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 16",
+   "frame": {
+    "x": 352,
+    "y": 168,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 17",
+   "frame": {
+    "x": 440,
+    "y": 168,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 18",
+   "frame": {
+    "x": 0,
+    "y": 252,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 19",
+   "frame": {
+    "x": 88,
+    "y": 252,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 20",
+   "frame": {
+    "x": 176,
+    "y": 252,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 21",
+   "frame": {
+    "x": 264,
+    "y": 252,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 22",
+   "frame": {
+    "x": 352,
+    "y": 252,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 23",
+   "frame": {
+    "x": 440,
+    "y": 252,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 24",
+   "frame": {
+    "x": 0,
+    "y": 336,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 25",
+   "frame": {
+    "x": 88,
+    "y": 336,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 26",
+   "frame": {
+    "x": 176,
+    "y": 336,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 27",
+   "frame": {
+    "x": 264,
+    "y": 336,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  },
+  {
+   "filename": "divine-shield 28",
+   "frame": {
+    "x": 352,
+    "y": 336,
+    "w": 88,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 88,
+    "h": 84
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "divine-shield.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 528,
+   "h": 420
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "divine-shield",
+    "from": 0,
+    "to": 28,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "holy/divine-shield",
+   "name": "Divine shield",
+   "fps": 12,
+   "loop": true,
+   "frames": 29,
+   "frameSize": [
+    88,
+    84
+   ],
+   "pivot": [
+    44,
+    68
+   ],
+   "columns": 6,
+   "act": {
+    "windup": 0,
+    "recovery": 0,
+    "onBody": true,
+    "targets": [],
+    "hits": [],
+    "poses": [
+     {
+      "t": 0,
+      "how": "smooth",
+      "pose": {
+       "turn": 0.7,
+       "crouch": 3,
+       "lean": 1,
+       "fx": 5,
+       "fy": -33,
+       "bx": 10,
+       "by": -20,
+       "ffx": 4,
+       "fbx": -2
+      }
+     },
+     {
+      "t": 0.6,
+      "how": "smooth",
+      "pose": {
+       "turn": 0.7,
+       "crouch": 4,
+       "lean": 1,
+       "fx": 5,
+       "fy": -33,
+       "bx": 10,
+       "by": -20,
+       "ffx": 4,
+       "fbx": -2
+      }
+     },
+     {
+      "t": 1.2,
+      "how": "smooth",
+      "pose": {
+       "turn": 0.7,
+       "crouch": 3,
+       "lean": 1,
+       "fx": 5,
+       "fy": -35,
+       "bx": 10,
+       "by": -20,
+       "ffx": 4,
+       "fbx": -2
+      }
+     },
+     {
+      "t": 1.8,
+      "how": "smooth",
+      "pose": {
+       "turn": 0.7,
+       "crouch": 4,
+       "lean": 1,
+       "fx": 5,
+       "fy": -33,
+       "bx": 10,
+       "by": -20,
+       "ffx": 4,
+       "fbx": -2
+      }
+     },
+     {
+      "t": 2.4,
+      "how": "smooth",
+      "pose": {
+       "turn": 0.7,
+       "crouch": 3,
+       "lean": 1,
+       "fx": 5,
+       "fy": -33,
+       "bx": 10,
+       "by": -20,
+       "ffx": 4,
+       "fbx": -2
+      }
+     }
+    ]
+   }
+  },
+  "play": {
+   "impactFrame": 0,
+   "impactMs": 0,
+   "blend": "add"
+  }
+ }
+}

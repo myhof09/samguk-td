@@ -1,0 +1,704 @@
+{
+ "frames": [
+  {
+   "filename": "thorns 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 1",
+   "frame": {
+    "x": 232,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 2",
+   "frame": {
+    "x": 464,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 3",
+   "frame": {
+    "x": 696,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 4",
+   "frame": {
+    "x": 0,
+    "y": 92,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 5",
+   "frame": {
+    "x": 232,
+    "y": 92,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 6",
+   "frame": {
+    "x": 464,
+    "y": 92,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 7",
+   "frame": {
+    "x": 696,
+    "y": 92,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 8",
+   "frame": {
+    "x": 0,
+    "y": 184,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 9",
+   "frame": {
+    "x": 232,
+    "y": 184,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 10",
+   "frame": {
+    "x": 464,
+    "y": 184,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 11",
+   "frame": {
+    "x": 696,
+    "y": 184,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 12",
+   "frame": {
+    "x": 0,
+    "y": 276,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 13",
+   "frame": {
+    "x": 232,
+    "y": 276,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 14",
+   "frame": {
+    "x": 464,
+    "y": 276,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 15",
+   "frame": {
+    "x": 696,
+    "y": 276,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 16",
+   "frame": {
+    "x": 0,
+    "y": 368,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 17",
+   "frame": {
+    "x": 232,
+    "y": 368,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 18",
+   "frame": {
+    "x": 464,
+    "y": 368,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 19",
+   "frame": {
+    "x": 696,
+    "y": 368,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 20",
+   "frame": {
+    "x": 0,
+    "y": 460,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 21",
+   "frame": {
+    "x": 232,
+    "y": 460,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 22",
+   "frame": {
+    "x": 464,
+    "y": 460,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 23",
+   "frame": {
+    "x": 696,
+    "y": 460,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 24",
+   "frame": {
+    "x": 0,
+    "y": 552,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 25",
+   "frame": {
+    "x": 232,
+    "y": 552,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 26",
+   "frame": {
+    "x": 464,
+    "y": 552,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 27",
+   "frame": {
+    "x": 696,
+    "y": 552,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 28",
+   "frame": {
+    "x": 0,
+    "y": 644,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  },
+  {
+   "filename": "thorns 29",
+   "frame": {
+    "x": 232,
+    "y": 644,
+    "w": 232,
+    "h": 92
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 232,
+    "h": 92
+   },
+   "sourceSize": {
+    "w": 232,
+    "h": 92
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "thorns.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 928,
+   "h": 736
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "thorns",
+    "from": 0,
+    "to": 29,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "nature/thorns",
+   "name": "Thorns",
+   "fps": 12,
+   "loop": false,
+   "frames": 30,
+   "frameSize": [
+    232,
+    92
+   ],
+   "pivot": [
+    48,
+    78
+   ],
+   "columns": 4
+  },
+  "play": {
+   "impactFrame": 6,
+   "impactMs": 498,
+   "blend": "normal"
+  }
+ }
+}
