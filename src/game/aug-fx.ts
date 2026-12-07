@@ -8,6 +8,7 @@ import type { SimEvent } from '../sim';
 import { bake } from './stamps';
 import { loadedPixelfx, pixelfxKey, type PixelfxSheet } from './pixelfx';
 import { prefs } from './prefs';
+import { augQ } from './aug-quality';
 
 // the sheets (webp, with their json), found by name; a missing one only means that effect is not drawn
 const URLS = import.meta.glob('../../art/fx-pixelfx/*/*.{webp,png,json}', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
@@ -147,11 +148,14 @@ export class AugFx {
   private pool: Phaser.GameObjects.Image[] = [];
   private used = 0;
   private live: Live[] = [];
+  private sheets = new Map<string, PixelfxSheet>();
   private free: Phaser.GameObjects.Image[] = [];
   private beams: Beam[] = [];
   private freeBeams: Phaser.GameObjects.Image[] = [];
   /** The general's arrow colour (the per-general trail sets it): the lines lean toward it. */
   accent?: number;
+  /** The castle's spot (px): effects close to it are smaller and dimmer (leaks pile up there). */
+  castle?: { x: number; y: number };
 
   constructor(private scene: Phaser.Scene, private px: (x: number) => number, private py: (y: number) => number, private tile: number) {
     bake(scene, 'augfx_ring', R, (g) => g.lineStyle(2, 0xffffff, 1).strokeCircle(0, 0, R - 2));
@@ -186,7 +190,12 @@ export class AugFx {
   }
 
   private get calm() {
-    return prefs.reduceFx;
+    return prefs.reduceFx || augQ.level >= 2;
+  }
+
+  /** How much of the effects the current quality step draws. */
+  private get amount() {
+    return prefs.reduceFx ? 0.4 : [1, 0.75, 0.5, 0.35][augQ.level];
   }
 
   /** A ring / disc of radius r at (x, y): a pooled image of the baked texture. */
@@ -207,8 +216,12 @@ export class AugFx {
 
   /** A sheet at a spot. Same kind on (nearly) the same spot just grows the live one (spectacle by size, not count). */
   private spot(k: string, sp: Spec, x: number, y: number, e: { r?: number; x1?: number; y1?: number }, now: number, rot = 0) {
-    const sheet = loadedPixelfx(this.scene, pixelfxKey(sp.sheet));
-    if (!sheet) return;
+    let sheet = this.sheets.get(sp.sheet);
+    if (!sheet) {
+      sheet = loadedPixelfx(this.scene, pixelfxKey(sp.sheet));
+      if (!sheet) return;
+      this.sheets.set(sp.sheet, sheet); // (the sheet's play data is built once, not at every effect)
+    }
     const across = Math.max(0.6, sp.r ? (e.r ?? 1) * sp.r : (sp.size ?? 1)) * this.tile * (sp.hold ? 1 : 0.8); // (a burst's core a little smaller)
     const key = sp.hold ? `${k}:${Math.round(x / 40)}:${Math.round(y / 40)}` : '';
     const near = this.live.find((l) => (key ? l.key === key : l.name === sp.sheet && now - l.born < 160 && Math.hypot(l.x - x, l.y - y) < this.tile * 0.7));
@@ -221,23 +234,24 @@ export class AugFx {
       if (sp.angle) near.rot = rot;
       return;
     }
-    const cap = Math.round((sp.cap ?? 10) * (this.calm ? 0.5 : 1));
+    const cap = Math.round((sp.cap ?? 10) * this.amount);
     let same = 0;
     for (const l of this.live) if (l.name === sp.sheet) same++;
-    if (same >= Math.max(1, cap) || this.live.length >= (this.calm ? 28 : 56)) return;
+    if (same >= Math.max(1, cap) || this.live.length >= Math.round(56 * this.amount)) return;
+    const atCastle = !!this.castle && Math.hypot(this.castle.x - x, this.castle.y - y) < this.tile * 2.4; // (a leak: small and dim)
     const img = (this.free.pop() ?? this.scene.add.image(0, 0, sheet.tex, sheet.names[0])).setTexture(sheet.tex, sheet.names[0]).setVisible(true);
     img.setBlendMode(sheet.blend === 'normal' ? Phaser.BlendModes.NORMAL : Phaser.BlendModes.ADD).setDepth(sp.depth ?? 900);
     img.setOrigin(sheet.origin[0], sheet.origin[1]);
     const tint = TINT[k];
     if (tint !== undefined) img.setTint(this.mix(tint, 0.15));
     else img.clearTint();
-    this.live.push({ add: sheet.blend !== 'normal', key, sheet, name: sp.sheet, img, t0: now, until: sp.hold ? now + sp.hold : 0, born: now, bump: 1, base: across / sheet.size, spin: sp.spin ?? 0, rot, alpha: sp.alpha ?? 1, from: sp.from ? sheet.impactMs : 0, speed: sp.speed ?? 1, n: 1, x, y });
+    this.live.push({ add: sheet.blend !== 'normal', key, sheet, name: sp.sheet, img, t0: now, until: sp.hold ? now + sp.hold : 0, born: now, bump: 1, base: (across / sheet.size) * (atCastle ? 0.6 : 1), spin: sp.spin ?? 0, rot, alpha: (sp.alpha ?? 1) * (atCastle ? 0.55 : 1), from: sp.from ? sheet.impactMs : 0, speed: sp.speed ?? 1, n: 1, x, y });
   }
 
   /** A glowing line between two points. */
   private beam(k: string, x0: number, y0: number, x1: number, y1: number, now: number) {
     const b = BEAM[k];
-    if (!b || this.beams.length >= (this.calm ? 30 : 70)) return;
+    if (!b || this.beams.length >= Math.round(70 * this.amount)) return;
     const w = b.w * this.tile;
     const img = (this.freeBeams.pop() ?? this.scene.add.image(0, 0, 'augfx_line')).setVisible(true).setBlendMode(Phaser.BlendModes.ADD).setDepth(k === 'constellation' ? 890 : 895).setOrigin(0, 0.5);
     this.beams.push({ img, born: now, life: b.life, w });

@@ -15,6 +15,7 @@ import Phaser from 'phaser';
 import { unitPos, type SimEvent, type SimState } from '../sim';
 import { bake } from './stamps';
 import { prefs } from './prefs';
+import { augQ } from './aug-quality';
 import { screenFxOn } from './screenfx';
 import hitPng from '../../art/fx-pixelfx/aug-hit/aug-hit.png?url';
 import hitJson from '../../art/fx-pixelfx/aug-hit/aug-hit.json';
@@ -286,7 +287,7 @@ export class AugGenFx {
     // past MAX_TRAILS a shot is folded into the next one kept: the kept one is drawn bigger instead
     const life = (flight || 200) + FADE;
     const want = (this.rate * life) / 1000;
-    const k = Math.max(1, Math.ceil(want / (prefs.reduceFx ? MAX_TRAILS / 2 : MAX_TRAILS)));
+    const k = Math.max(1, Math.ceil(want / (prefs.reduceFx ? MAX_TRAILS / 2 : MAX_TRAILS * [1, 0.7, 0.5, 0.35][augQ.level])));
     if (++this.skip < k) return;
     this.skip = 0;
     const st = styleOf(this.sim().ag?.gen);
@@ -307,7 +308,7 @@ export class AugGenFx {
     };
     add(now);
     if (st.motion === 'double') add(now + 70); // 편전: a second dart right behind
-    if (st.motion === 'tracer' && !prefs.reduceFx) {
+    if (st.motion === 'tracer' && !prefs.reduceFx && augQ.level < 2) {
       // the muzzle: a flash star (and the musket's smoke)
       const mx = x0 + this.dirX * 10;
       const my = y0 + this.dirY * 10;
@@ -382,7 +383,7 @@ export class AugGenFx {
   private hit(e: Dmg) {
     const now = this.scene.time.now;
     // a budget of hit sheets: ~14 a second refilled (crits first); the rest show only their number
-    this.hitBudget = Math.min(6, this.hitBudget + ((now - this.hitT) / 1000) * (prefs.reduceFx ? 6 : 14));
+    this.hitBudget = Math.min(6, this.hitBudget + ((now - this.hitT) / 1000) * (prefs.reduceFx ? 6 : [14, 10, 7, 5][augQ.level]));
     this.hitT = now;
     if (this.hitBudget < 1 || this.hits.length >= MAX_HITS) return;
     if (!e.crit && this.hitBudget < 2 && Math.random() < 0.6) return;
@@ -413,7 +414,7 @@ export class AugGenFx {
 
   /** The general's own impact shape (a few particles; 이펙트 줄이기: crits only, fewer). */
   private impact(st: GenStyle, x: number, y: number, col: number, s: number, crit: boolean) {
-    const reduce = prefs.reduceFx;
+    const reduce = prefs.reduceFx || augQ.level >= 2;
     if (reduce && !crit) return;
     const n = reduce ? 3 : crit ? 8 : 5;
     const R = Math.random;
@@ -533,7 +534,7 @@ export class AugGenFx {
     const now = this.scene.time.now;
     this.used = 0;
     this.usedNorm = 0;
-    const reduce = prefs.reduceFx;
+    const reduce = prefs.reduceFx || augQ.level >= 2;
     // ---- trails
     let n = 0;
     for (const t of this.trails) {
