@@ -1,4 +1,11 @@
 {
+ "2026-12-08": [
+  "Augment Solo now has gold. Every kill adds gold, and 'Upgrade General' at the bottom raises attack, attack speed, crit chance and crit damage.",
+  "In Augment Solo, 'Buy Augment' lets you buy silver, gold or prism augments with gold. The free augments (at the start and every 10 rounds) stay as they are.",
+  "The picked-augment list in Augment Solo now shows only this game's augments; hover or tap one to see its full card.",
+  "Fixed the orbs of the orbiting-orb augment and the shadow archer not being visible.",
+  "Fixed Augment Solo best rounds being recorded lower than the round actually reached."
+ ],
  "2026-12-07": [
   "New mode: Augment Solo. Defend your castle with a single archer general and grow it only with augment cards, no gold or draws. Pick 1 of 3 cards at the start and after every 10th round, and reroll cards you don't like.",
   "Augment cards come in silver, gold and prism. Collecting cards of the same tag turns on synergies, and certain card pairs unlock hidden combos, which are saved to your collection.",
