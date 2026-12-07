@@ -6201,7 +6201,14 @@ html.phonecam .augwishq { min-height: 40px; font-size: 15px; }
 /* phone portrait: a swipe row, the middle card larger */
 html.phonecam .aughud { left: 6px; right: 6px; width: auto; top: calc(var(--sat, 0px) + 6px); padding: 6px; }
 html.phonecam .augpick { inset: calc(var(--sat, 0px) + 40px) 4px 8px; }
-html.phonecam .auggrid { grid-template-columns: repeat(4, 1fr); }
+html.phonecam .auggrid { grid-template-columns: repeat(5, 1fr); gap: 4px; }
+/* (the pick screen scrolls by touch - the stage under it takes every touch otherwise - and its start button stays in sight:
+   an iPhone showed the list cut off with no way down to 이 장수로 시작) */
+.augpick { touch-action: pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; pointer-events: auto; }
+.augpick > .wbtn.primary.hero { position: sticky; bottom: 0; z-index: 1; flex: none; }
+html.phonecam .augpick { gap: 6px; padding: 10px 8px; }
+html.phonecam .augpick h2 { font-size: 19px; }
+html.phonecam .augnote { font-size: 12px; }
 html.phonecam .auglist { max-height: 200px; }
 
 #augui.picking .aughud { visibility: hidden; }
