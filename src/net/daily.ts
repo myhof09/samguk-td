@@ -7,6 +7,8 @@
 
 import { INF } from '../../config/infinite';
 import { BALANCE } from '../../config/balance';
+import { AUG } from '../../config/augment';
+import { augHp } from '../sim/aug';
 import { coop4HpStep, duoHpMult, enemyMaxHp, isBossRound, planRound, waveDensity } from '../sim';
 
 export const DAILY = {
@@ -53,14 +55,15 @@ export function waveHpFloor(round: number, mode: 1 | 2 | 3 | 4 = 1): number {
 // (running totals of the floors: index r = rounds 1..r; 1인 and 2인 share theirs: two roads, the same enemies; 축성 =
 // 1인's with its own HP)
 const floors = new Map<number, { n: number[]; hp: number[] }>();
-function waveFloors(mode: 1 | 2 | 3 | 4) {
-  const key = mode === 4 || mode === 3 ? mode : 1;
+function waveFloors(mode: 1 | 2 | 3 | 4 | 5) {
+  const key = mode === 4 || mode === 3 || mode === 5 ? mode : 1;
   const known = floors.get(key);
   if (known) return known;
   const f = { n: [0], hp: [0] };
   for (let r = 1; r <= INF.max; r++) {
-    f.n.push(f.n[r - 1] + waveCountFloor(r, mode));
-    f.hp.push(f.hp[r - 1] + waveHpFloor(r, mode));
+    // 증강 개인 (5): the 1인 road with its own HP (augHp, every normal enemy x AUG.hp.twin: it carries its twin's HP) and no twins
+    f.n.push(f.n[r - 1] + waveCountFloor(r, mode === 5 ? 1 : mode));
+    f.hp.push(f.hp[r - 1] + (mode === 5 ? waveHpFloor(r, 1) * augHp(r) * (isBossRound(r) ? 1 : AUG.hp.twin) : waveHpFloor(r, mode)));
   }
   floors.set(key, f);
   return f;
@@ -71,9 +74,9 @@ function waveFloors(mode: 1 | 2 | 3 | 4) {
  *  road only by a kill or a leak and the castle takes few leaks, so a real game has killed nearly all the waves before
  *  its round, however early it called them. `kills` and `dmg`: the whole game's, every team's (a weak partner is not
  *  cut for the other's kills). Only the record's own numbers; replay-checked offline as before. */
-export function dailyPlausibleRound(round: number, kills: number, dmg: number, mode: 1 | 2 | 3 | 4 = 1): number {
+export function dailyPlausibleRound(round: number, kills: number, dmg: number, mode: 1 | 2 | 3 | 4 | 5 = 1): number {
   const f = waveFloors(mode);
-  const sides = mode === 4 ? DAILY.sides4 : DAILY.sides;
+  const sides = mode === 4 ? DAILY.sides4 : mode === 5 ? 1 : DAILY.sides; // (증강 개인: one road, no twins)
   let r = Math.min(round, INF.max);
   for (; r > 1; r--) {
     const before = Math.max(0, r - DAILY.lagRounds);

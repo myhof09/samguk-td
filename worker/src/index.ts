@@ -44,7 +44,7 @@ import { BUILD_ID, isNewerBuild } from '../../src/net/version';
 import { addDailyRow, attemptKey, DAILY, DAILY_DAY_KEY, DAILY_HIST_KEY, DAILY_LOST_MSG, DAILY_LOST_USED_MSG, DAILY_VOID_KEY, dailyDecision, dailyRank, dailyRankKey, dailyRowOf, dailySeed, dayKey, voidAttempt, type DailyAttempt, type DailyDay, type DailyRow, type DailyStatus, type DailyVoid } from '../../src/net/daily';
 import { achDaily, achDailyWin, achEasy, achGame, achGameOf, achKey, achSpectate, achVsWin, ACH, emptyAch, isSeasonTitle, seasonHolders, titlesOf, titleValid, TITLES_KEY, type AchState } from '../../src/net/achieve';
 import { BALANCE, ROSTER } from '../../config/balance';
-import { backedGame, leftSoloSummary, detKey, duelMs, duelValue, type GameDetail, type KV, checkClear, type ClearFlag, CLEAR, CLEAR_RULE, emptyHofClear, FLAGS_KEY, hofClearKey, hofClear100Key, myClearRanks, rebuildHofClear, type HofClear, forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof3Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, RANK_RULE, rebuildHof, recordGames, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary, RECORDS, type RankName, type HofRow, updateHof, updateHofClear } from '../../src/net/records';
+import { backedGame, leftSoloSummary, detKey, duelMs, duelValue, type GameDetail, type KV, checkClear, type ClearFlag, CLEAR, CLEAR_RULE, emptyHofClear, FLAGS_KEY, hofClearKey, hofClear100Key, myClearRanks, rebuildHofClear, type HofClear, forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof3Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, RANK_RULE, rebuildHof, recordGames, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary, RECORDS, type RankName, type HofRow, updateHof, updateHofClear, raiseVerifiedBest } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
 import { afterCloseAsk, createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, needsVerify, newRoom, nextCloseAt, reportDue, roomList, roomWakeAction, ROOMS_FULL, staleEmpty, takeVerify, withEmptySince, type Rooms } from '../../src/net/rooms';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
@@ -2142,8 +2142,10 @@ export class Lobby extends DurableObject<Env> {
       log.unshift({ id: r.id, pub: row.pub, nick: e?.nick ?? '', season: row.season, ok: r.ok || !!r.old, why: r.why, at: Date.now() });
       if (row.daily) await this.dailyChecked(row.daily, row.pub, r.ok || !!r.old, row.at);
       if (r.old) old++;
-      else if (r.ok) verified++;
-      else {
+      else if (r.ok) {
+        verified++;
+        if (e && row.mode === 5) await this.raiseAugBest(row.pub, row.season, e.claim.round, e.at); // (a game cut by the old floor)
+      } else {
         rejected++;
         await this.hidePlayer(row.pub, row.mode, row.season, `검증 실패: ${r.why}`.slice(0, 200), true);
       }
@@ -2152,6 +2154,19 @@ export class Lobby extends DurableObject<Env> {
     await this.ctx.storage.put(VRES_KEY, log.slice(0, 300));
     return { verified, rejected, old };
   }
+  /** A verified 증강 개인 record: the replay proved the claimed round, so a best round that was cut below it (before the
+   *  floor of mode 5 was right) is raised, in the profile and the hof5 'round' row. */
+  private async raiseAugBest(pub: string, season: number, round: number, at: number) {
+    const key = profileKey(pub, season);
+    const pr = await this.ctx.storage.get<Profile>(key);
+    if (!pr || !raiseVerifiedBest(pr, 5, round, at)) return;
+    await this.ctx.storage.put(key, pr);
+    const hk = hofKeyOf(5, season);
+    const h = await this.ctx.storage.get<Hof>(hk);
+    if (h && pr.aug) await this.ctx.storage.put(hk, updateHof(h, { ...pr.aug, pub: pr.pub, nick: pr.nick }));
+    console.log(`records: raised ${pr.nick} (${pub}) 증강 개인 best round to ${round} (verified)`);
+  }
+
   /** Hide (or show again) a player in one mode's rankings of a season: Profile.hide on that mode's record (the data
    *  stays), the rows taken out of that mode's ranking keys (or put back). */
   async hidePlayer(pub: string, mode: CoopMode, season: number | undefined, why: string, on: boolean): Promise<{ ok: boolean; nick?: string }> {
