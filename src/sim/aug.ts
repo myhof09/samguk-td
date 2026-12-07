@@ -476,6 +476,21 @@ function attackTicks(s: SimState): number {
   return Math.max(1, Math.round(cooldownTicks(HIT_DEF()) / speed));
 }
 
+/** The general's numbers now (the tooltip): what one arrow hits for, volleys a second, arrows a volley, crit chance and damage, reach.
+ *  Read only - nothing in the state changes. */
+export function augStats(s: SimState) {
+  api();
+  const ag = s.ag!;
+  return {
+    hit: baseHit(s),
+    volleys: TPS / attackTicks(s),
+    arrows: 1 + sv(ag, 'arrows') + (ag.q.extraArrows ?? 0),
+    crit: sv(ag, 'cursecrit') > 0 ? 0 : Math.min(1, 0.05 + sv(ag, 'crit')),
+    critMult: 2 + sv(ag, 'critdmg'),
+    reach: augRange(s),
+  };
+}
+
 function volley(s: SimState, ev: SimEvent[]) {
   const ag = s.ag!;
   const flying = ag.sh.length ? incoming(s) : undefined;
