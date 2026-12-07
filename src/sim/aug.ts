@@ -534,17 +534,26 @@ function offerRarity(s: SimState, R: { rng: number }): AugRarity {
  *  holds (`held`: picked cards per tag) weighs x AUG_SYN_WEIGHT (src/sim/aug/synergy.ts). */
 function drawOf(R: { rng: number }, r: AugRarity, n: number, skip: Set<string>, held: Partial<Record<AugTag, number>> = {}): string[] {
   const out: string[] = [];
+  // (one card per make-up: never two of the same blocks and rarity - the same ability under another name - in an offer,
+  // nor one the player already holds or was shown in this offer; the user, 2026-12-07)
+  const used = new Set<string>();
+  for (const id of skip) if (AUG_CARD[id]) used.add(makeUp(AUG_CARD[id]));
   for (let i = 0; i < n; i++) {
-    const pool = BY_RARITY[r].filter((c) => !skip.has(c.id) && !out.includes(c.id));
+    const pool = BY_RARITY[r].filter((c) => !skip.has(c.id) && !used.has(makeUp(c)));
     if (!pool.length) break;
     const w = pool.map((c) => offerWeight(c, held));
     let x = keyRoll(R) * w.reduce((p, v) => p + v, 0);
     let k = 0;
     while (k < pool.length - 1 && (x -= w[k]) >= 0) k++;
     out.push(pool[k].id);
+    used.add(makeUp(pool[k]));
   }
   return out;
 }
+
+/** A card's make-up: its rarity and blocks (ids in order) - cards alike but for their numbers share it. */
+const MAKEUP = new Map<AugCard, string>();
+const makeUp = (c: AugCard): string => MAKEUP.get(c) ?? (MAKEUP.set(c, `${c.r}|${c.b.map((b) => b.id).join('+')}`), MAKEUP.get(c)!);
 
 /** An offer's cards: one rarity for all of them (삼고초려: 3 prisms), never a picked card. */
 function drawOffer(s: SimState, three: boolean): { c: string[]; r: AugRarity } {
