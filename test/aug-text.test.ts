@@ -106,9 +106,9 @@ describe('증강 개인 card texts', () => {
     expect(fracHint(1.25, 'shot', 'ko')).toBe('(매번 1발 + 4번마다 1발 더)');
     expect(fracHint(0.18, 'step', 'ko')).toBe('(약 5~6단계마다 1발)');
     expect(fracHint(2, 'shot', 'ko')).toBe('');
-    expect(fracHint(0.425, 'shot', 'en')).toBe('(1 extra arrow every ~2–3 volleys)');
+    expect(fracHint(0.425, 'shot', 'en')).toBe('(1 more every ~2–3 volleys)');
     expect(fracHint(1.125, 'shot', 'zh')).toBe('（每次1支，每8次再+1）');
-    expect(fracHint(0.36, 'step', 'ja')).toBe('（約2~3段ごとに1本）');
+    expect(fracHint(0.36, 'step', 'ja')).toBe('（約2~3段で+1本）');
     expect(fillNums('한 번에 쏘는 화살 +{0}발 {ha0}', ['2'], 'ko')).toBe('한 번에 쏘는 화살 +2발');
     expect(fillNums('되돌아옴 (x{0})', ['35'], 'ko')).toBe('되돌아옴 (35%)');
     expect(fillNums('+{0} arrows (max {1} steps, x{2})', ['1', '15', '40'], 'en')).toBe('+1 arrows (max 15 steps, 40%)');
