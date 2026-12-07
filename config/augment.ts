@@ -176,6 +176,17 @@ export const AUG = {
     { r: 50, silver: 55, gold: 33, prism: 12 },
     { r: 100, silver: 45, gold: 38, prism: 17 },
   ],
+  // gold (2026-12-08): every kill of the general (its secondary hits too) gives gold by the enemy's tier; gold buys 강화 (augUp):
+  // up[k] = { v: per level, cost0 x grow^level, max levels }: atk x(1 + v) a level, speed x(1 + v) (capped by max), crit chance + v
+  gold: { normal: 1, rare: 2, elite: 3, legend: 5, boss: 20 } as Record<string, number>,
+  up: [
+    { id: 'atk', v: 0.05, cost0: 15, grow: 1.22, max: 60 },
+    { id: 'spd', v: 0.03, cost0: 20, grow: 1.25, max: 30 },
+    { id: 'crit', v: 0.01, cost0: 25, grow: 1.2, max: 25 }, // (chance +1% a level, 5% -> 30% at most)
+    { id: 'critdmg', v: 0.05, cost0: 30, grow: 1.22, max: 30 }, // (crit damage +5% a level)
+  ] as { id: 'atk' | 'spd' | 'crit' | 'critdmg'; v: number; cost0: number; grow: number; max: number }[],
+  // 증강 구매: gold for an offer of a chosen rarity (the normal 3-card offer rules); each purchase of a rarity raises that rarity's price
+  buy: { silver: { cost0: 40, grow: 1.15 }, gold: { cost0: 120, grow: 1.2 }, prism: { cost0: 400, grow: 1.25 } } as Record<AugRarity, { cost0: number; grow: number }>,
   bossGold: true, // after a boss kill: the next offer has at least one gold-or-better card
   // performance caps: live objects; past them the effect is dealt as damage at once (no new object)
   caps: { shots: 96, zones: 24, blasts: 40, field: 300 }, // field: living enemies at once (the rest wait at the spawn)

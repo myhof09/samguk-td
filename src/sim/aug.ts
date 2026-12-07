@@ -58,6 +58,11 @@ export function newAug(seed: number): AugState {
     rng: Math.imul((seed ^ 0x51ed27a3) >>> 0, 0x9e3779b1) >>> 0,
     rd: { leaked: 0, first: 0, dice: 1, focus: -1, focusN: 0 },
     unit: -1,
+    gold: 0,
+    up: [0, 0, 0, 0],
+    buyC: [0, 0, 0],
+    buyQ: [],
+    buyN: 0,
   };
 }
 
@@ -114,7 +119,7 @@ function baseHit(s: SimState): number {
   const base = unitAttack(s, HIT_UNIT, HIT_DEF());
   t.upgrades = up;
   const ag = s.ag!;
-  return base * AUG.baseMult * Math.max(0.1, 1 + sv(ag, 'atk') + (ag.q.atkBonus ?? 0));
+  return base * AUG.baseMult * Math.max(0.1, 1 + sv(ag, 'atk') + (ag.q.atkBonus ?? 0)) * (1 + (ag.up?.[0] ?? 0) * AUG.up[0].v);
 }
 
 function genPos(s: SimState): { x: number; y: number } {
@@ -373,10 +378,10 @@ function augHitEnemy(s: SimState, e: Enemy, base: number, o: HitOpts, ev: SimEve
 
 function hitNow(s: SimState, ag: AugState, e: Enemy, base: number, o: HitOpts, ev: SimEvent[], n: number): AugHit {
   const curseCrit = sv(ag, 'cursecrit') > 0;
-  const cc = curseCrit ? 0 : 0.05 + sv(ag, 'crit');
+  const cc = curseCrit ? 0 : 0.05 + sv(ag, 'crit') + (ag.up?.[2] ?? 0) * AUG.up[2].v;
   const crit = o.crit ?? (cc > 0 && rnd(ag) < cc);
   const h: AugHit = { e, base, mult: 1, crit, src: o.src, elem: o.elem || undefined, nf: o.nf ? true : undefined, dealt: 0, killed: false };
-  if (crit) h.mult *= 2 + sv(ag, 'critdmg');
+  if (crit) h.mult *= 2 + sv(ag, 'critdmg') + (ag.up?.[3] ?? 0) * AUG.up[3].v;
   h.mult *= 1 + sv(ag, 'final');
   for (const f of HOOKS.mult) h.mult *= f(s, ag, h);
   let dmg = base * h.mult * (1 + ampOf(e)) * armorOf(e, s.tick);
@@ -395,6 +400,7 @@ function hitNow(s: SimState, ag: AugState, e: Enemy, base: number, o: HitOpts, e
   if (e.hp <= 0) {
     h.killed = true;
     ag.q.kills = (ag.q.kills ?? 0) + 1;
+    ag.gold = (ag.gold ?? 0) + (AUG.gold[e.tier] ?? 1); // (a number added: no allocation per kill; an older saved state has no gold yet)
     killed(s, 0, e, 0, ev, byOf(ag));
     for (const f of HOOKS.kill) f(s, ag, e, h, ev);
   }
@@ -471,7 +477,7 @@ function zonesTick(s: SimState, ev: SimEvent[]) {
 
 function attackTicks(s: SimState): number {
   const ag = s.ag!;
-  let speed = AUG.baseSpeed * Math.max(0.2, 1 + sv(ag, 'aspd') - sv(ag, 'cursespeed'));
+  let speed = AUG.baseSpeed * Math.max(0.2, 1 + sv(ag, 'aspd') - sv(ag, 'cursespeed')) * (1 + (ag.up?.[1] ?? 0) * AUG.up[1].v);
   for (const f of HOOKS.speed) speed *= f(s, ag);
   return Math.max(1, Math.round(cooldownTicks(HIT_DEF()) / speed));
 }
@@ -485,8 +491,8 @@ export function augStats(s: SimState) {
     hit: baseHit(s),
     volleys: TPS / attackTicks(s),
     arrows: 1 + sv(ag, 'arrows') + (ag.q.extraArrows ?? 0),
-    crit: sv(ag, 'cursecrit') > 0 ? 0 : Math.min(1, 0.05 + sv(ag, 'crit')),
-    critMult: 2 + sv(ag, 'critdmg'),
+    crit: sv(ag, 'cursecrit') > 0 ? 0 : Math.min(1, 0.05 + sv(ag, 'crit') + (ag.up?.[2] ?? 0) * AUG.up[2].v),
+    critMult: 2 + sv(ag, 'critdmg') + (ag.up?.[3] ?? 0) * AUG.up[3].v,
     reach: augRange(s),
   };
 }
@@ -588,9 +594,26 @@ function drawOffer(s: SimState, three: boolean): { c: string[]; r: AugRarity } {
   return { c, r };
 }
 
+/** A bought offer (증강 구매): the normal 3 cards of the rarity paid for (the same make-up / element rules), from its own keyed roll; it never
+ *  counts as a free offer (offers, the prism schedule, skips) and has no pick clock. */
+function openBought(s: SimState, ev: SimEvent[]) {
+  const ag = s.ag!;
+  const r = ag.buyQ.shift() as AugRarity;
+  const R = keyed(s.daily ?? s.augSeed ?? 0, 'augbuy', ag.buyN);
+  ag.buyN++;
+  const n = sv(ag, 'cursefewer') > 0 ? 2 : AUG.offerCards;
+  const held = tagCounts(ag.cards);
+  let c = drawOf(R, r, n, new Set(ag.cards), held, ag);
+  if (c.length < n) c = [...c, ...drawOf(R, r === 'prism' ? 'gold' : 'silver', n - c.length, new Set([...ag.cards, ...c]), held, ag)];
+  ag.off = { c, at: s.tick, n: 1000 + ag.buyN, r, seen: [...c], b: 1 };
+  ev.push({ e: 'augOffer', cards: c });
+}
+
 function openOffer(s: SimState, ev: SimEvent[]) {
   const ag = s.ag!;
-  if (ag.off || ag.owed <= 0) return;
+  if (ag.off) return;
+  if (ag.buyQ?.length) return openBought(s, ev);
+  if (ag.owed <= 0) return;
   const three = (ag.q.samgoReady ?? 0) > 0;
   const d = drawOffer(s, three);
   ag.off = { c: d.c, at: s.tick, n: ag.offers, r: d.r, seen: [...d.c], ...(three ? { three: 1 as const } : {}) };
@@ -649,13 +672,14 @@ function pickCard(s: SimState, i: number, ev: SimEvent[], auto = false) {
   const off = ag.off;
   if (!off) return;
   const id = i >= 0 ? off.c[i] : undefined;
+  const bought = !!off.b;
   delete ag.off;
-  ag.offers++;
+  if (!bought) ag.offers++; // (a bought offer is not one of the free ones)
   ag.rrN = 0;
   if (!id) {
-    if (!auto) ag.q.skips = (ag.q.skips ?? 0) + 1; // (도박사's own skips do not count for 삼고초려)
+    if (!auto && !bought) ag.q.skips = (ag.q.skips ?? 0) + 1; // (도박사's own skips do not count for 삼고초려)
     ev.push({ e: 'augPick', card: '' });
-    for (const f of HOOKS.pick) f(s, ag, '', ev); // (a skip: 삼고초려 counts it before the next offer opens)
+    if (!bought) for (const f of HOOKS.pick) f(s, ag, '', ev); // (a skip: 삼고초려 counts it before the next offer opens)
   } else {
     const c = AUG_CARD[id];
     ag.cards.push(id);
@@ -670,12 +694,44 @@ function pickCard(s: SimState, i: number, ev: SimEvent[], auto = false) {
 
 // ---------------------------------------------------------------- hooks from sim.ts
 
-/** A command of this mode (augGen / augPick / augReroll / augTarget / augWish). */
+/** The gold a 강화 track's next level costs (null: at its last level). */
+export const augUpCost = (level: number, k: number): number | null => {
+  const u = AUG.up[k];
+  return !u || level >= u.max ? null : Math.round(u.cost0 * u.grow ** level);
+};
+
+/** The gold an offer of a rarity costs now (it rises with each purchase of that rarity). */
+export const augBuyCost = (bought: number, r: AugRarity): number => Math.round(AUG.buy[r].cost0 * AUG.buy[r].grow ** bought);
+const RARITIES: AugRarity[] = ['silver', 'gold', 'prism'];
+
+/** A command of this mode (augGen / augPick / augReroll / augTarget / augWish / augUp / augBuy). */
 export function augCommand(s: SimState, c: Command, ev: SimEvent[]) {
   api();
   const ag = s.ag!;
   if (c.t === 'augGen') return setGeneral(s, c.gen, ev);
   if (c.t === 'augTarget') return void (ag.tgt = c.mode === 1 || c.mode === 2 ? c.mode : 0);
+  if (c.t === 'augUp') {
+    // 강화: gold for a level of attack / speed / crit
+    ag.up ??= [0, 0, 0, 0];
+    const cost = Number.isInteger(c.k) ? augUpCost(ag.up[c.k] ?? 0, c.k) : null;
+    if (cost === null || (ag.gold ?? 0) < cost) return;
+    ag.gold -= cost;
+    ag.up[c.k]++;
+    return;
+  }
+  if (c.t === 'augBuy') {
+    // 증강 구매: gold for an offer of the rarity chosen (it opens at once, or after the one on screen / the ones already queued)
+    const k = RARITIES.indexOf(c.r);
+    if (k < 0) return;
+    ag.buyC ??= [0, 0, 0];
+    ag.buyQ ??= [];
+    const cost = augBuyCost(ag.buyC[k], c.r);
+    if ((ag.gold ?? 0) < cost || !ag.gen) return;
+    ag.gold -= cost;
+    ag.buyC[k]++;
+    ag.buyQ.push(c.r);
+    return openOffer(s, ev);
+  }
   if (c.t === 'augPick') {
     if (!ag.off || !Number.isInteger(c.i) || c.i < -1 || c.i >= ag.off.c.length) return;
     return pickCard(s, c.i, ev);
@@ -735,7 +791,7 @@ export function augTick(s: SimState, ev: SimEvent[]) {
 
 function augTickBody(s: SimState, ev: SimEvent[]) {
   const ag = s.ag!;
-  if (ag.off && s.tick - ag.off.at >= AUG.pickSeconds * TPS) {
+  if (ag.off && !ag.off.b && s.tick - ag.off.at >= AUG.pickSeconds * TPS) {
     const R = keyed(s.daily ?? s.augSeed ?? 0, 'augauto', ag.offers);
     pickCard(s, Math.floor((R.rng / 4294967296) * ag.off.c.length) % Math.max(1, ag.off.c.length), ev);
   }

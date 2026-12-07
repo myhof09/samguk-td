@@ -6130,7 +6130,7 @@ html.phonecam #hud .topbar .pvbar .pvwho { font-size: calc(13 * var(--cpx)); }
    증강 개인 (augment solo, 2026-12-06): the mode's HUD, the general pick screen and the card panel (src/game/aug-*.ts).
    Everything else of the in-game HUD is hidden in this mode (body.augmode). Controls are the ui-kit's (.wbtn / .tile).
    ==================================================================================================================== */
-body.augmode #hud > :not(.topbar):not(.hmenu):not(.modal):not(.askmodal):not(.zoomctl) { display: none !important; }
+body.augmode #hud > :not(.topbar):not(.hmenu):not(.modal):not(.askmodal):not(.zoomctl):not(.agold) { display: none !important; }
 /* (a PC shows the whole map as 개인 does, with its zoom buttons; a phone stays on my half: none) */
 html.phonecam body.augmode #hud > .zoomctl { display: none !important; }
 body.augmode #stage > :not(#game):not(#hud):not(#augui) { display: none !important; }
@@ -6420,3 +6420,22 @@ html[lang='ja'] .augtip { --augfont: 'AugJa', 'AugKo', 'Yu Gothic', 'Meiryo', sy
 html.phonecam .augtip { pointer-events: auto; }
 .augrowi { cursor: default; }
 html.phonecam .augrowi { cursor: pointer; }
+
+/* 증강 개인: the gold bar (coin + gold, 장수 강화, 증강 구매) at the bottom, its panels over the map (src/game/aug-bar.ts) */
+.agold { position: absolute; left: 50%; bottom: calc(var(--sab, 0px) + 6px); transform: translateX(-50%); z-index: 21; display: flex; align-items: center; gap: 6px; padding: 5px 10px; background: rgba(20, 14, 9, 0.9); border: 1px solid rgba(201, 162, 90, 0.65); border-radius: 8px; white-space: nowrap; }
+#hud .agold .goldchip { display: inline-flex; align-items: center; gap: 3px; min-width: 64px; padding-right: 8px; border-right: 1px solid rgba(201, 162, 90, 0.3); font-size: 14px; color: #e8c987; }
+#hud .agold .goldchip b { font-size: 17px; color: #ffd56b; font-weight: 800; }
+#hud .agold .goldchip i { font-style: normal; }
+#hud .agold .goldchip::before { content: ''; width: 20px; height: 20px; background: var(--kit-icon_coin) center / contain no-repeat; }
+.augpop { position: absolute; left: 50%; bottom: calc(var(--sab, 0px) + 58px); transform: translateX(-50%); z-index: 22; width: min(340px, calc(100% - 12px)); box-sizing: border-box; padding: 8px 10px 10px; background: rgba(20, 14, 9, 0.95); border: 1px solid rgba(201, 162, 90, 0.7); border-radius: 8px; color: #f3dfb3; }
+.augpop h3 { margin: 0 0 6px; font-size: 14px; color: #ffe9b0; }
+.augprow { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 13px; }
+.augprow b { flex: 1 1 auto; font-weight: 600; }
+.augprow .lv { opacity: 0.8; font-size: 12px; }
+.augprow em { font-style: normal; color: #9fd9ff; min-width: 52px; text-align: right; }
+.augprow .wbtn { min-width: 70px; }
+.augprow.r-silver b { color: #d7dde6; } .augprow.r-gold b { color: #ffd56b; } .augprow.r-prism b { color: #f4a9ff; }
+html.phonecam .agold { left: 0; right: 0; bottom: calc(var(--sab, 0px)); transform: none; justify-content: center; border-radius: 10px 10px 0 0; border-width: 1px 0 0; padding: 5px 8px calc(5px + 2px); }
+html.phonecam .augpop { left: 0; right: 0; bottom: calc(var(--sab, 0px) + 50px); transform: none; width: auto; border-radius: 10px 10px 0 0; border-width: 1px 0 0; }
+html.phonecam .augcards { bottom: calc(var(--sab, 0px) + 54px); border-radius: 10px; }
+html:not(.phonecam) .augcards { bottom: 62px; }

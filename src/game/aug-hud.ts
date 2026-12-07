@@ -11,6 +11,7 @@ import type { Client } from './client';
 import { AugCards, cardFaceEl, questProgress } from './aug-cards';
 import { ComboBanner } from './aug-dex';
 import { AugPick } from './aug-pick';
+import { mountAugBar } from './aug-bar';
 import { cardIcon, RARITY_CLASS } from './augicons';
 import { blockText, cardText, loadAugText, questOf } from './aug-text';
 import { portraitUrl } from './unitcard';
@@ -111,6 +112,7 @@ export function mountAugUi(client: Client) {
   hud.append(top, more);
   root.append(hud, pick.el, cards.el, banner.el);
   stage.append(root);
+  const barUpdate = mountAugBar(client, document.getElementById('hud') ?? stage, root);
   void loadAugText().then(() => (lastList = ''));
 
   let chipsBound = false;
@@ -136,6 +138,7 @@ export function mountAugUi(client: Client) {
     const next = document.querySelector<HTMLElement>('.nextbtn');
     if (menuBtn && next && next.parentElement !== menuBtn.parentElement) menuBtn.parentElement!.insertBefore(next, menuBtn);
     cards.update(player);
+    barUpdate(player && !!ag.gen);
     // round, enemies, castle
     const hp = Math.max(0, castleHpOf(s, 0));
     const left = s.enemies.reduce((n, e) => n + (e.hp > 0 ? 1 : 0), 0);

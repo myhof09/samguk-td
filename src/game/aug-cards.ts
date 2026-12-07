@@ -327,7 +327,7 @@ export class AugCards {
       });
     } else off.c.forEach((id, i) => this.slots[i].id !== id && this.flipTo(this.slots[i], AUG_CARD[id]));
     // the clock follows off.at (a flip pushes it on: the sim stops the pick clock for AUG.flipTicks)
-    const left = Math.min(1, Math.max(0, 1 - (this.client.sim.tick - off.at) / (AUG.pickSeconds * TPS)));
+    const left = off.b ? 1 : Math.min(1, Math.max(0, 1 - (this.client.sim.tick - off.at) / (AUG.pickSeconds * TPS))); // (a bought offer has no clock)
     this.bar.style.width = `${(left * 100).toFixed(1)}%`;
     this.el.classList.toggle('low', left < 0.25);
     const noRr = ag.rr <= 0 || !!off.three;
