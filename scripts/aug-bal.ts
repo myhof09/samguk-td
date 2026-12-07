@@ -49,34 +49,54 @@ export function smartChoice(ag: { cards: string[]; rr: number; off?: { c: string
 /** The bot's gold spending this second (augUp / augBuy commands). smart / avg: a prism offer when it can pay one, a gold offer when it
  *  holds twice its price, else the track with the best gain per gold (attack / speed / crit chance / crit damage); random: any
  *  affordable buy, now and then. The sim is never read beyond ag; costs are tracked locally so several buys fit one second. */
-export function botBuys(ag: { gold?: number; up?: number[]; buyC?: number[]; gen?: string }, bot: AugBot, r: () => number): Command[] {
+/** The bots' gold: 강화 (4 tracks) and 증강 구매 (silver / gold / prism offers).
+ *  smart / avg: every option by its value per gold, in one unit (the general's damage gained): a 강화 level by its real
+ *  relative gain (the cards' own atk / aspd / crit counted), an offer by its rarity's card power (AUG.power) over the
+ *  build's power so far (BOT_BASE + the cards held). The best option overall is bought when affordable; when it is not,
+ *  the bot saves for it unless an affordable one is nearly as good (ECON_SAVE) - no rule like "always prism".
+ *  random: now and then any affordable option. */
+const BOT_BASE = 8; // (a fresh general counts as this many silver cards of power)
+const ECON_SAVE = 0.8;
+export function botBuys(ag: { gold?: number; up?: number[]; buyC?: number[]; gen?: string; cards?: string[]; st?: Record<string, number> }, bot: AugBot, r: () => number): Command[] {
   const out: Command[] = [];
   if (!ag.gen) return out;
   let gold = ag.gold ?? 0;
   const up = [...(ag.up ?? [0, 0, 0, 0])];
   const bc = [...(ag.buyC ?? [0, 0, 0])];
+  const st = ag.st ?? {};
   const RAR = ['silver', 'gold', 'prism'] as const;
+  let power = BOT_BASE + (ag.cards ?? []).reduce((p, id) => p + (AUG.power[AUG_CARD[id]?.r ?? 'silver'] ?? 1), 0);
   for (let n = 0; n < 6; n++) {
     const opts: { cmd: Command; cost: number; gain: number; apply: () => void }[] = [];
     for (let k = 0; k < 4; k++) {
       const c = augUpCost(up[k], k);
-      if (c === null || c > gold) continue;
+      if (c === null) continue;
       const u = AUG.up[k];
-      const crit = 0.05 + up[2] * AUG.up[2].v;
-      const cm = 2 + up[3] * AUG.up[3].v;
-      const rel = k === 0 ? u.v / (1 + up[0] * u.v) : k === 1 ? u.v / (1 + up[1] * u.v) : k === 2 ? (u.v * (cm - 1)) / (1 + crit * (cm - 1)) : (u.v * crit) / (1 + crit * (cm - 1));
+      const crit = Math.min(1, 0.05 + (st.crit ?? 0) + up[2] * AUG.up[2].v);
+      const cm = 2 + (st.critdmg ?? 0) + up[3] * AUG.up[3].v;
+      const rel =
+        k === 0 ? u.v / (1 + (st.atk ?? 0) + up[0] * u.v)
+        : k === 1 ? u.v / (1 + (st.aspd ?? 0) + up[1] * u.v)
+        : k === 2 ? (crit >= 1 ? 0 : (u.v * (cm - 1)) / (1 + crit * (cm - 1)))
+        : (u.v * crit) / (1 + crit * (cm - 1));
       opts.push({ cmd: { t: 'augUp', seat: 1, k: k as 0 | 1 | 2 | 3 }, cost: c, gain: rel / c, apply: () => up[k]++ });
     }
     for (let i = 0; i < 3; i++) {
       const c = augBuyCost(bc[i], RAR[i]);
-      if (c > gold) continue;
-      opts.push({ cmd: { t: 'augBuy', seat: 1, r: RAR[i] }, cost: c, gain: i === 2 ? 1e9 : i === 1 && gold >= 2 * c ? 1e8 : 0, apply: () => bc[i]++ });
+      const p = AUG.power[RAR[i]];
+      opts.push({ cmd: { t: 'augBuy', seat: 1, r: RAR[i] }, cost: c, gain: p / power / c, apply: () => ((bc[i]++), (power += p)) });
     }
-    if (!opts.length) break;
-    let pick = opts.slice().sort((x, y) => y.gain - x.gain)[0];
+    const can = opts.filter((o) => o.cost <= gold);
+    if (!can.length) break;
+    let pick: (typeof opts)[number];
     if (bot === 'random') {
       if (r() < 0.6) break; // (a random player spends now and then)
-      pick = opts[Math.floor(r() * opts.length)];
+      pick = can[Math.floor(r() * can.length)];
+    } else {
+      const best = opts.reduce((x, y) => (y.gain > x.gain ? y : x));
+      const bestCan = can.reduce((x, y) => (y.gain > x.gain ? y : x));
+      if (best !== bestCan && bestCan.gain < best.gain * ECON_SAVE) break; // (saving for the better one)
+      pick = bestCan;
     }
     out.push(pick.cmd);
     gold -= pick.cost;
