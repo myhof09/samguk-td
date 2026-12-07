@@ -52,6 +52,7 @@ import {
   isFrontCell,
 } from '../sim';
 import { AugFx } from './aug-fx';
+import { AugGenFx } from './aug-genfx';
 import { augRange } from '../sim/aug';
 import { DuelPanel, duelCellAt, duelFighter, placedAt, prizeOf } from './duelview';
 import { conquerBanner, MythUi, mythBanner, noteMyths } from './mythic-ui';
@@ -712,6 +713,7 @@ export class GameScene extends Phaser.Scene {
     this.over = this.add.graphics().setDepth(30);
     this.staffG = this.add.graphics().setDepth(5); // 여의봉's warning circle, on the ground under the units
     this.wfx = new WeaponFx(this, T);
+    this.genFx = undefined; // (a restarted scene: new images)
     this.wBadge = new Map();
     this.marks = this.add.graphics().setDepth(11);
     this.hexG = this.add.graphics().setDepth(12); // 축성: wall / unit HP bars
@@ -1853,6 +1855,7 @@ export class GameScene extends Phaser.Scene {
         const special = group.find((g) => g.e === 'skill' && g.unit === e.unit && (g.id === 'sunce' || g.id === 'huangzhong'));
         const extra = group.filter((g): g is Extract<SimEvent, { e: 'dmg' }> => g.e === 'dmg' && g.enemy !== e.enemy);
         const delay = this.skillFx.shot(e, { special: special?.e === 'skill' ? special.id : undefined, extra: extra.map((g) => ({ x: g.x, y: g.y, enemy: g.enemy })) });
+        if (c.sim.ag) (this.genFx ??= new AugGenFx(this, px, py, () => this.client.sim)).ev(e, delay); // 증강 개인: the general's own arrow look
         cur = delay > 0 ? { unit: e.unit, enemy: e.enemy, delay, any: extra.length > 0 } : null;
         lastDelayed = false;
         continue;
@@ -2414,6 +2417,7 @@ export class GameScene extends Phaser.Scene {
     if (e.e === 'crumble' && this.vfx.hasSheet('boss_crumble')) this.vfx.sheet(e.rise ? 'boss_rise' : 'boss_crumble', px(e.x), py(e.y) - 4, { speed });
     else if (e.e === 'crumble') this.vfx.fx('smoke', px(e.x), py(e.y), { dur: 600, s0: 0.3, s1: 0.7, a0: 0.75, tint: e.rise ? 0xd8b07a : 0x9a7a5a, normal: true, vy: e.rise ? -14 : -4 });
     if (e.e === 'skill') this.skillCast(e, now);
+    if (e.e === 'dmg') this.genFx?.ev(e); // 증강 개인: the general's hit / crit
     if (e.e === 'dmg') {
       // a skill hit (the general's skill went off a moment ago): longer white flash, a bigger number; 고대 skills: the ultimate color
       const sk = this.skillHit.get(e.by);
@@ -2819,6 +2823,7 @@ export class GameScene extends Phaser.Scene {
   private pan: { x: number; y: number; sx: number; sy: number; on: boolean } | null = null; // camera drag (4-player map)
   private heard = new WeakSet<Client>();
   private augFx?: AugFx; // 증강 개인 phase 1 shapes
+  private genFx?: AugGenFx; // 증강 개인: the general's arrows (aug-genfx.ts)
 
   // ---- phones (onestore): the camera on my camp, edge to edge; one finger on empty ground looks anywhere on the map
   // (every direction, kept on the map; the view stays where it is left; 내 진영 brings it back)
