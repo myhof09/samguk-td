@@ -992,14 +992,17 @@ export class GameScene extends Phaser.Scene {
     }
     const touch = this.pressAt > 0 && performance.now() - this.pressAt > LONG_PRESS_MS;
     // a mouse: on hover; a finger: only while held (a tap leaves no tooltip behind)
-    const show = !dragging && (touch || (!this.lastTouch && !ptr.isDown && !this.pressAt));
+    const sAg = this.client.sim.ag;
+    // 증강 개인 on a phone: the selected general's tooltip stays up (a long press shows it too)
+    const augSel = !!sAg && this.lastTouch && !dragging && this.client.selected === sAg.unit;
+    const show = !dragging && (touch || augSel || (!this.lastTouch && !ptr.isDown && !this.pressAt));
     let html = '';
     let cls = 'unittip';
     if (show) {
       const sp = this.spotAt(ptr.worldX, ptr.worldY);
       const pressed = touch && this.press ? this.client.sim.units.find((x) => x.id === this.press!.unit) : undefined;
-      const u = pressed ?? (sp ? this.unitAtSpot(sp) : undefined);
-      if (u && touch && !this.client.mergePick) {
+      const u = pressed ?? (augSel ? this.client.sim.units.find((x) => x.id === sAg!.unit) : sp ? this.unitAtSpot(sp) : undefined);
+      if (u && touch && !this.client.mergePick && !this.client.sim.ag) {
         // a long press on a unit (phone): the full info card instead of the tooltip; the lift is not a click. The
         // press stays: moving the finger on from there still drags the general (people hold, then move; the card
         // closes then)

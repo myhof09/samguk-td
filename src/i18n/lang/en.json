@@ -2691,5 +2691,14 @@
  "찾은 조합 {0}/{1}": "Combos found {0}/{1}",
  "{0}장": "{0} cards",
  "아직 찾지 못한 조합": "A combo not found yet",
- "소리 듣기": "Hear its sound"
+ "소리 듣기": "Hear its sound",
+ "화살 한 발 피해": "Damage per arrow",
+ "초당 발사 횟수": "Volleys per second",
+ "{0}번 / 초": "{0} / s",
+ "발사당 화살 수": "Arrows per volley",
+ "{0}발": "{0}",
+ "고른 증강": "Augments picked",
+ "{0}개": "{0}",
+ "누적 피해": "Damage dealt",
+ "{0} {1}단계": "{0} tier {1}"
 }
