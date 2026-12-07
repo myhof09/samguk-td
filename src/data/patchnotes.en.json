@@ -1,4 +1,14 @@
 {
+ "2026-12-07": [
+  "New mode: Augment Solo. Defend your castle with a single archer general and grow it only with augment cards, no gold or draws. Pick 1 of 3 cards at the start and after every 10th round, and reroll cards you don't like.",
+  "Augment cards come in silver, gold and prism. Collecting cards of the same tag turns on synergies, and certain card pairs unlock hidden combos, which are saved to your collection.",
+  "Augment Solo can be played alone or started by two players together. Each plays their own game, but you can watch your partner's game live on the right half (swipe sideways on phones). Records go to the separate Augment Solo ranking, with new titles to earn.",
+  "Each of the 20 archer generals in Augment Solo has its own arrows, hit and crit effects and sounds. You can also drag your general to another spot.",
+  "In Augment Solo, effect quality adjusts itself on slower devices for smoother play.",
+  "Tidied up the mode tiles in the Create Room screen so they are all the same size.",
+  "Fixed very large damage numbers showing as long strings; they now use shorter units.",
+  "Fixed records sometimes not counting when you left in the middle of a game."
+ ],
  "2026-12-05": [
   "Fixed Solo games not recording the clear and total conquest when you left or lost connection during Infinite Challenge after clearing round 110. Leaving now keeps the clear and conquest you already reached, and they count in the rankings.",
   "Fixed starting a Solo game alone on a seat other than red (blue, yellow or green) giving no gold and no draws."
