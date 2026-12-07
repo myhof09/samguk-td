@@ -3273,9 +3273,17 @@ export class GameScene extends Phaser.Scene {
       // my half whole: from the top of the map (the spawn camp's roofs) down to the castle and its HP bar
       const c0 = this.camps()[0];
       const cb = this.castleBox(0);
-      const x0 = Math.min(c0.x, cb?.x ?? c0.x);
-      const x1 = Math.max(c0.x + c0.w, cb ? cb.x + cb.w : 0);
-      const y1 = Math.max(c0.y + c0.h, cb ? cb.y + cb.h : py(G.castle.y) + 1.3 * T) + T;
+      let x0 = Math.min(c0.x, cb?.x ?? c0.x);
+      let x1 = Math.max(c0.x + c0.w, cb ? cb.x + cb.w : 0);
+      let y1 = Math.max(c0.y + c0.h, cb ? cb.y + cb.h : py(G.castle.y) + 1.3 * T) + T;
+      // the real playable bounds: every point of my enemy path too (the roads in from the left and down the left), a tile around
+      for (const q of (G.paths[0]?.points ?? []) as { x: number; y: number }[]) {
+        x0 = Math.min(x0, px(q.x) - T / 2);
+        x1 = Math.max(x1, px(q.x) + T / 2);
+        y1 = Math.max(y1, py(q.y) + T);
+      }
+      x0 = Math.max(0, x0 - T / 4);
+      x1 = Math.min(WORLD_W, x1 + T / 4);
       const box = { x: x0, y: 0, w: x1 - x0, h: y1 };
       this.augBox = box;
       const room = { x: 0, y: 52, w: CANVAS_W, h: CANVAS_H - 52 - 4 };
