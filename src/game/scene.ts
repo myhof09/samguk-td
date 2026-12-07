@@ -581,6 +581,7 @@ export class GameScene extends Phaser.Scene {
   private lateHit = new Map<number, number>();
   private ghosts = new Map<number, { e: Enemy; at: number; until: number }>();
   private floats: { t: Phaser.GameObjects.Text | Phaser.GameObjects.BitmapText; x: number; y: number; born: number; total: number; crit: boolean; skill: number; enemy?: number }[] = [];
+  private augBox?: { x: number; y: number; w: number; h: number }; // 증강 개인, PC: my half's frame (world px)
   private augNumAvg = 0; // 증강 개인: the running average hit (a number shows only when a hit is well above it, a crit or a boss's)
   private skillHit = new Map<string, { until: number; lvl: number }>(); // general def key -> its skill just went off (its hits land as skill hits)
   private skillNameAt = new Map<number, number>(); // unit id -> next time its skill name may pop up
@@ -3263,12 +3264,20 @@ export class GameScene extends Phaser.Scene {
       // 증강 개인 plays only on my half of the 1인 map: it fills the room under the HUD's top row, centred (the other half is
       // covered, see render)
       if (this.pcam.key) ((this.pcam.key = ''), (this.camView = ''), this.cameras.main.setViewport(0, 0, this.scale.width, this.scale.height));
-      const key = `augsolo@${RES}`;
+      const key = `augsolo@${RES}@${!!this.castleBox(0)}`; // (framed again once the castle's art is drawn)
       if (key === this.camView) return;
       this.camView = key;
       const cam = this.cameras.main;
       cam.removeBounds();
-      const box = this.camps()[0];
+      cam.setBackgroundColor(0x0a0604);
+      // my half whole: from the top of the map (the spawn camp's roofs) down to the castle and its HP bar
+      const c0 = this.camps()[0];
+      const cb = this.castleBox(0);
+      const x0 = Math.min(c0.x, cb?.x ?? c0.x);
+      const x1 = Math.max(c0.x + c0.w, cb ? cb.x + cb.w : 0);
+      const y1 = Math.max(c0.y + c0.h, cb ? cb.y + cb.h : py(G.castle.y) + 1.3 * T) + T;
+      const box = { x: x0, y: 0, w: x1 - x0, h: y1 };
+      this.augBox = box;
       const room = { x: 0, y: 52, w: CANVAS_W, h: CANVAS_H - 52 - 4 };
       const zoom = Math.min(room.w / box.w, room.h / box.h);
       cam.setZoom(zoom * RES);
@@ -3997,7 +4006,12 @@ export class GameScene extends Phaser.Scene {
       // phones, 1인: the empty half dimmed (the camera keeps off it as far as the screen allows)
       if (PHONE_CAM && MODESOLO) this.over.fillStyle(0x0a0604, 0.62).fillRect(this.soloRight(), 0, WORLD_W - this.soloRight(), WORLD_H);
       // 증강 개인: nothing of the other half is drawn (the whole right side, far past the map's edge too)
-      if (MODESOLO && this.client.sim.ag) this.over.fillStyle(0x0a0604, 1).fillRect(this.soloRight(), -3000, 8000, 9000);
+      if (MODESOLO && this.client.sim.ag) {
+        const b = !PHONE_CAM && this.augBox; // (PC: exactly my half, the same dark filler on both sides)
+        this.over.fillStyle(0x0a0604, 1);
+        if (b) this.over.fillRect(-3000, -3000, b.x + 3000, 9000).fillRect(b.x + b.w, -3000, 8000, 9000);
+        else this.over.fillRect(this.soloRight(), -3000, 8000, 9000);
+      }
       return;
     }
     // the positions of this input-clock step (the frames in between draw between the last two)
