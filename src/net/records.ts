@@ -120,8 +120,9 @@ export interface GameDetail {
   up?: number[]; // the upgrade lines' levels at the end
   awk?: number; // generals awakened
   dly?: string; // 오늘의 도전 game: its day (until that day ends only its player sees this detail)
+  ag?: { gen: string; c: string[]; up?: number[] }; // 증강 개인 (from 2026-12-08): the archer general, the cards picked (ids, in order), 장수 강화 levels
 }
-export const DETAIL = { keep: 100, gens: 30 }; // details kept per player (+ the games a ranking points at); generals per detail
+export const DETAIL = { keep: 100, gens: 30, augCards: 150 }; // details kept per player (+ the games a ranking points at); generals per detail; cards per 증강 개인 detail
 export const detKey = (season: number, pub: string, at: number) => `gd${season}:${pub}:${at}`;
 
 export interface Profile {
@@ -339,7 +340,7 @@ export function validSummary(x: unknown, round: number, teams: number): GameSumm
 function validAug(a: AugSummary): boolean {
   const int = (v: unknown, max: number) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max;
   const ids = (v: unknown, n: number, len: number) => Array.isArray(v) && v.length <= n && v.every((k) => typeof k === 'string' && k.length <= len);
-  return !!a && typeof a === 'object' && typeof a.gen === 'string' && a.gen.length <= 12 && ids(a.cards, 600, 8) && int(a.rr, 99) && int(a.hurt, INF.max) && int(a.quests, 99) && Number.isFinite(a.hit) && a.hit >= 0 && ids(a.syn3, 4, 8) && ids(a.combos, 60, 24);
+  return !!a && typeof a === 'object' && typeof a.gen === 'string' && a.gen.length <= 12 && ids(a.cards, 600, 8) && int(a.rr, 99) && int(a.hurt, INF.max) && int(a.quests, 99) && Number.isFinite(a.hit) && a.hit >= 0 && ids(a.syn3, 4, 8) && ids(a.combos, 60, 24) && (a.up === undefined || (Array.isArray(a.up) && a.up.length <= 4 && a.up.every((v) => int(v, 99))));
 }
 
 /**
@@ -423,6 +424,7 @@ export function detailOf(sum: GameSummary, t: number, p: EndPlayer): GameDetail 
     rl: lens.map((n) => b36(n / TPS)).join(','),
     ...(sum.up?.[t] ? { up: sum.up[t].slice(0, 3) } : {}),
     ...(sum.awk?.[t]?.length ? { awk: sum.awk[t].length } : {}),
+    ...(sum.aug && t === 0 && sum.kills.length === 1 ? { ag: { gen: sum.aug.gen, c: sum.aug.cards.slice(0, DETAIL.augCards), ...(sum.aug.up ? { up: sum.aug.up } : {}) } } : {}),
   };
 }
 

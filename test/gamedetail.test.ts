@@ -59,6 +59,16 @@ describe('게임 상세', () => {
     expect(m.head.result.text).toBe('완전 정복');
   });
 
+  it('증강 개인: keeps the archer general, the cards picked (in order) and the 장수 강화 levels; no team 강화 line', () => {
+    const aug = { gen: '황충', cards: ['a1', 'b2', 'c3'], rr: 0, hurt: 0, quests: 0, hit: 0, syn3: [], combos: [], up: [12, 5, 3, 0] };
+    const det = detailOf({ ...fullSum(), aug }, 0, P);
+    expect(det.ag).toEqual({ gen: '황충', c: ['a1', 'b2', 'c3'], up: [12, 5, 3, 0] });
+    expect(detailSummary({ ...det, at: 1 }).lines.some((l) => l.includes('강화 단계'))).toBe(false);
+    const many = detailOf({ ...fullSum(), aug: { ...aug, cards: Array.from({ length: 400 }, (_, i) => `c${i}`) } }, 0, P);
+    expect(many.ag?.c).toHaveLength(DETAIL.augCards);
+    expect(detailOf(fullSum(), 0, P).ag).toBeUndefined(); // (not a 증강 개인 game)
+  });
+
   it('is written with the profile in one storage call; older clients (no history) write none', async () => {
     const { map, kv, calls } = store();
     const [g] = gameRecords(fullSum(), [P], 1234);

@@ -8,7 +8,7 @@ import { augBuyCost, augUpCost } from '../sim/aug';
 import { t, tt } from '../i18n';
 import type { Client } from './client';
 
-const TRACKS = [
+export const TRACKS = [
   { k: 0, name: '공격력 강화' },
   { k: 1, name: '공격 속도 강화' },
   { k: 2, name: '치명타 확률 강화' },
@@ -19,7 +19,7 @@ const RARITIES = [
   { r: 'gold', name: '골드' },
   { r: 'prism', name: '프리즘' },
 ] as const;
-const pct = (v: number) => `${+(v * 100).toFixed(1)}%`;
+export const pct = (v: number) => `${+(v * 100).toFixed(1)}%`;
 
 export function mountAugBar(client: Client, hud: HTMLElement, stage: HTMLElement) {
   const bar = document.createElement('div');

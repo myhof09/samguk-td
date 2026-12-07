@@ -16,6 +16,7 @@ export interface AugSummary {
   hit: number; // the biggest single hit
   syn3: string[]; // element tags whose synergy reached tier 3 (fire / frost / poison / bolt)
   combos: string[]; // named combos found this game (ids)
+  up?: number[]; // 장수 강화 levels at the end: [attack, speed, crit chance, crit damage] (from 2026-12-08; 게임 상세)
 }
 
 /** Quest completions: the ag.q flags the quest blocks set (src/sim/aug/basic.ts, quest.ts). */
@@ -40,5 +41,6 @@ export function augSummary(s: SimState): AugSummary | undefined {
     quests: augQuests(ag),
     hit: Math.round(ag.q.maxHit ?? 0),
     ...augSynergy(ag),
+    up: [...(ag.up ?? [0, 0, 0, 0])],
   };
 }

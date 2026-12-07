@@ -45,7 +45,7 @@ const defOf = (name: string) => {
   }
 };
 
-const MODE_NAME: Record<number, string> = { 1: t('개인 플레이'), 2: t('2인 협동'), 3: t('축성'), 4: t('4인 협동') };
+const MODE_NAME: Record<number, string> = { 1: t('개인 플레이'), 2: t('2인 협동'), 3: t('축성'), 4: t('4인 협동'), 5: t('증강 개인') };
 
 /** The summary screen's model from a stored detail. */
 export function detailSummary(d: GameDetail): Summary {
@@ -62,7 +62,7 @@ export function detailSummary(d: GameDetail): Summary {
   const rounds = rd.map((_, i) => d.round - rd.length + 1 + i);
   const sec = rl.reduce((a, b) => a + b, 0);
   const lines = [tt`플레이 시간: ${Math.floor(d.ms / 60000)}분 ${String(Math.floor(d.ms / 1000) % 60).padStart(2, '0')}초`];
-  if (d.up) lines.push(tt`강화 단계: ${d.up.join(' / ')}`);
+  if (d.up && !d.ag) lines.push(tt`강화 단계: ${d.up.join(' / ')}`); // (증강 개인: its own 장수 강화, augHtml)
   if (d.awk) lines.push(tt`무기 각성 ${d.awk}명`);
   lines.push(new Date(d.at).toLocaleString('ko-KR'));
   const res = d.res === 'conq' ? { text: t('완전 정복'), good: true } : d.res === 'clear' ? { text: t('클리어'), good: true } : { text: t('패배'), good: false };
@@ -74,6 +74,32 @@ export function detailSummary(d: GameDetail): Summary {
     lines,
     line: gens.filter((g) => g.n > 0 && defOf(g.name)).map((g) => ({ key: `g:${g.name}`, name: td(defOf(g.name)!.name), n: g.n, tier: defOf(g.name)!.tier })),
   };
+}
+
+/** 증강 개인: the 장수 강화 levels and the cards picked (in order; hover / long-press: the card's text). */
+async function augHtml(ag: NonNullable<GameDetail['ag']>): Promise<string> {
+  const [{ AUG }, { AUG_CARD }, { cardText, loadAugText, questOf }, { cardIcon, RARITY_CLASS }, { TRACKS, pct }] = await Promise.all([
+    import('../../config/augment'),
+    import('../sim/aug'),
+    import('./aug-text'),
+    import('./augicons'),
+    import('./aug-bar'),
+  ]);
+  await loadAugText();
+  const up = ag.up
+    ? `<div class="gdups">${TRACKS.map(({ k, name }) => {
+        const lv = ag.up![k] ?? 0;
+        return `<span><b>${esc(t(name))}</b> ${esc(tt`Lv ${lv}`)} <em>+${pct(lv * AUG.up[k].v)}</em></span>`;
+      }).join('')}</div>`
+    : `<p class="dim small">${esc(t('기록 없음'))}</p>`;
+  const cards = ag.c
+    .filter((id) => AUG_CARD[id])
+    .map((id) => {
+      const c = AUG_CARD[id];
+      const tx = cardText(c);
+      return `<div class="augrowi ${RARITY_CLASS[c.r]}" title="${esc(tx.reward)}">${cardIcon((questOf(c) ?? c.b[0]).id, 128)}<span><b>${esc(tx.name)}</b></span></div>`;
+    });
+  return `<section class="sbox gdaug"><h3>${esc(t('장수 강화'))}</h3>${up}<h3>${esc(tt`고른 증강 ${cards.length}`)}</h3><div class="gdcards">${cards.join('') || `<p class="dim small">${esc(t('아직 고른 증강이 없습니다'))}</p>`}</div></section>`;
 }
 
 /** Open a recorded game's details (read only, anyone's). */
@@ -104,7 +130,7 @@ export async function openGameDetail(server: string, pub: string, at: number, se
     return;
   }
   const model = detailSummary(d);
-  body.innerHTML = `<p class="gdwho"><b>${esc(d.nick)}</b>${titleTag(d.ti)}</p>${summaryHtml(model)}`;
+  body.innerHTML = `<p class="gdwho"><b>${esc(d.nick)}</b>${titleTag(d.ti)}</p>${summaryHtml(model)}${d.ag ? await augHtml(d.ag) : ''}`;
   const canvas = body.querySelector<HTMLCanvasElement>('#smvp');
   if (canvas && model.mvp) (await import('./unitcard')).drawPortrait(canvas, getDef(model.mvp.key)); // (the module needs a page: not loaded by tests)
 }
