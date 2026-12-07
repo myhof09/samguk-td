@@ -7,6 +7,7 @@ import { GENERALS, type Category } from '../../config/balance';
 import { getDef, isBossRound, type SimEvent } from '../sim';
 import sfxIndex from '../assets/audio/sfx.json';
 import { audio, type SfxName } from './audio';
+import { augSfx } from './aug-sfx';
 import type { Client } from './client';
 import { music } from './music';
 import { musicFor, poolAhead, upcoming } from './musicplan';
@@ -22,9 +23,15 @@ export class SoundDirector {
     return this.client.catchingUp;
   }
 
+  /** 증강 개인: its own sounds (aug-sfx.ts) for the general's shots, hits, kills and the mode's events. */
+  private get aug() {
+    return this.client.sim.ag;
+  }
+
   /** A unit attacked (at the moment of the shot). */
   shot(e: Extract<SimEvent, { e: 'shot' }>) {
     if (this.quiet) return;
+    if (this.aug) return augSfx.shot(this.aug.gen);
     const u = this.client.sim.units.find((x) => x.id === e.unit);
     const tier = u ? getDef(u.def).tier : 0;
     if (e.category === 'bow') audio.play(tier >= 2 ? 'atk_xbow' : 'atk_bow');
@@ -36,6 +43,7 @@ export class SoundDirector {
   event(e: SimEvent) {
     if (this.quiet) return;
     const mine = this.client.team;
+    if (this.aug && (e.e === 'dmg' || e.e === 'kill' || e.e.startsWith('aug'))) return augSfx.event(e, this.aug.gen);
     switch (e.e) {
       case 'dmg':
         if (e.category === 'bow') audio.play('hit_arrow');
@@ -100,6 +108,7 @@ export class SoundDirector {
   /** Every frame: music for the watched round, win / lose stingers. */
   update(inLobby: boolean) {
     const s = this.client.sim;
+    if (s.ag) (augSfx.ensure(), augSfx.update());
     const phase = inLobby ? 'lobby' : s.phase;
     if (phase !== this.phase) {
       if (!this.quiet && this.phase && (phase === 'won' || phase === 'lost')) void music.stinger(phase === 'won' ? 'final_win' : 'defeat');

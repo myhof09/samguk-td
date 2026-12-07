@@ -78,6 +78,31 @@ class Audio {
     else this.unlockHooks.push(f);
   }
 
+  private augBus?: GainNode;
+
+  /** 증강 개인 effects connect here: a limiter (compressor + soft clip, so a crowd of sounds never clips) in front of
+   *  the SFX volume. */
+  get augOut(): GainNode | null {
+    if (!this.ctx) return null;
+    if (!this.augBus) {
+      const ctx = this.ctx;
+      const bus = ctx.createGain();
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.knee.value = 4;
+      comp.ratio.value = 14;
+      comp.attack.value = 0.002;
+      comp.release.value = 0.12;
+      const clip = ctx.createWaveShaper();
+      const curve = new Float32Array(1024);
+      for (let i = 0; i < curve.length; i++) curve[i] = Math.tanh(((i / (curve.length - 1)) * 2 - 1) * 1.2) / Math.tanh(1.2) * 0.95;
+      clip.curve = curve;
+      bus.connect(comp).connect(clip).connect(this.sfxGain);
+      this.augBus = bus;
+    }
+    return this.augBus;
+  }
+
   /** Where the music player connects (volume / mute applied here). */
   get musicOut(): GainNode {
     return this.musicGain;

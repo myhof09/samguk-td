@@ -6,6 +6,7 @@ import { getDef } from '../sim';
 import { t, td } from '../i18n';
 import type { Client } from './client';
 import { blockText } from './aug-text';
+import { augSfx } from './aug-sfx';
 import { portraitUrl } from './unitcard';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -37,6 +38,10 @@ export class AugPick {
       grid.append(b);
     }
     this.info.className = 'auginfo';
+    const hear = document.createElement('button');
+    hear.className = 'wbtn sm';
+    hear.textContent = `▶ ${t('소리 듣기')}`;
+    hear.onclick = () => augSfx.preview(this.picked);
     const go = document.createElement('button');
     go.className = 'wbtn primary hero';
     go.textContent = t('이 장수로 시작');
@@ -45,7 +50,7 @@ export class AugPick {
       this.client.holdUntil = 0;
       this.hide();
     };
-    this.el.append(head, note, grid, this.info, go);
+    this.el.append(head, note, grid, this.info, hear, go);
     this.sync();
   }
 

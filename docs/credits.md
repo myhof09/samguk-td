@@ -81,6 +81,24 @@ One SFX is not from a pack: `duel` (the 일기토 banner's war drums, 2026-11-17
 generated locally; prompt `duel_sting` in `art/audio/gen_music.py`, seed 101, its first 3.4 s), no attribution needed.
 The Kenney CC0 HIT jingles were the other candidate (all under 1.2 s with one hit).
 
+**증강 개인 SFX (2026-12-07)**: `art/audio/build_aug_sfx.py` builds a second sprite, `src/assets/audio/augsfx.ogg` / `.mp3` /
+`.json` (loaded only when an 증강 개인 game starts), from the same CC0 packs (already listed above: nothing new downloaded)
+plus tones and noise sweeps made with numpy (our own output, no license). Extra files used beyond the rows above:
+
+| Source (official page) | Author | License | Used for (augsfx names) |
+|---|---|---|---|
+| kenney.nl/assets/impact-sounds | Kenney | CC0 | impactMetal / Plate / Tin / Wood / Soft / Punch / Generic: shot accents `sa_*`, hits `h_*`, crits `c_*`, kill, railgun_crack, meteor_hit, explosion |
+| kenney.nl/assets/interface-sounds | Kenney | CC0 | pluck_001/002, tick_001, confirmation_002/004 (shot base `shot_a/b`, `sa_*`, pick, orbs) |
+| kenney.nl/assets/casino-audio | Kenney | CC0 | cards-pack-take-out-1, card-fan-1, card-place-2, card-shuffle, card-slide-5 (offer, pick, reroll) |
+| kenney.nl/assets/music-jingles | Kenney | CC0 | jingles_PIZZI04 (combo) |
+| kenney.nl/assets/rpg-audio | Kenney | CC0 | metalClick (`sa_9`) |
+| opengameart.org/content/80-cc0-rpg-sfx | rubberduck | CC0 | spell_01/02, spell_fire_*, blade_01, wood_*, stones_*, item_gem_*, item_misc_02, creature_* (accents, hits, dragon, phoenix, beam, prism, syn) |
+| opengameart.org/content/100-cc0-sfx | rubberduck | CC0 | bell_01-03, gong_01/02, explosion, hit_02, spring_03 (accents, crits, combo, syn, meteor_hit, explosion) |
+| opengameart.org/content/25-cc0-bang-firework-sfx | rubberduck | CC0 | bang_02/03/05/07, shot_01/02, cannon_04 (gun-family accents / hits / crits, lightning, railgun_crack) |
+| opengameart.org/content/air-whoosh | pyranostudios | CC0 | whoosh2 (shot base, accents, tornado) |
+| opengameart.org/content/rain-long-thunder | wuxiascrub | CC0 | rain-thunder (lightning) |
+| opengameart.org/content/earthquake-and-open-sesame | mieki256 | CC0 | shake (quake) |
+
 ### 제천대성 (rounds 81-90) credit lines
 
 The authors' own wording, as their pages ask:
