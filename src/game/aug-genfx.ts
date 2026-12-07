@@ -102,6 +102,12 @@ const MAX_HITS = 24; // live hit / crit sheets
 const FADE = 140; // ms a trail lingers after its head lands
 const FLASH_GAP = 1100; // ms between two full-view flashes (the rule: at most ~1 a second)
 const SEG = 5; // polyline pieces of a curved tail
+// depths: over the units / enemies (~20) and the shared effects (32 is vfx's), under the damage numbers (33-34) and the
+// castle's HP bar (45) - those stay readable under a late-game pile of hits
+const D_NORM = 31;
+const D_ADD = 31.4;
+const D_HIT = 31.8;
+const SPOT = 1.4 * 48; // px: hits within it count as one spot (enemies piled at the castle)
 
 interface TrailItem {
   x0: number;
@@ -140,6 +146,7 @@ interface HitItem {
   names: (string | number)[];
   dur: number; // ms a frame
   born: number;
+  a: number; // its alpha
 }
 
 const off = () => {
@@ -151,7 +158,7 @@ const off = () => {
 };
 
 /** ms a trail lingers after landing (a tracer's line hangs in the air longer: it flies in 80 ms). */
-const fadeOf = (t: { st: GenStyle }) => (t.st.motion === 'tracer' ? 300 : FADE);
+const fadeOf = (t: { st: GenStyle }) => (t.st.motion === 'tracer' ? 220 : FADE);
 
 export const styleOf = (gen: string | undefined) => GEN_STYLE[gen ?? ''] ?? DEFAULT;
 
@@ -184,6 +191,7 @@ export class AugGenFx {
   private dirX = 1; // the last shot's direction (이성계's pierce)
   private dirY = 0;
   private hitBudget = 0;
+  private muzzleAt = -1e9;
   private hitT = 0;
   private pt = { x: 0, y: 0 }; // (pos() result, reused)
   /** 0..1: how big the late-game spectacle is drawn (from the shot rate). */
@@ -301,14 +309,15 @@ export class AugGenFx {
     const L = Math.hypot(x1 - x0, y1 - y0) || 1;
     this.dirX = (x1 - x0) / L;
     this.dirY = (y1 - y0) / L;
-    const kk = Math.min(2.4, (1 + 0.9 * this.lvl) * Math.min(1.4, Math.sqrt(k)));
+    const kk = Math.min(st.motion === 'tracer' ? 1.4 : 2, (1 + 0.7 * this.lvl) * Math.min(1.3, Math.sqrt(k)));
     const add = (born: number) => {
       if (this.trails.length >= MAX_TRAILS) this.trails.shift();
       this.trails.push({ x0, y0, x1, y1, born, ms, st, col, k: kk, ph: Math.random() * 6.28, shed: 0 });
     };
     add(now);
     if (st.motion === 'double') add(now + 70); // 편전: a second dart right behind
-    if (st.motion === 'tracer' && !prefs.reduceFx && augQ.level < 2) {
+    if (st.motion === 'tracer' && !prefs.reduceFx && augQ.level < 2 && now - this.muzzleAt > 140) {
+      this.muzzleAt = now; // (one flash per 140 ms: a fast musket's flashes stacked into a white star at the general)
       // the muzzle: a flash star (and the musket's smoke)
       const mx = x0 + this.dirX * 10;
       const my = y0 + this.dirY * 10;
@@ -316,8 +325,8 @@ export class AugGenFx {
       if (st.impact === 'dark') {
         // the musket's flash: a big yellow-white star (a normal copy so it reads on the bright road) and a glow
         const rot = Math.atan2(this.dirY, this.dirX);
-        this.part(mx, my, 0, 0, 0, 200, 17 * kk, 11 * kk, 0xffd860, 'agx_h_star', true, 1, rot);
-        this.part(mx, my, 0, 0, 0, 200, 14 * kk, 8 * kk, 0xffffe0, 'agx_h_star', false, 1, rot);
+        this.part(mx, my, 0, 0, 0, 200, 13 * kk, 9 * kk, 0xffd860, 'agx_h_star', true, 1, rot);
+        this.part(mx, my, 0, 0, 0, 200, 10 * kk, 6 * kk, 0xffffe0, 'agx_h_star', false, 0.7, rot);
       }
       if (st.impact === 'dark') this.part(mx, my - 2, this.dirX * 0.02, -0.02, 0, 700, 6, 14, 0x242024, 'agx_puff', true, 0.8);
     }
@@ -392,19 +401,29 @@ export class AugGenFx {
     const col = st.dice ? DICE[(Math.random() * 6) | 0] : st.col;
     const x = this.px(e.x);
     const y = this.py(e.y) - 10;
-    const big = 1 + 0.6 * this.lvl;
+    // one spot (SPOT px) takes few sheets: a pile of enemies at the castle stacked dozens of additive sheets into a
+    // white / pink blob over the enemies, the castle and its HP bar
+    let near = 0;
+    let nearCrit = 0;
+    for (const h of this.hits)
+      if (Math.abs(h.img.x - x) < SPOT && Math.abs(h.img.y - y) < SPOT) {
+        near++;
+        if (h.tex !== 'agx_hit') nearCrit++;
+      }
+    if (near >= (e.crit ? 4 : 2) || (e.crit && nearCrit >= 2)) return;
+    const big = 1 + 0.35 * this.lvl;
     if (!e.crit) {
       // (normal blend, tinted: reads in the general's colour on the bright road; additive washed out to white)
       this.sheet('agx_hit', 'hit-spark', 16, 26, x, y, 0.55 * st.hit * big, col, Math.random() * 6.28, 44 / 136, 64 / 80, true);
-      this.impact(st, x, y, col, big, false);
+      if (!near) this.impact(st, x, y, col, big, false);
       return;
     }
-    // (crits on one crowd: one sheet per spot - stacked additive sheets blow out to white)
-    for (const h of this.hits) if (h.tex !== 'agx_hit' && now - h.born < 160 && Math.abs(h.img.x - x) + Math.abs(h.img.y - y) < 40) return;
-    this.sheet('agx_crit', 'crit-hit', 20, 24, x, y, 0.8 * st.hit * big, col, 0, 84 / 216, 106 / 136, true);
-    this.sheet('agx_crit', 'crit-hit', 20, 24, x, y, 0.8 * st.hit * big, col, 0, 84 / 216, 106 / 136);
-    this.impact(st, x, y, col, big * 1.5, true);
-    if (this.lvl > 0.35) this.sheet('agx_shock', '', 12, 34, x, y + 6, 0.7 * big * st.hit, col, 0, 0.5, 0.5);
+    this.sheet('agx_crit', 'crit-hit', 20, 24, x, y, 0.68 * st.hit * big, col, 0, 84 / 216, 106 / 136, true);
+    // (the additive copy: smaller and dimmer, dimmer again with a hit already in the spot - the general's colour, not a wash)
+    this.sheet('agx_crit', 'crit-hit', 20, 24, x, y, 0.56 * st.hit * big, col, 0, 84 / 216, 106 / 136, false, near ? 0.3 : 0.55);
+    if (!near) this.impact(st, x, y, col, big * 1.3, true);
+    if (this.lvl > 0.35 && !nearCrit && !this.hits.some((h) => h.tex === 'agx_shock' && Math.abs(h.img.x - x) < SPOT * 2 && Math.abs(h.img.y - y) < SPOT * 2))
+      this.sheet('agx_shock', '', 12, 34, x, y + 6, 0.55 * big * st.hit, col, 0, 0.5, 0.5, false, 0.7);
     if (!prefs.reduceFx && screenFxOn() && this.lvl > 0.55 && now - this.flashAt > FLASH_GAP) {
       this.flashAt = now;
       const v = this.scene.cameras.main.worldView;
@@ -490,12 +509,12 @@ export class AugGenFx {
   }
 
   /** A hit / crit sheet (frames `${prefix} i`, or 0..n-1 for a plain spritesheet) played once, tinted. */
-  private sheet(tex: string, prefix: string, n: number, dur: number, x: number, y: number, scale: number, col: number, rot: number, ox: number, oy: number, normal = false) {
+  private sheet(tex: string, prefix: string, n: number, dur: number, x: number, y: number, scale: number, col: number, rot: number, ox: number, oy: number, normal = false, alpha = 1) {
     if (!this.scene.textures.exists(tex)) return;
     const names = prefix ? Array.from({ length: n }, (_, i) => `${prefix} ${i}`) : Array.from({ length: n }, (_, i) => i);
-    const img = (this.hitPool.pop() ?? this.scene.add.image(0, 0, tex, names[0]).setDepth(906)).setTexture(tex, names[0]).setBlendMode(normal ? Phaser.BlendModes.NORMAL : Phaser.BlendModes.ADD);
-    img.setPosition(x, y).setScale(scale).setRotation(rot).setOrigin(ox, oy).setTint(col).setAlpha(1).setVisible(true);
-    this.hits.push({ img, tex, names, dur, born: this.scene.time.now });
+    const img = (this.hitPool.pop() ?? this.scene.add.image(0, 0, tex, names[0]).setDepth(D_HIT)).setTexture(tex, names[0]).setBlendMode(normal ? Phaser.BlendModes.NORMAL : Phaser.BlendModes.ADD);
+    img.setPosition(x, y).setScale(scale).setRotation(rot).setOrigin(ox, oy).setTint(col).setAlpha(alpha).setVisible(true);
+    this.hits.push({ img, tex, names, dur, born: this.scene.time.now, a: alpha });
   }
 
   private part(x: number, y: number, vx: number, vy: number, g: number, life: number, r: number, r1: number, col: number, tex: string, normal: boolean, a = 1, rot = 0, sy = 1, vr = 0) {
@@ -508,7 +527,7 @@ export class AugGenFx {
     const i = normal ? this.usedNorm++ : this.used++;
     let im = pool[i];
     if (!im) {
-      im = this.scene.add.image(0, 0, tex).setDepth(normal ? 904 : 905);
+      im = this.scene.add.image(0, 0, tex).setDepth(normal ? D_NORM : D_ADD);
       if (!normal) im.setBlendMode(Phaser.BlendModes.ADD);
       pool.push(im);
     } else if (im.texture.key !== tex) im.setTexture(tex);
@@ -576,7 +595,7 @@ export class AugGenFx {
       }
       this.hits[n++] = h;
       h.img.setFrame(h.names[f]);
-      if (f > h.names.length * 0.6) h.img.setAlpha(1 - (f - h.names.length * 0.6) / (h.names.length * 0.4));
+      if (f > h.names.length * 0.6) h.img.setAlpha(h.a * (1 - (f - h.names.length * 0.6) / (h.names.length * 0.4)));
     }
     this.hits.length = n;
     // ---- the late-game aura at the general: one image, bigger and brighter with the level
@@ -589,7 +608,7 @@ export class AugGenFx {
       this.gx = this.px(g.x);
       this.gy = this.py(g.y);
       const pulse = 0.85 + 0.15 * Math.sin(now / 160);
-      this.aura.setVisible(true).setPosition(this.gx, this.gy - 8).setScale(((18 + 46 * lvl) * pulse) / 64).setTint(st.col).setAlpha(0.25 + 0.4 * lvl);
+      this.aura.setVisible(true).setPosition(this.gx, this.gy - 8).setScale(((18 + 46 * lvl) * pulse) / 64).setTint(st.col).setAlpha(0.15 + 0.25 * lvl);
     } else if (this.aura.visible) this.aura.setVisible(false);
     // ---- the full-view flash: 160 ms fade
     if (this.flashRect.visible) {
