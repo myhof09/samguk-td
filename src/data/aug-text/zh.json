@@ -159,7 +159,7 @@
 "silver|frostup#2":{"name":"冰晶","reward":"冰霜伤害 +{0}%"},
 "silver|poisonup#2":{"name":"绿毒","reward":"毒素伤害 +{0}%"},
 "silver|boltup#2":{"name":"震雷","reward":"雷电伤害 +{0}%"},
-"silver|samgo#0":{"name":"三顾","quest":"跳过 {0} 次强化选择","reward":"下次出现 {0} 张棱彩卡"},
+"silver|samgo#0":{"name":"三顾","quest":"跳过 {0} 次强化选择","reward":"下次出现 {1} 张棱彩卡"},
 "silver|atk+aspd#0":{"name":"疾攻","reward":"攻击力 +{0}%\n攻速 +{1}%"},
 "silver|atk+final#0":{"name":"重压","reward":"攻击力 +{0}%\n全部伤害 +{1}%"},
 "silver|atk+homing#0":{"name":"追击箭","reward":"攻击力 +{0}%\n自动寻找新目标，伤害 +{1}%"},

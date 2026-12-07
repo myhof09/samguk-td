@@ -159,7 +159,7 @@
 "silver|frostup#2":{"name":"氷晶","reward":"冷気ダメージ +{0}%"},
 "silver|poisonup#2":{"name":"緑毒","reward":"毒ダメージ +{0}%"},
 "silver|boltup#2":{"name":"震雷","reward":"雷ダメージ +{0}%"},
-"silver|samgo#0":{"name":"三顧","quest":"強化を{0}回見送る","reward":"次はプリズム{0}枚"},
+"silver|samgo#0":{"name":"三顧","quest":"強化を{0}回見送る","reward":"次はプリズム{1}枚"},
 "silver|atk+aspd#0":{"name":"疾攻","reward":"攻撃力 +{0}%\n攻撃速度 +{1}%"},
 "silver|atk+final#0":{"name":"重圧","reward":"攻撃力 +{0}%\n全ダメージ +{1}%"},
 "silver|atk+homing#0":{"name":"追撃箭","reward":"攻撃力 +{0}%\n新たな標的を探し、ダメージ +{1}%"},

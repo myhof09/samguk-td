@@ -159,7 +159,7 @@
 "silver|frostup#2":{"name":"빙정","reward":"냉기 피해 +{0}%"},
 "silver|poisonup#2":{"name":"녹독","reward":"독 피해 +{0}%"},
 "silver|boltup#2":{"name":"진뢰","reward":"번개 피해 +{0}%"},
-"silver|samgo#0":{"name":"삼고","quest":"증강 선택 {0}번 넘기기","reward":"다음 선택은 프리즘 {0}장"},
+"silver|samgo#0":{"name":"삼고","quest":"증강 선택 {0}번 넘기기","reward":"다음 선택은 프리즘 {1}장"},
 "silver|atk+aspd#0":{"name":"질공","reward":"공격력 +{0}%\n공격 속도 +{1}%"},
 "silver|atk+final#0":{"name":"중압","reward":"공격력 +{0}%\n모든 피해 +{1}%"},
 "silver|atk+homing#0":{"name":"추격전","reward":"공격력 +{0}%\n목표가 없으면 새 목표를 찾음, 피해 +{1}%"},

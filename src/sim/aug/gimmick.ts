@@ -513,5 +513,5 @@ augHook('mult', (s, ag, h) => {
 augHook('pick', (_s, ag, card) => {
   if (!card) return;
   if (has(card, 'wish')) ag.q.wish = (ag.q.wish ?? 0) + 1; // (src/sim/aug.ts: the augWish command spends it)
-  if (has(card, 'gambler')) ag.q.gamble = (ag.q.gamble ?? 0) + 3; // (src/sim/aug.ts: openOffer skips, then pays 2 prisms)
+  if (has(card, 'gambler')) ag.q.gamble = (ag.q.gamble ?? 0) + 1; // (src/sim/aug.ts: openOffer skips, then pays 2 prisms)
 });

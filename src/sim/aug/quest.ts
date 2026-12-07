@@ -10,8 +10,8 @@ function samgo(ag: AugState) {
   if (sv(ag, 'samgo') <= 0 || ag.q.samgoDone) return;
   if (!ag.q.samgoOn) ((ag.q.samgoOn = 1), (ag.q.samgoBase = ag.q.skips ?? 0));
   ag.q.samgoSkips = Math.max(0, (ag.q.skips ?? 0) - ag.q.samgoBase);
-  if (ag.q.samgoSkips >= nv(ag, 'samgo', 3)) {
-    ag.q.samgoSkips = nv(ag, 'samgo', 3);
+  if (ag.q.samgoSkips >= nv(ag, 'samgo', 1)) {
+    ag.q.samgoSkips = nv(ag, 'samgo', 1);
     ag.q.samgoReady = 1;
     ag.q.samgoDone = 1;
   }

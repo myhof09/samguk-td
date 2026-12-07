@@ -35,7 +35,7 @@ export function questProgress(id: string, n: number | undefined, q: Record<strin
   switch (id) {
     case 'hundred': return [q.hits ?? 0, sn.hundred ?? n ?? 600];
     case 'seven': return [q.bossKills ?? 0, 7];
-    case 'samgo': return [q.skips ?? 0, 3];
+    case 'samgo': return [q.skips ?? 0, sn.samgo ?? n ?? 1];
     case 'critquest': return [q.crits ?? 0, sn.critquest ?? n ?? 300];
     case 'roundquest': return [q.cleanRounds ?? 0, sn.roundquest ?? n ?? 5];
     default: return null; // 만인적: no bar
