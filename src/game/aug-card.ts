@@ -25,7 +25,7 @@ export function augGeneralHtml(s: SimState, u: Unit): string {
     row(t('초당 발사 횟수'), tt`${num(st.volleys, 2)}번 / 초`),
     row(t('발사당 화살 수'), tt`${num(st.arrows, 2)}발`),
     row(t('치명타 확률'), `${num(st.crit * 100)}%`),
-    row(t('치명타 피해'), `x${num(st.critMult, 2)}`),
+    row(t('치명타 피해'), `${Math.round(st.critMult * 100)}%`), // (a multiplier of the hit, as a percent: 235%)
     row(t('사거리'), tt`${num(st.reach, 1)}칸`),
     row(t('공격 대상'), tgt),
     row(t('고른 증강'), tt`${ag.cards.length}개`),
