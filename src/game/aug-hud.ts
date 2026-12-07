@@ -70,7 +70,20 @@ export function mountAugUi(client: Client) {
     for (const x of ev) if (x.e === 'augCombo') banner.show(x.id);
   });
   if (import.meta.env.DEV) Object.assign(window, { __augCombo: (id: string) => banner.show(id), __augList: (tag = '', dexOpen = false) => ((open = true), (openTag = tag), (lastList = ''), dexOpen && dex.open()) });
-  hud.append(stats, gen, seg, rr, listBtn, list);
+  // the top row (round / enemies / castle, the general) and the rest (target, rerolls, augment list); a phone / narrow
+  // screen shows the row as a slim bar and the rest as a dropdown opened by the portrait, a wide one shows all of it
+  // in the side margin (style.css .aughud)
+  const top = document.createElement('div');
+  top.className = 'augtop';
+  top.append(stats, gen);
+  const more = document.createElement('div');
+  more.className = 'augmore';
+  more.append(seg, rr, listBtn, list);
+  gen.onclick = () => hud.classList.toggle('xopen');
+  document.addEventListener('pointerdown', (e) => {
+    if (hud.classList.contains('xopen') && !hud.contains(e.target as Node)) hud.classList.remove('xopen');
+  });
+  hud.append(top, more);
   root.append(hud, pick.el, cards.el, dex.el, banner.el);
   stage.append(root);
   void loadAugText().then(() => (lastList = ''));
