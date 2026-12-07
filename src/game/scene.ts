@@ -2914,6 +2914,7 @@ export class GameScene extends Phaser.Scene {
   private augBoxKey = false;
   private augCover?: Phaser.GameObjects.Graphics;
   private augCoverKey = '';
+  private sideImgs: Phaser.GameObjects.Image[] = [];
   /** 증강 개인: everything outside my half's frame is covered, above every effect (nothing streaks out of the map, any side). */
   private augCoverDraw() {
     const b = PHONE_CAM ? undefined : this.augBox; // (a phone keeps the normal 개인 framing: only the other half is covered)
@@ -2924,6 +2925,17 @@ export class GameScene extends Phaser.Scene {
     const g = this.augCover.clear().fillStyle(0x0a0604, 1);
     if (!b) return void g.fillRect(this.soloRight(), -3000, 8000, 9000);
     g.fillRect(-3000, -3000, b.x + 3000, 9000).fillRect(b.x + b.w, -3000, 8000, 9000).fillRect(b.x, b.y + b.h, b.w, 9000).fillRect(b.x, -9000, b.w, 9000 + b.y);
+    // a PC: the sides are forest made of the map's own forest (not black bars); the dark cover stays under it for the rest
+    const tex = this.sideForest();
+    if (tex) {
+      this.sideImgs.forEach((o) => o.destroy());
+      const wide = 1500;
+      const y0 = -200;
+      const mk = (x: number, flip: boolean, crop: number) => this.add.image(x, y0, tex).setOrigin(flip ? 1 : 0, 0).setFlipX(flip).setDepth(981).setCrop(0, 0, crop, 1100);
+      // (left of my half: the band ends over its left edge; right of it: it starts over its right edge)
+      this.sideImgs = [mk(b.x + 20, true, wide), mk(b.x + b.w - 20, false, wide)];
+      this.sideImgs.forEach((o) => o.setScale(1));
+    }
   }
 
   private camps(): { x: number; y: number; w: number; h: number }[] {
@@ -3341,6 +3353,120 @@ export class GameScene extends Phaser.Scene {
     // (deeper still: plain forest green - the camera's background)
   }
 
+  /** 증강 개인 on a PC: a flat forest made of the map's own greenest forest patches (no shading: it fills the sides of my half, left and
+   *  right, instead of black bars); its left edge is feathered. Built once; null when the map's art is not drawn yet. */
+  private sideForest(): string | null {
+    if (this.textures.exists('forestflat')) return 'forestflat';
+    const ground = this.children.list.find(
+      (o): o is Phaser.GameObjects.Image => o instanceof Phaser.GameObjects.Image && o.x === 0 && o.y === 0 && o.originX === 0 && o.displayWidth >= WORLD_W * 0.9,
+    );
+    if (!ground) return null;
+    // (portrait: below the map's bottom edge - a strip when the map is shorter than the free area - forest: one
+    // pre-rendered picture of patches cut from the map's own greenest forest, in staggered columns with random flips,
+    // so no repeat shows)
+    const src = ground.texture.getSourceImage() as CanvasImageSource;
+    const W0 = Math.ceil(WORLD_W), H0 = Math.ceil(WORLD_H);
+    const map = document.createElement('canvas');
+    map.width = W0;
+    map.height = H0;
+    const mc = map.getContext('2d', { willReadFrequently: true });
+    if (!mc) return null;
+    mc.drawImage(src, 0, 0, W0, H0);
+    const d = mc.getImageData(0, 0, W0, H0).data;
+    // the candidate patches: 48 x 64 world px, green (no road, no water, no stone)
+    const PW = 48, PH = 64;
+    const cand: { x: number; y: number; s: number }[] = [];
+    for (let y = 0; y + PH <= H0; y += 24)
+      for (let x = 0; x + PW <= W0; x += 24) {
+        let r = 0, g = 0, bl = 0, n = 0, bad = 0;
+        for (let yy = y; yy < y + PH; yy += 4)
+          for (let xx = x; xx < x + PW; xx += 4) {
+            const i = (yy * W0 + xx) * 4;
+            const R = d[i], G2 = d[i + 1], B = d[i + 2];
+            r += R; g += G2; bl += B; n++;
+            if (!(G2 > R + 4 && G2 > B + 4)) bad++; // (not green: a road, water, stone, a roof)
+          }
+        if (bad > n * 0.08) continue;
+        cand.push({ x, y, s: (g - bl - Math.abs(r - g) * 0.5) / n });
+      }
+    cand.sort((p, q) => q.s - p.s);
+    const pool: { x: number; y: number }[] = [];
+    for (const c of cand) {
+      if (pool.length >= 24) break;
+      if (pool.every((q) => Math.abs(q.x - c.x) >= PW || Math.abs(q.y - c.y) >= PH)) pool.push(c);
+    }
+    if (!pool.length) return null;
+    const SW = 1500, SH = 1100;
+    const LAP = 0;
+    const ct = this.textures.createCanvas('forestflat', SW, SH + LAP);
+    if (!ct) return null;
+    const cx = ct.context;
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    // (under it all: the patches' average green, so a gap between them never shows as a hole)
+    let ar = 0, ag = 0, ab = 0, an = 0;
+    for (const q of pool)
+      for (let yy = q.y; yy < q.y + PH; yy += 4)
+        for (let xx = q.x; xx < q.x + PW; xx += 4) {
+          const i = (yy * W0 + xx) * 4;
+          ar += d[i]; ag += d[i + 1]; ab += d[i + 2]; an++;
+        }
+    cx.fillStyle = `rgb(${Math.round(ar / an)},${Math.round(ag / an)},${Math.round(ab / an)})`;
+    cx.fillRect(0, 0, SW, SH + LAP);
+    // (then the patches edge to edge in staggered columns - their hard edges are all covered by the soft layer next)
+    for (let x = -8; x < SW; x += PW - 8)
+      for (let y = -Math.floor(rnd() * PH); y < SH + LAP; y += PH - 8) {
+        const q = pool[Math.floor(rnd() * pool.length)];
+        cx.save();
+        if (rnd() < 0.5) (cx.translate(x + PW, y), cx.scale(-1, 1));
+        else cx.translate(x, y);
+        cx.drawImage(map, q.x, q.y, PW, PH, 0, 0, PW, PH);
+        cx.restore();
+      }
+    // (only feathered patches, scattered thickly with random flips: their soft edges melt into each other - no grid, no
+    // column edges, no repeat to see)
+    const F = 14;
+    const tmp = document.createElement('canvas');
+    tmp.width = PW;
+    tmp.height = PH;
+    const tc = tmp.getContext('2d');
+    if (!tc) return null;
+    const mask = tc.createImageData(PW, PH);
+    for (let y = 0; y < PH; y++)
+      for (let x = 0; x < PW; x++) {
+        const e = Math.min(1, (x + 0.5) / F, (PW - x - 0.5) / F, (y + 0.5) / F, (PH - y - 0.5) / F);
+        mask.data[(y * PW + x) * 4 + 3] = Math.round(255 * e * e * (3 - 2 * e)); // (smoothstep: no visible rim)
+      }
+    const mk = document.createElement('canvas');
+    mk.width = PW;
+    mk.height = PH;
+    mk.getContext('2d')?.putImageData(mask, 0, 0);
+    const n = Math.ceil(((SW * (SH + LAP)) / (PW * PH)) * 6);
+    for (let i = 0; i < n; i++) {
+      const q = pool[Math.floor(rnd() * pool.length)];
+      tc.globalCompositeOperation = 'copy';
+      tc.drawImage(map, q.x, q.y, PW, PH, 0, 0, PW, PH);
+      tc.globalCompositeOperation = 'destination-in';
+      tc.drawImage(mk, 0, 0);
+      const x = Math.floor(rnd() * (SW + PW)) - PW, y = Math.floor(rnd() * (SH + LAP + PH)) - PH;
+      cx.save();
+      if (rnd() < 0.5) (cx.translate(x + PW, y), cx.scale(-1, 1));
+      else cx.translate(x, y);
+      cx.drawImage(tmp, 0, 0);
+      cx.restore();
+    }
+    // (the left edge melts into the map: a soft ramp)
+    cx.globalCompositeOperation = 'destination-out';
+    const ramp = cx.createLinearGradient(0, 0, 40, 0);
+    ramp.addColorStop(0, 'rgba(0,0,0,1)');
+    ramp.addColorStop(1, 'rgba(0,0,0,0)');
+    cx.fillStyle = ramp;
+    cx.fillRect(0, 0, 40, SH);
+    cx.globalCompositeOperation = 'source-over';
+    ct.refresh();
+    return 'forestflat';
+  }
+
   frameCamera() {
     if (MODEHEX) {
       // 축성: the tall field and its barracks fill the room between the HUD's top bar and bottom panels
@@ -3369,7 +3495,7 @@ export class GameScene extends Phaser.Scene {
       cam.removeBounds();
       cam.setBackgroundColor(0x0a0604);
       const box = this.augFrame();
-      const room = { x: 0, y: 52, w: CANVAS_W, h: CANVAS_H - 52 - 4 };
+      const room = { x: 0, y: 40, w: CANVAS_W, h: CANVAS_H - 40 }; // (the map starts right under the top strip: no band between)
       const zoom = Math.min(room.w / box.w, room.h / box.h);
       cam.setZoom(zoom * RES);
       this.baseZoom = zoom * RES;
