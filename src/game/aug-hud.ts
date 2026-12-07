@@ -81,13 +81,14 @@ export function mountAugUi(client: Client) {
   more.append(seg, rr, listBtn, list);
   top.onclick = () => hud.classList.toggle('xopen'); // (the status bar itself: the portrait is only shown on a wide screen)
   document.addEventListener('pointerdown', (e) => {
-    if (hud.classList.contains('xopen') && !hud.contains(e.target as Node)) hud.classList.remove('xopen');
+    if (hud.classList.contains('xopen') && !hud.contains(e.target as Node) && !(e.target as HTMLElement).closest('.topbar .chips')) hud.classList.remove('xopen');
   });
   hud.append(top, more);
   root.append(hud, pick.el, cards.el, dex.el, banner.el);
   stage.append(root);
   void loadAugText().then(() => (lastList = ''));
 
+  let chipsBound = false;
   let lastGen = '';
   let lastList = '';
   function refresh() {
@@ -101,6 +102,11 @@ export function mountAugUi(client: Client) {
     root.classList.toggle('picking', player && !ag.gen);
     // the top row's 2배속 / 다음 웨이브 / 메뉴 are the game's own controls (ui.ts: same behaviour); on a phone 다음 웨이브 lives in
     // the menu, here it is lifted next to 메뉴 (the phone layout puts it back when it re-lays out; this puts it up again)
+    if (!chipsBound) {
+      // the game's own top bar: tapping its chips (round / castle / enemies) opens the dropdown
+      const chips = document.querySelector('.topbar .chips');
+      if (chips) (chips.addEventListener('click', () => hud.classList.toggle('xopen')), (chipsBound = true));
+    }
     const menuBtn = document.querySelector('.topbar .icons .menubtn');
     const next = document.querySelector<HTMLElement>('.nextbtn');
     if (menuBtn && next && next.parentElement !== menuBtn.parentElement) menuBtn.parentElement!.insertBefore(next, menuBtn);

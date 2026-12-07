@@ -6132,10 +6132,6 @@ html.phonecam #hud .topbar .pvbar .pvwho { font-size: calc(13 * var(--cpx)); }
    ==================================================================================================================== */
 body.augmode #hud > :not(.topbar):not(.hmenu):not(.modal):not(.askmodal) { display: none !important; }
 body.augmode #stage > :not(#game):not(#hud):not(#augui) { display: none !important; }
-body.augmode .topbar { background: none !important; border: 0 !important; box-shadow: none !important; pointer-events: none; }
-body.augmode .topbar > :not(.icons) { display: none !important; }
-body.augmode .topbar .icons > :not(.menubtn):not(.x2btn):not(.nextbtn) { display: none !important; }
-body.augmode .topbar .icons > * { pointer-events: auto; }
 
 #augui { position: absolute; inset: 0; pointer-events: none; z-index: 20; font-size: 13px; color: #f3dfb3; }
 #augui > * { pointer-events: auto; }
@@ -6216,11 +6212,6 @@ html.phonecam .aughud { right: 56px; gap: 4px; }
 html.phonecam .auggen img { width: 30px; height: 30px; }
 html.phonecam .auggen small { display: none; }
 html.phonecam .augrr { display: inline; }
-body.augmode .topbar { visibility: hidden; }
-body.augmode .topbar .icons { visibility: visible; }
-body.augmode .topbar .icons { margin-left: auto; position: relative; z-index: 21; }
-html.phonecam body.augmode #hud .topbar .icons .wbtn { min-width: 0 !important; padding: 0 calc(5 * var(--cpx)) !important; }
-html.phonecam body.augmode #hud .topbar .icons .menubtn { width: 40px; }
 .aughud { top: 44px; }
 html.phonecam .aughud { top: calc(var(--sat, 0px) + 6px); }
 .augpick { inset: 48px 60px 12px; }
@@ -6322,10 +6313,10 @@ html[lang='ja'] #augui .augcards { --augfont: 'AugJa', 'AugKo', 'Yu Gothic', 'Me
 .augtools { display: flex; gap: 10px; align-items: center; font-size: 13px; color: #d8cdb6; }
 /* phone portrait: a swipe row, the centred card larger */
 html.phonecam .augcards { left: 0; right: 0; bottom: calc(var(--sab, 0px) + 4px); transform: none; width: auto; padding: 8px 0 6px; border-radius: 10px 10px 0 0; }
-html.phonecam .augrow { width: 100%; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 0; padding: 10px calc(50% - 105px) 4px; box-sizing: border-box; }
+html.phonecam .augrow { width: 100%; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none; gap: 0; padding: 10px calc(50% - var(--augcw, 210px) / 2 + 14px) 4px; box-sizing: border-box; }
 html.phonecam .augrow::-webkit-scrollbar { display: none; }
-html.phonecam .augcard { --cw: 210px; }
-html.phonecam .augslot { scroll-snap-align: center; transform: scale(0.84); transition: transform 0.2s; margin: 0 -14px; }
+html.phonecam .augcard { --cw: var(--augcw, 210px); }
+html.phonecam .augslot { scroll-snap-align: center; scroll-snap-stop: always; transform: scale(0.84); transition: transform 0.2s; margin: 0 -14px; }
 html.phonecam .augslot.mid { transform: scale(1); z-index: 1; }
 html.phonecam .augcard:hover { transform: none; }
 html.phonecam .augtimer { width: calc(100% - 24px); }
@@ -6396,3 +6387,19 @@ html.phonecam .aughud { top: calc(var(--sat, 0px) + 5px); height: calc(var(--tap
 html.phonecam .auggen { display: none; }
 html.phonecam .augstats { width: 100%; flex-wrap: nowrap; }
 html.phonecam .augcaret { display: inline; }
+
+/* 증강 개인: the game's own top bar (the 개인 mode's strip: round N/110, castle HP, enemies on the field, then 2배속 / 다음 웨이브 / 메뉴), with
+   only the chips that apply; tapping its chips opens the target / augment dropdown (the .aughud is just that dropdown's anchor).
+   The wide-screen side panel (html.augside) keeps its own panel and the bar shows only the buttons. */
+body.augmode .topbar > :not(.chips):not(.icons) { display: none !important; }
+body.augmode .topbar .chip:not(.c-round):not(.c-castle):not(.c-left) { display: none !important; }
+body.augmode .topbar .icons > :not(.menubtn):not(.x2btn):not(.nextbtn) { display: none !important; }
+body.augmode .topbar .chips { cursor: pointer; }
+body.augmode .topbar .chip.c-left::after { content: '▾'; align-self: center; opacity: 0.75; margin-left: 3px; }
+html.phonecam body.augmode #hud .topbar { grid-template-rows: calc(44 * var(--cpx)) !important; grid-template-areas: 'chips icons' !important; height: calc(44 * var(--cpx)) !important; }
+html.phonecam body.augmode #hud .topbar .icons .wbtn { min-width: 0 !important; padding: 0 calc(5 * var(--cpx)) !important; }
+html.augside:not(.phonecam) body.augmode .topbar .chips { display: none !important; }
+html:not(.augside) .aughud, html.phonecam .aughud { top: calc(var(--sat, 0px) + 44 * var(--cpx, 1px)); left: 6px; right: auto; width: 0; height: 0; padding: 0; border: 0; background: none; box-shadow: none; overflow: visible; }
+html:not(.phonecam):not(.augside) .aughud { top: 44px; }
+html:not(.augside) .augtop, html.phonecam .augtop { display: none; }
+html:not(.augside) .augmore, html.phonecam .augmore { margin-top: 2px; }

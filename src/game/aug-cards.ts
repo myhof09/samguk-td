@@ -118,7 +118,18 @@ export class AugCards {
     this.el.className = 'augcards';
     this.el.style.display = 'none';
     this.row.className = 'augrow';
-    this.row.addEventListener('scroll', () => this.markMid(), { passive: true });
+    // phone: the row snaps so the card swiped to ends centred (CSS scroll-snap, and this for a browser whose momentum scroll
+    // stops between two cards: once it rests, ease to the nearest card)
+    let rest = 0;
+    this.row.addEventListener(
+      'scroll',
+      () => {
+        this.markMid();
+        clearTimeout(rest);
+        rest = window.setTimeout(() => this.snapMid(), 140);
+      },
+      { passive: true },
+    );
     const timer = document.createElement('div');
     timer.className = 'augtimer';
     timer.append(this.bar);
@@ -164,7 +175,11 @@ export class AugCards {
     const card = document.createElement('button');
     card.className = 'augcard tile';
     card.setAttribute('style', BOX);
-    card.onclick = () => this.pick(i);
+    card.onclick = () => {
+      // phone: a tap on a side card brings it to the centre first; the centred (big) one is picked by the next tap
+      if (document.documentElement.classList.contains('phonecam') && !wrap.classList.contains('mid')) return void wrap.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      this.pick(i);
+    };
     const flip = document.createElement('span');
     flip.className = 'augflip';
     const front = document.createElement('span');
@@ -212,6 +227,16 @@ export class AugCards {
       },
       () => this.fill(s, c),
     );
+  }
+
+  /** Phone: ease the card nearest the row's centre to the exact centre (a scroll that came to rest between cards). */
+  private snapMid() {
+    const mid = this.slots.find((s) => s.wrap.classList.contains('mid'));
+    if (!mid || !mid.wrap.isConnected) return;
+    const r = this.row.getBoundingClientRect();
+    const b = mid.wrap.getBoundingClientRect();
+    const off = b.left + b.width / 2 - (r.left + r.width / 2);
+    if (Math.abs(off) > 2) this.row.scrollBy({ left: off, behavior: 'smooth' });
   }
 
   /** Phone: the card nearest the row's centre is the large one. */
