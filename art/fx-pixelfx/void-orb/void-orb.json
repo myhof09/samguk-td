@@ -1,0 +1,880 @@
+{
+ "frames": [
+  {
+   "filename": "void-orb 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 1",
+   "frame": {
+    "x": 168,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 2",
+   "frame": {
+    "x": 336,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 3",
+   "frame": {
+    "x": 504,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 4",
+   "frame": {
+    "x": 672,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 5",
+   "frame": {
+    "x": 840,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 6",
+   "frame": {
+    "x": 1008,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 7",
+   "frame": {
+    "x": 0,
+    "y": 160,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 8",
+   "frame": {
+    "x": 168,
+    "y": 160,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 9",
+   "frame": {
+    "x": 336,
+    "y": 160,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 10",
+   "frame": {
+    "x": 504,
+    "y": 160,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 11",
+   "frame": {
+    "x": 672,
+    "y": 160,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 12",
+   "frame": {
+    "x": 840,
+    "y": 160,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 13",
+   "frame": {
+    "x": 1008,
+    "y": 160,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 14",
+   "frame": {
+    "x": 0,
+    "y": 320,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 15",
+   "frame": {
+    "x": 168,
+    "y": 320,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 16",
+   "frame": {
+    "x": 336,
+    "y": 320,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 17",
+   "frame": {
+    "x": 504,
+    "y": 320,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 18",
+   "frame": {
+    "x": 672,
+    "y": 320,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 19",
+   "frame": {
+    "x": 840,
+    "y": 320,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 20",
+   "frame": {
+    "x": 1008,
+    "y": 320,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 21",
+   "frame": {
+    "x": 0,
+    "y": 480,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 22",
+   "frame": {
+    "x": 168,
+    "y": 480,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 23",
+   "frame": {
+    "x": 336,
+    "y": 480,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 24",
+   "frame": {
+    "x": 504,
+    "y": 480,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 25",
+   "frame": {
+    "x": 672,
+    "y": 480,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 26",
+   "frame": {
+    "x": 840,
+    "y": 480,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 27",
+   "frame": {
+    "x": 1008,
+    "y": 480,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 28",
+   "frame": {
+    "x": 0,
+    "y": 640,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 29",
+   "frame": {
+    "x": 168,
+    "y": 640,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 30",
+   "frame": {
+    "x": 336,
+    "y": 640,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 31",
+   "frame": {
+    "x": 504,
+    "y": 640,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 32",
+   "frame": {
+    "x": 672,
+    "y": 640,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 33",
+   "frame": {
+    "x": 840,
+    "y": 640,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 34",
+   "frame": {
+    "x": 1008,
+    "y": 640,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 35",
+   "frame": {
+    "x": 0,
+    "y": 800,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 36",
+   "frame": {
+    "x": 168,
+    "y": 800,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  },
+  {
+   "filename": "void-orb 37",
+   "frame": {
+    "x": 336,
+    "y": 800,
+    "w": 168,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 168,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 168,
+    "h": 160
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "void-orb.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1176,
+   "h": 960
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "void-orb",
+    "from": 0,
+    "to": 37,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "shadow/void-orb",
+   "name": "Void orb",
+   "fps": 12,
+   "loop": true,
+   "frames": 38,
+   "frameSize": [
+    168,
+    160
+   ],
+   "pivot": [
+    84,
+    150
+   ],
+   "columns": 7
+  },
+  "play": {
+   "impactFrame": 0,
+   "impactMs": 0,
+   "blend": "normal"
+  }
+ }
+}
