@@ -2265,7 +2265,7 @@ export class GameScene extends Phaser.Scene {
 
   private applyEvent(e: SimEvent) {
     const now = this.time.now;
-    if (e.e === 'augZone' || e.e === 'augFx') return void (this.augFx ??= new AugFx(this, px, py, T)).add(e, now); // 증강 개인 (phase 1: simple shapes)
+    if (e.e === 'augZone' || e.e === 'augFx') return this.sounds.event(e), void (this.augFx ??= new AugFx(this, px, py, T)).add(e, now); // 증강 개인 (phase 1: simple shapes)
     if (e.e === 'duelWarn') this.duelWarns.push({ ...e, until: now + 900 });
     if (e.e === 'duelOpen') (this.duelPanel ??= new DuelPanel(this.client)).banner();
     if (e.e === 'duelOpen' && e.champ && !this.textures.exists(CHAMP_ATLAS)) {
