@@ -2,17 +2,14 @@
 // Round + enemies, castle HP, the general with its trait, the target toggle, rerolls, and a collapsible list of the
 // picked augments with quest progress bars, the synergy tags' progress (tap a row: its tiers) and the combo 도감;
 // the "조합 발견!" banner (aug-dex.ts).
-import { AUG_COMBOS, AUG_GENERALS } from '../../config/augment';
+import { AUG_GENERALS } from '../../config/augment';
 import { BALANCE } from '../../config/balance';
 import { AUG_CARD } from '../sim/aug';
 import { castleHpOf, getDef } from '../sim';
 import { t, td, tt } from '../i18n';
 import type { Client } from './client';
-import { AugCards, questProgress } from './aug-cards';
-import { ComboBanner, ComboDex, synRowsHtml } from './aug-dex';
-import { tagCounts } from '../sim/aug/synergy';
-import { fetchAugCombos } from './achieve-ui';
-import { ROOM_SERVER } from './lobby';
+import { AugCards, cardFaceEl, questProgress } from './aug-cards';
+import { ComboBanner } from './aug-dex';
 import { AugPick } from './aug-pick';
 import { cardIcon, RARITY_CLASS } from './augicons';
 import { blockText, cardText, loadAugText, questOf } from './aug-text';
@@ -51,25 +48,53 @@ export function mountAugUi(client: Client) {
   list.className = 'auglist';
   let open = false;
   listBtn.onclick = () => ((open = !open), (lastList = ''));
-  // synergy rows (tap: the tier texts), the combo 도감, the "조합 발견!" banner
-  let openTag = '';
+  // the "조합 발견!" banner (the combos found are still recorded in the game: ag.combos, the titles; only the in-game collection view is gone)
   const banner = new ComboBanner();
-  const dex = new ComboDex();
-  let ever: string[] = [];
-  list.onclick = (e) => {
-    const el = e.target as HTMLElement;
-    const row = el.closest<HTMLElement>('[data-tag]');
-    if (row) ((openTag = openTag === row.dataset.tag ? '' : row.dataset.tag!), (lastList = ''));
-    if (el.closest('.augdexbtn')) {
-      dex.open();
-      void fetchAugCombos(ROOM_SERVER).then((k) => (ever = k));
-    }
+  // a picked augment's full card: PC hover (beside the panel, never over it), phone tap (tap elsewhere closes)
+  let tip: HTMLElement | null = null;
+  let tipId = '';
+  const hideTip = () => (tip?.remove(), (tip = null), (tipId = ''));
+  const showTip = (row: HTMLElement) => {
+    const id = row.dataset.aug!;
+    const ag = client.sim.ag;
+    if (!ag || !AUG_CARD[id]) return;
+    if (tipId === id && tip) return;
+    hideTip();
+    const phone = document.documentElement.classList.contains('phonecam');
+    const cw = phone ? Math.min(190, Math.round(window.innerWidth * 0.52)) : 230;
+    tip = document.createElement('div');
+    tip.className = 'augtip';
+    tip.append(cardFaceEl(AUG_CARD[id], ag.q, ag.sn, ag.cards, cw));
+    document.body.append(tip);
+    tipId = id;
+    const r = tip.getBoundingClientRect();
+    const pr = list.getBoundingClientRect();
+    const rr = row.getBoundingClientRect();
+    let x: number;
+    if (phone) x = Math.round((window.innerWidth - r.width) / 2);
+    else x = pr.right + 10 + r.width <= window.innerWidth - 6 ? pr.right + 10 : Math.max(6, pr.left - 10 - r.width);
+    const y = Math.max(8, Math.min(window.innerHeight - r.height - 8, phone ? rr.bottom + 8 : rr.top - r.height / 2));
+    tip.style.transform = `translate(${x}px, ${y}px)`;
   };
+  list.addEventListener('pointerover', (e) => {
+    if ((e as PointerEvent).pointerType === 'touch') return;
+    const row = (e.target as HTMLElement).closest<HTMLElement>('[data-aug]');
+    if (row) showTip(row);
+    else hideTip();
+  });
+  list.addEventListener('pointerleave', (e) => (e as PointerEvent).pointerType !== 'touch' && hideTip());
+  list.addEventListener('click', (e) => {
+    const row = (e.target as HTMLElement).closest<HTMLElement>('[data-aug]');
+    if (row && document.documentElement.classList.contains('phonecam')) (e.stopPropagation(), tipId === row.dataset.aug ? hideTip() : showTip(row));
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (tip && !tip.contains(e.target as Node) && !(e.target as HTMLElement).closest?.('[data-aug]')) hideTip();
+  });
   client.onEvents((ev) => {
     if (client.spectating) return;
     for (const x of ev) if (x.e === 'augCombo') banner.show(x.id);
   });
-  if (import.meta.env.DEV) Object.assign(window, { __augCombo: (id: string) => banner.show(id), __augList: (tag = '', dexOpen = false) => ((open = true), (openTag = tag), (lastList = ''), dexOpen && dex.open()) });
+  if (import.meta.env.DEV) Object.assign(window, { __augCombo: (id: string) => banner.show(id), __augList: () => ((open = true), (lastList = '')) });
   // the top row (round / enemies / castle, the general) and the rest (target, rerolls, augment list); a phone / narrow
   // screen shows the row as a slim bar and the rest as a dropdown opened by the portrait, a wide one shows all of it
   // in the side margin (style.css .aughud)
@@ -84,7 +109,7 @@ export function mountAugUi(client: Client) {
     if (hud.classList.contains('xopen') && !hud.contains(e.target as Node) && !(e.target as HTMLElement).closest('.topbar .chips')) hud.classList.remove('xopen');
   });
   hud.append(top, more);
-  root.append(hud, pick.el, cards.el, dex.el, banner.el);
+  root.append(hud, pick.el, cards.el, banner.el);
   stage.append(root);
   void loadAugText().then(() => (lastList = ''));
 
@@ -125,12 +150,11 @@ export function mountAugUi(client: Client) {
     }
     segBtns.forEach((b, i) => b.classList.toggle('on', ag.tgt === i));
     rr.textContent = tt`리롤 ${ag.rr}`;
-    dex.update(new Set([...(ag.combos ?? []), ...ever]));
     // the picked list
     listBtn.textContent = `${tt`증강 ${ag.cards.length}`} ${open ? '▾' : '▴'}`;
     list.style.display = open ? '' : 'none';
     if (!open) return;
-    const key = `${ag.cards.join(',')}|${JSON.stringify(ag.q)}|${JSON.stringify(ag.sn)}|${openTag}|${(ag.combos ?? []).length}`;
+    const key = `${ag.cards.join(',')}|${JSON.stringify(ag.q)}|${JSON.stringify(ag.sn)}`;
     if (key === lastList) return;
     lastList = key;
     const rows = ag.cards.map((id) => {
@@ -139,12 +163,9 @@ export function mountAugUi(client: Client) {
       const qb = questOf(c);
       const pg = qb ? questProgress(qb.id, qb.n, ag.q, ag.sn) : null;
       const bar = pg ? `<span class="augbar"><i style="width:${Math.min(100, (pg[0] / pg[1]) * 100).toFixed(0)}%"></i><em>${Math.min(pg[0], pg[1])}/${pg[1]}</em></span>` : qb ? `<span class="augbar none"><em>${Math.floor(ag.q.kills ?? 0)}</em></span>` : '';
-      return `<div class="augrowi ${RARITY_CLASS[c.r]}" title="${esc(tx.name + ' · ' + tx.reward.replace(/\n/g, ', '))}">${cardIcon((qb ?? c.b[0]).id, 128)}<span><b>${esc(tx.name)}</b>${bar}</span></div>`;
+      return `<div class="augrowi ${RARITY_CLASS[c.r]}" data-aug="${esc(id)}">${cardIcon((qb ?? c.b[0]).id, 128)}<span><b>${esc(tx.name)}</b>${bar}</span></div>`;
     });
-    const counts = (ag.synN ?? tagCounts(ag.cards)) as Record<string, number>;
-    const found = (ag.combos ?? []).length;
-    const dexBtn = `<button class="wbtn sm augdexbtn">${esc(t('조합 도감'))} ${found}/${AUG_COMBOS.length}</button>`;
-    list.innerHTML = `<div class="augsyns">${synRowsHtml(counts, ag.syn ?? {}, openTag)}</div>${dexBtn}${rows.join('') || `<p class="augnone">${esc(t('아직 고른 증강이 없습니다'))}</p>`}`;
+    list.innerHTML = rows.join('') || `<p class="augnone">${esc(t('아직 고른 증강이 없습니다'))}</p>`;
   }
   setInterval(refresh, 100);
   refresh();

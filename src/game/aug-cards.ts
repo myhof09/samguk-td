@@ -100,6 +100,25 @@ interface Slot {
   id: string;
 }
 
+/** A card as the pick panel shows it (the same design, the card's current numbers and quest progress), as a free-standing element:
+ *  the tooltip of a picked augment. `cw` is its width in css px. */
+export function cardFaceEl(c: AugCard, q: Record<string, number>, sn: Record<string, number>, held: string[], cw: number): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.className = 'augslot mid';
+  const card = document.createElement('div');
+  card.className = `augcard tile ${RARITY_CLASS[c.r]}${questOf(c) ? ' quest' : ''}`;
+  card.setAttribute('style', `${BOX};--cw:${cw}px;--fr:url("${FRAME_URL[c.r]}")`);
+  const flip = document.createElement('span');
+  flip.className = 'augflip';
+  const front = document.createElement('span');
+  front.className = 'augfront';
+  front.innerHTML = cardHtml(c, q, sn, held);
+  flip.append(front);
+  card.append(flip);
+  wrap.append(card);
+  return wrap;
+}
+
 export class AugCards {
   el = document.createElement('div');
   private row = document.createElement('div');
