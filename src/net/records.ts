@@ -525,10 +525,21 @@ export function soloGame(sum: unknown, playMs: unknown, who: { pub: string; nick
  * and its bosses past that round were not passed. 다음 웨이브 pressed over and over reaches round 100 with nothing built.
  */
 export function backedGame(g: PlayerGame, mode: CoopMode): PlayerGame {
-  const round = dailyPlausibleRound(g.row.round, g.game?.kills ?? g.kills, g.game?.dmg ?? g.row.dmg, mode === 5 ? 1 : mode); // (증강 개인: the 1인 road)
+  const round = dailyPlausibleRound(g.row.round, g.game?.kills ?? g.kills, g.game?.dmg ?? g.row.dmg, mode);
   if (round >= g.row.round) return g;
   const { conquered: _c, mongol: _m, ms: _ms, ...row } = g.row;
   return { ...g, row: { ...row, round, won: false }, bosses: g.bosses.filter(([r]) => r < round), ...(g.det ? { det: { ...g.det, round, res: 'lose' as const } } : {}) };
+}
+
+/** 증강 개인: a record the offline check verified proved a round (the replay) the profile's best may have been cut below
+ *  (the plausibility floor was the 1인 one until 2026-12-08, see dailyPlausibleRound mode 5): raise that mode's bestRound /
+ *  bestRoundAt to the claim's. True when it changed (the rankings are then updated by the caller). */
+export function raiseVerifiedBest(pr: Profile, mode: CoopMode, round: number, at: number): boolean {
+  const sub = mode === 5 ? pr.aug : undefined;
+  if (!sub || !(round > sub.bestRound)) return false;
+  sub.bestRound = round;
+  sub.bestRoundAt = at;
+  return true;
 }
 
 export function emptyProfile(pub: string, nick: string): Profile {
@@ -759,7 +770,7 @@ async function putProfile(kv: KV, pk: string, pr: Profile, g: PlayerGame, season
   const det: GameDetail = { ...g.det, mode, at: g.row.at, nick: pr.nick, ...(easy ? { easy: 1 as const } : {}) };
   const dk = detKey(season, pr.pub, g.row.at);
   const list = [g.row.at, ...(pr.dets ?? []).filter((a) => a !== g.row.at)];
-  const pinned = new Set([pr, pr.one, pr.four, pr.hex].flatMap((p) => [p?.bestRoundAt, p?.bestClearAt]));
+  const pinned = new Set([pr, pr.one, pr.four, pr.hex, pr.aug].flatMap((p) => [p?.bestRoundAt, p?.bestClearAt]));
   const drop = list.slice(DETAIL.keep).filter((a) => !pinned.has(a));
   pr.dets = list.filter((a) => !drop.includes(a));
   if (kv.putMany) await kv.putMany({ [pk]: pr, [dk]: det });
