@@ -6130,7 +6130,9 @@ html.phonecam #hud .topbar .pvbar .pvwho { font-size: calc(13 * var(--cpx)); }
    증강 개인 (augment solo, 2026-12-06): the mode's HUD, the general pick screen and the card panel (src/game/aug-*.ts).
    Everything else of the in-game HUD is hidden in this mode (body.augmode). Controls are the ui-kit's (.wbtn / .tile).
    ==================================================================================================================== */
-body.augmode #hud > :not(.topbar):not(.hmenu):not(.modal):not(.askmodal) { display: none !important; }
+body.augmode #hud > :not(.topbar):not(.hmenu):not(.modal):not(.askmodal):not(.zoomctl) { display: none !important; }
+/* (a PC shows the whole map as 개인 does, with its zoom buttons; a phone stays on my half: none) */
+html.phonecam body.augmode #hud > .zoomctl { display: none !important; }
 body.augmode #stage > :not(#game):not(#hud):not(#augui) { display: none !important; }
 
 #augui { position: absolute; inset: 0; pointer-events: none; z-index: 20; font-size: 13px; color: #f3dfb3; }
