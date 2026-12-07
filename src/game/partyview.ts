@@ -98,9 +98,32 @@ export function partyReset() {
   partner = null;
 }
 
+// dev: window.__augPartner(stateJson) - a partner whose game is a saved state, running here (the perf scripts: both halves late)
+let devPartner: { client: Client; nick: string } | null = null;
+if (import.meta.env.DEV)
+  (window as unknown as { __augPartner: unknown }).__augPartner = (json: string) => {
+    const c = new Client(0);
+    c.mode = 'solo';
+    c.aug = true;
+    c.reset(1);
+    const st = JSON.parse(json) as Record<string, unknown>;
+    const sim = c.sim as unknown as Record<string, unknown>;
+    for (const k of Object.keys(sim)) delete sim[k];
+    Object.assign(sim, st);
+    c.netStarted = true;
+    c.onEvents(() => {
+      if (c.sim.phase === 'lost') c.sim.phase = 'running';
+      c.sim.castleHp = Math.max(c.sim.castleHp, 1);
+    });
+    c.start();
+    devPartner = { client: c, nick: 'partner' };
+    return { round: c.sim.round, enemies: c.sim.enemies.length };
+  };
+
 /** 증강 개인 together: the partner's game (a mirror of it, kept in step by a spectator connection; null = playing
  *  alone, or not connected yet). Opened on first ask, while my own game runs; it never makes a sound. */
 export function augPartner(): { client: Client; nick: string } | null {
+  if (devPartner) return devPartner;
   if (!host || !augParty()) return null;
   const other = party().find((m) => m.room !== host!.room());
   if (!other) return null;

@@ -1690,7 +1690,8 @@ export class GameScene extends Phaser.Scene {
     }
     // the shadow on the ground (fliers: left on the ground under them, a little smaller)
     // crowded field (증강 개인: hundreds): a plain soldier loses its ground shadow and its HP bar's backing (the tier ring stays)
-    const lod = s.enemies.length > [CROWD, 100, 40, 0][augQ.level] && !boss && !fiend && e.tier !== 'legend';
+    // (증강 개인 together: the partner's enemies count toward the crowd, and are always the light kind - their half is only to look at)
+    const lod = (s.enemies.length + this.partnerE.size > [CROWD, 100, 40, 0][augQ.level] || e.id >= PARTNER_ID) && !boss && !fiend && e.tier !== 'legend';
     if (lod) o.shadow.setVisible(false);
     else {
       const sw0 = Math.max(o.img.frame.realWidth * k * (heavy ? 0.7 : 0.55), (boss ? 40 : 20) * 1.35) * (fly ? 0.8 : 1); // (wider than the tier ring on it)

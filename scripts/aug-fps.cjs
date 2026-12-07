@@ -13,7 +13,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   // --gpu: the real GPU (D3D11 through ANGLE) instead of the software renderer (a phone has a GPU)
   const b = await chromium.launch(a.includes('--gpu') ? { args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader=false'] } : {});
-  const ctx = await b.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const ctx = await b.newContext(a.includes('--pc') ? { viewport: { width: 1600, height: 960 } } : { viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); // (--pc: a desktop window, use with --rate 1)
   const p = await ctx.newPage();
   p.on('pageerror', (e) => console.log('pageerror', e.message));
   await p.goto(`${URL}/?aug`, { timeout: 150000, waitUntil: 'domcontentloaded' });
@@ -23,6 +23,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await sleep(1500);
   if (a.includes('--gpu')) console.log('gl', await p.evaluate(() => { const g = document.createElement('canvas').getContext('webgl'); const d = g && g.getExtension('WEBGL_debug_renderer_info'); return d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : String(!!g); }));
   console.log('loaded', JSON.stringify(await p.evaluate((j) => window.__augLoad(j), fs.readFileSync(STATE, 'utf8'))));
+  if (a.includes('--partner')) console.log('partner', JSON.stringify(await p.evaluate((j) => window.__augPartner(j), fs.readFileSync(arg('--partner', STATE), 'utf8'))));
   const cdp = await ctx.newCDPSession(p);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE });
   await sleep(Number(arg('--warm', '2')) * 1000); // (the page warms up first: JIT, textures, the loaded state's first ticks)
