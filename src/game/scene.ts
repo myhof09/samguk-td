@@ -732,6 +732,12 @@ export class GameScene extends Phaser.Scene {
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onMove(p));
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.onUp(p));
     if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('touchdebug')) this.mountTouchDebug();
+    // iOS cancels a touch for a system gesture (an edge swipe, a long press's magnifier, a notification): the lift never comes, so the press and the
+    // "first finger" are dropped here - the next touch starts clean
+    const touchCancel = () => ((this.touchId = -1), (this.downOnMap = false), this.cancelPress(), (this.pan = null), this.tdLog('touchcancel: press dropped'));
+    window.addEventListener('touchcancel', touchCancel);
+    window.addEventListener('pointercancel', touchCancel);
+    this.events.once('shutdown', () => (window.removeEventListener('touchcancel', touchCancel), window.removeEventListener('pointercancel', touchCancel)));
     // the duel tray's drop (portrait phones): a screen point (css px) -> the arena cell under it
     this.client.duelCellAtScreen = (x, y) => {
       const s = this.client.sim;
@@ -1105,13 +1111,17 @@ export class GameScene extends Phaser.Scene {
     this.press = null;
   }
 
+  private touchDownAt = 0;
   private onDown(p: Phaser.Input.Pointer) {
     const c = this.client;
     // phones: one finger at a time - a second finger or a palm is ignored altogether (never a pinch, never the end of a
     // unit's drag); the camera keeps its fitted zoom and only pans on empty ground
     if (PHONE_CAM && p.wasTouch) {
-      if (this.touchId >= 0 && this.touchId !== p.id && this.input.manager.pointers.some((q) => q.id === this.touchId && q.isDown)) return;
+      // (a first finger whose lift never came - iOS cancels a touch for a system gesture / an edge swipe - is stale after 2 s: a new
+      // press must not be ignored for ever because of it)
+      if (this.touchId >= 0 && this.touchId !== p.id && performance.now() - this.touchDownAt < 2000 && this.input.manager.pointers.some((q) => q.id === this.touchId && q.isDown)) return void this.tdLog(`GAME down IGNORED: pointer ${p.id} while pointer ${this.touchId} is still down`);
       this.touchId = p.id;
+      this.touchDownAt = performance.now();
       this.pinch = null;
     }
     // PC touch screens: a second finger is a pinch zoom (the first finger's press, drag or pick is dropped; no tap)
@@ -1159,6 +1169,12 @@ export class GameScene extends Phaser.Scene {
       const own = !!sp && !!there && there.team === c.team && (sp.zone === c.team || sp.zone === CENTER_ZONE) && !p.rightButtonDown();
       this.press = own ? { unit: there!.id, x: p.x, y: p.y, dragging: false } : null;
       return;
+    }
+    if (this.tdBox) {
+      const g = c.sim.units.find((u) => u.id === c.sim.ag?.unit);
+      const gq = g && g.cell >= 0 ? cellPos(G, c.team, g.cell) : null;
+      const cam = this.cameras.main;
+      this.tdLog(`GAME down: pointer ${p.id} xy ${Math.round(p.x)},${Math.round(p.y)} world ${Math.round(p.worldX)},${Math.round(p.worldY)} | general cell ${g?.cell ?? '-'} world ${gq ? `${Math.round(px(gq.x))},${Math.round(py(gq.y))}` : '-'} | cam zoom ${cam.zoom.toFixed(3)} res ${RES} q${augQ.level} canvas ${this.game.canvas.width}x${this.game.canvas.height} scale ${this.scale.displayScale.x.toFixed(3)},${this.scale.displayScale.y.toFixed(3)} touchId ${this.touchId}`);
     }
     this.tdLog(`GAME down ${touch ? 'touch' : 'mouse'} w${Math.round(p.worldX)},${Math.round(p.worldY)} hit ${sp ? (sp.cell >= 0 ? `cell ${sp.cell}` : `slot ${sp.slot}`) : '-'} unit ${there?.id ?? '-'} sel ${c.selected ?? '-'}`);
     // tests / bug reports: where the finger landed and what it hit
@@ -1414,17 +1430,17 @@ export class GameScene extends Phaser.Scene {
     const s = c.sim;
     // phones: only the first finger's lift counts (a second finger / palm lifting does nothing)
     if (PHONE_CAM && p.wasTouch) {
-      if (p.id !== this.touchId) return;
+      if (p.id !== this.touchId) return void this.tdLog(`GAME up IGNORED: pointer ${p.id} is not the first finger (${this.touchId})`);
       this.touchId = -1;
     }
     // pinch: no tap; it ends when every finger is up
     if (this.pinch) {
       if (!this.downFingers().length) this.pinch = null;
-      return;
+      return void this.tdLog('GAME up IGNORED: a pinch');
     }
     // Phaser also reports the lift of a press that began on a HUD button (the window's pointer up): not a map tap. It
     // would deselect / move the selected general before the button's click (합성 on the card over the barracks)
-    if (!this.downOnMap) return;
+    if (!this.downOnMap) return void this.tdLog('GAME up IGNORED: the press did not begin on the map');
     this.downOnMap = false;
     const box = this.box;
     this.box = null;
@@ -1439,7 +1455,7 @@ export class GameScene extends Phaser.Scene {
     this.pan = null;
     if (panned) {
       this.input.setDefaultCursor('default');
-      return; // the end of a camera drag is not a click
+      return void this.tdLog('GAME up IGNORED: the camera was panned (the press was not on my general)'); // the end of a camera drag is not a click
     }
     // (phones: no double-tap zoom / fit - the view never zooms; 내 진영 brings it back)
     if (c.mergePick && !this.press?.dragging && this.longPressed) {
@@ -1493,13 +1509,13 @@ export class GameScene extends Phaser.Scene {
       this.tdLog(`GAME drop w${Math.round(p.worldX)},${Math.round(p.worldY - this.lift())} -> ${sp ? (sp.cell >= 0 ? `cell ${sp.cell}` : `slot ${sp.slot}`) + ` zone ${sp.zone}` : 'nothing'}`);
       if (sp && (sp.zone === c.team || sp.zone === CENTER_ZONE)) {
         // a cell: place (taken: swap); a barracks slot: that slot (taken: swap), from the field or another slot
-        if (sp.cell >= 0) c.send({ t: 'place', seat: c.seat, unit: press.unit, cell: sp.cell });
+        if (sp.cell >= 0) (this.tdLog(`GAME SEND place unit ${press.unit} -> cell ${sp.cell}`), c.send({ t: 'place', seat: c.seat, unit: press.unit, cell: sp.cell }));
         else if (sp.slot >= 0) c.send({ t: 'store', seat: c.seat, unit: press.unit, slot: sp.slot });
-      }
+      } else this.tdLog(`GAME drop: no command (spot ${sp ? `zone ${sp.zone}, my team ${c.team}` : 'none'})`);
       c.selected = null;
       return;
     }
-    if (!sp || (sp.zone !== c.team && sp.zone !== CENTER_ZONE)) return;
+    if (!sp || (sp.zone !== c.team && sp.zone !== CENTER_ZONE)) return void this.tdLog(`GAME tap: no command (spot ${sp ? `zone ${sp.zone}, my team ${c.team}` : 'none'})`);
     const there = this.unitAtSpot(sp);
     const sel = c.selected !== null ? s.units.find((u) => u.id === c.selected && u.team === c.team) : undefined;
     // 축성 wall mode: a tap on an empty hex builds a wall; on a wall, a second tap pulls it down (nothing back)
@@ -1526,7 +1542,7 @@ export class GameScene extends Phaser.Scene {
     }
     // click on an empty spot with a selection: move there
     if (sel && !there) {
-      if (sp.cell >= 0) c.send({ t: 'place', seat: c.seat, unit: sel.id, cell: sp.cell });
+      if (sp.cell >= 0) (this.tdLog(`GAME SEND place unit ${sel.id} -> cell ${sp.cell}`), c.send({ t: 'place', seat: c.seat, unit: sel.id, cell: sp.cell }));
       else if (sp.slot >= 0) c.send({ t: 'store', seat: c.seat, unit: sel.id, slot: sp.slot });
     }
     c.selected = null;

@@ -10,9 +10,11 @@ const ok = (c, m) => (console.log(c ? 'ok  ' : 'FAIL', m), c || bad++);
 const ctx = await b.newContext({ ...devices['iPhone 13'], viewport: { width: W, height: H } }); const p = await ctx.newPage();
 const cdp = await ctx.newCDPSession(p);
 await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: IT, bottom: IB, left: 0, right: 0 } }).catch(() => {});
-await p.goto('http://localhost:5241/?aug', { waitUntil: 'domcontentloaded' });
+if (process.env.THROTTLE) await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.THROTTLE) }); // (a slow phone: the auto quality steps down by itself)
+await p.goto('http://localhost:5241/?aug' + (process.env.TOUCHDEBUG ? '&touchdebug' : ''), { waitUntil: 'domcontentloaded' });
 await p.waitForSelector('.augtile'); await p.click('.augtile'); await p.click('.augpick .hero'); await sleep(3500);
 await p.screenshot({ path: `drafts/touch-${W}x${H}-offer.png` });
+if (process.env.THROTTLE) { await sleep(Number(process.env.WAIT ?? 12000)); console.log('quality', await p.evaluate(() => JSON.stringify(window.__augQ))); }
 const panel = await p.evaluate(() => { const r = document.querySelector('.augcards').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, vv: visualViewport.height }; });
 console.log(JSON.stringify(panel));
 ok(panel.top >= 0 && panel.bottom <= panel.vv - IB + 6 && panel.left >= -1 && panel.right <= W + 1, `offer panel inside the visible area (${Math.round(panel.top)}..${Math.round(panel.bottom)} of ${Math.round(panel.vv - IB)})`);
