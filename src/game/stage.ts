@@ -134,6 +134,9 @@ export function mountStage(game: Phaser.Game) {
     root.style.setProperty('--stage-k', String(k));
     root.style.setProperty('--stage-w', `${sw}px`);
     root.classList.toggle('phonecam', on);
+    // the empty side margin next to the map, in stage px: the 증강 개인 panel moves into it when it fits (style.css .aughud)
+    root.style.setProperty('--stage-mx', `${x / k}px`);
+    root.classList.toggle('augside', !on && x / k >= 270);
     // a small stage on a touch screen (a phone held sideways): bigger frequent buttons (style.css html.tight)
     root.classList.toggle('tight', k < 0.8 && coarse);
     // render at the screen's resolution: the canvas backing store is RES x the stage, its CSS size stays the stage's

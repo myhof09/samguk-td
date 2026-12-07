@@ -6213,6 +6213,22 @@ body.augmode .topbar .menubtn { visibility: visible; }
 .aughud { top: 44px; }
 html.phonecam .aughud { top: calc(var(--sat, 0px) + 6px); }
 .augpick { inset: 48px 60px 12px; }
+.augtop, .augmore { display: contents; }
+.auggen { cursor: pointer; }
+/* the panel: wide screens with a side margin put it there, whole (html.augside, stage.ts); phones and narrow windows get a
+   slim one-line bar (round, enemies, castle, the general) whose portrait opens the rest as a dropdown */
+html:not(.augside) .aughud, html.phonecam .aughud { left: 6px; right: 56px; width: auto; top: calc(var(--sat, 0px) + 6px); padding: 4px 6px; gap: 0; }
+html:not(.augside) .augtop, html.phonecam .augtop { display: flex; align-items: center; gap: 8px; }
+html:not(.augside) .augstats, html.phonecam .augstats { flex: 1 1 auto; flex-wrap: nowrap; min-width: 0; gap: 8px; white-space: nowrap; }
+html:not(.augside) .augcastle, html.phonecam .augcastle { flex: 1 1 60px; min-width: 60px; }
+html:not(.augside) .auggen span, html.phonecam .auggen span { display: none; }
+html:not(.augside) .auggen img, html.phonecam .auggen img { width: 32px; height: 32px; }
+html:not(.augside) .augrr, html.phonecam .augrr { display: none; }
+html:not(.augside) .augmore, html.phonecam .augmore { display: none; flex-direction: column; gap: 6px; position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; padding: 8px; background: rgba(20, 14, 9, 0.95); border: 1px solid rgba(201, 162, 90, 0.7); border-radius: 6px; }
+html:not(.augside) .aughud.xopen .augmore, html.phonecam .aughud.xopen .augmore { display: flex; }
+html:not(.augside) .auglist, html.phonecam .auglist { max-height: 40vh; }
+html:not(.augside):not(.phonecam) .aughud { right: auto; width: 400px; }
+html.augside:not(.phonecam) .aughud { left: calc(8px - var(--stage-mx)); top: 8px; width: 250px; }
 
 /* 증강 개인 card panel v2 (src/game/aug-cards.ts): one fixed layout on every rarity. The card is a size container
    (cqw = 1 % of the card's width); the content box (--bx --by --bw --bh) is the silver frame's safe box
