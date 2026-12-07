@@ -158,13 +158,14 @@ export const AUG = {
   generalDef: 'g:황충', // every archer uses exactly 황충's attack stats
   baseMult: 4, // the general's hit x this (tuned with scripts/aug-bal.ts: the mode has no other upgrades)
   baseSpeed: 2, // its attacks x this faster than 황충's (one archer must keep up with a whole wave)
-  hp: { mult: 1, growth: 1.29, flatFrom: 40, late: 0.95, late2From: 60, late2: 1.20, twin: 0.8 }, // (from flatFrom on x late a round: the base HP climbs on its own) // the mode's enemy HP: x mult x growth^(round - 1) (tuned: scripts/aug-bal.ts)
+  hp: { mult: 1, growth: 1.01, flatFrom: 30, late: 0.97, late2From: 60, late2: 1.04, twin: 0.8 }, // (from flatFrom on x late a round: the base HP climbs on its own) // the mode's enemy HP: x mult x growth^(round - 1) (tuned: scripts/aug-bal.ts)
   offerCards: 3,
-  pickSeconds: 15, // then a random card is taken (from the seed)
+  offerEvery: 10, // an offer at the start (round 1) and after every 10th round (rounds 11, 21, ...: ~11 a game)
+  pickSeconds: 30, // then a random card is taken (from the seed)
   rerolls: 5, // rerolls a game, all told (each flips one card to another of its rarity)
   flipTicks: 8, // the pick clock stops this long for a flip (~0.4 s)
   // the rarity of an offer (all 3 cards share it): prism / gold chance; due: [by round, at least n prism offers]
-  offer: { prism: 0.24, gold: 0.25, due: [[8, 1], [16, 3], [26, 5], [36, 7], [46, 9]] as [number, number][] }, // (due: a little before the promise - the never-two-in-a-row rule may delay one)
+  offer: { prism: 0.24, gold: 0.25, due: [[20, 1], [40, 2], [60, 3], [80, 4], [100, 5]] as [number, number][] }, // (due: a little before the promise - the never-two-in-a-row rule may delay one)
   power: { silver: 1, gold: 2.5, prism: 6 } as Record<AugRarity, number>,
   powerSlack: 0.35, // a card's power within this of its rarity's (validation)
   counts: { silver: 300, gold: 150, prism: 100 } as Record<AugRarity, number>,

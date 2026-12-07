@@ -2,7 +2,7 @@
 // attack stats and range for all, a spot near the castle - the player can move it) that grows only through augments; every
 // other system (gold, 뽑기, 합성, 강화, skills, 일기토, 신화, 조합, 시너지, boss rewards) is off (sim.ts checks s.ag).
 //
-// Offers: after every round 3 cards (pick 1; the waves keep coming; after AUG.pickSeconds a random one is taken), a
+// Offers: at the start and after every 10th round (AUG.offerEvery) 3 cards (pick 1; the waves keep coming; after AUG.pickSeconds a random one is taken), a
 // free reroll every AUG.rerollEvery rounds (carried over), no card twice in a game, at most one prism per offer, the
 // next offer after a boss kill has a gold-or-better card. Every roll: the general's own RNG (ag.rng) or keyed by the
 // seed (offers): the same game replays to the same state, and the waves never move with the picks.
@@ -507,6 +507,7 @@ function offerRarity(s: SimState, R: { rng: number }): AugRarity {
   const had = ag.q.prismOffers ?? 0;
   const due = O.due.filter(([by]) => r >= by - 1).reduce((m, [, n]) => Math.max(m, n), 0); // (behind the schedule: now)
   const x = keyRoll(R);
+  if (ag.offers === 0) return x < O.gold ? 'gold' : 'silver'; // (the first offer: no prism)
   if (!lastPrism && had < due) return 'prism';
   if (!lastPrism && x < O.prism) return 'prism';
   if (ag.bossGold) return 'gold';
@@ -668,9 +669,11 @@ export function augRound(s: SimState, ev: SimEvent[]) {
   const lastLeaked = ag.rd.leaked;
   ag.rd = { leaked: 0, first: 0, dice: 1, focus: -1, focusN: 0 };
   ag.q.lastClean = s.round > 1 && !lastLeaked ? 1 : 0;
-  if (s.round > 1) {
+  if ((s.round - 1) % AUG.offerEvery === 0) {
+    // (offers: at the start and after every 10th round)
     ag.owed++;
     openOffer(s, ev);
+    if (ag.off && s.round === 1) ag.off.at = s.tick;
   }
   for (const f of HOOKS.round) f(s, ag, ev);
 }

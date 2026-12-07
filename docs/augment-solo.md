@@ -97,5 +97,6 @@ false, false, true), pick cards by pushing them through `augPick` or by setting 
 
 - No far-end twins in this mode (`s.delayed` stays empty): each non-boss enemy has `AUG.hp.twin` x the old HP (0.8, found by bot games: x2 dropped the smart-bot median 29 -> 22). `AUG.caps.field` 300.
 - Crowd control on one enemy weakens on repeat (`AUG.cc`, `AUG_API.cc / stun`, push, black hole / tornado pulls, gravity): x1, x0.5, x0.25 (floor) within 4 s, nothing after 12 uses until the window passes; a boss: floor 0.15, nothing after 4. (A floor alone let fast sources keep a stun refreshed: 1000+ enemies held at the spawn 30 s+; the use cap fixes it.)
-- HP curve: x1.29 a round to round 40, x0.95 from 41, x1.20 from 60 (`AUG.hp` flatFrom / late / late2From / late2).
+- Offers (2026-12-07): one at the start (round 1) and after every 10th round (rounds 11, 21, ...: `AUG.offerEvery`), ~11 a game; the first offer is silver or gold, a prism is due by the 3rd offer (`AUG.offer.due`), `bossGold` still applies (each later offer follows a boss round); pickSeconds 30. 삼고초려 (skip 3 picks) and 도박사 (skip 3 offers) were NOT scaled: they are nearly unusable with 11 offers.
+- HP curve: x1.01 a round to round 30, x0.97 from 31, x1.04 from 60 (`AUG.hp` growth / flatFrom / late / late2From / late2); smart bot median 30, p90 53.
 - Tune with `scripts/aug-tune.ts` (smart / random bot games, JSON lines; run 4 parts in parallel).

@@ -16,6 +16,8 @@ if (a.includes('--bossfloor')) (AUG.cc as { bossFloor: number }).bossFloor = Num
 if (a.includes('--ccmax')) (AUG.cc as { max: number }).max = Number(arg('--ccmax', '5'));
 if (a.includes('--ccw')) (AUG.cc as { window: number }).window = Number(arg('--ccw', '4'));
 if (a.includes('--ccstep')) (AUG.cc as { step: number }).step = Number(arg('--ccstep', '0.5'));
+if (a.includes('--mult')) (AUG.hp as { mult: number }).mult = Number(arg('--mult', '1'));
+if (a.includes('--flat2')) (AUG.hp as { flatFrom: number }).flatFrom = Number(arg('--flat2', '40'));
 const bot = arg('--bot', 'smart') as 'smart' | 'random';
 const from = Number(arg('--from', '3000'));
 const gens = AUG_GENERALS.map((g) => g.name);
@@ -23,5 +25,5 @@ for (let i = 0; i < Number(arg('--games', '25')); i++) {
   const seed = from + i;
   const t = Date.now();
   const g = playAug(seed, gens[seed % gens.length], { bot, max: Number(arg('--max', '115')) });
-  console.log(JSON.stringify({ seed, round: g.round, rush: g.rush, held: g.held, s: Math.round((Date.now() - t) / 1000) }));
+  console.log(JSON.stringify({ seed, round: g.round, rush: g.rush, held: g.held, syn: g.syn, picks: g.picks, s: Math.round((Date.now() - t) / 1000) }));
 }
