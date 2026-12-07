@@ -547,14 +547,20 @@ function offerRarity(s: SimState, R: { rng: number }): AugRarity {
 
 /** n different cards of one rarity, none picked or in `skip`; from the keyed roll. A card sharing a tag the player
  *  holds (`held`: picked cards per tag) weighs x AUG_SYN_WEIGHT (src/sim/aug/synergy.ts). */
-function drawOf(R: { rng: number }, r: AugRarity, n: number, skip: Set<string>, held: Partial<Record<AugTag, number>> = {}): string[] {
+/** An element amp (독 / 불 / 냉기 / 번개 피해 +%) does nothing without a source of that element: such a card is offered only
+ *  once the player has one (a picked card or a synergy block; the user, 2026-12-07). */
+const AMP_SRC: Record<string, string[]> = { poisonup: ['poison'], fireup: ['burn', 'phoenix'], frostup: ['frost'], boltup: ['chain', 'critbolt', 'pillar'] };
+const usable = (ag: AugState | undefined, c: AugCard): boolean =>
+  !ag || c.b.every((b) => !AMP_SRC[b.id] || AMP_SRC[b.id].some((x) => (ag.st[x] ?? 0) > 0) || c.b.some((o) => AMP_SRC[b.id].includes(o.id)));
+
+function drawOf(R: { rng: number }, r: AugRarity, n: number, skip: Set<string>, held: Partial<Record<AugTag, number>> = {}, ag?: AugState): string[] {
   const out: string[] = [];
   // (one card per make-up: never two of the same blocks and rarity - the same ability under another name - in an offer,
   // nor one the player already holds or was shown in this offer; the user, 2026-12-07)
   const used = new Set<string>();
   for (const id of skip) if (AUG_CARD[id]) used.add(makeUp(AUG_CARD[id]));
   for (let i = 0; i < n; i++) {
-    const pool = BY_RARITY[r].filter((c) => !skip.has(c.id) && !used.has(makeUp(c)));
+    const pool = BY_RARITY[r].filter((c) => !skip.has(c.id) && !used.has(makeUp(c)) && usable(ag, c));
     if (!pool.length) break;
     const w = pool.map((c) => offerWeight(c, held));
     let x = keyRoll(R) * w.reduce((p, v) => p + v, 0);
@@ -577,8 +583,8 @@ function drawOffer(s: SimState, three: boolean): { c: string[]; r: AugRarity } {
   const r: AugRarity = three ? 'prism' : offerRarity(s, R);
   const n = three ? 3 : sv(ag, 'cursefewer') > 0 ? 2 : AUG.offerCards;
   const held = tagCounts(ag.cards);
-  let c = drawOf(R, r, n, new Set(ag.cards), held);
-  if (c.length < n) c = [...c, ...drawOf(R, r === 'prism' ? 'gold' : 'silver', n - c.length, new Set([...ag.cards, ...c]), held)]; // (a rarity run dry)
+  let c = drawOf(R, r, n, new Set(ag.cards), held, ag);
+  if (c.length < n) c = [...c, ...drawOf(R, r === 'prism' ? 'gold' : 'silver', n - c.length, new Set([...ag.cards, ...c]), held, ag)]; // (a rarity run dry)
   return { c, r };
 }
 
@@ -690,7 +696,7 @@ export function augCommand(s: SimState, c: Command, ev: SimEvent[]) {
     if (!off || ag.rr <= 0 || !Number.isInteger(c.i) || c.i < 0 || c.i >= off.c.length) return;
     const R = keyed(s.daily ?? s.augSeed ?? 0, 'augrr', ag.offers, ag.rrN);
     const r = off.r ?? AUG_CARD[off.c[c.i]].r;
-    const next = drawOf(R, r, 1, new Set([...ag.cards, ...(off.seen ?? off.c), ...off.c]), tagCounts(ag.cards))[0];
+    const next = drawOf(R, r, 1, new Set([...ag.cards, ...(off.seen ?? off.c), ...off.c]), tagCounts(ag.cards), ag)[0];
     if (!next) return;
     ag.rr--;
     ag.rrN++;
