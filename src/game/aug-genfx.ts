@@ -1,12 +1,15 @@
-// 증강 개인 phase 2: each archer general's own arrow look - its trail (over the shared arrow sprite), its hit and its
-// crit - and a late-game spectacle that grows by SIZE and additive GLOW, never by object count.
-//   trail: code-drawn, additive, from 4 baked textures (streak / glow / spark / puff), pooled images, MAX_TRAILS live;
+// 증강 개인 phase 2: each archer general's own arrow look - and not by colour alone: every one of the 20 has its own
+// head shape, path (straight / weave / spiral / lob / skip / curve / fan / braid / zigzag / ambush / tracer...), tail,
+// wake particles and impact shape, so they read apart at phone size - and a late-game spectacle that grows by SIZE and
+// additive GLOW, never by object count.
+//   arrows: code-drawn from small baked shapes (heads, streak, glow, ring, gear, shard, spark, puff), pooled images;
+//     each trail an additive copy over a normal-blend colour copy (additive alone turns white on the bright road);
 //   hit / crit: pixelfx sheets rendered grey (art/fx-pixelfx/aug-hit, aug-crit: `npm run fx:render impacts/hit-spark |
 //     crit-hit --opts {palette: greys}`), tinted per general; the late crit shockwave: an sa-fx recipe
-//     (art/fx-aug/aug-shock.safx.json, Sprite Aligner `tools/cli.mjs fx`), grey too.
+//     (art/fx-aug/aug-shock.safx.json, Sprite Aligner `tools/cli.mjs fx`), grey too; plus the general's impact shape;
 //   spectacle: `lvl` 0..1 from the general's shots a second (an average): trails and hits drawn wider / bigger /
 //     brighter, fewer of them kept (1 shot in k), one pulsing aura at the general, at most one soft full-view flash a
-//     second on a crit (none with 이펙트 줄이기 / 화면 번쩍임 줄이기).
+//     second on a crit (none with 이펙트 줄이기 / 화면 번쩍임 줄이기). 이펙트 줄이기: no wake, no aura, no flash, half the trails.
 // Hooked in scene.ts with two lines (shot, dmg); draws itself on the scene's update. localStorage augGenFx=off: off.
 import Phaser from 'phaser';
 import { unitPos, type SimEvent, type SimState } from '../sim';
@@ -22,63 +25,81 @@ import shockPng from '../../art/fx-aug/aug-shock/aug-shock.png?url';
 type Shot = Extract<SimEvent, { e: 'shot' }>;
 type Dmg = Extract<SimEvent, { e: 'dmg' }>;
 
-/** How a general's arrow travels. */
-type Trail =
-  | 'heavy' // a thick hot iron streak, a wide dim halo, sparks shed
-  | 'needle' // long and thin, speed lines beside it
-  | 'twin' // two parallel streaks
-  | 'wave' // the head weaves like a wave crest
-  | 'dart' // a short white-hot dart, a hair-thin long wake
-  | 'dash' // a dashed line (a repeating mechanism)
-  | 'comet' // a big head, a short fat tail
-  | 'flare' // a burning streak shedding embers
-  | 'rocket' // a sputtering rocket: sparks and smoke puffs
-  | 'gun' // an instant tracer, a muzzle flash and smoke
-  | 'frost'; // a pale streak shedding glittering motes
+/** The head's silhouette (a baked shape, pointing along the flight). */
+type Head = 'arrow' | 'broad' | 'needle' | 'kite' | 'shard' | 'flame' | 'bullet' | 'crescent' | 'gear' | 'orb' | 'star' | 'none';
+/** The path from the general to the target. */
+type Motion =
+  | 'straight'
+  | 'fast' // straight, flies in 70% of the time
+  | 'accel' // starts slow, rushes in
+  | 'weave' // a gentle S, 2 waves
+  | 'spiral' // a tight corkscrew (the head swells and shrinks with it)
+  | 'braid' // two heads crossing each other (ribbons)
+  | 'fan' // three heads: one straight, two bowing out and meeting at the target
+  | 'lob' // a high arc, like a thrown stone
+  | 'skip' // skips over the ground like a stone on water (3 hops)
+  | 'curve' // one wide swing to the side
+  | 'zigzag' // random sharp kinks
+  | 'wobble' // a sputtering rocket's shake
+  | 'ambush' // unseen for the first third, then appears
+  | 'tracer' // near instant
+  | 'double'; // two quick darts
+/** What the head leaves behind it (drawn along the path). */
+type Tail = 'thick' | 'streak' | 'ribbon' | 'speed' | 'beads' | 'dashes' | 'hair' | 'none';
+/** Particles shed during the flight. */
+type Wake = 'sparks' | 'petals' | 'leaves' | 'bubbles' | 'smoke' | 'flame' | 'ripple' | 'shards' | 'twinkle' | 'splash' | 'darksmoke' | 'none';
+/** The extra shape at the hit (over the tinted hit / crit sheet). */
+type Impact = 'burst' | 'cross' | 'ring' | 'splash' | 'embers' | 'shatter' | 'pierce' | 'crosshair' | 'dust' | 'gear' | 'star' | 'petals' | 'blast' | 'dark';
 
 export interface GenStyle {
-  trail: Trail;
+  head: Head;
+  motion: Motion;
+  tail: Tail;
+  wake: Wake;
+  impact: Impact;
   col: number; // the trail / tint
   core: number; // the head (and the crit's core)
   w: number; // trail width (px)
-  len: number; // trail length (share of the flight)
-  head: number; // head glow radius (px)
+  len: number; // tail length (share of the flight)
+  size: number; // head size (px, half length)
   hit: number; // hit sheet scale
   dice?: boolean; // a random hue a shot (아케치 미쓰히데)
-  dark?: boolean; // dark smoke (normal blend) with the shots
 }
 
-/** The 20 generals of AUG_GENERALS (config/augment.ts). */
+const S = (head: Head, motion: Motion, tail: Tail, wake: Wake, impact: Impact, col: number, core: number, w: number, len: number, size: number, hit: number, dice?: boolean): GenStyle => ({ head, motion, tail, wake, impact, col, core, w, len, size, hit, dice });
+
+/** The 20 generals of AUG_GENERALS (config/augment.ts): no two alike in head, path, tail, wake and impact. */
 export const GEN_STYLE: Record<string, GenStyle> = {
-  황충: { trail: 'heavy', col: 0xff9a2e, core: 0xfff2c0, w: 6, len: 0.55, head: 9, hit: 1.25 }, // heavy iron longbow
-  하후연: { trail: 'needle', col: 0x6fc4ff, core: 0xeaf8ff, w: 2, len: 0.95, head: 4, hit: 0.75 }, // swift raider
-  태사자: { trail: 'twin', col: 0xb07cff, core: 0xf2e6ff, w: 2.5, len: 0.6, head: 5, hit: 0.95 },
-  엄안: { trail: 'comet', col: 0xd2a06a, core: 0xfff0d8, w: 4, len: 0.35, head: 8, hit: 1.05 }, // old stone-wall defender
-  손상향: { trail: 'twin', col: 0xff78b4, core: 0xfff0f6, w: 2, len: 0.7, head: 5, hit: 0.9 }, // the bow princess
-  장임: { trail: 'needle', col: 0x46d46a, core: 0xe8ffe8, w: 1.5, len: 0.8, head: 4, hit: 0.85 }, // ambush at 낙봉파
-  황조: { trail: 'wave', col: 0x36d0c0, core: 0xe0fffa, w: 3, len: 0.6, head: 5, hit: 0.9 }, // the river fleet
-  김시민: { trail: 'dart', col: 0x7fffd0, core: 0xffffff, w: 2, len: 0.9, head: 4, hit: 0.8 }, // 편전 (애기살) at 진주성
-  이억기: { trail: 'wave', col: 0x3368ff, core: 0xd8e6ff, w: 3.5, len: 0.75, head: 6, hit: 1 }, // the Joseon navy
-  변이중: { trail: 'rocket', col: 0xff6a1a, core: 0xfff0a0, w: 3, len: 0.5, head: 6, hit: 1, dark: true }, // 화차 / 신기전
-  '사이카 마고이치': { trail: 'gun', col: 0xffe04a, core: 0xffffff, w: 2.5, len: 1, head: 5, hit: 1.05, dark: true }, // the matchlock gunner
-  황월영: { trail: 'dash', col: 0x5ee6ff, core: 0xeaffff, w: 2.5, len: 0.8, head: 4, hit: 0.9 }, // the inventor's repeater
-  '아케치 미쓰히데': { trail: 'flare', col: 0xc04078, core: 0xffd8e8, w: 3, len: 0.6, head: 5, hit: 0.95, dice: true }, // the gambler of 혼노지
-  손책: { trail: 'comet', col: 0xff4636, core: 0xffe0a0, w: 5, len: 0.4, head: 9, hit: 1.15 }, // the little conqueror
-  손권: { trail: 'twin', col: 0xffc850, core: 0xffffff, w: 3, len: 0.55, head: 6, hit: 1 }, // royal gold
-  이성계: { trail: 'heavy', col: 0xff2a5a, core: 0xffffff, w: 4.5, len: 0.8, head: 7, hit: 1.1 }, // 대우전, the founder's great arrow
-  주유: { trail: 'flare', col: 0xff5a14, core: 0xffe070, w: 4, len: 0.6, head: 7, hit: 1.05 }, // 적벽's fire
-  이순신: { trail: 'comet', col: 0x4cb0ff, core: 0xfff2a0, w: 4, len: 0.45, head: 8, hit: 1.05 }, // the admiral (blue sea, gold core)
-  '오다 노부나가': { trail: 'flare', col: 0xff1838, core: 0xffc0c0, w: 4, len: 0.6, head: 6, hit: 1.1, dark: true }, // the demon king
-  육항: { trail: 'frost', col: 0x9ab4e0, core: 0xffffff, w: 3, len: 0.6, head: 5, hit: 0.9 }, // cold steel of 서릉
+  황충: S('broad', 'straight', 'thick', 'sparks', 'burst', 0xffb22e, 0xfff4c8, 6, 0.55, 12, 1.25), // heavy golden iron arrow, spark burst
+  하후연: S('needle', 'fast', 'speed', 'none', 'cross', 0x6fc4ff, 0xeaf8ff, 2, 0.9, 9, 0.75), // the raider: speed lines
+  태사자: S('kite', 'fan', 'streak', 'none', 'cross', 0xb07cff, 0xf2e6ff, 2.5, 0.45, 8, 0.95), // three arrows that meet (twin halberds)
+  엄안: S('orb', 'lob', 'beads', 'none', 'dust', 0xd28a4a, 0xfff0d8, 3, 0.6, 11, 1.05), // an old wall-defender's lobbed stone shot
+  손상향: S('arrow', 'braid', 'ribbon', 'petals', 'petals', 0xff78b4, 0xfff0f6, 2.5, 0.7, 8, 0.9), // twin ribbons, petals
+  장임: S('crescent', 'ambush', 'dashes', 'leaves', 'cross', 0x46d46a, 0xe8ffe8, 2.5, 0.5, 8, 0.85), // the ambush at 낙봉파
+  황조: S('orb', 'weave', 'ribbon', 'bubbles', 'splash', 0x36d0c0, 0xe0fffa, 3, 0.6, 6, 0.9), // the river fleet: bubbles
+  김시민: S('needle', 'double', 'hair', 'none', 'star', 0x7fffd0, 0xffffff, 2, 0.95, 7, 0.8), // 편전: two quick darts
+  이억기: S('arrow', 'skip', 'ribbon', 'splash', 'splash', 0x3368ff, 0xd8e6ff, 3, 0.6, 8, 1), // skips over the sea
+  변이중: S('bullet', 'wobble', 'streak', 'smoke', 'blast', 0xff6a1a, 0xfff0a0, 3, 0.45, 7, 1), // 신기전 rocket
+  '사이카 마고이치': S('none', 'tracer', 'hair', 'none', 'crosshair', 0xffe04a, 0xffffff, 2, 1, 0, 1.05), // the sniper's thin tracer, crosshair
+  황월영: S('gear', 'spiral', 'dashes', 'none', 'gear', 0x5ee6ff, 0xeaffff, 2.5, 0.6, 7, 0.9), // the inventor's corkscrew gear
+  '아케치 미쓰히데': S('star', 'zigzag', 'ribbon', 'twinkle', 'star', 0xc04078, 0xffd8e8, 2.5, 0.7, 7, 0.95, true), // the gambler: random kinks, random hue
+  손책: S('orb', 'accel', 'thick', 'flame', 'blast', 0xff4636, 0xffe0a0, 5, 0.35, 11, 1.15), // the little conqueror's charging comet
+  손권: S('arrow', 'curve', 'ribbon', 'twinkle', 'ring', 0xffc850, 0xffffff, 3, 0.65, 9, 1), // a royal swing, gold sparkles
+  이성계: S('broad', 'fast', 'thick', 'none', 'pierce', 0xff2a5a, 0xffffff, 4.5, 0.8, 14, 1.1), // 대우전: the great arrow goes through
+  주유: S('flame', 'weave', 'streak', 'flame', 'embers', 0xff5a14, 0xffe070, 4, 0.5, 9, 1.05), // 적벽: a flame tail
+  이순신: S('arrow', 'straight', 'streak', 'ripple', 'ring', 0x4cb0ff, 0xfff2a0, 3.5, 0.45, 10, 1.05), // water-ripple wake
+  '오다 노부나가': S('bullet', 'tracer', 'thick', 'darksmoke', 'dark', 0xff1838, 0xffe0e0, 5, 1, 6, 1.1), // the musket: a flash streak, black smoke
+  육항: S('shard', 'straight', 'streak', 'shards', 'shatter', 0x8fc4ff, 0xffffff, 3, 0.5, 10, 0.9), // ice shards
 };
 const DEFAULT = GEN_STYLE['황충'];
 const DICE = [0xff4a4a, 0xffb02e, 0xffe94a, 0x4adf7a, 0x4aa8ff, 0xc060ff];
 
-const MAX_TRAILS = 26; // live trails (the shots past it: 1 in k kept, drawn bigger)
-const MAX_PARTS = 90;
+const MAX_TRAILS = 22; // live trails (the shots past it: 1 in k kept, drawn bigger)
+const MAX_PARTS = 120;
 const MAX_HITS = 24; // live hit / crit sheets
 const FADE = 140; // ms a trail lingers after its head lands
 const FLASH_GAP = 1100; // ms between two full-view flashes (the rule: at most ~1 a second)
+const SEG = 5; // polyline pieces of a curved tail
 
 interface TrailItem {
   x0: number;
@@ -90,20 +111,26 @@ interface TrailItem {
   st: GenStyle;
   col: number;
   k: number; // size factor (the spectacle)
-  ph: number; // a random phase (the wave)
-  shed: number; // particles shed so far
+  ph: number; // a random phase / seed
+  shed: number; // wake particles shed so far
 }
 interface Part {
   x: number;
   y: number;
-  vx: number;
+  vx: number; // px / ms
   vy: number;
+  g: number; // gravity (px / ms²)
   born: number;
   life: number;
-  r: number;
+  r: number; // radius at birth
+  r1: number; // radius at the end
+  sy: number; // vertical squash (ripples)
+  rot: number;
+  vr: number; // rad / ms
   col: number;
   tex: string;
-  smoke: boolean;
+  normal: boolean; // normal blend (smoke, ripples), else additive
+  a: number; // alpha at birth
 }
 interface HitItem {
   img: Phaser.GameObjects.Image;
@@ -121,17 +148,29 @@ const off = () => {
   }
 };
 
+/** ms a trail lingers after landing (a tracer's line hangs in the air longer: it flies in 80 ms). */
+const fadeOf = (t: { st: GenStyle }) => (t.st.motion === 'tracer' ? 300 : FADE);
+
 export const styleOf = (gen: string | undefined) => GEN_STYLE[gen ?? ''] ?? DEFAULT;
+
+/** Heads per motion: lateral factors (fan: 3 arrows, braid: 2). */
+const HEADS: Partial<Record<Motion, number[]>> = { fan: [-1, 0, 1], braid: [-1, 1] };
+const ONE = [0];
+
+const HEAD_TEX: Record<Exclude<Head, 'none' | 'orb'>, string> = {
+  arrow: 'agx_h_arrow', broad: 'agx_h_broad', needle: 'agx_h_needle', kite: 'agx_h_kite', shard: 'agx_h_shard', flame: 'agx_h_flame',
+  bullet: 'agx_h_bullet', crescent: 'agx_h_crescent', gear: 'agx_gear', star: 'agx_h_star',
+};
 
 export class AugGenFx {
   private trails: TrailItem[] = [];
   private parts: Part[] = [];
   private hits: HitItem[] = [];
-  private pool: Phaser.GameObjects.Image[] = []; // trails, heads, particles (additive)
-  private smokePool: Phaser.GameObjects.Image[] = []; // smoke (normal blend)
+  private pool: Phaser.GameObjects.Image[] = []; // additive
+  private normPool: Phaser.GameObjects.Image[] = []; // normal blend (colour copies, smoke, ripples)
   private hitPool: Phaser.GameObjects.Image[] = [];
   private used = 0;
-  private usedSmoke = 0;
+  private usedNorm = 0;
   private aura: Phaser.GameObjects.Image;
   private flashRect: Phaser.GameObjects.Rectangle;
   private flashAt = -1e9;
@@ -140,14 +179,17 @@ export class AugGenFx {
   private skip = 0;
   private gx = 0; // the general (screen px)
   private gy = 0;
+  private dirX = 1; // the last shot's direction (이성계's pierce)
+  private dirY = 0;
   private hitBudget = 0;
   private hitT = 0;
+  private pt = { x: 0, y: 0 }; // (pos() result, reused)
   /** 0..1: how big the late-game spectacle is drawn (from the shot rate). */
   lvl = 0;
   readonly on = !off();
 
   constructor(private scene: Phaser.Scene, private px: (x: number) => number, private py: (y: number) => number, private sim: () => SimState) {
-    // baked shapes (white; tinted per use): radius 16 px, drawn 4x finer by bake()
+    // baked shapes (white; tinted per use): radius 16 px (heads point to +x), drawn 4x finer by bake()
     bake(scene, 'agx_streak', 16, (g) => {
       // a bar across the texture: dim tail on the left, bright head on the right, soft top / bottom
       for (let i = 0; i < 32; i++) {
@@ -157,6 +199,12 @@ export class AugGenFx {
         g.fillStyle(0xffffff, a).fillRect(-16 + i, -1.5, 1.05, 3);
       }
     });
+    bake(scene, 'agx_bar', 16, (g) => {
+      // the same bar, even along its length (the pieces of a bent tail join without gaps)
+      g.fillStyle(0xffffff, 0.45).fillRect(-16, -6, 32, 12);
+      g.fillStyle(0xffffff, 0.85).fillRect(-16, -3.5, 32, 7);
+      g.fillStyle(0xffffff, 1).fillRect(-16, -1.5, 32, 3);
+    });
     bake(scene, 'agx_glow', 16, (g) => {
       for (let r = 16; r > 0; r -= 1) g.fillStyle(0xffffff, 0.08 + 0.16 * (1 - r / 16) ** 2).fillCircle(0, 0, r);
     });
@@ -164,6 +212,48 @@ export class AugGenFx {
     bake(scene, 'agx_puff', 16, (g) => {
       for (let r = 15; r > 0; r -= 1.5) g.fillStyle(0xffffff, 0.09).fillCircle(0, 0, r);
     });
+    bake(scene, 'agx_ring', 16, (g) => g.lineStyle(2.5, 0xffffff, 1).strokeCircle(0, 0, 13));
+    bake(scene, 'agx_gear', 16, (g) => {
+      g.lineStyle(3, 0xffffff, 1).strokeCircle(0, 0, 9);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        g.fillStyle(0xffffff, 1).fillCircle(Math.cos(a) * 12, Math.sin(a) * 12, 2.4);
+      }
+      g.fillCircle(0, 0, 3);
+    });
+    const poly = (pts: number[]) => {
+      const p: { x: number; y: number }[] = [];
+      for (let i = 0; i < pts.length; i += 2) p.push({ x: pts[i], y: pts[i + 1] });
+      return p;
+    };
+    bake(scene, 'agx_h_arrow', 16, (g) => {
+      g.fillStyle(0xffffff, 1).fillRect(-16, -1.2, 22, 2.4); // shaft
+      g.fillPoints(poly([4, -6, 16, 0, 4, 6, 7, 0]), true); // head
+      g.fillPoints(poly([-16, 0, -12, -5, -9, -5, -12, 0, -9, 5, -12, 5]), true); // fletching
+    });
+    bake(scene, 'agx_h_broad', 16, (g) => {
+      g.fillStyle(0xffffff, 1).fillRect(-16, -2, 20, 4);
+      g.fillPoints(poly([0, -9, 16, 0, 0, 9, 4, 0]), true);
+      g.fillPoints(poly([-16, 0, -11, -7, -6, -7, -10, 0, -6, 7, -11, 7]), true);
+    });
+    bake(scene, 'agx_h_needle', 16, (g) => g.fillStyle(0xffffff, 1).fillPoints(poly([-15, 0, 8, -2, 16, 0, 8, 2]), true));
+    bake(scene, 'agx_h_kite', 16, (g) => g.fillStyle(0xffffff, 1).fillPoints(poly([-10, 0, 2, -7, 16, 0, 2, 7]), true));
+    bake(scene, 'agx_h_shard', 16, (g) => g.fillStyle(0xffffff, 1).fillPoints(poly([-13, 0, -4, -6, 11, -3, 16, 0, 11, 3, -4, 6]), true));
+    bake(scene, 'agx_h_flame', 16, (g) => {
+      g.fillStyle(0xffffff, 1).fillCircle(8, 0, 6.5);
+      g.fillPoints(poly([-16, 0, 6, -6.4, 6, 6.4]), true);
+    });
+    bake(scene, 'agx_h_bullet', 16, (g) => {
+      g.fillStyle(0xffffff, 1).fillRect(-8, -4, 16, 8);
+      g.fillCircle(8, 0, 4);
+    });
+    bake(scene, 'agx_h_crescent', 16, (g) => {
+      g.lineStyle(4.5, 0xffffff, 1);
+      g.beginPath();
+      g.arc(-2, 0, 11, -1.25, 1.25, false);
+      g.strokePath();
+    });
+    bake(scene, 'agx_h_star', 16, (g) => g.fillStyle(0xffffff, 1).fillPoints(poly([0, -14, 3, -3, 14, 0, 3, 3, 0, 14, -3, 3, -14, 0, -3, -3]), true));
     if (!scene.textures.exists('agx_hit')) scene.load.atlas('agx_hit', hitPng, hitJson);
     if (!scene.textures.exists('agx_crit')) scene.load.atlas('agx_crit', critPng, critJson);
     if (!scene.textures.exists('agx_shock')) scene.load.spritesheet('agx_shock', shockPng, { frameWidth: 96, frameHeight: 96 });
@@ -196,19 +286,88 @@ export class AugGenFx {
     const k = Math.max(1, Math.ceil(want / (prefs.reduceFx ? MAX_TRAILS / 2 : MAX_TRAILS)));
     if (++this.skip < k) return;
     this.skip = 0;
-    if (this.trails.length >= MAX_TRAILS) this.trails.shift();
     const st = styleOf(this.sim().ag?.gen);
     const col = st.dice ? DICE[(Math.random() * 6) | 0] : st.col;
-    const ms = st.trail === 'gun' ? Math.min(90, flight || 90) : flight || 200;
+    const f = flight || 200;
+    const ms = st.motion === 'tracer' ? Math.min(80, f) : st.motion === 'fast' || st.motion === 'double' ? f * 0.7 : f;
     const x0 = this.px(e.x0);
     const y0 = this.py(e.y0) - 6;
-    this.trails.push({ x0, y0, x1: this.px(e.x1), y1: this.py(e.y1), born: now, ms, st, col, k: Math.min(2.4, (1 + 0.9 * this.lvl) * Math.min(1.4, Math.sqrt(k))), ph: Math.random() * 6.28, shed: 0 });
-    if (st.trail === 'gun' && !prefs.reduceFx) {
-      // the muzzle: a flash and a puff of smoke at the general
-      const a = Math.atan2(this.py(e.y1) - y0, this.px(e.x1) - x0);
-      this.part(x0 + Math.cos(a) * 10, y0 + Math.sin(a) * 10, 0, 0, 90, 9 * (1 + this.lvl), 0xfff4b0, 'agx_glow', false);
-      this.part(x0 + Math.cos(a) * 12, y0 - 2 + Math.sin(a) * 12, Math.cos(a) * 0.02, -0.02, 600, 7, 0x8a8a8a, 'agx_puff', true);
+    const x1 = this.px(e.x1);
+    const y1 = this.py(e.y1);
+    const L = Math.hypot(x1 - x0, y1 - y0) || 1;
+    this.dirX = (x1 - x0) / L;
+    this.dirY = (y1 - y0) / L;
+    const kk = Math.min(2.4, (1 + 0.9 * this.lvl) * Math.min(1.4, Math.sqrt(k)));
+    const add = (born: number) => {
+      if (this.trails.length >= MAX_TRAILS) this.trails.shift();
+      this.trails.push({ x0, y0, x1, y1, born, ms, st, col, k: kk, ph: Math.random() * 6.28, shed: 0 });
+    };
+    add(now);
+    if (st.motion === 'double') add(now + 70); // 편전: a second dart right behind
+    if (st.motion === 'tracer' && !prefs.reduceFx) {
+      // the muzzle: a flash star (and the musket's smoke)
+      const mx = x0 + this.dirX * 10;
+      const my = y0 + this.dirY * 10;
+      this.part(mx, my, 0, 0, 0, 110, 8 * kk, 3 * kk, 0xfff4b0, st.impact === 'dark' ? 'agx_h_star' : 'agx_glow', false, 1, Math.atan2(this.dirY, this.dirX));
+      if (st.impact === 'dark') this.part(mx, my - 2, this.dirX * 0.02, -0.02, 0, 700, 6, 14, 0x242024, 'agx_puff', true, 0.8);
     }
+  }
+
+  /** Where head m (lateral factor) of trail t is at flight share p (into this.pt). */
+  private pos(t: TrailItem, p: number, m: number) {
+    const st = t.st;
+    const dx = t.x1 - t.x0;
+    const dy = t.y1 - t.y0;
+    const L = Math.hypot(dx, dy) || 1;
+    const nx = -dy / L;
+    const ny = dx / L;
+    const k = t.k;
+    let q = p; // share along the line
+    let o = 0; // sideways (px)
+    let lift = 0; // up the screen (px)
+    switch (st.motion) {
+      case 'accel':
+        q = p * p;
+        break;
+      case 'weave':
+        o = Math.sin(p * Math.PI * 4 + t.ph) * 7 * k * (1 - p * 0.6);
+        break;
+      case 'spiral':
+        o = Math.sin(p * Math.PI * 9 + t.ph) * 9 * k * (1 - p * 0.4);
+        break;
+      case 'braid':
+        o = m * Math.sin(p * Math.PI * 3) * 8 * k;
+        break;
+      case 'fan':
+        o = m * Math.sin(p * Math.PI) * Math.min(40, L * 0.16) * k ** 0.5;
+        break;
+      case 'lob':
+        lift = 4 * p * (1 - p) * Math.min(60, L * 0.28);
+        break;
+      case 'skip':
+        lift = Math.abs(Math.sin(p * Math.PI * 3)) * Math.min(28, L * 0.1) * (1 - p * 0.5);
+        break;
+      case 'curve':
+        o = Math.sin(p * Math.PI) * Math.min(60, L * 0.25) * (t.ph > 3.14 ? 1 : -1);
+        break;
+      case 'zigzag': {
+        // 4 legs, each kink a random height (from the trail's seed)
+        const s = p * 4;
+        const i = Math.floor(s);
+        const h = (j: number) => (j <= 0 || j >= 4 ? 0 : Math.sin(t.ph * 7.3 + j * 12.9) * 16 * k);
+        o = h(i) + (h(i + 1) - h(i)) * (s - i);
+        break;
+      }
+      case 'wobble':
+        o = (Math.sin(p * 41 + t.ph) * 2.5 + Math.sin(p * 23 + t.ph * 2) * 2) * k;
+        break;
+      case 'ambush':
+        q = p < 0.5 ? p * 0.6 : 0.3 + (p - 0.5) * 1.4; // slow while hidden, then a rush
+        break;
+    }
+    this.pt.x = t.x0 + dx * q + nx * o;
+    this.pt.y = t.y0 + dy * q + ny * o - lift;
+    return this.pt;
   }
 
   private hit(e: Dmg) {
@@ -227,17 +386,95 @@ export class AugGenFx {
     if (!e.crit) {
       // (normal blend, tinted: reads in the general's colour on the bright road; additive washed out to white)
       this.sheet('agx_hit', 'hit-spark', 16, 26, x, y, 0.55 * st.hit * big, col, Math.random() * 6.28, 44 / 136, 64 / 80, true);
+      this.impact(st, x, y, col, big, false);
       return;
     }
     // (crits on one crowd: one sheet per spot - stacked additive sheets blow out to white)
     for (const h of this.hits) if (h.tex !== 'agx_hit' && now - h.born < 160 && Math.abs(h.img.x - x) + Math.abs(h.img.y - y) < 40) return;
     this.sheet('agx_crit', 'crit-hit', 20, 24, x, y, 0.8 * st.hit * big, col, 0, 84 / 216, 106 / 136, true);
     this.sheet('agx_crit', 'crit-hit', 20, 24, x, y, 0.8 * st.hit * big, col, 0, 84 / 216, 106 / 136);
+    this.impact(st, x, y, col, big * 1.5, true);
     if (this.lvl > 0.35) this.sheet('agx_shock', '', 12, 34, x, y + 6, 0.7 * big * st.hit, col, 0, 0.5, 0.5);
     if (!prefs.reduceFx && screenFxOn() && this.lvl > 0.55 && now - this.flashAt > FLASH_GAP) {
       this.flashAt = now;
       const v = this.scene.cameras.main.worldView;
       this.flashRect.setPosition(v.centerX, v.centerY).setSize(v.width + 4, v.height + 4).setOrigin(0.5).setFillStyle(col, 1).setAlpha(0.13 * this.lvl).setVisible(true);
+    }
+  }
+
+  /** The general's own impact shape (a few particles; 이펙트 줄이기: crits only, fewer). */
+  private impact(st: GenStyle, x: number, y: number, col: number, s: number, crit: boolean) {
+    const reduce = prefs.reduceFx;
+    if (reduce && !crit) return;
+    const n = reduce ? 3 : crit ? 8 : 5;
+    const R = Math.random;
+    const ring = (r0: number, r1: number, life: number, c: number, sy = 0.55, tex = 'agx_ring', normal = true) => this.part(x, y + 4, 0, 0, 0, life, r0 * s, r1 * s, c, tex, normal, 0.9, 0, sy);
+    switch (st.impact) {
+      case 'burst': // 황충: a spray of sparks all round
+        for (let i = 0; i < n + 2; i++) {
+          const a = (i / (n + 2)) * Math.PI * 2 + R() * 0.3;
+          this.part(x, y, Math.cos(a) * 0.16, Math.sin(a) * 0.16, 0.0004, 380, 7 * s, 3, i % 2 ? st.core : col, 'agx_spark', false, 1, a + Math.PI / 2);
+        }
+        break;
+      case 'cross': // an X of two slashes
+        for (const a of [0.785, -0.785]) this.part(x, y, 0, 0, 0, 220, 12 * s, 16 * s, col, 'agx_h_needle', false, 1, a);
+        break;
+      case 'ring':
+        ring(4, 22, 420, col);
+        if (crit) ring(2, 34, 560, st.core);
+        break;
+      case 'splash': // a ring on the water and drops thrown up
+        ring(3, 18, 380, col);
+        for (let i = 0; i < n; i++) this.part(x, y, (R() - 0.5) * 0.12, -0.12 - R() * 0.08, 0.0007, 420, 5, 3, st.core, 'agx_glow', false, 1);
+        break;
+      case 'embers': // sparks rising in the heat
+        for (let i = 0; i < n; i++) this.part(x + (R() - 0.5) * 14, y, (R() - 0.5) * 0.04, -0.05 - R() * 0.06, 0, 520, 7 * s, 3, i % 2 ? col : st.core, 'agx_spark', false, 1);
+        this.part(x, y, 0, -0.02, 0, 360, 8 * s, 16 * s, col, 'agx_glow', false, 0.8);
+        break;
+      case 'shatter': // ice shards flung out
+        for (let i = 0; i < n; i++) {
+          const a = R() * Math.PI * 2;
+          this.part(x, y, Math.cos(a) * 0.13, Math.sin(a) * 0.1 - 0.05, 0.0005, 460, 6 * s, 5 * s, i % 2 ? st.core : col, 'agx_h_shard', false, 1, a, 1, (R() - 0.5) * 0.02);
+        }
+        break;
+      case 'pierce': // 대우전: the arrow goes on through the enemy
+        this.part(x + this.dirX * 22 * s, y + this.dirY * 22 * s, this.dirX * 0.3, this.dirY * 0.3, 0, 200, 14 * s, 10 * s, col, 'agx_h_broad', false, 1, Math.atan2(this.dirY, this.dirX));
+        break;
+      case 'crosshair': // the sniper's mark
+        ring(10, 8, 300, col, 1);
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 2;
+          this.part(x + Math.cos(a) * 12 * s, y + Math.sin(a) * 12 * s, 0, 0, 0, 300, 5 * s, 5 * s, st.core, 'agx_h_needle', false, 1, a);
+        }
+        break;
+      case 'dust': // a stone's thud: a low ring of dust
+        this.part(x, y + 6, 0, -0.005, 0, 520, 8 * s, 22 * s, 0x9a8060, 'agx_puff', true, 0.8, 0, 0.5);
+        ring(4, 20, 360, col);
+        break;
+      case 'gear': // a spinning cog
+        this.part(x, y, 0, 0, 0, 420, 7 * s, 14 * s, col, 'agx_gear', false, 1, 0, 1, 0.02);
+        break;
+      case 'star':
+        this.part(x, y, 0, 0, 0, 300, 6 * s, 14 * s, st.core, 'agx_h_star', false, 1, R() * 0.8, 1, 0.006);
+        break;
+      case 'petals': // petals blown out
+        for (let i = 0; i < n; i++) {
+          const a = R() * Math.PI * 2;
+          this.part(x, y, Math.cos(a) * 0.07, Math.sin(a) * 0.05 - 0.03, 0.0001, 600, 5 * s, 4 * s, i % 2 ? col : st.core, 'agx_h_kite', false, 1, a, 1, (R() - 0.5) * 0.02);
+        }
+        break;
+      case 'blast': // a round blast and smoke
+        this.part(x, y, 0, 0, 0, 260, 6 * s, 24 * s, st.core, 'agx_glow', false, 1);
+        this.part(x, y, 0, -0.02, 0, 600, 8 * s, 18 * s, 0x6a6058, 'agx_puff', true, 0.7);
+        for (let i = 0; i < n; i++) {
+          const a = R() * Math.PI * 2;
+          this.part(x, y, Math.cos(a) * 0.18, Math.sin(a) * 0.18, 0, 260, 6 * s, 2, col, 'agx_spark', false, 1, a + Math.PI / 2);
+        }
+        break;
+      case 'dark': // the musket: a dark puff with a red flash
+        this.part(x, y, 0, 0, 0, 200, 5 * s, 14 * s, col, 'agx_glow', false, 1);
+        this.part(x, y, 0, -0.015, 0, 700, 7 * s, 18 * s, 0x1e1418, 'agx_puff', true, 0.85);
+        break;
     }
   }
 
@@ -250,36 +487,31 @@ export class AugGenFx {
     this.hits.push({ img, tex, names, dur, born: this.scene.time.now });
   }
 
-  private part(x: number, y: number, vx: number, vy: number, life: number, r: number, col: number, tex: string, smoke: boolean) {
+  private part(x: number, y: number, vx: number, vy: number, g: number, life: number, r: number, r1: number, col: number, tex: string, normal: boolean, a = 1, rot = 0, sy = 1, vr = 0) {
     if (this.parts.length >= MAX_PARTS) this.parts.shift();
-    this.parts.push({ x, y, vx, vy, born: this.scene.time.now, life, r, col, tex, smoke });
+    this.parts.push({ x, y, vx, vy, g, born: this.scene.time.now, life, r, r1, sy, rot, vr, col, tex, normal, a });
   }
 
-  private img(tex: string, smoke = false): Phaser.GameObjects.Image {
-    const pool = smoke ? this.smokePool : this.pool;
-    const i = smoke ? this.usedSmoke++ : this.used++;
+  private img(tex: string, normal = false): Phaser.GameObjects.Image {
+    const pool = normal ? this.normPool : this.pool;
+    const i = normal ? this.usedNorm++ : this.used++;
     let im = pool[i];
     if (!im) {
-      im = this.scene.add.image(0, 0, tex).setDepth(smoke ? 904 : 905);
-      if (!smoke) im.setBlendMode(Phaser.BlendModes.ADD);
+      im = this.scene.add.image(0, 0, tex).setDepth(normal ? 904 : 905);
+      if (!normal) im.setBlendMode(Phaser.BlendModes.ADD);
       pool.push(im);
     } else if (im.texture.key !== tex) im.setTexture(tex);
     return im.setVisible(true).setRotation(0).setOrigin(0.5);
   }
 
-  /** A streak from (ax, ay) to its head (bx, by), w px wide. */
-  private streak(ax: number, ay: number, bx: number, by: number, w: number, col: number, a: number, under = false) {
-    const L = Math.hypot(bx - ax, by - ay);
+  /** A streak from (ax, ay) to its head (bx, by), w px wide; under: a normal-blend colour copy first. */
+  private streak(ax: number, ay: number, bx: number, by: number, w: number, col: number, a: number, under = false, tex = 'agx_streak') {
+    const L = Math.hypot(bx - ax, by - ay) + (tex === 'agx_bar' ? 1 : 0); // (bar pieces overlap a pixel)
     if (L < 1 || a <= 0.01) return;
-    // under: the same streak in normal blend first (additive colour alone turns white on the bright road / walls)
-    if (under) this.img('agx_streak', true).setOrigin(1, 0.5).setPosition(bx, by).setRotation(Math.atan2(by - ay, bx - ax)).setScale(L / 128, (w * 1.3) / 28).setTint(col).setAlpha(Math.min(1, a) * 0.6);
-    this.img('agx_streak')
-      .setOrigin(1, 0.5)
-      .setPosition(bx, by)
-      .setRotation(Math.atan2(by - ay, bx - ax))
-      .setScale(L / 128, w / 28) // (the texture: 128 px across; its middle band, 28 px tall, is drawn w px wide)
-      .setTint(col)
-      .setAlpha(Math.min(1, a));
+    const rot = Math.atan2(by - ay, bx - ax);
+    if (under) this.img(tex, true).setOrigin(1, 0.5).setPosition(bx, by).setRotation(rot).setScale(L / 128, (w * 1.3) / 28).setTint(col).setAlpha(Math.min(1, a) * 0.6);
+    // (the texture: 128 px across; its middle band, 28 px tall, is drawn w px wide)
+    this.img(tex).setOrigin(1, 0.5).setPosition(bx, by).setRotation(rot).setScale(L / 128, w / 28).setTint(col).setAlpha(Math.min(1, a));
   }
 
   private glow(x: number, y: number, r: number, col: number, a: number) {
@@ -290,18 +522,18 @@ export class AugGenFx {
   draw() {
     const now = this.scene.time.now;
     this.used = 0;
-    this.usedSmoke = 0;
+    this.usedNorm = 0;
     const reduce = prefs.reduceFx;
     // ---- trails
     let n = 0;
     for (const t of this.trails) {
       const age = now - t.born;
-      if (age > t.ms + FADE) continue;
+      if (age > t.ms + fadeOf(t)) continue;
       this.trails[n++] = t;
-      this.drawTrail(t, age, reduce);
+      if (age >= 0) this.drawTrail(t, age, reduce);
     }
     this.trails.length = n;
-    // ---- particles (embers, sparks, smoke)
+    // ---- particles (wake, impacts, muzzles)
     n = 0;
     for (const p of this.parts) {
       const age = now - p.born;
@@ -309,13 +541,19 @@ export class AugGenFx {
       this.parts[n++] = p;
       const u = age / p.life;
       const x = p.x + p.vx * age;
-      const y = p.y + p.vy * age;
-      if (p.smoke) this.img(p.tex, true).setPosition(x, y).setScale((p.r * (1 + u)) / 64).setTint(p.col).setAlpha(0.55 * (1 - u));
-      else this.img(p.tex).setPosition(x, y).setScale((p.r * (1 - 0.5 * u)) / (p.tex === 'agx_spark' ? 16 : 64)).setTint(p.col).setAlpha(1 - u);
+      const y = p.y + p.vy * age + 0.5 * p.g * age * age;
+      const r = p.r + (p.r1 - p.r) * u;
+      const base = p.tex === 'agx_spark' ? 16 : 64;
+      this.img(p.tex, p.normal)
+        .setPosition(x, y)
+        .setScale(r / base, (r / base) * p.sy)
+        .setRotation(p.rot + p.vr * age)
+        .setTint(p.col)
+        .setAlpha(p.a * (1 - u));
     }
     this.parts.length = n;
     for (let i = this.used; i < this.pool.length && this.pool[i].visible; i++) this.pool[i].setVisible(false);
-    for (let i = this.usedSmoke; i < this.smokePool.length && this.smokePool[i].visible; i++) this.smokePool[i].setVisible(false);
+    for (let i = this.usedNorm; i < this.normPool.length && this.normPool[i].visible; i++) this.normPool[i].setVisible(false);
     // ---- hit / crit sheets
     n = 0;
     for (const h of this.hits) {
@@ -327,7 +565,7 @@ export class AugGenFx {
       }
       this.hits[n++] = h;
       h.img.setFrame(h.names[f]);
-      if (f > h.names.length * 0.6) h.img.setAlpha((1 - (f - h.names.length * 0.6) / (h.names.length * 0.4)));
+      if (f > h.names.length * 0.6) h.img.setAlpha(1 - (f - h.names.length * 0.6) / (h.names.length * 0.4));
     }
     this.hits.length = n;
     // ---- the late-game aura at the general: one image, bigger and brighter with the level
@@ -344,104 +582,165 @@ export class AugGenFx {
     } else if (this.aura.visible) this.aura.setVisible(false);
     // ---- the full-view flash: 160 ms fade
     if (this.flashRect.visible) {
-      const u = (now - this.flashAt) / 160;
-      if (u >= 1) this.flashRect.setVisible(false);
-      else this.flashRect.setAlpha(0.13 * this.lvl * (1 - u));
+      const f = (now - this.flashAt) / 160;
+      if (f >= 1) this.flashRect.setVisible(false);
+      else this.flashRect.setAlpha(0.13 * this.lvl * (1 - f));
     }
   }
 
   private drawTrail(t: TrailItem, age: number, reduce: boolean) {
     const st = t.st;
     const p = Math.min(1, age / t.ms); // the head along the flight
-    const fade = age > t.ms ? 1 - (age - t.ms) / FADE : 1;
-    const dx = t.x1 - t.x0;
-    const dy = t.y1 - t.y0;
-    const L = Math.hypot(dx, dy) || 1;
-    const nx = -dy / L; // the normal
-    const ny = dx / L;
-    const k = t.k;
+    const fade = age > t.ms ? 1 - (age - t.ms) / fadeOf(t) : 1;
     const t0 = Math.max(0, p - st.len);
     const tail = age > t.ms ? t0 + (1 - t0) * (1 - fade) : t0; // (landed: the tail catches up with the head)
-    let hx = t.x0 + dx * p;
-    let hy = t.y0 + dy * p;
-    const tx = t.x0 + dx * Math.min(p, tail);
-    const ty = t.y0 + dy * Math.min(p, tail);
+    const k = t.k;
     const w = st.w * k * 1.6;
-    const a = fade;
-    switch (st.trail) {
-      case 'heavy':
-        this.streak(tx, ty, hx, hy, w * 2.6, st.col, a * 0.35); // the wide hot halo
-        this.streak(tx, ty, hx, hy, w, st.col, a, true);
-        this.streak(t.x0 + dx * Math.max(tail, p - 0.15), t.y0 + dy * Math.max(tail, p - 0.15), hx, hy, w * 0.45, st.core, a);
-        if (!reduce && p < 1 && t.shed < 3 && p > (t.shed + 1) * 0.25) {
-          t.shed++;
-          this.part(hx, hy, (Math.random() - 0.5) * 0.06, -0.03 - Math.random() * 0.03, 380, 6 * Math.sqrt(k), st.col, 'agx_spark', false);
-        }
-        break;
-      case 'needle':
-        this.streak(tx, ty, hx, hy, w, t.col, a, true);
-        if (!reduce)
-          for (const s of [-1, 1]) {
-            const o = 4 * k * s;
-            const q = Math.max(tail, p - st.len * 0.5);
-            this.streak(t.x0 + dx * q + nx * o, t.y0 + dy * q + ny * o, hx - dx * 0.04 + nx * o, hy - dy * 0.04 + ny * o, w * 0.6, t.col, a * 0.45);
+    // the ambush: nothing for the first third, then it fades in
+    const vis = st.motion === 'ambush' ? Math.max(0, Math.min(1, (p - 0.3) / 0.15)) : 1;
+    const a = fade * vis;
+    if (a <= 0.01) return;
+    const curved = !(st.motion === 'straight' || st.motion === 'fast' || st.motion === 'accel' || st.motion === 'tracer' || st.motion === 'double' || st.motion === 'ambush');
+    for (const m of HEADS[st.motion] ?? ONE) {
+      const hp = this.pos(t, p, m);
+      const hx = hp.x;
+      const hy = hp.y;
+      // ---- the tail along the path (a polyline when the path bends)
+      const steps = curved ? SEG : 1;
+      let px0 = 0;
+      let py0 = 0;
+      for (let i = 0; i <= steps; i++) {
+        const q = tail + ((p - tail) * i) / steps;
+        const pp = this.pos(t, q, m);
+        if (i > 0) {
+          const f = i / steps; // 0 at the tail end, 1 at the head
+          const x1 = pp.x;
+          const y1 = pp.y;
+          const bx = curved && i > 1 ? 'agx_bar' : 'agx_streak'; // (a bent tail: even pieces after the soft first one)
+          switch (st.tail) {
+            case 'thick':
+              if (i === steps || curved) this.streak(px0, py0, x1, y1, w * 2.6, t.col, a * 0.3, false, bx);
+              this.streak(px0, py0, x1, y1, w, t.col, a, true, bx);
+              break;
+            case 'streak':
+              this.streak(px0, py0, x1, y1, w, t.col, a, true, bx);
+              break;
+            case 'ribbon':
+              this.streak(px0, py0, x1, y1, w * (0.5 + 0.5 * f), t.col, a * (0.5 + 0.5 * f), true, bx);
+              break;
+            case 'hair':
+              this.streak(px0, py0, x1, y1, Math.max(1, w * 0.4), t.col, a * 0.8, true, bx);
+              break;
+            case 'dashes':
+              if (i % 2 === 1 || !curved) {
+                if (curved) this.streak(px0, py0, x1, y1, w, t.col, a, true, 'agx_bar');
+                else
+                  for (let d = 0; d < 4; d++) {
+                    const q1 = p - d * (st.len / 4);
+                    const qa = q1 - st.len / 8;
+                    if (q1 <= tail || qa < 0) break;
+                    const A = { x: t.x0 + (t.x1 - t.x0) * qa, y: t.y0 + (t.y1 - t.y0) * qa };
+                    const B = this.pos(t, q1, m);
+                    this.streak(A.x, A.y, B.x, B.y, w, t.col, a * (1 - d * 0.2), true);
+                  }
+              }
+              break;
+            case 'beads': // a chain of glowing beads
+              this.img('agx_glow', true).setPosition(x1, y1).setScale(((4 + 4 * f) * k) / 64).setTint(t.col).setAlpha(a);
+              this.glow(x1, y1, (5 + 6 * f) * k, st.core, a * (0.5 + 0.5 * f));
+              break;
+            case 'speed': {
+              this.streak(px0, py0, x1, y1, w, t.col, a, true);
+              if (!reduce) {
+                const L = Math.hypot(x1 - px0, y1 - py0) || 1;
+                const nx = (-(y1 - py0) / L) * 5 * k;
+                const ny = ((x1 - px0) / L) * 5 * k;
+                for (const sgn of [-1, 1]) {
+                  const sx = px0 + (x1 - px0) * 0.35;
+                  const sy = py0 + (y1 - py0) * 0.35;
+                  this.streak(sx + nx * sgn, sy + ny * sgn, x1 - (x1 - px0) * 0.1 + nx * sgn, y1 - (y1 - py0) * 0.1 + ny * sgn, w * 0.55, t.col, a * 0.5);
+                  this.streak(sx + nx * sgn * 2, sy + ny * sgn * 2, x1 - (x1 - px0) * 0.3 + nx * sgn * 2, y1 - (y1 - py0) * 0.3 + ny * sgn * 2, w * 0.4, t.col, a * 0.3);
+                }
+              }
+              break;
+            }
           }
-        break;
-      case 'twin':
-        for (const s of [-1, 1]) {
-          const o = 4 * k * s;
-          this.streak(tx + nx * o, ty + ny * o, hx + nx * o, hy + ny * o, w, t.col, a, true);
         }
-        break;
-      case 'wave': {
-        const o = Math.sin(p * 14 + t.ph) * 7 * k * (1 - p * 0.5);
-        this.streak(tx, ty, hx, hy, w * 0.6, t.col, a * 0.55);
-        hx += nx * o;
-        hy += ny * o;
-        const bq = Math.max(tail, p - 0.12);
-        const bo = Math.sin(bq * 14 + t.ph) * 7 * k * (1 - bq * 0.5);
-        this.streak(t.x0 + dx * bq + nx * bo, t.y0 + dy * bq + ny * bo, hx, hy, w, t.col, a, true);
-        break;
+        px0 = pp.x;
+        py0 = pp.y;
       }
-      case 'dart':
-        this.streak(tx, ty, hx, hy, w * 0.45, t.col, a * 0.6, true);
-        this.streak(t.x0 + dx * Math.max(0, p - 0.12), t.y0 + dy * Math.max(0, p - 0.12), hx, hy, w * 1.3, st.core, a);
-        break;
-      case 'dash':
-        for (let i = 0; i < 4; i++) {
-          const q1 = p - i * (st.len / 4);
-          const q0 = q1 - st.len / 8;
-          if (q1 <= tail || q0 < 0) break;
-          this.streak(t.x0 + dx * q0, t.y0 + dy * q0, t.x0 + dx * q1, t.y0 + dy * q1, w, t.col, a * (1 - i * 0.2), true);
-        }
-        break;
-      case 'comet':
-        this.streak(tx, ty, hx, hy, w * 1.5, t.col, a, true);
-        this.glow(hx, hy, st.head * 2.4 * k, t.col, a * 0.8);
-        break;
-      case 'flare':
-      case 'rocket':
-      case 'frost': {
-        this.streak(tx, ty, hx, hy, w, t.col, a, true);
-        if (st.trail === 'flare') this.streak(tx, ty, hx, hy, w * 2.2, t.col, a * 0.25);
-        if (!reduce && p < 1 && t.shed < 4 && p > (t.shed + 1) * 0.2) {
-          t.shed++;
-          const r = Math.random;
-          if (st.trail === 'frost') this.part(hx + (r() - 0.5) * 8, hy + (r() - 0.5) * 8, 0, 0.006, 520, 6 * Math.sqrt(k), 0xffffff, 'agx_spark', false);
-          else this.part(hx, hy, (r() - 0.5) * 0.05, -0.05 - r() * 0.04, 420, 8 * Math.sqrt(k), t.col, 'agx_spark', false);
-          if (st.dark || st.trail === 'rocket') this.part(hx, hy, 0, -0.015, 600, 9 * Math.sqrt(k), st.trail === 'rocket' ? 0x707070 : 0x2a1418, 'agx_puff', true);
-        }
-        break;
+      // ---- a hot core near the head (thick tails), then the head shape
+      if (st.tail === 'thick' && p < 1) {
+        const b = this.pos(t, Math.max(tail, p - 0.12), m);
+        this.streak(b.x, b.y, hx, hy, Math.max(1.5, w * 0.3), st.core, a);
       }
-      case 'gun':
-        this.streak(tx, ty, hx, hy, w, t.col, a, true);
+      if (p < 1 && st.head !== 'none') {
+        const back = this.pos(t, Math.max(0, p - 0.03), m);
+        const rot = Math.atan2(hy - back.y, hx - back.x);
+        const sz = st.size * Math.sqrt(k);
+        if (st.head === 'orb') {
+          this.glow(hx, hy, sz * 1.6, t.col, a * 0.8);
+          this.glow(hx, hy, sz * 0.8, st.core, a);
+        } else {
+          const tex = HEAD_TEX[st.head];
+          const spin = st.head === 'gear' || st.head === 'star' ? age * 0.03 : rot;
+          // the colour silhouette (normal blend) and its glowing core (additive), so the shape reads on any ground
+          this.img(tex, true).setPosition(hx, hy).setRotation(spin).setScale((sz * 1.15) / 64).setTint(t.col).setAlpha(a);
+          this.img(tex).setPosition(hx, hy).setRotation(spin).setScale(sz / 64).setTint(st.core).setAlpha(a);
+          if (st.motion === 'spiral') this.glow(hx, hy, sz * (1.1 + 0.5 * Math.cos(p * Math.PI * 9 + t.ph)), t.col, a * 0.5); // (the corkscrew's near / far side)
+        }
+      }
+      // ---- the wake (only the middle head of a fan / one braid)
+      if (!reduce && p < 1 && m >= 0 && st.wake !== 'none') this.wake(t, p, hx, hy, k);
+    }
+  }
+
+  /** Particles shed during the flight (4-5 a trail). */
+  private wake(t: TrailItem, p: number, hx: number, hy: number, k: number) {
+    const st = t.st;
+    const n = st.wake === 'ripple' || st.wake === 'splash' ? 3 : 4;
+    if (t.shed >= n || p <= (t.shed + 1) / (n + 1)) return;
+    t.shed++;
+    const R = Math.random;
+    const sk = Math.sqrt(k);
+    switch (st.wake) {
+      case 'sparks':
+        this.part(hx, hy, (R() - 0.5) * 0.06, -0.03 - R() * 0.03, 0.0002, 380, 6 * sk, 2, st.core, 'agx_spark', false);
+        break;
+      case 'petals':
+        this.part(hx, hy, (R() - 0.5) * 0.03, 0.01, 0.00005, 700, 5 * sk, 4 * sk, R() < 0.5 ? t.col : 0xffffff, 'agx_h_kite', false, 0.9, R() * 6, 1, (R() - 0.5) * 0.012);
+        break;
+      case 'leaves':
+        this.part(hx, hy, (R() - 0.5) * 0.04, 0.015, 0.00004, 650, 6 * sk, 5 * sk, t.col, 'agx_h_kite', true, 0.9, R() * 6, 0.6, (R() - 0.5) * 0.01);
+        break;
+      case 'bubbles':
+        this.part(hx + (R() - 0.5) * 6, hy, 0, -0.03, 0, 600, 3 * sk, 6 * sk, st.core, 'agx_ring', false, 0.9);
+        break;
+      case 'smoke':
+        this.part(hx, hy, 0, -0.015, 0, 600, 5 * sk, 12 * sk, 0x707070, 'agx_puff', true, 0.7);
+        this.part(hx, hy, (R() - 0.5) * 0.06, (R() - 0.5) * 0.06, 0, 240, 5 * sk, 2, t.col, 'agx_spark', false);
+        break;
+      case 'darksmoke':
+        this.part(hx, hy, 0, -0.012, 0, 700, 5 * sk, 13 * sk, 0x241c20, 'agx_puff', true, 0.8);
+        break;
+      case 'flame': // fat flame tongues that rise and shrink
+        this.part(hx, hy, (R() - 0.5) * 0.02, -0.05, 0, 380, 10 * sk, 3, R() < 0.5 ? t.col : st.core, 'agx_glow', false, 1);
+        this.part(hx, hy, (R() - 0.5) * 0.05, -0.07, 0, 420, 7 * sk, 2, t.col, 'agx_h_flame', false, 1, -Math.PI / 2);
+        break;
+      case 'ripple': // rings spreading on the water behind it
+        this.part(hx, hy + 6, 0, 0, 0, 650, 4 * sk, 20 * sk, t.col, 'agx_ring', true, 0.9, 0, 0.45);
+        this.part(hx, hy + 6, 0, 0, 0, 500, 2 * sk, 13 * sk, st.core, 'agx_ring', false, 0.8, 0, 0.45);
+        break;
+      case 'splash': // a splash where it touches down between hops
+        this.part(hx, hy + 4, 0, 0, 0, 420, 3 * sk, 14 * sk, t.col, 'agx_ring', true, 0.9, 0, 0.45);
+        this.part(hx, hy, (R() - 0.5) * 0.05, -0.08, 0.0006, 360, 4, 2, st.core, 'agx_glow', false);
+        break;
+      case 'shards': // ice slivers that fall and spin
+        this.part(hx, hy, (R() - 0.5) * 0.04, 0.01, 0.0004, 520, 6 * sk, 4 * sk, R() < 0.5 ? t.col : 0xffffff, 'agx_h_shard', false, 1, R() * 6, 1, (R() - 0.5) * 0.02);
+        break;
+      case 'twinkle': // little stars that blink where it passed
+        this.part(hx + (R() - 0.5) * 10, hy + (R() - 0.5) * 10, 0, 0, 0, 450, 2, 7 * sk, R() < 0.5 ? st.core : t.col, 'agx_h_star', false, 1, 0, 1, 0.004);
         break;
     }
-    // a hot core along the front of every trail (additive colour alone washes out on the bright road), then the head
-    if (st.trail !== 'dash' && st.trail !== 'twin') {
-      const q = Math.max(tail, p - st.len * 0.2);
-      this.streak(t.x0 + dx * q, t.y0 + dy * q, hx, hy, Math.max(1.2, w * 0.25), st.core, a);
-    }
-    if (p < 1) this.glow(hx, hy, st.head * k * 1.1, st.core, 0.9);
   }
 }
