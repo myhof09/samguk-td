@@ -33,7 +33,7 @@ export interface VerifyEntry {
   pub: string;
   nick: string;
   season: number;
-  mode: 1;
+  mode: 1 | 5; // 5: 증강 개인 (replayed with the aug flag)
   at: number; // recorded (server ms)
   t0: number; // token issued / the room's game started (server ms)
   build: string; // the client build (offline) / the room's build: the sim to replay with
@@ -41,6 +41,7 @@ export interface VerifyEntry {
   seed: number;
   easy: boolean;
   daily?: true; // 오늘의 도전: the sim's keyed rolls (createSim's daily)
+  aug?: true; // 증강 개인: createSim's aug flag (the general pick, offers, picks and rerolls are in the log)
   ticks: number; // the sim tick of the claimed result (lv 2: the input clock, src/sim clockOf)
   log: string; // packLog()
   claim: Claim;

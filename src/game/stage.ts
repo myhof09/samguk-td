@@ -9,6 +9,7 @@
 // over, my camp up close; a drag on empty ground looks at the other one (src/game/scene.ts framePhone).
 // Desktop: the plain fit.
 
+import { augDprCap } from './aug-quality';
 import type Phaser from 'phaser';
 import { CANVAS_H, CANVAS_W } from './scene';
 import { PHONE_BAR, PHONE_COL, PHONE_VIEW, setRes, setStageShape, STAGE_WIDTH } from './res';
@@ -112,6 +113,14 @@ export function mountStage(game: Phaser.Game) {
       // top bar (36 css px); the map is full-bleed under both (docs/mockups/ingame_phone_mockup.png)
       const col = Math.max(PHONE_COL, Math.ceil(112 / k));
       const bar = Math.max(PHONE_BAR, Math.ceil(70 / k)); // (portrait: line 1 - the chips, 2배속, ☰ - and the thin 다음 웨이브 line)
+      // 증강 개인's card panel: sized from the VISIBLE height (the visual viewport / dynamic viewport, never the tall layout one),
+      // minus the home-indicator inset; its height is ~1.46 x the card width + ~100 stage px of rows; it may take the screen
+      // under the top bar (~64 css px) and a strip of map: the cards shrink to fit (3-card row + reroll + timer all visible)
+      {
+        const vis = Math.min(h, Math.round(window.visualViewport?.height ?? h)) || h;
+        const room = (vis - ins.b - 64) / k - 104;
+        root.style.setProperty('--augcw', `${Math.round(Math.max(104, Math.min(210, room / 1.4583)))}px`);
+      }
       root.style.setProperty('--tap', `${tap}px`);
       root.style.setProperty('--phcol', `${col}px`);
       root.style.setProperty('--phbar', `${bar}px`);
@@ -134,10 +143,15 @@ export function mountStage(game: Phaser.Game) {
     root.style.setProperty('--stage-k', String(k));
     root.style.setProperty('--stage-w', `${sw}px`);
     root.classList.toggle('phonecam', on);
+    // the empty side margin next to the map, in stage px: the 증강 개인 panel moves into it when it fits (style.css .aughud)
+    root.style.setProperty('--stage-mx', `${x / k}px`);
+    root.classList.toggle('augside', !on && x / k >= 270);
     // a small stage on a touch screen (a phone held sideways): bigger frequent buttons (style.css html.tight)
     root.classList.toggle('tight', k < 0.8 && coarse);
     // render at the screen's resolution: the canvas backing store is RES x the stage, its CSS size stays the stage's
-    const res = Math.max(1, Math.min(3, Math.round(k * (window.devicePixelRatio || 1) * 4) / 4));
+    // (증강 개인 on a touch screen: the resolution is capped, lower when the game runs slowly: aug-quality.ts)
+    const dpr = coarse && document.body.classList.contains('augmode') ? Math.min(window.devicePixelRatio || 1, augDprCap()) : window.devicePixelRatio || 1;
+    const res = Math.max(1, Math.min(3, Math.round(k * dpr * 4) / 4));
     const shape = `${sw}x${res}x${on}`;
     if (shape !== size) {
       size = shape;
@@ -157,6 +171,8 @@ export function mountStage(game: Phaser.Game) {
   window.addEventListener('resize', fit);
   window.addEventListener('orientationchange', fit);
   window.visualViewport?.addEventListener('resize', fit);
+  // (iOS Safari: the toolbars sliding in / out move the visual viewport without a window resize - the input's canvas bounds follow)
+  window.visualViewport?.addEventListener('scroll', () => game.scale.updateBounds());
   document.addEventListener('fullscreenchange', fit);
   document.addEventListener('webkitfullscreenchange', fit);
   game.events.once('ready', fit);

@@ -7,7 +7,7 @@ import Phaser from 'phaser';
 export const DMG_FONT = 'dmgnum';
 const BASE = 48; // glyph px (shown at 12-16 px: sharp when the camera zooms in)
 const STROKE = BASE / 4; // the text's 3 px outline at 12 px
-const CHARS = '0123456789.,!+-KMB만억万亿億';
+const CHARS = '0123456789.,!+-KMBTQ만억조경万亿億兆京';
 const FONT = `bold ${BASE}px Courier`;
 
 /** Every char of `s` is in the font (else the caller falls back to a canvas Text). */

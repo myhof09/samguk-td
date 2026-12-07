@@ -107,9 +107,10 @@ function load<T>(server: string, path: string): Promise<T> {
 
 // ---------------------------------------------------------------- the window
 
-type Mode = 1 | 2 | 3 | 4 | 'vs';
+type Mode = 1 | 2 | 3 | 4 | 5 | 'vs'; // 5: 증강 개인
 const MODES: [Mode, string][] = [
   [1, t('개인')],
+  [5, t('증강 개인')],
   [3, t('축성')],
   [2, t('2인 협동')],
   [4, t('4인')],
@@ -311,7 +312,7 @@ function myRecordHtml(pr: Profile | null, v: View, mine: boolean): string {
     const r = v.easy ? pr.vsEasy : pr.vs;
     return who + (r ? vsHtml(r) : none(tt`경쟁 ${v.easy ? t('쉬움') : t('어려움')} 기록이 아직 없어요`));
   }
-  const part = v.mode === 4 ? pr.four : v.mode === 1 ? pr.one : v.mode === 3 ? pr.hex : pr;
+  const part = v.mode === 4 ? pr.four : v.mode === 1 ? pr.one : v.mode === 3 ? pr.hex : v.mode === 5 ? pr.aug : pr;
   const rec = v.easy ? part?.easy : part;
   if (!rec?.games) return who + none(tt`${MODES.find(([k]) => k === v.mode)![1]} ${v.easy ? t('쉬움') : t('어려움')} 기록이 아직 없어요`);
   return profileHtml(rec, mine, v.mode === 2 && !v.easy ? matchHtml(pr) : '', pr.nick, v.easy, ti);
@@ -515,7 +516,7 @@ export function fmtClear(ms: number): string {
 }
 
 /** Web: one co-op ranking (the opened tab), my row under it. */
-function hofKindHtml(h: { rows: HofRow[]; me?: MyRank }, kind: Kind, mode: 1 | 2 | 3 | 4, me: string, past: boolean): string {
+function hofKindHtml(h: { rows: HofRow[]; me?: MyRank }, kind: Kind, mode: 1 | 2 | 3 | 4 | 5, me: string, past: boolean): string {
   const day = (n: number) => (n > 0 && n < 9e15 ? new Date(n).toLocaleDateString('ko-KR') : '');
   const rows = h.rows ?? [];
   let col: string;
@@ -539,7 +540,7 @@ function hofKindHtml(h: { rows: HofRow[]; me?: MyRank }, kind: Kind, mode: 1 | 2
     col = hofCol({ title: t('110R 클리어 횟수'), metric: t('염라대왕을 물리친 횟수 · 최고 시간'), rows, value: (v) => tt`${v}회`, sub: (r) => (r.n > 0 && r.n < 9e15 ? fmtClear(r.n) : ''), tip: (r) => tt`110라운드 클리어 ${r.v}회${r.n > 0 && r.n < 9e15 ? tt` · 최고 ${fmtClear(r.n)}` : ''}`, empty: t('아직 110라운드를 클리어한 장수가 없습니다'), me: h.me, unranked: t('내 110라운드 클리어: 아직 없어요') }, me);
     rule = t('어려움 게임만 · 110라운드 염라대왕을 물리친 횟수 · 같으면 정복 시간이 빠른 순');
   }
-  return `<div class="hofcols onecol">${col}</div><p class="dim small">${rule}${mode === 1 ? t(' · 개인 플레이만') : mode === 3 ? t(' · 축성만') : ''}${past ? t(' · 지난 시즌 (읽기 전용)') : ''} · ${t('이름을 누르면 기록')}</p>${findBox}`;
+  return `<div class="hofcols onecol">${col}</div><p class="dim small">${rule}${mode === 1 ? t(' · 개인 플레이만') : mode === 3 ? t(' · 축성만') : mode === 5 ? t(' · 증강 개인만') : ''}${past ? t(' · 지난 시즌 (읽기 전용)') : ''} · ${t('이름을 누르면 기록')}</p>${findBox}`;
 }
 
 // ---------------------------------------------------------------- the ways in (kept names)

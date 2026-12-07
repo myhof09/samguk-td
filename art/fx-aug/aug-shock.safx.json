@@ -1,0 +1,20 @@
+{
+  "format": "sa-fx@1",
+  "name": "증강 개인 · 치명 충격파",
+  "category": ["폭발", "삼국지 TD"],
+  "size": 96,
+  "frames": 12,
+  "fps": 24,
+  "loop": false,
+  "blend": "add",
+  "impactFrame": 1,
+  "seed": 41,
+  "palette": ["#404040", "#7a7a7a", "#b4b4b4", "#e0e0e0", "#ffffff"],
+  "layers": [
+    { "type": "glow", "radius": [[0, 10], [3, 30, "out"], [11, 40]], "power": 2.2, "strength": [[0, 1], [2, 0.7], [6, 0, "in"]], "to": 6 },
+    { "type": "ring", "radius": [[0, 6], [4, 30, "out"], [11, 44, "out"]], "thick": [[0, 5], [6, 2], [11, 1]], "aspect": 0.62, "opacity": [[6, 1], [11, 0, "in"]] },
+    { "type": "ring", "radius": [[1, 4], [6, 24, "out"], [11, 32]], "thick": [[1, 2], [11, 1]], "aspect": 0.62, "gaps": 8, "spin": [[1, 0], [11, 40]], "opacity": [[5, 1], [11, 0]] },
+    { "type": "flash", "shape": "star", "points": 4, "size": [[0, 16], [2, 22, "out"], [5, 4, "in"]], "inner": 0.18, "falloff": 0.6, "to": 5 },
+    { "type": "sparks", "count": 14, "w": 6, "h": 4, "start": 1, "life": 7, "speed": 3.2, "speedVar": 0.5, "spread": 360, "outward": true, "shape": "streak", "stretch": 2, "drag": 0.12 }
+  ]
+}

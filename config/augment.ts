@@ -1,0 +1,342 @@
+// 증강 개인 (augment solo, 2026-12-06): one archer general, augments only. The building blocks every card is made of
+// (cards = blocks + numbers: src/data/augments.json), the offer rules and the general's traits. Pure data: the sim
+// (src/sim/aug.ts and src/sim/aug/*) gives each block its meaning. No gold, no skills, no other system here.
+
+export type AugRarity = 'silver' | 'gold' | 'prism';
+export type AugElement = 'fire' | 'frost' | 'poison' | 'bolt';
+/** (any synergy tag: the old name, kept for the HUD's tag counts) */
+export type AugElem = AugTag;
+export type AugKind = 'stat' | 'shape' | 'big' | 'hit' | 'cond' | 'quest' | 'odd' | 'elem';
+
+/**
+ * One building block. `v`: its main number on a card; `unit`: the amount of `v` worth one "silver power" (a silver card
+ * is about 1 power, gold ~2.5, prism ~6: scripts/aug-cards.ts builds the cards from it, scripts/aug-validate.ts checks
+ * the limits). `max`: the most a single card may carry (validation). `n`: an optional second number (every Nth arrow,
+ * seconds, stacks). `curse`: a drawback block (its v is the cost; only on curse cards, paired with a big bonus).
+ */
+export interface AugBlockDef {
+  id: string;
+  kind: AugKind;
+  label: 'basic' | 'shape' | 'big' | 'hit' | 'cond' | 'quest' | 'odd' | 'elem'; // the card's [기본 공격]-type label
+  icon: string; // an existing icon (src/game/augicons.ts maps it to art)
+  unit: number;
+  max: number;
+  n?: [number, number]; // allowed range of the second number
+  tags?: AugElement[]; // (old element tags; synergy tags: AUG_BLOCK_TAGS)
+  curse?: true;
+  prismOnly?: true; // a build-defining shape: only on prism cards
+  int?: true; // v is a whole number (arrows, enemies, seconds)
+}
+
+const B = (id: string, kind: AugKind, unit: number, max: number, icon: string, o: Partial<AugBlockDef> = {}): AugBlockDef => ({
+  id,
+  kind,
+  label: kind === 'stat' ? 'basic' : kind,
+  icon,
+  unit,
+  max,
+  ...o,
+});
+
+/** Every block (95).Numbers are fractions (0.2 = +20%) unless noted. */
+export const AUG_BLOCKS: AugBlockDef[] = [
+  // ---- stats
+  B('atk', 'stat', 0.25, 4, 'atk'), // attack +v
+  B('aspd', 'stat', 0.18, 2.5, 'speed'), // attack speed +v
+  B('crit', 'stat', 0.08, 0.6, 'crit'), // crit chance +v
+  B('critdmg', 'stat', 0.4, 5, 'critdmg'), // crit damage +v (base x2)
+  B('final', 'stat', 0.12, 2, 'final'), // all damage x(1+v)
+  B('arrows', 'stat', 0.5, 4, 'arrows'), // +v arrows per volley (fractions accumulate)
+  // ---- shapes
+  B('split', 'shape', 1, 6, 'split', { int: true }), // on hit: v arrows fan out from the target (each x0.5)
+  B('pierce', 'shape', 1, 6, 'pierce', { int: true }), // goes through v more enemies (each x0.8)
+  B('bounce', 'shape', 1, 6, 'bounce', { int: true }), // bounces to v more enemies (each x0.7)
+  B('boomerang', 'shape', 0.5, 2, 'boomerang'), // comes back: hits again on the way back at x v
+  B('homing', 'shape', 0.5, 1, 'homing'), // a miss (target gone) finds a new target; + v damage
+  B('burst', 'shape', 0.5, 2, 'burst', { n: [3, 3] }), // 연노: every attack is a 3-shot burst at x v each; speed stacks in a round
+  B('rain', 'shape', 0.6, 4, 'rain', { n: [3, 8] }), // 화살비: every nth arrow rains on an area (x v)
+  B('giant', 'shape', 0.5, 3, 'giant', { n: [4, 10] }), // every nth arrow is a giant arrow that grows as it flies (x v, pierces all)
+  B('twin', 'shape', 0.5, 1.5, 'twin'), // 쌍궁: a second bow shoots another target at x v
+  B('store', 'shape', 0.75, 2, 'store', { n: [10, 40] }), // 초선차전: hit arrows are stored; at n they fire back in a burst (x v)
+  B('fan', 'shape', 0.25, 1, 'split'), // split arrows x(1+v)
+  // ---- big attack shapes (mostly prism; continuous ones tick on the sim clock)
+  B('beam', 'big', 0.17, 3, 'beam', { n: [6, 12], prismOnly: true }), // 천궁 광선: every n s a sweeping laser (x v of attack per tick)
+  B('railgun', 'big', 1.5, 12, 'railgun', { n: [5, 10], prismOnly: true }), // 레일건: charged map-piercing line every n s (x v)
+  B('lasernet', 'big', 0.07, 2.5, 'lasernet', { n: [4, 8], prismOnly: true }), // 광선 그물: lasers between hit enemies (x v)
+  B('meteor', 'big', 0.28, 10, 'meteor', { n: [6, 12] }), // 유성우: every n s meteors on the densest spots (x v)
+  B('dragon', 'big', 0.6, 5, 'dragon', { n: [8, 14], prismOnly: true }), // 용 화살: a dragon weaves through enemies (x v per enemy)
+  B('phoenix', 'big', 0.15, 8, 'phoenix', { n: [5, 12], prismOnly: true }), // 불새: every nth crit a phoenix crosses the map (x v)
+  B('tornado', 'big', 0.076, 2, 'tornado', { n: [8, 14], prismOnly: true }), // 회오리: a tornado pulls enemies (x v per tick)
+  B('blackhole', 'big', 0.22, 12, 'blackhole', { n: [15, 40], prismOnly: true }), // 블랙홀: every nth arrow gathers then bursts (x v)
+  B('orbs', 'big', 0.065, 2.5, 'orbs', { n: [2, 5] }), // 궤도 구슬: n orbs circle the castle (x v per touch)
+  B('shadow', 'big', 0.09, 1, 'shadow', { prismOnly: true }), // 그림자 궁수: a clone shoots too at x v (copies the shapes)
+  B('pillar', 'big', 2.1, 17, 'pillar', { n: [5, 12] }), // 번개 기둥: every n s a lightning pillar on the strongest enemy (x v)
+  B('chakram', 'big', 0.15, 4, 'chakram', { n: [4, 9] }), // 차크람: every n s a chakram flies out and back (x v)
+  B('quake', 'big', 0.23, 6, 'quake', { n: [8, 15], prismOnly: true }), // 지진 균열: every n s a crack runs along the road (x v)
+  // ---- on hit
+  B('burn', 'hit', 0.15, 1.5, 'fire', { tags: ['fire'] }), // 적벽: burns v of the hit per s for 3 s; a burning death spreads it
+  B('link', 'hit', 0.12, 1, 'link', { n: [3, 6] }), // 연환계: n enemies linked: each takes v of the damage dealt to another
+  B('critbolt', 'hit', 0.3, 3, 'bolt', { tags: ['bolt'] }), // a crit chains lightning to 3 enemies (x v)
+  B('corpse', 'hit', 0.2, 2, 'corpse'), // a kill explodes: v of the enemy's max HP around (boss: x0.1)
+  B('frost', 'hit', 0.12, 1, 'frost', { tags: ['frost'] }), // slows; the 3rd hit freezes 1 s; a frozen enemy hit again shatters (x v)
+  B('poison', 'hit', 0.06, 0.6, 'poison', { tags: ['poison'] }), // stacks of v of the hit per s; at 10 stacks bursts (x stacks)
+  B('mark', 'hit', 0.2, 2, 'mark'), // marks the strongest enemy; arrows bounce to it (+v damage on the mark)
+  B('armorbreak', 'hit', 0.06, 0.5, 'armor'), // each hit: the enemy takes +v more damage (up to 5 stacks)
+  B('knock', 'hit', 0.3, 1.5, 'knock'), // hits push enemies back v tiles (bosses: none)
+  B('stun', 'hit', 0.04, 0.3, 'stun'), // v chance to stun 0.5 s (bosses: none)
+  B('chain', 'hit', 0.2, 1.5, 'bolt', { tags: ['bolt'] }), // every 4th hit chains lightning to 2 enemies (x v)
+  B('bleed', 'hit', 0.1, 1, 'bleed'), // the hit enemy bleeds v of the hit per s while it moves
+  // ---- conditional
+  B('lowcastle', 'cond', 0.5, 4, 'castle'), // 배수진: + v x (missing castle HP %)
+  B('execute', 'cond', 0.5, 1, 'execute'), // below 10% HP: dies (boss: x(1+v) instead)
+  B('firstcrit', 'cond', 1, 8, 'crit'), // the round's first arrows crit for x(1+v)
+  B('lastx3', 'cond', 1, 6, 'last'), // the round's last enemy takes x(2+v)
+  B('boss', 'cond', 0.4, 4, 'boss'), // bosses take +v
+  B('focus', 'cond', 0.04, 0.3, 'focus'), // 정조준: + v per hit on the same target (up to 10)
+  B('elite', 'cond', 0.3, 3, 'elite'), // elites / legends take +v
+  B('crowd', 'cond', 0.01, 0.08, 'crowd'), // + v per enemy on the field (up to 50)
+  B('clean', 'cond', 0.3, 2, 'clean'), // after a round with no leak: +v this round
+  B('opener', 'cond', 0.5, 4, 'opener'), // the round's first 5 s: +v
+  B('momentum', 'cond', 0.02, 0.15, 'speed'), // attack speed + v per 5 s of the round (up to 10)
+  B('overkill', 'cond', 0.3, 1, 'overkill'), // overkill damage x v carries to the nearest enemy
+  // ---- growth / quests (a progress bar)
+  B('hundred', 'quest', 1, 1, 'quest', { n: [600, 1200] }), // 백발백중: n hits -> +1 arrow
+  B('manin', 'quest', 0.0007, 0.02, 'quest'), // 만인적: every kill +v attack (forever)
+  B('seven', 'quest', 1, 1, 'quest', { n: [7, 7] }), // 칠종칠금: 7 boss kills -> bosses take x2
+  B('samgo', 'quest', 1, 1, 'quest', { n: [1, 1] }), // 삼고초려: skip 1 pick (3 until offers came every 10 rounds) -> the next offer is 3 prisms
+  B('critquest', 'quest', 0.5, 2, 'quest', { n: [300, 800] }), // n crits -> crit damage +v
+  B('roundquest', 'quest', 0.4, 2, 'quest', { n: [5, 12] }), // n rounds with no leak -> attack +v
+  // ---- gamble / odd
+  B('siege', 'odd', 1, 6, 'castle', { int: true }), // 공성계: once a round an enemy near the castle freezes every enemy v s
+  B('dice', 'odd', 0.5, 2, 'dice'), // each round's damage rolls x0.5..x3 (+v to the top)
+  B('oddeven', 'odd', 0.4, 3, 'dice'), // 홀짝: odd rounds attack speed +v, even rounds attack +v
+  B('counter', 'odd', 1, 8, 'counter', { int: true }), // 역린: the castle hit -> v counter arrows at x3
+  B('traps', 'odd', 0.4, 3, 'trap', { n: [2, 6] }), // 팔진도: n trap tiles on the road (x v per enemy, re-arm 3 s)
+  B('cursecastle', 'odd', 0.5, 1, 'curse', { curse: true }), // curse: the castle takes x(1+v) from leaks
+  B('cursespeed', 'odd', 0.15, 0.5, 'curse', { curse: true }), // curse: attack speed -v
+  B('cursecrit', 'odd', 1, 1, 'curse', { curse: true }), // curse: no crits
+  B('cursefewer', 'odd', 1, 1, 'curse', { curse: true }), // curse: offers show 2 cards
+  // ---- elements (3 cards of a tag: a hidden set; two-tag combos: hidden effects)
+  B('fireup', 'elem', 0.3, 2, 'fire', { tags: ['fire'] }),
+  B('frostup', 'elem', 0.3, 2, 'frost', { tags: ['frost'] }),
+  B('poisonup', 'elem', 0.3, 2, 'poison', { tags: ['poison'] }),
+  B('boltup', 'elem', 0.3, 2, 'bolt', { tags: ['bolt'] }),
+  // ---- gimmicks (prism only: src/sim/aug/gimmick.ts). A prism card ~6 units of v.
+  B('rift', 'odd', 0.25, 2.5, 'link', { prismOnly: true }), // 이간계: hit enemies turn 2 s, hitting neighbours x v of the hit per s (bosses never)
+  B('convert', 'odd', 0.3, 3, 'counter', { n: [6, 15], prismOnly: true }), // 귀순: every nth kill rises as an ally walking back up the road (x v per 0.5 s)
+  B('kongming', 'odd', 0.2, 2, 'frost', { n: [2, 4], prismOnly: true }), // 공명의 부채: every n rounds all enemies freeze 2 s; damage meanwhile bursts again x v
+  B('rewind', 'odd', 1, 8, 'castle', { int: true, prismOnly: true }), // 시간 역행: once a round the castle hit is refunded and enemies go back v s of road
+  B('warp', 'odd', 0.04, 0.35, 'knock', { n: [3, 8], prismOnly: true }), // 축지법: v chance a hit enemy is sent n tiles back (not bosses)
+  B('gravity', 'odd', 0.25, 2.5, 'knock', { n: [6, 12], prismOnly: true }), // 중력 반전: every n s all enemies walk backward v s (bosses half)
+  B('musou', 'odd', 0.25, 2.5, 'speed', { n: [4, 8], prismOnly: true }), // 무쌍 게이지: hits / kills fill a gauge; full: attack speed x(1+v) for n s
+  B('titan', 'big', 0.02, 0.2, 'giant', { prismOnly: true }), // 거인 장수: arrows +v damage per round held (up to 30 rounds)
+  B('turret', 'big', 0.3, 3, 'trap', { n: [4, 10], prismOnly: true }), // 꽂힌 화살 포탑: arrows that miss plant a turret (x v every 0.5 s for n s)
+  B('tame', 'big', 0.4, 4, 'boss', { prismOnly: true }), // 보스 길들이기: a killed boss fights for you 10 s (x v around it every 0.5 s)
+  B('constellation', 'big', 0.5, 5, 'mark', { prismOnly: true }), // 별자리: 5 hit points make a star shape; enemies inside take x v
+  B('drum', 'odd', 0.5, 5, 'speed', { n: [6, 12], prismOnly: true }), // 북소리: a volley at least every n ticks; every 4th beat x(1+v)
+  B('swap', 'odd', 0.6, 6, 'dice', { n: [5, 12], prismOnly: true }), // 체력 바꾸기: every n s the strongest and the weakest swap HP %; both take x v
+  B('chaos', 'big', 1, 8, 'dice', { prismOnly: true }), // 혼돈: each round one big attack at v silver cards' strength (that round only)
+  B('mirror', 'big', 0.075, 0.9, 'shadow', { prismOnly: true }), // 거울 궁수: a mirrored archer across the map shoots too (x v)
+  B('wish', 'odd', 0.17, 1, 'quest', { int: true, prismOnly: true }), // 원하는 카드: choose any card not picked yet (once)
+  B('gambler', 'odd', 0.17, 1, 'dice', { int: true, prismOnly: true }), // 도박사: the next offer is skipped (3 until offers came every 10 rounds), then 2 prism cards at once
+  B('moon', 'big', 1.2, 12, 'meteor', { prismOnly: true }), // 달 떨어뜨리기: once a boss round, a moon falls on the boss area (x v)
+  B('streak', 'odd', 0.06, 0.6, 'arrows', { prismOnly: true }), // 연쇄 처치: kills within 1 s build a streak: +v arrows per step
+  B('inverse', 'stat', 0.3, 3, 'giant', { prismOnly: true }), // 화살 크기 반전: arrows x(1 + v x (1 - enemies / 30))
+];
+
+export const AUG_BLOCK = Object.fromEntries(AUG_BLOCKS.map((b) => [b.id, b])) as Record<string, AugBlockDef>;
+
+/** One card (src/data/augments.json). `b`: its blocks with numbers; tags: its synergy tags. */
+export interface AugCard {
+  id: string;
+  r: AugRarity;
+  b: { id: string; v: number; n?: number }[];
+  tags?: AugTag[]; // its synergy tags (1-2, from its blocks: AUG_BLOCK_TAGS)
+}
+
+export const AUG = {
+  generalDef: 'g:황충', // every archer uses exactly 황충's attack stats
+  baseMult: 4, // the general's hit x this (tuned with scripts/aug-bal.ts: the mode has no other upgrades)
+  baseSpeed: 2, // its attacks x this faster than 황충's (one archer must keep up with a whole wave)
+  hp: { mult: 1, growth: 1.01, flatFrom: 30, late: 0.985, late2From: 60, late2: 1.02, twin: 0.8 }, // (from flatFrom on x late a round: the base HP climbs on its own) // the mode's enemy HP: x mult x growth^(round - 1) (tuned: scripts/aug-bal.ts)
+  offerCards: 3,
+  offerEvery: 10, // an offer at the start (round 1) and after every 10th round (rounds 11, 21, ...: ~11 a game)
+  pickSeconds: 30, // then a random card is taken (from the seed)
+  rerolls: 5, // rerolls a game, all told (each flips one card to another of its rarity)
+  flipTicks: 8, // the pick clock stops this long for a flip (~0.4 s)
+  // the rarity of an offer (all 3 cards share it): prism / gold chance; due: [by round, at least n prism offers]
+  offer: { prism: 0.24, gold: 0.25, due: [[20, 1], [40, 2], [60, 3], [80, 4], [100, 5]] as [number, number][] }, // (due: a little before the promise - the never-two-in-a-row rule may delay one)
+  power: { silver: 1, gold: 2.5, prism: 6 } as Record<AugRarity, number>,
+  powerSlack: 0.35, // a card's power within this of its rarity's (validation)
+  counts: { silver: 300, gold: 150, prism: 100 } as Record<AugRarity, number>,
+  // rarity weights of a card slot by round (linear between the points); at most one prism per offer
+  weights: [
+    { r: 1, silver: 85, gold: 14, prism: 1 },
+    { r: 20, silver: 70, gold: 25, prism: 5 },
+    { r: 50, silver: 55, gold: 33, prism: 12 },
+    { r: 100, silver: 45, gold: 38, prism: 17 },
+  ],
+  bossGold: true, // after a boss kill: the next offer has at least one gold-or-better card
+  // performance caps: live objects; past them the effect is dealt as damage at once (no new object)
+  caps: { shots: 96, zones: 24, blasts: 40, field: 300 }, // field: living enemies at once (the rest wait at the spawn)
+  // crowd control (stun / freeze, knockback, warp, pulls, gravity) on the SAME enemy weakens on repeat: its n-th use in a
+  // window (from its first use) counts x step^n (1, 0.5, 0.25 ...) but never below `floor` (a boss: bossFloor), no effect after `max` uses (a boss: bossMax)
+  cc: { window: 4, step: 0.5, floor: 0.25, max: 12, bossFloor: 0.15, bossMax: 4 },
+  // a round with no time limit (60) not cleared after rushRounds x a normal round's seconds: everything left (field +
+  // queued) charges the castle (nothing holds it, rushSpeed x pace, the field cap lifted) and leaks as usual
+  rushRounds: 3,
+  rushSpeed: 3,
+  genSeconds: 60, // round 1 waits this long past the prep for the general's pick (then 황충)
+  arrowSpeed: 14, // tiles per second
+  setNeed: 3, // (the old hidden element sets, now AUG_SYNERGY: kept only for the HUD until the UI moves)
+} as const;
+
+/** The archer generals of the mode (category bow): each with one small trait made of blocks (a trade-off or flavour). */
+export const AUG_GENERALS: { name: string; trait: { id: string; v: number; n?: number }[] }[] = [
+  { name: '황충', trait: [{ id: 'execute', v: 0.25 }, { id: 'atk', v: 0.084 }] },
+  { name: '하후연', trait: [{ id: 'aspd', v: 0.15 }, { id: 'atk', v: -0.12 }] },
+  { name: '태사자', trait: [{ id: 'boss', v: 0.2 }, { id: 'atk', v: 0.073 }] },
+  { name: '엄안', trait: [{ id: 'lowcastle', v: 0.6 }, { id: 'atk', v: 0.041 }] },
+  { name: '손상향', trait: [{ id: 'twin', v: 0.1 }, { id: 'atk', v: 0.069 }] },
+  { name: '장임', trait: [{ id: 'focus', v: 0.03 }, { id: 'atk', v: 0.088 }] },
+  { name: '황조', trait: [{ id: 'crowd', v: 0.004 }, { id: 'atk', v: -0.156 }] },
+  { name: '김시민', trait: [{ id: 'counter', v: 1 }, { id: 'atk', v: 0.02 }] },
+  { name: '이억기', trait: [{ id: 'pierce', v: 1 }, { id: 'atk', v: -0.14 }] },
+  { name: '변이중', trait: [{ id: 'burst', v: 0.3, n: 3 }, { id: 'aspd', v: -0.18 }, { id: 'atk', v: -0.15 }] },
+  { name: '사이카 마고이치', trait: [{ id: 'critdmg', v: 0.4 }, { id: 'aspd', v: -0.08 }, { id: 'atk', v: 0.089 }] },
+  { name: '황월영', trait: [{ id: 'traps', v: 0.1, n: 2 }, { id: 'atk', v: 0.053 }] },
+  { name: '아케치 미쓰히데', trait: [{ id: 'dice', v: 0.25 }, { id: 'atk', v: -0.064 }] },
+  { name: '손책', trait: [{ id: 'opener', v: 0.6 }] },
+  { name: '손권', trait: [{ id: 'clean', v: 0.15 }, { id: 'atk', v: 0.031 }] },
+  { name: '이성계', trait: [{ id: 'crit', v: 0.06 }] },
+  { name: '주유', trait: [{ id: 'burn', v: 0.15 }, { id: 'atk', v: 0.026 }] },
+  { name: '이순신', trait: [{ id: 'bounce', v: 1 }, { id: 'atk', v: -0.124 }] },
+  { name: '오다 노부나가', trait: [{ id: 'firstcrit', v: 1 }, { id: 'atk', v: 0.054 }] },
+  { name: '육항', trait: [{ id: 'corpse', v: 0.1 }, { id: 'atk', v: 0.012 }] },
+];
+
+// ---------------------------------------------------------------- synergies (2026-12-06)
+// Every card carries 1-2 synergy tags (scripts/aug-cards.ts takes them from AUG_BLOCK_TAGS: its blocks' main tags
+// first, then their second ones). 2 / 4 / 6 picked cards of one tag -> tier 1 / 2 / 3 (TFT-style): each tier adds its
+// blocks on top of the last (src/sim/aug/synergy.ts). Named two-block combos (AUG_COMBOS) are hidden until both blocks
+// are held on picked cards.
+
+export type AugTag = AugElement | 'rapid' | 'pierce' | 'blast' | 'bounce' | 'growth' | 'gamble' | 'execute' | 'summon';
+export const AUG_TAGS: AugTag[] = ['fire', 'frost', 'poison', 'bolt', 'rapid', 'pierce', 'blast', 'bounce', 'growth', 'gamble', 'execute', 'summon'];
+
+/** Each block's synergy tags (the first: its main tag). Every block of AUG_BLOCKS has an entry (validation). */
+export const AUG_BLOCK_TAGS: Record<string, AugTag[]> = {
+  atk: ['growth'], aspd: ['rapid'], crit: ['gamble', 'execute'], critdmg: ['execute'], final: ['growth'], arrows: ['rapid'],
+  split: ['bounce', 'blast'], pierce: ['pierce'], bounce: ['bounce'], boomerang: ['pierce', 'bounce'], homing: ['bounce', 'rapid'],
+  burst: ['rapid'], rain: ['blast'], giant: ['pierce'], twin: ['summon', 'rapid'], store: ['rapid', 'summon'], fan: ['bounce'],
+  beam: ['fire', 'pierce'], railgun: ['pierce', 'bolt'], lasernet: ['bolt', 'bounce'], meteor: ['blast', 'fire'], dragon: ['summon', 'fire'],
+  phoenix: ['fire', 'summon'], tornado: ['blast', 'frost'], blackhole: ['blast', 'execute'], orbs: ['summon'], shadow: ['summon'],
+  pillar: ['bolt'], chakram: ['bounce', 'pierce'], quake: ['blast'],
+  burn: ['fire'], link: ['bounce', 'execute'], critbolt: ['bolt', 'execute'], corpse: ['blast', 'execute'], frost: ['frost'], poison: ['poison'],
+  mark: ['execute'], armorbreak: ['poison', 'pierce'], knock: ['frost'], stun: ['bolt', 'frost'], chain: ['bolt'], bleed: ['poison'],
+  lowcastle: ['gamble'], execute: ['execute'], firstcrit: ['execute', 'fire'], lastx3: ['execute'], boss: ['execute'], focus: ['pierce', 'execute'],
+  elite: ['execute'], crowd: ['blast'], clean: ['growth'], opener: ['rapid', 'fire'], momentum: ['rapid', 'growth'], overkill: ['execute', 'blast'],
+  hundred: ['growth', 'rapid'], manin: ['growth'], seven: ['growth', 'execute'], samgo: ['gamble'], critquest: ['growth', 'execute'], roundquest: ['growth'],
+  siege: ['frost'], dice: ['gamble'], oddeven: ['gamble', 'rapid'], counter: ['summon'], traps: ['summon', 'blast'],
+  cursecastle: ['gamble'], cursespeed: ['gamble'], cursecrit: ['gamble'], cursefewer: ['gamble'],
+  fireup: ['fire'], frostup: ['frost'], poisonup: ['poison'], boltup: ['bolt'],
+  rift: ['summon', 'poison'], convert: ['summon'], kongming: ['frost'], rewind: ['frost', 'gamble'], warp: ['gamble', 'frost'], gravity: ['frost', 'blast'],
+  musou: ['rapid', 'growth'], titan: ['growth', 'pierce'], turret: ['summon', 'rapid'], tame: ['summon', 'execute'], constellation: ['bolt', 'execute'],
+  drum: ['rapid'], swap: ['gamble', 'execute'], chaos: ['gamble'], mirror: ['summon'], wish: ['gamble'], gambler: ['gamble'], moon: ['blast', 'execute'],
+  streak: ['execute', 'rapid'], inverse: ['pierce', 'growth'],
+};
+
+/** Blocks only synergies / combos give (never on a card): the old hidden sets and element combos, now data. */
+export const AUG_SYN_BLOCKS: AugBlockDef[] = [
+  B('synfire', 'elem', 0.5, 1, 'fire'), // burns x(1+v); a burning death spreads them twice as far
+  B('synfrost', 'elem', 1, 2, 'frost'), // freezes last x(1+v); a shatter hits around
+  B('synpoison', 'elem', 0.5, 1, 'poison'), // a poison burst gives v of its stacks to each neighbour
+  B('synbolt', 'elem', 2, 4, 'bolt', { int: true }), // every lightning chain jumps v more times
+  B('steam', 'elem', 1.5, 3, 'frost'), // a freeze bursts into steam around (x v)
+  B('toxic', 'elem', 1, 1, 'poison'), // lightning detonates poison
+  B('ignite', 'elem', 0.12, 0.5, 'fire'), // lightning sets enemies burning (v of the hit per s)
+  B('reroll', 'odd', 2, 3, 'dice', { int: true }), // +v rerolls (given once)
+];
+for (const b of AUG_SYN_BLOCKS) AUG_BLOCK[b.id] = b;
+
+export interface AugSynTier {
+  need: number;
+  blocks: { id: string; v: number; n?: number }[];
+}
+const T = (need: number, ...blocks: AugSynTier['blocks']): AugSynTier => ({ need, blocks });
+/** Each tag's tiers (each adds its blocks on top of the last). Tier 3: strong and build-defining, never round 110 alone. */
+export const AUG_SYNERGY: Record<AugTag, { ko: string; en: string; tiers: AugSynTier[] }> = {
+  // (power in silver units, v / unit: about 0.3 / 0.6 / 1.6 a tier - all three ~ 2.5. Cards are never lost and a long
+  // game reaches tier 3 in several tags: scripts/aug-syn.ts --sys measures the whole system, on vs off)
+  fire: { ko: '불꽃', en: 'Fire', tiers: [T(2, { id: 'burn', v: 0.03 }, { id: 'fireup', v: 0.03 }), T(4, { id: 'burn', v: 0.03 }, { id: 'fireup', v: 0.03 }, { id: 'synfire', v: 0.15 }), T(6, { id: 'fireup', v: 0.1 }, { id: 'meteor', v: 0.36, n: 9 })] },
+  frost: { ko: '서리', en: 'Frost', tiers: [T(2, { id: 'frost', v: 0.025 }, { id: 'frostup', v: 0.03 }), T(4, { id: 'frost', v: 0.03 }, { id: 'synfrost', v: 0.35 }), T(6, { id: 'frostup', v: 0.1 }, { id: 'frost', v: 0.06 }, { id: 'siege', v: 1 })] },
+  poison: { ko: '독', en: 'Poison', tiers: [T(2, { id: 'poison', v: 0.012 }, { id: 'poisonup', v: 0.03 }), T(4, { id: 'poison', v: 0.015 }, { id: 'synpoison', v: 0.3 }), T(6, { id: 'poisonup', v: 0.25 }, { id: 'bleed', v: 0.06 }, { id: 'armorbreak', v: 0.04 })] },
+  bolt: { ko: '번개', en: 'Lightning', tiers: [T(2, { id: 'chain', v: 0.04 }, { id: 'boltup', v: 0.03 }), T(4, { id: 'chain', v: 0.05 }, { id: 'synbolt', v: 1 }), T(6, { id: 'boltup', v: 0.1 }, { id: 'pillar', v: 2.8, n: 8 })] },
+  rapid: { ko: '연사', en: 'Rapid fire', tiers: [T(2, { id: 'aspd', v: 0.055 }), T(4, { id: 'aspd', v: 0.06 }, { id: 'arrows', v: 0.15 }), T(6, { id: 'aspd', v: 0.1 }, { id: 'arrows', v: 0.35 }, { id: 'momentum', v: 0.007 })] },
+  pierce: { ko: '관통', en: 'Pierce', tiers: [T(2, { id: 'armorbreak', v: 0.02 }), T(4, { id: 'focus', v: 0.025 }), T(6, { id: 'pierce', v: 1 }, { id: 'giant', v: 0.3, n: 6 })] },
+  blast: { ko: '폭발', en: 'Blast', tiers: [T(2, { id: 'rain', v: 0.18, n: 7 }), T(4, { id: 'rain', v: 0.18 }, { id: 'corpse', v: 0.06 }), T(6, { id: 'quake', v: 0.28, n: 10 }, { id: 'crowd', v: 0.004 })] },
+  bounce: { ko: '튕김', en: 'Bounce', tiers: [T(2, { id: 'homing', v: 0.15 }), T(4, { id: 'bounce', v: 1 }), T(6, { id: 'split', v: 1 }, { id: 'chakram', v: 0.1, n: 6 })] },
+  growth: { ko: '성장', en: 'Growth', tiers: [T(2, { id: 'atk', v: 0.075 }), T(4, { id: 'atk', v: 0.075 }, { id: 'manin', v: 0.0002 }), T(6, { id: 'final', v: 0.1 }, { id: 'manin', v: 0.0005 })] },
+  gamble: { ko: '도박', en: 'Gamble', tiers: [T(2, { id: 'dice', v: 0.15 }), T(4, { id: 'crit', v: 0.025 }, { id: 'dice', v: 0.15 }, { id: 'reroll', v: 1 }), T(6, { id: 'dice', v: 0.3 }, { id: 'critdmg', v: 0.4 }, { id: 'reroll', v: 1 })] },
+  execute: { ko: '처형', en: 'Execute', tiers: [T(2, { id: 'execute', v: 0.1 }, { id: 'crit', v: 0.01 }), T(4, { id: 'critdmg', v: 0.15 }, { id: 'boss', v: 0.1 }), T(6, { id: 'execute', v: 0.2 }, { id: 'critdmg', v: 0.3 }, { id: 'lastx3', v: 0.5 })] },
+  summon: { ko: '소환', en: 'Summon', tiers: [T(2, { id: 'twin', v: 0.15 }), T(4, { id: 'orbs', v: 0.04, n: 3 }), T(6, { id: 'shadow', v: 0.1 }, { id: 'orbs', v: 0.03 })] },
+};
+
+/** A named two-block combo: active (found) while both blocks are on picked cards; adds its blocks once and multiplies
+ *  the damage of its `amp` sources by (1 + v) (a hit's src: the block id - beam, burn, shadow, ...). */
+export interface AugCombo {
+  id: string;
+  ko: string;
+  en: string;
+  needs: [string, string];
+  blocks?: { id: string; v: number; n?: number }[];
+  amp?: { src: string[]; v: number };
+}
+const C = (id: string, ko: string, en: string, needs: [string, string], blocks?: AugCombo['blocks'], amp?: AugCombo['amp']): AugCombo => ({ id, ko, en, needs, ...(blocks?.length ? { blocks } : {}), ...(amp ? { amp } : {}) });
+const amp = (v: number, ...src: string[]) => ({ src, v });
+export const AUG_COMBOS: AugCombo[] = [
+  // the element combos (were the hidden two-tag combos of onhit.ts)
+  C('steam', '증기 폭발', 'Steam Burst', ['frost', 'burn'], [{ id: 'steam', v: 1.5 }]),
+  C('toxicbolt', '독전류', 'Toxic Current', ['poison', 'chain'], [{ id: 'toxic', v: 1 }]),
+  C('thunderfire', '뇌화', 'Thunderfire', ['burn', 'critbolt'], [{ id: 'ignite', v: 0.12 }]),
+  // the big shapes (several also read the other block themselves: src/sim/aug/big.ts COMBO)
+  C('firesea', '불바다', 'Sea of Flames', ['phoenix', 'burn'], [{ id: 'fireup', v: 0.3 }], amp(0.5, 'phoenix', 'burn')),
+  C('horizon', '사건의 지평선', 'Event Horizon', ['blackhole', 'corpse'], [], amp(0.4, 'blackhole', 'corpse')),
+  C('skyfan', '천궁 부채', 'Heaven Fan', ['beam', 'split'], [], amp(0.3, 'beam')),
+  C('sunray', '태양 광선', 'Sunray', ['beam', 'burn'], [], amp(0.4, 'beam', 'burn')),
+  C('railpierce', '관통 레일', 'Piercing Rail', ['railgun', 'pierce'], [], amp(0.3, 'railgun')),
+  C('sniper', '저격', 'Sniper', ['railgun', 'execute'], [{ id: 'critdmg', v: 0.3 }], amp(0.3, 'railgun')),
+  C('netbounce', '빛의 그물망', 'Web of Light', ['lasernet', 'bounce'], [], amp(0.5, 'lasernet')),
+  C('skyfall', '하늘이 무너진다', 'Falling Sky', ['meteor', 'rain'], [], amp(0.4, 'meteor', 'rain')),
+  C('dragonbreath', '용의 숨결', "Dragon's Breath", ['dragon', 'burn'], [{ id: 'burn', v: 0.1 }], amp(0.5, 'dragon')),
+  C('blizzard', '눈보라', 'Blizzard', ['tornado', 'frost'], [{ id: 'frostup', v: 0.3 }], amp(0.5, 'tornado')),
+  C('collapse', '대붕괴', 'Great Collapse', ['blackhole', 'tornado'], [], amp(0.4, 'blackhole', 'tornado')),
+  C('ringblade', '궤도 칼날', 'Ring Blades', ['orbs', 'chakram'], [], amp(0.4, 'orbs', 'chakram')),
+  C('twinshadow', '쌍둥이 그림자', 'Twin Shadows', ['shadow', 'twin'], [], amp(0.4, 'shadow', 'twin')),
+  C('jumpbolt', '도약 뇌격', 'Leaping Thunder', ['pillar', 'bounce'], [], amp(0.3, 'pillar')),
+  C('thundergod', '뇌신', 'Thunder God', ['pillar', 'chain'], [], amp(0.4, 'pillar', 'bolt')),
+  C('bladestorm', '회전 칼날', 'Blade Storm', ['chakram', 'split'], [], amp(0.3, 'chakram')),
+  C('landslide', '산사태', 'Landslide', ['quake', 'knock'], [], amp(0.5, 'quake')),
+  // the gimmick prisms
+  C('chainrift', '연환 이간', 'Chained Discord', ['rift', 'link'], [], amp(0.5, 'rift', 'link')),
+  C('deadmarch', '망자의 행렬', 'March of the Dead', ['convert', 'corpse'], [], amp(0.5, 'convert', 'corpse')),
+  C('icefan', '얼음 부채', 'Frozen Fan', ['kongming', 'frost'], [], amp(0.5, 'kongming', 'shatter')),
+  C('arrowforest', '화살 숲', 'Arrow Forest', ['turret', 'split'], [], amp(0.5, 'turret')),
+  C('bigdipper', '북두칠성', 'Big Dipper', ['constellation', 'mark'], [], amp(0.5, 'constellation')),
+  C('wardrum', '진군 북', 'War Drums', ['drum', 'burst'], [{ id: 'aspd', v: 0.15 }]),
+  C('kaleido', '만화경', 'Kaleidoscope', ['mirror', 'shadow'], [], amp(0.4, 'mirror', 'shadow')),
+  C('moonblade', '월하 참수', 'Moonlit Beheading', ['moon', 'boss'], [{ id: 'boss', v: 0.3 }], amp(0.4, 'moon')),
+  C('rampage', '폭주', 'Rampage', ['musou', 'momentum'], [{ id: 'aspd', v: 0.1 }, { id: 'momentum', v: 0.01 }]),
+  C('giantarrow', '거인의 화살', "Giant's Arrow", ['titan', 'giant'], [], amp(0.6, 'giant')),
+  C('tamedseven', '맹획 길들이기', 'Taming Menghuo', ['tame', 'seven'], [{ id: 'boss', v: 0.3 }], amp(0.6, 'tame')),
+  C('chaosdice', '혼돈의 주사위', 'Dice of Chaos', ['chaos', 'dice'], [{ id: 'dice', v: 0.3 }, { id: 'final', v: 0.05 }]),
+  C('timestop', '시간 정지', 'Time Stop', ['rewind', 'siege'], [{ id: 'siege', v: 1 }]),
+  C('backflow', '역류 진법', 'Backflow Formation', ['gravity', 'traps'], [], amp(0.6, 'traps')),
+  C('farbleed', '천리 출혈', 'Thousand-Li Bleed', ['warp', 'bleed'], [], amp(0.6, 'bleed')),
+  C('domino', '도미노', 'Domino', ['streak', 'overkill'], [], amp(0.5, 'overkill')),
+  C('lastshot', '단 한 발', 'One Last Shot', ['inverse', 'lastx3'], [{ id: 'lastx3', v: 1 }]),
+  C('lifeswap', '생사역전', 'Life and Death', ['swap', 'execute'], [{ id: 'execute', v: 0.3 }], amp(0.5, 'swap')),
+];
+
+/** Offers: a card sharing a tag the player already holds weighs this much inside its rarity (not guaranteed). */
+export const AUG_SYN_WEIGHT = 1.5;

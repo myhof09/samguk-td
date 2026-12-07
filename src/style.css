@@ -4202,6 +4202,10 @@ html.phonecam #hud .topbar > .infocard.unitmode .cardtoggle { position: absolute
 .achprog { position: relative; display: block; height: 14px; margin-top: 3px; border-radius: 7px; background: rgba(90, 60, 30, 0.18); overflow: hidden; max-width: 260px; }
 .achprog i { position: absolute; inset: 0 auto 0 0; background: #c98a1b; }
 .achprog small { position: relative; display: block; text-align: center; font-size: 10px; line-height: 14px; color: #2a1608; }
+.achfaces { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 4px; max-width: 280px; }
+.achfaces i { width: 24px; height: 24px; border-radius: 4px; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 11px; background: rgba(90, 60, 30, 0.2); filter: grayscale(1); opacity: 0.45; }
+.achfaces i.on { filter: none; opacity: 1; box-shadow: 0 0 0 1px #c98a1b; }
+.achfaces img { width: 100%; height: 100%; object-fit: cover; }
 .achpop { position: fixed; top: 14px; left: 50%; transform: translate(-50%, 0); z-index: 9999; display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 10px; border-radius: 8px; background: rgba(28, 18, 10, 0.94); border: 1px solid #c98a1b; color: #f6e7c8; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5); animation: achin 0.35s ease-out; transition: opacity 0.5s, transform 0.5s; pointer-events: none; }
 .achpop .achtier { width: 40px; }
 .achpop div { display: flex; flex-direction: column; }
@@ -5610,7 +5614,7 @@ html.phonecam #lobby .kitlobby #roomstatus > :is(p, .lnoconn) { background: none
 #lobby #mkpick.mksheet .wbtn[data-mode] { grid-column: span 2; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 92px; padding: 8px 4px; font-size: 15px; font-weight: 700; color: #f3dfb3; background: #241810 !important; border: 1px solid rgba(201, 162, 90, 0.55) !important; border-image: none !important; border-radius: 6px !important; box-shadow: none !important; filter: none !important; }
 #lobby #mkpick.mksheet .wbtn[data-mode='solo'] { order: 1; } #lobby #mkpick.mksheet .wbtn[data-mode='hex'] { order: 2; }
 #lobby #mkpick.mksheet .wbtn[data-mode='vs'] { order: 3; }
-#lobby #mkpick.mksheet .wbtn[data-mode='2'] { order: 4; grid-column: span 3; } #lobby #mkpick.mksheet .wbtn[data-mode='4'] { order: 5; grid-column: span 3; }
+#lobby #mkpick.mksheet .wbtn[data-mode='2'] { order: 4; } #lobby #mkpick.mksheet .wbtn[data-mode='4'] { order: 5; } /* (3 tiles a row, all the same size: 증강 개인 · 개인 · 축성 / 2인 경쟁 · 2인 협동 · 4인 협동) */
 #lobby #mkpick.mksheet .mkhead, #lobby #mkpick.mksheet > .mksec { order: 0; }
 #lobby #mkpick.mksheet .ldiff, #lobby #mkpick.mksheet .lmkgo { order: 6; }
 #lobby #mkpick.mksheet .lmkgo { order: 7; }
@@ -6025,6 +6029,7 @@ html:not(.phonecam) .recwin .recplate .recssn { background: #1e140c !important; 
 #lobby[style*="--img-mode"] #mkpick.mksheet .wbtn[data-mode='vs']::before { background-image: var(--img-mode-vs) !important; }
 #lobby[style*="--img-mode"] #mkpick.mksheet .wbtn[data-mode='2']::before { background-image: var(--img-mode-co2) !important; }
 #lobby[style*="--img-mode"] #mkpick.mksheet .wbtn[data-mode='4']::before { background-image: var(--img-mode-co4) !important; }
+#lobby[style*="--img-mode"] #mkpick.mksheet .wbtn[data-mode='aug']::before { background-image: var(--img-mode-aug) !important; }
 /* the sheet's corner flag: top left, by its title */
 #lobby[style*="--img-cflag"] #mkpick.mksheet .mkhead { position: relative; padding-left: 40px !important; }
 #lobby[style*="--img-cflag"] #mkpick.mksheet .mkhead::before { content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 32px; height: 40px; background: var(--img-cflag) center / contain no-repeat; }
@@ -6120,3 +6125,289 @@ html.phonecam #hud .topbar .chip.c-round { position: static; }
 html.phonecam #hud .topbar .pvbar { top: calc(100% + 4 * var(--cpx)); left: calc(var(--sal, 0px) + 6 * var(--cpx)); gap: calc(4 * var(--cpx)); }
 html.phonecam #hud .topbar .pvbar .pvsq { width: var(--btn-s) !important; min-width: var(--btn-s) !important; max-width: var(--btn-s) !important; height: var(--btn-s) !important; min-height: var(--btn-s) !important; max-height: var(--btn-s) !important; font-size: calc(16 * var(--cpx)) !important; }
 html.phonecam #hud .topbar .pvbar .pvwho { font-size: calc(13 * var(--cpx)); }
+
+/* ====================================================================================================================
+   증강 개인 (augment solo, 2026-12-06): the mode's HUD, the general pick screen and the card panel (src/game/aug-*.ts).
+   Everything else of the in-game HUD is hidden in this mode (body.augmode). Controls are the ui-kit's (.wbtn / .tile).
+   ==================================================================================================================== */
+body.augmode #hud > :not(.topbar):not(.hmenu):not(.modal):not(.askmodal):not(.zoomctl) { display: none !important; }
+/* (a PC shows the whole map as 개인 does, with its zoom buttons; a phone stays on my half: none) */
+html.phonecam body.augmode #hud > .zoomctl { display: none !important; }
+body.augmode #stage > :not(#game):not(#hud):not(#augui) { display: none !important; }
+
+#augui { position: absolute; inset: 0; pointer-events: none; z-index: 20; font-size: 13px; color: #f3dfb3; }
+#augui > * { pointer-events: auto; }
+#augui button { font-family: inherit; }
+.aughud { position: absolute; left: 10px; top: 10px; width: 250px; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: rgba(20, 14, 9, 0.82); border: 1px solid rgba(201, 162, 90, 0.7); border-radius: 6px; }
+.augstats { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+.augstats b { font-size: 16px; color: #ffe9b0; }
+.augcastle { position: relative; flex: 1 1 90px; min-width: 90px; height: 16px; background: #2a1a12; border: 1px solid rgba(201, 162, 90, 0.6); border-radius: 3px; overflow: hidden; }
+.augcastle i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(180deg, #e35a4a, #a52c1f); }
+.augcastle em { position: relative; font-style: normal; font-size: 11px; line-height: 14px; display: block; text-align: center; }
+.auggen { display: flex; align-items: center; gap: 8px; }
+.auggen img { width: 44px; height: 44px; object-fit: cover; object-position: top; border-radius: 4px; border: 1px solid rgba(201, 162, 90, 0.8); }
+.auggen span { display: flex; flex-direction: column; min-width: 0; }
+.auggen small { font-size: 11px; opacity: 0.85; }
+.augseg { display: flex; gap: 0; }
+.augseg .wbtn { flex: 1 1 0; padding-inline: 4px; min-width: 0; }
+.augrr { font-size: 12px; opacity: 0.9; }
+.auglist { max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.augsets, .augchips { display: flex; gap: 4px; flex-wrap: wrap; }
+.augchip { padding: 1px 6px; border-radius: 9px; font-size: 11px; background: rgba(0, 0, 0, 0.45); border: 1px solid currentColor; }
+.augchip.done { background: currentColor; }
+.augchip.done { color: #1a1008; }
+.el-fire { color: #ff8a3a; } .el-frost { color: #7fd0ff; } .el-poison { color: #8bdc5a; } .el-bolt { color: #ffe45c; }
+.augchip.done.el-fire { background: #ff8a3a; } .augchip.done.el-frost { background: #7fd0ff; } .augchip.done.el-poison { background: #8bdc5a; } .augchip.done.el-bolt { background: #ffe45c; }
+.augrowi { display: flex; align-items: center; gap: 6px; padding: 3px 5px; border-radius: 4px; border: 1px solid var(--rc, #9aa); background: rgba(0, 0, 0, 0.35); }
+.augrowi > span { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.augrowi b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.augbar { position: relative; height: 10px; background: #2a1a12; border-radius: 3px; overflow: hidden; margin-top: 2px; }
+.augbar i { position: absolute; inset: 0 auto 0 0; background: #e0b25e; }
+.augbar em { position: relative; font-size: 9px; line-height: 10px; font-style: normal; display: block; text-align: center; }
+.augbar.none { background: none; height: auto; } .augnone { margin: 0; opacity: 0.7; font-size: 12px; }
+
+/* icons: the HUD kit's art (--ai) or the bow glyph, tinted */
+.augi { display: inline-block; width: 28px; height: 28px; flex: none; color: #e9c06a; }
+.augi.kit { background: var(--ai) center / contain no-repeat; }
+.augi.bow svg { width: 100%; height: 100%; }
+.augi.el-fire { color: #ff8a3a; } .augi.el-frost { color: #7fd0ff; } .augi.el-poison { color: #8bdc5a; } .augi.el-bolt { color: #ffe45c; }
+.augrowi .augi { width: 22px; height: 22px; }
+
+/* rarity: silver / gold / animated prism */
+.r-silver { --rc: #c9d1d9; } .r-gold { --rc: #f0c040; } .r-prism { --rc: #ff7ad9; }
+.r-prism.augrowi { border-image: none; background-image: linear-gradient(135deg, rgba(255, 90, 90, 0.18), rgba(255, 220, 90, 0.18), rgba(90, 255, 160, 0.18), rgba(90, 170, 255, 0.18), rgba(200, 110, 255, 0.18)); background-size: 300% 300%; animation: augprism 6s linear infinite; }
+@keyframes augprism { 0% { background-position: 0% 50%; filter: hue-rotate(0deg); } 100% { background-position: 100% 50%; filter: hue-rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .r-prism.augrowi { animation: none; } }
+
+/* the general pick screen */
+.augpick { position: absolute; inset: 48px 60px 12px; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px; background: rgba(14, 10, 6, 0.94); border: 1px solid rgba(201, 162, 90, 0.8); border-radius: 8px; overflow-y: auto; }
+.augpick h2 { margin: 0; font-size: 22px; color: #ffe9b0; }
+.augnote { margin: 0; font-size: 13px; opacity: 0.85; text-align: center; }
+.auggrid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; width: 100%; max-width: 1000px; }
+.augtile { display: flex !important; flex-direction: column; align-items: center; gap: 2px; padding: 4px !important; min-width: 0; }
+.augtile img { width: 100%; aspect-ratio: 1; object-fit: cover; object-position: top; border-radius: 4px; }
+.augtile b { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.auginfo { min-height: 20px; font-size: 14px; text-align: center; }
+
+/* the card panel */
+.augwish { width: 100%; display: flex; flex-direction: column; gap: 6px; align-items: center; color: #ffe9b0; }
+.augwishq { width: min(320px, 100%); padding: 5px 8px; border: 1px solid rgba(201, 162, 90, 0.7); border-radius: 6px; background: rgba(30, 22, 14, 0.96); color: #f3dfb3; font: 14px var(--font-ui); }
+.augwishl { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; max-height: 168px; overflow-y: auto; width: 100%; }
+.augwishc { border-color: var(--rc, #aab) !important; }
+html.phonecam .augwishq { min-height: 40px; font-size: 15px; }
+
+/* phone portrait: a swipe row, the middle card larger */
+html.phonecam .aughud { left: 6px; right: 6px; width: auto; top: calc(var(--sat, 0px) + 6px); padding: 6px; }
+html.phonecam .augpick { inset: calc(var(--sat, 0px) + 40px) 4px 8px; }
+html.phonecam .auggrid { grid-template-columns: repeat(5, 1fr); gap: 4px; }
+/* (the pick screen scrolls by touch - the stage under it takes every touch otherwise - and its start button stays in sight:
+   an iPhone showed the list cut off with no way down to 이 장수로 시작) */
+.augpick { touch-action: pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; pointer-events: auto; }
+.augpick > .wbtn.primary.hero { position: sticky; bottom: 0; z-index: 1; flex: none; }
+html.phonecam .augpick { gap: 6px; padding: 10px 8px; }
+html.phonecam .augpick h2 { font-size: 19px; }
+html.phonecam .augnote { font-size: 12px; }
+html.phonecam .auglist { max-height: 200px; }
+
+#augui.picking .aughud { visibility: hidden; }
+html.phonecam .aughud { right: 56px; gap: 4px; }
+html.phonecam .auggen img { width: 30px; height: 30px; }
+html.phonecam .auggen small { display: none; }
+html.phonecam .augrr { display: inline; }
+.aughud { top: 44px; }
+html.phonecam .aughud { top: calc(var(--sat, 0px) + 6px); }
+.augpick { inset: 48px 60px 12px; }
+.augtop, .augmore { display: contents; }
+.auggen { cursor: pointer; }
+/* the panel: wide screens with a side margin put it there, whole (html.augside, stage.ts); phones and narrow windows get a
+   slim one-line bar (round, enemies, castle, the general) whose portrait opens the rest as a dropdown */
+/* ONE line, as tall as the 2배속 / 다음 웨이브 / 메뉴 buttons beside it: [round - enemies - castle bar] and the portrait */
+html:not(.augside) .aughud, html.phonecam .aughud { left: 6px; right: auto; width: 150px; top: calc(var(--sat, 0px) + 6px); height: var(--tap, 30px); box-sizing: border-box; padding: 0 4px; gap: 0; justify-content: center; }
+html:not(.augside) .augstats, html.phonecam .augstats { font-size: 11px; gap: 3px; }
+html:not(.augside) .augstats b, html.phonecam .augstats b { font-size: 12px; }
+html:not(.augside) .augcastle, html.phonecam .augcastle { height: 12px; }
+html:not(.augside) .augcastle em, html.phonecam .augcastle em { font-size: 9px; line-height: 10px; }
+html:not(.augside) .augtop, html.phonecam .augtop { display: flex; align-items: center; gap: 8px; }
+html:not(.augside) .augstats, html.phonecam .augstats { flex: 1 1 auto; flex-wrap: nowrap; min-width: 0; gap: 8px; white-space: nowrap; }
+html:not(.augside) .augcastle, html.phonecam .augcastle { flex: 1 1 22px; min-width: 18px; }
+html:not(.augside) .auggen span, html.phonecam .auggen span { display: none; }
+html:not(.augside) .auggen img, html.phonecam .auggen img { width: calc(var(--tap, 30px) - 10px); height: calc(var(--tap, 30px) - 10px); }
+html:not(.augside) .augrr, html.phonecam .augrr { display: none; }
+html:not(.augside) .augmore, html.phonecam .augmore { display: none; right: auto; width: min(300px, calc(100vw - 12px)); flex-direction: column; gap: 6px; position: absolute; left: 0; top: 100%; margin-top: 4px; padding: 8px; box-sizing: border-box; background: rgba(20, 14, 9, 0.95); border: 1px solid rgba(201, 162, 90, 0.7); border-radius: 6px; }
+html:not(.augside) .aughud.xopen .augmore, html.phonecam .aughud.xopen .augmore { display: flex; }
+html:not(.augside) .auglist, html.phonecam .auglist { max-height: 40vh; }
+html:not(.augside):not(.phonecam) .aughud { width: 280px; }
+html.augside:not(.phonecam) .aughud { left: calc(8px - var(--stage-mx)); top: 8px; width: 250px; }
+
+/* 증강 개인 card panel v2 (src/game/aug-cards.ts): one fixed layout on every rarity. The card is a size container
+   (cqw = 1 % of the card's width); the content box (--bx --by --bw --bh) is the silver frame's safe box
+   (art/ui/aug/frames.json); fonts: Pretendard (ko / en) and Noto Sans SC / JP, subset by art/fonts/subset_aug.py. */
+@font-face { font-family: 'AugKo'; src: url('./assets/fonts/aug-ko-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'AugKo'; src: url('./assets/fonts/aug-ko-500.woff2') format('woff2'); font-weight: 500 700; font-display: swap; }
+@font-face { font-family: 'AugZh'; src: url('./assets/fonts/aug-zh-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'AugZh'; src: url('./assets/fonts/aug-zh-500.woff2') format('woff2'); font-weight: 500 700; font-display: swap; }
+@font-face { font-family: 'AugJa'; src: url('./assets/fonts/aug-ja-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'AugJa'; src: url('./assets/fonts/aug-ja-500.woff2') format('woff2'); font-weight: 500 700; font-display: swap; }
+#augui .augcards { --augfont: 'AugKo', 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif; font-family: var(--augfont); }
+html[lang='zh-CN'] #augui .augcards { --augfont: 'AugZh', 'AugKo', 'Microsoft YaHei', system-ui, sans-serif; }
+html[lang='ja'] #augui .augcards { --augfont: 'AugJa', 'AugKo', 'Yu Gothic', 'Meiryo', system-ui, sans-serif; }
+#augui .augcards :is(button, input, b, span, em) { font-family: var(--augfont); }
+
+.augcards { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; padding: 10px 14px 8px; background: rgba(8, 10, 16, 0.78); border: 1px solid rgba(201, 162, 90, 0.5); border-radius: 10px; }
+.augdefs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.augrow { display: flex; gap: 14px; justify-content: center; }
+.augslot { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: none; }
+.augcard { --cw: 236px; position: relative; isolation: isolate; container-type: inline-size; width: var(--cw); aspect-ratio: 960 / 1400; padding: 0 !important; margin: 0; border: 0 !important; border-radius: 4% / 2.75% !important; background: none !important; box-shadow: none !important; color: #eef1f6; cursor: pointer; perspective: 900px; text-align: center; word-break: keep-all; overflow-wrap: anywhere; transition: transform 0.15s; }
+.augcard:hover { transform: translateY(-4px); }
+.augcard:focus-visible { outline: 2px solid #fff2b8; outline-offset: 3px; }
+.augflip { position: absolute; inset: 0; display: block; transform-style: preserve-3d; }
+.augfront, .augback { position: absolute; inset: 0; display: block; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: inherit; }
+.augback { transform: rotateY(180deg); }
+.augfr { position: absolute; inset: 0; display: block; background: #0f141d var(--fr) center / 100% 100% no-repeat; border-radius: 4% / 2.75%; }
+/* the veil: the gold / prism corner art inside the common content box drops to ~18 %; the box's edges fade softly */
+.augveil { position: absolute; left: calc(var(--bx) - 2%); top: calc(var(--by) - 1.5%); width: calc(var(--bw) + 4%); height: calc(var(--bh) + 3%); display: block; background: radial-gradient(ellipse at 50% 55%, rgba(6, 8, 13, 0.9), rgba(12, 16, 24, 0.82) 70%); -webkit-mask: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(180deg, transparent, #000 4%, #000 96%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(180deg, transparent, #000 4%, #000 96%, transparent); mask-composite: intersect; }
+.r-silver .augveil { opacity: 0.35; }
+/* the fixed slots */
+.augbody { position: absolute; left: var(--bx); top: var(--by); width: var(--bw); height: var(--bh); box-sizing: border-box; padding: 4cqw 4.5cqw 3cqw; display: flex; flex-direction: column; align-items: center; }
+.augemb { position: relative; display: grid; place-items: center; width: 40cqw; height: 40cqw; flex: none; }
+.augemb::before { content: ''; position: absolute; inset: -3cqw; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--ic, #dfe6ee) 22%, transparent) 0 45%, transparent 70%); box-shadow: inset 0 0 0 0.6cqw color-mix(in srgb, var(--ic, #dfe6ee) 28%, transparent); }
+.augemb::after { content: ''; position: absolute; inset: 1.5cqw; border-radius: 50%; border: 0.4cqw dashed color-mix(in srgb, var(--ic, #dfe6ee) 22%, transparent); }
+.augemb .augi { position: relative; z-index: 1; width: 34cqw; height: 34cqw; color: var(--ic, #e6ebf1); }
+/* the icons (art/ui/aug/icons, white silhouettes): a mask over the rarity's colour (silver-white / gold / rainbow) */
+.augi.art, .augemb .augi.kit { background: var(--icg, linear-gradient(#ffffff, #aeb9c6)); -webkit-mask: var(--ai) center / contain no-repeat; mask: var(--ai) center / contain no-repeat; }
+.augemb .augi.bow path { stroke: url(#augSilver); }
+.r-silver { --ic: #dfe6ee; }
+.r-gold { --icg: linear-gradient(#fff2b8, #f2c444 50%, #b07812); }
+.augcard.r-gold { --ic: #f2c444; }
+.augcard.r-gold .augemb .augi.bow path { stroke: url(#augGold); }
+.r-prism { --icg: linear-gradient(135deg, #ff6b8a, #ffd86b 25%, #6bffb0 50%, #6bb8ff 75%, #c77bff); }
+.augcard.r-prism { --ic: #c7a6ff; }
+.augcard.r-prism .augemb .augi.bow path { stroke: url(#augPrism); }
+.augcard.r-prism .augemb .augi { animation: aughue 5s linear infinite; }
+@keyframes aughue { to { filter: hue-rotate(360deg); } }
+.augname { display: block; width: 100%; margin-top: 3cqw; height: 11cqw; line-height: 11cqw; font-size: 9cqw; font-weight: 500; color: #fff; white-space: nowrap; overflow: hidden; flex: none; text-shadow: 0 1px 3px #000; }
+.augname > span { display: inline-block; }
+.augcard .augchips { display: flex; justify-content: center; width: 100%; gap: 1.5cqw; height: 7cqw; margin-top: 1.5cqw; flex: none; overflow: hidden; }
+.augcard .augchip { display: inline-block; padding: 0 2.4cqw; height: 6.4cqw; line-height: 6.2cqw; border-radius: 3.2cqw; font-size: max(10px, 4.4cqw); font-weight: 500; color: #d8cdb6; background: rgba(120, 104, 80, 0.32); border: 1px solid rgba(216, 205, 182, 0.35); }
+.augdesc { display: flex; flex-direction: column; justify-content: safe center; width: 100%; margin-top: 2.5cqw; font-size: clamp(12px, 5.6cqw, 16px); line-height: 1.5; height: 4.5em; overflow: hidden; color: #c9cdd4; font-weight: 400; flex: none; }
+.augdesc > span { display: block; }
+.augdesc em { font-style: normal; font-weight: 500; color: #e9d7a8; }
+.augn { color: #ffd479; font-weight: 500; }
+.augcard.r-silver .augn { color: #9fdcff; }
+.augcard.r-prism .augn { color: #ffb3f0; }
+.augqbar { display: block; width: 70%; height: 1.4cqw; margin-top: auto; flex: none; border-radius: 1cqw; overflow: hidden; background: transparent; }
+.augcard.quest .augqbar { background: rgba(255, 255, 255, 0.12); }
+.augqbar i { display: block; height: 100%; background: linear-gradient(90deg, #e0b25e, #ffe7a3); }
+.augcard kbd { display: none; } /* (keys 1-3 still pick; the frames' top / bottom slots stay empty) */
+.augbackemb { position: absolute; left: 50%; top: 50%; width: 46%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; display: block; background: radial-gradient(circle, color-mix(in srgb, var(--ic, #dfe6ee) 30%, transparent), transparent 70%); box-shadow: inset 0 0 0 1.2cqw color-mix(in srgb, var(--ic, #dfe6ee) 35%, transparent); }
+/* prism: a soft animated rainbow glow drawn in code (none with 효과 줄이기 / reduced motion) */
+.augcard.r-prism::before { content: ''; position: absolute; inset: -2.5%; z-index: -1; border-radius: 6% / 4%; background: conic-gradient(from 0deg, #ff6b8a, #ffd86b, #6bffb0, #6bb8ff, #c77bff, #ff6b8a); filter: blur(10px); opacity: 0.5; animation: aughue 4s linear infinite; pointer-events: none; }
+.augcards.calm .augcard.r-prism::before { display: none; }
+.augcards.calm .augcard.r-prism .augemb .augi { animation: none; }
+@media (prefers-reduced-motion: reduce) { .augcard.r-prism::before { display: none; } .augcard.r-prism .augemb .augi { animation: none; } .augcard { transition: none; } }
+/* reroll under each card, the clock, the tools */
+.augrrbtn { display: inline-flex !important; align-items: center; gap: 4px; }
+.augrrbtn svg { width: 14px; height: 14px; flex: none; }
+.augrrbtn:disabled { filter: grayscale(1) brightness(0.6) !important; opacity: 0.6; cursor: default; }
+.augtimer { width: 100%; height: 6px; background: #1c1a1a; border-radius: 3px; overflow: hidden; }
+.augtimer i { display: block; height: 100%; background: #e0b25e; transition: width 0.1s linear; }
+.augcards.low .augtimer i { background: #e35a4a; }
+.augtools { display: flex; gap: 10px; align-items: center; font-size: 13px; color: #d8cdb6; }
+/* phone portrait: a swipe row, the centred card larger */
+html.phonecam .augcards { left: 0; right: 0; bottom: calc(var(--sab, 0px) + 4px); transform: none; width: auto; padding: 8px 0 6px; border-radius: 10px 10px 0 0; }
+html.phonecam .augrow { width: 100%; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none; gap: 0; padding: 10px calc(50% - var(--augcw, 210px) / 2 + 14px) 4px; box-sizing: border-box; }
+html.phonecam .augrow::-webkit-scrollbar { display: none; }
+html.phonecam .augcard { --cw: var(--augcw, 210px); }
+html.phonecam .augslot { scroll-snap-align: center; scroll-snap-stop: always; transform: scale(0.84); transition: transform 0.2s; margin: 0 -14px; }
+html.phonecam .augslot.mid { transform: scale(1); z-index: 1; }
+html.phonecam .augcard:hover { transform: none; }
+html.phonecam .augtimer { width: calc(100% - 24px); }
+
+/* 증강 개인 synergies (src/game/aug-dex.ts, aug-syn.ts): the 12 tags' colours, the card's tag chips and tier hints,
+   the HUD's tag rows, the combo banner and the combo 도감 */
+.tg-fire { --tg: #ff8a3a; } .tg-frost { --tg: #7fd0ff; } .tg-poison { --tg: #7fdc6a; } .tg-bolt { --tg: #ffe45c; }
+.tg-rapid { --tg: #ffb86b; } .tg-pierce { --tg: #c9d6e8; } .tg-blast { --tg: #ff6b5a; } .tg-bounce { --tg: #5fe3cf; }
+.tg-growth { --tg: #c3e86b; } .tg-gamble { --tg: #d58cff; } .tg-execute { --tg: #ff5c8a; } .tg-summon { --tg: #8fa8ff; }
+.augcard .augchip.tg { display: inline-flex; align-items: center; gap: 1cqw; max-width: 49%; color: color-mix(in srgb, var(--tg) 75%, #fff); background: color-mix(in srgb, var(--tg) 16%, rgba(0, 0, 0, 0.5)); border-color: color-mix(in srgb, var(--tg) 45%, transparent); white-space: nowrap; }
+.augcard .augchip.tg > span { overflow: hidden; text-overflow: ellipsis; }
+.augchip.tg .augi.art { width: 4.6cqw; height: 4.6cqw; flex: none; background: var(--tg); }
+.augcard .augchip.tg.up { color: #1a1206; background: linear-gradient(180deg, color-mix(in srgb, var(--tg) 85%, #fff), var(--tg)); border-color: #fff; box-shadow: 0 0 2.4cqw color-mix(in srgb, var(--tg) 70%, transparent); font-weight: 700; }
+.augcard .augchip.tg.up .augi.art { background: #1a1206; }
+.augcard .augchip.q { color: #ffe3a3; background: rgba(120, 40, 20, 0.55); border-color: rgba(233, 192, 106, 0.6); }
+/* HUD: tag rows (tier 0 / 1 / 2 / 3 looks), their tier texts, the 도감 button */
+.augsyns { display: flex; flex-direction: column; gap: 3px; }
+.augsynr { display: flex !important; align-items: center; gap: 6px; width: 100%; min-height: 26px; padding: 2px 6px !important; border-radius: 5px !important; border: 1px solid color-mix(in srgb, var(--tg) 30%, transparent) !important; background: rgba(0, 0, 0, 0.4) !important; color: #d8cdb6; font-size: 12px; text-align: left; cursor: pointer; }
+.augsynr .augi.art { width: 18px; height: 18px; background: var(--tg); flex: none; }
+.augsynr b { flex: 1; font-weight: 600; }
+.augsynr em { font-style: normal; font-variant-numeric: tabular-nums; }
+.augpips { display: inline-flex; gap: 2px; }
+.augpips i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
+.augpips i.on { background: var(--tg); box-shadow: 0 0 4px var(--tg); }
+.augsynr.t1 { border-color: color-mix(in srgb, var(--tg) 55%, transparent) !important; color: #efe6d2; }
+.augsynr.t2 { background: color-mix(in srgb, var(--tg) 16%, rgba(0, 0, 0, 0.45)) !important; border-color: var(--tg) !important; color: #fff; }
+.augsynr.t3 { background: linear-gradient(90deg, color-mix(in srgb, var(--tg) 38%, rgba(0, 0, 0, 0.4)), rgba(0, 0, 0, 0.4)) !important; border-color: var(--tg) !important; color: #fff; box-shadow: 0 0 6px color-mix(in srgb, var(--tg) 60%, transparent); }
+.augsynr.t0 { opacity: 0.8; }
+.augsynr.open { outline: 1px solid rgba(255, 255, 255, 0.4); }
+.augsynd { padding: 4px 6px 6px 30px; font-size: 11px; line-height: 1.45; color: #a9a196; }
+.augsynd p { margin: 0 0 2px; }
+.augsynd p.on { color: #f3ead6; }
+.augsynd b { color: #e9c06a; margin-right: 4px; }
+.augdexbtn { align-self: flex-start; }
+/* "조합 발견!" */
+.augcombo { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); max-width: calc(100% - 24px); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 22px 12px; border-radius: 10px; background: linear-gradient(180deg, rgba(40, 26, 10, 0.94), rgba(14, 10, 6, 0.94)); border: 1px solid #e9c06a; box-shadow: 0 0 18px rgba(233, 192, 106, 0.45); color: #fff; text-align: center; pointer-events: none !important; z-index: 30; font-family: 'AugKo', var(--font-ui); }
+html[lang='zh-CN'] .augcombo { font-family: 'AugZh', 'AugKo', var(--font-ui); } html[lang='ja'] .augcombo { font-family: 'AugJa', 'AugKo', var(--font-ui); }
+.augcombo small { font-size: 12px; color: #e9c06a; letter-spacing: 1px; }
+.augcombo b { font-size: 22px; font-weight: 600; }
+.augcbl { font-size: 12px; color: #d8cdb6; }
+.augcbi { display: inline-flex; align-items: center; gap: 4px; }
+.augcbi .augi.art { width: 30px; height: 30px; background: linear-gradient(#fff2b8, #f2c444 50%, #b07812); }
+.augcbi em { font-style: normal; color: #e9c06a; font-weight: 700; }
+.augcombo.show { animation: augcb 2.6s ease-out both; }
+.augcombo.calm.show { animation: augcbcalm 1.8s linear both; box-shadow: none; }
+@keyframes augcb { 0% { opacity: 0; transform: translateX(-50%) scale(0.7); } 10% { opacity: 1; transform: translateX(-50%) scale(1.08); } 18% { transform: translateX(-50%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-8px); } }
+@keyframes augcbcalm { 0%, 100% { opacity: 0; } 8%, 88% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .augcombo.show { animation: augcbcalm 1.8s linear both; } }
+/* the 도감 */
+.augdex { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(460px, calc(100% - 16px)); max-height: min(560px, calc(100% - 60px)); display: flex; flex-direction: column; gap: 6px; padding: 10px; background: rgba(12, 10, 8, 0.96); border: 1px solid rgba(201, 162, 90, 0.8); border-radius: 8px; z-index: 25; color: #e8dfcc; }
+.augdext { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; color: #ffe9b0; }
+.augdexl { overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.augdexr { display: flex; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 5px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.06); }
+.augdexr > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.augdexr b { font-size: 13px; font-weight: 600; }
+.augdexr small { font-size: 11px; color: #b9b2a4; line-height: 1.35; }
+.augdexr .augcbi .augi.art { width: 24px; height: 24px; }
+.augdexr:not(.found) { background: rgba(255, 255, 255, 0.02); }
+.augdexr:not(.found) b { color: #8d8676; letter-spacing: 2px; }
+.augdex .augq { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-style: normal; font-size: 13px; color: #8d8676; border: 1px dashed #6d6658; }
+.augdexr.found { border-color: rgba(233, 192, 106, 0.35); }
+html.phonecam .augdex { top: calc(var(--sat, 0px) + 50%); }
+
+/* 증강 개인, phone: the status bar is a button-sized bar (the box of the 2배속 / 다음 웨이브 / 메뉴 face: 5 px in, the tap height less 10),
+   no portrait; tapping it opens the dropdown (▾) */
+.augcaret { display: none; font-style: normal; opacity: 0.8; margin-left: auto; }
+html.phonecam .aughud { top: calc(var(--sat, 0px) + 5px); height: calc(var(--tap, 44px) - 10px); width: calc(var(--stage-w) - 14px - 207px / var(--stage-k, 1)); padding: 0 6px; border: 0; border-radius: 9px; background: linear-gradient(180deg, #3b2817, #21150b); box-shadow: inset 0 0 0 1px rgba(201, 162, 90, 0.85); cursor: pointer; }
+html.phonecam .auggen { display: none; }
+html.phonecam .augstats { width: 100%; flex-wrap: nowrap; }
+html.phonecam .augcaret { display: inline; }
+
+/* 증강 개인: the game's own top bar (the 개인 mode's strip: round N/110, castle HP, enemies on the field, then 2배속 / 다음 웨이브 / 메뉴), with
+   only the chips that apply; tapping its chips opens the target / augment dropdown (the .aughud is just that dropdown's anchor).
+   The wide-screen side panel (html.augside) keeps its own panel and the bar shows only the buttons. */
+body.augmode .topbar > :not(.chips):not(.icons) { display: none !important; }
+body.augmode .topbar .chip:not(.c-round):not(.c-castle):not(.c-left) { display: none !important; }
+body.augmode .topbar .icons > :not(.menubtn):not(.x2btn):not(.nextbtn) { display: none !important; }
+body.augmode .topbar .chips { cursor: pointer; }
+body.augmode .topbar .chip.c-left::after { content: '▾'; align-self: center; opacity: 0.75; margin-left: 3px; }
+html.phonecam body.augmode #hud .topbar { grid-template-rows: calc(44 * var(--cpx)) !important; grid-template-areas: 'chips icons' !important; height: calc(44 * var(--cpx)) !important; }
+html.phonecam body.augmode #hud .topbar .icons .wbtn { min-width: 0 !important; padding: 0 calc(5 * var(--cpx)) !important; }
+html.augside:not(.phonecam) body.augmode .topbar .chips { display: none !important; }
+html:not(.augside) .aughud, html.phonecam .aughud { top: calc(var(--sat, 0px) + 44 * var(--cpx, 1px)); left: 6px; right: auto; width: 0; height: 0; padding: 0; border: 0; background: none; box-shadow: none; overflow: visible; }
+html:not(.phonecam):not(.augside) .aughud { top: 44px; }
+html:not(.augside) .augtop, html.phonecam .augtop { display: none; }
+html:not(.augside) .augmore, html.phonecam .augmore { margin-top: 2px; }
+
+/* 증강 개인: the general's tooltip (src/game/aug-card.ts) - a face, its traits and synergy / combo chips under the usual tooltip rows */
+.unittip .augtipface img { width: 44px; height: 44px; object-fit: cover; object-position: top; border-radius: 4px; border: 1px solid rgba(201, 162, 90, 0.8); float: right; margin: -22px 0 2px 6px; }
+.unittip .augsyntrait { display: flex; flex-wrap: wrap; gap: 3px; margin: 3px 0; align-items: center; font-size: 11px; }
+.unittip .augsyntrait i { font-style: normal; color: #5a4630; }
+.unittip .augsyntrait span { padding: 0 5px; border-radius: 8px; background: rgba(120, 90, 50, 0.16); border: 1px solid rgba(120, 90, 50, 0.4); }

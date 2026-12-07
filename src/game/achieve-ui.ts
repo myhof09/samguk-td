@@ -3,7 +3,8 @@
 // titleTag(id) in the room list, the room lobby, the rankings, the 기록지, spectating and the game details. After a game
 // one request looks for new achievements and shows them (nothing before this update counts; src/net/achieve.ts).
 
-import { ACH_BY_ID, ACHS, achProgress, GROUPS, SEASON_TITLES, TIER_NAME, type AchState } from '../net/achieve';
+import { ACH_BY_ID, ACHS, achProgress, augCombosFound, augGensOf, GROUPS, SEASON_TITLES, TIER_NAME, type AchState } from '../net/achieve';
+import { AUG_GENERALS } from '../../config/augment';
 import { titleBadge, titleText } from './titles';
 import { noteItems } from './items-ui';
 import { noteMyths } from './mythic-ui';
@@ -20,10 +21,12 @@ interface AchView {
   season: number;
 }
 
+let lastAch: AchView | null = null; // the last achievements read (the 증강 개인 도감 uses it: no request of its own)
 async function loadAch(server: string): Promise<AchView> {
   const r = await fetch(`${httpBase(server)}/ach?p=${await myPub()}`, { cache: 'no-store' });
   if (!r.ok) throw new Error(String(r.status));
   const v = (await r.json()) as AchView;
+  lastAch = v;
   noteItems(v.st?.items, v.st?.itemSeen); // (일기토 도감)
   noteMyths(v.st?.myth); // (신화 도감)
   return v;
@@ -40,9 +43,20 @@ function who() {
   return { pid: myUid(), u: myUid(), ...(a ? { t: a.token } : {}), nick: a?.nick ?? (nick || t('무명')) };
 }
 
+/** 증강 개인's 장수 achievements: the 20 archer generals' faces, the ones done in colour (portraits as in aug-pick.ts). */
+const AUG_GEN_ACH: Record<string, 'g30' | 'g50'> = { augGen5: 'g30', augGenAll: 'g30', augGen50All: 'g50' };
+type Face = (name: string) => string;
+function augFaces(st: AchState | null, key: 'g30' | 'g50', face: Face): string {
+  const done = new Set(augGensOf(st?.aug?.[key] ?? 0));
+  return `<span class="achfaces">${AUG_GENERALS.map((g) => {
+    const url = face(g.name);
+    return `<i class="${done.has(g.name) ? 'on' : ''}" title="${esc(td(g.name))}">${url ? `<img src="${url}" alt="" draggable="false">` : esc(td(g.name).slice(0, 1))}</i>`;
+  }).join('')}</span>`;
+}
+
 const tierBadge = (tier: number) => `<span class="achtier at${tier}">${td(TIER_NAME[tier])}</span>`;
 
-function listHtml(v: AchView): string {
+function listHtml(v: AchView, face: Face = () => ''): string {
   const st = v.st;
   const got = Object.keys(st?.got ?? {}).length;
   const head = `<p class="achsum">${esc(tt`${got} / ${ACHS.length} 달성`)}${st ? '' : ` · ${esc(t('이번 업데이트 이후의 게임부터 기록돼요'))}`}</p>`;
@@ -56,7 +70,7 @@ function listHtml(v: AchView): string {
           const p = achProgress(a, st);
           const prog = !at && p && p[1] > 1 ? `<span class="achprog"><i style="width:${((p[0] / p[1]) * 100).toFixed(0)}%"></i><small>${p[0].toLocaleString()} / ${p[1].toLocaleString()}</small></span>` : '';
           const ttl = a.title ? titleBadge(secret ? '???' : td(a.title), a.red ? 'red' : a.tier) : '';
-          return `<div class="achrow${at ? ' got' : ''}">${tierBadge(a.tier)}<div class="achmain"><b>${secret ? '???' : esc(td(a.name))}</b><small>${secret ? t('숨은 업적') : esc(td(a.cond))}</small>${prog}</div><div class="achside">${ttl}${at ? `<small class="achat">${new Date(at).toLocaleDateString()}</small>` : ''}</div></div>`;
+          return `<div class="achrow${at ? ' got' : ''}">${tierBadge(a.tier)}<div class="achmain"><b>${secret ? '???' : esc(td(a.name))}</b><small>${secret ? t('숨은 업적') : esc(td(a.cond))}</small>${prog}${AUG_GEN_ACH[a.id] && !at ? augFaces(st, AUG_GEN_ACH[a.id], face) : ''}</div><div class="achside">${ttl}${at ? `<small class="achat">${new Date(at).toLocaleDateString()}</small>` : ''}</div></div>`;
         })
         .join('');
       return `<h2>${td(g)}</h2><div class="achlist">${rows}</div>`;
@@ -93,7 +107,14 @@ export async function showAchievements(server: string) {
     return;
   }
   markSeen(v.st);
-  body.innerHTML = pickerHtml(v) + listHtml(v);
+  let face: Face = () => '';
+  try {
+    const [{ portraitUrl }, { getDef }] = await Promise.all([import('./unitcard'), import('../sim')]);
+    face = (name) => portraitUrl(getDef(`g:${name}`));
+  } catch {
+    /* no faces: the names' first letters */
+  }
+  body.innerHTML = pickerHtml(v) + listHtml(v, face);
   const sel = body.querySelector<HTMLSelectElement>('#achsel')!;
   const msg = body.querySelector<HTMLSpanElement>('#achmsg')!;
   sel.onchange = async () => {
@@ -152,4 +173,11 @@ function popup(id: string) {
   document.body.append(el);
   setTimeout(() => el.classList.add('out'), 3000);
   setTimeout(() => el.remove(), 3600);
+}
+
+/** 증강 개인's combo 도감: the named combos this player has ever found (the titles system; [] when offline / not loaded). */
+/** The named combos this player found in earlier games: from the achievements already read (after a game / the 업적
+ *  window), never a request of its own. */
+export async function fetchAugCombos(_server: string): Promise<string[]> {
+  return augCombosFound(lastAch?.st?.aug);
 }

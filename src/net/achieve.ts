@@ -3,14 +3,18 @@
 // Only games recorded after this update count (nothing is read from older records); 난이도 쉬움 games never count.
 // Pure: the Lobby DO folds each recorded game in (achGame), the client shows the list (ACHS, achProgress).
 
+import { AUG_COMBOS } from '../../config/augment';
 import { BALANCE, GENERALS } from '../../config/balance';
 import { getDef } from '../sim';
+import { AUG_GENERALS, type AugCard } from '../../config/augment';
+import cardsJson from '../data/augments.json';
+import type { AugSummary } from '../sim/aug/summary';
 import type { CoopMode, PlayerGame } from './records';
 
 export type AchTier = 0 | 1 | 2 | 3; // 동 / 은 / 금 / 전설
 export const TIER_NAME = ['동', '은', '금', '전설'] as const;
-export type AchGroup = '진행' | '정복' | '수집' | '도전' | '협동' | '숨은 업적';
-export const GROUPS: AchGroup[] = ['진행', '정복', '수집', '도전', '협동', '숨은 업적'];
+export type AchGroup = '진행' | '정복' | '수집' | '도전' | '협동' | '증강 개인' | '숨은 업적';
+export const GROUPS: AchGroup[] = ['진행', '정복', '수집', '도전', '협동', '증강 개인', '숨은 업적'];
 
 export interface AchDef {
   id: string;
@@ -46,6 +50,7 @@ export interface AchGame {
   itemSeen?: string[]; // ...and shown as a prize
   myth?: string[]; // 신화 made (general ids, 2026-11-19)
   mythN?: number; // ...how many
+  aug?: AugSummary; // 증강 개인 (mode 5) games only (2026-12-06)
 }
 
 /** A player's permanent state (`ach:<pub>`). */
@@ -70,10 +75,122 @@ export interface AchState {
   itemSeen?: string[]; // ...ever shown as a prize
   myth?: string[]; // 신화 도감: mythic generals ever made (ids)
   mythN?: number; // mythics made in all
+  aug?: AugAch; // 증강 개인 progress (from 2026-12-06; absent until the first 증강 개인 game)
   title?: string; // the title shown next to the nickname ('' / absent = none)
 }
 
 export const ACH = { mates: 40, specMs: 5 * 60_000 };
+
+// ---------------------------------------------------------------- 증강 개인 (2026-12-06)
+
+/**
+ * 증강 개인 progress inside AchState (compact: a player's whole history in ~150 bytes). Only games recorded after this
+ * update count. Bitsets: the cards as base64 of little-endian bytes (bit i = card i of src/data/augments.json; new cards
+ * are appended, so old bits keep their meaning), the generals as a number (bit i = AUG_GENERALS[i]).
+ */
+export interface AugAch {
+  c: string; // cards ever picked
+  g30: number; // generals that reached round 30
+  g50: number; // ...round 50
+  pr: number; // prism cards picked in all
+  qd: number; // quest cards completed in all
+  syn: string[]; // element tags whose synergy reached tier 3 (any game)
+  k?: string[]; // (old records: named combos found, as ids; read and folded into kb)
+  kb?: string; // named combos ever found: a bitset over AUG_COMBOS (base64)
+}
+/** Every named combo of 증강 개인 (a placeholder until branch aug/synergy's config gives the real count). */
+export const AUG_COMBO_COUNT = AUG_COMBOS.length; // (config/augment.ts: the named two-card combos)
+export const AUG_ELEMS = ['fire', 'frost', 'poison', 'bolt'] as const;
+const AUG_CARD_LIST = cardsJson as AugCard[];
+const AUG_CARD_IDX = new Map(AUG_CARD_LIST.map((c, i) => [c.id, i]));
+const AUG_PRISM = new Set(AUG_CARD_LIST.filter((c) => c.r === 'prism').map((c) => c.id));
+export const AUG_CARD_COUNT = AUG_CARD_LIST.length;
+/** The biggest single hit of one game for 강궁 / 관통일시 / 일격필살 (from bot games: scripts/aug-hits.ts). */
+export const AUG_HIT = [1e8, 1e9, 1e11]; // (re-checked 2026-12-07, smart bot: 1e8 ~ round 28-32 (half the games), 1e9 ~ round 36-40, 1e11 ~ round 53+; enemy HP at r30 / 60 / 90: normal ~7e8 / 2e12 / 2e14, boss 5e10 / 2e14 / 2e16)
+
+export const emptyAugAch = (): AugAch => ({ c: '', g30: 0, g50: 0, pr: 0, qd: 0, syn: [], kb: '' });
+
+/** The named combos a player has found (the bitset, plus an old record's id list). */
+export function augCombosFound(a: Pick<AugAch, 'k' | 'kb'> | undefined): string[] {
+  if (!a) return [];
+  const bytes = bitsDecode(a.kb ?? '');
+  const out = AUG_COMBOS.filter((_, i) => (bytes[i >> 3] ?? 0) & (1 << (i & 7))).map((c) => c.id);
+  for (const k of a.k ?? []) if (!out.includes(k) && AUG_COMBOS.some((c) => c.id === k)) out.push(k);
+  return out;
+}
+
+/** Write the found combos as the bitset (the old id list goes). */
+function setCombosFound(a: AugAch, ids: string[]) {
+  const bytes = new Uint8Array(Math.ceil(AUG_COMBOS.length / 8));
+  AUG_COMBOS.forEach((c, i) => {
+    if (ids.includes(c.id)) bytes[i >> 3] |= 1 << (i & 7);
+  });
+  a.kb = bitsEncode(bytes);
+  delete a.k;
+}
+export const bitsDecode = (b64: string): Uint8Array => (b64 ? Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0)) : new Uint8Array(0));
+export function bitsEncode(bytes: Uint8Array): string {
+  let end = bytes.length;
+  while (end > 0 && !bytes[end - 1]) end--; // (trailing zero bytes dropped)
+  let bin = '';
+  for (let i = 0; i < end; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+function bitCount(x: number): number {
+  let n = 0;
+  for (x >>>= 0; x; x = (x & (x - 1)) >>> 0) n++;
+  return n;
+}
+/** Different cards ever picked. */
+export const augCardsSeen = (a: AugAch | undefined): number => (a ? bitsDecode(a.c).reduce((n, x) => n + bitCount(x), 0) : 0);
+/** The generals (names) of a bitset. */
+export const augGensOf = (bits: number): string[] => AUG_GENERALS.filter((_, i) => bits & (1 << i)).map((g) => g.name);
+const augGenBit = (name: string) => {
+  const i = AUG_GENERALS.findIndex((g) => g.name === name);
+  return i < 0 ? 0 : 1 << i;
+};
+
+/** One 증강 개인 game folded into the progress; returns its one-game conditions. `round`: the round the records accept
+ *  (backedGame). "Clear N" = round N survived (round N + 1 reached); "reach N" = round N began. */
+function augFold(st: AchState, x: AugSummary, round: number): Record<string, boolean> {
+  const a = (st.aug ??= emptyAugAch());
+  const bytes = new Uint8Array(Math.ceil(AUG_CARD_COUNT / 8));
+  const old = bitsDecode(a.c);
+  bytes.set(old.subarray(0, bytes.length));
+  let prisms = 0;
+  for (const id of new Set(x.cards)) {
+    const i = AUG_CARD_IDX.get(id);
+    if (i === undefined) continue;
+    bytes[i >> 3] |= 1 << (i & 7);
+    if (AUG_PRISM.has(id)) prisms++;
+  }
+  a.c = bitsEncode(bytes);
+  a.pr += prisms;
+  a.qd += Math.max(0, Math.min(99, x.quests | 0));
+  if (round >= 30) a.g30 |= augGenBit(x.gen);
+  if (round >= 50) a.g50 |= augGenBit(x.gen);
+  for (const t of x.syn3) if ((AUG_ELEMS as readonly string[]).includes(t) && !a.syn.includes(t)) a.syn.push(t);
+  const found = augCombosFound(a);
+  for (const k of x.combos) if (!found.includes(k)) found.push(k);
+  setCombosFound(a, found);
+  const cleared = (r: number) => round > r;
+  return {
+    augR30: cleared(30),
+    augR50: cleared(50),
+    augR80: cleared(80),
+    augR110: cleared(110),
+    augPrism5: prisms >= 5,
+    augFire: a.syn.includes('fire'),
+    augFrost: a.syn.includes('frost'),
+    augPoison: a.syn.includes('poison'),
+    augBolt: a.syn.includes('bolt'),
+    augNoReroll: round >= 50 && x.rr === 0,
+    augWall: cleared(30) && (!x.hurt || x.hurt > 30),
+    augHit1: x.hit >= AUG_HIT[0],
+    augHit2: x.hit >= AUG_HIT[1],
+    augHit3: x.hit >= AUG_HIT[2],
+  };
+}
 export const achKey = (pub: string) => `ach:${pub}`;
 /** The nickname -> title map of every player who picked one (pub -> title id; one key). */
 export const TITLES_KEY = 'titles';
@@ -159,6 +276,31 @@ export const ACHS: AchDef[] = [
   D('vs50', '협동', 2, '패왕', '2인 경쟁 50승', { goal: 50, title: '패왕' }),
   D('vs200', '협동', 3, '천하무적', '2인 경쟁 200승', { goal: 200, title: '천하무적' }),
 
+  D('augR30', '증강 개인', 0, '견습 궁수', '증강 개인 30라운드 클리어', { title: '견습 궁수' }),
+  D('augR50', '증강 개인', 1, '명궁', '증강 개인 50라운드 클리어', { title: '명궁' }),
+  D('augR80', '증강 개인', 2, '신궁', '증강 개인 80라운드 클리어', { title: '신궁' }),
+  D('augR110', '증강 개인', 3, '천하무쌍 신궁', '증강 개인 110라운드 클리어', { title: '천하무쌍 신궁' }),
+  D('augGen5', '증강 개인', 1, '궁술 교관', '서로 다른 궁수 장수 5명으로 30라운드 도달', { goal: 5, title: '궁술 교관' }),
+  D('augGenAll', '증강 개인', 2, '궁신의 제자', '궁수 장수 20명 모두로 30라운드 도달', { goal: AUG_GENERALS.length, title: '궁신의 제자' }),
+  D('augGen50All', '증강 개인', 3, '만궁지주', '궁수 장수 20명 모두로 50라운드 도달', { goal: AUG_GENERALS.length, title: '만궁지주' }),
+  D('augPrism5', '증강 개인', 1, '무지개 사냥꾼', '한 판에 프리즘 카드 5장 고르기', { title: '무지개 사냥꾼' }),
+  D('augPrism100', '증강 개인', 2, '천변만화', '프리즘 카드 누적 100장 고르기', { goal: 100, title: '천변만화' }),
+  D('augFire', '증강 개인', 1, '화룡', '화염 시너지 3단계 달성', { title: '화룡' }),
+  D('augFrost', '증강 개인', 1, '빙제', '냉기 시너지 3단계 달성', { title: '빙제' }),
+  D('augPoison', '증강 개인', 1, '독왕', '독 시너지 3단계 달성', { title: '독왕' }),
+  D('augBolt', '증강 개인', 1, '뇌신', '번개 시너지 3단계 달성', { title: '뇌신' }),
+  D('augSynAll', '증강 개인', 2, '사령통달', '네 가지 시너지를 모두 3단계 달성 (여러 판에 걸쳐도 돼요)', { goal: 4, title: '사령통달' }),
+  D('augCombos', '증강 개인', 3, '조합의 달인', '숨은 증강 조합 모두 찾기', { goal: AUG_COMBO_COUNT, title: '조합의 달인' }),
+  D('augCards100', '증강 개인', 0, '수집가', '서로 다른 증강 카드 100장 고르기', { goal: 100, title: '수집가' }),
+  D('augCards300', '증강 개인', 1, '박학다식', '서로 다른 증강 카드 300장 고르기', { goal: 300, title: '박학다식' }),
+  D('augCardsAll', '증강 개인', 3, '증강 도감 완성', '증강 카드를 모두 한 번씩 고르기', { goal: AUG_CARD_COUNT, title: '증강 도감 완성' }),
+  D('augQuest50', '증강 개인', 2, '칠종칠금', '퀘스트 카드 누적 50회 완료', { goal: 50, title: '칠종칠금' }),
+  D('augNoReroll', '증강 개인', 2, '운명을 받아들인 자', '리롤 없이 증강 개인 50라운드 도달', { title: '운명을 받아들인 자' }),
+  D('augWall', '증강 개인', 1, '철벽 궁수', '성 체력을 잃지 않고 증강 개인 30라운드 클리어', { title: '철벽 궁수' }),
+  D('augHit1', '증강 개인', 0, '강궁', '한 방에 피해 1억 이상'),
+  D('augHit2', '증강 개인', 1, '관통일시', '한 방에 피해 10억 이상'),
+  D('augHit3', '증강 개인', 2, '일격필살', '한 방에 피해 1,000억 이상', { title: '일격필살' }),
+
   D('lost99', '숨은 업적', 0, '통한', '99라운드에서 패배', { hidden: true, title: '통한의 장수' }),
   D('midnight', '숨은 업적', 1, '올빼미', '한국 시간 0시~1시에 완전 정복', { hidden: true }),
   D('chibi', '숨은 업적', 2, '적벽대전', '주유와 제갈량이 최종 배치에 있는 채로 완전 정복', { hidden: true, title: '동남풍' }),
@@ -186,6 +328,9 @@ export function achProgress(a: AchDef, st: AchState | null | undefined): [number
     conq50: s.conq, awk300: s.awk, mate50: Math.max(0, ...Object.values(s.mates)), vs200: s.vsWins,
     duelWin1: s.duelW ?? 0, items10: s.items?.length ?? 0, items25: s.items?.length ?? 0, items50: s.items?.length ?? 0,
     myth1: s.mythN ?? 0, myth3: s.mythN ?? 0, mythAll: s.myth?.length ?? 0,
+    augGen5: bitCount(s.aug?.g30 ?? 0), augGenAll: bitCount(s.aug?.g30 ?? 0), augGen50All: bitCount(s.aug?.g50 ?? 0),
+    augPrism100: s.aug?.pr ?? 0, augSynAll: s.aug?.syn.length ?? 0, augCombos: augCombosFound(s.aug).length, augQuest50: s.aug?.qd ?? 0,
+    augCards100: augCardsSeen(s.aug), augCards300: augCardsSeen(s.aug), augCardsAll: augCardsSeen(s.aug),
   };
   const ck = kingdomOfCol(a.id);
   if (ck) n[a.id] = s.gens.filter((name) => def(name)?.faction === ck).length;
@@ -264,6 +409,7 @@ export function achGame(st: AchState, g: AchGame): string[] {
     duel1v1: !!g.duel1v1,
   };
   for (const k of KINGDOMS) hit[`realm_${REALM_ID[k]}`] = st.realms.includes(k);
+  if (g.mode === 5 && g.aug) Object.assign(hit, augFold(st, g.aug, g.round)); // (증강 개인 games only)
   return unlock(st, g.at, hit);
 }
 
@@ -326,6 +472,7 @@ export function achGameOf(g: PlayerGame, mode: CoopMode): AchGame {
     merge: g.ev?.m ?? 0,
     ...(g.duel ? { duelW: g.duel.w, duel1v1: g.duel.o > 0, items: g.duel.g, itemSeen: g.duel.s } : {}),
     ...(g.ev?.y?.length ? { myth: g.ev.y, mythN: g.ev.yn ?? g.ev.y.length } : {}),
+    ...(mode === 5 && g.aug ? { aug: g.aug } : {}),
   };
 }
 

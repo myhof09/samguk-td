@@ -10,6 +10,15 @@ import { NET, type ServerMsg, type TurnCmd, roomMode } from './protocol';
 import { ticker } from './ticker';
 import { t, td, tt } from '../i18n';
 
+/** A room's mode as the sim plays it (증강 개인: 'solo' with the aug flag). */
+const simMode = (m: unknown) => {
+  const r = roomMode(m);
+  return r === 'aug' ? 'solo' : r;
+};
+// the client's netStart / netLoad with the aug flag last (src/game/client.ts)
+const NET_START = (c: Client, ...a: [number, ReturnType<typeof simMode>, boolean, boolean, boolean]) => (c.netStart as (...x: unknown[]) => void).apply(c, a);
+const NET_LOAD = (c: Client, ...a: [SimState | null, number, TurnCmd[], number, ReturnType<typeof simMode>, boolean, boolean, boolean]) => (c.netLoad as (...x: unknown[]) => void).apply(c, a);
+
 export interface SessionHooks {
   onLobby?: () => void;
   onStart?: () => void;
@@ -124,7 +133,8 @@ export class Session {
         return;
       case 'start':
         this.endPending = null; // a new game: the old one's end is moot
-        c.netStart(m.seed, roomMode(m.mode), !!m.easy, !!m.daily);
+        // (증강 개인: the 개인 game with the aug flag)
+        NET_START(c, m.seed, simMode(m.mode), !!m.easy, !!m.daily, m.mode === 'aug');
         this.hooks.onStart?.();
         this.log(this.link.seated ? t('게임 시작!') : t('게임 시작 — 관전 중'), 'round');
         return;
@@ -132,7 +142,7 @@ export class Session {
         // late join (spectator) or reconnect: from the room's latest confirmed snapshot (+ the commands after it),
         // else replay the whole game from the seed. Turns arriving while the snapshot unpacks wait for it.
         const done = (state: SimState | null) => {
-          c.netLoad(state, m.seed, m.cmds, m.upTo, roomMode(m.mode), !!m.easy, !!m.daily);
+          NET_LOAD(c, state, m.seed, m.cmds, m.upTo, simMode(m.mode), !!m.easy, !!m.daily, m.mode === 'aug');
           const held = this.held ?? [];
           this.held = null;
           for (const t of held) this.turn(t);

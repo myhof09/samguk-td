@@ -25,6 +25,11 @@ export class CastleBar {
       .setDepth(46);
   }
 
+  /** Shown or not (증강 개인: the partner's castle bar while a partner plays). */
+  setVisible(on: boolean) {
+    if (this.g.visible !== on) (this.g.setVisible(on), this.text.setVisible(on));
+  }
+
   /** cx, top: where the bar goes (center x, top y of the frame). */
   update(now: number, dt: number, hp: number, cx: number, top: number) {
     hp = Math.min(this.max, Math.max(0, hp)); // (never past the bar)

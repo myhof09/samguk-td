@@ -12,6 +12,7 @@ interface Entry {
   seed: number;
   easy: boolean;
   daily?: true;
+  aug?: true;
   ticks: number;
   log: string;
   at: number;
@@ -42,7 +43,7 @@ async function check(e: Entry): Promise<{ id: string; ok: boolean; why: string }
   } catch {
     return { id: e.id, ok: false, why: '입력 기록을 읽을 수 없음' };
   }
-  const s = createSim(e.seed >>> 0, 'solo', e.easy, !!e.daily);
+  const s = createSim(e.seed >>> 0, 'solo', e.easy, !!e.daily, !!e.aug);
   if ((e.lv ?? 1) < 2) delete (s as { duelSeed?: number }).duelSeed; // a log v1 game had no 일기토
   if ((e.lv ?? 1) < 3) delete (s as { mr?: 1 }).mr; // ...a log before v3 no 신화
   if ((e.lv ?? 1) < 4) delete (s as { ir?: 1 }).ir; // ...a log before v4 ends at 110 (no 무한도전)

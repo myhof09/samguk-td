@@ -6,6 +6,7 @@
 
 import { CHAMPIONS } from '../../config/duel';
 import type { GameEvents, GameSummary } from '../net/records';
+import { augSummary } from '../sim/aug/summary';
 import { SETS } from '../net/achieve';
 import { BALANCE } from '../../config/balance';
 import { GameStats } from './gamestats';
@@ -70,6 +71,9 @@ function lineCount(s: SimState, t: number): Record<string, number> {
   return n;
 }
 
+/** Offline: the most sim work in one frame (ms) before the game slows down (Client.update). */
+const FRAME_SIM_MS = 50;
+
 export class Client {
   sim!: SimState;
   /** The input clock (src/sim clockOf): commands, logs, sealed turns and checks are stamped with it (일기토 frames
@@ -85,7 +89,9 @@ export class Client {
   /** ?coop4: the 4-player co-op map (practice: bots play the other three zones); ?vs: 2인 경쟁 practice (a smart bot
    *  plays the other side). */
   mode: GameMode =
-    typeof location !== 'undefined' && new URLSearchParams(location.search).has('coop4') ? 4 : typeof location !== 'undefined' && new URLSearchParams(location.search).has('vs') ? 'vs' : typeof location !== 'undefined' && new URLSearchParams(location.search).has('solo') ? 'solo' : typeof location !== 'undefined' && new URLSearchParams(location.search).has('hex') ? 'hex' : 2;
+    typeof location !== 'undefined' && new URLSearchParams(location.search).has('coop4') ? 4 : typeof location !== 'undefined' && new URLSearchParams(location.search).has('vs') ? 'vs' : typeof location !== 'undefined' && (new URLSearchParams(location.search).has('solo') || new URLSearchParams(location.search).has('aug')) ? 'solo' : typeof location !== 'undefined' && new URLSearchParams(location.search).has('hex') ? 'hex' : 2;
+  /** 증강 개인 (sim mode 'solo' + the aug flag): `?aug` offline, a room of that mode. */
+  aug = typeof location !== 'undefined' && new URLSearchParams(location.search).has('aug');
   /** 난이도 쉬움 (a room's: from its start message; alone: this player's choice, src/game/difficulty.ts). */
   easy = false;
   /** 오늘의 도전 room game: the sim's keyed rolls (from the start message). */
@@ -158,7 +164,7 @@ export class Client {
   reset(seed: number, daily = false) {
     this.seed = seed >>> 0;
     this.daily = daily;
-    this.sim = createSim(this.seed, this.mode, this.easy, daily);
+    this.sim = createSim(this.seed, this.mode, this.easy, daily, this.aug);
     if (this.stats) this.stats.reset(this.sim);
     else this.stats = new GameStats(this.sim);
     this.mergePick = null;
@@ -190,7 +196,7 @@ export class Client {
     const s = this.sim;
     // 궁합: each team's generals on the field at the end
     const field = s.teams.map((_, t) => [...new Set(s.units.filter((u) => u.team === t && u.cell >= 0 && u.def.startsWith('g:')).map((u) => u.def))].sort());
-    return { round: s.round, won: isClear(s), ...(s.phase === 'won' || s.conq !== undefined ? { conquered: true, ...(s.conq !== undefined ? { cq: s.conq } : {}) } : {}), ...(s.easy ? { easy: true } : {}), ...(s.qinBeaten ? { qin: true } : {}), ...(s.wukongBeaten ? { wukong: true } : {}), ...(s.chiyouBeaten ? { chiyou: true } : {}), ...(s.mongolBeaten ? { mongol: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats, rt: s.roundTick, up: s.teams.map((T) => [...T.upgrades]), field, line: s.teams.map((_, t) => lineCount(s, t)), awk: s.teams.map((T) => [...(T.awakened ?? [])]), ev: s.teams.map((_, t) => eventsOf(s, t)), ...(s.vsWinner !== undefined ? { vs: { winner: s.vsWinner } } : {}), ...(s.duels || s.duelT ? { duel: { ...(s.duels ?? { n: 0, w: 0, d: 0 }), f: s.duelT ?? 0, ...(s.items ? { s: s.items.seen, g: s.items.got } : {}) } } : {}) };
+    return { round: s.round, won: isClear(s), ...(s.phase === 'won' || s.conq !== undefined ? { conquered: true, ...(s.conq !== undefined ? { cq: s.conq } : {}) } : {}), ...(s.easy ? { easy: true } : {}), ...(s.qinBeaten ? { qin: true } : {}), ...(s.wukongBeaten ? { wukong: true } : {}), ...(s.chiyouBeaten ? { chiyou: true } : {}), ...(s.mongolBeaten ? { mongol: true } : {}), kills: s.kills, dmg: s.dmg, stats: s.stats, rt: s.roundTick, up: s.teams.map((T) => [...T.upgrades]), field, line: s.teams.map((_, t) => lineCount(s, t)), awk: s.teams.map((T) => [...(T.awakened ?? [])]), ev: s.teams.map((_, t) => eventsOf(s, t)), ...(s.vsWinner !== undefined ? { vs: { winner: s.vsWinner } } : {}), ...(s.ag ? { aug: augSummary(s) } : {}), ...(s.duels || s.duelT ? { duel: { ...(s.duels ?? { n: 0, w: 0, d: 0 }), f: s.duelT ?? 0, ...(s.items ? { s: s.items.seen, g: s.items.got } : {}) } } : {}) };
   }
 
   get team() {
@@ -300,7 +306,14 @@ export class Client {
     }
     this.acc += Math.min(deltaMs, 1000) * (this.sim.duel ? NET.speedBase : this.speed); // (일기토: always x1)
     let steps = 0;
+    const t0 = performance.now();
     while (this.acc >= TICK_MS && steps < 100) {
+      // a device that cannot keep up (a huge late wave on a slow phone): past FRAME_SIM_MS of stepping this frame the
+      // game slows down instead of the screen freezing for seconds (offline only: nobody waits for this clock)
+      if (steps > 0 && performance.now() - t0 > FRAME_SIM_MS) {
+        this.acc = 0;
+        break;
+      }
       this.acc -= TICK_MS;
       steps++;
       const cmds = this.queue;
@@ -381,8 +394,9 @@ export class Client {
   }
 
   /** Room started the game: everyone builds the same sim from the shared seed. */
-  netStart(seed: number, mode: GameMode = 2, easy = false, daily = false) {
+  netStart(seed: number, mode: GameMode = 2, easy = false, daily = false, aug = false) {
     this.mode = mode;
+    this.aug = aug;
     this.easy = easy;
     this.reset(seed, daily);
     this.auto = this.sim.teams.map(() => false); // a room game: no local bots
@@ -409,12 +423,13 @@ export class Client {
   }
 
   /** Load an authoritative state (desync repair) or replay from the seed (null: late join / reconnect). */
-  netLoad(state: SimState | null, seed: number, cmds: TurnCmd[], upTo?: number, mode?: GameMode, easy?: boolean, daily?: boolean) {
+  netLoad(state: SimState | null, seed: number, cmds: TurnCmd[], upTo?: number, mode?: GameMode, easy?: boolean, daily?: boolean, aug = false) {
     if (mode) this.mode = mode;
+    this.aug = aug || !!state?.ag;
     if (easy !== undefined) this.easy = easy;
     if (daily !== undefined) this.daily = daily;
     this.progressTick = -1;
-    this.sim = state ?? createSim(seed, this.mode, this.easy, this.daily);
+    this.sim = state ?? createSim(seed, this.mode, this.easy, this.daily, this.aug);
     if (state) this.stats.resync(state, seed);
     else this.stats.reset(this.sim);
     this.mode = modeOf(this.sim);

@@ -21,6 +21,7 @@ restrictions, e.g. no illegal or harmful use; they do not claim the outputs).
 | Wan 2.2 VAE + UMT5-XXL text encoder fp8 (`wan2.2_vae.safetensors`, `umt5_xxl_fp8_e4m3fn_scaled.safetensors`), same repack | huggingface.co/Comfy-Org/Wan-2.2 (UMT5 original: huggingface.co/google/umt5-xxl, Apache-2.0) | Apache-2.0 | 1.4 GB + 6.7 GB |
 | Qwen-Image 2512, fp8 (`qwen_image_2512_fp8_e4m3fn.safetensors`) by Qwen (Alibaba), ComfyUI repack; test only (`art/portraits/qwen_test.py`), nothing in the game | huggingface.co/Comfy-Org/Qwen-Image_ComfyUI (original: huggingface.co/Qwen/Qwen-Image-2512) | Apache-2.0 | 20.4 GB |
 | Qwen-Image-Edit 2511, fp8 mixed (`qwen_image_edit_2511_fp8mixed.safetensors`), ComfyUI repack; the global edition's English logo (`art/ref/gpt-ui/logo_en.png`, from the user's own Korean logo: only the words changed; `art/ui/logo_en.py`, cut out with BiRefNet), otherwise test only | huggingface.co/Comfy-Org/Qwen-Image-Edit_ComfyUI (original: huggingface.co/Qwen/Qwen-Image-Edit-2511) | Apache-2.0 | 20.5 GB |
+| ChatGPT/Codex built-in image generation (model not exposed): the 증강 개인 lobby mode icon `src/assets/ui/gpt/mode_aug.webp` (2026-12-07; our own mode icons `mode_solo/hex/vs/co2/co4` as the style references; magenta key, 72x72; prompt in drafts/modeicon/log.json) | the user's ChatGPT login via Codex | OpenAI output terms (the user owns the outputs) | 4 KB |
 | Qwen2.5-VL 7B text encoder fp8 + Qwen-Image VAE (`qwen_2.5_vl_7b_fp8_scaled.safetensors`, `qwen_image_vae.safetensors`), same repack | huggingface.co/Comfy-Org/Qwen-Image_ComfyUI (original: huggingface.co/Qwen/Qwen2.5-VL-7B-Instruct, Apache-2.0) | Apache-2.0 | 9.4 GB + 0.25 GB |
 | Anime face detector `face_detect_v1.4_n` (YOLOv8, ONNX) by deepghs; finds the faces for the portrait crops (`art/portraits/detect_faces.py`), in `D:/ai-game/_tools/anime-face` with its own Python venv | huggingface.co/deepghs/anime_face_detection | MIT (model card) | 12 MB |
 | FLUX.1 schnell / dev (GGUF Q4_K_S), already installed | black-forest-labs | schnell: Apache-2.0; dev: FLUX.1 [dev] Non-Commercial License (not re-checked in this test: read its terms on outputs before shipping dev-made art) | 6.8 GB each |
@@ -80,6 +81,24 @@ packs stay local (`art/audio/kenney/`, `art/audio/oga/`, gitignored). CC0 = publ
 One SFX is not from a pack: `duel` (the 일기토 banner's war drums, 2026-11-17) is our own output of ACE-Step 1.5 (MIT,
 generated locally; prompt `duel_sting` in `art/audio/gen_music.py`, seed 101, its first 3.4 s), no attribution needed.
 The Kenney CC0 HIT jingles were the other candidate (all under 1.2 s with one hit).
+
+**증강 개인 SFX (2026-12-07)**: `art/audio/build_aug_sfx.py` builds a second sprite, `src/assets/audio/augsfx.ogg` / `.mp3` /
+`.json` (loaded only when an 증강 개인 game starts), from the same CC0 packs (already listed above: nothing new downloaded)
+plus tones and noise sweeps made with numpy (our own output, no license). Extra files used beyond the rows above:
+
+| Source (official page) | Author | License | Used for (augsfx names) |
+|---|---|---|---|
+| kenney.nl/assets/impact-sounds | Kenney | CC0 | impactMetal / Plate / Tin / Wood / Soft / Punch / Generic: shot accents `sa_*`, hits `h_*`, crits `c_*`, kill, railgun_crack, meteor_hit, explosion |
+| kenney.nl/assets/interface-sounds | Kenney | CC0 | pluck_001/002, tick_001, confirmation_002/004 (shot base `shot_a/b`, `sa_*`, pick, orbs) |
+| kenney.nl/assets/casino-audio | Kenney | CC0 | cards-pack-take-out-1, card-fan-1, card-place-2, card-shuffle, card-slide-5 (offer, pick, reroll) |
+| kenney.nl/assets/music-jingles | Kenney | CC0 | jingles_PIZZI04 (combo) |
+| kenney.nl/assets/rpg-audio | Kenney | CC0 | metalClick (`sa_9`) |
+| opengameart.org/content/80-cc0-rpg-sfx | rubberduck | CC0 | spell_01/02, spell_fire_*, blade_01, wood_*, stones_*, item_gem_*, item_misc_02, creature_* (accents, hits, dragon, phoenix, beam, prism, syn) |
+| opengameart.org/content/100-cc0-sfx | rubberduck | CC0 | bell_01-03, gong_01/02, explosion, hit_02, spring_03 (accents, crits, combo, syn, meteor_hit, explosion) |
+| opengameart.org/content/25-cc0-bang-firework-sfx | rubberduck | CC0 | bang_02/03/05/07, shot_01/02, cannon_04 (gun-family accents / hits / crits, lightning, railgun_crack) |
+| opengameart.org/content/air-whoosh | pyranostudios | CC0 | whoosh2 (shot base, accents, tornado) |
+| opengameart.org/content/rain-long-thunder | wuxiascrub | CC0 | rain-thunder (lightning) |
+| opengameart.org/content/earthquake-and-open-sesame | mieki256 | CC0 | shake (quake) |
 
 ### 제천대성 (rounds 81-90) credit lines
 
@@ -328,6 +347,19 @@ in the package (`dist/LICENSE.txt`).
 |---|---|---|---|---|
 | Pretendard (as "Samguk Sans", subset) | Kil Hyung-jin | github.com/orioncactus/pretendard | OFL 1.1 (Reserved Font Name Pretendard) | all text of the lobby, its sheets and every window (records, ranking, credits, settings ...) |
 
+## Fonts (the 증강 개인 card panel, every edition)
+
+Self-hosted. `art/fonts/subset_aug.py` subsets the same source TTFs (gitignored `art/fonts/src/`) to the characters of the
+card texts (`src/data/aug-text/*.json`) and the panel's UI strings, pinned to weights 400 and 500, into
+`src/assets/fonts/aug-<ko|zh|ja>-<400|500>.woff2` (about 38-40 / 86 / 90 KB a weight; loaded only when the card panel shows,
+zh / ja only in those languages). The Pretendard subset is renamed **Samguk Sans** in its name table (Reserved Font Name).
+
+| Font | Author | Source | License | Used for |
+|---|---|---|---|---|
+| Pretendard (as "Samguk Sans", subset) | Kil Hyung-jin | github.com/orioncactus/pretendard | OFL 1.1 (Reserved Font Name Pretendard) | the 증강 개인 cards in 한국어 / English |
+| Noto Sans SC (subset) | Google / Adobe (Noto project) | github.com/google/fonts/tree/main/ofl/notosanssc | OFL 1.1 | the 증강 개인 cards in 简体中文 |
+| Noto Sans JP (subset) | Google / Adobe (Noto project) | github.com/google/fonts/tree/main/ofl/notosansjp | OFL 1.1 | the 증강 개인 cards in 日本語 |
+
 ## Effect tools (code)
 
 Vendored code that makes effect art. The rendered sheets (`art/fx-pixelfx/`) are made by running it; the code itself is
@@ -336,7 +368,16 @@ not in the game build. Full license text and attributions: [THIRD_PARTY_NOTICES.
 | Tool | Author | Source | License | Used for |
 |---|---|---|---|---|
 | pixelfx (commit a841596, 2026-10-31; `tools/pixelfx/`) | Patch, Hugo Duprez (Copyright (c) 2026 Patch, Copyright (c) 2026 Hugo Duprez) | github.com/patch-gg/pixelfx | MIT | pixel effect sheets (`npm run fx:render`, `art/fx-pixelfx/`); the 28 recolored accents inside the generals' signature skill effects (`scripts/fx-accents.mjs` -> `art/fx-accents/`, rendered into the skill atlas `art/fx/`; docs/fx-signature.md) |
+| pixelfx effect sheets for the 증강 개인 phase 2 block / zone effects (2026-12-07; `art/fx-pixelfx/<name>/`, 35 sheets rendered with `npm run fx:render <category/name> --fps 12`, packed to WebP q82 with Pillow; drawn by `src/game/aug-fx.ts` together with two baked textures, a ring and a soft line, made in code) | Patch, Hugo Duprez | github.com/patch-gg/pixelfx | MIT | arcane-orb, black-hole, blizzard-vortex, burning, confused, crit-hit, divine-shield, eclipse, fire-breath, fire-ring, freeze, heavy-landing, holy-pillar, ice-shatter, implosion, magic-circle-cast, mana-burst, meteor, muzzle-pistol, poison-cloud, poof, portal, power-star, quake, rage, shield-block, small-explosion, smoke-bomb, spell-charge, spin-slash, teleporter-pad, thorns, time-stop, tornado, void-orb |
+| 증강 개인 general arrows (2026-12-07): hit / crit sheets `art/fx-pixelfx/aug-hit`, `aug-crit` (pixelfx `impacts/hit-spark`, `impacts/crit-hit` - Sprite Fusion-adapted, MIT - rendered with a grey palette, tinted per general in `src/game/aug-genfx.ts`); the late crit shockwave `art/fx-aug/aug-shock` (our own sa-fx recipe `art/fx-aug/aug-shock.safx.json`, rendered by Sprite Aligner `tools/cli.mjs fx`); trails code-drawn | ours + pixelfx (above) | - | MIT (pixelfx parts) / ours | 증강 개인 mode |
 | pixelfx `src/core/sim.js` and the effects marked so: adapted from Sprite Fusion's pixel art VFX | Hugo Duprez | www.spritefusion.com/pixel-art-vfx | MIT | (part of pixelfx) |
 | pixelfx `src/core/act.js`: adapted from Hollow Crown | rehan-remade | github.com/rehan-remade/hollow-crown | MIT | (part of pixelfx) |
 
 The Patch Pixel font (pixelfx `gallery/fonts`) is **not** MIT: not vendored, never used.
+
+## 증강 개인 card frames and block icons (2026-12-06)
+
+| Art | Source | Processing |
+|---|---|---|
+| Card frames silver / gold / prism (`art/ui/aug/frame_*.webp`, 960x1400, boxes in `frames.json`) | **Gemini image (user-generated)**: the user's three images `art/ref/aug-frame-silver.png`, `aug-frame-gold.png`, `aug-frame-prism.png` (supplied 2026-12-06; the originals are not imported, so not in the bundle) | `art/ui/aug/build_frames.py`: chroma-green key with despill (prism: cut on its outline, the baked glow dropped; it is drawn in code), the Gemini star mark cropped away, upscaled with RealESRGAN x4plus (BSD-3-Clause, listed above) and resized to one size; no redraw |
+| 93 block icons (`art/ui/aug/icons/<block>_128.webp` / `_256.webp`, `index.json`) | **FLUX.2 klein 4B fp8** (Black Forest Labs, Apache-2.0, listed above) in the local ComfyUI, text prompts only (no image input): 4x4 sheets, 4 steps, euler / simple, cfg 1; prompts, seeds and the workflow in `art/ui/aug/icons/` (`prompts.json`, `workflow_api.json`, `picks.json`) | `art/ui/aug/icons/cut_icons.py`: alpha from the white ink, BiRefNet (MIT, listed above) mask only to drop specks, centred with equal padding; white only (colours in code) |

@@ -3,6 +3,7 @@
 // card above it (selection / next wave), a compact box for the other team, collapsible chat, settings and
 // help windows. Developer controls only with ?dev=1. Reads sim state, sends commands through the client.
 
+import { mountAugUi } from './aug-hud';
 import { ITEM_BY_ID } from '../../config/items';
 import { noteAvatarEvents } from './avatar';
 import { titleTag } from './titles';
@@ -328,7 +329,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     leaveRoom();
   };
   // round flow: 다음 웨이브 and 항복 (room: every seated player must agree; solo: at once). Spectators: hidden.
-  const nextBtn = kit(el('button', 'wbtn flowbtn', t('다음 웨이브')), 'wave');
+  const nextBtn = kit(el('button', 'wbtn flowbtn nextbtn', t('다음 웨이브')), 'wave');
   nextBtn.title = t('다음 라운드를 지금 시작합니다. 이번 웨이브의 남은 적도 계속 나옵니다 (웨이브가 겹침). 앉은 플레이어가 모두 눌러야 합니다');
   nextBtn.onclick = () => {
     if (client.net && !client.leads) client.net.send({ t: 'next', on: !client.net.next.includes(client.net.pid), r: client.sim.round });
@@ -1717,5 +1718,6 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     }
   }
   setInterval(refresh, 100);
+  mountAugUi(client); // 증강 개인: its own HUD, pick screen and card panel (only when the game has s.ag)
   refresh();
 }

@@ -15,6 +15,9 @@ import { DUEL_ITEM, ITEM_BY_ID, type ItemDef, type ItemStat } from '../../config
 import { duelComesAt, duelCommand, duelGeo, openDuel, stepDuel, type ArenaKey, type Duel } from './duel';
 import { MYTH, MYTH_ONLY } from '../../config/mythic';
 import { INF } from '../../config/infinite';
+import { AUG } from '../../config/augment';
+import { augCommand, augFlush, augHp, augKilledBoss, augLeak, augRound, augTick, newAug } from './aug';
+import type { AugState } from './aug/types';
 
 export const TPS = BALANCE.ticksPerSecond;
 const MAX_TIER = TIERS.length - 1;
@@ -93,6 +96,8 @@ export interface Enemy {
   amp?: Record<string, [number, number]>;
   stunTicks?: number; // stun / freeze: does not move
   backTicks?: number; // 위의 모사: walks backward while > 0
+  ccN?: number; // 증강 개인: crowd-control hits taken in the current window (AUG.cc)
+  ccEnd?: number; // 증강 개인: tick the window ends
   revived?: boolean; // 병마용: already rose again once
   reviveTicks?: number; // 병마용: crumbled (0 HP, no target, not moving) until it rises with BALANCE.terracotta.revive of its HP
   mazeTicks?: number; // 촉한의 지낭: in the 팔진도 maze, slower on top of any other slow
@@ -224,7 +229,7 @@ export const traitOf = (e: { kind?: EnemyKind }) => (e.kind ? FIEND_TRAIT[e.kind
 /** 사흉 (91-99) and the 백귀야행 mini-bosses (101-109). */
 export const isFiend = (e: { kind?: EnemyKind }) => traitOf(e) !== undefined;
 /** Damage taken x this at `tick`: 도올 / 불가사리 / 슈텐도지 (armor), 오니; 불가사리's 쇠 먹기 on top. */
-function armorOf(e: Enemy, tick: number): number {
+export function armorOf(e: Enemy, tick: number): number {
   if ((e.iron ?? 0) > tick) return BALANCE.yokai.skills.bulgasari.armor; // 쇠 먹기: instead of its armor trait (not on top: x0.35 was too hard)
   if (e.kind === 'oni') return BALANCE.yokai.oniArmor;
   if (traitOf(e) !== 'armor') return 1;
@@ -268,6 +273,7 @@ export interface SimState {
   nextCategory: Category;
   bossCategory: Record<number, Category>; // every boss round's category, rolled at game start (shown 3 rounds ahead)
   faction: number;
+  rush?: true; // 증강 개인: round 60 ran too long (AUG.rushRounds): the rest charge the castle
   cleared?: true; // round 60 survived: a CLEAR for the records, the game goes on into the 몽고군 rounds
   mongolBeaten?: true; // 몽고 격퇴: a round-70 boss (징기스칸) killed; the game goes on into the 병마용 rounds (71-80)
   qinBeaten?: true; // 진시황 격파: a round-80 boss killed; the game goes on into the 제천대성 rounds (81-90)
@@ -310,6 +316,9 @@ export interface SimState {
   // general's N-th awakening roll, a boss round's reward. Only the waves draw from `rng` (round by round): the same
   // game for everyone that day. Absent in every other game.
   daily?: number;
+  // 증강 개인 (2026-12-06, src/sim/aug.ts): the general and its augments; augSeed: the game's seed (its offers' key)
+  ag?: AugState;
+  augSeed?: number;
   dailyN?: number[]; // per team: summons so far
   dailyM?: Record<string, number>; // per exact merge (its units' defs): times done (the merged unit's identity)
   dailyAw?: Record<string, number>; // per "team:general": awakening rolls so far
@@ -408,7 +417,13 @@ export type Command =
   | { t: 'duelStart'; seat: Seat }
   | { t: 'duelDecline'; seat: Seat }
   // 신화: pick one of 제갈량's 3
-  | { t: 'mythPick'; seat: Seat; i: number };
+  | { t: 'mythPick'; seat: Seat; i: number }
+  // 증강 개인: pick the general (before round 1), a card of the open offer (-1: skip), a free reroll, the target rule
+  | { t: 'augGen'; seat: Seat; gen: string }
+  | { t: 'augPick'; seat: Seat; i: number }
+  | { t: 'augReroll'; seat: Seat; i: number } // i: the card flipped to a new one of the same rarity
+  | { t: 'augTarget'; seat: Seat; mode: 0 | 1 | 2 }
+  | { t: 'augWish'; seat: Seat; card: string };
 
 export type SimEvent =
   | { e: 'shot'; unit: number; enemy: number; x0: number; y0: number; x1: number; y1: number; category: Category }
@@ -478,6 +493,14 @@ export type SimEvent =
   | { e: 'mythic'; team: TeamId; unit: number; def: string; used: string[] }
   | { e: 'mythSkill'; unit: number; id: string; x: number; y: number; pts?: number[]; r?: number; n?: number }
   | { e: 'mythDraft'; team: TeamId; opts: string[] }
+  // 증강 개인
+  | { e: 'augGen'; gen: string }
+  | { e: 'augOffer'; cards: string[] }
+  | { e: 'augPick'; card: string } // '' = skipped
+  | { e: 'augSyn'; tag: string; tier: number } // a synergy tag reached a new tier (src/sim/aug/synergy.ts)
+  | { e: 'augCombo'; id: string } // a named combo was found (once a game)
+  | { e: 'augZone'; k: string; x: number; y: number; r: number; end: number }
+  | { e: 'augFx'; k: string; x: number; y: number; x1?: number; y1?: number; r?: number; n?: number } // a one-off effect to draw (blocks)
 
 export const GEO: MapGeo = buildMap();
 /** The 4-player co-op map (src/map4/geo4.ts) as a MapGeo. */
@@ -544,7 +567,7 @@ export const teamIds = (s: SimState): TeamId[] => s.teams.map((_, i) => i);
 
 // ---------------------------------------------------------------- setup
 
-export function createSim(seed: number, mode: GameMode = 2, easy = false, daily = false): SimState {
+export function createSim(seed: number, mode: GameMode = 2, easy = false, daily = false, aug = false): SimState {
   const n = mode === 4 ? 4 : oneRoad(mode) ? 1 : 2;
   const per = <T>(f: () => T): T[] => Array.from({ length: n }, f);
   const s: SimState = {
@@ -590,8 +613,9 @@ export function createSim(seed: number, mode: GameMode = 2, easy = false, daily 
     s.mode = mode as 'solo' | 'hex';
     s.delayed = [];
   }
-  if (mode === 'solo' || mode === 2 || mode === 4) s.duelSeed = seed >>> 0; // 일기토: its own rolls (오늘의 도전: the day's seed; 2인 / 4인 협동 from 2026-11-20)
-  s.mr = 1; // 신화 (rule v3)
+  if (aug && mode === 'solo') ((s.ag = newAug(seed >>> 0)), (s.augSeed = seed >>> 0)); // 증강 개인: no 일기토, no 신화
+  else if (mode === 'solo' || mode === 2 || mode === 4) s.duelSeed = seed >>> 0; // 일기토: its own rolls (오늘의 도전: the day's seed; 2인 / 4인 협동 from 2026-11-20)
+  if (!s.ag) s.mr = 1; // 신화 (rule v3)
   s.ir = 1; // 무한도전 (rule v4)
   s.m2 = 1; // 신화 v2
   if (mode === 'hex') {
@@ -1155,6 +1179,19 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
   if (s.mode === 'vs' && hasFallen(s, team)) return; // 2인 경쟁: a fallen player's commands do nothing
   const T = s.teams[team];
   if (!T) return; // 1인: only seat 1
+  // 증강 개인: only its own commands and the round flow
+  if (s.ag) {
+    if (c.t === 'augGen' || c.t === 'augPick' || c.t === 'augReroll' || c.t === 'augTarget' || c.t === 'augWish') return augCommand(s, c, ev);
+    if (c.t === 'place') {
+      // the general moves: dragged / tapped onto any free field cell (no cost, any time)
+      const u = s.units.find((x) => x.id === s.ag!.unit);
+      if (!u || c.unit !== u.id || !isValidCell(geoOf(s), c.cell) || u.cell === c.cell) return;
+      if (s.units.some((x) => x !== u && x.cell === c.cell)) return reject(ev, c.seat, '잘못된 칸');
+      u.cell = c.cell;
+      return;
+    }
+    if (c.t !== 'advance' && c.t !== 'surrender') return;
+  }
   if (c.t === 'duelPlace' || c.t === 'duelStart' || c.t === 'duelDecline') return duelCommand(s, c, ev);
   if (s.duel) return reject(ev, c.seat, '일기토 중');
   switch (c.t) {
@@ -1497,6 +1534,7 @@ function startRound(s: SimState, ev: SimEvent[]) {
     (s.dmg.len ??= []).push(s.roundTick);
   }
   if (s.mr && s.my) mythRoundEnd(s, ev);
+  delete s.rush;
   s.round++;
   s.roundTick = 0;
   s.advanceAt = -1;
@@ -1533,6 +1571,7 @@ function startRound(s: SimState, ev: SimEvent[]) {
   if (s.round > 1) giveStartGold(s, s.round, ev);
   s.waveSpawned = 0;
   ev.push({ e: 'round', round: s.round });
+  if (s.ag) augRound(s, ev); // 증강 개인: the offer for the round just finished
 }
 
 /** The start gold's part for `round` (BALANCE.duo.startGold; round 1's as the game starts), every team; not 4인. */
@@ -1677,20 +1716,27 @@ export function waveSpanTicks(round: number, mode: GameMode = 2): number {
 }
 
 function spawn(s: SimState) {
+  // 증강 개인: at most AUG.caps.field enemies on the field (phones: one archer can hold thousands back); the rest wait at
+  // the spawn in order (s.carry) and come as room frees up; a boss never waits
+  const full = (w: Spawn) => s.ag !== undefined && !s.rush && w.tier !== 'boss' && s.enemies.length >= AUG.caps.field;
   // the earlier waves' rest first (they were due first), in order
   const c = s.carry;
   if (c?.length) {
     let k = 0;
-    for (const x of c) if (x.at <= s.tick) spawnOne(s, x.w, undefined, x);
+    for (const x of c) if (x.at <= s.tick && !full(x.w)) spawnOne(s, x.w, undefined, x);
     else c[k++] = x;
     c.length = k;
   }
-  while (s.waveSpawned < s.wave.length && s.wave[s.waveSpawned].at <= s.roundTick) spawnOne(s, s.wave[s.waveSpawned++]);
+  while (s.waveSpawned < s.wave.length && s.wave[s.waveSpawned].at <= s.roundTick) {
+    const w = s.wave[s.waveSpawned++];
+    if (full(w)) (s.carry ??= []).push({ at: s.tick, w, r: s.round, faction: s.faction });
+    else spawnOne(s, w);
+  }
   // 1인: the far end's enemies of the 2-player map arrive now (they come in whatever round it is)
   const d = s.delayed;
   if (d?.length) {
     let k = 0;
-    for (const x of d) if (x.at <= s.tick) spawnOne(s, x.w, x);
+    for (const x of d) if (x.at <= s.tick && !full(x.w)) spawnOne(s, x.w, x);
     else d[k++] = x;
     d.length = k;
   }
@@ -1714,7 +1760,8 @@ function spawnOne(s: SimState, w: Spawn, late?: NonNullable<SimState['delayed']>
   const sides = boss && !four && !vs ? [0] : geoOf(s).paths.map((_, i) => i);
   for (const side of sides) {
     if (vs && hasFallen(s, side)) continue; // 2인 경쟁: a fallen player's road stays empty
-    const hp = boss ? (four ? Math.round(w.hp * BALANCE.coop4.bossHpMult) : w.hp * 2) : w.hp;
+    const hp0 = boss ? (four ? Math.round(w.hp * BALANCE.coop4.bossHpMult) : w.hp * 2) : w.hp;
+    const hp = s.ag ? Math.max(1, Math.round(hp0 * augHp(round) * (solo && !boss ? AUG.hp.twin : 1))) : hp0; // 증강 개인: its own HP curve (AUG.hp); no far-end twins here: each enemy carries its twin's HP too
     const pace = late ? late.pace : gamePace(s, round) * (boss && four ? BALANCE.coop4.bossSpeedMult : 1) * (kindDef(w.kind)?.speed ?? 1) * (w.kind === 'qiongqi' ? BALANCE.shanhai.fiend.qiongqiSpeed : traitOf(w) === 'fast' ? BALANCE.yokai.trait.fastSpeed : 1);
     const start = geoOf(s).paths[side].points[0];
     s.enemies.push({
@@ -1746,7 +1793,7 @@ function spawnOne(s: SimState, w: Spawn, late?: NonNullable<SimState['delayed']>
     if (s.mr && s.my) dengaiAmbush(s, s.enemies[s.enemies.length - 1]); // 신화 등애: struck the moment it appears
     // 1인: the far end's twin of this enemy (not the boss: it only ever comes in at our end) shows up when it would
     // have crossed over, with this enemy's own speed and faction
-    if (solo && !late && !boss) s.delayed!.push({ at: s.tick + crossTicks({ tier: w.tier, category: w.category, pace, kind: w.kind }), w, pace, r: round, faction, born: s.tick });
+    if (solo && !late && !boss && !s.ag) s.delayed!.push({ at: s.tick + crossTicks({ tier: w.tier, category: w.category, pace, kind: w.kind }), w, pace, r: round, faction, born: s.tick });
   }
 }
 
@@ -1754,7 +1801,7 @@ function spawnOne(s: SimState, w: Spawn, late?: NonNullable<SimState['delayed']>
 
 const SK = BALANCE.skills;
 /** Seconds -> whole ticks (at least 1). */
-const secs = (x: number) => Math.max(1, Math.round(x * TPS));
+export const secs = (x: number) => Math.max(1, Math.round(x * TPS));
 const RARE_UP: readonly EnemyTier[] = ['rare', 'elite', 'legend', 'boss'];
 const ELITE_UP: readonly EnemyTier[] = ['elite', 'legend', 'boss'];
 const BURN_EVERY = 10; // burning enemies / burning ground deal damage every N ticks
@@ -1773,7 +1820,7 @@ function enemiesNear(s: SimState, area: Area, x: number, y: number, r: number): 
 }
 
 /** 백택's 벽사 부적 / 누에's 먹구름: no damage gets through now. */
-const shielded = (s: SimState, e: Enemy) => (e.ward ?? 0) > s.tick || (e.hidden ?? 0) > s.tick;
+export const shielded = (s: SimState, e: Enemy) => (e.ward ?? 0) > s.tick || (e.hidden ?? 0) > s.tick;
 
 /** Nearest first, ties by spawn order. */
 function byDistance(list: Enemy[], x: number, y: number): Enemy[] {
@@ -2655,7 +2702,7 @@ function fieldTime(s: SimState) {
 }
 
 /** Team damage meter: `dealt` = HP actually removed (never more than the enemy had left). */
-function credit(s: SimState, team: TeamId, def: string, dealt: number) {
+export function credit(s: SimState, team: TeamId, def: string, dealt: number) {
   if (dealt <= 0) return;
   s.dmg.total[team] += dealt;
   s.dmg.round[team] += dealt;
@@ -2686,7 +2733,7 @@ function crumbles(e: Enemy): boolean {
   return ((e.faction === BALANCE.terracotta.faction && e.tier !== 'boss') || e.kind === 'jiangshi') && !e.revived;
 }
 
-function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent[], by?: string) {
+export function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent[], by?: string) {
   if (crumbles(e)) {
     // no coins, no kill yet: it lies there (no target) and rises after reviveSeconds
     e.revived = true;
@@ -2722,7 +2769,7 @@ function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent
   } else coins = addGold(s, team, tierCoins * 100 + bonus + share);
   s.kills[team]++;
   ev.push({ e: 'kill', x: e.x, y: e.y, coins, team, tier: e.tier, ...(side ? { side } : {}), ...(by ? { by } : {}) });
-  if (e.kind !== 'imp' && tierCoins + share > 0) awakenRolls(s, team, e, by, ev); // (split children, 0-gold enemies: no roll)
+  if (e.kind !== 'imp' && tierCoins + share > 0 && !s.ag) awakenRolls(s, team, e, by, ev); // (split children, 0-gold enemies: no roll)
   // 징기스칸 killed: 몽고 격퇴 (the game goes on into the 병마용 rounds)
   if (e.tier === 'boss' && s.round === BALANCE.terracotta.from - 1 && !s.mongolBeaten) {
     s.mongolBeaten = true;
@@ -2745,8 +2792,9 @@ function killed(s: SimState, team: TeamId, e: Enemy, bonus: number, ev: SimEvent
   }
   if (e.kind === 'trick') split(s, e, ev);
   if (e.kind === 'bifang') split(s, e, ev, 'ember');
+  if (s.ag && e.tier === 'boss') augKilledBoss(s); // 증강 개인: no reward; the next offer has a gold-or-better card
   // boss of a boss round: each team rolls one free unit (sim RNG: the same on every client)
-  if (e.tier === 'boss') {
+  if (e.tier === 'boss' && !s.ag) {
     // 4-player map: the zone's player gets the reward of their zone's boss; a helper who killed it (on the shared
     // road) rolls one too
     for (const t of s.mode === 4 ? (team === e.side ? [e.side] : [e.side, team]) : s.mode === 'vs' ? [team] : teamIds(s)) {
@@ -3048,11 +3096,26 @@ export function addAmp(e: Enemy, src: string, v: number, ticks: number) {
 }
 
 /** The 받는 피해 증가 on an enemy: its sources strongest first, x1, x0.5, x0.25, ... (BALANCE.amp.falloff), added. */
+const AMP_VS: number[] = []; // (ampOf's scratch list: no new arrays per hit)
 export function ampOf(e: Enemy): number {
-  if (!e.amp) return 0;
-  const vs = Object.values(e.amp)
-    .map((x) => x[0])
-    .sort((a, b) => b - a);
+  const a = e.amp;
+  if (!a) return 0;
+  // one or two sources (the usual case): the same sum without a list (0 + strongest x1 + the other x falloff)
+  let n = 0;
+  let v0 = 0;
+  let v1 = 0;
+  for (const k in a) {
+    if (n === 0) v0 = a[k][0];
+    else if (n === 1) v1 = a[k][0];
+    n++;
+  }
+  if (n === 0) return 0;
+  if (n === 1) return 0 + v0;
+  if (n === 2) return v0 >= v1 ? 0 + v0 + v1 * BALANCE.amp.falloff : 0 + v1 + v0 * BALANCE.amp.falloff;
+  const vs = AMP_VS;
+  vs.length = 0;
+  for (const k in a) vs.push(a[k][0]);
+  vs.sort((x, y) => y - x);
   let total = 0;
   let w = 1;
   for (const v of vs) {
@@ -4133,13 +4196,13 @@ function moveEnemies(s: SimState, ev: SimEvent[]) {
       continue;
     }
     if (e.amp) ampTick(e);
-    if (unstoppable(e)) ((e.stunTicks = 0), (e.slowTicks = 0), (e.backTicks = 0), (e.mazeTicks = 0)); // 혼돈 / 백택 / 누에: nothing holds it
+    if (unstoppable(e) || s.rush) ((e.stunTicks = 0), (e.slowTicks = 0), (e.backTicks = 0), (e.mazeTicks = 0)); // 혼돈 / 백택 / 누에: nothing holds it
     if (e.stunTicks) {
       e.stunTicks--; // stunned / frozen: does not move
       keep.push(e);
       continue;
     }
-    let speed = enemySpeed(e);
+    let speed = enemySpeed(e) * (s.rush ? AUG.rushSpeed : 1);
     if (e.slowTicks > 0) {
       speed *= 1 - e.slow;
       e.slowTicks--;
@@ -4170,6 +4233,7 @@ function moveEnemies(s: SimState, ev: SimEvent[]) {
       let damage = e.guarded && e.tier !== 'boss' ? Math.ceil(full * (1 - SK.zhoutai.guard)) : full; // 주태
       if (e.loyal) damage = Math.ceil(damage * (1 - CB.zhongchen.leak)); // 강동의 충신
       if (e.ig) damage = Math.ceil(damage * (1 - e.ig)); // 용린 마갑
+      if (s.ag) damage = Math.ceil(damage * augLeak(s, e, ev)); // 증강 개인: curses, 역린
       if (s.castles) s.castles[e.side] = Math.max(0, s.castles[e.side] - damage); // 2인 경쟁: that player's castle
       else s.castleHp = Math.max(0, s.castleHp - damage);
       s.leaks++;
@@ -4299,17 +4363,22 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
   const ev: SimEvent[] = [];
   if (s.phase === 'lost' || s.phase === 'won') return ev;
   if (s.duel) return stepDuel(s, commands, ev); // 일기토: the world stands still (s.tick too)
-  if (s.tick === 0 && s.phase === 'prep') giveStartGold(s, 1, ev); // round 1's start gold: as the game starts, for the prep
+  if (s.tick === 0 && s.phase === 'prep' && !s.ag) giveStartGold(s, 1, ev); // round 1's start gold: as the game starts, for the prep
   for (const c of commands) applyCommand(s, c, ev);
   if (ASSIST.on && s.phase === 'running') for (const u of s.units) if (u.cell >= 0) assistAdd(ASSIST.field, u.def, 1); // (기여 analysis: field time)
-  enterRewards(s);
-  updateTrios(s, ev); // the field changes by commands (and sandbox edits): check every tick
-  updateCombos(s, ev);
-  if (s.mr) mythTick(s, ev); // 신화: windows, 제갈량's draws, 조조's 위
-  updateRealms(s, ev);
+  if (!s.ag) {
+    enterRewards(s);
+    updateTrios(s, ev); // the field changes by commands (and sandbox edits): check every tick
+    updateCombos(s, ev);
+    if (s.mr) mythTick(s, ev); // 신화: windows, 제갈량's draws, 조조's 위
+    updateRealms(s, ev);
+  }
 
   if (s.phase === 'prep') {
-    if (s.tick >= prepTicks(s) && !s.prepHold) {
+    // 증강 개인: round 1 waits for the general's pick (a room's clock does not pause for the pick screen), at most
+    // AUG.genSeconds past the prep - then 황충 (augRound)
+    const picking = s.ag !== undefined && !s.ag.gen && s.tick < prepTicks(s) + secs(AUG.genSeconds);
+    if (s.tick >= prepTicks(s) && !s.prepHold && !picking) {
       s.phase = 'running';
       startRound(s, ev);
     }
@@ -4330,8 +4399,14 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
     if (s.phase === 'running') wukongActs(s, ev);
     if (s.phase === 'running') shanhaiActs(s, ev);
     if (s.phase === 'running') yokaiActs(s, ev);
-    if (s.phase === 'running') unitsAct(s, ev);
-    if (s.phase === 'running') comboActs(s, ev); // 조합 timers
+    if (s.phase === 'running') {
+      if (s.ag) {
+        augTick(s, ev); // 증강 개인: the general's volleys, its augments
+        s.enemies = s.enemies.filter((e) => e.hp > 0 || (e.reviveTicks ?? 0) > 0); // (the dead go, as after unitsAct)
+      }
+      else unitsAct(s, ev);
+    }
+    if (s.phase === 'running' && !s.ag) comboActs(s, ev); // 조합 timers
     // 적벽대화: the fire wave on its clock
     if (s.phase === 'running' && (s.chibiAt ?? -1) >= 0 && s.tick >= s.chibiAt!) {
       s.chibiAt = s.chibiAt! + secs(BALANCE.realm.fire.every);
@@ -4346,6 +4421,7 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
         }
     s.roundTick++;
     fieldTime(s);
+    if (s.ag && !s.rush && !s.cleared && s.round === BALANCE.rounds.clearRound && s.roundTick >= AUG.rushRounds * roundSeconds(s) * TPS) s.rush = true; // 증강 개인: the safety net
     if (s.phase === 'running' && s.round === BALANCE.rounds.total && waveGone(s) && s.ir && s.conq === undefined) {
       s.conq = clockOf(s); // 무한도전: 완전 정복 (the records), the endless rounds come next
       ev.push({ e: 'conquer' });
@@ -4371,6 +4447,7 @@ export function step(s: SimState, commands: readonly Command[] = []): SimEvent[]
       }
     }
   }
+  if (s.ag) augFlush(s, ev); // (증강 개인: secondary hits queued outside the general's tick - commands, rounds, leaks)
   s.tick++;
   // 일기토: it opens after this world tick (the next steps are the duel's)
   if (s.duelAt !== undefined && s.tick >= s.duelAt) {

@@ -51,6 +51,10 @@ import {
   arenaFor,
   isFrontCell,
 } from '../sim';
+import { AugFx } from './aug-fx';
+import { augQ, augQualityFrame } from './aug-quality';
+import { AugGenFx } from './aug-genfx';
+import { augRange } from '../sim/aug';
 import { DuelPanel, duelCellAt, duelFighter, placedAt, prizeOf } from './duelview';
 import { conquerBanner, MythUi, mythBanner, noteMyths } from './mythic-ui';
 import { MYTH_SPRITE } from './mythart';
@@ -95,7 +99,7 @@ import { GLOBAL } from '../edition';
 import { loadPixelfx } from './pixelfx';
 import { bake, StampLayer } from './stamps';
 import { dmgFontHas, dmgText } from './dmgfont';
-import { partyScene } from './partyview';
+import { augPartner, partyScene } from './partyview';
 
 export const CATEGORY_KO: Record<Category, string> = { sword: t('검'), spear: t('창'), cavalry: t('기병'), bow: t('궁'), strategist: t('책략') };
 export const TIER_KO = [t('일반'), t('숙련'), t('정예'), t('희귀'), t('전설'), t('고대')];
@@ -103,6 +107,7 @@ const ENEMY_LETTER: Record<Category, string> = { sword: t('검'), spear: t('창'
 // Enemy sprites (art/enemies): <faction>_<category>_<s|a> (s: normal / rare, a: armored elite / legend), boss_<round>
 const ENEMY_URLS = import.meta.glob('../../art/enemies_atlas.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const ENEMY_ATLAS = 'enemies';
+const PARTNER_ID = 1e7; // 증강 개인 together: the partner's enemy ids are drawn as id + this (apart from mine)
 // 일기토 champions (art/champions, scripts/build-champions.py): loaded when the first duel with one opens
 const CHAMP_URLS = import.meta.glob('../../art/champions/champions.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const CHAMP_ATLAS = 'champions';
@@ -117,6 +122,7 @@ const FEET: Record<string, number> = feetRows as Record<string, number>;
 const FLY = new Set(['crow', 'bifang', 'ember', 'tengu', 'nue']);
 const FLY_DRAWN = new Set(['tengu', 'nue']);
 const SHADOW = 'eshadow';
+const CROWD = 150; // enemies on the field past which a plain soldier is drawn cheaper (drawEnemy)
 const STRIDE = { light: 9, heavy: 15 }; // screen px of road per step
 const DUST_PER_S = 12; // footstep dust puffs a second at most (the whole field)
 const YOKAI_FROM = 90;
@@ -272,6 +278,39 @@ function setMapMode(mode: GameMode) {
 const CENTER_ZONE = 100; // spotAt(): zone id for the shared center cells (4-player teams are 0..3)
 const ULTIMATE_COLOR = '#ff9a5a'; // an 고대 general's skill hit (crit stays gold)
 const MAX_FLOATS = 40; // floating damage numbers on screen at once
+const AUG_FLOATS = 15; // (증강 개인)
+/** 증강 개인 late game: past this many events in a tick the hits merge (mergeHits). */
+const MERGE_HITS_FROM = 300;
+type DmgEvent = Extract<SimEvent, { e: 'dmg' }>;
+/**
+ * A tick's hits as one per enemy (the amounts added, a crit if any was): late 증강 개인 deals tens of thousands of hits a
+ * tick (the flash, the number and the sound of each froze phones; the numbers on one enemy merge on screen anyway). A
+ * shot's own hits stay with it (merged within the events up to the next shot) and a killing hit stays just before its
+ * kill. Only what the scene draws: the sim's events (stats, records) are untouched.
+ */
+function mergeHits(ev: SimEvent[]): SimEvent[] {
+  const out: SimEvent[] = [];
+  const at = new Map<number, number>(); // enemy -> its merged hit in out
+  for (let i = 0; i < ev.length; i++) {
+    const e = ev[i];
+    if (e.e === 'dmg' && ev[i + 1]?.e !== 'kill') {
+      const k = at.get(e.enemy);
+      if (k !== undefined) {
+        const o = out[k] as DmgEvent;
+        o.amount += e.amount;
+        o.dealt += e.dealt;
+        if (e.crit) o.crit = true;
+        continue;
+      }
+      at.set(e.enemy, out.length);
+      out.push({ ...e });
+      continue;
+    }
+    if (e.e === 'shot') at.clear();
+    out.push(e);
+  }
+  return out;
+}
 const CHIBI_FLAMES = 100; // 적벽대화: flame sprites per wave over the whole map (the vfx pool holds 160)
 // unit sprites (64 px canvas, figure 50-52 px) are drawn so the figure fills ~85% of the cell height
 // The marks (kingdom flag | tier mark | category icon) sit along the cell's top edge. Name labels are screen-sized
@@ -543,7 +582,8 @@ export class GameScene extends Phaser.Scene {
   private lastEnemies = new Map<number, Enemy>();
   private lateHit = new Map<number, number>();
   private ghosts = new Map<number, { e: Enemy; at: number; until: number }>();
-  private floats: { t: Phaser.GameObjects.Text | Phaser.GameObjects.BitmapText; x: number; y: number; born: number; total: number; crit: boolean; skill: number }[] = [];
+  private floats: { t: Phaser.GameObjects.Text | Phaser.GameObjects.BitmapText; x: number; y: number; born: number; total: number; crit: boolean; skill: number; enemy?: number }[] = [];
+  private augNumAvg = 0; // 증강 개인: the running average hit (a number shows only when a hit is well above it, a crit or a boss's)
   private skillHit = new Map<string, { until: number; lvl: number }>(); // general def key -> its skill just went off (its hits land as skill hits)
   private skillNameAt = new Map<number, number>(); // unit id -> next time its skill name may pop up
 
@@ -603,6 +643,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
+    ((this.later = []), (this.laterNext = Infinity)); // (a restart: the old scene's hits in the air are gone, as its timers were)
     loadingDone(); // (every asset is in: the ONE store app may show the game)
     prefetchMaps();
     setPlayRects(() => this.playRects()); // the HUD keeps clear of these (src/game/hudfit.ts)
@@ -676,6 +717,7 @@ export class GameScene extends Phaser.Scene {
     this.over = this.add.graphics().setDepth(30);
     this.staffG = this.add.graphics().setDepth(5); // 여의봉's warning circle, on the ground under the units
     this.wfx = new WeaponFx(this, T);
+    this.genFx = undefined; // (a restarted scene: new images)
     this.wBadge = new Map();
     this.marks = this.add.graphics().setDepth(11);
     this.hexG = this.add.graphics().setDepth(12); // 축성: wall / unit HP bars
@@ -690,6 +732,12 @@ export class GameScene extends Phaser.Scene {
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.onMove(p));
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.onUp(p));
     if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('touchdebug')) this.mountTouchDebug();
+    // iOS cancels a touch for a system gesture (an edge swipe, a long press's magnifier, a notification): the lift never comes, so the press and the
+    // "first finger" are dropped here - the next touch starts clean
+    const touchCancel = () => ((this.touchId = -1), (this.downOnMap = false), this.cancelPress(), (this.pan = null), this.tdLog('touchcancel: press dropped'));
+    window.addEventListener('touchcancel', touchCancel);
+    window.addEventListener('pointercancel', touchCancel);
+    this.events.once('shutdown', () => (window.removeEventListener('touchcancel', touchCancel), window.removeEventListener('pointercancel', touchCancel)));
     // the duel tray's drop (portrait phones): a screen point (css px) -> the arena cell under it
     this.client.duelCellAtScreen = (x, y) => {
       const s = this.client.sim;
@@ -727,6 +775,9 @@ export class GameScene extends Phaser.Scene {
         this.load.start();
         return -1; // (loading: plays when loaded)
       };
+    if (import.meta.env.DEV) (window as unknown as { __augUnits: unknown }).__augUnits = () => this.client.sim.units.map((u) => ({ id: u.id, team: u.team, cell: u.cell, def: u.def })); // (dev: the touch tests read where the general stands)
+    if (import.meta.env.DEV) // dev: one 증강 개인 effect (kind, tile x, y, r, tile x1, y1) through the same path as the sim's events
+      (window as unknown as { __augFx: unknown }).__augFx = (k: string, x: number, y: number, r?: number, x1?: number, y1?: number, n?: number) => void this.augFxGet().add({ e: 'augFx', k, x, y, r, x1, y1, n }, this.time.now);
     this.sounds = new SoundDirector(this.client);
     this.skillFx = new SkillFx(this.vfx, {
       px,
@@ -912,6 +963,7 @@ export class GameScene extends Phaser.Scene {
    * Hover tooltip (DOM, crisp at any scale) for a unit (board or barracks) or an enemy / boss under the mouse; on a
    * touch screen a long press (held still) shows it until the finger lifts. Flips at the window's edges.
    */
+  private tipSize?: { width: number; height: number };
   private hoverTip(dragging: unknown) {
     const ptr = this.input.activePointer;
     if (!this.tipEl) {
@@ -940,14 +992,17 @@ export class GameScene extends Phaser.Scene {
     }
     const touch = this.pressAt > 0 && performance.now() - this.pressAt > LONG_PRESS_MS;
     // a mouse: on hover; a finger: only while held (a tap leaves no tooltip behind)
-    const show = !dragging && (touch || (!this.lastTouch && !ptr.isDown && !this.pressAt));
+    const sAg = this.client.sim.ag;
+    // 증강 개인 on a phone: the selected general's tooltip stays up (a long press shows it too)
+    const augSel = !!sAg && this.lastTouch && !dragging && this.client.selected === sAg.unit;
+    const show = !dragging && (touch || augSel || (!this.lastTouch && !ptr.isDown && !this.pressAt));
     let html = '';
     let cls = 'unittip';
     if (show) {
       const sp = this.spotAt(ptr.worldX, ptr.worldY);
       const pressed = touch && this.press ? this.client.sim.units.find((x) => x.id === this.press!.unit) : undefined;
-      const u = pressed ?? (sp ? this.unitAtSpot(sp) : undefined);
-      if (u && touch && !this.client.mergePick) {
+      const u = pressed ?? (augSel ? this.client.sim.units.find((x) => x.id === sAg!.unit) : sp ? this.unitAtSpot(sp) : undefined);
+      if (u && touch && !this.client.mergePick && !this.client.sim.ag) {
         // a long press on a unit (phone): the full info card instead of the tooltip; the lift is not a click. The
         // press stays: moving the finger on from there still drags the general (people hold, then move; the card
         // closes then)
@@ -979,10 +1034,13 @@ export class GameScene extends Phaser.Scene {
       this.tipEl.style.display = 'none';
       return;
     }
+    const changed = html !== this.tipHtml || cls !== this.tipEl.className || this.tipEl.style.display !== 'block';
     if (html !== this.tipHtml) this.tipEl.innerHTML = this.tipHtml = html;
     this.tipEl.className = cls;
     this.tipEl.style.display = 'block';
-    const r = this.tipEl.getBoundingClientRect();
+    // (the size is read only when the tooltip changed: a layout read every frame is a forced reflow)
+    if (changed || !this.tipSize) this.tipSize = this.tipEl.getBoundingClientRect();
+    const r = this.tipSize;
     const gap = touch ? 36 : 16; // a finger covers the spot: further away
     const x = this.mouseX + gap + r.width > window.innerWidth - 6 ? this.mouseX - gap - r.width : this.mouseX + gap;
     const y = this.mouseY + gap + r.height > window.innerHeight - 6 ? this.mouseY - gap - r.height : this.mouseY + gap;
@@ -1056,13 +1114,17 @@ export class GameScene extends Phaser.Scene {
     this.press = null;
   }
 
+  private touchDownAt = 0;
   private onDown(p: Phaser.Input.Pointer) {
     const c = this.client;
     // phones: one finger at a time - a second finger or a palm is ignored altogether (never a pinch, never the end of a
     // unit's drag); the camera keeps its fitted zoom and only pans on empty ground
     if (PHONE_CAM && p.wasTouch) {
-      if (this.touchId >= 0 && this.touchId !== p.id && this.input.manager.pointers.some((q) => q.id === this.touchId && q.isDown)) return;
+      // (a first finger whose lift never came - iOS cancels a touch for a system gesture / an edge swipe - is stale after 2 s: a new
+      // press must not be ignored for ever because of it)
+      if (this.touchId >= 0 && this.touchId !== p.id && performance.now() - this.touchDownAt < 2000 && this.input.manager.pointers.some((q) => q.id === this.touchId && q.isDown)) return void this.tdLog(`GAME down IGNORED: pointer ${p.id} while pointer ${this.touchId} is still down`);
       this.touchId = p.id;
+      this.touchDownAt = performance.now();
       this.pinch = null;
     }
     // PC touch screens: a second finger is a pinch zoom (the first finger's press, drag or pick is dropped; no tap)
@@ -1110,6 +1172,12 @@ export class GameScene extends Phaser.Scene {
       const own = !!sp && !!there && there.team === c.team && (sp.zone === c.team || sp.zone === CENTER_ZONE) && !p.rightButtonDown();
       this.press = own ? { unit: there!.id, x: p.x, y: p.y, dragging: false } : null;
       return;
+    }
+    if (this.tdBox) {
+      const g = c.sim.units.find((u) => u.id === c.sim.ag?.unit);
+      const gq = g && g.cell >= 0 ? cellPos(G, c.team, g.cell) : null;
+      const cam = this.cameras.main;
+      this.tdLog(`GAME down: pointer ${p.id} xy ${Math.round(p.x)},${Math.round(p.y)} world ${Math.round(p.worldX)},${Math.round(p.worldY)} | general cell ${g?.cell ?? '-'} world ${gq ? `${Math.round(px(gq.x))},${Math.round(py(gq.y))}` : '-'} | cam zoom ${cam.zoom.toFixed(3)} res ${RES} q${augQ.level} canvas ${this.game.canvas.width}x${this.game.canvas.height} scale ${this.scale.displayScale.x.toFixed(3)},${this.scale.displayScale.y.toFixed(3)} touchId ${this.touchId}`);
     }
     this.tdLog(`GAME down ${touch ? 'touch' : 'mouse'} w${Math.round(p.worldX)},${Math.round(p.worldY)} hit ${sp ? (sp.cell >= 0 ? `cell ${sp.cell}` : `slot ${sp.slot}`) : '-'} unit ${there?.id ?? '-'} sel ${c.selected ?? '-'}`);
     // tests / bug reports: where the finger landed and what it hit
@@ -1365,17 +1433,17 @@ export class GameScene extends Phaser.Scene {
     const s = c.sim;
     // phones: only the first finger's lift counts (a second finger / palm lifting does nothing)
     if (PHONE_CAM && p.wasTouch) {
-      if (p.id !== this.touchId) return;
+      if (p.id !== this.touchId) return void this.tdLog(`GAME up IGNORED: pointer ${p.id} is not the first finger (${this.touchId})`);
       this.touchId = -1;
     }
     // pinch: no tap; it ends when every finger is up
     if (this.pinch) {
       if (!this.downFingers().length) this.pinch = null;
-      return;
+      return void this.tdLog('GAME up IGNORED: a pinch');
     }
     // Phaser also reports the lift of a press that began on a HUD button (the window's pointer up): not a map tap. It
     // would deselect / move the selected general before the button's click (합성 on the card over the barracks)
-    if (!this.downOnMap) return;
+    if (!this.downOnMap) return void this.tdLog('GAME up IGNORED: the press did not begin on the map');
     this.downOnMap = false;
     const box = this.box;
     this.box = null;
@@ -1390,7 +1458,7 @@ export class GameScene extends Phaser.Scene {
     this.pan = null;
     if (panned) {
       this.input.setDefaultCursor('default');
-      return; // the end of a camera drag is not a click
+      return void this.tdLog('GAME up IGNORED: the camera was panned (the press was not on my general)'); // the end of a camera drag is not a click
     }
     // (phones: no double-tap zoom / fit - the view never zooms; 내 진영 brings it back)
     if (c.mergePick && !this.press?.dragging && this.longPressed) {
@@ -1444,13 +1512,13 @@ export class GameScene extends Phaser.Scene {
       this.tdLog(`GAME drop w${Math.round(p.worldX)},${Math.round(p.worldY - this.lift())} -> ${sp ? (sp.cell >= 0 ? `cell ${sp.cell}` : `slot ${sp.slot}`) + ` zone ${sp.zone}` : 'nothing'}`);
       if (sp && (sp.zone === c.team || sp.zone === CENTER_ZONE)) {
         // a cell: place (taken: swap); a barracks slot: that slot (taken: swap), from the field or another slot
-        if (sp.cell >= 0) c.send({ t: 'place', seat: c.seat, unit: press.unit, cell: sp.cell });
+        if (sp.cell >= 0) (this.tdLog(`GAME SEND place unit ${press.unit} -> cell ${sp.cell}`), c.send({ t: 'place', seat: c.seat, unit: press.unit, cell: sp.cell }));
         else if (sp.slot >= 0) c.send({ t: 'store', seat: c.seat, unit: press.unit, slot: sp.slot });
-      }
+      } else this.tdLog(`GAME drop: no command (spot ${sp ? `zone ${sp.zone}, my team ${c.team}` : 'none'})`);
       c.selected = null;
       return;
     }
-    if (!sp || (sp.zone !== c.team && sp.zone !== CENTER_ZONE)) return;
+    if (!sp || (sp.zone !== c.team && sp.zone !== CENTER_ZONE)) return void this.tdLog(`GAME tap: no command (spot ${sp ? `zone ${sp.zone}, my team ${c.team}` : 'none'})`);
     const there = this.unitAtSpot(sp);
     const sel = c.selected !== null ? s.units.find((u) => u.id === c.selected && u.team === c.team) : undefined;
     // 축성 wall mode: a tap on an empty hex builds a wall; on a wall, a second tap pulls it down (nothing back)
@@ -1477,7 +1545,7 @@ export class GameScene extends Phaser.Scene {
     }
     // click on an empty spot with a selection: move there
     if (sel && !there) {
-      if (sp.cell >= 0) c.send({ t: 'place', seat: c.seat, unit: sel.id, cell: sp.cell });
+      if (sp.cell >= 0) (this.tdLog(`GAME SEND place unit ${sel.id} -> cell ${sp.cell}`), c.send({ t: 'place', seat: c.seat, unit: sel.id, cell: sp.cell }));
       else if (sp.slot >= 0) c.send({ t: 'store', seat: c.seat, unit: sel.id, slot: sp.slot });
     }
     c.selected = null;
@@ -1487,6 +1555,25 @@ export class GameScene extends Phaser.Scene {
    * One enemy: its sprite (faction, category, tier), a red enemy base, a 2-frame walk bob, facing its direction
    * along the road, white hit flash, status tints, HP bar (boss: wide, with its name) and a small category letter.
    */
+  private plainNames = new Map<string, string>();
+  private walkMap = new Map<string, string[] | null>();
+  private walkYokai = false;
+  /** `<faction>_<category>_<a|s>` without building the string every frame. */
+  private plainFrame(fac: string, category: string, armored: boolean): string {
+    const k = fac + category + (armored ? 'a' : 's');
+    let f = this.plainNames.get(k);
+    if (f === undefined) this.plainNames.set(k, (f = `${fac}_${category}_${armored ? 'a' : 's'}`));
+    return f;
+  }
+  /** The four walk frames of a frame (null: it has none); asked every frame for every enemy, so remembered (again once the 백귀야행 atlas is in). */
+  private walkNames(frame: string, atlas: { has: (f: string) => boolean }): string[] | null {
+    const y = this.textures.exists(YOKAI_ATLAS);
+    if (y !== this.walkYokai) (this.walkYokai = y), this.walkMap.clear();
+    let w = this.walkMap.get(frame);
+    if (w === undefined) this.walkMap.set(frame, (w = atlas.has(`${frame}_0`) ? [0, 1, 2, 3].map((i) => `${frame}_${i}`) : null));
+    return w;
+  }
+
   private drawEnemy(e: Enemy, x: number, y: number, now: number, faceX?: number) {
     const s = this.client.sim;
     let o = this.enemyImg.get(e.id);
@@ -1516,10 +1603,10 @@ export class GameScene extends Phaser.Scene {
     const fac = FACTION_IDS[e.faction % FACTION_IDS.length];
     const armored = e.tier === 'elite' || e.tier === 'legend';
     const bossRound = Math.min(BALANCE.rounds.total, Math.max(10, Math.round(o.round / 10) * 10));
-    let frame = boss ? `boss_${bossRound}` : `${fac}_${e.category}_${armored ? 'a' : 's'}`;
+    let frame = boss ? `boss_${bossRound}` : this.plainFrame(fac, e.category, armored);
     let standIn = 0; // a tint while the frame is another's
     const ks = e.kind ? KIND_STAND_IN[e.kind] : undefined;
-    const kf = `${YOKAI_KINDS.has(e.kind ?? '') ? 'yokai' : SHANHAI_KINDS.has(e.kind ?? '') ? 'shanhai' : 'wukong'}_${e.kind === 'ember' ? 'bifang' : e.kind}`;
+    const kf = e.kind ? `${YOKAI_KINDS.has(e.kind) ? 'yokai' : SHANHAI_KINDS.has(e.kind) ? 'shanhai' : 'wukong'}_${e.kind === 'ember' ? 'bifang' : e.kind}` : '';
     const atlas = this.enemyAtlas; // (both enemy atlases)
     if (ks && !atlas.has(kf)) {
       frame = ks.frame && atlas.has(ks.frame) ? ks.frame : `${ks.faction}_${e.category}_${ks.armored ? 'a' : 's'}`;
@@ -1557,8 +1644,9 @@ export class GameScene extends Phaser.Scene {
     const heavy = boss || isFiend(e);
     const fly = FLY.has(e.kind ?? '');
     const phase = o.walk / (heavy ? STRIDE.heavy : STRIDE.light);
-    const walkFrames = atlas.has(`${frame}_0`);
-    if (walkFrames) frame = `${frame}_${Math.floor(phase * 2) % 4}`; // walk frames: two a step, tied to the road (no sliding feet)
+    const walk = this.walkNames(frame, atlas);
+    const walkFrames = !!walk;
+    if (walk) frame = walk[Math.floor(phase * 2) % 4]; // walk frames: two a step, tied to the road (no sliding feet)
     else if (!atlas.has(frame) && !ks) {
       const si = STAND_IN[boss ? frame : fac];
       if (si) ((frame = si.frame(frame)), (standIn = si.tint));
@@ -1591,8 +1679,8 @@ export class GameScene extends Phaser.Scene {
     o.img
       .setPosition(Math.round(x), feet + pad + bounce - Math.round(rise))
       .setScale(k * (1 + squash) * (o.flip ? -1 : 1), k * (1 - squash))
-      .setRotation(tilt)
-      .setDepth(20 + feet / 1000);
+      .setRotation(tilt);
+    if (o.img.depth !== 20 + feet / 1000) o.img.setDepth(20 + feet / 1000); // (a new depth queues a re-sort of every sprite)
     // a landing (each step): heavy ones shake the screen a hair, some kick up dust
     const stepNo = Math.floor(phase);
     if (stepNo !== o.steps && !fly && !e.stunTicks) {
@@ -1601,12 +1689,25 @@ export class GameScene extends Phaser.Scene {
       if ((heavy || e.id % 5 === 0) && stepNo % 3 === 0 && this.dust(now)) this.vfx.sheet('dust_step', Math.round(x), feet, { depth: 19.5, scale: heavy ? 1.3 : 0.8 });
     }
     // the shadow on the ground (fliers: left on the ground under them, a little smaller)
-    const sw0 = Math.max(o.img.frame.realWidth * k * (heavy ? 0.7 : 0.55), (boss ? 40 : 20) * 1.35) * (fly ? 0.8 : 1); // (wider than the tier ring on it)
-    o.shadow.setPosition(Math.round(x), feet + 1).setDisplaySize(sw0, sw0 * 0.32).setAlpha(fly ? 0.25 : 0.35);
+    // crowded field (증강 개인: hundreds): a plain soldier loses its ground shadow and its HP bar's backing (the tier ring stays)
+    // (증강 개인 together: the partner's enemies count toward the crowd, and are always the light kind - their half is only to look at)
+    const lod = (s.enemies.length + this.partnerE.size > [CROWD, 100, 40, 0][augQ.level] || e.id >= PARTNER_ID) && !boss && !fiend && e.tier !== 'legend';
+    if (lod) o.shadow.setVisible(false);
+    else {
+      const sw0 = Math.max(o.img.frame.realWidth * k * (heavy ? 0.7 : 0.55), (boss ? 40 : 20) * 1.35) * (fly ? 0.8 : 1); // (wider than the tier ring on it)
+      o.shadow.setVisible(true).setPosition(Math.round(x), feet + 1).setDisplaySize(sw0, sw0 * 0.32).setAlpha(fly ? 0.25 : 0.35);
+    }
     const hit = (this.hitFlash.get(e.id) ?? 0) > now;
     o.img.setAlpha(e.reviveTicks ? 0.55 : 1); // 병마용 crumbled: rising again soon
     if (e.reviveTicks) o.img.setTint(clay ? 0xb0a090 : 0x8a7a6a);
-    else if (hit) o.img.setTintFill(0xffffff);
+    else if (hit) {
+      // 증강 개인: past a few white flashes a frame (or at a lower quality step, or by the castle) the flash is a warm tint pulse, not
+      // solid white - a crowd all white reads as a glare
+      const castle = this.augFx?.castle;
+      const nearCastle = !!castle && Math.abs(castle.x - x) < T * 2.6 && Math.abs(castle.y - y) < T * 2.6;
+      if (s.ag && (++this.flashN > 5 || augQ.level >= 1 || nearCastle)) o.img.setTint(0xffc9a0);
+      else o.img.setTintFill(0xffffff);
+    }
     else if ((this.peachAt.get(e.id) ?? -1e9) > now - 350) o.img.setTint(0x8dffa8); // 반도 복숭아: a green flash
     else if (skillTint) o.img.setTint(skillTint); // a mini-boss winding up its skill
     else if ((e.ward ?? 0) > s.tick) o.img.setTint(Math.sin(now / 80) > 0 ? 0xfff3a0 : 0xffffff); // 백택: 벽사 부적
@@ -1617,7 +1718,8 @@ export class GameScene extends Phaser.Scene {
     else o.img.clearTint();
     if ((e.hidden ?? 0) > s.tick) o.img.setAlpha(0.3); // 누에: in its black cloud
     const bw = boss ? 40 : 20;
-    o.base.setPosition(Math.round(x), feet + 1).setDisplaySize(bw, boss ? 9 : 6).setTint(ENEMY_RING[e.tier] ?? 0xd32f2f).setAlpha(0.9);
+    if (lod && e.tier === 'normal') o.base.setVisible(false); // (a crowd: a plain soldier has no ring either)
+    else o.base.setVisible(true).setPosition(Math.round(x), feet + 1).setDisplaySize(bw, boss ? 9 : 6).setTint(ENEMY_RING[e.tier] ?? 0xd32f2f).setAlpha(0.9);
     const top = feet - o.img.frame.realHeight * k;
     const eg = this.over;
     if (e.tier === 'legend') {
@@ -1626,12 +1728,16 @@ export class GameScene extends Phaser.Scene {
     // HP bar (+ category letter on its left); boss: wide bar with the name above
     const hw = boss ? 56 : 22;
     const hy = Math.round(top - (boss ? 6 : 3));
-    eg.fillStyle(0x000000, 0.75);
-    eg.fillRect(x - hw / 2 - 1, hy - 1, hw + 2, boss ? 6 : 4);
-    eg.fillStyle(boss ? 0xff5252 : 0xef5350, 1);
-    eg.fillRect(x - hw / 2, hy, hw * Math.max(0, e.hp / e.maxHp), boss ? 4 : 2);
-    eg.fillStyle(LOOK.categoryColor[e.category], 1);
-    eg.fillRect(x - hw / 2 - 5, hy - 1, 3, boss ? 6 : 4); // category color tick
+    if (lod) {
+      if (e.hp < e.maxHp) eg.fillStyle(0xef5350, 1).fillRect(x - hw / 2, hy, hw * Math.max(0, e.hp / e.maxHp), 2); // (only a hurt one)
+    } else {
+      eg.fillStyle(0x000000, 0.75);
+      eg.fillRect(x - hw / 2 - 1, hy - 1, hw + 2, boss ? 6 : 4);
+      eg.fillStyle(boss ? 0xff5252 : 0xef5350, 1);
+      eg.fillRect(x - hw / 2, hy, hw * Math.max(0, e.hp / e.maxHp), boss ? 4 : 2);
+      eg.fillStyle(LOOK.categoryColor[e.category], 1);
+      eg.fillRect(x - hw / 2 - 5, hy - 1, 3, boss ? 6 : 4); // category color tick
+    }
     if (fiend) {
       if (!o.name) o.name = this.add.text(0, 0, KIND_KO[e.kind!], { fontSize: '11px', fontStyle: 'bold', color: '#ffe0a0', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1).setDepth(33);
       o.name.setPosition(Math.round(x), hy - 2);
@@ -1647,7 +1753,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
     // 받는 피해 증가 on it (any source): the purple diamond
-    if (e.amp) {
+    if (e.amp && s.enemies.length <= 100) { // (one small mark; none in a crowd)
       eg.fillStyle(0xc04dff, 0.9);
       eg.fillTriangle(x, hy - 12, x - 4, hy - 7, x + 4, hy - 7);
       eg.fillTriangle(x, hy - 2, x - 4, hy - 7, x + 4, hy - 7);
@@ -1751,6 +1857,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private onSimEvents(ev: SimEvent[]) {
+    if (this.client.sim.ag && ev.length > MERGE_HITS_FROM) ev = mergeHits(ev); // 증강 개인 late game: one number per enemy a tick
     const now = this.time.now;
     const c = this.client;
     this.skillFx.timeScale = Math.max(1, c.net ? c.net.speed : c.speed);
@@ -1786,6 +1893,7 @@ export class GameScene extends Phaser.Scene {
         const special = group.find((g) => g.e === 'skill' && g.unit === e.unit && (g.id === 'sunce' || g.id === 'huangzhong'));
         const extra = group.filter((g): g is Extract<SimEvent, { e: 'dmg' }> => g.e === 'dmg' && g.enemy !== e.enemy);
         const delay = this.skillFx.shot(e, { special: special?.e === 'skill' ? special.id : undefined, extra: extra.map((g) => ({ x: g.x, y: g.y, enemy: g.enemy })) });
+        if (c.sim.ag) (this.genFx ??= new AugGenFx(this, px, py, () => this.client.sim)).ev(e, delay); // 증강 개인: the general's own arrow look
         cur = delay > 0 ? { unit: e.unit, enemy: e.enemy, delay, any: extra.length > 0 } : null;
         lastDelayed = false;
         continue;
@@ -1832,11 +1940,35 @@ export class GameScene extends Phaser.Scene {
    * (alive, or its dying copy that keeps walking until this moment).
    */
   private applyLater(e: SimEvent, wait: number, enemy: number) {
-    if (enemy >= 0) this.lateHit.set(enemy, Math.max(this.lateHit.get(enemy) ?? 0, this.time.now + wait));
-    this.time.delayedCall(wait, () => {
-      const p = enemy >= 0 ? this.enemyNow(enemy) : null;
+    const at = this.time.now + wait;
+    if (enemy >= 0) this.lateHit.set(enemy, Math.max(this.lateHit.get(enemy) ?? 0, at));
+    // (our own queue, not a Phaser timer each: Phaser's clock drops finished timers one indexOf + splice at a time -
+    // thousands of hits in the air late in 증강 개인 froze the page)
+    this.later.push({ at, e, enemy });
+    if (at < this.laterNext) this.laterNext = at;
+  }
+  private later: { at: number; e: SimEvent; enemy: number }[] = [];
+  private laterNext = Infinity;
+  /** The hits whose time came (in the order they were queued). */
+  private flushLater() {
+    const now = this.time.now;
+    if (now < this.laterNext) return;
+    const q = this.later;
+    let k = 0;
+    let next = Infinity;
+    for (let i = 0; i < q.length; i++) {
+      const x = q[i];
+      if (x.at > now) {
+        q[k++] = x;
+        if (x.at < next) next = x.at;
+        continue;
+      }
+      const p = x.enemy >= 0 ? this.enemyNow(x.enemy) : null;
+      const e = x.e;
       this.applyEvent(p && (e.e === 'dmg' || e.e === 'kill') ? { ...e, x: p.x, y: p.y } : e);
-    });
+    }
+    q.length = k;
+    this.laterNext = next;
   }
 
   /** Where an enemy is drawn now (tiles): alive, or its dying copy. */
@@ -1995,9 +2127,19 @@ export class GameScene extends Phaser.Scene {
   private enemyNow(id: number): { x: number; y: number } | null {
     const g = this.ghosts.get(id);
     if (g) return this.ghostPos(g, this.time.now);
-    const e = this.client.sim.enemies.find((x) => x.id === id) ?? this.client.sim.duel?.sub.enemies.find((x) => x.id === id);
+    const list = this.client.sim.enemies;
+    if (list !== this.idxOf.arr || list.length !== this.idxOf.len) {
+      // (an id -> index map per enemy list: thousands of hits land a frame late in 증강 개인, a find each was n x m)
+      this.idxOf.arr = list;
+      this.idxOf.len = list.length;
+      this.idxOf.m.clear();
+      for (let i = 0; i < list.length; i++) this.idxOf.m.set(list[i].id, i);
+    }
+    const i = this.idxOf.m.get(id);
+    const e = (i === undefined ? undefined : list[i]?.id === id ? list[i] : list.find((x) => x.id === id)) ?? this.client.sim.duel?.sub.enemies.find((x) => x.id === id);
     return e ? enemyPos(e) : null;
   }
+  private idxOf = { arr: null as Enemy[] | null, len: -1, m: new Map<number, number>() };
 
   private ghostPos(g: { e: Enemy; at: number }, now: number) {
     const c = this.client;
@@ -2164,6 +2306,7 @@ export class GameScene extends Phaser.Scene {
 
   private applyEvent(e: SimEvent) {
     const now = this.time.now;
+    if (e.e === 'augZone' || e.e === 'augFx') return this.sounds.event(e), void this.augFxGet().add(e, now); // 증강 개인 (phase 1: simple shapes)
     if (e.e === 'duelWarn') this.duelWarns.push({ ...e, until: now + 900 });
     if (e.e === 'duelOpen') (this.duelPanel ??= new DuelPanel(this.client)).banner();
     if (e.e === 'duelOpen' && e.champ && !this.textures.exists(CHAMP_ATLAS)) {
@@ -2312,12 +2455,14 @@ export class GameScene extends Phaser.Scene {
     if (e.e === 'crumble' && this.vfx.hasSheet('boss_crumble')) this.vfx.sheet(e.rise ? 'boss_rise' : 'boss_crumble', px(e.x), py(e.y) - 4, { speed });
     else if (e.e === 'crumble') this.vfx.fx('smoke', px(e.x), py(e.y), { dur: 600, s0: 0.3, s1: 0.7, a0: 0.75, tint: e.rise ? 0xd8b07a : 0x9a7a5a, normal: true, vy: e.rise ? -14 : -4 });
     if (e.e === 'skill') this.skillCast(e, now);
+    if (e.e === 'dmg') this.genFx?.ev(e); // 증강 개인: the general's hit / crit
     if (e.e === 'dmg') {
       // a skill hit (the general's skill went off a moment ago): longer white flash, a bigger number; 고대 skills: the ultimate color
       const sk = this.skillHit.get(e.by);
       const lvl = sk && sk.until > now ? sk.lvl : 0;
       this.hitFlash.set(e.enemy, now + (lvl ? 60 + 15 * lvl : 34)); // white for ~1-2 frames (skill hits: ~4-5)
-      this.floatDamage(px(e.x), py(e.y) - 14, e.amount, LOOK.damageColor[e.counter], e.crit, lvl);
+      if (this.client.sim.ag) this.augNumber(e, lvl);
+      else this.floatDamage(px(e.x), py(e.y) - 14, e.amount, LOOK.damageColor[e.counter], e.crit, lvl);
     } else if (e.e === 'skill' && SKILL_LABEL[e.id]) {
       // a shout over the general (이순신's two skills have no other sign of which one fired)
       const u = this.unitFx(e.unit);
@@ -2340,10 +2485,14 @@ export class GameScene extends Phaser.Scene {
     } else if (e.e === 'leak') {
       // 2인 경쟁: the castle of that enemy's player
       const side = MODEVS ? e.side : 0;
-      if (this.art instanceof MapArtVs) this.art.hit(now, side);
-      else this.art.hit(now);
+      if (!this.client.sim.ag || now - this.leakFlash > 450) {
+        this.leakFlash = now; // (증강 개인: a leak a tick would keep the castle red: one flash per 0.45 s)
+        if (this.art instanceof MapArtVs) this.art.hit(now, side);
+        else this.art.hit(now);
+      }
       const cb = this.art instanceof MapArtVs ? this.art.castleBounds(side) : this.art.castleBounds();
-      this.floatText(cb ? cb.centerX : px(G.castle.x), cb ? cb.top + 30 : py(G.castle.y), `-${e.damage}`, '#ff5252', 18);
+      if (this.client.sim.ag) this.augLeak(cb ? cb.centerX : px(G.castle.x), cb ? cb.top + 30 : py(G.castle.y), e.damage, now);
+      else this.floatText(cb ? cb.centerX : px(G.castle.x), cb ? cb.top + 30 : py(G.castle.y), `-${e.damage}`, '#ff5252', 18);
       // (2인 경쟁: only my own castle)
       if (!MODEVS || side === this.client.team) this.castleHitOffscreen(cb ? cb.centerX : px(G.castle.x), cb ? cb.top + 30 : py(G.castle.y));
     } else if (e.e === 'kill') {
@@ -2480,11 +2629,21 @@ export class GameScene extends Phaser.Scene {
     this.floatText(u.x, u.y - 34, name, col !== undefined ? hex(col) : '#ffd54f', lvl === 3 ? 13 : 11);
   }
 
+  /** 증강 개인: hundreds of hits a second would bury the field in numbers - only crits, a boss's hits and hits well above the
+   *  running average show (with 이펙트 줄이기: crits only), one number per enemy per short window, at most AUG_FLOATS. */
+  private augNumber(e: Extract<SimEvent, { e: 'dmg' }>, lvl: number) {
+    const avg = this.augNumAvg || e.amount;
+    this.augNumAvg = avg * 0.97 + e.amount * 0.03;
+    const boss = this.lastEnemies.get(e.enemy)?.tier === 'boss';
+    if (!(e.crit || lvl || (!prefs.reduceFx && (boss || e.amount > avg * 3)))) return;
+    this.floatDamage(px(e.x), py(e.y) - 14, e.amount, LOOK.damageColor[e.counter], e.crit, lvl, e.enemy);
+  }
+
   /** Hits on the same spot within 0.2 s add up into one number; at most MAX_FLOATS on screen. */
-  private floatDamage(x0: number, y0: number, amount: number, color: string, crit: boolean, skill = 0) {
+  private floatDamage(x0: number, y0: number, amount: number, color: string, crit: boolean, skill = 0, enemy?: number) {
     const now = this.time.now;
     const { x, y } = this.clampToMap(x0, y0);
-    const same = this.floats.find((f) => now - f.born < 300 && Math.abs(f.x - x) < 24 && Math.abs(f.y - y) < 18);
+    const same = this.floats.find((f) => now - f.born < 300 && (enemy !== undefined && f.enemy === enemy ? true : Math.abs(f.x - x) < 24 && Math.abs(f.y - y) < 18));
     if (same) {
       same.total += amount;
       same.crit ||= crit;
@@ -2500,7 +2659,7 @@ export class GameScene extends Phaser.Scene {
       }
       return;
     }
-    if (this.floats.length >= MAX_FLOATS) return;
+    if (this.floats.length >= (enemy !== undefined ? AUG_FLOATS : MAX_FLOATS)) return;
     let yy = y;
     for (let k = 0; k < 4 && this.floats.some((f) => Math.abs(f.t.x - x) < 30 && Math.abs(f.t.y - yy) < 13); k++) yy -= 13;
     // a bitmap font number (src/game/dmgfont.ts: no canvas redraw / texture upload per number); a canvas text only for
@@ -2513,13 +2672,13 @@ export class GameScene extends Phaser.Scene {
         ? dmgText(this, x + (Math.random() - 0.5) * 6, yy, label, size, col)
         : this.add.text(x + (Math.random() - 0.5) * 6, yy, label, { fontSize: `${size}px`, color: col, fontStyle: 'bold', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5)
     ).setDepth(34);
-    const f = { t, x, y, born: now, total: amount, crit, skill };
+    const f = { t, x, y, born: now, total: amount, crit, skill, enemy };
     this.floats.push(f);
     this.tweens.add({
       targets: t,
       y: yy - 22,
       alpha: 0,
-      duration: 650,
+      duration: enemy !== undefined ? 420 : 650,
       onComplete: () => {
         t.destroy();
         this.floats.splice(this.floats.indexOf(f), 1);
@@ -2716,13 +2875,87 @@ export class GameScene extends Phaser.Scene {
   }
   private pan: { x: number; y: number; sx: number; sy: number; on: boolean } | null = null; // camera drag (4-player map)
   private heard = new WeakSet<Client>();
+  private augFxGet() {
+    if (!this.augFx) {
+      this.augFx = new AugFx(this, px, py, T);
+      this.augFx.castle = { x: px(G.castle.x), y: py(G.castle.y) };
+    }
+    this.augFx.bounds = MODESOLO && this.client.sim.ag ? this.myHalf() : undefined;
+    return this.augFx;
+  }
+  private leakFlash = 0;
+  private leakAt = 0; // 증강 개인: castle hits merge into one small number
+  private leakSum = 0;
+  private leakText?: Phaser.GameObjects.Text;
+  private augFx?: AugFx; // 증강 개인 phase 1 shapes
+  private genFx?: AugGenFx; // 증강 개인: the general's arrows (aug-genfx.ts)
 
   // ---- phones (onestore): the camera on my camp, edge to edge; one finger on empty ground looks anywhere on the map
   // (every direction, kept on the map; the view stays where it is left; 내 진영 brings it back)
   private pcam = { key: '', zoom: 1, uz: 1, cx: 0, cy: 0, tx: null as number | null, ty: 0, anchors: [] as { x: number; y: number }[], mine: 0 }; // uz: the player's zoom on top
 
   /** Each camp's frame (world px): its board with the roads around it and its barracks. */
+
+  private flashN = 0; // white hit flashes drawn this frame
+  private augCover?: Phaser.GameObjects.Graphics;
+  private augCoverOn = false;
+  /** 증강 개인 on a phone, playing alone: nothing of the other half is drawn (a cover above all effects, the whole right side
+   *  far past the map's edge too). A PC shows the whole map as 개인 does (the other half dimmed: MapArtVs); with a
+   *  partner the right half is their live game (drawPartner). */
+  private augCoverDraw(on: boolean) {
+    if (on === this.augCoverOn && this.augCover) return;
+    this.augCoverOn = on;
+    this.augCover ??= this.add.graphics().setDepth(980);
+    this.augCover.clear();
+    if (on) this.augCover.fillStyle(0x0a0604, 1).fillRect(this.soloRight(), -3000, 8000, 9000);
+  }
+  /** 증강 개인: my half of the map (world px): my block effects stay in it (the right half is the partner's / dimmed). */
+  /** 증강 개인 together: the partner's game (null: alone, or not connected yet; never while watching someone). */
+  private partner() {
+    return MODESOLO && this.client.sim.ag && !this.client.spectating ? augPartner() : null;
+  }
+  private partnerE = new Map<number, Enemy>(); // the partner's enemies (copies, ids + PARTNER_ID)
+  private partnerImg?: Phaser.GameObjects.Image;
+  private partnerTag?: Phaser.GameObjects.Text;
+  private partnerTagKey = '';
+  /** 증강 개인 together: the partner's general and a line over their half (nick, round). Light: no arrows, hits, numbers
+   *  or sounds of theirs - their enemies are drawn with mine (render), their castle bar with mine (update). */
+  private drawPartner(pc: Client | undefined, now: number) {
+    const ps = pc?.sim;
+    const u = ps?.ag ? ps.units.find((o) => o.id === ps.ag!.unit) : undefined;
+    if (!pc || !ps || !u) {
+      this.partnerImg?.setVisible(false);
+      this.partnerTag?.setVisible(false);
+      return;
+    }
+    const key = spriteKey(getDef(u.def).key);
+    if (this.textures.exists(key)) {
+      if (!this.partnerImg || this.partnerImg.texture.key !== key) (this.partnerImg?.destroy(), (this.partnerImg = this.add.image(0, 0, key).setOrigin(0.5, 1)));
+      const mt = this.metric.get(key) ?? this.oldBox(key);
+      const k = ((PHONE_CAM ? PHONE_FILL : UNIT_FILL) * T) / mt.h;
+      const q = unitPos(ps, u);
+      const x = px(G.width - q.x);
+      const y = py(q.y) + T / 2;
+      // (mirrored: it faces left, toward its board)
+      this.partnerImg.setVisible(true).setFlipX(true).setScale(k).setPosition(Math.round(x + mt.cx * k), Math.round(y)).setDepth(6 + y / 100000);
+    }
+    const nick = this.partner()?.nick ?? '';
+    const tag = tt`${nick} · ${ps.round}라운드`;
+    if (!this.partnerTag) this.partnerTag = this.add.text(0, 0, '', { fontSize: '15px', fontStyle: 'bold', color: '#cfe3ff', stroke: '#0b1420', strokeThickness: 4, resolution: textRes() }).setOrigin(0.5, 1).setDepth(44);
+    if (tag !== this.partnerTagKey) (this.partnerTag.setText(tag), (this.partnerTagKey = tag));
+    this.partnerTag.setVisible(true).setPosition(Math.round((this.soloRight() + px(G.width + 1.5)) / 2), Math.round(py(-0.2)));
+    void now;
+  }
+  private myHalf() {
+    return { x: -3000, y: -3000, w: 3000 + this.soloRight(), h: 9000 };
+  }
+
   private camps(): { x: number; y: number; w: number; h: number }[] {
+    const c = this.campsRaw();
+    return c;
+  }
+
+  private campsRaw(): { x: number; y: number; w: number; h: number }[] {
     if (MODEHEX) {
       // 축성: the barracks block, the field from the flag down to the castle
       const x0 = px(G.hex!.slots[0].x) - 6;
@@ -2909,7 +3142,8 @@ export class GameScene extends Phaser.Scene {
     const vw = STAGE_WIDTH / z;
     const vh = CANVAS_H / z;
     // 1인: the empty half is not part of the view (as far as the screen's width allows; a duel's arena is there)
-    const ww = MODESOLO && !this.client.sim.duel ? Math.min(WORLD_W, Math.max(vw, this.soloRight())) : WORLD_W;
+    // (증강 개인 with a partner: their half is theirs to look at - a sideways drag on empty ground pans over to it)
+    const ww = MODESOLO && !this.client.sim.duel && !this.partner() ? Math.min(WORLD_W, Math.max(vw, this.soloRight())) : WORLD_W;
     const padL = 0;
     // (portrait: a view taller than the map - the map's top never below the bar, nor scrolled all the way off)
     const topK = PHONE_CAM ? PHONE_VIEW.y / z : 0;
@@ -2973,6 +3207,18 @@ export class GameScene extends Phaser.Scene {
 
   /** The castle was hit while it is off the screen (phones): the screen's edge flashes red. */
   private edgeEl?: HTMLDivElement;
+  /** 증강 개인: the castle's hits within 0.6 s add up into one small number (and the castle flashes once per window). */
+  private augLeak(x: number, y: number, dmg: number, now: number) {
+    if (now - this.leakAt > 600 || !this.leakText?.active) {
+      this.leakSum = 0;
+      this.leakAt = now;
+      this.leakText = this.add.text(x, y, '', { fontSize: '13px', color: '#ff8a7a', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(34);
+      this.tweens.add({ targets: this.leakText, y: y - 18, alpha: 0, duration: 700, delay: 250, onComplete: () => this.leakText?.destroy() });
+    }
+    this.leakSum += dmg;
+    this.leakText!.setText(`-${this.leakSum}`);
+  }
+
   private castleHitOffscreen(x: number, y: number) {
     if (!PHONE_CAM || this.cameras.main.worldView.contains(x, y)) return;
     if (!this.edgeEl) {
@@ -3221,7 +3467,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
+    this.flushLater();
+    this.flashN = 0;
     this.loadYokai();
+    if (this.client.sim.ag) {
+      this.augFxGet(); // (built when the mode starts: its sheets load before the first effect)
+      // auto quality (aug-quality.ts): a step change at a touch screen's resolution cap refits the stage
+      if (augQualityFrame(delta) && PHONE_CAM) window.dispatchEvent(new Event('resize'));
+    }
+    this.augFx?.draw(this.time.now, this.client.sim.tick);
     // a game of the other mode started (a room's 4인용 / 2인용): switch the map and rebuild the scene
     if ((this.client.mode === 4) !== MODE4 || (this.client.mode === 'vs') !== MODEVS || (this.client.mode === 'solo') !== MODESOLO || (this.client.mode === 'hex') !== MODEHEX) {
       setMapMode(this.client.mode);
@@ -3240,8 +3494,10 @@ export class GameScene extends Phaser.Scene {
     this.art.update(this.time.now, this.client.sim.castleHp, this.client.sim.faction);
     if (this.art instanceof MapArtVs) {
       // 2인 경쟁: each player's castle and its HP bar
-      const hp = this.client.sim.castles ?? (MODESOLO ? [this.client.sim.castleHp] : []);
+      const pt = this.partner();
+      const hp = this.client.sim.castles ?? (MODESOLO ? (pt ? [this.client.sim.castleHp, pt.client.sim.castleHp] : [this.client.sim.castleHp]) : []);
       this.art.updateVs(this.time.now, hp);
+      if (MODESOLO) (this.art.dimOther(!pt), this.castleBars[1]?.setVisible(!!pt)); // (증강 개인 together: the right half is live)
       hp.forEach((v, i) => {
         const bar = (this.castleBars[i] ??= new CastleBar(this, BALANCE.castle.hp));
         const cb = (this.art as MapArtVs).castleBounds(i);
@@ -3387,10 +3643,11 @@ export class GameScene extends Phaser.Scene {
         y = ptr.worldY - this.lift();
       }
       if (u === sel && u.cell >= 0) {
+        const r = (s.ag ? augRange(s) : unitRangeOf(c.sim, u, def)) * T; // (오호대장군: 마초 longer; 증강 개인: 황충's)
         g.lineStyle(1, 0xffffff, 0.5);
         g.fillStyle(0xffffff, 0.06);
-        g.fillCircle(x, y, unitRangeOf(c.sim, u, def) * T); // (오호대장군: 마초 longer)
-        g.strokeCircle(x, y, unitRangeOf(c.sim, u, def) * T);
+        g.fillCircle(x, y, r);
+        g.strokeCircle(x, y, r);
       }
       const tier = u.myth ? 6 : def.tier; // (신화: the view's own grade)
       // (2인 / 4인 일기토: a general not in it standing under the arena: faint, no label or flag; the arena reads)
@@ -3696,10 +3953,12 @@ export class GameScene extends Phaser.Scene {
     const seenE = new Set<number>();
     // enemies gone from the sim this frame whose killing hit is still in the air: a walking copy until it lands
     if (this.lastEnemies.size) {
-      const alive = new Set(s.enemies.map((e) => e.id));
+      let alive: Set<number> | undefined; // (only when something is still in the air: the set is built then)
       for (const [id, e] of this.lastEnemies) {
         const until = this.lateHit.get(id) ?? 0;
-        if (!alive.has(id) && until > now && !this.ghosts.has(id)) this.ghosts.set(id, { e: { ...e, hp: Math.max(e.hp, 1) }, at: now, until });
+        if (until <= now || this.ghosts.has(id)) continue;
+        alive ??= new Set(s.enemies.map((e2) => e2.id));
+        if (!alive.has(id)) this.ghosts.set(id, { e: { ...e, hp: Math.max(e.hp, 1) }, at: now, until });
       }
     }
     this.lastEnemies.clear();
@@ -3716,6 +3975,7 @@ export class GameScene extends Phaser.Scene {
       this.drawEnemy(g.e, px(p.x), py(p.y), now);
     }
     const arena = s.duel?.a ? arenaFor(s.duel.a) : undefined; // (2인 / 4인 일기토: the world's enemies under the arena hidden)
+    const atlasOk = this.textures.exists(ENEMY_ATLAS);
     for (const e of s.enemies) {
       if (arena && e.x > arena.x0 && e.x < arena.x1 && e.y > arena.y0 && e.y < arena.y1) continue;
       let spd = enemySpeed(e);
@@ -3725,7 +3985,7 @@ export class GameScene extends Phaser.Scene {
       const x = px(p.x);
       const y = py(p.y);
       seenE.add(e.id);
-      if (this.textures.exists(ENEMY_ATLAS)) {
+      if (atlasOk) {
         this.drawEnemy(e, x, y, now);
         continue;
       }
@@ -3746,6 +4006,26 @@ export class GameScene extends Phaser.Scene {
       }
       t.setPosition(x, y);
     }
+    // 증강 개인 together: the partner's enemies on the right half (their game mirrored onto it: x -> the map's width - x)
+    const pc = atlasOk && !s.duel ? this.partner()?.client : undefined;
+    if (pc) {
+      const pa = pc.paused ? 0 : pc.alpha();
+      for (const e of pc.sim.enemies) {
+        let spd = enemySpeed(e);
+        if (e.slowTicks > 0) spd *= 1 - e.slow;
+        if (e.stunTicks) spd = 0;
+        const p = enemyAhead(e, spd * pa);
+        const id = e.id + PARTNER_ID;
+        let q = this.partnerE.get(id);
+        if (!q) this.partnerE.set(id, (q = { ...e }));
+        else Object.assign(q, e);
+        q.id = id; // (its own id space: my enemies' sprites and marks are keyed by id)
+        seenE.add(id);
+        this.drawEnemy(q, px(G.width - p.x), py(p.y), now);
+      }
+    }
+    if (this.partnerE.size) for (const id of this.partnerE.keys()) if (!seenE.has(id)) this.partnerE.delete(id);
+    this.drawPartner(pc, now);
     // 일기토: the enemy side (the duel's own sim), drawn like any enemy (step bounce, shadow, hit flash, HP bar)
     if (s.duel && this.textures.exists(ENEMY_ATLAS))
       for (const e of s.duel.sub.enemies) {
@@ -3848,7 +4128,10 @@ export class GameScene extends Phaser.Scene {
     if (!d) {
       this.duelWarns.length = 0;
       // phones, 1인: the empty half dimmed (the camera keeps off it as far as the screen allows)
-      if (PHONE_CAM && MODESOLO) this.over.fillStyle(0x0a0604, 0.62).fillRect(this.soloRight(), 0, WORLD_W - this.soloRight(), WORLD_H);
+      const partner = this.partner();
+      if (PHONE_CAM && MODESOLO && !partner) this.over.fillStyle(0x0a0604, 0.62).fillRect(this.soloRight(), 0, WORLD_W - this.soloRight(), WORLD_H);
+      // 증강 개인: a phone alone - nothing of the other half; a partner - their game there
+      if (MODESOLO && this.client.sim.ag) this.augCoverDraw(PHONE_CAM && !partner);
       return;
     }
     // the positions of this input-clock step (the frames in between draw between the last two)

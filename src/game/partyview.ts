@@ -26,6 +26,10 @@ interface Host {
 let host: Host | null = null;
 let showView: ((c: Client) => void) | null = null;
 let watching: { room: number; client: Client; session: Session } | null = null;
+// 증강 개인 (a 2-player mode): the partner's game, watched all along through a spectator connection to their room, drawn
+// live on the right half of my map (src/game/aug-partner.ts) - no squares, no switching the view
+let partner: { room: number; client: Client; session: Session; nick: string } | null = null;
+const augParty = () => host?.link()?.mode === 'aug';
 
 /** The lobby: who I am and where (once). */
 export function mountParty(h: Host) {
@@ -53,7 +57,7 @@ export const viewedRoom = (): number => watching?.room ?? host?.room() ?? 0;
 /** The squares (under the round chip): one per member; '' when not started together. */
 export function partyBar(): string {
   const p = party();
-  if (!p.length) return '';
+  if (!p.length || augParty()) return '';
   const on = viewedRoom();
   return `<span class="pvbar">${p
     .map((m, i) => `<button class="wbtn sm pvsq ${COLORS[i]}${m.room === on ? ' on' : ''}" data-pv="${m.room}" title="${esc(tt`${m.nick} 님의 판`)}">${t(NAMES[i])}</button>`)
@@ -69,7 +73,7 @@ export function partyWatching(): string {
 
 /** Show that member's game (my own room: my own game again). */
 export function partyView(room: number) {
-  if (!host || !showView) return;
+  if (!host || !showView || augParty()) return;
   if (room === (watching?.room ?? host.room())) return;
   const old = watching;
   watching = null;
@@ -90,4 +94,46 @@ export function partyReset() {
   if (watching && host && showView) showView(host.own);
   watching?.session.leave();
   watching = null;
+  partner?.session.leave();
+  partner = null;
+}
+
+// dev: window.__augPartner(stateJson) - a partner whose game is a saved state, running here (the perf scripts: both halves late)
+let devPartner: { client: Client; nick: string } | null = null;
+if (import.meta.env.DEV)
+  (window as unknown as { __augPartner: unknown }).__augPartner = (json: string) => {
+    const c = new Client(0);
+    c.mode = 'solo';
+    c.aug = true;
+    c.reset(1);
+    const st = JSON.parse(json) as Record<string, unknown>;
+    const sim = c.sim as unknown as Record<string, unknown>;
+    for (const k of Object.keys(sim)) delete sim[k];
+    Object.assign(sim, st);
+    c.netStarted = true;
+    c.onEvents(() => {
+      if (c.sim.phase === 'lost') c.sim.phase = 'running';
+      c.sim.castleHp = Math.max(c.sim.castleHp, 1);
+    });
+    c.start();
+    devPartner = { client: c, nick: 'partner' };
+    return { round: c.sim.round, enemies: c.sim.enemies.length };
+  };
+
+/** 증강 개인 together: the partner's game (a mirror of it, kept in step by a spectator connection; null = playing
+ *  alone, or not connected yet). Opened on first ask, while my own game runs; it never makes a sound. */
+export function augPartner(): { client: Client; nick: string } | null {
+  if (devPartner) return devPartner;
+  if (!host || !augParty()) return null;
+  const other = party().find((m) => m.room !== host!.room());
+  if (!other) return null;
+  if (partner?.room !== other.room) {
+    partner?.session.leave();
+    const c = new Client(0);
+    c.mode = 'solo';
+    const session = new Session(c, host.options(other.room), { onStart: () => c.start() });
+    c.start();
+    partner = { room: other.room, client: c, session, nick: other.nick };
+  }
+  return partner.client.netStarted ? partner : null;
 }
