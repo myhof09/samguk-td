@@ -87,11 +87,12 @@ export const modeField = (m: RoomMode): { mode?: 4 | 'vs' | 'solo' | 'hex' | 'au
 export const MODE_NAME: Record<string, string> = { 2: '2인 협동', 4: '4인 협동', vs: '2인 경쟁', solo: '개인', hex: '축성', aug: '증강 개인' };
 /** One player alone in the game (개인, 축성): their client leads the game, the room relays and records it. */
 export const oneSeat = (m: RoomMode | undefined): boolean => m === 'solo' || m === 'hex' || m === 'aug';
-/** 개인 and 증강 개인: up to 4 start together, each in a game of their own (the party). */
+/** 개인 and 증강 개인: start together, each in a game of their own (the party): 개인 up to 4, 증강 개인 2 (it is a 2-player mode:
+ *  the partner's game is drawn live on the right half, src/game/aug-partner.ts). */
 export const soloLike = (m: RoomMode | undefined): boolean => m === 'solo' || m === 'aug';
 /** Seats of a room mode: 4인 4, 개인 4 (before the game: up to 4 start together, each into a game of their own: the
- *  party, worker Room.startParty), 축성 1, else 2. */
-export const seatsOfMode = (m: RoomMode | undefined): number => (m === 4 || soloLike(m) ? NET.seats4 : oneSeat(m) ? 1 : NET.seats);
+ *  party, worker Room.startParty), 증강 개인 2 (the same, two), 축성 1, else 2. */
+export const seatsOfMode = (m: RoomMode | undefined): number => (m === 'aug' ? NET.seats : m === 4 || soloLike(m) ? NET.seats4 : oneSeat(m) ? 1 : NET.seats);
 /** 개인 모드 together: every member's game (its room) and nick, the room that started it first. */
 export interface PartyMember {
   room: number;

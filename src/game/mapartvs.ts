@@ -65,9 +65,15 @@ export class MapArtVs {
     this.castles = BOXES!.map((b) => this.scene.add.image(b.x, b.y, CASTLE).setOrigin(0, 0).setFlipX(b.flip).setDepth(-15));
     if (this.solo) {
       // nobody plays the right half: dimmed (over the art, under everything else)
-      this.scene.add.graphics().setDepth(-14).fillStyle(0x000000, 0.5).fillRect(W / 2, 0, W - W / 2, H);
+      this.dim = this.scene.add.graphics().setDepth(-14).fillStyle(0x000000, 0.5).fillRect(W / 2, 0, W - W / 2, H);
     }
     return true;
+  }
+
+  private dim?: Phaser.GameObjects.Graphics;
+  /** 1인: the right half dimmed (nobody plays it) or not (증강 개인 together: the partner's live game is drawn there). */
+  dimOther(on: boolean) {
+    if (this.dim && this.dim.visible !== on) this.dim.setVisible(on);
   }
 
   /** Each player's castle: a red flash when hit, darker as it loses HP, grey once it fell. */

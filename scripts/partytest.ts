@@ -1,4 +1,4 @@
-// 개인 모드 together, end to end on a room server (default: local dev): 3 players sit in one 개인 room, the host starts
+// 개인 모드 together, end to end on a room server (default: local dev): 3 players (증강 개인: 2) sit in one room, the host starts
 // -> the other two are sent to rooms of their own (they sit and start there, as the lobby does), every game has its own
 // seed, every room knows the party (넘겨 보기), a stranger cannot sit in a running 개인 game or a member's room, a
 // member's game is watched in step by a spectator connection (the 넘겨 보기 way), one member leaves mid-game -> only
@@ -58,30 +58,41 @@ const goOwn = (p: P) => (go: number) => {
     else if (l.isHost && !l.started) (l.send({ t: 'start' }), clearInterval(tick));
   }, 200);
 };
+// (증강 개인 is a 2-player mode: the host and 둘째; 개인: three)
+const N = MODE === 'aug' ? 2 : 3;
 const b = mkP('둘째') as P;
-const c = mkP('셋째') as P;
+const c = (N === 3 ? mkP('셋째') : b) as P;
 join(b, room, (go) => goOwn(b)(go));
-join(c, room, (go) => goOwn(c)(go));
-players.push(b, c);
+if (N === 3) join(c, room, (go) => goOwn(c)(go));
+players.push(...(N === 3 ? [b, c] : [b]));
 await until(() => players.every((p) => p.s.link.open), 'connect');
 check(host.s.link.mode === MODE, `room ${room} is a ${MODE} room`);
 host.s.link.send({ t: 'seat', seat: 2 }); // (the host on seat 2: the game must still be seat 1's)
 await until(() => host.s.link.players.length === 1, 'host seated');
 b.s.link.send({ t: 'seat', seat: 1 });
-c.s.link.send({ t: 'seat', seat: 4 });
-await until(() => host.s.link.players.length === 3, '3 seated');
-check(true, '3 players sit in one 개인 room (4 seats)');
+if (N === 3) c.s.link.send({ t: 'seat', seat: 4 });
+await until(() => host.s.link.players.length === N, `${N} seated`);
+check(true, `${N} players sit in one ${MODE} room (${N === 3 ? 4 : 2} seats)`);
+if (MODE === 'aug') {
+  // (the 3rd seat of a 증강 개인 room does not exist)
+  const x3 = join(mkP('셋째'), room);
+  await until(() => x3.s.link.open, '3rd connects');
+  x3.s.link.send({ t: 'seat', seat: 3 });
+  await sleep(800);
+  check(host.s.link.players.length === 2, `a 3rd player cannot sit in a 증강 개인 room (${x3.rejects.join(' / ') || 'no seat'})`);
+  x3.s.leave();
+}
 b.s.link.send({ t: 'ready', on: true });
-c.s.link.send({ t: 'ready', on: true });
+if (N === 3) c.s.link.send({ t: 'ready', on: true });
 await until(() => host.s.link.players.every((p) => p.pid === host.s.link.host || p.ready), 'ready');
 host.s.link.send({ t: 'start' });
-await until(() => players.every((p) => p.started), 'all three games started', 30_000);
+await until(() => players.every((p) => p.started), 'all games started', 30_000);
 const rooms = players.map((p) => p.room);
-check(new Set(rooms).size === 3 && rooms[0] === room, `three rooms: ${rooms.join(', ')} (the host stays in ${room})`);
-check(new Set(players.map((p) => hashState(p.c.sim))).size === 3, 'three different games (own seeds)');
-await until(() => players.every((p) => p.s.link.party.length === 3), 'party known everywhere', 10_000).catch(() => {});
+check(new Set(rooms).size === N && rooms[0] === room, `${N} rooms: ${rooms.join(', ')} (the host stays in ${room})`);
+check(new Set(players.map((p) => hashState(p.c.sim))).size === N, `${N} different games (own seeds)`);
+await until(() => players.every((p) => p.s.link.party.length === N), 'party known everywhere', 10_000).catch(() => {});
 const parties = players.map((p) => JSON.stringify(p.s.link.party));
-check(new Set(parties).size === 1 && players.every((p) => p.s.link.party.length === 3), `every room knows the party: ${parties[0]}`);
+check(new Set(parties).size === 1 && players.every((p) => p.s.link.party.length === N), `every room knows the party: ${parties[0]}`);
 check(host.s.link.me?.seat === 1 && players.every((p) => p.s.link.players.length === 1 && p.s.link.me?.seat === 1), 'each plays alone on seat 1');
 
 // a stranger: cannot sit in the host's running game, nor in a member's room
@@ -105,19 +116,20 @@ b.s.link.send({ t: 'pause', on: true });
 await until(() => b.s.link.paused, 'paused', 5_000);
 await until(() => w.c.sim.tick === b.c.sim.tick, 'watcher catches up', 15_000).catch(() => {});
 check(w.c.sim.tick === b.c.sim.tick && hashState(w.c.sim) === hashState(b.c.sim), `넘겨 보기: the watcher has 둘째's game in step (tick ${w.c.sim.tick} / ${b.c.sim.tick})`);
-check(w.s.link.party.length === 3, 'the watched room shows the party squares too');
+check(w.s.link.party.length === N, 'the watched room knows the party too');
 b.s.link.send({ t: 'pause', on: false });
 w.s.leave();
 
-// 셋째 leaves mid-game: only that game ends; the others play on
+// the last member (셋째; 증강 개인: 둘째) leaves mid-game: only that game ends; the others play on
 const r3 = c.c.sim.round;
 c.s.link.send({ t: 'seat', seat: 0 });
 await sleep(4000);
 const t0 = [host.c.sim.tick, b.c.sim.tick];
 await sleep(3000);
-check(host.c.sim.tick > t0[0] && b.c.sim.tick > t0[1] && host.s.link.started && b.s.link.started, 'the host and 둘째 play on after 셋째 left');
+if (N === 3) check(host.c.sim.tick > t0[0] && b.c.sim.tick > t0[1] && host.s.link.started && b.s.link.started, 'the host and 둘째 play on after 셋째 left');
+else check(host.c.sim.tick > t0[0] && host.s.link.started, 'the host plays on after 둘째 left');
 const pr = (await (await fetch(`${http}/find?n=${encodeURIComponent(c.name)}`)).json()) as { one?: { games: number; bestRound: number }; aug?: { games: number; bestRound: number } } | null;
-if (MODE === 'aug') check((pr?.aug?.games ?? 0) === 1 && !pr?.one, `셋째's 증강 개인 game is only in the 증강 개인 records (aug ${pr?.aug?.games ?? 0}, 개인 ${pr?.one?.games ?? 0})`);
+if (MODE === 'aug') check((pr?.aug?.games ?? 0) === 1 && !pr?.one, `${c === b ? '둘째' : '셋째'}'s 증강 개인 game is only in the 증강 개인 records (aug ${pr?.aug?.games ?? 0}, 개인 ${pr?.one?.games ?? 0})`);
 else check((pr?.one?.games ?? 0) === 1, `셋째's game (left at round ${r3}) is in the 개인 records (games ${pr?.one?.games ?? 0}, best round ${pr?.one?.bestRound ?? 0})`);
 bots.forEach(clearInterval);
 for (const p of [...players, x]) p.s.leave();

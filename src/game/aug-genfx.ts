@@ -12,7 +12,7 @@
 //     second on a crit (none with 이펙트 줄이기 / 화면 번쩍임 줄이기). 이펙트 줄이기: no wake, no aura, no flash, half the trails.
 // Hooked in scene.ts with two lines (shot, dmg); draws itself on the scene's update. localStorage augGenFx=off: off.
 import Phaser from 'phaser';
-import { unitPos, type SimEvent, type SimState } from '../sim';
+import { GEOVS, unitPos, type SimEvent, type SimState } from '../sim';
 import { bake } from './stamps';
 import { prefs } from './prefs';
 import { augQ } from './aug-quality';
@@ -426,8 +426,10 @@ export class AugGenFx {
       this.sheet('agx_shock', '', 12, 34, x, y + 6, 0.55 * big * st.hit, col, 0, 0.5, 0.5, false, 0.7);
     if (!prefs.reduceFx && screenFxOn() && this.lvl > 0.55 && now - this.flashAt > FLASH_GAP) {
       this.flashAt = now;
+      // (my half only: the right half is the partner's game / the dimmed half)
       const v = this.scene.cameras.main.worldView;
-      this.flashRect.setPosition(v.centerX, v.centerY).setSize(v.width + 4, v.height + 4).setOrigin(0.5).setFillStyle(col, 1).setAlpha(0.13 * this.lvl).setVisible(true);
+      const x1 = Math.min(v.right, this.px(GEOVS.zoneOffsetX[1] - 1.5));
+      this.flashRect.setPosition((v.x + x1) / 2, v.centerY).setSize(Math.max(0, x1 - v.x) + 4, v.height + 4).setOrigin(0.5).setFillStyle(col, 1).setAlpha(0.13 * this.lvl).setVisible(true);
     }
   }
 

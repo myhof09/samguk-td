@@ -656,7 +656,7 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
     if (link.mode === 'aug') {
       const p = document.createElement('p');
       p.className = 'lsmall';
-      p.textContent = t('증강 개인: 궁수 장수 하나만으로 성을 지켜요. 금화·뽑기·합성·강화 없이, 라운드가 끝날 때마다 증강 카드 3장 중 하나를 골라 장수를 키워요. 최대 4명이 함께 시작할 수 있지만 판은 각자 따로예요. 기록은 증강 개인 랭킹에 따로 들어가요.');
+      p.textContent = t('증강 개인: 궁수 장수 하나만으로 성을 지켜요. 금화·뽑기·합성·강화 없이, 라운드가 끝날 때마다 증강 카드 3장 중 하나를 골라 장수를 키워요. 두 명이 함께 시작하면 판은 각자 따로지만, 오른쪽 절반에 상대의 판이 실시간으로 보여요. 기록은 증강 개인 랭킹에 따로 들어가요.');
       root.querySelector('.lteams')?.before(p);
     }
     if (link.mode === 'solo') {

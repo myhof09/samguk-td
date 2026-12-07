@@ -4,6 +4,19 @@ import { describe, expect, it } from 'vitest';
 import { canStart, hostOf, newBook, seatCount, setMode, setReady, sit, splitParty, startGame } from '../src/net/seats';
 
 describe('개인 모드 together', () => {
+  it('증강 개인 is a 2-player mode: 2 seats (two start together), the host keeps seat 1', () => {
+    const b = newBook();
+    setMode(b, 'aug');
+    expect(seatCount(b)).toBe(2);
+    sit(b, 'a', 'A', 1, 10);
+    sit(b, 'b', 'B', 2, 20);
+    expect(sit(b, 'c', 'C', 3, 30)).not.toBe('');
+    setReady(b, 'b', true);
+    expect(canStart(b, 'a')).toBe(true);
+    expect(splitParty(b).map((s) => s.pid)).toEqual(['b']);
+    expect(b.seats).toEqual([expect.objectContaining({ pid: 'a', seat: 1 })]);
+  });
+
   it('4 seats before the game; the host keeps seat 1, the others leave in seat order', () => {
     const b = newBook();
     setMode(b, 'solo');

@@ -99,7 +99,7 @@ import { GLOBAL } from '../edition';
 import { loadPixelfx } from './pixelfx';
 import { bake, StampLayer } from './stamps';
 import { dmgFontHas, dmgText } from './dmgfont';
-import { partyScene } from './partyview';
+import { augPartner, partyScene } from './partyview';
 
 export const CATEGORY_KO: Record<Category, string> = { sword: t('검'), spear: t('창'), cavalry: t('기병'), bow: t('궁'), strategist: t('책략') };
 export const TIER_KO = [t('일반'), t('숙련'), t('정예'), t('희귀'), t('전설'), t('고대')];
@@ -107,6 +107,7 @@ const ENEMY_LETTER: Record<Category, string> = { sword: t('검'), spear: t('창'
 // Enemy sprites (art/enemies): <faction>_<category>_<s|a> (s: normal / rare, a: armored elite / legend), boss_<round>
 const ENEMY_URLS = import.meta.glob('../../art/enemies_atlas.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const ENEMY_ATLAS = 'enemies';
+const PARTNER_ID = 1e7; // 증강 개인 together: the partner's enemy ids are drawn as id + this (apart from mine)
 // 일기토 champions (art/champions, scripts/build-champions.py): loaded when the first duel with one opens
 const CHAMP_URLS = import.meta.glob('../../art/champions/champions.{webp,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const CHAMP_ATLAS = 'champions';
@@ -582,7 +583,6 @@ export class GameScene extends Phaser.Scene {
   private lateHit = new Map<number, number>();
   private ghosts = new Map<number, { e: Enemy; at: number; until: number }>();
   private floats: { t: Phaser.GameObjects.Text | Phaser.GameObjects.BitmapText; x: number; y: number; born: number; total: number; crit: boolean; skill: number; enemy?: number }[] = [];
-  private augBox?: { x: number; y: number; w: number; h: number }; // 증강 개인, PC: my half's frame (world px)
   private augNumAvg = 0; // 증강 개인: the running average hit (a number shows only when a hit is well above it, a crit or a boss's)
   private skillHit = new Map<string, { until: number; lvl: number }>(); // general def key -> its skill just went off (its hits land as skill hits)
   private skillNameAt = new Map<number, number>(); // unit id -> next time its skill name may pop up
@@ -2876,7 +2876,7 @@ export class GameScene extends Phaser.Scene {
       this.augFx = new AugFx(this, px, py, T);
       this.augFx.castle = { x: px(G.castle.x), y: py(G.castle.y) };
     }
-    this.augFx.bounds = !PHONE_CAM && MODESOLO && this.client.sim.ag ? this.augFrame() : undefined;
+    this.augFx.bounds = MODESOLO && this.client.sim.ag ? this.myHalf() : undefined;
     return this.augFx;
   }
   private leakFlash = 0;
@@ -2891,56 +2891,63 @@ export class GameScene extends Phaser.Scene {
   private pcam = { key: '', zoom: 1, uz: 1, cx: 0, cy: 0, tx: null as number | null, ty: 0, anchors: [] as { x: number; y: number }[], mine: 0 }; // uz: the player's zoom on top
 
   /** Each camp's frame (world px): its board with the roads around it and its barracks. */
-  /** 증강 개인: the frame of my half - the real playable bounds: every point of my enemy path, the castle with its HP bar, the
-   *  barracks and the spawn camp (from the top of the map), a margin around (PC and phone fit and centre this box). */
-  private augFrame() {
-    const cb = this.castleBox(0);
-    if (this.augBox && this.augBoxKey === !!cb) return this.augBox;
-    const c0 = this.campsRaw()[0];
-    let x0 = Math.min(c0.x, cb?.x ?? c0.x);
-    let x1 = Math.max(c0.x + c0.w, cb ? cb.x + cb.w : 0);
-    let y1 = Math.max(c0.y + c0.h, cb ? cb.y + cb.h : py(G.castle.y) + 1.3 * T) + T;
-    for (const q of (G.paths[0]?.points ?? []) as { x: number; y: number }[]) {
-      x0 = Math.min(x0, px(q.x) - T / 2);
-      x1 = Math.max(x1, px(q.x) + T / 2);
-      y1 = Math.max(y1, py(q.y) + T);
-    }
-    x0 = Math.max(0, x0 - T / 4);
-    x1 = Math.min(WORLD_W, x1 + T / 4);
-    this.augBoxKey = !!cb;
-    return (this.augBox = { x: x0, y: 0, w: x1 - x0, h: y1 });
-  }
+
   private flashN = 0; // white hit flashes drawn this frame
-  private augBoxKey = false;
   private augCover?: Phaser.GameObjects.Graphics;
-  private augCoverKey = '';
-  private sideImgs: Phaser.GameObjects.Image[] = [];
-  /** 증강 개인: everything outside my half's frame is covered, above every effect (nothing streaks out of the map, any side). */
-  private augCoverDraw() {
-    const b = PHONE_CAM ? undefined : this.augBox; // (a phone keeps the normal 개인 framing: only the other half is covered)
-    const key = b ? `${b.x},${b.y},${b.w},${b.h}` : `s${this.soloRight()}`;
+  private augCoverOn = false;
+  /** 증강 개인 on a phone, playing alone: nothing of the other half is drawn (a cover above all effects, the whole right side
+   *  far past the map's edge too). A PC shows the whole map as 개인 does (the other half dimmed: MapArtVs); with a
+   *  partner the right half is their live game (drawPartner). */
+  private augCoverDraw(on: boolean) {
+    if (on === this.augCoverOn && this.augCover) return;
+    this.augCoverOn = on;
     this.augCover ??= this.add.graphics().setDepth(980);
-    if (key === this.augCoverKey) return;
-    this.augCoverKey = key;
-    const g = this.augCover.clear().fillStyle(0x0a0604, 1);
-    if (!b) return void g.fillRect(this.soloRight(), -3000, 8000, 9000);
-    g.fillRect(-3000, -3000, b.x + 3000, 9000).fillRect(b.x + b.w, -3000, 8000, 9000).fillRect(b.x, b.y + b.h, b.w, 9000).fillRect(b.x, -9000, b.w, 9000 + b.y);
-    // a PC: the sides are forest made of the map's own forest (not black bars); the dark cover stays under it for the rest
-    const tex = this.sideForest();
-    if (tex) {
-      this.sideImgs.forEach((o) => o.destroy());
-      const wide = 1500;
-      const y0 = -200;
-      const mk = (x: number, flip: boolean, crop: number) => this.add.image(x, y0, tex).setOrigin(flip ? 1 : 0, 0).setFlipX(flip).setDepth(981).setCrop(0, 0, crop, 1100);
-      // (left of my half: the band ends over its left edge; right of it: it starts over its right edge)
-      this.sideImgs = [mk(b.x + 20, true, wide), mk(b.x + b.w - 20, false, wide)];
-      this.sideImgs.forEach((o) => o.setScale(1));
+    this.augCover.clear();
+    if (on) this.augCover.fillStyle(0x0a0604, 1).fillRect(this.soloRight(), -3000, 8000, 9000);
+  }
+  /** 증강 개인: my half of the map (world px): my block effects stay in it (the right half is the partner's / dimmed). */
+  /** 증강 개인 together: the partner's game (null: alone, or not connected yet; never while watching someone). */
+  private partner() {
+    return MODESOLO && this.client.sim.ag && !this.client.spectating ? augPartner() : null;
+  }
+  private partnerE = new Map<number, Enemy>(); // the partner's enemies (copies, ids + PARTNER_ID)
+  private partnerImg?: Phaser.GameObjects.Image;
+  private partnerTag?: Phaser.GameObjects.Text;
+  private partnerTagKey = '';
+  /** 증강 개인 together: the partner's general and a line over their half (nick, round). Light: no arrows, hits, numbers
+   *  or sounds of theirs - their enemies are drawn with mine (render), their castle bar with mine (update). */
+  private drawPartner(pc: Client | undefined, now: number) {
+    const ps = pc?.sim;
+    const u = ps?.ag ? ps.units.find((o) => o.id === ps.ag!.unit) : undefined;
+    if (!pc || !ps || !u) {
+      this.partnerImg?.setVisible(false);
+      this.partnerTag?.setVisible(false);
+      return;
     }
+    const key = spriteKey(getDef(u.def).key);
+    if (this.textures.exists(key)) {
+      if (!this.partnerImg || this.partnerImg.texture.key !== key) (this.partnerImg?.destroy(), (this.partnerImg = this.add.image(0, 0, key).setOrigin(0.5, 1)));
+      const mt = this.metric.get(key) ?? this.oldBox(key);
+      const k = ((PHONE_CAM ? PHONE_FILL : UNIT_FILL) * T) / mt.h;
+      const q = unitPos(ps, u);
+      const x = px(G.width - q.x);
+      const y = py(q.y) + T / 2;
+      // (mirrored: it faces left, toward its board)
+      this.partnerImg.setVisible(true).setFlipX(true).setScale(k).setPosition(Math.round(x + mt.cx * k), Math.round(y)).setDepth(6 + y / 100000);
+    }
+    const nick = this.partner()?.nick ?? '';
+    const tag = tt`${nick} · ${ps.round}라운드`;
+    if (!this.partnerTag) this.partnerTag = this.add.text(0, 0, '', { fontSize: '15px', fontStyle: 'bold', color: '#cfe3ff', stroke: '#0b1420', strokeThickness: 4, resolution: textRes() }).setOrigin(0.5, 1).setDepth(44);
+    if (tag !== this.partnerTagKey) (this.partnerTag.setText(tag), (this.partnerTagKey = tag));
+    this.partnerTag.setVisible(true).setPosition(Math.round((this.soloRight() + px(G.width + 1.5)) / 2), Math.round(py(-0.2)));
+    void now;
+  }
+  private myHalf() {
+    return { x: -3000, y: -3000, w: 3000 + this.soloRight(), h: 9000 };
   }
 
   private camps(): { x: number; y: number; w: number; h: number }[] {
     const c = this.campsRaw();
-    if (!PHONE_CAM && MODESOLO && this.client.sim.ag && !this.client.sim.duel && c[0]) c[0] = this.augFrame();
     return c;
   }
 
@@ -3131,7 +3138,8 @@ export class GameScene extends Phaser.Scene {
     const vw = STAGE_WIDTH / z;
     const vh = CANVAS_H / z;
     // 1인: the empty half is not part of the view (as far as the screen's width allows; a duel's arena is there)
-    const ww = MODESOLO && !this.client.sim.duel ? Math.min(WORLD_W, Math.max(vw, this.soloRight())) : WORLD_W;
+    // (증강 개인 with a partner: their half is theirs to look at - a sideways drag on empty ground pans over to it)
+    const ww = MODESOLO && !this.client.sim.duel && !this.partner() ? Math.min(WORLD_W, Math.max(vw, this.soloRight())) : WORLD_W;
     const padL = 0;
     // (portrait: a view taller than the map - the map's top never below the bar, nor scrolled all the way off)
     const topK = PHONE_CAM ? PHONE_VIEW.y / z : 0;
@@ -3353,120 +3361,6 @@ export class GameScene extends Phaser.Scene {
     // (deeper still: plain forest green - the camera's background)
   }
 
-  /** 증강 개인 on a PC: a flat forest made of the map's own greenest forest patches (no shading: it fills the sides of my half, left and
-   *  right, instead of black bars); its left edge is feathered. Built once; null when the map's art is not drawn yet. */
-  private sideForest(): string | null {
-    if (this.textures.exists('forestflat')) return 'forestflat';
-    const ground = this.children.list.find(
-      (o): o is Phaser.GameObjects.Image => o instanceof Phaser.GameObjects.Image && o.x === 0 && o.y === 0 && o.originX === 0 && o.displayWidth >= WORLD_W * 0.9,
-    );
-    if (!ground) return null;
-    // (portrait: below the map's bottom edge - a strip when the map is shorter than the free area - forest: one
-    // pre-rendered picture of patches cut from the map's own greenest forest, in staggered columns with random flips,
-    // so no repeat shows)
-    const src = ground.texture.getSourceImage() as CanvasImageSource;
-    const W0 = Math.ceil(WORLD_W), H0 = Math.ceil(WORLD_H);
-    const map = document.createElement('canvas');
-    map.width = W0;
-    map.height = H0;
-    const mc = map.getContext('2d', { willReadFrequently: true });
-    if (!mc) return null;
-    mc.drawImage(src, 0, 0, W0, H0);
-    const d = mc.getImageData(0, 0, W0, H0).data;
-    // the candidate patches: 48 x 64 world px, green (no road, no water, no stone)
-    const PW = 48, PH = 64;
-    const cand: { x: number; y: number; s: number }[] = [];
-    for (let y = 0; y + PH <= H0; y += 24)
-      for (let x = 0; x + PW <= W0; x += 24) {
-        let r = 0, g = 0, bl = 0, n = 0, bad = 0;
-        for (let yy = y; yy < y + PH; yy += 4)
-          for (let xx = x; xx < x + PW; xx += 4) {
-            const i = (yy * W0 + xx) * 4;
-            const R = d[i], G2 = d[i + 1], B = d[i + 2];
-            r += R; g += G2; bl += B; n++;
-            if (!(G2 > R + 4 && G2 > B + 4)) bad++; // (not green: a road, water, stone, a roof)
-          }
-        if (bad > n * 0.08) continue;
-        cand.push({ x, y, s: (g - bl - Math.abs(r - g) * 0.5) / n });
-      }
-    cand.sort((p, q) => q.s - p.s);
-    const pool: { x: number; y: number }[] = [];
-    for (const c of cand) {
-      if (pool.length >= 24) break;
-      if (pool.every((q) => Math.abs(q.x - c.x) >= PW || Math.abs(q.y - c.y) >= PH)) pool.push(c);
-    }
-    if (!pool.length) return null;
-    const SW = 1500, SH = 1100;
-    const LAP = 0;
-    const ct = this.textures.createCanvas('forestflat', SW, SH + LAP);
-    if (!ct) return null;
-    const cx = ct.context;
-    let seed = 7;
-    const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
-    // (under it all: the patches' average green, so a gap between them never shows as a hole)
-    let ar = 0, ag = 0, ab = 0, an = 0;
-    for (const q of pool)
-      for (let yy = q.y; yy < q.y + PH; yy += 4)
-        for (let xx = q.x; xx < q.x + PW; xx += 4) {
-          const i = (yy * W0 + xx) * 4;
-          ar += d[i]; ag += d[i + 1]; ab += d[i + 2]; an++;
-        }
-    cx.fillStyle = `rgb(${Math.round(ar / an)},${Math.round(ag / an)},${Math.round(ab / an)})`;
-    cx.fillRect(0, 0, SW, SH + LAP);
-    // (then the patches edge to edge in staggered columns - their hard edges are all covered by the soft layer next)
-    for (let x = -8; x < SW; x += PW - 8)
-      for (let y = -Math.floor(rnd() * PH); y < SH + LAP; y += PH - 8) {
-        const q = pool[Math.floor(rnd() * pool.length)];
-        cx.save();
-        if (rnd() < 0.5) (cx.translate(x + PW, y), cx.scale(-1, 1));
-        else cx.translate(x, y);
-        cx.drawImage(map, q.x, q.y, PW, PH, 0, 0, PW, PH);
-        cx.restore();
-      }
-    // (only feathered patches, scattered thickly with random flips: their soft edges melt into each other - no grid, no
-    // column edges, no repeat to see)
-    const F = 14;
-    const tmp = document.createElement('canvas');
-    tmp.width = PW;
-    tmp.height = PH;
-    const tc = tmp.getContext('2d');
-    if (!tc) return null;
-    const mask = tc.createImageData(PW, PH);
-    for (let y = 0; y < PH; y++)
-      for (let x = 0; x < PW; x++) {
-        const e = Math.min(1, (x + 0.5) / F, (PW - x - 0.5) / F, (y + 0.5) / F, (PH - y - 0.5) / F);
-        mask.data[(y * PW + x) * 4 + 3] = Math.round(255 * e * e * (3 - 2 * e)); // (smoothstep: no visible rim)
-      }
-    const mk = document.createElement('canvas');
-    mk.width = PW;
-    mk.height = PH;
-    mk.getContext('2d')?.putImageData(mask, 0, 0);
-    const n = Math.ceil(((SW * (SH + LAP)) / (PW * PH)) * 6);
-    for (let i = 0; i < n; i++) {
-      const q = pool[Math.floor(rnd() * pool.length)];
-      tc.globalCompositeOperation = 'copy';
-      tc.drawImage(map, q.x, q.y, PW, PH, 0, 0, PW, PH);
-      tc.globalCompositeOperation = 'destination-in';
-      tc.drawImage(mk, 0, 0);
-      const x = Math.floor(rnd() * (SW + PW)) - PW, y = Math.floor(rnd() * (SH + LAP + PH)) - PH;
-      cx.save();
-      if (rnd() < 0.5) (cx.translate(x + PW, y), cx.scale(-1, 1));
-      else cx.translate(x, y);
-      cx.drawImage(tmp, 0, 0);
-      cx.restore();
-    }
-    // (the left edge melts into the map: a soft ramp)
-    cx.globalCompositeOperation = 'destination-out';
-    const ramp = cx.createLinearGradient(0, 0, 40, 0);
-    ramp.addColorStop(0, 'rgba(0,0,0,1)');
-    ramp.addColorStop(1, 'rgba(0,0,0,0)');
-    cx.fillStyle = ramp;
-    cx.fillRect(0, 0, 40, SH);
-    cx.globalCompositeOperation = 'source-over';
-    ct.refresh();
-    return 'forestflat';
-  }
-
   frameCamera() {
     if (MODEHEX) {
       // 축성: the tall field and its barracks fill the room between the HUD's top bar and bottom panels
@@ -3478,24 +3372,6 @@ export class GameScene extends Phaser.Scene {
       cam.removeBounds();
       const box = this.camps()[0];
       const room = { x: 150, y: 46, w: 900, h: 600 };
-      const zoom = Math.min(room.w / box.w, room.h / box.h);
-      cam.setZoom(zoom * RES);
-      this.baseZoom = zoom * RES;
-      cam.centerOn(box.x + box.w / 2 + (CANVAS_W / 2 - (room.x + room.w / 2)) / zoom, box.y + box.h / 2 + (CANVAS_H / 2 - (room.y + room.h / 2)) / zoom);
-      return;
-    }
-    if (MODESOLO && this.client.sim.ag && !this.client.sim.duel) {
-      // 증강 개인 plays only on my half of the 1인 map: it fills the room under the HUD's top row, centred (the other half is
-      // covered, see render)
-      if (this.pcam.key) ((this.pcam.key = ''), (this.camView = ''), this.cameras.main.setViewport(0, 0, this.scale.width, this.scale.height));
-      const key = `augsolo@${RES}@${!!this.castleBox(0)}`; // (the frame itself: augFrame) // (framed again once the castle's art is drawn)
-      if (key === this.camView) return;
-      this.camView = key;
-      const cam = this.cameras.main;
-      cam.removeBounds();
-      cam.setBackgroundColor(0x0a0604);
-      const box = this.augFrame();
-      const room = { x: 0, y: 40, w: CANVAS_W, h: CANVAS_H - 40 }; // (the map starts right under the top strip: no band between)
       const zoom = Math.min(room.w / box.w, room.h / box.h);
       cam.setZoom(zoom * RES);
       this.baseZoom = zoom * RES;
@@ -3614,8 +3490,10 @@ export class GameScene extends Phaser.Scene {
     this.art.update(this.time.now, this.client.sim.castleHp, this.client.sim.faction);
     if (this.art instanceof MapArtVs) {
       // 2인 경쟁: each player's castle and its HP bar
-      const hp = this.client.sim.castles ?? (MODESOLO ? [this.client.sim.castleHp] : []);
+      const pt = this.partner();
+      const hp = this.client.sim.castles ?? (MODESOLO ? (pt ? [this.client.sim.castleHp, pt.client.sim.castleHp] : [this.client.sim.castleHp]) : []);
       this.art.updateVs(this.time.now, hp);
+      if (MODESOLO) (this.art.dimOther(!pt), this.castleBars[1]?.setVisible(!!pt)); // (증강 개인 together: the right half is live)
       hp.forEach((v, i) => {
         const bar = (this.castleBars[i] ??= new CastleBar(this, BALANCE.castle.hp));
         const cb = (this.art as MapArtVs).castleBounds(i);
@@ -4124,6 +4002,26 @@ export class GameScene extends Phaser.Scene {
       }
       t.setPosition(x, y);
     }
+    // 증강 개인 together: the partner's enemies on the right half (their game mirrored onto it: x -> the map's width - x)
+    const pc = atlasOk && !s.duel ? this.partner()?.client : undefined;
+    if (pc) {
+      const pa = pc.paused ? 0 : pc.alpha();
+      for (const e of pc.sim.enemies) {
+        let spd = enemySpeed(e);
+        if (e.slowTicks > 0) spd *= 1 - e.slow;
+        if (e.stunTicks) spd = 0;
+        const p = enemyAhead(e, spd * pa);
+        const id = e.id + PARTNER_ID;
+        let q = this.partnerE.get(id);
+        if (!q) this.partnerE.set(id, (q = { ...e }));
+        else Object.assign(q, e);
+        q.id = id; // (its own id space: my enemies' sprites and marks are keyed by id)
+        seenE.add(id);
+        this.drawEnemy(q, px(G.width - p.x), py(p.y), now);
+      }
+    }
+    if (this.partnerE.size) for (const id of this.partnerE.keys()) if (!seenE.has(id)) this.partnerE.delete(id);
+    this.drawPartner(pc, now);
     // 일기토: the enemy side (the duel's own sim), drawn like any enemy (step bounce, shadow, hit flash, HP bar)
     if (s.duel && this.textures.exists(ENEMY_ATLAS))
       for (const e of s.duel.sub.enemies) {
@@ -4226,9 +4124,10 @@ export class GameScene extends Phaser.Scene {
     if (!d) {
       this.duelWarns.length = 0;
       // phones, 1인: the empty half dimmed (the camera keeps off it as far as the screen allows)
-      if (PHONE_CAM && MODESOLO) this.over.fillStyle(0x0a0604, 0.62).fillRect(this.soloRight(), 0, WORLD_W - this.soloRight(), WORLD_H);
-      // 증강 개인: nothing of the other half is drawn (the whole right side, far past the map's edge too)
-      if (MODESOLO && this.client.sim.ag) this.augCoverDraw();
+      const partner = this.partner();
+      if (PHONE_CAM && MODESOLO && !partner) this.over.fillStyle(0x0a0604, 0.62).fillRect(this.soloRight(), 0, WORLD_W - this.soloRight(), WORLD_H);
+      // 증강 개인: a phone alone - nothing of the other half; a partner - their game there
+      if (MODESOLO && this.client.sim.ag) this.augCoverDraw(PHONE_CAM && !partner);
       return;
     }
     // the positions of this input-clock step (the frames in between draw between the last two)
