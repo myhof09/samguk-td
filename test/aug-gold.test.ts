@@ -31,13 +31,14 @@ describe('증강 gold', () => {
 
   it('augUp spends the gold and a level raises hit, speed, crit chance and crit damage', () => {
     const s = game();
-    s.ag!.gold = 5000;
+    const G = 100_000; // (enough for 8 levels of each track at any price)
+    s.ag!.gold = G;
     const b = augStats(s);
     const want = [0, 1, 2, 3].map((k) => augUpCost(0, k)!);
     for (let k = 0; k < 4; k++) for (let n = 0; n < 8; n++) step(s, [{ t: 'augUp', seat: 1, k: k as 0 | 1 | 2 | 3 }]);
     const a = augStats(s);
     expect(s.ag!.up).toEqual([8, 8, 8, 8]);
-    expect(s.ag!.gold).toBeLessThan(5000 - want.reduce((x, y) => x + y, 0));
+    expect(s.ag!.gold).toBeLessThan(G - want.reduce((x, y) => x + y, 0));
     expect(a.hit).toBeCloseTo(b.hit * (1 + 8 * AUG.up[0].v), 5);
     expect(a.volleys).toBeGreaterThan(b.volleys);
     expect(a.crit).toBeCloseTo(b.crit + 8 * AUG.up[2].v, 5);
