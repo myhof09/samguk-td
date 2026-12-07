@@ -1,0 +1,331 @@
+{
+ "name": "aug-shock",
+ "image": "aug-shock.png",
+ "frameWidth": 96,
+ "frameHeight": 96,
+ "frameCount": 12,
+ "columns": 12,
+ "rows": 1,
+ "fps": 24,
+ "durations": [
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42,
+  42
+ ],
+ "durationMs": 504,
+ "loop": false,
+ "impactFrame": 1,
+ "impactMs": 42,
+ "blend": "add",
+ "pivot": {
+  "x": 48,
+  "y": 48
+ },
+ "frames": [
+  {
+   "index": 0,
+   "x": 0,
+   "y": 0,
+   "w": 96,
+   "h": 96,
+   "duration": 42
+  },
+  {
+   "index": 1,
+   "x": 96,
+   "y": 0,
+   "w": 96,
+   "h": 96,
+   "duration": 42
+  },
+  {
+   "index": 2,
+   "x": 192,
+   "y": 0,
+   "w": 96,
+   "h": 96,
+   "duration": 42
+  },
+  {
+   "index": 3,
+   "x": 288,
+   "y": 0,
+   "w": 96,
+   "h": 96,
+   "duration": 42
+  },
+  {
+   "index": 4,
+   "x": 384,
+   "y": 0,
+   "w": 96,
+   "h": 96,
+   "duration": 42
+  },
+  {
+   "index": 5,
+   "x": 480,
+   "y": 0,
+   "w": 96,
+   "h": 96,
+   "duration": 42
+  },
+  {
+   "index": 6,
+   "x": 576,
+   "y": 0,
+   "w": 96,
+   "h": 96,
+   "duration": 42
+  },
+  {
+   "index": 7,
+   "x": 672,
+   "y": 0,
+   "w": 96,
+   "h": 96,
+   "duration": 42
+  },
+  {
+   "index": 8,
+   "x": 768,
+   "y": 0,
+   "w": 96,
+   "h": 96,
+   "duration": 42
+  },
+  {
+   "index": 9,
+   "x": 864,
+   "y": 0,
+   "w": 96,
+   "h": 96,
+   "duration": 42
+  },
+  {
+   "index": 10,
+   "x": 960,
+   "y": 0,
+   "w": 96,
+   "h": 96,
+   "duration": 42
+  },
+  {
+   "index": 11,
+   "x": 1056,
+   "y": 0,
+   "w": 96,
+   "h": 96,
+   "duration": 42
+  }
+ ],
+ "source": {
+  "format": "sa-fx@1",
+  "recipe": {
+   "format": "sa-fx@1",
+   "name": "증강 개인 · 치명 충격파",
+   "category": [
+    "폭발",
+    "삼국지 TD"
+   ],
+   "size": 96,
+   "frames": 12,
+   "fps": 24,
+   "loop": false,
+   "blend": "add",
+   "impactFrame": 1,
+   "seed": 41,
+   "palette": [
+    "#404040",
+    "#7a7a7a",
+    "#b4b4b4",
+    "#e0e0e0",
+    "#ffffff"
+   ],
+   "layers": [
+    {
+     "type": "glow",
+     "radius": [
+      [
+       0,
+       10
+      ],
+      [
+       3,
+       30,
+       "out"
+      ],
+      [
+       11,
+       40
+      ]
+     ],
+     "power": 2.2,
+     "strength": [
+      [
+       0,
+       1
+      ],
+      [
+       2,
+       0.7
+      ],
+      [
+       6,
+       0,
+       "in"
+      ]
+     ],
+     "to": 6
+    },
+    {
+     "type": "ring",
+     "radius": [
+      [
+       0,
+       6
+      ],
+      [
+       4,
+       30,
+       "out"
+      ],
+      [
+       11,
+       44,
+       "out"
+      ]
+     ],
+     "thick": [
+      [
+       0,
+       5
+      ],
+      [
+       6,
+       2
+      ],
+      [
+       11,
+       1
+      ]
+     ],
+     "aspect": 0.62,
+     "opacity": [
+      [
+       6,
+       1
+      ],
+      [
+       11,
+       0,
+       "in"
+      ]
+     ]
+    },
+    {
+     "type": "ring",
+     "radius": [
+      [
+       1,
+       4
+      ],
+      [
+       6,
+       24,
+       "out"
+      ],
+      [
+       11,
+       32
+      ]
+     ],
+     "thick": [
+      [
+       1,
+       2
+      ],
+      [
+       11,
+       1
+      ]
+     ],
+     "aspect": 0.62,
+     "gaps": 8,
+     "spin": [
+      [
+       1,
+       0
+      ],
+      [
+       11,
+       40
+      ]
+     ],
+     "opacity": [
+      [
+       5,
+       1
+      ],
+      [
+       11,
+       0
+      ]
+     ]
+    },
+    {
+     "type": "flash",
+     "shape": "star",
+     "points": 4,
+     "size": [
+      [
+       0,
+       16
+      ],
+      [
+       2,
+       22,
+       "out"
+      ],
+      [
+       5,
+       4,
+       "in"
+      ]
+     ],
+     "inner": 0.18,
+     "falloff": 0.6,
+     "to": 5
+    },
+    {
+     "type": "sparks",
+     "count": 14,
+     "w": 6,
+     "h": 4,
+     "start": 1,
+     "life": 7,
+     "speed": 3.2,
+     "speedVar": 0.5,
+     "spread": 360,
+     "outward": true,
+     "shape": "streak",
+     "stretch": 2,
+     "drag": 0.12
+    }
+   ]
+  },
+  "size": 96,
+  "hue": 0,
+  "speed": 1,
+  "impactHold": 0
+ }
+}
