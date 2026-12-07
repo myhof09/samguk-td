@@ -159,7 +159,7 @@
 "silver|frostup#2":{"name":"Ice Crystal","reward":"Frost damage +{0}%"},
 "silver|poisonup#2":{"name":"Green Venom","reward":"Poison damage +{0}%"},
 "silver|boltup#2":{"name":"Rolling Thunder","reward":"Lightning damage +{0}%"},
-"silver|samgo#0":{"name":"Three Visits","quest":"Skip {0} offers","reward":"Next offer: {0} prism cards"},
+"silver|samgo#0":{"name":"Three Visits","quest":"Skip {0} offer","reward":"Next offer: {1} prism cards"},
 "silver|atk+aspd#0":{"name":"Swift Assault","reward":"Attack +{0}%\nAttack speed +{1}%"},
 "silver|atk+final#0":{"name":"Heavy Pressure","reward":"Attack +{0}%\nAll damage +{1}%"},
 "silver|atk+homing#0":{"name":"Pursuit Arrow","reward":"Attack +{0}%\nFinds a new target, damage +{1}%"},

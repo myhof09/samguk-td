@@ -103,7 +103,7 @@ export const AUG_BLOCKS: AugBlockDef[] = [
   B('hundred', 'quest', 1, 1, 'quest', { n: [600, 1200] }), // 백발백중: n hits -> +1 arrow
   B('manin', 'quest', 0.0007, 0.02, 'quest'), // 만인적: every kill +v attack (forever)
   B('seven', 'quest', 1, 1, 'quest', { n: [7, 7] }), // 칠종칠금: 7 boss kills -> bosses take x2
-  B('samgo', 'quest', 1, 1, 'quest', { n: [3, 3] }), // 삼고초려: skip 3 picks -> the next offer is 3 prisms
+  B('samgo', 'quest', 1, 1, 'quest', { n: [1, 1] }), // 삼고초려: skip 1 pick (3 until offers came every 10 rounds) -> the next offer is 3 prisms
   B('critquest', 'quest', 0.5, 2, 'quest', { n: [300, 800] }), // n crits -> crit damage +v
   B('roundquest', 'quest', 0.4, 2, 'quest', { n: [5, 12] }), // n rounds with no leak -> attack +v
   // ---- gamble / odd
@@ -138,7 +138,7 @@ export const AUG_BLOCKS: AugBlockDef[] = [
   B('chaos', 'big', 1, 8, 'dice', { prismOnly: true }), // 혼돈: each round one big attack at v silver cards' strength (that round only)
   B('mirror', 'big', 0.075, 0.9, 'shadow', { prismOnly: true }), // 거울 궁수: a mirrored archer across the map shoots too (x v)
   B('wish', 'odd', 0.17, 1, 'quest', { int: true, prismOnly: true }), // 원하는 카드: choose any card not picked yet (once)
-  B('gambler', 'odd', 0.17, 1, 'dice', { int: true, prismOnly: true }), // 도박사: the next 3 offers are skipped, then 2 prism cards at once
+  B('gambler', 'odd', 0.17, 1, 'dice', { int: true, prismOnly: true }), // 도박사: the next offer is skipped (3 until offers came every 10 rounds), then 2 prism cards at once
   B('moon', 'big', 1.2, 12, 'meteor', { prismOnly: true }), // 달 떨어뜨리기: once a boss round, a moon falls on the boss area (x v)
   B('streak', 'odd', 0.06, 0.6, 'arrows', { prismOnly: true }), // 연쇄 처치: kills within 1 s build a streak: +v arrows per step
   B('inverse', 'stat', 0.3, 3, 'giant', { prismOnly: true }), // 화살 크기 반전: arrows x(1 + v x (1 - enemies / 30))

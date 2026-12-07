@@ -305,17 +305,17 @@ describe('wish / gambler', () => {
     delete AUG_CARD[w.id];
   });
 
-  it('gambler: the next 3 offers are skipped (not counted as skips), then 2 prisms are added', () => {
+  it('gambler: the next offer is skipped (not counted as a skip), then 2 prisms are added', () => {
     const s = game({});
     const g = fake('test-gamble', 'gambler');
     s.ag!.off = { c: [g.id], at: s.tick, n: 0 };
-    s.ag!.owed = 2;
+    s.ag!.owed = 0;
     augCommand(s, { t: 'augPick', i: 0 } as never, []);
     expect(s.ag!.cards.length).toBe(1);
     expect(s.ag!.q.gamble).toBe(1);
     const ev: SimEvent[] = [];
     s.round = 31;
-    augRound(s, ev); // (the next round owes one more offer: the third skip)
+    augRound(s, ev); // (round 31 brings an offer: skipped)
     expect(s.ag!.off).toBeUndefined();
     expect(s.ag!.q.gamble).toBe(0);
     expect(s.ag!.q.skips ?? 0).toBe(0);

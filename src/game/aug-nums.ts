@@ -64,7 +64,7 @@ export const FX: Record<string, (v: number, n?: number) => [string, string]> = {
   hundred: (_v, n) => [`백발백중: 적중 ${n}번을 채우면 한 번에 쏘는 화살 +1 (반복)`, `Never miss: every ${n} hits, +1 arrow per volley`],
   manin: (v) => [`만인적: 적을 처치할 때마다 공격력 +${pct(v)} (영구)`, `One against ten thousand: +${pct(v)} attack per kill (permanent)`],
   seven: () => [`칠종칠금: 보스를 7번 처치하면 보스에게 주는 피해 2배`, `Seven captures: after 7 boss kills, bosses take double damage`],
-  samgo: () => [`삼고초려: 증강 선택을 3번 넘기면 다음 선택은 프리즘 3장`, `Three visits: skip 3 picks and the next offer is 3 prism cards`],
+  samgo: (_v, n = 1) => [`삼고초려: 증강 선택을 ${n}번 넘기면 다음 선택은 프리즘 3장`, `Three visits: skip ${n} pick${n > 1 ? 's' : ''} and the next offer is 3 prism cards`],
   critquest: (v, n) => [`치명타 ${n}번을 채우면 치명타 피해 +${pct(v)}`, `After ${n} crits, crit damage +${pct(v)}`],
   roundquest: (v, n) => [`적을 놓치지 않은 라운드 ${n}번을 채우면 공격력 +${pct(v)}`, `After ${n} rounds with no enemy through, attack +${pct(v)}`],
   siege: (v) => [`공성계: 라운드마다 한 번, 적이 성에 다가오면 모든 적이 ${v}초 얼어붙음`, `Empty fort: once a round, when an enemy nears the castle, every enemy freezes for ${v}s`],
@@ -96,7 +96,7 @@ export const FX: Record<string, (v: number, n?: number) => [string, string]> = {
   chaos: (v) => [`혼돈: 라운드마다 대형 공격 하나가 무작위로 그 라운드 동안만 발동 (실버 카드 ${v}장 만큼)`, `Chaos: each round one random big attack is on for that round only (worth ${v} silver cards)`],
   mirror: (v) => [`거울 궁수: 맵 반대편의 거울 궁수가 같은 적을 쏨 (${x(v)})`, `Mirror archer: an archer across the map shoots the same enemies (${x(v)})`],
   wish: () => [`원하는 카드: 아직 고르지 않은 카드 하나를 직접 골라 가짐 (한 번)`, `Wish: choose any card you have not picked yet (once)`],
-  gambler: () => [`도박사: 다음 증강 선택 3번을 건너뛰고, 그 뒤 프리즘 카드 2장을 한꺼번에 얻음`, `Gambler: the next 3 offers are skipped, then you get 2 prism cards at once`],
+  gambler: () => [`도박사: 다음 증강 선택 1번을 건너뛰고, 그 뒤 프리즘 카드 2장을 한꺼번에 얻음`, `Gambler: the next 1 offer is skipped, then you get 2 prism cards at once`],
   // synergy / combo blocks (never on a card: config AUG_SYN_BLOCKS)
   synfire: (v) => [`화상 피해 +${pct(v)}, 불타며 쓰러진 적의 불이 2배 멀리 번짐`, `Burn damage +${pct(v)}; a burning death spreads twice as far`],
   synfrost: (v) => [`빙결 시간 +${pct(v)}, 얼음이 깨질 때 주변에도 피해`, `Freezes last ${pct(v)} longer; a shatter also hits around`],

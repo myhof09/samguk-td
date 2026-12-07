@@ -159,7 +159,7 @@
 {"id":"s159","r":"silver","b":[{"id":"frostup","v":0.345}],"tags":["frost"]},
 {"id":"s160","r":"silver","b":[{"id":"poisonup","v":0.345}],"tags":["poison"]},
 {"id":"s161","r":"silver","b":[{"id":"boltup","v":0.345}],"tags":["bolt"]},
-{"id":"s162","r":"silver","b":[{"id":"samgo","v":1,"n":3}],"tags":["gamble"]},
+{"id":"s162","r":"silver","b":[{"id":"samgo","v":1,"n":1}],"tags":["gamble"]},
 {"id":"s163","r":"silver","b":[{"id":"atk","v":0.125},
 {"id":"aspd","v":0.09}],"tags":["growth","rapid"]},
 {"id":"s164","r":"silver","b":[{"id":"atk","v":0.125},
