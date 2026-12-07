@@ -99,6 +99,11 @@ export function mountAugUi(client: Client) {
     const player = !client.spectating;
     pick.update(player && !ag.gen);
     root.classList.toggle('picking', player && !ag.gen);
+    // the top row's 2배속 / 다음 웨이브 / 메뉴 are the game's own controls (ui.ts: same behaviour); on a phone 다음 웨이브 lives in
+    // the menu, here it is lifted next to 메뉴 (the phone layout puts it back when it re-lays out; this puts it up again)
+    const menuBtn = document.querySelector('.topbar .icons .menubtn');
+    const next = document.querySelector<HTMLElement>('.nextbtn');
+    if (menuBtn && next && next.parentElement !== menuBtn.parentElement) menuBtn.parentElement!.insertBefore(next, menuBtn);
     cards.update(player);
     // round, enemies, castle
     const hp = Math.max(0, castleHpOf(s, 0));

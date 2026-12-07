@@ -6133,8 +6133,8 @@ body.augmode #hud > :not(.topbar):not(.hmenu):not(.modal):not(.askmodal) { displ
 body.augmode #stage > :not(#game):not(#hud):not(#augui) { display: none !important; }
 body.augmode .topbar { background: none !important; border: 0 !important; box-shadow: none !important; pointer-events: none; }
 body.augmode .topbar > :not(.icons) { display: none !important; }
-body.augmode .topbar .icons > :not(.menubtn) { display: none !important; }
-body.augmode .topbar .menubtn { pointer-events: auto; }
+body.augmode .topbar .icons > :not(.menubtn):not(.x2btn):not(.nextbtn) { display: none !important; }
+body.augmode .topbar .icons > * { pointer-events: auto; }
 
 #augui { position: absolute; inset: 0; pointer-events: none; z-index: 20; font-size: 13px; color: #f3dfb3; }
 #augui > * { pointer-events: auto; }
@@ -6209,7 +6209,17 @@ html.phonecam .auggen img { width: 30px; height: 30px; }
 html.phonecam .auggen small { display: none; }
 html.phonecam .augrr { display: inline; }
 body.augmode .topbar { visibility: hidden; }
-body.augmode .topbar .menubtn { visibility: visible; }
+body.augmode .topbar .icons { visibility: visible; }
+body.augmode .topbar .icons { margin-left: auto; position: relative; z-index: 21; }
+html.phonecam body.augmode #hud .topbar .icons .wbtn { min-width: 0 !important; padding: 0 calc(5 * var(--cpx)) !important; }
+html.phonecam body.augmode #hud .topbar .icons .menubtn { width: 40px; }
+html.phonecam .augstats { gap: 5px; font-size: 13px; }
+html.phonecam .augstats b { font-size: 14px; }
+html.phonecam .augstats { flex-wrap: wrap !important; row-gap: 2px; }
+html.phonecam .augcastle { flex: 1 1 100%; min-width: 0 !important; height: 14px; }
+html.phonecam .augstats { padding-right: 2px; }
+html.phonecam .augtop { gap: 4px !important; }
+html.phonecam .auggen img { width: 28px; height: 28px; }
 .aughud { top: 44px; }
 html.phonecam .aughud { top: calc(var(--sat, 0px) + 6px); }
 .augpick { inset: 48px 60px 12px; }
@@ -6217,17 +6227,17 @@ html.phonecam .aughud { top: calc(var(--sat, 0px) + 6px); }
 .auggen { cursor: pointer; }
 /* the panel: wide screens with a side margin put it there, whole (html.augside, stage.ts); phones and narrow windows get a
    slim one-line bar (round, enemies, castle, the general) whose portrait opens the rest as a dropdown */
-html:not(.augside) .aughud, html.phonecam .aughud { left: 6px; right: 56px; width: auto; top: calc(var(--sat, 0px) + 6px); padding: 4px 6px; gap: 0; }
+html:not(.augside) .aughud, html.phonecam .aughud { left: 6px; right: auto; width: 142px; top: calc(var(--sat, 0px) + 6px); padding: 4px 6px; gap: 0; }
 html:not(.augside) .augtop, html.phonecam .augtop { display: flex; align-items: center; gap: 8px; }
 html:not(.augside) .augstats, html.phonecam .augstats { flex: 1 1 auto; flex-wrap: nowrap; min-width: 0; gap: 8px; white-space: nowrap; }
 html:not(.augside) .augcastle, html.phonecam .augcastle { flex: 1 1 60px; min-width: 60px; }
 html:not(.augside) .auggen span, html.phonecam .auggen span { display: none; }
 html:not(.augside) .auggen img, html.phonecam .auggen img { width: 32px; height: 32px; }
 html:not(.augside) .augrr, html.phonecam .augrr { display: none; }
-html:not(.augside) .augmore, html.phonecam .augmore { display: none; flex-direction: column; gap: 6px; position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; padding: 8px; background: rgba(20, 14, 9, 0.95); border: 1px solid rgba(201, 162, 90, 0.7); border-radius: 6px; }
+html:not(.augside) .augmore, html.phonecam .augmore { display: none; right: auto; width: min(300px, calc(100vw - 12px)); flex-direction: column; gap: 6px; position: absolute; left: 0; top: 100%; margin-top: 4px; padding: 8px; box-sizing: border-box; background: rgba(20, 14, 9, 0.95); border: 1px solid rgba(201, 162, 90, 0.7); border-radius: 6px; }
 html:not(.augside) .aughud.xopen .augmore, html.phonecam .aughud.xopen .augmore { display: flex; }
 html:not(.augside) .auglist, html.phonecam .auglist { max-height: 40vh; }
-html:not(.augside):not(.phonecam) .aughud { right: auto; width: 400px; }
+html:not(.augside):not(.phonecam) .aughud { width: 280px; }
 html.augside:not(.phonecam) .aughud { left: calc(8px - var(--stage-mx)); top: 8px; width: 250px; }
 
 /* 증강 개인 card panel v2 (src/game/aug-cards.ts): one fixed layout on every rarity. The card is a size container

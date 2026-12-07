@@ -329,7 +329,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     leaveRoom();
   };
   // round flow: 다음 웨이브 and 항복 (room: every seated player must agree; solo: at once). Spectators: hidden.
-  const nextBtn = kit(el('button', 'wbtn flowbtn', t('다음 웨이브')), 'wave');
+  const nextBtn = kit(el('button', 'wbtn flowbtn nextbtn', t('다음 웨이브')), 'wave');
   nextBtn.title = t('다음 라운드를 지금 시작합니다. 이번 웨이브의 남은 적도 계속 나옵니다 (웨이브가 겹침). 앉은 플레이어가 모두 눌러야 합니다');
   nextBtn.onclick = () => {
     if (client.net && !client.leads) client.net.send({ t: 'next', on: !client.net.next.includes(client.net.pid), r: client.sim.round });
