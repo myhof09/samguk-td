@@ -5614,7 +5614,7 @@ html.phonecam #lobby .kitlobby #roomstatus > :is(p, .lnoconn) { background: none
 #lobby #mkpick.mksheet .wbtn[data-mode] { grid-column: span 2; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 92px; padding: 8px 4px; font-size: 15px; font-weight: 700; color: #f3dfb3; background: #241810 !important; border: 1px solid rgba(201, 162, 90, 0.55) !important; border-image: none !important; border-radius: 6px !important; box-shadow: none !important; filter: none !important; }
 #lobby #mkpick.mksheet .wbtn[data-mode='solo'] { order: 1; } #lobby #mkpick.mksheet .wbtn[data-mode='hex'] { order: 2; }
 #lobby #mkpick.mksheet .wbtn[data-mode='vs'] { order: 3; }
-#lobby #mkpick.mksheet .wbtn[data-mode='2'] { order: 4; grid-column: span 3; } #lobby #mkpick.mksheet .wbtn[data-mode='4'] { order: 5; grid-column: span 3; }
+#lobby #mkpick.mksheet .wbtn[data-mode='2'] { order: 4; } #lobby #mkpick.mksheet .wbtn[data-mode='4'] { order: 5; } /* (3 tiles a row, all the same size: 증강 개인 · 개인 · 축성 / 2인 경쟁 · 2인 협동 · 4인 협동) */
 #lobby #mkpick.mksheet .mkhead, #lobby #mkpick.mksheet > .mksec { order: 0; }
 #lobby #mkpick.mksheet .ldiff, #lobby #mkpick.mksheet .lmkgo { order: 6; }
 #lobby #mkpick.mksheet .lmkgo { order: 7; }
