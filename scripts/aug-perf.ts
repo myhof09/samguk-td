@@ -8,7 +8,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { BALANCE } from '../config/balance';
 import { createSim, hashState, step, type Command, type SimState } from '../src/sim';
-import { smartChoice } from './aug-bal';
+import { botBuys, smartChoice } from './aug-bal';
 
 const a = process.argv.slice(2);
 const arg = (k: string, d: string) => (a.includes(k) ? a[a.indexOf(k) + 1] : d);
@@ -41,6 +41,7 @@ while (s.round <= TO && (!TICKS || n++ < TICKS)) {
     const ch = smartChoice(ag);
     cmds.push('pick' in ch ? { t: 'augPick', seat: 1, i: ch.pick } : { t: 'augReroll', seat: 1, i: ch.reroll });
   }
+  if (s.tick % 20 === 5) cmds.push(...botBuys(ag, 'smart', Math.random));
   const t = performance.now();
   step(s, cmds);
   if (s.round !== cur.r) {

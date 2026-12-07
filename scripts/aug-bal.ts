@@ -7,7 +7,7 @@
 // average player above).
 //   npx tsx scripts/aug-bal.ts [--games 6] [--gens all|황충,하후연] [--impact 10] [--max 160] [--bot avg]
 import { AUG, AUG_BLOCK, AUG_GENERALS, AUG_TAGS, type AugTag } from '../config/augment';
-import { AUG_CARD, AUG_CARDS, augGrant } from '../src/sim/aug';
+import { AUG_CARD, AUG_CARDS, augBuyCost, augGrant, augUpCost } from '../src/sim/aug';
 import { tagCounts, wouldRaise } from '../src/sim/aug/synergy';
 import { createSim, step, type Command, type SimState } from '../src/sim';
 
@@ -46,6 +46,45 @@ export function smartChoice(ag: { cards: string[]; rr: number; off?: { c: string
   return { pick: score.indexOf(Math.max(...score)) };
 }
 
+/** The bot's gold spending this second (augUp / augBuy commands). smart / avg: a prism offer when it can pay one, a gold offer when it
+ *  holds twice its price, else the track with the best gain per gold (attack / speed / crit chance / crit damage); random: any
+ *  affordable buy, now and then. The sim is never read beyond ag; costs are tracked locally so several buys fit one second. */
+export function botBuys(ag: { gold?: number; up?: number[]; buyC?: number[]; gen?: string }, bot: AugBot, r: () => number): Command[] {
+  const out: Command[] = [];
+  if (!ag.gen) return out;
+  let gold = ag.gold ?? 0;
+  const up = [...(ag.up ?? [0, 0, 0, 0])];
+  const bc = [...(ag.buyC ?? [0, 0, 0])];
+  const RAR = ['silver', 'gold', 'prism'] as const;
+  for (let n = 0; n < 6; n++) {
+    const opts: { cmd: Command; cost: number; gain: number; apply: () => void }[] = [];
+    for (let k = 0; k < 4; k++) {
+      const c = augUpCost(up[k], k);
+      if (c === null || c > gold) continue;
+      const u = AUG.up[k];
+      const crit = 0.05 + up[2] * AUG.up[2].v;
+      const cm = 2 + up[3] * AUG.up[3].v;
+      const rel = k === 0 ? u.v / (1 + up[0] * u.v) : k === 1 ? u.v / (1 + up[1] * u.v) : k === 2 ? (u.v * (cm - 1)) / (1 + crit * (cm - 1)) : (u.v * crit) / (1 + crit * (cm - 1));
+      opts.push({ cmd: { t: 'augUp', seat: 1, k: k as 0 | 1 | 2 | 3 }, cost: c, gain: rel / c, apply: () => up[k]++ });
+    }
+    for (let i = 0; i < 3; i++) {
+      const c = augBuyCost(bc[i], RAR[i]);
+      if (c > gold) continue;
+      opts.push({ cmd: { t: 'augBuy', seat: 1, r: RAR[i] }, cost: c, gain: i === 2 ? 1e9 : i === 1 && gold >= 2 * c ? 1e8 : 0, apply: () => bc[i]++ });
+    }
+    if (!opts.length) break;
+    let pick = opts.slice().sort((x, y) => y.gain - x.gain)[0];
+    if (bot === 'random') {
+      if (r() < 0.6) break; // (a random player spends now and then)
+      pick = opts[Math.floor(r() * opts.length)];
+    }
+    out.push(pick.cmd);
+    gold -= pick.cost;
+    pick.apply();
+  }
+  return out;
+}
+
 /** One bot game. bot: avg (the old "average player"), smart (smartChoice), random (any card); first: cards given at
  *  the start (as picked: synergies count them). */
 export function playAug(seed: number, gen: string, opts: { first?: string[]; max?: number; bot?: AugBot } = {}): Game {
@@ -78,6 +117,7 @@ export function playAug(seed: number, gen: string, opts: { first?: string[]; max
         }
       }
     }
+    if (s.tick % 20 === 5) cmds.push(...botBuys(ag, bot, r));
     step(s, cmds);
     if (!!s.rush !== was) (was = !!s.rush), was && rush++;
     if (s.tick % 20 === 0) {

@@ -423,6 +423,8 @@ export type Command =
   | { t: 'augPick'; seat: Seat; i: number }
   | { t: 'augReroll'; seat: Seat; i: number } // i: the card flipped to a new one of the same rarity
   | { t: 'augTarget'; seat: Seat; mode: 0 | 1 | 2 }
+  | { t: 'augUp'; seat: Seat; k: 0 | 1 | 2 | 3 } // 강화 with gold: 0 attack, 1 speed, 2 crit chance, 3 crit damage
+  | { t: 'augBuy'; seat: Seat; r: 'silver' | 'gold' | 'prism' } // 증강 구매: an offer of that rarity for gold
   | { t: 'augWish'; seat: Seat; card: string };
 
 export type SimEvent =
@@ -1181,7 +1183,7 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
   if (!T) return; // 1인: only seat 1
   // 증강 개인: only its own commands and the round flow
   if (s.ag) {
-    if (c.t === 'augGen' || c.t === 'augPick' || c.t === 'augReroll' || c.t === 'augTarget' || c.t === 'augWish') return augCommand(s, c, ev);
+    if (c.t === 'augGen' || c.t === 'augPick' || c.t === 'augReroll' || c.t === 'augTarget' || c.t === 'augWish' || c.t === 'augUp' || c.t === 'augBuy') return augCommand(s, c, ev);
     if (c.t === 'place') {
       // the general moves: dragged / tapped onto any free field cell (no cost, any time)
       const u = s.units.find((x) => x.id === s.ag!.unit);

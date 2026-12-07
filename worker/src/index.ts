@@ -79,7 +79,7 @@ function isAdmin(req: Request, env: Env): boolean {
 const TPS = 20;
 const RESTART_AFTER_MS = 10_000; // an object restarts onto a newer build only if it is older than this (no restart loop)
 const DUEL_CMDS = new Set(['duelPlace', 'duelStart', 'duelDecline']); // 일기토 (1인 rooms: the client's sim leads; 2인 / 4인: CMD_TYPES)
-const CMD_TYPES = new Set(['draw', 'place', 'store', 'merge', 'keep', 'sell', 'upgrade', 'mergeTier', 'refund', 'deposit', 'withdraw', 'wall', 'unwall', 'mythPick', 'duelPlace', 'duelStart', 'duelDecline', 'augGen', 'augPick', 'augReroll', 'augTarget', 'augWish']); // (일기토: 2인 / 4인 too from 2026-11-20) // (wall / unwall: 축성; myth*: 신화)
+const CMD_TYPES = new Set(['draw', 'place', 'store', 'merge', 'keep', 'sell', 'upgrade', 'mergeTier', 'refund', 'deposit', 'withdraw', 'wall', 'unwall', 'mythPick', 'duelPlace', 'duelStart', 'duelDecline', 'augGen', 'augPick', 'augReroll', 'augTarget', 'augWish', 'augUp', 'augBuy']); // (일기토: 2인 / 4인 too from 2026-11-20) // (wall / unwall: 축성; myth*: 신화)
 const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?samguk-td(-one|-global)?\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
   // the global edition only: its itch.io embed (the game runs in an iframe from *.itch.zone / *.hwcdn.net; itch.io pages)
   ...(GLOBAL ? [/^https:\/\/([a-z0-9-]+\.)*(itch\.zone|hwcdn\.net)$/, /^https:\/\/([a-z0-9-]+\.)?itch\.io$/] : []),

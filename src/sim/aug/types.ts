@@ -40,7 +40,7 @@ export interface AugState {
   gen: string; // the general's name ('' until picked)
   tgt: 0 | 1 | 2; // 맨 앞 / 체력 높은 적 / 보스
   cards: string[]; // picked, in order
-  off?: { c: string[]; at: number; n: number; three?: 1; r?: 'silver' | 'gold' | 'prism'; seen?: string[] }; // r: the offer's one rarity; seen: every card shown in it (rerolls) // the open offer: its cards, the tick it opened, its number; three: 삼고초려's 3 prisms
+  off?: { c: string[]; at: number; n: number; three?: 1; b?: 1; r?: 'silver' | 'gold' | 'prism'; seen?: string[] }; // b: bought (증강 구매: no pick clock, not a free offer); r: the offer's one rarity; seen: every card shown in it (rerolls) // the open offer: its cards, the tick it opened, its number; three: 삼고초려's 3 prisms
   owed: number; // offers still to come (one per finished round)
   offers: number; // offers opened so far (the seed key of each)
   rr: number; // rerolls left
@@ -57,6 +57,11 @@ export interface AugState {
   bossGold?: 1; // the next offer has a gold-or-better card (a boss was killed)
   rd: { leaked: number; first: number; dice: number; focus: number; focusN: number }; // this round: leaks, arrows fired, dice roll, 정조준 target / stacks
   unit: number; // the general's unit id on the field
+  gold: number; // gold from kills (config AUG.gold), spent on 강화 (augUp)
+  up: number[]; // 강화 levels: [attack, speed, crit chance, crit damage] (config AUG.up)
+  buyC: number[]; // 증강 구매: offers bought so far per rarity [silver, gold, prism] (the price rises with it)
+  buyQ: string[]; // bought offers not shown yet (rarities, in order)
+  buyN: number; // bought offers opened (their keyed RNG)
   // per-enemy state of src/sim/aug/onhit.ts (plain maps keyed by enemy id; cleaned when the enemy is gone)
   bn?: Record<number, [number, number]>; // burn: [damage per second, end tick]
   ps?: Record<number, [number, number, number]>; // poison: [stacks, damage per second (all stacks), end tick]
