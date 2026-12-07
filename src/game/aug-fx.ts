@@ -283,8 +283,8 @@ export class AugFx {
     for (const i of this.list) {
       const col = COLOR[i.k] ?? 0xffd36a;
       if (i.endTick >= 0) {
-        this.circle('augfx_ring', i.x, i.y, i.r, col, 0.55);
-        if (!this.calm) this.circle('augfx_disc', i.x, i.y, i.r, col, 0.09);
+        // a zone shows where it reaches, not a fill: a thin ring (fainter the bigger it is - the effects inside carry it)
+        this.circle('augfx_ring', i.x, i.y, i.r, col, i.r > 2 * this.tile ? 0.14 : 0.32);
         continue;
       }
       const a = 1 - (now - i.born) / i.life;
