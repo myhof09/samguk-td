@@ -6322,10 +6322,10 @@ html[lang='ja'] #augui .augcards { --augfont: 'AugJa', 'AugKo', 'Yu Gothic', 'Me
 .augtools { display: flex; gap: 10px; align-items: center; font-size: 13px; color: #d8cdb6; }
 /* phone portrait: a swipe row, the centred card larger */
 html.phonecam .augcards { left: 0; right: 0; bottom: calc(var(--sab, 0px) + 4px); transform: none; width: auto; padding: 8px 0 6px; border-radius: 10px 10px 0 0; }
-html.phonecam .augrow { width: 100%; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 0; padding: 10px calc(50% - 105px) 4px; box-sizing: border-box; }
+html.phonecam .augrow { width: 100%; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none; gap: 0; padding: 10px calc(50% - var(--augcw, 210px) / 2 + 14px) 4px; box-sizing: border-box; }
 html.phonecam .augrow::-webkit-scrollbar { display: none; }
-html.phonecam .augcard { --cw: 210px; }
-html.phonecam .augslot { scroll-snap-align: center; transform: scale(0.84); transition: transform 0.2s; margin: 0 -14px; }
+html.phonecam .augcard { --cw: var(--augcw, 210px); }
+html.phonecam .augslot { scroll-snap-align: center; scroll-snap-stop: always; transform: scale(0.84); transition: transform 0.2s; margin: 0 -14px; }
 html.phonecam .augslot.mid { transform: scale(1); z-index: 1; }
 html.phonecam .augcard:hover { transform: none; }
 html.phonecam .augtimer { width: calc(100% - 24px); }

@@ -113,6 +113,14 @@ export function mountStage(game: Phaser.Game) {
       // top bar (36 css px); the map is full-bleed under both (docs/mockups/ingame_phone_mockup.png)
       const col = Math.max(PHONE_COL, Math.ceil(112 / k));
       const bar = Math.max(PHONE_BAR, Math.ceil(70 / k)); // (portrait: line 1 - the chips, 2배속, ☰ - and the thin 다음 웨이브 line)
+      // 증강 개인's card panel: sized from the VISIBLE height (the visual viewport / dynamic viewport, never the tall layout one),
+      // minus the home-indicator inset; its height is ~1.46 x the card width + ~100 stage px of rows; it may take the screen
+      // under the top bar (~64 css px) and a strip of map: the cards shrink to fit (3-card row + reroll + timer all visible)
+      {
+        const vis = Math.min(h, Math.round(window.visualViewport?.height ?? h)) || h;
+        const room = (vis - ins.b - 64) / k - 104;
+        root.style.setProperty('--augcw', `${Math.round(Math.max(104, Math.min(210, room / 1.4583)))}px`);
+      }
       root.style.setProperty('--tap', `${tap}px`);
       root.style.setProperty('--phcol', `${col}px`);
       root.style.setProperty('--phbar', `${bar}px`);
@@ -163,6 +171,8 @@ export function mountStage(game: Phaser.Game) {
   window.addEventListener('resize', fit);
   window.addEventListener('orientationchange', fit);
   window.visualViewport?.addEventListener('resize', fit);
+  // (iOS Safari: the toolbars sliding in / out move the visual viewport without a window resize - the input's canvas bounds follow)
+  window.visualViewport?.addEventListener('scroll', () => game.scale.updateBounds());
   document.addEventListener('fullscreenchange', fit);
   document.addEventListener('webkitfullscreenchange', fit);
   game.events.once('ready', fit);
