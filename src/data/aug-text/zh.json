@@ -181,7 +181,7 @@
 "silver|aspd+critdmg#0":{"name":"速射","reward":"攻速 +{0}%\n暴击伤害 +{1}%"},
 "silver|aspd+boomerang#0":{"name":"回风","reward":"攻速 +{0}%\n箭矢返回，再次命中（x{1}）"},
 "silver|aspd+rain#0":{"name":"雨射","reward":"攻速 +{0}%\n每 {1} 支箭在周围落下箭雨（x{2}）"},
-"silver|aspd+store#0":{"name":"草船弓","reward":"攻速 +{0}%\n集满{1}支一齐回射（各 x{2}）"},
+"silver|aspd+store#0":{"name":"草船弓","reward":"攻速 +{0}%\n每{1}发对{1}名敌人以x{2}伤害齐射"},
 "silver|aspd+orbs#0":{"name":"旋珠弓","reward":"攻速 +{0}%\n{1} 颗珠环绕城池攻击（x{2}）"},
 "silver|aspd+burn#0":{"name":"火速","reward":"攻速 +{0}%\n点燃 {1} 秒（每秒 {2}%），死亡时蔓延"},
 "silver|aspd+corpse#0":{"name":"爆矢","reward":"攻速 +{0}%\n击杀时爆炸，最大生命 {1}%（首领 {2}%）"},

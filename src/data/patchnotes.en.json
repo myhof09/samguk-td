@@ -4,7 +4,8 @@
   "In Augment Solo, 'Buy Augment' lets you buy silver, gold or prism augments with gold. The free augments (at the start and every 10 rounds) stay as they are.",
   "The picked-augment list in Augment Solo now shows only this game's augments; hover or tap one to see its full card.",
   "Fixed the orbs of the orbiting-orb augment and the shadow archer not being visible.",
-  "Fixed Augment Solo best rounds being recorded lower than the round actually reached."
+  "Fixed Augment Solo best rounds being recorded lower than the round actually reached.",
+  "The Strawboat Bow augment's description now explains its effect more clearly."
  ],
  "2026-12-07": [
   "New mode: Augment Solo. Defend your castle with a single archer general and grow it only with augment cards, no gold or draws. Pick 1 of 3 cards at the start and after every 10th round, and reroll cards you don't like.",

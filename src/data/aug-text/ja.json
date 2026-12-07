@@ -181,7 +181,7 @@
 "silver|aspd+critdmg#0":{"name":"速射","reward":"攻撃速度 +{0}%\nクリティカルダメージ +{1}%"},
 "silver|aspd+boomerang#0":{"name":"回風","reward":"攻撃速度 +{0}%\n矢が戻って再命中（x{1}）"},
 "silver|aspd+rain#0":{"name":"雨射","reward":"攻撃速度 +{0}%\n{1}本ごとに周囲に矢の雨（x{2}）"},
-"silver|aspd+store#0":{"name":"草船弓","reward":"攻撃速度 +{0}%\n{1}本で一斉に撃ち返す（各x{2}）"},
+"silver|aspd+store#0":{"name":"草船弓","reward":"攻撃速度 +{0}%\n{1}発ごとに敵{1}体へx{2}のダメージで一斉射撃"},
 "silver|aspd+orbs#0":{"name":"旋珠弓","reward":"攻撃速度 +{0}%\n{1}個の珠が城周りを回り攻撃（x{2}）"},
 "silver|aspd+burn#0":{"name":"火速","reward":"攻撃速度 +{0}%\n{1}秒燃焼（毎秒{2}%）、死亡で延焼"},
 "silver|aspd+corpse#0":{"name":"爆矢","reward":"攻撃速度 +{0}%\n撃破時に爆発、最大体力{1}%（ボス{2}%）"},

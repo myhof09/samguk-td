@@ -181,7 +181,7 @@
 "silver|aspd+critdmg#0":{"name":"Rapid Shot","reward":"Attack speed +{0}%\nCrit damage +{1}%"},
 "silver|aspd+boomerang#0":{"name":"Backwind","reward":"Attack speed +{0}%\nArrows return for a second hit (x{1})"},
 "silver|aspd+rain#0":{"name":"Rain Volley","reward":"Attack speed +{0}%\nEvery {1}th arrow: arrow rain nearby (x{2})"},
-"silver|aspd+store#0":{"name":"Strawboat Bow","reward":"Attack speed +{0}%\nAt {1} stored arrows, fire them all back (x{2} each)"},
+"silver|aspd+store#0":{"name":"Strawboat Bow","reward":"Attack speed +{0}%\nEvery {1} arrows, a volley at {1} enemies for x{2} damage"},
 "silver|aspd+orbs#0":{"name":"Orbiting Bow","reward":"Attack speed +{0}%\n{1} orbs circle the castle and strike (x{2})"},
 "silver|aspd+burn#0":{"name":"Firefast","reward":"Attack speed +{0}%\nBurn {1}s ({2}%/sec); spreads on death"},
 "silver|aspd+corpse#0":{"name":"Blast Shaft","reward":"Attack speed +{0}%\nKills explode for {1}% max HP (bosses {2}%)"},

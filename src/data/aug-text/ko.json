@@ -181,7 +181,7 @@
 "silver|aspd+critdmg#0":{"name":"속사","reward":"공격 속도 +{0}%\n치명타 피해 +{1}%"},
 "silver|aspd+boomerang#0":{"name":"회풍","reward":"공격 속도 +{0}%\n화살이 돌아와 다시 적중 (x{1})"},
 "silver|aspd+rain#0":{"name":"우사","reward":"공격 속도 +{0}%\n{1}발마다 주변에 화살비 (x{2})"},
-"silver|aspd+store#0":{"name":"초선궁","reward":"공격 속도 +{0}%\n{1}발을 모으면 한꺼번에 되쏨 (각 x{2})"},
+"silver|aspd+store#0":{"name":"초선궁","reward":"공격 속도 +{0}%\n{1}발마다 적 {1}명에게 x{2}의 데미지로 일제 사격"},
 "silver|aspd+orbs#0":{"name":"선주궁","reward":"공격 속도 +{0}%\n구슬 {1}개가 성 주위를 돌며 공격 (x{2})"},
 "silver|aspd+burn#0":{"name":"화속","reward":"공격 속도 +{0}%\n맞은 적 {1}초 불탐 (초당 {2}%), 죽으면 전염"},
 "silver|aspd+corpse#0":{"name":"폭시","reward":"공격 속도 +{0}%\n처치 시 폭발, 최대 체력 {1}% (보스 {2}%)"},
