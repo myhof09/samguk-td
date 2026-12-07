@@ -1,5 +1,5 @@
 // 증강 개인 (augment solo, 2026-12-06): the engine. A 개인 (solo) game with SimState.ag set: one archer general (황충's
-// attack stats for all, a fixed spot near the castle, the whole map in range) that grows only through augments; every
+// attack stats and range for all, a spot near the castle - the player can move it) that grows only through augments; every
 // other system (gold, 뽑기, 합성, 강화, skills, 일기토, 신화, 조합, 시너지, boss rewards) is off (sim.ts checks s.ag).
 //
 // Offers: after every round 3 cards (pick 1; the waves keep coming; after AUG.pickSeconds a random one is taken), a
@@ -16,7 +16,7 @@ import { keyed } from './rng';
 import { AUG_API, AUG_GRID, HOOKS, nv, sv } from './aug/registry';
 import type { AugHit, AugShot, AugState, AugZone } from './aug/types';
 import { getDef } from './defs';
-import { addAmp, ampOf, applyControl, armorOf, cooldownTicks, credit, enemyPos, geoOf, killed, secs, shielded, TPS, unitAttack, type Command, type Enemy, type SimEvent, type SimState, type Unit } from './sim';
+import { addAmp, ampOf, applyControl, armorOf, cooldownTicks, credit, enemyPos, geoOf, killed, secs, shielded, TPS, unitAttack, unitRange, type Command, type Enemy, type SimEvent, type SimState, type Unit } from './sim';
 import { cellPos, pointAt } from './map';
 import './aug/basic';
 import './aug/shapes';
@@ -265,8 +265,20 @@ function incoming(s: SimState): Map<number, number> {
   return m;
 }
 
+/** The general's reach in tiles: 황충's range for every archer (the user, 2026-12-07; it was the whole map). */
+export const augRange = (): number => unitRange(HIT_DEF());
+
+/** Alive enemies within the general's reach (its own volleys and the toggle's targets; other blocks keep the map). */
+function inReach(s: SimState): Enemy[] {
+  const p = genPos(s);
+  const r2 = augRange() ** 2;
+  const out: Enemy[] = [];
+  for (const e of s.enemies) if (isAlive(s, e) && (e.x - p.x) ** 2 + (e.y - p.y) ** 2 <= r2) out.push(e);
+  return out;
+}
+
 function pickTarget(s: SimState, skip?: Set<number>, flying?: Map<number, number>): Enemy | undefined {
-  const list = flying ? alive(s).filter((e) => (flying.get(e.id) ?? 0) < e.hp) : alive(s);
+  const list = flying ? inReach(s).filter((e) => (flying.get(e.id) ?? 0) < e.hp) : inReach(s);
   if (!list.length) return undefined;
   const ag = s.ag!;
   const score = (e: Enemy) => (ag.tgt === 1 ? e.hp : ag.tgt === 2 ? (e.tier === 'boss' ? 1e18 : e.tier === 'legend' ? 1e15 : e.tier === 'elite' ? 1e12 : 0) + e.dist : e.dist);

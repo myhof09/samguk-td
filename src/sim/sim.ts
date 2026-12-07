@@ -1182,6 +1182,14 @@ function applyCommand(s: SimState, c: Command, ev: SimEvent[]) {
   // 증강 개인: only its own commands and the round flow
   if (s.ag) {
     if (c.t === 'augGen' || c.t === 'augPick' || c.t === 'augReroll' || c.t === 'augTarget' || c.t === 'augWish') return augCommand(s, c, ev);
+    if (c.t === 'place') {
+      // the general moves: dragged / tapped onto any free field cell (no cost, any time)
+      const u = s.units.find((x) => x.id === s.ag!.unit);
+      if (!u || c.unit !== u.id || !isValidCell(geoOf(s), c.cell) || u.cell === c.cell) return;
+      if (s.units.some((x) => x !== u && x.cell === c.cell)) return reject(ev, c.seat, '잘못된 칸');
+      u.cell = c.cell;
+      return;
+    }
     if (c.t !== 'advance' && c.t !== 'surrender') return;
   }
   if (c.t === 'duelPlace' || c.t === 'duelStart' || c.t === 'duelDecline') return duelCommand(s, c, ev);

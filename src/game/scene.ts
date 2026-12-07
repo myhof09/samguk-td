@@ -52,6 +52,7 @@ import {
   isFrontCell,
 } from '../sim';
 import { AugFx } from './aug-fx';
+import { augRange } from '../sim/aug';
 import { DuelPanel, duelCellAt, duelFighter, placedAt, prizeOf } from './duelview';
 import { conquerBanner, MythUi, mythBanner, noteMyths } from './mythic-ui';
 import { MYTH_SPRITE } from './mythart';
@@ -3491,10 +3492,11 @@ export class GameScene extends Phaser.Scene {
         y = ptr.worldY - this.lift();
       }
       if (u === sel && u.cell >= 0) {
+        const r = (s.ag ? augRange() : unitRangeOf(c.sim, u, def)) * T; // (오호대장군: 마초 longer; 증강 개인: 황충's)
         g.lineStyle(1, 0xffffff, 0.5);
         g.fillStyle(0xffffff, 0.06);
-        g.fillCircle(x, y, unitRangeOf(c.sim, u, def) * T); // (오호대장군: 마초 longer)
-        g.strokeCircle(x, y, unitRangeOf(c.sim, u, def) * T);
+        g.fillCircle(x, y, r);
+        g.strokeCircle(x, y, r);
       }
       const tier = u.myth ? 6 : def.tier; // (신화: the view's own grade)
       // (2인 / 4인 일기토: a general not in it standing under the arena: faint, no label or flag; the arena reads)
