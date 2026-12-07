@@ -1679,7 +1679,14 @@ export class GameScene extends Phaser.Scene {
     const hit = (this.hitFlash.get(e.id) ?? 0) > now;
     o.img.setAlpha(e.reviveTicks ? 0.55 : 1); // 병마용 crumbled: rising again soon
     if (e.reviveTicks) o.img.setTint(clay ? 0xb0a090 : 0x8a7a6a);
-    else if (hit) o.img.setTintFill(0xffffff);
+    else if (hit) {
+      // 증강 개인: past a few white flashes a frame (or at a lower quality step, or by the castle) the flash is a warm tint pulse, not
+      // solid white - a crowd all white reads as a glare
+      const castle = this.augFx?.castle;
+      const nearCastle = !!castle && Math.abs(castle.x - x) < T * 2.6 && Math.abs(castle.y - y) < T * 2.6;
+      if (s.ag && (++this.flashN > 5 || augQ.level >= 1 || nearCastle)) o.img.setTint(0xffc9a0);
+      else o.img.setTintFill(0xffffff);
+    }
     else if ((this.peachAt.get(e.id) ?? -1e9) > now - 350) o.img.setTint(0x8dffa8); // 반도 복숭아: a green flash
     else if (skillTint) o.img.setTint(skillTint); // a mini-boss winding up its skill
     else if ((e.ward ?? 0) > s.tick) o.img.setTint(Math.sin(now / 80) > 0 ? 0xfff3a0 : 0xffffff); // 백택: 벽사 부적
@@ -2886,7 +2893,21 @@ export class GameScene extends Phaser.Scene {
     this.augBoxKey = !!cb;
     return (this.augBox = { x: x0, y: 0, w: x1 - x0, h: y1 });
   }
+  private flashN = 0; // white hit flashes drawn this frame
   private augBoxKey = false;
+  private augCover?: Phaser.GameObjects.Graphics;
+  private augCoverKey = '';
+  /** 증강 개인: everything outside my half's frame is covered, above every effect (nothing streaks out of the map, any side). */
+  private augCoverDraw() {
+    const b = this.augBox;
+    const key = b ? `${b.x},${b.y},${b.w},${b.h}` : `s${this.soloRight()}`;
+    this.augCover ??= this.add.graphics().setDepth(980);
+    if (key === this.augCoverKey) return;
+    this.augCoverKey = key;
+    const g = this.augCover.clear().fillStyle(0x0a0604, 1);
+    if (!b) return void g.fillRect(this.soloRight(), -3000, 8000, 9000);
+    g.fillRect(-3000, -3000, b.x + 3000, 9000).fillRect(b.x + b.w, -3000, 8000, 9000).fillRect(b.x, b.y + b.h, b.w, 9000).fillRect(b.x, -9000, b.w, 9000 + b.y);
+  }
   private offerAt = 0; // 증강 개인, phone: the offer panel's height (stage px) and when it was read
   private offerPad = 0;
 
@@ -3006,7 +3027,7 @@ export class GameScene extends Phaser.Scene {
       this.offerPad = h ? Math.round((h + 8) / sk / 8) * 8 : 0;
     }
     const offerPad = aug ? this.offerPad : 0;
-    const vy = aug ? Math.ceil(100 / sk) : PHONE_VIEW.y; // (증강 개인: under its 3-line status panel; no bottom bar)
+    const vy = aug ? Math.ceil(58 / sk) : PHONE_VIEW.y; // (증강 개인: under its one-line status bar; no bottom bar)
     const vb = aug ? 6 : PHONE_VIEW.b;
     const sh = CANVAS_H - vy - duelPad - vb - trayPad - offerPad;
     const key = `${c.team}@${RES}@${STAGE_WIDTH}@${PHONE_VIEW.x},${PHONE_VIEW.y},${PHONE_VIEW.r},${PHONE_VIEW.b}@${MODE4}@${MODEVS}@${MODESOLO}@${MODEHEX}@${duel}@${!!this.castleBox(c.team)}@${offerPad}`;
@@ -3439,6 +3460,7 @@ export class GameScene extends Phaser.Scene {
 
   update(_time: number, delta: number) {
     this.flushLater();
+    this.flashN = 0;
     this.loadYokai();
     if (this.client.sim.ag) {
       this.augFxGet(); // (built when the mode starts: its sheets load before the first effect)
@@ -4078,13 +4100,7 @@ export class GameScene extends Phaser.Scene {
       // phones, 1인: the empty half dimmed (the camera keeps off it as far as the screen allows)
       if (PHONE_CAM && MODESOLO) this.over.fillStyle(0x0a0604, 0.62).fillRect(this.soloRight(), 0, WORLD_W - this.soloRight(), WORLD_H);
       // 증강 개인: nothing of the other half is drawn (the whole right side, far past the map's edge too)
-      if (MODESOLO && this.client.sim.ag) {
-        const b = this.augBox; // (exactly my half, the same dark filler on both sides)
-        this.over.fillStyle(0x0a0604, 1);
-        if (b) this.over.fillRect(-3000, -3000, b.x + 3000, 9000).fillRect(b.x + b.w, -3000, 8000, 9000);
-        if (b && PHONE_CAM) this.over.fillRect(-3000, b.y + b.h, 8000, 9000).fillRect(-3000, -9000, 8000, 9000 + b.y); // (a phone: the forest above and below my half goes too)
-        else this.over.fillRect(this.soloRight(), -3000, 8000, 9000);
-      }
+      if (MODESOLO && this.client.sim.ag) this.augCoverDraw();
       return;
     }
     // the positions of this input-clock step (the frames in between draw between the last two)

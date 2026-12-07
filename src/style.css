@@ -6214,13 +6214,6 @@ body.augmode .topbar .icons { visibility: visible; }
 body.augmode .topbar .icons { margin-left: auto; position: relative; z-index: 21; }
 html.phonecam body.augmode #hud .topbar .icons .wbtn { min-width: 0 !important; padding: 0 calc(5 * var(--cpx)) !important; }
 html.phonecam body.augmode #hud .topbar .icons .menubtn { width: 40px; }
-html.phonecam .augstats { gap: 5px; font-size: 13px; }
-html.phonecam .augstats b { font-size: 14px; }
-html.phonecam .augstats { flex-wrap: wrap !important; row-gap: 2px; }
-html.phonecam .augcastle { flex: 1 1 100%; min-width: 0 !important; height: 14px; }
-html.phonecam .augstats { padding-right: 2px; }
-html.phonecam .augtop { gap: 4px !important; }
-html.phonecam .auggen img { width: 28px; height: 28px; }
 .aughud { top: 44px; }
 html.phonecam .aughud { top: calc(var(--sat, 0px) + 6px); }
 .augpick { inset: 48px 60px 12px; }
@@ -6228,12 +6221,17 @@ html.phonecam .aughud { top: calc(var(--sat, 0px) + 6px); }
 .auggen { cursor: pointer; }
 /* the panel: wide screens with a side margin put it there, whole (html.augside, stage.ts); phones and narrow windows get a
    slim one-line bar (round, enemies, castle, the general) whose portrait opens the rest as a dropdown */
-html:not(.augside) .aughud, html.phonecam .aughud { left: 6px; right: auto; width: 142px; top: calc(var(--sat, 0px) + 6px); padding: 4px 6px; gap: 0; }
+/* ONE line, as tall as the 2배속 / 다음 웨이브 / 메뉴 buttons beside it: [round - enemies - castle bar] and the portrait */
+html:not(.augside) .aughud, html.phonecam .aughud { left: 6px; right: auto; width: 150px; top: calc(var(--sat, 0px) + 6px); height: var(--tap, 30px); box-sizing: border-box; padding: 0 4px; gap: 0; justify-content: center; }
+html:not(.augside) .augstats, html.phonecam .augstats { font-size: 11px; gap: 3px; }
+html:not(.augside) .augstats b, html.phonecam .augstats b { font-size: 12px; }
+html:not(.augside) .augcastle, html.phonecam .augcastle { height: 12px; }
+html:not(.augside) .augcastle em, html.phonecam .augcastle em { font-size: 9px; line-height: 10px; }
 html:not(.augside) .augtop, html.phonecam .augtop { display: flex; align-items: center; gap: 8px; }
 html:not(.augside) .augstats, html.phonecam .augstats { flex: 1 1 auto; flex-wrap: nowrap; min-width: 0; gap: 8px; white-space: nowrap; }
-html:not(.augside) .augcastle, html.phonecam .augcastle { flex: 1 1 60px; min-width: 60px; }
+html:not(.augside) .augcastle, html.phonecam .augcastle { flex: 1 1 22px; min-width: 18px; }
 html:not(.augside) .auggen span, html.phonecam .auggen span { display: none; }
-html:not(.augside) .auggen img, html.phonecam .auggen img { width: 32px; height: 32px; }
+html:not(.augside) .auggen img, html.phonecam .auggen img { width: calc(var(--tap, 30px) - 10px); height: calc(var(--tap, 30px) - 10px); }
 html:not(.augside) .augrr, html.phonecam .augrr { display: none; }
 html:not(.augside) .augmore, html.phonecam .augmore { display: none; right: auto; width: min(300px, calc(100vw - 12px)); flex-direction: column; gap: 6px; position: absolute; left: 0; top: 100%; margin-top: 4px; padding: 8px; box-sizing: border-box; background: rgba(20, 14, 9, 0.95); border: 1px solid rgba(201, 162, 90, 0.7); border-radius: 6px; }
 html:not(.augside) .aughud.xopen .augmore, html.phonecam .aughud.xopen .augmore { display: flex; }
