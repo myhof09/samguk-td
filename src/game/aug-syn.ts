@@ -3,8 +3,8 @@
 // blocks' FX lines (aug-nums.ts) as catalog templates: the Korean line with its numbers as {0} {1} ... is the key
 // (src/i18n/lang/*.json), the numbers are filled in - so a balance change never needs a new translation.
 import { AUG_COMBOS, AUG_SYNERGY, AUG_TAGS, type AugCombo, type AugTag } from '../../config/augment';
-import { t, tt } from '../i18n';
-import { FX, NUM_RE } from './aug-nums';
+import { lang, t, tt } from '../i18n';
+import { FX, fracHint, NUM_RE } from './aug-nums';
 import { name as blockName } from './aug-text';
 
 /** Each tag's icon: the block icon (art/ui/aug/icons) that stands for it. */
@@ -32,7 +32,10 @@ export function fxLine(b: Blk): string {
   const tp = fxTemplate(b);
   if (!tp) return blockName(b.id);
   const parts = tp[0].split(/\{\d+\}/);
-  return tt(Object.assign([...parts], { raw: parts }) as unknown as TemplateStringsArray, ...tp[1]);
+  const line = tt(Object.assign([...parts], { raw: parts }) as unknown as TemplateStringsArray, ...tp[1]);
+  // (a fractional arrow count: what it means in play - "about 1 extra arrow every 2-3 volleys")
+  const h = b.id === 'arrows' || b.id === 'streak' ? fracHint(b.v, b.id === 'arrows' ? 'shot' : 'step', lang) : '';
+  return h ? `${line}${lang === 'zh' || lang === 'ja' ? '' : ' '}${h}` : line;
 }
 
 /** A tier's blocks, a block without its own n taking the last tier's (rain, orbs: the tiers add on top). */

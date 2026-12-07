@@ -4,7 +4,21 @@
 import type { AugCard } from '../../config/augment';
 
 const pct = (v: number) => `${Math.abs(v) < 0.01 ? Math.round(v * 10000) / 100 : Math.round(v * 1000) / 10}%`; // (under 1%: two decimals)
-const x = (v: number) => `x${Math.round(v * 100) / 100}`;
+/** A multiplier of the hit: shown as a percent of it ("35%", "300%"; under 10%: one decimal). The texts' "x{i}" become
+ *  "{i}%" at fill time (fillNums). X_STYLE 'raw' gives the old "x0.35" (the placeholder check: what kind each number is). */
+let X_STYLE: 'pct' | 'raw' = 'pct';
+const x = (v: number) => (X_STYLE === 'raw' ? `x${Math.round(v * 100) / 100}` : `${Math.abs(v) < 0.1 ? Math.round(v * 1000) / 10 : Math.round(v * 100)}%`);
+/** Tiles and seconds: one decimal at most (0.255칸 -> 0.3칸). */
+const r1 = (v: number) => Math.round(v * 10) / 10;
+/** fn's FX lines with the multipliers as "x0.35" (what the texts' placeholders were written against). */
+export function rawMultipliers<T>(fn: () => T): T {
+  X_STYLE = 'raw';
+  try {
+    return fn();
+  } finally {
+    X_STYLE = 'pct';
+  }
+}
 /** Each block's effect: Korean and English, with the card's numbers. */
 export const FX: Record<string, (v: number, n?: number) => [string, string]> = {
   atk: (v) => [`공격력 +${pct(v)}`, `Attack +${pct(v)}`],
@@ -12,7 +26,7 @@ export const FX: Record<string, (v: number, n?: number) => [string, string]> = {
   crit: (v) => [`치명타 확률 +${pct(v)}`, `Crit chance +${pct(v)}`],
   critdmg: (v) => [`치명타 피해 +${pct(v)}`, `Crit damage +${pct(v)}`],
   final: (v) => [`모든 피해 +${pct(v)}`, `All damage +${pct(v)}`],
-  arrows: (v) => [`한 번에 쏘는 화살 +${v} (소수는 쌓여서 채워짐)`, `+${v} arrows per volley (fractions add up)`],
+  arrows: (v) => [`한 번에 쏘는 화살 +${v}발`, `+${v} arrows per volley`], // (a fraction: its hint is added where it is shown: fracHint)
   split: (v) => [`적중하면 화살 ${v}개가 갈라져 주변 적에게 (각 50%)`, `On hit, ${v} arrows split to nearby enemies (50% each)`],
   pierce: (v) => [`화살이 적 ${v}명을 더 관통 (관통마다 80%)`, `Arrows pierce ${v} more enemies (80% each)`],
   bounce: (v) => [`화살이 다른 적에게 ${v}번 튕김 (튕길 때마다 70%)`, `Arrows bounce to ${v} more enemies (70% each)`],
@@ -45,7 +59,7 @@ export const FX: Record<string, (v: number, n?: number) => [string, string]> = {
   poison: (v) => [`독: 적중마다 독이 쌓임 (초당 적중 피해의 ${pct(v)}), 10번 쌓이면 터짐`, `Poison: each hit adds a stack (${pct(v)} of the hit per second); 10 stacks burst`],
   mark: (v) => [`가장 강한 적에게 표식, 화살이 표식으로 튕기고 표식 적 피해 +${pct(v)}`, `Marks the strongest enemy; arrows bounce to it and deal +${pct(v)} to it`],
   armorbreak: (v) => [`적중마다 적이 받는 피해 +${pct(v)} (최대 5번)`, `Each hit makes the enemy take +${pct(v)} damage (up to 5 times)`],
-  knock: (v) => [`맞은 적을 ${v}칸 밀어냄 (보스 제외)`, `Hits push enemies back ${v} tiles (not bosses)`],
+  knock: (v) => [`맞은 적을 ${r1(v)}칸 밀어냄 (보스 제외)`, `Hits push enemies back ${r1(v)} tiles (not bosses)`],
   stun: (v) => [`${pct(v)} 확률로 0.5초 기절 (보스 제외)`, `${pct(v)} chance to stun for 0.5s (not bosses)`],
   chain: (v) => [`4번째 적중마다 번개가 적 2명에게 이어짐 (${x(v)})`, `Every 4th hit chains lightning to 2 enemies (${x(v)})`],
   bleed: (v) => [`출혈: 움직이는 동안 초당 적중 피해의 ${pct(v)}`, `Bleed: ${pct(v)} of the hit per second while the enemy moves`],
@@ -67,8 +81,8 @@ export const FX: Record<string, (v: number, n?: number) => [string, string]> = {
   samgo: (_v, n = 1) => [`삼고초려: 증강 선택을 ${n}번 넘기면 다음 선택은 프리즘 3장`, `Three visits: skip ${n} pick${n > 1 ? 's' : ''} and the next offer is 3 prism cards`],
   critquest: (v, n) => [`치명타 ${n}번을 채우면 치명타 피해 +${pct(v)}`, `After ${n} crits, crit damage +${pct(v)}`],
   roundquest: (v, n) => [`적을 놓치지 않은 라운드 ${n}번을 채우면 공격력 +${pct(v)}`, `After ${n} rounds with no enemy through, attack +${pct(v)}`],
-  siege: (v) => [`공성계: 라운드마다 한 번, 적이 성에 다가오면 모든 적이 ${v}초 얼어붙음`, `Empty fort: once a round, when an enemy nears the castle, every enemy freezes for ${v}s`],
-  dice: (v) => [`주사위: 라운드마다 피해가 x0.5 ~ x${Math.round((1.5 + v) * 100) / 100} 사이로 정해짐`, `Dice: each round's damage rolls between x0.5 and x${Math.round((1.5 + v) * 100) / 100}`],
+  siege: (v) => [`공성계: 라운드마다 한 번, 적이 성에 다가오면 모든 적이 ${r1(v)}초 얼어붙음`, `Empty fort: once a round, when an enemy nears the castle, every enemy freezes for ${r1(v)}s`],
+  dice: (v) => [`주사위: 라운드마다 피해가 ${x(0.5)} ~ ${x(1.5 + v)} 사이로 정해짐`, `Dice: each round's damage rolls between ${x(0.5)} and ${x(1.5 + v)}`],
   oddeven: (v) => [`홀짝: 홀수 라운드는 공격 속도, 짝수 라운드는 피해 +${pct(v)}`, `Odd/even: odd rounds attack speed, even rounds damage +${pct(v)}`],
   counter: (v) => [`역린: 성이 공격받으면 반격 화살 ${v}발 (${x(3)})`, `Wrath: when the castle is hit, ${v} counter arrows fly back (${x(3)})`],
   traps: (v, n) => [`팔진도: 길 위 함정 ${n}칸, 밟은 적에게 ${x(v)} (3초마다 재충전)`, `Eight trigrams: ${n} trap tiles on the road (${x(v)}, re-arm every 3s)`],
@@ -83,9 +97,9 @@ export const FX: Record<string, (v: number, n?: number) => [string, string]> = {
   rift: (v) => [`이간계: 맞은 적이 2초 동안 주변 적을 공격 (초당 ${x(v)}, 보스 제외, 적마다 6초에 한 번)`, `Sow discord: hit enemies turn on their neighbours for 2s (${x(v)} per second; not bosses; once per 6s each)`],
   convert: (v, n) => [`귀순: 적 ${n}명을 처치할 때마다 아군 병사가 되어 길을 거슬러 가며 공격 (0.5초마다 ${x(v)}, 4초)`, `Defection: every ${n}th kill rises as an ally that marches back up the road (${x(v)} every 0.5s for 4s)`],
   kongming: (v, n) => [`공명의 부채: ${n}라운드마다 모든 적이 2초 얼어붙고 (보스 1초), 그동안 받은 피해가 한 번 더 터짐 (${x(v)})`, `Kongming's fan: every ${n} rounds all enemies freeze for 2s (bosses 1s); the damage they took meanwhile bursts again (${x(v)})`],
-  rewind: (v) => [`시간 역행: 라운드마다 한 번, 성이 공격받으면 그 피해를 되돌리고 적들이 ${v}초 전 자리로 (보스 제외)`, `Rewind: once a round, the castle hit is undone and enemies go back to where they were ${v}s ago (not bosses)`],
+  rewind: (v) => [`시간 역행: 라운드마다 한 번, 성이 공격받으면 그 피해를 되돌리고 적들이 ${r1(v)}초 전 자리로 (보스 제외)`, `Rewind: once a round, the castle hit is undone and enemies go back to where they were ${r1(v)}s ago (not bosses)`],
   warp: (v, n) => [`축지법: 맞은 적이 ${pct(v)} 확률로 ${n}칸 뒤로 순간이동 (보스 제외, 적마다 3초에 한 번)`, `Shrink the earth: hit enemies have a ${pct(v)} chance to be sent ${n} tiles back (not bosses; once per 3s each)`],
-  gravity: (v, n) => [`중력 반전: ${n}초마다 모든 적이 ${v}초 동안 뒤로 걸음 (보스는 절반)`, `Gravity flip: every ${n}s all enemies walk backward for ${v}s (bosses half)`],
+  gravity: (v, n) => [`중력 반전: ${n}초마다 모든 적이 ${r1(v)}초 동안 뒤로 걸음 (보스는 절반)`, `Gravity flip: every ${n}s all enemies walk backward for ${r1(v)}s (bosses half)`],
   musou: (v, n) => [`무쌍 게이지: 적중과 처치로 게이지를 채우면 ${n}초 동안 공격 속도 ${x(1 + v)}`, `Musou gauge: hits and kills fill it; when full, attack speed ${x(1 + v)} for ${n}s`],
   titan: (v) => [`거인 장수: 라운드가 지날 때마다 화살이 커지고 피해 +${pct(v)} (최대 30라운드)`, `Titan general: each round, bigger arrows and +${pct(v)} damage (up to 30 rounds)`],
   turret: (v, n) => [`꽂힌 화살 포탑: 빗나간 화살이 땅에 꽂혀 ${n}초 동안 0.5초마다 쏨 (${x(v)}, 최대 6개)`, `Arrow turrets: arrows that miss plant a turret that shoots every 0.5s for ${n}s (${x(v)}; up to 6)`],
@@ -107,7 +121,7 @@ export const FX: Record<string, (v: number, n?: number) => [string, string]> = {
   ignite: (v) => [`번개 맞은 적이 불탐 (초당 ${pct(v)})`, `Lightning sets enemies burning (${pct(v)} per second)`],
   reroll: (v) => [`카드 바꾸기 +${v}회`, `Rerolls +${v}`],
   moon: (v) => [`달 떨어뜨리기: 보스 라운드마다 한 번, 3초 뒤 보스 주변에 거대한 달이 떨어짐 (${x(v)})`, `Moonfall: once each boss round, a giant moon falls on the boss area after 3s (${x(v)})`],
-  streak: (v) => [`연쇄 처치: 1초 안에 이어서 처치하면 연쇄가 쌓이고, 한 단계마다 화살 +${v} (최대 15단계)`, `Kill streak: kills within 1s of each other build a streak; +${v} arrows per step (up to 15)`],
+  streak: (v) => [`연쇄 처치: 1초 안에 이어서 처치하면 연쇄가 쌓이고, 한 단계마다 화살 +${v}발 (최대 15단계)`, `Kill streak: kills within 1s of each other build a streak; +${v} arrows per step (up to 15)`],
   inverse: (v) => [`화살 크기 반전: 필드의 적이 적을수록 화살 피해 증가 (적 30명 미만부터, 최대 +${pct(v)})`, `Inverse arrows: the fewer enemies on the field, the more arrow damage (below 30 enemies, up to +${pct(v)})`],
 };
 /** The effect lines of a card. */
@@ -128,8 +142,48 @@ export function cardFx(c: AugCard): { ko: string[]; en: string[] } {
 export const NUM_RE = /\d+(?:\.\d+)?/g;
 export const cardNums = (c: AugCard): string[] => cardFx(c).ko.join(' ').match(NUM_RE) ?? [];
 
-/** A text with {i} filled from the card. */
-export const fillNums = (text: string, nums: string[]): string => text.replace(/\{(\d+)\}/g, (m, i) => nums[Number(i)] ?? m);
+/** A number of the card as a value (a marked one too: aug-text.ts NUM_A / NUM_B around it). */
+const valOf = (s: string | undefined) => parseFloat((s ?? '').replace(/[^\d.]/g, ''));
+
+type HintLang = 'ko' | 'en' | 'zh' | 'ja';
+/**
+ * What a fractional arrow count means in play (the fraction adds up and fires as a whole arrow): "+0.425" -> about one
+ * extra arrow every 2-3 volleys; "+1.25" -> 1 every volley plus one more every 4. per: 'shot' (a volley) or 'step' (연쇄
+ * 처치: per streak step). A whole number: '' (nothing to explain).
+ */
+export function fracHint(v: number, per: 'shot' | 'step', lang: string): string {
+  const w = Math.floor(v + 1e-9);
+  const f = v - w;
+  if (!(f > 0.01) || f > 0.99) return '';
+  const e = 1 / f;
+  const lo = Math.floor(e + 1e-9);
+  const hi = Math.ceil(e - 1e-9);
+  const L = (['ko', 'en', 'zh', 'ja'].includes(lang) ? lang : 'en') as HintLang;
+  const one = lo === hi;
+  const rng = (sep = '~') => (one ? `${lo}` : `${lo}${sep}${hi}`);
+  const ab = { ko: one ? '' : '약 ', en: one ? '' : '~', zh: one ? '' : '约', ja: one ? '' : '約' }[L];
+  if (per === 'shot')
+    return w === 0
+      ? { ko: `(${ab}${rng()}번 쏠 때마다 1발 추가)`, en: `(1 extra arrow every ${ab}${rng('–')} volleys)`, zh: `（${ab}每${rng()}次+1）`, ja: `（${ab}${rng()}回ごとに+1本）` }[L]
+      : { ko: `(매번 ${w}발 + ${ab}${rng()}번마다 1발 더)`, en: `(${w} every volley + 1 more every ${ab}${rng('–')})`, zh: `（每次${w}支，${ab}每${rng()}次再+1）`, ja: `（毎回${w}本＋${ab}${rng()}回ごとに+1）` }[L];
+  return w === 0
+    ? { ko: `(${ab}${rng()}단계마다 1발)`, en: `(1 every ${ab}${rng('–')} steps)`, zh: `（${ab}每${rng()}层1支）`, ja: `（${ab}${rng()}段ごとに1本）` }[L]
+    : { ko: `(단계마다 ${w}발 + ${ab}${rng()}단계마다 1발 더)`, en: `(${w} per step + 1 more every ${ab}${rng('–')} steps)`, zh: `（每层${w}支，${ab}每${rng()}层再多1支）`, ja: `（段ごとに${w}本＋${ab}${rng()}段ごとに+1）` }[L];
+}
+
+/**
+ * A text with {i} filled from the card: "x{i}" / "×{i}" (a multiplier of the hit) as "{i}%" (the FX numbers are percents
+ * now: "x0.35" -> "35%"); {haI} / {hsI}: the hint of number I as a per-volley / per-streak-step arrow count (fracHint;
+ * '' for a whole number, the space before it dropped).
+ */
+export const fillNums = (text: string, nums: string[], lang = 'ko'): string =>
+  text
+    .replace(/(?<![A-Za-z])[x×]\s?\{(\d+)\}/g, '{$1}%') // (not the x of a word: 'max {2}')
+    .replace(/(\s?)\{h([as])(\d+)\}/g, (_m, sp: string, k: string, i: string) => {
+      const h = fracHint(valOf(nums[Number(i)]), k === 'a' ? 'shot' : 'step', lang);
+      return h ? `${lang === 'zh' || lang === 'ja' ? '' : sp}${h}` : '';
+    })
+    .replace(/\{(\d+)\}/g, (m, i) => nums[Number(i)] ?? m);
 
 /**
  * The key a card's text is filed under: its rarity, its blocks (ids and order) and its place among the cards of the same

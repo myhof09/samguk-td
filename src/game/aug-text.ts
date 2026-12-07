@@ -5,7 +5,7 @@
 import { AUG_BLOCK, type AugCard } from '../../config/augment';
 import { lang, t, tt } from '../i18n';
 import { AUG_CARDS } from '../sim/aug';
-import { cardNums, fillNums, textKeys } from './aug-nums';
+import { cardNums, fillNums, fracHint, textKeys } from './aug-nums';
 
 interface CardText {
   name: string;
@@ -59,7 +59,7 @@ function num(id: string, v: number): string {
   if (NO_V.has(id)) return '';
   switch (FMT[id] ?? 'p') {
     case 'p': return `${v >= 0 ? '+' : '−'}${trim(Math.abs(v) * 100)}%`;
-    case 'x': return `×${trim(v)}`;
+    case 'x': return `${trim(Math.round(v * 100))}%`; // (a multiplier of the hit, as a percent of it)
     case 'i': return `+${trim(v)}`;
     default: return `${v >= 0 ? '+' : '−'}${trim(Math.abs(v))}`;
   }
@@ -68,6 +68,8 @@ function num(id: string, v: number): string {
 /** One block as a line: "공격력 +25%", "화살비 ×0.6 (7번째 화살마다)". */
 export function blockText(b: { id: string; v: number; n?: number }): string {
   let s = `${name(b.id)} ${num(b.id, b.v)}`.trim();
+  if (b.id === 'arrows' || b.id === 'streak') s = `${s} ${fracHint(b.v, b.id === 'arrows' ? 'shot' : 'step', lang)}`.trim();
+  if (b.id === 'knock') s = `${name(b.id)} +${Math.round(b.v * 10) / 10}`;
   if (b.n !== undefined && !(b.id in QUEST) && b.id !== 'samgo') {
     if (N_ARROW.has(b.id)) s += tt` (${b.n}번째 화살마다)`;
     else if (N_SEC.has(b.id)) s += tt` (${b.n}초마다)`;
@@ -108,7 +110,7 @@ export function cardText(c: AugCard, mark = false): CardText {
   const f = table[keys.get(c.id) ?? ''] ?? table[c.id];
   if (f) {
     const n = mark ? cardNums(c).map((x) => `${NUM_A}${x}${NUM_B}`) : cardNums(c);
-    return { name: f.name, ...(f.quest ? { quest: fillNums(f.quest, n) } : {}), reward: fillNums(f.reward, n) };
+    return { name: f.name, ...(f.quest ? { quest: fillNums(f.quest, n, lang) } : {}), reward: fillNums(f.reward, n, lang) };
   }
   const q = questOf(c);
   const main = c.b.filter((b) => b !== q);
