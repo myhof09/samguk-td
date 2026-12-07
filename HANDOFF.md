@@ -1,3 +1,27 @@
+# HANDOFF (samguk-td) — state at 2026-12-08
+
+## 증강 개인 (augment solo) — live state
+- **Web** = c0c3ff2-202612071801 (2026-12-08): 증강 개인 with gold / 장수 강화 / 증강 구매, picked-augment panel, orbs +
+  shadow archer visible, mode-5 best-round fix (backedGame used the 1인 floors: rounds were cut ~35%; src/net/daily.ts).
+- **OneStore + global** = c31d6f2 (2026-12-07): the first 증강 개인 release (no gold economy, the old records cap).
+  Next deploy there: `node scripts/deploy-all.mjs --only=onestore` / `--only=global` (global: patch screen on with
+  `node scripts/admin.mjs maintenance on <msg> --edition=global`, wait for its games, deploy, `maintenance off`), then
+  `node scripts/admin.mjs verify --edition=global` restores the 19 cut 증강 개인 best rounds (verifyResult raises them).
+- master == aug/base == c0c3ff2 (not pushed). Docs: docs/augment-solo.md (contract, balance, economy notes).
+
+## Open (ask the user)
+- 초선차전 (store) card texts are unclear: proposed "맞힌 화살 N발마다, 성에 가까운 적들에게 N발을 한꺼번에 되쏨 (발당 X%)"
+  in all 4 languages (src/data/aug-text/*.json; keep scripts/aug-fit.cjs at 0 overflow). Not done yet.
+- Phone: moving the general on a real iPhone was reported broken; safeguards added (touchcancel / stuck first finger);
+  `?aug&touchdebug` logs why a press sends nothing. Not confirmed on a real phone.
+- 2-player rooms show "2배속 투표 0/1" (each plays their own room): maybe just "2배속" (asked, no answer).
+
+## Tools / checks
+- Balance: scripts/aug-bal.ts (smart / random bots incl. botBuys), aug-tune.ts, aug-reach.ts; records floor check
+  scripts/aug-plaus.ts; perf scripts/aug-perf.ts + aug-fps.cjs (--gpu --warm 25 --partner); card text fit
+  scripts/aug-fit.cjs (global dev server); touch scripts/aug-touch.cjs.
+- Paseo worker worktrees (all merged, safe to archive): .paseo/worktrees/2lsjt7qi/aug-render, aug-perf, aug-r60.
+
 # HANDOFF (samguk-td) — state at 2026-11-08
 
 ## Live
