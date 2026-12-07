@@ -6381,3 +6381,11 @@ html[lang='zh-CN'] .augcombo { font-family: 'AugZh', 'AugKo', var(--font-ui); } 
 .augdex .augq { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-style: normal; font-size: 13px; color: #8d8676; border: 1px dashed #6d6658; }
 .augdexr.found { border-color: rgba(233, 192, 106, 0.35); }
 html.phonecam .augdex { top: calc(var(--sat, 0px) + 50%); }
+
+/* 증강 개인, phone: the status bar is a button-sized bar (the box of the 2배속 / 다음 웨이브 / 메뉴 face: 5 px in, the tap height less 10),
+   no portrait; tapping it opens the dropdown (▾) */
+.augcaret { display: none; font-style: normal; opacity: 0.8; margin-left: auto; }
+html.phonecam .aughud { top: calc(var(--sat, 0px) + 5px); height: calc(var(--tap, 44px) - 10px); width: calc(var(--stage-w) - 14px - 207px / var(--stage-k, 1)); padding: 0 6px; border: 0; border-radius: 9px; background: linear-gradient(180deg, #3b2817, #21150b); box-shadow: inset 0 0 0 1px rgba(201, 162, 90, 0.85); cursor: pointer; }
+html.phonecam .auggen { display: none; }
+html.phonecam .augstats { width: 100%; flex-wrap: nowrap; }
+html.phonecam .augcaret { display: inline; }

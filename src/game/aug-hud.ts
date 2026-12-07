@@ -79,7 +79,7 @@ export function mountAugUi(client: Client) {
   const more = document.createElement('div');
   more.className = 'augmore';
   more.append(seg, rr, listBtn, list);
-  gen.onclick = () => hud.classList.toggle('xopen');
+  top.onclick = () => hud.classList.toggle('xopen'); // (the status bar itself: the portrait is only shown on a wide screen)
   document.addEventListener('pointerdown', (e) => {
     if (hud.classList.contains('xopen') && !hud.contains(e.target as Node)) hud.classList.remove('xopen');
   });
@@ -108,7 +108,7 @@ export function mountAugUi(client: Client) {
     // round, enemies, castle
     const hp = Math.max(0, castleHpOf(s, 0));
     const left = s.enemies.reduce((n, e) => n + (e.hp > 0 ? 1 : 0), 0);
-    stats.innerHTML = `<b>${esc(tt`${s.round}라운드`)}</b><span>${esc(tt`적 ${left}`)}</span><span class="augcastle" title="${esc(t('성 체력'))}"><i style="width:${Math.min(100, (hp / BALANCE.castle.hp) * 100).toFixed(1)}%"></i><em>${Math.ceil(hp)}</em></span>`;
+    stats.innerHTML = `<b>${esc(tt`${s.round}라운드`)}</b><span>${esc(tt`적 ${left}`)}</span><span class="augcastle" title="${esc(t('성 체력'))}"><i style="width:${Math.min(100, (hp / BALANCE.castle.hp) * 100).toFixed(1)}%"></i><em>${Math.ceil(hp)}</em></span><i class="augcaret" aria-hidden="true">▾</i>`;
     // the general
     if (ag.gen !== lastGen) {
       lastGen = ag.gen;
