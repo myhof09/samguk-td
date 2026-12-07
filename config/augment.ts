@@ -158,7 +158,7 @@ export const AUG = {
   generalDef: 'g:황충', // every archer uses exactly 황충's attack stats
   baseMult: 4, // the general's hit x this (tuned with scripts/aug-bal.ts: the mode has no other upgrades)
   baseSpeed: 2, // its attacks x this faster than 황충's (one archer must keep up with a whole wave)
-  hp: { mult: 1, growth: 1.01, flatFrom: 30, late: 0.97, late2From: 60, late2: 1.04, twin: 0.8 }, // (from flatFrom on x late a round: the base HP climbs on its own) // the mode's enemy HP: x mult x growth^(round - 1) (tuned: scripts/aug-bal.ts)
+  hp: { mult: 1, growth: 1.01, flatFrom: 30, late: 0.985, late2From: 60, late2: 1.02, twin: 0.8 }, // (from flatFrom on x late a round: the base HP climbs on its own) // the mode's enemy HP: x mult x growth^(round - 1) (tuned: scripts/aug-bal.ts)
   offerCards: 3,
   offerEvery: 10, // an offer at the start (round 1) and after every 10th round (rounds 11, 21, ...: ~11 a game)
   pickSeconds: 30, // then a random card is taken (from the seed)
