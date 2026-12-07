@@ -164,11 +164,11 @@ export function fracHint(v: number, per: 'shot' | 'step', lang: string): string 
   const ab = { ko: one ? '' : '약 ', en: one ? '' : '~', zh: one ? '' : '约', ja: one ? '' : '約' }[L];
   if (per === 'shot')
     return w === 0
-      ? { ko: `(${ab}${rng()}번 쏠 때마다 1발 추가)`, en: `(1 extra arrow every ${ab}${rng('–')} volleys)`, zh: `（${ab}每${rng()}次+1）`, ja: `（${ab}${rng()}回ごとに+1本）` }[L]
+      ? { ko: `(${ab}${rng()}번 쏠 때마다 1발 추가)`, en: `(1 more every ${ab}${rng('–')} volleys)`, zh: `（${ab}每${rng()}次+1）`, ja: `（${ab}${rng()}回ごとに+1本）` }[L]
       : { ko: `(매번 ${w}발 + ${ab}${rng()}번마다 1발 더)`, en: `(${w} every volley + 1 more every ${ab}${rng('–')})`, zh: `（每次${w}支，${ab}每${rng()}次再+1）`, ja: `（毎回${w}本＋${ab}${rng()}回ごとに+1）` }[L];
   return w === 0
-    ? { ko: `(${ab}${rng()}단계마다 1발)`, en: `(1 every ${ab}${rng('–')} steps)`, zh: `（${ab}每${rng()}层1支）`, ja: `（${ab}${rng()}段ごとに1本）` }[L]
-    : { ko: `(단계마다 ${w}발 + ${ab}${rng()}단계마다 1발 더)`, en: `(${w} per step + 1 more every ${ab}${rng('–')} steps)`, zh: `（每层${w}支，${ab}每${rng()}层再多1支）`, ja: `（段ごとに${w}本＋${ab}${rng()}段ごとに+1）` }[L];
+    ? { ko: `(${ab}${rng()}단계마다 1발)`, en: `(1 every ${ab}${rng('–')} steps)`, zh: `（${ab}每${rng()}层1支）`, ja: `（${ab}${rng()}段で+1本）` }[L]
+    : { ko: `(단계마다 ${w}발 + ${ab}${rng()}단계마다 1발 더)`, en: `(${w} per step + 1 more every ${ab}${rng('–')} steps)`, zh: `（每层${w}支，${ab}每${rng()}层再多1支）`, ja: `（段毎${w}本＋${ab}${rng()}段で+1）` }[L];
 }
 
 /**
