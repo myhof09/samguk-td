@@ -156,6 +156,8 @@ export class AugFx {
   accent?: number;
   /** The castle's spot (px): effects close to it are smaller and dimmer (leaks pile up there). */
   castle?: { x: number; y: number };
+  /** My half's frame (world px): a line (a beam runs 30 tiles) is cut where it leaves it. */
+  bounds?: { x: number; y: number; w: number; h: number };
 
   constructor(private scene: Phaser.Scene, private px: (x: number) => number, private py: (y: number) => number, private tile: number) {
     bake(scene, 'augfx_ring', R, (g) => g.lineStyle(2, 0xffffff, 1).strokeCircle(0, 0, R - 2));
@@ -253,6 +255,18 @@ export class AugFx {
     const b = BEAM[k];
     if (!b || this.beams.length >= Math.round(70 * this.amount)) return;
     const w = b.w * this.tile;
+    const bd = this.bounds;
+    if (bd) {
+      // Liang-Barsky: the part of the segment inside the frame
+      let t0 = 0, t1 = 1;
+      const dx = x1 - x0, dy = y1 - y0;
+      for (const [p, q] of [[-dx, x0 - bd.x], [dx, bd.x + bd.w - x0], [-dy, y0 - bd.y], [dy, bd.y + bd.h - y0]]) {
+        if (p === 0) { if (q < 0) return; continue; }
+        const r = q / p;
+        if (p < 0) { if (r > t1) return; t0 = Math.max(t0, r); } else { if (r < t0) return; t1 = Math.min(t1, r); }
+      }
+      [x0, y0, x1, y1] = [x0 + dx * t0, y0 + dy * t0, x0 + dx * t1, y0 + dy * t1];
+    }
     const img = (this.freeBeams.pop() ?? this.scene.add.image(0, 0, 'augfx_line')).setVisible(true).setBlendMode(Phaser.BlendModes.ADD).setDepth(k === 'constellation' ? 890 : 895).setOrigin(0, 0.5);
     this.beams.push({ img, born: now, life: b.life, w });
     const dx = x1 - x0;
