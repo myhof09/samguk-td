@@ -158,7 +158,7 @@ export const AUG = {
   generalDef: 'g:황충', // every archer uses exactly 황충's attack stats
   baseMult: 4, // the general's hit x this (tuned with scripts/aug-bal.ts: the mode has no other upgrades)
   baseSpeed: 2, // its attacks x this faster than 황충's (one archer must keep up with a whole wave)
-  hp: { mult: 1, growth: 1.01, flatFrom: 30, late: 0.985, late2From: 60, late2: 1.02, twin: 0.8 }, // (from flatFrom on x late a round: the base HP climbs on its own) // the mode's enemy HP: x mult x growth^(round - 1) (tuned: scripts/aug-bal.ts)
+  hp: { mult: 1, growth: 1.03, flatFrom: 30, late: 1.05, late2From: 40, late2: 1.06, twin: 0.8 }, // (2026-12-08, with the gold economy: smart bot median 41 / p90 66 / p99 93, drafts/econ T) // (from flatFrom on x late a round: the base HP climbs on its own) // the mode's enemy HP: x mult x growth^(round - 1) (tuned: scripts/aug-bal.ts)
   offerCards: 3,
   offerEvery: 10, // an offer at the start (round 1) and after every 10th round (rounds 11, 21, ...: ~11 a game)
   pickSeconds: 30, // then a random card is taken (from the seed)
@@ -176,6 +176,19 @@ export const AUG = {
     { r: 50, silver: 55, gold: 33, prism: 12 },
     { r: 100, silver: 45, gold: 38, prism: 17 },
   ],
+  // gold (2026-12-08): every kill of the general (its secondary hits too) gives gold by the enemy's tier; gold buys 강화 (augUp):
+  // up[k] = { v: per level, cost0 x grow^level, max levels }: atk x(1 + v) a level, speed x(1 + v) (capped by max), crit chance + v
+  gold: { normal: 1, rare: 2, elite: 3, legend: 5, boss: 20 } as Record<string, number>,
+  up: [
+    { id: 'atk', v: 0.04, cost0: 15, grow: 1.6, max: 60 },
+    { id: 'spd', v: 0.025, cost0: 20, grow: 1.6, max: 30 },
+    { id: 'crit', v: 0.01, cost0: 25, grow: 1.6, max: 25 }, // (chance +1% a level, 5% -> 30% at most)
+    { id: 'critdmg', v: 0.04, cost0: 30, grow: 1.6, max: 30 }, // (crit damage +4% a level)
+  ] as { id: 'atk' | 'spd' | 'crit' | 'critdmg'; v: number; cost0: number; grow: number; max: number }[],
+  // 증강 구매: gold for an offer of a chosen rarity (the normal 3-card offer rules); each purchase of a rarity raises that rarity's price
+  // (2026-12-08: a bought card is worth far more than its price suggests - cards snowball through synergies - so each
+  // purchase of a rarity costs a lot more than the last: silver 80 / 240 / 720, gold 350 / 1225, prism 1200 / 3000)
+  buy: { silver: { cost0: 80, grow: 3 }, gold: { cost0: 350, grow: 3.5 }, prism: { cost0: 1200, grow: 2.5 } } as Record<AugRarity, { cost0: number; grow: number }>,
   bossGold: true, // after a boss kill: the next offer has at least one gold-or-better card
   // performance caps: live objects; past them the effect is dealt as damage at once (no new object)
   caps: { shots: 96, zones: 24, blasts: 40, field: 300 }, // field: living enemies at once (the rest wait at the spawn)

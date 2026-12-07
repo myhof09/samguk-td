@@ -44,7 +44,7 @@ import { BUILD_ID, isNewerBuild } from '../../src/net/version';
 import { addDailyRow, attemptKey, DAILY, DAILY_DAY_KEY, DAILY_HIST_KEY, DAILY_LOST_MSG, DAILY_LOST_USED_MSG, DAILY_VOID_KEY, dailyDecision, dailyRank, dailyRankKey, dailyRowOf, dailySeed, dayKey, voidAttempt, type DailyAttempt, type DailyDay, type DailyRow, type DailyStatus, type DailyVoid } from '../../src/net/daily';
 import { achDaily, achDailyWin, achEasy, achGame, achGameOf, achKey, achSpectate, achVsWin, ACH, emptyAch, isSeasonTitle, seasonHolders, titlesOf, titleValid, TITLES_KEY, type AchState } from '../../src/net/achieve';
 import { BALANCE, ROSTER } from '../../config/balance';
-import { backedGame, leftSoloSummary, detKey, duelMs, duelValue, type GameDetail, type KV, checkClear, type ClearFlag, CLEAR, CLEAR_RULE, emptyHofClear, FLAGS_KEY, hofClearKey, hofClear100Key, myClearRanks, rebuildHofClear, type HofClear, forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof3Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, RANK_RULE, rebuildHof, recordGames, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary, RECORDS, type RankName, type HofRow, updateHof, updateHofClear } from '../../src/net/records';
+import { backedGame, leftSoloSummary, detKey, duelMs, duelValue, type GameDetail, type KV, checkClear, type ClearFlag, CLEAR, CLEAR_RULE, emptyHofClear, FLAGS_KEY, hofClearKey, hofClear100Key, myClearRanks, rebuildHofClear, type HofClear, forgetPlayer, agreedSummary, archiveSeason, eligible, emptyHof, gameRecords, hof1Key, hof3Key, hof4Key, hofKey, hofKeyOf, soloGame, SOLO, subProfile, type CoopMode, isSeasonRecordKey, nameKey, PAST_SEASONS_KEY, profileKey, SEASON_KEY, type Hof, type PastSeason, prevSeason, type Profile, pubId, RANK_RULE, rebuildHof, recordGames, myRanks, buildVsAll, emptyHofVs, hofVsKey, myVsRanks, recordVs, vsResults, type HofVs, type VsRow, type EndPlayer, type GameSummary, type PlayerGame, type SeasonInfo, validSummary, RECORDS, type RankName, type HofRow, updateHof, updateHofClear, raiseVerifiedBest, raiseVerifiedGame } from '../../src/net/records';
 import { budgetKey, gameGbs, secondRoomOpen } from '../../src/net/budget';
 import { afterCloseAsk, createRefusal, dueToClose, EMPTY_CLOSE_MS, freeSlot, MAX_ROOMS, mayStart, needsVerify, newRoom, nextCloseAt, reportDue, roomList, roomWakeAction, ROOMS_FULL, staleEmpty, takeVerify, withEmptySince, type Rooms } from '../../src/net/rooms';
 import { accountKey, FailLimiter, logIn, makeToken, NICK_RE, signUp, tokenSecret, verifyToken, type Account } from '../../src/net/accounts';
@@ -79,7 +79,7 @@ function isAdmin(req: Request, env: Env): boolean {
 const TPS = 20;
 const RESTART_AFTER_MS = 10_000; // an object restarts onto a newer build only if it is older than this (no restart loop)
 const DUEL_CMDS = new Set(['duelPlace', 'duelStart', 'duelDecline']); // 일기토 (1인 rooms: the client's sim leads; 2인 / 4인: CMD_TYPES)
-const CMD_TYPES = new Set(['draw', 'place', 'store', 'merge', 'keep', 'sell', 'upgrade', 'mergeTier', 'refund', 'deposit', 'withdraw', 'wall', 'unwall', 'mythPick', 'duelPlace', 'duelStart', 'duelDecline', 'augGen', 'augPick', 'augReroll', 'augTarget', 'augWish']); // (일기토: 2인 / 4인 too from 2026-11-20) // (wall / unwall: 축성; myth*: 신화)
+const CMD_TYPES = new Set(['draw', 'place', 'store', 'merge', 'keep', 'sell', 'upgrade', 'mergeTier', 'refund', 'deposit', 'withdraw', 'wall', 'unwall', 'mythPick', 'duelPlace', 'duelStart', 'duelDecline', 'augGen', 'augPick', 'augReroll', 'augTarget', 'augWish', 'augUp', 'augBuy']); // (일기토: 2인 / 4인 too from 2026-11-20) // (wall / unwall: 축성; myth*: 신화)
 const ORIGINS = [/^https:\/\/([a-z0-9-]+\.)?samguk-td(-one|-global)?\.pages\.dev$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
   // the global edition only: its itch.io embed (the game runs in an iframe from *.itch.zone / *.hwcdn.net; itch.io pages)
   ...(GLOBAL ? [/^https:\/\/([a-z0-9-]+\.)*(itch\.zone|hwcdn\.net)$/, /^https:\/\/([a-z0-9-]+\.)?itch\.io$/] : []),
@@ -2142,8 +2142,10 @@ export class Lobby extends DurableObject<Env> {
       log.unshift({ id: r.id, pub: row.pub, nick: e?.nick ?? '', season: row.season, ok: r.ok || !!r.old, why: r.why, at: Date.now() });
       if (row.daily) await this.dailyChecked(row.daily, row.pub, r.ok || !!r.old, row.at);
       if (r.old) old++;
-      else if (r.ok) verified++;
-      else {
+      else if (r.ok) {
+        verified++;
+        if (e && row.mode === 5) await this.raiseAugBest(row.pub, row.season, e.claim, e.at); // (a game cut by the old floor)
+      } else {
         rejected++;
         await this.hidePlayer(row.pub, row.mode, row.season, `검증 실패: ${r.why}`.slice(0, 200), true);
       }
@@ -2152,6 +2154,28 @@ export class Lobby extends DurableObject<Env> {
     await this.ctx.storage.put(VRES_KEY, log.slice(0, 300));
     return { verified, rejected, old };
   }
+  /** A verified 증강 개인 record: the replay proved the claimed round, so a best round that was cut below it (before the
+   *  floor of mode 5 was right) is raised, in the profile and the hof5 'round' row. */
+  private async raiseAugBest(pub: string, season: number, claim: { round: number; won: boolean; conquered: boolean }, at: number) {
+    const key = profileKey(pub, season);
+    const pr = await this.ctx.storage.get<Profile>(key);
+    if (!pr) return;
+    const dk = detKey(season, pub, at);
+    const det = await this.ctx.storage.get<GameDetail>(dk);
+    const before = det?.round;
+    const lastHit = raiseVerifiedGame(pr, det, claim, at);
+    if (det && det.round !== before) await this.ctx.storage.put(dk, det);
+    const bestHit = raiseVerifiedBest(pr, 5, claim.round, at);
+    if (!lastHit && !bestHit) return;
+    await this.ctx.storage.put(key, pr);
+    if (bestHit && pr.aug) {
+      const hk = hofKeyOf(5, season);
+      const h = await this.ctx.storage.get<Hof>(hk);
+      if (h) await this.ctx.storage.put(hk, updateHof(h, { ...pr.aug, pub: pr.pub, nick: pr.nick }));
+    }
+    console.log(`records: raised ${pr.nick} (${pub}) 증강 개인 game ${at} to round ${claim.round} (verified)`);
+  }
+
   /** Hide (or show again) a player in one mode's rankings of a season: Profile.hide on that mode's record (the data
    *  stays), the rows taken out of that mode's ranking keys (or put back). */
   async hidePlayer(pub: string, mode: CoopMode, season: number | undefined, why: string, on: boolean): Promise<{ ok: boolean; nick?: string }> {

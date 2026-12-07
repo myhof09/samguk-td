@@ -100,6 +100,25 @@ interface Slot {
   id: string;
 }
 
+/** A card as the pick panel shows it (the same design, the card's current numbers and quest progress), as a free-standing element:
+ *  the tooltip of a picked augment. `cw` is its width in css px. */
+export function cardFaceEl(c: AugCard, q: Record<string, number>, sn: Record<string, number>, held: string[], cw: number): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.className = 'augslot mid';
+  const card = document.createElement('div');
+  card.className = `augcard tile ${RARITY_CLASS[c.r]}${questOf(c) ? ' quest' : ''}`;
+  card.setAttribute('style', `${BOX};--cw:${cw}px;--fr:url("${FRAME_URL[c.r]}")`);
+  const flip = document.createElement('span');
+  flip.className = 'augflip';
+  const front = document.createElement('span');
+  front.className = 'augfront';
+  front.innerHTML = cardHtml(c, q, sn, held);
+  flip.append(front);
+  card.append(flip);
+  wrap.append(card);
+  return wrap;
+}
+
 export class AugCards {
   el = document.createElement('div');
   private row = document.createElement('div');
@@ -308,7 +327,7 @@ export class AugCards {
       });
     } else off.c.forEach((id, i) => this.slots[i].id !== id && this.flipTo(this.slots[i], AUG_CARD[id]));
     // the clock follows off.at (a flip pushes it on: the sim stops the pick clock for AUG.flipTicks)
-    const left = Math.min(1, Math.max(0, 1 - (this.client.sim.tick - off.at) / (AUG.pickSeconds * TPS)));
+    const left = off.b ? 1 : Math.min(1, Math.max(0, 1 - (this.client.sim.tick - off.at) / (AUG.pickSeconds * TPS))); // (a bought offer has no clock)
     this.bar.style.width = `${(left * 100).toFixed(1)}%`;
     this.el.classList.toggle('low', left < 0.25);
     const noRr = ag.rr <= 0 || !!off.three;

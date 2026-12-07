@@ -395,6 +395,7 @@ ACTS.orbs = {
     const a0 = (s.tick / A.secs(1)) * BIG.orbs.turn * Math.PI * 2;
     const again = A.secs(BIG.orbs.again);
     for (let i = d.length - 3; i >= 0; i -= 3) if (s.tick - d[i + 2] >= again) d.splice(i, 3);
+    let hits = 0;
     for (let o = 0; o < n; o++) {
       const a = a0 + (o * Math.PI * 2) / n;
       const x = z.x + Math.cos(a) * z.r;
@@ -405,9 +406,12 @@ ACTS.orbs = {
         if (seen) continue;
         d.push(o, e.id, s.tick);
         add(acc, e, v);
+        if (hits++ < n) ev.push({ e: 'augFx', k: 'orbHit', x, y, x1: e.x, y1: e.y }); // (a strike: drawn, never read by the sim)
       }
     }
-    if (s.tick % 10 === 0) ev.push({ e: 'augFx', k: 'orbs', x: z.x, y: z.y, r: z.r, n, x1: a0 });
+    // (the orbs: drawn from this; they act every BIG.every ticks from an odd or even start - "tick % 10 === 0" alone never
+    // came for an odd start and the orbs were never drawn, 2026-12-07)
+    if (s.tick % 10 < Math.max(1, z.every)) ev.push({ e: 'augFx', k: 'orbs', x: z.x, y: z.y, r: z.r, n, x1: a0 });
     return false;
   },
 };

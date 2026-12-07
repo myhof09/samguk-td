@@ -2700,5 +2700,17 @@
  "고른 증강": "Augments picked",
  "{0}개": "{0}",
  "누적 피해": "Damage dealt",
- "{0} {1}단계": "{0} tier {1}"
+ "{0} {1}단계": "{0} tier {1}",
+ "장수 강화": "Upgrade general",
+ "증강 구매": "Buy augment",
+ "공격력 강화": "Attack",
+ "공격 속도 강화": "Attack speed",
+ "치명타 확률 강화": "Crit chance",
+ "치명타 피해 강화": "Crit damage",
+ "실버": "Silver",
+ "골드": "Gold",
+ "프리즘": "Prism",
+ "{0}원": "{0}",
+ "Lv {0}": "Lv {0}",
+ "{0}번 구매": "Bought {0}"
 }

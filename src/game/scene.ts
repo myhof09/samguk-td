@@ -2306,6 +2306,7 @@ export class GameScene extends Phaser.Scene {
 
   private applyEvent(e: SimEvent) {
     const now = this.time.now;
+    if (e.e === 'augFx' && (e.k === 'orbs' || e.k === 'orbHit')) return this.sounds.event(e), void (this.genFx ??= new AugGenFx(this, px, py, () => this.client.sim)).ev(e); // 천선주: the orbs (aug-genfx.ts)
     if (e.e === 'augZone' || e.e === 'augFx') return this.sounds.event(e), void this.augFxGet().add(e, now); // 증강 개인 (phase 1: simple shapes)
     if (e.e === 'duelWarn') this.duelWarns.push({ ...e, until: now + 900 });
     if (e.e === 'duelOpen') (this.duelPanel ??= new DuelPanel(this.client)).banner();

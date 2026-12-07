@@ -13,6 +13,8 @@
 // Hooked in scene.ts with two lines (shot, dmg); draws itself on the scene's update. localStorage augGenFx=off: off.
 import Phaser from 'phaser';
 import { GEOVS, unitPos, type SimEvent, type SimState } from '../sim';
+import { AUG_CARD } from '../sim/aug';
+import { BIG } from '../sim/aug/big';
 import { bake } from './stamps';
 import { prefs } from './prefs';
 import { augQ } from './aug-quality';
@@ -279,9 +281,82 @@ export class AugGenFx {
 
   /** A shot or a hit of the 증강 개인 general (the scene calls it for every 'shot' / 'dmg' event of this mode). */
   ev(e: SimEvent, flight = 0) {
+    if (e.e === 'augFx' && e.k === 'orbs') return void (this.orbN = Math.max(1, e.n ?? 3)); // (drawn every frame: drawOrbs)
+    if (e.e === 'augFx' && e.k === 'orbHit') return this.orbHit(e);
     if (!this.on) return;
     if (e.e === 'shot') this.shot(e, flight);
     else if (e.e === 'dmg' && e.by.startsWith('g:')) this.hit(e);
+  }
+
+  // ---- 천선주 (the orbs block): n glowing orbs circling the castle, drawn every frame from the sim's orb zone (its
+  // centre and radius) and the clock (the sim's angle: BIG.orbs.turn turns a second), a short trail behind each; a strike
+  // (augFx orbHit, from the orb to the enemy) is a flash line. Tinted by the orb card's rarity.
+  private orbN = 3;
+  private orbTick = -1;
+  private orbTickAt = 0;
+  private orbTickMs = 50;
+  private orbHit(e: { x: number; y: number; x1?: number; y1?: number }) {
+    if (e.x1 === undefined || e.y1 === undefined) return;
+    const now = this.scene.time.now;
+    if (now - this.orbHitAt < (prefs.reduceFx ? 120 : 40)) return; // (a crowd at the castle: a few lines, not dozens)
+    this.orbHitAt = now;
+    const x0 = this.px(e.x), y0 = this.py(e.y), x1 = this.px(e.x1), y1 = this.py(e.y1) - 10;
+    const col = this.orbCol();
+    const L = Math.hypot(x1 - x0, y1 - y0);
+    // (agx_bar: 128 px across = 2r at r/64 scale; sy thins it to a line)
+    this.part((x0 + x1) / 2, (y0 + y1) / 2, 0, 0, 0, 170, L / 2, L / 2, col, 'agx_bar', false, 1, Math.atan2(y1 - y0, x1 - x0), 0.1);
+    this.part(x1, y1, 0, 0, 0, 200, 6, 16, 0xffffff, 'agx_glow', false, 0.9);
+  }
+  private orbHitAt = 0;
+  private orbCol(): number {
+    const ag = this.sim().ag;
+    const r = ag?.cards.map((id) => AUG_CARD[id]).filter((c) => c?.b.some((b) => b.id === 'orbs')).map((c) => c.r);
+    return r?.includes('prism') ? 0xffa6ee : r?.includes('gold') ? 0xffd479 : 0x8fd4ff;
+  }
+  /** 그림자 궁수 (shadow): its clone shoots from beside the general (sim: +0.6, -0.4 tiles) - drawn as a dark, translucent
+   *  copy of the general's own sprite there, a violet glow under it (it had no figure: its arrows came from nowhere). */
+  private drawShadow(now: number) {
+    const s = this.sim();
+    const ag = s.ag;
+    if (!ag || !(ag.st.shadow > 0)) return;
+    const src = (this.scene as unknown as { unitSprite?: Map<number, Phaser.GameObjects.Image> }).unitSprite?.get(ag.unit);
+    if (!src || !src.visible) return;
+    const T = Math.abs(this.px(1) - this.px(0));
+    const x = src.x + 0.6 * T;
+    const y = src.y - 0.4 * T;
+    const bob = Math.sin(now / 300) * 1.5;
+    this.glow(x, y - src.displayHeight * 0.45, src.displayHeight * 0.55, 0x8a5cff, 0.35);
+    this.img(src.texture.key, true).setOrigin(src.originX, src.originY).setPosition(x, y + bob).setScale(src.scaleX, src.scaleY).setFlipX(src.flipX).setTint(0x2a1f45).setAlpha(0.72);
+  }
+
+  private drawOrbs(now: number) {
+    const s = this.sim();
+    const z = s.ag?.zn.find((q) => q.k === 'orbs');
+    if (!z) return;
+    // (between two sim ticks: the angle moves on with the clock, no jumps)
+    if (s.tick !== this.orbTick) {
+      if (this.orbTick >= 0 && s.tick > this.orbTick) this.orbTickMs = this.orbTickMs * 0.8 + Math.min(200, (now - this.orbTickAt) / (s.tick - this.orbTick)) * 0.2;
+      this.orbTick = s.tick;
+      this.orbTickAt = now;
+    }
+    const t = s.tick + Math.min(1.5, (now - this.orbTickAt) / Math.max(5, this.orbTickMs));
+    const a0 = (t / 20) * BIG.orbs.turn * Math.PI * 2;
+    const cx = this.px(z.x), cy = this.py(z.y), R = Math.abs(this.px(z.x + z.r) - cx);
+    const col = this.orbCol();
+    const n = this.orbN;
+    const trail = prefs.reduceFx ? 0 : 4;
+    for (let o = 0; o < n; o++) {
+      const a = a0 + (o * Math.PI * 2) / n;
+      for (let k = trail; k >= 1; k--) {
+        const b = a - k * 0.11;
+        this.glow(cx + Math.cos(b) * R, cy + Math.sin(b) * R, 14 - k * 2, col, 0.45 - k * 0.08);
+      }
+      const x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R;
+      const pulse = 1 + 0.12 * Math.sin(now / 120 + o);
+      this.img('agx_glow', true).setPosition(x, y).setScale((14 * pulse) / 64).setTint(col).setAlpha(0.9);
+      this.glow(x, y, 24 * pulse, col, 0.9);
+      this.glow(x, y, 8, 0xffffff, 1);
+    }
   }
 
   private shot(e: Shot, flight: number) {
@@ -584,6 +659,8 @@ export class AugGenFx {
         .setAlpha(p.a * (1 - u));
     }
     this.parts.length = n;
+    this.drawOrbs(now);
+    this.drawShadow(now);
     for (let i = this.used; i < this.pool.length && this.pool[i].visible; i++) this.pool[i].setVisible(false);
     for (let i = this.usedNorm; i < this.normPool.length && this.normPool[i].visible; i++) this.normPool[i].setVisible(false);
     // ---- hit / crit sheets

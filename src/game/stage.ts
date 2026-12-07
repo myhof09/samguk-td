@@ -118,7 +118,7 @@ export function mountStage(game: Phaser.Game) {
       // under the top bar (~64 css px) and a strip of map: the cards shrink to fit (3-card row + reroll + timer all visible)
       {
         const vis = Math.min(h, Math.round(window.visualViewport?.height ?? h)) || h;
-        const room = (vis - ins.b - 64) / k - 104;
+        const room = (vis - ins.b - 64 - 56) / k - 104; // (56: the gold bar under the panel)
         root.style.setProperty('--augcw', `${Math.round(Math.max(104, Math.min(210, room / 1.4583)))}px`);
       }
       root.style.setProperty('--tap', `${tap}px`);
