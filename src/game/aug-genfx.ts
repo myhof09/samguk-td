@@ -26,7 +26,7 @@ type Shot = Extract<SimEvent, { e: 'shot' }>;
 type Dmg = Extract<SimEvent, { e: 'dmg' }>;
 
 /** The head's silhouette (a baked shape, pointing along the flight). */
-type Head = 'arrow' | 'broad' | 'needle' | 'kite' | 'shard' | 'flame' | 'bullet' | 'crescent' | 'gear' | 'orb' | 'star' | 'none';
+type Head = 'arrow' | 'broad' | 'needle' | 'kite' | 'shard' | 'flame' | 'bullet' | 'crescent' | 'gear' | 'orb' | 'star' | 'rock' | 'none';
 /** The path from the general to the target. */
 type Motion =
   | 'straight'
@@ -64,6 +64,7 @@ export interface GenStyle {
   size: number; // head size (px, half length)
   hit: number; // hit sheet scale
   dice?: boolean; // a random hue a shot (아케치 미쓰히데)
+  fletch?: number; // a fletching of its own colour over a steel head (이성계)
 }
 
 const S = (head: Head, motion: Motion, tail: Tail, wake: Wake, impact: Impact, col: number, core: number, w: number, len: number, size: number, hit: number, dice?: boolean): GenStyle => ({ head, motion, tail, wake, impact, col, core, w, len, size, hit, dice });
@@ -73,7 +74,7 @@ export const GEN_STYLE: Record<string, GenStyle> = {
   황충: S('broad', 'straight', 'thick', 'sparks', 'burst', 0xffb22e, 0xfff4c8, 6, 0.55, 12, 1.25), // heavy golden iron arrow, spark burst
   하후연: S('needle', 'fast', 'speed', 'none', 'cross', 0x6fc4ff, 0xeaf8ff, 2, 0.9, 9, 0.75), // the raider: speed lines
   태사자: S('kite', 'fan', 'streak', 'none', 'cross', 0xb07cff, 0xf2e6ff, 2.5, 0.45, 8, 0.95), // three arrows that meet (twin halberds)
-  엄안: S('orb', 'lob', 'beads', 'none', 'dust', 0xd28a4a, 0xfff0d8, 3, 0.6, 11, 1.05), // an old wall-defender's lobbed stone shot
+  엄안: S('rock', 'lob', 'none', 'none', 'dust', 0x8a7458, 0xc2b296, 3, 0.6, 10, 1.05), // an old wall-defender's lobbed stone: solid, spinning (dust on impact only)
   손상향: S('arrow', 'braid', 'ribbon', 'petals', 'petals', 0xff78b4, 0xfff0f6, 2.5, 0.7, 8, 0.9), // twin ribbons, petals
   장임: S('crescent', 'ambush', 'dashes', 'leaves', 'cross', 0x46d46a, 0xe8ffe8, 2.5, 0.5, 8, 0.85), // the ambush at 낙봉파
   황조: S('orb', 'weave', 'ribbon', 'bubbles', 'splash', 0x36d0c0, 0xe0fffa, 3, 0.6, 6, 0.9), // the river fleet: bubbles
@@ -85,10 +86,10 @@ export const GEN_STYLE: Record<string, GenStyle> = {
   '아케치 미쓰히데': S('star', 'zigzag', 'ribbon', 'twinkle', 'star', 0xc04078, 0xffd8e8, 2.5, 0.7, 7, 0.95, true), // the gambler: random kinks, random hue
   손책: S('orb', 'accel', 'thick', 'flame', 'blast', 0xff4636, 0xffe0a0, 5, 0.35, 11, 1.15), // the little conqueror's charging comet
   손권: S('arrow', 'curve', 'ribbon', 'twinkle', 'ring', 0xffc850, 0xffffff, 3, 0.65, 9, 1), // a royal swing, gold sparkles
-  이성계: S('broad', 'fast', 'thick', 'none', 'pierce', 0xff2a5a, 0xffffff, 4.5, 0.8, 14, 1.1), // 대우전: the great arrow goes through
+  이성계: { ...S('broad', 'fast', 'hair', 'none', 'pierce', 0xd0142e, 0xe4eaf0, 2.5, 0.95, 17, 1.1), fletch: 0xd0142e }, // 대우전: a heavy white-steel great arrow, crimson fletching, a straight line through
   주유: S('flame', 'weave', 'streak', 'flame', 'embers', 0xff5a14, 0xffe070, 4, 0.5, 9, 1.05), // 적벽: a flame tail
   이순신: S('arrow', 'straight', 'streak', 'ripple', 'ring', 0x4cb0ff, 0xfff2a0, 3.5, 0.45, 10, 1.05), // water-ripple wake
-  '오다 노부나가': S('bullet', 'tracer', 'thick', 'darksmoke', 'dark', 0xff1838, 0xffe0e0, 5, 1, 6, 1.1), // the musket: a flash streak, black smoke
+  '오다 노부나가': S('none', 'tracer', 'hair', 'darksmoke', 'dark', 0xfff0b0, 0xffffff, 2.2, 1, 0, 1.1), // the musket: a yellow-white muzzle flash, a thin tracer, black smoke
   육항: S('shard', 'straight', 'streak', 'shards', 'shatter', 0x8fc4ff, 0xffffff, 3, 0.5, 10, 0.9), // ice shards
 };
 const DEFAULT = GEN_STYLE['황충'];
@@ -157,7 +158,7 @@ export const styleOf = (gen: string | undefined) => GEN_STYLE[gen ?? ''] ?? DEFA
 const HEADS: Partial<Record<Motion, number[]>> = { fan: [-1, 0, 1], braid: [-1, 1] };
 const ONE = [0];
 
-const HEAD_TEX: Record<Exclude<Head, 'none' | 'orb'>, string> = {
+const HEAD_TEX: Record<Exclude<Head, 'none' | 'orb' | 'rock'>, string> = {
   arrow: 'agx_h_arrow', broad: 'agx_h_broad', needle: 'agx_h_needle', kite: 'agx_h_kite', shard: 'agx_h_shard', flame: 'agx_h_flame',
   bullet: 'agx_h_bullet', crescent: 'agx_h_crescent', gear: 'agx_gear', star: 'agx_h_star',
 };
@@ -253,6 +254,8 @@ export class AugGenFx {
       g.arc(-2, 0, 11, -1.25, 1.25, false);
       g.strokePath();
     });
+    bake(scene, 'agx_h_rock', 16, (g) => g.fillStyle(0xffffff, 1).fillPoints(poly([-11, -6, -4, -12, 6, -11, 12, -4, 11, 6, 4, 12, -6, 11, -12, 3]), true));
+    bake(scene, 'agx_h_fletch', 16, (g) => g.fillStyle(0xffffff, 1).fillPoints(poly([-16, 0, -11, -7, -5, -7, -9, 0, -5, 7, -11, 7]), true));
     bake(scene, 'agx_h_star', 16, (g) => g.fillStyle(0xffffff, 1).fillPoints(poly([0, -14, 3, -3, 14, 0, 3, 3, 0, 14, -3, 3, -14, 0, -3, -3]), true));
     if (!scene.textures.exists('agx_hit')) scene.load.atlas('agx_hit', hitPng, hitJson);
     if (!scene.textures.exists('agx_crit')) scene.load.atlas('agx_crit', critPng, critJson);
@@ -308,7 +311,13 @@ export class AugGenFx {
       // the muzzle: a flash star (and the musket's smoke)
       const mx = x0 + this.dirX * 10;
       const my = y0 + this.dirY * 10;
-      this.part(mx, my, 0, 0, 0, 110, 8 * kk, 3 * kk, 0xfff4b0, st.impact === 'dark' ? 'agx_h_star' : 'agx_glow', false, 1, Math.atan2(this.dirY, this.dirX));
+      this.part(mx, my, 0, 0, 0, 130, 8 * kk, 3 * kk, 0xfff4b0, 'agx_glow', false, 1);
+      if (st.impact === 'dark') {
+        // the musket's flash: a big yellow-white star (a normal copy so it reads on the bright road) and a glow
+        const rot = Math.atan2(this.dirY, this.dirX);
+        this.part(mx, my, 0, 0, 0, 200, 17 * kk, 11 * kk, 0xffd860, 'agx_h_star', true, 1, rot);
+        this.part(mx, my, 0, 0, 0, 200, 14 * kk, 8 * kk, 0xffffe0, 'agx_h_star', false, 1, rot);
+      }
       if (st.impact === 'dark') this.part(mx, my - 2, this.dirX * 0.02, -0.02, 0, 700, 6, 14, 0x242024, 'agx_puff', true, 0.8);
     }
   }
@@ -437,7 +446,8 @@ export class AugGenFx {
           this.part(x, y, Math.cos(a) * 0.13, Math.sin(a) * 0.1 - 0.05, 0.0005, 460, 6 * s, 5 * s, i % 2 ? st.core : col, 'agx_h_shard', false, 1, a, 1, (R() - 0.5) * 0.02);
         }
         break;
-      case 'pierce': // 대우전: the arrow goes on through the enemy
+      case 'pierce': // 대우전: the arrow goes on through the enemy, a straight crimson line behind it
+        this.part(x, y, 0, 0, 0, 260, 46 * s, 46 * s, st.fletch ?? col, 'agx_bar', false, 1, Math.atan2(this.dirY, this.dirX), 0.07);
         this.part(x + this.dirX * 22 * s, y + this.dirY * 22 * s, this.dirX * 0.3, this.dirY * 0.3, 0, 200, 14 * s, 10 * s, col, 'agx_h_broad', false, 1, Math.atan2(this.dirY, this.dirX));
         break;
       case 'crosshair': // the sniper's mark
@@ -678,13 +688,26 @@ export class AugGenFx {
         const back = this.pos(t, Math.max(0, p - 0.03), m);
         const rot = Math.atan2(hy - back.y, hx - back.x);
         const sz = st.size * Math.sqrt(k);
-        if (st.head === 'orb') {
+        if (st.head === 'rock') {
+          // a solid stone (normal blend only): a dark outline, the stone, a lit face; a slow tumble
+          const spin = age * 0.012 + t.ph;
+          this.img('agx_h_rock', true).setPosition(hx, hy).setRotation(spin).setScale((sz * 1.22) / 64).setTint(0x2a2016).setAlpha(a);
+          this.img('agx_h_rock', true).setPosition(hx, hy).setRotation(spin).setScale(sz / 64).setTint(t.col).setAlpha(a);
+          this.img('agx_h_rock', true).setPosition(hx - sz * 0.22, hy - sz * 0.25).setRotation(spin).setScale((sz * 0.45) / 64).setTint(st.core).setAlpha(a);
+        } else if (st.head === 'orb') {
           this.glow(hx, hy, sz * 1.6, t.col, a * 0.8);
           this.glow(hx, hy, sz * 0.8, st.core, a);
         } else {
           const tex = HEAD_TEX[st.head];
           const spin = st.head === 'gear' || st.head === 'star' ? age * 0.03 : rot;
           // the colour silhouette (normal blend) and its glowing core (additive), so the shape reads on any ground
+          if (st.fletch !== undefined) {
+            // a steel great arrow (normal blend only, no glow): a dark outline, the steel, a crimson fletching
+            this.img(tex, true).setPosition(hx, hy).setRotation(spin).setScale((sz * 1.3) / 64).setTint(0x262a30).setAlpha(a);
+            this.img(tex, true).setPosition(hx, hy).setRotation(spin).setScale(sz / 64).setTint(st.core).setAlpha(a);
+            this.img('agx_h_fletch', true).setPosition(hx, hy).setRotation(spin).setScale((sz * 1.15) / 64).setTint(st.fletch).setAlpha(a);
+            continue;
+          }
           this.img(tex, true).setPosition(hx, hy).setRotation(spin).setScale((sz * 1.15) / 64).setTint(t.col).setAlpha(a);
           this.img(tex).setPosition(hx, hy).setRotation(spin).setScale(sz / 64).setTint(st.core).setAlpha(a);
           if (st.motion === 'spiral') this.glow(hx, hy, sz * (1.1 + 0.5 * Math.cos(p * Math.PI * 9 + t.ph)), t.col, a * 0.5); // (the corkscrew's near / far side)
