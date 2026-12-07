@@ -2852,6 +2852,7 @@ export class GameScene extends Phaser.Scene {
       this.augFx = new AugFx(this, px, py, T);
       this.augFx.castle = { x: px(G.castle.x), y: py(G.castle.y) };
     }
+    this.augFx.bounds = MODESOLO && this.client.sim.ag ? this.augFrame() : undefined;
     return this.augFx;
   }
   private leakFlash = 0;
@@ -2886,6 +2887,8 @@ export class GameScene extends Phaser.Scene {
     return (this.augBox = { x: x0, y: 0, w: x1 - x0, h: y1 });
   }
   private augBoxKey = false;
+  private offerAt = 0; // 증강 개인, phone: the offer panel's height (stage px) and when it was read
+  private offerPad = 0;
 
   private camps(): { x: number; y: number; w: number; h: number }[] {
     const c = this.campsRaw();
@@ -2994,8 +2997,19 @@ export class GameScene extends Phaser.Scene {
     // (portrait: the whole camp - both side roads - across the width with a small margin each side)
     const sw = STAGE_WIDTH - PHONE_VIEW.x - PHONE_VIEW.r - 2 * Math.ceil(2 / sk);
     const trayPad = duel === 'place' ? Math.ceil(84 / sk) : 0; // (placing: the tray of my generals over the bottom bar)
-    const sh = CANVAS_H - PHONE_VIEW.y - duelPad - PHONE_VIEW.b - trayPad;
-    const key = `${c.team}@${RES}@${STAGE_WIDTH}@${PHONE_VIEW.x},${PHONE_VIEW.y},${PHONE_VIEW.r},${PHONE_VIEW.b}@${MODE4}@${MODEVS}@${MODESOLO}@${MODEHEX}@${duel}@${!!this.castleBox(c.team)}`;
+    // 증강 개인: an offer's card panel sits under the map (the map fits the room above it); the panel's height is read a few times a second
+    const aug = MODESOLO && !!c.sim.ag && !d;
+    if (aug && this.time.now - this.offerAt > 250) {
+      this.offerAt = this.time.now;
+      const el = document.querySelector<HTMLElement>('.augcards');
+      const h = el && el.style.display !== 'none' ? el.getBoundingClientRect().height : 0;
+      this.offerPad = h ? Math.round((h + 8) / sk / 8) * 8 : 0;
+    }
+    const offerPad = aug ? this.offerPad : 0;
+    const vy = aug ? Math.ceil(100 / sk) : PHONE_VIEW.y; // (증강 개인: under its 3-line status panel; no bottom bar)
+    const vb = aug ? 6 : PHONE_VIEW.b;
+    const sh = CANVAS_H - vy - duelPad - vb - trayPad - offerPad;
+    const key = `${c.team}@${RES}@${STAGE_WIDTH}@${PHONE_VIEW.x},${PHONE_VIEW.y},${PHONE_VIEW.r},${PHONE_VIEW.b}@${MODE4}@${MODEVS}@${MODESOLO}@${MODEHEX}@${duel}@${!!this.castleBox(c.team)}@${offerPad}`;
     if (key !== this.pcam.key) {
       this.pcam.key = key;
       // the viewport: right of the left column, under the top bar, to the screen's right edge (the map shows behind the
@@ -3035,6 +3049,8 @@ export class GameScene extends Phaser.Scene {
       // (the map's own middle; a camp taller than the view - never here, the zoom fits it - would keep its box)
       const mid = (b: { y: number; h: number }) => (b.h * zoom <= sh ? WORLD_H / 2 : b.y + b.h / 2) + off.y;
       this.pcam.anchors = camps.map((b) => this.phoneClamp(cx(b), MODEHEX ? cy(b) + off.y : mid(b), zoom));
+      // 증강 개인: my half's top just under the HUD row (not floating in the middle), the rest of the screen below it is dark / the offer
+      if (aug) this.pcam.anchors[mine] = { x: cx(box), y: box.y + CANVAS_H / zoom / 2 - vy / zoom };
       this.pcam.mine = mine;
       const a = duel ? this.phoneClamp(cx(box), top(box), zoom) : this.pcam.anchors[mine];
       this.pcam.cx = a.x;
