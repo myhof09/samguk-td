@@ -37,6 +37,7 @@ import {
   watchdogReason,
   type SeatBook,
   type DailyRoom,
+  afkApplies,
 } from '../../src/net/seats';
 import { easyField, isMove, modeField, NET, oneSeat, soloLike, PAUSE_NO_MOVE, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type PartyMember, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID, isNewerBuild } from '../../src/net/version';
@@ -759,6 +760,11 @@ export class Room extends DurableObject<Env> {
       }
       case 'hash':
         this.onRound(m.r, !!me);
+        // 1인 room: the hash at tick T comes after the player's client ran every tick before T - progress like 'prog'
+        // (sealed up to T - 1). Without it a summary riding on this hash could come from past the sealed log (progress
+        // goes only every NET.leadProgMs): a player leaving right after it had a record whose claim the replay of the
+        // log could not reach (the offline check rejected an honest game, 2026-12-07)
+        if (me && this.leadSolo() && this.started && Number.isInteger(m.tick) && !this.paused) this.seal(Math.min(m.tick - 1, this.leadMax(now)));
         // 1인: the player's latest summary (every hash, ~30 s): the record when they leave mid-game
         if (me && oneSeat(this.book.mode) && this.started && m.sum !== undefined) this.soloSum = validSummary(m.sum, -1, 1) ?? this.soloSum;
         return this.onHash(a.pid, m.tick | 0, String(m.h).slice(0, 16));
@@ -1068,9 +1074,12 @@ export class Room extends DurableObject<Env> {
     let expired = false;
     for (const [pid, at] of this.surrender) if (now - at > 15_000) (this.surrender.delete(pid), (expired = true));
     if (expired) this.changed();
-    // AFK: no command for RULES.afkRounds rounds -> warning, then the seat is freed (not while paused)
+    // AFK: no command for RULES.afkRounds rounds -> warning, then the seat is freed (not while paused). Not in 증강 개인:
+    // its general fights by itself and the picks come every 10 rounds - a player watching sends no command for many
+    // rounds (the seat was freed and the game ended "abandoned" mid-run, 2026-12-07); a player really gone ends it by the
+    // empty-room rule below
     for (const s of this.book.seats) {
-      if (s.goneAt || this.paused) continue;
+      if (s.goneAt || this.paused || !afkApplies(this.book.mode)) continue;
       const until = this.afkUntil.get(s.pid);
       if (until && now > until) {
         this.freeSeat(s.pid, '자리 비움: 자리가 비워져 관전으로 바뀌었어요');
