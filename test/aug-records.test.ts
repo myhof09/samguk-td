@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { AUG_GENERALS } from '../config/augment';
 import { dailyPlausibleRound } from '../src/net/daily';
-import { emptyProfile, raiseVerifiedBest } from '../src/net/records';
+import { addGame, emptyProfile, gameRecords, hofKeyOf, profileKey, raiseVerifiedBest, raiseVerifiedGame, recordGames, type EndPlayer, type GameDetail, type GameSummary, type Hof, type KV, type Profile } from '../src/net/records';
 import { createSim, step, type Command } from '../src/sim';
 import { smartChoice } from '../scripts/aug-bal';
 
@@ -48,5 +48,48 @@ describe('raiseVerifiedBest', () => {
     expect(raiseVerifiedBest(pr, 5, 40, 300)).toBe(false);
     expect(raiseVerifiedBest(pr, 1, 99, 300)).toBe(false);
     expect(pr.bestRound).toBe(0);
+  });
+});
+
+describe('raiseVerifiedGame', () => {
+  const det = (round: number, at = 100): GameDetail => ({ v: 1, nick: 'n', mode: 5, at, round, res: 'lose', ms: 1, team: 0, tot: 1, sol: 0, g: '', rd: '', rl: '' });
+  const claim = { round: 43, won: false, conquered: false };
+  it('patches the stored detail and the profile row of that game to the claim, never lowers, other games stay', () => {
+    const pr = emptyProfile('p', 'n');
+    const g = gameRecords(sum(28), [P('p')], 100)[0];
+    pr.aug = addGame(emptyProfile('p', 'n'), g);
+    pr.aug.last.push({ ...g.row, at: 50, round: 20 });
+    const d = det(28);
+    expect(raiseVerifiedGame(pr, d, claim, 100)).toBe(true);
+    expect([d.round, d.res, pr.aug.last[0].round, pr.aug.last[1].round]).toEqual([43, 'lose', 43, 20]);
+    expect(pr.aug.lossAt[43]).toBe(1);
+    expect(pr.aug.lossAt[28]).toBe(0);
+    const again = det(60);
+    expect(raiseVerifiedGame(pr, again, claim, 100)).toBe(false); // lower claim: nothing moves
+    expect(again.round).toBe(60);
+    const other = det(10, 7);
+    raiseVerifiedGame(pr, other, claim, 100); // another game's detail (at differs): untouched
+    expect(other.round).toBe(10);
+  });
+});
+
+// 2-player party: each member plays their own room (its own sim, one seat), so each room records only its own player
+const sum = (round: number): GameSummary => {
+  const s = createSim(5, 'solo', false, false, true);
+  return { round, won: false, kills: s.kills.slice(0, 1), dmg: s.dmg, stats: s.stats };
+};
+const P = (pub: string): EndPlayer => ({ pub, nick: pub.toUpperCase(), seat: 1, joinRound: 0, playMs: 60_000 });
+describe('party members record apart', () => {
+  it('two rooms, two players: each has their own aug profile and ranking row; one leaving early changes nothing for the other', async () => {
+    const m = new Map<string, unknown>();
+    const kv: KV = { get: async <T,>(k: string) => m.get(k) as T | undefined, put: async (k, v) => void m.set(k, v) };
+    await recordGames(kv, gameRecords(sum(41), [P('a')], 1000), 0, 5);
+    await recordGames(kv, gameRecords(sum(3), [P('b')], 1001), 0, 5); // left early
+    const a = m.get(profileKey('a', 0)) as Profile;
+    const b = m.get(profileKey('b', 0)) as Profile;
+    expect([a.aug?.bestRound, b.aug?.bestRound, a.aug?.games, b.aug?.games]).toEqual([41, 3, 1, 1]);
+    expect(Object.keys(a.mates ?? {})).toEqual([]);
+    const h = m.get(hofKeyOf(5, 0)) as Hof;
+    expect(h.round!.map((r) => [r.pub, r.v])).toEqual([['a', 41], ['b', 3]]);
   });
 });

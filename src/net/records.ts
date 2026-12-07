@@ -542,6 +542,25 @@ export function raiseVerifiedBest(pr: Profile, mode: CoopMode, round: number, at
   return true;
 }
 
+/** The same verified claim for the game itself: its stored detail (the best-game card) and its row in the profile's `last`
+ *  take the claim's round and result when the claim is higher than what a cut stored. True when the profile changed
+ *  (`det` is patched in place: the caller writes it when `det.round` moved). Never lowers anything. */
+export function raiseVerifiedGame(pr: Profile, det: GameDetail | undefined, claim: { round: number; won: boolean; conquered: boolean }, at: number): boolean {
+  if (det && det.at === at && claim.round > det.round) {
+    det.round = claim.round;
+    det.res = claim.conquered ? 'conq' : claim.won ? 'clear' : 'lose';
+  }
+  const sub = pr.aug;
+  const row = sub?.last.find((r) => r.at === at);
+  if (!sub || !row || !(claim.round > row.round)) return false;
+  if (!row.won && sub.lossAt[row.round]) sub.lossAt[row.round]--;
+  row.round = claim.round;
+  row.won = claim.won;
+  if (claim.conquered) row.conquered = true;
+  if (!claim.won) sub.lossAt[claim.round] = (sub.lossAt[claim.round] ?? 0) + 1;
+  return true;
+}
+
 export function emptyProfile(pub: string, nick: string): Profile {
   return {
     pub,
