@@ -6029,6 +6029,7 @@ html:not(.phonecam) .recwin .recplate .recssn { background: #1e140c !important; 
 #lobby[style*="--img-mode"] #mkpick.mksheet .wbtn[data-mode='vs']::before { background-image: var(--img-mode-vs) !important; }
 #lobby[style*="--img-mode"] #mkpick.mksheet .wbtn[data-mode='2']::before { background-image: var(--img-mode-co2) !important; }
 #lobby[style*="--img-mode"] #mkpick.mksheet .wbtn[data-mode='4']::before { background-image: var(--img-mode-co4) !important; }
+#lobby[style*="--img-mode"] #mkpick.mksheet .wbtn[data-mode='aug']::before { background-image: var(--img-mode-aug) !important; }
 /* the sheet's corner flag: top left, by its title */
 #lobby[style*="--img-cflag"] #mkpick.mksheet .mkhead { position: relative; padding-left: 40px !important; }
 #lobby[style*="--img-cflag"] #mkpick.mksheet .mkhead::before { content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 32px; height: 40px; background: var(--img-cflag) center / contain no-repeat; }

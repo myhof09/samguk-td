@@ -112,7 +112,7 @@ function lobbyArt(root: HTMLElement) {
   set('--img-emblem', 'lobby_emblem.png');
   set('--img-cflag', 'lobby_cornerflag.png');
   for (const k of ['mkroom', 'daily', 'quick', 'solo']) set(`--img-act-${k}`, `act_${k}.png`);
-  for (const k of ['solo', 'hex', 'vs', 'co2', 'co4']) set(`--img-mode-${k}`, `mode_${k}.png`);
+  for (const k of ['solo', 'aug', 'hex', 'vs', 'co2', 'co4']) set(`--img-mode-${k}`, `mode_${k}.png`);
   set('--lcamp', 'camp_bg.png');
 }
 
