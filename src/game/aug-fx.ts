@@ -77,12 +77,21 @@ const SPOT: Record<string, Spec> = {
   bolt: { sheet: 'poof', size: 0.7, cap: 6, alpha: 0.7 },
   dragon: { sheet: 'fire-breath', size: 2.4, hold: 180, cap: 3, angle: true },
 };
+/** Every effect leans toward its element / block (a white-hot sheet would read as one white blast): fire orange, frost cyan,
+ *  poison green, lightning yellow, light gold, void violet, earth brown, wind pale blue. */
+const FIRE = 0xff9a4a, FROST = 0x8fe3ff, POISON = 0x9be85a, BOLT = 0xffe85c, LIGHT = 0xffe9a0, VOID = 0xb28cff, EARTH = 0xd9ab6a, WIND = 0xcfe8ff, STEEL = 0xbfe6ff;
+const TINT: Record<string, number> = {
+  meteorWarn: FIRE, meteor: FIRE, pillar: LIGHT, phoenix: FIRE, quake: EARTH, chakram: STEEL, tornado: WIND, blackhole: VOID, blackholeBurst: VOID, railgunCharge: STEEL,
+  burn: FIRE, freeze: FROST, shatter: FROST, poison: POISON, steam: 0xd8d8d8, corpse: 0xff6a4a, trap: POISON, turretShot: BOLT, burst: STEEL, twin: VOID, rain: STEEL,
+  store: LIGHT, rift: VOID, shake: EARTH, streak: BOLT, musou: 0xff8a6a, titan: EARTH, chaos: VOID, gravity: VOID, fan: FROST, fanBurst: FROST, moonWarn: VOID, moon: VOID,
+  rewind: STEEL, drum: LIGHT, siege: LIGHT, swap: VOID, warp: VOID, overkill: 0xff7a5a, giant: LIGHT, bolt: BOLT, dragon: FIRE, orbs0: VOID,
+};
 /** Kinds drawn at the END of their line (x1, y1), not its start. */
 const AT_END = new Set(['giant', 'warp', 'swap', 'overkill', 'bolt']);
 // kinds that draw a glowing line between (x, y) and (x1, y1): colour, thickness (tiles), life (ms)
 const BEAM: Record<string, { col: number; w: number; life: number }> = {
   beam: { col: 0x7fd8ff, w: 0.6, life: 260 },
-  railgun: { col: 0xffffff, w: 0.7, life: 320 },
+  railgun: { col: 0xaee8ff, w: 0.5, life: 320 },
   lasernet: { col: 0x8ff0ff, w: 0.22, life: 200 },
   dragon: { col: 0x6fe39a, w: 0.5, life: 260 },
   giant: { col: 0xffd36a, w: 0.5, life: 280 },
@@ -90,8 +99,8 @@ const BEAM: Record<string, { col: number; w: number; life: number }> = {
   turretShot: { col: 0xffe45c, w: 0.14, life: 160 },
   warp: { col: 0xb58cff, w: 0.16, life: 300 },
   swap: { col: 0xb58cff, w: 0.16, life: 300 },
-  constellation: { col: 0xcfe8ff, w: 0.1, life: 700 },
-  railgunCharge: { col: 0xffffff, w: 0.08, life: 400 },
+  constellation: { col: 0xb8d0ff, w: 0.08, life: 700 },
+  railgunCharge: { col: 0xaee8ff, w: 0.06, life: 400 },
   bolt: { col: 0xffe45c, w: 0.14, life: 220 },
 };
 
@@ -123,6 +132,7 @@ interface Live {
   n: number; // repeats merged
   x: number;
   y: number;
+  add: boolean; // additive blend (counted for the brightness cap)
 }
 
 interface Beam {
@@ -199,7 +209,7 @@ export class AugFx {
   private spot(k: string, sp: Spec, x: number, y: number, e: { r?: number; x1?: number; y1?: number }, now: number, rot = 0) {
     const sheet = loadedPixelfx(this.scene, pixelfxKey(sp.sheet));
     if (!sheet) return;
-    const across = Math.max(0.6, sp.r ? (e.r ?? 1) * sp.r : (sp.size ?? 1)) * this.tile;
+    const across = Math.max(0.6, sp.r ? (e.r ?? 1) * sp.r : (sp.size ?? 1)) * this.tile * (sp.hold ? 1 : 0.8); // (a burst's core a little smaller)
     const key = sp.hold ? `${k}:${Math.round(x / 40)}:${Math.round(y / 40)}` : '';
     const near = this.live.find((l) => (key ? l.key === key : l.name === sp.sheet && now - l.born < 160 && Math.hypot(l.x - x, l.y - y) < this.tile * 0.7));
     if (near) {
@@ -218,7 +228,10 @@ export class AugFx {
     const img = (this.free.pop() ?? this.scene.add.image(0, 0, sheet.tex, sheet.names[0])).setTexture(sheet.tex, sheet.names[0]).setVisible(true);
     img.setBlendMode(sheet.blend === 'normal' ? Phaser.BlendModes.NORMAL : Phaser.BlendModes.ADD).setDepth(sp.depth ?? 900);
     img.setOrigin(sheet.origin[0], sheet.origin[1]);
-    this.live.push({ key, sheet, name: sp.sheet, img, t0: now, until: sp.hold ? now + sp.hold : 0, born: now, bump: 1, base: across / sheet.size, spin: sp.spin ?? 0, rot, alpha: sp.alpha ?? 1, from: sp.from ? sheet.impactMs : 0, speed: sp.speed ?? 1, n: 1, x, y });
+    const tint = TINT[k];
+    if (tint !== undefined) img.setTint(this.mix(tint, 0.15));
+    else img.clearTint();
+    this.live.push({ add: sheet.blend !== 'normal', key, sheet, name: sp.sheet, img, t0: now, until: sp.hold ? now + sp.hold : 0, born: now, bump: 1, base: across / sheet.size, spin: sp.spin ?? 0, rot, alpha: sp.alpha ?? 1, from: sp.from ? sheet.impactMs : 0, speed: sp.speed ?? 1, n: 1, x, y });
   }
 
   /** A glowing line between two points. */
@@ -310,7 +323,12 @@ export class AugFx {
         }
       }
       l.rot += l.spin / 60;
-      l.img.setFrame(l.sheet.names[f]).setPosition(l.x, l.y).setScale(l.base * l.bump).setRotation(l.rot).setAlpha(l.alpha).setVisible(true);
+      // brightness cap: many additive sprites on one spot would add up to a white blast hiding the enemies - each one is
+      // dimmer for every other additive one close to it
+      let near = 0;
+      if (l.add) for (const o of this.live) if (o !== l && o.add && Math.abs(o.x - l.x) < this.tile * 1.4 && Math.abs(o.y - l.y) < this.tile * 1.4) near++;
+      const dim = 1 / (1 + 0.4 * near);
+      l.img.setFrame(l.sheet.names[f]).setPosition(l.x, l.y).setScale(l.base * l.bump).setRotation(l.rot).setAlpha(l.alpha * 0.85 * Math.max(0.3, dim)).setVisible(true);
     }
     // the lines
     for (let i = this.beams.length - 1; i >= 0; i--) {
@@ -322,7 +340,7 @@ export class AugFx {
         this.beams.splice(i, 1);
         continue;
       }
-      b.img.setAlpha(1 - k * k).setScale(b.img.scaleX, (Math.max(7, b.w * 2.4) * (1 - k * 0.6)) / 16);
+      b.img.setAlpha((1 - k * k) * 0.7).setScale(b.img.scaleX, (Math.max(7, b.w * 2.4) * (1 - k * 0.6)) / 16);
     }
   }
 }
