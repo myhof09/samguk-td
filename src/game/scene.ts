@@ -52,6 +52,7 @@ import {
   isFrontCell,
 } from '../sim';
 import { AugFx } from './aug-fx';
+import { augQ, augQualityFrame } from './aug-quality';
 import { AugGenFx } from './aug-genfx';
 import { augRange } from '../sim/aug';
 import { DuelPanel, duelCellAt, duelFighter, placedAt, prizeOf } from './duelview';
@@ -769,7 +770,7 @@ export class GameScene extends Phaser.Scene {
         return -1; // (loading: plays when loaded)
       };
     if (import.meta.env.DEV) // dev: one 증강 개인 effect (kind, tile x, y, r, tile x1, y1) through the same path as the sim's events
-      (window as unknown as { __augFx: unknown }).__augFx = (k: string, x: number, y: number, r?: number, x1?: number, y1?: number, n?: number) => void (this.augFx ??= new AugFx(this, px, py, T)).add({ e: 'augFx', k, x, y, r, x1, y1, n }, this.time.now);
+      (window as unknown as { __augFx: unknown }).__augFx = (k: string, x: number, y: number, r?: number, x1?: number, y1?: number, n?: number) => void this.augFxGet().add({ e: 'augFx', k, x, y, r, x1, y1, n }, this.time.now);
     this.sounds = new SoundDirector(this.client);
     this.skillFx = new SkillFx(this.vfx, {
       px,
@@ -955,6 +956,7 @@ export class GameScene extends Phaser.Scene {
    * Hover tooltip (DOM, crisp at any scale) for a unit (board or barracks) or an enemy / boss under the mouse; on a
    * touch screen a long press (held still) shows it until the finger lifts. Flips at the window's edges.
    */
+  private tipSize?: { width: number; height: number };
   private hoverTip(dragging: unknown) {
     const ptr = this.input.activePointer;
     if (!this.tipEl) {
@@ -1022,10 +1024,13 @@ export class GameScene extends Phaser.Scene {
       this.tipEl.style.display = 'none';
       return;
     }
+    const changed = html !== this.tipHtml || cls !== this.tipEl.className || this.tipEl.style.display !== 'block';
     if (html !== this.tipHtml) this.tipEl.innerHTML = this.tipHtml = html;
     this.tipEl.className = cls;
     this.tipEl.style.display = 'block';
-    const r = this.tipEl.getBoundingClientRect();
+    // (the size is read only when the tooltip changed: a layout read every frame is a forced reflow)
+    if (changed || !this.tipSize) this.tipSize = this.tipEl.getBoundingClientRect();
+    const r = this.tipSize;
     const gap = touch ? 36 : 16; // a finger covers the spot: further away
     const x = this.mouseX + gap + r.width > window.innerWidth - 6 ? this.mouseX - gap - r.width : this.mouseX + gap;
     const y = this.mouseY + gap + r.height > window.innerHeight - 6 ? this.mouseY - gap - r.height : this.mouseY + gap;
@@ -1665,7 +1670,7 @@ export class GameScene extends Phaser.Scene {
     }
     // the shadow on the ground (fliers: left on the ground under them, a little smaller)
     // crowded field (증강 개인: hundreds): a plain soldier loses its ground shadow and its HP bar's backing (the tier ring stays)
-    const lod = s.enemies.length > CROWD && !boss && !fiend && e.tier !== 'legend';
+    const lod = s.enemies.length > [CROWD, 100, 40, 0][augQ.level] && !boss && !fiend && e.tier !== 'legend';
     if (lod) o.shadow.setVisible(false);
     else {
       const sw0 = Math.max(o.img.frame.realWidth * k * (heavy ? 0.7 : 0.55), (boss ? 40 : 20) * 1.35) * (fly ? 0.8 : 1); // (wider than the tier ring on it)
@@ -2273,7 +2278,7 @@ export class GameScene extends Phaser.Scene {
 
   private applyEvent(e: SimEvent) {
     const now = this.time.now;
-    if (e.e === 'augZone' || e.e === 'augFx') return this.sounds.event(e), void (this.augFx ??= new AugFx(this, px, py, T)).add(e, now); // 증강 개인 (phase 1: simple shapes)
+    if (e.e === 'augZone' || e.e === 'augFx') return this.sounds.event(e), void this.augFxGet().add(e, now); // 증강 개인 (phase 1: simple shapes)
     if (e.e === 'duelWarn') this.duelWarns.push({ ...e, until: now + 900 });
     if (e.e === 'duelOpen') (this.duelPanel ??= new DuelPanel(this.client)).banner();
     if (e.e === 'duelOpen' && e.champ && !this.textures.exists(CHAMP_ATLAS)) {
@@ -2452,10 +2457,14 @@ export class GameScene extends Phaser.Scene {
     } else if (e.e === 'leak') {
       // 2인 경쟁: the castle of that enemy's player
       const side = MODEVS ? e.side : 0;
-      if (this.art instanceof MapArtVs) this.art.hit(now, side);
-      else this.art.hit(now);
+      if (!this.client.sim.ag || now - this.leakFlash > 450) {
+        this.leakFlash = now; // (증강 개인: a leak a tick would keep the castle red: one flash per 0.45 s)
+        if (this.art instanceof MapArtVs) this.art.hit(now, side);
+        else this.art.hit(now);
+      }
       const cb = this.art instanceof MapArtVs ? this.art.castleBounds(side) : this.art.castleBounds();
-      this.floatText(cb ? cb.centerX : px(G.castle.x), cb ? cb.top + 30 : py(G.castle.y), `-${e.damage}`, '#ff5252', 18);
+      if (this.client.sim.ag) this.augLeak(cb ? cb.centerX : px(G.castle.x), cb ? cb.top + 30 : py(G.castle.y), e.damage, now);
+      else this.floatText(cb ? cb.centerX : px(G.castle.x), cb ? cb.top + 30 : py(G.castle.y), `-${e.damage}`, '#ff5252', 18);
       // (2인 경쟁: only my own castle)
       if (!MODEVS || side === this.client.team) this.castleHitOffscreen(cb ? cb.centerX : px(G.castle.x), cb ? cb.top + 30 : py(G.castle.y));
     } else if (e.e === 'kill') {
@@ -2838,6 +2847,17 @@ export class GameScene extends Phaser.Scene {
   }
   private pan: { x: number; y: number; sx: number; sy: number; on: boolean } | null = null; // camera drag (4-player map)
   private heard = new WeakSet<Client>();
+  private augFxGet() {
+    if (!this.augFx) {
+      this.augFx = new AugFx(this, px, py, T);
+      this.augFx.castle = { x: px(G.castle.x), y: py(G.castle.y) };
+    }
+    return this.augFx;
+  }
+  private leakFlash = 0;
+  private leakAt = 0; // 증강 개인: castle hits merge into one small number
+  private leakSum = 0;
+  private leakText?: Phaser.GameObjects.Text;
   private augFx?: AugFx; // 증강 개인 phase 1 shapes
   private genFx?: AugGenFx; // 증강 개인: the general's arrows (aug-genfx.ts)
 
@@ -2846,7 +2866,34 @@ export class GameScene extends Phaser.Scene {
   private pcam = { key: '', zoom: 1, uz: 1, cx: 0, cy: 0, tx: null as number | null, ty: 0, anchors: [] as { x: number; y: number }[], mine: 0 }; // uz: the player's zoom on top
 
   /** Each camp's frame (world px): its board with the roads around it and its barracks. */
+  /** 증강 개인: the frame of my half - the real playable bounds: every point of my enemy path, the castle with its HP bar, the
+   *  barracks and the spawn camp (from the top of the map), a margin around (PC and phone fit and centre this box). */
+  private augFrame() {
+    const cb = this.castleBox(0);
+    if (this.augBox && this.augBoxKey === !!cb) return this.augBox;
+    const c0 = this.campsRaw()[0];
+    let x0 = Math.min(c0.x, cb?.x ?? c0.x);
+    let x1 = Math.max(c0.x + c0.w, cb ? cb.x + cb.w : 0);
+    let y1 = Math.max(c0.y + c0.h, cb ? cb.y + cb.h : py(G.castle.y) + 1.3 * T) + T;
+    for (const q of (G.paths[0]?.points ?? []) as { x: number; y: number }[]) {
+      x0 = Math.min(x0, px(q.x) - T / 2);
+      x1 = Math.max(x1, px(q.x) + T / 2);
+      y1 = Math.max(y1, py(q.y) + T);
+    }
+    x0 = Math.max(0, x0 - T / 4);
+    x1 = Math.min(WORLD_W, x1 + T / 4);
+    this.augBoxKey = !!cb;
+    return (this.augBox = { x: x0, y: 0, w: x1 - x0, h: y1 });
+  }
+  private augBoxKey = false;
+
   private camps(): { x: number; y: number; w: number; h: number }[] {
+    const c = this.campsRaw();
+    if (MODESOLO && this.client.sim.ag && !this.client.sim.duel && c[0]) c[0] = this.augFrame();
+    return c;
+  }
+
+  private campsRaw(): { x: number; y: number; w: number; h: number }[] {
     if (MODEHEX) {
       // 축성: the barracks block, the field from the flag down to the castle
       const x0 = px(G.hex!.slots[0].x) - 6;
@@ -3097,6 +3144,18 @@ export class GameScene extends Phaser.Scene {
 
   /** The castle was hit while it is off the screen (phones): the screen's edge flashes red. */
   private edgeEl?: HTMLDivElement;
+  /** 증강 개인: the castle's hits within 0.6 s add up into one small number (and the castle flashes once per window). */
+  private augLeak(x: number, y: number, dmg: number, now: number) {
+    if (now - this.leakAt > 600 || !this.leakText?.active) {
+      this.leakSum = 0;
+      this.leakAt = now;
+      this.leakText = this.add.text(x, y, '', { fontSize: '13px', color: '#ff8a7a', fontStyle: 'bold', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(34);
+      this.tweens.add({ targets: this.leakText, y: y - 18, alpha: 0, duration: 700, delay: 250, onComplete: () => this.leakText?.destroy() });
+    }
+    this.leakSum += dmg;
+    this.leakText!.setText(`-${this.leakSum}`);
+  }
+
   private castleHitOffscreen(x: number, y: number) {
     if (!PHONE_CAM || this.cameras.main.worldView.contains(x, y)) return;
     if (!this.edgeEl) {
@@ -3264,28 +3323,13 @@ export class GameScene extends Phaser.Scene {
       // 증강 개인 plays only on my half of the 1인 map: it fills the room under the HUD's top row, centred (the other half is
       // covered, see render)
       if (this.pcam.key) ((this.pcam.key = ''), (this.camView = ''), this.cameras.main.setViewport(0, 0, this.scale.width, this.scale.height));
-      const key = `augsolo@${RES}@${!!this.castleBox(0)}`; // (framed again once the castle's art is drawn)
+      const key = `augsolo@${RES}@${!!this.castleBox(0)}`; // (the frame itself: augFrame) // (framed again once the castle's art is drawn)
       if (key === this.camView) return;
       this.camView = key;
       const cam = this.cameras.main;
       cam.removeBounds();
       cam.setBackgroundColor(0x0a0604);
-      // my half whole: from the top of the map (the spawn camp's roofs) down to the castle and its HP bar
-      const c0 = this.camps()[0];
-      const cb = this.castleBox(0);
-      let x0 = Math.min(c0.x, cb?.x ?? c0.x);
-      let x1 = Math.max(c0.x + c0.w, cb ? cb.x + cb.w : 0);
-      let y1 = Math.max(c0.y + c0.h, cb ? cb.y + cb.h : py(G.castle.y) + 1.3 * T) + T;
-      // the real playable bounds: every point of my enemy path too (the roads in from the left and down the left), a tile around
-      for (const q of (G.paths[0]?.points ?? []) as { x: number; y: number }[]) {
-        x0 = Math.min(x0, px(q.x) - T / 2);
-        x1 = Math.max(x1, px(q.x) + T / 2);
-        y1 = Math.max(y1, py(q.y) + T);
-      }
-      x0 = Math.max(0, x0 - T / 4);
-      x1 = Math.min(WORLD_W, x1 + T / 4);
-      const box = { x: x0, y: 0, w: x1 - x0, h: y1 };
-      this.augBox = box;
+      const box = this.augFrame();
       const room = { x: 0, y: 52, w: CANVAS_W, h: CANVAS_H - 52 - 4 };
       const zoom = Math.min(room.w / box.w, room.h / box.h);
       cam.setZoom(zoom * RES);
@@ -3380,7 +3424,11 @@ export class GameScene extends Phaser.Scene {
   update(_time: number, delta: number) {
     this.flushLater();
     this.loadYokai();
-    if (this.client.sim.ag) (this.augFx ??= new AugFx(this, px, py, T)); // (built when the mode starts: its sheets load before the first effect)
+    if (this.client.sim.ag) {
+      this.augFxGet(); // (built when the mode starts: its sheets load before the first effect)
+      // auto quality (aug-quality.ts): a step change at a touch screen's resolution cap refits the stage
+      if (augQualityFrame(delta) && PHONE_CAM) window.dispatchEvent(new Event('resize'));
+    }
     this.augFx?.draw(this.time.now, this.client.sim.tick);
     // a game of the other mode started (a room's 4인용 / 2인용): switch the map and rebuild the scene
     if ((this.client.mode === 4) !== MODE4 || (this.client.mode === 'vs') !== MODEVS || (this.client.mode === 'solo') !== MODESOLO || (this.client.mode === 'hex') !== MODEHEX) {
@@ -4015,9 +4063,10 @@ export class GameScene extends Phaser.Scene {
       if (PHONE_CAM && MODESOLO) this.over.fillStyle(0x0a0604, 0.62).fillRect(this.soloRight(), 0, WORLD_W - this.soloRight(), WORLD_H);
       // 증강 개인: nothing of the other half is drawn (the whole right side, far past the map's edge too)
       if (MODESOLO && this.client.sim.ag) {
-        const b = !PHONE_CAM && this.augBox; // (PC: exactly my half, the same dark filler on both sides)
+        const b = this.augBox; // (exactly my half, the same dark filler on both sides)
         this.over.fillStyle(0x0a0604, 1);
         if (b) this.over.fillRect(-3000, -3000, b.x + 3000, 9000).fillRect(b.x + b.w, -3000, 8000, 9000);
+        if (b && PHONE_CAM) this.over.fillRect(-3000, b.y + b.h, 8000, 9000).fillRect(-3000, -9000, 8000, 9000 + b.y); // (a phone: the forest above and below my half goes too)
         else this.over.fillRect(this.soloRight(), -3000, 8000, 9000);
       }
       return;

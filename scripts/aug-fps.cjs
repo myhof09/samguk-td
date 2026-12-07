@@ -56,6 +56,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const best = wins.reduce((x, y) => (y.t.length / y.busyMs > x.t.length / x.busyMs ? y : x));
   if (REPS > 1) console.log('windows fps', wins.map((w) => +((w.t.length - 1) / ((w.t[w.t.length - 1] - w.t[0]) / 1000)).toFixed(1)).join(' '));
   const { t, busyMs } = best;
+  console.log('augQuality', await p.evaluate(() => JSON.stringify(window.__augQ ?? null)));
   const d = t.slice(1).map((x, i) => x - t[i]).sort((x, y) => x - y);
   const r = d.length
     ? { frames: t.length, fps: +((t.length - 1) / ((t[t.length - 1] - t[0]) / 1000)).toFixed(1), p50: +d[Math.floor(d.length / 2)].toFixed(0), p95: +d[Math.floor(d.length * 0.95)].toFixed(0), worst: +d[d.length - 1].toFixed(0) }
