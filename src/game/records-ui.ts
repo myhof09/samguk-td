@@ -113,12 +113,21 @@ const MODES: [Mode, string][] = [
   [5, t('증강 개인')],
   [3, t('축성')],
   [2, t('2인 협동')],
-  [4, t('4인')],
+  [4, t('4인 협동')],
   ['vs', t('경쟁')],
 ];
+const SOLO_MODES: Mode[] = [1, 5, 3]; // (row 1: the solo modes, a gap, the multiplayer ones)
 // The co-op rankings (every edition, as the web's): three tabs, one request each (평균 피해량 / 정복 시간 / 110R 클리어
 // 횟수) and 최고 라운드 (every edition since 무한도전, 2026-11-19; the global edition had it before).
-type Kind = 'avg' | 'round' | 'time' | 'c100' | 'duel'; // (duel: 일기토 승률, 1인 only)
+type Kind = 'avg' | 'round' | 'time' | 'c100' | 'duel' | 'wins' | 'rate'; // (duel: 일기토 승률, 1인 only; wins / rate: 경쟁)
+/** The rankings a mode records (row 2 shows only these): the co-op four everywhere (one key each), 일기토 승률 only in
+ *  개인 (Profile.duel is the 1인 game's), 경쟁 its 승수 / 승률 (one request for both: the chip only picks the column). */
+const kindsOf = (mode: Mode): [Kind, string][] =>
+  mode === 'vs'
+    ? [['wins', t('승수')], ['rate', t('승률')]]
+    : [['avg', t('평균 피해량')], ['round', t('최고 라운드')], ['time', t('정복 시간')], ['c100', t('110R 클리어')], ...(mode === 1 ? ([['duel', t('일기토 승률')]] as [Kind, string][]) : [])];
+/** The kind to show in a mode: the last one chosen when that mode has it, else its first. */
+const kindIn = (mode: Mode, k: Kind): Kind => (kindsOf(mode).some(([x]) => x === k) ? k : kindsOf(mode)[0][0]);
 interface View {
   past: boolean; // 지난 시즌
   tab: 'rank' | 'daily' | 'me'; // daily: 오늘의 도전 (today's ranking and the past days' top 10)
@@ -129,17 +138,26 @@ interface View {
 }
 const perSeason = (k: Kind) => k === 'avg' || k === 'round'; // (these two have a past season's list)
 const PREF = 'samguk-recview';
+const PREF_KIND = 'samguk-reckind';
 function savedMode(): Mode {
   try {
     const m = localStorage.getItem(PREF);
-    return m === 'vs' ? 'vs' : m === '2' ? 2 : m === '3' ? 3 : m === '4' ? 4 : 1;
+    return m === 'vs' ? 'vs' : m === '2' ? 2 : m === '3' ? 3 : m === '4' ? 4 : m === '5' ? 5 : 1;
   } catch {
     return 1;
   }
 }
-function saveMode(m: Mode) {
+function savedKind(): Kind {
   try {
-    localStorage.setItem(PREF, String(m));
+    const k = localStorage.getItem(PREF_KIND) as Kind | null;
+    return k && ['avg', 'round', 'time', 'c100', 'duel', 'wins', 'rate'].includes(k) ? k : 'avg';
+  } catch {
+    return 'avg';
+  }
+}
+function save(key: string, val: string) {
+  try {
+    localStorage.setItem(key, val);
   } catch {
     /* blocked */
   }
@@ -152,7 +170,8 @@ function seasonName(no: number): string {
 /** Open the 기록 window. */
 export async function openRecords(server: string, start: Partial<View> = {}) {
   const me = await myPub();
-  const v: View = { past: false, tab: 'rank', kind: 'avg', mode: savedMode(), easy: false, pub: me, ...start };
+  const mode0 = savedMode();
+  const v: View = { past: false, tab: 'rank', kind: kindIn(mode0, savedKind()), mode: mode0, easy: false, pub: me, ...start };
   const m = document.createElement('div');
   m.className = 'modal creditsmodal recmodal recwin';
   m.innerHTML = t(`<div class="win hanji"><div class="winhead wood recplate"><b>기록</b><span class="recssn"></span><button class="icon" aria-label="닫기">✕</button></div>
@@ -167,73 +186,56 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
   const body = m.querySelector<HTMLDivElement>('.recbody')!;
   let seq = 0;
 
-  const chips = (attr: string, items: [string, string][], on: string, cls = 'recchips') =>
-    `<div class="${cls}" role="group">${items.map(([k, t]) => `<button class="wbtn ${k === on ? 'on' : ''}" data-${attr}="${k}">${t}</button>`).join('')}</div>`;
+  const chips = (attr: string, items: [string, string][], on: string, cls = 'recchips', small = false) =>
+    `<div class="${cls}" role="group">${items.map(([k, t]) => `<button class="wbtn${small ? ' sm' : ''} ${k === on ? 'on' : ''}" data-${attr}="${k}">${t}</button>`).join('')}</div>`;
 
-  // the header (compact, after art/ref/ranking_header_concept.jpg): the season on the title plate (a small drop-down),
-  // row 1 the three big tabs, row 2 one framed bar: mode on the left, the metric (web 랭킹) or 난이도 (내 기록) on the
-  // right. Only what applies is shown: 오늘의 도전 has no row 2, 경쟁 no metric (its own wins / rate columns).
+  // the header: the three big tabs; row 1 the MODE tabs (the solo modes, a gap, the multiplayer ones; phones: one row
+  // that scrolls sideways); row 2 the METRIC chips of that mode only (kindsOf) - or 난이도 on 내 기록, nothing on 오늘의
+  // 도전. The season: a small drop-down on the title plate (phones: at the end of row 2, with the notes' (i)).
   const drawHead = () => {
     const sz = seasons;
     const daily = v.tab === 'daily';
-    const kinds = v.tab === 'rank' && v.mode !== 'vs';
-    const pastOk = !daily && !!sz && sz.prev >= 0 && !(kinds && !perSeason(v.kind)); // (정복 시간 / 110R 클리어: the current season only)
-    plate.innerHTML = daily
-      ? esc(t('오늘의 도전'))
-      : !sz
-      ? ''
-      : pastOk
-      ? `<select class="uisel recssnsel" aria-label="${esc(t('시즌'))}"><option value="cur"${v.past ? '' : ' selected'}>${esc(tt`현재 시즌 · ${seasonName(sz.cur)}`)}</option><option value="past"${v.past ? ' selected' : ''}>${esc(tt`지난 시즌 · ${seasonName(sz.prev)}`)}</option></select>`
-      : esc(tt`현재 시즌 · ${seasonName(sz.cur)}`);
-    const sel = plate.querySelector<HTMLSelectElement>('select');
-    if (sel) sel.onchange = () => go({ past: sel.value === 'past' });
+    const kinds = v.tab === 'rank';
+    const pastOk = !daily && !!sz && sz.prev >= 0 && !(kinds && v.mode !== 'vs' && !perSeason(v.kind)); // (정복 시간 / 110R 클리어: the current season only)
+    const phone = document.documentElement.classList.contains('phonecam');
+    const ssnSel = `<select class="uisel recssnsel" aria-label="${esc(t('시즌'))}"><option value="cur"${v.past ? '' : ' selected'}>${esc(phone ? seasonName(sz?.cur ?? 0) : tt`현재 시즌 · ${seasonName(sz?.cur ?? 0)}`)}</option><option value="past"${v.past ? ' selected' : ''}>${esc(phone ? seasonName(sz?.prev ?? 0) : tt`지난 시즌 · ${seasonName(sz?.prev ?? 0)}`)}</option></select>`;
+    const ssnText = sz ? esc(phone ? seasonName(sz.cur) : tt`현재 시즌 · ${seasonName(sz.cur)}`) : '';
+    plate.innerHTML = phone ? '' : daily ? esc(t('오늘의 도전')) : !sz ? '' : pastOk ? ssnSel : ssnText;
     const mine = v.pub === me;
-    const kindItems: [string, string][] = [['avg', t('평균 피해량')], ['round', t('최고 라운드')], ['time', t('정복 시간')], ['c100', t('110R 클리어')], ...(v.mode === 1 ? ([['duel', t('일기토 승률')]] as [string, string][]) : [])];
     const tabsHtml = chips('tab', [['rank', t('랭킹')], ['daily', t('오늘의 도전')], ['me', mine ? t('내 기록') : t('기록')]], v.tab, 'recchips rectabs');
-    if (document.documentElement.classList.contains('phonecam')) {
-      // phones (landscape): one tab row and one compact line - mode ▾ · metric / 난이도 ▾ · the season (small) · (i)
-      plate.innerHTML = '';
-      const sel = (cls: string, label: string, items: [string, string][], on: string) =>
-        `<select class="uisel ${cls}" aria-label="${esc(label)}">${items.map(([k, l]) => `<option value="${k}"${k === on ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
-      const modeSel = daily ? '' : sel('recselmode', t('모드'), MODES.map(([k, l]) => [String(k), l]), String(v.mode));
-      const kindSel = kinds ? sel('recselkind', t('랭킹'), kindItems, v.kind) : v.tab === 'me' ? sel('recseldiff', t('난이도'), [['hard', t('어려움')], ['easy', t('쉬움')]], v.easy ? 'easy' : 'hard') : '';
-      const ssn = daily || !sz ? '' : pastOk ? sel('recselssn', t('시즌'), [['cur', seasonName(sz.cur)], ['past', seasonName(sz.prev)]], v.past ? 'past' : 'cur') : `<small class="recssns">${esc(seasonName(sz.cur))}</small>`;
-      head.innerHTML = `${tabsHtml}<div class="recsel">${modeSel}${kindSel}${ssn}<button class="icon recinfo" aria-label="${esc(t('설명'))}">i</button></div>`;
-      head.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => (b.onclick = () => go({ tab: b.dataset.tab as View['tab'], pub: me })));
-      const on = (c: string, f: (val: string) => void) => {
-        const e = head.querySelector<HTMLSelectElement>(`.${c}`);
-        if (e) e.onchange = () => f(e.value);
-      };
-      on('recselmode', (val) => {
-        const mode: Mode = val === 'vs' ? 'vs' : (Number(val) as 1 | 2 | 3 | 4);
-        saveMode(mode);
-        go({ mode, ...(mode !== 1 && v.kind === 'duel' ? { kind: 'avg' as Kind } : {}) });
-      });
-      on('recselkind', (val) => go({ kind: val as Kind, ...(perSeason(val as Kind) ? {} : { past: false }) }));
-      on('recseldiff', (val) => go({ easy: val === 'easy' }));
-      on('recselssn', (val) => go({ past: val === 'past' }));
-      head.querySelector<HTMLButtonElement>('.recinfo')!.onclick = () => m.classList.toggle('notes'); // (the small notes, hidden on phones)
-      return;
-    }
-    const left = daily ? '' : chips('mode', MODES.map(([k, t]) => [String(k), t]), String(v.mode), 'recchips recmodes');
-    const right = kinds
-      ? chips('kind', kindItems, v.kind, 'recchips reckinds')
+    const modeRow = daily
+      ? ''
+      : `<div class="recmodes">${chips('mode', MODES.filter(([k]) => SOLO_MODES.includes(k)).map(([k, l]) => [String(k), l]), String(v.mode), 'recchips recmodegrp')}${chips('mode', MODES.filter(([k]) => !SOLO_MODES.includes(k)).map(([k, l]) => [String(k), l]), String(v.mode), 'recchips recmodegrp')}</div>`;
+    const metric = kinds
+      ? chips('kind', kindsOf(v.mode), v.kind, 'recchips reckinds', true)
       : v.tab === 'me'
-      ? chips('diff', [['hard', t('어려움')], ['easy', t('쉬움')]], v.easy ? 'easy' : 'hard', DIFF_UI ? 'recchips recdiff diffbold' : 'recchips recdiff')
-      : '';
-    head.innerHTML = `${tabsHtml}
-      ${left || right ? `<div class="recbar">${left}${right}</div>` : ''}`;
+        ? chips('diff', [['hard', t('어려움')], ['easy', t('쉬움')]], v.easy ? 'easy' : 'hard', DIFF_UI ? 'recchips recdiff diffbold' : 'recchips recdiff', true)
+        : '';
+    const phoneTail = phone && !daily ? `${sz ? (pastOk ? ssnSel : `<small class="recssns">${ssnText}</small>`) : ''}<button class="icon recinfo" aria-label="${esc(t('설명'))}">i</button>` : '';
+    head.innerHTML = `${tabsHtml}${modeRow}${metric || phoneTail ? `<div class="recbar">${metric}${phoneTail}</div>` : ''}`;
+    head.querySelector<HTMLSelectElement>('.recssnsel')?.addEventListener('change', (e) => go({ past: (e.target as HTMLSelectElement).value === 'past' }));
+    plate.querySelector<HTMLSelectElement>('.recssnsel')?.addEventListener('change', (e) => go({ past: (e.target as HTMLSelectElement).value === 'past' }));
+    head.querySelector<HTMLButtonElement>('.recinfo')?.addEventListener('click', () => m.classList.toggle('notes')); // (the small notes, hidden on phones)
     head.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => (b.onclick = () => go({ tab: b.dataset.tab as View['tab'], pub: me })));
     head.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(
       (b) =>
         (b.onclick = () => {
-          const mode: Mode = b.dataset.mode === 'vs' ? 'vs' : (Number(b.dataset.mode) as 1 | 2 | 3 | 4);
-          saveMode(mode);
-          go({ mode, ...(mode !== 1 && v.kind === 'duel' ? { kind: 'avg' as Kind } : {}) }); // (일기토 승률: 1인 only)
+          const mode: Mode = b.dataset.mode === 'vs' ? 'vs' : (Number(b.dataset.mode) as 1 | 2 | 3 | 4 | 5);
+          save(PREF, String(mode));
+          const kind = kindIn(mode, savedKind()); // (the metric last chosen, when this mode records it)
+          go({ mode, kind, ...(perSeason(kind) || mode === 'vs' ? {} : { past: false }) });
         }),
     );
-    head.querySelectorAll<HTMLButtonElement>('[data-kind]').forEach((b) => (b.onclick = () => go({ kind: b.dataset.kind as Kind, ...(perSeason(b.dataset.kind as Kind) ? {} : { past: false }) })));
+    head.querySelectorAll<HTMLButtonElement>('[data-kind]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          const kind = b.dataset.kind as Kind;
+          save(PREF_KIND, kind);
+          go({ kind, ...(perSeason(kind) || v.mode === 'vs' ? {} : { past: false }) });
+        }),
+    );
     head.querySelectorAll<HTMLButtonElement>('[data-diff]').forEach((b) => (b.onclick = () => go({ easy: b.dataset.diff === 'easy' })));
+    head.querySelector<HTMLElement>('.recmodes .on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); // (phones: the chosen mode in view)
   };
 
   const go = async (patch: Partial<View> = {}) => {
@@ -257,7 +259,7 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
         // 경쟁: its own wins / rate columns
         const h = await load<HofVs & Tagged & { me?: unknown }>(server, `/hof?mode=${v.mode}&${season}me=${me}`);
         if (my !== seq) return;
-        body.innerHTML = hofVsHtml(h as never, me, v.past);
+        body.innerHTML = hofVsHtml(h as never, me, v.past, v.kind === 'rate' ? 'rate' : 'wins');
       } else {
         const pr = await load<(Profile & Tagged) | null>(server, `/profile?${season}p=${encodeURIComponent(v.pub)}`);
         if (my !== seq) return;
@@ -496,12 +498,12 @@ const findBox = t(`<div class="recfind"><input id="recfind" maxlength="13" place
 const rule = (past: boolean, extra: string) => tt`<p class="dim small">어려움 게임만 · 평균 피해량은 ${RECORDS.rankMinGames}게임부터 순위 (최고 라운드 · 클리어는 바로) · 클리어 = ${BALANCE.rounds.recordClearRound}라운드 · ${extra}${past ? t(' · 지난 시즌 (읽기 전용)') : ''} · 이름을 누르면 기록</p>`;
 
 /** 경쟁 rankings: 승수 and 승률 (10+ games), my row under each. */
-function hofVsHtml(h: HofVs & { me?: { wins: MyRank; rate: MyRank } }, me: string, past: boolean): string {
+function hofVsHtml(h: HofVs & { me?: { wins: MyRank; rate: MyRank } }, me: string, past: boolean, which: 'wins' | 'rate'): string {
   const cols = [
     hofCol({ title: t('승수'), metric: t('이긴 판 수 · 판 수'), rows: (h.wins ?? []).filter((r) => r.v >= 1), value: (v) => tt`${v}승`, sub: (r) => tt`${r.n}판`, tip: (r) => tt`${r.v}승 · ${r.n}판 · 승률 ${pct(r.v, r.n)}`, empty: t('아직 승리한 장수가 없습니다'), me: h.me?.wins, unranked: t('내 승리: 아직 없어요') }, me),
     hofCol({ title: t('승률'), metric: tt`승률 · 판 수 (${VS.rateMin}판부터)`, rows: h.rate ?? [], value: (v) => `${(v / 10).toFixed(1)}%`, sub: (r) => tt`${r.n}판`, tip: (r) => tt`승률 ${(r.v / 10).toFixed(1)}% · ${r.n}판`, empty: tt`${VS.rateMin}판 이상 한 장수가 아직 없어요`, me: h.me?.rate, unranked: tt`내 승률: ${VS.rateMin}판부터 올라가요` }, me),
   ];
-  return `<div class="hofcols vscols">${cols.join('')}</div>${rule(past, t('협동 랭킹과 따로'))}${findBox}`;
+  return `<div class="hofcols onecol">${cols[which === 'rate' ? 1 : 0]}</div>${rule(past, t('협동 랭킹과 따로'))}${findBox}`; // (the chip picks the column: one request for both)
 }
 
 

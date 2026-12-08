@@ -4045,7 +4045,21 @@ html.kit-btn_normal .recwin .rectabs .wbtn { background: none; border: 1px solid
 .recwin .recbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 10px; padding: 4px 6px; border: 1px solid var(--hud-gold); border-radius: 5px; background: var(--hud-corners), var(--hud-lacquer); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6); }
 .recwin .recbar .recchips { flex-wrap: nowrap; gap: 3px; }
 .recwin .recbar .wbtn { padding: 3px 9px; font-size: 12.5px; border: 1px solid rgba(214, 176, 96, 0.45); border-radius: 3px; background: linear-gradient(180deg, #3e2a1a, #24170d); color: var(--hud-cream); box-shadow: none; }
-.recwin .recbar .recdiff, .recwin .recbar .reckinds { margin-left: auto; }
+.recwin .recbar .recdiff, .recwin .recbar .reckinds { margin-right: auto; }
+/* row 1: the mode tabs (bigger), the solo modes and the multiplayer ones apart; row 2 (.recbar): that mode's metric chips */
+.recwin .recmodes { display: flex; align-items: center; gap: 14px; margin: 6px 0; }
+.recwin .recmodes .recmodegrp { flex-wrap: nowrap; gap: 4px; }
+.recwin .recmodes .wbtn { padding: 5px 13px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.recwin .recbar .recssnsel { margin-left: auto; }
+html.phonecam .recwin .recmodes { overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap; gap: 10px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+html.phonecam .recwin .recmodes::-webkit-scrollbar { display: none; }
+html.phonecam .recwin .recmodes .wbtn { flex: none; min-height: 40px; font-size: 14px; }
+html.phonecam .recwin .recbar { flex-wrap: nowrap; }
+html.phonecam .recwin .recbar .recchips { flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+html.phonecam .recwin .recbar .recchips::-webkit-scrollbar { display: none; }
+html.phonecam .recwin .recbar .recchips .wbtn { flex: none; white-space: nowrap; }
+html.phonecam .recwin .recbar .recssns { margin-left: auto; color: #7a5a36; font-size: 12px; white-space: nowrap; }
+html.phonecam .recwin .recbar .recinfo { flex: none; width: 38px; height: 38px; min-height: 0; font-weight: 800; font-style: italic; }
 .recwin .recfind { display: flex; gap: 6px; margin: 8px 0 2px; }
 .recwin .recfind input { flex: 1; min-width: 0; max-width: 220px; padding: 4px 8px; font-size: 13px; }
 .recwin .pmore { margin-top: 8px; }
@@ -5009,12 +5023,6 @@ html.phonecam .recwin .recplate .recssn { display: none; }
 html.phonecam .recwin .rechead { gap: 6px; margin-bottom: 6px; }
 html.phonecam .recwin .rectabs { flex-wrap: nowrap; gap: 6px; }
 html.phonecam .recwin .rectabs .wbtn { flex: 1 1 0; min-height: 40px; font-size: 14px; padding: 0 6px; }
-html.phonecam .recwin .recsel { display: flex; align-items: center; gap: 6px; }
-html.phonecam .recwin .recsel select.uisel { flex: 0 1 auto; min-width: 0; min-height: 38px; font-size: 14px; }
-html.phonecam .recwin .recsel .recssns { margin-left: auto; color: #7a5a36; font-size: 12px; white-space: nowrap; }
-html.phonecam .recwin .recsel .recselssn { margin-left: auto; }
-html.phonecam .recwin .recsel .recinfo { flex: none; width: 38px; height: 38px; min-height: 0; font-weight: 800; font-style: italic; }
-html.phonecam .recwin .recsel :is(.recselmode, .recselkind, .recseldiff):last-of-type + .recinfo { margin-left: auto; }
 html.phonecam .recmodal .recbody p.small { display: none; }
 html.phonecam .recmodal.notes .recbody p.small { display: block; }
 html.phonecam .recmodal .hofcols, html.phonecam .recmodal .hofcols.onecol { grid-template-columns: minmax(0, 1fr); justify-content: stretch; }
