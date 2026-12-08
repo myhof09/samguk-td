@@ -44,6 +44,9 @@ REDONE = {u for k, ids in SHEETS.items() if isinstance(k, str) for u in ids}
 SWAP = {"yanyan": {7: 0}, "philoctetes": {7: 0}, "egil": {7: 0}}
 # whole-set scale fixes from sprite-aligner's `heads` check against the field sprite (head + torso medians)
 SCALE: dict = {}  # (egil 1/0.94 for its old 6-frame sheet; the redrawn one matches)
+# head locked to the field sprite (docs/art-tools.md: face from the original sprite; 2026-12-09, the user: the drawn heads
+# changed size from frame to frame): the field sprite's head box (x0, y0, x1, y1), pasted at the head's tracked place
+HEADLOCK = {"magoichi": (73, 76, 111, 110), "philoctetes": (80, 78, 117, 110), "odysseus": (80, 78, 118, 111)}
 # frame timing (ms at the base pace): the full aim and the release held a little longer; release = the shot
 DUR8 = [90, 80, 80, 130, 120, 80, 80, 90]
 REL8 = 4
@@ -107,6 +110,60 @@ def place(a, f, W, H, fx_ref):
         out = big.crop((w, h, w + W, h + H))
     clip = int((s[..., 3] > 0).sum() - (np.asarray(out)[..., 3] > 0).sum())
     return np.asarray(out).copy(), clip
+
+
+def ellipse(h, w, grow=1.0):
+    yy, xx = np.mgrid[0:h, 0:w]
+    return ((xx + 0.5 - w / 2) / (w / 2 * grow)) ** 2 + ((yy + 0.5 - h / 2) / (h / 2 * grow)) ** 2 <= 1
+
+
+def headlock(a, field, box):
+    """The field sprite's head pasted on a frame where the frame's own head is (tracked within +-12 px): the frame's
+    head-coloured pixels around it go, weapon / string pixels over it come back on top, the chin edge blended."""
+    x0, y0, x1, y1 = box
+    h, w = y1 - y0, x1 - x0
+    head = field[y0:y1, x0:x1].astype(np.float32)
+    m = (head[..., 3] > 127) & ellipse(h, w, 1.08)
+    best, at = None, (0, 0)
+    for dy in range(-12, 13):
+        for dx in range(-12, 13):
+            f = a[y0 + dy:y1 + dy, x0 + dx:x1 + dx].astype(np.float32)
+            if f.shape[:2] != (h, w):
+                continue
+            d = ((f[..., :3] - head[..., :3]) ** 2).sum(-1)
+            cost = (d[m & (f[..., 3] > 127)].sum() + 3 * 255 ** 2 * (m & (f[..., 3] <= 127)).sum()) / m.sum() + 40 * (dx * dx + dy * dy)
+            if best is None or cost < best:
+                best, at = cost, (dx, dy)
+    dx, dy = at
+    # the frame's own head: head-coloured pixels in a larger ellipse (a bigger drawn head reaches past the original's)
+    g = 0.22  # (only above the pasted chin: below it the frame's neck / beard stays - erasing it left gaps)
+    ex0, ey0, ex1, ey1 = int(x0 + dx - w * g / 2), int(y0 + dy - h * g / 2), int(x1 + dx + w * g / 2), int(y1 + dy - 2)
+    reg = a[ey0:ey1, ex0:ex1]
+    el = ellipse(int(h * (1 + g)), ex1 - ex0, 1.0)[: ey1 - ey0]
+    hp = np.unique(head[m][:, :3].astype(np.uint8), axis=0).astype(np.float32)
+    tr = cKDTree(rgb2lab(hp[None] / 255)[0])
+    rm = el & (reg[..., 3] > 0)
+    dist = np.full(reg.shape[:2], 99.0)
+    if rm.any():
+        dist[rm] = tr.query(rgb2lab(reg[rm][:, :3].astype(np.float32)[None] / 255)[0])[0]
+    headlike = rm & (dist < 14)
+    keep = (rm & ~headlike).copy()  # (weapon, string, arrow: back on top after)
+    front = reg.copy()
+    reg[headlike] = 0
+    # paste: the original head's pixels (its chin rows half blended into what is under)
+    dst = a[y0 + dy:y1 + dy, x0 + dx:x1 + dx]
+    src = field[y0:y1, x0:x1]
+    for yy, xx in zip(*np.where(m)):
+        al = 0.55 if yy >= h - 2 and dst[yy, xx, 3] > 0 else 1.0
+        dst[yy, xx, :3] = (src[yy, xx, :3] * al + dst[yy, xx, :3] * (1 - al)).astype(np.uint8)
+        dst[yy, xx, 3] = max(dst[yy, xx, 3], src[yy, xx, 3])
+    # weapon pixels that crossed the face come back over it, but only thin ones (a string, a barrel), not a hand
+    kl, kn = ndimage.label(keep)
+    for i in range(1, kn + 1):
+        part = kl == i
+        if part.sum() <= 60:
+            reg[part] = front[part]
+    return a
 
 
 def lock(a, tree, pal):
@@ -183,6 +240,8 @@ def main():
             out, clips = [], []
             for a in row:
                 o, c = place(a, f, W, H, fx_ref)
+                if uid in HEADLOCK:
+                    o = headlock(o, field, HEADLOCK[uid])
                 out.append(lock(o, tree, pal.astype(np.uint8)))
                 clips.append(c)
             # drift (sprite px at the game's scale): head against the feet, figure height, the feet's slide in the sheet
