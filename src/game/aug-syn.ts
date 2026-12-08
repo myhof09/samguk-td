@@ -4,7 +4,7 @@
 // (src/i18n/lang/*.json), the numbers are filled in - so a balance change never needs a new translation.
 import { AUG_COMBOS, AUG_SYNERGY, AUG_TAGS, type AugCombo, type AugTag } from '../../config/augment';
 import { lang, t, tt } from '../i18n';
-import { FX, fracHint, NUM_RE } from './aug-nums';
+import { arrowPhrase, FX, NUM_RE } from './aug-nums';
 import { name as blockName } from './aug-text';
 
 /** Each tag's icon: the block icon (art/ui/aug/icons) that stands for it. */
@@ -29,13 +29,12 @@ export function fxTemplate(b: Blk): [string, string[]] | null {
 
 /** A block's effect line in the page's language. */
 export function fxLine(b: Blk): string {
+  // (arrows: the whole phrase from the number - "4번 쏠 때마다 화살 1발 추가", never "+0.25발")
+  if (b.id === 'arrows' || b.id === 'streak') return arrowPhrase(b.v, b.id === 'arrows' ? 'shot' : 'step', lang);
   const tp = fxTemplate(b);
   if (!tp) return blockName(b.id);
   const parts = tp[0].split(/\{\d+\}/);
-  const line = tt(Object.assign([...parts], { raw: parts }) as unknown as TemplateStringsArray, ...tp[1]);
-  // (a fractional arrow count: what it means in play - "about 1 extra arrow every 2-3 volleys")
-  const h = b.id === 'arrows' || b.id === 'streak' ? fracHint(b.v, b.id === 'arrows' ? 'shot' : 'step', lang) : '';
-  return h ? `${line}${lang === 'zh' || lang === 'ja' ? '' : ' '}${h}` : line;
+  return tt(Object.assign([...parts], { raw: parts }) as unknown as TemplateStringsArray, ...tp[1]);
 }
 
 /** A tier's blocks, a block without its own n taking the last tier's (rain, orbs: the tiers add on top). */

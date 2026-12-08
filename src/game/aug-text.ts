@@ -5,7 +5,7 @@
 import { AUG_BLOCK, type AugCard } from '../../config/augment';
 import { lang, t, tt } from '../i18n';
 import { AUG_CARDS } from '../sim/aug';
-import { cardNums, fillNums, fracHint, textKeys } from './aug-nums';
+import { arrowPhrase, cardNums, fillNums, textKeys } from './aug-nums';
 
 interface CardText {
   name: string;
@@ -69,7 +69,7 @@ function num(id: string, v: number): string {
 /** One block as a line: "공격력 +25%", "화살비 ×0.6 (7번째 화살마다)". */
 export function blockText(b: { id: string; v: number; n?: number }): string {
   let s = `${name(b.id)} ${num(b.id, b.v)}`.trim();
-  if (b.id === 'arrows' || b.id === 'streak') s = `${s} ${fracHint(b.v, b.id === 'arrows' ? 'shot' : 'step', lang)}`.trim();
+  if (b.id === 'arrows' || b.id === 'streak') s = arrowPhrase(b.v, b.id === 'arrows' ? 'shot' : 'step', lang); // (the whole phrase, no decimal)
   if (b.id === 'knock') s = `${name(b.id)} +${Math.round(b.v * 10) / 10}`;
   if (b.n !== undefined && !(b.id in QUEST) && b.id !== 'samgo') {
     if (N_ARROW.has(b.id)) s += tt` (${b.n}번째 화살마다)`;

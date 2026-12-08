@@ -65,7 +65,9 @@ export function mountAugBar(client: Client, hud: HTMLElement, stage: HTMLElement
     if (b.dataset.buy !== undefined) show(''); // (the offer opens: the panel steps aside)
   };
 
-  /** Every refresh: the gold, and the open panel's rows (only when something changed). */
+  /** Every refresh: the gold, and the open panel's rows. The rows (and their buttons) are rebuilt only when a level /
+   *  purchase changes, never on a gold change (a kill): a button replaced under a finger loses the tap on iOS. The gold
+   *  only switches the buttons' disabled state in place. */
   return (on: boolean) => {
     const ag = client.sim.ag;
     bar.style.display = on && ag?.gen ? '' : 'none';
@@ -78,9 +80,18 @@ export function mountAugBar(client: Client, hud: HTMLElement, stage: HTMLElement
     if (!open) return;
     const up = ag.up ?? [0, 0, 0, 0];
     const bn = ag.buyC ?? [0, 0, 0];
-    const k = `${open}|${g}|${up.join(',')}|${bn.join(',')}|${ag.off ? 1 : 0}`;
-    if (k === key) return;
-    key = k;
+    const k = `${open}|${up.join(',')}|${bn.join(',')}|${ag.off ? 1 : 0}`;
+    if (k !== key) {
+      key = k;
+      build(up, bn);
+    }
+    pop.querySelectorAll<HTMLButtonElement>('button[data-cost]').forEach((b) => {
+      const off = b.dataset.cost === '' || g < Number(b.dataset.cost);
+      if (b.disabled !== off) b.disabled = off;
+    });
+  };
+
+  function build(up: number[], bn: number[]) {
     if (open === 'up') {
       pop.innerHTML =
         `<h3>${t('장수 강화')}</h3>` +
@@ -90,15 +101,15 @@ export function mountAugBar(client: Client, hud: HTMLElement, stage: HTMLElement
           const cost = augUpCost(lv, i);
           const eff = `+${pct(lv * u.v)}`;
           const label = cost === null ? t('최대') : tt`${cost}원`;
-          return `<div class="augprow"><b>${t(name)}</b><span class="lv">${tt`Lv ${lv}`}</span><em>${eff}</em><button class="wbtn sm" data-up="${i}"${cost === null || g < cost ? ' disabled' : ''}>${label}</button></div>`;
+          return `<div class="augprow"><b>${t(name)}</b><span class="lv">${tt`Lv ${lv}`}</span><em>${eff}</em><button class="wbtn sm" data-up="${i}" data-cost="${cost ?? ''}">${label}</button></div>`;
         }).join('');
     } else {
       pop.innerHTML =
         `<h3>${t('증강 구매')}</h3>` +
         RARITIES.map(({ r, name }, i) => {
           const cost = augBuyCost(bn[i] ?? 0, r);
-          return `<div class="augprow r-${r}"><b>${t(name)}</b><span class="lv">${tt`${bn[i] ?? 0}번 구매`}</span><button class="wbtn sm" data-buy="${r}"${g < cost ? ' disabled' : ''}>${tt`${cost}원`}</button></div>`;
+          return `<div class="augprow r-${r}"><b>${t(name)}</b><span class="lv">${tt`${bn[i] ?? 0}번 구매`}</span><button class="wbtn sm" data-buy="${r}" data-cost="${cost}">${tt`${cost}원`}</button></div>`;
         }).join('');
     }
-  };
+  }
 }

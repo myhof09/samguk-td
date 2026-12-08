@@ -123,7 +123,7 @@ export function mountAugUi(client: Client) {
     const ag = s.ag;
     document.body.classList.toggle('augmode', !!ag);
     root.style.display = ag ? '' : 'none';
-    if (!ag) return;
+    if (!ag) return barUpdate(false); // (the gold bar sits in the game's own #hud: hidden outside 증강 개인)
     const player = !client.spectating;
     pick.update(player && !ag.gen);
     root.classList.toggle('picking', player && !ag.gen);
@@ -142,7 +142,14 @@ export function mountAugUi(client: Client) {
     // round, enemies, castle
     const hp = Math.max(0, castleHpOf(s, 0));
     const left = s.enemies.reduce((n, e) => n + (e.hp > 0 ? 1 : 0), 0);
-    stats.innerHTML = `<b>${esc(tt`${s.round}라운드`)}</b><span>${esc(tt`적 ${left}`)}</span><span class="augcastle" title="${esc(t('성 체력'))}"><i style="width:${Math.min(100, (hp / BALANCE.castle.hp) * 100).toFixed(1)}%"></i><em>${Math.ceil(hp)}</em></span><i class="augcaret" aria-hidden="true">▾</i>`;
+    // (in place: the bar is tapped to open the dropdown; elements replaced under a finger lose the tap on iOS)
+    if (!stats.firstChild) stats.innerHTML = `<b></b><span></span><span class="augcastle" title="${esc(t('성 체력'))}"><i></i><em></em></span><i class="augcaret" aria-hidden="true">▾</i>`;
+    const [rd, en, castle] = stats.children as unknown as HTMLElement[];
+    const put = (e: Element, v: string) => e.textContent !== v && (e.textContent = v);
+    put(rd, tt`${s.round}라운드`);
+    put(en, tt`적 ${left}`);
+    (castle.firstElementChild as HTMLElement).style.width = `${Math.min(100, (hp / BALANCE.castle.hp) * 100).toFixed(1)}%`;
+    put(castle.lastElementChild!, String(Math.ceil(hp)));
     // the general
     if (ag.gen !== lastGen) {
       lastGen = ag.gen;
@@ -157,18 +164,31 @@ export function mountAugUi(client: Client) {
     listBtn.textContent = `${tt`증강 ${ag.cards.length}`} ${open ? '▾' : '▴'}`;
     list.style.display = open ? '' : 'none';
     if (!open) return;
-    const key = `${ag.cards.join(',')}|${JSON.stringify(ag.q)}|${JSON.stringify(ag.sn)}`;
-    if (key === lastList) return;
-    lastList = key;
-    const rows = ag.cards.map((id) => {
-      const c = AUG_CARD[id];
-      const tx = cardText(c);
-      const qb = questOf(c);
-      const pg = qb ? questProgress(qb.id, qb.n, ag.q, ag.sn) : null;
-      const bar = pg ? `<span class="augbar"><i style="width:${Math.min(100, (pg[0] / pg[1]) * 100).toFixed(0)}%"></i><em>${Math.min(pg[0], pg[1])}/${pg[1]}</em></span>` : qb ? `<span class="augbar none"><em>${Math.floor(ag.q.kills ?? 0)}</em></span>` : '';
-      return `<div class="augrowi ${RARITY_CLASS[c.r]}" data-aug="${esc(id)}">${cardIcon((qb ?? c.b[0]).id, 128)}<span><b>${esc(tx.name)}</b>${bar}</span></div>`;
-    });
-    list.innerHTML = rows.join('') || `<p class="augnone">${esc(t('아직 고른 증강이 없습니다'))}</p>`;
+    // the rows are rebuilt only when the cards change (a row replaced under a finger loses the tap on iOS); the quest bars
+    // move in place
+    const key = ag.cards.join(',');
+    if (key !== lastList) {
+      lastList = key;
+      const rows = ag.cards.map((id) => {
+        const c = AUG_CARD[id];
+        const qb = questOf(c);
+        return `<div class="augrowi ${RARITY_CLASS[c.r]}" data-aug="${esc(id)}">${cardIcon((qb ?? c.b[0]).id, 128)}<span><b>${esc(cardText(c).name)}</b>${qb ? '<span class="augbar"><i></i><em></em></span>' : ''}</span></div>`;
+      });
+      list.innerHTML = rows.join('') || `<p class="augnone">${esc(t('아직 고른 증강이 없습니다'))}</p>`;
+    }
+    for (const row of list.querySelectorAll<HTMLElement>('[data-aug]')) {
+      const bar = row.querySelector<HTMLElement>('.augbar');
+      const qb = bar && questOf(AUG_CARD[row.dataset.aug!]);
+      if (!bar || !qb) continue;
+      const pg = questProgress(qb.id, qb.n, ag.q, ag.sn);
+      bar.classList.toggle('none', !pg);
+      const w = pg ? `${Math.min(100, (pg[0] / pg[1]) * 100).toFixed(0)}%` : '0%';
+      const txt = pg ? `${Math.min(pg[0], pg[1])}/${pg[1]}` : `${Math.floor(ag.q.kills ?? 0)}`;
+      const i = bar.firstElementChild as HTMLElement;
+      const em = bar.lastElementChild as HTMLElement;
+      if (i.style.width !== w) i.style.width = w;
+      if (em.textContent !== txt) em.textContent = txt;
+    }
   }
   setInterval(refresh, 100);
   refresh();

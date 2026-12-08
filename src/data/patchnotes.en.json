@@ -6,7 +6,11 @@
   "Fixed the orbs of the orbiting-orb augment and the shadow archer not being visible.",
   "Fixed Augment Solo best rounds being recorded lower than the round actually reached.",
   "The Strawboat Bow augment's description now explains its effect more clearly.",
-  "Augment Solo game details now show the augments picked and the general's upgrade levels (games played from this update on)."
+  "Augment Solo game details now show the augments picked and the general's upgrade levels (games played from this update on).",
+  "Augment Solo's buttons now have the same clean look as the buttons at the top of the screen.",
+  "Augment cards now show extra arrows clearly, like '1 extra arrow every 4 volleys' instead of '+0.25 arrows'.",
+  "Fixed Augment Solo's upgrade / buy buttons and augment list sometimes not responding to taps on phones.",
+  "Fixed the Upgrade General / Buy Augment buttons showing in modes other than Augment Solo."
  ],
  "2026-12-07": [
   "New mode: Augment Solo. Defend your castle with a single archer general and grow it only with augment cards, no gold or draws. Pick 1 of 3 cards at the start and after every 10th round, and reroll cards you don't like.",

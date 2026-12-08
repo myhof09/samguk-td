@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AUG_CARDS } from '../src/sim/aug';
-import { cardFx, cardNums, fillNums, fracHint, NUM_RE, rawMultipliers, textKeys } from '../src/game/aug-nums';
+import { arrowPhrase, cardFx, cardNums, fillNums, fracHint, NUM_RE, rawMultipliers, textKeys } from '../src/game/aug-nums';
 
 type Kind = 'x' | 'p' | 'n';
 /** Each number of an FX line: a multiplier (x0.35), a percent (35%) or anything else. */
@@ -20,8 +20,8 @@ function arrowIdx(c: (typeof AUG_CARDS)[number]): { i: number; tok: string }[] {
   let idx = 0;
   for (const b of c.b) {
     const n = (cardFx({ ...c, b: [b] }).ko[0]?.match(NUM_RE) ?? []).length;
-    if (b.id === 'arrows') out.push({ i: idx, tok: `{ha${idx}}` });
-    if (b.id === 'streak') out.push({ i: idx + 1, tok: `{hs${idx + 1}}` });
+    if (b.id === 'arrows') out.push({ i: idx, tok: `{aa${idx}}` });
+    if (b.id === 'streak') out.push({ i: idx + 1, tok: `{as${idx + 1}}` });
     idx += n;
   }
   return out;
@@ -66,7 +66,7 @@ describe('증강 개인 card texts', () => {
     expect(bad).toEqual([]);
   });
 
-  it('filled, the texts show no multiplier, no long decimal and no unfilled placeholder; arrow counts carry their hint', () => {
+  it('filled, the texts show no multiplier, no long decimal and no unfilled placeholder; arrow counts are whole phrases (never a decimal)', () => {
     const bad: string[] = [];
     for (const c of AUG_CARDS) {
       const k = keys.get(c.id)!;
@@ -81,8 +81,8 @@ describe('증강 개인 card texts', () => {
           if (/\{|\}/.test(f)) bad.push(`${l} ${k}: unfilled: ${f}`);
           if (/(?<![A-Za-z])[x×]\s?\d/.test(f)) bad.push(`${l} ${k}: a multiplier: ${f}`);
           if (/[A-Za-z]\d+%/.test(f)) bad.push(`${l} ${k}: a word glued to a percent: ${f}`);
-          // (more than 2 decimals: only the arrow counts themselves, explained by their hint)
-          for (const m of f.matchAll(/\d+\.(\d+)/g)) if (m[1].length > 2 && !arrows.some((a) => nums[a.i] === m[0])) bad.push(`${l} ${k}: ${m[0]} in ${f}`);
+          for (const m of f.matchAll(/\d+\.(\d+)/g)) if (m[1].length > 2) bad.push(`${l} ${k}: ${m[0]} in ${f}`);
+          for (const a of arrows) if (nums[a.i]?.includes('.') && f.includes(nums[a.i])) bad.push(`${l} ${k}: arrow count as a decimal: ${f}`);
         }
       }
     }
@@ -112,5 +112,17 @@ describe('증강 개인 card texts', () => {
     expect(fillNums('한 번에 쏘는 화살 +{0}발 {ha0}', ['2'], 'ko')).toBe('한 번에 쏘는 화살 +2발');
     expect(fillNums('되돌아옴 (x{0})', ['35'], 'ko')).toBe('되돌아옴 (35%)');
     expect(fillNums('+{0} arrows (max {1} steps, x{2})', ['1', '15', '40'], 'en')).toBe('+1 arrows (max 15 steps, 40%)');
+  });
+});
+
+describe('fractional arrows as players read them', () => {
+  it('arrowPhrase: the whole phrase from the number', () => {
+    expect(arrowPhrase(0.25, 'shot', 'ko')).toBe('4번 쏠 때마다 화살 1발 추가');
+    expect(arrowPhrase(0.5, 'shot', 'ko')).toBe('2번 쏠 때마다 화살 1발 추가');
+    expect(arrowPhrase(1, 'shot', 'ko')).toBe('화살 +1발');
+    expect(arrowPhrase(1.25, 'shot', 'ko')).toBe('화살 +1발, 4번마다 1발 더');
+    expect(arrowPhrase(1.25, 'total', 'ko')).toBe('1발, 4번마다 1발 더');
+    expect(arrowPhrase(0.25, 'shot', 'en')).toBe('1 extra arrow every 4 volleys');
+    for (const l of ['ko', 'en', 'zh', 'ja']) for (const v of [0.1, 0.25, 0.425, 1, 1.5, 2.2]) expect(arrowPhrase(v, 'shot', l)).not.toMatch(/\d\.\d/);
   });
 });

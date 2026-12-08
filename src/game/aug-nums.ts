@@ -172,6 +172,41 @@ export function fracHint(v: number, per: 'shot' | 'step', lang: string): string 
 }
 
 /**
+ * A fractional arrow count as players read it (the engine adds the fraction up and fires it as a whole arrow): the
+ * whole phrase, no decimal. per 'shot' (a volley): 0.25 -> "4번 쏠 때마다 화살 1발 추가", 1 -> "화살 +1발", 1.25 -> "화살 +1발,
+ * 4번마다 1발 더"; 'step' (연쇄 처치, per streak step) the same with 단계; 'total' (the stat panel's arrows a volley): 1.25 ->
+ * "1발, 4번마다 1발 더". Not a whole 1/f: "약 2~3번".
+ */
+export function arrowPhrase(v: number, per: 'shot' | 'step' | 'total', lang: string): string {
+  let w = Math.floor(v + 1e-9);
+  let f = v - w;
+  if (f > 0.99) ((w += 1), (f = 0));
+  const L = (['ko', 'en', 'zh', 'ja'].includes(lang) ? lang : 'en') as HintLang;
+  const n = (x: number) => String(Math.round(x * 100) / 100);
+  if (!(f > 0.01)) {
+    const T = { shot: { ko: `화살 +${w}발`, en: `+${w} arrow${w === 1 ? '' : 's'} per volley`, zh: `每轮箭+${w}支`, ja: `一度の矢 +${w}本` },
+      step: { ko: `단계마다 화살 +${w}발`, en: `+${w} arrow${w === 1 ? '' : 's'} per step`, zh: `每层箭+${w}支`, ja: `段毎+${w}本` },
+      total: { ko: `${n(w)}발`, en: `${n(w)}`, zh: `${n(w)}支`, ja: `${n(w)}本` } };
+    return T[per][L];
+  }
+  const e = 1 / f;
+  const lo = Math.floor(e + 1e-9);
+  const hi = Math.ceil(e - 1e-9);
+  const one = lo === hi;
+  const r = (sep = '~') => (one ? `${lo}` : `${lo}${sep}${hi}`);
+  const ab = { ko: one ? '' : '약 ', en: one ? '' : '~', zh: one ? '' : '约', ja: one ? '' : '約' }[L];
+  if (per === 'step')
+    return w === 0
+      ? { ko: `${ab}${r()}단계마다 화살 1발 추가`, en: `1 extra arrow every ${ab}${r('–')} steps`, zh: `${ab}每${r()}层多1支箭`, ja: `${ab}${r()}段ごとに矢+1本` }[L]
+      : { ko: `단계마다 화살 +${w}발, ${ab}${r()}단계마다 1발 더`, en: `+${w} arrow${w === 1 ? '' : 's'} per step, 1 more every ${ab}${r('–')} steps`, zh: `每层箭+${w}支，${ab}每${r()}层再+1支`, ja: `段毎+${w}本、${ab}${r()}段ごとにさらに+1本` }[L];
+  if (per === 'total')
+    return { ko: `${w}발, ${ab}${r()}번마다 1발 더`, en: `${w}, +1 every ${ab}${r('–')} volleys`, zh: `${w}支，${ab}每${r()}轮再+1支`, ja: `${w}本、${ab}${r()}回ごとに+1本` }[L];
+  return w === 0
+    ? { ko: `${ab}${r()}번 쏠 때마다 화살 1발 추가`, en: `1 extra arrow every ${ab}${r('–')} volleys`, zh: `${ab}每${r()}轮多射1支箭`, ja: `${ab}${r()}回ごとに矢+1本` }[L]
+    : { ko: `화살 +${w}발, ${ab}${r()}번마다 1발 더`, en: `+${w} arrow${w === 1 ? '' : 's'} per volley, 1 more every ${ab}${r('–')} volleys`, zh: `每轮箭+${w}支，${ab}每${r()}轮再+1支`, ja: `一度の矢 +${w}本、${ab}${r()}回ごとにさらに+1本` }[L];
+}
+
+/**
  * A text with {i} filled from the card: "x{i}" / "×{i}" (a multiplier of the hit) as "{i}%" (the FX numbers are percents
  * now: "x0.35" -> "35%"); {haI} / {hsI}: the hint of number I as a per-volley / per-streak-step arrow count (fracHint;
  * '' for a whole number, the space before it dropped).
@@ -179,6 +214,7 @@ export function fracHint(v: number, per: 'shot' | 'step', lang: string): string 
 export const fillNums = (text: string, nums: string[], lang = 'ko'): string =>
   text
     .replace(/(?<![A-Za-z])[x×]\s?\{(\d+)\}/g, '{$1}%') // (not the x of a word: 'max {2}')
+    .replace(/\{a([as])(\d+)\}/g, (_m, k: string, i: string) => arrowPhrase(valOf(nums[Number(i)]), k === 'a' ? 'shot' : 'step', lang)) // {aaI} / {asI}: number I as the whole arrow phrase
     .replace(/(\s?)\{h([as])(\d+)\}/g, (_m, sp: string, k: string, i: string) => {
       const h = fracHint(valOf(nums[Number(i)]), k === 'a' ? 'shot' : 'step', lang);
       return h ? `${lang === 'zh' || lang === 'ja' ? '' : sp}${h}` : '';
