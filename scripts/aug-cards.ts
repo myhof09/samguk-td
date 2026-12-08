@@ -168,6 +168,29 @@ for (const r of order) {
     victim.tags = made.tags;
   }
 }
+// ---- clean cards (2026-12-09, the user): curse cards of a stat the other builds used become clean gold cards of that
+// build (no drawback, the curse card's power kept), paired with a gamble block (rapid: every other one):
+// critdmg -> execute x2,
+// atk / final -> growth x8, aspd / arrows -> rapid x8 (from the end)
+const CLEAN_P = AUG.power.gold * (1 + AUG.powerSlack - 0.01); // (as near a curse card's power as a clean card may be)
+for (const [t, ids, n] of [['execute', ['critdmg'], 2], ['growth', ['atk', 'final'], 8], ['rapid', ['aspd', 'arrows'], 8]] as const) {
+  const pool = cards.filter((c) => c.r === 'gold' && c.b.some((x) => AUG_BLOCK[x.id].curse) && (ids as readonly string[]).includes(c.b[0].id));
+  for (let k = 0; k < n; k++) {
+    const victim = pool.pop();
+    if (!victim) break;
+    let made: AugCard | null = null;
+    for (const b of candidates(t, 'gold', t !== 'rapid' || k % 2 === 0 ? 'gamble' : undefined)) {
+      const up = b.map((x) => at(AUG_BLOCK[x.id], (CLEAN_P / AUG.power.gold) * (x.v / AUG_BLOCK[x.id].unit))); // (the curse card's power, kept)
+      const c: AugCard = { id: '', r: 'gold', b: up, tags: tagsOf(up) };
+      if (!seen.has(sig(c)) && up.every((x) => x.v <= AUG_BLOCK[x.id].max)) { made = c; break; }
+    }
+    if (!made) break;
+    seen.delete(sig(victim));
+    seen.add(sig(made));
+    victim.b = made.b;
+    victim.tags = made.tags;
+  }
+}
 // ---- after the 550, in this order (the 업적 keep a bit per card by its place in the file): 천뢰 (gold), 뇌우 (prism)
 const late: AugCard[] = [
   { id: '', r: 'gold', b: [at(AUG_BLOCK.skystrike, AUG.power.gold)], tags: ['bolt'] },
