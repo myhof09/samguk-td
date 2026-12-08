@@ -7,6 +7,8 @@ import { addGold, createSim, splitInt, step, type SimState } from '../src/sim';
 const income = BALANCE.rounds.allowanceBase * 100;
 /** 2인 / 4인 협동: gold gained x BALANCE.coopGoldMult (addGold, hundredths floored). */
 const co = (h: number) => Math.floor((h * Math.round(BALANCE.coopGoldMult * 100)) / 100);
+/** 2인 협동: a start gold part x BALANCE.coopStartMult (rounded). */
+const sg = (n: number) => Math.round(n * BALANCE.coopStartMult);
 
 describe('gold from kills', () => {
   it('shares of a round add up exactly (hundredths, any wave size)', () => {
@@ -21,10 +23,11 @@ describe('gold from kills', () => {
     const s = createSim(1);
     const c0 = s.teams[0].coins;
     let whole = 0;
-    for (let i = 0; i < 7; i++) whole += addGold(s, 0, 33); // 2.31 coins (x1.2: 39 a call = 2.73)
-    expect(whole).toBe(2);
-    expect(s.teams[0].coins).toBe(c0 + 2);
-    expect(s.teams[0].coinFrac).toBe(7 * co(33) - 200);
+    for (let i = 0; i < 7; i++) whole += addGold(s, 0, 33); // 2.31 coins (x coopGoldMult a call)
+    const exp = Math.floor((7 * co(33)) / 100);
+    expect(whole).toBe(exp);
+    expect(s.teams[0].coins).toBe(c0 + exp);
+    expect(s.teams[0].coinFrac).toBe(7 * co(33) - exp * 100);
   });
 
   const toRound = (s: SimState, r: number) => {
@@ -39,7 +42,7 @@ describe('gold from kills', () => {
     expect(s.nextWave.reduce((a, x) => a + x.share, 0)).toBe(0); // round 1
     const c0 = s.teams[0].coins * 100 + s.teams[0].coinFrac;
     toRound(s, 1);
-    expect(s.teams[0].coins * 100 + s.teams[0].coinFrac - c0).toBe(co(income) + BALANCE.duo.startGold[0] * 100); // flat at round 1's start (+ round 1's start gold)
+    expect(s.teams[0].coins * 100 + s.teams[0].coinFrac - c0).toBe(co(income) + sg(BALANCE.duo.startGold[0]) * 100); // flat at round 1's start (+ round 1's start gold)
     toRound(s, BALANCE.rounds.flatAllowanceRounds);
     expect(s.nextWave.reduce((a, x) => a + x.share, 0)).toBe(income); // round 6: with the kills
   });
@@ -56,7 +59,7 @@ describe('gold from kills', () => {
       s.castleHp = BALANCE.castle.hp;
     }
     // only the flat payments of rounds 1-5 came in: every leaked enemy of round 6 paid nothing
-    const startGold = BALANCE.duo.startGold.slice(0, R - 1).reduce((a, n) => a + n, 0) * 100; // (rounds 1-6's start gold)
+    const startGold = BALANCE.duo.startGold.slice(0, R - 1).reduce((a, n) => a + sg(n), 0) * 100; // (rounds 1-6's start gold)
     expect(s.teams.map((T) => T.coins * 100 + T.coinFrac)).toEqual(c0.map((c) => c + BALANCE.rounds.flatAllowanceRounds * co(income) + startGold));
     // kill every enemy as it spawns (as if a unit of that side's team hit it): the round pays its income
     const before = s.teams.map((T) => T.coins * 100 + T.coinFrac);

@@ -634,7 +634,7 @@ export function createSim(seed: number, mode: GameMode = 2, easy = false, daily 
 }
 
 function newTeam(mode: GameMode): Team {
-  return { coins: mode === 4 ? BALANCE.team.startCoins : 0, coinFrac: 0, upgrades: [0, 0, 0] }; // (the rest: giveStartGold)
+  return { coins: mode === 4 ? Math.round(BALANCE.team.startCoins * BALANCE.coopStartMult) : 0, coinFrac: 0, upgrades: [0, 0, 0] }; // (the rest: giveStartGold)
 }
 
 /**
@@ -1578,7 +1578,8 @@ function startRound(s: SimState, ev: SimEvent[]) {
 
 /** The start gold's part for `round` (BALANCE.duo.startGold; round 1's as the game starts), every team; not 4인. */
 function giveStartGold(s: SimState, round: number, ev: SimEvent[]) {
-  const n = s.mode === 4 ? 0 : (BALANCE.duo.startGold[round - 1] ?? 0);
+  const part = s.mode === 4 ? 0 : (BALANCE.duo.startGold[round - 1] ?? 0);
+  const n = s.mode === undefined ? Math.round(part * BALANCE.coopStartMult) : part; // (2인 협동: x coopStartMult)
   if (n <= 0) return;
   for (const t of teamIds(s)) {
     s.teams[t].coins += n;
