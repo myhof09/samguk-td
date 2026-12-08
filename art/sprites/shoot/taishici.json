@@ -1,0 +1,184 @@
+{
+"frames": {
+"taishici 0": {
+"frame": {
+"x": 0,
+"y": 0,
+"w": 74,
+"h": 107
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 60,
+"y": 77,
+"w": 74,
+"h": 107
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"taishici 1": {
+"frame": {
+"x": 76,
+"y": 0,
+"w": 72,
+"h": 107
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 61,
+"y": 77,
+"w": 72,
+"h": 107
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"taishici 2": {
+"frame": {
+"x": 150,
+"y": 0,
+"w": 89,
+"h": 107
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 58,
+"y": 77,
+"w": 89,
+"h": 107
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"taishici 3": {
+"frame": {
+"x": 241,
+"y": 0,
+"w": 96,
+"h": 108
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 55,
+"y": 76,
+"w": 96,
+"h": 108
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"taishici 4": {
+"frame": {
+"x": 339,
+"y": 0,
+"w": 89,
+"h": 108
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 55,
+"y": 76,
+"w": 89,
+"h": 108
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"taishici 5": {
+"frame": {
+"x": 430,
+"y": 0,
+"w": 87,
+"h": 103
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 56,
+"y": 81,
+"w": 87,
+"h": 103
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"taishici 6": {
+"frame": {
+"x": 519,
+"y": 0,
+"w": 73,
+"h": 107
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 62,
+"y": 77,
+"w": 73,
+"h": 107
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"taishici 7": {
+"frame": {
+"x": 594,
+"y": 0,
+"w": 73,
+"h": 107
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 61,
+"y": 77,
+"w": 73,
+"h": 107
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+}
+},
+"meta": {
+"app": "art/units/build_shoot.py",
+"image": "taishici.png",
+"size": {
+"w": 669,
+"h": 108
+},
+"scale": "1",
+"durations": [
+90,
+80,
+80,
+130,
+120,
+80,
+80,
+90
+],
+"release": 4
+}
+}

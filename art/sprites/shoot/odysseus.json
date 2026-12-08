@@ -1,0 +1,184 @@
+{
+"frames": {
+"odysseus 0": {
+"frame": {
+"x": 0,
+"y": 0,
+"w": 91,
+"h": 107
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 54,
+"y": 78,
+"w": 91,
+"h": 107
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"odysseus 1": {
+"frame": {
+"x": 93,
+"y": 0,
+"w": 96,
+"h": 115
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 53,
+"y": 70,
+"w": 96,
+"h": 115
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"odysseus 2": {
+"frame": {
+"x": 191,
+"y": 0,
+"w": 101,
+"h": 117
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 51,
+"y": 68,
+"w": 101,
+"h": 117
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"odysseus 3": {
+"frame": {
+"x": 294,
+"y": 0,
+"w": 103,
+"h": 117
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 50,
+"y": 68,
+"w": 103,
+"h": 117
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"odysseus 4": {
+"frame": {
+"x": 399,
+"y": 0,
+"w": 93,
+"h": 115
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 50,
+"y": 70,
+"w": 93,
+"h": 115
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"odysseus 5": {
+"frame": {
+"x": 494,
+"y": 0,
+"w": 96,
+"h": 116
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 46,
+"y": 69,
+"w": 96,
+"h": 116
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"odysseus 6": {
+"frame": {
+"x": 592,
+"y": 0,
+"w": 97,
+"h": 106
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 52,
+"y": 79,
+"w": 97,
+"h": 106
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"odysseus 7": {
+"frame": {
+"x": 691,
+"y": 0,
+"w": 92,
+"h": 107
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 54,
+"y": 78,
+"w": 92,
+"h": 107
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+}
+},
+"meta": {
+"app": "art/units/build_shoot.py",
+"image": "odysseus.png",
+"size": {
+"w": 785,
+"h": 117
+},
+"scale": "1",
+"durations": [
+90,
+80,
+80,
+130,
+120,
+80,
+80,
+90
+],
+"release": 4
+}
+}

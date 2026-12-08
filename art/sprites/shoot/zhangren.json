@@ -1,0 +1,184 @@
+{
+"frames": {
+"zhangren 0": {
+"frame": {
+"x": 0,
+"y": 0,
+"w": 73,
+"h": 107
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 60,
+"y": 77,
+"w": 73,
+"h": 107
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"zhangren 1": {
+"frame": {
+"x": 75,
+"y": 0,
+"w": 76,
+"h": 107
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 59,
+"y": 77,
+"w": 76,
+"h": 107
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"zhangren 2": {
+"frame": {
+"x": 153,
+"y": 0,
+"w": 92,
+"h": 108
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 56,
+"y": 76,
+"w": 92,
+"h": 108
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"zhangren 3": {
+"frame": {
+"x": 247,
+"y": 0,
+"w": 95,
+"h": 111
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 54,
+"y": 73,
+"w": 95,
+"h": 111
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"zhangren 4": {
+"frame": {
+"x": 344,
+"y": 0,
+"w": 88,
+"h": 112
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 51,
+"y": 72,
+"w": 88,
+"h": 112
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"zhangren 5": {
+"frame": {
+"x": 434,
+"y": 0,
+"w": 89,
+"h": 106
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 52,
+"y": 78,
+"w": 89,
+"h": 106
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"zhangren 6": {
+"frame": {
+"x": 525,
+"y": 0,
+"w": 89,
+"h": 106
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 54,
+"y": 78,
+"w": 89,
+"h": 106
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"zhangren 7": {
+"frame": {
+"x": 616,
+"y": 0,
+"w": 73,
+"h": 107
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 60,
+"y": 77,
+"w": 73,
+"h": 107
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+}
+},
+"meta": {
+"app": "art/units/build_shoot.py",
+"image": "zhangren.png",
+"size": {
+"w": 691,
+"h": 112
+},
+"scale": "1",
+"durations": [
+90,
+80,
+80,
+130,
+120,
+80,
+80,
+90
+],
+"release": 4
+}
+}

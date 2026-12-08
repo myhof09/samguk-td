@@ -52,6 +52,7 @@ import {
   isFrontCell,
 } from '../sim';
 import { AugFx } from './aug-fx';
+import { AugShoot } from './aug-shoot';
 import { augQ, augQualityFrame } from './aug-quality';
 import { AugGenFx } from './aug-genfx';
 import { augRange } from '../sim/aug';
@@ -521,6 +522,7 @@ export class GameScene extends Phaser.Scene {
   // walk: screen px moved so far (the step phase follows the road, not the clock), steps: landings so far
   private enemyImg = new Map<number, { img: Phaser.GameObjects.Image; base: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; x: number; y: number; nx: number; ny: number; flip: boolean; round: number; walk: number; steps: number; name?: Phaser.GameObjects.Text }>();
   private shots: Shot[] = [];
+  private augShoot = new AugShoot(this); // 증강 개인: the general's shooting animation
   private attackAt = new Map<number, number>(); // unit id -> time of its last attack (pulse restarts, never stacks)
   // unit id -> facing (sprites look right; flipped = looking left) and when it last turned
   private facing = new Map<number, { left: boolean; at: number }>();
@@ -1878,6 +1880,7 @@ export class GameScene extends Phaser.Scene {
       if (e.e === 'shot') {
         if (!this.vfx.ready) this.shots.push({ x0: px(e.x0), y0: py(e.y0), x1: px(e.x1), y1: py(e.y1), color: LOOK.categoryColor[e.category], until: now + 90 });
         this.attackAt.set(e.unit, now);
+        if (c.sim.ag?.unit === e.unit) this.augShoot.shot(now);
         this.face(e.unit, e.x1 - e.x0, now);
         {
           const u = c.sim.units.find((o) => o.id === e.unit);
@@ -3723,12 +3726,20 @@ export class GameScene extends Phaser.Scene {
       if (sprite) {
         let img = this.unitSprite.get(u.id);
         const mk = u.myth && def.skill && this.textures.exists(mythKey(def.skill)) ? mythKey(def.skill) : spriteKey(def.key);
-        if (!img || img.texture.key !== mk) {
+        // 증강 개인: the general's shooting frames (its field sprite between volleys)
+        const anim = s.ag?.unit === u.id && GENERAL_INFO[def.name] ? this.augShoot.frame(GENERAL_INFO[def.name].id, now) : undefined;
+        if (anim && !this.metric.has(anim)) this.metric.set(anim, this.metric.get(mk));
+        // (no FX support - a canvas renderer - no glow: the tier's ground oval says the grade. Phones: the camera covers
+        // the whole screen, so the glow draws; under an offset viewport its FX pass drew these sprites invisible)
+        const glow = (im: Phaser.GameObjects.Image) => GLOW_STRENGTH[tier] && im.preFX && im.preFX.addGlow(u.myth ? 0xfff4d0 : tc, GLOW_STRENGTH[tier], 0, false, 0.1, GLOW_PAD);
+        // (field sprite <-> shooting frames: the glow laid again on each)
+        const swap = (key: string) => (img!.setTexture(key), img!.preFX?.clear(), glow(img!));
+        if (img && anim && img.texture.key !== anim) swap(anim);
+        else if (img && img.texture.key.startsWith('shoot_') && s.ag?.unit === u.id) swap(mk);
+        if (!img || (!anim && img.texture.key !== mk)) {
           img?.destroy();
           img = this.add.image(0, 0, mk).setOrigin(0.5, 1);
-          // (no FX support - a canvas renderer - no glow: the tier's ground oval says the grade. Phones: the camera covers
-          // the whole screen, so the glow draws; under an offset viewport its FX pass drew these sprites invisible)
-          if (GLOW_STRENGTH[tier] && img.preFX) img.preFX.addGlow(u.myth ? 0xfff4d0 : tc, GLOW_STRENGTH[tier], 0, false, 0.1, GLOW_PAD);
+          glow(img);
           this.unitSprite.set(u.id, img);
         }
         // 신화: its aura (sa-fx my_aura, a soft prismatic ring and rising light) every so often at its feet
@@ -3740,7 +3751,7 @@ export class GameScene extends Phaser.Scene {
         // weapons, capes and tails may stick out of the cell rather than the figure shrinking (SPRITE_METRICS.h)
         const mt = this.metric.get(img.texture.key) ?? this.oldBox(img.texture.key);
         const k = (fill * T) / mt.h; // mt.h: the character's height in sprite px (art/units/build_gpt_sprites.py)
-        const p = this.pulse(u.id, now);
+        const p = anim ? 1 : this.pulse(u.id, now); // (the shooting frames are the attack: no pulse)
         // anchor: the feet (sprite bottom, the pulse grows from there) under the old box's center
         // facing: a flipped sprite mirrors the drawing, so the anchor offset flips with it (ring, marks, name stay)
         const left = this.facing.get(u.id)?.left ?? false;

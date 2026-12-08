@@ -1,0 +1,184 @@
+{
+"frames": {
+"magoichi 0": {
+"frame": {
+"x": 0,
+"y": 0,
+"w": 75,
+"h": 106
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 61,
+"y": 79,
+"w": 75,
+"h": 106
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"magoichi 1": {
+"frame": {
+"x": 77,
+"y": 0,
+"w": 78,
+"h": 106
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 61,
+"y": 79,
+"w": 78,
+"h": 106
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"magoichi 2": {
+"frame": {
+"x": 157,
+"y": 0,
+"w": 96,
+"h": 104
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 58,
+"y": 81,
+"w": 96,
+"h": 104
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"magoichi 3": {
+"frame": {
+"x": 255,
+"y": 0,
+"w": 97,
+"h": 103
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 56,
+"y": 82,
+"w": 97,
+"h": 103
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"magoichi 4": {
+"frame": {
+"x": 354,
+"y": 0,
+"w": 112,
+"h": 100
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 52,
+"y": 85,
+"w": 112,
+"h": 100
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"magoichi 5": {
+"frame": {
+"x": 468,
+"y": 0,
+"w": 98,
+"h": 110
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 56,
+"y": 75,
+"w": 98,
+"h": 110
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"magoichi 6": {
+"frame": {
+"x": 568,
+"y": 0,
+"w": 91,
+"h": 106
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 56,
+"y": 79,
+"w": 91,
+"h": 106
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"magoichi 7": {
+"frame": {
+"x": 661,
+"y": 0,
+"w": 76,
+"h": 106
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 61,
+"y": 79,
+"w": 76,
+"h": 106
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+}
+},
+"meta": {
+"app": "art/units/build_shoot.py",
+"image": "magoichi.png",
+"size": {
+"w": 739,
+"h": 110
+},
+"scale": "1",
+"durations": [
+90,
+80,
+80,
+130,
+120,
+80,
+80,
+90
+],
+"release": 4
+}
+}

@@ -1,0 +1,184 @@
+{
+"frames": {
+"mitsuhide 0": {
+"frame": {
+"x": 0,
+"y": 0,
+"w": 92,
+"h": 111
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 60,
+"y": 74,
+"w": 92,
+"h": 111
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"mitsuhide 1": {
+"frame": {
+"x": 94,
+"y": 0,
+"w": 91,
+"h": 111
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 60,
+"y": 74,
+"w": 91,
+"h": 111
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"mitsuhide 2": {
+"frame": {
+"x": 187,
+"y": 0,
+"w": 96,
+"h": 111
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 59,
+"y": 74,
+"w": 96,
+"h": 111
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"mitsuhide 3": {
+"frame": {
+"x": 285,
+"y": 0,
+"w": 102,
+"h": 108
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 60,
+"y": 77,
+"w": 102,
+"h": 108
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"mitsuhide 4": {
+"frame": {
+"x": 389,
+"y": 0,
+"w": 127,
+"h": 108
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 59,
+"y": 77,
+"w": 127,
+"h": 108
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"mitsuhide 5": {
+"frame": {
+"x": 518,
+"y": 0,
+"w": 96,
+"h": 109
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 54,
+"y": 75,
+"w": 96,
+"h": 109
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"mitsuhide 6": {
+"frame": {
+"x": 616,
+"y": 0,
+"w": 93,
+"h": 110
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 59,
+"y": 75,
+"w": 93,
+"h": 110
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"mitsuhide 7": {
+"frame": {
+"x": 711,
+"y": 0,
+"w": 92,
+"h": 110
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 60,
+"y": 75,
+"w": 92,
+"h": 110
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+}
+},
+"meta": {
+"app": "art/units/build_shoot.py",
+"image": "mitsuhide.png",
+"size": {
+"w": 805,
+"h": 111
+},
+"scale": "1",
+"durations": [
+90,
+80,
+80,
+130,
+120,
+80,
+80,
+90
+],
+"release": 4
+}
+}

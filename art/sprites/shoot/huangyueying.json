@@ -1,0 +1,184 @@
+{
+"frames": {
+"huangyueying 0": {
+"frame": {
+"x": 0,
+"y": 0,
+"w": 103,
+"h": 106
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 57,
+"y": 79,
+"w": 103,
+"h": 106
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"huangyueying 1": {
+"frame": {
+"x": 105,
+"y": 0,
+"w": 98,
+"h": 106
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 57,
+"y": 79,
+"w": 98,
+"h": 106
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"huangyueying 2": {
+"frame": {
+"x": 205,
+"y": 0,
+"w": 101,
+"h": 106
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 58,
+"y": 79,
+"w": 101,
+"h": 106
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"huangyueying 3": {
+"frame": {
+"x": 308,
+"y": 0,
+"w": 102,
+"h": 106
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 57,
+"y": 79,
+"w": 102,
+"h": 106
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"huangyueying 4": {
+"frame": {
+"x": 412,
+"y": 0,
+"w": 107,
+"h": 106
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 55,
+"y": 79,
+"w": 107,
+"h": 106
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"huangyueying 5": {
+"frame": {
+"x": 521,
+"y": 0,
+"w": 103,
+"h": 105
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 55,
+"y": 80,
+"w": 103,
+"h": 105
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"huangyueying 6": {
+"frame": {
+"x": 626,
+"y": 0,
+"w": 103,
+"h": 106
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 57,
+"y": 79,
+"w": 103,
+"h": 106
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"huangyueying 7": {
+"frame": {
+"x": 731,
+"y": 0,
+"w": 103,
+"h": 106
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 57,
+"y": 79,
+"w": 103,
+"h": 106
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+}
+},
+"meta": {
+"app": "art/units/build_shoot.py",
+"image": "huangyueying.png",
+"size": {
+"w": 836,
+"h": 106
+},
+"scale": "1",
+"durations": [
+90,
+80,
+80,
+130,
+120,
+80,
+80,
+90
+],
+"release": 4
+}
+}

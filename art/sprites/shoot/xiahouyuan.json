@@ -1,0 +1,184 @@
+{
+"frames": {
+"xiahouyuan 0": {
+"frame": {
+"x": 0,
+"y": 0,
+"w": 78,
+"h": 106
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 57,
+"y": 78,
+"w": 78,
+"h": 106
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"xiahouyuan 1": {
+"frame": {
+"x": 80,
+"y": 0,
+"w": 82,
+"h": 106
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 57,
+"y": 78,
+"w": 82,
+"h": 106
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"xiahouyuan 2": {
+"frame": {
+"x": 164,
+"y": 0,
+"w": 92,
+"h": 106
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 56,
+"y": 78,
+"w": 92,
+"h": 106
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"xiahouyuan 3": {
+"frame": {
+"x": 258,
+"y": 0,
+"w": 94,
+"h": 111
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 57,
+"y": 73,
+"w": 94,
+"h": 111
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"xiahouyuan 4": {
+"frame": {
+"x": 354,
+"y": 0,
+"w": 86,
+"h": 109
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 57,
+"y": 75,
+"w": 86,
+"h": 109
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"xiahouyuan 5": {
+"frame": {
+"x": 442,
+"y": 0,
+"w": 84,
+"h": 106
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 56,
+"y": 78,
+"w": 84,
+"h": 106
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"xiahouyuan 6": {
+"frame": {
+"x": 528,
+"y": 0,
+"w": 86,
+"h": 106
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 56,
+"y": 78,
+"w": 86,
+"h": 106
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"xiahouyuan 7": {
+"frame": {
+"x": 616,
+"y": 0,
+"w": 78,
+"h": 106
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 56,
+"y": 78,
+"w": 78,
+"h": 106
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+}
+},
+"meta": {
+"app": "art/units/build_shoot.py",
+"image": "xiahouyuan.png",
+"size": {
+"w": 696,
+"h": 111
+},
+"scale": "1",
+"durations": [
+90,
+80,
+80,
+130,
+120,
+80,
+80,
+90
+],
+"release": 4
+}
+}

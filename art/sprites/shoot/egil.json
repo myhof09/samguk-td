@@ -1,0 +1,142 @@
+{
+"frames": {
+"egil 0": {
+"frame": {
+"x": 0,
+"y": 0,
+"w": 87,
+"h": 112
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 55,
+"y": 72,
+"w": 87,
+"h": 112
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"egil 1": {
+"frame": {
+"x": 89,
+"y": 0,
+"w": 91,
+"h": 116
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 55,
+"y": 68,
+"w": 91,
+"h": 116
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"egil 2": {
+"frame": {
+"x": 182,
+"y": 0,
+"w": 94,
+"h": 118
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 55,
+"y": 66,
+"w": 94,
+"h": 118
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"egil 3": {
+"frame": {
+"x": 278,
+"y": 0,
+"w": 99,
+"h": 121
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 53,
+"y": 64,
+"w": 99,
+"h": 121
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"egil 4": {
+"frame": {
+"x": 379,
+"y": 0,
+"w": 93,
+"h": 119
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 50,
+"y": 65,
+"w": 93,
+"h": 119
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"egil 5": {
+"frame": {
+"x": 474,
+"y": 0,
+"w": 90,
+"h": 112
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 55,
+"y": 72,
+"w": 90,
+"h": 112
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+}
+},
+"meta": {
+"app": "art/units/build_shoot.py",
+"image": "egil.png",
+"size": {
+"w": 566,
+"h": 121
+},
+"scale": "1",
+"durations": [
+100,
+90,
+140,
+120,
+90,
+110
+],
+"release": 3
+}
+}
