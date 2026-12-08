@@ -21,6 +21,7 @@ augHook('mult', (s, ag, h) => {
     k *= e.tier === 'boss' ? 1 + ex : 1e9; // (normal: dies)
     if (e.tier !== 'boss') h.ex = 1; // (an execution: no hit size for 업적)
   }
+  if (e.hp < e.maxHp * 0.5) k *= 1 + sv(ag, 'wound'); // (처형 synergy)
   const low = sv(ag, 'lowcastle');
   if (low > 0) k *= 1 + low * Math.max(0, 1 - s.castleHp / BALANCE.castle.hp);
   const crowd = sv(ag, 'crowd');

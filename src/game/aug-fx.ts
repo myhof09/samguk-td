@@ -48,8 +48,10 @@ const SPOT: Record<string, Spec> = {
   tornado: { sheet: 'tornado', r: 2.1, hold: 300, cap: 4 },
   blackhole: { sheet: 'black-hole', r: 2.3, hold: 300, cap: 3, depth: 8 },
   railgunCharge: { sheet: 'spell-charge', size: 1.6, speed: 1.2, cap: 4 },
-  burn: { sheet: 'small-explosion', size: 1.1, cap: 8, alpha: 0.85 }, // (2026-12-09: a burning death bursts)
-  fireJump: { sheet: 'burning', size: 0.8, cap: 10, alpha: 0.9 }, // (the flame landing on a neighbour)
+  burn: { sheet: 'small-explosion', size: 1.7, cap: 8 }, // (2026-12-09: a burning death bursts; + burnFlare)
+  burnFlare: { sheet: 'aug-fireburst', size: 2.2, cap: 8 }, // (sa-fx: art/fx-aug/aug-fireburst.safx.json)
+  fireJump: { sheet: 'burning', size: 1.2, cap: 10 }, // (the flame landing on a neighbour; + fireJumpFlare)
+  fireJumpFlare: { sheet: 'aug-fireburst', size: 1.2, cap: 10 },
   pcloud: { sheet: 'poison-cloud', r: 1.3, hold: 1150, alpha: 0.4, depth: 5, cap: 12 }, // (a poison cloud on the road, while it lasts)
   weak: { sheet: 'aug-weak', size: 0.7, cap: 10 }, // (sa-fx: poison's weakened mark)
   crust: { sheet: 'aug-crust', size: 1, cap: 10 }, // (sa-fx: frost building up)
@@ -119,7 +121,7 @@ const BEAM: Record<string, { col: number; w: number; life: number }> = {
   constellation: { col: 0xb8d0ff, w: 0.08, life: 700 },
   railgunCharge: { col: 0xaee8ff, w: 0.06, life: 400 },
   bolt: { col: 0xffe45c, w: 0.14, life: 220 },
-  fireJump: { col: 0xff8a3a, w: 0.12, life: 240 },
+  fireJump: { col: 0xffb04a, w: 0.22, life: 320 },
 };
 
 interface Item {
@@ -414,6 +416,7 @@ export class AugFx {
       // (a dragon / muzzle sheet points along its line: dragon from its tail to its head, a turret shot to its target)
       const rot = sp.angle && line ? Math.atan2(e.k === 'dragon' ? y - y1 : y1 - y, e.k === 'dragon' ? x - x1 : x1 - x) : 0;
       this.spot(e.k, sp, end ? x1 : x, end ? y1 : y, e, now, rot);
+      if (e.k === 'burn' || e.k === 'fireJump') this.spot(`${e.k}Flare`, SPOT[`${e.k}Flare`], end ? x1 : x, end ? y1 : y, e, now); // (fire: a bigger, brighter burst)
       if (e.k === 'warp' || e.k === 'swap') this.spot(`${e.k}0`, sp, x, y, e, now);
       return;
     }

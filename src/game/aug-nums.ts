@@ -115,6 +115,7 @@ export const FX: Record<string, (v: number, n?: number) => [string, string]> = {
   wish: () => [`원하는 카드: 아직 고르지 않은 카드 하나를 직접 골라 가짐 (한 번)`, `Wish: choose any card you have not picked yet (once)`],
   gambler: () => [`도박사: 다음 증강 선택 1번을 건너뛰고, 그 뒤 프리즘 카드 2장을 한꺼번에 얻음`, `Gambler: the next 1 offer is skipped, then you get 2 prism cards at once`],
   // synergy / combo blocks (never on a card: config AUG_SYN_BLOCKS)
+  wound: (v) => [`체력 절반 아래의 적에게 피해 +${pct(v)}`, `+${pct(v)} damage to enemies below half HP`],
   synfire: (v) => [`화상 피해 +${pct(v)}, 불타며 쓰러진 적의 불이 2배 멀리 번짐`, `Burn damage +${pct(v)}; a burning death spreads twice as far`],
   synfrost: (v) => [`빙결 시간 +${pct(v)}, 얼음이 깨질 때 주변에도 피해`, `Freezes last ${pct(v)} longer; a shatter also hits around`],
   synpoison: (v) => [`독이 터지면 독 중첩의 ${pct(v)}가 주변 적에게 옮음`, `A poison burst gives ${pct(v)} of its stacks to nearby enemies`],

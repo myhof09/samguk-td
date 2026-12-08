@@ -44,7 +44,7 @@ export const AUG_BLOCKS: AugBlockDef[] = [
   B('atk', 'stat', 0.25, 4, 'atk'), // attack +v
   B('aspd', 'stat', 0.18, 2.5, 'speed'), // attack speed +v
   B('crit', 'stat', 0.08, 0.6, 'crit'), // crit chance +v
-  B('critdmg', 'stat', 0.4, 5, 'critdmg'), // crit damage +v (base x2)
+  B('critdmg', 'stat', 0.6, 5, 'critdmg'), // crit damage +v (base x2)
   B('final', 'stat', 0.12, 2, 'final'), // all damage x(1+v)
   B('arrows', 'stat', 0.5, 4, 'arrows'), // +v arrows per volley (fractions accumulate)
   // ---- shapes
@@ -82,7 +82,7 @@ export const AUG_BLOCKS: AugBlockDef[] = [
   B('corpse', 'hit', 0.2, 2, 'corpse'), // a kill explodes: v of the enemy's max HP around (boss: x0.1)
   B('frost', 'hit', 0.12, 1, 'frost', { tags: ['frost'] }), // slows; the 3rd hit freezes 1 s; a frozen enemy hit again shatters (x v)
   B('poison', 'hit', 0.06, 0.6, 'poison', { tags: ['poison'] }), // stacks of v of the hit per s; at 10 stacks bursts (x stacks)
-  B('mark', 'hit', 0.2, 2, 'mark'), // marks the strongest enemy; arrows bounce to it (+v damage on the mark)
+  B('mark', 'hit', 0.3, 2, 'mark'), // marks the strongest enemy; arrows bounce to it (+v damage on the mark)
   B('armorbreak', 'hit', 0.06, 0.5, 'armor'), // each hit: the enemy takes +v more damage (up to 5 stacks)
   B('knock', 'hit', 0.3, 1.5, 'knock'), // hits push enemies back v tiles (bosses: none)
   B('stun', 'hit', 0.04, 0.3, 'stun'), // v chance to stun 0.5 s (bosses: none)
@@ -91,12 +91,12 @@ export const AUG_BLOCKS: AugBlockDef[] = [
   // ---- conditional
   B('lowcastle', 'cond', 0.5, 4, 'castle'), // 배수진: + v x (missing castle HP %)
   B('execute', 'cond', 0.5, 1, 'execute'), // below 10% HP: dies (boss: x(1+v) instead)
-  B('firstcrit', 'cond', 1, 8, 'crit'), // the round's first arrows crit for x(1+v)
-  B('lastx3', 'cond', 1, 6, 'last'), // the round's last enemy takes x(2+v)
-  B('boss', 'cond', 0.4, 4, 'boss'), // bosses take +v
+  B('firstcrit', 'cond', 2, 8, 'crit'), // the round's first arrows crit for x(1+v)
+  B('lastx3', 'cond', 2, 6, 'last'), // the round's last enemy takes x(2+v)
+  B('boss', 'cond', 0.6, 4, 'boss'), // bosses take +v
   B('swift', 'cond', 0.3, 3, 'speed'), // enemies faster than the base pace (cavalry, fast rounds) take +v (2026-12-08: 아탈란테's trait)
   B('focus', 'cond', 0.04, 0.3, 'focus'), // 정조준: + v per hit on the same target (up to 10)
-  B('elite', 'cond', 0.3, 3, 'elite'), // elites / legends take +v
+  B('elite', 'cond', 0.45, 3, 'elite'), // elites / legends take +v
   B('crowd', 'cond', 0.01, 0.08, 'crowd'), // + v per enemy on the field (up to 50)
   B('clean', 'cond', 0.3, 2, 'clean'), // after a round with no leak: +v this round
   B('opener', 'cond', 0.5, 4, 'opener'), // the round's first 5 s: +v
@@ -302,6 +302,7 @@ export const AUG_SYN_BLOCKS: AugBlockDef[] = [
   B('synbolt', 'elem', 2, 4, 'bolt', { int: true }), // every lightning chain jumps v more times
   B('steam', 'elem', 1.5, 3, 'frost'), // a freeze bursts into steam around (x v)
   B('toxic', 'elem', 1, 1, 'poison'), // lightning detonates poison
+  B('wound', 'cond', 0.3, 1, 'execute'), // (처형 synergy, 2026-12-09) enemies below half HP take +v
   B('ignite', 'elem', 0.12, 0.5, 'fire'), // lightning sets enemies burning (v of the hit per s)
   B('reroll', 'odd', 2, 3, 'dice', { int: true }), // +v rerolls (given once)
 ];
@@ -330,7 +331,7 @@ const SYN_RAW: Record<AugTag, { ko: string; en: string; tiers: AugSynTier[] }> =
   bounce: { ko: '튕김', en: 'Bounce', tiers: [T(2, { id: 'homing', v: 0.15 }), T(3, { id: 'bounce', v: 1 }), T(4, { id: 'chakram', v: 0.1, n: 6 })] }, // (2026-12-09: tier 3 no longer adds a whole split - it outweighed every other tag's tier 3)
   growth: { ko: '성장', en: 'Growth', tiers: [T(2, { id: 'atk', v: 0.075 }), T(3, { id: 'atk', v: 0.075 }, { id: 'manin', v: 0.0002 }), T(4, { id: 'final', v: 0.1 }, { id: 'manin', v: 0.0005 })] },
   gamble: { ko: '도박', en: 'Gamble', tiers: [T(2, { id: 'dice', v: 0.15 }), T(3, { id: 'crit', v: 0.025 }, { id: 'dice', v: 0.15 }, { id: 'reroll', v: 1 }), T(4, { id: 'dice', v: 0.3 }, { id: 'critdmg', v: 0.4 }, { id: 'reroll', v: 1 })] },
-  execute: { ko: '처형', en: 'Execute', tiers: [T(2, { id: 'execute', v: 0.1 }, { id: 'crit', v: 0.01 }), T(3, { id: 'critdmg', v: 0.15 }, { id: 'boss', v: 0.1 }), T(4, { id: 'execute', v: 0.2 }, { id: 'critdmg', v: 0.3 }, { id: 'lastx3', v: 0.5 })] },
+  execute: { ko: '처형', en: 'Execute', tiers: [T(2, { id: 'crit', v: 0.15 }, { id: 'overkill', v: 0.5 }), T(3, { id: 'overkill', v: 0.3 }, { id: 'wound', v: 0.15 }), T(4, { id: 'execute', v: 0.2 })] }, // (2026-12-09: overkill carries kills on - the swarm rounds were the execute build's wall)
   summon: { ko: '소환', en: 'Summon', tiers: [T(2, { id: 'twin', v: 0.15 }), T(3, { id: 'orbs', v: 0.04, n: 3 }), T(4, { id: 'shadow', v: 0.1 }, { id: 'orbs', v: 0.03 })] },
 };
 const synK = (tag: AugTag, b: { id: string; v: number; n?: number }) => {

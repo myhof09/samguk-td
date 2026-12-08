@@ -1,0 +1,8 @@
+{ "format": "sa-fx@1", "name": "증강 개인 · 불꽃 폭발", "category": ["불", "삼국지 TD"], "size": 64, "frames": 12, "fps": 20, "loop": false, "blend": "add", "impactFrame": 0, "seed": 31,
+  "palette": ["#5a1606", "#b8360c", "#ff7a1a", "#ffc24a", "#fff4c8"],
+  "layers": [
+    { "type": "glow", "radius": [[0, 6], [2, 20, "out"], [11, 16]], "power": 2.2, "strength": [[0, 1], [4, 0.85], [11, 0, "in"]], "aspect": 0.75 },
+    { "type": "ring", "radius": [[0, 5], [4, 22, "out"], [11, 26]], "thick": [[0, 4], [11, 1]], "aspect": 0.65, "gaps": 5, "spin": [[0, 0], [11, 30]], "opacity": [[5, 1], [11, 0, "in"]] },
+    { "type": "sparks", "count": 16, "w": 10, "h": 8, "start": 0, "stream": 3, "life": 8, "speed": 1.9, "speedVar": 0.7, "spread": 360, "outward": true, "gravity": -0.12, "drag": 0.06, "shape": "diamond", "size": 2 },
+    { "type": "sparks", "count": 10, "w": 4, "h": 4, "start": 1, "life": 6, "speed": 2.6, "spread": 360, "outward": true, "shape": "streak", "stretch": 2 }
+  ] }
