@@ -534,5 +534,5 @@ describe('skill rules', () => {
     const a = botGame(12345);
     expect(a.round).toBeGreaterThan(BALANCE.rounds.total);
     expect(botGame(12345).hash).toBe(a.hash);
-  }, 60_000);
+  }, 180_000); // (two full bot games: ~30 s each since the 2026-12-08 co-op gold)
 });
