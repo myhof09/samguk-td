@@ -115,6 +115,17 @@ ACCENT = [
     ("이순신 naval cannon", [(BANG + "cannon_04.ogg", 1.5, 0.7, 0), (R80 + "wood_03.ogg", 0.8, 0.5, 0.02)]),
     ("오다 firearm volley", [(BANG + "shot_01.ogg", 1.1, 0.8, 0), (BANG + "bang_03.ogg", 1.3, 0.35, 0.03)]),
     ("육항 dark rattle", [(R80 + "creature_misc_05.ogg", 0.6, 0.7, 0), (UI + "pluck_001.ogg", 0.7, 0.5, 0)]),
+    # the Western legends (2026-12-08)
+    ("로빈 후드 yew longbow", [(imp("impactWood_light_000.ogg"), 1.1, 0.8, 0), (UI + "pluck_002.ogg", 1.2, 0.6, 0), (O + "whoosh/whoosh2_0.wav", 2.0, 0.4, 0.01)]),
+    ("빌헬름 텔 crossbow latch", [(K + "rpg-audio/**/metalClick.ogg", 1.2, 0.8, 0), (imp("impactMetal_light_002.ogg"), 1.3, 0.6, 0.02)]),
+    ("오디세우스 bronze bow", [(imp("impactPlate_medium_000.ogg"), 0.85, 0.8, 0), (UI + "pluck_001.ogg", 0.8, 0.6, 0)]),
+    ("테우크로스 quick snap", [(UI + "tick_002.ogg", 1.3, 0.8, 0), (UI + "pluck_002.ogg", 1.7, 0.5, 0)]),
+    ("파리스 golden chime", [(S100 + "bell_01.ogg", 1.6, 0.4, 0), (R80 + "item_gem_01.ogg", 1.1, 0.6, 0)]),
+    ("필록테테스 hydra hiss", [(R80 + "creature_misc_02.ogg", 1.0, 0.6, 0), ("noise", 0, 0.4, 0), (imp("impactWood_heavy_000.ogg"), 0.9, 0.7, 0)]),
+    ("아탈란테 light runner", [(O + "whoosh/whoosh2_0.wav", 2.6, 0.8, 0), (R80 + "item_gem_03.ogg", 1.5, 0.4, 0.02)]),
+    ("펜테실레이아 shield clang", [(imp("impactPlate_heavy_000.ogg"), 0.9, 0.8, 0), (R80 + "blade_02.ogg", 0.9, 0.5, 0.02)]),
+    ("아라시 sun flare", [(R80 + "spell_01.ogg", 1.3, 0.6, 0), (imp("impactPunch_heavy_000.ogg"), 0.7, 0.8, 0)]),
+    ("에길 frost rune", [(S100 + "bell_02.ogg", 0.7, 0.4, 0), (imp("impactGlass_light_000.ogg"), 1.0, 0.7, 0)]),
 ]
 
 
@@ -174,6 +185,9 @@ SOUNDS = {
     "phoenix": lambda: mix(layer(R80 + "spell_fire_05.ogg", pitch=1.1, dur=1.0), layer(S100 + "bell_03.ogg", pitch=1.6, dur=0.9, gain=0.4, delay=0.05), env(sweep(0.8, 600, 1800, 0.25), 0.1), fade=0.3),
     "tornado": lambda: mix(wh(1.1, 900, 2400, 0.9) * (0.8 + 0.2 * np.sin(2 * np.pi * 6 * T(1.1))).astype(np.float32), layer(O + "whoosh/whoosh2_0.wav", loud=0.8, pitch=0.6, gain=0.5, dur=1.0), fade=0.3, peak=0.7),
     "blackhole": lambda: mix(env(sweep(1.2, 420, 38, 0.8), 0.15), wh(1.2, 400, 150, 0.7), layer(R80 + "spell_02.ogg", pitch=0.5, dur=1.0, gain=0.5), fade=0.4),
+    # 2026-12-09: the sky strikes - a sharp crack, then a low boom (the game pitches each one at random)
+    "thunder": lambda: mix(wh(0.12, 9000, 4000, 0.7), layer(BANG + "bang_07.ogg", pitch=1.8, dur=0.15, gain=0.6), env(sweep(0.7, 90, 32, 0.9), 0.005), layer(O + "thunder/rain-thunder.ogg", dur=0.6, gain=0.45, delay=0.05), fade=0.3),
+    "thunder_big": lambda: mix(wh(0.16, 9000, 3500, 0.8), layer(BANG + "bang_02.ogg", pitch=1.3, dur=0.2, gain=0.7), env(sweep(1.3, 70, 25, 1.0), 0.005), layer(O + "thunder/rain-thunder.ogg", dur=1.2, gain=0.9, delay=0.06), fade=0.5),
     "lightning": lambda: mix(layer(BANG + "bang_02.ogg", pitch=1.5, dur=0.3, gain=0.7), layer(O + "thunder/rain-thunder.ogg", loud=0.9, gain=0.8, delay=0.04), wh(0.25, 9000, 3000, 0.6), fade=0.25),
     "explosion": lambda: mix(layer(S100 + "explosion.ogg", dur=0.9), layer(imp("impactPunch_heavy_002.ogg"), pitch=0.55, dur=0.4, gain=0.8), fade=0.3),
     "quake": lambda: mix(layer(O + "shake/shake.ogg", loud=0.8, gain=0.8), layer(R80 + "stones_03.ogg", pitch=0.6, gain=0.6, dur=0.6), fade=0.25),

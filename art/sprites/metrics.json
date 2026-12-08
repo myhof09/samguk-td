@@ -588,5 +588,55 @@
   "cx": 0,
   "h": 104,
   "w": 192
+ },
+ "generals/robinhood": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/tell": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/odysseus": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/teucer": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/paris": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/philoctetes": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/atalanta": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/penthesilea": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/arash": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
+ },
+ "generals/egil": {
+  "cx": 0,
+  "h": 104,
+  "w": 192
  }
 }

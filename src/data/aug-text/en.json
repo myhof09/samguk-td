@@ -547,4 +547,6 @@
 "prism|titan+turret#0":{"name":"Giant Tower","reward":"+{0}%/round, bigger (max {1})\nStuck arrows fire {2}s ({3}s, x{4}, max {5})"},
 "prism|chaos+kongming#0":{"name":"Chaotic Ice","reward":"Random big attack ({0} silver)\nFreeze {2}s every {1} rounds (boss {3}s), burst x{4}"},
 "prism|kongming+rewind#0":{"name":"Ice Rewind","reward":"Every {0} rounds: freeze {1}s (boss {2}s), x{3}\nRewind {4}s on hit (1/round)"},
-"prism|gravity+constellation#0":{"name":"Heavy Star","reward":"Every {0}s: all enemies walk back {1}s (bosses half)\n{2}-spot star explodes (x{3})"}}
+"prism|gravity+constellation#0":{"name":"Heavy Star","reward":"Every {0}s: all enemies walk back {1}s (bosses half)\n{2}-spot star explodes (x{3})"},
+"gold|skystrike#0":{"name":"Heaven's Thunder","reward":"Every {0}s a bolt from the sky strikes a random enemy (x{1})"},
+"prism|storm#0":{"name":"Thunderstorm","reward":"Every {0} rounds, a {1}s storm of bolts over the whole map (x{2} each)"}}

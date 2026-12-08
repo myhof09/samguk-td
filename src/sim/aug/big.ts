@@ -43,6 +43,8 @@ export const BIG = {
   blackhole: { secs: 2, r: 2.2, pull: 0.35, every: 4 },
   orbs: { r: 3, turn: 0.5, hit: 0.7, again: 1 },
   pillar: { splash: 1, splashMult: 0.5, reach: 4 },
+  sky: { splash: 0.6, splashMult: 0.4 }, // 천뢰 / 뇌우: a bolt's small splash
+  storm: { at: 8, dur: 3, gap: 0.25, per: 2 }, // 뇌우: from 8 s into its round (the field full), 3 s, every 0.25 s 2 bolts
   chakram: { range: 24, speed: 16, gap: 0.3 },
   quake: { speed: 25, stun: 0.5 },
 };
@@ -438,6 +440,8 @@ augHook('tick', (s, ag, ev) => {
   if (st.tornado) tornado(s, ag, ev);
   if (st.orbs) orbs(s, ag, ev);
   if (st.pillar) pillar(s, ag, ev);
+  if (st.skystrike) skystrike(s, ag, ev);
+  if (st.storm) storm(s, ag, ev);
   if (st.chakram) chakram(s, ag, ev);
   if (st.quake) quake(s, ag, ev);
   if (st.phoenix) {
@@ -549,6 +553,39 @@ function pillar(s: SimState, ag: AugState, ev: SimEvent[]) {
     strike(e, v * COMBO.lineMult);
   }
   flush(s, acc, 'pillar', ev, false, 'bolt');
+}
+
+/** A bolt from the sky on a random alive enemy (the general's RNG: replays the same) with a small splash. */
+function skyBolt(s: SimState, acc: Acc, m: number, k: 'sky' | 'skyBig', ev: SimEvent[]) {
+  const list = A.enemies(s);
+  if (!list.length) return;
+  const e = list[Math.floor(A.rand(s) * list.length)];
+  add(acc, e, m);
+  for (const o of A.near(s, e.x, e.y, BIG.sky.splash)) if (o !== e) add(acc, o, m * BIG.sky.splashMult);
+  ev.push({ e: 'augFx', k, x: e.x, y: e.y, r: BIG.sky.splash });
+}
+
+/** 천뢰: every n s a sky bolt on a random enemy (split: more bolts). */
+function skystrike(s: SimState, ag: AugState, ev: SimEvent[]) {
+  if (!due(s, ag, 'skystrike', nv(ag, 'skystrike', 5))) return;
+  const v = sv(ag, 'skystrike');
+  const acc: Acc = new Map();
+  skyBolt(s, acc, v, 'sky', ev);
+  for (let k = 0; k < splitN(ag); k++) skyBolt(s, acc, v * COMBO.lineMult, 'sky', ev);
+  flush(s, acc, 'skystrike', ev, false, 'bolt');
+}
+
+/** 뇌우: every n rounds, from BIG.storm.at s into the round, a BIG.storm.dur s storm: BIG.storm.per bolts every gap. */
+function storm(s: SimState, ag: AugState, ev: SimEvent[]) {
+  if (s.round % Math.max(1, nv(ag, 'storm', 3)) !== 0) return;
+  const t = s.roundTick - A.secs(BIG.storm.at);
+  const gap = Math.max(1, A.secs(BIG.storm.gap));
+  if (t < 0 || t >= A.secs(BIG.storm.dur) || t % gap !== 0) return;
+  if (t === 0) ev.push({ e: 'augFx', k: 'storm', x: 0, y: 0 }); // (the screen: one flash / shake for the storm)
+  const v = sv(ag, 'storm');
+  const acc: Acc = new Map();
+  for (let k = 0; k < BIG.storm.per; k++) skyBolt(s, acc, v, 'skyBig', ev);
+  flush(s, acc, 'storm', ev, false, 'bolt');
 }
 
 function chakram(s: SimState, ag: AugState, ev: SimEvent[]) {

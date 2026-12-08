@@ -9,6 +9,8 @@ import { bake } from './stamps';
 import { loadedPixelfx, pixelfxKey, type PixelfxSheet } from './pixelfx';
 import { prefs } from './prefs';
 import { augQ } from './aug-quality';
+import { screenFxOn } from './screenfx';
+import scorchPng from '../../art/fx-aug/aug-scorch/aug-scorch.png?url';
 
 // the sheets (webp, with their json), found by name; a missing one only means that effect is not drawn
 const URLS = import.meta.glob('../../art/fx-pixelfx/*/*.{webp,png,json}', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
@@ -37,7 +39,9 @@ interface Spec {
 const SPOT: Record<string, Spec> = {
   meteorWarn: { sheet: 'magic-circle-cast', r: 2.4, speed: 1.6, depth: 5, alpha: 0.8 },
   meteor: { sheet: 'meteor', r: 3.4, from: 'impact', cap: 6 },
-  pillar: { sheet: 'holy-pillar', size: 2.6, from: 'impact', cap: 8 },
+  // the sky strikes (pillar / 천뢰 / 뇌우: AugFx.sky draws the bolt): the flash and sparks where it lands
+  skyHit: { sheet: 'zap-hit', size: 2.2, from: 'impact', cap: 6 },
+  skySpark: { sheet: 'hit-spark', size: 1.4, cap: 6 },
   phoenix: { sheet: 'fire-ring', size: 2.6, hold: 260, cap: 3 },
   quake: { sheet: 'quake', size: 5, hold: 260, cap: 2, depth: 6 },
   chakram: { sheet: 'spin-slash', size: 2.2, hold: 260, spin: 9, cap: 3 },
@@ -88,6 +92,10 @@ const TINT: Record<string, number> = {
   rewind: STEEL, drum: LIGHT, siege: LIGHT, swap: VOID, warp: VOID, overkill: 0xff7a5a, giant: LIGHT, bolt: BOLT, dragon: FIRE, orbs0: VOID,
 };
 /** Kinds drawn at the END of their line (x1, y1), not its start. */
+/** The sky strikes (2026-12-09): a jagged bolt from the top of the map, ~6 at once (more: damage only), one full-view
+ *  flash a second at most; 효과 줄이기 / a low quality step: no flash or shake, every other bolt. */
+const SKY = { max: 6, segs: 11, jitter: 0.9, life: 260, flashMs: 140, flashGap: 1000, scorchMs: 1400 };
+const SKY_KINDS: Record<string, 'normal' | 'big'> = { sky: 'normal', skyBig: 'big', pillar: 'big' };
 const AT_END = new Set(['giant', 'warp', 'swap', 'overkill', 'bolt']);
 // kinds that draw a glowing line between (x, y) and (x1, y1): colour, thickness (tiles), life (ms)
 const BEAM: Record<string, { col: number; w: number; life: number }> = {
@@ -152,6 +160,13 @@ export class AugFx {
   private free: Phaser.GameObjects.Image[] = [];
   private beams: Beam[] = [];
   private freeBeams: Phaser.GameObjects.Image[] = [];
+  private bolts: number[] = []; // born (ms) of the live sky bolts
+  private skyN = 0;
+  private scorches: { img: Phaser.GameObjects.Image; born: number }[] = [];
+  private freeScorch: Phaser.GameObjects.Image[] = [];
+  private flashImg?: Phaser.GameObjects.Image;
+  private flashAt = -1e9;
+  private shakeAt = -1e9;
   /** The general's arrow colour (the per-general trail sets it): the lines lean toward it. */
   accent?: number;
   /** The castle's spot (px): effects close to it are smaller and dimmer (leaks pile up there). */
@@ -174,6 +189,18 @@ export class AugFx {
       grad.addColorStop(1, 'rgba(255,255,255,0)');
       g.fillStyle = grad;
       g.fillRect(0, 0, 64, 16);
+      c.refresh();
+    }
+    // the scorch mark (an sa-fx recipe: art/fx-aug/aug-scorch.safx.json, Sprite Aligner tools/cli.mjs fx), 16 frames of 64 px
+    if (!scene.textures.exists('augfx_scorch')) {
+      const im = new Image();
+      im.onload = () => scene.textures.exists('augfx_scorch') || scene.textures.addSpriteSheet('augfx_scorch', im, { frameWidth: 64, frameHeight: 64 });
+      im.src = scorchPng;
+    }
+    if (!scene.textures.exists('augfx_white')) {
+      const c = scene.textures.createCanvas('augfx_white', 4, 4)!;
+      c.getContext().fillStyle = '#ffffff';
+      c.getContext().fillRect(0, 0, 4, 4);
       c.refresh();
     }
     // every sheet this file may draw, fetched here (the scene's loader may be busy with the game's own files for a long time)
@@ -275,8 +302,76 @@ export class AugFx {
     img.setDisplaySize(Math.max(2, Math.hypot(dx, dy)), Math.max(7, w * 2.4));
   }
 
+  /** One segment of a bolt (a pooled glowing line; the sky strikes are capped by SKY.max, not by the beams' cap). */
+  private seg(x0: number, y0: number, x1: number, y1: number, w: number, col: number, life: number, now: number) {
+    const img = (this.freeBeams.pop() ?? this.scene.add.image(0, 0, 'augfx_line')).setVisible(true).setBlendMode(Phaser.BlendModes.ADD).setDepth(896).setOrigin(0, 0.5);
+    this.beams.push({ img, born: now, life, w });
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    img.setPosition(x0, y0).setRotation(Math.atan2(dy, dx)).setTint(col);
+    img.setDisplaySize(Math.max(2, Math.hypot(dx, dy)), Math.max(7, w * 2.4));
+  }
+
+  /** A bolt from the sky onto (x, y): a jagged core with a wide glow and a branch, the flash and sparks where it lands,
+   *  a scorch mark left a moment; big: thicker, and a small shake (at most once a second, never with 효과 줄이기). */
+  private sky(x: number, y: number, big: boolean, now: number) {
+    this.bolts = this.bolts.filter((b) => now - b < SKY.life);
+    if (this.bolts.length >= SKY.max) return; // (the rest: damage only)
+    if (this.calm && this.skyN++ % 2) return; // (효과 줄이기: every other bolt)
+    this.bolts.push(now);
+    const T = this.tile;
+    const top = this.bounds ? this.bounds.y : this.scene.cameras.main.worldView.y;
+    const pts: [number, number][] = [];
+    const x0 = x + (Math.random() - 0.5) * T * 1.6;
+    for (let i = 0; i <= SKY.segs; i++) {
+      const t = i / SKY.segs;
+      const j = i === 0 || i === SKY.segs ? 0 : (Math.random() * 2 - 1) * SKY.jitter * T;
+      pts.push([x0 + (x - x0) * t + j, top + (y - top) * t]);
+    }
+    const w = (big ? 0.1 : 0.07) * T; // (a line image is drawn w x 2.4 thick)
+    for (let i = 0; i < SKY.segs; i++) {
+      const [a, b] = [pts[i], pts[i + 1]];
+      this.seg(a[0], a[1], b[0], b[1], w * 3, 0x7fb8ff, SKY.life, now); // the glow
+      this.seg(a[0], a[1], b[0], b[1], w, 0xf2f8ff, SKY.life, now); // the white-hot core
+    }
+    // a branch off the lower half
+    let [bx, by] = pts[Math.floor(SKY.segs * 0.55)];
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    for (let i = 0; i < 3; i++) {
+      const nx = bx + dir * (0.4 + Math.random() * 0.5) * T;
+      const ny = by + (0.5 + Math.random() * 0.4) * T;
+      this.seg(bx, by, nx, ny, w * 0.6, 0xcfe6ff, SKY.life * 0.8, now);
+      [bx, by] = [nx, ny];
+    }
+    this.spot('skyHit', SPOT.skyHit, x, y, {}, now);
+    this.spot('skySpark', SPOT.skySpark, x, y, {}, now);
+    if (this.scene.textures.exists('augfx_scorch') && this.scorches.length < SKY.max * 2) {
+      const img = (this.freeScorch.pop() ?? this.scene.add.image(0, 0, 'augfx_scorch', 0)).setVisible(true).setDepth(4).setPosition(x, y + T * 0.25);
+      img.setScale(((big ? 1.5 : 1.1) * T) / 36).setFrame(0).setAlpha(0.9);
+      this.scorches.push({ img, born: now });
+    }
+    if (big) this.shake(now);
+  }
+
+  /** The full-view flash (at most once a second; never with 효과 줄이기 or the screen-effects option off). */
+  private flash(now: number) {
+    if (this.calm || !screenFxOn() || now - this.flashAt < SKY.flashGap) return;
+    this.flashAt = now;
+    const cam = this.scene.cameras.main;
+    this.flashImg ??= this.scene.add.image(0, 0, 'augfx_white').setOrigin(0, 0).setScrollFactor(0).setDepth(2000).setBlendMode(Phaser.BlendModes.ADD);
+    this.flashImg.setDisplaySize(cam.width, cam.height).setTint(0xd8ecff).setAlpha(0.3).setVisible(true);
+  }
+
+  private shake(now: number) {
+    if (this.calm || !screenFxOn() || now - this.shakeAt < SKY.flashGap) return;
+    this.shakeAt = now;
+    this.scene.cameras.main.shake(110, 0.0035);
+  }
+
   add(e: SimEvent, now: number) {
     if (e.e !== 'augZone' && e.e !== 'augFx') return;
+    if (e.e === 'augFx' && e.k === 'storm') return void (this.flash(now), this.shake(now)); // (뇌우 begins: the bolts follow)
+    if (e.e === 'augFx' && SKY_KINDS[e.k]) return void this.sky(this.px(e.x), this.py(e.y), SKY_KINDS[e.k] === 'big', now);
     const x = this.px(e.x);
     const y = this.py(e.y);
     if (e.e === 'augZone') {
@@ -357,6 +452,23 @@ export class AugFx {
       if (l.add) for (const o of this.live) if (o !== l && o.add && Math.abs(o.x - l.x) < this.tile * 1.4 && Math.abs(o.y - l.y) < this.tile * 1.4) near++;
       const dim = 1 / (1 + 0.4 * near);
       l.img.setFrame(l.sheet.names[f]).setPosition(l.x, l.y).setScale(l.base * l.bump).setRotation(l.rot).setAlpha(l.alpha * 0.85 * Math.max(0.3, dim)).setVisible(true);
+    }
+    // the flash and the scorch marks
+    if (this.flashImg?.visible) {
+      const k = (now - this.flashAt) / SKY.flashMs;
+      if (k >= 1) this.flashImg.setVisible(false);
+      else this.flashImg.setAlpha(0.3 * (1 - k));
+    }
+    for (let i = this.scorches.length - 1; i >= 0; i--) {
+      const sc = this.scorches[i];
+      const k = (now - sc.born) / SKY.scorchMs;
+      if (k >= 1) {
+        sc.img.setVisible(false);
+        this.freeScorch.push(sc.img);
+        this.scorches.splice(i, 1);
+        continue;
+      }
+      sc.img.setFrame(Math.min(15, Math.floor(k * 16))).setAlpha(0.9 * (1 - k * k));
     }
     // the lines
     for (let i = this.beams.length - 1; i >= 0; i--) {

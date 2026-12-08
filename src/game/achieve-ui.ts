@@ -43,7 +43,7 @@ function who() {
   return { pid: myUid(), u: myUid(), ...(a ? { t: a.token } : {}), nick: a?.nick ?? (nick || t('무명')) };
 }
 
-/** 증강 개인's 장수 achievements: the 20 archer generals' faces, the ones done in colour (portraits as in aug-pick.ts). */
+/** 증강 개인's 장수 achievements: the archer generals' faces, the ones done in colour (portraits as in aug-pick.ts). */
 const AUG_GEN_ACH: Record<string, 'g30' | 'g50'> = { augGen5: 'g30', augGenAll: 'g30', augGen50All: 'g50' };
 type Face = (name: string) => string;
 function augFaces(st: AchState | null, key: 'g30' | 'g50', face: Face): string {

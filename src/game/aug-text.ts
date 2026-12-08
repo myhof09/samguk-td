@@ -24,9 +24,9 @@ export async function loadAugText(): Promise<void> {
 /** v format: p = percent, x = multiplier, i = whole number, f = number with a sign. */
 const FMT: Record<string, 'p' | 'x' | 'i' | 'f'> = {
   atk: 'p', aspd: 'p', crit: 'p', critdmg: 'p', final: 'p', arrows: 'f', split: 'i', pierce: 'i', bounce: 'i', boomerang: 'x', homing: 'p', burst: 'x', rain: 'x', giant: 'x', twin: 'x', store: 'x', fan: 'p',
-  beam: 'x', railgun: 'x', lasernet: 'x', meteor: 'x', dragon: 'x', phoenix: 'x', tornado: 'x', blackhole: 'x', orbs: 'x', shadow: 'x', pillar: 'x', chakram: 'x', quake: 'x',
+  beam: 'x', railgun: 'x', lasernet: 'x', meteor: 'x', dragon: 'x', phoenix: 'x', tornado: 'x', blackhole: 'x', orbs: 'x', shadow: 'x', pillar: 'x', skystrike: 'x', storm: 'x', chakram: 'x', quake: 'x',
   burn: 'p', link: 'p', critbolt: 'x', corpse: 'p', frost: 'x', poison: 'p', mark: 'p', armorbreak: 'p', knock: 'f', stun: 'p', chain: 'x', bleed: 'p',
-  lowcastle: 'p', execute: 'p', firstcrit: 'p', lastx3: 'x', boss: 'p', focus: 'p', elite: 'p', crowd: 'p', clean: 'p', opener: 'p', momentum: 'p', overkill: 'p',
+  lowcastle: 'p', execute: 'p', firstcrit: 'p', lastx3: 'x', boss: 'p', swift: 'p', focus: 'p', elite: 'p', crowd: 'p', clean: 'p', opener: 'p', momentum: 'p', overkill: 'p',
   hundred: 'i', manin: 'p', seven: 'i', samgo: 'i', critquest: 'p', roundquest: 'p',
   siege: 'i', dice: 'p', oddeven: 'p', counter: 'i', traps: 'x', cursecastle: 'p', cursespeed: 'p', cursecrit: 'i', cursefewer: 'i', fireup: 'p', frostup: 'p', poisonup: 'p', boltup: 'p',
   rift: 'x', convert: 'x', kongming: 'x', rewind: 'i', warp: 'p', gravity: 'f', musou: 'p', titan: 'p', turret: 'x', tame: 'x', constellation: 'x', drum: 'p', swap: 'x', chaos: 'i', mirror: 'x', wish: 'i', gambler: 'i', moon: 'x', streak: 'f', inverse: 'p',
@@ -43,9 +43,9 @@ export function name(id: string): string {
 /** Korean block names (the catalog keys). */
 const NAMES: Record<string, string> = {
   atk: '공격력', aspd: '공격 속도', crit: '치명타 확률', critdmg: '치명타 피해', final: '최종 피해', arrows: '화살 수', split: '갈라지는 화살', pierce: '관통', bounce: '도탄', boomerang: '부메랑', homing: '유도', burst: '연노', rain: '화살비', giant: '거대 화살', twin: '쌍궁', store: '초선차전', fan: '부채꼴',
-  beam: '천궁 광선', railgun: '레일건', lasernet: '광선 그물', meteor: '유성우', dragon: '용 화살', phoenix: '불새', tornado: '회오리', blackhole: '블랙홀', orbs: '궤도 구슬', shadow: '그림자 궁수', pillar: '번개 기둥', chakram: '차크람', quake: '지진 균열',
+  beam: '천궁 광선', railgun: '레일건', lasernet: '광선 그물', meteor: '유성우', dragon: '용 화살', phoenix: '불새', tornado: '회오리', blackhole: '블랙홀', orbs: '궤도 구슬', shadow: '그림자 궁수', pillar: '번개 기둥', skystrike: '천뢰', storm: '뇌우', chakram: '차크람', quake: '지진 균열',
   burn: '화상', link: '연환계', critbolt: '치명 번개', corpse: '시체 폭발', frost: '서리', poison: '독', mark: '표식', armorbreak: '방어 파괴', knock: '밀쳐내기', stun: '기절', chain: '연쇄 번개', bleed: '출혈',
-  lowcastle: '배수진', execute: '처형', firstcrit: '첫 일격', lastx3: '마지막 한 명', boss: '보스 사냥', focus: '정조준', elite: '정예 사냥', crowd: '군중 사냥', clean: '무결', opener: '선제공격', momentum: '가속', overkill: '초과 피해',
+  lowcastle: '배수진', execute: '처형', firstcrit: '첫 일격', lastx3: '마지막 한 명', boss: '보스 사냥', swift: '추격', focus: '정조준', elite: '정예 사냥', crowd: '군중 사냥', clean: '무결', opener: '선제공격', momentum: '가속', overkill: '초과 피해',
   hundred: '백발백중', manin: '만인적', seven: '칠종칠금', samgo: '삼고초려', critquest: '치명 단련', roundquest: '철벽 수비',
   siege: '공성계', dice: '주사위', oddeven: '홀짝', counter: '역린', traps: '팔진도', cursecastle: '저주: 성 피해', cursespeed: '저주: 느린 공격', cursecrit: '저주: 치명타 없음', cursefewer: '저주: 선택지 2장',
   fireup: '불꽃 강화', frostup: '서리 강화', poisonup: '독 강화', boltup: '번개 강화',

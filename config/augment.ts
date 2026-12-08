@@ -71,6 +71,8 @@ export const AUG_BLOCKS: AugBlockDef[] = [
   B('orbs', 'big', 0.065, 2.5, 'orbs', { n: [2, 5] }), // 궤도 구슬: n orbs circle the castle (x v per touch)
   B('shadow', 'big', 0.09, 1, 'shadow', { prismOnly: true }), // 그림자 궁수: a clone shoots too at x v (copies the shapes)
   B('pillar', 'big', 2.1, 17, 'pillar', { n: [5, 12] }), // 번개 기둥: every n s a lightning pillar on the strongest enemy (x v)
+  B('skystrike', 'big', 1.5, 16, 'pillar', { n: [5, 12] }), // 천뢰 (2026-12-09): every n s a bolt from the sky on a random enemy (x v)
+  B('storm', 'big', 2.0, 16, 'pillar', { n: [1, 3], prismOnly: true }), // 뇌우 (2026-12-09): every n rounds a 3 s storm of sky bolts over the whole map (x v each)
   B('chakram', 'big', 0.15, 4, 'chakram', { n: [4, 9] }), // 차크람: every n s a chakram flies out and back (x v)
   B('quake', 'big', 0.23, 6, 'quake', { n: [8, 15], prismOnly: true }), // 지진 균열: every n s a crack runs along the road (x v)
   // ---- on hit
@@ -92,6 +94,7 @@ export const AUG_BLOCKS: AugBlockDef[] = [
   B('firstcrit', 'cond', 1, 8, 'crit'), // the round's first arrows crit for x(1+v)
   B('lastx3', 'cond', 1, 6, 'last'), // the round's last enemy takes x(2+v)
   B('boss', 'cond', 0.4, 4, 'boss'), // bosses take +v
+  B('swift', 'cond', 0.3, 3, 'speed'), // enemies faster than the base pace (cavalry, fast rounds) take +v (2026-12-08: 아탈란테's trait)
   B('focus', 'cond', 0.04, 0.3, 'focus'), // 정조준: + v per hit on the same target (up to 10)
   B('elite', 'cond', 0.3, 3, 'elite'), // elites / legends take +v
   B('crowd', 'cond', 0.01, 0.08, 'crowd'), // + v per enemy on the field (up to 50)
@@ -161,14 +164,14 @@ export const AUG = {
   hp: { mult: 1, growth: 1.03, flatFrom: 30, late: 1.05, late2From: 40, late2: 1.06, twin: 0.8 }, // (2026-12-08, with the gold economy: smart bot median 41 / p90 66 / p99 93, drafts/econ T) // (from flatFrom on x late a round: the base HP climbs on its own) // the mode's enemy HP: x mult x growth^(round - 1) (tuned: scripts/aug-bal.ts)
   offerCards: 3,
   offerEvery: 10, // an offer at the start (round 1) and after every 10th round (rounds 11, 21, ...: ~11 a game)
-  pickSeconds: 30, // then a random card is taken (from the seed)
+  pickSeconds: 60, // then a random card is taken (from the seed); 2026-12-09: 30 -> 60 (the user: too short on phones)
   rerolls: 5, // rerolls a game, all told (each flips one card to another of its rarity)
   flipTicks: 8, // the pick clock stops this long for a flip (~0.4 s)
   // the rarity of an offer (all 3 cards share it): prism / gold chance; due: [by round, at least n prism offers]
   offer: { prism: 0.24, gold: 0.25, due: [[20, 1], [40, 2], [60, 3], [80, 4], [100, 5]] as [number, number][] }, // (due: a little before the promise - the never-two-in-a-row rule may delay one)
   power: { silver: 1, gold: 2.5, prism: 6 } as Record<AugRarity, number>,
   powerSlack: 0.35, // a card's power within this of its rarity's (validation)
-  counts: { silver: 300, gold: 150, prism: 100 } as Record<AugRarity, number>,
+  counts: { silver: 300, gold: 151, prism: 101 } as Record<AugRarity, number>, // (2026-12-09: + 천뢰 g151, 뇌우 p101, after the 550)
   // rarity weights of a card slot by round (linear between the points); at most one prism per offer
   weights: [
     { r: 1, silver: 85, gold: 14, prism: 1 },
@@ -182,8 +185,8 @@ export const AUG = {
   up: [
     { id: 'atk', v: 0.04, cost0: 15, grow: 1.6, max: 60 },
     { id: 'spd', v: 0.025, cost0: 20, grow: 1.6, max: 30 },
-    { id: 'crit', v: 0.01, cost0: 25, grow: 1.6, max: 25 }, // (chance +1% a level, 5% -> 30% at most)
-    { id: 'critdmg', v: 0.04, cost0: 30, grow: 1.6, max: 30 }, // (crit damage +4% a level)
+    { id: 'crit', v: 0.02, cost0: 25, grow: 1.6, max: 25 }, // (chance +2% a level since 2026-12-09, the user: 5% -> 55% at most)
+    { id: 'critdmg', v: 0.08, cost0: 30, grow: 1.6, max: 30 }, // (crit damage +8% a level since 2026-12-09)
   ] as { id: 'atk' | 'spd' | 'crit' | 'critdmg'; v: number; cost0: number; grow: number; max: number }[],
   // 증강 구매: gold for an offer of a chosen rarity (the normal 3-card offer rules); each purchase of a rarity raises that rarity's price
   // (2026-12-08: a bought card is worth far more than its price suggests - cards snowball through synergies - so each
@@ -204,28 +207,60 @@ export const AUG = {
   setNeed: 3, // (the old hidden element sets, now AUG_SYNERGY: kept only for the HUD until the UI moves)
 } as const;
 
-/** The archer generals of the mode (category bow): each with one small trait made of blocks (a trade-off or flavour). */
-export const AUG_GENERALS: { name: string; trait: { id: string; v: number; n?: number }[] }[] = [
-  { name: '황충', trait: [{ id: 'execute', v: 0.25 }, { id: 'atk', v: 0.084 }] },
-  { name: '하후연', trait: [{ id: 'aspd', v: 0.15 }, { id: 'atk', v: -0.12 }] },
-  { name: '태사자', trait: [{ id: 'boss', v: 0.2 }, { id: 'atk', v: 0.073 }] },
-  { name: '엄안', trait: [{ id: 'lowcastle', v: 0.6 }, { id: 'atk', v: 0.041 }] },
-  { name: '손상향', trait: [{ id: 'twin', v: 0.1 }, { id: 'atk', v: 0.069 }] },
-  { name: '장임', trait: [{ id: 'focus', v: 0.03 }, { id: 'atk', v: 0.088 }] },
-  { name: '황조', trait: [{ id: 'crowd', v: 0.004 }, { id: 'atk', v: -0.156 }] },
-  { name: '김시민', trait: [{ id: 'counter', v: 1 }, { id: 'atk', v: 0.02 }] },
-  { name: '이억기', trait: [{ id: 'pierce', v: 1 }, { id: 'atk', v: -0.14 }] },
-  { name: '변이중', trait: [{ id: 'burst', v: 0.3, n: 3 }, { id: 'aspd', v: -0.18 }, { id: 'atk', v: -0.15 }] },
-  { name: '사이카 마고이치', trait: [{ id: 'critdmg', v: 0.4 }, { id: 'aspd', v: -0.08 }, { id: 'atk', v: 0.089 }] },
-  { name: '황월영', trait: [{ id: 'traps', v: 0.1, n: 2 }, { id: 'atk', v: 0.053 }] },
-  { name: '아케치 미쓰히데', trait: [{ id: 'dice', v: 0.25 }, { id: 'atk', v: -0.064 }] },
-  { name: '손책', trait: [{ id: 'opener', v: 0.6 }] },
-  { name: '손권', trait: [{ id: 'clean', v: 0.15 }, { id: 'atk', v: 0.031 }] },
-  { name: '이성계', trait: [{ id: 'crit', v: 0.06 }] },
-  { name: '주유', trait: [{ id: 'burn', v: 0.15 }, { id: 'atk', v: 0.026 }] },
-  { name: '이순신', trait: [{ id: 'bounce', v: 1 }, { id: 'atk', v: -0.124 }] },
-  { name: '오다 노부나가', trait: [{ id: 'firstcrit', v: 1 }, { id: 'atk', v: 0.054 }] },
-  { name: '육항', trait: [{ id: 'corpse', v: 0.1 }, { id: 'atk', v: 0.012 }] },
+/** The pick screen's region tabs (the order of the tabs). */
+export const AUG_REGIONS = ['중국', '해동', '일본', '서양'] as const;
+export type AugRegion = (typeof AUG_REGIONS)[number];
+
+/** The archer generals of the mode (category bow): each with one small trait made of blocks (a trade-off or flavour).
+ *  New ones go at the END (the 업적 keep a bit per general in this order: src/net/achieve.ts augGenBit). */
+export const AUG_GENERALS: { name: string; region: AugRegion; trait: { id: string; v: number; n?: number }[] }[] = [
+  { name: '황충', region: '중국', trait: [{ id: 'execute', v: 0.25 }, { id: 'atk', v: 0.119 }] },
+  { name: '하후연', region: '중국', trait: [{ id: 'aspd', v: 0.15 }, { id: 'atk', v: 0.013 }] },
+  { name: '태사자', region: '중국', trait: [{ id: 'boss', v: 0.2 }, { id: 'atk', v: 0.127 }] },
+  { name: '엄안', region: '중국', trait: [{ id: 'lowcastle', v: 0.6 }, { id: 'atk', v: 0.143 }] },
+  { name: '손상향', region: '중국', trait: [{ id: 'twin', v: 0.1 }, { id: 'atk', v: 0.069 }] },
+  { name: '장임', region: '중국', trait: [{ id: 'focus', v: 0.03 }, { id: 'atk', v: 0.06 }] },
+  { name: '황조', region: '중국', trait: [{ id: 'crowd', v: 0.004 }, { id: 'atk', v: 0.007 }] },
+  { name: '김시민', region: '해동', trait: [{ id: 'counter', v: 1 }, { id: 'atk', v: -0.435 }] },
+  { name: '이억기', region: '해동', trait: [{ id: 'pierce', v: 1 }, { id: 'atk', v: -0.292 }] },
+  { name: '변이중', region: '해동', trait: [{ id: 'burst', v: 0.3, n: 3 }, { id: 'aspd', v: -0.18 }, { id: 'atk', v: 0.098 }] },
+  { name: '사이카 마고이치', region: '일본', trait: [{ id: 'critdmg', v: 0.4 }, { id: 'aspd', v: -0.08 }, { id: 'atk', v: 0.213 }] },
+  { name: '황월영', region: '중국', trait: [{ id: 'traps', v: 0.1, n: 2 }, { id: 'atk', v: 0.118 }] },
+  { name: '아케치 미쓰히데', region: '일본', trait: [{ id: 'dice', v: 0.25 }, { id: 'atk', v: 0.034 }] },
+  { name: '손책', region: '중국', trait: [{ id: 'opener', v: 0.6 }, { id: 'atk', v: 0.067 }] },
+  { name: '손권', region: '중국', trait: [{ id: 'clean', v: 0.15 }, { id: 'atk', v: 0.132 }] },
+  { name: '이성계', region: '해동', trait: [{ id: 'crit', v: 0.06 }, { id: 'atk', v: 0.1 }] },
+  { name: '주유', region: '중국', trait: [{ id: 'burn', v: 0.15 }, { id: 'atk', v: 0.063 }] },
+  { name: '이순신', region: '해동', trait: [{ id: 'bounce', v: 1 }, { id: 'atk', v: -0.197 }] },
+  { name: '오다 노부나가', region: '일본', trait: [{ id: 'firstcrit', v: 1 }, { id: 'atk', v: 0.119 }] },
+  { name: '육항', region: '중국', trait: [{ id: 'corpse', v: 0.1 }, { id: 'atk', v: 0.095 }] },
+  // 2026-12-08: the Western legends (증강 개인 only: AUG_ONLY below; no normal mode knows them)
+  { name: '로빈 후드', region: '서양', trait: [{ id: 'split', v: 1 }, { id: 'atk', v: -0.116 }] },
+  { name: '빌헬름 텔', region: '서양', trait: [{ id: 'firstcrit', v: 0.6 }, { id: 'atk', v: 0.109 }] },
+  { name: '오디세우스', region: '서양', trait: [{ id: 'pierce', v: 1 }, { id: 'atk', v: -0.292 }] },
+  { name: '테우크로스', region: '서양', trait: [{ id: 'aspd', v: 0.1 }, { id: 'atk', v: 0 }] },
+  { name: '파리스', region: '서양', trait: [{ id: 'boss', v: 0.3 }, { id: 'atk', v: 0.111 }] },
+  { name: '필록테테스', region: '서양', trait: [{ id: 'poison', v: 0.08 }, { id: 'atk', v: -0.05 }] },
+  { name: '아탈란테', region: '서양', trait: [{ id: 'swift', v: 0.3 }, { id: 'atk', v: 0.047 }] },
+  { name: '펜테실레이아', region: '서양', trait: [{ id: 'lowcastle', v: 0.5 }, { id: 'atk', v: 0.135 }] },
+  { name: '아라시', region: '서양', trait: [{ id: 'giant', v: 0.5, n: 6 }, { id: 'atk', v: -0.197 }] },
+  { name: '에길', region: '서양', trait: [{ id: 'execute', v: 0.2 }, { id: 'atk', v: 0.096 }] },
+];
+
+/** The Western legends as unit defs (the field sprite art/sprites/generals/<id>.png, the portrait
+ *  src/assets/portraits/<id>.webp): known by getDef, in NO normal-mode list (draw / merge pools, 도감, synergies, combos,
+ *  일기토, records of the other modes) - src/sim/defs.ts registers them apart, like MYTH_ONLY. */
+export const AUG_ONLY: { id: string; name: string; short: string }[] = [
+  { id: 'robinhood', name: '로빈 후드', short: '로빈' },
+  { id: 'tell', name: '빌헬름 텔', short: '텔' },
+  { id: 'odysseus', name: '오디세우스', short: '오디' },
+  { id: 'teucer', name: '테우크로스', short: '테우' },
+  { id: 'paris', name: '파리스', short: '파리' },
+  { id: 'philoctetes', name: '필록테테스', short: '필록' },
+  { id: 'atalanta', name: '아탈란테', short: '아탈' },
+  { id: 'penthesilea', name: '펜테실레이아', short: '펜테' },
+  { id: 'arash', name: '아라시', short: '아라' },
+  { id: 'egil', name: '에길', short: '에길' },
 ];
 
 // ---------------------------------------------------------------- synergies (2026-12-06)
@@ -244,10 +279,10 @@ export const AUG_BLOCK_TAGS: Record<string, AugTag[]> = {
   burst: ['rapid'], rain: ['blast'], giant: ['pierce'], twin: ['summon', 'rapid'], store: ['rapid', 'summon'], fan: ['bounce'],
   beam: ['fire', 'pierce'], railgun: ['pierce', 'bolt'], lasernet: ['bolt', 'bounce'], meteor: ['blast', 'fire'], dragon: ['summon', 'fire'],
   phoenix: ['fire', 'summon'], tornado: ['blast', 'frost'], blackhole: ['blast', 'execute'], orbs: ['summon'], shadow: ['summon'],
-  pillar: ['bolt'], chakram: ['bounce', 'pierce'], quake: ['blast'],
+  pillar: ['bolt'], skystrike: ['bolt'], storm: ['bolt'], chakram: ['bounce', 'pierce'], quake: ['blast'],
   burn: ['fire'], link: ['bounce', 'execute'], critbolt: ['bolt', 'execute'], corpse: ['blast', 'execute'], frost: ['frost'], poison: ['poison'],
   mark: ['execute'], armorbreak: ['poison', 'pierce'], knock: ['frost'], stun: ['bolt', 'frost'], chain: ['bolt'], bleed: ['poison'],
-  lowcastle: ['gamble'], execute: ['execute'], firstcrit: ['execute', 'fire'], lastx3: ['execute'], boss: ['execute'], focus: ['pierce', 'execute'],
+  lowcastle: ['gamble'], execute: ['execute'], firstcrit: ['execute', 'fire'], lastx3: ['execute'], boss: ['execute'], swift: ['execute'], focus: ['pierce', 'execute'],
   elite: ['execute'], crowd: ['blast'], clean: ['growth'], opener: ['rapid', 'fire'], momentum: ['rapid', 'growth'], overkill: ['execute', 'blast'],
   hundred: ['growth', 'rapid'], manin: ['growth'], seven: ['growth', 'execute'], samgo: ['gamble'], critquest: ['growth', 'execute'], roundquest: ['growth'],
   siege: ['frost'], dice: ['gamble'], oddeven: ['gamble', 'rapid'], counter: ['summon'], traps: ['summon', 'blast'],
@@ -284,7 +319,7 @@ export const AUG_SYNERGY: Record<AugTag, { ko: string; en: string; tiers: AugSyn
   fire: { ko: '불꽃', en: 'Fire', tiers: [T(2, { id: 'burn', v: 0.03 }, { id: 'fireup', v: 0.03 }), T(4, { id: 'burn', v: 0.03 }, { id: 'fireup', v: 0.03 }, { id: 'synfire', v: 0.15 }), T(6, { id: 'fireup', v: 0.1 }, { id: 'meteor', v: 0.36, n: 9 })] },
   frost: { ko: '서리', en: 'Frost', tiers: [T(2, { id: 'frost', v: 0.025 }, { id: 'frostup', v: 0.03 }), T(4, { id: 'frost', v: 0.03 }, { id: 'synfrost', v: 0.35 }), T(6, { id: 'frostup', v: 0.1 }, { id: 'frost', v: 0.06 }, { id: 'siege', v: 1 })] },
   poison: { ko: '독', en: 'Poison', tiers: [T(2, { id: 'poison', v: 0.012 }, { id: 'poisonup', v: 0.03 }), T(4, { id: 'poison', v: 0.015 }, { id: 'synpoison', v: 0.3 }), T(6, { id: 'poisonup', v: 0.25 }, { id: 'bleed', v: 0.06 }, { id: 'armorbreak', v: 0.04 })] },
-  bolt: { ko: '번개', en: 'Lightning', tiers: [T(2, { id: 'chain', v: 0.04 }, { id: 'boltup', v: 0.03 }), T(4, { id: 'chain', v: 0.05 }, { id: 'synbolt', v: 1 }), T(6, { id: 'boltup', v: 0.1 }, { id: 'pillar', v: 2.8, n: 8 })] },
+  bolt: { ko: '번개', en: 'Lightning', tiers: [T(2, { id: 'chain', v: 0.04 }, { id: 'boltup', v: 0.03 }), T(4, { id: 'chain', v: 0.05 }, { id: 'synbolt', v: 1 }), T(6, { id: 'boltup', v: 0.1 }, { id: 'skystrike', v: 2.67, n: 8 })] }, // (tier 3: sky strikes, the old pillar's power)
   rapid: { ko: '연사', en: 'Rapid fire', tiers: [T(2, { id: 'aspd', v: 0.055 }), T(4, { id: 'aspd', v: 0.06 }, { id: 'arrows', v: 0.15 }), T(6, { id: 'aspd', v: 0.1 }, { id: 'arrows', v: 0.35 }, { id: 'momentum', v: 0.007 })] },
   pierce: { ko: '관통', en: 'Pierce', tiers: [T(2, { id: 'armorbreak', v: 0.02 }), T(4, { id: 'focus', v: 0.025 }), T(6, { id: 'pierce', v: 1 }, { id: 'giant', v: 0.3, n: 6 })] },
   blast: { ko: '폭발', en: 'Blast', tiers: [T(2, { id: 'rain', v: 0.18, n: 7 }), T(4, { id: 'rain', v: 0.18 }, { id: 'corpse', v: 0.06 }), T(6, { id: 'quake', v: 0.28, n: 10 }, { id: 'crowd', v: 0.004 })] },
@@ -349,6 +384,9 @@ export const AUG_COMBOS: AugCombo[] = [
   C('domino', '도미노', 'Domino', ['streak', 'overkill'], [], amp(0.5, 'overkill')),
   C('lastshot', '단 한 발', 'One Last Shot', ['inverse', 'lastx3'], [{ id: 'lastx3', v: 1 }]),
   C('lifeswap', '생사역전', 'Life and Death', ['swap', 'execute'], [{ id: 'execute', v: 0.3 }], amp(0.5, 'swap')),
+  // 2026-12-09: the sky strikes (appended: the 업적 keep a bit per combo in this order)
+  C('stormchain', '뇌운 연환', 'Chained Storm', ['storm', 'link'], [], amp(0.4, 'storm')),
+  C('skychain', '천뢰 연쇄', 'Chain of Heaven', ['skystrike', 'chain'], [], amp(0.4, 'skystrike')),
 ];
 
 /** Offers: a card sharing a tag the player already holds weighs this much inside its rarity (not guaranteed). */

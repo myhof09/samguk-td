@@ -1,7 +1,8 @@
-// 증강 개인: the general pick screen (before round 1). The 20 archer generals as tiles; the trait under the selected one;
+// 증강 개인: the general pick screen (before round 1). The archer generals as tiles under region tabs (중국 / 해동 / 일본 /
+// 서양: AUG_REGIONS); the trait under the selected one;
 // all use 황충's attack stats. Offline the game waits in prep while it is open (client.holdUntil); in a room the
 // room's start decides (the engine takes 황충 at round 1 when nobody picked).
-import { AUG_GENERALS } from '../../config/augment';
+import { AUG_GENERALS, AUG_REGIONS, type AugRegion } from '../../config/augment';
 import { getDef } from '../sim';
 import { t, td } from '../i18n';
 import type { Client } from './client';
@@ -17,6 +18,8 @@ export class AugPick {
   private shown = false;
   private info = document.createElement('div');
   private tiles = new Map<string, HTMLButtonElement>();
+  private region: AugRegion = '중국';
+  private tabs = new Map<AugRegion, HTMLButtonElement>();
 
   constructor(private client: Client) {
     this.el.className = 'augpick';
@@ -26,6 +29,16 @@ export class AugPick {
     const note = document.createElement('p');
     note.className = 'augnote';
     note.textContent = t('모든 장수는 황충의 공격 수치를 씁니다. 장수마다 작은 특성만 다릅니다.');
+    const tabRow = document.createElement('div');
+    tabRow.className = 'augregions';
+    for (const r of AUG_REGIONS) {
+      const b = document.createElement('button');
+      b.className = 'wbtn sm';
+      b.textContent = t(r);
+      b.onclick = () => ((this.region = r), this.sync());
+      this.tabs.set(r, b);
+      tabRow.append(b);
+    }
     const grid = document.createElement('div');
     grid.className = 'auggrid';
     for (const g of AUG_GENERALS) {
@@ -50,12 +63,17 @@ export class AugPick {
       this.client.holdUntil = 0;
       this.hide();
     };
-    this.el.append(head, note, grid, this.info, hear, go);
+    this.el.append(head, note, tabRow, grid, this.info, hear, go);
     this.sync();
   }
 
   private sync() {
-    for (const [n, b] of this.tiles) b.classList.toggle('on', n === this.picked);
+    for (const [r, b] of this.tabs) b.classList.toggle('on', r === this.region);
+    for (const g of AUG_GENERALS) {
+      const b = this.tiles.get(g.name)!;
+      b.classList.toggle('on', g.name === this.picked);
+      b.hidden = g.region !== this.region; // (.augtile is display: flex !important: [hidden] has its own rule)
+    }
     const g = AUG_GENERALS.find((x) => x.name === this.picked)!;
     this.info.innerHTML = `<b>${esc(td(g.name))}</b> · ${g.trait.map((b) => esc(blockText(b))).join(', ')}`;
   }

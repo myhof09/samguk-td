@@ -41,13 +41,15 @@ function add(r: AugRarity, b: { id: string; v: number; n?: number }[], max: numb
   return true;
 }
 
-const normal = AUG_BLOCKS.filter((b) => !b.prismOnly && !b.curse && !(b.unit === 1 && b.max === 1));
+// blocks added after the 550 (2026-12-09): kept out of the loops below (the old cards stay as they were), their cards appended
+const LATE = ['skystrike', 'storm', 'swift']; // (swift: a general's trait only, on no card)
+const normal = AUG_BLOCKS.filter((b) => !LATE.includes(b.id) && !b.prismOnly && !b.curse && !(b.unit === 1 && b.max === 1));
 const quests = AUG_BLOCKS.filter((b) => b.unit === 1 && b.max === 1 && !b.curse);
 const curses = AUG_BLOCKS.filter((b) => b.curse);
 // the 20 gimmick blocks (2026-12-06): their 50 cards come after the first 50 prisms (the old cards and texts stay)
 const GIMMICK = ['rift', 'convert', 'kongming', 'rewind', 'warp', 'gravity', 'musou', 'titan', 'turret', 'tame', 'constellation', 'drum', 'swap', 'chaos', 'mirror', 'wish', 'gambler', 'moon', 'streak', 'inverse'];
-const prismOnly = AUG_BLOCKS.filter((b) => b.prismOnly && !GIMMICK.includes(b.id));
-const big = AUG_BLOCKS.filter((b) => b.kind === 'big' && !b.prismOnly);
+const prismOnly = AUG_BLOCKS.filter((b) => b.prismOnly && !GIMMICK.includes(b.id) && !LATE.includes(b.id));
+const big = AUG_BLOCKS.filter((b) => b.kind === 'big' && !b.prismOnly && !LATE.includes(b.id));
 
 // pairs that read well together (shape + on-hit, stat + stat, ...): every pair of two kinds, in block order
 const pairs: [AugBlockDef, AugBlockDef][] = [];
@@ -61,7 +63,7 @@ const spread = <T>(list: T[], n: number): T[] => {
   return out;
 };
 
-const N = AUG.counts;
+const N = { ...AUG.counts, gold: AUG.counts.gold - 1, prism: AUG.counts.prism - 1 }; // (the late cards' slots: appended at the end)
 // ---- silver: every normal block at 0.85 / 1 / 1.15, then pairs at 0.5 + 0.5; 삼고초려 as a silver quest
 for (const f of [1, 0.85, 1.15]) for (const b of normal) add('silver', [at(b, AUG.power.silver * f)], N.silver);
 add('silver', [at(AUG_BLOCK.samgo, 1)], N.silver);
@@ -100,5 +102,14 @@ const order: AugRarity[] = ['silver', 'gold', 'prism'];
 cards.sort((a, b) => order.indexOf(a.r) - order.indexOf(b.r));
 const per: Record<string, number> = {};
 for (const c of cards) c.id = `${c.r[0]}${String((per[c.r] = (per[c.r] ?? 0) + 1)).padStart(3, '0')}`;
+// ---- after the 550, in this order (the 업적 keep a bit per card by its place in the file): 천뢰 (gold), 뇌우 (prism)
+const late: AugCard[] = [
+  { id: '', r: 'gold', b: [at(AUG_BLOCK.skystrike, AUG.power.gold)], tags: ['bolt'] },
+  { id: '', r: 'prism', b: [at(AUG_BLOCK.storm, AUG.power.prism)], tags: ['bolt'] },
+];
+for (const c of late) {
+  c.id = `${c.r[0]}${String((per[c.r] = (per[c.r] ?? 0) + 1)).padStart(3, '0')}`;
+  cards.push(c);
+}
 writeFileSync(new URL('../src/data/augments.json', import.meta.url), `${JSON.stringify(cards, null, 0).replace(/\},\{"id"/g, '},\n{"id"')}\n`);
 console.log(`cards: ${cards.length} (silver ${per.silver ?? 0}, gold ${per.gold ?? 0}, prism ${per.prism ?? 0})`);

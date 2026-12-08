@@ -555,7 +555,7 @@ function offerRarity(s: SimState, R: { rng: number }): AugRarity {
  *  holds (`held`: picked cards per tag) weighs x AUG_SYN_WEIGHT (src/sim/aug/synergy.ts). */
 /** An element amp (독 / 불 / 냉기 / 번개 피해 +%) does nothing without a source of that element: such a card is offered only
  *  once the player has one (a picked card or a synergy block; the user, 2026-12-07). */
-const AMP_SRC: Record<string, string[]> = { poisonup: ['poison'], fireup: ['burn', 'phoenix'], frostup: ['frost'], boltup: ['chain', 'critbolt', 'pillar'] };
+const AMP_SRC: Record<string, string[]> = { poisonup: ['poison'], fireup: ['burn', 'phoenix'], frostup: ['frost'], boltup: ['chain', 'critbolt', 'pillar', 'skystrike', 'storm'] };
 const usable = (ag: AugState | undefined, c: AugCard): boolean =>
   !ag || c.b.every((b) => !AMP_SRC[b.id] || AMP_SRC[b.id].some((x) => (ag.st[x] ?? 0) > 0) || c.b.some((o) => AMP_SRC[b.id].includes(o.id)));
 

@@ -547,4 +547,6 @@
 "prism|titan+turret#0":{"name":"巨塔","reward":"毎R矢巨大化+{0}%（最大{1}）\n刺さった矢{2}秒射撃（{3}秒x{4}、最大{5}本）"},
 "prism|chaos+kongming#0":{"name":"混氷","reward":"大型攻撃ランダム（銀{0}枚分）\n{1}ラウンド毎{2}秒凍結（ボス{3}秒）、再爆x{4}"},
 "prism|kongming+rewind#0":{"name":"氷逆","reward":"{0}ラウンド毎{1}秒凍結（ボス{2}秒）再爆x{3}\n毎ラウンド被弾を戻し{4}秒前へ"},
-"prism|gravity+constellation#0":{"name":"重星","reward":"{0}秒ごとに全体が{1}秒後退（ボスは半分）\n{2}か所連結で爆発（x{3}）"}}
+"prism|gravity+constellation#0":{"name":"重星","reward":"{0}秒ごとに全体が{1}秒後退（ボスは半分）\n{2}か所連結で爆発（x{3}）"},
+"gold|skystrike#0":{"name":"天雷","reward":"{0}秒ごとに天の雷がランダムな敵を撃つ（x{1}）"},
+"prism|storm#0":{"name":"雷雨","reward":"{0}ラウンドごとに{1}秒間、全体に雷の嵐（1発x{2}）"}}

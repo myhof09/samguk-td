@@ -72,7 +72,7 @@ export interface GenStyle {
 
 const S = (head: Head, motion: Motion, tail: Tail, wake: Wake, impact: Impact, col: number, core: number, w: number, len: number, size: number, hit: number, dice?: boolean): GenStyle => ({ head, motion, tail, wake, impact, col, core, w, len, size, hit, dice });
 
-/** The 20 generals of AUG_GENERALS (config/augment.ts): no two alike in head, path, tail, wake and impact. */
+/** The generals of AUG_GENERALS (config/augment.ts): no two alike in head, path, tail, wake and impact. */
 export const GEN_STYLE: Record<string, GenStyle> = {
   황충: S('broad', 'straight', 'thick', 'sparks', 'burst', 0xffb22e, 0xfff4c8, 6, 0.55, 12, 1.25), // heavy golden iron arrow, spark burst
   하후연: S('needle', 'fast', 'speed', 'none', 'cross', 0x6fc4ff, 0xeaf8ff, 2, 0.9, 9, 0.75), // the raider: speed lines
@@ -94,6 +94,17 @@ export const GEN_STYLE: Record<string, GenStyle> = {
   이순신: S('arrow', 'straight', 'streak', 'ripple', 'ring', 0x4cb0ff, 0xfff2a0, 3.5, 0.45, 10, 1.05), // water-ripple wake
   '오다 노부나가': S('none', 'tracer', 'hair', 'darksmoke', 'dark', 0xfff0b0, 0xffffff, 2.2, 1, 0, 1.1), // the musket: a yellow-white muzzle flash, a thin tracer, black smoke
   육항: S('shard', 'straight', 'streak', 'shards', 'shatter', 0x8fc4ff, 0xffffff, 3, 0.5, 10, 0.9), // ice shards
+  // the Western legends (2026-12-08)
+  '로빈 후드': S('arrow', 'weave', 'dashes', 'leaves', 'cross', 0x5fbf4a, 0xf0ffe0, 2.5, 0.55, 8, 0.9), // Sherwood: a green arrow, a fall of leaves
+  '빌헬름 텔': S('needle', 'fast', 'streak', 'twinkle', 'burst', 0xff4040, 0xfff0e0, 2.5, 0.6, 8, 0.95), // the crossbow bolt (the apple's red)
+  오디세우스: S('broad', 'straight', 'thick', 'ripple', 'pierce', 0xd8a040, 0xfff0c0, 5, 0.6, 11, 1.1), // through the twelve axe heads: a bronze line
+  테우크로스: S('kite', 'fast', 'speed', 'none', 'ring', 0x6aa8e8, 0xeef6ff, 2, 0.85, 8, 0.85), // the quick shooter behind Ajax's shield
+  파리스: S('arrow', 'curve', 'ribbon', 'petals', 'star', 0xb060e0, 0xf6e6ff, 2.5, 0.65, 8, 0.95), // the prince's swinging shot, Aphrodite's petals
+  필록테테스: S('broad', 'lob', 'beads', 'bubbles', 'splash', 0x7ad040, 0xeaffd0, 3, 0.55, 10, 1), // the Hydra's poison: a sickly green arc
+  아탈란테: S('needle', 'accel', 'speed', 'none', 'pierce', 0xe0c070, 0xfffbe8, 2, 0.8, 8, 0.85), // the runner: rushes in (the golden apple)
+  펜테실레이아: S('crescent', 'straight', 'thick', 'sparks', 'blast', 0xd04040, 0xffe8d8, 4, 0.45, 10, 1.1), // the Amazon's crescent, a hard blow
+  아라시: S('flame', 'fast', 'thick', 'sparks', 'burst', 0xffd060, 0xfffbe0, 5, 0.7, 12, 1.15), // the arrow that flew from dawn to noon: a sun streak
+  에길: S('star', 'spiral', 'beads', 'twinkle', 'shatter', 0x8fd8ff, 0xf0fbff, 2.5, 0.6, 8, 0.95), // runes in the frost
 };
 const DEFAULT = GEN_STYLE['황충'];
 const DICE = [0xff4a4a, 0xffb02e, 0xffe94a, 0x4adf7a, 0x4aa8ff, 0xc060ff];

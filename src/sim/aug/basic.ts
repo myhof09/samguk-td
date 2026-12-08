@@ -2,6 +2,7 @@
 // bounce, boomerang, homing, fan), the simple quests (백발백중, 만인적, 칠종칠금, crit / no-leak quests), dice and 홀짝.
 
 import { BALANCE } from '../../../config/balance';
+import { enemySpeed, TPS } from '../sim';
 import { AUG_API as A, augHook, nv, sv } from './registry';
 
 /** The most a stack of cards gives: shape counts, and 만인적's attack from kills (+2 = +200%). */
@@ -13,6 +14,8 @@ augHook('mult', (s, ag, h) => {
   let k = 1;
   if (e.tier === 'boss') k *= (1 + sv(ag, 'boss')) * ((ag.q.sevenDone ?? 0) > 0 ? 2 : 1);
   if (e.tier === 'elite' || e.tier === 'legend') k *= 1 + sv(ag, 'elite');
+  const sw = sv(ag, 'swift'); // (아탈란테) faster than the base pace: cavalry, the faster late rounds
+  if (sw > 0 && enemySpeed(e) * TPS > BALANCE.enemies.speed.normal + 1e-9) k *= 1 + sw;
   const ex = sv(ag, 'execute');
   if (ex > 0 && e.hp < e.maxHp * 0.1) {
     k *= e.tier === 'boss' ? 1 + ex : 1e9; // (normal: dies)

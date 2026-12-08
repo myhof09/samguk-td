@@ -547,4 +547,6 @@
 "prism|titan+turret#0":{"name":"巨塔","reward":"每回合箭变大+{0}%（最多{1}）\n插地箭矢射击 {2} 秒（每 {3} 秒 x{4}，最多 {5} 个）"},
 "prism|chaos+kongming#0":{"name":"混冰","reward":"随机大型攻击（{0}张银卡）\n每{1}回合冻{2}秒（首领{3}秒），再爆x{4}"},
 "prism|kongming+rewind#0":{"name":"冰逆","reward":"每 {0} 回合冻结 {1} 秒（首领 {2} 秒），伤害再爆 x{3}\n每回合回溯城伤，敌退回{4}秒前"},
-"prism|gravity+constellation#0":{"name":"重星","reward":"每 {0} 秒全体倒退 {1} 秒（首领减半）\n{2}处连线爆炸（x{3}）"}}
+"prism|gravity+constellation#0":{"name":"重星","reward":"每 {0} 秒全体倒退 {1} 秒（首领减半）\n{2}处连线爆炸（x{3}）"},
+"gold|skystrike#0":{"name":"天雷","reward":"每{0}秒天降雷霆劈中随机敌人（x{1}）"},
+"prism|storm#0":{"name":"雷雨","reward":"每{0}回合全图雷暴{1}秒（每道 x{2}）"}}

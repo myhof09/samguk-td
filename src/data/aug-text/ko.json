@@ -547,4 +547,6 @@
 "prism|titan+turret#0":{"name":"거탑","reward":"라운드마다 커지며 +{0}% (최대 {1})\n꽂힌 화살: {2}초간 {3}초마다 사격 (x{4}, 최대 {5}개)"},
 "prism|chaos+kongming#0":{"name":"혼빙","reward":"무작위 대형 공격 (실버 {0}장분)\n{1}라운드마다 {2}초 빙결 (보스 {3}초), 재폭발 x{4}"},
 "prism|kongming+rewind#0":{"name":"빙역","reward":"{0}라운드마다 {1}초 빙결 (보스 {2}초), 재폭발 x{3}\n라운드당 1회 성 피해 취소·{4}초 전"},
-"prism|gravity+constellation#0":{"name":"중성","reward":"중력 반전: {0}초마다 전체 {1}초 후퇴 (보스 절반)\n별자리 {2}곳 안 폭발 (x{3})"}}
+"prism|gravity+constellation#0":{"name":"중성","reward":"중력 반전: {0}초마다 전체 {1}초 후퇴 (보스 절반)\n별자리 {2}곳 안 폭발 (x{3})"},
+"gold|skystrike#0":{"name":"천뢰","reward":"{0}초마다 하늘의 번개가 무작위 적을 강타 (x{1})"},
+"prism|storm#0":{"name":"뇌우","reward":"{0}라운드마다 {1}초간 맵 전체에 번개 폭풍 (번개마다 x{2})"}}

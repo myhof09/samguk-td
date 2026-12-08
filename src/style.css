@@ -6195,6 +6195,8 @@ body.augmode #stage > :not(#game):not(#hud):not(#augui) { display: none !importa
 .augtile img { width: 100%; aspect-ratio: 1; object-fit: cover; object-position: top; border-radius: 4px; }
 .augtile b { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .auginfo { min-height: 20px; font-size: 14px; text-align: center; }
+.augregions { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.augtile[hidden] { display: none !important; }
 
 /* the card panel */
 .augwish { width: 100%; display: flex; flex-direction: column; gap: 6px; align-items: center; color: #ffe9b0; }

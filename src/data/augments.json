@@ -788,4 +788,6 @@
 {"id":"p099","r":"prism","b":[{"id":"kongming","v":0.6,"n":3},
 {"id":"rewind","v":3}],"tags":["frost"]},
 {"id":"p100","r":"prism","b":[{"id":"gravity","v":0.75,"n":9},
-{"id":"constellation","v":1.5}],"tags":["frost","bolt"]}]
+{"id":"constellation","v":1.5}],"tags":["frost","bolt"]},
+{"id":"g151","r":"gold","b":[{"id":"skystrike","v":3.75,"n":9}],"tags":["bolt"]},
+{"id":"p101","r":"prism","b":[{"id":"storm","v":12,"n":1}],"tags":["bolt"]}]

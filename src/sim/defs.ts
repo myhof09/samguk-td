@@ -9,6 +9,7 @@ import {
   type Category,
 } from '../../config/balance';
 import { MYTH_ONLY } from '../../config/mythic';
+import { AUG_ONLY } from '../../config/augment';
 
 export interface UnitDef {
   key: string; // "s:<category>:<tier>" or "g:<name>"
@@ -40,6 +41,9 @@ for (let tier = FIRST_GENERAL_TIER; tier < TIERS.length; tier++) {
 
 // mythic-only generals (config/mythic.ts MYTH_ONLY): known by getDef, in no draw / merge pool
 for (const g of MYTH_ONLY) DEFS.set(`g:${g.name}`, { key: `g:${g.name}`, name: g.name, short: g.short, category: g.category, tier: TIERS.length - 1, skill: g.id, faction: g.faction });
+
+// 증강 개인's Western legends (config/augment.ts AUG_ONLY): known by getDef, in no draw / merge pool (bow, the top tier)
+for (const g of AUG_ONLY) DEFS.set(`g:${g.name}`, { key: `g:${g.name}`, name: g.name, short: g.short, category: 'bow', tier: TIERS.length - 1, skill: g.id, faction: '서양' });
 
 export function getDef(key: string): UnitDef {
   const d = DEFS.get(key);

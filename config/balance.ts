@@ -496,10 +496,10 @@ export const BALANCE = {
   // the strongest x1, the next x falloff, the next x falloff^2 ... (0.5: 100% / 50% / 25% / ...), added
   amp: { falloff: 0.5 },
 
-  // 2인 협동 and 4인 협동 - every kill's gold and the round income x this (addGold): 2026-11-20 x1.2, 2026-12-08 x1.2 again
-  coopGoldMult: 1.44,
+  // 2인 협동 and 4인 협동 - every kill's gold and the round income x this (addGold): 2026-11-20 x1.2, 2026-12-08 x1.1 more (1.32)
+  coopGoldMult: 1.32,
   // 2026-12-08: 2인 협동 and 4인 협동 - the start gold x this (2인: each BALANCE.duo.startGold part; 4인: team.startCoins)
-  coopStartMult: 1.2,
+  coopStartMult: 1.1,
 
   duo: {
     // 2026-11-01: the start gold comes in parts, at the start of rounds 1, 2, ... (index 0 = round 1: given as the game
