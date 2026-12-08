@@ -4,15 +4,15 @@
 "frame": {
 "x": 0,
 "y": 0,
-"w": 92,
+"w": 96,
 "h": 111
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 60,
+"x": 62,
 "y": 74,
-"w": 92,
+"w": 96,
 "h": 111
 },
 "sourceSize": {
@@ -22,18 +22,18 @@
 },
 "mitsuhide 1": {
 "frame": {
-"x": 94,
+"x": 98,
 "y": 0,
-"w": 91,
-"h": 111
+"w": 92,
+"h": 110
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 60,
-"y": 74,
-"w": 91,
-"h": 111
+"x": 61,
+"y": 75,
+"w": 92,
+"h": 110
 },
 "sourceSize": {
 "w": 192,
@@ -42,18 +42,18 @@
 },
 "mitsuhide 2": {
 "frame": {
-"x": 187,
+"x": 192,
 "y": 0,
-"w": 96,
-"h": 111
+"w": 99,
+"h": 109
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 59,
-"y": 74,
-"w": 96,
-"h": 111
+"x": 62,
+"y": 76,
+"w": 99,
+"h": 109
 },
 "sourceSize": {
 "w": 192,
@@ -62,18 +62,18 @@
 },
 "mitsuhide 3": {
 "frame": {
-"x": 285,
+"x": 293,
 "y": 0,
-"w": 102,
-"h": 108
+"w": 98,
+"h": 110
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 60,
-"y": 77,
-"w": 102,
-"h": 108
+"x": 62,
+"y": 75,
+"w": 98,
+"h": 110
 },
 "sourceSize": {
 "w": 192,
@@ -82,18 +82,18 @@
 },
 "mitsuhide 4": {
 "frame": {
-"x": 389,
+"x": 393,
 "y": 0,
-"w": 127,
-"h": 108
+"w": 100,
+"h": 110
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 59,
-"y": 77,
-"w": 127,
-"h": 108
+"x": 61,
+"y": 75,
+"w": 100,
+"h": 110
 },
 "sourceSize": {
 "w": 192,
@@ -102,18 +102,18 @@
 },
 "mitsuhide 5": {
 "frame": {
-"x": 518,
+"x": 495,
 "y": 0,
-"w": 96,
-"h": 109
+"w": 95,
+"h": 111
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 54,
-"y": 75,
-"w": 96,
-"h": 109
+"x": 61,
+"y": 74,
+"w": 95,
+"h": 111
 },
 "sourceSize": {
 "w": 192,
@@ -122,17 +122,17 @@
 },
 "mitsuhide 6": {
 "frame": {
-"x": 616,
+"x": 592,
 "y": 0,
-"w": 93,
+"w": 96,
 "h": 110
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 59,
+"x": 61,
 "y": 75,
-"w": 93,
+"w": 96,
 "h": 110
 },
 "sourceSize": {
@@ -142,17 +142,17 @@
 },
 "mitsuhide 7": {
 "frame": {
-"x": 711,
+"x": 690,
 "y": 0,
-"w": 92,
+"w": 96,
 "h": 110
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 60,
+"x": 62,
 "y": 75,
-"w": 92,
+"w": 96,
 "h": 110
 },
 "sourceSize": {
@@ -165,7 +165,7 @@
 "app": "art/units/build_shoot.py",
 "image": "mitsuhide.png",
 "size": {
-"w": 805,
+"w": 788,
 "h": 111
 },
 "scale": "1",

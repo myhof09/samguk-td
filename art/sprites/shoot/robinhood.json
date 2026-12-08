@@ -4,16 +4,16 @@
 "frame": {
 "x": 0,
 "y": 0,
-"w": 85,
-"h": 106
+"w": 79,
+"h": 109
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
 "x": 60,
-"y": 78,
-"w": 85,
-"h": 106
+"y": 76,
+"w": 79,
+"h": 109
 },
 "sourceSize": {
 "w": 192,
@@ -22,17 +22,17 @@
 },
 "robinhood 1": {
 "frame": {
-"x": 87,
+"x": 81,
 "y": 0,
-"w": 93,
+"w": 89,
 "h": 110
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 58,
-"y": 74,
-"w": 93,
+"x": 60,
+"y": 75,
+"w": 89,
 "h": 110
 },
 "sourceSize": {
@@ -42,18 +42,18 @@
 },
 "robinhood 2": {
 "frame": {
-"x": 182,
+"x": 172,
 "y": 0,
-"w": 99,
-"h": 112
+"w": 90,
+"h": 111
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 53,
-"y": 72,
-"w": 99,
-"h": 112
+"x": 60,
+"y": 74,
+"w": 90,
+"h": 111
 },
 "sourceSize": {
 "w": 192,
@@ -62,18 +62,18 @@
 },
 "robinhood 3": {
 "frame": {
-"x": 283,
+"x": 264,
 "y": 0,
-"w": 99,
-"h": 113
+"w": 93,
+"h": 111
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 53,
-"y": 71,
-"w": 99,
-"h": 113
+"x": 60,
+"y": 74,
+"w": 93,
+"h": 111
 },
 "sourceSize": {
 "w": 192,
@@ -82,18 +82,18 @@
 },
 "robinhood 4": {
 "frame": {
-"x": 384,
+"x": 359,
 "y": 0,
-"w": 92,
-"h": 111
+"w": 84,
+"h": 114
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 53,
-"y": 73,
-"w": 92,
-"h": 111
+"x": 60,
+"y": 71,
+"w": 84,
+"h": 114
 },
 "sourceSize": {
 "w": 192,
@@ -102,18 +102,18 @@
 },
 "robinhood 5": {
 "frame": {
-"x": 478,
+"x": 445,
 "y": 0,
-"w": 92,
-"h": 106
+"w": 87,
+"h": 107
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 52,
+"x": 61,
 "y": 78,
-"w": 92,
-"h": 106
+"w": 87,
+"h": 107
 },
 "sourceSize": {
 "w": 192,
@@ -122,18 +122,18 @@
 },
 "robinhood 6": {
 "frame": {
-"x": 572,
+"x": 534,
 "y": 0,
-"w": 84,
-"h": 105
+"w": 89,
+"h": 106
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
 "x": 60,
 "y": 79,
-"w": 84,
-"h": 105
+"w": 89,
+"h": 106
 },
 "sourceSize": {
 "w": 192,
@@ -142,18 +142,18 @@
 },
 "robinhood 7": {
 "frame": {
-"x": 658,
+"x": 625,
 "y": 0,
-"w": 86,
-"h": 105
+"w": 79,
+"h": 110
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
 "x": 60,
-"y": 79,
-"w": 86,
-"h": 105
+"y": 75,
+"w": 79,
+"h": 110
 },
 "sourceSize": {
 "w": 192,
@@ -165,8 +165,8 @@
 "app": "art/units/build_shoot.py",
 "image": "robinhood.png",
 "size": {
-"w": 746,
-"h": 113
+"w": 706,
+"h": 114
 },
 "scale": "1",
 "durations": [

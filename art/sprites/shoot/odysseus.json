@@ -4,16 +4,16 @@
 "frame": {
 "x": 0,
 "y": 0,
-"w": 91,
-"h": 107
+"w": 86,
+"h": 108
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
 "x": 54,
-"y": 78,
-"w": 91,
-"h": 107
+"y": 77,
+"w": 86,
+"h": 108
 },
 "sourceSize": {
 "w": 192,
@@ -22,18 +22,18 @@
 },
 "odysseus 1": {
 "frame": {
-"x": 93,
+"x": 88,
 "y": 0,
-"w": 96,
-"h": 115
+"w": 97,
+"h": 108
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 53,
-"y": 70,
-"w": 96,
-"h": 115
+"x": 55,
+"y": 77,
+"w": 97,
+"h": 108
 },
 "sourceSize": {
 "w": 192,
@@ -42,18 +42,18 @@
 },
 "odysseus 2": {
 "frame": {
-"x": 191,
+"x": 187,
 "y": 0,
-"w": 101,
-"h": 117
+"w": 97,
+"h": 115
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 51,
-"y": 68,
-"w": 101,
-"h": 117
+"x": 54,
+"y": 70,
+"w": 97,
+"h": 115
 },
 "sourceSize": {
 "w": 192,
@@ -62,18 +62,18 @@
 },
 "odysseus 3": {
 "frame": {
-"x": 294,
+"x": 286,
 "y": 0,
-"w": 103,
-"h": 117
+"w": 99,
+"h": 115
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 50,
-"y": 68,
-"w": 103,
-"h": 117
+"x": 54,
+"y": 70,
+"w": 99,
+"h": 115
 },
 "sourceSize": {
 "w": 192,
@@ -82,18 +82,18 @@
 },
 "odysseus 4": {
 "frame": {
-"x": 399,
+"x": 387,
 "y": 0,
-"w": 93,
-"h": 115
+"w": 90,
+"h": 116
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 50,
-"y": 70,
-"w": 93,
-"h": 115
+"x": 55,
+"y": 69,
+"w": 90,
+"h": 116
 },
 "sourceSize": {
 "w": 192,
@@ -102,18 +102,18 @@
 },
 "odysseus 5": {
 "frame": {
-"x": 494,
+"x": 479,
 "y": 0,
-"w": 96,
-"h": 116
+"w": 94,
+"h": 107
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 46,
-"y": 69,
-"w": 96,
-"h": 116
+"x": 54,
+"y": 78,
+"w": 94,
+"h": 107
 },
 "sourceSize": {
 "w": 192,
@@ -122,18 +122,18 @@
 },
 "odysseus 6": {
 "frame": {
-"x": 592,
+"x": 575,
 "y": 0,
-"w": 97,
-"h": 106
+"w": 95,
+"h": 107
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 52,
-"y": 79,
-"w": 97,
-"h": 106
+"x": 55,
+"y": 78,
+"w": 95,
+"h": 107
 },
 "sourceSize": {
 "w": 192,
@@ -142,18 +142,18 @@
 },
 "odysseus 7": {
 "frame": {
-"x": 691,
+"x": 672,
 "y": 0,
-"w": 92,
-"h": 107
+"w": 86,
+"h": 108
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
 "x": 54,
-"y": 78,
-"w": 92,
-"h": 107
+"y": 77,
+"w": 86,
+"h": 108
 },
 "sourceSize": {
 "w": 192,
@@ -165,8 +165,8 @@
 "app": "art/units/build_shoot.py",
 "image": "odysseus.png",
 "size": {
-"w": 785,
-"h": 117
+"w": 760,
+"h": 116
 },
 "scale": "1",
 "durations": [

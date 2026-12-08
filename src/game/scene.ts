@@ -3757,7 +3757,9 @@ export class GameScene extends Phaser.Scene {
         const left = this.facing.get(u.id)?.left ?? false;
         const ox = mt.cx * k * (left ? -1 : 1);
         // lower rows in front: hats and blades of the row below overlap the row above
-        img.setFlipX(left).setScale(k * p).setPosition(Math.round(x - ox * p), Math.round(y + T / 2 - feetUp)).setDepth(isDrag ? 31 : 6 + y / 100000);
+        // 증강 개인: the general breathes between volleys (eased into / out of its shooting frames)
+        const br = s.ag?.unit === u.id && !isDrag ? this.augShoot.breath(now, !!anim) : undefined;
+        img.setFlipX(left).setScale(k * p, k * p * (br?.sy ?? 1)).setPosition(Math.round(x - ox * p), Math.round(y + T / 2 - feetUp) + (br?.dy ?? 0)).setDepth(isDrag ? 31 : 6 + y / 100000);
         if (u.sealTicks) {
           // 여의봉: cannot attack: three little stars circling over the head
           const hy = y + T / 2 - feetUp - fill * T - 2;

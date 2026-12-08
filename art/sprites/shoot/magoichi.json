@@ -4,16 +4,16 @@
 "frame": {
 "x": 0,
 "y": 0,
-"w": 75,
-"h": 106
+"w": 76,
+"h": 105
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
 "x": 61,
 "y": 79,
-"w": 75,
-"h": 106
+"w": 76,
+"h": 105
 },
 "sourceSize": {
 "w": 192,
@@ -22,18 +22,18 @@
 },
 "magoichi 1": {
 "frame": {
-"x": 77,
+"x": 78,
 "y": 0,
-"w": 78,
-"h": 106
+"w": 76,
+"h": 105
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
 "x": 61,
 "y": 79,
-"w": 78,
-"h": 106
+"w": 76,
+"h": 105
 },
 "sourceSize": {
 "w": 192,
@@ -42,18 +42,18 @@
 },
 "magoichi 2": {
 "frame": {
-"x": 157,
+"x": 156,
 "y": 0,
-"w": 96,
-"h": 104
+"w": 88,
+"h": 105
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 58,
-"y": 81,
-"w": 96,
-"h": 104
+"x": 60,
+"y": 79,
+"w": 88,
+"h": 105
 },
 "sourceSize": {
 "w": 192,
@@ -62,18 +62,18 @@
 },
 "magoichi 3": {
 "frame": {
-"x": 255,
+"x": 246,
 "y": 0,
-"w": 97,
-"h": 103
+"w": 87,
+"h": 104
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 56,
-"y": 82,
-"w": 97,
-"h": 103
+"x": 61,
+"y": 80,
+"w": 87,
+"h": 104
 },
 "sourceSize": {
 "w": 192,
@@ -82,18 +82,18 @@
 },
 "magoichi 4": {
 "frame": {
-"x": 354,
+"x": 335,
 "y": 0,
-"w": 112,
-"h": 100
+"w": 107,
+"h": 102
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 52,
-"y": 85,
-"w": 112,
-"h": 100
+"x": 60,
+"y": 82,
+"w": 107,
+"h": 102
 },
 "sourceSize": {
 "w": 192,
@@ -102,18 +102,18 @@
 },
 "magoichi 5": {
 "frame": {
-"x": 468,
+"x": 444,
 "y": 0,
-"w": 98,
-"h": 110
+"w": 94,
+"h": 106
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 56,
-"y": 75,
-"w": 98,
-"h": 110
+"x": 59,
+"y": 78,
+"w": 94,
+"h": 106
 },
 "sourceSize": {
 "w": 192,
@@ -122,18 +122,18 @@
 },
 "magoichi 6": {
 "frame": {
-"x": 568,
+"x": 540,
 "y": 0,
-"w": 91,
-"h": 106
+"w": 84,
+"h": 105
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 56,
+"x": 60,
 "y": 79,
-"w": 91,
-"h": 106
+"w": 84,
+"h": 105
 },
 "sourceSize": {
 "w": 192,
@@ -142,10 +142,10 @@
 },
 "magoichi 7": {
 "frame": {
-"x": 661,
+"x": 626,
 "y": 0,
 "w": 76,
-"h": 106
+"h": 105
 },
 "rotated": false,
 "trimmed": true,
@@ -153,7 +153,7 @@
 "x": 61,
 "y": 79,
 "w": 76,
-"h": 106
+"h": 105
 },
 "sourceSize": {
 "w": 192,
@@ -165,8 +165,8 @@
 "app": "art/units/build_shoot.py",
 "image": "magoichi.png",
 "size": {
-"w": 739,
-"h": 110
+"w": 704,
+"h": 106
 },
 "scale": "1",
 "durations": [

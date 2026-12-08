@@ -4,16 +4,16 @@
 "frame": {
 "x": 0,
 "y": 0,
-"w": 89,
-"h": 107
+"w": 84,
+"h": 109
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 56,
-"y": 78,
-"w": 89,
-"h": 107
+"x": 53,
+"y": 77,
+"w": 84,
+"h": 109
 },
 "sourceSize": {
 "w": 192,
@@ -22,18 +22,18 @@
 },
 "philoctetes 1": {
 "frame": {
-"x": 91,
+"x": 86,
 "y": 0,
-"w": 91,
-"h": 111
+"w": 96,
+"h": 110
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 57,
-"y": 74,
-"w": 91,
-"h": 111
+"x": 54,
+"y": 76,
+"w": 96,
+"h": 110
 },
 "sourceSize": {
 "w": 192,
@@ -44,15 +44,15 @@
 "frame": {
 "x": 184,
 "y": 0,
-"w": 97,
+"w": 98,
 "h": 116
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 52,
-"y": 69,
-"w": 97,
+"x": 53,
+"y": 70,
+"w": 98,
 "h": 116
 },
 "sourceSize": {
@@ -62,17 +62,17 @@
 },
 "philoctetes 3": {
 "frame": {
-"x": 283,
+"x": 284,
 "y": 0,
-"w": 97,
+"w": 100,
 "h": 116
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 52,
-"y": 69,
-"w": 97,
+"x": 53,
+"y": 70,
+"w": 100,
 "h": 116
 },
 "sourceSize": {
@@ -82,17 +82,17 @@
 },
 "philoctetes 4": {
 "frame": {
-"x": 382,
+"x": 386,
 "y": 0,
-"w": 95,
+"w": 90,
 "h": 116
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 46,
-"y": 69,
-"w": 95,
+"x": 53,
+"y": 70,
+"w": 90,
 "h": 116
 },
 "sourceSize": {
@@ -102,18 +102,18 @@
 },
 "philoctetes 5": {
 "frame": {
-"x": 479,
+"x": 478,
 "y": 0,
-"w": 97,
-"h": 110
+"w": 93,
+"h": 107
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 47,
-"y": 75,
-"w": 97,
-"h": 110
+"x": 53,
+"y": 79,
+"w": 93,
+"h": 107
 },
 "sourceSize": {
 "w": 192,
@@ -122,18 +122,18 @@
 },
 "philoctetes 6": {
 "frame": {
-"x": 578,
+"x": 573,
 "y": 0,
-"w": 92,
-"h": 106
+"w": 96,
+"h": 107
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 56,
+"x": 52,
 "y": 79,
-"w": 92,
-"h": 106
+"w": 96,
+"h": 107
 },
 "sourceSize": {
 "w": 192,
@@ -142,18 +142,18 @@
 },
 "philoctetes 7": {
 "frame": {
-"x": 672,
+"x": 671,
 "y": 0,
-"w": 89,
-"h": 107
+"w": 84,
+"h": 109
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 56,
-"y": 78,
-"w": 89,
-"h": 107
+"x": 53,
+"y": 77,
+"w": 84,
+"h": 109
 },
 "sourceSize": {
 "w": 192,
@@ -165,7 +165,7 @@
 "app": "art/units/build_shoot.py",
 "image": "philoctetes.png",
 "size": {
-"w": 763,
+"w": 757,
 "h": 116
 },
 "scale": "1",

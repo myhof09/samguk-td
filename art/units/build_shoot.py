@@ -35,11 +35,15 @@ SHEETS = {
     6: ["robinhood", "tell", "odysseus", "teucer"],
     7: ["paris", "philoctetes", "atalanta", "penthesilea"],
     8: ["arash", "egil"],
+    # redrawn (2026-12-09, the user): these sheets replace those generals' rows above (8 frames each, half the size)
+    "_redoA": ["magoichi", "odysseus", "robinhood", "philoctetes"],
+    "_redoB": ["mitsuhide", "arash", "egil"],
 }
+REDONE = {u for k, ids in SHEETS.items() if isinstance(k, str) for u in ids}
 # frames with the image generator's sparkle mark: the same rest pose from another frame instead (sheet frame -> frame)
-SWAP = {"yanyan": {7: 0}}
+SWAP = {"yanyan": {7: 0}, "philoctetes": {7: 0}, "egil": {7: 0}}
 # whole-set scale fixes from sprite-aligner's `heads` check against the field sprite (head + torso medians)
-SCALE = {"egil": 1 / 0.94}
+SCALE: dict = {}  # (egil 1/0.94 for its old 6-frame sheet; the redrawn one matches)
 # frame timing (ms at the base pace): the full aim and the release held a little longer; release = the shot
 DUR8 = [90, 80, 80, 130, 120, 80, 80, 90]
 REL8 = 4
@@ -49,12 +53,14 @@ REL6 = 3
 
 def cut(n):
     cols = 6 if n == 8 else 8
-    rows = 2 if n == 8 else 4
+    rows = len(SHEETS[n])
     out = f"{SCRATCH}/s{n}"
+    big = isinstance(n, int)  # (the redrawn sheets are half the size: their own cell, at their own drawn size)
+    th, cell = ("345", "420") if big else ("170", "220")
     if not os.path.exists(f"{out}/slice-sheet.json"):
         subprocess.run([SG, "slice-sheet", "--sheet", f"{ROOT}/art/ref/shoot-grids/shoot{n}.png", "--out-dir", out, "--chroma-key", "magenta",
-                        "--grid", f"{cols}x{rows}", "--scale", "sheet", "--target-height", "345", "--cell-width", "420", "--cell-height", "420",
-                        "--baseline-y", "410", "--spill-max-fraction", "0", "--fringe-unmix-reach", "0"], check=True, capture_output=True)
+                        "--grid", f"{cols}x{rows}", "--scale", "sheet", "--target-height", th, "--cell-width", cell, "--cell-height", cell,
+                        "--baseline-y", str(int(cell) - 10), "--spill-max-fraction", "0", "--fringe-unmix-reach", "0"], check=True, capture_output=True)
     rep = json.load(open(f"{out}/slice-sheet.json", encoding="utf-8"))
     cells = {c["name"]: c for c in rep["cells"]}
     return [[np.asarray(Image.open(f"{out}/cell-{r * cols + c}.png").convert("RGBA")).copy() for c in range(cols)] for r in range(rows)], cells, cols
@@ -148,11 +154,11 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     report = {}
     for n, ids in SHEETS.items():
-        if only and not only & set(ids):
+        if (only and not only & set(ids)) or (isinstance(n, int) and not set(ids) - REDONE):
             continue
         rows, _, cols = cut(n)
         for uid, row in zip(ids, rows):
-            if only and uid not in only:
+            if (only and uid not in only) or (isinstance(n, int) and uid in REDONE):
                 continue
             field = np.asarray(Image.open(f"{ROOT}/art/sprites/generals/{uid}.png").convert("RGBA"))
             H, W = field.shape[:2]

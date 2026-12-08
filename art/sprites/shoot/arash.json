@@ -4,16 +4,16 @@
 "frame": {
 "x": 0,
 "y": 0,
-"w": 79,
-"h": 106
+"w": 80,
+"h": 114
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 59,
-"y": 79,
-"w": 79,
-"h": 106
+"x": 58,
+"y": 71,
+"w": 80,
+"h": 114
 },
 "sourceSize": {
 "w": 192,
@@ -22,18 +22,18 @@
 },
 "arash 1": {
 "frame": {
-"x": 81,
+"x": 82,
 "y": 0,
-"w": 84,
-"h": 118
+"w": 89,
+"h": 107
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 59,
-"y": 67,
-"w": 84,
-"h": 118
+"x": 58,
+"y": 78,
+"w": 89,
+"h": 107
 },
 "sourceSize": {
 "w": 192,
@@ -42,18 +42,18 @@
 },
 "arash 2": {
 "frame": {
-"x": 167,
+"x": 173,
 "y": 0,
-"w": 87,
-"h": 118
+"w": 90,
+"h": 116
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
 "x": 59,
-"y": 67,
-"w": 87,
-"h": 118
+"y": 69,
+"w": 90,
+"h": 116
 },
 "sourceSize": {
 "w": 192,
@@ -62,18 +62,18 @@
 },
 "arash 3": {
 "frame": {
-"x": 256,
+"x": 265,
 "y": 0,
-"w": 89,
-"h": 120
+"w": 91,
+"h": 117
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
 "x": 59,
-"y": 65,
-"w": 89,
-"h": 120
+"y": 68,
+"w": 91,
+"h": 117
 },
 "sourceSize": {
 "w": 192,
@@ -82,18 +82,18 @@
 },
 "arash 4": {
 "frame": {
-"x": 347,
+"x": 358,
 "y": 0,
 "w": 84,
-"h": 119
+"h": 114
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 55,
-"y": 66,
+"x": 58,
+"y": 71,
 "w": 84,
-"h": 119
+"h": 114
 },
 "sourceSize": {
 "w": 192,
@@ -102,18 +102,58 @@
 },
 "arash 5": {
 "frame": {
-"x": 433,
+"x": 444,
 "y": 0,
-"w": 81,
-"h": 106
+"w": 83,
+"h": 116
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
 "x": 59,
-"y": 79,
-"w": 81,
-"h": 106
+"y": 69,
+"w": 83,
+"h": 116
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"arash 6": {
+"frame": {
+"x": 529,
+"y": 0,
+"w": 83,
+"h": 107
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 58,
+"y": 78,
+"w": 83,
+"h": 107
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"arash 7": {
+"frame": {
+"x": 614,
+"y": 0,
+"w": 80,
+"h": 107
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 58,
+"y": 78,
+"w": 80,
+"h": 107
 },
 "sourceSize": {
 "w": 192,
@@ -125,18 +165,20 @@
 "app": "art/units/build_shoot.py",
 "image": "arash.png",
 "size": {
-"w": 516,
-"h": 120
+"w": 696,
+"h": 117
 },
 "scale": "1",
 "durations": [
-100,
 90,
-140,
+80,
+80,
+130,
 120,
-90,
-110
+80,
+80,
+90
 ],
-"release": 3
+"release": 4
 }
 }

@@ -6,7 +6,8 @@
 // aim and release frames, so it never lags the shots. No volley for a while: the field sprite (idle).
 const URLS = import.meta.glob('../../art/sprites/shoot/*.{png,json}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const SAME_VOLLEY = 30; // ms: shots this close are one volley
-const FAST = 0.45; // a volley period under this x the loop's base length: aim / release only
+const FAST = 0.45;
+const BREATH = { ms: 1800, px: 1, sy: 0.012, in: 400, out: 120 }; // idle: a 1.8 s loop, +-1 px, +1.2% height at the top; eased in / out (ms) // a volley period under this x the loop's base length: aim / release only
 
 export class AugShoot {
   private id = '';
@@ -61,6 +62,20 @@ export class AugShoot {
     this.scene.load.atlas(key, png, json);
     this.scene.load.once(`filecomplete-atlasjson-${key}`, ready);
     this.scene.load.start();
+  }
+
+  private bw = 1; // breath weight: 0 while shooting, eased back to 1 after
+  private bt = -1;
+
+  /** The idle breath (no art): a slow bob of BREATH.px up and down and a hair of height, eased out while it shoots
+   *  and back in after, so it never jumps into or out of the shooting frames. */
+  breath(now: number, shooting: boolean): { dy: number; sy: number } {
+    const dt = this.bt < 0 ? 0 : Math.min(100, now - this.bt);
+    this.bt = now;
+    this.bw = shooting ? Math.max(0, this.bw - dt / BREATH.out) : Math.min(1, this.bw + dt / BREATH.in);
+    const w = this.bw * this.bw * (3 - 2 * this.bw); // (smoothstep)
+    const ph = (now / BREATH.ms) * Math.PI * 2;
+    return { dy: -w * BREATH.px * Math.sin(ph), sy: 1 + w * BREATH.sy * (0.5 + 0.5 * Math.sin(ph)) }; // (up = taller)
   }
 
   /** A shot of the general (the sim's 'shot' event). */

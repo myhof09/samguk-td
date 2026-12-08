@@ -4,16 +4,16 @@
 "frame": {
 "x": 0,
 "y": 0,
-"w": 87,
-"h": 112
+"w": 94,
+"h": 111
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 55,
-"y": 72,
-"w": 87,
-"h": 112
+"x": 50,
+"y": 74,
+"w": 94,
+"h": 111
 },
 "sourceSize": {
 "w": 192,
@@ -22,18 +22,18 @@
 },
 "egil 1": {
 "frame": {
-"x": 89,
+"x": 96,
 "y": 0,
-"w": 91,
-"h": 116
+"w": 97,
+"h": 106
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 55,
-"y": 68,
-"w": 91,
-"h": 116
+"x": 50,
+"y": 79,
+"w": 97,
+"h": 106
 },
 "sourceSize": {
 "w": 192,
@@ -42,18 +42,18 @@
 },
 "egil 2": {
 "frame": {
-"x": 182,
+"x": 195,
 "y": 0,
-"w": 94,
-"h": 118
+"w": 99,
+"h": 111
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 55,
-"y": 66,
-"w": 94,
-"h": 118
+"x": 51,
+"y": 74,
+"w": 99,
+"h": 111
 },
 "sourceSize": {
 "w": 192,
@@ -62,18 +62,18 @@
 },
 "egil 3": {
 "frame": {
-"x": 278,
+"x": 296,
 "y": 0,
 "w": 99,
-"h": 121
+"h": 111
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 53,
-"y": 64,
+"x": 51,
+"y": 74,
 "w": 99,
-"h": 121
+"h": 111
 },
 "sourceSize": {
 "w": 192,
@@ -82,18 +82,18 @@
 },
 "egil 4": {
 "frame": {
-"x": 379,
+"x": 397,
 "y": 0,
 "w": 93,
-"h": 119
+"h": 111
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
 "x": 50,
-"y": 65,
+"y": 74,
 "w": 93,
-"h": 119
+"h": 111
 },
 "sourceSize": {
 "w": 192,
@@ -102,18 +102,58 @@
 },
 "egil 5": {
 "frame": {
-"x": 474,
+"x": 492,
 "y": 0,
-"w": 90,
-"h": 112
+"w": 92,
+"h": 111
 },
 "rotated": false,
 "trimmed": true,
 "spriteSourceSize": {
-"x": 55,
-"y": 72,
-"w": 90,
-"h": 112
+"x": 51,
+"y": 74,
+"w": 92,
+"h": 111
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"egil 6": {
+"frame": {
+"x": 586,
+"y": 0,
+"w": 93,
+"h": 106
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 50,
+"y": 79,
+"w": 93,
+"h": 106
+},
+"sourceSize": {
+"w": 192,
+"h": 192
+}
+},
+"egil 7": {
+"frame": {
+"x": 681,
+"y": 0,
+"w": 94,
+"h": 111
+},
+"rotated": false,
+"trimmed": true,
+"spriteSourceSize": {
+"x": 50,
+"y": 74,
+"w": 94,
+"h": 111
 },
 "sourceSize": {
 "w": 192,
@@ -125,18 +165,20 @@
 "app": "art/units/build_shoot.py",
 "image": "egil.png",
 "size": {
-"w": 566,
-"h": 121
+"w": 777,
+"h": 111
 },
 "scale": "1",
 "durations": [
-100,
 90,
-140,
+80,
+80,
+130,
 120,
-90,
-110
+80,
+80,
+90
 ],
-"release": 3
+"release": 4
 }
 }
