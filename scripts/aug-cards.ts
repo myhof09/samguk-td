@@ -148,6 +148,26 @@ for (const r of order) {
     else delete victim.tags;
   }
 }
+// ---- curses (2026-12-09, the user): a curse card is gamble's only (other builds never pay for it); each execute slot
+// lost goes to a gamble card (gamble-only first, from the end), rebuilt as an execute card from execute's own blocks
+for (const r of order) {
+  let lost = 0;
+  for (const c of cards) if (c.r === r && c.b.some((x) => AUG_BLOCK[x.id].curse) && c.tags?.join() !== 'gamble') ((lost += c.tags?.includes('execute') ? 1 : 0), (c.tags = ['gamble']));
+  // (gamble-only cards first, then gamble pairs whose other tag is over-full)
+  const pair = cards.filter((c) => c.r === r && !locked(c) && c.tags?.length === 2 && c.tags.includes('gamble') && c.tags.every((t) => t === 'gamble' || count(t, r) > want(t, r)));
+  const pool = [...pair, ...cards.filter((c) => c.r === r && !locked(c) && c.tags?.join() === 'gamble')];
+  for (; lost > 0; lost--) {
+    const victim = pool.pop();
+    if (!victim) break;
+    let made: AugCard | null = null;
+    for (const b of candidates('execute', r, undefined)) if ((made = fits(r, b))) break;
+    if (!made) break;
+    seen.delete(sig(victim));
+    seen.add(sig(made));
+    victim.b = made.b;
+    victim.tags = made.tags;
+  }
+}
 // ---- after the 550, in this order (the 업적 keep a bit per card by its place in the file): 천뢰 (gold), 뇌우 (prism)
 const late: AugCard[] = [
   { id: '', r: 'gold', b: [at(AUG_BLOCK.skystrike, AUG.power.gold)], tags: ['bolt'] },
