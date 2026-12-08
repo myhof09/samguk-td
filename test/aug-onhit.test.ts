@@ -77,7 +77,7 @@ describe('aug on-hit blocks', () => {
     expect(lost(c)).toBeGreaterThan(0);
   });
 
-  it('frost: slows, the 3rd hit freezes, a frozen enemy hit again shatters', () => {
+  it('frost: slows, the 6th hit freezes solid (2026-12-09: long and rare), a frozen enemy hit again shatters', () => {
     const r = rig();
     const ag = r.s.ag!;
     ag.st.frost = 2;
@@ -85,9 +85,9 @@ describe('aug on-hit blocks', () => {
     a.stunTicks = 0;
     arrow(r, a);
     expect(a.slowTicks).toBeGreaterThan(0);
-    arrow(r, a);
+    for (let i = 0; i < 4; i++) arrow(r, a);
     expect(ag.fzu?.[a.id]).toBeUndefined();
-    arrow(r, a); // the 3rd
+    arrow(r, a); // the 6th
     expect(a.stunTicks).toBeGreaterThan(0);
     expect(ag.fzu![a.id]).toBeGreaterThan(r.s.tick);
     const before = lost(a);
@@ -225,8 +225,62 @@ describe('aug on-hit blocks', () => {
     r.s.ag!.st.synfrost = 1;
     const a = r.add(3, 3);
     a.stunTicks = 0;
-    for (let i = 0; i < 3; i++) arrow(r, a);
-    expect(a.stunTicks).toBe(40);
+    for (let i = 0; i < 6; i++) arrow(r, a);
+    expect(a.stunTicks).toBe(100); // 2.5 s x2
+  });
+
+  it('fire spreads from the dead: the nearest 3, each generation x0.6, at most 3 generations', () => {
+    const r = rig();
+    const ag = r.s.ag!;
+    ag.st.burn = 0.5;
+    const c = r.add(3, 5);
+    const near = [r.add(3.4, 5), r.add(3, 5.4), r.add(2.6, 5), r.add(3, 4.6)]; // four within reach: three catch fire
+    arrow(r, c, 1);
+    const dps = ag.bn![c.id][0];
+    arrow(r, c, 1e9);
+    const lit = near.filter((o) => ag.bn?.[o.id]);
+    expect(lit.length).toBe(3);
+    for (const o of lit) expect(ag.bn![o.id]).toEqual([dps * 0.6, expect.any(Number), 1]);
+    ag.bn![lit[0].id][2] = 3; // a 3rd-generation fire burns out: it spreads no more
+    const before = Object.keys(ag.bn!).length;
+    arrow(r, lit[0], 1e9);
+    expect(Object.keys(ag.bn!).length).toBe(before - 1);
+  });
+
+  it('poison: a poisoned death leaves a cloud; walking in poisons once; poisoned enemies take more damage', () => {
+    const r = rig();
+    const ag = r.s.ag!;
+    ag.st.poison = 0.1;
+    const a = r.add(3, 3);
+    for (let i = 0; i < 5; i++) arrow(r, a, 100);
+    expect(a.slowTicks).toBeGreaterThan(0);
+    arrow(r, a, 1e9);
+    expect(ag.pc?.length).toBe(1);
+    const b = r.add(3.2, 3); // (standing in it: the rig's enemies hold still)
+    r.run(12);
+    expect(ag.ps?.[b.id]?.[0]).toBe(1);
+    r.run(12);
+    expect(ag.ps?.[b.id]?.[0]).toBe(1); // (once per cloud)
+  });
+
+  it('freeze / stagger: weaker on each repeat, immune after 3 within the window; none in the safety rush', () => {
+    const r = rig();
+    const ag = r.s.ag!;
+    ag.st.chain = 1;
+    const a = r.add(3, 3);
+    r.add(4, 3);
+    const got: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      a.stunTicks = 0;
+      for (let k = 0; k < 4; k++) arrow(r, a, 1); // (every 4th hit: a chain from a)
+      got.push(a.stunTicks);
+    }
+    expect(got).toEqual([5, 3, 1, 0]); // (0.25 s, x0.5 a repeat, none after 3)
+    r.s.rush = true;
+    const b = r.add(5, 3);
+    b.stunTicks = 0;
+    for (let k = 0; k < 4; k++) arrow(r, b, 1);
+    expect(b.stunTicks).toBe(0);
   });
 
   it('synpoison spreads stacks; synbolt +2 jumps; toxic detonates; ignite sets burning', () => {

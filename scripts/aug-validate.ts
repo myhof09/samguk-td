@@ -94,7 +94,7 @@ export function validateSynergy(list: AugCard[] = cards as AugCard[]): string[] 
       bad.push(`tag ${tag}: no tiers`);
       continue;
     }
-    if (S.tiers.map((t) => t.need).join() !== '2,4,6') bad.push(`tag ${tag}: needs ${S.tiers.map((t) => t.need)}`);
+    if (S.tiers.map((t) => t.need).join() !== '2,3,4') bad.push(`tag ${tag}: needs ${S.tiers.map((t) => t.need)}`);
     S.tiers.forEach((t, i) => t.blocks.forEach((b) => block(`${tag} tier ${i + 1}`, b)));
     const p = power(S.tiers.flatMap((t) => t.blocks));
     if (p > AUG.power.prism) bad.push(`tag ${tag}: tiers' power ${p.toFixed(1)} over a prism card's (${AUG.power.prism})`);

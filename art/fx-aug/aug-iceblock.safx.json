@@ -1,0 +1,7 @@
+{ "format": "sa-fx@1", "name": "증강 개인 · 얼음 덩어리", "category": ["얼음", "삼국지 TD"], "size": 48, "frames": 8, "fps": 10, "loop": true, "blend": "normal", "impactFrame": 0, "seed": 5,
+  "palette": ["#2a5f8f", "#4f92c6", "#8fcff3", "#cdf0ff", "#ffffff"],
+  "layers": [
+    { "type": "flash", "shape": "diamond", "size": 17, "aspect": 1.25, "falloff": 0.25, "opacity": 0.82 },
+    { "type": "flash", "shape": "diamond", "size": 17, "aspect": 1.25, "outline": 1, "falloff": 0 },
+    { "type": "sparks", "count": 3, "w": 18, "h": 22, "start": 0, "stream": 8, "life": 3, "speed": 0, "shape": "plus", "size": 1 }
+  ] }

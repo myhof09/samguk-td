@@ -265,7 +265,7 @@ export const AUG_ONLY: { id: string; name: string; short: string }[] = [
 
 // ---------------------------------------------------------------- synergies (2026-12-06)
 // Every card carries 1-2 synergy tags (scripts/aug-cards.ts takes them from AUG_BLOCK_TAGS: its blocks' main tags
-// first, then their second ones). 2 / 4 / 6 picked cards of one tag -> tier 1 / 2 / 3 (TFT-style): each tier adds its
+// first, then their second ones). 2 / 3 / 4 picked cards of one tag -> tier 1 / 2 / 3 (TFT-style; 2026-12-09: was 2 / 4 / 6 - offers come every 10 rounds, tier 3 must be reachable): each tier adds its
 // blocks on top of the last (src/sim/aug/synergy.ts). Named two-block combos (AUG_COMBOS) are hidden until both blocks
 // are held on picked cards.
 
@@ -313,22 +313,33 @@ export interface AugSynTier {
 }
 const T = (need: number, ...blocks: AugSynTier['blocks']): AugSynTier => ({ need, blocks });
 /** Each tag's tiers (each adds its blocks on top of the last). Tier 3: strong and build-defining, never round 110 alone. */
-export const AUG_SYNERGY: Record<AugTag, { ko: string; en: string; tiers: AugSynTier[] }> = {
+/** Each tag's tier strength (2026-12-09, scripts/aug-tags.ts tune: the tiers' power evened out): a tier block's v x k
+ *  (not whole-number blocks - counts, jumps, on / off -, not the elements' syn* switches, and never n); all x0.5 after
+ *  tier 3 got easier to reach (2 / 3 / 4 cards): the smart bot's reached round back near its old level. */
+export const AUG_SYN_K: Record<AugTag, number> = { fire: 1.1, frost: 1.0, poison: 0.15, bolt: 1.0, rapid: 0.15, pierce: 0.175, blast: 0.55, bounce: 0.1, growth: 0.35, gamble: 0.975, execute: 1.1, summon: 0.1 };
+const SYN_RAW: Record<AugTag, { ko: string; en: string; tiers: AugSynTier[] }> = {
   // (power in silver units, v / unit: about 0.3 / 0.6 / 1.6 a tier - all three ~ 2.5. Cards are never lost and a long
   // game reaches tier 3 in several tags: scripts/aug-syn.ts --sys measures the whole system, on vs off)
-  fire: { ko: '불꽃', en: 'Fire', tiers: [T(2, { id: 'burn', v: 0.03 }, { id: 'fireup', v: 0.03 }), T(4, { id: 'burn', v: 0.03 }, { id: 'fireup', v: 0.03 }, { id: 'synfire', v: 0.15 }), T(6, { id: 'fireup', v: 0.1 }, { id: 'meteor', v: 0.36, n: 9 })] },
-  frost: { ko: '서리', en: 'Frost', tiers: [T(2, { id: 'frost', v: 0.025 }, { id: 'frostup', v: 0.03 }), T(4, { id: 'frost', v: 0.03 }, { id: 'synfrost', v: 0.35 }), T(6, { id: 'frostup', v: 0.1 }, { id: 'frost', v: 0.06 }, { id: 'siege', v: 1 })] },
-  poison: { ko: '독', en: 'Poison', tiers: [T(2, { id: 'poison', v: 0.012 }, { id: 'poisonup', v: 0.03 }), T(4, { id: 'poison', v: 0.015 }, { id: 'synpoison', v: 0.3 }), T(6, { id: 'poisonup', v: 0.25 }, { id: 'bleed', v: 0.06 }, { id: 'armorbreak', v: 0.04 })] },
-  bolt: { ko: '번개', en: 'Lightning', tiers: [T(2, { id: 'chain', v: 0.04 }, { id: 'boltup', v: 0.03 }), T(4, { id: 'chain', v: 0.05 }, { id: 'synbolt', v: 1 }), T(6, { id: 'boltup', v: 0.1 }, { id: 'skystrike', v: 2.67, n: 8 })] }, // (tier 3: sky strikes, the old pillar's power)
-  rapid: { ko: '연사', en: 'Rapid fire', tiers: [T(2, { id: 'aspd', v: 0.055 }), T(4, { id: 'aspd', v: 0.06 }, { id: 'arrows', v: 0.15 }), T(6, { id: 'aspd', v: 0.1 }, { id: 'arrows', v: 0.35 }, { id: 'momentum', v: 0.007 })] },
-  pierce: { ko: '관통', en: 'Pierce', tiers: [T(2, { id: 'armorbreak', v: 0.02 }), T(4, { id: 'focus', v: 0.025 }), T(6, { id: 'pierce', v: 1 }, { id: 'giant', v: 0.3, n: 6 })] },
-  blast: { ko: '폭발', en: 'Blast', tiers: [T(2, { id: 'rain', v: 0.18, n: 7 }), T(4, { id: 'rain', v: 0.18 }, { id: 'corpse', v: 0.06 }), T(6, { id: 'quake', v: 0.28, n: 10 }, { id: 'crowd', v: 0.004 })] },
-  bounce: { ko: '튕김', en: 'Bounce', tiers: [T(2, { id: 'homing', v: 0.15 }), T(4, { id: 'bounce', v: 1 }), T(6, { id: 'split', v: 1 }, { id: 'chakram', v: 0.1, n: 6 })] },
-  growth: { ko: '성장', en: 'Growth', tiers: [T(2, { id: 'atk', v: 0.075 }), T(4, { id: 'atk', v: 0.075 }, { id: 'manin', v: 0.0002 }), T(6, { id: 'final', v: 0.1 }, { id: 'manin', v: 0.0005 })] },
-  gamble: { ko: '도박', en: 'Gamble', tiers: [T(2, { id: 'dice', v: 0.15 }), T(4, { id: 'crit', v: 0.025 }, { id: 'dice', v: 0.15 }, { id: 'reroll', v: 1 }), T(6, { id: 'dice', v: 0.3 }, { id: 'critdmg', v: 0.4 }, { id: 'reroll', v: 1 })] },
-  execute: { ko: '처형', en: 'Execute', tiers: [T(2, { id: 'execute', v: 0.1 }, { id: 'crit', v: 0.01 }), T(4, { id: 'critdmg', v: 0.15 }, { id: 'boss', v: 0.1 }), T(6, { id: 'execute', v: 0.2 }, { id: 'critdmg', v: 0.3 }, { id: 'lastx3', v: 0.5 })] },
-  summon: { ko: '소환', en: 'Summon', tiers: [T(2, { id: 'twin', v: 0.15 }), T(4, { id: 'orbs', v: 0.04, n: 3 }), T(6, { id: 'shadow', v: 0.1 }, { id: 'orbs', v: 0.03 })] },
+  fire: { ko: '불꽃', en: 'Fire', tiers: [T(2, { id: 'burn', v: 0.03 }, { id: 'fireup', v: 0.03 }), T(3, { id: 'burn', v: 0.03 }, { id: 'fireup', v: 0.03 }, { id: 'synfire', v: 0.15 }), T(4, { id: 'fireup', v: 0.1 }, { id: 'meteor', v: 0.36, n: 9 })] },
+  frost: { ko: '서리', en: 'Frost', tiers: [T(2, { id: 'frost', v: 0.025 }, { id: 'frostup', v: 0.03 }), T(3, { id: 'frost', v: 0.03 }, { id: 'synfrost', v: 0.35 }), T(4, { id: 'frostup', v: 0.1 }, { id: 'frost', v: 0.06 }, { id: 'siege', v: 1 })] },
+  poison: { ko: '독', en: 'Poison', tiers: [T(2, { id: 'poison', v: 0.012 }, { id: 'poisonup', v: 0.03 }), T(3, { id: 'poison', v: 0.015 }, { id: 'synpoison', v: 0.3 }), T(4, { id: 'poisonup', v: 0.25 }, { id: 'bleed', v: 0.06 }, { id: 'armorbreak', v: 0.04 })] },
+  bolt: { ko: '번개', en: 'Lightning', tiers: [T(2, { id: 'chain', v: 0.04 }, { id: 'boltup', v: 0.03 }), T(3, { id: 'chain', v: 0.05 }, { id: 'synbolt', v: 1 }), T(4, { id: 'boltup', v: 0.1 }, { id: 'skystrike', v: 2.67, n: 8 })] }, // (tier 3: sky strikes, the old pillar's power)
+  rapid: { ko: '연사', en: 'Rapid fire', tiers: [T(2, { id: 'aspd', v: 0.055 }), T(3, { id: 'aspd', v: 0.06 }, { id: 'arrows', v: 0.15 }), T(4, { id: 'aspd', v: 0.1 }, { id: 'arrows', v: 0.35 }, { id: 'momentum', v: 0.007 })] },
+  pierce: { ko: '관통', en: 'Pierce', tiers: [T(2, { id: 'armorbreak', v: 0.02 }), T(3, { id: 'focus', v: 0.025 }), T(4, { id: 'pierce', v: 1 }, { id: 'giant', v: 0.3, n: 6 })] },
+  blast: { ko: '폭발', en: 'Blast', tiers: [T(2, { id: 'rain', v: 0.18, n: 7 }), T(3, { id: 'rain', v: 0.18 }, { id: 'corpse', v: 0.06 }), T(4, { id: 'quake', v: 0.28, n: 10 }, { id: 'crowd', v: 0.004 })] },
+  bounce: { ko: '튕김', en: 'Bounce', tiers: [T(2, { id: 'homing', v: 0.15 }), T(3, { id: 'bounce', v: 1 }), T(4, { id: 'chakram', v: 0.1, n: 6 })] }, // (2026-12-09: tier 3 no longer adds a whole split - it outweighed every other tag's tier 3)
+  growth: { ko: '성장', en: 'Growth', tiers: [T(2, { id: 'atk', v: 0.075 }), T(3, { id: 'atk', v: 0.075 }, { id: 'manin', v: 0.0002 }), T(4, { id: 'final', v: 0.1 }, { id: 'manin', v: 0.0005 })] },
+  gamble: { ko: '도박', en: 'Gamble', tiers: [T(2, { id: 'dice', v: 0.15 }), T(3, { id: 'crit', v: 0.025 }, { id: 'dice', v: 0.15 }, { id: 'reroll', v: 1 }), T(4, { id: 'dice', v: 0.3 }, { id: 'critdmg', v: 0.4 }, { id: 'reroll', v: 1 })] },
+  execute: { ko: '처형', en: 'Execute', tiers: [T(2, { id: 'execute', v: 0.1 }, { id: 'crit', v: 0.01 }), T(3, { id: 'critdmg', v: 0.15 }, { id: 'boss', v: 0.1 }), T(4, { id: 'execute', v: 0.2 }, { id: 'critdmg', v: 0.3 }, { id: 'lastx3', v: 0.5 })] },
+  summon: { ko: '소환', en: 'Summon', tiers: [T(2, { id: 'twin', v: 0.15 }), T(3, { id: 'orbs', v: 0.04, n: 3 }), T(4, { id: 'shadow', v: 0.1 }, { id: 'orbs', v: 0.03 })] },
 };
+const synK = (tag: AugTag, b: { id: string; v: number; n?: number }) => {
+  const d = AUG_BLOCK[b.id];
+  return d && !d.int && !(d.unit === 1 && d.max === 1) && !b.id.startsWith('syn') ? { ...b, v: Math.round(b.v * AUG_SYN_K[tag] * 1e4) / 1e4 } : b; // (syn*: the elements' switches, e.g. the freeze length, stay)
+};
+export const AUG_SYNERGY = Object.fromEntries(
+  (Object.keys(SYN_RAW) as AugTag[]).map((tag) => [tag, { ...SYN_RAW[tag], tiers: SYN_RAW[tag].tiers.map((t) => ({ need: t.need, blocks: t.blocks.map((b) => synK(tag, b)) })) }]),
+) as Record<AugTag, { ko: string; en: string; tiers: AugSynTier[] }>;
 
 /** A named two-block combo: active (found) while both blocks are on picked cards; adds its blocks once and multiplies
  *  the damage of its `amp` sources by (1 + v) (a hit's src: the block id - beam, burn, shadow, ...). */

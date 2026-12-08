@@ -28,6 +28,7 @@ import { pointAt } from '../map';
 import { geoOf, traitOf, type Enemy, type SimEvent, type SimState } from '../sim';
 import { AUG_API as A, AUG_GRID, augHook, nv, sv } from './registry';
 import type { AugBig, AugState, AugZone } from './types';
+import { stagger } from './onhit';
 
 /** The shapes' fixed numbers (part of each block's meaning; the power is on the cards). Seconds / tiles. */
 export const BIG = {
@@ -556,12 +557,18 @@ function pillar(s: SimState, ag: AugState, ev: SimEvent[]) {
 }
 
 /** A bolt from the sky on a random alive enemy (the general's RNG: replays the same) with a small splash. */
-function skyBolt(s: SimState, acc: Acc, m: number, k: 'sky' | 'skyBig', ev: SimEvent[]) {
+function skyBolt(s: SimState, ag: AugState, acc: Acc, m: number, k: 'sky' | 'skyBig', ev: SimEvent[]) {
   const list = A.enemies(s);
   if (!list.length) return;
   const e = list[Math.floor(A.rand(s) * list.length)];
+  const t3 = ((ag.syn as Record<string, number> | undefined)?.bolt ?? 0) >= 3; // (lightning tier 3: a sky bolt staggers all it hits)
   add(acc, e, m);
-  for (const o of A.near(s, e.x, e.y, BIG.sky.splash)) if (o !== e) add(acc, o, m * BIG.sky.splashMult);
+  if (t3) stagger(s, ag, e, ev);
+  for (const o of A.near(s, e.x, e.y, BIG.sky.splash))
+    if (o !== e) {
+      add(acc, o, m * BIG.sky.splashMult);
+      if (t3) stagger(s, ag, o, ev);
+    }
   ev.push({ e: 'augFx', k, x: e.x, y: e.y, r: BIG.sky.splash });
 }
 
@@ -570,8 +577,8 @@ function skystrike(s: SimState, ag: AugState, ev: SimEvent[]) {
   if (!due(s, ag, 'skystrike', nv(ag, 'skystrike', 5))) return;
   const v = sv(ag, 'skystrike');
   const acc: Acc = new Map();
-  skyBolt(s, acc, v, 'sky', ev);
-  for (let k = 0; k < splitN(ag); k++) skyBolt(s, acc, v * COMBO.lineMult, 'sky', ev);
+  skyBolt(s, ag, acc, v, 'sky', ev);
+  for (let k = 0; k < splitN(ag); k++) skyBolt(s, ag, acc, v * COMBO.lineMult, 'sky', ev);
   flush(s, acc, 'skystrike', ev, false, 'bolt');
 }
 
@@ -584,7 +591,7 @@ function storm(s: SimState, ag: AugState, ev: SimEvent[]) {
   if (t === 0) ev.push({ e: 'augFx', k: 'storm', x: 0, y: 0 }); // (the screen: one flash / shake for the storm)
   const v = sv(ag, 'storm');
   const acc: Acc = new Map();
-  for (let k = 0; k < BIG.storm.per; k++) skyBolt(s, acc, v, 'skyBig', ev);
+  for (let k = 0; k < BIG.storm.per; k++) skyBolt(s, ag, acc, v, 'skyBig', ev);
   flush(s, acc, 'storm', ev, false, 'bolt');
 }
 

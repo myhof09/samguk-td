@@ -26,7 +26,7 @@ const lcg = (seed: number) => {
 };
 const RANK = { silver: 0, gold: 1, prism: 2 } as const;
 
-export interface Game { round: number; prisms: number; dmg: number[]; picks: number; syn: Record<string, number>; combos: number; rush: number; held: number }
+export interface Game { round: number; prisms: number; dmg: number[]; picks: number; syn: Record<string, number>; combos: number; rush: number; held: number; seen?: number; picked?: number; t2?: number; t3?: number }
 export type AugBot = 'avg' | 'smart' | 'random';
 
 /** The smart bot's choice of an offer: builds around its top 1-2 tags (a card's tags in them, a tier it would raise),
@@ -107,7 +107,9 @@ export function botBuys(ag: { gold?: number; up?: number[]; buyC?: number[]; gen
 
 /** One bot game. bot: avg (the old "average player"), smart (smartChoice), random (any card); first: cards given at
  *  the start (as picked: synergies count them). */
-export function playAug(seed: number, gen: string, opts: { first?: string[]; max?: number; bot?: AugBot } = {}): Game {
+/** focus: the smart bot committed to one tag (picks its cards first, rerolls an offer without one while it can);
+ *  seen / picked count that tag's cards offered (rerolls included) and taken, t2 / t3 the round its tier 2 / 3 came. */
+export function playAug(seed: number, gen: string, opts: { first?: string[]; max?: number; bot?: AugBot; focus?: AugTag } = {}): Game {
   const s: SimState = createSim(seed, 'solo', false, false, true);
   const r = lcg(seed * 7919 + gen.length);
   const bot = opts.bot ?? 'avg';
@@ -118,12 +120,26 @@ export function playAug(seed: number, gen: string, opts: { first?: string[]; max
   let was = false;
   const near0 = new Map<number, number>(); // (enemies at the spawn: id -> first tick; held = more than 30 s there)
   let held = 0;
+  let seen = 0;
+  let seenN = -1;
+  let seenIds = new Set<string>();
+  let t2 = -1;
+  let t3 = -1;
   while (s.phase !== 'lost' && s.phase !== 'won' && s.round < max) {
     const cmds: Command[] = [];
     const ag = s.ag!;
     if (ag.off && s.tick - ag.off.at === 40) {
       const c = ag.off.c.map((id) => AUG_CARD[id]);
-      if (bot === 'random') cmds.push({ t: 'augPick', seat: 1, i: Math.floor(r() * c.length) });
+      if (opts.focus) {
+        const f = opts.focus;
+        const i = c.map((x, k) => [x, k] as const).filter(([x]) => x.tags?.includes(f)).sort((p, q) => RANK[q[0].r] - RANK[p[0].r])[0]?.[1];
+        if (i === undefined && ag.rr > 0) cmds.push({ t: 'augReroll', seat: 1, i: 0 });
+        else if (i !== undefined) cmds.push({ t: 'augPick', seat: 1, i });
+        else {
+          const ch = smartChoice(ag);
+          cmds.push('pick' in ch ? { t: 'augPick', seat: 1, i: ch.pick } : { t: 'augPick', seat: 1, i: 0 });
+        }
+      } else if (bot === 'random') cmds.push({ t: 'augPick', seat: 1, i: Math.floor(r() * c.length) });
       else if (bot === 'smart') {
         const ch = smartChoice(ag);
         cmds.push('pick' in ch ? { t: 'augPick', seat: 1, i: ch.pick } : { t: 'augReroll', seat: 1, i: ch.reroll });
@@ -138,7 +154,14 @@ export function playAug(seed: number, gen: string, opts: { first?: string[]; max
       }
     }
     if (s.tick % 20 === 5) cmds.push(...botBuys(ag, bot, r));
+    if (opts.focus && ag.off && s.tick - ag.off.at === 39 && ag.off.n !== seenN) ((seenN = ag.off.n), (seenIds = new Set()));
+    if (opts.focus && ag.off) for (const id of ag.off.c) if (!seenIds.has(id) && AUG_CARD[id].tags?.includes(opts.focus)) (seenIds.add(id), seen++);
     step(s, cmds);
+    if (opts.focus) {
+      const tier = (s.ag!.syn as Record<string, number> | undefined)?.[opts.focus] ?? 0;
+      if (tier >= 2 && t2 < 0) t2 = s.round;
+      if (tier >= 3 && t3 < 0) t3 = s.round;
+    }
     if (!!s.rush !== was) (was = !!s.rush), was && rush++;
     if (s.tick % 20 === 0) {
       for (const e of s.enemies) {
@@ -150,7 +173,7 @@ export function playAug(seed: number, gen: string, opts: { first?: string[]; max
   }
   const hist = s.dmg.hist?.[0] ?? [];
   const ag = s.ag!;
-  return { round: s.round, prisms: ag.cards.filter((id) => AUG_CARD[id].r === 'prism').length, dmg: hist, picks: ag.cards.length, syn: { ...(ag.syn ?? {}) }, combos: ag.combos?.length ?? 0, rush, held };
+  return { round: s.round, prisms: ag.cards.filter((id) => AUG_CARD[id].r === 'prism').length, dmg: hist, picks: ag.cards.length, syn: { ...(ag.syn ?? {}) }, combos: ag.combos?.length ?? 0, rush, held, ...(opts.focus ? { seen, picked: ag.cards.filter((id) => AUG_CARD[id].tags?.includes(opts.focus!)).length, t2, t3 } : {}) };
 }
 
 const mean = (v: number[]) => v.reduce((p, c) => p + c, 0) / Math.max(1, v.length);

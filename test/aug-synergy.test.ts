@@ -1,4 +1,4 @@
-// 증강 개인 synergies: tiers at 2 / 4 / 6 cards of a tag, named combos fire once and are recorded, the offers' tag
+// 증강 개인 synergies: tiers at 2 / 3 / 4 cards of a tag (2026-12-09; was 2 / 4 / 6), named combos fire once and are recorded, the offers' tag
 // weighting (deterministic, a real lean), the UI helpers, one replay hash.
 import { describe, expect, it } from 'vitest';
 import { AUG_SYNERGY, type AugTag } from '../config/augment';
@@ -23,13 +23,13 @@ describe('증강 개인 synergies', () => {
     expect(validateSynergy()).toEqual([]);
   });
 
-  it('tiers apply at 2 / 4 / 6 cards, their blocks once each', () => {
+  it('tiers apply at 2 / 3 / 4 cards, their blocks once each', () => {
     const s = game();
     const ag = s.ag!;
     const ids = only('rapid').filter((id) => AUG_CARDS.find((c) => c.id === id)!.b[0].id !== 'aspd').slice(0, 6); // (no aspd cards: the tiers' aspd adds up alone)
     expect(ids.length).toBe(6);
     const tierAspd = (k: number) => AUG_SYNERGY.rapid.tiers.slice(0, k).reduce((p, t) => p + t.blocks.filter((b) => b.id === 'aspd').reduce((q, b) => q + b.v, 0), 0);
-    const want = [0, 1, 1, 2, 2, 3];
+    const want = [0, 1, 2, 3, 3, 3];
     const ev: SimEvent[] = [];
     ids.forEach((id, i) => {
       augGrant(s, id, ev);
@@ -84,9 +84,9 @@ describe('증강 개인 synergies', () => {
   it('UI helpers: tagCounts, tierOf, wouldRaise', () => {
     const ids = only('fire').slice(0, 3);
     expect(tagCounts(ids).fire).toBe(3);
-    expect([0, 1, 2, 3, 4, 5, 6, 9].map((n) => tierOf('fire', n))).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
+    expect([0, 1, 2, 3, 4, 5, 6, 9].map((n) => tierOf('fire', n))).toEqual([0, 0, 1, 2, 3, 3, 3, 3]);
     const w = wouldRaise(only('fire')[3], ids);
-    expect(w).toEqual([{ tag: 'fire', from: 3, to: 4, tierFrom: 1, tierTo: 2, up: true }]);
+    expect(w).toEqual([{ tag: 'fire', from: 3, to: 4, tierFrom: 2, tierTo: 3, up: true }]);
   });
 
   it('same commands -> same state (synergies and combos)', () => {

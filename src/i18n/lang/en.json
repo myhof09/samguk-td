@@ -2734,5 +2734,13 @@
  "뇌우": "Thunderstorm",
  "뇌운 연환": "Chained Storm",
  "천뢰 연쇄": "Chain of Heaven",
- "천뢰: {0}초마다 하늘의 번개가 무작위 적을 강타 ({1}%)": "Heaven's thunder: every {0}s a bolt from the sky strikes a random enemy ({1}%)"
+ "천뢰: {0}초마다 하늘의 번개가 무작위 적을 강타 ({1}%)": "Heaven's thunder: every {0}s a bolt from the sky strikes a random enemy ({1}%)",
+ "팔진도: 길 위 함정 {0}칸, 밟은 적에게 {1}% ({2}초마다 재충전)": "Eight-trigram maze: {0} trap tiles on the road, {1}% to whoever steps on one (recharges every {2}s)",
+ "맞은 적을 {0}칸 밀어냄 (보스 제외)": "Hits push enemies back {0} tiles (not bosses)",
+ "화살이 돌아오며 한 번 더 적중 ({0}%)": "Arrows fly back and hit once more ({0}%)",
+ "역린: 성이 공격받으면 반격 화살 {0}발 ({1}%)": "Wrath: when the castle is hit, {0} counter arrows fly back ({1}%)",
+ "광선 그물: 방금 맞힌 적들 사이를 광선이 이음 ({0}%씩 계속)": "Laser net: beams link the enemies just hit ({0}% each, ongoing)",
+ "천궁 광선: {0}초마다 전장을 쓸고 지나가는 광선 ({1}%씩 계속)": "Heaven's beam: every {0}s a beam sweeps the field ({1}% each, ongoing)",
+ "가장 강한 적에게 표식, 화살이 표식으로 튕기고 표식 적 피해 +{0}%": "Marks the strongest enemy; arrows bounce to it and deal +{0}% to it",
+ "불새: 치명타 {0}번마다 불새가 맵을 가로지름 ({1}%)": "Phoenix: every {0} crits a phoenix crosses the map ({1}%)"
 }

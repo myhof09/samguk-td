@@ -63,7 +63,11 @@ export interface AugState {
   buyQ: string[]; // bought offers not shown yet (rarities, in order)
   buyN: number; // bought offers opened (their keyed RNG)
   // per-enemy state of src/sim/aug/onhit.ts (plain maps keyed by enemy id; cleaned when the enemy is gone)
-  bn?: Record<number, [number, number]>; // burn: [damage per second, end tick]
+  bn?: Record<number, [number, number, number?]>; // burn: [damage per second, end tick, spread generation (0: lit by a hit)]
+  bns?: Record<number, number>; // the tick a spread last lit this enemy (no re-lighting by a spread for a while)
+  pc?: { x: number; y: number; r: number; end: number; per: number; hit: number[] }[]; // poison clouds (2026-12-09): where, how far, until, one stack's damage / s, who it poisoned already
+  ec?: Record<number, [number, number]>; // freezes on an enemy: [count, window end tick]
+  es?: Record<number, [number, number]>; // staggers on an enemy: [count, window end tick]
   ps?: Record<number, [number, number, number]>; // poison: [stacks, damage per second (all stacks), end tick]
   ab?: Record<number, [number, number]>; // armorbreak: [stacks, end tick]
   bl?: Record<number, [number, number, number]>; // bleed: [damage per second, end tick, last road distance]

@@ -1,4 +1,4 @@
-// 증강 개인 synergies (2026-12-06): the tags' TFT-style tiers (2 / 4 / 6 picked cards of one tag -> tier 1 / 2 / 3) and the
+// 증강 개인 synergies (2026-12-06): the tags' TFT-style tiers (2 / 3 / 4 picked cards of one tag -> tier 1 / 2 / 3) and the
 // named two-block combos (hidden until found). Data: config/augment.ts (AUG_TAGS, AUG_SYNERGY, AUG_COMBOS). The pure
 // helpers at the top are for the UI too (no sim state needed); synApply is the engine's part (src/sim/aug.ts calls it
 // after every card added). Contract: docs/augment-solo.md.

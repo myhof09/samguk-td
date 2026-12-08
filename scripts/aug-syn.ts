@@ -40,7 +40,7 @@ const lcg = (seed: number) => {
   let x = seed >>> 0 || 1;
   return () => (x = (Math.imul(x, 1664525) + 1013904223) >>> 0) / 4294967296;
 };
-function background(seed: number, skip: AugTag): string[] {
+export function background(seed: number, skip: AugTag): string[] {
   const r = lcg(seed);
   const ok = AUG_CARDS.filter((c) => !c.tags?.includes(skip) && !c.b.some((b) => ['wish', 'gambler', 'samgo', 'cursefewer', 'cursecrit', 'cursespeed', 'cursecastle'].includes(b.id)));
   const out: string[] = [];
@@ -93,7 +93,7 @@ if (process.argv.includes('--probe')) {
   const R = (x: number) => Math.log(x) / Math.log(AUG.hp.growth);
   for (const tag of list) {
     const six = sixOf(tag);
-    const d = [11, 22, 33].map((seed) => {
+    const d = (process.env.PROBE_SEEDS ?? '11,22,33').split(',').map(Number).map((seed) => {
       const bg = background(seed, tag);
       const none = probe(bg, '', seed);
       const on = probe([...bg, ...six], '', seed);

@@ -3,7 +3,7 @@
 // Deterministic (no RNG): the same blocks give the same cards. Texts are made apart (scripts/aug-texts.ts).
 //   npx tsx scripts/aug-cards.ts
 import { writeFileSync } from 'node:fs';
-import { AUG, AUG_BLOCK, AUG_BLOCK_TAGS, AUG_BLOCKS, type AugBlockDef, type AugCard, type AugRarity, type AugTag } from '../config/augment';
+import { AUG, AUG_BLOCK, AUG_BLOCK_TAGS, AUG_BLOCKS, AUG_TAGS, type AugBlockDef, type AugCard, type AugRarity, type AugTag } from '../config/augment';
 import { cardPower } from './aug-validate';
 
 const round = (x: number, d = 3) => Math.round(x * 10 ** d) / 10 ** d;
@@ -102,6 +102,52 @@ const order: AugRarity[] = ['silver', 'gold', 'prism'];
 cards.sort((a, b) => order.indexOf(a.r) - order.indexOf(b.r));
 const per: Record<string, number> = {};
 for (const c of cards) c.id = `${c.r[0]}${String((per[c.r] = (per[c.r] ?? 0) + 1)).padStart(3, '0')}`;
+// ---- tag balance (2026-12-09, the user): every synergy tag reachable to tier 3. The cards above stay where they are
+// (ids, rarity totals); cards of the over-full tags (from the end of each rarity, never a quest / curse / gimmick card)
+// are rebuilt, at their rarity's power, as cards of the short tags from those tags' own blocks. Deterministic.
+const BASIC: AugTag[] = ['rapid', 'growth', 'execute']; // (the plain stat tags may stay fuller)
+const WANT: Record<AugRarity, number> = { silver: 33, gold: 16, prism: 11 };
+const WANT_BASIC: Record<AugRarity, number> = { silver: 44, gold: 16, prism: 10 };
+const want = (t: AugTag, r: AugRarity) => (BASIC.includes(t) ? WANT_BASIC[r] : WANT[r]);
+const count = (t: AugTag, r: AugRarity) => cards.filter((c) => c.r === r && c.tags?.includes(t)).length;
+const locked = (c: AugCard) => c.b.some((x) => { const d = AUG_BLOCK[x.id]; return !d || d.curse || (d.unit === 1 && d.max === 1) || GIMMICK.includes(x.id) || LATE.includes(x.id); });
+const blocksOf = (t: AugTag, r: AugRarity) => AUG_BLOCKS.filter((b) => AUG_BLOCK_TAGS[b.id]?.[0] === t && !b.curse && !(b.unit === 1 && b.max === 1) && !GIMMICK.includes(b.id) && !LATE.includes(b.id) && (r === 'prism' || !b.prismOnly));
+/** Candidate cards of tag t at rarity r: one block at the rarity's power (a few strengths), then pairs at half each. */
+function* candidates(t: AugTag, r: AugRarity, partner: AugTag | undefined): Generator<{ id: string; v: number; n?: number }[]> {
+  const P = AUG.power[r];
+  const own = blocksOf(t, r);
+  if (partner) for (const a of own) for (const b of blocksOf(partner, r)) yield [at(a, P / 2), at(b, P / 2)];
+  for (const f of [1, 0.9, 1.1, 0.95, 1.05, 0.85, 1.15]) for (const a of own) yield [at(a, P * f)];
+  for (let i = 0; i < own.length; i++) for (let j = i + 1; j < own.length; j++) if (own[i].kind !== own[j].kind) yield [at(own[i], P / 2), at(own[j], P / 2)];
+}
+function fits(r: AugRarity, b: { id: string; v: number; n?: number }[]): AugCard | null {
+  const c: AugCard = { id: '', r, b };
+  const t = tagsOf(b);
+  if (t.length) c.tags = t;
+  if (seen.has(sig(c)) || b.some((x) => x.v > AUG_BLOCK[x.id].max)) return null;
+  if (Math.abs(cardPower(c) - AUG.power[r]) > AUG.power[r] * AUG.powerSlack) return null;
+  return c;
+}
+for (const r of order) {
+  for (let guard = 0; guard < 400; guard++) {
+    const short = AUG_TAGS.filter((t) => count(t, r) < want(t, r)).sort((x, y) => count(x, r) - want(x, r) - (count(y, r) - want(y, r)));
+    if (!short.length) break;
+    const full = new Set(AUG_TAGS.filter((t) => count(t, r) > want(t, r)));
+    // the victim: the last card of this rarity whose every tag is over-full (single-tag cards first)
+    const pool = cards.filter((c) => c.r === r && !locked(c) && c.tags?.length && c.tags.every((t) => full.has(t)));
+    const victim = [...pool.filter((c) => c.tags!.length === 1), ...pool].pop();
+    if (!victim) break;
+    let made: AugCard | null = null;
+    for (const b of candidates(short[0], r, short[1])) if ((made = fits(r, b))) break;
+    if (!made) for (const b of candidates(short[0], r, undefined)) if ((made = fits(r, b))) break;
+    if (!made) break;
+    seen.delete(sig(victim));
+    seen.add(sig(made));
+    victim.b = made.b;
+    if (made.tags) victim.tags = made.tags;
+    else delete victim.tags;
+  }
+}
 // ---- after the 550, in this order (the 업적 keep a bit per card by its place in the file): 천뢰 (gold), 뇌우 (prism)
 const late: AugCard[] = [
   { id: '', r: 'gold', b: [at(AUG_BLOCK.skystrike, AUG.power.gold)], tags: ['bolt'] },

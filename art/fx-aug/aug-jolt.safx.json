@@ -1,0 +1,7 @@
+{ "format": "sa-fx@1", "name": "증강 개인 · 번개 경직", "category": ["번개", "삼국지 TD"], "size": 40, "frames": 6, "fps": 24, "loop": false, "blend": "add", "impactFrame": 0, "seed": 21,
+  "palette": ["#1b2d6b", "#3a64d0", "#7fb4ff", "#d4ecff", "#ffffff"],
+  "layers": [
+    { "type": "lightning", "x0": 0.25, "y0": 0.3, "x1": 0.75, "y1": 0.7, "jag": 0.6, "detail": 3, "branches": 1, "branchLen": 0.3, "thick": 1, "flicker": 1, "opacity": [[3, 1], [5, 0]] },
+    { "type": "lightning", "x0": 0.7, "y0": 0.25, "x1": 0.3, "y1": 0.75, "jag": 0.6, "detail": 3, "branches": 1, "thick": 1, "flicker": 1, "opacity": [[2, 1], [4, 0]] },
+    { "type": "sparks", "count": 6, "w": 6, "h": 6, "start": 0, "life": 4, "speed": 1.8, "spread": 360, "outward": true, "shape": "streak", "stretch": 2 }
+  ] }

@@ -48,7 +48,13 @@ const SPOT: Record<string, Spec> = {
   tornado: { sheet: 'tornado', r: 2.1, hold: 300, cap: 4 },
   blackhole: { sheet: 'black-hole', r: 2.3, hold: 300, cap: 3, depth: 8 },
   railgunCharge: { sheet: 'spell-charge', size: 1.6, speed: 1.2, cap: 4 },
-  burn: { sheet: 'burning', size: 1.1, cap: 14, alpha: 0.9 },
+  burn: { sheet: 'small-explosion', size: 1.1, cap: 8, alpha: 0.85 }, // (2026-12-09: a burning death bursts)
+  fireJump: { sheet: 'burning', size: 0.8, cap: 10, alpha: 0.9 }, // (the flame landing on a neighbour)
+  pcloud: { sheet: 'poison-cloud', r: 1.3, hold: 1150, alpha: 0.4, depth: 5, cap: 12 }, // (a poison cloud on the road, while it lasts)
+  weak: { sheet: 'aug-weak', size: 0.7, cap: 10 }, // (sa-fx: poison's weakened mark)
+  crust: { sheet: 'aug-crust', size: 1, cap: 10 }, // (sa-fx: frost building up)
+  iceBlock: { sheet: 'aug-iceblock', size: 1.1, hold: 400, cap: 10, depth: 905 }, // (sa-fx: frozen solid, held as long as the freeze)
+  jolt: { sheet: 'aug-jolt', size: 0.9, cap: 8 }, // (sa-fx: lightning's stagger)
   freeze: { sheet: 'freeze', size: 1.4, cap: 10 },
   shatter: { sheet: 'ice-shatter', size: 1.4, cap: 10 },
   poison: { sheet: 'poison-cloud', r: 2, cap: 8, alpha: 0.8 },
@@ -87,7 +93,7 @@ const SPOT: Record<string, Spec> = {
 const FIRE = 0xff9a4a, FROST = 0x8fe3ff, POISON = 0x9be85a, BOLT = 0xffe85c, LIGHT = 0xffe9a0, VOID = 0xb28cff, EARTH = 0xd9ab6a, WIND = 0xcfe8ff, STEEL = 0xbfe6ff;
 const TINT: Record<string, number> = {
   meteorWarn: FIRE, meteor: FIRE, pillar: LIGHT, phoenix: FIRE, quake: EARTH, chakram: STEEL, tornado: WIND, blackhole: VOID, blackholeBurst: VOID, railgunCharge: STEEL,
-  burn: FIRE, freeze: FROST, shatter: FROST, poison: POISON, steam: 0xd8d8d8, corpse: 0xff6a4a, trap: POISON, turretShot: BOLT, burst: STEEL, twin: VOID, rain: STEEL,
+  burn: FIRE, fireJump: FIRE, freeze: FROST, shatter: FROST, poison: POISON, steam: 0xd8d8d8, corpse: 0xff6a4a, trap: POISON, turretShot: BOLT, burst: STEEL, twin: VOID, rain: STEEL,
   store: LIGHT, rift: VOID, shake: EARTH, streak: BOLT, musou: 0xff8a6a, titan: EARTH, chaos: VOID, gravity: VOID, fan: FROST, fanBurst: FROST, moonWarn: VOID, moon: VOID,
   rewind: STEEL, drum: LIGHT, siege: LIGHT, swap: VOID, warp: VOID, overkill: 0xff7a5a, giant: LIGHT, bolt: BOLT, dragon: FIRE, orbs0: VOID,
 };
@@ -96,7 +102,9 @@ const TINT: Record<string, number> = {
  *  flash a second at most; 효과 줄이기 / a low quality step: no flash or shake, every other bolt. */
 const SKY = { max: 6, segs: 11, jitter: 0.9, life: 260, flashMs: 140, flashGap: 1000, scorchMs: 1400 };
 const SKY_KINDS: Record<string, 'normal' | 'big'> = { sky: 'normal', skyBig: 'big', pillar: 'big' };
-const AT_END = new Set(['giant', 'warp', 'swap', 'overkill', 'bolt']);
+const AT_END = new Set(['giant', 'warp', 'swap', 'overkill', 'bolt', 'fireJump']);
+/** Small extras left out with 효과 줄이기 / a low quality step (the effect itself still shows). */
+const EXTRA = new Set(['weak', 'crust', 'jolt']);
 // kinds that draw a glowing line between (x, y) and (x1, y1): colour, thickness (tiles), life (ms)
 const BEAM: Record<string, { col: number; w: number; life: number }> = {
   beam: { col: 0x7fd8ff, w: 0.6, life: 260 },
@@ -111,6 +119,7 @@ const BEAM: Record<string, { col: number; w: number; life: number }> = {
   constellation: { col: 0xb8d0ff, w: 0.08, life: 700 },
   railgunCharge: { col: 0xaee8ff, w: 0.06, life: 400 },
   bolt: { col: 0xffe45c, w: 0.14, life: 220 },
+  fireJump: { col: 0xff8a3a, w: 0.12, life: 240 },
 };
 
 interface Item {
@@ -372,6 +381,8 @@ export class AugFx {
     if (e.e !== 'augZone' && e.e !== 'augFx') return;
     if (e.e === 'augFx' && e.k === 'storm') return void (this.flash(now), this.shake(now)); // (뇌우 begins: the bolts follow)
     if (e.e === 'augFx' && SKY_KINDS[e.k]) return void this.sky(this.px(e.x), this.py(e.y), SKY_KINDS[e.k] === 'big', now);
+    if (e.e === 'augFx' && EXTRA.has(e.k) && this.calm) return;
+    if (e.e === 'augFx' && e.k === 'freeze' && e.n) this.spot('iceBlock', { ...SPOT.iceBlock, hold: e.n * 50 }, this.px(e.x), this.py(e.y), e, now); // (the block for the freeze's ticks)
     const x = this.px(e.x);
     const y = this.py(e.y);
     if (e.e === 'augZone') {

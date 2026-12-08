@@ -1,0 +1,6 @@
+{ "format": "sa-fx@1", "name": "증강 개인 · 독 약화", "category": ["독", "삼국지 TD"], "size": 32, "frames": 12, "fps": 16, "loop": false, "blend": "add", "impactFrame": 0, "seed": 9,
+  "palette": ["#1f4a14", "#3f8a24", "#78c840", "#b8f070", "#effcc8"],
+  "layers": [
+    { "type": "sparks", "count": 6, "w": 14, "h": 4, "start": 0, "stream": 5, "life": 7, "angle": 90, "spread": 30, "speed": 0.8, "drag": 0.05, "shape": "dot", "size": 1 },
+    { "type": "glow", "radius": [[0, 5], [4, 9], [11, 7]], "power": 2.2, "strength": [[0, 0.5], [11, 0, "in"]] }
+  ] }
