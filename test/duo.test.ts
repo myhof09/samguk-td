@@ -35,8 +35,9 @@ describe('2인용 rules', () => {
       const s = createSim(1, mode);
       expect(s.teams.every((t) => t.coins === 0)).toBe(true);
       const ev = step(s); // the game starts (prep): round 1's part
-      expect(s.teams.every((t) => t.coins === 40)).toBe(true);
-      expect(ev.filter((e) => e.e === 'startGold').map((e) => (e as { team: number; coins: number }).coins)).toEqual(s.teams.map(() => 40));
+      const k = (n: number) => (mode === 2 ? Math.round(n * BALANCE.coopStartMult) : n); // (2인 협동: x coopStartMult)
+      expect(s.teams.every((t) => t.coins === k(40))).toBe(true);
+      expect(ev.filter((e) => e.e === 'startGold').map((e) => (e as { team: number; coins: number }).coins)).toEqual(s.teams.map(() => k(40)));
       // rounds 2-6: their parts at their start; nothing after (round -> team 0's part)
       const got: Record<number, number> = {};
       s.phase = 'running';
@@ -46,10 +47,10 @@ describe('2인용 rules', () => {
         for (const e of step(s)) if (e.e === 'startGold' && e.team === 0) got[e.round] = (got[e.round] ?? 0) + e.coins;
       }
       expect(s.round).toBe(8);
-      expect(got).toEqual({ 2: 20, 3: 10, 4: 10, 5: 10, 6: 10 });
+      expect(got).toEqual({ 2: k(20), 3: k(10), 4: k(10), 5: k(10), 6: k(10) });
     }
     const four = createSim(1, 4);
-    expect(four.teams.map((t) => t.coins)).toEqual([25, 25, 25, 25]);
+    expect(four.teams.map((t) => t.coins)).toEqual([25, 25, 25, 25].map((n) => Math.round(n * BALANCE.coopStartMult))); // (4인 협동: x coopStartMult)
     expect(step(four).some((e) => e.e === 'startGold')).toBe(false);
   });
 

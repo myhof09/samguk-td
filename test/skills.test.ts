@@ -21,6 +21,9 @@ import {
 } from '../src/sim';
 
 const SK = BALANCE.skills;
+/** 2인 협동: hundredths gained x BALANCE.coopGoldMult (addGold, floored a call). */
+const co = (h: number) => Math.floor((h * Math.round(BALANCE.coopGoldMult * 100)) / 100);
+const gold = (s: SimState) => s.teams[0].coins * 100 + s.teams[0].coinFrac;
 const g = (name: string) => `g:${name}`;
 
 /** Running sim with no spawns and no round change (enemies are placed by hand). */
@@ -422,13 +425,13 @@ describe('generals: rare', () => {
     foe(s, d, 'normal', 1);
     const kill = run(s, 1).find((e) => e.e === 'kill') as Extract<SimEvent, { e: 'kill' }>;
     expect(kill.coins).toBe(BALANCE.enemies.killCoins.normal + SK.sunjian.coins);
-    const coins = s.teams[0].coins;
+    const coins = gold(s);
     for (let i = 0; i < 6; i++) {
       foe(s, d, 'normal', 1);
       u.cooldown = 0;
       run(s, 1);
     }
-    expect(s.teams[0].coins - coins).toBe(SK.sunjian.maxPerRound - 1); // 3 a round in all
+    expect(gold(s) - coins).toBe((SK.sunjian.maxPerRound - 1) * co(SK.sunjian.coins * 100)); // 3 a round in all (hundredths, x coopGoldMult)
   });
 
   it('손견 x2 on one team: the +3 a round is shared, not doubled', () => {
@@ -436,7 +439,7 @@ describe('generals: rare', () => {
     const a = put(s, g('손견'), 0);
     const b = put(s, g('손견'), 1);
     const d = distsNear(P0.x, P0.y, 0.4, 2)[0];
-    const coins = s.teams[0].coins;
+    const coins = gold(s);
     let bonusKills = 0;
     for (let i = 0; i < 10; i++) {
       foe(s, d, 'normal', 1);
@@ -445,7 +448,7 @@ describe('generals: rare', () => {
       bonusKills += run(s, 1).filter((e) => e.e === 'kill').length;
     }
     expect(bonusKills).toBeGreaterThanOrEqual(6); // both of them killed, more than the cap
-    expect(s.teams[0].coins - coins).toBe(SK.sunjian.maxPerRound); // 3 for the team, not 6
+    expect(gold(s) - coins).toBe(SK.sunjian.maxPerRound * co(SK.sunjian.coins * 100)); // 3 for the team, not 6 (hundredths)
   });
 
   it('손견: a clump shares the coin (round 10: density 5 -> 0.2 a kill)', () => {
@@ -485,7 +488,7 @@ describe('generals: rare', () => {
     const ev = run(s, 1);
     expect(ev.some((e) => e.e === 'bonus')).toBe(true);
     // + the flat round income in rounds 1-5 (later rounds pay it with the kills)
-    expect(s.teams[0].coins - coins).toBe(SK.lusu.coins + (s.round <= BALANCE.rounds.flatAllowanceRounds ? Math.floor(BALANCE.rounds.allowanceBase * BALANCE.coopGoldMult) : 0) + (BALANCE.duo.startGold[s.round - 1] ?? 0)); // (+ the start gold's part)
+    expect(s.teams[0].coins - coins).toBe(SK.lusu.coins + (s.round <= BALANCE.rounds.flatAllowanceRounds ? Math.floor(BALANCE.rounds.allowanceBase * BALANCE.coopGoldMult) : 0) + Math.round((BALANCE.duo.startGold[s.round - 1] ?? 0) * BALANCE.coopStartMult)); // (+ the start gold's part, x coopStartMult)
   });
 
   it('곽가 십승십패: enemies in his range move 15% slower (boss 30% of that); next wave is known', () => {
