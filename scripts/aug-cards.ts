@@ -173,6 +173,7 @@ for (const r of order) {
 // critdmg -> execute x2,
 // atk / final -> growth x8, aspd / arrows -> rapid x8 (from the end)
 const CLEAN_P = AUG.power.gold * (1 + AUG.powerSlack - 0.01); // (as near a curse card's power as a clean card may be)
+const GROWTH_P = AUG.power.gold * (1 - AUG.powerSlack + 0.01); // (2026-12-09, the user: growth's 8 at plain gold power - the growth bot ran far ahead)
 for (const [t, ids, n] of [['execute', ['critdmg'], 2], ['growth', ['atk', 'final'], 8], ['rapid', ['aspd', 'arrows'], 8]] as const) {
   const pool = cards.filter((c) => c.r === 'gold' && c.b.some((x) => AUG_BLOCK[x.id].curse) && (ids as readonly string[]).includes(c.b[0].id));
   for (let k = 0; k < n; k++) {
@@ -180,7 +181,7 @@ for (const [t, ids, n] of [['execute', ['critdmg'], 2], ['growth', ['atk', 'fina
     if (!victim) break;
     let made: AugCard | null = null;
     for (const b of candidates(t, 'gold', t !== 'rapid' || k % 2 === 0 ? 'gamble' : undefined)) {
-      const up = b.map((x) => at(AUG_BLOCK[x.id], (CLEAN_P / AUG.power.gold) * (x.v / AUG_BLOCK[x.id].unit))); // (the curse card's power, kept)
+      const up = b.map((x) => at(AUG_BLOCK[x.id], ((t === 'growth' ? GROWTH_P : CLEAN_P) / AUG.power.gold) * (x.v / AUG_BLOCK[x.id].unit))); // (the curse card's power, kept)
       const c: AugCard = { id: '', r: 'gold', b: up, tags: tagsOf(up) };
       if (!seen.has(sig(c)) && up.every((x) => x.v <= AUG_BLOCK[x.id].max)) { made = c; break; }
     }
