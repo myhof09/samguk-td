@@ -65,7 +65,7 @@ const SPOT: Record<string, Spec> = {
   orbHit: { sheet: 'hit-spark', size: 0.6, cap: 8 }, // (an orb's hit: was a plain ring)
   // (drawn by allies() from the sim's zones, not as events: listed here so their sheets load)
   trapPlate: { sheet: 'aug-trap', size: 0.8 },
-  turretBase: { sheet: 'aug-turret', size: 0.7 },
+  turretBase: { sheet: 'aug-turret', size: 1 },
   poison: { sheet: 'poison-cloud', r: 2, cap: 8, alpha: 0.8 },
   steam: { sheet: 'smoke-bomb', r: 2, cap: 5, alpha: 0.55 },
   corpse: { sheet: 'small-explosion', r: 2, cap: 6, alpha: 0.9 },

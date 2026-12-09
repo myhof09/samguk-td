@@ -358,6 +358,8 @@ export class AugCards {
       s.ag.off = { c: pickIds, at: s.tick + 60 * TPS, n: (s.ag.off?.n ?? 900) + 1, r, seen: [...pickIds] };
       return pickIds;
     };
+    // window.__augZones(): the live zones (kind, place) - checking the drawn allies / traps / planted arrows
+    w.__augZones = () => this.client.sim.ag?.zn.map((z) => `${z.k}@${z.x.toFixed(1)},${z.y.toFixed(1)}`);
     // window.__augHold({ fire: 3, frost: 2 }) or (['s001', ...]): picked cards for a screenshot (the synergy engine runs)
     w.__augHold = (spec: string[] | Record<string, number>) => {
       const s = this.client.sim;
