@@ -10,6 +10,7 @@ import { t, td, tt } from '../i18n';
 import type { Client } from './client';
 import { AugCards, cardFaceEl, questProgress } from './aug-cards';
 import { ComboBanner } from './aug-dex';
+import type { AugTag } from '../../config/augment';
 import { AugPick } from './aug-pick';
 import { mountAugBar } from './aug-bar';
 import { cardIcon, RARITY_CLASS } from './augicons';
@@ -94,6 +95,7 @@ export function mountAugUi(client: Client) {
   client.onEvents((ev) => {
     if (client.spectating) return;
     for (const x of ev) if (x.e === 'augCombo') banner.show(x.id);
+    else if (x.e === 'augSyn') banner.show({ tag: x.tag as AugTag, tier: x.tier });
   });
   if (import.meta.env.DEV) Object.assign(window, { __augCombo: (id: string) => banner.show(id), __augList: () => ((open = true), (lastList = '')) });
   // the top row (round / enemies / castle, the general) and the rest (target, rerolls, augment list); a phone / narrow

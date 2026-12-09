@@ -6353,7 +6353,8 @@ html.phonecam .augtimer { width: calc(100% - 24px); }
 .augcard .augchip.tg > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .augchip.tg-frost .augi.art { background: #fff; } /* (the frost tag: a white snowflake, art/ui/aug/icons/frost_tag) */
 .augchip.tg .augi.art { width: 4.6cqw; height: 4.6cqw; flex: none; background: var(--tg); }
-.augcard .augchip.tg.up { color: #1a1206; background: linear-gradient(180deg, color-mix(in srgb, var(--tg) 85%, #fff), var(--tg)); border-color: #fff; box-shadow: 0 0 2.4cqw color-mix(in srgb, var(--tg) 70%, transparent); font-weight: 700; }
+.augcard .augchip.tg.up { color: #1a1206; background: linear-gradient(180deg, color-mix(in srgb, var(--tg) 85%, #fff), var(--tg)); border: 2px solid #ffd24a; box-shadow: 0 0 2.6cqw rgba(255, 210, 74, 0.75); font-weight: 800; } /* (a tier up: a gold rim on every tag colour - pale ones like 관통 read as plain otherwise) */
+.augcard .augchip.tg.up > span::before { content: '▲ '; color: #a8430a; }
 .augcard .augchip.tg.up .augi.art { background: #1a1206; }
 .augcard .augchip.q { color: #ffe3a3; background: rgba(120, 40, 20, 0.55); border-color: rgba(233, 192, 106, 0.6); }
 /* HUD: tag rows (tier 0 / 1 / 2 / 3 looks), their tier texts, the 도감 button */
@@ -6384,6 +6385,7 @@ html[lang='zh-CN'] .augcombo { font-family: 'AugZh', 'AugKo', var(--font-ui); } 
 .augcbi { display: inline-flex; align-items: center; gap: 4px; }
 .augcbi .augi.art { width: 30px; height: 30px; background: linear-gradient(#fff2b8, #f2c444 50%, #b07812); }
 .augcbi em { font-style: normal; color: #e9c06a; font-weight: 700; }
+.augcombo.syn .augcbi .augi.art { background: var(--tg); } /* (시너지 발동: the tag's icon in its colour) */
 .augcombo.show { animation: augcb 2.6s ease-out both; }
 .augcombo.calm.show { animation: augcbcalm 1.8s linear both; box-shadow: none; }
 @keyframes augcb { 0% { opacity: 0; transform: translateX(-50%) scale(0.7); } 10% { opacity: 1; transform: translateX(-50%) scale(1.08); } 18% { transform: translateX(-50%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-8px); } }

@@ -2,7 +2,7 @@
 // (an augCombo event: once, a short banner; calm with 효과 줄이기 / reduced motion) and the combo 도감 (all named combos:
 // the found ones - this game's ag.combos plus the player's ever-found list from the titles system - with their two blocks'
 // icons and effect; the rest ???).
-import { AUG_COMBOS, AUG_SYNERGY, AUG_TAGS } from '../../config/augment';
+import { AUG_COMBOS, AUG_SYNERGY, AUG_TAGS, type AugTag } from '../../config/augment';
 import { nextNeed, tierOf } from '../sim/aug/synergy';
 import { t, tt } from '../i18n';
 import { comboLines, comboName, fxLine, TAG_ICON, tagName, tierBlocks } from './aug-syn';
@@ -31,27 +31,41 @@ export function synRowsHtml(counts: Record<string, number>, syn: Record<string, 
     .join('');
 }
 
-/** "조합 발견!": one banner per found combo (queued; off-screen-safe: centred, width capped to the screen). */
+/** "조합 발견!": one banner per found combo, and "시너지 발동!" for a tag's new tier (2026-12-09, the user: a tier went up
+ *  with only a sound) - queued; off-screen-safe: centred, width capped to the screen. */
 export class ComboBanner {
   el = document.createElement('div');
-  private queue: string[] = [];
+  private queue: (string | { tag: AugTag; tier: number })[] = [];
   private busy = false;
   constructor() {
     this.el.className = 'augcombo';
     this.el.style.display = 'none';
   }
-  show(id: string) {
-    if (this.queue.length < 4) this.queue.push(id);
+  show(id: string | { tag: AugTag; tier: number }) {
+    if (typeof id !== 'string') {
+      // (a later tier of the same tag replaces a waiting one: two cards at once announce only the top tier)
+      const i = this.queue.findIndex((q) => typeof q !== 'string' && q.tag === id.tag);
+      if (i >= 0) this.queue[i] = id;
+      else if (this.queue.length < 4) this.queue.push(id);
+    } else if (this.queue.length < 4) this.queue.push(id);
     if (!this.busy) this.next();
   }
   private next() {
     const id = this.queue.shift();
-    const c = AUG_COMBOS.find((x) => x.id === id);
-    if (!c) return void (this.busy = false);
+    if (id === undefined) return void (this.busy = false);
     this.busy = true;
     const quiet = calm();
-    this.el.innerHTML = `<span class="augcbi">${cardIcon(c.needs[0], 128)}<em>+</em>${cardIcon(c.needs[1], 128)}</span><small>${esc(t('조합 발견!'))}</small><b>${esc(comboName(c))}</b><span class="augcbl">${esc(comboLines(c)[0] ?? '')}</span>`;
-    this.el.className = `augcombo${quiet ? ' calm' : ''}`;
+    let syn = '';
+    if (typeof id !== 'string') {
+      const lines = tierBlocks(id.tag, id.tier - 1).map(fxLine);
+      this.el.innerHTML = `<span class="augcbi tg-${id.tag}">${cardIcon(TAG_ICON[id.tag], 128)}</span><small>${esc(t('시너지 발동!'))}</small><b>${esc(tt`${tagName(id.tag)} ${id.tier}단계`)}</b>${lines.map((l) => `<span class="augcbl">${esc(l)}</span>`).join('')}`;
+      syn = ' syn';
+    } else {
+      const c = AUG_COMBOS.find((x) => x.id === id);
+      if (!c) return void this.next();
+      this.el.innerHTML = `<span class="augcbi">${cardIcon(c.needs[0], 128)}<em>+</em>${cardIcon(c.needs[1], 128)}</span><small>${esc(t('조합 발견!'))}</small><b>${esc(comboName(c))}</b><span class="augcbl">${esc(comboLines(c)[0] ?? '')}</span>`;
+    }
+    this.el.className = `augcombo${syn}${quiet ? ' calm' : ''}`;
     this.el.style.display = '';
     void this.el.offsetWidth; // (restart the animation)
     this.el.classList.add('show');
