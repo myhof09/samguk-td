@@ -230,10 +230,11 @@ export class AugCards {
     s.front.innerHTML = cardHtml(c, ag.q, ag.sn, ag.cards);
     s.card.classList.toggle('raise', s.front.querySelector('.augchip.up') !== null);
     s.back.innerHTML = '<span class="augfr"></span><span class="augbackemb"></span>';
-    fitName(s.front);
-    // (again once laid out and once the card font is in: measured before, a long name kept its full size)
-    requestAnimationFrame(() => fitName(s.front));
-    void document.fonts?.ready.then(() => fitName(s.front));
+    const fit = () => (fitName(s.front), fitDesc(s.front));
+    fit();
+    // (again once laid out and once the card font is in: measured before, a long name / text kept its full size)
+    requestAnimationFrame(fit);
+    void document.fonts?.ready.then(fit);
   }
 
   /** A rerolled card: flip to the back (the rarity frame), swap, flip to the new front; instant with 효과 줄이기. */
@@ -414,13 +415,32 @@ export class AugCards {
         const scale = fitName(probe.front);
         if (scale < 0.85) name.push(`${c.id}(${Math.round(scale * 100)}%) ${cardText(c).name}`);
         const d = probe.front.querySelector('.augdesc') as HTMLElement;
-        if (d.scrollHeight > d.clientHeight + 1) desc.push(`${c.id} ${Math.ceil(d.scrollHeight / parseFloat(getComputedStyle(d).lineHeight) - 0.1)}줄: ${[...d.children].map((x) => x.textContent).join(' / ')}`);
+        if (!fitDesc(probe.front)) desc.push(`${c.id} ${Math.ceil(d.scrollHeight / parseFloat(getComputedStyle(d).lineHeight) - 0.1)}줄: ${[...d.children].map((x) => x.textContent).join(' / ')}`);
       }
       const cardWidth = probe.card.getBoundingClientRect().width;
       probe.wrap.remove();
       return { cardWidth, name, desc };
     };
   }
+}
+
+/** The effect text stays in its 3-line box: a longer one gets a little smaller and tighter (the box keeps its height; at
+ *  least 78 %) - returns the scale used, 0 when it still does not fit. */
+function fitDesc(face: HTMLElement): number {
+  const d = face.querySelector('.augdesc') as HTMLElement | null;
+  if (!d) return 1;
+  d.style.fontSize = '';
+  d.style.lineHeight = '';
+  d.style.height = '';
+  if (!d.clientHeight || d.scrollHeight <= d.clientHeight + 1) return 1;
+  d.style.height = `${d.clientHeight}px`;
+  const base = parseFloat(getComputedStyle(d).fontSize);
+  for (const k of [0.92, 0.85, 0.78]) {
+    d.style.fontSize = `${(base * k).toFixed(2)}px`;
+    d.style.lineHeight = '1.36';
+    if (d.scrollHeight <= d.clientHeight + 1) return k;
+  }
+  return 0;
 }
 
 /** The name stays one line: a long one shrinks to fit (returns the scale used). */

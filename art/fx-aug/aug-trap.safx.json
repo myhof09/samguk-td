@@ -1,0 +1,12 @@
+{ "format": "sa-fx@1", "name": "증강 개인 · 함정", "category": ["땅·바위", "삼국지 TD"], "size": 32, "frames": 2, "fps": 2, "loop": false, "blend": "normal", "impactFrame": 0, "seed": 3,
+  "palette": ["#231d18", "#4a3c2e", "#7a6a58", "#b9b2a6", "#e6e1d8"],
+  "layers": [
+    { "type": "flash", "shape": "circle", "x": 0.5, "y": 0.66, "size": 12, "aspect": 0.42, "falloff": 0.15, "palette": ["#2a221b", "#3d3127", "#4d3f31"] },
+    { "type": "ring", "x": 0.5, "y": 0.66, "radius": 12, "thick": 1, "aspect": 0.42, "palette": ["#6e5c48", "#8c7963"] },
+    { "type": "line", "x0": 0.36, "y0": 0.66, "x1": 0.36, "y1": 0.34, "head": 1, "tail": 1, "thick": 2, "taper": 1, "count": 1, "to": 0 },
+    { "type": "line", "x0": 0.5, "y0": 0.7, "x1": 0.5, "y1": 0.28, "head": 1, "tail": 1, "thick": 2, "taper": 1, "to": 0 },
+    { "type": "line", "x0": 0.64, "y0": 0.66, "x1": 0.64, "y1": 0.34, "head": 1, "tail": 1, "thick": 2, "taper": 1, "to": 0 },
+    { "type": "line", "x0": 0.43, "y0": 0.62, "x1": 0.43, "y1": 0.4, "head": 1, "tail": 1, "thick": 2, "taper": 1, "to": 0 },
+    { "type": "line", "x0": 0.57, "y0": 0.62, "x1": 0.57, "y1": 0.4, "head": 1, "tail": 1, "thick": 2, "taper": 1, "to": 0 },
+    { "type": "sparks", "x": 0.5, "y": 0.64, "count": 5, "w": 12, "h": 2, "speed": 0, "speedVar": 0, "life": 9, "lifeVar": 0, "shape": "square", "size": 1, "fade": false, "from": 1, "start": 0, "palette": ["#7a6a58", "#a59c90"] }
+  ] }

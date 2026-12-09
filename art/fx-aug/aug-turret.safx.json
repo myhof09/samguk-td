@@ -1,0 +1,11 @@
+{ "format": "sa-fx@1", "name": "증강 개인 · 꽂힌 화살 포탑", "category": ["투사체", "삼국지 TD"], "size": 32, "frames": 1, "fps": 1, "loop": false, "blend": "normal", "impactFrame": 0, "seed": 5,
+  "palette": ["#2e2218", "#6b4a2c", "#a7784a", "#e2c79a", "#f4ecd8"],
+  "layers": [
+    { "type": "flash", "shape": "circle", "x": 0.5, "y": 0.78, "size": 8, "aspect": 0.4, "falloff": 0.2, "palette": ["#2a221b", "#3a2f25"] },
+    { "type": "line", "x0": 0.5, "y0": 0.78, "x1": 0.3, "y1": 0.34, "thick": 1, "taper": 0 },
+    { "type": "line", "x0": 0.52, "y0": 0.78, "x1": 0.72, "y1": 0.36, "thick": 1, "taper": 0 },
+    { "type": "line", "x0": 0.48, "y0": 0.78, "x1": 0.5, "y1": 0.26, "thick": 1, "taper": 0 },
+    { "type": "flash", "shape": "diamond", "x": 0.3, "y": 0.35, "size": 2, "palette": ["#c94a3a", "#e87a5a"] },
+    { "type": "flash", "shape": "diamond", "x": 0.72, "y": 0.37, "size": 2, "palette": ["#c94a3a", "#e87a5a"] },
+    { "type": "flash", "shape": "diamond", "x": 0.5, "y": 0.27, "size": 2, "palette": ["#c94a3a", "#e87a5a"] }
+  ] }

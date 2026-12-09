@@ -1,0 +1,66 @@
+{
+ "frames": [
+  {
+   "filename": "aug-turret 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 1000
+  }
+ ],
+ "meta": {
+  "app": "sprite-aligner sa-fx@1 (scripts/safx-atlas.mjs)",
+  "version": "1",
+  "image": "aug-turret.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 32,
+   "h": 32
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "aug-turret",
+    "from": 0,
+    "to": 0,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "safx/aug-turret",
+   "name": "aug-turret",
+   "fps": 1,
+   "loop": false,
+   "frames": 1,
+   "frameSize": [
+    32,
+    32
+   ],
+   "pivot": [
+    16,
+    16
+   ],
+   "columns": 1
+  },
+  "play": {
+   "impactFrame": 0,
+   "impactMs": 0,
+   "blend": "normal"
+  }
+ }
+}

@@ -3480,6 +3480,18 @@ export class GameScene extends Phaser.Scene {
       if (augQualityFrame(delta) && PHONE_CAM) window.dispatchEvent(new Event('resize'));
     }
     this.augFx?.draw(this.time.now, this.client.sim.tick);
+    // 증강 개인: allies and placed things (귀순 soldiers, the tamed boss, trap plates, planted arrows) where the sim has them
+    const agz = this.client.sim.ag;
+    if (agz && this.augFx) {
+      const sk = spriteKey('s:sword:1');
+      const bossRound = Math.min(BALANCE.rounds.total, Math.max(10, Math.round(this.client.sim.round / 10) * 10));
+      const bf = `boss_${bossRound}`;
+      const atlas = this.textures.exists(ENEMY_ATLAS) ? this.textures.get(ENEMY_ATLAS) : undefined;
+      this.augFx.allies(agz.zn, this.client.sim.tick, this.time.now, {
+        soldier: this.textures.exists(sk) ? { key: sk, h: this.metric.get(sk)?.h ?? 104 } : undefined,
+        boss: atlas?.has(bf) ? { key: ENEMY_ATLAS, frame: bf, h: atlas.get(bf).realHeight } : undefined,
+      });
+    }
     // a game of the other mode started (a room's 4인용 / 2인용): switch the map and rebuild the scene
     if ((this.client.mode === 4) !== MODE4 || (this.client.mode === 'vs') !== MODEVS || (this.client.mode === 'solo') !== MODESOLO || (this.client.mode === 'hex') !== MODEHEX) {
       setMapMode(this.client.mode);

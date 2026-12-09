@@ -1,0 +1,88 @@
+{
+ "frames": [
+  {
+   "filename": "aug-trap 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 500
+  },
+  {
+   "filename": "aug-trap 1",
+   "frame": {
+    "x": 32,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   },
+   "duration": 500
+  }
+ ],
+ "meta": {
+  "app": "sprite-aligner sa-fx@1 (scripts/safx-atlas.mjs)",
+  "version": "1",
+  "image": "aug-trap.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 64,
+   "h": 32
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "aug-trap",
+    "from": 0,
+    "to": 1,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "safx/aug-trap",
+   "name": "aug-trap",
+   "fps": 2,
+   "loop": false,
+   "frames": 2,
+   "frameSize": [
+    32,
+    32
+   ],
+   "pivot": [
+    16,
+    16
+   ],
+   "columns": 2
+  },
+  "play": {
+   "impactFrame": 0,
+   "impactMs": 0,
+   "blend": "normal"
+  }
+ }
+}

@@ -182,11 +182,12 @@ export const AUG = {
   // gold (2026-12-08): every kill of the general (its secondary hits too) gives gold by the enemy's tier; gold buys 강화 (augUp):
   // up[k] = { v: per level, cost0 x grow^level, max levels }: atk x(1 + v) a level, speed x(1 + v) (capped by max), crit chance + v
   gold: { normal: 1, rare: 2, elite: 3, legend: 5, boss: 20 } as Record<string, number>,
+  // (2026-12-09, the user: every 강화 x1.5 a level, the percent rounded to 0.1: 4 -> 6, 2.5 -> 3.8, 2 -> 3, 8 -> 12 %)
   up: [
-    { id: 'atk', v: 0.04, cost0: 15, grow: 1.6, max: 60 },
-    { id: 'spd', v: 0.025, cost0: 20, grow: 1.6, max: 30 },
-    { id: 'crit', v: 0.02, cost0: 25, grow: 1.6, max: 25 }, // (chance +2% a level since 2026-12-09, the user: 5% -> 55% at most)
-    { id: 'critdmg', v: 0.08, cost0: 30, grow: 1.6, max: 30 }, // (crit damage +8% a level since 2026-12-09)
+    { id: 'atk', v: 0.06, cost0: 15, grow: 1.6, max: 60 },
+    { id: 'spd', v: 0.038, cost0: 20, grow: 1.6, max: 30 },
+    { id: 'crit', v: 0.03, cost0: 25, grow: 1.6, max: 25 }, // (chance +3% a level: 5% -> 80% at most)
+    { id: 'critdmg', v: 0.12, cost0: 30, grow: 1.6, max: 30 }, // (crit damage +12% a level)
   ] as { id: 'atk' | 'spd' | 'crit' | 'critdmg'; v: number; cost0: number; grow: number; max: number }[],
   // 증강 구매: gold for an offer of a chosen rarity (the normal 3-card offer rules); each purchase of a rarity raises that rarity's price
   // (2026-12-08: a bought card is worth far more than its price suggests - cards snowball through synergies - so each

@@ -5,6 +5,7 @@
 // every kind has a cap on the screen, and the whole thing has a hard cap (half of it with "효과 줄이기").
 import Phaser from 'phaser';
 import type { SimEvent } from '../sim';
+import type { AugZone } from '../sim/aug/types';
 import { bake } from './stamps';
 import { loadedPixelfx, pixelfxKey, type PixelfxSheet } from './pixelfx';
 import { prefs } from './prefs';
@@ -61,6 +62,10 @@ const SPOT: Record<string, Spec> = {
   frostFeet: { sheet: 'aug-frostfeet', size: 1.3, hold: 400, keep: true, cap: 15, depth: 25 }, // (frozen: frost creeping up from the feet, held)
   jolt: { sheet: 'aug-jolt', size: 0.9, cap: 8 }, // (sa-fx: lightning's stagger)
   shatter: { sheet: 'aug-thaw', size: 1, cap: 10, depth: 25 }, // (cracks, a few chips falling)
+  orbHit: { sheet: 'hit-spark', size: 0.6, cap: 8 }, // (an orb's hit: was a plain ring)
+  // (drawn by allies() from the sim's zones, not as events: listed here so their sheets load)
+  trapPlate: { sheet: 'aug-trap', size: 0.8 },
+  turretBase: { sheet: 'aug-turret', size: 0.7 },
   poison: { sheet: 'poison-cloud', r: 2, cap: 8, alpha: 0.8 },
   steam: { sheet: 'smoke-bomb', r: 2, cap: 5, alpha: 0.55 },
   corpse: { sheet: 'small-explosion', r: 2, cap: 6, alpha: 0.9 },
@@ -110,6 +115,8 @@ const AT_END = new Set(['giant', 'warp', 'swap', 'overkill', 'bolt', 'fireJump']
 /** Small extras left out with 효과 줄이기 / a low quality step (the effect itself still shows). */
 const EXTRA = new Set(['weak', 'crust', 'jolt']);
 const FROST_FX = new Set(['freeze', 'shatter', 'crust']);
+/** Zones drawn as what they are by allies() (a soldier, the tamed boss, a trap plate, the arrows planted), not as a ring. */
+const ALLY_ZONES = new Set(['convert', 'tame', 'traps', 'turret']);
 const FROST_MANY = 15; // more frozen at once: only the tint and the crust at the feet
 // kinds that draw a glowing line between (x, y) and (x1, y1): colour, thickness (tiles), life (ms)
 const BEAM: Record<string, { col: number; w: number; life: number }> = {
@@ -397,6 +404,56 @@ export class AugFx {
     if (e.k === 'crust' && !many) this.spot('crust', SPOT.crust, x, y, e, now);
   }
 
+  private allyImg = new Map<string, Phaser.GameObjects.Image>();
+  private allyX = new Map<string, number>();
+
+  /**
+   * The zones that are things (2026-12-09, the user: they were plain rings), read from the sim every frame (they move,
+   * arm and rearm): 귀순 - a soldier of ours walking back up the road (facing its way, a step bob, fading at its end);
+   * 보스 길들이기 - the round's boss fighting for us; 함정 - a spike plate (spikes up when armed, down while it recharges);
+   * 꽂힌 화살 포탑 - the arrows planted in the ground. `look`: the textures the scene has (soldier sprite, the boss frame).
+   */
+  allies(zn: AugZone[], tick: number, now: number, look: { soldier?: { key: string; h: number }; boss?: { key: string; frame: string; h: number } }) {
+    const seen = new Set<string>();
+    const fade = (z: AugZone) => Math.max(0, Math.min(1, (z.end - tick) / 8));
+    const put = (key: string, tex: string, frame: string | number | undefined, x: number, y: number, scale: number, depth: number, alpha: number, flip = false, originY = 0.5) => {
+      seen.add(key);
+      let im = this.allyImg.get(key);
+      if (!im) this.allyImg.set(key, (im = this.scene.add.image(0, 0, tex, frame)));
+      if (im.texture.key !== tex || (frame !== undefined && im.frame.name !== String(frame))) im.setTexture(tex, frame);
+      im.setOrigin(0.5, originY).setPosition(Math.round(x), Math.round(y)).setScale(scale).setDepth(depth).setAlpha(alpha).setFlipX(flip).setVisible(true);
+    };
+    // (an ally: a soft green ring at its feet, so the tamed boss / a soldier is never read as an enemy)
+    const mark = (x: number, y: number, w: number, a: number) => {
+      this.circle('augfx_ring', x, y, w, 0x7fe08a, 0.55 * a);
+      const im = this.pool[this.used - 1];
+      im.setScale(im.scaleX, im.scaleX * 0.42).setDepth(19);
+    };
+    const sheet = (name: string) => this.sheets.get(name) ?? (() => { const sh = loadedPixelfx(this.scene, pixelfxKey(name)); if (sh) this.sheets.set(name, sh); return sh; })();
+    for (const z of zn) {
+      const x = this.px(z.x);
+      const y = this.py(z.y);
+      if (z.k === 'traps') {
+        const sh = sheet('aug-trap');
+        if (sh) put(`traps:${z.a}`, sh.tex, sh.names[tick < (z.n ?? 0) ? 1 : 0], x, y, (SPOT.trapPlate.size! * this.tile) / sh.size, 4, 1);
+      } else if (z.k === 'turret') {
+        const sh = sheet('aug-turret');
+        if (sh) put(`turret:${z.end}:${z.x}`, sh.tex, sh.names[0], x, y, (SPOT.turretBase.size! * this.tile) / sh.size, 6 + y / 100000, fade(z));
+      } else if (z.k === 'convert' && look.soldier) {
+        const key = `convert:${z.end}`;
+        const was = this.allyX.get(key) ?? x;
+        this.allyX.set(key, x);
+        const bob = Math.abs(Math.sin(now / 110)) * 2;
+        mark(x, y + 2, this.tile * 0.32, fade(z));
+        put(key, look.soldier.key, undefined, x, y + 3 - bob, (0.8 * this.tile) / look.soldier.h, 20 + y / 100000, fade(z), x < was - 0.01, 1);
+      } else if (z.k === 'tame' && look.boss) {
+        mark(x, y + 3, this.tile * 0.6, fade(z));
+        put(`tame:${z.end}`, look.boss.key, look.boss.frame, x, y + 4 - Math.abs(Math.sin(now / 260)) * 2, (1.25 * this.tile) / look.boss.h, 20 + y / 100000, fade(z), false, 1);
+      }
+    }
+    for (const [k, im] of this.allyImg) if (!seen.has(k)) (im.destroy(), this.allyImg.delete(k), this.allyX.delete(k));
+  }
+
   add(e: SimEvent, now: number) {
     if (e.e !== 'augZone' && e.e !== 'augFx') return;
     if (e.e === 'augFx' && e.k === 'storm') return void (this.flash(now), this.shake(now)); // (뇌우 begins: the bolts follow)
@@ -405,6 +462,7 @@ export class AugFx {
     if (e.e === 'augFx' && FROST_FX.has(e.k)) return void this.frost(e, now);
     const x = this.px(e.x);
     const y = this.py(e.y);
+    if (e.e === 'augZone' && ALLY_ZONES.has(e.k)) return;
     if (e.e === 'augZone') {
       // the zone's life in sim ticks: it follows the game speed and a pause
       const same = this.list.find((i) => i.endTick >= 0 && i.k === e.k && i.x === x && i.y === y);
