@@ -398,6 +398,7 @@
  "도움말 (상성 · 합성 · 등급)": "Help (counters · merging · tiers)",
  "전체 화면": "Fullscreen",
  "확인": "OK",
+ "<span class=\"mphead\">합성 <b>{0}/{1}</b></span><button class=\"wbtn mpgo\" data-a=\"ok\">확인</button><button class=\"wbtn mpno\" data-a=\"no\">취소</button>": "<span class=\"mphead\">Merge <b>{0}/{1}</b></span><button class=\"wbtn mpgo\" data-a=\"ok\">OK</button><button class=\"wbtn mpno\" data-a=\"no\">Cancel</button>",
  "취소": "Cancel",
  "나가기": "Leave",
  "정말 나갈까요? 자리가 비워집니다": "Really leave? Your seat will be freed",

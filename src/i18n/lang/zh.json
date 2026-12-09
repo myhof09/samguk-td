@@ -398,6 +398,7 @@
  "도움말 (상성 · 합성 · 등급)": "帮助（相克 · 合成 · 等级）",
  "전체 화면": "全屏",
  "확인": "确定",
+ "<span class=\"mphead\">합성 <b>{0}/{1}</b></span><button class=\"wbtn mpgo\" data-a=\"ok\">확인</button><button class=\"wbtn mpno\" data-a=\"no\">취소</button>": "<span class=\"mphead\">合成 <b>{0}/{1}</b></span><button class=\"wbtn mpgo\" data-a=\"ok\">确定</button><button class=\"wbtn mpno\" data-a=\"no\">取消</button>",
  "취소": "取消",
  "나가기": "离开",
  "정말 나갈까요? 자리가 비워집니다": "真的要离开吗？座位将被清空",

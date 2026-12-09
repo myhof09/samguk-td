@@ -109,6 +109,8 @@ export class Client {
   stats!: GameStats;
   /** 합성 by hand: null = off; else the unit ids picked so far (src/game/merge.ts). */
   mergePick: number[] | null = null;
+  /** 합성 by sweep (a long press + drag): the picks wait for 확인 (phones too: no merge at the 3rd pick). */
+  mergeAsk = false;
   /** 축성: wall mode (a tap on an empty hex builds a wall; the HUD's 성벽 button). */
   wallMode = false;
   detail = false; // the selected unit's full info card is open (정보 button, right-click, long press; never a plain click)

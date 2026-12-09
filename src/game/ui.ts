@@ -1468,9 +1468,16 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     if (picking && PHONE_CAM) {
       // phones: the slim strip "합성 1/3 · 같은 등급을 눌러 고르세요 · 취소"; it merges as soon as the count is reached
       const pick = client.mergePick!;
-      if (mergePickReadyNow(client)) {
+      if (mergePickReadyNow(client) && !client.mergeAsk) {
         confirmMerge(client);
         mergeKey = '';
+      } else if (mergePickReadyNow(client)) {
+        // (a sweep's 3 picks: no auto merge - 확인 / 취소)
+        const key = `strip-ask|${pick.join(',')}`;
+        if (key !== mergeKey) {
+          mergeKey = key;
+          mergePop.innerHTML = tt`<span class="mphead">합성 <b>${pick.length}/${BALANCE.merge.count}</b></span><button class="wbtn mpgo" data-a="ok">확인</button><button class="wbtn mpno" data-a="no">취소</button>`;
+        }
       } else {
         const firstDef = pick.length ? getDef(s.units.find((u) => u.id === pick[0])!.def) : null;
         const key = `strip|${pick.join(',')}`;

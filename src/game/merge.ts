@@ -40,10 +40,12 @@ export function enterMerge(client: Client) {
   client.selected = null;
   client.detail = false;
   client.mergePick = [];
+  client.mergeAsk = false;
 }
 
 export function cancelMerge(client: Client) {
   client.mergePick = null;
+  client.mergeAsk = false;
 }
 
 /** A tap on one of my units in select mode: pick / unpick it (only a pickable one is picked). */
@@ -57,6 +59,11 @@ export function toggleMergePick(client: Client, unitId: number) {
   }
   if (pick.length >= BALANCE.merge.count || !mergePickableNow(client).has(unitId)) return;
   pick.push(unitId);
+}
+
+/** Can this unit start a 합성 pick right now (a merge for it exists, it is not busy)? */
+export function canStartMerge(client: Client, unitId: number): boolean {
+  return mergePickable(client.sim, client.team, [], mergeBusy(client)).has(unitId);
 }
 
 export function mergePickReadyNow(client: Client): boolean {

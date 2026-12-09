@@ -70,7 +70,7 @@ import { championById, DUEL } from '../../config/duel';
 const ITEM_GRADE_HEX = [0xc8c0b0, 0x5aa0e8, 0xc070f0, 0xf0b030];
 import type { Client } from './client';
 import { setPlayRects } from './hudfit';
-import { boxMergePick, cancelMerge, mergePickableNow, toggleMergePick } from './merge';
+import { boxMergePick, canStartMerge, cancelMerge, enterMerge, mergePickableNow, toggleMergePick } from './merge';
 import { enemyTipHtml, unitTipHtml } from './unitcard';
 import { KINGDOM, kingdomColor } from './kingdoms';
 import { MapArt, PX_OVAL } from './mapart';
@@ -448,6 +448,7 @@ function categoryIcon(g: Phaser.GameObjects.Graphics, cat: Category, x: number, 
 }
 const DRAG_PX = 8; // a drag starts past this many screen px (a tap stays a tap; a phone's scaled-down stage too)
 const LONG_PRESS_MS = 400; // a finger held still this long: the info card
+const SWEEP_MS = 300; // a general held still this long (finger or mouse): 합성 by sweep (it can merge now; else the info card)
 const CASTLE_HEX_BELOW = 72; // 축성: the castle image's px under its gate point (the frame's bottom)
 const WALL_TAP_MS = 2500; // 축성 wall mode: a second tap on the same wall within this pulls it down
 const LIFT = 0.85; // a finger drag: the general is drawn this many tiles above the finger (not under it), and it
@@ -650,6 +651,22 @@ export class GameScene extends Phaser.Scene {
     prefetchMaps();
     setPlayRects(() => this.playRects()); // the HUD keeps clear of these (src/game/hudfit.ts)
     (window as unknown as { __playRects: () => unknown }).__playRects = () => this.playRects(); // tests / layout checks
+    // DEV: my units on screen (id, tier, client px) - gesture tests (합성 by sweep)
+    if (import.meta.env.DEV)
+      (window as unknown as { __unitsOnScreen: () => unknown }).__unitsOnScreen = () => {
+        const cam = this.cameras.main;
+        const r = this.game.canvas.getBoundingClientRect();
+        const k = r.width / this.game.canvas.width;
+        return this.client.sim.units
+          .filter((u) => u.team === this.client.team && (u.cell >= 0 || u.slot >= 0))
+          .map((u) => {
+            const q = u.cell >= 0 ? cellPos(G, isCenterCell(u.cell) ? CENTER_ZONE : this.client.team, u.cell) : null;
+            const sq = u.cell >= 0 ? null : slotXY(this.client.team, u.slot);
+            const sx = ((q ? px(q.x) : sq!.x + T / 2) - cam.worldView.x) * cam.zoom + cam.x;
+            const sy = ((q ? py(q.y) : sq!.y + T / 2) - cam.worldView.y) * cam.zoom + cam.y;
+            return { id: u.id, tier: getDef(u.def).tier, x: Math.round(r.left + sx * k), y: Math.round(r.top + sy * k) };
+          });
+      };
     (window as unknown as { __canStand: (unit: number, cell: number) => boolean }).__canStand = (unit, cell) => { // tests: may this general stand there
       const u = this.client.sim.units.find((x) => x.id === unit);
       return !!u && canStandOn(getDef(u.def), cell);
@@ -1173,6 +1190,7 @@ export class GameScene extends Phaser.Scene {
       this.mergeTap = !p.rightButtonDown() && sp && there ? there.id : -1;
       const own = !!sp && !!there && there.team === c.team && (sp.zone === c.team || sp.zone === CENTER_ZONE) && !p.rightButtonDown();
       this.press = own ? { unit: there!.id, x: p.x, y: p.y, dragging: false } : null;
+      this.sweepAt = own && !c.spectating ? performance.now() : 0;
       return;
     }
     if (this.tdBox) {
@@ -1201,6 +1219,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (there) this.press = { unit: there.id, x: p.x, y: p.y, dragging: false };
+    this.sweepAt = there && !c.sim.ag && !c.spectating && c.sim.duel?.phase !== 'place' ? performance.now() : 0; // (합성 by sweep: armed)
   }
 
   /**
@@ -1396,7 +1415,9 @@ export class GameScene extends Phaser.Scene {
       }
       return;
     }
+    if (this.sweep && p.isDown) return void this.sweepMove(p);
     if (!this.press || !p.isDown) return;
+    if (this.sweepAt && Math.hypot(p.x - this.press.x, p.y - this.press.y) > this.dragPx()) this.sweepAt = 0; // (moved first: a normal drag)
     if (!this.press.dragging && Math.hypot(p.x - this.press.x, p.y - this.press.y) > this.dragPx()) {
       this.press.dragging = true;
       if (!this.client.mergePick) this.client.selected = this.press.unit; // (합성 select mode: no selection, it stays on)
@@ -1406,6 +1427,53 @@ export class GameScene extends Phaser.Scene {
   }
 
   private mergeTap = -1; // 합성 by hand: the unit the press began on (-1 = none)
+  // 합성 by sweep (2026-12-10, the user): hold a general still (SWEEP_MS) -> the 합성 select mode with it picked; keep the
+  // finger / button down and pass over others of its grade to pick them (back over the previous one: the last pick
+  // goes). While sweeping no unit drag, no camera pan. The lift keeps the picks (3: the 확인 button, never an auto merge).
+  private sweepAt = 0; // when the press on my general began (0: none / moved / not eligible)
+  private sweep: { over: number } | null = null; // sweeping: the unit under the pointer now (-1: none)
+  /** Every frame: a press held still long enough on a general that can merge starts the sweep. */
+  private sweepTick() {
+    const c = this.client;
+    if (!this.sweepAt || this.sweep || !this.press || this.press.dragging || performance.now() - this.sweepAt < SWEEP_MS) return;
+    const id = this.press.unit;
+    this.sweepAt = 0;
+    if (!c.mergePick && !canStartMerge(c, id)) return; // (no merge for it: the long press stays the info card)
+    if (!c.mergePick) enterMerge(c);
+    c.mergeAsk = true; // (the picks wait for 확인)
+    if (!c.mergePick!.includes(id)) toggleMergePick(c, id);
+    if (!c.mergePick!.includes(id)) return void cancelMerge(c); // (not pickable with the picks already made)
+    this.sweep = { over: id };
+    this.pressAt = 0; // (no info card)
+    this.longPressed = true;
+    this.mergeTap = -1;
+    try {
+      navigator.vibrate?.(15);
+    } catch {
+      /* no vibration (iOS) */
+    }
+  }
+  /** While sweeping: the unit under the pointer is picked (back over the previous pick: the last one is unpicked). */
+  private sweepMove(p: Phaser.Input.Pointer) {
+    const c = this.client;
+    const pick = c.mergePick;
+    if (!pick || !this.sweep) return;
+    const sp = this.spotAt(p.worldX, p.worldY);
+    const u = sp ? this.unitAtSpot(sp) : undefined;
+    const id = u && u.team === c.team ? u.id : -1;
+    if (id === this.sweep.over) return;
+    this.sweep.over = id;
+    if (id < 0) return;
+    if (pick.length >= 2 && pick[pick.length - 2] === id) pick.pop();
+    else if (!pick.includes(id) && pick.length < BALANCE.merge.count && mergePickableNow(c).has(id)) {
+      pick.push(id);
+      try {
+        navigator.vibrate?.(8);
+      } catch {
+        /* */
+      }
+    }
+  }
   // 합성 by box (mouse, like a StarCraft group select): a left drag from off my units draws this box (world px); on
   // release the units inside go to the 합성 select mode, picked (C / 확인 merges)
   private box: { x0: number; y0: number; x1: number; y1: number; sx: number; sy: number; on: boolean } | null = null;
@@ -1461,6 +1529,15 @@ export class GameScene extends Phaser.Scene {
     if (panned) {
       this.input.setDefaultCursor('default');
       return void this.tdLog('GAME up IGNORED: the camera was panned (the press was not on my general)'); // the end of a camera drag is not a click
+    }
+    this.sweepAt = 0;
+    if (this.sweep) {
+      // the end of a sweep: the picks stay (3: the 확인 button; fewer: finish by tapping)
+      this.sweep = null;
+      this.longPressed = false;
+      this.mergeTap = -1;
+      this.cancelPress();
+      return;
     }
     // (phones: no double-tap zoom / fit - the view never zooms; 내 진영 brings it back)
     if (c.mergePick && !this.press?.dragging && this.longPressed) {
@@ -3471,6 +3548,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
+    this.sweepTick();
     this.flushLater();
     this.flashN = 0;
     this.loadYokai();
