@@ -1714,7 +1714,7 @@ export class GameScene extends Phaser.Scene {
     else if (skillTint) o.img.setTint(skillTint); // a mini-boss winding up its skill
     else if ((e.ward ?? 0) > s.tick) o.img.setTint(Math.sin(now / 80) > 0 ? 0xfff3a0 : 0xffffff); // 백택: 벽사 부적
     else if ((e.iron ?? 0) > s.tick) o.img.setTint(0x8a96a8); // 불가사리: 쇠 먹기
-    else if (e.stunTicks) o.img.setTint(0x9fe8ff);
+    else if (e.stunTicks) o.img.setTint((s.ag?.fzu?.[e.id] ?? 0) > s.tick ? 0xa9c8ec : 0x9fe8ff); // (증강 개인 frozen: a pale ice blue)
     else if (e.burnTicks) o.img.setTint(Math.sin(now / 60 + e.id) > 0 ? 0xffb080 : 0xffd0a0);
     else if (standIn) o.img.setTint(standIn);
     else o.img.clearTint();

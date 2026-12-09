@@ -1,0 +1,7 @@
+{ "format": "sa-fx@1", "name": "증강 개인 · 서리 깨짐", "category": ["얼음", "삼국지 TD"], "size": 40, "frames": 8, "fps": 20, "loop": false, "blend": "normal", "impactFrame": 0, "seed": 52,
+  "palette": ["#4f7898", "#7fa9c8", "#a9cde4", "#d2ebf6"],
+  "layers": [
+    { "type": "lightning", "x0": 0.38, "y0": 0.25, "x1": 0.6, "y1": 0.45, "jag": 0.6, "detail": 2, "branches": 1, "branchLen": 0.4, "thick": 1, "flicker": 0, "grow": [[0, 0.4], [2, 1]], "to": 3, "seed": 2 },
+    { "type": "lightning", "x0": 0.62, "y0": 0.22, "x1": 0.45, "y1": 0.4, "jag": 0.6, "detail": 2, "branches": 1, "thick": 1, "flicker": 0, "grow": [[0, 0.3], [2, 1]], "to": 3, "seed": 6 },
+    { "type": "sparks", "x": 0.5, "y": 0.32, "count": 7, "w": 14, "h": 12, "start": 2, "life": 5, "lifeVar": 0.3, "speed": 0.9, "speedVar": 0.5, "angle": -90, "spread": 140, "gravity": 0.35, "drag": 0.02, "size": 1, "shape": "square", "fade": true, "seed": 4 }
+  ] }

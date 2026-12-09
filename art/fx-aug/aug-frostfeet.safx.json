@@ -1,0 +1,10 @@
+{ "format": "sa-fx@1", "name": "증강 개인 · 서리 얼어붙음", "category": ["얼음", "삼국지 TD"], "size": 48, "frames": 10, "fps": 16, "loop": false, "blend": "normal", "impactFrame": 0, "seed": 41,
+  "palette": ["#5a7f9c", "#86abc6", "#a9c9df", "#c6e0ef"],
+  "layers": [
+    { "type": "smoke", "x": 0.5, "y": 0.52, "count": 3, "w": 18, "start": 0, "life": 10, "rise": 0.12, "spread": 0.25, "sizeFrom": 3, "sizeTo": 6, "bright": 0.35, "opacity": 0.45 },
+    { "type": "lightning", "x0": 0.38, "y0": 0.52, "x1": 0.34, "y1": 0.26, "jag": 0.45, "detail": 2, "branches": 1, "branchLen": 0.3, "thick": 1, "flicker": 0, "grow": [[0, 0], [7, 1, "out"]], "seed": 3, "opacity": 0.65 },
+    { "type": "lightning", "x0": 0.55, "y0": 0.52, "x1": 0.6, "y1": 0.22, "jag": 0.45, "detail": 2, "branches": 1, "branchLen": 0.25, "thick": 1, "flicker": 0, "grow": [[1, 0], [8, 1, "out"]], "seed": 7, "opacity": 0.65 },
+    { "type": "lightning", "x0": 0.66, "y0": 0.52, "x1": 0.7, "y1": 0.3, "jag": 0.6, "detail": 2, "branches": 1, "thick": 1, "flicker": 0, "grow": [[2, 0], [8, 1, "out"]], "seed": 11, "opacity": 0.55 },
+    { "type": "sparks", "x": 0.5, "y": 0.5, "count": 16, "w": 20, "h": 3, "start": 0, "stream": 6, "life": 40, "lifeVar": 0, "speed": 0, "speedVar": 0, "size": 1, "shape": "square", "fade": false, "seed": 5 },
+    { "type": "sparks", "x": 0.5, "y": 0.4, "count": 7, "w": 14, "h": 12, "start": 3, "stream": 5, "life": 40, "lifeVar": 0, "speed": 0, "speedVar": 0, "size": 1, "shape": "plus", "fade": false, "seed": 9, "opacity": 0.8 }
+  ] }

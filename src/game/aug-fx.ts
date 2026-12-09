@@ -34,6 +34,7 @@ interface Spec {
   depth?: number;
   spin?: number; // rad / s
   angle?: boolean; // rotated along x,y -> x1,y1
+  keep?: boolean; // held: plays once, then stays on its last frame (no loop, no growth on repeats)
   cap?: number; // at most this many live of this sheet (default 10)
 }
 const SPOT: Record<string, Spec> = {
@@ -54,11 +55,12 @@ const SPOT: Record<string, Spec> = {
   fireJumpFlare: { sheet: 'aug-fireburst', size: 1.2, cap: 10 },
   pcloud: { sheet: 'poison-cloud', r: 1.3, hold: 1150, alpha: 0.4, depth: 5, cap: 12 }, // (a poison cloud on the road, while it lasts)
   weak: { sheet: 'aug-weak', size: 0.7, cap: 10 }, // (sa-fx: poison's weakened mark)
-  crust: { sheet: 'aug-crust', size: 1, cap: 10 }, // (sa-fx: frost building up)
-  iceBlock: { sheet: 'aug-iceblock', size: 1.1, hold: 400, cap: 10, depth: 905 }, // (sa-fx: frozen solid, held as long as the freeze)
+  // frost (2026-12-09, the user: natural, no white diamonds): sa-fx in pale ice colours, normal blend, under the HP bars
+  // (depth 25: enemies 20, bars 30), within the enemy's body; the enemy itself takes a pale blue tint (scene.ts)
+  crust: { sheet: 'aug-crust', size: 0.9, cap: 10, depth: 25 }, // (frost building up at the feet)
+  frostFeet: { sheet: 'aug-frostfeet', size: 1.3, hold: 400, keep: true, cap: 15, depth: 25 }, // (frozen: frost creeping up from the feet, held)
   jolt: { sheet: 'aug-jolt', size: 0.9, cap: 8 }, // (sa-fx: lightning's stagger)
-  freeze: { sheet: 'freeze', size: 1.4, cap: 10 },
-  shatter: { sheet: 'ice-shatter', size: 1.4, cap: 10 },
+  shatter: { sheet: 'aug-thaw', size: 1, cap: 10, depth: 25 }, // (cracks, a few chips falling)
   poison: { sheet: 'poison-cloud', r: 2, cap: 8, alpha: 0.8 },
   steam: { sheet: 'smoke-bomb', r: 2, cap: 5, alpha: 0.55 },
   corpse: { sheet: 'small-explosion', r: 2, cap: 6, alpha: 0.9 },
@@ -107,6 +109,8 @@ const SKY_KINDS: Record<string, 'normal' | 'big'> = { sky: 'normal', skyBig: 'bi
 const AT_END = new Set(['giant', 'warp', 'swap', 'overkill', 'bolt', 'fireJump']);
 /** Small extras left out with 효과 줄이기 / a low quality step (the effect itself still shows). */
 const EXTRA = new Set(['weak', 'crust', 'jolt']);
+const FROST_FX = new Set(['freeze', 'shatter', 'crust']);
+const FROST_MANY = 15; // more frozen at once: only the tint and the crust at the feet
 // kinds that draw a glowing line between (x, y) and (x1, y1): colour, thickness (tiles), life (ms)
 const BEAM: Record<string, { col: number; w: number; life: number }> = {
   beam: { col: 0x7fd8ff, w: 0.6, life: 260 },
@@ -141,6 +145,7 @@ interface Live {
   img: Phaser.GameObjects.Image;
   t0: number;
   until: number; // hold: refreshed until this time (0: plays once)
+  keep: boolean;
   born: number;
   bump: number; // growth from repeats on the same spot
   base: number; // scale
@@ -267,7 +272,7 @@ export class AugFx {
     const near = this.live.find((l) => (key ? l.key === key : l.name === sp.sheet && now - l.born < 160 && Math.hypot(l.x - x, l.y - y) < this.tile * 0.7));
     if (near) {
       near.n++;
-      near.bump = Math.min(1.5, 1 + 0.06 * near.n);
+      if (!sp.keep) near.bump = Math.min(1.5, 1 + 0.06 * near.n);
       if (sp.hold) near.until = now + sp.hold;
       near.x = x;
       near.y = y;
@@ -285,7 +290,7 @@ export class AugFx {
     const tint = TINT[k];
     if (tint !== undefined) img.setTint(this.mix(tint, 0.15));
     else img.clearTint();
-    this.live.push({ add: sheet.blend !== 'normal', key, sheet, name: sp.sheet, img, t0: now, until: sp.hold ? now + sp.hold : 0, born: now, bump: 1, base: (across / sheet.size) * (atCastle ? 0.6 : 1), spin: sp.spin ?? 0, rot, alpha: (sp.alpha ?? 1) * (atCastle ? 0.55 : 1), from: sp.from ? sheet.impactMs : 0, speed: sp.speed ?? 1, n: 1, x, y });
+    this.live.push({ add: sheet.blend !== 'normal', key, sheet, name: sp.sheet, img, t0: now, until: sp.hold ? now + sp.hold : 0, keep: !!sp.keep, born: now, bump: 1, base: (across / sheet.size) * (atCastle ? 0.6 : 1), spin: sp.spin ?? 0, rot, alpha: (sp.alpha ?? 1) * (atCastle ? 0.55 : 1), from: sp.from ? sheet.impactMs : 0, speed: sp.speed ?? 1, n: 1, x, y });
   }
 
   /** A glowing line between two points. */
@@ -379,12 +384,25 @@ export class AugFx {
     this.scene.cameras.main.shake(110, 0.0035);
   }
 
+  /** Frost: 효과 줄이기 = the tint only (scene.ts); many frozen = the crust at the feet only, no thaw chips. */
+  private frost(e: Extract<SimEvent, { e: 'augFx' }>, now: number) {
+    if (this.calm) return;
+    const x = this.px(e.x);
+    const y = this.py(e.y);
+    let frozen = 0;
+    for (const l of this.live) if (l.name === 'aug-frostfeet' && l.until >= now) frozen++;
+    const many = frozen >= FROST_MANY;
+    if (e.k === 'freeze') return void this.spot(many ? 'crust' : 'frostFeet', many ? SPOT.crust : { ...SPOT.frostFeet, hold: (e.n ?? 8) * 50 }, x, y, e, now);
+    if (e.k === 'shatter' && !many) return void this.spot('shatter', SPOT.shatter, x, y, e, now);
+    if (e.k === 'crust' && !many) this.spot('crust', SPOT.crust, x, y, e, now);
+  }
+
   add(e: SimEvent, now: number) {
     if (e.e !== 'augZone' && e.e !== 'augFx') return;
     if (e.e === 'augFx' && e.k === 'storm') return void (this.flash(now), this.shake(now)); // (뇌우 begins: the bolts follow)
     if (e.e === 'augFx' && SKY_KINDS[e.k]) return void this.sky(this.px(e.x), this.py(e.y), SKY_KINDS[e.k] === 'big', now);
     if (e.e === 'augFx' && EXTRA.has(e.k) && this.calm) return;
-    if (e.e === 'augFx' && e.k === 'freeze' && e.n) this.spot('iceBlock', { ...SPOT.iceBlock, hold: e.n * 50 }, this.px(e.x), this.py(e.y), e, now); // (the block for the freeze's ticks)
+    if (e.e === 'augFx' && FROST_FX.has(e.k)) return void this.frost(e, now);
     const x = this.px(e.x);
     const y = this.py(e.y);
     if (e.e === 'augZone') {
@@ -451,7 +469,7 @@ export class AugFx {
       const held = l.key !== '' && l.until > 0; // (a held one loops while it keeps coming, and goes when it stops)
       if (held && l.until < now) f = n;
       if (f >= n) {
-        if (held && l.until >= now) f %= n;
+        if (held && l.until >= now) f = l.keep ? n - 1 : f % n;
         else if (!held || l.until < now) {
           l.img.setVisible(false);
           this.free.push(l.img);

@@ -5,220 +5,176 @@
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 48,
-    "h": 48
+    "w": 40,
+    "h": 40
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 48,
-    "h": 48
+    "w": 40,
+    "h": 40
    },
    "sourceSize": {
-    "w": 48,
-    "h": 48
+    "w": 40,
+    "h": 40
    },
-   "duration": 50
+   "duration": 63
   },
   {
    "filename": "aug-crust 1",
    "frame": {
-    "x": 48,
+    "x": 40,
     "y": 0,
-    "w": 48,
-    "h": 48
+    "w": 40,
+    "h": 40
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 48,
-    "h": 48
+    "w": 40,
+    "h": 40
    },
    "sourceSize": {
-    "w": 48,
-    "h": 48
+    "w": 40,
+    "h": 40
    },
-   "duration": 50
+   "duration": 63
   },
   {
    "filename": "aug-crust 2",
    "frame": {
-    "x": 96,
+    "x": 80,
     "y": 0,
-    "w": 48,
-    "h": 48
+    "w": 40,
+    "h": 40
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 48,
-    "h": 48
+    "w": 40,
+    "h": 40
    },
    "sourceSize": {
-    "w": 48,
-    "h": 48
+    "w": 40,
+    "h": 40
    },
-   "duration": 50
+   "duration": 63
   },
   {
    "filename": "aug-crust 3",
    "frame": {
-    "x": 144,
+    "x": 120,
     "y": 0,
-    "w": 48,
-    "h": 48
+    "w": 40,
+    "h": 40
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 48,
-    "h": 48
+    "w": 40,
+    "h": 40
    },
    "sourceSize": {
-    "w": 48,
-    "h": 48
+    "w": 40,
+    "h": 40
    },
-   "duration": 50
+   "duration": 63
   },
   {
    "filename": "aug-crust 4",
    "frame": {
-    "x": 192,
+    "x": 160,
     "y": 0,
-    "w": 48,
-    "h": 48
+    "w": 40,
+    "h": 40
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 48,
-    "h": 48
+    "w": 40,
+    "h": 40
    },
    "sourceSize": {
-    "w": 48,
-    "h": 48
+    "w": 40,
+    "h": 40
    },
-   "duration": 50
+   "duration": 63
   },
   {
    "filename": "aug-crust 5",
    "frame": {
-    "x": 240,
+    "x": 200,
     "y": 0,
-    "w": 48,
-    "h": 48
+    "w": 40,
+    "h": 40
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 48,
-    "h": 48
+    "w": 40,
+    "h": 40
    },
    "sourceSize": {
-    "w": 48,
-    "h": 48
+    "w": 40,
+    "h": 40
    },
-   "duration": 50
+   "duration": 63
   },
   {
    "filename": "aug-crust 6",
    "frame": {
-    "x": 288,
+    "x": 240,
     "y": 0,
-    "w": 48,
-    "h": 48
+    "w": 40,
+    "h": 40
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 48,
-    "h": 48
+    "w": 40,
+    "h": 40
    },
    "sourceSize": {
-    "w": 48,
-    "h": 48
+    "w": 40,
+    "h": 40
    },
-   "duration": 50
+   "duration": 63
   },
   {
    "filename": "aug-crust 7",
    "frame": {
-    "x": 336,
+    "x": 280,
     "y": 0,
-    "w": 48,
-    "h": 48
+    "w": 40,
+    "h": 40
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 48,
-    "h": 48
+    "w": 40,
+    "h": 40
    },
    "sourceSize": {
-    "w": 48,
-    "h": 48
+    "w": 40,
+    "h": 40
    },
-   "duration": 50
-  },
-  {
-   "filename": "aug-crust 8",
-   "frame": {
-    "x": 384,
-    "y": 0,
-    "w": 48,
-    "h": 48
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 48,
-    "h": 48
-   },
-   "sourceSize": {
-    "w": 48,
-    "h": 48
-   },
-   "duration": 50
-  },
-  {
-   "filename": "aug-crust 9",
-   "frame": {
-    "x": 432,
-    "y": 0,
-    "w": 48,
-    "h": 48
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 48,
-    "h": 48
-   },
-   "sourceSize": {
-    "w": 48,
-    "h": 48
-   },
-   "duration": 50
+   "duration": 63
   }
  ],
  "meta": {
@@ -227,38 +183,38 @@
   "image": "aug-crust.png",
   "format": "RGBA8888",
   "size": {
-   "w": 480,
-   "h": 48
+   "w": 320,
+   "h": 40
   },
   "scale": "1",
   "frameTags": [
    {
     "name": "aug-crust",
     "from": 0,
-    "to": 9,
+    "to": 7,
     "direction": "forward"
    }
   ],
   "pixelfx": {
    "id": "safx/aug-crust",
    "name": "aug-crust",
-   "fps": 20,
+   "fps": 16,
    "loop": false,
-   "frames": 10,
+   "frames": 8,
    "frameSize": [
-    48,
-    48
+    40,
+    40
    ],
    "pivot": [
-    24,
-    24
+    20,
+    20
    ],
-   "columns": 10
+   "columns": 8
   },
   "play": {
    "impactFrame": 0,
    "impactMs": 0,
-   "blend": "add"
+   "blend": "normal"
   }
  }
 }

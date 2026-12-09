@@ -1,7 +1,6 @@
-{ "format": "sa-fx@1", "name": "증강 개인 · 서리 껍질", "category": ["얼음", "삼국지 TD"], "size": 48, "frames": 10, "fps": 20, "loop": false, "blend": "add", "impactFrame": 0, "seed": 12,
-  "palette": ["#1d3e66", "#3f78b0", "#7fc0ee", "#c4ecff", "#ffffff"],
+{ "format": "sa-fx@1", "name": "증강 개인 · 서리 껍질", "category": ["얼음", "삼국지 TD"], "size": 40, "frames": 8, "fps": 16, "loop": false, "blend": "normal", "impactFrame": 0, "seed": 12,
+  "palette": ["#4f7898", "#7fa9c8", "#a9cde4", "#d2ebf6"],
   "layers": [
-    { "type": "ring", "radius": [[0, 6], [4, 14, "out"], [9, 15]], "thick": [[0, 2], [9, 1]], "aspect": 0.7, "gaps": 7, "spin": [[0, 0], [9, 25]], "opacity": [[5, 1], [9, 0, "in"]] },
-    { "type": "sparks", "count": 10, "w": 18, "h": 10, "start": 0, "stream": 4, "life": 5, "speed": 0.6, "spread": 360, "shape": "diamond", "size": 1 },
-    { "type": "glow", "radius": [[0, 8], [3, 14], [9, 10]], "power": 2.4, "strength": [[0, 0.6], [9, 0, "in"]], "aspect": 0.8 }
+    { "type": "sparks", "x": 0.5, "y": 0.5, "count": 9, "w": 16, "h": 3, "start": 0, "stream": 4, "life": 6, "lifeVar": 0.2, "speed": 0, "speedVar": 0, "size": 1, "shape": "square", "fade": true, "seed": 3 },
+    { "type": "lightning", "x0": 0.45, "y0": 0.52, "x1": 0.42, "y1": 0.34, "jag": 0.5, "detail": 2, "branches": 1, "thick": 1, "flicker": 0, "grow": [[0, 0], [4, 1]], "opacity": [[5, 0.8], [7, 0]], "seed": 8 }
   ] }
