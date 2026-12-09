@@ -23,7 +23,8 @@ const onestoreSdk = (): Plugin => ({
     handler: (html) => {
       // global: no Google Fonts either (its privacy page names Cloudflare only), no SDK
       const noFonts = (h: string) => h.replace(/\s*<link rel="(preconnect|stylesheet)" href="https:\/\/fonts\.googleapis\.com[^>]*>/g, '');
-      if (GLOBAL) return noFonts(html);
+      // global: also the PWA manifest in the page itself (PWABuilder / the Microsoft Store package read the HTML, not the JS)
+      if (GLOBAL) return noFonts(html).replace('</head>', '  <link rel="manifest" href="/manifest.webmanifest">\n  </head>');
       if (!ONESTORE) return html;
       const at = html.indexOf('<script type="module"');
       if (at < 0) throw new Error('onestore-sdk: no module script in index.html');

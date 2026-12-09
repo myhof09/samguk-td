@@ -15,7 +15,7 @@ import { audio } from './game/audio';
 import { mountBackKey } from './game/backkey';
 import { savePrefs } from './game/prefs';
 import { installHomeScreenTags, iosHomeHint } from './game/fullscreen';
-import { APP_PLAY, ONESTORE } from './edition';
+import { APP_PLAY, GLOBAL, ONESTORE } from './edition';
 import { bootOut } from './game/boot';
 
 const params = new URLSearchParams(location.search);
@@ -23,6 +23,8 @@ document.title = t('삼국지 랜덤 타워디펜스');
 mountTouchGuards(); // phones: the browser never scrolls / zooms the game under a finger
 installHomeScreenTags(t('삼국지 TD')); // the home-screen icon opens full screen, landscape (public-web / -one / -global)
 if (!ONESTORE) iosHomeHint(); // (iPhone Safari: no page full screen; once, add it to the home screen)
+// global: the installable app (PWA / Microsoft Store package): a small service worker, the core shell only (public-global/sw.js)
+if (GLOBAL && 'serviceWorker' in navigator) addEventListener('load', () => void navigator.serviceWorker.register('/sw.js').catch(() => undefined));
 initOnestore(); // the ONE store app: its SDK (lifecycle, back key, safe area, player id); nothing on the web edition
 // ?map4: the 4-player co-op map prototype (its own page; the game below is not started)
 if (params.has('map4')) void import('./map4/main4').then((m) => m.startMap4());

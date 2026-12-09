@@ -22,7 +22,7 @@ import { NICK_BLOCKED_MSG, nickBlocked } from '../net/nickfilter';
 import { logoFile, uiArtUrl } from './uiart';
 import { GLOBAL, LOLCAST_LOGIN, ONESTORE } from '../edition';
 import { nameModeSelect } from './names';
-import { langSelect, t, tt } from '../i18n';
+import { lang, langSelect, t, tt } from '../i18n';
 
 const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
@@ -266,6 +266,7 @@ export function mountTitle(server: string, onEnter: () => void) {
     // 개인정보 처리방침: a new tab in a browser; inside the ONE store app (no page beside the game) a window over it
     const privacy = root.querySelector<HTMLAnchorElement>('#tprivacy');
     if (privacy && import.meta.env.VITE_PRIVACY_URL) privacy.href = import.meta.env.VITE_PRIVACY_URL as string; // (the itch.io package: the live site's page)
+    else if (privacy && GLOBAL && lang === 'ko') privacy.href = 'privacy-ko.html'; // (global in Korean: the Korean page, public-global/privacy-ko.html)
     if (privacy)
       privacy.onclick = (e) => {
         if (!sdkInfo()) return;

@@ -115,7 +115,7 @@ export function iosHomeHint() {
  *  public-web / public-one / public-global) and the apple-mobile-web-app tags. Once, at start (src/main.ts). */
 export function installHomeScreenTags(title: string) {
   const head = (tag: string, attrs: Record<string, string>) => document.head.append(Object.assign(document.createElement(tag), attrs));
-  head('link', { rel: 'manifest', href: 'manifest.webmanifest' });
+  if (!document.querySelector('link[rel="manifest"]')) head('link', { rel: 'manifest', href: 'manifest.webmanifest' }); // (global: already in index.html)
   head('link', { rel: 'apple-touch-icon', href: 'icon-192.png' });
   head('meta', { name: 'theme-color', content: '#14100c' });
   head('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' });
