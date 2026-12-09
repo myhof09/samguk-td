@@ -3342,6 +3342,7 @@ html.tight #hud .infocard.unitmode.short .uportrait { width: 56px; height: 56px;
 /* ---------- top-right buttons (2026-10-30 mockup): 다음 웨이브, 전체 보기, 메뉴, 2배속 투표 and the panel tabs (피해량,
    채팅 ...) in one look: the same height, font, padding and border, aligned rows */
 #hud .topbar .icons .wbtn,
+#hud .topbar > .augtopbtn,
 #hud .hudtabs .wbtn {
   display: inline-flex;
   align-items: center;
@@ -3362,6 +3363,7 @@ html.tight #hud .infocard.unitmode.short .uportrait { width: 56px; height: 56px;
   box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.12), 0 2px 0 rgba(0, 0, 0, 0.55);
 }
 #hud .topbar .icons .wbtn:hover:not(:disabled),
+#hud .topbar > .augtopbtn:hover:not(:disabled),
 #hud .hudtabs .wbtn:hover:not(:disabled) { border-color: var(--gold-hi); }
 #hud .hudtabs { gap: 6px; }
 #hud .topbar .menubtn { min-width: 74px; }
@@ -6419,10 +6421,16 @@ html.phonecam .augcaret { display: inline; }
 /* 증강 개인: the game's own top bar (the 개인 mode's strip: round N/110, castle HP, enemies on the field, then 2배속 / 다음 웨이브 / 메뉴), with
    only the chips that apply; tapping its chips opens the target / augment dropdown (the .aughud is just that dropdown's anchor).
    The wide-screen side panel (html.augside) keeps its own panel and the bar shows only the buttons. */
-body.augmode .topbar > :not(.chips):not(.icons) { display: none !important; }
+body.augmode .topbar > :not(.chips):not(.icons):not(.augtopbtn) { display: none !important; }
 body.augmode .topbar .chip:not(.c-round):not(.c-castle):not(.c-left) { display: none !important; }
 body.augmode .topbar .icons > :not(.menubtn):not(.x2btn):not(.nextbtn) { display: none !important; }
 body.augmode .topbar .chips { cursor: pointer; }
+html:not(.phonecam) body.augmode #hud .topbar .chips { flex: 0 1 auto; } /* (not stretched: the 증강 button sits right after it) */
+.topbar > .augtopbtn { align-self: center; margin-left: 2px; margin-right: auto; flex: none; } /* (증강 개인: the picked list, right after the enemies chip) */
+html.phonecam .topbar > .augtopbtn { display: none !important; }
+/* (the same square face as 2배속 / 메뉴: no kit frame) */
+html body.augmode #hud .topbar > .augtopbtn:not(:disabled) { border-image: none; background: linear-gradient(180deg, #3b3027, #1f1813); border: 1px solid rgba(207, 169, 86, 0.7); border-radius: 5px; box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.12), 0 2px 0 rgba(0, 0, 0, 0.55); }
+html body.augmode #hud .topbar > .augtopbtn:hover:not(:disabled) { border-color: var(--gold-hi); } /* (phones: the bar is full - tapping the chips opens the dropdown with the list) */
 body.augmode .topbar .chip.c-left::after { content: '▾'; align-self: center; opacity: 0.75; margin-left: 3px; }
 html.phonecam body.augmode #hud .topbar { grid-template-rows: calc(44 * var(--cpx)) !important; grid-template-areas: 'chips icons' !important; height: calc(44 * var(--cpx)) !important; }
 html.phonecam body.augmode #hud .topbar .icons .wbtn { min-width: 0 !important; padding: 0 calc(5 * var(--cpx)) !important; }

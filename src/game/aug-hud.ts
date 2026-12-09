@@ -50,6 +50,16 @@ export function mountAugUi(client: Client) {
   list.className = 'auglist';
   let open = false;
   listBtn.onclick = () => ((open = !open), (lastList = ''));
+  // the top bar's 증강 button (2026-12-09, the user: right of the enemies chip): opens the picked list (the dropdown with it)
+  const topBtn = document.createElement('button');
+  topBtn.className = 'wbtn sm augtopbtn';
+  topBtn.onclick = (e) => {
+    e.stopPropagation();
+    const shown = open && hud.classList.contains('xopen');
+    open = !shown;
+    hud.classList.toggle('xopen', !shown);
+    lastList = '';
+  };
   // the "조합 발견!" banner (the combos found are still recorded in the game: ag.combos, the titles; only the in-game collection view is gone)
   const banner = new ComboBanner();
   // a picked augment's full card: PC hover (beside the panel, never over it), phone tap (tap elsewhere closes)
@@ -109,7 +119,7 @@ export function mountAugUi(client: Client) {
   more.append(seg, rr, listBtn, list);
   top.onclick = () => hud.classList.toggle('xopen'); // (the status bar itself: the portrait is only shown on a wide screen)
   document.addEventListener('pointerdown', (e) => {
-    if (hud.classList.contains('xopen') && !hud.contains(e.target as Node) && !(e.target as HTMLElement).closest('.topbar .chips')) hud.classList.remove('xopen');
+    if (hud.classList.contains('xopen') && !hud.contains(e.target as Node) && !(e.target as HTMLElement).closest('.topbar .chips, .augtopbtn')) hud.classList.remove('xopen');
   });
   hud.append(top, more);
   root.append(hud, pick.el, cards.el, banner.el);
@@ -125,7 +135,7 @@ export function mountAugUi(client: Client) {
     const ag = s.ag;
     document.body.classList.toggle('augmode', !!ag);
     root.style.display = ag ? '' : 'none';
-    if (!ag) return barUpdate(false); // (the gold bar sits in the game's own #hud: hidden outside 증강 개인)
+    if (!ag) return ((topBtn.style.display = 'none'), barUpdate(false)); // (the gold bar / 증강 button sit in the game's own bars: hidden outside 증강 개인)
     const player = !client.spectating;
     pick.update(player && !ag.gen);
     root.classList.toggle('picking', player && !ag.gen);
@@ -134,7 +144,7 @@ export function mountAugUi(client: Client) {
     if (!chipsBound) {
       // the game's own top bar: tapping its chips (round / castle / enemies) opens the dropdown
       const chips = document.querySelector('.topbar .chips');
-      if (chips) (chips.addEventListener('click', () => hud.classList.toggle('xopen')), (chipsBound = true));
+      if (chips) (chips.addEventListener('click', () => (hud.classList.toggle('xopen') && ((open = true), (lastList = '')))), chips.after(topBtn), (chipsBound = true)); // (opening shows the picked list too)
     }
     const menuBtn = document.querySelector('.topbar .icons .menubtn');
     const next = document.querySelector<HTMLElement>('.nextbtn');
@@ -164,6 +174,10 @@ export function mountAugUi(client: Client) {
     rr.textContent = tt`리롤 ${ag.rr}`;
     // the picked list
     listBtn.textContent = `${tt`증강 ${ag.cards.length}`} ${open ? '▾' : '▴'}`;
+    const tb = tt`증강 ${ag.cards.length}`;
+    if (topBtn.textContent !== tb) topBtn.textContent = tb;
+    topBtn.classList.toggle('on', open && hud.classList.contains('xopen'));
+    topBtn.style.display = player ? '' : 'none';
     list.style.display = open ? '' : 'none';
     if (!open) return;
     // the rows are rebuilt only when the cards change (a row replaced under a finger loses the tap on iOS); the quest bars
