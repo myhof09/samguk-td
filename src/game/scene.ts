@@ -32,6 +32,7 @@ import {
   type GameMode,
   getDef,
   mergeCandidates,
+  mergePickable,
   mergeTwins,
   fiveOn,
   guardOn,
@@ -70,7 +71,7 @@ import { championById, DUEL } from '../../config/duel';
 const ITEM_GRADE_HEX = [0xc8c0b0, 0x5aa0e8, 0xc070f0, 0xf0b030];
 import type { Client } from './client';
 import { setPlayRects } from './hudfit';
-import { boxMergePick, canStartMerge, cancelMerge, enterMerge, mergePickableNow, toggleMergePick } from './merge';
+import { boxMergePick, canStartMerge, cancelMerge, enterMerge, mergeBusy, mergePickableNow, toggleMergePick } from './merge';
 import { enemyTipHtml, unitTipHtml } from './unitcard';
 import { KINGDOM, kingdomColor } from './kingdoms';
 import { MapArt, PX_OVAL } from './mapart';
@@ -1021,7 +1022,9 @@ export class GameScene extends Phaser.Scene {
       const sp = this.spotAt(ptr.worldX, ptr.worldY);
       const pressed = touch && this.press ? this.client.sim.units.find((x) => x.id === this.press!.unit) : undefined;
       const u = pressed ?? (augSel ? this.client.sim.units.find((x) => x.id === sAg!.unit) : sp ? this.unitAtSpot(sp) : undefined);
-      if (u && touch && !this.client.mergePick && !this.client.sim.ag) {
+      // (a general armed for 합성 by sweep: its card waits for the lift - opened over the map now, it would take the
+      // finger's moves away from the game; the small tooltip shows meanwhile)
+      if (u && touch && !this.client.mergePick && !this.client.sim.ag && this.sweepArm !== u.id) {
         // a long press on a unit (phone): the full info card instead of the tooltip; the lift is not a click. The
         // press stays: moving the finger on from there still drags the general (people hold, then move; the card
         // closes then)
@@ -1416,6 +1419,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (this.sweep && p.isDown) return void this.sweepMove(p);
+    if (this.sweepArm >= 0 && p.isDown && this.sweepReach(p)) return;
     if (!this.press || !p.isDown) return;
     if (this.sweepAt && Math.hypot(p.x - this.press.x, p.y - this.press.y) > this.dragPx()) this.sweepAt = 0; // (moved first: a normal drag)
     if (!this.press.dragging && Math.hypot(p.x - this.press.x, p.y - this.press.y) > this.dragPx()) {
@@ -1427,19 +1431,24 @@ export class GameScene extends Phaser.Scene {
   }
 
   private mergeTap = -1; // 합성 by hand: the unit the press began on (-1 = none)
-  // 합성 by sweep (2026-12-10, the user): hold a general still (SWEEP_MS) -> the 합성 select mode with it picked; keep the
-  // finger / button down and pass over others of its grade to pick them (back over the previous one: the last pick
-  // goes). While sweeping no unit drag, no camera pan. The lift keeps the picks (3: the 확인 button, never an auto merge).
+  // 합성 by sweep (2026-12-10, the user): hold a general still (SWEEP_MS), then move the finger / mouse onto another
+  // general of its grade -> the 합성 select mode with both picked; keep holding and pass over more to pick them (back over
+  // the previous one: the last pick goes). Until the second general is reached the long press is only armed: its info
+  // card opens as before (released there: the card), a drag still moves the general, nothing dims. While sweeping no
+  // unit drag, no camera pan. The lift keeps the picks (3: the 확인 button, never an auto merge).
   private sweepAt = 0; // when the press on my general began (0: none / moved / not eligible)
+  private sweepArm = -1; // armed: the long-pressed general (-1: none)
   private sweep: { over: number } | null = null; // sweeping: the unit under the pointer now (-1: none)
-  /** Every frame: a press held still long enough on a general that can merge starts the sweep. */
+  /** Every frame: a press held still long enough on a general arms the sweep (in the 합성 mode: it starts at once). */
   private sweepTick() {
     const c = this.client;
     if (!this.sweepAt || this.sweep || !this.press || this.press.dragging || performance.now() - this.sweepAt < SWEEP_MS) return;
     const id = this.press.unit;
     this.sweepAt = 0;
-    if (!c.mergePick && !canStartMerge(c, id)) return; // (no merge for it: the long press stays the info card)
-    if (!c.mergePick) enterMerge(c);
+    if (!c.mergePick) {
+      if (canStartMerge(c, id)) this.sweepArm = id; // (armed: the info card still comes; the second general starts it)
+      return;
+    }
     c.mergeAsk = true; // (the picks wait for 확인)
     if (!c.mergePick!.includes(id)) toggleMergePick(c, id);
     if (!c.mergePick!.includes(id)) return void cancelMerge(c); // (not pickable with the picks already made)
@@ -1452,6 +1461,30 @@ export class GameScene extends Phaser.Scene {
     } catch {
       /* no vibration (iOS) */
     }
+  }
+  /** Armed: the pointer reaching another general of the long-pressed one's grade starts the sweep with both picked. */
+  private sweepReach(p: Phaser.Input.Pointer): boolean {
+    const c = this.client;
+    const first = this.sweepArm;
+    const sp = this.spotAt(p.worldX, p.worldY);
+    const u = sp ? this.unitAtSpot(sp) : undefined;
+    if (!u || u.id === first || u.team !== c.team || !mergePickable(c.sim, c.team, [first], mergeBusy(c)).has(u.id)) return false;
+    this.sweepArm = -1;
+    if (this.press?.dragging) ((this.press.dragging = false), document.body.classList.remove('unitdrag')); // (the drag ends where it began)
+    c.detail = false; // (the long press's info card closes)
+    enterMerge(c);
+    c.mergeAsk = true; // (the picks wait for 확인)
+    c.mergePick = [first, u.id];
+    this.sweep = { over: u.id };
+    this.pressAt = 0;
+    this.longPressed = true;
+    this.mergeTap = -1;
+    try {
+      navigator.vibrate?.(15);
+    } catch {
+      /* no vibration (iOS) */
+    }
+    return true;
   }
   /** While sweeping: the unit under the pointer is picked (back over the previous pick: the last one is unpicked). */
   private sweepMove(p: Phaser.Input.Pointer) {
@@ -1531,6 +1564,17 @@ export class GameScene extends Phaser.Scene {
       return void this.tdLog('GAME up IGNORED: the camera was panned (the press was not on my general)'); // the end of a camera drag is not a click
     }
     this.sweepAt = 0;
+    const armed = this.sweepArm;
+    this.sweepArm = -1;
+    if (armed >= 0 && !this.sweep && !this.press?.dragging && this.lastTouch) {
+      // a long press released without reaching a second general: its info card (as every long press)
+      this.cancelPress();
+      this.mergeTap = -1;
+      this.longPressed = false;
+      c.selected = armed;
+      c.detail = true;
+      return;
+    }
     if (this.sweep) {
       // the end of a sweep: the picks stay (3: the 확인 button; fewer: finish by tapping)
       this.sweep = null;
