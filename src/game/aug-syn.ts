@@ -9,7 +9,7 @@ import { name as blockName } from './aug-text';
 
 /** Each tag's icon: the block icon (art/ui/aug/icons) that stands for it. */
 export const TAG_ICON: Record<AugTag, string> = {
-  fire: 'burn', frost: 'frost', poison: 'poison', bolt: 'chain', rapid: 'aspd', pierce: 'pierce',
+  fire: 'burn', frost: 'frost_tag', poison: 'poison', bolt: 'chain', rapid: 'aspd', pierce: 'pierce',
   blast: 'corpse', bounce: 'bounce', growth: 'atk', gamble: 'dice', execute: 'execute', summon: 'shadow',
 };
 export const tagName = (tag: AugTag): string => t(AUG_SYNERGY[tag].ko);

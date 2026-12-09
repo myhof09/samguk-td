@@ -6270,16 +6270,20 @@ html[lang='zh-CN'] #augui .augcards { --augfont: 'AugZh', 'AugKo', 'Microsoft Ya
 html[lang='ja'] #augui .augcards { --augfont: 'AugJa', 'AugKo', 'Yu Gothic', 'Meiryo', system-ui, sans-serif; }
 #augui .augcards :is(button, input, b, span, em) { font-family: var(--augfont); }
 
-.augcards { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; padding: 10px 14px 8px; background: rgba(8, 10, 16, 0.78); border: 1px solid rgba(201, 162, 90, 0.5); border-radius: 10px; }
+.augcards { position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; bottom: 10px; display: flex; flex-direction: column; gap: 8px; align-items: center; padding: 10px 14px 8px; background: rgba(8, 10, 16, 0.78); border: 1px solid rgba(201, 162, 90, 0.5); border-radius: 10px; }
 .augdefs { position: absolute; width: 0; height: 0; overflow: hidden; }
 .augrow { display: flex; gap: 14px; justify-content: center; }
 .augslot { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: none; }
-.augcard { --cw: 236px; position: relative; isolation: isolate; container-type: inline-size; width: var(--cw); aspect-ratio: 960 / 1400; padding: 0 !important; margin: 0; border: 0 !important; border-radius: 4% / 2.75% !important; background: none !important; box-shadow: none !important; color: #eef1f6; cursor: pointer; perspective: 900px; text-align: center; word-break: keep-all; overflow-wrap: anywhere; transition: transform 0.15s; }
+.augcard { --cw: 236px; position: relative; isolation: isolate; container-type: inline-size; width: var(--cw); aspect-ratio: 960 / 1400; padding: 0 !important; margin: 0; border: 0 !important; border-radius: 4% / 2.75% !important; background: none !important; box-shadow: none !important; color: #eef1f6; cursor: pointer; text-align: center; word-break: keep-all; overflow-wrap: anywhere; transition: transform 0.15s; }
 .augcard:hover { transform: translateY(-4px); }
 .augcard:focus-visible { outline: 2px solid #fff2b8; outline-offset: 3px; }
-.augflip { position: absolute; inset: 0; display: block; transform-style: preserve-3d; }
-.augfront, .augback { position: absolute; inset: 0; display: block; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: inherit; }
-.augback { transform: rotateY(180deg); }
+.augflip { position: absolute; inset: 0; display: block; }
+.augfront, .augback { position: absolute; inset: 0; display: block; border-radius: inherit; }
+/* 3D only while a card flips (aug-cards.ts flipTo: .flipping): at rest the card is a flat layer, so its text is crisp */
+.augback { transform: rotateY(180deg); visibility: hidden; }
+.augflip.flipping { transform-style: preserve-3d; }
+.augflip.flipping .augfront, .augflip.flipping .augback { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.augflip.flipping .augback { visibility: visible; }
 .augfr { position: absolute; inset: 0; display: block; background: #0f141d var(--fr) center / 100% 100% no-repeat; border-radius: 4% / 2.75%; }
 /* the veil: the gold / prism corner art inside the common content box drops to ~18 %; the box's edges fade softly */
 .augveil { position: absolute; left: calc(var(--bx) - 2%); top: calc(var(--by) - 1.5%); width: calc(var(--bw) + 4%); height: calc(var(--bh) + 3%); display: block; background: radial-gradient(ellipse at 50% 55%, rgba(6, 8, 13, 0.9), rgba(12, 16, 24, 0.82) 70%); -webkit-mask: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(180deg, transparent, #000 4%, #000 96%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(180deg, transparent, #000 4%, #000 96%, transparent); mask-composite: intersect; }
@@ -6302,10 +6306,10 @@ html[lang='ja'] #augui .augcards { --augfont: 'AugJa', 'AugKo', 'Yu Gothic', 'Me
 .augcard.r-prism .augemb .augi.bow path { stroke: url(#augPrism); }
 .augcard.r-prism .augemb .augi { animation: aughue 5s linear infinite; }
 @keyframes aughue { to { filter: hue-rotate(360deg); } }
-.augname { display: block; width: 100%; margin-top: 3cqw; height: 11cqw; line-height: 11cqw; font-size: 9cqw; font-weight: 500; color: #fff; white-space: nowrap; overflow: hidden; flex: none; text-shadow: 0 1px 3px #000; }
-.augname > span { display: inline-block; }
-.augcard .augchips { display: flex; justify-content: center; width: 100%; gap: 1.5cqw; height: 7cqw; margin-top: 1.5cqw; flex: none; overflow: hidden; }
-.augcard .augchip { display: inline-block; padding: 0 2.4cqw; height: 6.4cqw; line-height: 6.2cqw; border-radius: 3.2cqw; font-size: max(10px, 4.4cqw); font-weight: 500; color: #d8cdb6; background: rgba(120, 104, 80, 0.32); border: 1px solid rgba(216, 205, 182, 0.35); }
+.augname { display: block; width: 100%; margin-top: 3cqw; height: 11cqw; line-height: 11cqw; font-size: 9cqw; font-weight: 500; color: #fff; white-space: nowrap; overflow: hidden; flex: none; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.9); }
+.augname > span { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
+.augcard .augchips { display: flex; justify-content: center; width: 100%; gap: 1.5cqw; height: max(7cqw, 16px); margin-top: 1.5cqw; flex: none; overflow: hidden; }
+.augcard .augchip { display: inline-block; box-sizing: border-box; flex: 0 1 auto; min-width: 0; padding: 0 2.4cqw; height: max(6.4cqw, 15px); line-height: max(6.2cqw, 13px); border-radius: 3.2cqw; font-size: max(10px, 4.4cqw); font-weight: 500; color: #d8cdb6; background: rgba(120, 104, 80, 0.32); border: 1px solid rgba(216, 205, 182, 0.35); }
 .augdesc { display: flex; flex-direction: column; justify-content: safe center; width: 100%; margin-top: 2.5cqw; font-size: clamp(12px, 5.6cqw, 16px); line-height: 1.5; height: 4.5em; overflow: hidden; color: #c9cdd4; font-weight: 400; flex: none; }
 .augdesc > span { display: block; }
 .augdesc em { font-style: normal; font-weight: 500; color: #e9d7a8; }
@@ -6336,7 +6340,7 @@ html.phonecam .augrow { width: 100%; justify-content: flex-start; overflow-x: au
 html.phonecam .augrow::-webkit-scrollbar { display: none; }
 html.phonecam .augcard { --cw: var(--augcw, 210px); }
 html.phonecam .augslot { scroll-snap-align: center; scroll-snap-stop: always; transform: scale(0.84); transition: transform 0.2s; margin: 0 -14px; }
-html.phonecam .augslot.mid { transform: scale(1); z-index: 1; }
+html.phonecam .augslot.mid { transform: none; z-index: 1; } /* (no transform at rest: crisp text) */
 html.phonecam .augcard:hover { transform: none; }
 html.phonecam .augtimer { width: calc(100% - 24px); }
 
@@ -6346,7 +6350,8 @@ html.phonecam .augtimer { width: calc(100% - 24px); }
 .tg-rapid { --tg: #ffb86b; } .tg-pierce { --tg: #c9d6e8; } .tg-blast { --tg: #ff6b5a; } .tg-bounce { --tg: #5fe3cf; }
 .tg-growth { --tg: #c3e86b; } .tg-gamble { --tg: #d58cff; } .tg-execute { --tg: #ff5c8a; } .tg-summon { --tg: #8fa8ff; }
 .augcard .augchip.tg { display: inline-flex; align-items: center; gap: 1cqw; max-width: 49%; color: color-mix(in srgb, var(--tg) 75%, #fff); background: color-mix(in srgb, var(--tg) 16%, rgba(0, 0, 0, 0.5)); border-color: color-mix(in srgb, var(--tg) 45%, transparent); white-space: nowrap; }
-.augcard .augchip.tg > span { overflow: hidden; text-overflow: ellipsis; }
+.augcard .augchip.tg > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.augchip.tg-frost .augi.art { background: #fff; } /* (the frost tag: a white snowflake, art/ui/aug/icons/frost_tag) */
 .augchip.tg .augi.art { width: 4.6cqw; height: 4.6cqw; flex: none; background: var(--tg); }
 .augcard .augchip.tg.up { color: #1a1206; background: linear-gradient(180deg, color-mix(in srgb, var(--tg) 85%, #fff), var(--tg)); border-color: #fff; box-shadow: 0 0 2.4cqw color-mix(in srgb, var(--tg) 70%, transparent); font-weight: 700; }
 .augcard .augchip.tg.up .augi.art { background: #1a1206; }

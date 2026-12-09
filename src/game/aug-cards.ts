@@ -231,6 +231,9 @@ export class AugCards {
     s.card.classList.toggle('raise', s.front.querySelector('.augchip.up') !== null);
     s.back.innerHTML = '<span class="augfr"></span><span class="augbackemb"></span>';
     fitName(s.front);
+    // (again once laid out and once the card font is in: measured before, a long name kept its full size)
+    requestAnimationFrame(() => fitName(s.front));
+    void document.fonts?.ready.then(() => fitName(s.front));
   }
 
   /** A rerolled card: flip to the back (the rarity frame), swap, flip to the new front; instant with 효과 줄이기. */
@@ -238,13 +241,16 @@ export class AugCards {
     if (reducedMotion() || typeof s.flip.animate !== 'function') return this.fill(s, c);
     s.id = c.id;
     const ease = { duration: 200, easing: 'ease-in' };
-    s.flip.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(180deg)' }], ease).finished.then(
+    // (3D only while it turns: .flipping; at rest no transform is left on the card - its text stays crisp)
+    const flat = () => s.flip.classList.remove('flipping');
+    s.flip.classList.add('flipping');
+    s.flip.animate([{ transform: 'perspective(900px) rotateY(0deg)' }, { transform: 'perspective(900px) rotateY(180deg)' }], ease).finished.then(
       () => {
-        if (s.id !== c.id) return;
+        if (s.id !== c.id) return flat();
         this.fill(s, c);
-        s.flip.animate([{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(360deg)' }], { duration: 200, easing: 'ease-out' });
+        s.flip.animate([{ transform: 'perspective(900px) rotateY(180deg)' }, { transform: 'perspective(900px) rotateY(360deg)' }], { duration: 200, easing: 'ease-out' }).finished.then(flat, flat);
       },
-      () => this.fill(s, c),
+      () => (flat(), this.fill(s, c)),
     );
   }
 
@@ -426,7 +432,7 @@ function fitName(face: HTMLElement): number {
   const w = sp.scrollWidth;
   const room = b.clientWidth;
   if (!room || w <= room) return 1;
-  const k = Math.max(0.6, room / w);
+  const k = Math.max(0.72, room / w); // (below that: the ellipsis, .augname > span)
   sp.style.fontSize = `${(k * 100).toFixed(1)}%`;
   return k;
 }
