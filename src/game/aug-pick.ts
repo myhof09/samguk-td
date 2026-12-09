@@ -2,12 +2,11 @@
 // 서양: AUG_REGIONS); the trait under the selected one;
 // all use 황충's attack stats. Offline the game waits in prep while it is open (client.holdUntil); in a room the
 // room's start decides (the engine takes 황충 at round 1 when nobody picked).
-import { AUG_GENERALS, AUG_REGIONS, type AugRegion } from '../../config/augment';
+import { AUG, AUG_GENERALS, AUG_REGIONS, type AugRegion } from '../../config/augment';
 import { getDef } from '../sim';
-import { t, td } from '../i18n';
+import { t, td, tt } from '../i18n';
 import type { Client } from './client';
 import { blockText } from './aug-text';
-import { augSfx } from './aug-sfx';
 import { portraitUrl } from './unitcard';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -51,19 +50,24 @@ export class AugPick {
       grid.append(b);
     }
     this.info.className = 'auginfo';
-    const hear = document.createElement('button');
-    hear.className = 'wbtn sm';
-    hear.textContent = `▶ ${t('소리 듣기')}`;
-    hear.onclick = () => augSfx.preview(this.picked);
-    const go = document.createElement('button');
-    go.className = 'wbtn primary hero';
-    go.textContent = t('이 장수로 시작');
-    go.onclick = () => {
-      this.client.send({ t: 'augGen', seat: this.client.seat, gen: this.picked });
+    // the start: this general, or 랜덤으로 시작 (the sim draws any general and gives AUG.randomGold; the same size)
+    const start = (rand: boolean) => {
+      this.client.send({ t: 'augGen', seat: this.client.seat, gen: this.picked, ...(rand ? { rand: true } : {}) });
       this.client.holdUntil = 0;
       this.hide();
     };
-    this.el.append(head, note, tabRow, grid, this.info, hear, go);
+    const row = document.createElement('div');
+    row.className = 'augstarts';
+    const go = document.createElement('button');
+    go.className = 'wbtn primary hero';
+    go.textContent = t('이 장수로 시작');
+    go.onclick = () => start(false);
+    const rnd = document.createElement('button');
+    rnd.className = 'wbtn primary hero';
+    rnd.innerHTML = `${esc(t('랜덤으로 시작'))}<small>${esc(`+${tt`${AUG.randomGold}원`}`)}</small>`;
+    rnd.onclick = () => start(true);
+    row.append(go, rnd);
+    this.el.append(head, note, tabRow, grid, this.info, row);
     this.sync();
   }
 

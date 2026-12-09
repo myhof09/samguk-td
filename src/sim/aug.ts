@@ -97,9 +97,13 @@ function homeCell(s: SimState): number {
   return best;
 }
 
-function setGeneral(s: SimState, name: string, ev: SimEvent[]) {
+function setGeneral(s: SimState, name: string, ev: SimEvent[], rand = false) {
   const ag = s.ag!;
-  if (ag.gen || !GEN_NAMES.includes(name)) return;
+  if (ag.gen) return;
+  // 랜덤으로 시작 (2026-12-09, the user): any of the generals, drawn by the sim's own RNG (the sent name is ignored: no
+  // picking one and still taking the gold), and a gold head start
+  if (rand) ((name = GEN_NAMES[Math.floor(rnd(ag) * GEN_NAMES.length)]), (ag.gold = (ag.gold ?? 0) + AUG.randomGold));
+  if (!GEN_NAMES.includes(name)) return;
   ag.gen = name;
   for (const b of AUG_GENERALS.find((g) => g.name === name)!.trait) addBlock(ag, b);
   const u: Unit = { id: s.nextId++, team: 0, def: `g:${name}`, cell: homeCell(s), slot: -1, cooldown: 0, born: 0 };
@@ -708,7 +712,7 @@ const RARITIES: AugRarity[] = ['silver', 'gold', 'prism'];
 export function augCommand(s: SimState, c: Command, ev: SimEvent[]) {
   api();
   const ag = s.ag!;
-  if (c.t === 'augGen') return setGeneral(s, c.gen, ev);
+  if (c.t === 'augGen') return setGeneral(s, c.gen, ev, !!c.rand);
   if (c.t === 'augTarget') return void (ag.tgt = c.mode === 1 || c.mode === 2 ? c.mode : 0);
   if (c.t === 'augUp') {
     // 강화: gold for a level of attack / speed / crit

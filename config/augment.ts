@@ -182,6 +182,7 @@ export const AUG = {
   // gold (2026-12-08): every kill of the general (its secondary hits too) gives gold by the enemy's tier; gold buys 강화 (augUp):
   // up[k] = { v: per level, cost0 x grow^level, max levels }: atk x(1 + v) a level, speed x(1 + v) (capped by max), crit chance + v
   gold: { normal: 1, rare: 2, elite: 3, legend: 5, boss: 20 } as Record<string, number>,
+  randomGold: 200, // (랜덤으로 시작: a random general and this much gold at the start, 2026-12-09 the user)
   // (2026-12-09, the user: every 강화 x1.5 a level, the percent rounded to 0.1: 4 -> 6, 2.5 -> 3.8, 2 -> 3, 8 -> 12 %)
   up: [
     { id: 'atk', v: 0.06, cost0: 15, grow: 1.6, max: 60 },
