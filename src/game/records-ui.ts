@@ -6,7 +6,7 @@
 // is public.
 
 import { TEAM_NAME } from './teams';
-import { setSeason } from '../net/season';
+import { seasonShown, setSeason } from '../net/season';
 import SEASON1 from '../data/season1.json';
 import { GLOBAL, ONESTORE } from '../edition';
 import { sdkInfo } from '../platform/onestore';
@@ -164,7 +164,7 @@ function save(key: string, val: string) {
 }
 
 function seasonName(no: number): string {
-  return tt`시즌 ${Math.max(0, no)}`; // (the global server's first season is 0: "시즌 0", not "시즌 전")
+  return tt`시즌 ${seasonShown(no)}`; // (shown from 1 in every edition: the global server's first season is 0)
 }
 
 /** Open the 기록 window. */
@@ -185,6 +185,8 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
   const plate = m.querySelector<HTMLSpanElement>('.recssn')!;
   const body = m.querySelector<HTMLDivElement>('.recbody')!;
   let seq = 0;
+  // (i) beside a ranking's metric name (phones: the small notes are hidden until it is pressed)
+  body.addEventListener('click', (e) => (e.target as HTMLElement).closest('.recinfo') && m.classList.toggle('notes'));
 
   const chips = (attr: string, items: [string, string][], on: string, cls = 'recchips', small = false) =>
     `<div class="${cls}" role="group">${items.map(([k, t]) => `<button class="wbtn${small ? ' sm' : ''} ${k === on ? 'on' : ''}" data-${attr}="${k}">${t}</button>`).join('')}</div>`;
@@ -200,7 +202,9 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
     const phone = document.documentElement.classList.contains('phonecam');
     const ssnSel = `<select class="uisel recssnsel" aria-label="${esc(t('시즌'))}"><option value="cur"${v.past ? '' : ' selected'}>${esc(phone ? seasonName(sz?.cur ?? 0) : tt`현재 시즌 · ${seasonName(sz?.cur ?? 0)}`)}</option><option value="past"${v.past ? ' selected' : ''}>${esc(phone ? seasonName(sz?.prev ?? 0) : tt`지난 시즌 · ${seasonName(sz?.prev ?? 0)}`)}</option></select>`;
     const ssnText = sz ? esc(phone ? seasonName(sz.cur) : tt`현재 시즌 · ${seasonName(sz.cur)}`) : '';
-    plate.innerHTML = phone ? '' : daily ? esc(t('오늘의 도전')) : !sz ? '' : pastOk ? ssnSel : ssnText;
+    // the season: in the header line (right of 기록, left of ✕) on every device, where seasons apply (랭킹, 내 기록 - kept per
+    // season); none on 오늘의 도전
+    plate.innerHTML = daily || !sz ? '' : pastOk ? ssnSel : ssnText;
     const mine = v.pub === me;
     const tabsHtml = chips('tab', [['rank', t('랭킹')], ['daily', t('오늘의 도전')], ['me', mine ? t('내 기록') : t('기록')]], v.tab, 'recchips rectabs');
     const modeRow = daily
@@ -211,11 +215,8 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
       : v.tab === 'me'
         ? chips('diff', [['hard', t('어려움')], ['easy', t('쉬움')]], v.easy ? 'easy' : 'hard', DIFF_UI ? 'recchips recdiff diffbold' : 'recchips recdiff', true)
         : '';
-    const phoneTail = phone && !daily ? `${sz ? (pastOk ? ssnSel : `<small class="recssns">${ssnText}</small>`) : ''}<button class="icon recinfo" aria-label="${esc(t('설명'))}">i</button>` : '';
-    head.innerHTML = `${tabsHtml}${modeRow}${metric || phoneTail ? `<div class="recbar">${metric}${phoneTail}</div>` : ''}`;
-    head.querySelector<HTMLSelectElement>('.recssnsel')?.addEventListener('change', (e) => go({ past: (e.target as HTMLSelectElement).value === 'past' }));
+    head.innerHTML = `${tabsHtml}${modeRow}${metric ? `<div class="recbar">${metric}</div>` : ''}`;
     plate.querySelector<HTMLSelectElement>('.recssnsel')?.addEventListener('change', (e) => go({ past: (e.target as HTMLSelectElement).value === 'past' }));
-    head.querySelector<HTMLButtonElement>('.recinfo')?.addEventListener('click', () => m.classList.toggle('notes')); // (the small notes, hidden on phones)
     head.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => (b.onclick = () => go({ tab: b.dataset.tab as View['tab'], pub: me })));
     head.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(
       (b) =>
@@ -453,7 +454,8 @@ function hofCol(c: HofCol, myPub: string): string {
   const body = c.rows.length ? c.rows.map((r, i) => row(i + 1, r.nick, r.pub, r)).join('') : `<p class="hempty">${c.empty}</p>`;
   const me = c.me;
   const mine = !me ? t(`<div class="hme dim">내 기록이 아직 없어요</div>`) : me.rank ? tt`<div class="hme"><span class="hmelabel">내 순위</span>${row(me.rank, t('나'), '', me, 'mine')}</div>` : `<div class="hme dim">${c.unranked}</div>`;
-  return `<div class="hcol${c.game ? ' go' : ''}"><h2>${c.title}<small class="hmetric">${c.metric}</small></h2><div class="htab">${body}</div>${mine}</div>`;
+  const info = document.documentElement.classList.contains('phonecam') ? `<button class="icon recinfo" aria-label="${esc(t('설명'))}">i</button>` : '';
+  return `<div class="hcol${c.game ? ' go' : ''}"><h2>${c.title}<small class="hmetric">${c.metric}</small>${info}</h2><div class="htab">${body}</div>${mine}</div>`;
 }
 
 // ---------------------------------------------------------------- 오늘의 도전

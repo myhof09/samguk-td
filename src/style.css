@@ -2997,6 +2997,7 @@ html.tight #hud .mybar.upsopen .up .upby { font-size: 14px; }
 .recmodal .hst:focus { outline: none; }
 .recmodal .hcol h2 { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
 .recmodal .hmetric { font-size: 11px; font-weight: normal; color: #6d5a45; }
+.recmodal .hcol h2 .recinfo { align-self: center; width: 30px; height: 30px; min-height: 0; padding: 0; font-weight: 800; font-style: italic; } /* (phones: the notes' (i) beside the metric name) */
 .recmodal .hgo { text-align: right; }
 .recmodal .htab .hrow + .hrow { border-top: 1px solid rgba(125, 94, 54, 0.2); }
 .recmodal .hrk { width: 22px; height: 22px; display: grid; place-items: center; font-size: 12px; font-weight: bold; color: #6d5a45; border-radius: 50%; }
@@ -4053,11 +4054,12 @@ html.kit-btn_normal .recwin .rectabs .wbtn { background: none; border: 1px solid
 .recwin .recmodes .recmodegrp { flex-wrap: nowrap; gap: 4px; }
 .recwin .recmodes .wbtn { padding: 5px 13px; font-size: 14px; font-weight: 700; white-space: nowrap; }
 .recwin .recbar .recssnsel { margin-left: auto; }
-html.phonecam .recwin .recmodes { overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap; gap: 10px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+html.phonecam .recwin .recmodes { flex-wrap: wrap; gap: 6px 10px; } /* (wrapped, not scrolled: every mode visible) */
+html.phonecam .recwin .recmodes .recmodegrp { flex-wrap: wrap; }
 html.phonecam .recwin .recmodes::-webkit-scrollbar { display: none; }
 html.phonecam .recwin .recmodes .wbtn { flex: none; min-height: 40px; font-size: 14px; }
-html.phonecam .recwin .recbar { flex-wrap: nowrap; }
-html.phonecam .recwin .recbar .recchips { flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+html.phonecam .recwin .recbar { flex-wrap: wrap; }
+html.phonecam .recwin .recbar .recchips { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; row-gap: 4px; }
 html.phonecam .recwin .recbar .recchips::-webkit-scrollbar { display: none; }
 html.phonecam .recwin .recbar .recchips .wbtn { flex: none; white-space: nowrap; }
 html.phonecam .recwin .recbar .recssns { margin-left: auto; color: #7a5a36; font-size: 12px; white-space: nowrap; }
@@ -5021,7 +5023,7 @@ html.phonecam body > .modal.creditsmodal:not(.resultmodal):not(.acmodal) > .win 
 html.phonecam body > .modal.creditsmodal:not(.resultmodal):not(.acmodal) > .win > .winhead button.icon { width: 40px; height: 34px; min-height: 0; }
 html.phonecam body > .modal.creditsmodal:not(.resultmodal):not(.acmodal) > .win > .winbody { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; padding: 8px 12px; }
 /* 기록: no season plate (the season is small text on the selector line); the lists use the whole width */
-html.phonecam .recwin .recplate .recssn { display: none; }
+html.phonecam .recwin .recplate .recssn { flex: 0 1 auto; margin: 0 8px 0 auto; padding: 1px 8px; font-size: 13px; } /* (the season: header line, right of 기록) */
 html.phonecam .recwin .rechead { gap: 6px; margin-bottom: 6px; }
 html.phonecam .recwin .rectabs { flex-wrap: nowrap; gap: 6px; }
 html.phonecam .recwin .rectabs .wbtn { flex: 1 1 0; min-height: 40px; font-size: 14px; padding: 0 6px; }
@@ -5584,8 +5586,9 @@ html.phonecam #title .tdockrow { width: 100%; } html.phonecam #title .tdock { di
 html.phonecam body > .modal.creditsmodal > .win > .winhead { background: #120b06 !important; border: 0 !important; border-bottom: 1px solid rgba(201, 162, 90, 0.55) !important; border-image: none !important; box-shadow: none !important; }
 html.phonecam body > .modal.creditsmodal > .win > .winhead b { font-family: var(--font-title); color: #f3dfb3; }
 html.phonecam :is(.recwin .rectabs, .codexmodal .cxtabs) { gap: 0 !important; border-bottom: 1px solid rgba(201, 162, 90, 0.45); }
-html.phonecam :is(.recwin .rectabs, .codexmodal .cxtabs) .wbtn { flex: 1 0 auto !important; min-height: 42px !important; padding: 0 10px !important; background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; filter: none !important; border-radius: 0 !important; color: #6b4a26 !important; font-weight: 700; border-bottom: 3px solid transparent !important; text-shadow: none !important; }
-html.phonecam :is(.recwin .rectabs, .codexmodal .cxtabs) .wbtn.on { color: #3a2410 !important; border-bottom-color: #b8893c !important; }
+html.phonecam :is(.recwin .rectabs, .codexmodal .cxtabs) .wbtn { flex: 1 0 auto !important; min-height: 42px !important; padding: 0 10px !important; background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; filter: none !important; border-radius: 0 !important; color: #a8916c !important; font-weight: 600; border-bottom: 3px solid transparent !important; text-shadow: none !important; }
+/* (the selected tab: bright and bold, the others dimmer - the phone window paints these tabs as dark buttons) */
+html.phonecam :is(.recwin .rectabs, .codexmodal .cxtabs) .wbtn.on { color: #fff1c8 !important; font-weight: 800; border-bottom-color: #e9c06a !important; text-shadow: 0 0 6px rgba(233, 192, 106, 0.55) !important; }
 html.phonecam :is(.recwin .rectabs, .codexmodal .cxtabs) .wbtn::before, html.phonecam :is(.recwin .rectabs, .codexmodal .cxtabs) .wbtn::after { display: none !important; }
 /* the result screen: across the width, one column, its buttons at the bottom */
 html.phonecam .resultmodal.sumry .win { width: calc(100vw - 16px); max-width: none; }
