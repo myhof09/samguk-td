@@ -67,7 +67,9 @@ async function step(p, name, f) {
     await sleep(350);
     await shot(p, name);
   } catch (e) {
-    report.errors.push(`${name}: ${String(e.message).split('\n')[0]}`);
+    // (the first line, and why Playwright waited: "... intercepts pointer events", "element is not stable", "not attached")
+    const why = String(e.message).split('\n').filter((l) => /intercepts|not stable|not attached|not visible|detached/.test(l)).pop()?.trim().slice(0, 160);
+    report.errors.push(`${name}: ${String(e.message).split('\n')[0]}${why ? ` (${why})` : ''}`);
   }
 }
 /** Click every button matching `sel` inside `scope` one by one (tabs, toggles, chips), a screenshot after each. */
@@ -77,7 +79,7 @@ async function clickEach(p, scope, sel, name, max = 12) {
   for (let i = 0; i < k; i++) {
     const b = items.nth(i);
     if (!(await b.isVisible().catch(() => false)) || (await b.isDisabled().catch(() => true))) continue;
-    await step(p, `${name}-${i}`, () => b.click({ timeout: 2000 }));
+    await step(p, `${name}-${i}`, () => b.click({ timeout: 6000 })); // (2 s was too tight: a click waits for two still frames, slow under software rendering - random steps timed out)
   }
 }
 const closeModals = (p) => p.evaluate(() => document.querySelectorAll('.modal').forEach((m) => (m.style.display = 'none')));
