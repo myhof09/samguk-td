@@ -283,7 +283,7 @@ export const AUG_BLOCK_TAGS: Record<string, AugTag[]> = {
   atk: ['growth'], aspd: ['rapid'], crit: ['gamble', 'execute'], critdmg: ['execute'], final: ['growth'], arrows: ['rapid'],
   split: ['bounce', 'blast'], pierce: ['pierce'], bounce: ['bounce'], boomerang: ['pierce', 'bounce'], homing: ['bounce', 'rapid'],
   burst: ['rapid'], rain: ['blast'], giant: ['pierce'], twin: ['summon', 'rapid'], store: ['rapid', 'summon'], fan: ['bounce'],
-  beam: ['pierce', 'fire'] /* (천궁 광선: a laser through every enemy in its sweep - 관통 first, 2026-12-11) */, railgun: ['pierce', 'bolt'], lasernet: ['bolt', 'bounce'], meteor: ['blast', 'fire'], dragon: ['summon', 'fire'],
+  beam: ['fire', 'pierce'] /* (천궁 광선: 불꽃 first, 관통 second - AUG_BLOCK_BOTH: both where there is room; 2026-12-11) */, railgun: ['pierce', 'bolt'], lasernet: ['bolt', 'bounce'], meteor: ['blast', 'fire'], dragon: ['summon', 'fire'],
   phoenix: ['fire', 'summon'], tornado: ['blast', 'frost'], blackhole: ['blast', 'execute'], orbs: ['summon'], shadow: ['summon'],
   pillar: ['bolt'], skystrike: ['bolt'], storm: ['bolt'], chakram: ['bounce', 'pierce'], quake: ['blast'],
   burn: ['fire'], link: ['bounce', 'execute'], critbolt: ['bolt', 'execute'], corpse: ['blast', 'execute'], frost: ['frost'], poison: ['poison'],
@@ -299,9 +299,9 @@ export const AUG_BLOCK_TAGS: Record<string, AugTag[]> = {
   drum: ['rapid'], swap: ['gamble', 'execute'], chaos: ['gamble'], mirror: ['summon'], wish: ['gamble'], gambler: ['gamble'], moon: ['blast', 'execute'],
   streak: ['execute', 'rapid'], inverse: ['pierce', 'growth'], lubu: ['summon'],
 };
-/** Blocks whose card counts for BOTH their tags (room permitting: 2 tags a card). 2026-12-11: 파갑 / 천궁 광선 became 관통
- *  first; their old 독 / 불꽃 stays as the second tag (불꽃 / 독 tier 3 fell from 19 / 27 to 0 / 8 of 40 focused bot runs
- *  without it). scripts/aug-cards.ts */
+/** Blocks whose card counts for BOTH their tags (room permitting: 2 tags a card). 2026-12-11: 파갑 became 관통 first (독
+ *  second), 천궁 광선 counts 관통 second (불꽃 first): without the second tag 독 / 불꽃 tier 3 fell from 27 / 19 to 8 / 0 of
+ *  40 focused bot runs. scripts/aug-cards.ts */
 export const AUG_BLOCK_BOTH = ['armorbreak', 'beam'];
 
 /** Blocks only synergies / combos give (never on a card): the old hidden sets and element combos, now data. */
