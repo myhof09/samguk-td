@@ -556,7 +556,7 @@ export class Client {
     if (steps >= 100) this.acc = 0;
     // my progress: the room seals up to it (also while paused: it keeps the room's pause timer going)
     const now = performance.now();
-    if (now - this.lastProg >= (net.spectators > 0 ? NET.leadProgSpecMs : NET.leadProgMs)) {
+    if (now - this.lastProg >= (net.spectators > 0 ? NET.leadProgSpecMs : net.paused ? NET.leadProgPausedMs : NET.leadProgMs)) {
       this.lastProg = now;
       net.send({ t: 'prog', tick: this.clk - 1, r: this.sim.round });
     }
@@ -588,6 +588,7 @@ export class Client {
       const h = hashState(this.sim);
       // 1인 rooms: my summary rides along (no extra message): the record if I leave mid-game (the same rule as 1인 alone)
       net.send({ t: 'hash', tick: t, h, r: this.sim.round, ...(oneRoad(this.mode) && t % NET.soloSumEvery === 0 ? { sum: this.summary() } : {}) });
+      this.lastProg = performance.now(); // (1인 rooms: a hash seals like a progress message - the next one waits)
       // every few rounds the host also sends the whole state (compressed): late joiners replay from there
       if (net.isHost && this.sim.phase === 'running' && this.sim.round >= this.snapRound + NET.snapEveryRounds) {
         this.snapRound = this.sim.round;

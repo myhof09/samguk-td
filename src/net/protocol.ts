@@ -26,7 +26,10 @@ export const NET = {
   // device) and sends every command with its exact tick, plus its tick every leadProgMs (leadProgSpecMs while someone
   // watches): the room seals up to it (never faster than 2.6x its own clock) and relays it to the spectators. No
   // heartbeat: a 35-minute game is ~2,600 messages instead of ~13,000.
-  leadProgMs: 3000,
+  // (2026-12-10: 3 s -> 10 s, a checkpoint: the state hash every hashEvery ticks seals too and resets this timer, so a
+  // game at x1 sends about one progress message per hash; 3 s while paused: the room's pause timer)
+  leadProgMs: 10_000,
+  leadProgPausedMs: 3000,
   leadProgSpecMs: 2000, // (2026-11-02: 1000 -> 2000; spectators play from a buffer, see specBatchMs)
   // spectators (2026-11-02): the room sends them the sealed turns in batches (one message per specBatchMs, not one per
   // turn) with the latest agreed state hash; their client plays from a buffer of about 1.6 batch intervals at a smoothly

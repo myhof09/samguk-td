@@ -335,9 +335,13 @@ has the `Match` class bound (one config for both) but nothing ever creates one.
 
 A 1인 room has one player, so lockstep heartbeats buy nothing. The seated player's client runs the game at its own pace
 (like a game on the device) and sends every command with the exact tick it ran on (`cmd`), plus its tick every
-`NET.leadProgMs` (3 s; `leadProgSpecMs` 1 s while someone watches) as `prog`. The room never seals by its own clock in a
-1인 game: it seals up to each `prog` (capped at 2.6x its own clock since the start, +5%) and relays the turns to the
+`NET.leadProgMs` (10 s since 2026-12-10, was 3 s; the state hash every `hashEvery` ticks seals too and resets it, so
+about one checkpoint per ~10 s; 3 s while paused; `leadProgSpecMs` 2 s while someone watches) as `prog`. The room never
+seals by its own clock in a 1인 game: it seals up to each `prog` / hash (capped at 2.6x its own clock since the start,
++5%; a client ahead of that keeps playing, the game is flagged and gets no record) and relays the turns to the
 spectators as before; 다음 웨이브 and 항복 come as commands with their tick. The room keeps the seed and the command log
-(1인 기록 검증, `docs/record-verify.md`), and the record's start / end times are the room's own.
+(1인 기록 검증, `docs/record-verify.md`), and the record's start / end times are the room's own. A resume (reconnect)
+first seals the player's pending commands (they ran them), so the resume brings them back; `test/solo-checkpoint.test.ts`
+replays a full bot game sealed this way with the offline checker (`scripts/replay-run.ts`) and matches the device.
 `scripts/solotest.ts` (local): 53 player messages in 62 s of game (lockstep: ~400); the spectator's state is identical.
 

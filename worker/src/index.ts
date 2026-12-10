@@ -58,6 +58,8 @@ import { GLOBAL_DAILY, GLOBAL_LIMITS, RATE_LIMITED_MSG, RateLimiter } from '../.
 
 /** A room with no game and nobody seated (only spectators) closes after this. */
 const SPEC_ONLY_MS = 60_000;
+/** 랭킹: how long a ranking key read stays in the Lobby's memory, and a list (no ?me) at the edge (2026-12-10). */
+const HOF_MEM_MS = 90_000;
 
 interface Env {
   ROOM: DurableObjectNamespace<Room>;
@@ -227,8 +229,10 @@ export default {
         const own = res.headers.get('Cache-Control'); // (today's 오늘의 도전: no-store)
         return new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': own ?? (body === 'null' ? 'public, max-age=300' : 'public, max-age=31536000, immutable'), ...cors } });
       }
-      // 오늘의 도전 ranking: the edge may keep it a little while (its own Cache-Control); everything else: never
-      const keep = url.pathname === '/daily' && res.ok ? res.headers.get('Cache-Control') : null;
+      // 오늘의 도전 ranking: the edge may keep it a little while (its own Cache-Control); a ranking list without "me" (the
+      // same for everyone): HOF_MEM_MS at the edge (functions/api); everything else: never
+      const hofList = url.pathname === '/hof' && res.ok && !url.searchParams.get('me');
+      const keep = url.pathname === '/daily' && res.ok ? res.headers.get('Cache-Control') : hofList ? `public, max-age=${HOF_MEM_MS / 1000}` : null;
       return new Response(res.body, { status: res.status, headers: { 'Content-Type': 'application/json', 'Cache-Control': keep ?? 'no-store', ...cors } });
     }
     if (!room && !lobby && !match) return new Response('samguk-td room server', { status: 404 });
@@ -444,10 +448,13 @@ export class Room extends DurableObject<Env> {
     const fresh = !this.started && this.sockets().length === 0; // nobody here yet: the mode comes from 방 만들기
     let nick = cleanNick(url.searchParams.get('nick') || '', GUEST);
     let pub = await pubId((url.searchParams.get('u') || '').slice(0, 64) || pid);
-    // an account (signed token): its nickname and records; a guest using an account's nickname gets a "~" in front
-    const who = await lobbyOf(this.env)
-      .identify((url.searchParams.get('t') || '').slice(0, 400), nick)
+    // an account (signed token): its nickname and records; a guest using an account's nickname gets a "~" in front.
+    // ONE lobby call (2026-12-10, usage): the account check and the room's entry (patch notice, mode, 오늘의 도전 ...)
+    const holder0 = seatOf(this.book, pid);
+    const entered = await lobbyOf(this.env)
+      .enter((url.searchParams.get('t') || '').slice(0, 400), nick, this.roomNo, holder0?.pub, pub, !this.started && !this.dailyStarting)
       .catch(() => null);
+    const who = entered?.who ?? null;
     if (who) {
       nick = who.nick;
       if (who.pub) pub = who.pub;
@@ -470,9 +477,7 @@ export class Room extends DurableObject<Env> {
     let holder = seatOf(this.book, pid);
     // 서버 패치 중: nobody comes into an idle room (no new games); a running game keeps its players and spectators
     // (they may reconnect) until it ends or a deploy ends it. One lobby call: the patch notice and the room's entry.
-    const adm: { maint: string; exists: boolean; mode: RoomMode; easy: boolean; ti?: string; daily?: DailyRoom; lost?: boolean; owner?: string; party?: PartyMember[] } = await this.lobby()
-      .admit(this.roomNo, holder?.pub ?? pub, !this.started && !this.dailyStarting, nick)
-      .catch(() => ({ maint: '', exists: true, mode: roomMode(this.book.mode), easy: !!this.book.easy }));
+    const adm: { maint: string; exists: boolean; mode: RoomMode; easy: boolean; ti?: string; daily?: DailyRoom; lost?: boolean; owner?: string; party?: PartyMember[] } = entered?.adm ?? { maint: '', exists: true, mode: roomMode(this.book.mode), easy: !!this.book.easy };
     // 오늘의 도전 lost by this room (a deploy or restart, a crash: the memory went): back to the start screen
     if (adm.lost !== undefined) {
       this.send(server, { t: 'err', code: 'daily', msg: adm.lost ? DAILY_LOST_MSG : DAILY_LOST_USED_MSG });
@@ -722,6 +727,7 @@ export class Room extends DurableObject<Env> {
         // 1인 room: the player's client has run up to this tick (never further than 2.6x the room's own clock)
         if (!this.leadSolo() || !me || !Number.isInteger(m.tick)) return;
         this.onRound(m.r, true);
+        if (m.tick > this.leadMax(now)) this.offPace(m.tick, now);
         return this.seal(Math.min(m.tick, this.leadMax(now)));
       case 'cmd': {
         if (!this.started) return this.send(ws, { t: 'reject', reason: '게임 중이 아니에요' });
@@ -732,7 +738,10 @@ export class Room extends DurableObject<Env> {
           // the clock); 다음 웨이브 and 항복 come this way too. Sealed with the next progress message.
           const cmd = m.cmd as Command & { seat?: number };
           if (!cmd || !(CMD_TYPES.has(cmd.t) || DUEL_CMDS.has(cmd.t) || cmd.t === 'advance' || cmd.t === 'surrender')) return this.send(ws, { t: 'reject', reason: '이 방이 모르는 명령이에요 (새로고침해 주세요)' });
-          if (!Number.isInteger(m.tick) || m.tick <= this.upTo || m.tick > this.leadMax(now)) return console.log(`room ${this.roomNo}: 1인 command out of order (tick ${m.tick}, sealed ${this.upTo})`);
+          if (!Number.isInteger(m.tick) || m.tick <= this.upTo) return console.log(`room ${this.roomNo}: 1인 command out of order (tick ${m.tick}, sealed ${this.upTo})`);
+          // ahead of what the room's clock allows (x2 and lag included): kept (the game goes on as the player sees it),
+          // the game flagged: no record (2026-12-10; it was dropped, and the player's game went off the room's)
+          if (m.tick > this.leadMax(now)) this.offPace(m.tick, now);
           cmd.seat = me.seat as 1 | 2;
           if (cmd.t === 'surrender') this.surrendered = true;
           this.onRound(m.r, true);
@@ -1008,6 +1017,11 @@ export class Room extends DurableObject<Env> {
   private leadSolo(): boolean {
     return this.started && oneSeat(this.book.mode);
   }
+  private paceOff = false; // a 1인 game whose client ran faster than the room's clock allows: no record
+  private offPace(tick: number, now: number) {
+    if (!this.paceOff) console.log(`room ${this.roomNo}: 1인 client ahead of the clock (tick ${tick}, allowed ${this.leadMax(now)}): no record`);
+    this.paceOff = true;
+  }
   /** The furthest tick a 1인 room's client may have reached: 2.6x the room's clock since the start (+5%, a little slack). */
   private leadMax(now: number): number {
     return Math.floor(((now - this.startedAt - this.pausedTotal(now)) / 1000) * TPS * 2 * NET.speedBase * 1.05) + 60;
@@ -1187,10 +1201,8 @@ export class Room extends DurableObject<Env> {
       this.awakeMs += Date.now() - this.awakeSince;
     }
     this.keepAwake = null;
-    // the daily duration budget: this game's estimate, one lobby write
-    void this.lobby()
-      .addUsage(gameGbs(this.msgs, this.awakeMs))
-      .catch(() => {});
+    // the daily duration budget: this game's estimate - it rides on the records call below (one lobby call, 2026-12-10)
+    const usage = gameGbs(this.msgs, this.awakeMs);
     this.msgs = 0;
     this.awakeMs = 0;
     const players = this.book.seats.map((p) => `${p.seat}:${p.nick}`).join(',');
@@ -1282,12 +1294,19 @@ export class Room extends DurableObject<Env> {
       else summary = { ...summary, conquered: false };
       if (chk.flag) flag = { at: now, mode: mode4 ? 4 : hex ? 3 : aug ? 5 : solo ? 1 : 2, players: atEnd.map((p) => `${p.nick} (${p.pub})`), ms, ticks: r1Ticks, why: chk.flag, counted: chk.ok };
     }
+    let sentEnd = false; // (the usage / spectated went with the records call)
+    if (this.paceOff) summary = null; // (flagged: ran ahead of the clock)
+    this.paceOff = false;
     if (summary) {
       const games = gameRecords(summary, atEnd.filter((p) => p.pub), now);
       if (clearMs) for (const g of games) if (g.row.conquered) g.row.ms = clearMs;
-      if (games.length || flag) await lobbyOf(this.env).record(games, mode4 ? 4 : hex ? 3 : aug ? 5 : solo ? 1 : 2, easy, flag, soloReplay, this.book.daily?.day).catch((e) => console.log('records failed', String(e)));
+      if (games.length || flag) {
+        // (the usage estimate and who was watched ride along: one lobby call at a game's end)
+        await lobbyOf(this.env).record(games, mode4 ? 4 : hex ? 3 : aug ? 5 : solo ? 1 : 2, easy, flag, soloReplay, this.book.daily?.day, { gbs: usage, watched }).catch((e) => console.log('records failed', String(e)));
+        sentEnd = true;
+      }
     }
-    if (watched.length) await lobbyOf(this.env).spectated(watched).catch(() => {});
+    if (!sentEnd) await lobbyOf(this.env).finish({ gbs: usage, watched }).catch(() => {});
 
     if (vsSum?.vs) {
       const rows = vsResults(vsSum.vs.winner, this.vsPlayers.filter((p) => p.pub)); // (started alone: nothing)
@@ -1319,6 +1338,9 @@ export class Room extends DurableObject<Env> {
 
   /** A late joiner / reconnect: the latest confirmed snapshot + the commands after it, else the whole log. */
   private sendResume(ws: WebSocket, full = false) {
+    // 1인: the player's commands since the last checkpoint (they ran them: ticks <= what they had reached) sealed first,
+    // so the resume brings them back (progress goes only every ~10 s, NET.leadProgMs)
+    if (this.leadSolo() && this.pending.length) this.seal(Math.min(Math.max(...this.pending.map((p) => p.tick)), this.leadMax(Date.now())));
     const s = !full && this.snap && this.snap.tick <= this.upTo + 1 ? this.snap : null;
     this.send(ws, { t: 'resume', seed: this.seed, upTo: this.upTo, cmds: s ? this.log.filter(([t]) => t >= s.tick) : this.log, snap: s ?? undefined, ...modeField(roomMode(this.book.mode)), ...easyField(this.book.easy), ...(this.book.daily ? { daily: 1 as const } : {}) });
   }
@@ -1642,6 +1664,12 @@ export class Lobby extends DurableObject<Env> {
    * Called by the room (RPC) when someone connects: a valid token -> the account's nickname and profile id;
    * a guest whose nickname belongs to an account -> "~" + nickname (one read); otherwise null (keep as is).
    */
+  /** A socket comes into a room: the account check (identify) and the room's entry (admit) in ONE call (one billed request). */
+  async enter(token: string, nick: string, room: number, holderPub: string | undefined, pub: string, idle: boolean) {
+    const who = await this.identify(token, nick).catch(() => null);
+    const adm = await this.admit(room, holderPub ?? (who?.pub || pub), idle, who?.nick ?? nick).catch(() => null); // (failed: the room's own fallback, the account kept)
+    return { who, adm };
+  }
   async identify(token: string, nick: string): Promise<{ nick: string; pub?: string } | null> {
     if (token) {
       const id = await verifyToken(await this.key(), token, Date.now());
@@ -1866,12 +1894,17 @@ export class Lobby extends DurableObject<Env> {
     if (url.pathname === '/daily') return this.dailyView(url.searchParams.get('day') ?? '');
     if (url.pathname === '/ach') return Response.json(await this.achView((url.searchParams.get('p') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16)), { headers: { 'Cache-Control': 'no-store' } });
     if (url.pathname === '/title') return this.setTitle(req);
+    // 랭킹 (2026-12-10): the list alone (no ?me: the same for everyone, kept ~90 s at the edge: functions/api) and "my
+    // rank" alone (?me=..&only=me: small, never cached); both from the ranking kept in memory (hofMem)
+    const onlyMe = url.searchParams.get('only') === 'me';
     if (url.pathname === '/hof' && url.searchParams.get('mode') === 'vs') {
       // 2인 경쟁 rankings (승수, 승률) and my row in each
       const { all, ...h } = await this.vsReady(season, past);
       const me = (url.searchParams.get('me') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16);
       const pr = me ? await this.ctx.storage.get<Profile>(profileKey(me, season)) : undefined;
-      return Response.json({ ...h, wins: await this.withTitles(h.wins ?? []), rate: await this.withTitles(h.rate ?? []), ...tag, me: myVsRanks(all, pr?.vs) ?? undefined });
+      const mine = myVsRanks(all, pr?.vs) ?? undefined;
+      if (onlyMe) return Response.json({ ...tag, me: mine });
+      return Response.json({ ...h, wins: await this.withTitles(h.wins ?? []), rate: await this.withTitles(h.rate ?? []), ...tag, me: mine });
     }
     if (url.pathname === '/hof') {
       const m = url.searchParams.get('mode');
@@ -1883,7 +1916,9 @@ export class Lobby extends DurableObject<Env> {
         const cur = { ...tag, season: info.no };
         const { all, ...h } = await this.clearReady(info.no, mode);
         const pr = me ? await this.ctx.storage.get<Profile>(profileKey(me, info.no)) : undefined;
-        return Response.json({ rows: await this.shown(h[tab], mode, info.no), ...cur, me: myClearRanks(all, subProfile(pr, mode))?.[tab] ?? undefined });
+        const mine = myClearRanks(all, subProfile(pr, mode))?.[tab] ?? undefined;
+        if (onlyMe) return Response.json({ ...cur, me: mine });
+        return Response.json({ rows: await this.shown(h[tab], mode, info.no), ...cur, me: mine });
       }
       if (tab === 'duel') {
         // 일기토 승률 (1인): the rows of the ranking key already read for the others + my profile (no list of everyone:
@@ -1892,12 +1927,15 @@ export class Lobby extends DurableObject<Env> {
         const pr = me ? await this.ctx.storage.get<Profile>(profileKey(me, season)) : undefined;
         const rows = await this.shown(h.duel ?? [], mode, season);
         const mine = duelValue(subProfile(pr, mode));
-        return Response.json({ rows, ...tag, me: mine ? { ...mine, rank: rows.findIndex((r) => r.pub === me) + 1 } : undefined });
+        const mineR = mine ? { ...mine, rank: rows.findIndex((r) => r.pub === me) + 1 } : undefined;
+        return Response.json(onlyMe ? { ...tag, me: mineR } : { rows, ...tag, me: mineR });
       }
       if (tab === 'avg' || tab === 'round') {
         const { all, ...h } = await this.rankReady(season, mode, past);
         const pr = me ? await this.ctx.storage.get<Profile>(profileKey(me, season)) : undefined;
-        return Response.json({ rows: await this.shown(h[tab], mode, season), ...tag, me: myRanks(all, subProfile(pr, mode))?.[tab] ?? undefined });
+        const mine = myRanks(all, subProfile(pr, mode))?.[tab] ?? undefined;
+        if (onlyMe) return Response.json({ ...tag, me: mine });
+        return Response.json({ rows: await this.shown(h[tab], mode, season), ...tag, me: mine });
       }
       const { all, ...h } = await this.rankReady(season, mode, past);
       // my row under each column (?me=<pub>): one more read, my profile
@@ -1951,6 +1989,7 @@ export class Lobby extends DurableObject<Env> {
   /** Called by the room (RPC) at a game's end: one profile write per recorded player + the hall of fame. */
   /** Called by a room at a 2인 경쟁 game's end: one profile write per player + the 경쟁 rankings. */
   async recordVs(rows: VsRow[], easy = false): Promise<number> {
+    this.hofDirty();
     const season = (await this.season()).no;
     if (!easy && !this.rankBuilt.has(hofVsKey(season))) await this.vsReady(season);
     const n = await recordVs(this.ctx.storage, rows, season, easy);
@@ -2049,8 +2088,25 @@ export class Lobby extends DurableObject<Env> {
 
   /** The 경쟁 rankings with their `all` lists (built once from every profile of the season when missing; a past
    *  season's are frozen at its end, else built in memory only: read only). */
+  // 랭킹 in memory (2026-12-10): a ranking key read once is kept HOF_MEM_MS (the list and "my rank" are separate
+  // requests now: no second read); anything that writes rankings clears it (hofDirty)
+  private hofMem = new Map<string, { at: number; v: unknown }>();
+  private memGet<T>(key: string): T | undefined {
+    const m = this.hofMem.get(key);
+    return m && Date.now() - m.at < HOF_MEM_MS ? (m.v as T) : undefined;
+  }
+  private memSet<T>(key: string, v: T): T {
+    this.hofMem.set(key, { at: Date.now(), v });
+    return v;
+  }
+  private hofDirty() {
+    this.hofMem.clear();
+  }
+
   private async vsReady(season: number, readOnly = false): Promise<HofVs> {
     const key = hofVsKey(season);
+    const hit = this.memGet<HofVs>(key);
+    if (hit) return hit;
     const h: HofVs = { ...emptyHofVs(), ...((await this.ctx.storage.get<HofVs>(key)) ?? {}) };
     if (!h.all) {
       const profiles = await this.ctx.storage.list<Profile>({ prefix: profileKey('', season) });
@@ -2058,10 +2114,18 @@ export class Lobby extends DurableObject<Env> {
       if (!readOnly) await this.ctx.storage.put(key, h);
     }
     this.rankBuilt.add(key);
-    return h;
+    return this.memSet(key, h);
   }
 
-  async record(games: PlayerGame[], mode: CoopMode = 2, easy = false, flag?: ClearFlag, replay?: ReplayData, daily?: string): Promise<number> {
+  /** A game's end with no records to write: its usage estimate and who was watched (one call). */
+  async finish(extra: { gbs?: number; watched?: string[] }): Promise<void> {
+    if (extra.gbs) await this.addUsage(extra.gbs);
+    if (extra.watched?.length) await this.spectated(extra.watched);
+  }
+
+  async record(games: PlayerGame[], mode: CoopMode = 2, easy = false, flag?: ClearFlag, replay?: ReplayData, daily?: string, extra?: { gbs?: number; watched?: string[] }): Promise<number> {
+    if (extra) await this.finish(extra).catch(() => {}); // (riding along: one lobby call at a game's end)
+    this.hofDirty();
     if (flag) await this.addFlag(flag);
     if (!games.length) return 0;
     const season = (await this.season()).no;
@@ -2128,6 +2192,7 @@ export class Lobby extends DurableObject<Env> {
    * rankings with no badge, like the records from before the check existed.
    */
   async verifyResult(results: { id: string; ok: boolean; why: string; old?: true }[]): Promise<{ verified: number; rejected: number; old: number }> {
+    this.hofDirty();
     const list = await this.pendingList();
     let verified = 0;
     let rejected = 0;
@@ -2179,6 +2244,7 @@ export class Lobby extends DurableObject<Env> {
   /** Hide (or show again) a player in one mode's rankings of a season: Profile.hide on that mode's record (the data
    *  stays), the rows taken out of that mode's ranking keys (or put back). */
   async hidePlayer(pub: string, mode: CoopMode, season: number | undefined, why: string, on: boolean): Promise<{ ok: boolean; nick?: string }> {
+    this.hofDirty();
     const no = season ?? (await this.season()).no;
     const key = profileKey(pub, no);
     const pr = await this.ctx.storage.get<Profile>(key);
@@ -2222,6 +2288,8 @@ export class Lobby extends DurableObject<Env> {
    *  ranking (no 110R clear before 2026-11-14: no profile read); one of an older rule is rebuilt from the profiles. */
   private async clearReady(season: number, mode: CoopMode): Promise<HofClear> {
     const key = hofClearKey(mode, season);
+    const hit = this.memGet<HofClear>(key);
+    if (hit) return hit;
     let h: HofClear = { ...emptyHofClear(), ...((await this.ctx.storage.get<HofClear>(key)) ?? {}) };
     if (!h.all || h.rule !== CLEAR_RULE) {
       const profiles = await this.ctx.storage.list<Profile>({ prefix: profileKey('', season) });
@@ -2230,7 +2298,7 @@ export class Lobby extends DurableObject<Env> {
       console.log(`records: built ${key} from ${profiles.size} profiles`);
     }
     this.rankBuilt.add(key);
-    return h;
+    return this.memSet(key, h);
   }
 
   private soloAt = new Map<string, number>(); // per player: when their last 1인 record was taken (in memory)
@@ -2291,6 +2359,8 @@ export class Lobby extends DurableObject<Env> {
   /** A ranking key with its `all` lists ("my rank"): built once from every profile of the season when missing. */
   private async rankReady(season: number, mode: CoopMode, readOnly = false): Promise<Hof> {
     const key = hofKeyOf(mode, season);
+    const hit = this.memGet<Hof>(key);
+    if (hit) return hit;
     let h: Hof = { ...emptyHof(), ...((await this.ctx.storage.get<Hof>(key)) ?? {}) };
     if (!h.all || h.rule !== RANK_RULE) {
       // no "my rank" lists yet, or built under an older rule (RANK_RULE): rows and lists again from every profile
@@ -2300,7 +2370,7 @@ export class Lobby extends DurableObject<Env> {
       console.log(`records: built the rank lists of ${key} from ${profiles.size} profiles`);
     }
     this.rankBuilt.add(key);
-    return h;
+    return this.memSet(key, h);
   }
 
   // ---------------------------------------------------------------- 오늘의 도전 (src/net/daily.ts)
@@ -2489,6 +2559,7 @@ export class Lobby extends DurableObject<Env> {
 
   /** Admin: archive this season's top 3 of each ranking (지난 시즌) and start the next one (two writes). */
   async endSeason(to?: number): Promise<{ ended: number; started: number; archived: boolean }> {
+    this.hofDirty();
     const cur = await this.season();
     if (to !== undefined && to <= cur.no) throw new Error(`season ${to} is not after ${cur.no}`);
     // freeze the ending season's "my rank" lists, so its read-only view (지난 시즌) never writes later
@@ -2508,6 +2579,7 @@ export class Lobby extends DurableObject<Env> {
   /** Admin: delete one season's records (profiles + rankings); back up first (scripts/admin.mjs backup). */
   /** 삭제 요청: everything kept about the player with this nickname (records.ts forgetPlayer). */
   async forget(nick: string): Promise<{ pub: string | null; deleted: number; updated: number }> {
+    this.hofDirty();
     // (global edition: the sign-in account of that nickname goes too - nickname, salted password hash)
     if (GLOBAL) await this.ctx.storage.delete(accountKey(nick));
     const pub = await this.ctx.storage.get<string>(nameKey(nick));
@@ -2522,6 +2594,7 @@ export class Lobby extends DurableObject<Env> {
   }
 
   async wipeSeason(no: number): Promise<{ season: number; deleted: number }> {
+    this.hofDirty();
     const keys = [...(await this.ctx.storage.list({ start: `p${no}:`, end: `p${no};` })).keys(), ...(await this.ctx.storage.list({ start: `gd${no}:`, end: `gd${no};` })).keys(), hofKey(no), hof4Key(no), hof1Key(no), hof3Key(no), hofVsKey(no), hofClearKey(1, no), hofClearKey(2, no), hofClearKey(3, no), hofClearKey(4, no), ...([1, 2, 3, 4] as const).map((m) => hofClear100Key(m, no))].filter((k) => isSeasonRecordKey(k, no));
     let deleted = 0;
     for (let i = 0; i < keys.length; i += 128) deleted += await this.ctx.storage.delete(keys.slice(i, i + 128));

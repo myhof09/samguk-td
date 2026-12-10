@@ -32,7 +32,7 @@ export const isEmptyRoom = (r: RoomInfo) => !r.playing && r.seated === 0 && r.sp
 
 // A report is a billed request and the round is what changes most (every ~30 s per room, only for the "N라운드" on the
 // start screen): a report with nothing else new waits this long. Anything else (seats, start, end) goes at once.
-export const ROUND_REPORT_MS = 2 * 60_000;
+export const ROUND_REPORT_MS = 5 * 60_000; // (2026-12-10: 2 -> 5 min, fewer lobby calls)
 // A playing room reports at the first round change after ROUND_REPORT_MS: heard from this recently, it is alive.
 export const REPORT_FRESH_MS = ROUND_REPORT_MS + 60_000;
 
