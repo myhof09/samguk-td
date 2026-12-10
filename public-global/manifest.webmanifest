@@ -2,12 +2,12 @@
  "id": "/",
  "lang": "ko",
  "dir": "ltr",
- "name": "삼국지 랜덤 타워디펜스",
+ "name": "삼국지 랜덤 디펜스",
  "short_name": "삼국지 TD",
  "description": "삼국지 장수를 뽑아 성을 지키는 랜덤 타워 디펜스. 혼자, 2인·4인 협동, 경쟁, 증강 개인 모드. Three Kingdoms Random Defense: draw Three Kingdoms generals and defend your castle - solo, 2- and 4-player co-op, versus and Augment Solo.",
  "name_localized": {
   "en": "Three Kingdoms Random Defense",
-  "ko": "삼국지 랜덤 타워디펜스"
+  "ko": "삼국지 랜덤 디펜스"
  },
  "description_localized": {
   "en": "A random tower defense: draw Three Kingdoms generals and defend your castle - solo, 2- and 4-player co-op, versus and Augment Solo.",
