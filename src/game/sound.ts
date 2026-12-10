@@ -80,6 +80,9 @@ export class SoundDirector {
       case 'duelOpen':
         audio.play('duel'); // 일기토: the banner's war drums
         return;
+      case 'duelFight':
+        audio.play('duel', 0.75); // 일기토: the fight begins - a drum hit
+        return;
       case 'conquer': // 무한도전: round 110 cleared
         void music.stinger('final_win');
         return;

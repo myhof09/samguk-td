@@ -1,0 +1,38 @@
+{
+ "A": {
+  "date": "2026-12-10T12:41:28",
+  "codex": "codex-cli 0.166.0",
+  "prompt": "A top-down game background (seen straight from above, like the attached map), landscape 1536x1024 px, for a\n1-on-1 duel arena in a Three Kingdoms tower-defense game. The whole picture is the arena ground: packed, trampled dirt\nof an army camp's duel field, warm brown, with faint footprints and a few small pebbles. In the middle a large ROUND\nduel circle (about 70% of the picture's height across) marked by a thick braided rope border laid on low wooden pegs. The CENTER of the circle must stay PLAIN and\nLOW-CONTRAST packed dirt (small game characters, health bars and names will be drawn on top and must stay readable):\nno strong lines, no symbols, no bright spots inside the circle. Decorations ONLY near the picture's edges and corners\n(never inside the circle): tall war banners of two opposing sides (left side crimson red, right side deep blue; plain\ncloth, no letters), rows of spear soldiers as dark silhouettes standing along the top and bottom edges, two large war\ndrums on stands, and three or four torches on poles with small warm flames. Soft even daylight with gentle shadows,\nthe same lighting and painted, slightly pixel-crisp rendering as the attached map. No text, no letters, no logo, no UI,\nno frame. The attached image is a STYLE reference only (OUR game's map): match its rendering, palette and top-down\nview; do not copy its layout.",
+  "ref": "D:\\ai-game\\_art_tests\\duel-bg\\style_ref.png",
+  "ref_sha256": "06da3d2ac6a775a3dca7c3aaaf937a6059a565d6fd1433614fad0d45c781339f",
+  "image_model": "Codex built-in image_generation (model not reported)",
+  "error": null,
+  "limit": null,
+  "source": "C:\\Users\\myhof\\.codex\\generated_images\\01a25e09-c9c9-7873-a30d-39a9ce17ee5f\\exec-8a2b33b1-cfb8-4421-b5b3-1d822dc46762.png",
+  "status": "done"
+ },
+ "B": {
+  "date": "2026-12-10T12:42:13",
+  "codex": "codex-cli 0.166.0",
+  "prompt": "A top-down game background (seen straight from above, like the attached map), landscape 1536x1024 px, for a\n1-on-1 duel arena in a Three Kingdoms tower-defense game. The whole picture is the arena ground: packed, trampled dirt\nof an army camp's duel field, warm brown, with faint footprints and a few small pebbles. In the middle a large ROUND\nduel circle (about 70% of the picture's height across) marked by a low ring of rough grey stones set in the dirt. The CENTER of the circle must stay PLAIN and\nLOW-CONTRAST packed dirt (small game characters, health bars and names will be drawn on top and must stay readable):\nno strong lines, no symbols, no bright spots inside the circle. Decorations ONLY near the picture's edges and corners\n(never inside the circle): tall war banners of two opposing sides (left side crimson red, right side deep blue; plain\ncloth, no letters), rows of spear soldiers as dark silhouettes standing along the top and bottom edges, two large war\ndrums on stands, and three or four torches on poles with small warm flames. Soft even daylight with gentle shadows,\nthe same lighting and painted, slightly pixel-crisp rendering as the attached map. No text, no letters, no logo, no UI,\nno frame. The attached image is a STYLE reference only (OUR game's map): match its rendering, palette and top-down\nview; do not copy its layout.",
+  "ref": "D:\\ai-game\\_art_tests\\duel-bg\\style_ref.png",
+  "ref_sha256": "06da3d2ac6a775a3dca7c3aaaf937a6059a565d6fd1433614fad0d45c781339f",
+  "image_model": "Codex built-in image_generation (model not reported)",
+  "error": null,
+  "limit": null,
+  "source": "C:\\Users\\myhof\\.codex\\generated_images\\01a25e0a-b47b-7af0-b274-eb2084240c5f\\exec-67745bc9-2bd2-40ab-a365-d677c566fdb1.png",
+  "status": "done"
+ },
+ "C": {
+  "date": "2026-12-10T12:42:56",
+  "codex": "codex-cli 0.166.0",
+  "prompt": "A top-down game background (seen straight from above, like the attached map), landscape 1536x1024 px, for a\n1-on-1 duel arena in a Three Kingdoms tower-defense game. The whole picture is the arena ground: packed, trampled dirt\nof an army camp's duel field, warm brown, with faint footprints and a few small pebbles. In the middle a large ROUND\nduel circle (about 70% of the picture's height across) marked by a low ring of flat stones with a thin rope above it on short posts, the circle's dirt a little lighter than outside. The CENTER of the circle must stay PLAIN and\nLOW-CONTRAST packed dirt (small game characters, health bars and names will be drawn on top and must stay readable):\nno strong lines, no symbols, no bright spots inside the circle. Decorations ONLY near the picture's edges and corners\n(never inside the circle): tall war banners of two opposing sides (left side crimson red, right side deep blue; plain\ncloth, no letters), rows of spear soldiers as dark silhouettes standing along the top and bottom edges, two large war\ndrums on stands, and three or four torches on poles with small warm flames. Soft even daylight with gentle shadows,\nthe same lighting and painted, slightly pixel-crisp rendering as the attached map. No text, no letters, no logo, no UI,\nno frame. The attached image is a STYLE reference only (OUR game's map): match its rendering, palette and top-down\nview; do not copy its layout.",
+  "ref": "D:\\ai-game\\_art_tests\\duel-bg\\style_ref.png",
+  "ref_sha256": "06da3d2ac6a775a3dca7c3aaaf937a6059a565d6fd1433614fad0d45c781339f",
+  "image_model": "Codex built-in image_generation (model not reported)",
+  "error": null,
+  "limit": null,
+  "source": "C:\\Users\\myhof\\.codex\\generated_images\\01a25e0b-6465-7d43-a3bd-ad4914e4d26d\\exec-f111b1d9-59e7-4571-bde7-2c5376d404ae.png",
+  "status": "done"
+ }
+}

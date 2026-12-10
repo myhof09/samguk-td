@@ -54,6 +54,7 @@ import {
 } from '../sim';
 import { AugFx } from './aug-fx';
 import { AugShoot } from './aug-shoot';
+import { DuelFloor } from './duel-floor';
 import { augQ, augQualityFrame } from './aug-quality';
 import { AugGenFx } from './aug-genfx';
 import { augRange } from '../sim/aug';
@@ -525,6 +526,7 @@ export class GameScene extends Phaser.Scene {
   private enemyImg = new Map<number, { img: Phaser.GameObjects.Image; base: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; x: number; y: number; nx: number; ny: number; flip: boolean; round: number; walk: number; steps: number; name?: Phaser.GameObjects.Text }>();
   private shots: Shot[] = [];
   private augShoot = new AugShoot(this); // 증강 개인: the general's shooting animation
+  private duelFloor = new DuelFloor(this); // 일기토: the painted arena floor (loaded at the first duel)
   private attackAt = new Map<number, number>(); // unit id -> time of its last attack (pulse restarts, never stacks)
   // unit id -> facing (sprites look right; flipped = looking left) and when it last turned
   private facing = new Map<number, { left: boolean; at: number }>();
@@ -652,6 +654,18 @@ export class GameScene extends Phaser.Scene {
     prefetchMaps();
     setPlayRects(() => this.playRects()); // the HUD keeps clear of these (src/game/hudfit.ts)
     (window as unknown as { __playRects: () => unknown }).__playRects = () => this.playRects(); // tests / layout checks
+    // DEV: the duel arena's box on screen (client px) - art sizing / screenshots
+    if (import.meta.env.DEV)
+      (window as unknown as { __duelBox: () => unknown }).__duelBox = () => {
+        const d = this.client.sim.duel;
+        const A = arenaFor(d?.a);
+        const cam = this.cameras.main;
+        const r = this.game.canvas.getBoundingClientRect();
+        const k = r.width / this.game.canvas.width;
+        const sx = (wx: number) => r.left + ((wx - cam.worldView.x) * cam.zoom + cam.x) * k;
+        const sy = (wy: number) => r.top + ((wy - cam.worldView.y) * cam.zoom + cam.y) * k;
+        return { duel: !!d, a: d?.a ?? 'solo', phase: d?.phase, x: Math.round(sx(px(A.x0))), y: Math.round(sy(py(A.y0))), w: Math.round(sx(px(A.x1)) - sx(px(A.x0))), h: Math.round(sy(py(A.y1)) - sy(py(A.y0))), dpr: devicePixelRatio };
+      };
     // DEV: my units on screen (id, tier, client px) - gesture tests (합성 by sweep)
     if (import.meta.env.DEV)
       (window as unknown as { __unitsOnScreen: () => unknown }).__unitsOnScreen = () => {
@@ -2458,6 +2472,11 @@ export class GameScene extends Phaser.Scene {
       if (mine) (this.duelPanel ??= new DuelPanel(this.client)).result({ won: true, item: e.item, unit: e.unit, replaced: e.replaced });
     }
     if (e.e === 'duelEnd' && !e.declined && !e.won) (this.duelPanel ??= new DuelPanel(this.client)).result({ won: false });
+    if (e.e === 'duelFight' && !prefs.reduceFx && this.client.sim.duel) {
+      // the fight begins: one dust burst in the middle of the arena (the drum: sound.ts)
+      const A = arenaFor(this.client.sim.duel.a);
+      this.vfx.sheet('du_slam', px((A.x0 + A.x1) / 2), py((A.y0 + A.y1) / 2), { scale: 2.4 });
+    }
     if (e.e === 'duelOpen' && !this.client.spectating && this.client.sim.duel) rememberItem(prizeOf(this.client.sim.duel, this.client.team), false);
     if (e.e === 'duelCast') {
       // the champion's swing: its sheet at the aim (a charge: along its line; a volley: on every general it hit)
@@ -4274,6 +4293,7 @@ export class GameScene extends Phaser.Scene {
     if (s.mr && !s.m2) this.drawLand(g, now); // 신화 광개토대왕's land (older rules)
     if (s.m2) this.drawSteles(g, now); // 광개토대왕릉비
     if (!d) {
+      this.duelFloor.draw(null, now, true);
       this.duelWarns.length = 0;
       // phones, 1인: the empty half dimmed (the camera keeps off it as far as the screen allows)
       const partner = this.partner();
@@ -4293,16 +4313,20 @@ export class GameScene extends Phaser.Scene {
       for (const e of d.sub.enemies) snap.cur.set(`e${e.id}`, { x: e.x, y: e.y });
     }
     const A = arenaFor(d.a);
+    const ax = px(A.x0), ay = py(A.y0), aw = (A.x1 - A.x0) * T, ah = (A.y1 - A.y0) * T;
+    // the painted duel ground over the arena box (every mode; until it has loaded: 2인 / 4인 the plain earth below)
+    const painted = this.duelFloor.draw({ x: ax, y: ay, w: aw, h: ah }, now, prefs.reduceFx);
     if (!d.a) {
       // 1인: the world stands still: its half of the map dimmed (my board, its road and the castle)
       this.over.fillStyle(0x0a0604, 0.42).fillRect(0, 0, px(G.zoneOffsetX[1] - 1.5), WORLD_H);
     } else {
       // 2인 / 4인: the arena laid over the middle of the map (the world around it dimmed), a field of packed earth
-      const ax = px(A.x0), ay = py(A.y0), aw = (A.x1 - A.x0) * T, ah = (A.y1 - A.y0) * T;
-      g.fillStyle(0x3a2a18, 0.92).fillRect(ax, ay, aw, ah);
-      g.fillStyle(0x5a4228, 0.5).fillRect(ax + 6, ay + 6, aw - 12, ah - 12);
-      g.lineStyle(3, 0xd6a046, 0.9).strokeRect(ax, ay, aw, ah);
-      g.lineStyle(1, 0xd6a046, 0.35).lineBetween(ax + aw / 2, ay + 8, ax + aw / 2, ay + ah - 8);
+      if (!painted) {
+        g.fillStyle(0x3a2a18, 0.92).fillRect(ax, ay, aw, ah);
+        g.fillStyle(0x5a4228, 0.5).fillRect(ax + 6, ay + 6, aw - 12, ah - 12);
+        g.lineStyle(3, 0xd6a046, 0.9).strokeRect(ax, ay, aw, ah);
+        g.lineStyle(1, 0xd6a046, 0.35).lineBetween(ax + aw / 2, ay + 8, ax + aw / 2, ay + ah - 8);
+      }
       // the world around it dimmed (it stands still)
       const o = this.over.fillStyle(0x0a0604, 0.38);
       o.fillRect(0, 0, WORLD_W, ay).fillRect(0, ay + ah, WORLD_W, WORLD_H - ay - ah).fillRect(0, ay, ax, ah).fillRect(ax + aw, ay, WORLD_W - ax - aw, ah);
