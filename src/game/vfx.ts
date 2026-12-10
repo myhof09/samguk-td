@@ -4,6 +4,7 @@
 
 import Phaser from 'phaser';
 import { prefs } from './prefs';
+import { fewerFx } from './aug-quality';
 import { screenFxOn } from './screenfx';
 import SHEETS from '../../art/fx/sheets.json';
 import { loadedPixelfx, pixelfxKey, type PixelfxSheet } from './pixelfx';
@@ -280,7 +281,7 @@ export class Vfx {
 
   /** Pixel particles flying out of (x, y). */
   sparks(x: number, y: number, color: number, n: number, speed = 90, life = 380, size = 2, gravity = 0) {
-    n = prefs.reduceFx ? Math.ceil(n / 2) : n;
+    n = fewerFx() ? Math.ceil(n / 2) : n;
     const now = this.scene.time.now;
     for (let i = 0; i < n; i++) {
       if (this.parts.length >= MAX_PARTS) this.parts.shift();
@@ -292,7 +293,7 @@ export class Vfx {
 
   /** Particles drifting along a direction (petals, dust, wind). */
   drift(x: number, y: number, color: number, n: number, vx: number, vy: number, life = 900, size = 2, spread = 10) {
-    n = prefs.reduceFx ? Math.ceil(n / 2) : n;
+    n = fewerFx() ? Math.ceil(n / 2) : n;
     const now = this.scene.time.now;
     for (let i = 0; i < n; i++) {
       if (this.parts.length >= MAX_PARTS) this.parts.shift();
@@ -341,7 +342,7 @@ export class Vfx {
   projectile(frame: string, ax: number, ay: number, bx: number, by: number, ms: number, o: FxOpts, trail: number, hit?: () => void) {
     const rot = Math.atan2(by - ay, bx - ax);
     this.fx(frame, ax, ay, { ...o, dur: ms, rot, vx: ((bx - ax) * 1000) / ms, vy: ((by - ay) * 1000) / ms, a1: o.a1 ?? 0.9, ease: (t) => t });
-    const steps = prefs.reduceFx ? 2 : 4;
+    const steps = fewerFx() ? 2 : 4;
     for (let i = 1; i <= steps; i++) {
       const t = i / (steps + 1);
       this.scene.time.delayedCall(ms * t, () => this.drift(ax + (bx - ax) * t, ay + (by - ay) * t, trail, 1, 0, 0, 180, 2, 2));
@@ -365,7 +366,7 @@ export class Vfx {
     }
     const img = (this.free.pop() ?? this.scene.add.image(0, 0, VFX, frame)).setFrame(frame).setVisible(true);
     img.clearTint().setBlendMode(Phaser.BlendModes.NORMAL).setDepth(DEPTH).setScale(scale).setAlpha(1);
-    const f: Flight = { img, ax, ay, bx, by, t0: this.scene.time.now, ms, arc, trail, trailLife: prefs.reduceFx ? 70 : 150, hit };
+    const f: Flight = { img, ax, ay, bx, by, t0: this.scene.time.now, ms, arc, trail, trailLife: fewerFx() ? 70 : 150, hit };
     this.flights.push(f);
     this.flyTo(f, 0);
   }

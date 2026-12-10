@@ -5,6 +5,7 @@ import type { Category } from '../../config/balance';
 import { KIT, type Kit } from '../../config/kits';
 import type { SimEvent, SimState, UnitDef } from '../sim';
 import { prefs } from './prefs';
+import { fewerFx } from './aug-quality';
 import { screenPulse } from './screenfx';
 import { AWAKEN } from '../../config/weapons';
 import { LINGER_DEPTH, SHEET, SHEET_PX, type Vfx } from './vfx';
@@ -123,7 +124,7 @@ export class SkillFx {
     const m = SHEET[key];
     const speed = this.timeScale;
     if (m.use === 'each' && pts.length) {
-      pts.slice(0, prefs.reduceFx ? 3 : 12).forEach((p, i) => v.sheet(key, p.x, p.y, { delay: delay + (i * 60) / speed, speed }));
+      pts.slice(0, fewerFx() ? 3 : 12).forEach((p, i) => v.sheet(key, p.x, p.y, { delay: delay + (i * 60) / speed, speed }));
       return true;
     }
     if (m.use === 'swing') {
@@ -446,7 +447,7 @@ export class SkillFx {
         break;
       }
       case 'jiaxu':
-        for (let i = 0; i < (prefs.reduceFx ? 2 : 5); i++)
+        for (let i = 0; i < (fewerFx() ? 2 : 5); i++)
           v.fx('smoke', x + Math.cos(i * 1.3) * r * 0.5, y + Math.sin(i * 1.3) * r * 0.4, { dur: 900, delay: i * 60, s0: 0.4, s1: 0.9, a0: 0.7, tint: c, normal: true });
         v.fx('ring', x, y, { dur: 600, s0: 0.2, s1: (r * 2) / 96, tint: c, a0: 0.7 });
         break;
@@ -661,7 +662,7 @@ export class SkillFx {
     const y = this.view.py(e.y);
     if (this.v.hasSheet('g_lusu')) this.v.sheet('g_lusu', x, y - 6, { speed: this.timeScale });
     else this.v.fx('lusu', x, y - 10, { dur: 800, s0: 0.5, s1: 0.6, vy: -16, a0: 1 });
-    for (let i = 0; i < (prefs.reduceFx ? 3 : 6); i++) {
+    for (let i = 0; i < (fewerFx() ? 3 : 6); i++) {
       this.v.fx('coin', x + (i - 2.5) * 6, y - 14, { dur: 700, delay: i * 50, s0: 0.6, vy: -40 - i * 4, vx: (i - 2.5) * 10 });
     }
   }
@@ -674,7 +675,7 @@ export class SkillFx {
     const every = (key: string, ms: number) => {
       const t = this.nextAmbient.get(key) ?? 0;
       if (now < t) return false;
-      this.nextAmbient.set(key, now + ms * (prefs.reduceFx ? 2 : 1));
+      this.nextAmbient.set(key, now + ms * (fewerFx() ? 2 : 1));
       return true;
     };
     for (const u of s.units) {

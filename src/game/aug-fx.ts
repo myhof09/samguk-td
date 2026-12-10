@@ -226,19 +226,27 @@ export class AugFx {
       c.getContext().fillRect(0, 0, 4, 4);
       c.refresh();
     }
-    // every sheet this file may draw, fetched here (the scene's loader may be busy with the game's own files for a long time)
-    for (const n of new Set(Object.values(SPOT).map((s) => s.sheet))) {
-      const { img, json } = sheetUrls(n);
-      if (!img || !json || scene.textures.exists(pixelfxKey(n))) continue;
-      void fetch(json)
-        .then((r) => r.json())
-        .then((j) => {
-          const im = new Image();
-          im.onload = () => scene.textures.exists(pixelfxKey(n)) || scene.textures.addAtlas(pixelfxKey(n), im, j);
-          im.src = img;
-        })
-        .catch(() => undefined);
-    }
+    // (the effect sheets: fetched the first time an effect asks for one - requestSheet; 2026-12-11: all ~40 at the
+    // start held ~120 MB of GPU memory late in a game, half of it never drawn)
+  }
+
+  private asked = new Set<string>();
+  /** Start fetching an effect sheet (once; its first showing is skipped, the next ones have it). Our own fetch: the
+   *  scene's loader may be busy with the game's own files for a long time. */
+  private requestSheet(n: string) {
+    if (this.asked.has(n)) return;
+    this.asked.add(n);
+    const scene = this.scene;
+    const { img, json } = sheetUrls(n);
+    if (!img || !json || scene.textures.exists(pixelfxKey(n))) return;
+    void fetch(json)
+      .then((r) => r.json())
+      .then((j) => {
+        const im = new Image();
+        im.onload = () => scene.textures.exists(pixelfxKey(n)) || scene.textures.addAtlas(pixelfxKey(n), im, j);
+        im.src = img;
+      })
+      .catch(() => undefined);
   }
 
   private get calm() {
@@ -271,7 +279,7 @@ export class AugFx {
     let sheet = this.sheets.get(sp.sheet);
     if (!sheet) {
       sheet = loadedPixelfx(this.scene, pixelfxKey(sp.sheet));
-      if (!sheet) return;
+      if (!sheet) return void this.requestSheet(sp.sheet);
       this.sheets.set(sp.sheet, sheet); // (the sheet's play data is built once, not at every effect)
     }
     const across = Math.max(0.6, sp.r ? (e.r ?? 1) * sp.r : (sp.size ?? 1)) * this.tile * (sp.hold ? 1 : 0.8); // (a burst's core a little smaller)
@@ -431,7 +439,7 @@ export class AugFx {
       const im = this.pool[this.used - 1];
       im.setScale(im.scaleX, im.scaleX * 0.42).setDepth(19);
     };
-    const sheet = (name: string) => this.sheets.get(name) ?? (() => { const sh = loadedPixelfx(this.scene, pixelfxKey(name)); if (sh) this.sheets.set(name, sh); return sh; })();
+    const sheet = (name: string) => this.sheets.get(name) ?? (() => { const sh = loadedPixelfx(this.scene, pixelfxKey(name)); if (sh) this.sheets.set(name, sh); else this.requestSheet(name); return sh; })();
     for (const z of zn) {
       const x = this.px(z.x);
       const y = this.py(z.y);

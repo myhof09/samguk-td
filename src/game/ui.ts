@@ -758,7 +758,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     winBody.append(r);
   };
   // the shared controls (src/game/controls.ts): one toggle, one slider, everywhere
-  const prefToggle = (key: 'reduceFx' | 'reduceFlash' | 'reveal' | 'revealShort', title: string) =>
+  const prefToggle = (key: 'reduceFx' | 'lowSpec' | 'reduceFlash' | 'reveal' | 'revealShort', title: string) =>
     toggleBtn(() => prefs[key], (on) => ((prefs[key] = on), savePrefs()), title);
   const slider = (key: 'sfx' | 'music') => {
     const i = rangeInput(prefs[key], (v) => {
@@ -780,6 +780,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     if (GLOBAL) setRow(t('언어'), langSelect(() => ask(t('언어를 바꾸면 화면을 다시 불러옵니다. 진행 중인 게임에서 나가게 돼요. 바꿀까요?'), t('바꾸기'))));
     setRow(t('이름 표시'), nameModeSelect());
     setRow(t('효과 줄이기'), prefToggle('reduceFx', t('파티클 절반, 화면 흔들림·번쩍임 없음 (이 브라우저에만 저장)')));
+    setRow(t('저사양 모드'), prefToggle('lowSpec', t('효과를 줄이고 장수 테두리 빛을 끄며 휴대폰에선 화면 해상도를 낮춰, 느린 기기에서도 부드럽게 (이 브라우저에만 저장)')));
     setRow(t('화면 번쩍임 줄이기'), prefToggle('reduceFlash', t('화면 전체가 번쩍이거나 흔들리는 효과를 모두 끕니다 (기본 켜짐, 이 브라우저에만 저장)')));
     setRow(t('장수 등장 연출'), prefToggle('reveal', t('누군가 희귀 이상 장수를 얻으면 대사와 함께 알림 (이 브라우저에만 저장)')));
     setRow(t('장수 등장 연출 짧게'), prefToggle('revealShort', t('켜면 장수 등장 연출 시간을 줄입니다')));

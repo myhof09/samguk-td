@@ -7,6 +7,7 @@ import feetRows from '../../art/enemies_feet.json';
 import Phaser from 'phaser';
 import { CastleBar } from './castlebar';
 import { BALANCE, LOOK, type Category } from '../../config/balance';
+import { AUG_ONLY } from '../../config/augment';
 import { BOSS_NAME } from '../../config/bosses';
 import type { MapGeo } from '../sim/map';
 import {
@@ -338,6 +339,7 @@ const PULSE_PEAK = 1.1;
 // tier base colors: grey, green, blue, purple, gold, red (신화: index 6, the shared rainbow, set per frame)
 const TIER_COLOR = [0x9e9e9e, 0x66bb6a, 0x42a5f5, 0xab47bc, 0xffca28, 0xe53935, 0xffffff];
 const GLOW_PAD = 3; // px kept free around elite+ sprites for their glow
+const GLOW_BAKE = 8; // px of room each side of a baked-glow sprite (the halo's blur)
 // outline glow strength by tier, stepped and soft so it never hides the sprite (normal / skilled: ground ring only)
 const GLOW_STRENGTH = [0, 0, 0.2, 0.35, 0.35, 0.55, 0.8];
 // general name labels by tier (rare purple, legend gold, ancient red; 신화 the rainbow), light enough to read on any ground
@@ -538,6 +540,30 @@ export class GameScene extends Phaser.Scene {
   private downOnMap = false; // the press began on the map (not on a HUD button: its lift is not a map tap)
   private longPressed = false; // a touch long press opened a unit's info card: its lift is not a click
   private hasSprite = new Set<string>();
+  private lateSprites: [string, string][] = []; // generals' / 신화 sprites fetched after the start (key, url)
+  private westSprites: [string, string, string, string][] = []; // 증강 개인's Western archers (key, url, def, id): only for that mode
+
+  /** A 증강 game started in this scene (no restart): its Western archers' sprites too. */
+  private westLater() {
+    if (!this.westSprites.length || !this.client.aug) return;
+    for (const [k, url, def, id] of this.westSprites) {
+      this.lateSprites.push([k, url]);
+      this.hasSprite.add(def);
+      this.metric.set(k, SPRITE_METRICS[`generals/${id}`]);
+    }
+    this.westSprites = [];
+    this.loadLater();
+  }
+
+  /** The generals' sprites, in the background once the scene runs (LINEAR, as the preloaded ones). */
+  private loadLater() {
+    const todo = this.lateSprites.filter(([k]) => !this.textures.exists(k));
+    this.lateSprites = [];
+    if (!todo.length) return;
+    for (const [k, url] of todo) this.load.image(k, url);
+    this.load.on('filecomplete', (key: string) => this.textures.exists(key) && this.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR));
+    this.load.start();
+  }
   private starText = new Map<number, Phaser.GameObjects.Text>();
   private nameText = new Map<number, Phaser.GameObjects.Text>(); // generals' name labels
   private kingdomText = new Map<number, Phaser.GameObjects.Text>(); // generals' kingdom mark (촉 in a circle)
@@ -622,17 +648,25 @@ export class GameScene extends Phaser.Scene {
       this.hasSprite.add(def);
       this.metric.set(spriteKey(def), SPRITE_METRICS[`soldiers/${m[1]}_${m[2]}`]);
     }
+    // the generals' and 신화 sprites (a few hundred files): fetched right after the scene starts (create: loadLater), not
+    // before the first frame (2026-12-11: they were most of a first game's requests); a general drawn before its sprite
+    // is in shows its token for that moment. 증강 개인's Western archers only in that mode.
     const byId = new Map(Object.entries(GENERAL_INFO).map(([name, g]) => [g.id, name]));
+    const west = new Set(AUG_ONLY.map((g) => g.id));
     for (const [path, url] of Object.entries(GENERAL_URLS)) {
       const id = path.match(/([a-z]+)\.png$/)?.[1] ?? '';
       const name = byId.get(id);
       if (!name) continue;
-      this.load.image(spriteKey(`g:${name}`), url);
+      if (west.has(id) && !this.client.aug) {
+        this.westSprites.push([spriteKey(`g:${name}`), url, `g:${name}`, id]); // (queued when a 증강 game starts: westLater)
+        continue;
+      }
+      this.lateSprites.push([spriteKey(`g:${name}`), url]);
       this.hasSprite.add(`g:${name}`);
       this.metric.set(spriteKey(`g:${name}`), SPRITE_METRICS[`generals/${id}`]);
     }
     for (const [id, url] of Object.entries(MYTH_SPRITE)) {
-      this.load.image(mythKey(id), url);
+      this.lateSprites.push([mythKey(id), url]);
       this.metric.set(mythKey(id), SPRITE_METRICS[`generals/${id}`]);
     }
     for (const g of MYTH_ONLY) if (MYTH_SPRITE[g.id]) this.hasSprite.add(`g:${g.name}`); // (세종대왕: always mythic - his mythic picture is his)
@@ -649,8 +683,54 @@ export class GameScene extends Phaser.Scene {
     if (ei && ej) this.load.atlas(ENEMY_ATLAS, ei, ej);
   }
 
+  /** A sprite with its tier glow baked in (WebGL; once per sprite, colour and strength): the sprite on a canvas GLOW_BAKE
+   *  px larger each side, a soft halo of the colour around its shape under it (a canvas shadow - every browser has it),
+   *  as Phaser's glow FX drew it (distance GLOW_PAD, outer strength s). Same pixel scale: its metric is the sprite's. */
+  private glowBaked(key: string, color: number, s: number): string {
+    const k = `glow|${key}|${color}|${s}`;
+    if (this.textures.exists(k)) return k;
+    if (!this.textures.exists(key)) return key;
+    const src = this.textures.get(key).getSourceImage() as HTMLImageElement | HTMLCanvasElement;
+    const w = src.width, h = src.height, P = GLOW_BAKE;
+    const c = document.createElement('canvas');
+    c.width = w + 2 * P;
+    c.height = h + 2 * P;
+    const g = c.getContext('2d')!;
+    // the halo: the sprite's shadow only (the sprite drawn far off the canvas, its shadow shifted back), twice for strength
+    const rgb = `${(color >> 16) & 255},${(color >> 8) & 255},${color & 255}`;
+    g.shadowColor = `rgba(${rgb},${Math.min(1, s * 0.9)})`;
+    g.shadowBlur = GLOW_PAD * 1.6;
+    g.shadowOffsetX = 100000;
+    for (let i = 0; i < (s >= 0.5 ? 2 : 1); i++) g.drawImage(src, P - 100000, P);
+    g.shadowColor = 'transparent';
+    g.shadowOffsetX = 0;
+    g.drawImage(src, P, P);
+    const t = this.textures.addCanvas(k, c);
+    t?.setFilter(Phaser.Textures.FilterMode.LINEAR);
+    const m = this.metric.get(key);
+    if (m) this.metric.set(k, m);
+    this.glowPad.set(k, [P, h]);
+    return k;
+  }
+  private glowPad = new Map<string, [number, number]>();
+  /** The feet anchor (the sprite's bottom middle) of a sprite or its baked-glow copy. */
+  private glowOrigin(im: Phaser.GameObjects.Image, key: string) {
+    const gp = this.glowPad.get(key);
+    im.setOrigin(0.5, gp ? (gp[1] + gp[0]) / (gp[1] + 2 * gp[0]) : 1);
+  }
+
+  /** A map switch (the scene restarts for another mode): the other maps' big art leaves GPU memory (2026-12-11: the
+   *  page starts on the 2인 map, so a 1인 / 증강 game kept its 3-8 MB pictures); a later switch back loads it again. */
+  private dropOtherMaps() {
+    const keep = MODE4 ? 'm4' : MODEVS || MODESOLO ? 'vs' : MODEHEX ? 'hex' : '2p';
+    const MAPS: Record<string, string[]> = { '2p': ['gpt2p', 'gpt2p_castle'], m4: ['gpt4p', 'gpt4p_castle', 'm4ground'], vs: ['gptvs', 'gptvs_castle', 'vsground'], hex: ['hexforest', 'hexground'] };
+    const need = new Set([...MAPS[keep], ...(MODEHEX ? ['gptvs', 'gptvs_castle'] : [])]);
+    for (const k of Object.values(MAPS).flat()) if (!need.has(k) && this.textures.exists(k)) this.textures.remove(k);
+  }
+
   create() {
     ((this.later = []), (this.laterNext = Infinity)); // (a restart: the old scene's hits in the air are gone, as its timers were)
+    this.dropOtherMaps();
     loadingDone(); // (every asset is in: the ONE store app may show the game)
     prefetchMaps();
     setPlayRects(() => this.playRects()); // the HUD keeps clear of these (src/game/hudfit.ts)
@@ -735,7 +815,8 @@ export class GameScene extends Phaser.Scene {
     onRes();
     this.game.events.on('renderres', onRes);
     this.events.once('shutdown', () => this.game.events.off('renderres', onRes));
-    for (const def of this.hasSprite) this.textures.get(spriteKey(def)).setFilter(Phaser.Textures.FilterMode.LINEAR); // 2x art, drawn smaller
+    for (const def of this.hasSprite) if (this.textures.exists(spriteKey(def))) this.textures.get(spriteKey(def)).setFilter(Phaser.Textures.FilterMode.LINEAR); // 2x art, drawn smaller
+    this.loadLater();
     this.art = MODE4
       ? new MapArt4(this, MAP4, { T, M: MARGIN.left, W: WORLD_W, H: WORLD_H, px, py, barY, sea: 40 * T })
       : MODEHEX
@@ -2907,16 +2988,33 @@ export class GameScene extends Phaser.Scene {
     t.setText('★'.repeat(tier + 1)).setPosition(x, y).setVisible(true);
   }
 
-  private ovals(id: number): [Phaser.GameObjects.Image, Phaser.GameObjects.Image] {
+  private ovals(id: number, key = PX_OVAL, alpha = 0.8): [Phaser.GameObjects.Image, Phaser.GameObjects.Image] {
     let o = this.unitOvals.get(id);
     if (!o) {
       o = [
-        this.add.image(0, 0, PX_OVAL).setTint(0x000000).setAlpha(0.35),
-        this.add.image(0, 0, PX_OVAL).setAlpha(0.8),
+        this.add.image(0, 0, key).setTint(0x000000).setAlpha(0.35),
+        this.add.image(0, 0, key).setAlpha(alpha),
       ];
       this.unitOvals.set(id, o);
     }
     return o;
+  }
+
+  /** A smooth white ellipse (the maps without the pixel oval, e.g. 4인): unit bases drawn as images, as the Graphics
+   *  ellipses were (2026-12-11: two of those per unit, re-tessellated every frame, were a big part of a late 4인 frame). */
+  private smoothOval(): string {
+    const k = 'smoothoval';
+    if (this.textures.exists(k)) return k;
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 40;
+    const g = c.getContext('2d')!;
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.ellipse(64, 20, 64, 20, 0, 0, Math.PI * 2);
+    g.fill();
+    this.textures.addCanvas(k, c)?.setFilter(Phaser.Textures.FilterMode.LINEAR);
+    return k;
   }
 
   /** Coins: all kills of a team within 0.5 s become one "+N" that fades fast. */
@@ -3618,11 +3716,10 @@ export class GameScene extends Phaser.Scene {
     this.flushLater();
     this.flashN = 0;
     this.loadYokai();
-    if (this.client.sim.ag) {
-      this.augFxGet(); // (built when the mode starts: its sheets load before the first effect)
-      // auto quality (aug-quality.ts): a step change at a touch screen's resolution cap refits the stage
-      if (augQualityFrame(delta) && PHONE_CAM) window.dispatchEvent(new Event('resize'));
-    }
+    this.westLater();
+    // auto quality, every mode (aug-quality.ts): a step change at a touch screen's resolution cap refits the stage
+    if (augQualityFrame(delta)) window.dispatchEvent(new Event('resize'));
+    if (this.client.sim.ag) this.augFxGet(); // (built when the mode starts: its sheets load before the first effect)
     this.augFx?.draw(this.time.now, this.client.sim.tick);
     // 증강 개인: allies and placed things (귀순 soldiers, the tamed boss, trap plates, planted arrows) where the sim has them
     const agz = this.client.sim.ag;
@@ -3836,10 +3933,10 @@ export class GameScene extends Phaser.Scene {
         shadow.setPosition(Math.round(x) + 3, Math.round(feet) + 2).setDisplaySize(ow, oh).setDepth(isDrag ? 30 : 1);
         base.setPosition(Math.round(x), Math.round(feet)).setDisplaySize(ow, oh).setTint(tc).setDepth(isDrag ? 30 : 2);
       } else {
-        gr.fillStyle(0x000000, 0.35);
-        gr.fillEllipse(x + 1, feet + 1, ow, oh);
-        gr.fillStyle(tc, 0.7);
-        gr.fillEllipse(x, feet, ow, oh);
+        // (the same look as the Graphics ellipses it replaces: shadow 1 px down-right at 0.35, the base at 0.7)
+        const [shadow, base] = this.ovals(u.id, this.smoothOval(), 0.7);
+        shadow.setPosition(x + 1, feet + 1).setDisplaySize(ow, oh).setDepth(isDrag ? 30 : 1);
+        base.setPosition(x, feet).setDisplaySize(ow, oh).setTint(tc).setDepth(isDrag ? 30 : 2);
       }
       // highlights: merge-ready (3 identical) pulses softly, selection / same-kind outline
       if (!isDrag && u.team === c.team && mergeTwins(s, u).length >= BALANCE.merge.count) {
@@ -3886,7 +3983,7 @@ export class GameScene extends Phaser.Scene {
         marks.fillStyle(ITEM_GRADE_HEX[ITEM_BY_ID[u.item].grade], 1).lineStyle(1.5, 0x2a1a08, 1);
         marks.beginPath().moveTo(gx, gy - 6).lineTo(gx + 5, gy).lineTo(gx, gy + 6).lineTo(gx - 5, gy).closePath().fillPath().strokePath();
       }
-      const sprite = this.hasSprite.has(def.key);
+      const sprite = this.hasSprite.has(def.key) && this.textures.exists(spriteKey(def.key)); // (a sprite still loading: the token)
       if (sprite) {
         let img = this.unitSprite.get(u.id);
         const mk = u.myth && def.skill && this.textures.exists(mythKey(def.skill)) ? mythKey(def.skill) : spriteKey(def.key);
@@ -3895,15 +3992,21 @@ export class GameScene extends Phaser.Scene {
         if (anim && !this.metric.has(anim)) this.metric.set(anim, this.metric.get(mk));
         // (no FX support - a canvas renderer - no glow: the tier's ground oval says the grade. Phones: the camera covers
         // the whole screen, so the glow draws; under an offset viewport its FX pass drew these sprites invisible)
-        const glow = (im: Phaser.GameObjects.Image) => GLOW_STRENGTH[tier] && im.preFX && im.preFX.addGlow(u.myth ? 0xfff4d0 : tc, GLOW_STRENGTH[tier], 0, false, 0.1, GLOW_PAD);
+        const glowCol = u.myth ? 0xfff4d0 : tc;
+        const glow = (im: Phaser.GameObjects.Image) => GLOW_STRENGTH[tier] && augQ.level < 2 && im.preFX && im.preFX.addGlow(glowCol, GLOW_STRENGTH[tier], 0, false, 0.1, GLOW_PAD);
+        // the field sprite's glow baked into its own texture once (2026-12-11: a live glow is an extra render pass per
+        // sprite - ~150 of them late in a 4인 game cost a third of the frame); the shooting frames keep the live one
+        const noGlow = augQ.level >= 2; // (a slow device / 저사양 모드: no glow - the tier's ground oval still says the grade)
+        const fk = GLOW_STRENGTH[tier] && !noGlow && this.renderer.type === Phaser.WEBGL ? this.glowBaked(mk, glowCol, GLOW_STRENGTH[tier]) : mk;
         // (field sprite <-> shooting frames: the glow laid again on each)
-        const swap = (key: string) => (img!.setTexture(key), img!.preFX?.clear(), glow(img!));
+        const swap = (key: string) => (img!.setTexture(key), img!.preFX?.clear(), key === fk ? this.glowOrigin(img!, fk) : (img!.setOrigin(0.5, 1), glow(img!)));
         if (img && anim && img.texture.key !== anim) swap(anim);
-        else if (img && img.texture.key.startsWith('shoot_') && s.ag?.unit === u.id) swap(mk);
-        if (!img || (!anim && img.texture.key !== mk)) {
+        else if (img && img.texture.key.startsWith('shoot_') && s.ag?.unit === u.id) swap(fk);
+        if (!img || (!anim && img.texture.key !== fk)) {
           img?.destroy();
-          img = this.add.image(0, 0, mk).setOrigin(0.5, 1);
-          glow(img);
+          img = this.add.image(0, 0, fk);
+          this.glowOrigin(img, fk);
+          if (fk === mk) glow(img);
           this.unitSprite.set(u.id, img);
         }
         // 신화: its aura (sa-fx my_aura, a soft prismatic ring and rising light) every so often at its feet

@@ -149,8 +149,8 @@ export function mountStage(game: Phaser.Game) {
     // a small stage on a touch screen (a phone held sideways): bigger frequent buttons (style.css html.tight)
     root.classList.toggle('tight', k < 0.8 && coarse);
     // render at the screen's resolution: the canvas backing store is RES x the stage, its CSS size stays the stage's
-    // (증강 개인 on a touch screen: the resolution is capped, lower when the game runs slowly: aug-quality.ts)
-    const dpr = coarse && document.body.classList.contains('augmode') ? Math.min(window.devicePixelRatio || 1, augDprCap()) : window.devicePixelRatio || 1;
+    // (a touch screen: the resolution is capped lower when the game runs slowly, 증강 개인 always a little: aug-quality.ts)
+    const dpr = coarse ? Math.min(window.devicePixelRatio || 1, augDprCap(document.body.classList.contains('augmode'))) : window.devicePixelRatio || 1;
     const res = Math.max(1, Math.min(3, Math.round(k * dpr * 4) / 4));
     const shape = `${sw}x${res}x${on}`;
     if (shape !== size) {

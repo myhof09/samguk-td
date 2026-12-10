@@ -170,7 +170,7 @@ export function showSettings() {
     body.append(r);
   };
   // the shared controls (src/game/controls.ts), as in the in-game window; 효과음 / 배경음: 켜짐 = sound on
-  const toggle = (key: 'reduceFx' | 'reduceFlash') => toggleBtn(() => prefs[key], (on) => ((prefs[key] = on), savePrefs()));
+  const toggle = (key: 'reduceFx' | 'lowSpec' | 'reduceFlash') => toggleBtn(() => prefs[key], (on) => ((prefs[key] = on), savePrefs()));
   const sound = (key: 'sfxMute' | 'musicMute') => toggleBtn(() => !prefs[key], (on) => ((prefs[key] = !on), savePrefs(), audio.applyVolumes()));
   const slider = (key: 'sfx' | 'music') =>
     rangeInput(prefs[key], (v) => {
@@ -181,6 +181,7 @@ export function showSettings() {
   if (GLOBAL) row(t('언어'), langSelect());
   row(t('이름 표시'), nameModeSelect());
   row(t('효과 줄이기'), toggle('reduceFx'));
+  row(t('저사양 모드'), toggle('lowSpec')); // (aug-quality.ts: the lowest drawing step all the time)
   row(t('화면 번쩍임 줄이기'), toggle('reduceFlash'));
   row(t('효과음'), slider('sfx'), sound('sfxMute'));
   row(t('배경음'), slider('music'), sound('musicMute'));
