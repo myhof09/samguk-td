@@ -1,4 +1,15 @@
 {
+ "2026-12-11": [
+  "Augment Solo has a new prism augment, 'Lü Bu Among Men' (Summon): Lü Bu rides Red Hare up and down the enemy road, cutting down every enemy beside him.",
+  "Augment Solo's Pierce synergy now triggers properly: armor-piercing augments such as 'Armor Break' now count toward Pierce.",
+  "The picked-augment list now shows each synergy's progress: how many cards you have and how many the next tier needs.",
+  "Zhou Yu, Arash, Xiahou Yuan, Atalanta, Yi Seong-gye and Robin Hood now each have their own bow sound.",
+  "The game result and game detail screens are clearer: game time and real play time are shown apart, a game lost after round 90 now reads 'Defeat', and in Augment Solo the MVP box gathers the damage and kills.",
+  "On phones, the close (✕) button of every window now stays visible even when the window is taller than the screen, and tapping outside or going back closes it too.",
+  "If your screen turns off or the connection drops for a moment during a solo game, you can come back and carry on with the same game.",
+  "Co-op modes now give more gold.",
+  "The rankings screen opens faster."
+ ],
  "2026-12-10": [
   "Augment Solo's general pick now has 'Random start': a random general from the whole roster, with some extra gold to begin.",
   "A notice now appears when a synergy activates, and cards that raise a synergy tier stand out more.",
