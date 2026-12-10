@@ -113,7 +113,9 @@ describe('관통 and every tag reach their tiers (2026-12-11: 파갑 / 천궁 �
     const ab = AUG_CARDS.filter((c) => c.b.some((b) => b.id === 'armorbreak'));
     expect(ab.length).toBeGreaterThan(3);
     expect(ab.every((c) => c.tags?.includes('pierce'))).toBe(true); // (파갑 = armour piercing)
-    expect(AUG_CARDS.filter((c) => c.b.some((b) => b.id === 'beam')).every((c) => c.tags?.includes('pierce'))).toBe(true);
+    const beam = AUG_CARDS.filter((c) => c.b.some((b) => b.id === 'beam'));
+    expect(beam.every((c) => c.tags?.includes('fire'))).toBe(true); // (천궁 광선: 불꽃 first)
+    expect(beam.filter((c) => c.b.length === 1 || c.b.some((b) => b.id === 'armorbreak')).every((c) => c.tags?.includes('pierce'))).toBe(true); // (관통 second where there is room: 천궁 광선 alone, 파갑 광선)
     for (const c of ab.slice(0, 4)) augGrant(s, c.id, ev);
     expect(s.ag!.syn?.pierce).toBe(3);
     expect(ev.filter((e) => e.e === 'augSyn' && e.tag === 'pierce').map((e) => (e as { tier: number }).tier)).toEqual([1, 2, 3]);
