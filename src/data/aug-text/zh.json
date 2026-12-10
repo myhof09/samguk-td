@@ -647,4 +647,5 @@
 "gold|atk+crit#0":{"name":"神射之魂","reward":"攻击力+{0}%\n暴击率+{1}%"},
 "gold|aspd+crit#0":{"name":"疾风狙击","reward":"攻击速度+{0}%\n暴击率+{1}%"},
 "gold|arrows#2":{"name":"千矢万箭","reward":"{aa0}"},
-"gold|aspd#2":{"name":"快速连弓","reward":"攻击速度 +{0}%"}}
+"gold|aspd#2":{"name":"快速连弓","reward":"攻击速度 +{0}%"},
+"prism|lubu#0":{"name":"人中吕布","reward":"吕布骑赤兔马往返于敌人的道路\n每{0}秒斩击身旁所有敌人（x{1}，每个召唤阶段+{2}%）"}}

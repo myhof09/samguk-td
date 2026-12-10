@@ -3,7 +3,7 @@
 // Deterministic (no RNG): the same blocks give the same cards. Texts are made apart (scripts/aug-texts.ts).
 //   npx tsx scripts/aug-cards.ts [--out <file>] [--fresh]   (the existing cards are locked: see the end)
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { AUG, AUG_BLOCK, AUG_BLOCK_TAGS, AUG_BLOCKS, AUG_TAGS, type AugBlockDef, type AugCard, type AugRarity, type AugTag } from '../config/augment';
+import { AUG, AUG_BLOCK, AUG_BLOCK_BOTH, AUG_BLOCK_TAGS, AUG_BLOCKS, AUG_TAGS, type AugBlockDef, type AugCard, type AugRarity, type AugTag } from '../config/augment';
 import { cardPower } from './aug-validate';
 
 const round = (x: number, d = 3) => Math.round(x * 10 ** d) / 10 ** d;
@@ -42,7 +42,7 @@ function add(r: AugRarity, b: { id: string; v: number; n?: number }[], max: numb
 }
 
 // blocks added after the 550 (2026-12-09): kept out of the loops below (the old cards stay as they were), their cards appended
-const LATE = ['skystrike', 'storm', 'swift']; // (swift: a general's trait only, on no card)
+const LATE = ['skystrike', 'storm', 'swift', 'lubu']; // (swift: a general's trait only, on no card)
 const normal = AUG_BLOCKS.filter((b) => !LATE.includes(b.id) && !b.prismOnly && !b.curse && !(b.unit === 1 && b.max === 1));
 const quests = AUG_BLOCKS.filter((b) => b.unit === 1 && b.max === 1 && !b.curse);
 const curses = AUG_BLOCKS.filter((b) => b.curse);
@@ -63,7 +63,7 @@ const spread = <T>(list: T[], n: number): T[] => {
   return out;
 };
 
-const N = { ...AUG.counts, gold: AUG.counts.gold - 1, prism: AUG.counts.prism - 1 }; // (the late cards' slots: appended at the end)
+const N = { ...AUG.counts, gold: AUG.counts.gold - 1, prism: AUG.counts.prism - 2 }; // (the late cards' slots: appended at the end)
 // ---- silver: every normal block at 0.85 / 1 / 1.15, then pairs at 0.5 + 0.5; 삼고초려 as a silver quest
 for (const f of [1, 0.85, 1.15]) for (const b of normal) add('silver', [at(b, AUG.power.silver * f)], N.silver);
 add('silver', [at(AUG_BLOCK.samgo, 1)], N.silver);
@@ -196,6 +196,7 @@ for (const [t, ids, n] of [['execute', ['critdmg'], 2], ['growth', ['atk', 'fina
 const late: AugCard[] = [
   { id: '', r: 'gold', b: [at(AUG_BLOCK.skystrike, AUG.power.gold)], tags: ['bolt'] },
   { id: '', r: 'prism', b: [at(AUG_BLOCK.storm, AUG.power.prism)], tags: ['bolt'] },
+  { id: '', r: 'prism', b: [at(AUG_BLOCK.lubu, AUG.power.prism)], tags: ['summon'] }, // (2026-12-11: 인중여포)
 ];
 for (const c of late) {
   c.id = `${c.r[0]}${String((per[c.r] = (per[c.r] ?? 0) + 1)).padStart(3, '0')}`;
@@ -208,7 +209,12 @@ for (const c of late) {
 // run made is dropped. `--fresh`: no lock (a whole new set).
 const FILE = new URL('../src/data/augments.json', import.meta.url);
 const prev: AugCard[] = process.argv.includes('--fresh') || !existsSync(FILE) ? [] : JSON.parse(readFileSync(FILE, 'utf8'));
-const lockedTags = (c: AugCard): AugTag[] => (c.b.some((x) => AUG_BLOCK[x.id]?.curse) ? ['gamble'] : tagsOf(c.b));
+const lockedTags = (c: AugCard): AugTag[] => {
+  if (c.b.some((x) => AUG_BLOCK[x.id]?.curse)) return ['gamble'];
+  const t = tagsOf(c.b);
+  for (const b of c.b) if (AUG_BLOCK_BOTH.includes(b.id)) for (const x of AUG_BLOCK_TAGS[b.id]) if (t.length < 2 && !t.includes(x)) t.push(x);
+  return t;
+};
 let out: AugCard[] = cards;
 if (prev.length) {
   const used = new Set(prev.flatMap((c) => c.b.map((b) => b.id)));

@@ -29,7 +29,7 @@ const FMT: Record<string, 'p' | 'x' | 'i' | 'f'> = {
   lowcastle: 'p', execute: 'p', firstcrit: 'p', lastx3: 'x', boss: 'p', swift: 'p', focus: 'p', elite: 'p', crowd: 'p', clean: 'p', opener: 'p', momentum: 'p', overkill: 'p',
   hundred: 'i', manin: 'p', seven: 'i', samgo: 'i', critquest: 'p', roundquest: 'p',
   siege: 'i', dice: 'p', oddeven: 'p', counter: 'i', traps: 'x', cursecastle: 'p', cursespeed: 'p', cursecrit: 'i', cursefewer: 'i', fireup: 'p', frostup: 'p', poisonup: 'p', boltup: 'p',
-  rift: 'x', convert: 'x', kongming: 'x', rewind: 'i', warp: 'p', gravity: 'f', musou: 'p', titan: 'p', turret: 'x', tame: 'x', constellation: 'x', drum: 'p', swap: 'x', chaos: 'i', mirror: 'x', wish: 'i', gambler: 'i', moon: 'x', streak: 'f', inverse: 'p',
+  rift: 'x', convert: 'x', kongming: 'x', rewind: 'i', warp: 'p', gravity: 'f', musou: 'p', titan: 'p', turret: 'x', tame: 'x', constellation: 'x', drum: 'p', swap: 'x', chaos: 'i', mirror: 'x', wish: 'i', gambler: 'i', moon: 'x', streak: 'f', inverse: 'p', lubu: 'x',
 };
 /** Blocks whose number would only repeat the name (a flag): no number shown. */
 const NO_V = new Set(['cursecrit', 'cursefewer', 'samgo', 'seven', 'hundred', 'wish', 'gambler']);
@@ -50,7 +50,7 @@ const NAMES: Record<string, string> = {
   siege: '공성계', dice: '주사위', oddeven: '홀짝', counter: '역린', traps: '팔진도', cursecastle: '저주: 성 피해', cursespeed: '저주: 느린 공격', cursecrit: '저주: 치명타 없음', cursefewer: '저주: 선택지 2장',
   fireup: '불꽃 강화', frostup: '서리 강화', poisonup: '독 강화', boltup: '번개 강화',
   rift: '이간계', convert: '귀순', kongming: '공명의 부채', rewind: '시간 역행', warp: '축지법', gravity: '중력 반전', musou: '무쌍 게이지', titan: '거인 장수', turret: '꽂힌 화살 포탑', tame: '보스 길들이기',
-  constellation: '별자리', drum: '북소리', swap: '체력 바꾸기', chaos: '혼돈', mirror: '거울 궁수', wish: '원하는 카드', gambler: '도박사', moon: '달 떨어뜨리기', streak: '연쇄 처치', inverse: '화살 크기 반전',
+  constellation: '별자리', drum: '북소리', swap: '체력 바꾸기', chaos: '혼돈', mirror: '거울 궁수', wish: '원하는 카드', gambler: '도박사', moon: '달 떨어뜨리기', streak: '연쇄 처치', inverse: '화살 크기 반전', lubu: '인중여포',
 };
 export const AUG_NAME_KEYS = Object.values(NAMES);
 

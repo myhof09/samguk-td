@@ -111,6 +111,7 @@ export const FX: Record<string, (v: number, n?: number) => [string, string]> = {
   drum: (v, n) => [`북소리: 최소 ${Math.round((n ?? 9) * 5) / 100}초마다 공격, 4번째 북소리마다 강타 (${x(1 + v)})`, `War drum: attacks at least every ${Math.round((n ?? 9) * 5) / 100}s; every 4th beat is a heavy hit (${x(1 + v)})`],
   swap: (v, n) => [`체력 바꾸기: ${n}초마다 가장 강한 적과 가장 약한 적의 체력 비율을 바꾸고 둘 다 공격 (${x(v)}, 보스 제외)`, `HP swap: every ${n}s the strongest and the weakest enemy swap HP %, then both are hit (${x(v)}; not bosses)`],
   chaos: (v) => [`혼돈: 라운드마다 대형 공격 하나가 무작위로 그 라운드 동안만 발동 (실버 카드 ${v}장 만큼)`, `Chaos: each round one random big attack is on for that round only (worth ${v} silver cards)`],
+  lubu: (v) => [`인중여포: 여포가 적토마를 타고 적의 길을 오가며 0.5초마다 곁의 적을 모두 벰 (${x(v)}, 소환 단계마다 +15%)`, `Lü Bu among men: Lü Bu rides Red Hare up and down the enemy road, cutting down every enemy beside him every 0.5s (${x(v)}; +15% per Summon tier)`],
   mirror: (v) => [`거울 궁수: 맵 반대편의 거울 궁수가 같은 적을 쏨 (${x(v)})`, `Mirror archer: an archer across the map shoots the same enemies (${x(v)})`],
   wish: () => [`원하는 카드: 아직 고르지 않은 카드 하나를 직접 골라 가짐 (한 번)`, `Wish: choose any card you have not picked yet (once)`],
   gambler: () => [`도박사: 다음 증강 선택 1번을 건너뛰고, 그 뒤 프리즘 카드 2장을 한꺼번에 얻음`, `Gambler: the next 1 offer is skipped, then you get 2 prism cards at once`],

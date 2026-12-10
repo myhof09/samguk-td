@@ -34,6 +34,7 @@ export interface AugZone {
   end: number; // the tick it goes
   t?: number; // a target enemy id
   n?: number; // a counter (stored arrows, pulls, ...)
+  h?: number; // 인중여포: the tick he strikes next (the zone moves every tick)
 }
 
 export interface AugState {

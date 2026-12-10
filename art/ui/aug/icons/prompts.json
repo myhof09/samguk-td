@@ -241,6 +241,16 @@
    ],
    "seed": 5000,
    "prompt": "A 4x4 grid of 16 separate game ability icons on a plain pure black background, wide black gaps between them, each icon centred in its own square cell. Style for every icon: bold flat single-colour pure white silhouette, simple readable shape, subtle inner detail cut out as thin black lines, no colour, no gradient, no glow, no border, no frame, no text, no numbers, East Asian Three Kingdoms era motifs. Row 1, left to right: an arrow hitting a small dot, and three smaller arrows bursting outward from that dot; a single arrow shaft whose tip divides into three arrowheads pointing up, left and right; a lightning bolt hitting one dot and jumping on to two more dots; one arrow in the centre with two more arrows branching off it to the left and right from the same point, three arrowheads in total. Row 2, left to right: an arrow hitting a small dot, and three smaller arrows bursting outward from that dot; a single arrow shaft whose tip divides into three arrowheads pointing up, left and right; a lightning bolt hitting one dot and jumping on to two more dots; two arrows pointing in opposite directions, the left one tiny and the right one huge. Row 3, left to right: an arrow hitting a small dot, and three smaller arrows bursting outward from that dot; a single arrow shaft whose tip divides into three arrowheads pointing up, left and right; a lightning bolt hitting one dot and jumping on to two more dots; one arrow in the centre with two more arrows branching off it to the left and right from the same point, three arrowheads in total. Row 4, left to right: an arrow hitting a small dot, and three smaller arrows bursting outward from that dot; a single arrow shaft whose tip divides into three arrowheads pointing up, left and right; a forked lightning bolt splitting into two lightning bolts; two arrows pointing in opposite directions, the left one tiny and the right one huge."
+  },
+  "rL0": {
+   "ids": [
+    "lubu~1",
+    "lubu~2",
+    "lubu~3",
+    "lubu~4"
+   ],
+   "seed": 7000,
+   "prompt": "A 4x4 grid of 16 separate game ability icons on a plain pure black background, wide black gaps between them, each icon centred in its own square cell. Style for every icon: bold flat single-colour pure white silhouette, simple readable shape, subtle inner detail cut out as thin black lines, no colour, no gradient, no glow, no border, no frame, no text, no numbers, East Asian Three Kingdoms era motifs. Row 1, left to right: a mounted warrior galloping to the right, a long halberd with crescent side blades raised high, the horse's mane flying; a rearing war horse with its rider swinging a long crescent-bladed halberd; a galloping horse seen from the side with a long crescent-bladed halberd held level above it; a horse head in profile with a flowing mane, a long crescent-bladed halberd standing behind it."
   }
  }
 }

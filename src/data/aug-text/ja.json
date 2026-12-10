@@ -647,4 +647,5 @@
 "gold|atk+crit#0":{"name":"名弓の魂","reward":"攻撃力+{0}%\n会心率+{1}%"},
 "gold|aspd+crit#0":{"name":"疾風の狙撃","reward":"攻撃速度+{0}%\n会心率+{1}%"},
 "gold|arrows#2":{"name":"千矢万箭","reward":"{aa0}"},
-"gold|aspd#2":{"name":"快速の連弓","reward":"攻撃速度 +{0}%"}}
+"gold|aspd#2":{"name":"快速の連弓","reward":"攻撃速度 +{0}%"},
+"prism|lubu#0":{"name":"人中の呂布","reward":"呂布が赤兎馬で敵の道を往復し\n{0}秒ごとにそばの敵をすべて斬る（x{1}、召喚の段階ごとに+{2}%）"}}

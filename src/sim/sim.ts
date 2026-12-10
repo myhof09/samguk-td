@@ -4960,20 +4960,29 @@ function lubuRide(s: SimState, u: Unit) {
   const span = roadSpan(geo, side, area);
   if (!span) return;
   const v = (span.to - span.from) / secs(MY.lubu.lap);
-  u.rD ??= span.from;
+  const r = { d: u.rD ?? span.from, dir: u.rDir };
   const on = s.enemies.filter((e) => e.hp > 0 && !e.reviveTicks && e.side === side && e.area === area && e.dist >= span.from && e.dist <= span.to);
-  if (on.length && on.length <= MY.lubu.follow) {
+  rideStep(r, span.from, span.to, v, on, MY.lubu.follow, MY.lubu.chase);
+  u.rD = r.d;
+  u.rDir = r.dir;
+}
+
+/** One tick of 적토마 질주 (신화 여포; 증강 개인's 인중여포 rides the same way): up and down [from, to] at v a tick, or -
+ *  with 1..follow enemies on it - after the strongest of them (max HP) at chase x v. `r`: the rider (road distance d,
+ *  direction dir), changed in place. */
+export function rideStep(r: { d: number; dir?: number }, from: number, to: number, v: number, on: readonly { dist: number; maxHp: number; id: number }[], follow: number, chase: number) {
+  if (on.length && on.length <= follow) {
     const t = on.reduce((a, e) => (e.maxHp > a.maxHp || (e.maxHp === a.maxHp && e.id < a.id) ? e : a));
-    const d = t.dist - u.rD;
-    const step = v * MY.lubu.chase;
-    u.rD += Math.abs(d) <= step ? d : Math.sign(d) * step;
-    u.rDir = d >= 0 ? 1 : -1;
+    const d = t.dist - r.d;
+    const step = v * chase;
+    r.d += Math.abs(d) <= step ? d : Math.sign(d) * step;
+    r.dir = d >= 0 ? 1 : -1;
     return;
   }
-  u.rDir ??= 1;
-  u.rD += u.rDir * v;
-  if (u.rD >= span.to) ((u.rD = span.to), (u.rDir = -1));
-  else if (u.rD <= span.from) ((u.rD = span.from), (u.rDir = 1));
+  r.dir ??= 1;
+  r.d += r.dir * v;
+  if (r.d >= to) ((r.d = to), (r.dir = -1));
+  else if (r.d <= from) ((r.d = from), (r.dir = 1));
 }
 
 /** Where a unit fights from: its cell; 신화 등애 from the enemies' entrance of his road; 신화 여포 where he rides. */

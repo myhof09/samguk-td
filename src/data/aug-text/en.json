@@ -647,4 +647,5 @@
 "gold|atk+crit#0":{"name":"Spirit of the Master Archer","reward":"Attack +{0}%\nCrit chance +{1}%"},
 "gold|aspd+crit#0":{"name":"Gale Sniper","reward":"Attack speed +{0}%\nCrit chance +{1}%"},
 "gold|arrows#2":{"name":"Arrowstorm","reward":"{aa0}"},
-"gold|aspd#2":{"name":"Swift Bowstring","reward":"Attack speed +{0}%"}}
+"gold|aspd#2":{"name":"Swift Bowstring","reward":"Attack speed +{0}%"},
+"prism|lubu#0":{"name":"Lü Bu Among Men","reward":"Lü Bu rides Red Hare up and down the enemy road,\ncutting down every enemy beside him every {0}s (x{1}; +{2}% per Summon tier)"}}

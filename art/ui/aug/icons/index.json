@@ -370,5 +370,9 @@
  "inverse": {
   "128": "inverse_128.webp",
   "256": "inverse_256.webp"
+ },
+ "lubu": {
+  "128": "lubu_128.webp",
+  "256": "lubu_256.webp"
  }
 }

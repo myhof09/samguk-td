@@ -647,4 +647,5 @@
 "gold|atk+crit#0":{"name":"명궁의 혼","reward":"공격력 +{0}%\n치명타 확률 +{1}%"},
 "gold|aspd+crit#0":{"name":"질풍 저격","reward":"공격 속도 +{0}%\n치명타 확률 +{1}%"},
 "gold|arrows#2":{"name":"천시만전","reward":"{aa0}"},
-"gold|aspd#2":{"name":"쾌속 연궁","reward":"공격 속도 +{0}%"}}
+"gold|aspd#2":{"name":"쾌속 연궁","reward":"공격 속도 +{0}%"},
+"prism|lubu#0":{"name":"인중여포","reward":"여포가 적토마를 타고 적의 길을 오가며\n{0}초마다 곁의 적을 모두 벰 (x{1}, 소환 단계마다 +{2}%)"}}

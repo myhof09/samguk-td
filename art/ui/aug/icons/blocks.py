@@ -112,4 +112,9 @@ ALT = {
     "split~2": "an arrow hitting a small dot, and three smaller arrows bursting outward from that dot",
     "split~3": "a single arrow shaft whose tip divides into three arrowheads pointing up, left and right",
     "chain~2": "a lightning bolt hitting one dot and jumping on to two more dots",
+    # 인중여포 (2026-12-11, block lubu: 여포 riding the road)
+    "lubu~1": "a mounted warrior galloping to the right, a long halberd with crescent side blades raised high, the horse's mane flying",
+    "lubu~2": "a rearing war horse with its rider swinging a long crescent-bladed halberd",
+    "lubu~3": "a galloping horse seen from the side with a long crescent-bladed halberd held level above it",
+    "lubu~4": "a horse head in profile with a flowing mane, a long crescent-bladed halberd standing behind it",
 }

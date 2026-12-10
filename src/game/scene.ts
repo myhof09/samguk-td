@@ -574,6 +574,7 @@ export class GameScene extends Phaser.Scene {
   private duelPanel?: DuelPanel;
   private mythUi?: MythUi;
   private mythAura = new Map<number, number>(); // 신화: the unit's next aura sheet (ms)
+  private lubuTrailAt = 0; // 인중여포: his next dash afterimage (ms)
   private duelWalk = new Map<number, { x: number; y: number; w: number }>();
   private duelWarns: { enemy: number; shape: string; x: number; y: number; r: number; x1?: number; y1?: number; until: number }[] = [];
   private duelFlash = new Map<number, number>();
@@ -2445,6 +2446,8 @@ export class GameScene extends Phaser.Scene {
   private applyEvent(e: SimEvent) {
     const now = this.time.now;
     if (e.e === 'augFx' && (e.k === 'orbs' || e.k === 'orbHit')) return this.sounds.event(e), void (this.genFx ??= new AugGenFx(this, px, py, () => this.client.sim)).ev(e); // 천선주: the orbs (aug-genfx.ts)
+    // 인중여포's strike: 여포's own 개인전 afterimage (적토마, skillfx lubu_charge) where he cuts
+    if (e.e === 'augFx' && e.k === 'lubuHit' && !prefs.reduceFx) this.vfx.fx('lubu', px(e.x), py(e.y) - 6, { dur: 380, s0: 0.5, s1: 0.62, a0: 0.85 });
     if (e.e === 'augZone' || e.e === 'augFx') return this.sounds.event(e), void this.augFxGet().add(e, now); // 증강 개인 (phase 1: simple shapes)
     if (e.e === 'duelWarn') this.duelWarns.push({ ...e, until: now + 900 });
     if (e.e === 'duelOpen') (this.duelPanel ??= new DuelPanel(this.client)).banner();
@@ -3628,7 +3631,15 @@ export class GameScene extends Phaser.Scene {
       const bossRound = Math.min(BALANCE.rounds.total, Math.max(10, Math.round(this.client.sim.round / 10) * 10));
       const bf = `boss_${bossRound}`;
       const atlas = this.textures.exists(ENEMY_ATLAS) ? this.textures.get(ENEMY_ATLAS) : undefined;
+      const lk = this.textures.exists(mythKey('lubu')) ? mythKey('lubu') : spriteKey('g:여포'); // (인중여포: his 신화 sprite)
+      // ...and his dash trail: the same red-horse afterimages as his 개인전 charge, a few at a time (none: 이펙트 줄이기)
+      const lz = agz.zn.find((z) => z.k === 'lubu');
+      if (lz && !prefs.reduceFx && this.time.now >= this.lubuTrailAt) {
+        this.lubuTrailAt = this.time.now + 130;
+        this.vfx.fx('lubu', px(lz.x), py(lz.y) - 4, { dur: 360, s0: 0.42, s1: 0.5, a0: 0.45 });
+      }
       this.augFx.allies(agz.zn, this.client.sim.tick, this.time.now, {
+        lubu: this.textures.exists(lk) ? { key: lk, h: this.metric.get(lk)?.h ?? 104 } : undefined,
         soldier: this.textures.exists(sk) ? { key: sk, h: this.metric.get(sk)?.h ?? 104 } : undefined,
         boss: atlas?.has(bf) ? { key: ENEMY_ATLAS, frame: bf, h: atlas.get(bf).realHeight } : undefined,
       });

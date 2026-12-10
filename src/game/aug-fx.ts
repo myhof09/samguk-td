@@ -116,7 +116,7 @@ const AT_END = new Set(['giant', 'warp', 'swap', 'overkill', 'bolt', 'fireJump']
 const EXTRA = new Set(['weak', 'crust', 'jolt']);
 const FROST_FX = new Set(['freeze', 'shatter', 'crust']);
 /** Zones drawn as what they are by allies() (a soldier, the tamed boss, a trap plate, the arrows planted), not as a ring. */
-const ALLY_ZONES = new Set(['convert', 'tame', 'traps', 'turret']);
+const ALLY_ZONES = new Set(['convert', 'tame', 'traps', 'turret', 'lubu']);
 const FROST_MANY = 15; // more frozen at once: only the tint and the crust at the feet
 // kinds that draw a glowing line between (x, y) and (x1, y1): colour, thickness (tiles), life (ms)
 const BEAM: Record<string, { col: number; w: number; life: number }> = {
@@ -406,6 +406,8 @@ export class AugFx {
 
   private allyImg = new Map<string, Phaser.GameObjects.Image>();
   private allyX = new Map<string, number>();
+  private lubuLeft = false; // 인중여포: the way he faces (kept while he stands)
+  private lubuHitAt = -1e9; // ...his last strike (the attack pulse)
 
   /**
    * The zones that are things (2026-12-09, the user: they were plain rings), read from the sim every frame (they move,
@@ -413,7 +415,7 @@ export class AugFx {
    * 보스 길들이기 - the round's boss fighting for us; 함정 - a spike plate (spikes up when armed, down while it recharges);
    * 꽂힌 화살 포탑 - the arrows planted in the ground. `look`: the textures the scene has (soldier sprite, the boss frame).
    */
-  allies(zn: AugZone[], tick: number, now: number, look: { soldier?: { key: string; h: number }; boss?: { key: string; frame: string; h: number } }) {
+  allies(zn: AugZone[], tick: number, now: number, look: { soldier?: { key: string; h: number }; boss?: { key: string; frame: string; h: number }; lubu?: { key: string; h: number } }) {
     const seen = new Set<string>();
     const fade = (z: AugZone) => Math.max(0, Math.min(1, (z.end - tick) / 8));
     const put = (key: string, tex: string, frame: string | number | undefined, x: number, y: number, scale: number, depth: number, alpha: number, flip = false, originY = 0.5) => {
@@ -446,6 +448,17 @@ export class AugFx {
         const bob = Math.abs(Math.sin(now / 110)) * 2;
         mark(x, y + 2, this.tile * 0.32, fade(z));
         put(key, look.soldier.key, undefined, x, y + 3 - bob, (0.8 * this.tile) / look.soldier.h, 20 + y / 100000, fade(z), x < was - 0.01, 1);
+      } else if (z.k === 'lubu' && look.lubu) {
+        // 인중여포: 여포 on his horse riding the road (his field sprite, facing the way he rides); a strike: the units'
+        // attack pulse (a quick swell from the feet)
+        const was = this.allyX.get('lubu') ?? x;
+        this.allyX.set('lubu', x);
+        if (Math.abs(x - was) > 0.3) this.lubuLeft = x < was;
+        const since = now - this.lubuHitAt;
+        const p = since >= 0 && since < 160 ? 1 + 0.14 * Math.sin((Math.PI * since) / 160) : 1;
+        const bob = Math.abs(Math.sin(now / 70)) * 2;
+        mark(x, y + 2, this.tile * 0.4, 1);
+        put('lubu', look.lubu.key, undefined, x, y + 4 - bob, ((1.05 * this.tile) / look.lubu.h) * p, 20 + y / 100000, 1, this.lubuLeft, 1);
       } else if (z.k === 'tame' && look.boss) {
         mark(x, y + 3, this.tile * 0.6, fade(z));
         put(`tame:${z.end}`, look.boss.key, look.boss.frame, x, y + 4 - Math.abs(Math.sin(now / 260)) * 2, (1.25 * this.tile) / look.boss.h, 20 + y / 100000, fade(z), false, 1);
@@ -456,6 +469,7 @@ export class AugFx {
 
   add(e: SimEvent, now: number) {
     if (e.e !== 'augZone' && e.e !== 'augFx') return;
+    if (e.e === 'augFx' && e.k === 'lubuHit') return void (this.lubuHitAt = now); // (인중여포's strike: his pulse; the scene draws his afterimage)
     if (e.e === 'augFx' && e.k === 'storm') return void (this.flash(now), this.shake(now)); // (뇌우 begins: the bolts follow)
     if (e.e === 'augFx' && SKY_KINDS[e.k]) return void this.sky(this.px(e.x), this.py(e.y), SKY_KINDS[e.k] === 'big', now);
     if (e.e === 'augFx' && EXTRA.has(e.k) && this.calm) return;

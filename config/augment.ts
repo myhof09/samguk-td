@@ -145,6 +145,10 @@ export const AUG_BLOCKS: AugBlockDef[] = [
   B('moon', 'big', 1.2, 12, 'meteor', { prismOnly: true }), // 달 떨어뜨리기: once a boss round, a moon falls on the boss area (x v)
   B('streak', 'odd', 0.06, 0.6, 'arrows', { prismOnly: true }), // 연쇄 처치: kills within 1 s build a streak: +v arrows per step
   B('inverse', 'stat', 0.3, 3, 'giant', { prismOnly: true }), // 화살 크기 반전: arrows x(1 + v x (1 - enemies / 30))
+  // 인중여포 (2026-12-11): 여포 rides the enemies' road all game like 신화 여포's 적토마 질주 (src/sim/sim.ts rideStep: up and
+  // down it, after the strongest when only a few are left); every LUBU.every s he hits every enemy within LUBU.r of him
+  // (x v of the general's hit; + LUBU.perTier a 소환 tier). src/sim/aug/gimmick.ts
+  B('lubu', 'big', 0.12, 1.5, 'counter', { prismOnly: true }),
 ];
 
 export const AUG_BLOCK = Object.fromEntries(AUG_BLOCKS.map((b) => [b.id, b])) as Record<string, AugBlockDef>;
@@ -171,7 +175,7 @@ export const AUG = {
   offer: { prism: 0.24, gold: 0.25, due: [[20, 1], [40, 2], [60, 3], [80, 4], [100, 5]] as [number, number][] }, // (due: a little before the promise - the never-two-in-a-row rule may delay one)
   power: { silver: 1, gold: 2.5, prism: 6 } as Record<AugRarity, number>,
   powerSlack: 0.35, // a card's power within this of its rarity's (validation)
-  counts: { silver: 300, gold: 151, prism: 101 } as Record<AugRarity, number>, // (2026-12-09: + 천뢰 g151, 뇌우 p101, after the 550)
+  counts: { silver: 300, gold: 151, prism: 102 } as Record<AugRarity, number>, // (2026-12-09: + 천뢰 g151, 뇌우 p101, after the 550; 2026-12-11: + 인중여포 p102)
   // rarity weights of a card slot by round (linear between the points); at most one prism per offer
   weights: [
     { r: 1, silver: 85, gold: 14, prism: 1 },
@@ -293,8 +297,12 @@ export const AUG_BLOCK_TAGS: Record<string, AugTag[]> = {
   rift: ['summon', 'poison'], convert: ['summon'], kongming: ['frost'], rewind: ['frost', 'gamble'], warp: ['gamble', 'frost'], gravity: ['frost', 'blast'],
   musou: ['rapid', 'growth'], titan: ['growth', 'pierce'], turret: ['summon', 'rapid'], tame: ['summon', 'execute'], constellation: ['bolt', 'execute'],
   drum: ['rapid'], swap: ['gamble', 'execute'], chaos: ['gamble'], mirror: ['summon'], wish: ['gamble'], gambler: ['gamble'], moon: ['blast', 'execute'],
-  streak: ['execute', 'rapid'], inverse: ['pierce', 'growth'],
+  streak: ['execute', 'rapid'], inverse: ['pierce', 'growth'], lubu: ['summon'],
 };
+/** Blocks whose card counts for BOTH their tags (room permitting: 2 tags a card). 2026-12-11: 파갑 / 천궁 광선 became 관통
+ *  first; their old 독 / 불꽃 stays as the second tag (불꽃 / 독 tier 3 fell from 19 / 27 to 0 / 8 of 40 focused bot runs
+ *  without it). scripts/aug-cards.ts */
+export const AUG_BLOCK_BOTH = ['armorbreak', 'beam'];
 
 /** Blocks only synergies / combos give (never on a card): the old hidden sets and element combos, now data. */
 export const AUG_SYN_BLOCKS: AugBlockDef[] = [
@@ -391,6 +399,7 @@ export const AUG_COMBOS: AugCombo[] = [
   C('rampage', '폭주', 'Rampage', ['musou', 'momentum'], [{ id: 'aspd', v: 0.1 }, { id: 'momentum', v: 0.01 }]),
   C('giantarrow', '거인의 화살', "Giant's Arrow", ['titan', 'giant'], [], amp(0.6, 'giant')),
   C('tamedseven', '맹획 길들이기', 'Taming Menghuo', ['tame', 'seven'], [{ id: 'boss', v: 0.3 }], amp(0.6, 'tame')),
+  C('redhare', '마중적토', 'Red Hare Among Horses', ['lubu', 'momentum'], [], amp(0.4, 'lubu')), // (2026-12-11: 人中呂布 馬中赤兎 - 인중여포 + 가속)
   C('chaosdice', '혼돈의 주사위', 'Dice of Chaos', ['chaos', 'dice'], [{ id: 'dice', v: 0.3 }, { id: 'final', v: 0.05 }]),
   C('timestop', '시간 정지', 'Time Stop', ['rewind', 'siege'], [{ id: 'siege', v: 1 }]),
   C('backflow', '역류 진법', 'Backflow Formation', ['gravity', 'traps'], [], amp(0.6, 'traps')),

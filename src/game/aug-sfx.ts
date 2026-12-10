@@ -39,6 +39,7 @@ const BIG: Record<string, [string, number]> = {
   moon: ['meteor_hit', 0.85], dragon: ['dragon', 0.85], phoenix: ['phoenix', 0.8], tornado: ['tornado', 0.7], blackhole: ['blackhole', 0.8], gravity: ['blackhole', 0.6],
   pillar: ['thunder', 0.7], sky: ['thunder', 0.55], skyBig: ['thunder', 0.6], storm: ['thunder_big', 0.85], chain: ['lightning', 0.55], critbolt: ['lightning', 0.65], lasernet: ['fx_misc', 0.5], quake: ['quake', 0.8], titan: ['quake', 0.7],
   chakram: ['chakram', 0.55], orbs: ['orbs', 0.5], corpse: ['explosion', 0.45], overkill: ['explosion', 0.55],
+  lubuHit: ['c_iron', 0.32], // (인중여포's halberd cut: the iron crit clip, one voice / 0.25 s)
 };
 const SHOT_DUR = 0.34;
 /** A few generals' own bow shots (2026-12-11, the user's Pixabay sounds: build_aug_sfx.py BOW): bow_<i>_<k> in the

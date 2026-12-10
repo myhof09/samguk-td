@@ -18,7 +18,7 @@
 import { AUG, AUG_BLOCK } from '../../../config/augment';
 import { pointAt } from '../map';
 import { keyed } from '../rng';
-import { enemySpeed, geoOf, traitOf, type Enemy, type SimEvent, type SimState } from '../sim';
+import { enemySpeed, geoOf, rideStep, traitOf, type Enemy, type SimEvent, type SimState } from '../sim';
 import { AUG_CARD } from '../aug';
 import { AUG_API as A, augHook, nv, sv } from './registry';
 import type { AugGim, AugShotKind, AugState } from './types';
@@ -39,6 +39,9 @@ export const GIM = {
   moon: { delay: 3, r: 4 },
   streak: { gap: 1, max: 15, arrows: 10 },
   inverse: { full: 30 },
+  // 인중여포: rides `speed` tiles a second (after the strongest at chase x when `follow` or fewer enemies are on the road,
+  // as 신화 여포), strikes every enemy within r tiles every `every` s; + perTier damage a 소환 tier
+  lubu: { speed: 3.5, follow: 3, chase: 1.5, r: 1.3, every: 0.5, perTier: 0.15 },
 };
 /** 혼돈's big blocks (one a round; its strength = v silver cards' worth of the block). */
 export const CHAOS = ['beam', 'railgun', 'meteor', 'dragon', 'tornado', 'orbs', 'pillar', 'chakram', 'quake'];
@@ -510,8 +513,37 @@ augHook('mult', (s, ag, h) => {
 
 // ---------------------------------------------------------------- picks: wish, gambler
 
-augHook('pick', (_s, ag, card) => {
+augHook('pick', (s, ag, card, ev) => {
   if (!card) return;
   if (has(card, 'wish')) ag.q.wish = (ag.q.wish ?? 0) + 1; // (src/sim/aug.ts: the augWish command spends it)
   if (has(card, 'gambler')) ag.q.gamble = (ag.q.gamble ?? 0) + 1; // (src/sim/aug.ts: openOffer skips, then pays 2 prisms)
+  // 인중여포: 여포 rides out from the road's start and stays all game (one; outside the zone cap: he is never dropped)
+  if (has(card, 'lubu') && !ag.zn.some((z) => z.k === 'lubu')) {
+    const q = pointAt(geoOf(s).paths[0], 0);
+    const z = { k: 'lubu', x: q.x, y: q.y, a: 0, n: 1, r: GIM.lubu.r, m: 0, next: s.tick + 1, every: 1, end: Number.MAX_SAFE_INTEGER, h: s.tick + A.secs(GIM.lubu.every) };
+    ag.zn.push(z);
+    ev.push({ e: 'augZone', k: z.k, x: z.x, y: z.y, r: z.r, end: z.end });
+  }
+});
+
+// ---------------------------------------------------------------- 인중여포: 신화 여포's ride (src/sim/sim.ts rideStep) on the road
+
+augHook('zone', (s, ag, z, ev) => {
+  if (z.k !== 'lubu') return;
+  const path = geoOf(s).paths[0];
+  const r = { d: z.a ?? 0, dir: z.n };
+  rideStep(r, 0, path.length, GIM.lubu.speed / A.secs(1), A.enemies(s), GIM.lubu.follow, GIM.lubu.chase);
+  z.a = r.d;
+  z.n = r.dir;
+  const q = pointAt(path, r.d);
+  z.x = q.x;
+  z.y = q.y;
+  if (s.tick < (z.h ?? 0)) return;
+  z.h = s.tick + A.secs(GIM.lubu.every);
+  const m = sv(ag, 'lubu') * (1 + GIM.lubu.perTier * (ag.syn?.summon ?? 0));
+  const acc = new Map<Enemy, number>();
+  for (const e of A.near(s, z.x, z.y, z.r)) acc.set(e, m);
+  if (!acc.size) return;
+  ev.push({ e: 'augFx', k: 'lubuHit', x: z.x, y: z.y, n: acc.size });
+  flush(s, acc, 'lubu', ev, true);
 });
