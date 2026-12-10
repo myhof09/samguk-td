@@ -1,8 +1,8 @@
 // 증강 개인: build the 500 cards (src/data/augments.json) from the building blocks (config/augment.ts): ~300 silver /
 // ~150 gold / ~50 prism, each card's power (sum of v / unit) at its rarity's budget (silver 1, gold 2.5, prism 6).
 // Deterministic (no RNG): the same blocks give the same cards. Texts are made apart (scripts/aug-texts.ts).
-//   npx tsx scripts/aug-cards.ts
-import { writeFileSync } from 'node:fs';
+//   npx tsx scripts/aug-cards.ts [--out <file>] [--fresh]   (the existing cards are locked: see the end)
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { AUG, AUG_BLOCK, AUG_BLOCK_TAGS, AUG_BLOCKS, AUG_TAGS, type AugBlockDef, type AugCard, type AugRarity, type AugTag } from '../config/augment';
 import { cardPower } from './aug-validate';
 
@@ -201,5 +201,30 @@ for (const c of late) {
   c.id = `${c.r[0]}${String((per[c.r] = (per[c.r] ?? 0) + 1)).padStart(3, '0')}`;
   cards.push(c);
 }
-writeFileSync(new URL('../src/data/augments.json', import.meta.url), `${JSON.stringify(cards, null, 0).replace(/\},\{"id"/g, '},\n{"id"')}\n`);
-console.log(`cards: ${cards.length} (silver ${per.silver ?? 0}, gold ${per.gold ?? 0}, prism ${per.prism ?? 0})`);
+// ---- the lock (2026-12-11, the user): the cards already in src/data/augments.json never change - id, rarity and blocks
+// stay, in their place (the 업적 keep a bit per card by its place in the file). Only their tags follow config
+// (AUG_BLOCK_TAGS, by the same rule as above; a curse card stays 도박's). A generated card that uses a block no existing
+// card has (a new block, e.g. a new general's prism) is appended with the next id of its rarity. Everything else this
+// run made is dropped. `--fresh`: no lock (a whole new set).
+const FILE = new URL('../src/data/augments.json', import.meta.url);
+const prev: AugCard[] = process.argv.includes('--fresh') || !existsSync(FILE) ? [] : JSON.parse(readFileSync(FILE, 'utf8'));
+const lockedTags = (c: AugCard): AugTag[] => (c.b.some((x) => AUG_BLOCK[x.id]?.curse) ? ['gamble'] : tagsOf(c.b));
+let out: AugCard[] = cards;
+if (prev.length) {
+  const used = new Set(prev.flatMap((c) => c.b.map((b) => b.id)));
+  const next: Record<string, number> = {};
+  for (const c of prev) next[c.r] = Math.max(next[c.r] ?? 0, Number(c.id.slice(1)));
+  out = prev.map((c) => {
+    const t = lockedTags(c);
+    const { tags: _old, ...rest } = c;
+    return t.length ? { ...rest, tags: t } : rest;
+  });
+  for (const c of cards) {
+    if (!c.b.some((b) => !used.has(b.id))) continue;
+    out.push({ ...c, id: `${c.r[0]}${String((next[c.r] = (next[c.r] ?? 0) + 1)).padStart(3, '0')}` });
+  }
+}
+const OUT = process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1] : FILE; // (tests: a temp file)
+writeFileSync(OUT, `${JSON.stringify(out, null, 0).replace(/\},\{"id"/g, '},\n{"id"')}\n`);
+const cnt = (r: AugRarity) => out.filter((c) => c.r === r).length;
+console.log(`cards: ${out.length} (silver ${cnt('silver')}, gold ${cnt('gold')}, prism ${cnt('prism')})${prev.length ? `, ${out.length - prev.length} new (locked: ${prev.length})` : ''}`);
