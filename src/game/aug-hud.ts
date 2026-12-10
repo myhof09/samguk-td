@@ -16,6 +16,25 @@ import { mountAugBar } from './aug-bar';
 import { cardIcon, RARITY_CLASS } from './augicons';
 import { blockText, cardText, loadAugText, questOf } from './aug-text';
 import { portraitUrl } from './unitcard';
+import { AUG_SYNERGY } from '../../config/augment';
+import { nextNeed, tagCounts, tierOf } from '../sim/aug/synergy';
+import { TAG_ICON, tagName } from './aug-syn';
+
+/** The synergy progress over the picked list (2026-12-11): a chip per tag held - its icon, cards / the next tier's need
+ *  (the count alone at the top tier) and a pip per tier (lit = reached). The highest tiers first. */
+function synRow(cards: string[]): string {
+  const n = tagCounts(cards);
+  const tags = (Object.keys(n) as AugTag[]).sort((a, b) => tierOf(b, n[b]!) - tierOf(a, n[a]!) || n[b]! - n[a]!);
+  if (!tags.length) return '';
+  const chip = (tag: AugTag) => {
+    const k = n[tag]!;
+    const tier = tierOf(tag, k);
+    const need = nextNeed(tag, k);
+    const pips = AUG_SYNERGY[tag].tiers.map((_, i) => `<i class="${i < tier ? 'on' : ''}"></i>`).join('');
+    return `<span class="augchip tg tg-${tag}${tier ? ' lit' : ''}" title="${esc(tagName(tag))}">${cardIcon(TAG_ICON[tag], 128)}<span>${esc(tagName(tag))} <b>${need ? `${k}/${need}` : k}</b></span><em class="augpips">${pips}</em></span>`;
+  };
+  return `<div class="augsyn">${tags.map(chip).join('')}</div>`;
+}
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
@@ -190,7 +209,7 @@ export function mountAugUi(client: Client) {
         const qb = questOf(c);
         return `<div class="augrowi ${RARITY_CLASS[c.r]}" data-aug="${esc(id)}">${cardIcon((qb ?? c.b[0]).id, 128)}<span><b>${esc(cardText(c).name)}</b>${qb ? '<span class="augbar"><i></i><em></em></span>' : ''}</span></div>`;
       });
-      list.innerHTML = rows.join('') || `<p class="augnone">${esc(t('아직 고른 증강이 없습니다'))}</p>`;
+      list.innerHTML = synRow(ag.cards) + (rows.join('') || `<p class="augnone">${esc(t('아직 고른 증강이 없습니다'))}</p>`);
     }
     for (const row of list.querySelectorAll<HTMLElement>('[data-aug]')) {
       const bar = row.querySelector<HTMLElement>('.augbar');

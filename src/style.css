@@ -6518,3 +6518,12 @@ html.phonecam body > .modal.resultmodal { padding: max(6px, var(--ins-t, env(saf
 /* 총 피해량 / 필드 DPS (ui-kit .wbtn.sm): the label's text centred in the button, the kit's small height (phones: the
    tap size made them tall with the text at the top) */
 .sumry .ssortbtns label.wbtn.sm { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; height: auto; padding-top: 0; padding-bottom: 0; line-height: 1.2; }
+/* 증강 개인: the synergy progress over the picked list (aug-hud.ts synRow): tag chips with count / next tier and tier pips */
+.auglist .augsyn { display: flex; flex-wrap: wrap; gap: 4px; padding-bottom: 4px; border-bottom: 1px solid rgba(216, 205, 182, 0.2); }
+.auglist .augsyn .augchip.tg { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px 1px 3px; color: color-mix(in srgb, var(--tg) 70%, #fff); background: color-mix(in srgb, var(--tg) 12%, rgba(0, 0, 0, 0.5)); border-color: color-mix(in srgb, var(--tg) 40%, transparent); white-space: nowrap; }
+.auglist .augsyn .augchip.tg.lit { background: color-mix(in srgb, var(--tg) 28%, rgba(0, 0, 0, 0.45)); border-color: var(--tg); }
+.auglist .augsyn .augi { width: 16px; height: 16px; }
+.auglist .augsyn b { font-weight: 700; }
+.augpips { display: inline-flex; gap: 2px; font-style: normal; }
+.augpips i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, 0.22); }
+.augpips i.on { background: var(--tg); box-shadow: 0 0 4px var(--tg); }

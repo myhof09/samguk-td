@@ -105,3 +105,22 @@ describe('증강 개인 synergies', () => {
     expect(play()).toEqual(a);
   });
 });
+
+describe('관통 and every tag reach their tiers (2026-12-11: 파갑 / 천궁 광선 counted for 독 / 불꽃, never 관통)', () => {
+  it('4 파갑 / 관통 cards: 관통 tiers 1 / 2 / 3 apply with an event each; every tag reaches tier 3 with 4 of its cards', () => {
+    const s = game();
+    const ev: SimEvent[] = [];
+    const ab = AUG_CARDS.filter((c) => c.b.some((b) => b.id === 'armorbreak'));
+    expect(ab.length).toBeGreaterThan(3);
+    expect(ab.every((c) => c.tags?.includes('pierce'))).toBe(true); // (파갑 = armour piercing)
+    expect(AUG_CARDS.filter((c) => c.b.some((b) => b.id === 'beam')).every((c) => c.tags?.includes('pierce'))).toBe(true);
+    for (const c of ab.slice(0, 4)) augGrant(s, c.id, ev);
+    expect(s.ag!.syn?.pierce).toBe(3);
+    expect(ev.filter((e) => e.e === 'augSyn' && e.tag === 'pierce').map((e) => (e as { tier: number }).tier)).toEqual([1, 2, 3]);
+    for (const tag of Object.keys(AUG_SYNERGY) as AugTag[]) {
+      const t = game();
+      for (const c of AUG_CARDS.filter((x) => x.tags?.includes(tag)).slice(0, 4)) augGrant(t, c.id, []);
+      expect(t.ag!.syn?.[tag], tag).toBe(3);
+    }
+  });
+});
