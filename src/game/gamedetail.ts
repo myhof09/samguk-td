@@ -6,7 +6,7 @@
 import { titleTag } from './titles';
 import { detailGens, type GameDetail } from '../net/records';
 import { getDef, isBossRound } from '../sim';
-import { soldiersLabel, summaryHtml, type RankRow, type Summary } from './summary';
+import { clearedLoss, gameClock, soldiersLabel, summaryHtml, type RankRow, type Summary } from './summary';
 import { t, td, tt } from '../i18n';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -61,14 +61,17 @@ export function detailSummary(d: GameDetail): Summary {
   const rl = d.rl ? d.rl.split(',').map((x) => parseInt(x, 36) || 0) : [];
   const rounds = rd.map((_, i) => d.round - rd.length + 1 + i);
   const sec = rl.reduce((a, b) => a + b, 0);
-  const lines = [tt`플레이 시간: ${Math.floor(d.ms / 60000)}분 ${String(Math.floor(d.ms / 1000) % 60).padStart(2, '0')}초`];
+  // (the header's time is game time - the sim's ticks, 1.3x / 2배속 2.6x real time; this one is real time seated)
+  const lines = [tt`실제 플레이 시간: ${Math.floor(d.ms / 60000)}분 ${String(Math.floor(d.ms / 1000) % 60).padStart(2, '0')}초`];
   if (d.up && !d.ag) lines.push(tt`강화 단계: ${d.up.join(' / ')}`); // (증강 개인: its own 장수 강화, augHtml)
   if (d.awk) lines.push(tt`무기 각성 ${d.awk}명`);
   lines.push(new Date(d.at).toLocaleString('ko-KR'));
-  const res = d.res === 'conq' ? { text: t('완전 정복'), good: true } : d.res === 'clear' ? { text: t('클리어'), good: true } : { text: t('패배'), good: false };
+  // ('clear': past round 90 - the record's clear - then the game ended without the conquest: a defeat at d.round)
+  const res = d.res === 'conq' ? { text: t('완전 정복'), good: true } : d.res === 'clear' ? { text: clearedLoss(), good: false } : { text: t('패배'), good: false };
   return {
-    head: { mode: MODE_NAME[d.mode] ?? '', easy: !!d.easy, round: d.round, clock: tt`${Math.floor(sec / 60)}분 ${String(sec % 60).padStart(2, '0')}초`, result: res, vs: '' },
-    mvp: top ? { ...top, tier: defOf(top.key.slice(2))!.tier } : null,
+    head: { mode: MODE_NAME[d.mode] ?? '', easy: !!d.easy, round: d.round, clock: gameClock(sec), result: res, vs: '' },
+    mvp: top ? { ...top, tier: defOf(top.key.slice(2))!.tier, ...(d.ag && d.kl !== undefined ? { kills: d.kl } : {}) } : null,
+    ...(d.ag ? { aug: true } : {}),
     rows,
     chart: { teams: [d.team], series: [rd.map((v, i) => v / Math.max(1, rl[i] ?? 1))], rounds, boss: rounds.filter((r) => isBossRound(r)) },
     lines,

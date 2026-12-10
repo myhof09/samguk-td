@@ -5,7 +5,7 @@
 import { TEAM_NAME } from './teams';
 import { getDef, isClear, type SimState } from '../sim';
 import { drawPortrait } from './unitcard';
-import { buildSummary, summaryHtml } from './summary';
+import { buildSummary, clearedLoss, summaryHtml } from './summary';
 import type { GameStats } from './gamestats';
 import { t, tt } from '../i18n';
 
@@ -61,7 +61,7 @@ export function showResult(s: SimState, info: ResultInfo, act: ResultActions, st
         : conquered
           ? { text: t('완전 정복'), good: true }
           : cleared
-            ? { text: t('클리어'), good: true }
+            ? { text: clearedLoss(), good: false } // (past round 90, then it ended without the conquest: a defeat, the clear noted)
             : { text: t('패배'), good: false };
   const mode = (info.modeName ?? (s.mode === 4 ? t('4인 협동') : s.mode === 'vs' ? t('2인 경쟁') : s.mode === 'solo' ? t('개인 플레이') : s.mode === 'hex' ? t('축성') : t('2인 협동'))) + (s.easy ? t(' · 쉬움') : '');
   const model = buildSummary(s, stats, { mode, me: info.me ?? 0, round: info.round, result, names: info.names });

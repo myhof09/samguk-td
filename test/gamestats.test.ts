@@ -57,7 +57,7 @@ describe('GameStats', () => {
     const mem = new Map<string, string>(); // (a browser's localStorage for the history of games on this device)
     (globalThis as unknown as { localStorage: Pick<Storage, 'getItem' | 'setItem'> }).localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => void mem.set(k, v) };
     const m = buildSummary(s, stats, { mode: '1인 플레이', me: 0, round: s.round, result: { text: '패배', good: false } });
-    expect(m.head.clock).toMatch(/^\d+분 \d\d초$/);
+    expect(m.head.clock).toMatch(/^게임 시간 \d+분 \d\d초$/); // (game time, labelled: not the real time played)
     expect(m.head.vs).toContain('첫 기록');
     if (m.mvp) expect(m.mvp.key.startsWith('g:')).toBe(true);
     const mine = m.rows.filter((r) => r.team === 0);

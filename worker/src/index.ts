@@ -38,6 +38,7 @@ import {
   type SeatBook,
   type DailyRoom,
   afkApplies,
+  holdOf,
 } from '../../src/net/seats';
 import { easyField, isMove, modeField, NET, oneSeat, soloTickLimit, soloLike, PAUSE_NO_MOVE, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type PartyMember, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID, isNewerBuild } from '../../src/net/version';
@@ -1117,9 +1118,11 @@ export class Room extends DurableObject<Env> {
     } else this.emptySince = 0;
   }
 
-  /** 오늘의 도전: its player dropped and may still come back (the seat is held DAILY.holdMs; the run waits). */
+  /** 오늘의 도전 / a running 1인 game: its player dropped and may still come back (the seat is held holdOf: the game
+   *  waits - not stuck, not empty - and resumes from the sealed log when they reconnect). */
   private dailyHeld(now: number): boolean {
-    return !!this.book.daily && this.book.seats.some((s) => s.goneAt && now - s.goneAt < DAILY.holdMs);
+    const held = !!this.book.daily || (this.started && oneSeat(this.book.mode));
+    return held && this.book.seats.some((s) => s.goneAt && now - s.goneAt < holdOf(this.book));
   }
 
   /** AFK: the player becomes a spectator; the game goes on (their units stay), the seat is open to anyone. */

@@ -120,6 +120,7 @@ export interface GameDetail {
   up?: number[]; // the upgrade lines' levels at the end
   awk?: number; // generals awakened
   dly?: string; // 오늘의 도전 game: its day (until that day ends only its player sees this detail)
+  kl?: number; // the team's kills (from 2026-12-11; 증강 개인's MVP card)
   ag?: { gen: string; c: string[]; up?: number[] }; // 증강 개인 (from 2026-12-08): the archer general, the cards picked (ids, in order), 장수 강화 levels
 }
 export const DETAIL = { keep: 100, gens: 30, augCards: 150 }; // details kept per player (+ the games a ranking points at); generals per detail; cards per 증강 개인 detail
@@ -424,6 +425,7 @@ export function detailOf(sum: GameSummary, t: number, p: EndPlayer): GameDetail 
     rl: lens.map((n) => b36(n / TPS)).join(','),
     ...(sum.up?.[t] ? { up: sum.up[t].slice(0, 3) } : {}),
     ...(sum.awk?.[t]?.length ? { awk: sum.awk[t].length } : {}),
+    ...(sum.kills?.[t] ? { kl: Math.round(sum.kills[t]) } : {}),
     ...(sum.aug && t === 0 && sum.kills.length === 1 ? { ag: { gen: sum.aug.gen, c: sum.aug.cards.slice(0, DETAIL.augCards), ...(sum.aug.up ? { up: sum.aug.up } : {}) } } : {}),
   };
 }

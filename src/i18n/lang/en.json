@@ -2747,5 +2747,11 @@
  "광선 그물: 방금 맞힌 적들 사이를 광선이 이음 ({0}%씩 계속)": "Laser net: beams link the enemies just hit ({0}% each, ongoing)",
  "천궁 광선: {0}초마다 전장을 쓸고 지나가는 광선 ({1}%씩 계속)": "Heaven's beam: every {0}s a beam sweeps the field ({1}% each, ongoing)",
  "가장 강한 적에게 표식, 화살이 표식으로 튕기고 표식 적 피해 +{0}%": "Marks the strongest enemy; arrows bounce to it and deal +{0}% to it",
- "불새: 치명타 {0}번마다 불새가 맵을 가로지름 ({1}%)": "Phoenix: every {0} crits a phoenix crosses the map ({1}%)"
+ "불새: 치명타 {0}번마다 불새가 맵을 가로지름 ({1}%)": "Phoenix: every {0} crits a phoenix crosses the map ({1}%)",
+ "게임 시간 {0}분 {1}초": "Game time {0}m {1}s",
+ "실제 플레이 시간: {0}분 {1}초": "Real play time: {0}m {1}s",
+ "패배 ({0}라운드 클리어)": "Defeat (cleared round {0})",
+ "총 피해량 {2}": "Total damage {2}",
+ "필드 DPS {3}": "Field DPS {3}",
+ "처치 {4}": "Kills {4}"
 }

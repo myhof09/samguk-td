@@ -40,6 +40,7 @@ export interface Summary {
   chart: { teams: number[]; series: number[][]; rounds: number[]; boss: number[] };
   lines: string[];
   line?: { key: string; name: string; n: number; tier: number }[]; // 게임 상세: the generals on the field at the end
+  aug?: boolean; // 증강 개인: one general - no 장수별 피해량 / 최종 배치 (always 100%), its numbers in the MVP card
 }
 
 const HIST = 'samguk-gamehist';
@@ -78,10 +79,11 @@ export function vsMyAverage(mode: string, dmg: number, save = true): string {
   return text;
 }
 
-const clock = (ticks: number) => {
-  const sec = Math.floor(ticks / TPS);
-  return tt`${Math.floor(sec / 60)}분 ${String(sec % 60).padStart(2, '0')}초`;
-};
+/** Game time (the sim's seconds: 1.3x real time, 2배속 2.6x), labelled as such - not the real time played. */
+export const gameClock = (sec: number) => tt`게임 시간 ${Math.floor(sec / 60)}분 ${String(Math.floor(sec) % 60).padStart(2, '0')}초`;
+const clock = (ticks: number) => gameClock(Math.floor(ticks / TPS));
+/** Past round 90 (the record's CLEAR), then the castle fell before the conquest: a defeat, the clear noted. */
+export const clearedLoss = () => tt`패배 (${BALANCE.rounds.recordClearRound}라운드 클리어)`;
 
 /** The numbers of the screen. `save`: add this game to the local history (once). */
 export function buildSummary(s: SimState, stats: GameStats, info: SummaryInfo, save = true): Summary {
@@ -128,7 +130,7 @@ export function buildSummary(s: SimState, stats: GameStats, info: SummaryInfo, s
   lines.push(stats.boss[me] ? tt`첫 보스 처치: ${stats.boss[me]}라운드` : t('보스는 아직 못 잡았어요'));
 
   const myDmg = s.dmg.total[me];
-  return { head: { mode: info.mode, easy: !!s.easy, round: info.round, clock: clock(s.tick), result: info.result, vs: vsMyAverage(info.mode, myDmg, save && info.round >= RECORDS.minRounds) }, mvp, rows, chart, lines };
+  return { head: { mode: info.mode, easy: !!s.easy, round: info.round, clock: clock(s.tick), result: info.result, vs: vsMyAverage(info.mode, myDmg, save && info.round >= RECORDS.minRounds) }, mvp, rows, chart, lines, ...(s.ag ? { aug: true } : {}) };
 }
 
 const TIER_COLOR = [0, 1, 2, 3, 4, 5].map((i) => `var(--tier-${i})`); // the shared grade colours (src/style.css GRADE COLOURS)
@@ -180,16 +182,20 @@ export function summaryHtml(m: Summary, names?: string[]): string {
   const lineup = m.line?.length
     ? tt`<section class="sbox sline"><h3>최종 배치</h3><div class="slineup">${m.line.map((g) => `<span class="slg ptier-${g.tier}">${esc(g.name)}${g.n > 1 ? ` <b>×${g.n}</b>` : ''}</span>`).join('')}</div></section>`
     : '';
-  const mvp = m.mvp
+  const mvp = m.mvp && m.aug
+    ? tt`<canvas id="smvp" width="128" height="128" style="border-color:${TIER_COLOR[m.mvp.tier] ?? '#888'}"></canvas>
+       <div class="mvptxt"><small>MVP</small><b>${esc(m.mvp.name)}</b><span>총 피해량 ${fmtDmg(m.mvp.dmg)}</span><span>필드 DPS ${m.mvp.fdps ? `${fmtDmg(m.mvp.fdps)}/초` : '-'}</span><span>처치 ${m.mvp.kills !== undefined ? m.mvp.kills.toLocaleString('ko-KR') : '-'}</span></div>`
+    : m.mvp
     ? tt`<canvas id="smvp" width="128" height="128" style="border-color:${TIER_COLOR[m.mvp.tier] ?? '#888'}"></canvas>
        <div class="mvptxt"><small>MVP</small><b>${esc(m.mvp.name)}</b><span>피해 ${fmtDmg(m.mvp.dmg)} · ${(m.mvp.share * 100).toFixed(0)}%</span><span>처치 ${m.mvp.kills !== undefined ? m.mvp.kills.toLocaleString('ko-KR') : '-'}</span></div>`
     : t('<div class="mvptxt"><small>MVP</small><b>-</b><span>장수 기록이 없어요</span></div>');
   const legend = m.chart.teams.length > 1 ? `<span class="slegend">${m.chart.teams.map((t) => `<i class="sdot sc${t}"></i>${TEAM_NAME[t]}`).join(' ')}</span>` : '';
-  return tt`<div class="shead"><b>${esc(m.head.mode) + diffBadge(m.head.easy)}</b><span>${m.head.round}라운드</span><span>${m.head.clock}</span><span class="sres ${m.head.result.good ? 'good' : 'bad'}">${esc(m.head.result.text)}</span><span class="svs">${esc(m.head.vs)}</span></div>
+  // (증강 개인: the 장수별 피해량 and 최종 배치 cards hidden - .saug, src/style.css)
+  return `<div class="${m.aug ? 'saug' : 'snorm'}">${tt`<div class="shead"><b>${esc(m.head.mode) + diffBadge(m.head.easy)}</b><span>${m.head.round}라운드</span><span>${m.head.clock}</span><span class="sres ${m.head.result.good ? 'good' : 'bad'}">${esc(m.head.result.text)}</span><span class="svs">${esc(m.head.vs)}</span></div>
     <div class="sgrid">
       <section class="sbox smvp">${mvp}</section>
       <section class="sbox srank"><h3>장수별 피해량</h3>${rank}</section>
       <section class="sbox sdps"><h3>라운드별 초당 피해량 ${legend}<small>붉은 점선 = 보스</small></h3>${chartSvg(m.chart)}</section>
       <section class="sbox shl"><h3>이번 판 하이라이트</h3><ul>${m.lines.map((l) => `<li>${l}</li>`).join('')}</ul></section>
-    </div>${lineup}`;
+    </div>${lineup}`}</div>`;
 }

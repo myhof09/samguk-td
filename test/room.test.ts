@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { Client } from '../src/game/client';
 import type { TurnCmd } from '../src/net/protocol';
-import { back, canStart, drop, endGame, expired, hostOf, newBook, nextDeadline, readyBy, RULES, seatOf, setReady, sit, stand, startGame } from '../src/net/seats';
+import { back, canStart, drop, endGame, expired, holdOf, hostOf, newBook, setMode, nextDeadline, readyBy, RULES, seatOf, setReady, sit, stand, startGame } from '../src/net/seats';
 import { botCommand, createSim, hashState, step, type Command } from '../src/sim';
 import type { RoomLink } from '../src/net/link';
 
@@ -156,4 +156,19 @@ describe('single room: start, AFK, surrender, watchdog', () => {
     expect(watchdogReason(t0 + RULES.stuckMs + 1, t0, t0, false)).toBe('stuck');
     expect(watchdogReason(t0 + RULES.stuckMs + 1, t0, t0, true)).toBe(''); // paused is not stuck
   });
+});
+
+it('a running 1인 game holds a dropped player (background / screen off is not a leave); 2인 keeps the short hold', () => {
+  const b = newBook();
+  setMode(b, 'solo');
+  sit(b, 'p', 'P', 1, 0, 0);
+  startGame(b);
+  drop(b, 'p', 1000);
+  expect(holdOf(b)).toBe(RULES.soloHoldMs);
+  expect(expired(b, 61_000)).toEqual([]); // 60 s away: still held
+  expect(expired(b, 1000 + RULES.soloHoldMs).map((x) => x.why)).toEqual(['gone']);
+  const c = newBook();
+  setMode(c, 2);
+  startGame(c);
+  expect(holdOf(c)).toBe(RULES.holdMs);
 });

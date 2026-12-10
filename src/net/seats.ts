@@ -7,7 +7,7 @@
 // players have RULES.priorityMs to sit down again before the seats open to everyone.
 
 import { BALANCE } from '../../config/balance';
-import { seatsOfMode, soloLike, type PartyMember, type RoomMode } from './protocol';
+import { oneSeat, seatsOfMode, soloLike, type PartyMember, type RoomMode } from './protocol';
 import { DAILY } from './daily';
 
 export interface Seated {
@@ -43,12 +43,15 @@ export interface DailyRoom {
   done?: true;
 }
 
-/** How long a dropped player keeps the seat: RULES.holdMs, a 오늘의 도전 run DAILY.holdMs (to come back after a crash). */
-export const holdOf = (b: SeatBook) => (b.daily ? DAILY.holdMs : RULES.holdMs);
+/** How long a dropped player keeps the seat: RULES.holdMs; a 오늘의 도전 run DAILY.holdMs (to come back after a crash);
+ *  a running 1인 game (개인 / 증강 개인 / 축성) RULES.soloHoldMs: a phone in the background, the screen off or a network
+ *  blip is not a leave (2026-12-11) - the game waits and resumes; only 나가기 ends it at once. */
+export const holdOf = (b: SeatBook) => (b.daily ? DAILY.holdMs : b.started && oneSeat(b.mode) ? RULES.soloHoldMs : RULES.holdMs);
 
 export const RULES = {
   readyMs: 10_000, // a seated non-host must press 출진 준비 within this (before a game)
   holdMs: 30_000, // a dropped player keeps the seat this long
+  soloHoldMs: 5 * 60_000, // ...in a running 1인 game (the game waits for them: holdOf)
   priorityMs: 5_000, // after a game its players may sit first
   afkRounds: 3, // no game command for this many full rounds -> warning
   afkWarnMs: 15_000, // then the seat is freed after this (unless the player acts)

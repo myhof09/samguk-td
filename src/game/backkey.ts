@@ -6,8 +6,9 @@
 
 import { backPressed, onBack } from '../platform/onestore';
 
-/** A window the back key / Esc / the back gesture may close: it has a ✕, or it is not a result screen. */
-const closable = (m: Element) => !!m.querySelector('.winhead .icon') || !m.classList.contains('resultmodal');
+/** A window the back key / Esc / the back gesture may close: it has a ✕, it is not a result screen, or it is the
+ *  finished game's result (back = its 홈 button; the 경쟁 mid-game choice has no such button and stays). */
+const closable = (m: Element) => !!m.querySelector('.winhead .icon, [data-a="lobby"]') || !m.classList.contains('resultmodal');
 const shown = (el: Element | null): el is HTMLElement => !!el && (el as HTMLElement).getClientRects().length > 0 && getComputedStyle(el).display !== 'none';
 
 export function mountBackKey() {
@@ -22,7 +23,7 @@ export function mountBackKey() {
     const wins = [...document.querySelectorAll('body > .modal')].filter(shown); // (every window over the page: also the avatar picker)
     const top = wins[wins.length - 1];
     if (top && closable(top)) {
-      const x = top.querySelector<HTMLButtonElement>('.winhead .icon');
+      const x = top.querySelector<HTMLButtonElement>('.winhead .icon, [data-a="lobby"]');
       if (x) x.click();
       else top.remove();
       return true;
