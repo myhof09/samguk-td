@@ -36,6 +36,7 @@ worker/wrangler.deploy.jsonc
 art/ui/raw/
 art/audio/kenney/
 art/audio/oga/
+art/audio/pixabay/
 art/audio/candidates/**/raw/
 art/audio/candidates/**/*.ogg
 art/audio/candidates/**/*.mp3

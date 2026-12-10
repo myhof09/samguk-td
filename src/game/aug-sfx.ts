@@ -41,6 +41,13 @@ const BIG: Record<string, [string, number]> = {
   chakram: ['chakram', 0.55], orbs: ['orbs', 0.5], corpse: ['explosion', 0.45], overkill: ['explosion', 0.55],
 };
 const SHOT_DUR = 0.34;
+/** A few generals' own bow shots (2026-12-11, the user's Pixabay sounds: build_aug_sfx.py BOW): bow_<i>_<k> in the
+ *  sprite, k = variations. Their shot is one of these INSTEAD of base + accent, at the loudness of an ordinary shot. */
+const BOW: Record<number, string[]> = {};
+for (const k of Object.keys(INDEX)) {
+  const m = /^bow_(\d+)_\d+$/.exec(k);
+  if (m) (BOW[Number(m[1])] ??= []).push(k);
+}
 const RAPID_GAP = 0.14; // s between volleys that counts as rapid fire
 const RAPID_AT = 4; // volleys in a row before the loop takes over
 const HOLD = 0.7; // s a loop goes on after its last trigger
@@ -156,11 +163,20 @@ class AugSfx {
       this.rapid.keep(this.buf!, now); // fast fire: a loop, and every 4th volley a real shot on top
       if (this.streak % 4) return;
     }
+    const i = AUG_GENERALS.findIndex((g) => g.name === gen);
+    const bow = BOW[i];
+    if (bow) {
+      // its own bow: one clip (a random variation), pitch ±5%, through the same shot voices (overlap cap)
+      const name = bow[Math.floor(Math.random() * bow.length)];
+      const rate = 0.95 + Math.random() * 0.1;
+      const slot = this.lim.take('shot', now, INDEX[name][1] / rate, this.density);
+      if (slot >= 0) this.layer(ctx, 'shot', slot, name, 1, rate, now);
+      return;
+    }
     const slot = this.lim.take('shot', now, SHOT_DUR, this.density);
     if (slot < 0) return;
     const r = this.rnd();
     this.layer(ctx, 'shot', slot, Math.random() < 0.5 ? 'shot_a' : 'shot_b', 0.4, r, now);
-    const i = AUG_GENERALS.findIndex((g) => g.name === gen);
     this.layer(ctx, 'shot', slot, `sa_${i < 0 ? 0 : i}`, 0.3, r * (0.97 + Math.random() * 0.06), now);
   }
 

@@ -129,6 +129,14 @@ ACCENT = [
 ]
 
 
+def mix_raw(*ls):
+    """Sum without normalising (a shot as the game layers it)."""
+    out = np.zeros(max(len(l) for l in ls), np.float32)
+    for l in ls:
+        out[: len(l)] += l
+    return out
+
+
 def accent(layers):
     ls = []
     for p, pitch, gain, delay in layers:
@@ -208,11 +216,86 @@ SOUNDS = {
 }
 
 
+# ---- the user's Pixabay bow shots (2026-12-11; Pixabay Content License, see docs/credits.md; raws in art/audio/pixabay/,
+# gitignored: no standalone redistribution). A few generals only: their shot is this clip INSTEAD of base + accent
+# (aug-sfx.ts). Each file is cut to its shot (onset, the sound above -30 dB, a short tail), faded out, and set to the
+# loudness (RMS) of an ordinary shot as the game plays it (base x0.4 + accent x0.3). Several shots in one file:
+# variations bow_<i>_<k> of the same general.
+PX = "pixabay/"
+BOW = {
+    "주유": (PX + "freesound_community-burning-arrow-05-85092.mp3", None),  # burning arrow: 화공
+    "아라시": (PX + "joe_bou_khalil-kinetic-tension-release-a-procedural-arrow-launch-563450.mp3", None),  # heavy launch: the mighty shot
+    "하후연": (PX + "djartmusic-arrow-swish_03-306040.mp3", None),  # light swish: the fast archer
+    "아탈란테": (PX + "freesoundeffects-wind-swoosh-short-289744.mp3", None),  # short wind: the swift huntress
+    "이성계": (PX + "freesound_gamestudio-arrow-408434.mp3", None),  # clean crisp shot: the great bow
+    "로빈 후드": (PX + "freesound_community-arrows-fly-by-101468.mp3", 3),  # arrows flying by: split into 3 variations
+}
+
+
+def events(a, db=-30.0):
+    """(start, end) samples of the sounds above `db` (10 ms windows, gaps under 40 ms joined)."""
+    w = int(0.01 * SR)
+    n = len(a) // w
+    rms = np.sqrt((a[: n * w].reshape(n, w) ** 2).mean(1))
+    on = 20 * np.log10(rms / (rms.max() or 1) + 1e-9) > db
+    out, i = [], 0
+    while i < n:
+        if not on[i]:
+            i += 1
+            continue
+        j = i
+        while j < n and on[j: j + 4].any():
+            j += 1
+        if j - i >= 3:
+            out.append((i * w, j * w, float(rms[i:j].max())))
+        i = j
+    return out
+
+
+def rms_of(a):
+    """Loudness of a clip: the RMS of its loudest 150 ms."""
+    w = int(0.15 * SR)
+    s = B.loudest(a, 0.15)
+    seg = a[s: s + w]
+    return float(np.sqrt((seg ** 2).mean())) if len(seg) else 0.0
+
+
+def bow_clips(target):
+    out = {}
+    names = [g for g, _ in ACCENT]
+    for gen, (path, n) in BOW.items():
+        i = next(k for k, g in enumerate(names) if g.split(" ")[0] == gen or g.startswith(gen + " "))
+        a = B.src(path)
+        ev = events(a)
+        if n:  # the loudest n passes, in file order
+            ev = sorted(sorted(ev, key=lambda e: -e[2])[:n], key=lambda e: e[0])
+        else:
+            ev = ev[:1]
+        for k, (s0, s1, _) in enumerate(ev):
+            s0 = max(0, s0 - int(0.005 * SR))
+            end = min(len(a), s1 + int(0.1 * SR), s0 + int(0.6 * SR))  # + a short tail, 0.6 s at most
+            c = a[s0:max(end, s0 + int(0.2 * SR))].astype(np.float32).copy()
+            f = min(int(0.08 * SR), len(c) // 2)
+            c[-f:] *= np.linspace(1, 0, f) ** 2  # fade out
+            c[: int(0.003 * SR)] *= np.linspace(0, 1, int(0.003 * SR))  # starts at once, no click
+            g = target / (rms_of(c) or 1)
+            g = min(g, 0.95 / (np.max(np.abs(c)) or 1))  # never clip
+            out[f"bow_{i}_{k}"] = (c * g).astype(np.float32)
+            print(f"bow_{i}_{k} {gen}: {len(c) / SR:.2f}s, gain {g:.2f}")
+    return out
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     SOUNDS_ALL = dict(SOUNDS)
     for i, (_, ls) in enumerate(ACCENT):
         SOUNDS_ALL[f"sa_{i}"] = lambda ls=ls: accent(ls)
+    # the loudness of an ordinary shot as played (base x0.4 + a typical accent x0.3)
+    base = shot(0) * 0.4
+    acc = [accent(ls) * 0.3 for _, ls in ACCENT[:8]]
+    ref = float(np.median([rms_of(mix_raw(base, x)) for x in acc]))
+    for name, clip in bow_clips(ref).items():
+        SOUNDS_ALL[name] = lambda clip=clip: clip
     for f, mk in HIT.items():
         SOUNDS_ALL[f"h_{f}"] = mk
     for f, mk in CRIT.items():

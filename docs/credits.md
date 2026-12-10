@@ -105,6 +105,22 @@ plus tones and noise sweeps made with numpy (our own output, no license); 2026-1
 | opengameart.org/content/rain-long-thunder | wuxiascrub | CC0 | rain-thunder (lightning) |
 | opengameart.org/content/earthquake-and-open-sesame | mieki256 | CC0 | shake (quake) |
 
+**증강 개인 bow shots (2026-12-11)**: six sound effects the user downloaded from Pixabay, cut to the shot, faded and
+loudness-matched by `art/audio/build_aug_sfx.py` (BOW) into the same `augsfx` sprite (`bow_<general index>_<k>`); each is
+the shot of one general only. **Pixabay Content License** (pixabay.com/service/license-summary): free for commercial use,
+no attribution required (credited here anyway), no standalone redistribution - the raw files stay local in
+`art/audio/pixabay/` (gitignored) and ship only mixed into the game's sprite. Pages by the Pixabay sound ID in the file
+name (author = the file name's uploader; the pages were not re-opened here: Pixabay refuses automated requests):
+
+| Pixabay page | Author | Used for |
+|---|---|---|
+| pixabay.com/sound-effects/burning-arrow-05-85092/ | freesound_community | 주유 (`bow_16_0`) |
+| pixabay.com/sound-effects/kinetic-tension-release-a-procedural-arrow-launch-563450/ | joe_bou_khalil | 아라시 (`bow_28_0`) |
+| pixabay.com/sound-effects/arrow-swish-03-306040/ | djartmusic | 하후연 (`bow_1_0`) |
+| pixabay.com/sound-effects/wind-swoosh-short-289744/ | freesoundeffects | 아탈란테 (`bow_26_0`) |
+| pixabay.com/sound-effects/arrow-408434/ | freesound_gamestudio | 이성계 (`bow_15_0`) |
+| pixabay.com/sound-effects/arrows-fly-by-101468/ | freesound_community | 로빈 후드 (`bow_20_0`-`2`: 3 passes of the file) |
+
 ### 제천대성 (rounds 81-90) credit lines
 
 The authors' own wording, as their pages ask:
