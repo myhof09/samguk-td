@@ -64,7 +64,7 @@ window.addEventListener(
   'keydown',
   (e) => {
     if (e.key !== 'Escape' || e.isComposing) return;
-    const open = [...document.querySelectorAll<HTMLElement>('.modal.creditsmodal')].filter((m) => m.getClientRects().length > 0);
+    const open = [...document.querySelectorAll<HTMLElement>('body > .modal')].filter((m) => m.getClientRects().length > 0); // (every window over the page: also the avatar picker)
     const top = open[open.length - 1];
     if (!top) return;
     e.stopPropagation();

@@ -12,7 +12,7 @@ import { mountUi } from './game/ui';
 import { mountTouchGuards } from './game/touch';
 import { backPressed, initOnestore, onExit, onLifecycle, onRinger } from './platform/onestore';
 import { audio } from './game/audio';
-import { mountBackKey } from './game/backkey';
+import { mountBackKey, mountHistoryBack } from './game/backkey';
 import { savePrefs } from './game/prefs';
 import { installHomeScreenTags, iosHomeHint } from './game/fullscreen';
 import { APP_PLAY, ONESTORE } from './edition';
@@ -98,6 +98,7 @@ function startGame() {
   }
   mountStage(game);
   mountBackKey(); // (after mountUi: the dialogs and windows close before the in-game menu / card)
+  mountHistoryBack(); // (the browser's back gesture closes them too)
   // the Play app's back key (android/ MainActivity): the same handlers - what is open closes; false: it asks to leave
   if (APP_PLAY) (window as unknown as { __samgukBack?: () => boolean }).__samgukBack = backPressed;
   // the ONE store app in the background (or showing its own screen): every sound stops; a solo game pauses, a room's

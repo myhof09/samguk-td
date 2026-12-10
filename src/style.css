@@ -3944,7 +3944,7 @@ html.phonecam #hud .mergepop, html.phonecam #hud.teamB .mergepop { left: auto; r
 #hud .mergebtn.merging { filter: brightness(1.18) sepia(0.25) saturate(1.3) drop-shadow(0 0 5px rgba(255, 196, 90, 0.85)); color: #fff6dc; text-shadow: 0 0 6px rgba(255, 214, 140, 0.9), 0 1px 1px #000; }
 
 /* ---- end-of-game summary (src/game/result.ts + summary.ts): fits a phone held sideways (640 x 360) */
-.resultmodal.sumry .win { max-width: min(680px, 97vw); max-height: 98vh; display: flex; flex-direction: column; }
+.resultmodal.sumry .win { max-width: min(680px, 97vw); max-height: 100%; display: flex; flex-direction: column; } /* (100% of the window's padded box, not 98vh: on iPhone vh is taller than the screen) */
 .resultmodal.sumry .winhead { padding: 4px 10px; }
 .resultmodal.sumry .winhead b { font-size: 17px; letter-spacing: 3px; }
 .sumry .winbody { overflow-y: auto; padding: 6px 10px 8px; }
@@ -6498,3 +6498,17 @@ html.phonecam .agold { left: 0; right: 0; bottom: calc(var(--sab, 0px)); transfo
 html.phonecam .augpop { left: 0; right: 0; bottom: calc(var(--sab, 0px) + 50px); transform: none; width: auto; border-radius: 10px 10px 0 0; border-width: 1px 0 0; }
 html.phonecam .augcards { bottom: calc(var(--sab, 0px) + 54px); border-radius: 10px; }
 html:not(.phonecam) .augcards { bottom: 62px; }
+
+/* Every window over the page (2026-12-11, iPhone: the 게임 상세 sheet covered the screen with its top under the status
+   bar and no ✕ in sight): fixed to the screen, kept inside the safe area, never taller than it; the title bar with its ✕
+   (ui-kit button.icon) stays at the top while the body scrolls. Closes also by the backdrop, Esc and the back gesture
+   (src/game/backkey.ts). */
+body > .modal { position: fixed; box-sizing: border-box; padding: max(12px, var(--ins-t, env(safe-area-inset-top))) max(12px, var(--ins-r, env(safe-area-inset-right))) max(12px, var(--ins-b, env(safe-area-inset-bottom))) max(12px, var(--ins-l, env(safe-area-inset-left))); }
+body > .modal > .win { max-height: 100%; min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; }
+body > .modal > .win > .winhead { flex: none; position: sticky; top: 0; z-index: 3; }
+body > .modal > .win > .winbody { flex: 0 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+body > .modal > .win > .rbtns { flex: none; }
+html.phonecam body > .modal.resultmodal { padding: max(6px, var(--ins-t, env(safe-area-inset-top))) max(8px, var(--ins-r, env(safe-area-inset-right))) max(6px, var(--ins-b, env(safe-area-inset-bottom))) max(8px, var(--ins-l, env(safe-area-inset-left))); }
+/* a result-style window with a ✕ (게임 상세): the title centred, the ✕ at the right edge like every other window */
+.resultmodal .winhead:has(> .icon) { justify-content: space-between; }
+.resultmodal .winhead:has(> .icon)::before { content: ''; flex: none; width: 40px; } /* (a spacer as wide as the ✕: the title stays centred; no transform on the kit button - its press state has its own) */

@@ -79,6 +79,7 @@ import { showVsOutcome } from './vsresult';
 import { topGenerals } from '../net/records';
 import { audio } from './audio';
 import { onBack, sdkInfo } from '../platform/onestore';
+import { sheetsChanged } from './backkey';
 import { BOSS_NAME } from '../../config/bosses';
 import { langSelect, t, td, tt } from '../i18n';
 import { GLOBAL } from '../edition';
@@ -302,6 +303,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       const close = (v: boolean) => {
         askModal.style.display = 'none';
         askModal.replaceChildren();
+        sheetsChanged();
         window.removeEventListener('keydown', key, true);
         done(v);
       };
@@ -318,6 +320,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       box.append(body, row);
       askModal.replaceChildren(box);
       askModal.style.display = '';
+      sheetsChanged();
       window.addEventListener('keydown', key, true);
       ok.focus();
     });
@@ -719,6 +722,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   const show = (w: typeof openWin) => {
     openWin = openWin === w ? '' : w;
     modal.style.display = openWin ? '' : 'none';
+    sheetsChanged(); // (the browser's back gesture closes it: src/game/backkey.ts)
     if (openWin === 'help') {
       winTitle.textContent = t('도움말');
       winBody.innerHTML = helpHtml();
