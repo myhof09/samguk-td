@@ -39,7 +39,7 @@ import {
   type DailyRoom,
   afkApplies,
 } from '../../src/net/seats';
-import { easyField, isMove, modeField, NET, oneSeat, soloLike, PAUSE_NO_MOVE, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type PartyMember, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
+import { easyField, isMove, modeField, NET, oneSeat, soloTickLimit, soloLike, PAUSE_NO_MOVE, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type PartyMember, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID, isNewerBuild } from '../../src/net/version';
 import { addDailyRow, attemptKey, DAILY, DAILY_DAY_KEY, DAILY_HIST_KEY, DAILY_LOST_MSG, DAILY_LOST_USED_MSG, DAILY_VOID_KEY, dailyDecision, dailyRank, dailyRankKey, dailyRowOf, dailySeed, dayKey, voidAttempt, type DailyAttempt, type DailyDay, type DailyRow, type DailyStatus, type DailyVoid } from '../../src/net/daily';
 import { achDaily, achDailyWin, achEasy, achGame, achGameOf, achKey, achSpectate, achVsWin, ACH, emptyAch, isSeasonTitle, seasonHolders, titlesOf, titleValid, TITLES_KEY, type AchState } from '../../src/net/achieve';
@@ -58,7 +58,7 @@ import { GLOBAL_DAILY, GLOBAL_LIMITS, RATE_LIMITED_MSG, RateLimiter } from '../.
 
 /** A room with no game and nobody seated (only spectators) closes after this. */
 const SPEC_ONLY_MS = 60_000;
-/** 랭킹: how long a ranking key read stays in the Lobby's memory, and a list (no ?me) at the edge (2026-12-10). */
+/** 랭킹: how long a ranking key read stays in the Lobby's memory (2026-12-10; one request per view: list + my rank). */
 const HOF_MEM_MS = 90_000;
 
 interface Env {
@@ -229,10 +229,8 @@ export default {
         const own = res.headers.get('Cache-Control'); // (today's 오늘의 도전: no-store)
         return new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': own ?? (body === 'null' ? 'public, max-age=300' : 'public, max-age=31536000, immutable'), ...cors } });
       }
-      // 오늘의 도전 ranking: the edge may keep it a little while (its own Cache-Control); a ranking list without "me" (the
-      // same for everyone): HOF_MEM_MS at the edge (functions/api); everything else: never
-      const hofList = url.pathname === '/hof' && res.ok && !url.searchParams.get('me');
-      const keep = url.pathname === '/daily' && res.ok ? res.headers.get('Cache-Control') : hofList ? `public, max-age=${HOF_MEM_MS / 1000}` : null;
+      // 오늘의 도전 ranking: the edge may keep it a little while (its own Cache-Control); everything else: never
+      const keep = url.pathname === '/daily' && res.ok ? res.headers.get('Cache-Control') : null;
       return new Response(res.body, { status: res.status, headers: { 'Content-Type': 'application/json', 'Cache-Control': keep ?? 'no-store', ...cors } });
     }
     if (!room && !lobby && !match) return new Response('samguk-td room server', { status: 404 });
@@ -814,6 +812,7 @@ export class Room extends DurableObject<Env> {
           this.pausedAt = now;
           this.pauseUntil = now + (oneSeat(this.book.mode) ? NET.soloPauseMaxMs : NET.pauseMaxMs);
           this.afkUntil.clear(); // (nobody can answer a warning with the game stopped)
+          this.flushSpec(); // (the spectators' last batch now: no seal comes during the pause to send it)
         } else if (!m.on && this.paused) {
           if (a.pid !== this.pausedByPid && a.pid !== hostOf(this.book)) return this.send(ws, { t: 'reject', reason: '일시정지한 사람이나 방장만 해제할 수 있어요' });
           this.unpause(now);
@@ -918,6 +917,9 @@ export class Room extends DurableObject<Env> {
     this.sync();
     this.recomputeSpeed(except);
     this.changed(except);
+    // the last player stood up mid-game: it ends now (it waited for the next message - in a 1인 room, where nobody else
+    // sends any, until someone disconnected; 2026-12-10)
+    if (this.started && this.book.seats.length === 0) this.turn();
   }
 
   // ---------------------------------------------------------------- game clock
@@ -1024,7 +1026,7 @@ export class Room extends DurableObject<Env> {
   }
   /** The furthest tick a 1인 room's client may have reached: 2.6x the room's clock since the start (+5%, a little slack). */
   private leadMax(now: number): number {
-    return Math.floor(((now - this.startedAt - this.pausedTotal(now)) / 1000) * TPS * 2 * NET.speedBase * 1.05) + 60;
+    return soloTickLimit(now - this.startedAt - this.pausedTotal(now)); // (from the start: cumulative, src/net/protocol.ts)
   }
 
   // spectators: the turns sealed since the last batch, and the players' latest agreed hash not sent yet
@@ -1062,7 +1064,7 @@ export class Room extends DurableObject<Env> {
     }
     if (this.specTurn) ((this.specTurn.upTo = sealed), this.specTurn.cmds.push(...cmds));
     else this.specTurn = { from, upTo: sealed, cmds: [...cmds] };
-    if (Date.now() - this.specAt >= NET.specBatchMs) this.flushSpec();
+    if (this.paused || Date.now() - this.specAt >= NET.specBatchMs) this.flushSpec(); // (paused: no later seal would send it)
     this.lastProgressAt = Date.now();
     if (!this.r1At && sealed >= RULES.prepTicks) this.r1At = this.lastProgressAt;
     // the start screen shows the round (the round the players report can run ahead of the clock's: compare the same one)
@@ -1894,16 +1896,13 @@ export class Lobby extends DurableObject<Env> {
     if (url.pathname === '/daily') return this.dailyView(url.searchParams.get('day') ?? '');
     if (url.pathname === '/ach') return Response.json(await this.achView((url.searchParams.get('p') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16)), { headers: { 'Cache-Control': 'no-store' } });
     if (url.pathname === '/title') return this.setTitle(req);
-    // 랭킹 (2026-12-10): the list alone (no ?me: the same for everyone, kept ~90 s at the edge: functions/api) and "my
-    // rank" alone (?me=..&only=me: small, never cached); both from the ranking kept in memory (hofMem)
-    const onlyMe = url.searchParams.get('only') === 'me';
+    // 랭킹 (2026-12-10): the list and my rank in one response, the ranking key from memory when read lately (hofMem)
     if (url.pathname === '/hof' && url.searchParams.get('mode') === 'vs') {
       // 2인 경쟁 rankings (승수, 승률) and my row in each
       const { all, ...h } = await this.vsReady(season, past);
       const me = (url.searchParams.get('me') ?? '').replace(/[^0-9a-f]/g, '').slice(0, 16);
       const pr = me ? await this.ctx.storage.get<Profile>(profileKey(me, season)) : undefined;
       const mine = myVsRanks(all, pr?.vs) ?? undefined;
-      if (onlyMe) return Response.json({ ...tag, me: mine });
       return Response.json({ ...h, wins: await this.withTitles(h.wins ?? []), rate: await this.withTitles(h.rate ?? []), ...tag, me: mine });
     }
     if (url.pathname === '/hof') {
@@ -1917,7 +1916,6 @@ export class Lobby extends DurableObject<Env> {
         const { all, ...h } = await this.clearReady(info.no, mode);
         const pr = me ? await this.ctx.storage.get<Profile>(profileKey(me, info.no)) : undefined;
         const mine = myClearRanks(all, subProfile(pr, mode))?.[tab] ?? undefined;
-        if (onlyMe) return Response.json({ ...cur, me: mine });
         return Response.json({ rows: await this.shown(h[tab], mode, info.no), ...cur, me: mine });
       }
       if (tab === 'duel') {
@@ -1928,13 +1926,12 @@ export class Lobby extends DurableObject<Env> {
         const rows = await this.shown(h.duel ?? [], mode, season);
         const mine = duelValue(subProfile(pr, mode));
         const mineR = mine ? { ...mine, rank: rows.findIndex((r) => r.pub === me) + 1 } : undefined;
-        return Response.json(onlyMe ? { ...tag, me: mineR } : { rows, ...tag, me: mineR });
+        return Response.json({ rows, ...tag, me: mineR });
       }
       if (tab === 'avg' || tab === 'round') {
         const { all, ...h } = await this.rankReady(season, mode, past);
         const pr = me ? await this.ctx.storage.get<Profile>(profileKey(me, season)) : undefined;
         const mine = myRanks(all, subProfile(pr, mode))?.[tab] ?? undefined;
-        if (onlyMe) return Response.json({ ...tag, me: mine });
         return Response.json({ rows: await this.shown(h[tab], mode, season), ...tag, me: mine });
       }
       const { all, ...h } = await this.rankReady(season, mode, past);
@@ -2088,8 +2085,8 @@ export class Lobby extends DurableObject<Env> {
 
   /** The 경쟁 rankings with their `all` lists (built once from every profile of the season when missing; a past
    *  season's are frozen at its end, else built in memory only: read only). */
-  // 랭킹 in memory (2026-12-10): a ranking key read once is kept HOF_MEM_MS (the list and "my rank" are separate
-  // requests now: no second read); anything that writes rankings clears it (hofDirty)
+  // 랭킹 in memory (2026-12-10): a ranking key read once is kept HOF_MEM_MS (views within it read only my profile);
+  // anything that writes rankings clears it (hofDirty)
   private hofMem = new Map<string, { at: number; v: unknown }>();
   private memGet<T>(key: string): T | undefined {
     const m = this.hofMem.get(key);

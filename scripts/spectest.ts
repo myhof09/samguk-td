@@ -74,7 +74,7 @@ s1.c.send({ t: 'draw', seat: 1 });
 
 const playing: [Person, Seat][] = [
   [p1, 1],
-  [p2, 2],
+  [p2, 3],
 ];
 const bots = setInterval(() => {
   for (const [p, seat] of playing) {
@@ -89,7 +89,7 @@ const s2 = join('S2'); // late join: seed + log, fast-forward
 await until('s2 joined', () => s2.c.netStarted);
 s2.c.start();
 console.log(`S2 joined mid-game at room tick ~${p1.c.upTo}, catching up from ${s2.c.sim.tick}`);
-await until('s2 caught up', () => s2.c.behind < 10, 30000);
+await until('s2 caught up', () => !s2.c.catchingUp, 30000); // (a spectator plays a buffer behind on purpose: not catching up)
 console.log(`S2 caught up (tick ${s2.c.sim.tick})`);
 // spectator chat (rate limit 1 / 3 s)
 s2.s.link.send({ t: 'chat', text: '관전 중입니다', team: false });
@@ -105,7 +105,10 @@ await sleep((seconds / 2) * 1000);
 clearInterval(bots);
 p1.s.link.send({ t: 'pause', on: true });
 await sleep(1500);
-await until('all at the same tick', () => people.every((p) => p.c.sim.tick === p.c.upTo + 1 && p.c.upTo === p1.c.upTo), 20000);
+await until('all at the same tick', () => people.every((p) => p.c.sim.tick === p.c.upTo + 1 && p.c.upTo === p1.c.upTo), 20000).catch((e) => {
+  console.table(people.map((p) => ({ who: p.name, tick: p.c.sim.tick, upTo: p.c.upTo, phase: p.c.sim.phase, started: p.c.netStarted, paused: p.s.link.paused, spec: p.c.spectating })));
+  throw e;
+});
 const rows = people.map((p) => ({ who: p.name, seat: p.s.link.me?.seat ?? 0, tick: p.c.sim.tick, round: p.c.sim.round, units: p.c.sim.units.length, hash: hashState(p.c.sim) }));
 console.table(rows);
 const same = new Set(rows.map((r) => r.hash)).size === 1;

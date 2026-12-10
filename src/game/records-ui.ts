@@ -87,13 +87,6 @@ export function recordsChanged() {
   cache.clear();
 }
 
-/** A ranking: the list (the same for everyone: kept ~90 s at the edge) and "my rank" (small, mine only) as two requests
- *  (2026-12-10); the same view as one. `path` ends with '&'. */
-async function hofLoad<T extends { me?: unknown }>(server: string, path: string, me: string): Promise<T> {
-  const [list, mine] = await Promise.all([load<T>(server, path.replace(/&$/, '')), me ? load<{ me?: unknown }>(server, `${path}me=${me}&only=me`).catch(() => null) : null]);
-  return { ...list, me: mine?.me };
-}
-
 function load<T>(server: string, path: string): Promise<T> {
   let p = cache.get(path) as Promise<T> | undefined;
   if (!p) {
@@ -260,12 +253,12 @@ export async function openRecords(server: string, start: Partial<View> = {}) {
         body.innerHTML = dailyHtml(d, me);
       } else if (v.tab === 'rank' && v.mode !== 'vs') {
         // one ranking per request: only the opened tab loads
-        const h = await hofLoad<{ rows: HofRow[]; me?: MyRank } & Tagged>(server, `/hof?mode=${v.mode}&tab=${v.kind}&${perSeason(v.kind) ? season : ''}`, me);
+        const h = await load<{ rows: HofRow[]; me?: MyRank } & Tagged>(server, `/hof?mode=${v.mode}&tab=${v.kind}&${perSeason(v.kind) ? season : ''}me=${me}`);
         if (my !== seq) return;
         body.innerHTML = hofKindHtml(h, v.kind, v.mode, me, v.past && perSeason(v.kind));
       } else if (v.tab === 'rank') {
         // 경쟁: its own wins / rate columns
-        const h = await hofLoad<HofVs & Tagged & { me?: unknown }>(server, `/hof?mode=${v.mode}&${season}`, me);
+        const h = await load<HofVs & Tagged & { me?: unknown }>(server, `/hof?mode=${v.mode}&${season}me=${me}`);
         if (my !== seq) return;
         body.innerHTML = hofVsHtml(h as never, me, v.past, v.kind === 'rate' ? 'rate' : 'wins');
       } else {

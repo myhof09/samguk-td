@@ -63,8 +63,9 @@ const round = P.c.sim.round;
 P.s.link.send({ t: 'seat', seat: 0 }); // leave mid-game
 await until(() => ended || !S.s.link.started, 'game ends when the player leaves', 15_000).catch((e) => console.log(String(e)));
 await sleep(2500);
-const hof = (await (await fetch(`${http}/hof?mode=1`)).json()) as { best?: { nick: string; round: number }[] };
-const row = JSON.stringify(hof).includes(nick);
-console.log(`left at round ${round}; in the 1인 rankings: ${row}`);
+// (the player's own 1인 record: the ranking's top rows may all be better games)
+const pr = (await (await fetch(`${http}/find?n=${encodeURIComponent(nick)}`)).json()) as { one?: { games: number; bestRound: number } } | null;
+const row = pr?.one?.games === 1 && pr.one.bestRound === round;
+console.log(`left at round ${round}; in the 1인 records: ${row} (games ${pr?.one?.games ?? 0}, best round ${pr?.one?.bestRound ?? 0})`);
 for (const x of [P, S, Q]) x.s.leave?.();
 process.exit(0);

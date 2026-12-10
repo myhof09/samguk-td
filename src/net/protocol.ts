@@ -63,6 +63,16 @@ export const NET = {
   chatKeep: 50, // lines a room keeps in memory for (re)connecting people
 };
 
+/**
+ * 1인 rooms: the furthest tick the player's client may have reached, counted from the game's start (cumulative, never per
+ * checkpoint): game time so far (pauses left out) x 20 ticks/s x the top speed (2배속 of the base 1.3) + 5% + 60 ticks.
+ * A phone back from the background that catches up in one burst stays under it (it lost that time, it never runs
+ * ahead of the clock); a client that runs faster than 2배속 goes over it and its game gets no record.
+ */
+export function soloTickLimit(gameMs: number): number {
+  return Math.floor((Math.max(0, gameMs) / 1000) * 20 * 2 * NET.speedBase * 1.05) + 60;
+}
+
 export const SEAT_NAMES = ['', '홍군', '청군', '황군', '녹군'];
 
 export interface LobbyPlayer {

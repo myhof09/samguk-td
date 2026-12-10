@@ -51,17 +51,5 @@ export const onRequest = async ({ request, env, waitUntil }: Ctx): Promise<Respo
     if (res.ok && /public/.test(res.headers.get('Cache-Control') ?? '')) waitUntil(cache.put(key.toString(), res.clone()).catch(() => {}));
     return res;
   }
-  if (url.pathname === '/hof' && request.method === 'GET' && !url.searchParams.get('me')) {
-    // a ranking list (no "my rank" in it: the same for everyone): one copy per edge for its max-age (90 s); the key is
-    // the list only (mode, tab, season), whatever else the URL had
-    const key = new URL(request.url);
-    key.search = `?mode=${url.searchParams.get('mode') ?? ''}&tab=${url.searchParams.get('tab') ?? ''}&season=${url.searchParams.get('season') ?? ''}`;
-    const cache = (caches as unknown as { default: Cache }).default;
-    const hit = await cache.match(key.toString()).catch(() => undefined);
-    if (hit) return hit;
-    const res = await env.ROOM_WORKER.fetch(new Request(url, request));
-    if (res.ok && /public/.test(res.headers.get('Cache-Control') ?? '')) waitUntil(cache.put(key.toString(), res.clone()).catch(() => {}));
-    return res;
-  }
   return env.ROOM_WORKER.fetch(new Request(url, request));
 };

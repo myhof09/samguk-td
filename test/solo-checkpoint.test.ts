@@ -6,7 +6,7 @@
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, it } from 'vitest';
-import { NET } from '../src/net/protocol';
+import { NET, soloTickLimit } from '../src/net/protocol';
 import { packLog } from '../src/net/replay';
 import { botCommand, createSim, hashState, step, type Command } from '../src/sim';
 
@@ -102,3 +102,36 @@ it('a full 1인 game sealed by checkpoints replays to the device result (server 
   expect(checkpoints).toBeLessThanOrEqual(Math.ceil(ticks / NET.hashEvery) + 2);
   console.log(`1인 bot game to round ${dev.round}: ${ticks} ticks, ${room.log.length} commands, ${checkpoints} checkpoints`);
 }, 120_000);
+
+/** A device's ticks over real time: frames every 16 ms at `speed` (x the 20 ticks/s), none while in the background,
+ *  and on coming back the whole lost time made up in ONE burst (the worst case: the real client drops it). Returns
+ *  whether any checkpoint (every 10 s of real time and right after the burst) went over the room's limit. */
+function flagged(speed: number, bg?: { at: number; ms: number }): boolean {
+  let ticks = 0;
+  let next = 10_000;
+  for (let ms = 0; ms <= 300_000; ms += 16) {
+    const away = bg && ms >= bg.at && ms < bg.at + bg.ms;
+    if (away) continue;
+    if (bg && ms - 16 < bg.at + bg.ms && ms >= bg.at + bg.ms) {
+      ticks += (bg.ms / 1000) * 20 * speed; // the burst
+      if (ticks > soloTickLimit(ms)) return true;
+    }
+    ticks += 0.016 * 20 * speed;
+    if (ms >= next) {
+      next += 10_000;
+      if (ticks > soloTickLimit(ms)) return true;
+    }
+  }
+  return ticks > soloTickLimit(300_000);
+}
+
+it('1인 speed check: cumulative from the start - a background catch-up passes, a sped-up client is flagged', () => {
+  const x1 = NET.speedBase;
+  const x2 = 2 * NET.speedBase; // 2배속
+  expect(flagged(x1)).toBe(false);
+  expect(flagged(x2)).toBe(false);
+  expect(flagged(x1, { at: 60_000, ms: 60_000 })).toBe(false); // 60 s in the background, then all at once
+  expect(flagged(x2, { at: 60_000, ms: 60_000 })).toBe(false);
+  expect(flagged(x2 * 1.15)).toBe(true); // 15% past 2배속
+  expect(flagged(x2 * 2)).toBe(true);
+});

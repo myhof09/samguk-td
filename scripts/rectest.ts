@@ -36,8 +36,8 @@ await sleep(500);
 if (p1.s.link.started) throw new Error('the room is playing');
 p1.s.link.send({ t: 'seat', seat: 1 });
 await until('p1', () => p1.s.link.me?.seat === 1);
-p2.s.link.send({ t: 'seat', seat: 3 });
-await until('p2', () => p2.s.link.me?.seat === 3);
+p2.s.link.send({ t: 'seat', seat: 2 }); // (a 2인 room: seats 1 and 2)
+await until('p2', () => p2.s.link.me?.seat === 2);
 p2.s.link.send({ t: 'ready', on: true });
 await until('ready', () => p1.s.link.players.every((p) => p.pid === p1.s.link.host || p.ready));
 p1.s.link.send({ t: 'start' });
@@ -46,7 +46,7 @@ p1.c.start();
 p2.c.start();
 for (const p of [p1, p2]) p.s.link.send({ t: 'speed', x2: true });
 const bots = setInterval(() => {
-  for (const [p, seat] of [[p1, 1], [p2, 3]] as [typeof p1, Seat][]) {
+  for (const [p, seat] of [[p1, 1], [p2, 2]] as [typeof p1, Seat][]) {
     const cmd = botCommand(p.c.sim, seatTeam(seat), seat);
     if (cmd) p.c.send(cmd);
   }
@@ -65,10 +65,11 @@ const final = [...p1.c.sim.dmg.total]; // the game ran on until the surrender pa
 await sleep(4500); // the room waits up to 3 s for the summary, then the Lobby DO writes
 const prof = async (uid: string) => (await (await fetch(`${http}/profile?p=${await pubId(uid)}`)).json()) as Profile | null;
 const [r1, r2] = [await prof(p1.uid), await prof(p2.uid)];
-const hof = (await (await fetch(`${http}/hof`)).json()) as Hof;
+// the ranking: my rank in the 최고 라운드 list, in the same response as the list (평균 needs RECORDS.rankMinGames games)
+const hof = (await (await fetch(`${http}/hof?mode=2&tab=round&me=${await pubId(p1.uid)}`)).json()) as { rows: Hof['round']; me?: { v: number; rank: number } };
 console.log(JSON.stringify({ p1: r1 && { games: r1.games, bestRound: r1.bestRound, bestDmg: r1.bestDmg, side: r1.side, last: r1.last[0] }, p2: r2 && { games: r2.games, side: r2.side, dmg: r2.last[0]?.dmg } }));
-console.log(`hof avg: ${hof.avg.map((h) => `${h.nick} ${h.v}`).join(', ')}`);
-const ok = !!r1 && !!r2 && r1.games === 1 && r1.last[0].dmg === final[0] && r2.last[0].dmg === final[1] && r2.side[1] === 1 && hof.avg.some((h) => h.nick === '기록A');
+console.log(`hof round: ${hof.rows.length} rows, my rank ${hof.me?.rank} (round ${hof.me?.v})`);
+const ok = !!r1 && !!r2 && r1.games === 1 && r1.last[0].dmg === final[0] && r2.last[0].dmg === final[1] && r2.side[1] === 1 && hof.me?.v === r1.bestRound && (hof.me?.rank ?? 0) > 0;
 console.log(ok ? 'OK: records written once per player, hall of fame updated' : 'FAIL');
 p1.s.leave();
 p2.s.leave();
