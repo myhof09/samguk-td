@@ -8,8 +8,9 @@ const ONESTORE = process.env.EDITION === 'onestore';
 const ITCH = process.env.ITCH === '1'; // the global edition as an itch.io HTML5 upload (scripts/build-itch.mjs): relative paths, own outDir
 const GLOBAL = process.env.EDITION === 'global'; // the web edition + the language menu (src/i18n), its own dist-global
 // 앱인토스 (2026-12-11): the app bundle carries no music; the tracks are played from the web site (MUSIC_REMOTE)
-const TOSS = process.env.TOSS === '1';
-const MUSIC_REMOTE = process.env.MUSIC_REMOTE ?? (TOSS ? 'https://samguk-td.pages.dev' : '');
+// (TOSS=1, or `vite build --mode toss`: npm run build:toss - the mode is set in the config function below)
+let TOSS = process.env.TOSS === '1';
+const musicRemote = () => process.env.MUSIC_REMOTE ?? (TOSS ? 'https://samguk-td.pages.dev' : '');
 /** The ONE store H5 Game SDK (onestore edition only): the version from its release notes,
  *  onestore-dev.gitbook.io/dev/tools/web-sdk/releasenote (v1.1.0, 2026-09-17, the latest on 2026-10-31). */
 const ONESTORE_SDK = 'https://h5sdk.onestore.net/lib/v1.1.0/onestore-h5-sdk.min.js';
@@ -86,7 +87,8 @@ const musicFiles = (): Plugin => {
     resolveId: (id) => (id === 'virtual:music' ? '\0virtual:music' : null),
     load(id) {
       if (id !== '\0virtual:music') return null;
-      const root = MUSIC_REMOTE ? `${MUSIC_REMOTE.replace(/\/$/, '')}/` : base;
+      const remote = musicRemote();
+      const root = remote ? `${remote.replace(/\/$/, '')}/` : base;
       return `export const MUSIC_URL = ${JSON.stringify(Object.fromEntries(ids.map((t) => [t, `${root}music/${t}.mp3?v=${hash(t)}`])))};`;
     },
     configureServer(server) {
@@ -98,7 +100,7 @@ const musicFiles = (): Plugin => {
       });
     },
     generateBundle() {
-      if (MUSIC_REMOTE) return;
+      if (musicRemote()) return;
       for (const t of ids) this.emitFile({ type: 'asset', fileName: `music/${t}.mp3`, source: readFileSync(`${dir}${t}.mp3`) });
     },
   };
@@ -142,7 +144,9 @@ const webpAssets = (): Plugin => ({
   },
 });
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  if (mode === 'toss') TOSS = true; // (npm run build:toss)
+  return {
   plugins: [onestoreSdk(), noLolcast(), musicFiles(), webpAssets()],
   // (Phaser is ~1.2 MB; the onestore edition builds into dist-one)
   // the room refuses clients of another build (scripts/deploy-all.mjs sets BUILD_ID for Pages and the Worker)
@@ -155,4 +159,5 @@ export default defineConfig({
   // vendored tools (tools/claude-pxl, tools/pixelfx) bring their own node:test suites: not ours
   // (testTimeout: whole bot games run in some tests; 2인 / 4인 games have 일기토 since 2026-11-20 and take longer under a full run)
   test: { exclude: ['**/node_modules/**', 'tools/**'], testTimeout: 30_000 },
+  };
 });
