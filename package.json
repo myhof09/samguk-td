@@ -19,7 +19,8 @@
     "balance-report": "tsx scripts/categories.ts",
     "tune-categories": "tsx scripts/categories.ts --tune",
     "draws": "tsx scripts/draws.ts",
-    "fx:render": "node scripts/fx-render.mjs"
+    "fx:render": "node scripts/fx-render.mjs",
+    "build:toss": "tsc --noEmit && TOSS=1 vite build"
   },
   "author": "",
   "license": "ISC",
@@ -31,6 +32,7 @@
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261025.1",
     "@types/node": "^26.6.5",
+    "sharp": "^0.35.5",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.3.5",

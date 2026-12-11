@@ -816,7 +816,12 @@ export class GameScene extends Phaser.Scene {
     this.game.events.on('renderres', onRes);
     this.events.once('shutdown', () => this.game.events.off('renderres', onRes));
     for (const def of this.hasSprite) if (this.textures.exists(spriteKey(def))) this.textures.get(spriteKey(def)).setFilter(Phaser.Textures.FilterMode.LINEAR); // 2x art, drawn smaller
-    this.loadLater();
+    // the generals' sprites: shortly after the title is up (it loads first), or at once at the first tap (the lobby, a
+    // room: they are in by the time a game starts - no token in place of a general's picture)
+    const later = () => this.sys.isActive() && this.loadLater();
+    this.time.delayedCall(2000, later);
+    window.addEventListener('pointerdown', later, { once: true });
+    this.events.once('shutdown', () => window.removeEventListener('pointerdown', later));
     this.art = MODE4
       ? new MapArt4(this, MAP4, { T, M: MARGIN.left, W: WORLD_W, H: WORLD_H, px, py, barY, sea: 40 * T })
       : MODEHEX

@@ -17,7 +17,7 @@ import { prefs, savePrefs } from './prefs';
 
 export { MUSIC_CATEGORIES };
 
-const URLS = import.meta.glob('../assets/music/*.{ogg,mp3}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+import { MUSIC_URL } from 'virtual:music'; // (one mp3 per track, never in the JS bundle: vite.config.ts musicFiles)
 const FADE = 2.5; // s, every change
 const PRELOAD_BEFORE = 30; // s before a track ends: fetch the next one
 
@@ -36,10 +36,10 @@ const catTracks = (key: string) => [...new Set((MUSIC_CATEGORIES.find((c) => c.k
 /** The category a track belongs to ('' = none). */
 export const categoryOf = (id: string) => MUSIC_CATEGORIES.find((c) => catTracks(c.key).includes(id))?.key ?? '';
 
+/** A track's file (2026-12-11: mp3 only - every browser, iOS too; streamed from the site when played, the HTTP cache
+ *  keeps it; the 앱인토스 build fetches it from the web site: vite.config.ts musicFiles). */
 function url(id: string): string {
-  const ogg = Object.entries(URLS).find(([p]) => p.endsWith(`/${id}.ogg`))?.[1] ?? '';
-  const mp3 = Object.entries(URLS).find(([p]) => p.endsWith(`/${id}.mp3`))?.[1] ?? '';
-  return audio.pick(ogg, mp3);
+  return MUSIC_URL[id] ?? '';
 }
 
 interface Playing {

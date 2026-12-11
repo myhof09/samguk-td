@@ -84,3 +84,4 @@ scripts/_replay-run.ts
 art/mythic/out/
 art/mythic/ref_mythic_*.png
 art/mythic/codex_run.log
+dist-toss/

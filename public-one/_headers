@@ -2,3 +2,9 @@
 # H5 Game SDK guide, 사전준비 > iframe 임베드 요건). No X-Frame-Options anywhere (Cloudflare Pages adds none).
 /*
   Content-Security-Policy: frame-ancestors https://*.onestore.co.kr https://*.onestore.net
+
+# Music (src/assets/music -> /music/<id>.mp3, vite.config.ts musicFiles): its URLs carry ?v=<content hash>, so the browser
+# may keep a track for good; any origin may fetch them (the 앱인토스 build plays its music from the web site)
+/music/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=31536000, immutable

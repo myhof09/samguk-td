@@ -363,10 +363,10 @@ def build(tid):
         f = int((0.6 if kind == "sting" else 1.0) * SR)
         a[:, -f:] *= np.linspace(1, 0, f) ** 2
     a, rms = normalise(a)
-    encode(a, os.path.join(OUT, f"{tid}.ogg"), "libopus", 48000, channels=2)
+    # (2026-12-11: mp3 only - every browser plays it, iOS too; streamed from the site: vite.config.ts musicFiles)
     encode(a, os.path.join(OUT, f"{tid}.mp3"), "libmp3lame", 64000, channels=2)
     dur = a.shape[1] / SR
-    print(f"{tid:22s} {kind:6s} {dur:6.1f}s  in {rms:6.1f} dB  ogg {os.path.getsize(os.path.join(OUT, f'{tid}.ogg')) // 1024:5d} KB")
+    print(f"{tid:22s} {kind:6s} {dur:6.1f}s  in {rms:6.1f} dB  mp3 {os.path.getsize(os.path.join(OUT, f'{tid}.mp3')) // 1024:5d} KB")
     return {"title": title, "author": author, "license": lic, "source": SOURCES.get(tid, ""), "dur": round(dur, 2), "loop": kind.startswith("loop")}
 
 
