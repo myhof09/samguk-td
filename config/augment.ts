@@ -111,7 +111,7 @@ export const AUG_BLOCKS: AugBlockDef[] = [
   B('roundquest', 'quest', 0.4, 2, 'quest', { n: [5, 12] }), // n rounds with no leak -> attack +v
   // ---- gamble / odd
   B('siege', 'odd', 1, 6, 'castle', { int: true }), // 공성계: once a round an enemy near the castle freezes every enemy v s
-  B('dice', 'odd', 0.5, 2, 'dice'), // each round's damage rolls x0.5..x3 (+v to the top)
+  B('dice', 'odd', 0.5, 2, 'dice'), // each round's damage rolls x0.5..x1.5 (+v to the top): DICE_LO / DICE_SPAN
   B('oddeven', 'odd', 0.4, 3, 'dice'), // 홀짝: odd rounds attack speed +v, even rounds attack +v
   B('counter', 'odd', 1, 8, 'counter', { int: true }), // 역린: the castle hit -> v counter arrows at x3
   B('traps', 'odd', 0.4, 3, 'trap', { n: [2, 6] }), // 팔진도: n trap tiles on the road (x v per enemy, re-arm 3 s)
@@ -414,3 +414,7 @@ export const AUG_COMBOS: AugCombo[] = [
 
 /** Offers: a card sharing a tag the player already holds weighs this much inside its rarity (not guaranteed). */
 export const AUG_SYN_WEIGHT = 1.5;
+
+/** 주사위: each round's damage multiplier rolls DICE_LO .. DICE_LO + DICE_SPAN + v (the sim and the card texts both use these). */
+export const DICE_LO = 0.5;
+export const DICE_SPAN = 1;

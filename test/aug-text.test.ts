@@ -4,7 +4,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AUG_CARDS } from '../src/sim/aug';
-import { arrowPhrase, cardFx, cardNums, fillNums, fracHint, NUM_RE, rawMultipliers, textKeys } from '../src/game/aug-nums';
+import { DICE_LO, DICE_SPAN } from '../config/augment';
+import { blockText } from '../src/game/aug-text';
+import { arrowPhrase, cardFx, cardNums, chg, fillNums, fracHint, NUM_RE, rawMultipliers, textKeys } from '../src/game/aug-nums';
 
 type Kind = 'x' | 'p' | 'n';
 /** Each number of an FX line: a multiplier (x0.35), a percent (35%) or anything else. */
@@ -124,5 +126,26 @@ describe('fractional arrows as players read them', () => {
     expect(arrowPhrase(1.25, 'total', 'ko')).toBe('1발, 4번마다 1발 더');
     expect(arrowPhrase(0.25, 'shot', 'en')).toBe('1 extra arrow every 4 volleys');
     for (const l of ['ko', 'en', 'zh', 'ja']) for (const v of [0.1, 0.25, 0.425, 1, 1.5, 2.2]) expect(arrowPhrase(v, 'shot', l)).not.toMatch(/\d\.\d/);
+  });
+
+  it('주사위: the range is a signed change from normal, from the real roll bounds, in every language (never 증가)', () => {
+    let n = 0;
+    for (const c of AUG_CARDS) {
+      const v = c.b.find((b) => b.id === 'dice')?.v;
+      if (v === undefined) continue;
+      const lo = `-${Math.round((1 - DICE_LO) * 100)}%`;
+      const hi = `+${Math.round((DICE_LO + DICE_SPAN + v - 1) * 1000) / 10}%`;
+      for (const l of LANGS) {
+        const s = fillNums(TEXT[l][keys.get(c.id)!].reward, cardNums(c), l).replace(/\s/g, '');
+        expect(s, `${l} ${c.id}`).toContain(lo);
+        expect(s, `${l} ${c.id}`).toContain(hi);
+        expect(s).not.toMatch(/증가|增加|増加|x\d/);
+        n++;
+      }
+    }
+    expect(n).toBeGreaterThan(30);
+    expect(chg(1.4)).toBe('+40%');
+    expect(chg(0.7)).toBe('-30%');
+    expect(blockText({ id: 'dice', v: 0.25 })).toBe('주사위 -50% ~ +75%');
   });
 });

@@ -14,6 +14,7 @@ import type { AugTag } from '../../config/augment';
 import { AugPick } from './aug-pick';
 import { mountAugBar } from './aug-bar';
 import { cardIcon, RARITY_CLASS } from './augicons';
+import { chg } from './aug-nums';
 import { blockText, cardText, loadAugText, questOf } from './aug-text';
 import { portraitUrl } from './unitcard';
 import { AUG_SYNERGY } from '../../config/augment';
@@ -174,11 +175,15 @@ export function mountAugUi(client: Client) {
     const hp = Math.max(0, castleHpOf(s, 0));
     const left = s.enemies.reduce((n, e) => n + (e.hp > 0 ? 1 : 0), 0);
     // (in place: the bar is tapped to open the dropdown; elements replaced under a finger lose the tap on iOS)
-    if (!stats.firstChild) stats.innerHTML = `<b></b><span></span><span class="augcastle" title="${esc(t('성 체력'))}"><i></i><em></em></span><i class="augcaret" aria-hidden="true">▾</i>`;
-    const [rd, en, castle] = stats.children as unknown as HTMLElement[];
+    if (!stats.firstChild) stats.innerHTML = `<b></b><span></span><span class="augdice" title="${esc(t('주사위'))}"></span><span class="augcastle" title="${esc(t('성 체력'))}"><i></i><em></em></span><i class="augcaret" aria-hidden="true">▾</i>`;
+    const [rd, en, dice, castle] = stats.children as unknown as HTMLElement[];
     const put = (e: Element, v: string) => e.textContent !== v && (e.textContent = v);
     put(rd, tt`${s.round}라운드`);
     put(en, tt`적 ${left}`);
+    // 주사위: this round's roll, as a change from normal (🎲 +40%)
+    const rolled = (ag.st.dice ?? 0) > 0 && ag.rd.dice > 0;
+    dice.style.display = rolled ? '' : 'none';
+    if (rolled) put(dice, `🎲 ${chg(ag.rd.dice)}`);
     (castle.firstElementChild as HTMLElement).style.width = `${Math.min(100, (hp / BALANCE.castle.hp) * 100).toFixed(1)}%`;
     put(castle.lastElementChild!, String(Math.ceil(hp)));
     // the general

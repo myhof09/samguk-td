@@ -2642,7 +2642,7 @@
  "만인적: 적을 처치할 때마다 공격력 +{0}% (영구)": "One against ten thousand: +{0}% attack per kill (permanent)",
  "모든 피해 +{0}%": "All damage +{0}%",
  "도박": "Gamble",
- "주사위: 라운드마다 피해가 {0}% ~ {1}% 사이로 정해짐": "Dice: each round's damage rolls between {0}% and {1}%",
+ "주사위: 라운드마다 피해 -{0}% ~ +{1}% (무작위)": "Dice: damage each round -{0}% to +{1}% (random)",
  "치명타 확률 +{0}%": "Crit chance +{0}%",
  "카드 바꾸기 +{0}회": "Rerolls +{0}",
  "체력 {0}% 아래의 적은 바로 쓰러뜨림 (보스는 피해 +{1}%)": "Enemies under {0}% HP die at once (bosses take +{1}% instead)",

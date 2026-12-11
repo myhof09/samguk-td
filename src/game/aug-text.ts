@@ -2,10 +2,10 @@
 // ({ "<make-up key>": { name, quest?, reward } }, src/game/aug-nums.ts textKeys; numbers as {0} {1} ... filled from the
 // card: scripts/aug-texts.ts); without a file the text is built from the card's
 // blocks and translated through t(). The block names live here as the Korean source (every key is in the catalogs).
-import { AUG_BLOCK, type AugCard } from '../../config/augment';
+import { AUG_BLOCK, type AugCard, DICE_LO, DICE_SPAN } from '../../config/augment';
 import { lang, t, tt } from '../i18n';
 import { AUG_CARDS } from '../sim/aug';
-import { arrowPhrase, cardNums, fillNums, textKeys } from './aug-nums';
+import { arrowPhrase, cardNums, chg, fillNums, textKeys } from './aug-nums';
 
 interface CardText {
   name: string;
@@ -57,6 +57,7 @@ export const AUG_NAME_KEYS = Object.values(NAMES);
 const trim = (v: number) => String(+v.toFixed(3));
 function num(id: string, v: number): string {
   if (NO_V.has(id)) return '';
+  if (id === 'dice') return `${chg(DICE_LO)} ~ ${chg(DICE_LO + DICE_SPAN + v)}`; // (the roll's range as a change from normal: FX dice)
   if (id === 'lastx3') v += 2; // (its v is on top of x2: FX lastx3)
   switch (FMT[id] ?? 'p') {
     case 'p': return `${v >= 0 ? '+' : '−'}${trim(Math.abs(v) * 100)}%`;

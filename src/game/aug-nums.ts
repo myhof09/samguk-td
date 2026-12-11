@@ -1,13 +1,15 @@
 // 증강 개인: each block's effect line (Korean / English) with a card's numbers. The card texts (src/data/aug-text/*.json)
 // keep their numbers as {0} {1} ... in the order of these lines' numbers; the game fills them from the card's current
 // blocks (cardNums), so a balance change never leaves a stale number in a text. Pure (no DOM).
-import type { AugCard } from '../../config/augment';
+import { type AugCard, DICE_LO, DICE_SPAN } from '../../config/augment';
 
 const pct = (v: number) => `${Math.abs(v) < 0.01 ? Math.round(v * 10000) / 100 : Math.round(v * 1000) / 10}%`; // (under 1%: two decimals)
 /** A multiplier of the hit: shown as a percent of it ("35%", "300%"; under 10%: one decimal). The texts' "x{i}" become
  *  "{i}%" at fill time (fillNums). X_STYLE 'raw' gives the old "x0.35" (the placeholder check: what kind each number is). */
 let X_STYLE: 'pct' | 'raw' = 'pct';
 const x = (v: number) => (X_STYLE === 'raw' ? `x${Math.round(v * 100) / 100}` : `${Math.abs(v) < 0.1 ? Math.round(v * 1000) / 10 : Math.round(v * 100)}%`);
+/** A multiplier as a signed change from normal: x0.5 -> "-50%", x2.3 -> "+130%" (주사위: never "증가" for a range that drops). */
+export const chg = (m: number) => `${m < 1 ? '-' : '+'}${pct(Math.abs(m - 1))}`;
 /** Tiles and seconds: one decimal at most (0.255칸 -> 0.3칸). */
 const r1 = (v: number) => Math.round(v * 10) / 10;
 /** fn's FX lines with the multipliers as "x0.35" (what the texts' placeholders were written against). */
@@ -85,7 +87,7 @@ export const FX: Record<string, (v: number, n?: number) => [string, string]> = {
   critquest: (v, n) => [`치명타 ${n}번을 채우면 치명타 피해 +${pct(v)}`, `After ${n} crits, crit damage +${pct(v)}`],
   roundquest: (v, n) => [`적을 놓치지 않은 라운드 ${n}번을 채우면 공격력 +${pct(v)}`, `After ${n} rounds with no enemy through, attack +${pct(v)}`],
   siege: (v) => [`공성계: 라운드마다 한 번, 적이 성에 다가오면 모든 적이 ${r1(v)}초 얼어붙음`, `Empty fort: once a round, when an enemy nears the castle, every enemy freezes for ${r1(v)}s`],
-  dice: (v) => [`주사위: 라운드마다 피해가 ${x(0.5)} ~ ${x(1.5 + v)} 사이로 정해짐`, `Dice: each round's damage rolls between ${x(0.5)} and ${x(1.5 + v)}`],
+  dice: (v) => [`주사위: 라운드마다 피해 ${chg(DICE_LO)} ~ ${chg(DICE_LO + DICE_SPAN + v)} (무작위)`, `Dice: damage each round ${chg(DICE_LO)} to ${chg(DICE_LO + DICE_SPAN + v)} (random)`],
   oddeven: (v) => [`홀짝: 홀수 라운드는 공격 속도, 짝수 라운드는 피해 +${pct(v)}`, `Odd/even: odd rounds attack speed, even rounds damage +${pct(v)}`],
   counter: (v) => [`역린: 성이 공격받으면 반격 화살 ${v}발 (${x(3)})`, `Wrath: when the castle is hit, ${v} counter arrows fly back (${x(3)})`],
   traps: (v, n) => [`팔진도: 길 위 함정 ${n}칸, 밟은 적에게 ${x(v)} (터지면 길 위 다른 곳에 1초 뒤 다시 생김)`, `Eight trigrams: ${n} trap tiles on the road (${x(v)}; a sprung trap reappears elsewhere on the road, armed in 1s)`],

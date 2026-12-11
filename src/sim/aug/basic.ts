@@ -1,6 +1,7 @@
 // 증강 개인: the plain blocks (stats are read by the engine itself): conditionals, the basic shapes (split, pierce,
 // bounce, boomerang, homing, fan), the simple quests (백발백중, 만인적, 칠종칠금, crit / no-leak quests), dice and 홀짝.
 
+import { DICE_LO, DICE_SPAN } from '../../../config/augment';
 import { BALANCE } from '../../../config/balance';
 import { enemySpeed, TPS } from '../sim';
 import { AUG_API as A, augHook, nv, sv } from './registry';
@@ -47,7 +48,7 @@ augHook('mult', (s, ag, h) => {
 // ---- dice: each round's damage rolls x0.5 .. x(1.5 + v) (2026-12-06: was x3 + v, about x1.9 on average)
 augHook('round', (s, ag) => {
   const d = sv(ag, 'dice');
-  if (d > 0) ag.rd.dice = 0.5 + A.rand(s) * (1 + d); // x0.5 .. x(1.5 + v): about x1 on average plus the card's edge
+  if (d > 0) ag.rd.dice = DICE_LO + A.rand(s) * (DICE_SPAN + d); // x0.5 .. x(1.5 + v): about x1 on average plus the card's edge
 });
 // ---- 홀짝: odd rounds attack speed
 augHook('speed', (s, ag) => (s.round % 2 === 1 ? 1 + sv(ag, 'oddeven') : 1) * (1 + Math.min(10, Math.floor(s.roundTick / 100)) * sv(ag, 'momentum')));
