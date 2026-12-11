@@ -11,6 +11,7 @@ import { loadedPixelfx, pixelfxKey, type PixelfxSheet } from './pixelfx';
 import { prefs } from './prefs';
 import { augQ } from './aug-quality';
 import { screenFxOn } from './screenfx';
+import { t } from '../i18n';
 import scorchPng from '../../art/fx-aug/aug-scorch/aug-scorch.png?url';
 
 // the sheets (webp, with their json), found by name; a missing one only means that effect is not drawn
@@ -66,6 +67,9 @@ const SPOT: Record<string, Spec> = {
   // (drawn by allies() from the sim's zones, not as events: listed here so their sheets load)
   trapPlate: { sheet: 'aug-trap', size: 0.9 },
   turretBase: { sheet: 'aug-turret', size: 1 },
+  // 보스 길들이기 (2026-12-11): its strike on each enemy around it, and its going (sa-fx art/fx-aug/aug-tamehit / aug-tamegone)
+  tameHit: { sheet: 'aug-tamehit', size: 1, cap: 10 },
+  tameGone: { sheet: 'aug-tamegone', size: 2.2, cap: 4 },
   poison: { sheet: 'poison-cloud', r: 2, cap: 8, alpha: 0.8 },
   steam: { sheet: 'smoke-bomb', r: 2, cap: 5, alpha: 0.55 },
   corpse: { sheet: 'small-explosion', r: 2, cap: 6, alpha: 0.9 },
@@ -122,6 +126,11 @@ const FROST_FX = new Set(['freeze', 'shatter', 'crust']);
 /** Zones drawn as what they are by allies() (a soldier, the tamed boss, a trap plate, the arrows planted), not as a ring. */
 const TRAP_SHEETS = ['aug-trapsnap', 'poof', 'aug-trapappear'];
 const TRAP_SHAKE = 180; // ms a sprung trap's plate shakes where it was
+/** 보스 길들이기: the killed boss's own look (scene.ts: the frame it was drawn with, its walk / attack frames if it has them). */
+export interface TameLook { tex: string; frame: string; scale: number; walk?: string[]; atk?: string[] }
+const TAME_MAX = 4; // tamed bosses drawn at once (more: only the hits)
+const TAME_ATK = 300; // ms of its attack (frames or a lunge)
+interface TameDraw { img: Phaser.GameObjects.Image; halo: Phaser.GameObjects.Image; barBg: Phaser.GameObjects.Rectangle; bar: Phaser.GameObjects.Rectangle; tag: Phaser.GameObjects.Text; look: TameLook; x: number; y: number; left: boolean; hitAt: number; hx: number; total: number; at: number }
 const ALLY_ZONES = new Set(['convert', 'tame', 'traps', 'turret', 'lubu']);
 const FROST_MANY = 15; // more frozen at once: only the tint and the crust at the feet
 // kinds that draw a glowing line between (x, y) and (x1, y1): colour, thickness (tiles), life (ms)
@@ -422,6 +431,7 @@ export class AugFx {
   private allyX = new Map<string, number>();
   private lubuLeft = false; // 인중여포: the way he faces (kept while he stands)
   private lubuHitAt = -1e9; // ...his last strike (the attack pulse)
+  private tames = new Map<string, TameDraw>(); // 보스 길들이기: each tamed boss drawn (by its zone)
   private trapShakes: { x: number; y: number; t0: number }[] = []; // 팔진도: sprung plates shaking where they were
   private shakeImgs: Phaser.GameObjects.Image[] = [];
 
@@ -431,7 +441,7 @@ export class AugFx {
    * 보스 길들이기 - the round's boss fighting for us; 함정 - a spike plate (spikes up when armed, down while it recharges);
    * 꽂힌 화살 포탑 - the arrows planted in the ground. `look`: the textures the scene has (soldier sprite, the boss frame).
    */
-  allies(zn: AugZone[], tick: number, now: number, look: { soldier?: { key: string; h: number }; boss?: { key: string; frame: string; h: number }; lubu?: { key: string; h: number } }) {
+  allies(zn: AugZone[], tick: number, now: number, look: { soldier?: { key: string; h: number }; tame?: (x: number, y: number) => TameLook | undefined; lubu?: { key: string; h: number } }) {
     const seen = new Set<string>();
     const fade = (z: AugZone) => Math.max(0, Math.min(1, (z.end - tick) / 8));
     const put = (key: string, tex: string, frame: string | number | undefined, x: number, y: number, scale: number, depth: number, alpha: number, flip = false, originY = 0.5) => {
@@ -476,12 +486,19 @@ export class AugFx {
         const bob = Math.abs(Math.sin(now / 70)) * 2;
         mark(x, y + 2, this.tile * 0.4, 1);
         put('lubu', look.lubu.key, undefined, x, y + 4 - bob, ((1.05 * this.tile) / look.lubu.h) * p, 20 + y / 100000, 1, this.lubuLeft, 1);
-      } else if (z.k === 'tame' && look.boss) {
-        mark(x, y + 3, this.tile * 0.6, fade(z));
-        put(`tame:${z.end}`, look.boss.key, look.boss.frame, x, y + 4 - Math.abs(Math.sin(now / 260)) * 2, (1.25 * this.tile) / look.boss.h, 20 + y / 100000, fade(z), false, 1);
+      } else if (z.k === 'tame' && look.tame) {
+        if (this.tames.size >= TAME_MAX && !this.tames.has(this.tameKey(z))) continue;
+        this.tame(z, x, y, tick, now, look.tame, fade(z));
       }
     }
     for (const [k, im] of this.allyImg) if (!seen.has(k)) (im.destroy(), this.allyImg.delete(k), this.allyX.delete(k));
+    for (const [k, d] of this.tames)
+      if (!zn.some((z) => z.k === 'tame' && this.tameKey(z) === k)) {
+        // its time is up: a puff of blue smoke and gold motes where it stood
+        this.spot('tameGone', SPOT.tameGone, d.x, d.y - 4, {}, now);
+        for (const o of [d.img, d.halo, d.barBg, d.bar, d.tag]) o.destroy();
+        this.tames.delete(k);
+      }
     // 팔진도: a sprung plate (its armed frame) jitters a few px for TRAP_SHAKE ms - the trap shakes, not the screen - then a puff
     const tsh = sheet('aug-trap');
     this.trapShakes = this.trapShakes.filter((t) => {
@@ -498,9 +515,86 @@ export class AugFx {
     for (let i = this.trapShakes.length; i < this.shakeImgs.length; i++) this.shakeImgs[i].setVisible(false);
   }
 
+  private tameKey = (z: AugZone) => `${z.end}:${z.n ?? 0}`;
+
+  /**
+   * 보스 길들이기 (2026-12-11, the user: it fought unseen): the killed boss itself, as big as it was, walking its road
+   * after the enemies (its walk frames, else a step bob; facing its way), a blue rim and a blue ring at its feet (ours),
+   * a small "길들임" tag over a bar of its time left; each strike plays its attack frames (else a lunge).
+   */
+  private tame(z: AugZone, x: number, y: number, tick: number, now: number, lookOf: (x: number, y: number) => TameLook | undefined, alpha: number) {
+    const key = this.tameKey(z);
+    let d = this.tames.get(key);
+    if (!d) {
+      const look = lookOf(z.x, z.y);
+      if (!look) return;
+      const sc = this.scene;
+      d = {
+        img: sc.add.image(x, y, look.tex, look.frame).setOrigin(0.5, 1),
+        halo: sc.add.image(x, y, look.tex, look.frame).setOrigin(0.5, 1).setTintFill(0x6ab8ff),
+        barBg: sc.add.rectangle(0, 0, 1, 1, 0x101820, 0.85).setOrigin(0, 0.5),
+        bar: sc.add.rectangle(0, 0, 1, 1, 0xffd76a, 1).setOrigin(0, 0.5),
+        tag: sc.add.text(0, 0, t('길들임'), { fontSize: '10px', fontStyle: 'bold', color: '#ffe9a8', stroke: '#16305a', strokeThickness: 3 }).setOrigin(0.5, 1),
+        look, x, y, left: false, hitAt: -1e9, hx: x, total: Math.max(1, z.end - tick), at: now,
+      };
+      this.tames.set(key, d);
+    }
+    // the sim moves it every 0.5 s: drawn gliding there
+    const k = Math.min(1, (now - d.at) / 260);
+    d.at = now;
+    const mx = x - d.x;
+    d.x += mx * k;
+    d.y += (y - d.y) * k;
+    const moving = Math.abs(mx) + Math.abs(y - d.y) > 0.6;
+    if (Math.abs(mx) > 0.3) d.left = mx < 0;
+    const lk = d.look;
+    const since = now - d.hitAt;
+    const striking = since >= 0 && since < TAME_ATK;
+    let frame = lk.frame;
+    let sx = 1, sy = 1, ox = 0, bob = 0;
+    if (striking && lk.atk) frame = lk.atk[Math.min(lk.atk.length - 1, Math.floor((since / TAME_ATK) * lk.atk.length))];
+    else if (striking) {
+      // no attack frames: a lunge toward what it hits (a swell, a step forward)
+      const p = Math.sin((Math.PI * since) / TAME_ATK);
+      sx = 1 + 0.1 * p;
+      sy = 1 + 0.14 * p;
+      ox = Math.sign(d.hx - d.x || 1) * 4 * p;
+    } else if (moving && lk.walk) frame = lk.walk[Math.floor(now / 140) % lk.walk.length];
+    else if (moving) bob = Math.abs(Math.sin(now / 130)) * 2;
+    if (striking) d.left = d.hx < d.x;
+    const s = lk.scale;
+    const fx = Math.round(d.x + ox);
+    const fy = Math.round(d.y + 4 - bob);
+    const dep = 20 + fy / 1000;
+    d.img.setTexture(lk.tex, frame).setPosition(fx, fy).setScale(s * sx * (d.left ? -1 : 1), s * sy).setDepth(dep).setAlpha(alpha);
+    d.halo.setTexture(lk.tex, frame).setPosition(fx, fy + 1).setScale(s * sx * 1.1 * (d.left ? -1 : 1), s * sy * 1.06).setDepth(dep - 0.0005).setAlpha(0.85 * alpha);
+    this.circle('augfx_ring', fx, Math.round(d.y) + 3, this.tile * 0.62, 0x3f8cff, 0.9 * alpha);
+    const ring = this.pool[this.used - 1];
+    ring.setScale(ring.scaleX, ring.scaleX * 0.42).setDepth(19);
+    // its time left, and the tag, over its head
+    const top = fy - d.img.frame.realHeight * s * sy - 3;
+    const w = Math.round(this.tile * 0.9);
+    const left = Math.max(0, Math.min(1, (z.end - tick) / d.total));
+    d.barBg.setPosition(fx - w / 2 - 1, top).setSize(w + 2, 5).setDepth(33).setAlpha(alpha);
+    d.bar.setPosition(fx - w / 2, top).setSize(Math.max(1, Math.round(w * left)), 3).setDepth(33.1).setAlpha(alpha);
+    d.tag.setPosition(fx, top - 3).setDepth(33.2).setAlpha(alpha);
+  }
+
+  /** 보스 길들이기: a strike at (x, y) tiles: the nearest tamed boss attacks, an impact on each enemy it hits (screen px). */
+  tameHit(x: number, y: number, foes: { x: number; y: number }[], now: number) {
+    const X = this.px(x);
+    const Y = this.py(y);
+    let best: TameDraw | undefined;
+    for (const d of this.tames.values()) if (!best || Math.hypot(d.x - X, d.y - Y) < Math.hypot(best.x - X, best.y - Y)) best = d;
+    if (best) ((best.hitAt = now), (best.hx = foes[0]?.x ?? best.x));
+    if (this.calm && foes.length > 1) foes = foes.slice(0, 1);
+    for (const f of foes) this.spot('tameHit', SPOT.tameHit, f.x, f.y - this.tile * 0.25, {}, now);
+  }
+
   add(e: SimEvent, now: number) {
     if (e.e !== 'augZone' && e.e !== 'augFx') return;
     if (e.e === 'augFx' && e.k === 'lubuHit') return void (this.lubuHitAt = now);
+    if (e.e === 'augFx' && e.k === 'tameHit') return; // (scene.ts: tameHit, with the enemies it struck)
     if (e.e === 'augFx' && e.k === 'trapMove') {
       // the sprung plate shakes where it was (TRAP_SHAKE ms), then a puff; the new one gathers at once where it lands
       this.trapShakes.push({ x: this.px(e.x), y: this.py(e.y), t0: now });

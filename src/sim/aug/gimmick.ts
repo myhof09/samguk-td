@@ -33,7 +33,7 @@ export const GIM = {
   musou: { full: 400, kill: 5 },
   titan: { max: 30, shakeAt: 10, size: 0.04 },
   turret: { range: 3, every: 0.5, max: 6 },
-  tame: { secs: 10, r: 2.5, every: 0.5 },
+  tame: { secs: 10, r: 2.5, every: 0.5, speed: 1, reach: 0.4 }, // (walks `speed` tiles a second along its road toward the nearest enemy on it, stops within reach x r)
   constellation: { points: 5, keep: 6, gap: 1.2, edge: 0.5, cd: 3 },
   drum: { heavy: 4 },
   moon: { delay: 3, r: 4 },
@@ -155,7 +155,7 @@ augHook('kill', (s, ag, e, _h, ev) => {
   if (st.musou > 0) musouAdd(s, ag, g, GIM.musou.kill, ev);
   // 보스 길들이기: a killed boss fights for the general (one at a time)
   if (st.tame > 0 && e.tier === 'boss' && zoneRoom(ag) && !ag.zn.some((z) => z.k === 'tame'))
-    A.zone(s, { k: 'tame', x: e.x, y: e.y, r: GIM.tame.r, m: st.tame, next: s.tick + 1, every: A.secs(GIM.tame.every), end: s.tick + A.secs(GIM.tame.secs) }, ev);
+    A.zone(s, { k: 'tame', x: e.x, y: e.y, a: e.dist, t: e.side, r: GIM.tame.r, m: st.tame, next: s.tick + 1, every: A.secs(GIM.tame.every), end: s.tick + A.secs(GIM.tame.secs) }, ev);
   // 연쇄 처치: kills within 1 s of each other build the streak
   if (st.streak > 0) {
     const close = s.tick - (g.c.lastKill ?? -1e9) <= A.secs(GIM.streak.gap);
@@ -178,8 +178,21 @@ augHook('zone', (s, _ag, z, ev) => {
     flush(s, acc, 'convert', ev, true);
     if (z.a <= 0) z.end = s.tick;
   } else if (z.k === 'tame') {
+    // walks its road toward the nearest enemy on it (either way), then fights where it stands
+    if (z.a !== undefined) {
+      let near: Enemy | undefined;
+      for (const e of s.enemies) if (e.hp > 0 && e.side === z.t && (!near || Math.abs(e.dist - z.a) < Math.abs(near.dist - z.a))) near = e;
+      const gap = near ? near.dist - z.a : 0;
+      if (Math.abs(gap) > GIM.tame.reach * z.r) {
+        z.a += Math.sign(gap) * Math.min(Math.abs(gap) - GIM.tame.reach * z.r, (GIM.tame.speed * z.every) / A.secs(1));
+        const q = pointAt(geoOf(s).paths[z.t ?? 0] ?? geoOf(s).paths[0], z.a);
+        z.x = q.x;
+        z.y = q.y;
+      }
+    }
     const acc = new Map<Enemy, number>();
     for (const e of A.near(s, z.x, z.y, z.r)) acc.set(e, z.m);
+    if (acc.size) ev.push({ e: 'augFx', k: 'tameHit', x: z.x, y: z.y, r: z.r, n: acc.size }); // (drawn: its strike)
     flush(s, acc, 'tame', ev, true);
   } else if (z.k === 'turret') {
     let best: Enemy | undefined;

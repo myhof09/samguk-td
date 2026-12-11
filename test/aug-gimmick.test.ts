@@ -174,6 +174,13 @@ describe('gimmicks', () => {
     const e = foe(s, 20.5);
     run(s, 30);
     expect(lost(e)).toBeGreaterThan(0);
+    // it walks its road toward the nearest enemy (and hits it there)
+    const far = foe(s, 12);
+    e.hp = 0;
+    const z = s.ag!.zn.find((x) => x.k === 'tame')!;
+    run(s, 140);
+    expect(z.a!).toBeLessThan(14);
+    expect(lost(far)).toBeGreaterThan(0);
   });
 
   it('constellation: 5 hit spots explode the shape; an enemy inside takes damage', () => {

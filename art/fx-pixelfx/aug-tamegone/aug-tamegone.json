@@ -1,0 +1,308 @@
+{
+ "frames": [
+  {
+   "filename": "aug-tamegone 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 84
+   },
+   "duration": 50
+  },
+  {
+   "filename": "aug-tamegone 1",
+   "frame": {
+    "x": 84,
+    "y": 0,
+    "w": 84,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 84
+   },
+   "duration": 50
+  },
+  {
+   "filename": "aug-tamegone 2",
+   "frame": {
+    "x": 168,
+    "y": 0,
+    "w": 84,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 84
+   },
+   "duration": 50
+  },
+  {
+   "filename": "aug-tamegone 3",
+   "frame": {
+    "x": 252,
+    "y": 0,
+    "w": 84,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 84
+   },
+   "duration": 50
+  },
+  {
+   "filename": "aug-tamegone 4",
+   "frame": {
+    "x": 336,
+    "y": 0,
+    "w": 84,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 84
+   },
+   "duration": 50
+  },
+  {
+   "filename": "aug-tamegone 5",
+   "frame": {
+    "x": 420,
+    "y": 0,
+    "w": 84,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 84
+   },
+   "duration": 50
+  },
+  {
+   "filename": "aug-tamegone 6",
+   "frame": {
+    "x": 504,
+    "y": 0,
+    "w": 84,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 84
+   },
+   "duration": 50
+  },
+  {
+   "filename": "aug-tamegone 7",
+   "frame": {
+    "x": 588,
+    "y": 0,
+    "w": 84,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 84
+   },
+   "duration": 50
+  },
+  {
+   "filename": "aug-tamegone 8",
+   "frame": {
+    "x": 672,
+    "y": 0,
+    "w": 84,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 84
+   },
+   "duration": 50
+  },
+  {
+   "filename": "aug-tamegone 9",
+   "frame": {
+    "x": 756,
+    "y": 0,
+    "w": 84,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 84
+   },
+   "duration": 50
+  },
+  {
+   "filename": "aug-tamegone 10",
+   "frame": {
+    "x": 840,
+    "y": 0,
+    "w": 84,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 84
+   },
+   "duration": 50
+  },
+  {
+   "filename": "aug-tamegone 11",
+   "frame": {
+    "x": 924,
+    "y": 0,
+    "w": 84,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 84
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "sprite-aligner sa-fx@1 (scripts/safx-atlas.mjs)",
+  "version": "1",
+  "image": "aug-tamegone.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1008,
+   "h": 84
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "aug-tamegone",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "safx/aug-tamegone",
+   "name": "aug-tamegone",
+   "fps": 20,
+   "loop": false,
+   "frames": 12,
+   "frameSize": [
+    84,
+    84
+   ],
+   "pivot": [
+    42,
+    42
+   ],
+   "columns": 12
+  },
+  "play": {
+   "impactFrame": 0,
+   "impactMs": 0,
+   "blend": "normal"
+  }
+ }
+}

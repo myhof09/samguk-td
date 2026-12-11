@@ -1,0 +1,7 @@
+{ "format": "sa-fx@1", "name": "증강 개인 · 길들인 보스가 사라짐 (푸른 연기 + 금빛 반짝임)", "category": ["연기", "삼국지 TD"], "size": 56, "frames": 12, "fps": 20, "loop": false, "blend": "normal", "impactFrame": 0, "seed": 31,
+  "palette": ["#24406e", "#5a8ad0", "#bcd8ff", "#ffffff"],
+  "layers": [
+    { "type": "ring", "x": 0.5, "y": 0.78, "radius": [[0, 4], [7, 22, "out"]], "thick": [[0, 2], [7, 1]], "aspect": 0.4, "palette": ["#8a6a2a", "#f2cf63"], "to": 7 },
+    { "type": "smoke", "x": 0.5, "y": 0.7, "count": 9, "w": 26, "start": 0, "life": 10, "rise": 1.6, "spread": 1.4, "sizeFrom": 3, "sizeTo": 7, "bright": 0.7, "opacity": 0.85, "palette": ["#3a5a8e", "#6a96d8", "#bcd8ff"] },
+    { "type": "sparks", "x": 0.5, "y": 0.6, "count": 10, "w": 20, "h": 24, "angle": -90, "spread": 60, "speed": 1.2, "speedVar": 0.5, "gravity": -0.05, "drag": 0.05, "life": 10, "lifeVar": 0.3, "shape": "dot", "size": 1, "palette": ["#c08a2a", "#ffd76a", "#fff6dc"] }
+  ] }

@@ -53,7 +53,7 @@ import {
   arenaFor,
   isFrontCell,
 } from '../sim';
-import { AugFx } from './aug-fx';
+import { type TameLook, AugFx } from './aug-fx';
 import { AugShoot } from './aug-shoot';
 import { DuelFloor } from './duel-floor';
 import { augQ, augQualityFrame } from './aug-quality';
@@ -525,6 +525,29 @@ export class GameScene extends Phaser.Scene {
   private wkLabels: { text: Phaser.GameObjects.Text; enemy: number; born: number }[] = [];
   private staffG!: Phaser.GameObjects.Graphics;
   // walk: screen px moved so far (the step phase follows the road, not the clock), steps: landings so far
+  /** 증강 개인: each boss's last drawn look (보스 길들이기 draws the killed one as it was); kept a few seconds. */
+  private bossSeen = new Map<number, { tex: string; frame: string; scale: number; x: number; y: number; t: number }>();
+  /** 보스 길들이기: the look of the boss that fell at (x, y) tiles - its frame, walk frames and attack frames if it has them. */
+  private tameLook(x: number, y: number): TameLook | undefined {
+    const now = this.time.now;
+    let b: { tex: string; frame: string; scale: number; x: number; y: number; t: number } | undefined;
+    for (const [id, r] of this.bossSeen) {
+      if (now - r.t > 4000) this.bossSeen.delete(id);
+      else if (!b || Math.hypot(r.x - x, r.y - y) < Math.hypot(b.x - x, b.y - y)) b = r;
+    }
+    if (!b) {
+      // (not seen falling - a reload: the round's boss frame, from whichever atlas has it)
+      const br = Math.min(BALANCE.rounds.total, Math.max(10, Math.round(this.client.sim.round / 10) * 10));
+      for (const tex of [ENEMY_ATLAS, YOKAI_ATLAS])
+        for (const f of [`boss_${br}`, `boss_${br}_0`]) if (!b && this.textures.exists(tex) && this.textures.get(tex).has(f)) b = { tex, frame: f, scale: ENEMY_SCALE.boss ?? 1, x, y, t: now };
+      if (!b) return undefined;
+    }
+    const at = this.textures.get(b.tex);
+    const base = b.frame.replace(/_(\d|windup|impact|recover|cast)$/, '');
+    const walk = at.has(`${base}_0`) && at.has(`${base}_3`) ? [0, 1, 2, 3].map((i) => `${base}_${i}`) : undefined;
+    const atk = at.has(`${base}_impact`) ? [`${base}_windup`, `${base}_impact`, `${base}_recover`].filter((f) => at.has(f)) : at.has(`${base}_cast`) ? [`${base}_cast`, `${base}_recover`].filter((f) => at.has(f)) : undefined;
+    return { tex: b.tex, frame: walk ? walk[0] : at.has(base) ? base : b.frame, scale: Math.abs(b.scale), walk, atk };
+  }
   private enemyImg = new Map<number, { img: Phaser.GameObjects.Image; base: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; x: number; y: number; nx: number; ny: number; flip: boolean; round: number; walk: number; steps: number; name?: Phaser.GameObjects.Text }>();
   private shots: Shot[] = [];
   private augShoot = new AugShoot(this); // 증강 개인: the general's shooting animation
@@ -1904,6 +1927,7 @@ export class GameScene extends Phaser.Scene {
       .setPosition(Math.round(x), feet + pad + bounce - Math.round(rise))
       .setScale(k * (1 + squash) * (o.flip ? -1 : 1), k * (1 - squash))
       .setRotation(tilt);
+    if (boss && s.ag) this.bossSeen.set(e.id, { tex: o.img.texture.key, frame: o.img.frame.name, scale: k, x: e.x, y: e.y, t: now }); // (보스 길들이기: its look when it falls)
     if (o.img.depth !== 20 + feet / 1000) o.img.setDepth(20 + feet / 1000); // (a new depth queues a re-sort of every sprite)
     // a landing (each step): heavy ones shake the screen a hair, some kick up dust
     const stepNo = Math.floor(phase);
@@ -2536,6 +2560,12 @@ export class GameScene extends Phaser.Scene {
     if (e.e === 'augFx' && e.k === 'trap') for (const en of this.client.sim.enemies) if (en.hp > 0 && Math.hypot(en.x - e.x, en.y - e.y) <= (e.r ?? 0.5) + 0.6) this.hitFlash.set(en.id, now + 120);
     // 인중여포's strike: 여포's own 개인전 afterimage (적토마, skillfx lubu_charge) where he cuts
     if (e.e === 'augFx' && e.k === 'lubuHit' && !prefs.reduceFx) this.vfx.fx('lubu', px(e.x), py(e.y) - 6, { dur: 380, s0: 0.5, s1: 0.62, a0: 0.85 });
+    // 보스 길들이기: its strike - the tamed boss attacks, an impact on each enemy around it (a few)
+    if (e.e === 'augFx' && e.k === 'tameHit') {
+      const foes: { x: number; y: number }[] = [];
+      for (const en of this.client.sim.enemies) if (en.hp > 0 && foes.length < 5 && Math.hypot(en.x - e.x, en.y - e.y) <= (e.r ?? 2.5)) foes.push({ x: px(en.x), y: py(en.y) });
+      this.augFxGet().tameHit(e.x, e.y, foes, now);
+    }
     if (e.e === 'augZone' || e.e === 'augFx') return this.sounds.event(e), void this.augFxGet().add(e, now); // 증강 개인 (phase 1: simple shapes)
     if (e.e === 'duelWarn') this.duelWarns.push({ ...e, until: now + 900 });
     if (e.e === 'duelOpen') (this.duelPanel ??= new DuelPanel(this.client)).banner();
@@ -3732,9 +3762,6 @@ export class GameScene extends Phaser.Scene {
     const agz = this.client.sim.ag;
     if (agz && this.augFx) {
       const sk = spriteKey('s:sword:1');
-      const bossRound = Math.min(BALANCE.rounds.total, Math.max(10, Math.round(this.client.sim.round / 10) * 10));
-      const bf = `boss_${bossRound}`;
-      const atlas = this.textures.exists(ENEMY_ATLAS) ? this.textures.get(ENEMY_ATLAS) : undefined;
       const lk = this.textures.exists(mythKey('lubu')) ? mythKey('lubu') : spriteKey('g:여포'); // (인중여포: his 신화 sprite)
       // ...and his dash trail: the same red-horse afterimages as his 개인전 charge, a few at a time (none: 이펙트 줄이기)
       const lz = agz.zn.find((z) => z.k === 'lubu');
@@ -3745,7 +3772,7 @@ export class GameScene extends Phaser.Scene {
       this.augFx.allies(agz.zn, this.client.sim.tick, this.time.now, {
         lubu: this.textures.exists(lk) ? { key: lk, h: this.metric.get(lk)?.h ?? 104 } : undefined,
         soldier: this.textures.exists(sk) ? { key: sk, h: this.metric.get(sk)?.h ?? 104 } : undefined,
-        boss: atlas?.has(bf) ? { key: ENEMY_ATLAS, frame: bf, h: atlas.get(bf).realHeight } : undefined,
+        tame: (x, y) => this.tameLook(x, y),
       });
     }
     // a game of the other mode started (a room's 4인용 / 2인용): switch the map and rebuild the scene

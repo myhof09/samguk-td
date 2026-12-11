@@ -1,0 +1,8 @@
+{ "format": "sa-fx@1", "name": "증강 개인 · 길들인 보스의 일격 (금빛 충격 + 푸른 발톱 자국)", "category": ["타격", "삼국지 TD"], "size": 40, "frames": 8, "fps": 24, "loop": false, "blend": "normal", "impactFrame": 1, "seed": 23,
+  "palette": ["#1e3a6e", "#4a8ae0", "#cfe6ff", "#ffffff"],
+  "layers": [
+    { "type": "flash", "shape": "star", "points": 6, "inner": 0.35, "x": 0.5, "y": 0.55, "size": [[0, 3], [1, 11, "out"], [3, 6], [4, 0]], "falloff": 0.6, "palette": ["#e0a838", "#ffe27a", "#ffffff"], "to": 3 },
+    { "type": "slash", "x": 0.42, "y": 0.5, "radius": 11, "aspect": 0.35, "start": 230, "sweep": 90, "head": [[0, 0.2], [2, 1.05, "out"], [5, 1.5]], "tail": 0.85, "thick": 2, "shape": "crescent", "palette": ["#1e3a6e", "#4a8ae0", "#e8f4ff"], "to": 6 },
+    { "type": "slash", "x": 0.58, "y": 0.58, "radius": 11, "aspect": 0.35, "start": 230, "sweep": 90, "head": [[0, 0.2], [2, 1.05, "out"], [5, 1.5]], "tail": 0.85, "thick": 2, "shape": "crescent", "palette": ["#1e3a6e", "#4a8ae0", "#e8f4ff"], "to": 6 },
+    { "type": "sparks", "x": 0.5, "y": 0.55, "count": 8, "w": 6, "h": 4, "angle": -90, "spread": 300, "speed": 2.6, "speedVar": 0.35, "gravity": 0.2, "drag": 0.1, "life": 6, "lifeVar": 0.25, "shape": "streak", "stretch": 2, "size": 1, "palette": ["#c08a2a", "#ffd76a", "#fff6dc"] }
+  ] }
