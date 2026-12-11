@@ -40,7 +40,7 @@ import {
   afkApplies,
   holdOf,
 } from '../../src/net/seats';
-import { easyField, isMove, modeField, NET, oneSeat, soloTickLimit, soloLike, PAUSE_NO_MOVE, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ChatLine, type ClientMsg, type LobbyMsg, type LobbyPlayer, type PartyMember, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
+import { easyField, isMove, modeField, NET, oneSeat, soloTickLimit, soloLike, PAUSE_NO_MOVE, ROOM_CODE, roomMode, type RoomMode, type EndReason, type ClientMsg, type LobbyMsg, type LobbyPlayer, type PartyMember, type RoomInfo, type ServerMsg, type TurnCmd } from '../../src/net/protocol';
 import { BUILD_ID, isNewerBuild } from '../../src/net/version';
 import { addDailyRow, attemptKey, DAILY, DAILY_DAY_KEY, DAILY_HIST_KEY, DAILY_LOST_MSG, DAILY_LOST_USED_MSG, DAILY_VOID_KEY, dailyDecision, dailyRank, dailyRankKey, dailyRowOf, dailySeed, dayKey, voidAttempt, type DailyAttempt, type DailyDay, type DailyRow, type DailyStatus, type DailyVoid } from '../../src/net/daily';
 import { achDaily, achDailyWin, achEasy, achGame, achGameOf, achKey, achSpectate, achVsWin, ACH, emptyAch, isSeasonTitle, seasonHolders, titlesOf, titleValid, TITLES_KEY, type AchState } from '../../src/net/achieve';
@@ -265,7 +265,6 @@ interface Att {
   nick: string;
   joined: number;
   x2: boolean;
-  lastChat: number;
   inGame?: boolean; // connected while a game ran (watchdog: a game lost with the object's memory)
   ti?: string; // the player's title (업적), looked up when they connected
   seat: number;
@@ -324,7 +323,6 @@ export class Room extends DurableObject<Env> {
   private emptySince = 0;
   private lastReport: RoomInfo | null = null; // what the Lobby was last told, and when
   private lastReportAt = 0;
-  private chat: ChatLine[] = [];
   private startedAt = 0;
   private r1At = 0; // when round 1 started (the first sealed tick past the prep): 정복 시간 counts from it
   private conqAt = 0; // 무한도전: when round 111 was first reported (110 cleared): 정복 시간 counts to it
@@ -541,7 +539,6 @@ export class Room extends DurableObject<Env> {
       nick: holder?.nick ?? prev?.nick ?? nick,
       joined: prev?.joined ?? Date.now(),
       x2: false,
-      lastChat: 0,
       inGame: this.started,
       seat: holder?.seat ?? 0,
       seatedAt: holder?.seatedAt ?? 0,
@@ -557,7 +554,6 @@ export class Room extends DurableObject<Env> {
     };
     server.serializeAttachment(att);
     this.send(server, { t: 'hello', pid, code: ROOM_CODE });
-    this.sendChatLog(server, att);
     if (this.started) {
       this.sendResume(server);
       this.sendStatus();
@@ -593,31 +589,6 @@ export class Room extends DurableObject<Env> {
       case 'hb':
         this.onRound(m.r, !!me);
         return;
-      case 'chat': {
-        const spec = !me;
-        const text = String(m.text ?? '')
-          .replace(/\s+/g, ' ')
-          .trim()
-          .slice(0, spec ? NET.specChatMax : NET.chatMax);
-        if (!text) return;
-        const every = spec ? NET.specChatEveryMs : NET.chatEveryMs;
-        if (now - a.lastChat < every) return this.send(ws, { t: 'reject', reason: `채팅은 ${every / 1000}초에 한 번만 보낼 수 있어요` });
-        this.update(ws, { lastChat: now });
-        const line: ChatLine = { nick: a.nick, seat: me?.seat ?? 0, team: m.team && me ? teamOf(me.seat) : -1, spec, text, at: now };
-        this.chat.push(line);
-        if (this.chat.length > NET.chatKeep) this.chat.shift();
-        const msg = JSON.stringify({ t: 'chat', line } satisfies ServerMsg);
-        for (const w of this.sockets()) {
-          const wa = this.att(w);
-          if (!wa?.pid || !this.canRead(wa.pid, line)) continue;
-          try {
-            w.send(msg);
-          } catch {
-            /* closed */
-          }
-        }
-        return;
-      }
       case 'seat': {
         this.flushSpec(); // (a spectator taking a seat gets every turn from here on)
         const seat = m.seat | 0;
@@ -1449,15 +1420,6 @@ export class Room extends DurableObject<Env> {
     ws.serializeAttachment({ ...this.att(ws), ...patch });
   }
 
-  private canRead(pid: string, line: ChatLine): boolean {
-    const s = seatOf(this.book, pid);
-    return line.team < 0 || (!!s && teamOf(s.seat) === line.team);
-  }
-
-  private sendChatLog(ws: WebSocket, a: Att) {
-    this.send(ws, { t: 'chat_log', lines: this.chat.filter((l) => this.canRead(a.pid, l)) });
-  }
-
   private send(ws: WebSocket, msg: ServerMsg) {
     this.sendRaw(ws, JSON.stringify(msg));
   }
@@ -1520,7 +1482,6 @@ export class Room extends DurableObject<Env> {
     this.load();
     if (this.started || this.sockets().length) return false;
     this.book = newBook();
-    this.chat = [];
     this.lastReport = null;
     if (this.deadlineTimer) clearTimeout(this.deadlineTimer);
     this.deadlineTimer = null;

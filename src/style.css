@@ -265,39 +265,6 @@ select {
   font-size: 12px;
 }
 
-.chat {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  background: #11181b;
-  border: 1px solid #2f3d44;
-  border-radius: 6px;
-  padding: 6px;
-  font-size: 12px;
-}
-.chatlist {
-  height: 96px;
-  overflow-y: auto;
-  line-height: 1.4;
-  word-break: break-all;
-}
-.chatrow {
-  display: flex;
-  gap: 4px;
-}
-.chatrow .chatin {
-  flex: 1;
-  min-width: 0;
-  background: #0e1214;
-  color: #e0e6e9;
-  border: 1px solid #455a64;
-  border-radius: 4px;
-  padding: 3px 6px;
-  font: inherit;
-}
-.chat .teamA { color: #ffd54f; }
-.chat .teamB { color: #4fc3f7; }
-
 
 #sandbox {
   display: flex;
@@ -664,62 +631,11 @@ body.spectating .mybar .upinfo {
   font-style: normal;
   color: #e3c99e;
 }
-#hud.teamB .otherbox,
-#hud.teamB .chatdock {
+#hud.teamB .otherbox {
   right: auto;
   left: 8px;
 }
-.chatdock {
-  position: absolute;
-  right: 8px;
-  bottom: 46px;
-  width: 300px;
-  padding: 3px;
-  display: flex;
-  flex-direction: column;
-}
-.chatdock .chathead {
-  background: none;
-  border: 0;
-  color: inherit;
-  font: inherit;
-  font-weight: bold;
-  text-align: left;
-  padding: 1px 5px 3px;
-  cursor: pointer;
-}
-.chatdock .unread {
-  background: #c62828;
-  color: #fff;
-  border-radius: 8px;
-  padding: 0 6px;
-  font-size: 11px;
-}
-.chatdock.closed {
-  width: auto;
-}
-.chatdock.closed .chatbody {
-  display: none;
-}
-.chatdock .chat {
-  background: rgba(20, 10, 4, 0.55);
-  border: 0;
-  border-radius: 3px;
-  padding: 4px;
-  font-size: 12px;
-  color: #f7ead0;
-}
-.chatdock .chatlist {
-  height: 78px;
-}
 /* (ON: the shared glow, end of file) */
-.chatdock .chat .dim { color: #d8c3a0; }
-.chatdock .chatrow .chatin {
-  background: #f3ead6;
-  color: #2b1b0e;
-  border: 1px solid #2a170a;
-}
-.chat .spec { color: #c9a6ff; }
 
 /* overlays on the board */
 .catchup {
@@ -1159,10 +1075,6 @@ ul.credits li {
   color: #f2d9a8;
 }
 #lobby .lobbybox .roomlist {
-  background: rgba(20, 10, 4, 0.55);
-  border-color: #6b4a2a;
-}
-#lobby .lobbybox .chat {
   background: rgba(20, 10, 4, 0.55);
   border-color: #6b4a2a;
 }
@@ -1620,7 +1532,7 @@ html.kit-btn_normal #hud .meter .mtabs .wbtn.sm:not(:disabled) { border-image-wi
 .manualmodal .mtable { border-collapse: collapse; margin: 4px auto 8px; font-size: 13px; }
 .manualmodal .mtable th, .manualmodal .mtable td { padding: 3px 10px; border-bottom: 1px solid rgba(107, 58, 18, 0.2); text-align: center; white-space: nowrap; }
 .manualmodal .mnav { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
-body.on-title #hud, body.on-title .chatpanel { display: none; }
+body.on-title #hud { display: none; }
 #title .tbtn.wide:not(.main) {
   font-size: 24px;
   color: #f7ead0;
@@ -1813,15 +1725,8 @@ body.on-title #hud, body.on-title .chatpanel { display: none; }
 .pastseason p { margin: 2px 0 2px 8px; font-size: 12.5px; }
 
 /* dark fields (start screen, the plain chat row): a lighter placeholder */
-#lobby input::placeholder,
-.chatrow .chatin::placeholder {
+#lobby input::placeholder {
   color: #8fa1ab;
-}
-.chatdock .chatrow .chatin::placeholder {
-  color: #6f5a41;
-}
-.chatdock .chatrow .chatin {
-  caret-color: #2b1b0e;
 }
 
 /* 서버 패치 중 (start screen) */
@@ -2018,7 +1923,6 @@ button,
 #lobby .lleave,
 #lobby .lmodebtn,
 #lobby .lmusic button,
-.chatdock .chat button,
 .storebox button {
   font-family: var(--font-ui);
   font-size: var(--fs-m);
@@ -2035,12 +1939,12 @@ button,
   filter: none;
   transition: border-color 0.12s, background-color 0.12s, box-shadow 0.12s, transform 0.06s;
 }
-:is(button, .wbtn, #hud button.icon, .creditsmodal button.icon, #title .tbtn, #lobby button, #lobby .lleave, #lobby .lmusic button, .chatdock .chat button, .storebox button):hover:not(:disabled) {
+:is(button, .wbtn, #hud button.icon, .creditsmodal button.icon, #title .tbtn, #lobby button, #lobby .lleave, #lobby .lmusic button, .storebox button):hover:not(:disabled) {
   background: linear-gradient(180deg, #4a3c30, #2c231b);
   border-color: var(--gold-hi);
   filter: none;
 }
-:is(button, .wbtn, #hud button.icon, .creditsmodal button.icon, #title .tbtn, #lobby button, #lobby .lleave, #lobby .lmusic button, .chatdock .chat button, .storebox button):active:not(:disabled) {
+:is(button, .wbtn, #hud button.icon, .creditsmodal button.icon, #title .tbtn, #lobby button, #lobby .lleave, #lobby .lmusic button, .storebox button):active:not(:disabled) {
   transform: translateY(1px);
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55);
 }
@@ -2102,8 +2006,6 @@ button,
 /* ---------- fields: dark ink on light paper, everywhere */
 :where(input:not([type='range'], [type='checkbox'], [type='radio'], [type='color']), textarea, select),
 #lobby input,
-.chatrow .chatin,
-.chatdock .chatrow .chatin,
 .acmodal input,
 .rbsearch input {
   color-scheme: light;
@@ -2118,7 +2020,6 @@ button,
   box-shadow: inset 0 1px 2px rgba(60, 40, 20, 0.18);
 }
 #lobby input::placeholder,
-.chatrow .chatin::placeholder,
 :where(input, textarea)::placeholder {
   color: #9a8466;
   font-weight: 400;
@@ -2469,15 +2370,6 @@ input[type='range'] {
   background: rgba(8, 6, 4, 0.45);
 }
 #lobby .lmusic button { padding: 4px 8px; min-width: 36px; min-height: 32px; font-size: var(--fs-s); }
-#lobby .lobbybox .chat {
-  border: 1px solid var(--gold-faint);
-  border-radius: var(--r);
-  background: rgba(8, 6, 4, 0.45);
-  padding: 8px;
-  gap: 8px;
-}
-#lobby .lobbybox .chat button { padding: 4px 10px; min-height: 36px; font-size: var(--fs-s); }
-#lobby .lobbybox .chatin { min-height: 36px; padding: 4px 10px; }
 
 /* ---------- in-game HUD (inside the 1200x720 stage; px are stage px)
    hierarchy: round / timer / castle HP > gold > the rest; frequent actions big, near the board */
@@ -2572,11 +2464,6 @@ html.phonecam #hud .phcol .midrow:has(.wallbtn:not([style*="none"])) .wbtn::befo
 #hud .infocard .cardtoggle { background: none; border: 0; box-shadow: none; color: var(--paper-dim); }
 /* right column: damage meter, 공동 창고, chat, other teams: one width (236) */
 .meter, .storebox { width: 236px; }
-.chatdock { width: 236px; }
-.chatdock .chatlist { height: 72px; }
-#hud .chatdock .chathead { background: none; border: 0; box-shadow: none; padding: 2px 6px 4px; min-height: 0; }
-#hud .chatdock .chat button { padding: 2px 6px; font-size: 12px; }
-#hud .chatdock .chatin { padding: 2px 6px; font-size: 12px; }
 #hud .storebox button { padding: 1px 6px; font-size: 11px; border-radius: 4px; }
 .namebar { background: rgba(8, 6, 4, 0.78); border: 1px solid var(--gold-faint); }
 .x2btn { height: 28px; }
@@ -2613,7 +2500,6 @@ html.phonecam #hud .phcol .midrow:has(.wallbtn:not([style*="none"])) .wbtn::befo
   #lobby .lmusic .mtitle { flex-basis: 100%; }
   #lobby .lmusic select { flex: 1; max-width: none; min-height: 36px; }
   #lobby .lmusic button { min-width: 40px; min-height: 40px; }
-  #lobby .lobbybox .chat button, #lobby .lobbybox .chatin { min-height: 40px; }
   #lobby .listhead button { min-height: 40px; }
   .acmodal .acrow .wbtn, .acmodal .lcgo { min-height: 48px; }
 }
@@ -4393,12 +4279,12 @@ html .setrow input[type='range'] { width: 180px; flex: none; }
 /* ================================================================== ON / pressed, everywhere (2026-11-03): a selected,
    active or ON button keeps its own frame, fill, shape and size (the ornate kit button where it has one); ON adds a warmer,
    brighter look and a soft gold glow, pressed is a brief darker press. No flat gold boxes anywhere. */
-html :is(button, .wbtn, .chatdock .chat button, #lobby .lgo, #lobby .lmusic button, .meter .mtabs .wbtn).on {
+html :is(button, .wbtn, #lobby .lgo, #lobby .lmusic button, .meter .mtabs .wbtn).on {
   filter: brightness(1.18) sepia(0.25) saturate(1.3) drop-shadow(0 0 5px rgba(255, 196, 90, 0.85));
   color: #fff6dc;
   text-shadow: 0 0 6px rgba(255, 214, 140, 0.9), 0 1px 1px #000;
 }
-html :is(button, .wbtn, .chatdock .chat button, #lobby .lgo, #lobby .lmusic button):active:not(:disabled) {
+html :is(button, .wbtn, #lobby .lgo, #lobby .lmusic button):active:not(:disabled) {
   filter: brightness(0.82);
   transition: filter 0.05s;
 }
@@ -4568,7 +4454,7 @@ html.phonecam #hud .phcol .draw { margin-left: calc(-1 * var(--sal)); padding-le
 html.phonecam #hud .phcol .draw kbd { display: block; top: 10px; right: 12px; transform: none; }
 html.phonecam #hud .infocard .ubtn { min-height: var(--tap); }
 html.phonecam #hud .hmenu .wbtn { min-height: var(--tap); }
-html.phonecam #hud .sidebox .wbtn, html.phonecam #hud .chatdock .wbtn, html.phonecam #hud .chatdock button, html.phonecam #hud .mergepop .wbtn, html.phonecam #hud .teampick .wbtn { min-height: var(--tap); }
+html.phonecam #hud .sidebox .wbtn, html.phonecam #hud .mergepop .wbtn, html.phonecam #hud .teampick .wbtn { min-height: var(--tap); }
 html.phonecam #hud .icon { min-width: var(--tap); min-height: var(--tap); }
 html.phonecam #hud .phcol .uprow .refund[style*='hidden'] { display: none; } /* (nothing to give back: the 강화 button takes the row) */
 /* the unit card's 4 buttons: 2 x 2 at full tap height, inside the card */
@@ -4588,7 +4474,7 @@ html.phonecam #hud .modal :is(.wbtn, .linkbtn, select.uisel, input.uirange) { mi
 html.phonecam #hud .modal .wbtn { min-width: var(--tap); }
 html.phonecam #hud .modal input.uirange { height: var(--tap); }
 html.phonecam #hud .modal button.icon { min-width: var(--tap); min-height: var(--tap); }
-html.phonecam #hud .sidebox .mtabs .wbtn.sm, html.phonecam #hud .hudpeek .wbtn.sm, html.phonecam #hud .chatdock .wbtn.sm { min-height: var(--tap); height: auto; min-width: var(--tap); padding: 0 14px; font-size: 18px; }
+html.phonecam #hud .sidebox .mtabs .wbtn.sm, html.phonecam #hud .hudpeek .wbtn.sm { min-height: var(--tap); height: auto; min-width: var(--tap); padding: 0 14px; font-size: 18px; }
 html.phonecam #hud .sidebox.hudpeek { width: auto; min-width: 236px; }
 html.phonecam #hud .sidebox .mhead { flex-wrap: wrap; gap: 4px; }
 html.phonecam #hud .hudpeek { right: calc(var(--sar) + var(--tap) + 28px) !important; } /* (clear of the zoom buttons) */
@@ -4643,7 +4529,7 @@ html.phonecam body.spectating #hud .phcol .upinfo { display: flex; flex-directio
   #lobby .lobbybox:not(.kitlobby) .lseat { min-height: 0; }
   #lobby .lobbybox:not(.kitlobby) .lseat .lantern { display: none; }
   #lobby .lobbybox:not(.kitlobby) :is(.lnote, .lsmall, .lhint, .lrec span) { font-size: 12px; }
-  #lobby .lobbybox:not(.kitlobby) :is(.wbtn, .lgo, .linkbtn, .lseat.can, .chatin) { min-height: 44px; }
+  #lobby .lobbybox:not(.kitlobby) :is(.wbtn, .lgo, .linkbtn, .lseat.can) { min-height: 44px; }
   html #lobby .lobbybox:not(.kitlobby) .lmusic select.uisel { min-height: 44px; }
   #lobby .lobbybox:not(.kitlobby) .lmusic .wbtn { min-width: 44px; }
 }
@@ -5148,7 +5034,7 @@ html.phonecam #hud { --btn-l: calc(48 * var(--cpx)); --btn-m: calc(44 * var(--cp
 /* L: 뽑기 */
 html.phonecam #hud .phcol .draw { flex: none !important; height: var(--btn-l) !important; min-height: var(--btn-l) !important; max-height: var(--btn-l) !important; width: 100%; font-size: var(--btn-fl) !important; }
 /* M: text buttons */
-html.phonecam #hud :is(.topbar .icons .wbtn, .topbar > .infocard .cardtoggle.lbl, .phcol .midrow .wbtn, .phcol .uptoggle, .phcol .uprow .up, .phcol .spec .wbtn, .hmenu .wbtn, .infocard .ubtn, .mergepop .wbtn, .sidebox .wbtn, .chatdock button, .storebox button, .teampick .wbtn, .homecam, .hudpeek .wbtn, .modal .wbtn, .modal select.uisel),
+html.phonecam #hud :is(.topbar .icons .wbtn, .topbar > .infocard .cardtoggle.lbl, .phcol .midrow .wbtn, .phcol .uptoggle, .phcol .uprow .up, .phcol .spec .wbtn, .hmenu .wbtn, .infocard .ubtn, .mergepop .wbtn, .sidebox .wbtn, .storebox button, .teampick .wbtn, .homecam, .hudpeek .wbtn, .modal .wbtn, .modal select.uisel),
 html.phonecam :is(.duel-panel .wbtn, body > .resultmodal .wbtn, #game .soundon) {
   box-sizing: border-box; height: var(--btn-m) !important; min-height: var(--btn-m) !important; max-height: var(--btn-m) !important; font-size: var(--btn-fm) !important; line-height: 1.1;
 }
@@ -5196,7 +5082,7 @@ html.phonecam #stage, html.phonecam #stage * { -webkit-user-select: none; user-s
    thin dark top bar; a small floating panel at the left middle (gold, 뽑기, 합성, 강화); flat buttons with a thin gold
    line. The sizes are the "BUTTON SIZES" variables above (the touch margin --btn-hit is transparent). */
 /* every in-game button: flat, a thin gold line, the touch margin transparent around the visible face */
-html.phonecam #hud :is(.phcol .draw, .topbar .icons .wbtn, .topbar > .infocard .cardtoggle.lbl, .phcol .midrow .wbtn, .phcol .uptoggle, .phcol .uprow .up, .phcol .spec .wbtn, .hmenu .wbtn, .infocard .ubtn, .mergepop .wbtn, .sidebox .wbtn, .chatdock button, .storebox button, .teampick .wbtn, .homecam, .hudpeek .wbtn, .modal .wbtn, .icon:not(.lbl), .zoomctl .wbtn, .phcol .uprow .refund),
+html.phonecam #hud :is(.phcol .draw, .topbar .icons .wbtn, .topbar > .infocard .cardtoggle.lbl, .phcol .midrow .wbtn, .phcol .uptoggle, .phcol .uprow .up, .phcol .spec .wbtn, .hmenu .wbtn, .infocard .ubtn, .mergepop .wbtn, .sidebox .wbtn, .storebox button, .teampick .wbtn, .homecam, .hudpeek .wbtn, .modal .wbtn, .icon:not(.lbl), .zoomctl .wbtn, .phcol .uprow .refund),
 html.phonecam :is(.duel-panel .wbtn, body > .resultmodal .wbtn) {
   border: var(--btn-hit) solid transparent !important;
   border-image: none !important;
@@ -5231,7 +5117,7 @@ html.phonecam #hud .phcol .draw { flex-direction: row !important; gap: calc(4 * 
 html.phonecam #hud .phcol .wbtn { border-top-left-radius: calc(var(--btn-hit) + 5 * var(--cpx)) !important; border-bottom-left-radius: calc(var(--btn-hit) + 5 * var(--cpx)) !important; }
 html.phonecam #hud .phcol.upsopen .ups:not(.upinfo) { left: 100%; bottom: 50%; transform: translateY(50%); margin-left: calc(6 * var(--cpx)); gap: 0 !important; padding: calc(2 * var(--cpx)); background: rgba(20, 13, 8, 0.94); border: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.75); border-radius: calc(8 * var(--cpx)); }
 /* pop-ups and panels: flat dark frames with the thin gold line */
-html.phonecam #hud :is(.hmenu, .sidebox.hudpeek, .mergepop, .teampick, .synchips.hudpeek, .chatdock.hudpeek, .storebox.hudpeek) { border: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.75) !important; border-image: none !important; border-radius: calc(8 * var(--cpx)) !important; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5) !important; }
+html.phonecam #hud :is(.hmenu, .sidebox.hudpeek, .mergepop, .teampick, .synchips.hudpeek, .storebox.hudpeek) { border: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.75) !important; border-image: none !important; border-radius: calc(8 * var(--cpx)) !important; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5) !important; }
 html.phonecam #hud :is(.hmenu, .sidebox.hudpeek, .teampick) { background: rgba(20, 13, 8, 0.94) !important; }
 html.phonecam #hud .hmenu:not([style*='none']) { gap: 0; padding: calc(4 * var(--cpx)); width: calc(380 * var(--cpx)); }
 html.phonecam #hud .topbar > .infocard:is(.unitmode, :not(.compact)) { border: max(1px, var(--cpx)) solid rgba(201, 162, 90, 0.8) !important; border-image: none !important; border-radius: calc(8 * var(--cpx)) !important; left: calc(var(--phcol) + 4 * var(--cpx)); }
@@ -5763,7 +5649,7 @@ html:not(.phonecam) #hud .topbar .chip.nextchip { margin-left: auto; margin-righ
 html:not(.phonecam) #hud .topbar .chip.nextchip i { font-size: 15px; color: #e8d7b0; }
 html:not(.phonecam) #hud .topbar .chip.nextchip:last-child, html:not(.phonecam) #hud .topbar .chip:last-child { border-right: 0 !important; }
 /* ---- buttons: flat faces, thin gold line; L red (뽑기), M (the rest), S square (icons) */
-html:not(.phonecam) #hud :is(.topbar .icons .wbtn, .hudtabs .wbtn, .mybar .wbtn, .meter .wbtn, .zoomctl .wbtn, .infocard .ubtn, .infocard .cardtoggle.lbl, .mergepop .wbtn, .hmenu .wbtn, .sidebox .wbtn, .teampick .wbtn, .storebox button, .chatdock button, .homecam) {
+html:not(.phonecam) #hud :is(.topbar .icons .wbtn, .hudtabs .wbtn, .mybar .wbtn, .meter .wbtn, .zoomctl .wbtn, .infocard .ubtn, .infocard .cardtoggle.lbl, .mergepop .wbtn, .hmenu .wbtn, .sidebox .wbtn, .teampick .wbtn, .storebox button, .homecam) {
   box-sizing: border-box; height: var(--dbtn-m) !important; min-height: var(--dbtn-m) !important; max-height: var(--dbtn-m) !important;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; font-size: 14px; font-weight: 700; line-height: 1;
   background: var(--dface) !important; border: 1px solid var(--dline) !important; border-image: none !important; border-radius: 5px !important;
@@ -5984,10 +5870,6 @@ html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lactions .lgo.on { backgrou
 html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lactions .lleave { min-width: 110px; min-height: 52px; background: linear-gradient(180deg, #2f2216, #1e140c) !important; border: 1px solid rgba(201, 162, 90, 0.7) !important; border-image: none !important; border-radius: 6px !important; box-shadow: none !important; color: #f3dfb3; }
 html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) :is(.lgo, .lleave)::before, html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) :is(.lgo, .lleave)::after { display: none !important; }
 html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lhint { margin-top: 0; margin-bottom: 0; font-size: 13px; color: #c8b28a; text-align: center; }
-html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .chat { background: #1a110a !important; border: 1px solid rgba(201, 162, 90, 0.35) !important; border-radius: 6px; }
-html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .chat :is(button, .wbtn) { min-height: 32px; background: linear-gradient(180deg, #2f2216, #1e140c) !important; border: 1px solid rgba(201, 162, 90, 0.6) !important; border-image: none !important; border-radius: 4px !important; box-shadow: none !important; color: #f3dfb3; }
-html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .chat :is(button, .wbtn).on { border-color: #e9c06a !important; color: #fff1c8; }
-html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .chatin { background: #120b06 !important; border: 1px solid rgba(201, 162, 90, 0.5) !important; border-radius: 4px; color: #f3e2bd; }
 html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmusic { background: none !important; border: 0 !important; border-top: 1px solid rgba(201, 162, 90, 0.25) !important; border-radius: 0; padding-top: 8px; }
 html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmusic button { background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; color: #e0b25e; }
 html:not(.phonecam) #lobby .lobbybox:not(.kitlobby) .lmusic select.uisel { background-color: #1e140c !important; border: 1px solid rgba(201, 162, 90, 0.6) !important; border-image: none !important; border-radius: 4px !important; }

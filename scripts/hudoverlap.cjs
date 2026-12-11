@@ -1,6 +1,6 @@
 // No HUD control covers another on phones (onestore): the bounding boxes of every visible button, the gold box, the
 // top info bar, the name bar and the wave card, pairwise, at each phone size (and a tablet) - in a solo game and in
-// a real 2-player co-op match (빠른 매칭: the chat tab, the name bar, the 공동 강화 tags appear there). Also: nothing
+// a real 2-player co-op match (빠른 매칭: the name bar, the 공동 강화 tags appear there). Also: nothing
 // sticks out of the screen. Screenshots: shots/phone/hud-<w>x<h>-<solo|coop>.png
 //   node scripts/hudoverlap.cjs [url=http://localhost:5196]
 const { chromium, devices } = require('D:/ai-game/_tools/pw/node_modules/playwright');

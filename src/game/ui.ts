@@ -1,6 +1,6 @@
 // In-game HUD inside the stage (wood / hanji panels over the map's scenery, never over the boards):
 // top bar (round, timer, castle HP, enemies, spectators, menu icons), my team's bar under my board, an info
-// card above it (selection / next wave), a compact box for the other team, collapsible chat, settings and
+// card above it (selection / next wave), a compact box for the other team, settings and
 // help windows. Developer controls only with ?dev=1. Reads sim state, sends commands through the client.
 
 import { mountAugUi } from './aug-hud';
@@ -63,7 +63,6 @@ import { kitUrl, mountHudKit } from './hudkit';
 import { TEAM_NAME, teamCls, teamLabel } from './teams';
 import { flagHtml, kingdomColor } from './kingdoms';
 import { mountStorage } from './storage-ui';
-import type { ChatPanel } from './chat';
 import type { Client } from './client';
 import { cancelMerge, confirmMerge, enterMerge, mergeBusy, mergePickReadyNow, requestMerge } from './merge';
 import { DIFF_UI, diffBadge } from './difficulty';
@@ -223,7 +222,7 @@ function realmLine(s: SimState): string {
   return parts.length ? tt`<div class="realmrow">진영 통일 ${parts.join('')}</div>` : '';
 }
 
-export function mountUi(client: Client, newGame: () => void, leaveRoom: () => void, chat: ChatPanel, dev = false) {
+export function mountUi(client: Client, newGame: () => void, leaveRoom: () => void, dev = false) {
   mountHudKit(); // the GPT HUD kit's files, when they exist (frames, buttons, icons)
   // `data-kit`: which kit icon a button / box shows in front (CSS, only when that icon file exists)
   const kit = <T extends HTMLElement>(e: T, icon: string): T => ((e.dataset.kit = icon), e);
@@ -235,7 +234,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   mountInkFx(client, document.getElementById('stage')!);
   mountRealmFx(client, document.getElementById('stage')!);
   mountComboFx(client, document.getElementById('stage')!);
-  // the map canvas cannot take focus: clicking it releases a text field (chat), so the hotkeys work again
+  // the map canvas cannot take focus: clicking it releases a text field, so the hotkeys work again
   game.addEventListener('pointerdown', () => {
     const a = document.activeElement;
     if (a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement) a.blur();
@@ -628,18 +627,8 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   };
   card.append(cardToggle, portrait, cardText, selRow);
 
-  // ---------------- other team: compact box; chat above it
+  // ---------------- other team: compact box
   const other = el('div', 'otherbox wood');
-  const chatDock = el('div', 'chatdock wood');
-  const chatHead = el('button', 'tile chathead');
-  const chatBody = el('div', 'chatbody');
-  chatDock.append(chatHead, chatBody);
-  chatHead.onclick = () => {
-    prefs.chatOpen = !prefs.chatOpen;
-    savePrefs();
-    seenChat = client.chat.length;
-  };
-  let seenChat = 0;
 
   // ---------------- team damage meter (top right, under the top bar): 홍군 / 청군, no per-player credit
   // 2배속 in the top bar, left of 다음 웨이브: in a room a vote (x2 once every seated player votes), solo a toggle
@@ -868,7 +857,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
 
   // who is playing (everyone, players and spectators): from the seat list the room already pushes
   const namebar = el('div', 'namebar');
-  hud.append(top, namebar, sidebox, card, synLines, bar, mergePop, chatDock, menu, modal, askModal);
+  hud.append(top, namebar, sidebox, card, synLines, bar, mergePop, menu, modal, askModal);
   // (a phone held upright: src/game/stage.ts shows the full-screen rotate overlay on every screen)
   mountStorage(client, hud); // 4-player map: 공동 창고
   document.addEventListener('pointerdown', (e) => {
@@ -890,7 +879,6 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
     onPeek: () => phoneOnly('panel'),
     panels: [
       { el: () => synLines, tab: t('시너지') },
-      { el: () => chatDock, tab: t('채팅') },
       { el: () => sidebox, tab: t('피해량') },
       { el: () => hud.querySelector<HTMLElement>('.storebox'), tab: t('공동 창고') },
     ],
@@ -1014,7 +1002,7 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
   storeBtn.onclick = () => cmdUnit('store');
 
   window.addEventListener('keydown', (e) => {
-    // typing in any field (sign-up, login, chat, name search) never reaches the hotkeys
+    // typing in any field (sign-up, login, name search) never reaches the hotkeys
     const t = e.target as HTMLElement | null;
     if (e.isComposing || (t && (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement || t.isContentEditable))) return;
     // no hotkeys while a dialog (title / account / records / result) is open, except Esc
@@ -1574,16 +1562,6 @@ export function mountUi(client: Client, newGame: () => void, leaveRoom: () => vo
       })
       .join('');
     other.style.display = other.innerHTML ? '' : 'none'; // (1인: no other team)
-
-    // chat (net only), collapsible
-    chatDock.style.display = net ? '' : 'none';
-    if (net) {
-      if (client.netStarted && chat.el.parentElement !== chatBody) chat.mount(chatBody); // before a game the lobby shows it
-      if (prefs.chatOpen) seenChat = client.chat.length;
-      const unread = client.chat.length - seenChat;
-      setHtml(chatHead, tt`채팅 ${prefs.chatOpen ? '▾' : '▴'}${!prefs.chatOpen && unread > 0 ? ` <b class="unread">${unread}</b>` : ''}`);
-      chatDock.classList.toggle('closed', !prefs.chatOpen);
-    }
 
     // info card: the selected unit when its card was asked for (정보 button, right-click, long press), else next wave +
     // recent events. A selected unit without its card: the card and the chips fade and let the pointer through.

@@ -11,7 +11,7 @@ import { SETS } from '../net/achieve';
 import { BALANCE } from '../../config/balance';
 import { GameStats } from './gamestats';
 import { packState } from '../net/snapshot';
-import { isMove, NET, PAUSE_NO_MOVE, type ChatLine, type TurnCmd } from '../net/protocol';
+import { isMove, NET, PAUSE_NO_MOVE, type TurnCmd } from '../net/protocol';
 import { td } from '../i18n';
 import type { RoomLink } from '../net/link';
 import { ticker } from '../net/ticker';
@@ -138,7 +138,6 @@ export class Client {
   private specFar = CATCHING_UP; // a spectator this far behind is catching up (twice its buffer + 60 ticks)
   private specTarget = 0; // a spectator's playback buffer (ticks): within it, the view is live
   desyncs = 0;
-  chat: ChatLine[] = []; // room chat (last NET.chatKeep lines)
   private cmdLog = new Map<number, Command[]>();
   private ownTo = -1; // the latest tick with my own sealed command (playback hurries until the sim has run it)
   private snapRound = 0; // host: the round of the last snapshot sent

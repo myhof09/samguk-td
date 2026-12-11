@@ -91,9 +91,6 @@ s2.c.start();
 console.log(`S2 joined mid-game at room tick ~${p1.c.upTo}, catching up from ${s2.c.sim.tick}`);
 await until('s2 caught up', () => !s2.c.catchingUp, 30000); // (a spectator plays a buffer behind on purpose: not catching up)
 console.log(`S2 caught up (tick ${s2.c.sim.tick})`);
-// spectator chat (rate limit 1 / 3 s)
-s2.s.link.send({ t: 'chat', text: '관전 중입니다', team: false });
-s2.s.link.send({ t: 'chat', text: '두 번째 (막혀야 함)', team: false });
 // S2 sits on A2 (never used in this game) and plays from now on
 s2.s.link.send({ t: 'seat', seat: 2 });
 await until('S2 seated mid-game', () => s2.s.link.me?.seat === 2 && !s2.c.spectating);
@@ -113,8 +110,6 @@ const rows = people.map((p) => ({ who: p.name, seat: p.s.link.me?.seat ?? 0, tic
 console.table(rows);
 const same = new Set(rows.map((r) => r.hash)).size === 1;
 const s2Played = s2.rejects.length === 0 || !s2.rejects.some((r) => r.includes('다른 팀'));
-const specChat = p1.c.chat.filter((l) => l.spec && l.at >= stamp).map((l) => l.text);
-console.log(`spectator chat seen by P1: ${JSON.stringify(specChat)}`);
 
 // end the game by surrender vote (every connected player: 3 of 3)
 let endReason = '';
@@ -145,7 +140,7 @@ await until('S1 seated after the priority', () => s1.s.link.me?.seat === 4);
 console.log(`priority: S1 refused and P2 seated in the first 5 s: ${prioOk}; S1 seated after 5 s`);
 console.log(`messages sent by clients: ${sent} (${(sent / 20).toFixed(1)} billed DO requests at 20:1)`);
 
-const ok = same && firstClickWins && startRefused && s2Played && specChat.length === 1 && prioOk;
-console.log(ok ? 'OK: first click, ready/start, spectators match, mid-game seat, surrender, priority' : `FAIL ${JSON.stringify({ same, firstClickWins, startRefused, s2Played, chat: specChat.length, prioOk })}`);
+const ok = same && firstClickWins && startRefused && s2Played && prioOk;
+console.log(ok ? 'OK: first click, ready/start, spectators match, mid-game seat, surrender, priority' : `FAIL ${JSON.stringify({ same, firstClickWins, startRefused, s2Played, prioOk })}`);
 people.forEach((p) => p.s.leave());
 process.exit(ok ? 0 : 1);

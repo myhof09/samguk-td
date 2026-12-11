@@ -81,20 +81,8 @@ Free plan: 13,000 GB-s of Durable Object duration per day for the whole account 
 
 Limits of the estimate: it assumes 128 MB billing while awake; long pauses (60 s each, repeatable) can make a game run longer than its reservation (the measured time is booked at the end); x2 games use about half.
 
-## Room chat (Step 8)
-- One chat per room, in the room screen and in game, relayed by the room DO over the existing room WebSocket: `{t:'chat', text, team}` → `{t:'chat', line}`. "전체" or "A팀/B팀" only (team-only needs a seat; it is delivered only to seated players of that team).
-- Max 200 characters, 1 message per second per player (`reject` otherwise). The room keeps the last 50 lines in memory and sends them (filtered by the player's team) on connect, reconnect and after the password. No storage.
-- The panel lives in the side panel under the unit info (in game) or in the room card (waiting), never over the map.
-
-### Cost
-| Item | Count |
-|---|---|
-| Worker requests | 0 (existing room socket) |
-| DO requests | 1 per 20 chat messages (e.g. 100 messages in a game ≈ +5) |
-| Rows read / written | 0 |
-| DO duration | in game 0 extra (the room is awake anyway); in a waiting room a message may wake the hibernated room for ~10 s ≈ ≤1.3 GB-s (inside the 300 GB-s misc reserve) |
-
-Updated per-game estimate (4 players, full game, ~100 chat lines): DO requests ≈ 210 (lockstep) + 5 (chat) + 8 (room list 6 + budget 2) ≈ 225.
+## Room chat (removed 2026-12-12)
+There is no chat in any edition. The room ignores a `{t:'chat'}` message from an old client (no reply, no error) and keeps no chat lines.
 
 ## Two rooms (since 2026-10-27): no room clock + daily budget guard
 Before: the turn clock (`setInterval(turn, 150 ms)`) kept the room DO in memory for the whole game:
@@ -131,8 +119,7 @@ still under ~2,500. The guard (10,100 GB-s) is a safety net, not expected to clo
 
 Requests (incoming WebSocket messages bill 20:1): heartbeats 2 players × 2/s = 345,600 messages per busy room-day
 ≈ 17,300 billed; + commands ≈ 7,000; + connects / lobby ≈ 3,600 → ≈ 28,000 per busy room, **≈ 55,000/day for both
-rooms busy all day** (free 100,000). Only chat at the rate limit all day in both rooms (spectators 30 × 1 line / 3 s,
-players 1 line / s) would pass 100k (≈ +104,000).
+rooms busy all day** (free 100,000).
 
 Measured 2026-11-05 (14.7 h, `durableObjectsInvocationsAdaptiveGroups` by `type`; `hibernation` = incoming messages, the
 Periodic groups' inbound count reads 0): web ≈ 22,200 billed, of it incoming ÷ 20 ≈ 7,100, **RPC ≈ 9,900 (mostly rooms ->
@@ -165,7 +152,7 @@ Cost: the same 183 s two-bot game = 0.73 GB-s (933 requests, ~5 incoming message
 
 ## Room rules (per room; originally single-room mode)
 - Each game room (Durable Object `MAIN` / `MAIN-2`, path `/room?room=1|2`) has 2 seats (홍군, 청군), up to 30 spectators. The start screen (Lobby DO, `/lobby`, push-only) shows its status: waiting with free seats, or playing; spectators; queue.
-- Anyone without a seat waits (before a game) or spectates (during a game). Spectators get the same `turn` stream as the players and run the sim locally; they send nothing but chat (1 line / 3 s, 60 chars, shown as [관전]; players can hide it), "다음 판 참가" (queue) and offer answers. No hashes, no heartbeats.
+- Anyone without a seat waits (before a game) or spectates (during a game). Spectators get the same `turn` stream as the players and run the sim locally; they send nothing but "다음 판 참가" (queue) and offer answers. No hashes, no heartbeats.
 - Late join / reconnect: the room keeps every sealed command of the current game in memory; a newcomer gets `resume` = seed + all commands and fast-forwards locally ("따라잡는 중...", no effects while replaying, ≤ 30 ms of sim per update). No host snapshot needed (snapshots are only requested to repair a desync).
 - Queue: first come, first served. When a game ends every seat is freed; the first in line get seat offers (20 s to accept, then the next in line); seats not promised to the queue are open to anyone. Seat rules: `src/net/seats.ts` (tested in `test/room.test.ts`).
 - A player who drops keeps the seat for 60 s (reconnect = replay). After that the game goes on without them (their units stay; the teammate controls the team). When no player is left, the game ends (abandoned).
@@ -180,10 +167,8 @@ DO requests (billed: 1 per WebSocket connect / RPC, incoming WebSocket messages 
 | Player messages (commands ~3,000 + hashes 960 + votes/pauses per game) ≈ 4,030 × 35 / 20 | ≈ 7,100 |
 | Connects: 30 spectators re-joining every game (worst) + 4 players | ≈ 1,200 |
 | Start-screen status sockets (guess) + room → lobby RPCs (~10 per game) | ≈ 2,400 |
-| Spectator chat at the limit (30 people × 1 line / 3 s, all day) | ≤ 43,200 |
-| Player chat at the limit (4 × 1 line / s, all day) | ≤ 17,300 |
-| **Total, worst case** | **≈ 71,000** (free: 100,000) |
-Realistic (chat a few hundred lines per game): ≈ 12,000–15,000 requests/day. Nothing polls: the room clock runs only during a game, the start screen and room screen are push-only.
+| **Total, worst case** | **≈ 11,000** (free: 100,000) |
+ Nothing polls: the room clock runs only during a game, the start screen and room screen are push-only.
 
 ### Room safety rules (single room)
 - Start: 2+ seated players who are all ready start the game at once (ready vote); with all 4 seats filled it starts 10 s later, ready or not. No host start button.

@@ -56,11 +56,6 @@ export const NET = {
   rooms: { web: 8, onestore: 40, global: 40 }, // rooms at once per edition (src/net/rooms.ts MAX_ROOMS; 2026-11-02: every edition lists them)
   emptyGraceMs: 120_000, // a game with nobody online stops after this
   lobbyIdleMs: 5 * 60_000, // the lobby-status socket closes after this long without user input
-  chatMax: 200, // characters per player chat message
-  chatEveryMs: 1000, // player chat rate limit
-  specChatMax: 60, // spectator chat: short lines
-  specChatEveryMs: 3000, // spectator chat: 1 line per 3 s per person
-  chatKeep: 50, // lines a room keeps in memory for (re)connecting people
 };
 
 /**
@@ -138,21 +133,10 @@ export type LobbyMsg =
   | { t: 'rooms'; rooms: RoomInfo[]; open2: boolean; season: number; maint?: string; day?: string } // maint: 서버 패치 중 (message); day: 오늘의 도전's day
   | ({ t: 'daily' } & DailyStatus); // this player's 오늘의 도전 (sent once when the feed connects with ?p=&d=)
 
-/** team: -1 = everyone in the room, 0/1 = team A/B only. spec: written by a spectator (no seat). */
-export interface ChatLine {
-  nick: string;
-  seat: number;
-  team: number;
-  spec?: boolean;
-  text: string;
-  at: number;
-}
-
 export type ClientMsg =
   | { t: 'snapshot'; tick: number; h: string; data: string } // host: deflated + base64 sim state at a hash tick
   | { t: 'resume_full' } // a late joiner could not use the snapshot: send the whole log
   | { t: 'resync' } // out of step (a spectator's state hash differs, turns missing): the latest snapshot + the commands after it
-  | { t: 'chat'; text: string; team: boolean } // team: only my team (needs a seat)
   | { t: 'seat'; seat: number } // click an empty seat (first click wins), 0 = leave the seat
   | { t: 'ready'; on: boolean } // 출진 준비 (seated non-hosts, before a game)
   | { t: 'start' } // host: 출진하기 (all seated non-hosts ready)
@@ -176,8 +160,6 @@ export type TurnCmd = [tick: number, cmd: Command];
 export type ServerMsg =
   | { t: 'err'; code: 'full' | 'bad' | 'version' | 'maintenance' | 'gone' | 'oldroom' | 'daily'; msg: string } // daily: today's 오늘의 도전 (no watching until the day ends); version: my build is older (reload); oldroom: this room still plays an older build's game; gone: the room closed
   | { t: 'notice'; text: string } // server notice to everyone in the room (서버 패치 예고)
-  | { t: 'chat'; line: ChatLine }
-  | { t: 'chat_log'; lines: ChatLine[] }
   | { t: 'hello'; pid: string; code: string }
   | {
       t: 'lobby';

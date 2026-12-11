@@ -3,7 +3,7 @@
 // scrolls / bounces without it), no long-press menu, no iOS pinch gestures, no double-tap zoom on the stage. Panels
 // that scroll inside (info card text, windows) keep their own scrolling.
 
-const SCROLLERS = '.cardtext, .winbody, .roomlist, .chatlog, .scroll, .codexlist, [data-scroll]';
+const SCROLLERS = '.cardtext, .winbody, .roomlist, .scroll, .codexlist, [data-scroll]';
 
 export function mountTouchGuards() {
   const inGame = (t: EventTarget | null) => t instanceof Element && !!t.closest('#stage');

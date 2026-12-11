@@ -4,7 +4,7 @@
 //  - The info card (wave lines / the selected unit) keeps its place above my bar and takes the height and width that
 //    are free there; what does not fit scrolls (the unit) or is cut from the bottom (the newest event lines). Too
 //    little room: it folds to its tab.
-//  - The side panels (damage meter, 공동 창고, the other teams, chat) go to the first free spot of a few stacks (top
+//  - The side panels (damage meter, 공동 창고, the other teams) go to the first free spot of a few stacks (top
 //    and bottom of the far side, top of the near side); with no free spot a panel folds to a tab in the top strip,
 //    and the tab shows it on top until clicked again.
 

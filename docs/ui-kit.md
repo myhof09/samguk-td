@@ -8,10 +8,10 @@ imitation of it.
 | Component | Markup | Use it for |
 |---|---|---|
 | Ornate button | `<button class="wbtn">` | actions, tabs, segmented controls (a row of `.wbtn` in a group, one `.on`), in-place toggles such as 2배속 |
-| Small button / pill toggle | `.wbtn.sm` | damage meter tabs, chat, 총 피해량 / 필드 DPS, 창고 +n, dev strips |
+| Small button / pill toggle | `.wbtn.sm` | damage meter tabs, 총 피해량 / 필드 DPS, 창고 +n, dev strips |
 | Main action | `.wbtn.primary` (red) · `.hero` (the big call to action: 시작, 방 만들기, 오늘의 도전, 출진, 다시하기) | the one main action of a screen |
 | Toggle | `toggleBtn()` in `src/game/controls.ts` → `.wbtn.tgl` showing 켜짐 / 꺼짐 | every on / off setting |
-| Tile | `.tile` | icon docks (title, lobby), codex cards, the chat header |
+| Tile | `.tile` | icon docks (title, lobby), codex cards |
 | Icon button | `.icon` | ✕, ▴ |
 | Link | `.linkbtn` | text links |
 | Dropdown | `<select class="uisel">` | every dropdown |
@@ -94,7 +94,7 @@ rules are in the "DESKTOP group B" block of `src/style.css`.
 - **방 만들기:** the phone's sheet (`#mkpick.mksheet`, one shared set of rules), shown as a centred dialog over the
   dimmed lobby.
 - **Room screen:** a header with the flag and the room's title, the host's mode and difficulty as underlined rows,
-  flat team cards with a team-coloured top line, a red 출진하기 with 나가기, and the chat.
+  flat team cards with a team-coloured top line, and a red 출진하기 with 나가기.
 
 ## Windows (desktop and phone)
 

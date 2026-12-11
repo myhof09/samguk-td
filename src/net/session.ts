@@ -26,7 +26,6 @@ export interface SessionHooks {
   onError?: (code: string, msg: string) => void;
   onLog?: (text: string, cls: string) => void;
   onConnection?: (online: boolean) => void;
-  onChat?: () => void;
   onParty?: (room: number) => void; // 개인 모드 together: my own game waits in this room
 }
 
@@ -160,15 +159,6 @@ export class Session {
         this.lastTurn = Date.now();
         if (this.held) return void this.held.push({ from: m.from, upTo: m.upTo, cmds: m.cmds, ck: m.ck });
         this.turn(m);
-        return;
-      case 'chat_log':
-        c.chat = m.lines.slice(-NET.chatKeep);
-        this.hooks.onChat?.();
-        return;
-      case 'chat':
-        c.chat.push(m.line);
-        if (c.chat.length > NET.chatKeep) c.chat.shift();
-        this.hooks.onChat?.();
         return;
       case 'snap_req':
         c.sendSnapshot();

@@ -23,7 +23,7 @@
 <body>
 <main>
 <h1>Privacy Policy</h1>
-<p class="dim">Three Kingdoms (三國志) Random Tower Defense · Global edition · Effective November 1, 2026 · Updated December 10, 2026 · <a href="privacy-ko.html" lang="ko">한국어</a></p>
+<p class="dim">Three Kingdoms (三國志) Random Tower Defense · Global edition · Effective November 1, 2026 · Updated December 12, 2026 · <a href="privacy-ko.html" lang="ko">한국어</a></p>
 
 <p>Kim Donghwi (the "Operator") made this game so that it can be played without any sign-up, and processes only the minimum information the game needs. We do not ask for your real name, phone number, email address, postal address, location, contacts, photos, payment details or device identifiers (IMEI, advertising ID, etc.). There are no ads and no in-app purchases.</p>
 
@@ -35,7 +35,6 @@
 <tr><td>Account (optional)</td><td>If you sign up: your nickname and a salted PBKDF2-SHA-256 hash of your password (we never store the password itself). Signing up moves this browser's records to the account so you can sign in from another device. We cannot recover a forgotten password.</td><td>Sign in on other devices</td><td>Server</td></tr>
 <tr><td>Game records</td><td>Games played, round reached, win / loss / clear, team damage, kills and draws, generals and factions used, a summary of recent games, players you played with (nickname and hashed ID), and season rankings. When a game ends, each player's game sends a result summary to the server, and it is recorded only if they match. Each room also keeps one line per game (round, win / loss, nicknames). Solo-practice games are not sent.</td><td>Your records, rankings, "played together" list</td><td>Server</td></tr>
 <tr><td>Temporary connection ID</td><td>A random number created on your device. It only tells seats apart in a room and finds your seat again when you reconnect.</td><td>Seats, reconnecting</td><td>Server memory while a room is open, your device</td></tr>
-<tr><td>Chat messages</td><td>Text you type in a room, with your nickname, delivered to the other people in the room (team chat only to your team).</td><td>Talk to the room</td><td>Not saved to files or a database; the last 50 lines are kept in server memory for late joiners and cleared when the room empties</td></tr>
 <tr><td>Abuse-protection counters</td><td>To limit creating rooms, saving records and signing up, the server counts requests per connection address. The address is turned into a salted hash (the salt changes whenever the server object restarts) and the counters live only in server memory for at most 24 hours.</td><td>Keep the service usable for everyone</td><td>Server memory, up to 24 hours</td></tr>
 </table></div>
 
@@ -54,9 +53,9 @@
 <div class="table"><table>
 <tr><th>Recipient</th><td>Cloudflare, Inc. (United States) · privacy questions: privacyquestions@cloudflare.com</td></tr>
 <tr><th>Where</th><td>The records and the room servers are placed in Cloudflare's Asia-Pacific data centers; the web page files are delivered from Cloudflare's worldwide network.</td></tr>
-<tr><th>What</th><td>Nickname, hashed player ID, account data, game records and rankings, room results, chat messages (relayed only, not saved), temporary connection ID, and the IP address and other connection information when you connect</td></tr>
+<tr><th>What</th><td>Nickname, hashed player ID, account data, game records and rankings, room results, temporary connection ID, and the IP address and other connection information when you connect</td></tr>
 <tr><th>How</th><td>Sent over encrypted connections (HTTPS / WSS) whenever you connect and play</td></tr>
-<tr><th>Purpose</th><td>Hosting the server and pages, storing records and rankings, relaying rooms and chat, security</td></tr>
+<tr><th>Purpose</th><td>Hosting the server and pages, storing records and rankings, relaying rooms, security</td></tr>
 <tr><th>Retention</th><td>As in section 5; connection information is handled under Cloudflare's own policies.</td></tr>
 <tr><th>If you object</th><td>Stop playing. The online features (rooms, records, rankings) cannot work without this server.</td></tr>
 </table></div>
@@ -65,7 +64,6 @@
 <h2>5. Retention and deletion</h2>
 <ul>
 <li>Game records, rankings, room results and accounts: kept while the service runs, and deleted without delay when the service ends. When a new season starts, rankings and season records start fresh, and the final standings (nickname and score) of a past season may stay as a season record.</li>
-<li>Chat: not saved; gone from server memory when the room is empty.</li>
 <li>Abuse-protection counters: up to 24 hours, in memory only.</li>
 <li>Server data is deleted so that it cannot be recovered.</li>
 </ul>

@@ -2,7 +2,6 @@ import './storage-shim'; // (first: the global edition in a third-party iframe, 
 import { t } from './i18n';
 import Phaser from 'phaser';
 import { isEasyPref } from './game/difficulty';
-import { ChatPanel } from './game/chat';
 import { Client } from './game/client';
 import { mountLobby } from './game/lobby';
 import { CANVAS_H, CANVAS_W, GameScene } from './game/scene';
@@ -59,7 +58,7 @@ function startGame() {
   // ?solo: 1인 (my field only; offline); ?aug: 증강 개인 (a 1인 game with augments; offline); ?hex: 축성 (offline)
   if (params.has('coop4') || params.has('vs') || params.has('solo') || params.has('aug') || params.has('hex')) {
     document.getElementById('lobby')?.remove();
-    mountUi(client, () => client.reset(randomSeed()), () => (location.href = location.pathname), new ChatPanel(client), dev);
+    mountUi(client, () => client.reset(randomSeed()), () => (location.href = location.pathname), dev);
     if (import.meta.env.DEV && (params.has('solo') || params.has('coop4')) && params.has('duel')) {
       // 일기토 test (dev server only; ?coop4&duel: the 4인 arena): once the game scene is up (its map, its input)
       const go = () => (game.scene.getScene('game')?.sys.isActive() ? client.duelTest(params) : setTimeout(go, 300));
@@ -77,7 +76,7 @@ function startGame() {
   } else if (params.has('sandbox')) {
     // no lobby, no room server: nothing here talks to the network
     document.getElementById('lobby')?.remove();
-    mountUi(client, () => client.reset(randomSeed()), () => location.reload(), new ChatPanel(client), dev);
+    mountUi(client, () => client.reset(randomSeed()), () => location.reload(), dev);
     client.start();
     mountSandbox(client);
     if (import.meta.env.DEV && params.has('duel')) {
@@ -94,7 +93,7 @@ function startGame() {
       client.reset(seed ?? (seedParam !== null ? Number(seedParam) : randomSeed())); // (1인: the server token's seed)
       client.start();
     });
-    mountUi(client, () => client.reset(randomSeed()), () => lobby.leave(), lobby.chat, dev);
+    mountUi(client, () => client.reset(randomSeed()), () => lobby.leave(), dev);
   }
   mountStage(game);
   mountBackKey(); // (after mountUi: the dialogs and windows close before the in-game menu / card)

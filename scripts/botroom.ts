@@ -40,10 +40,7 @@ const iv = setInterval(() => {
     if (cmd) p.c.send(cmd);
   }
 }, 150);
-await sleep(4000);
-p1.s.link.send({ t: 'chat', text: '오른쪽 중앙 비었어요', team: false });
-await sleep(1500);
-p2.s.link.send({ t: 'chat', text: '기병 웨이브 조심', team: false });
+await sleep(5500);
 await sleep(seconds * 1000);
 clearInterval(iv);
 for (const p of [p1, p2]) p.s.link.send({ t: 'surrender', on: true });

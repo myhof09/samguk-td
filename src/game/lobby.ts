@@ -22,7 +22,6 @@ import { LobbyFeed } from '../net/lobbyfeed';
 import { DIFF_NAME, MODE_NAME, NET, oneSeat, roomMode, soloLike, SEAT_NAMES, seatsOfMode, type RoomInfo, type RoomMode } from '../net/protocol';
 import { MAX_ROOMS, ROOMS_FULL } from '../net/rooms';
 import { Session } from '../net/session';
-import { ChatPanel } from './chat';
 import type { Client } from './client';
 import { validAccount } from './auth';
 import { mountTitle, showSettings } from './title';
@@ -116,9 +115,8 @@ function lobbyArt(root: HTMLElement) {
   set('--lcamp', 'camp_bg.png');
 }
 
-export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', seed?: number) => void): { session: () => Session | null; leave: () => void; chat: ChatPanel; showRoom: () => void } {
+export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', seed?: number) => void): { session: () => Session | null; leave: () => void; showRoom: () => void } {
   const root = document.getElementById('lobby')!;
-  const chat = new ChatPanel(client);
   const musicBox = new MusicBox();
   let session: Session | null = null;
   let error = '';
@@ -261,7 +259,6 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
       client,
       { server: ROOM_SERVER, nick, pid: myPid(), uid: myUid(), token: acct?.token, room },
       {
-        onChat: () => chat.render(),
         onLog: (text, cls) => {
           if (cls === 'warn' && session && !client.netStarted) {
             error = text;
@@ -617,7 +614,6 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
         <div class="lteams ${nSeats === 4 ? 'four' : ''}">${Array.from({ length: nSeats }, (_, t) => teamHtml(link, t, now)).join('')}</div>
         <div class="lactions">${action}<button id="leave" class="wbtn lleave">나가기</button></div>
         <p class="lhint">${hint}</p>
-        <div id="roomchat"></div>
         <div id="lmusic"></div>
         <p class="bad">${esc(error)}</p>
         <div class="lrec"><button id="myrec" class="linkbtn">내 기록</button><button id="hof" class="linkbtn">랭킹</button><span>게임 중에도 빈 자리를 누르면 합류 · 3라운드 동안 명령이 없으면 자리가 비워져요</span></div>
@@ -682,7 +678,6 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
     const rb = root.querySelector<HTMLButtonElement>('#ready');
     if (rb) rb.onclick = () => link.send({ t: 'ready', on: !me?.ready });
     root.querySelector<HTMLButtonElement>('#leave')!.onclick = leave;
-    chat.mount(root.querySelector<HTMLDivElement>('#roomchat')!);
     musicBox.mount(root.querySelector<HTMLDivElement>('#lmusic'));
     // 3 s left on my 출진 준비 countdown: a warning sound (once)
     if (me?.readyBy && me.readyBy - now <= 3000 && warned !== me.readyBy) {
@@ -902,7 +897,6 @@ export function mountLobby(client: Client, onSolo: (mode: 2 | 'vs' | 'solo', see
   return {
     session: () => session,
     leave,
-    chat,
     showRoom: () => {
       show(true);
       render();
