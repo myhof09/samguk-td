@@ -8,7 +8,10 @@
   "On phones, the close (✕) button of every window now stays visible even when the window is taller than the screen, and tapping outside or going back closes it too.",
   "If your screen turns off or the connection drops for a moment during a solo game, you can come back and carry on with the same game.",
   "Co-op modes now give more gold.",
-  "The rankings screen opens faster."
+  "The rankings screen opens faster.",
+  "Late rounds with many generals and enemies now run more smoothly on phones.",
+  "Settings now have 'Low-spec mode' for smoother play on slower devices, and effects also lighten automatically when a device struggles.",
+  "The game is a smaller download and opens faster; music is loaded as it plays."
  ],
  "2026-12-10": [
   "Augment Solo's general pick now has 'Random start': a random general from the whole roster, with some extra gold to begin.",
