@@ -296,6 +296,13 @@ def main():
     ref = float(np.median([rms_of(mix_raw(base, x)) for x in acc]))
     for name, clip in bow_clips(ref).items():
         SOUNDS_ALL[name] = lambda clip=clip: clip
+    # 팔진도's snap (2026-12-11): a crisp metal latch + click + a light metal hit (Kenney CC0, already listed in credits)
+    SOUNDS_ALL["trap_snap"] = lambda: mix(
+        layer(K + "rpg-audio/**/metalLatch.ogg", dur=0.25),
+        layer(K + "rpg-audio/**/metalClick.ogg", pitch=1.2, gain=0.6, dur=0.12),
+        layer(imp("impactMetal_light_002.ogg"), pitch=1.3, gain=0.7, dur=0.15, delay=0.01),
+        fade=0.08, peak=0.85,
+    )
     for f, mk in HIT.items():
         SOUNDS_ALL[f"h_{f}"] = mk
     for f, mk in CRIT.items():

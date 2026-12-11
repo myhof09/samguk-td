@@ -1,0 +1,10 @@
+{ "format": "sa-fx@1", "name": "증강 개인 · 함정 발동 (팔진도: 가시가 튀고 덫이 물림)", "category": ["땅·바위", "삼국지 TD"], "size": 48, "frames": 9, "fps": 24, "loop": false, "blend": "normal", "impactFrame": 1, "seed": 11,
+  "palette": ["#3a2c1e", "#7a6a58", "#d8d2c6", "#fff6dc"],
+  "layers": [
+    { "type": "flash", "shape": "star", "points": 8, "inner": 0.3, "x": 0.5, "y": 0.62, "size": [[0, 4], [1, 13, "out"], [3, 7], [4, 0]], "falloff": 0.6, "palette": ["#e0a838", "#ffe27a", "#ffffff"], "to": 3 },
+    { "type": "sparks", "x": 0.5, "y": 0.62, "count": 10, "w": 10, "h": 3, "angle": -90, "spread": 150, "speed": 3.2, "speedVar": 0.3, "gravity": 0.35, "drag": 0.08, "life": 7, "lifeVar": 0.2, "shape": "streak", "stretch": 2, "size": 1, "palette": ["#7a6a58", "#d8d2c6", "#ffffff"] },
+    { "type": "slash", "x": 0.5, "y": 0.62, "radius": 13, "aspect": 0.5, "start": 200, "sweep": 140, "head": [[0, 0.2], [2, 1.05, "out"], [6, 1.6]], "tail": 0.9, "thick": 3, "shape": "jagged", "palette": ["#5a4a38", "#b9b2a6", "#f4efe4"], "to": 6 },
+    { "type": "slash", "x": 0.5, "y": 0.62, "radius": 13, "aspect": 0.5, "start": 20, "sweep": 140, "head": [[0, 0.2], [2, 1.05, "out"], [6, 1.6]], "tail": 0.9, "thick": 3, "shape": "jagged", "palette": ["#5a4a38", "#b9b2a6", "#f4efe4"], "to": 6 },
+    { "type": "ring", "x": 0.5, "y": 0.62, "radius": [[0, 6], [6, 22, "out"]], "thick": [[0, 2], [6, 1]], "aspect": 0.42, "palette": ["#8a6a2a", "#f2cf63"], "to": 6 },
+    { "type": "smoke", "x": 0.5, "y": 0.66, "count": 4, "w": 18, "start": 1, "life": 6, "rise": 0.5, "spread": 1.2, "sizeFrom": 1, "sizeTo": 3, "bright": 0.5, "opacity": 0.7, "palette": ["#a8977d", "#c4b394", "#dccdb0"] }
+  ] }

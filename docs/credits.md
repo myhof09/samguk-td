@@ -97,7 +97,7 @@ plus tones and noise sweeps made with numpy (our own output, no license); 2026-1
 | kenney.nl/assets/interface-sounds | Kenney | CC0 | pluck_001/002, tick_001/002, confirmation_002/004 (shot base `shot_a/b`, `sa_*`, pick, orbs) |
 | kenney.nl/assets/casino-audio | Kenney | CC0 | cards-pack-take-out-1, card-fan-1, card-place-2, card-shuffle, card-slide-5 (offer, pick, reroll) |
 | kenney.nl/assets/music-jingles | Kenney | CC0 | jingles_PIZZI04 (combo) |
-| kenney.nl/assets/rpg-audio | Kenney | CC0 | metalClick (`sa_9`, `sa_21`) |
+| kenney.nl/assets/rpg-audio | Kenney | CC0 | metalClick (`sa_9`, `sa_21`); metalLatch + metalClick with impact-sounds impactMetal_light_002 (`trap_snap`, 팔진도's snap, 2026-12-11) |
 | opengameart.org/content/80-cc0-rpg-sfx | rubberduck | CC0 | spell_01/02, spell_fire_*, blade_01, wood_*, stones_*, item_gem_*, item_misc_02, creature_* (accents, hits, dragon, phoenix, beam, prism, syn) |
 | opengameart.org/content/100-cc0-sfx | rubberduck | CC0 | bell_01-03, gong_01/02, explosion, hit_02, spring_03 (accents, crits, combo, syn, meteor_hit, explosion) |
 | opengameart.org/content/25-cc0-bang-firework-sfx | rubberduck | CC0 | bang_02/03/05/07, shot_01/02, cannon_04 (gun-family accents / hits / crits, lightning, railgun_crack) |

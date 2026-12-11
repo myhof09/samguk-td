@@ -2532,6 +2532,8 @@ export class GameScene extends Phaser.Scene {
   private applyEvent(e: SimEvent) {
     const now = this.time.now;
     if (e.e === 'augFx' && (e.k === 'orbs' || e.k === 'orbHit')) return this.sounds.event(e), void (this.genFx ??= new AugGenFx(this, px, py, () => this.client.sim)).ev(e); // 천선주: the orbs (aug-genfx.ts)
+    // 팔진도: the enemies on a sprung trap flash white a little longer than an ordinary hit (~7 frames)
+    if (e.e === 'augFx' && e.k === 'trap') for (const en of this.client.sim.enemies) if (en.hp > 0 && Math.hypot(en.x - e.x, en.y - e.y) <= (e.r ?? 0.5) + 0.6) this.hitFlash.set(en.id, now + 120);
     // 인중여포's strike: 여포's own 개인전 afterimage (적토마, skillfx lubu_charge) where he cuts
     if (e.e === 'augFx' && e.k === 'lubuHit' && !prefs.reduceFx) this.vfx.fx('lubu', px(e.x), py(e.y) - 6, { dur: 380, s0: 0.5, s1: 0.62, a0: 0.85 });
     if (e.e === 'augZone' || e.e === 'augFx') return this.sounds.event(e), void this.augFxGet().add(e, now); // 증강 개인 (phase 1: simple shapes)

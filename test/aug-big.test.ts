@@ -234,21 +234,40 @@ describe('삼고초려 / 공성계 / 역린 / 팔진도', () => {
     expect(ev.filter((x) => x.e === 'shot').length).toBe(3);
   });
 
-  it('traps: n zones on the last third; an enemy on one is hit, the trap re-arms after 3 s', () => {
+  it('traps (2026-12-11): n zones on the last third; sprung -> the enemy hit, the trap moves to a free random spot of the road (not by the spawn / castle), armed after 1 s', () => {
     const s = game({ traps: 1 }, { traps: 3 });
     run(s, 1);
     const traps = s.ag!.zn.filter((z) => z.k === 'traps');
     expect(traps.length).toBe(3);
     const L = geoOf(s).paths[0].length;
     expect(traps.every((z) => (z.a ?? 0) >= (L * 2) / 3)).toBe(true);
-    const e = foe(s, traps[0].a!);
-    run(s, 3);
+    const t0 = traps[0];
+    const at = t0.a!;
+    const e = foe(s, at);
+    const ev = run(s, 3);
     const after = e.hp;
     expect(after).toBeLessThan(e.maxHp);
-    run(s, 20);
-    expect(e.hp).toBe(after);
-    run(s, 45);
-    expect(e.hp).toBeLessThan(after);
+    expect(ev.some((x) => x.e === 'augFx' && x.k === 'trap') && ev.some((x) => x.e === 'augFx' && x.k === 'trapMove')).toBe(true);
+    expect(t0.a).not.toBe(at); // (moved)
+    expect(t0.a!).toBeGreaterThanOrEqual(1.5); // (not at the spawn)
+    expect(t0.a!).toBeLessThanOrEqual(L - 1 - 1.5); // (nor on the castle's tile)
+    expect(s.ag!.zn.filter((z) => z.k === 'traps' && z !== t0).every((z) => Math.abs((z.a ?? 0) - t0.a!) >= 1)).toBe(true); // (not on another trap)
+    expect(s.ag!.zn.filter((z) => z.k === 'traps').length).toBe(3); // (the count stays)
+    expect((t0.n ?? 0) - s.tick).toBeGreaterThan(10); // (arming: about 1 s)
+    run(s, 40);
+    expect(e.hp).toBe(after); // (it left: the enemy is not hit again there)
+  });
+
+  it('traps move to the same spots in the same game (the seeded roll)', () => {
+    const play = () => {
+      const s = game({ traps: 1 }, { traps: 3 });
+      run(s, 1);
+      const t = s.ag!.zn.filter((z) => z.k === 'traps');
+      for (const z of t) foe(s, z.a!);
+      run(s, 5);
+      return t.map((z) => z.a);
+    };
+    expect(play()).toEqual(play());
   });
 });
 

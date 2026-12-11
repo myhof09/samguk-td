@@ -88,7 +88,7 @@ export const FX: Record<string, (v: number, n?: number) => [string, string]> = {
   dice: (v) => [`주사위: 라운드마다 피해가 ${x(0.5)} ~ ${x(1.5 + v)} 사이로 정해짐`, `Dice: each round's damage rolls between ${x(0.5)} and ${x(1.5 + v)}`],
   oddeven: (v) => [`홀짝: 홀수 라운드는 공격 속도, 짝수 라운드는 피해 +${pct(v)}`, `Odd/even: odd rounds attack speed, even rounds damage +${pct(v)}`],
   counter: (v) => [`역린: 성이 공격받으면 반격 화살 ${v}발 (${x(3)})`, `Wrath: when the castle is hit, ${v} counter arrows fly back (${x(3)})`],
-  traps: (v, n) => [`팔진도: 길 위 함정 ${n}칸, 밟은 적에게 ${x(v)} (3초마다 재충전)`, `Eight trigrams: ${n} trap tiles on the road (${x(v)}, re-arm every 3s)`],
+  traps: (v, n) => [`팔진도: 길 위 함정 ${n}칸, 밟은 적에게 ${x(v)} (터지면 길 위 다른 곳에 1초 뒤 다시 생김)`, `Eight trigrams: ${n} trap tiles on the road (${x(v)}; a sprung trap reappears elsewhere on the road, armed in 1s)`],
   cursecastle: (v) => [`저주: 성이 받는 피해 +${pct(v)}`, `Curse: the castle takes +${pct(v)} damage`],
   cursespeed: (v) => [`저주: 공격 속도 -${pct(v)}`, `Curse: attack speed -${pct(v)}`],
   cursecrit: () => [`저주: 치명타가 나지 않음`, `Curse: no crits`],

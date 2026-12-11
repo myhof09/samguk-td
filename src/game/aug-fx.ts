@@ -64,12 +64,16 @@ const SPOT: Record<string, Spec> = {
   shatter: { sheet: 'aug-thaw', size: 1, cap: 10, depth: 25 }, // (cracks, a few chips falling)
   orbHit: { sheet: 'hit-spark', size: 0.6, cap: 8 }, // (an orb's hit: was a plain ring)
   // (drawn by allies() from the sim's zones, not as events: listed here so their sheets load)
-  trapPlate: { sheet: 'aug-trap', size: 0.8 },
+  trapPlate: { sheet: 'aug-trap', size: 0.9 },
   turretBase: { sheet: 'aug-turret', size: 1 },
   poison: { sheet: 'poison-cloud', r: 2, cap: 8, alpha: 0.8 },
   steam: { sheet: 'smoke-bomb', r: 2, cap: 5, alpha: 0.55 },
   corpse: { sheet: 'small-explosion', r: 2, cap: 6, alpha: 0.9 },
-  trap: { sheet: 'thorns', r: 2, cap: 8, depth: 6 },
+  // 팔진도 (2026-12-11): the snap where it was sprung (sa-fx aug-trapsnap), a puff as it goes, the gold gathering where it
+  // lands (aug-trapappear); the plate itself shakes for a moment first (allies: trapShake)
+  trap: { sheet: 'aug-trapsnap', size: 1.8, cap: 6 }, // (over the enemies on it: the default effect depth)
+  trapGone: { sheet: 'poof', size: 0.8, cap: 6, depth: 5 },
+  trapNew: { sheet: 'aug-trapappear', size: 1.1, cap: 6, depth: 4 },
   turretShot: { sheet: 'muzzle-pistol', size: 1.2, cap: 6, angle: true },
   burst: { sheet: 'spell-charge', size: 1.4, cap: 4 },
   twin: { sheet: 'poof', size: 1.2, cap: 6 },
@@ -102,7 +106,7 @@ const SPOT: Record<string, Spec> = {
 const FIRE = 0xff9a4a, FROST = 0x8fe3ff, POISON = 0x9be85a, BOLT = 0xffe85c, LIGHT = 0xffe9a0, VOID = 0xb28cff, EARTH = 0xd9ab6a, WIND = 0xcfe8ff, STEEL = 0xbfe6ff;
 const TINT: Record<string, number> = {
   meteorWarn: FIRE, meteor: FIRE, pillar: LIGHT, phoenix: FIRE, quake: EARTH, chakram: STEEL, tornado: WIND, blackhole: VOID, blackholeBurst: VOID, railgunCharge: STEEL,
-  burn: FIRE, fireJump: FIRE, freeze: FROST, shatter: FROST, poison: POISON, steam: 0xd8d8d8, corpse: 0xff6a4a, trap: POISON, turretShot: BOLT, burst: STEEL, twin: VOID, rain: STEEL,
+  burn: FIRE, fireJump: FIRE, freeze: FROST, shatter: FROST, poison: POISON, steam: 0xd8d8d8, corpse: 0xff6a4a, turretShot: BOLT, burst: STEEL, twin: VOID, rain: STEEL,
   store: LIGHT, rift: VOID, shake: EARTH, streak: BOLT, musou: 0xff8a6a, titan: EARTH, chaos: VOID, gravity: VOID, fan: FROST, fanBurst: FROST, moonWarn: VOID, moon: VOID,
   rewind: STEEL, drum: LIGHT, siege: LIGHT, swap: VOID, warp: VOID, overkill: 0xff7a5a, giant: LIGHT, bolt: BOLT, dragon: FIRE, orbs0: VOID,
 };
@@ -116,6 +120,8 @@ const AT_END = new Set(['giant', 'warp', 'swap', 'overkill', 'bolt', 'fireJump']
 const EXTRA = new Set(['weak', 'crust', 'jolt']);
 const FROST_FX = new Set(['freeze', 'shatter', 'crust']);
 /** Zones drawn as what they are by allies() (a soldier, the tamed boss, a trap plate, the arrows planted), not as a ring. */
+const TRAP_SHEETS = ['aug-trapsnap', 'poof', 'aug-trapappear'];
+const TRAP_SHAKE = 180; // ms a sprung trap's plate shakes where it was
 const ALLY_ZONES = new Set(['convert', 'tame', 'traps', 'turret', 'lubu']);
 const FROST_MANY = 15; // more frozen at once: only the tint and the crust at the feet
 // kinds that draw a glowing line between (x, y) and (x1, y1): colour, thickness (tiles), life (ms)
@@ -416,6 +422,8 @@ export class AugFx {
   private allyX = new Map<string, number>();
   private lubuLeft = false; // 인중여포: the way he faces (kept while he stands)
   private lubuHitAt = -1e9; // ...his last strike (the attack pulse)
+  private trapShakes: { x: number; y: number; t0: number }[] = []; // 팔진도: sprung plates shaking where they were
+  private shakeImgs: Phaser.GameObjects.Image[] = [];
 
   /**
    * The zones that are things (2026-12-09, the user: they were plain rings), read from the sim every frame (they move,
@@ -444,6 +452,7 @@ export class AugFx {
       const x = this.px(z.x);
       const y = this.py(z.y);
       if (z.k === 'traps') {
+        for (const n of TRAP_SHEETS) this.requestSheet(n); // (the snap / puff / gathering in before the first spring)
         const sh = sheet('aug-trap');
         if (sh) put(`traps:${z.a}`, sh.tex, sh.names[tick < (z.n ?? 0) ? 1 : 0], x, y, (SPOT.trapPlate.size! * this.tile) / sh.size, 4, 1);
       } else if (z.k === 'turret') {
@@ -473,11 +482,31 @@ export class AugFx {
       }
     }
     for (const [k, im] of this.allyImg) if (!seen.has(k)) (im.destroy(), this.allyImg.delete(k), this.allyX.delete(k));
+    // 팔진도: a sprung plate (its armed frame) jitters a few px for TRAP_SHAKE ms - the trap shakes, not the screen - then a puff
+    const tsh = sheet('aug-trap');
+    this.trapShakes = this.trapShakes.filter((t) => {
+      if (now - t.t0 < TRAP_SHAKE) return true;
+      this.spot('trapGone', SPOT.trapGone, t.x, t.y, {}, now);
+      return false;
+    });
+    this.trapShakes.forEach((t, i) => {
+      if (!tsh) return;
+      const im = (this.shakeImgs[i] ??= this.scene.add.image(0, 0, tsh.tex, tsh.names[0]));
+      const j = this.calm ? 0 : Math.round(Math.sin((now - t.t0) * 0.35) * 2);
+      im.setTexture(tsh.tex, tsh.names[0]).setPosition(t.x + j, t.y).setScale((SPOT.trapPlate.size! * this.tile) / tsh.size).setDepth(4.5).setVisible(true);
+    });
+    for (let i = this.trapShakes.length; i < this.shakeImgs.length; i++) this.shakeImgs[i].setVisible(false);
   }
 
   add(e: SimEvent, now: number) {
     if (e.e !== 'augZone' && e.e !== 'augFx') return;
-    if (e.e === 'augFx' && e.k === 'lubuHit') return void (this.lubuHitAt = now); // (인중여포's strike: his pulse; the scene draws his afterimage)
+    if (e.e === 'augFx' && e.k === 'lubuHit') return void (this.lubuHitAt = now);
+    if (e.e === 'augFx' && e.k === 'trapMove') {
+      // the sprung plate shakes where it was (TRAP_SHAKE ms), then a puff; the new one gathers at once where it lands
+      this.trapShakes.push({ x: this.px(e.x), y: this.py(e.y), t0: now });
+      this.spot('trapNew', SPOT.trapNew, this.px(e.x1!), this.py(e.y1!), e, now);
+      return;
+    } // (인중여포's strike: his pulse; the scene draws his afterimage)
     if (e.e === 'augFx' && e.k === 'storm') return void (this.flash(now), this.shake(now)); // (뇌우 begins: the bolts follow)
     if (e.e === 'augFx' && SKY_KINDS[e.k]) return void this.sky(this.px(e.x), this.py(e.y), SKY_KINDS[e.k] === 'big', now);
     if (e.e === 'augFx' && EXTRA.has(e.k) && this.calm) return;

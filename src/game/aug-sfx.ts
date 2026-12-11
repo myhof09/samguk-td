@@ -32,14 +32,15 @@ const RULES: Record<string, VoiceRule> = {
   shot: { max: 4, gap: 0.05 }, hit: { max: 3, gap: 0.045 }, crit: { max: 2, gap: 0.1 }, kill: { max: 3, gap: 0.06 }, ui: { max: 2, gap: 0.05 },
   meteor_hit: { max: 2, gap: 0.15 }, explosion: { max: 2, gap: 0.15 }, lightning: { max: 2, gap: 0.12 }, orbs: { max: 1, gap: 1.5 },
   chakram: { max: 1, gap: 0.3 }, tornado: { max: 1, gap: 0.8 }, blackhole: { max: 1, gap: 0.6 }, dragon: { max: 1, gap: 0.8 }, phoenix: { max: 1, gap: 0.8 },
-  quake: { max: 1, gap: 0.5 }, meteor_warn: { max: 1, gap: 0.4 }, thunder: { max: 3, gap: 0.07 }, thunder_big: { max: 1, gap: 0.9 },
+  quake: { max: 1, gap: 0.5 }, trap_snap: { max: 3, gap: 0.06 }, meteor_warn: { max: 1, gap: 0.4 }, thunder: { max: 3, gap: 0.07 }, thunder_big: { max: 1, gap: 0.9 },
 };
 const BIG: Record<string, [string, number]> = {
   railgunCharge: ['railgun_charge', 0.8], railgun: ['railgun_crack', 0.9], meteorWarn: ['meteor_warn', 0.6], moonWarn: ['meteor_warn', 0.6], meteor: ['meteor_hit', 0.85],
   moon: ['meteor_hit', 0.85], dragon: ['dragon', 0.85], phoenix: ['phoenix', 0.8], tornado: ['tornado', 0.7], blackhole: ['blackhole', 0.8], gravity: ['blackhole', 0.6],
   pillar: ['thunder', 0.7], sky: ['thunder', 0.55], skyBig: ['thunder', 0.6], storm: ['thunder_big', 0.85], chain: ['lightning', 0.55], critbolt: ['lightning', 0.65], lasernet: ['fx_misc', 0.5], quake: ['quake', 0.8], titan: ['quake', 0.7],
   chakram: ['chakram', 0.55], orbs: ['orbs', 0.5], corpse: ['explosion', 0.45], overkill: ['explosion', 0.55],
-  lubuHit: ['c_iron', 0.32], // (인중여포's halberd cut: the iron crit clip, one voice / 0.25 s)
+  lubuHit: ['c_iron', 0.32],
+  trap: ['trap_snap', 0.55], // (팔진도's snap: its own voices, RULES.trap_snap - many traps at once: a few) // (인중여포's halberd cut: the iron crit clip, one voice / 0.25 s)
 };
 const SHOT_DUR = 0.34;
 /** A few generals' own bow shots (2026-12-11, the user's Pixabay sounds: build_aug_sfx.py BOW): bow_<i>_<k> in the
@@ -203,7 +204,7 @@ class AugSfx {
           return;
         }
         const b = BIG[e.k];
-        if (b) this.play(b[0], b[0], b[1], this.rnd(b[0].startsWith('thunder') ? 0.2 : 0.08)); // (thunder: a wider random pitch)
+        if (b) this.play(b[0], b[0], b[1], this.rnd(b[0].startsWith('thunder') ? 0.2 : b[0] === 'trap_snap' ? 0.1 : 0.08)); // (thunder: a wider random pitch; the snap ±5%)
         return;
       }
       case 'augOffer':
