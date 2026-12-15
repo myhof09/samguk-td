@@ -1,5 +1,5 @@
 // 1인 rooms with checkpoints (2026-12-10): the device runs the game; the room only seals what the player reports - a
-// command at its exact tick, progress every ~10 s (NET.leadProgMs) and the state hash every NET.hashEvery ticks. A full
+// command at its exact tick, progress every ~3 s (NET.leadProgMs) and the state hash every NET.hashEvery ticks. A full
 // bot game played "on the device", its commands sealed the room's way (with a reconnect mid-game: the room seals the
 // pending commands before the resume), then replayed from the room's log by the offline checker's own script
 // (scripts/replay-run.ts, the rules the rankings are verified by): the same end state and an accepted claim.
@@ -42,7 +42,7 @@ it('a full 1인 game sealed by checkpoints replays to the device result (server 
   const seed = 4242;
   const dev = createSim(seed, 'solo');
   const room = new RoomLog();
-  const progTicks = Math.round((NET.leadProgMs / 1000) * 20 * NET.speedBase); // 10 s at x1.3 in ticks
+  const progTicks = Math.round((NET.leadProgMs / 1000) * 20 * NET.speedBase); // NET.leadProgMs at x1.3 in ticks
   let lastProg = 0;
   let resumed = false;
   while ((dev.phase === 'prep' || dev.phase === 'running') && dev.round < 60) {
@@ -97,9 +97,9 @@ it('a full 1인 game sealed by checkpoints replays to the device result (server 
   expect(r.status, r.stderr).toBe(0);
   const [res] = JSON.parse(r.stdout) as { ok: boolean; why: string }[];
   expect(res.ok, res.why).toBe(true);
-  // messages: one per command plus about one checkpoint per hash interval (no 3 s progress)
+  // messages: one per command plus a checkpoint every NET.leadProgMs (3 s: the room must not leave memory) or hash
   const checkpoints = room.msgs - room.log.length;
-  expect(checkpoints).toBeLessThanOrEqual(Math.ceil(ticks / NET.hashEvery) + 2);
+  expect(checkpoints).toBeLessThanOrEqual(Math.ceil(ticks / progTicks) + Math.ceil(ticks / NET.hashEvery) + 2);
   console.log(`1인 bot game to round ${dev.round}: ${ticks} ticks, ${room.log.length} commands, ${checkpoints} checkpoints`);
 }, 120_000);
 
