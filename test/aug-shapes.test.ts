@@ -106,6 +106,18 @@ describe('aug shapes', () => {
     expect(e.hp).toBeLessThan(hp);
   });
 
+  it('manin: attack bonus from kills has no +200% cap', () => {
+    const r = rig(7, true);
+    const ag = r.s.ag!;
+    ag.st.manin = 0.01;
+    ag.q.atkBonus = 2; // already at +200%
+    const e = r.add(3, 3);
+    e.hp = 1;
+    ag.cd = 0;
+    r.run(14);
+    expect(ag.q.atkBonus).toBeCloseTo(2.01, 6);
+  });
+
   it('same commands -> same state', () => {
     const play = () => {
       const s = createSim(11, 'solo', false, false, true);

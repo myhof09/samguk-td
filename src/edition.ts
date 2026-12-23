@@ -18,13 +18,18 @@ export const LOLCAST_LOGIN: boolean = (typeof __EDITION__ === 'undefined' || __E
  *  requests. The app hides the other stores, the browser's full-screen / home-screen hints and the 롤캐 popup login
  *  (a WebView cannot open it: the game's own accounts and guest play stay). */
 function appPlay(): boolean {
-  if (typeof location === 'undefined' || typeof navigator === 'undefined') return false;
+  const g = globalThis as {
+    location?: { search: string };
+    navigator?: { userAgent: string };
+    sessionStorage?: { getItem(k: string): string | null; setItem(k: string, v: string): void };
+  };
+  if (!g.location || !g.navigator) return false;
   try {
-    if (/SamgukTD-Play/.test(navigator.userAgent) || new URLSearchParams(location.search).get('app') === 'play') {
-      sessionStorage.setItem('samguk-app', 'play');
+    if (/SamgukTD-Play/.test(g.navigator.userAgent) || new URLSearchParams(g.location.search).get('app') === 'play') {
+      g.sessionStorage?.setItem('samguk-app', 'play');
       return true;
     }
-    return sessionStorage.getItem('samguk-app') === 'play';
+    return g.sessionStorage?.getItem('samguk-app') === 'play';
   } catch {
     return false;
   }

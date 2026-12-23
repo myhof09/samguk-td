@@ -6,8 +6,8 @@ import { BALANCE } from '../../../config/balance';
 import { enemySpeed, TPS } from '../sim';
 import { AUG_API as A, augHook, nv, sv } from './registry';
 
-/** The most a stack of cards gives: shape counts, and 만인적's attack from kills (+2 = +200%). */
-export const SHAPE_CAP = { pierce: 8, bounce: 8, split: 6, manin: 2 };
+/** The most a stack of cards gives: shape counts. */
+export const SHAPE_CAP = { pierce: 8, bounce: 8, split: 6 };
 
 // ---- conditionals: one multiplier per hit
 augHook('mult', (s, ag, h) => {
@@ -109,7 +109,7 @@ augHook('hit', (_s, ag) => {
 });
 augHook('kill', (_s, ag, e) => {
   const m = sv(ag, 'manin');
-  if (m > 0) ag.q.atkBonus = Math.min(SHAPE_CAP.manin, (ag.q.atkBonus ?? 0) + m); // (kills -> attack -> kills: capped)
+  if (m > 0) ag.q.atkBonus = (ag.q.atkBonus ?? 0) + m;
   if (e.tier === 'boss' && nv(ag, 'seven', 0) > 0 && (ag.q.bossKills ?? 0) + 1 >= 7) ag.q.sevenDone = 1;
 });
 augHook('round', (s, ag) => {

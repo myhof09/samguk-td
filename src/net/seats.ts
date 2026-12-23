@@ -224,9 +224,9 @@ export function isAfk(lastCmdTick: number, upTo: number): boolean {
   return upTo - lastCmdTick >= RULES.afkRounds * RULES.roundTicks;
 }
 
-/** The AFK rule applies to this room mode: not 증강 개인 (its general fights by itself and picks come every 10 rounds: a
- *  player watching sends no command for many rounds; one really gone ends the game by the empty-room rule). */
-export const afkApplies = (mode: RoomMode | undefined): boolean => mode !== 'aug';
+/** The AFK rule applies to multi-seat modes only: not 1인 modes (개인 / 축성 / 증강 개인: nobody else waits for the seat;
+ *  a player really gone ends the game by the empty-room rule). */
+export const afkApplies = (mode: RoomMode | undefined): boolean => !oneSeat(mode);
 
 /** Surrender: every connected player voted. */
 export function surrenderPasses(votes: number, connected: number): boolean {

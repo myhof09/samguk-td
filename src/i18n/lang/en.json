@@ -285,6 +285,7 @@
  "서버가 다시 시작되어 게임이 끝났습니다 (기록되지 않습니다)": "The game ended because the server restarted (not recorded)",
  "게임을 그만두었습니다 (도달한 라운드까지 기록돼요)": "You quit the game (the round you reached is recorded)",
  "포기": "Quit",
+ "게임 중단": "Game Interrupted",
  "무승부": "Draw",
  "승리": "Victory",
  "{0} 승리": "{0} wins",

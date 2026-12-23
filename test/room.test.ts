@@ -133,11 +133,14 @@ describe('single room: start, AFK, surrender, watchdog', () => {
     const last = RULES.prepTicks + 37;
     expect(isAfk(last, last + 3 * RULES.roundTicks - 1)).toBe(false);
     expect(isAfk(last, last + 3 * RULES.roundTicks)).toBe(true);
-    // 증강 개인: no AFK (the general fights by itself; a watching player sends no command for many rounds)
+    // 1인 modes (개인 / 축성 / 증강 개인): no AFK kick (nobody else waits for the seat)
     const { afkApplies } = await import('../src/net/seats');
     expect(afkApplies('aug')).toBe(false);
-    expect(afkApplies('solo')).toBe(true);
+    expect(afkApplies('solo')).toBe(false);
+    expect(afkApplies('hex')).toBe(false);
     expect(afkApplies(2)).toBe(true);
+    expect(afkApplies(4)).toBe(true);
+    expect(afkApplies('vs')).toBe(true);
   });
 
   it('surrender: every connected player voted', async () => {

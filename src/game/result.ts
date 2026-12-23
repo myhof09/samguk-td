@@ -49,10 +49,13 @@ export function showResult(s: SimState, info: ResultInfo, act: ResultActions, st
   // 2인 경쟁: who won (decided when the first castle fell; the winner may have played on)
   const vs = s.mode === 'vs' && s.vsWinner !== undefined;
   const vsMine = vs && info.me !== undefined && info.me >= 0;
+  const aborted = info.reason === 'abandoned' || info.reason === 'stuck' || info.reason === 'restart' || info.reason === 'timeout';
   const result =
     info.reason === 'quit'
       ? { text: t('포기'), good: false }
-      : vs
+      : aborted
+        ? { text: t('게임 중단'), good: false }
+        : vs
         ? s.vsWinner === -1
           ? { text: t('무승부'), good: true }
           : vsMine

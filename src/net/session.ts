@@ -76,8 +76,16 @@ export class Session {
   private heartbeat() {
     if (this.endPending) this.checkEnd();
     const l = this.link;
-    if (!this.client.netStarted || !l.open || this.client.leads) return; // (1인 room: my progress messages move it)
+    if (!this.client.netStarted || !l.open) return;
     const now = Date.now();
+    // 1인 room: updateLead normally sends 'prog' every NET.leadProgMs; if nothing went out (e.g. reconnect catch-up
+    // where clk <= upTo, or a heavy frame), send a keepalive 'hb' well inside Cloudflare's ~10 s DO eviction window.
+    if (this.client.leads) {
+      if (now - Math.max(this.lastBeat, l.lastSentAt) < NET.leadProgMs + 1000) return;
+      this.lastBeat = now;
+      l.send({ t: 'hb', r: this.client.sim.round });
+      return;
+    }
     const every = l.seated
       ? l.isHost
         ? NET.heartbeatMs

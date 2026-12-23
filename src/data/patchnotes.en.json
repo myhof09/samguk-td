@@ -1,4 +1,10 @@
 {
+ "2026-12-23": [
+  "Fixed solo games (Solo, Fortify, Augment Solo) ending unexpectedly when watching a wave without acting or while reconnecting."
+ ],
+ "2026-12-20": [
+  "Fixed the 'Foe of Ten Thousand' augment in Augment Solo so its attack bonus keeps growing with every kill without stopping early."
+ ],
  "2026-12-15": [
   "Fixed solo games that could get cut off midway. We're really sorry for the trouble."
  ],
